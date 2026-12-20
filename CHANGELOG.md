@@ -371,7 +371,7 @@ them until tagged releases begin.
   Eszaf's VAT number clash used to name the company ("Ez az adószám már XY Kft.-é."). The value object says
   `UniqueRefused<CompanyRead>` and `public static string Refused(CompanyRead holder) => …`: the stored row is read off its
   read face as the refusal is made — on a save and in a form's dry run — through the save's own connection and
-  transaction, among the refused row's own tenant's rows only, so a value unique across every tenant never reads or names
+  transaction (a connection of its own where SQL Server under `XACT_ABORT ON` has rolled the transaction back), among the refused row's own tenant's rows only, so a value unique across every tenant never reads or names
   another tenant's row. Where no stored row can be read the catalog's sentence stands. Held by an entity whose read face
   `THolder` is not, it is RASK327 ([naming the row](docs/data.md#unique-values)).
 - **A `Unique<…>` value object can say its own refusal: `UniqueRefused`** (Rask.Core, Rask.Data, Rask.Batteries.Generators;

@@ -90,7 +90,7 @@ internal static class NoOverlapViolation
     // null for a type whose constructor takes more than its options.
     [UnconditionalSuppressMessage("Trimming", "IL2075",
         Justification = "A DbContext type the app registered, whose constructors EF Core's own factory keeps.")]
-    private static DbContext? Fresh(DbContext context)
+    internal static DbContext? Fresh(DbContext context)
     {
         var options = context.GetService<IDbContextOptions>();
         var made = context.GetType().GetConstructors().FirstOrDefault(c =>

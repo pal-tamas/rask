@@ -1311,8 +1311,9 @@ public sealed partial record TaxpayerVatNumber(string Value) : Text(Value), Uniq
 ```
 
 The holder is read as the refusal is made — the save's, and a form's dry run as the field is left — through the refusing
-save's own connection and transaction, so a refused save inside `Db.Transaction` leaves the transaction usable on every
-provider. It is read among the refused row's own tenant's rows only, whatever the index's key: a value unique across
+save's own connection and transaction — after EF Core's savepoint is rolled back to, so on SQLite and PostgreSQL the
+`Db.Transaction` around a refused save goes on; SQL Server under `XACT_ABORT ON` has rolled the whole transaction back,
+and the holder is read on a connection of its own. It is read among the refused row's own tenant's rows only, whatever the index's key: a value unique across
 every tenant (`Unique`) that another tenant holds never reads that tenant's row, and is refused with the catalog's
 sentence. So is a clash no stored row can be read for — two rows of one save holding the value, a row a concurrent save
 has not committed yet. `Refused` runs per refusal, so a resource string follows the reader's culture. The value is held

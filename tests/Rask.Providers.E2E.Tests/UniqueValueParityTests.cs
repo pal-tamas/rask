@@ -159,19 +159,25 @@ public abstract class UniqueValueParityTests(ProviderLeg leg) : ParityTests<Ferr
     }
 
     // PostgreSQL aborts a transaction at its first error: the holder is read after EF Core's savepoint is rolled back to,
-    // so the work around the refused save goes on and commits.
+    // so the work around the refused save goes on and commits. SQL Server under XACT_ABORT ON has rolled the whole
+    // transaction back on the refused statement: the holder is read on a connection of its own, and still named.
     [Fact]
-    public async Task A_callsign_refused_inside_a_transaction_names_the_ferry_and_leaves_the_transaction_usable()
+    public async Task A_callsign_refused_inside_a_transaction_names_the_ferry_and_leaves_the_transaction_as_the_database_does()
     {
         RequireServer();
         await SaveAsync(Acme, Ferry.Named("Sirius", callsign: "S-1"));
+        bool sqlServer;
+        await using (var probe = Open())
+        {
+            sqlServer = probe.Database.IsSqlServer();
+        }
 
-        var refused = await Configured(async () =>
+        var (refused, ended) = await Configured(async () =>
         {
             using (TenantInFlight.Use(Acme))
             {
                 UnprocessableContent? said = null;
-                await Db.Transaction(async () =>
+                var ended = await Record.ExceptionAsync(() => Db.Transaction(async () =>
                 {
                     await using (var db = Open())
                     {
@@ -179,16 +185,23 @@ public abstract class UniqueValueParityTests(ProviderLeg leg) : ParityTests<Ferr
                         said = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => db.SaveChangesAsync(Ct));
                     }
 
-                    await using var next = Open();
-                    next.Add(Ferry.Named("Altair", callsign: "S-2"));
-                    await next.SaveChangesAsync(Ct);
-                }, manyAggregates: "The refused ferry and the one saved after it", cancellationToken: Ct);
-                return said!;
+                    if (!sqlServer)
+                    {
+                        await using var next = Open();
+                        next.Add(Ferry.Named("Altair", callsign: "S-2"));
+                        await next.SaveChangesAsync(Ct);
+                    }
+                }, manyAggregates: "The refused ferry and the one saved after it", cancellationToken: Ct));
+                return (said!, ended);
             }
         });
 
         Assert.Equal(["Sirius already answers to this callsign."], refused.Errors["Callsign"]);
-        Assert.Equal(2, await CountAsync());
+        if (!sqlServer)
+        {
+            Assert.Null(ended);
+            Assert.Equal(2, await CountAsync());
+        }
     }
 
     private protected override FerryDbContext Open() => Leg.Open<FerryDbContext>(static o => new FerryDbContext(o));

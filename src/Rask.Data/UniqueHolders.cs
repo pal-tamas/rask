@@ -16,7 +16,8 @@ namespace Rask.Data;
 ///     <para>
 ///         Two reads, both through the refusing context's connection and its transaction, when it is in one: the clashing
 ///         row's key, from the aggregate's rows the index holds — its filter and the refused row's own key aside — and then
-///         that row's read face, by its key.
+///         that row's read face, by its key. Where the database has ended the transaction itself (SQL Server under
+///         <c>XACT_ABORT ON</c>), both run on a connection of their own.
 ///     </para>
 ///     <para>
 ///         <b>Never another tenant's row.</b> Both reads keep the context's tenant filter, and the first is pinned to the
@@ -78,7 +79,31 @@ internal static class UniqueHolders
             return null;
         }
 
-        var found = await KeyOf(context, entityType.ClrType, ours, key.Properties, cancellationToken).ConfigureAwait(false);
+        // SQL Server under XACT_ABORT ON has rolled the whole transaction back on the refused statement: there is no
+        // transaction left to read in, so both reads run on a connection of their own, through a fresh context of the
+        // refused one's type and options.
+        if (context.Database.CurrentTransaction?.GetDbTransaction() is { Connection: null })
+        {
+            using var left = AmbientTransaction.LeaveIfEnded();
+            if (NoOverlapViolation.Fresh(context) is not { } fresh)
+            {
+                return null;
+            }
+
+            await using (fresh.ConfigureAwait(false))
+            {
+                return await ReadAsync(fresh, holder, ours, key.Properties, cancellationToken).ConfigureAwait(false);
+            }
+        }
+
+        return await ReadAsync(context, holder, ours, key.Properties, cancellationToken).ConfigureAwait(false);
+    }
+
+    // The clashing row's key through context, then its read face through a read context on context's connection.
+    private static async Task<object?> ReadAsync(
+        DbContext context, Type holder, LambdaExpression ours, IReadOnlyList<IProperty> key, CancellationToken cancellationToken)
+    {
+        var found = await KeyOf(context, ours.Parameters[0].Type, ours, key, cancellationToken).ConfigureAwait(false);
         if (found is null)
         {
             return null;
@@ -88,7 +113,7 @@ internal static class UniqueHolders
         await using (read.ConfigureAwait(false))
         {
             OnConnectionOf(read, context);
-            if (read.Model.GetEntityTypes().FirstOrDefault(t => t.ClrType == holder) is not { } face || ByKey(face, key.Properties, found) is not { } byKey)
+            if (read.Model.GetEntityTypes().FirstOrDefault(t => t.ClrType == holder) is not { } face || ByKey(face, key, found) is not { } byKey)
             {
                 return null;
             }

@@ -12,7 +12,8 @@ namespace Rask.Values;
 /// </summary>
 /// <remarks>
 ///     <para>
-///         The holder is read as each refusal is made, through the refusing save's connection and transaction, among the
+///         The holder is read as each refusal is made, through the refusing save's connection and transaction (one of its
+///         own where the database ended the transaction, as SQL Server under <c>XACT_ABORT ON</c> does), among the
 ///         refused row's own tenant's rows only: a value unique across every tenant never names another tenant's row.
 ///         <see cref="Refused" /> runs then too, so a resource string follows the reader's culture.
 ///     </para>
