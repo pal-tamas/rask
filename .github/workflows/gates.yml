@@ -403,7 +403,7 @@ jobs:
       # only needs its version (scripts/lib/test_cache.py, RASK_DOTNET_VERSION), not the SDK: setup-dotnet takes
       # `11.0.x` as the install script's channel 11.0, whose latest SDK is where aka.ms sends the channel's archive —
       # asked here in one request instead of the 5 s download the critical path paid for it (ci run 50499863327).
-      # No answer, and the plan installs it as before.
+      # No answer, and the plan installs it as before; the coverage job keys its marker with the same version.
       - id: sdk
         if: steps.policy.outputs.cache == 'skip' || steps.policy.outputs.reuse == 'true'
         continue-on-error: true   # no answer: setup-dotnet below
