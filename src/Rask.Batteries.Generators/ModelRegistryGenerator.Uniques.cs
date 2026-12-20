@@ -83,7 +83,7 @@ public sealed partial class ModelRegistryGenerator
                 .Append(unique.Tenant ? "true" : "false").Append(", new global::System.Type[] { ")
                 .Append(string.Join(", ", unique.By.Select(static b => "typeof(" + b + ")"))).Append(" }, ")
                 .Append(unique.Rows ?? "null").Append(", ").Append(unique.Condition is { } c ? CodeText.Literal(c) : "null")
-                .Append(unique.Refused is { } r ? ", " + r : "").AppendLine(");");
+                .Append(unique.Sentence is { } r ? ", " + r : "").AppendLine(");");
         }
     }
 
@@ -95,5 +95,5 @@ public sealed partial class ModelRegistryGenerator
         EquatableArray<string> By,
         string? Rows,
         string? Condition,
-        string? Refused);
+        string? Sentence);
 }

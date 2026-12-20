@@ -116,7 +116,7 @@ public static class UniqueIndexes
         var index = modelBuilder.Entity(entityType.ClrType).HasIndex([.. key.Distinct(StringComparer.Ordinal)]).IsUnique();
         index.HasAnnotation(UniqueViolation.Annotation, unique.Display);
         index.HasAnnotation(UniqueViolation.FieldAnnotation, string.Join(',', fields.Distinct(StringComparer.Ordinal)));
-        if (unique.Refused is { } refused)
+        if (unique.Sentence is { } refused)
         {
             UniqueNaming.RememberDefault(index.Metadata, refused);
         }
@@ -131,5 +131,5 @@ public static class UniqueIndexes
         new($"'{entityType.ClrType.Name}.{unique.Property}' is unique within what its type {why}.");
 
     private sealed record UniqueDeclaration(
-        string Property, string Display, bool Tenant, Type[] By, LambdaExpression? Rows, string? Condition, Func<string>? Refused);
+        string Property, string Display, bool Tenant, Type[] By, LambdaExpression? Rows, string? Condition, Func<string>? Sentence);
 }
