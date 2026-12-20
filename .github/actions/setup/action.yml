@@ -5,6 +5,12 @@ description: >-
   Run it AFTER actions/checkout (this action's file has to be on disk first).
 
 inputs:
+  sdk-version:
+    description: >-
+      The SDK to install: global.json's band (11.0.x) by default, or the exact version a gate's plan keyed its caches
+      with (gates.yml, the plan's `sdk`), so what a gate runs on is the SDK its build and test-result keys name.
+    required: false
+    default: 11.0.x
   workloads:
     description: >-
       Space-separated workloads to install (e.g. "wasm-tools"). Empty installs none —
@@ -40,7 +46,7 @@ runs:
       env:
         DOTNET_INSTALL_DIR: ${{ runner.temp }}/dotnet
       with:
-        dotnet-version: 11.0.x
+        dotnet-version: ${{ inputs.sdk-version }}
 
     # Keyed on the versions, not the project files: with central package management every version is in
     # Directory.Packages.props, and a key over **/*.csproj saved a new 1.8 GB copy for every project edit.

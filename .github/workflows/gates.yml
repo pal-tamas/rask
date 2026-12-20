@@ -185,7 +185,8 @@ jobs:
           # are one per shard: a browser has one clipboard. The Rask.Server journeys need no site and are two
           # jobs of their own: the Kit*, Runtime* and Ui* classes (1098 of 2388 test-seconds, run 46520207053)
           # and the rest; the C* classes (168 test-seconds) went to the first on 2026-12-19 (run 50460655364: 936 against 1239), and the E* ones (161)
-          # later that day (run 50475001067: 902 against 1215). Three shards until 2026-12-01 ran 6, 9 and 12.5 minutes of journeys; the
+          # later that day (run 50475001067: 902 against 1215), and the M* ones (66, ModalClosedAfterSlowSubmitTests 63) on
+          # 2026-12-20 (run 50499863327: 874 against 998 test-seconds, 132 against 172 s of journeys). Three shards until 2026-12-01 ran 6, 9 and 12.5 minutes of journeys; the
           # slowest shard is the WHOLE run's time on a change that reaches the site, so re-deal when one
           # drifts. A shard cannot be shorter than its longest class, whose journeys run one at a time
           # (UiKitActionsTests, UiKitKeyboardRingTests: about seven minutes each).
@@ -226,9 +227,9 @@ jobs:
               {"set": "push", "deps": true, "name": "devtools E2E + WASM E2E + benchmarks + CLI build 1/2", "build": "bench+cli+devtools+wasm-e2e", "pack": true, "parts": [{"when": "devtools", "run": "scripts/run-devtools-e2e-local.sh", "browser": true, "wasm": true}, {"when": "wasm", "run": "scripts/run-wasm-e2e-local.sh", "browser": true, "wasm": true}, {"when": "bench", "run": "scripts/run-benchmarks-local.sh"}, {"when": "packaging", "run": "RASK_CLI_SHARD=1 scripts/run-cli-build-e2e.sh", "feed": true, "wasm": true}]},
               {"set": "push", "when": "scripts",   "name": "gate scripts",       "run": "scripts/run-unit-local.sh --lane-slots $(nproc)", "part": "checks"},
               {"set": "push", "when": "providers", "name": "providers SQL Server 1+2/3", "run": "RASK_PROVIDERS_LEG='sqlserver-1 sqlserver-2' scripts/run-providers-local.sh", "build": "providers"},
-              {"set": "push", "when": "server",    "name": "server E2E 1/2",     "run": "scripts/run-e2e-local.sh", "browser": true, "suite": "server", "filter": "FullyQualifiedName~Rask.Server.E2E.Tests.Kit|FullyQualifiedName~Rask.Server.E2E.Tests.Runtime|FullyQualifiedName~Rask.Server.E2E.Tests.Ui|FullyQualifiedName~Rask.Server.E2E.Tests.C|FullyQualifiedName~Rask.Server.E2E.Tests.E", "build": "e2e-server", "pack": true},
+              {"set": "push", "when": "server",    "name": "server E2E 1/2",     "run": "scripts/run-e2e-local.sh", "browser": true, "suite": "server", "filter": "FullyQualifiedName~Rask.Server.E2E.Tests.Kit|FullyQualifiedName~Rask.Server.E2E.Tests.Runtime|FullyQualifiedName~Rask.Server.E2E.Tests.Ui|FullyQualifiedName~Rask.Server.E2E.Tests.C|FullyQualifiedName~Rask.Server.E2E.Tests.E|FullyQualifiedName~Rask.Server.E2E.Tests.M", "build": "e2e-server", "pack": true},
               {"set": "push", "deps": true, "when": "code",                    "name": "analyzers 6/6",      "wasm": true, "run": "scripts/run-unit-local.sh --lane-slots $(nproc)", "part": "analyzers-6"},
-              {"set": "push", "when": "server",    "name": "server E2E 2/2",     "run": "scripts/run-e2e-local.sh", "browser": true, "suite": "server", "filter": "FullyQualifiedName~Rask.Server.E2E.Tests&FullyQualifiedName!~Rask.Server.E2E.Tests.Kit&FullyQualifiedName!~Rask.Server.E2E.Tests.Runtime&FullyQualifiedName!~Rask.Server.E2E.Tests.Ui&FullyQualifiedName!~Rask.Server.E2E.Tests.C&FullyQualifiedName!~Rask.Server.E2E.Tests.E", "build": "e2e-server"},
+              {"set": "push", "when": "server",    "name": "server E2E 2/2",     "run": "scripts/run-e2e-local.sh", "browser": true, "suite": "server", "filter": "FullyQualifiedName~Rask.Server.E2E.Tests&FullyQualifiedName!~Rask.Server.E2E.Tests.Kit&FullyQualifiedName!~Rask.Server.E2E.Tests.Runtime&FullyQualifiedName!~Rask.Server.E2E.Tests.Ui&FullyQualifiedName!~Rask.Server.E2E.Tests.C&FullyQualifiedName!~Rask.Server.E2E.Tests.E&FullyQualifiedName!~Rask.Server.E2E.Tests.M", "build": "e2e-server"},
               {"set": "push", "deps": true, "when": "code",                    "name": "unit 1/6",           "wasm": true, "run": "scripts/run-unit-local.sh --lane-slots $(nproc)", "part": "unit-1"},
               {"set": "push", "deps": true, "when": "code",                    "name": "unit 2/6",           "wasm": true, "run": "scripts/run-unit-local.sh --lane-slots $(nproc)", "part": "unit-2"},
               {"set": "push", "deps": true, "when": "code",                    "name": "unit 3/6",           "run": "scripts/run-unit-local.sh --lane-slots $(nproc)", "part": "unit-3", "browser": true},
@@ -403,9 +404,9 @@ jobs:
       # only needs its version (scripts/lib/test_cache.py, RASK_DOTNET_VERSION), not the SDK: setup-dotnet takes
       # `11.0.x` as the install script's channel 11.0, whose latest SDK is where aka.ms sends the channel's archive —
       # asked here in one request instead of the 5 s download the critical path paid for it (ci run 50499863327).
-      # No answer, and the plan installs it as before; the coverage job keys its marker with the same version.
+      # No answer, and the plan installs it as before; the coverage job keys its marker with the same version. Asked on
+      # every run (2026-12-20): every gate installs exactly this version, and looks its build up with it before its setup.
       - id: sdk
-        if: steps.policy.outputs.cache == 'skip' || steps.policy.outputs.reuse == 'true'
         continue-on-error: true   # no answer: setup-dotnet below
         run: |
           location="$(curl -sSI --max-time 20 --retry 2 https://aka.ms/dotnet/11.0/dotnet-sdk-linux-x64.tar.gz \
@@ -521,6 +522,7 @@ jobs:
       - if: steps.verdict.outputs.go == 'true'
         uses: ./.github/actions/setup
         with:
+          sdk-version: ${{ needs.plan.outputs.sdk || '11.0.x' }}
           workloads: wasm-tools
 
       # A site already published from these inputs is not published again (scripts/lib/site_key.sh).
@@ -657,6 +659,7 @@ jobs:
       - if: steps.verdict.outputs.go == 'true'
         uses: ./.github/actions/setup
         with:
+          sdk-version: ${{ needs.plan.outputs.sdk || '11.0.x' }}
           workloads: wasm-tools
 
       - id: key
@@ -718,12 +721,64 @@ jobs:
           FAIL_FAST_TOKEN: ${{ github.token }}
         run: scripts/lib/fail_fast.sh check
 
+      # BUILD ONCE, SHARED BY EXACT INPUTS (owner, 2026-12-18; scripts/lib/build_cache.sh): a gate that compiles — a unit
+      # shard, a provider leg — takes the outputs of an earlier run that compiled the very same inputs (a compile's own:
+      # sources, Directory.*, pins, SDK, properties, the generators — no workflow or gate script but the one that builds),
+      # verified file by file against this checkout, and compiles nothing. Otherwise it builds, and the gate that shares
+      # (every unit shard; the provider leg marked `pack`) uploads what its build wrote. Never on the daily full run.
+      # AHEAD OF THE SETUP (2026-12-20, CI under five minutes): the key needs no SDK, only the version the plan resolved
+      # (its `sdk`, which the setup below then installs exactly), and a unit shard that takes a build skips the
+      # wasm-tools workload. With no version from the plan, or on a car that waits for its one build job, no lookup: the
+      # gate builds.
+      - name: The build cache
+        id: bcache
+        if: >-
+          env.PREBUILT_WAIT != '1' && needs.plan.outputs.sdk != ''
+          && (matrix.gate.build || startsWith(matrix.gate.part || '', 'unit-'))
+        continue-on-error: true   # no answer: the gate builds
+        env:
+          RASK_DOTNET_VERSION: ${{ needs.plan.outputs.sdk }}
+          GH_TOKEN: ${{ github.token }}
+          GATE: ${{ toJSON(matrix.gate) }}
+          REUSE: ${{ needs.plan.outputs.reuse }}
+          RASK_COVERAGE: ${{ startsWith(matrix.gate.part || '', 'unit-') && '1' || '' }}
+          RASK_UNIT_ZERO_HOME: '5'
+          RASK_TEST_SCOPE: ${{ needs.plan.outputs.mode == 'scoped' && 'affected' || '' }}
+          RASK_FORMAT_SCOPE: ${{ needs.plan.outputs.range != '' && 'range' || '' }}
+          RASK_SCOPE_RANGE: ${{ needs.plan.outputs.range }}
+        run: scripts/lib/build_cache.sh lookup >> "$GITHUB_OUTPUT"
+      - name: The cached build
+        if: steps.bcache.outputs.run != ''
+        continue-on-error: true   # no pack: the gate builds
+        uses: actions/download-artifact@v8
+        with:
+          name: ${{ steps.bcache.outputs.artifact }}
+          path: ${{ runner.temp }}/build-cache
+          run-id: ${{ steps.bcache.outputs.run }}
+          github-token: ${{ github.token }}
+      - name: Use it if it is this checkout's build
+        id: bcached
+        if: steps.bcache.outputs.run != ''
+        env:
+          RASK_DOTNET_VERSION: ${{ needs.plan.outputs.sdk }}
+          GATE: ${{ toJSON(matrix.gate) }}
+          RASK_COVERAGE: ${{ startsWith(matrix.gate.part || '', 'unit-') && '1' || '' }}
+          RASK_BUILD_PROJECTS: ${{ steps.bcache.outputs.projects }}
+        run: |
+          if scripts/lib/build_cache.sh restore "$RUNNER_TEMP/build-cache/build.tar.zst"; then
+            echo "ok=1" >> "$GITHUB_OUTPUT"
+          fi
+
       # The wasm-tools workload only where a gate builds or evaluates a WebAssembly app that relinks natively (its `wasm`):
       # the analyzer shards, the scaffolds, the WASM fixtures and the unit shards that reference Rask.Wasm. The rest
-      # skip its 680 MB restore (2026-12-19).
+      # skip its 680 MB restore (2026-12-19), and so does a unit shard that took its build from the cache above: it
+      # compiles nothing (2026-12-20). The SDK is the exact one the plan keyed the caches with.
       - uses: ./.github/actions/setup
         with:
-          workloads: ${{ matrix.gate.wasm && 'wasm-tools' || '' }}
+          sdk-version: ${{ needs.plan.outputs.sdk || '11.0.x' }}
+          workloads: >-
+            ${{ matrix.gate.wasm && !(startsWith(matrix.gate.part || '', 'unit-') && steps.bcached.outputs.ok == '1')
+                && 'wasm-tools' || '' }}
           playwright: ${{ matrix.gate.browser && 'true' || 'false' }}
 
       # BUILD ONCE PER RUN: a unit shard takes the outputs the `build` job compiled for every unit shard of the run (or
@@ -749,46 +804,6 @@ jobs:
         if: env.PREBUILT_RUN != ''
         run: |
           if printf '%s\n' $PREBUILT_PROJECTS | python3 scripts/lib/unit_build.py restore . coverage=1 "$RUNNER_TEMP/unit-build/unit-build.tar.zst"; then
-            echo "ok=1" >> "$GITHUB_OUTPUT"
-          fi
-
-      # BUILD ONCE, SHARED BY EXACT INPUTS (owner, 2026-12-18; scripts/lib/build_cache.sh): a gate that compiles — a unit
-      # shard, a provider leg — takes the outputs of an earlier run that compiled the very same inputs (a compile's own:
-      # sources, Directory.*, pins, SDK, properties, the generators — no workflow or gate script but the one that builds),
-      # verified file by file against this checkout, and compiles nothing. Otherwise it builds, and the gate that shares
-      # (every unit shard; the provider leg marked `pack`) uploads what its build wrote. Never on the daily full run.
-      - name: The build cache
-        id: bcache
-        if: steps.prebuilt.outputs.ok != '1' && (matrix.gate.build || startsWith(matrix.gate.part || '', 'unit-'))
-        continue-on-error: true   # no answer: the gate builds
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GATE: ${{ toJSON(matrix.gate) }}
-          REUSE: ${{ needs.plan.outputs.reuse }}
-          RASK_COVERAGE: ${{ startsWith(matrix.gate.part || '', 'unit-') && '1' || '' }}
-          RASK_UNIT_ZERO_HOME: '5'
-          RASK_TEST_SCOPE: ${{ needs.plan.outputs.mode == 'scoped' && 'affected' || '' }}
-          RASK_FORMAT_SCOPE: ${{ needs.plan.outputs.range != '' && 'range' || '' }}
-          RASK_SCOPE_RANGE: ${{ needs.plan.outputs.range }}
-        run: scripts/lib/build_cache.sh lookup >> "$GITHUB_OUTPUT"
-      - name: The cached build
-        if: steps.bcache.outputs.run != ''
-        continue-on-error: true   # no pack: the gate builds
-        uses: actions/download-artifact@v8
-        with:
-          name: ${{ steps.bcache.outputs.artifact }}
-          path: ${{ runner.temp }}/build-cache
-          run-id: ${{ steps.bcache.outputs.run }}
-          github-token: ${{ github.token }}
-      - name: Use it if it is this checkout's build
-        id: bcached
-        if: steps.bcache.outputs.run != ''
-        env:
-          GATE: ${{ toJSON(matrix.gate) }}
-          RASK_COVERAGE: ${{ startsWith(matrix.gate.part || '', 'unit-') && '1' || '' }}
-          RASK_BUILD_PROJECTS: ${{ steps.bcache.outputs.projects }}
-        run: |
-          if scripts/lib/build_cache.sh restore "$RUNNER_TEMP/build-cache/build.tar.zst"; then
             echo "ok=1" >> "$GITHUB_OUTPUT"
           fi
 
@@ -1024,6 +1039,7 @@ jobs:
           ref: ${{ inputs.ref }}
       - uses: ./.github/actions/setup
         with:
+          sdk-version: ${{ needs.plan.outputs.sdk || '11.0.x' }}
           workloads: wasm-tools
       - id: key
         env:
@@ -1229,6 +1245,7 @@ jobs:
 
       - uses: ./.github/actions/setup
         with:
+          sdk-version: ${{ needs.plan.outputs.sdk || '11.0.x' }}
           workloads: wasm-tools
 
       # The key, taken on the checkout as it came, before the build writes anything.
