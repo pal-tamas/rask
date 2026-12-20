@@ -40,6 +40,10 @@ internal static partial class UniqueShape
         return found;
     }
 
+    /// <summary>Whether <paramref name="type" /> says <c>UniqueRefused</c>: the app's own sentence for a clash, its static <c>Refused</c>.</summary>
+    public static bool SaysRefused(INamedTypeSymbol type) =>
+        type.AllInterfaces.Any(static i => i is { Name: "UniqueRefused", Arity: 0 } && IsRaskValues(i));
+
     /// <summary>The entity of the <c>UniqueWhen&lt;TEntity&gt;</c> <paramref name="type" /> says, or null.</summary>
     public static INamedTypeSymbol? WhenOf(INamedTypeSymbol type) =>
         type.AllInterfaces.FirstOrDefault(static i => i is { Name: "UniqueWhen", Arity: 1 } && IsRaskValues(i))?.TypeArguments[0] as INamedTypeSymbol;

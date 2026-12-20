@@ -8,7 +8,7 @@ using Rask.Generators.Shared;
 namespace Rask.Batteries.Generators;
 
 // Each unique property — a value object saying Unique<…> of itself: the declaration of its index — the tenant, the aggregates the type arguments name, the value's
-// UniqueWhen condition — which the runtime makes once the model holds every relationship (UniqueIndexes). A type argument this cannot read is left out here and reported by RASK323/RASK324.
+// UniqueWhen condition, its UniqueRefused sentence — which the runtime makes once the model holds every relationship (UniqueIndexes). A type argument this cannot read is left out here and reported by RASK323/RASK324.
 public sealed partial class ModelRegistryGenerator
 {
     private const string DisplayAttribute = "System.ComponentModel.DataAnnotations.DisplayAttribute";
@@ -48,13 +48,19 @@ public sealed partial class ModelRegistryGenerator
                 rows = use.Declared.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) + ".When";
             }
 
+            // The app's own sentence, read as each refusal is made (so it follows the culture).
+            var refused = UniqueShape.SaysRefused(use.Declared)
+                ? "() => " + use.Declared.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) + ".Refused"
+                : null;
+
             specs.Add(new UniqueSpec(
                 property.Name,
                 DisplayOf(property),
                 tenant,
                 new EquatableArray<string>([.. by]),
                 rows,
-                condition));
+                condition,
+                refused));
         }
 
         return new EquatableArray<UniqueSpec>([.. specs]);
@@ -76,7 +82,8 @@ public sealed partial class ModelRegistryGenerator
                 .Append(CodeText.Literal(unique.Property)).Append(", ").Append(CodeText.LiteralOrNull(unique.Display)).Append(", ")
                 .Append(unique.Tenant ? "true" : "false").Append(", new global::System.Type[] { ")
                 .Append(string.Join(", ", unique.By.Select(static b => "typeof(" + b + ")"))).Append(" }, ")
-                .Append(unique.Rows ?? "null").Append(", ").Append(unique.Condition is { } c ? CodeText.Literal(c) : "null").AppendLine(");");
+                .Append(unique.Rows ?? "null").Append(", ").Append(unique.Condition is { } c ? CodeText.Literal(c) : "null")
+                .Append(unique.Refused is { } r ? ", " + r : "").AppendLine(");");
         }
     }
 
@@ -87,5 +94,6 @@ public sealed partial class ModelRegistryGenerator
         bool Tenant,
         EquatableArray<string> By,
         string? Rows,
-        string? Condition);
+        string? Condition,
+        string? Refused);
 }

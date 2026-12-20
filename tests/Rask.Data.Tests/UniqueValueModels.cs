@@ -186,3 +186,23 @@ public sealed class Wagon : Aggregate<Guid>, IBelongsTo<GuidShop>
 
     public static Wagon Of(string load, string plate) => new() { Load = BaleLabel.Create(load), Plate = WagonPlate.Create(plate) };
 }
+
+/// <summary>
+///     A radio's callsign: unique within the tenant, and refused in the app's own words (TA's VAT number, 2026-12-19) — read
+///     as each refusal is made, so in the reader's language.
+/// </summary>
+public sealed partial record RadioCallsign(string Value) : Text(Value, MaxLength: 16), Unique<GuidShop>, UniqueRefused
+{
+    public static string Refused =>
+        System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "hu" ? "Ez a hívójel már foglalt." : "That callsign is taken.";
+}
+
+/// <summary>A tenant's radio, known by its callsign.</summary>
+public sealed class Radio : Aggregate<Guid>, IBelongsTo<GuidShop>
+{
+    private Radio() { }
+
+    public RadioCallsign Callsign { get; private set; }
+
+    public static Radio Called(string callsign) => new() { Callsign = RadioCallsign.Create(callsign) };
+}

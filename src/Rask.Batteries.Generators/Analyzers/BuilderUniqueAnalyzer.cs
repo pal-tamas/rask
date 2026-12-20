@@ -60,11 +60,14 @@ public sealed class BuilderUniqueAnalyzer : DiagnosticAnalyzer
                 return;
             }
 
-            start.RegisterOperationAction(Analyze, OperationKind.Invocation);
+            // Which properties of the app's entities hold each value object: a type held by more than the one property the
+            // index is over is no type that can say Unique — its uniqueness is that property's (EF Core's index).
+            var holders = new Lazy<Dictionary<ITypeSymbol, int>>(() => Holders(start.Compilation), isThreadSafe: true);
+            start.RegisterOperationAction(operation => Analyze(operation, holders), OperationKind.Invocation);
         });
     }
 
-    private static void Analyze(OperationAnalysisContext context)
+    private static void Analyze(OperationAnalysisContext context, Lazy<Dictionary<ITypeSymbol, int>> holders)
     {
         var call = (IInvocationOperation)context.Operation;
         if (!string.Equals(call.TargetMethod.Name, "IsUnique", StringComparison.Ordinal) || Argument(call, 0)?.ConstantValue is { HasValue: true, Value: false } ||
@@ -79,7 +82,7 @@ public sealed class BuilderUniqueAnalyzer : DiagnosticAnalyzer
         // key to each other row. More values (a record kept once over twelve columns), two keys to one aggregate, or a
         // reference alone (one-to-one) is no value object's to say — docs/domain.md keeps those as EF's own index.
         var columns = Columns(argument);
-        if (columns is null || !SaidByOneValue(entity, columns))
+        if (columns is null || !SaidByOneValue(entity, columns) || Filtered(index))
         {
             return;
         }
@@ -93,6 +96,12 @@ public sealed class BuilderUniqueAnalyzer : DiagnosticAnalyzer
             .Select(static p => BelongsToShape.TargetOf(p.Type)).OfType<INamedTypeSymbol>().ToList();
         var single = columns.First(c => !string.Equals(c, AggregateShape.TenantColumn, StringComparison.Ordinal) &&
                                         (Property(entity, c) is not { } p || BelongsToShape.TargetOf(p.Type) is null));
+        if (Property(entity, single) is { } property &&
+            ValueOf(property.Type) is var held && OwnType(held) && holders.Value.TryGetValue(held, out var holding) && holding > 1)
+        {
+            return;
+        }
+
         if (Property(entity, single) is { } property)
         {
             var tenant = columns.Contains(AggregateShape.TenantColumn) ? AggregateShape.TenantOf(entity) : null;
@@ -125,6 +134,92 @@ public sealed class BuilderUniqueAnalyzer : DiagnosticAnalyzer
     // Whether `columns` are what a value object saying Unique<…> on one of them makes the index over: exactly one column
     // that is a value of the row (not a reference), and every other the tenant or the one key the row has to an aggregate,
     // each aggregate named once — the type arguments name aggregates, so two keys to one could not be told apart.
+    // A filtered index — HasFilter's SQL or Where's rows, before IsUnique or after it — is unique among some rows only: EF
+    // Core's own, refused in the app's words with .Refused(…), never a plain Unique value's.
+    private static bool Filtered(IInvocationOperation index)
+    {
+        IOperation current = index;
+        while (FluentNext(current) is { } next)
+        {
+            if (next.TargetMethod.Name is "HasFilter" or "Where")
+            {
+                return true;
+            }
+
+            current = next;
+        }
+
+        return false;
+    }
+
+    // The call the chain goes on with: the one whose receiver (an extension's first argument) is this one.
+    private static IInvocationOperation? FluentNext(IOperation current)
+    {
+        var parent = current.Parent;
+        while (parent is IConversionOperation)
+        {
+            parent = parent.Parent;
+        }
+
+        return parent switch
+        {
+            IInvocationOperation next when ReferenceEquals(Unwrapped(Receiver(next)), current) || ReferenceEquals(next.Instance, parent) => next,
+            IArgumentOperation { Parent: IInvocationOperation next } argument when next.TargetMethod.IsExtensionMethod &&
+                ReferenceEquals(next.Arguments.FirstOrDefault(), argument) => next,
+            _ => null,
+        };
+    }
+
+    private static Dictionary<ITypeSymbol, int> Holders(Compilation compilation)
+    {
+        var holders = new Dictionary<ITypeSymbol, int>(SymbolEqualityComparer.Default);
+        foreach (var type in Types(compilation.Assembly.GlobalNamespace))
+        {
+            if (!AggregateShape.IsEntity(type) || AggregateShape.IsInfrastructure(type))
+            {
+                continue;
+            }
+
+            foreach (var property in type.GetMembers().OfType<IPropertySymbol>().Where(static p => !p.IsStatic && !p.IsIndexer))
+            {
+                var value = ValueOf(property.Type);
+                if (OwnType(value))
+                {
+                    holders[value] = holders.TryGetValue(value, out var count) ? count + 1 : 1;
+                }
+            }
+        }
+
+        return holders;
+    }
+
+    // A type of the app's own that could say Unique of itself: a value object or a typed id — not a string, a number, a Guid
+    // or an enum, which first need a value object of their own (the message says so).
+    private static bool OwnType(ITypeSymbol type) =>
+        type is INamedTypeSymbol { SpecialType: SpecialType.None, TypeKind: not TypeKind.Enum, DeclaringSyntaxReferences.Length: > 0 };
+
+    private static IEnumerable<INamedTypeSymbol> Types(INamespaceSymbol space)
+    {
+        foreach (var member in space.GetMembers())
+        {
+            if (member is INamespaceSymbol inner)
+            {
+                foreach (var type in Types(inner))
+                {
+                    yield return type;
+                }
+            }
+            else if (member is INamedTypeSymbol type)
+            {
+                yield return type;
+                foreach (var nested in type.GetTypeMembers())
+                {
+                    yield return nested;
+                }
+            }
+        }
+    }
+
     private static bool SaidByOneValue(INamedTypeSymbol entity, List<string> columns)
     {
         var values = 0;

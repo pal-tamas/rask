@@ -366,6 +366,11 @@ them until tagged releases begin.
 - **Rask.Ui's editor engine follows upstream: the tree re-resolved.** `ui-editor.js` grows by 235 bytes (455329 -> 455564), within the 2048 bytes the owner lets it grow unattended (`maxGrowthBytes`, `scripts/upstream/followers.json`).
 
 ### Added
+- **A `Unique<…>` value object can say its own refusal: `UniqueRefused`** (Rask.Core, Rask.Data, Rask.Batteries.Generators;
+  2026-12-20). A value that no two rows may share was refused only with the catalog's sentence of its `[Display]` name;
+  TA's VAT number and pump host must stay in TA's words. The value object says `UniqueRefused` and its static `Refused`
+  (`public static string Refused => Texts.VatNumberTaken;`), read as each refusal is made, so it follows the reader's
+  culture — the value object's counterpart of an index's `.Refused(() => …)` ([what a refusal says](docs/data.md#unique-values)).
 - **`.Refused(message)` gives a unique index kept as EF Core's own the app's own refusal** (Rask.Data; owner,
   2026-12-19). A composite or one-to-one unique index no `Unique<…>` value says is refused under its fields with the
   catalog's sentence of their display names, which over many columns says too much (TA: a fueling kept once over twelve
@@ -691,6 +696,13 @@ them until tagged releases begin.
   `ConfirmLeaveLeave` read "Elveti a módosításokat?", "Mégse" and "Elvetés" now.
 
 ### Fixed
+- **RASK325 no longer asks for `Unique<…>` on a type other entities hold, nor on a filtered index** (Rask.Batteries.Generators;
+  2026-12-20). `Unique<…>` on a type makes an index on every property that holds it, so following the suggestion for a
+  value object or typed id another property holds too (Eszaf: a VIN and a driver card number the tachograph rows hold, a
+  period id many rows hold) would have added unique indexes there. And an index with `HasFilter(…)` or `.Where(…)` is
+  unique among some rows only: EF Core's own, refused with `.Refused(…)`. Neither is flagged now.
+- **RASK297 no longer fires on EF Core's model builder** (Rask.Batteries.Generators; 2026-12-20). `b.Ignore(p => p.FirstDay)`
+  of a computed getter names the member and never runs it as a query.
 - **A migration that changes only a column's default leaves the column alone on SQL Server** (Rask.SqlServer). EF Core
   counts the old default constraint's name among the column's annotations, so dropping a named default
   (`.OldAnnotation("Relational:DefaultConstraintName", …)`) wrote a full `ALTER TABLE … ALTER COLUMN`, which SQL Server

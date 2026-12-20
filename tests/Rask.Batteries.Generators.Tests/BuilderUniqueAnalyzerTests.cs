@@ -29,6 +29,8 @@ public sealed class BuilderUniqueAnalyzerTests
 
             public sealed partial record PartName(string Value) : Text(Value);
 
+            public sealed partial record CardNumber(string Value) : Text(Value);
+
             public sealed class Pump : Aggregate<Guid>;
 
             public sealed class Pistol : Aggregate<Guid>;
@@ -88,12 +90,12 @@ public sealed class BuilderUniqueAnalyzerTests
             {
                 private Card() { }
                 public BelongsTo<Provider> Provider { get; private set; }
-                public ChipCode Number { get; private set; } = null!;
+                public CardNumber Number { get; private set; } = null!;
                 public static void Configure(EntityTypeBuilder<Card> b) => b.HasIndex(x => new { x.Provider, x.Number }).IsUnique();
             }
             """);
 
-    private static Task<IReadOnlyList<Diagnostic>> Analyzed(string configure) =>
+    private static Task<IReadOnlyList<Diagnostic>> Analyzed(string configure, string more = "") =>
         ModelStateAnalyzerHarness.RunAsync(new BuilderUniqueAnalyzer(), $$"""
             using System;
             using Microsoft.EntityFrameworkCore;
@@ -137,6 +139,8 @@ public sealed class BuilderUniqueAnalyzerTests
                 protected override void OnModelCreating(ModelBuilder modelBuilder) =>
                     modelBuilder.Entity<Note>().HasIndex(n => n.Code).IsUnique();
             }
+
+            {{more}}
             """);
 
     [Fact]
@@ -243,8 +247,144 @@ public sealed class BuilderUniqueAnalyzerTests
 
         var card = Assert.Single(diagnostics, static d => d.GetMessage().Contains("'Card'", StringComparison.Ordinal));
 
-        Assert.Contains("say Unique<Provider> on ChipCode instead", card.GetMessage(), StringComparison.Ordinal);
+        Assert.Contains("say Unique<Provider> on CardNumber instead", card.GetMessage(), StringComparison.Ordinal);
         Assert.False(card.Properties.ContainsKey(BuilderUniqueAnalyzer.PropertyKey));
+    }
+
+    // Eszaf (2026-12-19): Vin and DriverCardNumber are held by the tachograph tables too, PeriodId by many rows. Unique on the
+    // type would put a unique index on every property that holds it, so the uniqueness is this property's alone — EF Core's
+    // index says it, and Rask says nothing.
+    [Theory]
+    [InlineData("public sealed class Trip : Aggregate<Guid> { private Trip() { } public DriverName Driver { get; private set; } = null!; }")]
+    [InlineData("public sealed class Shift : Aggregate<Guid> { private Shift() { } public DriverName? Relief { get; private set; } }")]
+    public async Task A_unique_index_over_a_value_object_another_entity_also_holds_is_no_RASK325(string other)
+    {
+        var diagnostics = await Analyzed("b.HasIndex(x => new { x.Name, x.TenantId }).IsUnique();", other);
+
+        var none = diagnostics;
+
+        Assert.Empty(none);
+    }
+
+    [Fact]
+    public async Task A_unique_index_over_a_value_object_the_same_entity_holds_twice_is_no_RASK325()
+    {
+        var diagnostics = await Analyzed("b.HasIndex(x => x.Name).IsUnique();", """
+            public sealed class Pair : Aggregate<Guid>
+            {
+                private Pair() { }
+                public DriverName First { get; private set; } = null!;
+                public DriverName Second { get; private set; } = null!;
+                public static void Configure(EntityTypeBuilder<Pair> b) => b.HasIndex(x => x.First).IsUnique();
+            }
+            """);
+
+        var none = diagnostics;
+
+        Assert.Empty(none);
+    }
+
+    // Eszaf's PeriodFiling (2026-12-19): unique only WHERE UnfiledAt IS NULL. A filtered index stays EF Core's own, its
+    // refusal the app's with .Refused(…).
+    [Theory]
+    [InlineData("b.HasIndex(x => new { x.Name, x.TenantId }).IsUnique().HasFilter(\"[Badge] IS NULL\");")]
+    [InlineData("b.HasIndex(x => new { x.Name, x.TenantId }).HasFilter(\"[Badge] IS NULL\").IsUnique();")]
+    [InlineData("b.HasIndex(x => x.Code).IsUnique().HasFilter(\"[Badge] IS NULL\").Refused(\"Already filed.\");")]
+    [InlineData("b.HasIndex(x => new { x.Name, x.TenantId }).IsUnique().Where(x => x.Badge == \"\");")]
+    public async Task A_filtered_unique_index_is_no_RASK325(string configure)
+    {
+        var diagnostics = await Analyzed(configure);
+
+        var none = diagnostics;
+
+        Assert.Empty(none);
+    }
+
+    // Eszaf's own shapes (2026-12-19), each of which RASK325 named a type to say Unique on: a VIN the tachograph rows hold
+    // too, a driver card number its files hold, a typed id many tables hold, and a filing unique among the unfiled only.
+    private static Task<IReadOnlyList<Diagnostic>> AnalyzedEszaf() =>
+        ModelStateAnalyzerHarness.RunAsync(new BuilderUniqueAnalyzer(), """
+            using System;
+            using Microsoft.EntityFrameworkCore;
+            using Microsoft.EntityFrameworkCore.Metadata.Builders;
+            using Rask.Data;
+            using Rask.Values;
+            namespace Fleet;
+
+            public sealed class Tenant : Aggregate<Guid>;
+
+            public sealed partial record Vin(string Value) : Text(Value);
+
+            public sealed partial record DriverCardNumber(string Value) : Text(Value);
+
+            public readonly record struct GasRefundId(Guid Value);
+
+            public readonly record struct PeriodId(Guid Value);
+
+            public sealed class Invoice : Aggregate<Guid>;
+
+            public sealed class Vehicle : Aggregate<Guid>, IBelongsTo<Tenant>
+            {
+                private Vehicle() { }
+                public Guid? TenantId { get; private set; }
+                public Vin? Vin { get; private set; }
+                public static void Configure(EntityTypeBuilder<Vehicle> b) =>
+                    b.HasIndex(v => new { v.Vin, v.TenantId }).IsUnique().Where(v => v.Vin != null);
+            }
+
+            public sealed class TachographActivity : Aggregate<Guid>
+            {
+                private TachographActivity() { }
+                public Vin Vin { get; private set; } = null!;
+                public DriverCardNumber Card { get; private set; } = null!;
+            }
+
+            public sealed class Driver : Aggregate<Guid>, IBelongsTo<Tenant>
+            {
+                private Driver() { }
+                public Guid? TenantId { get; private set; }
+                public DriverCardNumber CardNumber { get; private set; } = null!;
+                public static void Configure(EntityTypeBuilder<Driver> b) => b.HasIndex(d => new { d.CardNumber, d.TenantId }).IsUnique();
+            }
+
+            public sealed class GasRefund : Aggregate<Guid>
+            {
+                private GasRefund() { }
+                public GasRefundId Number { get; private set; }
+            }
+
+            public sealed class GasRefundInvoice : Aggregate<Guid>
+            {
+                private GasRefundInvoice() { }
+                public GasRefundId RefundId { get; private set; }
+                public BelongsTo<Invoice> Invoice { get; private set; }
+                public static void Configure(EntityTypeBuilder<GasRefundInvoice> b) => b.HasIndex(r => new { r.RefundId, r.Invoice }).IsUnique();
+            }
+
+            public sealed class PeriodFiling : Aggregate<Guid>
+            {
+                private PeriodFiling() { }
+                public PeriodId PeriodId { get; private set; }
+                public DateTime? UnfiledAt { get; private set; }
+                public static void Configure(EntityTypeBuilder<PeriodFiling> b) =>
+                    b.HasIndex(f => f.PeriodId).IsUnique().Where(f => f.UnfiledAt == null);
+            }
+
+            public sealed class Period : Aggregate<Guid>
+            {
+                private Period() { }
+                public PeriodId Number { get; private set; }
+            }
+            """);
+
+    [Fact]
+    public async Task Eszafs_indexes_over_values_other_tables_hold_or_over_some_rows_only_are_no_RASK325()
+    {
+        var diagnostics = await AnalyzedEszaf();
+
+        var none = diagnostics;
+
+        Assert.Empty(none);
     }
 
     [Theory]

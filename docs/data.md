@@ -1288,6 +1288,22 @@ other says `ValidationValueTaken` ("A vehicle with this plate already exists.").
 this — `Save()`, `Create`, `Update`, plain `SaveChangesAsync`, and an `ExecuteUpdateAsync` that writes a duplicate,
 whose rows are no form's, so its failure is the root's.
 
+**The app's own sentence.** Where the catalog's sentence is not the app's wording — TA's VAT number, its pump host — the
+value object says `UniqueRefused` and its static `Refused`, which is read as each refusal is made, so a resource string
+follows the reader's culture (an index's `.Refused(() => …)` does the same):
+
+```csharp
+public sealed partial record VatNumber(string Value) : Text(Value, MaxLength: 13), Unique<Tenant>, UniqueRefused
+{
+    public static string Refused => Texts.VatNumberTaken;   // "Ez az adószám már rögzítve van."
+}
+```
+
+**A type held by more than one property** says `Unique<…>` only if every one of them is unique: the type's index is made
+on each property that holds it. A VIN a vehicle holds once but the tachograph rows hold many times is unique on the
+vehicle alone — that property's own EF Core index, `HasIndex(v => new { v.Vin, v.TenantId }).IsUnique()`, which
+[RASK325](diagnostics.md#rask325) leaves alone, as it does a filtered one.
+
 **An index a property cannot say** — several values of the row, a one-to-one reference, a computed key — is EF Core's
 own `HasIndex(…).IsUnique()` in `Configure`. A collision on it is refused the same way, under each of its fields (the
 tenant aside), with the sentence their `[Display]` names make — a key that names nothing itself by the row it refers to,

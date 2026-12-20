@@ -162,8 +162,11 @@ public sealed class QueriedGetterAnalyzer : DiagnosticAnalyzer
             model.GetSymbolInfo(call, token).Symbol is IMethodSymbol method &&
             IsQuery(method.ContainingNamespace?.ToDisplayString()));
 
+    // EF Core's model builder (Microsoft.EntityFrameworkCore.Metadata.Builders: Ignore, Property, HasIndex …) names a
+    // member and never runs it: `b.Ignore(p => p.FirstDay)` of a computed getter is no query (Eszaf, 2026-12-19).
     private static bool IsQuery(string? space) =>
         space is not null &&
+        !space.StartsWith("Microsoft.EntityFrameworkCore.Metadata", StringComparison.Ordinal) &&
         (space.StartsWith("System.Linq", StringComparison.Ordinal) ||
          space.StartsWith("Microsoft.EntityFrameworkCore", StringComparison.Ordinal) ||
          string.Equals(space, "Rask.Data", StringComparison.Ordinal));

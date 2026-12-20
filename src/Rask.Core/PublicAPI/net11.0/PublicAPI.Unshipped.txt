@@ -21453,6 +21453,8 @@ Rask.Values.Unique<T1>
 Rask.Values.Unique<T1, T2>
 Rask.Values.Unique<T1, T2, T3>
 Rask.Values.Unique<T1, T2, T3, T4>
+Rask.Values.UniqueRefused
+Rask.Values.UniqueRefused.Refused.get -> string!
 Rask.Values.UniqueWhen<TEntity>
 Rask.Values.UniqueWhen<TEntity>.When.get -> System.Linq.Expressions.Expression<System.Func<TEntity!, bool>!>!
 Rask.Values.Exclusive

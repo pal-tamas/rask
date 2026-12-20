@@ -5331,7 +5331,8 @@ Fueling.Where(f => f.Counts);                            // ✓ the two comparis
 
 **Fix:** write the body from the row's columns, its children and LINQ over them (`Parts.Sum(p => p.Litres.Value)`,
 `Filings.Any(f => f.UnfiledAt == null)`), or read the getter in C# once the rows are loaded. A getter marked
-`[NotMapped]` is kept to C# on purpose and is reported too when a query reads it.
+`[NotMapped]` is kept to C# on purpose and is reported too when a query reads it. EF Core's model builder is no query:
+`b.Ignore(p => p.FirstDay)`, `b.Property(…)`, `b.HasIndex(…)` name a getter and never run it, and are not reported.
 
 ## RASK298
 
@@ -5723,6 +5724,12 @@ one key to each other aggregate (`b.HasIndex(x => new { x.Provider, x.Number })`
 value object, said with no fix). An index no one property says stays EF's own and is not flagged
 ([domain.md](domain.md)): two or more values of the row (a record kept once over twelve columns, two values of one value
 object), two keys to the same aggregate, or a reference alone (a one-to-one `HasIndex(t => t.Vehicle).IsUnique()`).
+
+It does not fire where `Unique<…>` on the type would say more than the index: when another property holds the same value
+object or typed id — another entity's (a VIN the tachograph rows hold too, a period id many rows hold) or a second one of
+the same entity — since the type's `Unique<…>` would index every property that holds it; and on a filtered index
+(`HasFilter(…)` or `.Where(…)`, before `IsUnique()` or after it), which is unique among some rows only. Both stay EF Core's
+own, refused in the app's words with `.Refused(…)`.
 
 The column, its type and its converter stay as they were; only the index's name and its filter (a null never clashes)
 may change in the next migration. An index over several properties of the row is written as the property holding the

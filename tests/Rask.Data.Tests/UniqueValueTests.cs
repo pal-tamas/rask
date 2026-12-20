@@ -278,6 +278,34 @@ public sealed class UniqueValueTests : IDisposable
         Assert.Equal(BaleState.Closed, (await Bale.Find(bale.Id, Ct)).State);
     }
 
+    // TA (2026-12-19): a VAT number's and a pump host's clash is said in TA's words, as an index's .Refused(…) is.
+    [Fact]
+    public async Task A_value_saying_UniqueRefused_is_refused_under_its_field_in_the_apps_own_words_in_the_readers_language()
+    {
+        await using var database = await StartDatabaseAsync();
+        await SaveAsync(Acme, () => Radio.Called("ALPHA").Save(cancellationToken: Ct));
+        await SaveAsync(Globex, () => Radio.Called("ALPHA").Save(cancellationToken: Ct));
+        var before = System.Globalization.CultureInfo.CurrentUICulture;
+
+        UnprocessableContent hungarian;
+        UnprocessableContent english;
+        try
+        {
+            System.Globalization.CultureInfo.CurrentUICulture = System.Globalization.CultureInfo.GetCultureInfo("hu-HU");
+            hungarian = await RefusedAsync(Acme, () => Radio.Called("ALPHA").Save(cancellationToken: Ct));
+            System.Globalization.CultureInfo.CurrentUICulture = System.Globalization.CultureInfo.GetCultureInfo("en-US");
+            english = await RefusedAsync(Acme, () => Radio.Called("ALPHA").Save(cancellationToken: Ct));
+        }
+        finally
+        {
+            System.Globalization.CultureInfo.CurrentUICulture = before;
+        }
+
+        Assert.Equal(["Callsign"], Assert.Single(hungarian.Failures).Fields);
+        Assert.Equal(["Ez a hívójel már foglalt."], hungarian.Errors["Callsign"]);
+        Assert.Equal(["That callsign is taken."], english.Errors["Callsign"]);
+    }
+
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     private static async Task SaveAsync(Guid tenant, Func<Task> save)
