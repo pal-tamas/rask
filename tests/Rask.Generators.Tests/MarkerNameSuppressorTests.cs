@@ -180,7 +180,7 @@ public class MarkerNameSuppressorTests
     public void The_marker_list_is_one_set_of_names_whatever_the_arity()
     {
         Assert.Equal(
-            ["Rask.Values.Exclusive", "Rask.Values.ExclusiveWhen", "Rask.Values.Unique", "Rask.Values.UniqueWhen"],
+            ["Rask.Values.Exclusive", "Rask.Values.ExclusiveWhen", "Rask.Values.Unique", "Rask.Values.UniqueRefused", "Rask.Values.UniqueWhen"],
             MarkerNameSuppressor.Markers.OrderBy(static n => n, StringComparer.Ordinal));
     }
 
