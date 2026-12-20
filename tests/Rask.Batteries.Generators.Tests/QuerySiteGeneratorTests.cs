@@ -613,6 +613,46 @@ public class QuerySiteGeneratorTests
         Assert.Matches(@"QuerySites\.AddShared\(typeof\(global::Fleet\.Tanks\), ""Levels"", \d+, \[typeof\(global::Fleet\.Driver\)\]\);", registration);
     }
 
+    // An app is free to name its namespace after Rask's: only Rask's own assemblies' session namespaces are refused.
+    [Theory]
+    [InlineData("Rask.Core.Fleet")]
+    [InlineData("Rask.Server.Fleet")]
+    [InlineData("Rask.Auth.Fleet")]
+    public void A_read_through_the_apps_own_members_is_shared_whatever_its_namespace_starts_with(string ns)
+    {
+        var run = GeneratorHarness.Run(
+            QueryStubs.Core + QueryStubs.Drivers + $$"""
+
+            namespace {{ns}}
+            {
+                using System.Threading.Tasks;
+                using Rask.Core;
+                using global::Fleet;
+
+                public sealed class Tanks : Component
+                {
+                    private Query<int> Levels => Query(() => Stocks.Of());
+                }
+
+                public static class Stocks
+                {
+                    public static Task<int> Of() => Active();
+
+                    private static Task<int> Active() => Driver.Where(d => d.Active).Count();
+                }
+            }
+            """,
+            [new QuerySiteGenerator()],
+            "Rask.Data", "Rask.Core", "Microsoft.EntityFrameworkCore");
+
+        var registration = run.GeneratedSource(ns + ".Tanks.Queries");
+
+        Assert.Empty(run.GeneratedCompileErrors());
+        Assert.Matches(
+            @"QuerySites\.AddShared\(typeof\(global::" + System.Text.RegularExpressions.Regex.Escape(ns) + @"\.Tanks\), ""Levels"", \d+, \[typeof\(global::Fleet\.Driver\)\]\);",
+            registration);
+    }
+
     [Fact]
     public void A_read_over_a_generated_read_face_through_a_static_store_is_shared()
     {

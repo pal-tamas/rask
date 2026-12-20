@@ -704,6 +704,10 @@ them until tagged releases begin.
   `ConfirmLeaveLeave` read "Elveti a módosításokat?", "Mégse" and "Elvetés" now.
 
 ### Fixed
+- **A query reading through an app's own members is shared by the tenant's sessions whatever its namespace starts with**
+  (Rask.Batteries.Generators; 2026-12-20). The tenant-wide check refused every member of a namespace under `Rask.Core`,
+  `Rask.Auth` or `Rask.Server`, so an app whose own namespace started that way kept each such query per session. Those
+  namespaces are refused only in Rask's own assemblies now.
 - **RASK325 no longer asks for `Unique<…>` on a type other entities hold, nor on a filtered index** (Rask.Batteries.Generators;
   2026-12-20). `Unique<…>` on a type makes an index on every property that holds it, so following the suggestion for a
   value object or typed id another property holds too (Eszaf: a VIN and a driver card number the tachograph rows hold, a

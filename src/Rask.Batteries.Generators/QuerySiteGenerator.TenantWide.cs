@@ -20,8 +20,15 @@ public sealed partial class QuerySiteGenerator
         private static readonly string[] Refused =
         [
             "System.Security", "System.Net", "System.IO", "System.Web", "Microsoft.AspNetCore",
-            "Microsoft.Extensions", "Rask.Core", "Rask.Auth", "Rask.Server",
+            "Microsoft.Extensions",
         ];
+
+        // Rask's own namespaces of the session, the request and the user — refused only in Rask's own assemblies, so an
+        // app whose namespace happens to start the same (Rask.Server.Fleet) keeps its own members.
+        private static readonly string[] RefusedRask = ["Rask.Core", "Rask.Auth", "Rask.Server"];
+
+        // The assemblies those namespaces ship in.
+        private static readonly string[] RaskAssemblies = ["Rask.Core", "Rask.Auth", "Rask.Auth.Client", "Rask.Server"];
 
         // Types whose every member says who the work is for, what time it is, or hands out a new value each time.
         private static readonly string[] RefusedTypes =
@@ -54,7 +61,9 @@ public sealed partial class QuerySiteGenerator
             }
 
             var ns = owner.ContainingNamespace?.ToDisplayString() ?? "";
-            if (Refused.Any(refused => Within(ns, refused)))
+            if (Refused.Any(refused => Within(ns, refused)) ||
+                (RefusedRask.Any(refused => Within(ns, refused)) &&
+                 RaskAssemblies.Contains(owner.ContainingAssembly?.Name, System.StringComparer.Ordinal)))
             {
                 return true;
             }
