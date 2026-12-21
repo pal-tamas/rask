@@ -24,7 +24,7 @@ WasmExampleTests 1
 UiKitModalTests 4
 UiKitKeyboardRingDesktopDarkSecondHalfTests 1
 PageResourcesTests 1
-ConfirmWasmTests 4
+ConfirmWasmTests 5
 UiRowActionsTooltipTests 1
 CachedFragmentsGuideTests 1
 UiKitDayAndTimeHungarianTests 1
@@ -94,3 +94,5 @@ WasmExamplePagesTests 2
 # The next warm run (50761776678) put shard 5 at 253 s with the page checks and shard 2 at 202: they go to shard 2.
 # Then (warm ci run 50850279794, 312 s) shard 2 took 273 s with the page checks beside its UiKit suites: UiKitAccessibilityTests
 # goes to shard 5 (177-184 s on the last two warm runs).
+# Then browser shard 4 was the slowest three warm runs running (238, 248 and 262 s, ci run 50854267209) and shard 5 the
+# fastest (177): ConfirmWasmTests goes to shard 5.
