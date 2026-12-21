@@ -1,9 +1,11 @@
+using System.Diagnostics.CodeAnalysis;
+
 namespace Rask.Pdf.Tests;
 
 /// <summary>
 /// The Chromium these tests print with: the one Rask:Pdf:ChromiumPath names (as its environment variable), the one
 /// Rask.Pdf finds by itself, or a Chrome for Testing that Playwright already installed on this machine. None of
-/// them, and a test that needs a browser is skipped with that reason.
+/// them, and a test that needs a browser fails (<see cref="MissingPiece" />).
 /// </summary>
 internal static class TestChromium
 {
@@ -16,10 +18,21 @@ internal static class TestChromium
     {
         get
         {
-            Assert.SkipWhen(
-                Found is null,
-                "No Chromium or Google Chrome is installed here (set Rask__Pdf__ChromiumPath to one), so nothing printed.");
-            return Found!;
+            Require();
+            return Found;
+        }
+    }
+
+    /// <summary>Fails the test when there is no browser here; skips it only outside CI, on <see cref="MissingPiece.NoChromium" />=1.</summary>
+    [MemberNotNull(nameof(Found))]
+    public static void Require()
+    {
+        if (Found is null)
+        {
+            MissingPiece.Missing(
+                MissingPiece.NoChromium,
+                "No Chromium or Google Chrome is installed here, so nothing printed",
+                "install one, or set Rask__Pdf__ChromiumPath to one");
         }
     }
 

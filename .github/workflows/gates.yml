@@ -232,7 +232,7 @@ jobs:
               {"set": "push", "when": "server",    "name": "server E2E 1/2",     "run": "scripts/run-e2e-local.sh", "browser": true, "suite": "server", "filter": "FullyQualifiedName~Rask.Server.E2E.Tests.Kit|FullyQualifiedName~Rask.Server.E2E.Tests.Runtime|FullyQualifiedName~Rask.Server.E2E.Tests.Ui|FullyQualifiedName~Rask.Server.E2E.Tests.C|FullyQualifiedName~Rask.Server.E2E.Tests.M", "build": "e2e-server", "pack": true},
               {"set": "push", "deps": true, "when": "code",                    "name": "analyzers 6/6",      "wasm": true, "run": "scripts/run-unit-local.sh --lane-slots $(nproc)", "part": "analyzers-6"},
               {"set": "push", "when": "server",    "name": "server E2E 2/2",     "run": "scripts/run-e2e-local.sh", "browser": true, "suite": "server", "filter": "FullyQualifiedName~Rask.Server.E2E.Tests&FullyQualifiedName!~Rask.Server.E2E.Tests.Kit&FullyQualifiedName!~Rask.Server.E2E.Tests.Runtime&FullyQualifiedName!~Rask.Server.E2E.Tests.Ui&FullyQualifiedName!~Rask.Server.E2E.Tests.C&FullyQualifiedName!~Rask.Server.E2E.Tests.M", "build": "e2e-server"},
-              {"set": "push", "deps": true, "when": "code",                    "name": "unit 1/6",           "wasm": true, "run": "scripts/run-unit-local.sh --lane-slots $(nproc)", "part": "unit-1"},
+              {"set": "push", "deps": true, "when": "code",                    "name": "unit 1/6",           "wasm": true, "wasmpack": true, "run": "scripts/run-unit-local.sh --lane-slots $(nproc)", "part": "unit-1"},
               {"set": "push", "deps": true, "when": "code",                    "name": "unit 2/6",           "wasm": true, "run": "scripts/run-unit-local.sh --lane-slots $(nproc)", "part": "unit-2"},
               {"set": "push", "deps": true, "when": "code",                    "name": "unit 3/6",           "run": "scripts/run-unit-local.sh --lane-slots $(nproc)", "part": "unit-3", "browser": true},
               {"set": "push", "deps": true, "when": "code",                    "name": "unit 4/6",           "wasm": true, "run": "scripts/run-unit-local.sh --lane-slots $(nproc)", "part": "unit-4"},
@@ -774,12 +774,14 @@ jobs:
       # The wasm-tools workload only where a gate builds or evaluates a WebAssembly app that relinks natively (its `wasm`):
       # the analyzer shards, the scaffolds, the WASM fixtures and the unit shards that reference Rask.Wasm. The rest
       # skip its 680 MB restore (2026-12-19), and so does a unit shard that took its build from the cache above: it
-      # compiles nothing (2026-12-20). The SDK is the exact one the plan keyed the caches with.
+      # compiles nothing (2026-12-20). The SDK is the exact one the plan keyed the caches with. Except a gate whose tests
+      # READ the workload's pack (its `wasmpack`: unit 1, Rask.Wasm.Tasks.Tests' FullIcuPropertyNameTests, which fails
+      # without it): that one installs it whatever its build (2026-12-21, no silent skips).
       - uses: ./.github/actions/setup
         with:
           sdk-version: ${{ needs.plan.outputs.sdk || '11.0.x' }}
           workloads: >-
-            ${{ matrix.gate.wasm && !(startsWith(matrix.gate.part || '', 'unit-') && steps.bcached.outputs.ok == '1')
+            ${{ (matrix.gate.wasmpack || matrix.gate.wasm && !(startsWith(matrix.gate.part || '', 'unit-') && steps.bcached.outputs.ok == '1'))
                 && 'wasm-tools' || '' }}
           playwright: ${{ matrix.gate.browser && 'true' || 'false' }}
 

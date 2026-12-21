@@ -19,7 +19,7 @@ public sealed class PrintMeasurements
         Assert.SkipUnless(
             string.Equals(Environment.GetEnvironmentVariable("RASK_PDF_MEASURE"), "1", StringComparison.Ordinal),
             "A measurement: set RASK_PDF_MEASURE=1 to run it.");
-        Assert.SkipWhen(TestChromium.Installed is null, "No Chromium is installed here, so nothing printed.");
+        TestChromium.Require();
         await using var host = await PrintHost.Start(SiteDemoPdfTests.Fonts(), timeout: TimeSpan.FromMinutes(10));
         var printer = host.Services.GetRequiredService<ChromiumPrinter>();
         var report = new StringBuilder(

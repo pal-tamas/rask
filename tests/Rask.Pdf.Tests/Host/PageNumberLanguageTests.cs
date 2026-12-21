@@ -8,7 +8,7 @@ public sealed class PageNumberLanguageTests
     [Fact]
     public async Task A_hungarian_caller_reads_one_of_three_pages_in_hungarian_at_the_foot()
     {
-        Assert.SkipWhen(TestChromium.Installed is null, "No Chromium is installed here, so nothing printed.");
+        TestChromium.Require();
         await using var host = await PrintHost.Start();
 
         var pdf = await PrintCulture.In("hu-HU", () => host.As(PrintHost.Anonymous, () => Pdf.From(ThreePages())));
@@ -22,7 +22,7 @@ public sealed class PageNumberLanguageTests
     [Fact]
     public async Task An_english_caller_reads_one_of_three_pages_with_no_word_at_the_foot()
     {
-        Assert.SkipWhen(TestChromium.Installed is null, "No Chromium is installed here, so nothing printed.");
+        TestChromium.Require();
         await using var host = await PrintHost.Start();
 
         var pdf = await PrintCulture.In("en-US", () => host.As(PrintHost.Anonymous, () => Pdf.From(ThreePages())));

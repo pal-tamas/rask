@@ -40,9 +40,16 @@ echo "==> Build the CLI test project (Release)"
 dotnet build tests/Rask.Cli.E2E.Tests/Rask.Cli.E2E.Tests.csproj -c Release -m:"${RASK_BUILD_SLOTS:-1}"
 
 echo "==> Deploy gate (real rask deploy against a container host)"
+log="$(mktemp -t rask-deploy-gate.XXXXXX)"
+trap 'rm -f "$log"' EXIT
 dotnet test tests/Rask.Cli.E2E.Tests/Rask.Cli.E2E.Tests.csproj -c Release --no-build \
   --filter "FullyQualifiedName~DeployHostE2ETests" \
-  --logger "console;verbosity=normal"
+  --logger "console;verbosity=normal" 2>&1 | tee "$log"
+
+# The cases read RASK_DEPLOY_E2E to run at all: a run where they all skipped is red.
+# shellcheck source=lib/opted_in_ran.sh
+. "$root/scripts/lib/opted_in_ran.sh"
+rask_opted_in_ran "run-deploy-e2e-local" RASK_DEPLOY_E2E "$log" DeployHostE2ETests
 
 echo
 echo "==> Deploy gate passed."
