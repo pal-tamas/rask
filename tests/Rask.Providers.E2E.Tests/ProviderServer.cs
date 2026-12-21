@@ -41,9 +41,13 @@ internal sealed class ProviderServer : IAsyncDisposable
 
     // The newest PostgreSQL, and the oldest Rask supports: 18, the first whose LIKE takes a nondeterministic collation
     // (PostgresTextCollation refuses an older server). scripts/upstream/images.py moves the newest across majors and
-    // the floor within its own.
-    private const string PostgresNewest = "postgres:19.0-alpine";
-    private const string PostgresFloor = "postgres:18.7-alpine";
+    // the floor within its own, digest with tag.
+    // FROM mirror.gcr.io, BY DIGEST (2026-12-21): Docker Hub's token endpoint answers 403 to anonymous pulls from shared
+    // GitHub runners when it throttles (ci run 50718087095). Google's mirror of Docker Hub's official images needs no
+    // token, and the digest makes every run start the very same image. scripts/run-providers-local.sh pulls these
+    // strings before the tests, read from here.
+    private const string PostgresNewest = "mirror.gcr.io/library/postgres:19.0-alpine@sha256:6b82e2d3451fb17269ec8993e3aaad8e02f8d729c8c207a0a3cb83a3e938b6b8";
+    private const string PostgresFloor = "mirror.gcr.io/library/postgres:18.7-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5";
 
     private readonly Lazy<string> _connectionString;
     private IDatabaseContainer? _container;

@@ -50,7 +50,18 @@ check() {
 }
 count() { (grep -rF --exclude='*.py' -- "$1" "$tmp/tree" || true) | wc -l | tr -d ' '; }
 unchanged() { for f in "$@"; do cmp -s "$tmp/tree/$f" "$root/$f" || echo "$f"; done; }
-hub() { answer "https://hub.docker.com/v2/repositories/$1/tags?page_size=100&ordering=last_updated" "{\"results\":[$(printf '{"name":"%s"},' "${@:2}" | sed 's/,$//')]}"; }
+# `hub REPOSITORY TAG...` lists the tags on Docker Hub, each with the digest of the index mirror.gcr.io serves for it
+# (`index REPOSITORY TAG`); `mirror REPOSITORY TAG BODY` makes the mirror serve another index than that.
+index() { printf 'index of %s:%s' "$1" "$2"; }
+mirror() { answer "https://mirror.gcr.io/v2/$1/manifests/$2" "$3"; }
+hub() {
+  local listed="" tag
+  for tag in "${@:2}"; do
+    listed="$listed{\"name\":\"$tag\",\"digest\":\"sha256:$(sha256 "$(index "$1" "$tag")")\"},"
+    mirror "$1" "$tag" "$(index "$1" "$tag")"
+  done
+  answer "https://hub.docker.com/v2/repositories/$1/tags?page_size=100&ordering=last_updated" "{\"results\":[${listed%,}]}"
+}
 release() { answer "https://api.github.com/repos/$1/releases/latest" "{\"tag_name\":\"$2\"}"; }
 
 echo "==> upstream images"
@@ -71,15 +82,49 @@ check "...in the E2E's images too, qualified or not"   "$e2e_alpines" "$(grep -c
 check "...of which the E2E names some"                yes "$([ "$e2e_alpines" -gt 0 ] && echo yes || echo no)"
 check "postgres takes the new major, still x.y-alpine" 2 "$(count 'postgres:99.2-alpine')"
 check "...and its floor the newest of its own major"   1 "$(count 'postgres:18.10-alpine')"
-check "...and no older postgres is left"              0 "$(grep -rhoE 'postgres:[0-9][^\"]*' "$tmp/tree" --exclude='*.py' | grep -cvE 'postgres:(99\.2|18\.10)-alpine$' || true)"
+check "...and no older postgres is left"              0 "$(grep -rhoE 'postgres:[0-9][^\"@]*' "$tmp/tree" --exclude='*.py' | grep -cvE 'postgres:(99\.2|18\.10)-alpine$' || true)"
 check "an image the follower does not own is left"     "" "$(unchanged src/Rask.Templates/wasm/Dockerfile)"
+pg_digest() { sha256 "$(index library/postgres "$1")"; }
+check "a digest pin pulls from mirror.gcr.io, its digest moving with its tag" 2 \
+  "$(count "\"mirror.gcr.io/library/postgres:99.2-alpine@sha256:$(pg_digest 99.2-alpine)\"")"
+check "...the floor's too"                             1 "$(count "postgres:18.10-alpine@sha256:$(pg_digest 18.10-alpine)\"")"
+check "...and the benchmark's"                         1 \
+  "$(grep -cF "postgres:99.2-alpine@sha256:$(pg_digest 99.2-alpine)" "$tmp/tree/tests/Rask.Benchmarks/PostgresBulkInsertReport.cs")"
+check "...and no other digest is left"                 0 "$(grep -rhoE 'postgres:[^\"]*@sha256:[0-9a-f]{64}' "$tmp/tree" --exclude='*.py' | grep -cvE "@sha256:($(pg_digest 99.2-alpine)|$(pg_digest 18.10-alpine))$" || true)"
 
+# A tag rebuilt in place: the same tag, a new index, so a new digest.
+pg_newest_was="$(sed -n 's/.*PostgresNewest = "[^"]*:\([0-9.]*-alpine\)@.*/\1/p' "$root/tests/Rask.Providers.E2E.Tests/ProviderServer.cs")"
+pg_floor_was="$(sed -n 's/.*PostgresFloor = "[^"]*:\([0-9.]*-alpine\)@.*/\1/p' "$root/tests/Rask.Providers.E2E.Tests/ProviderServer.cs")"
 fresh
 hub curlimages/curl 1.0.0
 hub library/alpine 1.0
-hub library/postgres 1.0-alpine 18.0-alpine
+hub library/postgres "$pg_newest_was" "$pg_floor_was"
 run images.py
-check "an older tag moves nothing" "" "$(unchanged "${files[@]}")"
+check "a tag rebuilt in place takes its new digest"    2 "$(count "postgres:$pg_newest_was@sha256:$(pg_digest "$pg_newest_was")\"")"
+check "...the tag staying"                             0 "$(grep -rhoE 'postgres:[0-9][^@\"]*' "$tmp/tree" --exclude='*.py' | grep -cvE "postgres:($pg_newest_was|$pg_floor_was)$" || true)"
+
+# A mirror that has not caught up with Hub yet: nothing moves, not even the tag.
+fresh
+hub curlimages/curl 1.0.0
+hub library/alpine 1.0
+hub library/postgres 99.2-alpine "$pg_floor_was"
+mirror library/postgres 99.2-alpine "an index the mirror cached before"
+mirror library/postgres "$pg_floor_was" "an older index"
+run images.py
+check "a mirror behind Docker Hub moves nothing"       "" "$(unchanged tests/Rask.Providers.E2E.Tests/ProviderServer.cs tests/Rask.Benchmarks/PostgresBulkInsertReport.cs)"
+
+# The postgres pins here carry the digests the saved mirror serves, so only an older tag is there to move to.
+fresh
+for f in tests/Rask.Providers.E2E.Tests/ProviderServer.cs tests/Rask.Benchmarks/PostgresBulkInsertReport.cs; do
+  perl -pi -e 's/postgres:([0-9][\w.-]*?)\@sha256:[0-9a-f]{64}/"postgres:$1\@sha256:" . `printf "index of library\/postgres:%s" "$1" | shasum -a 256 | cut -c1-64`/ge' "$tmp/tree/$f"
+done
+rm -rf "$tmp/before" && cp -R "$tmp/tree" "$tmp/before"
+hub curlimages/curl 1.0.0
+hub library/alpine 1.0
+hub library/postgres 1.0-alpine 18.0-alpine "$pg_newest_was" "$pg_floor_was"
+run images.py
+check "an older tag moves nothing" "" "$(diff -r -x __pycache__ "$tmp/before" "$tmp/tree" || true)"
+check "...the follower having read every answer" "images: already the newest." "$(tail -1 "$tmp/out")"
 
 echo "==> upstream litestream"
 platforms="$(sed -n "s/.*_RaskLsOs)-\$(_RaskLsArch)' == '\([a-z0-9_-]*\)'.*/\1/p" "$root/src/Rask.SQLite.Litestream/build/Rask.SQLite.Litestream.targets")"

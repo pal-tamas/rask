@@ -34,7 +34,7 @@ internal static partial class PostgresBulkInsertReport
             return 2;
         }
 
-        await using var server = new PostgreSqlBuilder("postgres:19.0-alpine")
+        await using var server = new PostgreSqlBuilder("mirror.gcr.io/library/postgres:19.0-alpine@sha256:6b82e2d3451fb17269ec8993e3aaad8e02f8d729c8c207a0a3cb83a3e938b6b8")
             .WithDatabase("rask")
             // tc needs it to add a qdisc to the container's own interface.
             .WithCreateParameterModifier(p => (p.HostConfig ??= new()).CapAdd = ["NET_ADMIN"])
