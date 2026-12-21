@@ -100,7 +100,9 @@ run() {
   env -u FAIL_FAST_TOKEN setsid bash -c "$command" >>"$log" 2>&1 </dev/null &   # appended to, as the watch does
   pid=$!
   trap 'kill -TERM -- "-$pid" 2>/dev/null' INT TERM
-  tail -n +1 -f --pid="$pid" "$log" &
+  # -s 0.2: tail looks whether the command is gone only that often (GNU tail's default is a second, which every gate's
+  # end waited out, and which made twenty one-line commands take 21 s, ci run 50862866227).
+  tail -n +1 -f -s 0.2 --pid="$pid" "$log" &
   tailer=$!
   if [ "${RASK_FAIL_FAST:-}" = 1 ] && [ -n "${FAIL_FAST_TOKEN:-}" ]; then
     # Into the gate's log, which the tail above shows, never onto this step's output itself: a process holding that
