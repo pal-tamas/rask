@@ -23,3 +23,13 @@ Rask.Pdf.PdfServiceCollectionExtensions
 static Rask.Pdf.Pdf.From(Rask.Core.Component! component, Rask.Pdf.PdfOptions? options = null) -> System.Threading.Tasks.Task<byte[]!>!
 static Rask.Pdf.Pdf.From(Rask.Core.Routing.RouteUrl route, Rask.Pdf.PdfOptions? options = null) -> System.Threading.Tasks.Task<byte[]!>!
 static Rask.Pdf.PdfServiceCollectionExtensions.AddRaskPdf(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+Rask.Pdf.PageNotSettledException
+Rask.Pdf.PageNotSettledException.Budget.get -> System.TimeSpan
+Rask.Pdf.PageNotSettledException.Budget.init -> void
+Rask.Pdf.PageNotSettledException.Page.get -> string!
+Rask.Pdf.PageNotSettledException.Page.init -> void
+Rask.Pdf.PageNotSettledException.PageNotSettledException() -> void
+Rask.Pdf.PageNotSettledException.PageNotSettledException(string! message) -> void
+Rask.Pdf.PageNotSettledException.PageNotSettledException(string! message, System.Exception? innerException) -> void
+Rask.Pdf.PageNotSettledException.Pending.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Rask.Pdf.PageNotSettledException.Pending.init -> void

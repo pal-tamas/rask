@@ -12,6 +12,10 @@ namespace Rask.Server.Prerender;
 /// <param name="Chain">The resolved route chain, outermost layout first.</param>
 /// <param name="NotFoundPage">The not-found page the path fell through to, or <c>null</c>.</param>
 /// <param name="Forbidden">The page of the chain the user may not open, drawn as the forbidden sentence, or <c>null</c>.</param>
+/// <param name="ForPrint">
+///     Rendered for a printer: nothing finishes what the render leaves out, so <see cref="PageRenderResult.Unsettled" />
+///     reports it (see <c>LiveSession.RenderInitialRootAsync</c>).
+/// </param>
 internal readonly record struct PageRenderInput(
     string Path,
     QueryCollection Query,
@@ -19,4 +23,5 @@ internal readonly record struct PageRenderInput(
     CultureNegotiation? Culture,
     IReadOnlyList<Type> Chain,
     Type? NotFoundPage,
-    Type? Forbidden = null);
+    Type? Forbidden = null,
+    bool ForPrint = false);

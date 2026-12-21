@@ -928,16 +928,24 @@ internal sealed partial class LiveSession : LiveSessionBase, IAsyncDisposable
     ///         waves of five seconds is a fifty-second page. On expiry the pending work is deliberately
     ///         NOT cancelled, because the page's live session finishes the load.
     ///     </para>
+    ///     <para>
+    ///         A print (<paramref name="forPrint" />) has no live session to finish what the waves leave out, so the
+    ///         result says what they gave up on, and the printer refuses the page. It waits for work queued behind a
+    ///         JavaScript call too — a print never sends one, so a queued call is no reason to stop waiting for the
+    ///         page's data — and a budget of zero still renders in waves, so work the first render starts is reported
+    ///         rather than printed as its placeholder.
+    ///     </para>
     /// </remarks>
-    internal async Task<string> RenderInitialRootAsync(TimeSpan budget, CancellationToken cancellationToken = default)
+    internal async Task<InitialRender> RenderInitialRootAsync(
+        TimeSpan budget, bool forPrint, CancellationToken cancellationToken = default)
     {
         using var work = EnterWorkScope();
 
-        if (budget <= TimeSpan.Zero)
+        if (budget <= TimeSpan.Zero && !forPrint)
         {
             var whole = RenderInitialRoot();
             EndEvent();
-            return whole;
+            return new InitialRender(whole, Unsettled: null, BrowserCallQueued: false);
         }
 
         // The waves themselves are host-agnostic and live in Core, so a build-time prerender of an app
@@ -963,7 +971,7 @@ internal sealed partial class LiveSession : LiveSessionBase, IAsyncDisposable
             // up, never before. A hook that reads browser storage to restore a session is exactly
             // this shape, and it is idiomatic enough to appear in the framework's own auth sample.
             // Stopping there costs nothing: the page's live session finishes the load.
-            isBlocked: () => JsInvokes.HasPending,
+            isBlocked: forPrint ? null : () => JsInvokes.HasPending,
             // A StateHasChanged raised while a wave walks the tree — a page naming itself to the layout
             // above it as it mounts — lands on a component that wave has already rendered. Without another
             // wave the response is one render behind, and only the socket's catch-up frame corrects it.
@@ -976,8 +984,14 @@ internal sealed partial class LiveSession : LiveSessionBase, IAsyncDisposable
 
         // The first response is an event of its own: what it opened of the app's ends with it.
         EndEvent();
-        return html;
+        return new InitialRender(html, result.Stalled, result.Stalled is not null && JsInvokes.HasPending);
     }
+
+    /// <summary>A first render, and what it gave up waiting for.</summary>
+    /// <param name="Html">The markup served.</param>
+    /// <param name="Unsettled">What was still out when the waves stopped; null when the page settled.</param>
+    /// <param name="BrowserCallQueued">A JavaScript call was waiting for a browser when they stopped.</param>
+    internal readonly record struct InitialRender(string Html, StalledWork? Unsettled, bool BrowserCallQueued);
 
     // A single render into the frame sink, WITHOUT promoting anything. Intermediate waves must not
     // touch either baseline: only the HTML actually served is what the browser will hold, so

@@ -1751,6 +1751,7 @@ guide in one file is https://rask.sh/llms-full.txt, and each guide's Markdown is
 - [PDF](docs/pdf.md): the `Rask.Pdf` package (`dotnet add package Rask.Pdf`, namespace `Rask.Pdf`, server only).
   `byte[] pdf = await Pdf.From(Routes.RefundReport(id), new PdfOptions { Page = PdfPage.A4.Landscape, Margins = PdfMargins.Millimetres(10), Footer = "…", PageNumbers = true, Tagged = false })` prints an app page as the CALLER sees it (session user in a handler, request user in a minimal-API endpoint, enqueuing user in a job with no more rights than then and now);
   `[Authorize]` runs first (`UnauthorizedAccessException`), a redirect/404/500 is not printed;
+  a page still loading (an `OnMount`/`OnUpdated`/`Query` read out) when `Rask:Server:QuiescenceTimeout` (5 s) runs out is NEVER printed: `PageNotSettledException` (a `TimeoutException`; `Page`, `Budget`, `Pending`) — raise the app's `QuiescenceTimeout` for a slow report;
   `Pdf.From(component)` prints a component as a whole document.
   Serve with `Pdf.ContentType` (`Download.File(name, pdf, Pdf.ContentType)` or `Results.File`).
   Only the app's own static files load;

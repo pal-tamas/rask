@@ -53,7 +53,7 @@ internal sealed class ServerPrintablePages(IServiceProvider services) : IPrintab
 
         await Authorize(path, chain, user).ConfigureAwait(false);
 
-        var input = new PageRenderInput(path, Query(route.QueryString), user, Negotiated(culture), chain, NotFoundPage: null);
+        var input = new PageRenderInput(path, Query(route.QueryString), user, Negotiated(culture), chain, NotFoundPage: null, ForPrint: true);
         return await RenderInSession(selector.FactoryFor(path), session => Bind(session, selector, path), input, cancellation)
             .ConfigureAwait(false);
     }
@@ -69,7 +69,7 @@ internal sealed class ServerPrintablePages(IServiceProvider services) : IPrintab
             new RootErrorBoundary(component) { Defaults = sessionServices.GetService<RaskDocumentDefaults>() };
 #pragma warning restore RASK014
 
-        var input = new PageRenderInput("/", QueryCollection.Empty, user, Negotiated(culture), [], NotFoundPage: null);
+        var input = new PageRenderInput("/", QueryCollection.Empty, user, Negotiated(culture), [], NotFoundPage: null, ForPrint: true);
         return RenderInSession(Root, session => { if (_selector is { } selector) Bind(session, selector, "/"); }, input, cancellation);
     }
 
@@ -148,15 +148,16 @@ internal sealed class ServerPrintablePages(IServiceProvider services) : IPrintab
         try
         {
             bind(session);
-            var render = await PageRender
-                .RenderAsync(session, input, services.GetRequiredService<RaskServerLimits>(), cancellation)
-                .ConfigureAwait(false);
+            var limits = services.GetRequiredService<RaskServerLimits>();
+            var render = await PageRender.RenderAsync(session, input, limits, cancellation).ConfigureAwait(false);
             return render switch
             {
                 { Kind: PageRenderKind.Redirect } => throw new InvalidOperationException(
                     $"The page at {input.Path} sent its reader to {render.RedirectLocation} instead of rendering, so it is not printed."),
                 { StatusCode: >= 400 } => throw new InvalidOperationException(
                     $"The page at {input.Path} answered {render.StatusCode} instead of rendering, so it is not printed."),
+                { Unsettled: { } stalled } => new PrintablePage(render.Html, input.Path, new UnsettledPage(
+                    limits.InitialRenderQuiescenceTimeout, stalled.Describe(), stalled.WaveCapReached, render.BrowserCallQueued)),
                 _ => new PrintablePage(render.Html, input.Path),
             };
         }

@@ -209,7 +209,7 @@ internal sealed class LifecycleSyncContext : SynchronizationContext
 
         if (rendered is not null)
         {
-            quiescence!.TrackExternal(rendered.Task);
+            quiescence!.TrackExternal(rendered.Task, _component);
         }
 
         // Suppress ExecutionContext flow so the continuation thread does NOT inherit

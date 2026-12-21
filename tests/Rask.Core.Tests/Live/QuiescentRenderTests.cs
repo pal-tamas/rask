@@ -1,3 +1,5 @@
+#pragma warning disable RASK014 // a test-defined component subclass only names the work it owns
+
 using Rask.Core.Live;
 
 namespace Rask.Core.Tests.Live;
@@ -214,10 +216,81 @@ public class QuiescentRenderTests
         Assert.False(rendered);
     }
 
+    [Fact]
+    public async Task Work_given_up_on_names_its_component_and_what_it_was()
+    {
+        // A printer refuses a page that gave up, and has to say what it was waiting for: the component and whether it
+        // was a lifecycle hook or a query's read.
+        QuiescenceScope.ResetSyncForTests();
+        var report = new Report();
+
+        var result = await QuiescentRender.Run(
+            _ =>
+            {
+                QuiescenceScope.Current!.TrackExternal(new TaskCompletionSource().Task, report);
+                QuiescenceScope.Current!.TrackExternal(new TaskCompletionSource().Task, report, PendingKind.Read);
+                QuiescenceScope.Current!.TrackExternal(new TaskCompletionSource().Task);
+                return "still-loading";
+            },
+            TimeSpan.FromMilliseconds(50), cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.True(result.TimedOut);
+        Assert.False(result.Stalled!.WaveCapReached);
+        Assert.Equal(["Report (OnMount or OnUpdated)", "Report (a Query read)", "1 piece of work no component owns"], result.Stalled.Describe());
+    }
+
+    [Fact]
+    public async Task A_render_that_settles_has_nothing_stalled()
+    {
+        QuiescenceScope.ResetSyncForTests();
+        var gate = new TaskCompletionSource();
+        var ready = false;
+
+        var result = await QuiescentRender.Run(
+            _ =>
+            {
+                if (!ready)
+                {
+                    QuiescenceScope.Current!.TrackExternal(Settle(gate, () => ready = true), new Report(), PendingKind.Read);
+                    return "loading";
+                }
+
+                return "loaded";
+            },
+            TimeSpan.FromSeconds(30), cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.False(result.TimedOut);
+        Assert.Null(result.Stalled);
+    }
+
+    [Fact]
+    public async Task A_render_cut_off_by_its_wave_cap_says_so()
+    {
+        QuiescenceScope.ResetSyncForTests();
+        var report = new Report();
+
+        var result = await QuiescentRender.Run(
+            _ =>
+            {
+                QuiescenceScope.Current!.TrackExternal(Task.Delay(1), report);
+                return "endless";
+            },
+            TimeSpan.FromSeconds(30),
+            maxWaves: 2, cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.True(result.Stalled!.WaveCapReached);
+        Assert.Equal(["Report (OnMount or OnUpdated)"], result.Stalled.Describe());
+    }
+
     private static async Task Settle(TaskCompletionSource gate, Action then)
     {
         gate.TrySetResult();
         await gate.Task.ConfigureAwait(false);
         then();
+    }
+
+    private sealed class Report : Component
+    {
+        protected override Component? Render() => null;
     }
 }

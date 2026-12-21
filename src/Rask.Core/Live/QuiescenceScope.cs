@@ -30,7 +30,10 @@ internal sealed class QuiescenceScope : IDisposable
 {
     private static readonly AsyncLocal<QuiescenceScope?> _asyncCurrent = new();
 
-    private readonly List<(Task Wrapped, Component? Owner)> _pending = new();
+    private readonly List<Pending> _pending = new();
+
+    // The batch the last snapshot handed out, kept so a wave that gives up on it can say what it gave up on.
+    private List<Pending>? _batch;
 
     // External work is registered from a property read, which happens many times per render for the
     // same task, so it is deduped by identity rather than appended each time.
@@ -134,6 +137,9 @@ internal sealed class QuiescenceScope : IDisposable
     /// </summary>
     internal Task? Unsettled { get; private set; }
 
+    /// <summary>What the wave that gave up was still waiting for, described only when asked. Null while nothing was given up on.</summary>
+    internal StalledWork? Stalled { get; private set; }
+
     public void Dispose()
     {
         lock (_lock)
@@ -172,7 +178,10 @@ internal sealed class QuiescenceScope : IDisposable
     ///     entry serving several readers — so dropping it when any one of them unmounts would be
     ///     wrong for the rest. The pass budget is what bounds it instead.
     /// </remarks>
-    internal void TrackExternal(Task task)
+    /// <param name="task">The work.</param>
+    /// <param name="source">The component the work is for, named if the render gives up on it; never used to drop it.</param>
+    /// <param name="kind">What the work is, for the same description.</param>
+    internal void TrackExternal(Task task, Component? source = null, PendingKind kind = PendingKind.Hook)
     {
         lock (_lock)
         {
@@ -182,7 +191,7 @@ internal sealed class QuiescenceScope : IDisposable
             }
         }
 
-        Track(task, owner: null);
+        Add(task, owner: null, source, kind);
     }
 
     /// <summary>
@@ -205,7 +214,9 @@ internal sealed class QuiescenceScope : IDisposable
     ///         after its own repaint. This cost #932 and #1037.
     ///     </para>
     /// </remarks>
-    internal void Track(Task task, Component? owner)
+    internal void Track(Task task, Component? owner) => Add(task, owner, owner, PendingKind.Hook);
+
+    private void Add(Task task, Component? owner, Component? source, PendingKind kind)
     {
         var wrapped = task.ContinueWith(
             static _ => { },
@@ -220,7 +231,7 @@ internal sealed class QuiescenceScope : IDisposable
                 return;
             }
 
-            _pending.Add((wrapped, owner));
+            _pending.Add(new Pending(wrapped, owner, source, kind));
         }
     }
 
@@ -243,27 +254,36 @@ internal sealed class QuiescenceScope : IDisposable
                 return false;
             }
 
-            var live = new List<Task>(_pending.Count);
-            foreach (var (wrapped, owner) in _pending)
+            var live = new List<Pending>(_pending.Count);
+            foreach (var pending in _pending)
             {
                 // A null owner is unowned work (see TrackExternal) and always counts as live.
-                if (owner is null || !owner.IsUnmountedInternal)
+                if (pending.Owner is not { } owner || !owner.IsUnmountedInternal)
                 {
-                    live.Add(wrapped);
+                    live.Add(pending);
                 }
             }
 
             _pending.Clear();
-            batch = live.ToArray();
+            _batch = live;
+            batch = new Task[live.Count];
+            for (var i = 0; i < batch.Length; i++)
+            {
+                batch[i] = live[i].Wrapped;
+            }
+
             return batch.Length > 0;
         }
     }
 
     /// <summary>Record that a wave gave up waiting for <paramref name="left" />. See <see cref="TimedOut" />.</summary>
-    internal void MarkTimedOut(Task[] left)
+    /// <param name="left">The batch the last snapshot handed out.</param>
+    /// <param name="waveCapReached">It gave up because the render had used every wave, not its time.</param>
+    internal void MarkTimedOut(Task[] left, bool waveCapReached = false)
     {
         TimedOut = true;
         Unsettled = Task.WhenAll(left);
+        Stalled = new StalledWork(_batch ?? [], waveCapReached);
     }
 
     /// <summary>Clear the current scope, so a test starts from a flow that carries none.</summary>
@@ -281,4 +301,7 @@ internal sealed class QuiescenceScope : IDisposable
 
         public void Dispose() => _asyncCurrent.Value = _previous;
     }
+
+    /// <summary>One piece of work a render waits on: the wrapper it waits on, the component whose unmount drops it, and what it is.</summary>
+    internal readonly record struct Pending(Task Wrapped, Component? Owner, Component? Source, PendingKind Kind);
 }

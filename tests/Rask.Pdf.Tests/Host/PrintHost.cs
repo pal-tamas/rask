@@ -33,7 +33,13 @@ internal sealed class PrintHost : IAsyncDisposable
     public HttpClient Http => _app.GetTestClient();
 
     /// <summary>Starts the host; <paramref name="files"/> are written into its web root first.</summary>
-    public static async Task<PrintHost> Start(IReadOnlyDictionary<string, byte[]>? files = null, string? chromium = null, TimeSpan? timeout = null)
+    /// <param name="files">Written into its web root first.</param>
+    /// <param name="chromium">The browser; the test machine's unless set.</param>
+    /// <param name="timeout"><c>Rask:Pdf:Timeout</c>; the default unless set.</param>
+    /// <param name="settle"><c>Rask:Server:QuiescenceTimeout</c>, how long a page has to load; the default unless set.</param>
+    /// <param name="gate">What the held pages wait on; a fresh one unless set.</param>
+    public static async Task<PrintHost> Start(
+        IReadOnlyDictionary<string, byte[]>? files = null, string? chromium = null, TimeSpan? timeout = null, TimeSpan? settle = null, PrintGate? gate = null)
     {
         var webRoot = Directory.CreateTempSubdirectory("rask-pdf-webroot-");
         foreach (var (path, body) in files ?? new Dictionary<string, byte[]>(StringComparer.Ordinal))
@@ -52,6 +58,12 @@ internal sealed class PrintHost : IAsyncDisposable
             builder.Configuration["Rask:Pdf:Timeout"] = limit.ToString("c", CultureInfo.InvariantCulture);
         }
 
+        if (settle is { } budget)
+        {
+            builder.Configuration["Rask:Server:QuiescenceTimeout"] = budget.ToString("c", CultureInfo.InvariantCulture);
+        }
+
+        builder.Services.AddSingleton(gate ?? new PrintGate());
         builder.Services.AddAuthorization();
         builder.AddRask();
 

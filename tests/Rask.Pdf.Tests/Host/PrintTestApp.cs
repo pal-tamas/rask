@@ -67,3 +67,25 @@ public sealed partial class Receipt : Component
 
     protected override Component? Render() => P["Nyugta: ", Customer ?? string.Empty];
 }
+
+/// <summary>A report that loads its rows in OnMount, from a gate the test holds.</summary>
+[Route("/print/held")]
+[AllowAnonymous]
+public sealed partial class HeldReportPage(PrintGate gate) : Component
+{
+    private string? _rows;
+
+    protected override async Task OnMount() => _rows = await gate.Rows();
+
+    protected override Component? Render() => P[_rows ?? "Betöltés…"];
+}
+
+/// <summary>A report that reads its rows through a Query, from a gate the test holds.</summary>
+[Route("/print/held-query")]
+[AllowAnonymous]
+public sealed partial class HeldQueryPage(PrintGate gate) : Component
+{
+    private Query<string> Rows => Query(() => gate.Rows());
+
+    protected override Component? Render() => P[Rows.Data ?? "Betöltés…"];
+}

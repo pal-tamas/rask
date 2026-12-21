@@ -77,6 +77,16 @@ them until tagged releases begin.
   running, `ThreadPool.QueueUserWorkItem`) is an error.
 
 ### Changed
+- **`Pdf.From` never prints a page that has not settled** (Rask.Pdf, Rask.Server, Rask.Core; 2026-12-21, a blank refund
+  PDF with only its footer in production). When `Rask:Server:QuiescenceTimeout` (5 s) ran out with a page's `OnMount`,
+  `OnUpdated` or a `Query` read still out, the print went ahead with whatever was drawn — often the first render, its
+  "Loading…". It now throws `PageNotSettledException` (a `TimeoutException`) naming the page, the budget and what was
+  still pending (`RefundRows (a Query read)`); from a handler the reader gets the error toast with its reference and the
+  message is logged. A print no longer stops waiting because a JavaScript call is queued (no browser ever answers it
+  there), and a budget of `0` still renders a print in waves, so a page that starts work is refused rather than printed
+  as its placeholder. **Upgrading:** a report that is slow but right raises the budget for the app
+  (`"Rask": { "Server": { "QuiescenceTimeout": "00:00:15" } }`); a page that loads on a timer or detaches its load still
+  prints as it stands ([a page that has not settled is never printed](docs/pdf.md#a-pages-data-is-read-before-its-first-render-is-printed)).
 - **Toasts are Flux's again: one at a time on their own, every toast in a group, gone with the page unless they persist**
   (Rask.Ui, Rask.Core; owner, 2026-12-17, measured on fluxui.dev/components/toast). A lone `Ui.Toast` shows the newest
   toast in the place of the one before, and its close (or Escape) takes the replaced ones too; `Ui.ToastGroup[Ui.Toast]`

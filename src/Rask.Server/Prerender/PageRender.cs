@@ -49,7 +49,7 @@ internal static class PageRender
         var navigator = services.GetRequiredService<Navigator>();
 
         pageResponse.Phase = PageResponsePhase.Initial;
-        string html;
+        LiveSession.InitialRender render;
 
         // Navigation is legal for the duration of this render and becomes a real redirect, so a page can
         // decide on load that the user belongs elsewhere using the same NavigateTo it would call from a
@@ -61,8 +61,8 @@ internal static class PageRender
             {
                 // Awaited, so a page that loads its data in Mount ships that data rather than its
                 // placeholder. Falls back to the synchronous render when the budget is zero.
-                html = await session
-                    .RenderInitialRootAsync(limits.InitialRenderQuiescenceTimeout, cancellationToken)
+                render = await session
+                    .RenderInitialRootAsync(limits.InitialRenderQuiescenceTimeout, input.ForPrint, cancellationToken)
                     .ConfigureAwait(false);
             }
             finally
@@ -71,6 +71,7 @@ internal static class PageRender
             }
         }
 
+        var html = render.Html;
         if (RedirectOf(navigator, html) is { } redirect)
         {
             return redirect;
@@ -83,7 +84,11 @@ internal static class PageRender
             PageRenderKind.Rendered,
             html,
             RedirectLocation: null,
-            PageStatus.Of(session.LastRenderFault, pageResponse.Status, notFoundMounted, input.Forbidden is not null));
+            PageStatus.Of(session.LastRenderFault, pageResponse.Status, notFoundMounted, input.Forbidden is not null))
+        {
+            Unsettled = render.Unsettled,
+            BrowserCallQueued = render.BrowserCallQueued,
+        };
     }
 
     // Where the page sent the reader as it rendered, as the response that takes them there; null when it stayed.
