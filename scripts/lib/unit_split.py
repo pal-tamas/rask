@@ -124,8 +124,10 @@ def check(project: str, half: str, results: Path, dll: Path) -> int:
         return 1
     print(f"==> {project} half {half}: {ran} result(s) for its {expected} test case(s); "
           f"halves {first} + {second} = {len(fqns)} = xUnit's discovery count.")
-    top = sorted(seconds.items(), key=lambda kv: -kv[1])[:8]
-    print("    its slowest classes (test-seconds, summed): " + ", ".join(f"{c.rsplit('.', 1)[-1]} {s:.0f}" for c, s in top))
+    # Every class's test-seconds, for dealing the halves again (slowest first; one line, in the job's log).
+    ranked = sorted(seconds.items(), key=lambda kv: -kv[1])
+    print(f"    its classes (test-seconds, summed: {sum(seconds.values()):.0f}): "
+          + ", ".join(f"{c.rsplit('.', 1)[-1]} {s:.1f}" for c, s in ranked))
     return 0
 
 
