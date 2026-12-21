@@ -108,7 +108,10 @@ run() {
   fi
   wait "$pid"
   status=$?
-  [ -z "$watcher" ] || kill "$watcher" 2>/dev/null
+  # The watcher and the `sleep` it waits in: a sleep left behind keeps this step's output open, and GitHub ends a
+  # step only when every process writing to it has — up to RASK_FAIL_FAST_POLL (15 s) on the end of every gate,
+  # 5 s on average on the run's last ones (ci run 50734076014: the coverage merge ended 5 s after its check).
+  [ -z "$watcher" ] || kill "$watcher" $(pgrep -P "$watcher") 2>/dev/null
   wait "$tailer" 2>/dev/null
   if [ -f "$stopped" ]; then
     sleep 2

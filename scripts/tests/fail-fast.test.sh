@@ -152,6 +152,17 @@ status=$?
 set -e
 check "a re-run of failed jobs is not stopped by the attempt it re-runs ($status)" [ "$status" = 0 ]
 expect "...and runs its gate to the end" "$out" 'finished'
+# The step's output is open as long as any process writes to it, and GitHub ends the step only then: the watch's
+# `sleep` must not outlive the command (it held every gate's end up to RASK_FAIL_FAST_POLL, ci run 50734076014).
+# The command substitution waits the same way, for every writer.
+set +e
+runner
+started=$SECONDS
+out="$(PATH="$tmp/bin:$PATH" GITHUB_RUN_ATTEMPT=2 RASK_FAIL_FAST=1 RASK_FAIL_FAST_POLL=30 FAIL_FAST_TOKEN=t GATE_NAME=templates \
+  bash "$script" run 'echo done')"
+set -e
+check "the step's output closes when the command ends, not when the watch's sleep does ($((SECONDS - started)) s)" \
+  [ $((SECONDS - started)) -lt 10 ]
 
 echo "check: a gate already red"
 runner

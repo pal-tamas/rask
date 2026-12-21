@@ -118,6 +118,8 @@ base_o="$(key $O)"
 check "a key is stable: the same tree, the same key" "$base_a" "$(key $A)"
 check "...whatever order the projects come in" "$base_a" "$(printf '%s\n' $O $A | python3 "$lib/test_cache.py" keys "$fx" --kind test | awk -F'\t' -v p=$A '$1 == p { print $2 }')"
 differs "two projects, two keys" "$base_a" "$base_o"
+differs "a half of a project run in two is a key of its own (scripts/lib/unit_split.py)" "$base_a" "$(key "$A#2")"
+differs "...apart from the other half" "$(key "$A#1")" "$(key "$A#2")"
 
 edit() {  # <file> <content>: change a file, print A's and O's keys, put it back
   local before
@@ -260,6 +262,10 @@ esac
 FAKE
 chmod +x "$tmp/bin/dotnet"
 export FAKE_TESTED="$tmp/tested"
+# Unit shard 2 as unit-shards.txt deals it, no half of a split suite beside it: these are the cache's checks, and
+# scripts/tests/unit-split.test.sh and build-once.test.sh hold the halves.
+: >"$tmp/no-splits.txt"
+export RASK_UNIT_SPLITS="$tmp/no-splits.txt"
 . "$repo/scripts/lib/format-scope.sh"
 shard2="$(rask_format_deal "$repo/scripts/lib/unit-shards.txt" "$repo/Rask.slnx" \
   | awk -F'\t' '$1 == 2 && $3 ~ /\.Tests\/[^\/]+\.csproj$/ && $3 !~ /\.E2E\.Tests\// { print $3 }')"

@@ -160,7 +160,15 @@ holds "a shard named only by a half line is a known shard" grep -q 'RaskAnalyzer
 
 echo "==> unit shards on the fast lane"
 plan() { ( cd "$repo" && env RASK_UNIT_PLAN=1 "$@" scripts/run-unit-local.sh --lane-slots 1 2>&1 | sed -n 's/^plan: test //p' ); }
-check "the train: unit shard 0's Rask.Data.Tests is no unit shard's" "" "$(plan RASK_UNIT_PART=unit-2 | grep -x 'tests/Rask.Data.Tests/Rask.Data.Tests.csproj')"
+: >"$tmp/no-splits.txt"
+check "the train: unit shard 0's Rask.Data.Tests is no unit shard's" "" \
+  "$(plan RASK_UNIT_PART=unit-2 RASK_UNIT_SPLITS="$tmp/no-splits.txt" | grep -x 'tests/Rask.Data.Tests/Rask.Data.Tests.csproj')"
+second="$(awk '!/^#/ && NF >= 3 { print $2; exit }' "$repo/scripts/lib/unit-splits.txt")"
+check "...but the shard of its second half builds it (scripts/lib/unit-splits.txt)" "tests/Rask.Data.Tests/Rask.Data.Tests.csproj" \
+  "$(plan RASK_UNIT_PART="unit-$second" | grep -x 'tests/Rask.Data.Tests/Rask.Data.Tests.csproj')"
+check "...and with both halves on one job it is one run of the whole" "tests/Rask.Data.Tests/Rask.Data.Tests.csproj" \
+  "$(cd "$repo" && RASK_UNIT_PLAN=1 RASK_UNIT_PART="unit-$second" RASK_UNIT_ZERO_HOME="$second" scripts/run-unit-local.sh --lane-slots 1 2>&1 \
+     | sed -n 's/^ *\(tests\/Rask\.Data\.Tests\/Rask\.Data\.Tests\.csproj\S*\)$/\1/p')"
 check "a car whose build job analyses: unit shard 2 tests it (no analyzer shard runs there)" "tests/Rask.Data.Tests/Rask.Data.Tests.csproj" \
   "$(plan RASK_UNIT_PART=unit-2 RASK_UNIT_ZERO_HOME=2 | grep -x 'tests/Rask.Data.Tests/Rask.Data.Tests.csproj')"
 joined="$(plan RASK_UNIT_PART=unit-2+3+4 | sort)"

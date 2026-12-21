@@ -265,9 +265,13 @@ def lookup(keys: list[str]) -> list[tuple[str, str, str]]:
     repo = os.environ.get("GITHUB_REPOSITORY", "")
     if not repo:
         return []
+    # One REST call per key, side by side: one after another, a unit shard's two dozen suites were the plan's
+    # critical path (each `gh api` is a process and a round trip). The answers are read in the keys' order.
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        answers = list(pool.map(lambda k: gh_json(f"repos/{repo}/actions/caches?key={k}-r&per_page=100"), keys))
     hits = []
-    for key in keys:
-        answer = gh_json(f"repos/{repo}/actions/caches?key={key}-r&per_page=100")
+    for key, answer in zip(keys, answers):
         if not isinstance(answer, dict):
             continue
         found = None

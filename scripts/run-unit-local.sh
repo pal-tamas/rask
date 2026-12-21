@@ -392,15 +392,12 @@ if [ -n "$unit_shard" ]; then
     split_path="$(rask_format_deal "$unit_list" "$root/Rask.slnx" | awk -F'\t' -v n="$split_name" \
       '{ p = $3; sub(/.*\//, "", p) } p == n ".csproj" { print $3 }')"
     [ -n "$split_path" ] || { echo "run-unit-local: unit-splits.txt names $split_name, which Rask.slnx does not hold" >&2; exit 1; }
-    split_first="$(printf '%s\n' $unit_runs | grep -cxF "$split_path" || true)"
-    unit_runs="$(printf '%s\n' $unit_runs | sed "s|^$split_path\$|$split_path#1|")"
-    if [[ "+$unit_shard+" == *"+$split_second+"* ]] \
+    # Both halves on this job (unit-2+5, or unit shard 0 at home on the second half's shard): one run of the whole.
+    if [[ "+$unit_shard+" == *"+$split_second+"* ]] && ! printf '%s\n' $unit_runs | grep -qxF "$split_path" \
       && { [ -z "$scope_projects" ] || printf '%s\n' $scope_projects | grep -qxF "$split_path"; }; then
-      if [ "$split_first" != 0 ]; then
-        echo "run-unit-local: both halves of $split_name are on unit $unit_shard — give its second half another shard" >&2
-        exit 1
-      fi
       unit_runs="$(printf '%s\n' $unit_runs "$split_path#2")"
+    elif [[ "+$unit_shard+" != *"+$split_second+"* ]]; then
+      unit_runs="$(printf '%s\n' $unit_runs | sed "s|^$split_path\$|$split_path#1|")"
     fi
   done < <(python3 "$root/scripts/lib/unit_split.py" halves)
   unit_runs="$(printf '%s\n' $unit_runs | grep . || true)"
