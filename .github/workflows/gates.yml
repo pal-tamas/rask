@@ -1160,8 +1160,8 @@ jobs:
     needs: [plan, unit-gate]
     if: >-
       ${{ !cancelled() && (needs.unit-gate.result == 'success' || needs.unit-gate.result == 'skipped')
-          && needs.plan.outputs.coverage == 'true' && needs.plan.outputs.coverage_job != 'false'
-          && (contains(needs.plan.outputs.unit_gates, '"part":"unit-')
+          && needs.plan.outputs.coverage_job != 'false'
+          && needs.plan.outputs.coverage == 'true' && (contains(needs.plan.outputs.unit_gates, '"part":"unit-')
           || contains(needs.plan.outputs.gates, '"part":"analyzers-') || needs.plan.outputs.cached_coverage == 'true') }}
     runs-on: ubuntu-26.04
     timeout-minutes: 10

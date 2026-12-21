@@ -247,6 +247,7 @@ wired "the plan picks in the lane find_base.sh chose" gates.yml  '^          LAN
 wired "a fast-lane car's analyzer shards measure no coverage" gates.yml   "RASK_COVERAGE: .*needs\\.plan\\.outputs\\.coverage == 'true' && startsWith\\(matrix\\.gate\\.part \\|\\| '', 'analyzers-'\\)"
 wired "...while every unit shard does, for the cache"  gates.yml   "RASK_COVERAGE: \\$\\{\\{ \\(startsWith\\(matrix\\.gate\\.part \\|\\| '', 'unit-'\\) \\|\\|"
 wired "...and starts no coverage job"                gates.yml   "needs\\.plan\\.outputs\\.coverage == 'true' && \\(contains"
+wired "...nor one where the gate scripts job merges"  gates.yml   "needs\\.plan\\.outputs\\.coverage_job != 'false'$"
 wired "car pushes and gate-running pull requests run one at a time" ci.yml "'ci-one-at-a-time' \\}\\}$"
 wired "...and a waiting run never cancels the running one" ci.yml "^  cancel-in-progress: false$"
 wired "main never takes a car's fast run for proof"  scripts/lib/proven_by.sh '\.title == "lane"'
