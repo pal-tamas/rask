@@ -37,10 +37,6 @@ Rask.Outbox.Tests 2
 Rask.SQLite.EntityFrameworkCore.Tests 2
 Rask.Testing.LocalTime.Tests 2
 Rask.Testing.CodedApp.Tests 2
-Rask.Auth.IntKey.Tests 2
-Rask.Auth.LongKey.Tests 2
-Rask.Auth.TypedId.Tests 2
-Rask.Auth.SignInName.Tests 2
 
 Rask.Server.Tests 3
 Rask.Auth.Tests 3
@@ -85,11 +81,19 @@ Rask.Batteries.Generators.Tests 6
 # Then (warm ci run 50499863327) unit 4 was the run's last gate, seven suites in 172 s of tests (269 s of job) against
 # unit 2's nine in 68 and unit 6's three in 119: Rask.Cli.Tests (115 s beside the others) goes to unit 2 and
 # Rask.Pdf.Tests (112 s) to unit 6.
-Rask.Cli.Tests 2
 # Then (warm ci run 50684842489) units 5 and 6 were the run's last unit gates, 181 and 189 s of tests against units 1-4's
 # 104-114, each CPU-bound on four cores (a probe at sixteen xUnit threads, vmstat at 87-90% user with 13-18 runnable, ran
 # Rask.Data.Tests in 278 s against 179 at eight): Rask.Data.Tests runs alone, Rask.SqlServer.Tests and
 # Rask.Testing.Database.Tests (about 32 s each beside it) go to unit 3, and Rask.Pdf.Tests (99 s) to unit 4.
 Rask.SqlServer.Tests 3
-Rask.Testing.Database.Tests 3
 Rask.Pdf.Tests 4
+# Then (warm ci run 50734076014, 311 s) unit 5 was the last unit gate, Rask.Data.Tests alone in 189 s of tests against
+# units 1-4 and 6's 122-169. It runs in two halves (scripts/lib/unit-splits.txt): its first half here, its second on
+# unit 2, whose four Auth.*Key suites and Rask.Cli.Tests (about 100 s each beside the others there, CPU-bound) come
+# here in its place; Rask.Testing.Database.Tests (83 s beside unit 3's Rask.Server.Tests, 164) goes to unit 6.
+Rask.Auth.IntKey.Tests 5
+Rask.Auth.LongKey.Tests 5
+Rask.Auth.TypedId.Tests 5
+Rask.Auth.SignInName.Tests 5
+Rask.Cli.Tests 5
+Rask.Testing.Database.Tests 6

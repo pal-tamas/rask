@@ -58,6 +58,36 @@ same "a line is covered when any test project hit it; branches are the best one 
   "$(figure "$work/merged.json" Rask.Core)" "75.0 100.0 Rask.Core.Tests,Rask.Ui.Tests"
 same "an assembly not built from src/ is no package" "$(figure "$work/merged.json" Lib.Elsewhere)" "absent"
 
+echo "==> coverage: the halves of a split suite union their branches exactly"
+# branches <file> <hits of line 1's first branch> <of its second>: coverlet's coverage.json beside a Cobertura file.
+branches() {
+  cat >"$1" <<JSON
+{"Rask.Core.dll": {"/home/runner/work/rask/rask/src/Rask.Core/A.cs": {"Rask.A": {"System.Void Rask.A::F()": {
+  "Lines": {"1": 1},
+  "Branches": [{"Line": 1, "Offset": 7, "EndOffset": 9, "Path": 0, "Ordinal": 0, "Hits": $2},
+               {"Line": 1, "Offset": 7, "EndOffset": 14, "Path": 1, "Ordinal": 1, "Hits": $3}]}}}}}
+JSON
+}
+cobertura "$work/h1/Rask.Core.Tests/g1/coverage.cobertura.xml" "1 1 1 1" "1/2"
+branches "$work/h1/Rask.Core.Tests/g1/coverage.json" 1 0
+cobertura "$work/h2/Rask.Core.Tests/g2/coverage.cobertura.xml" "1 1 1 1" "1/2"
+branches "$work/h2/Rask.Core.Tests/g2/coverage.json" 0 1
+python3 -I "$cov" shard "$work/h1" "$work/halves/unit-5.json" --part unit-5 >/dev/null
+python3 -I "$cov" shard "$work/h2" "$work/halves/unit-6.json" --part unit-6 >/dev/null
+python3 -I "$cov" merge "$work/halves" "$work/halves.json" --baseline "$work/none.json" >/dev/null
+same "two halves covering one branch each cover both" "$(figure "$work/halves.json" Rask.Core)" "100.0 100.0 Rask.Core.Tests"
+branches "$work/h2/Rask.Core.Tests/g2/coverage.json" 1 0
+python3 -I "$cov" shard "$work/h2" "$work/halves/unit-6.json" --part unit-6 >/dev/null
+python3 -I "$cov" merge "$work/halves" "$work/halves.json" --baseline "$work/none.json" >/dev/null
+same "...and the same branch twice is one" "$(figure "$work/halves.json" Rask.Core)" "100.0 50.0 Rask.Core.Tests"
+rm "$work/h2/Rask.Core.Tests/g2/coverage.json"
+cobertura "$work/h2/Rask.Core.Tests/g2/coverage.cobertura.xml" "1 1 1 1" "2/2"
+python3 -I "$cov" shard "$work/h2" "$work/halves/unit-6.json" --part unit-6 >/dev/null
+python3 -I "$cov" merge "$work/halves" "$work/halves.json" --baseline "$work/none.json" >/dev/null
+same "...and a project that only counts its branches still counts" "$(figure "$work/halves.json" Rask.Core)" "100.0 100.0 Rask.Core.Tests"
+python3 -I "$cov" settings --branches "$work/s" | xargs grep -c '<Format>cobertura,json</Format>' >"$work/fmt" || true
+same "a half's runsettings asks for coverage.json beside Cobertura" "$(cat "$work/fmt")" "1"
+
 echo "==> coverage: a file named under two source roots is one file"
 mkdir -p "$work/repo/src/Rask.Core"
 : >"$work/repo/src/Rask.Core/B.cs"

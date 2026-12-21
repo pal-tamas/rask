@@ -1,7 +1,7 @@
 # shellcheck shell=bash
 # The ONE way a gate runs `dotnet test` over test projects, and what it takes to call that run green.
 #
-#   rask_dotnet_test <results-dir> [--count-exempt ERE] -- <dotnet test arguments...>
+#   rask_dotnet_test <results-dir> [--count-exempt ERE] [--split NAME HALF DLL] -- <dotnet test arguments...>
 #
 # Returns dotnet test's own status when it failed, and 1 when it passed but scripts/lib/test_verdict.py
 # finds the TRX files short: a host that died (stack overflow, FailFast, Environment.Exit), an aborted
@@ -28,14 +28,23 @@
 # measured; scripts/lib/coverage.py folds the files into one figure per package). It rides on the run the gate
 # makes anyway — no test runs twice for it.
 #
+# --split NAME HALF DLL: the run is one half of a test project run in two (scripts/lib/unit_split.py, whose --filter
+# the caller passes). xUnit's discovery count is the whole assembly's, so unit_split.py check holds it instead, as the
+# sum of the halves; coverage is written branch by branch too (coverage.json), so the two halves union exactly.
+#
 # NOT for an E2E gate that runs a built DLL: `-p:` reaches MSBuild only, and those gates name their
 # filter explicitly, which the discovery count does not see.
 
 rask_dotnet_test() {
   local results="$1"; shift
   local exempt=""
+  local split=()
   if [ "${1:-}" = "--count-exempt" ]; then
     exempt="$2"; shift 2
+  fi
+  if [ "${1:-}" = "--split" ]; then
+    split=("$2" "$3" "$4"); shift 4
+    exempt="^${split[0]//./\\.}\$"
   fi
   [ "${1:-}" = "--" ] && shift
 
@@ -50,7 +59,9 @@ rask_dotnet_test() {
   [ "${RASK_TEST_FAIL_FAST:-1}" = "0" ] || watch+=(--fail-fast)
 
   local coverage=()
-  [ "${RASK_COVERAGE:-}" != "1" ] || coverage=(--collect "XPlat Code Coverage" --settings "$(python3 "$lib/coverage.py" settings "$results" "$@")")
+  local branches=()
+  [ "${#split[@]}" -eq 0 ] || branches=(--branches)
+  [ "${RASK_COVERAGE:-}" != "1" ] || coverage=(--collect "XPlat Code Coverage" --settings "$(python3 "$lib/coverage.py" settings ${branches[@]+"${branches[@]}"} "$results" "$@")")
 
   local status=0
   # The inline RunSettings after `--` must stay LAST: everything after it is a RunSettings key=value,
@@ -71,6 +82,9 @@ rask_dotnet_test() {
     python3 "$lib/test_verdict.py" "$results" --count-exempt "$exempt" || [ "$status" -ne 0 ] || status=1
   else
     python3 "$lib/test_verdict.py" "$results" || [ "$status" -ne 0 ] || status=1
+  fi
+  if [ "${#split[@]}" -gt 0 ] && [ "$status" -eq 0 ]; then
+    python3 "$lib/unit_split.py" check "${split[0]}" "${split[1]}" "$results" "${split[2]}" || status=1
   fi
   return "$status"
 }

@@ -26,10 +26,11 @@ ever goes up: scripts/coverage-baseline.json is the committed floor, and CI fail
         project covers leaves the list short, and a later scoped run that ran the listed projects alone
         measured less than the floor (Rask.Testing.Data under the tiptap follow, 2026-12-09).
 
-    coverage.py settings <results-dir> <dotnet test arguments...>
+    coverage.py settings [--branches] <results-dir> <dotnet test arguments...>
         The runsettings a coverage run passes with --settings: tests/coverage.runsettings, merged with the test
         project's own <RunSettingsFilePath> when it has one (the hot-reload suites set an environment variable
-        there), since --settings replaces that file rather than adding to it. Prints the path.
+        there), since --settings replaces that file rather than adding to it. Prints the path. --branches adds
+        coverlet's json format beside Cobertura (a half of a split suite, above).
 
     coverage.py raise   <merged.json> [--baseline FILE] [--allow-drop PACKAGE ...]
         Raise the committed floor to a run's figure (the coverage-merged artifact of a whole run: `gh run
@@ -38,12 +39,16 @@ ever goes up: scripts/coverage-baseline.json is the committed floor, and CI fail
 
 Union semantics: a line is covered when any test project hit it; a line's branches are the most any one test
 project covered of them (Cobertura gives a count, not which ones, so two projects covering different halves of a
-switch read as half — the figure can only understate).
+switch read as half — the figure can only understate). The halves of a test project run in two
+(scripts/lib/unit_split.py) are one project's run: they write coverlet's coverage.json too (settings --branches), which
+names each branch, and a line's branches covered by such halves are the union of the ones they name — exact, so a
+suite split in two measures what it measured whole.
 """
 
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -152,21 +157,82 @@ def read_cobertura(path: Path, wanted: set[str]) -> dict[str, dict[str, dict[int
     return out
 
 
+def read_branches(path: Path, wanted: set[str]) -> dict[str, dict[str, dict[int, tuple[int, set[str]]]]]:
+    """package -> file -> line -> (branches, the ones covered), out of coverlet's coverage.json."""
+    out: dict = {}
+    data = json.loads(path.read_text(encoding="utf-8"))
+    for module, files in data.items():
+        package = module[:-4] if module.endswith(".dll") else module
+        if package not in wanted:
+            continue
+        for filename, classes in files.items():
+            rel = norm_path(filename)
+            if "/obj/" in rel or rel.endswith(".g.cs"):
+                continue
+            lines = out.setdefault(package, {}).setdefault(rel, {})
+            for cls, methods in classes.items():
+                for method, body in methods.items():
+                    for b in body.get("Branches", []):
+                        ident = hashlib.sha256(f"{cls}|{method}|{b['Offset']}|{b['EndOffset']}|{b['Path']}|{b['Ordinal']}"
+                                               .encode()).hexdigest()[:12]
+                        total, hits = lines.setdefault(int(b["Line"]), (0, set()))
+                        if b.get("Hits", 0) > 0:
+                            hits.add(ident)
+                        lines[int(b["Line"])] = (total + 1, hits)
+    return out
+
+
+def attach_branches(cobertura: dict, branches: dict) -> None:
+    """Each line's covered branches by name, where coverage.json counts the line's branches as Cobertura does."""
+    for pkg, files in cobertura.items():
+        for f, lines in files.items():
+            named = branches.get(pkg, {}).get(f, {})
+            for n, value in lines.items():
+                total, hits = named.get(n, (None, set()))
+                if value[2] and total == value[2] and len(hits) >= value[1]:
+                    value[3:] = [sorted(hits)]
+
+
+def read_report(cob: Path, wanted: set[str]) -> dict:
+    """A test project's Cobertura file, with its branches named when coverage.json lies beside it."""
+    packages = read_cobertura(cob, wanted)
+    beside = cob.with_name("coverage.json")
+    if beside.is_file():
+        attach_branches(packages, read_branches(beside, wanted))
+    return packages
+
+
 def fold(into: dict, packages: dict) -> None:
     """Union one package -> file -> line map into another (the semantics in the module docstring)."""
     for pkg, files in packages.items():
         dst_files = into.setdefault(pkg, {})
         for f, lines in files.items():
             dst = dst_files.setdefault(f, {})
-            for n, (hit, bc, bt) in lines.items():
+            for n, value in lines.items():
                 n = int(n)
+                hit, bc, bt = value[:3]
+                ids = value[3] if len(value) > 3 else None
                 old = dst.get(n)
                 if old is None:
-                    dst[n] = [hit, bc, bt]
-                else:
-                    old[0] = max(old[0], hit)
-                    if bt > old[2] or (bt == old[2] and bc > old[1]):
-                        old[1], old[2] = bc, bt
+                    dst[n] = [hit, bc, bt] + ([sorted(ids)] if ids is not None else [])
+                    continue
+                old[0] = max(old[0], hit)
+                if bt > old[2] or (bt == old[2] and bc > old[1]):
+                    old[1], old[2] = bc, bt
+                if ids is not None:
+                    # The named branches of the same line, as the same compile counts them: their union.
+                    if len(old) > 3:
+                        old[3] = sorted(set(old[3]) | set(ids))
+                    else:
+                        old.append(sorted(ids))
+
+
+def covered(value: list) -> int:
+    """A line's covered branches: the best count any test project had, or the union the halves of one named."""
+    bc, bt = value[1], value[2]
+    if len(value) > 3:
+        bc = max(bc, len(value[3]))
+    return min(bc, bt)
 
 
 def figures(packages: dict) -> dict[str, dict[str, float | int]]:
@@ -174,11 +240,11 @@ def figures(packages: dict) -> dict[str, dict[str, float | int]]:
     for pkg, files in sorted(packages.items()):
         lc = lv = bc = bv = 0
         for lines in files.values():
-            for hit, c, t in lines.values():
+            for value in lines.values():
                 lv += 1
-                lc += hit
-                bc += c
-                bv += t
+                lc += value[0]
+                bc += covered(value)
+                bv += value[2]
         out[pkg] = {
             "lines": lv,
             "line": round(100.0 * lc / lv, 2) if lv else 0.0,
@@ -227,9 +293,9 @@ def cmd_shard(args: argparse.Namespace) -> int:
     # last gate (ci run 50499863327).
     if len(cobs) > 1:
         with ProcessPoolExecutor(max_workers=min(len(cobs), os.cpu_count() or 1)) as pool:
-            read = list(pool.map(read_cobertura, cobs, [wanted] * len(cobs)))
+            read = list(pool.map(read_report, cobs, [wanted] * len(cobs)))
     else:
-        read = [read_cobertura(cob, wanted) for cob in cobs]
+        read = [read_report(cob, wanted) for cob in cobs]
     for cob, one in zip(cobs, read):
         project = cob.relative_to(results).parts[0]
         reached = sorted(p for p, files in one.items() if any(v[0] for lines in files.values() for v in lines.values()))
@@ -340,6 +406,13 @@ def cmd_raise(args: argparse.Namespace) -> int:
 
 def cmd_settings(args: argparse.Namespace) -> int:
     common = ROOT / "tests" / "coverage.runsettings"
+    if args.branches:
+        tree = ET.parse(common)
+        fmt = tree.getroot().find(".//DataCollector/Configuration/Format")
+        fmt.text = "cobertura,json"
+        common = Path(args.results) / "coverage-branches.runsettings"
+        common.parent.mkdir(parents=True, exist_ok=True)
+        tree.write(common, encoding="utf-8", xml_declaration=True)
     own = None
     for arg in args.rest:
         if arg.endswith(".csproj") and Path(arg).is_file():
@@ -376,6 +449,7 @@ def main() -> int:
     m.add_argument("--check", action="store_true")
     m.set_defaults(fn=cmd_merge)
     st = sub.add_parser("settings")
+    st.add_argument("--branches", action="store_true")
     st.add_argument("results")
     st.add_argument("rest", nargs=argparse.REMAINDER)
     st.set_defaults(fn=cmd_settings)

@@ -38,6 +38,7 @@ A test project whose code reads the repository (it names the repo root) but decl
 keyed on the whole tree: the graph cannot see what it reads. A `gate` key is always the whole tree.
 
     test_cache.py keys     <root> --kind K [--flavour F] [--env NAME ...]   projects on stdin -> "<project>\\t<key>"
+                                                                            (a half, <project>#<half>, keyed apart)
     test_cache.py union    <root> --kind K [--flavour F] [--env NAME ...]   projects on stdin -> one key over all
     test_cache.py tree     <root> --kind K [--flavour F] [--env NAME ...]   one key over the whole tree
     test_cache.py lookup                                                    keys on stdin -> "<key>\\t<run>\\t<sha>" per hit
@@ -433,7 +434,9 @@ def main() -> int:
         print(key_name(args.kind, digest(files, salt, projects)))
         return 0
     for project in projects:
-        files = inputs.of([project]) if inputs else tree_files(root)
+        # A half of a suite run in two (scripts/lib/unit_split.py: `<project>.csproj#<half>`) reads what the project
+        # reads, and is a key of its own: the half is in the digest's project line.
+        files = inputs.of([project.split("#", 1)[0]]) if inputs else tree_files(root)
         print(f"{project}\t{key_name(args.kind, digest(files, salt, [project]))}")
     return 0
 

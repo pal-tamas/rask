@@ -382,12 +382,35 @@ if [ -n "$unit_shard" ]; then
     # shellcheck disable=SC2086  # deliberate word split: the set is one project per word
     unit_tests="$(printf '%s\n' "$unit_tests" | grep -xF -f <(printf '%s\n' $scope_projects) || true)"
   fi
+  # SUITES RUN IN TWO HALVES (scripts/lib/unit-splits.txt, unit_split.py): the shard the deal gives such a project runs
+  # its first half (`<csproj>#1`), and the shard unit-splits.txt names its second (`<csproj>#2`) — where the change
+  # reaches the project at all. From here to the test run a half is a run of its own (its result-cache key, its
+  # coverage); the build is of the project, whichever half.
+  unit_runs="$unit_tests"
+  while IFS=$'\t' read -r split_name split_second; do
+    [ -n "$split_name" ] || continue
+    split_path="$(rask_format_deal "$unit_list" "$root/Rask.slnx" | awk -F'\t' -v n="$split_name" \
+      '{ p = $3; sub(/.*\//, "", p) } p == n ".csproj" { print $3 }')"
+    [ -n "$split_path" ] || { echo "run-unit-local: unit-splits.txt names $split_name, which Rask.slnx does not hold" >&2; exit 1; }
+    split_first="$(printf '%s\n' $unit_runs | grep -cxF "$split_path" || true)"
+    unit_runs="$(printf '%s\n' $unit_runs | sed "s|^$split_path\$|$split_path#1|")"
+    if [[ "+$unit_shard+" == *"+$split_second+"* ]] \
+      && { [ -z "$scope_projects" ] || printf '%s\n' $scope_projects | grep -qxF "$split_path"; }; then
+      if [ "$split_first" != 0 ]; then
+        echo "run-unit-local: both halves of $split_name are on unit $unit_shard — give its second half another shard" >&2
+        exit 1
+      fi
+      unit_runs="$(printf '%s\n' $unit_runs "$split_path#2")"
+    fi
+  done < <(python3 "$root/scripts/lib/unit_split.py" halves)
+  unit_runs="$(printf '%s\n' $unit_runs | grep . || true)"
+  unit_tests="$(printf '%s\n' $unit_runs | sed 's/#.*//' | awk '!seen[$0]++')"
   if [ -z "$unit_tests" ]; then
     echo "==> Unit tests (shard $unit_shard of $unit_count): the change reaches none of its test projects — nothing to run."
     exit 0
   fi
   echo "==> Scope: unit shard $unit_shard of $unit_count — $(printf '%s\n' "$unit_tests" | grep -c .) test project(s), built with what they reference:"
-  printf '        %s\n' "$unit_tests"
+  printf '        %s\n' "$unit_runs"
 fi
 
 # THE TEST-RESULT CACHE (scripts/lib/test-cache.sh; docs/development-workflow.md, "The test-result cache"). A test
@@ -398,7 +421,8 @@ fi
 . "$root/scripts/lib/test-cache.sh"
 if [ -n "$unit_shard" ] && rask_cache_on; then
   echo "==> Test-result cache: $RASK_CACHE"
-  unit_tests="$(rask_cache_filter test "$unit_tests")"
+  unit_runs="$(rask_cache_filter test "$unit_runs")"
+  unit_tests="$(printf '%s\n' $unit_runs | sed 's/#.*//' | awk '!seen[$0]++')"
   if [ -z "$unit_tests" ]; then
     echo "==> Unit tests (shard $unit_shard of $unit_count): every test project's inputs already passed — nothing to run."
     exit 0
@@ -1024,6 +1048,8 @@ elif [ -n "$scope_projects" ]; then
   scope_tests="$(printf '%s\n' $scope_projects | grep -E '\.Tests/[^/]+\.csproj$' | grep -v '\.E2E\.Tests/' || true)"
   # An analyzer shard runs only the test projects dealt to it (unit shard 0, above); the rest are the unit shards'.
   [ -z "$analyzer_tests" ] || scope_tests="$analyzer_tests"
+  # A unit shard runs its runs: a project, or one half of a project run in two (above).
+  [ -z "$unit_shard" ] || scope_tests="$unit_runs"
 
   if [ -z "$scope_tests" ]; then
     echo "==> No test project is reachable from the staged change — nothing to run."
@@ -1042,7 +1068,7 @@ elif [ -n "$scope_projects" ]; then
       gate_tree="$(python3 "$root/scripts/lib/gate_stamps.py" tree "$root" 2>/dev/null || true)"
     fi
     if [ -n "$gate_tree" ]; then
-      scope_reused="$(printf '%s\n' $scope_tests | python3 "$root/scripts/lib/gate_stamps.py" reuse "$root" "$gate_tree" "$gate_salt" || true)"
+      scope_reused="$(printf '%s\n' $scope_tests | grep -v '#' | python3 "$root/scripts/lib/gate_stamps.py" reuse "$root" "$gate_tree" "$gate_salt" || true)"
       if [ -n "$scope_reused" ]; then
         echo "==> Reused $(printf '%s\n' "$scope_reused" | grep -c .) pass(es) recorded on an unchanged tree (RASK_GATE_REUSE=0 to run them):"
         printf '        %s\n' $scope_reused
@@ -1063,8 +1089,19 @@ elif [ -n "$scope_projects" ]; then
       (
         test_began=$SECONDS
         test_exit=0
-        rask_dotnet_test "$root/artifacts/test-results/$(basename "$(dirname "$tp")")" -- \
-          "$root/$tp" -c Release --no-build -m:1 || test_exit=$?
+        tp_proj="${tp%%#*}"
+        tp_name="$(basename "$tp_proj" .csproj)"
+        tp_split=()
+        tp_filter=()
+        if [ "$tp" != "$tp_proj" ]; then
+          tp_half="${tp#*#}"
+          tp_dll="$(compgen -G "$root/$(dirname "$tp_proj")/bin/Release/*/$tp_name.dll" | head -1 || true)"
+          tp_split=(--split "$tp_name" "$tp_half" "$tp_dll")
+          tp_filter=(--filter "$(python3 "$root/scripts/lib/unit_split.py" filter "$tp_name" "$tp_half")")
+          echo "==> $tp_name, half $tp_half of 2 (scripts/lib/unit-splits.txt)"
+        fi
+        rask_dotnet_test "$root/artifacts/test-results/$tp_name" ${tp_split[@]+"${tp_split[@]}"} -- \
+          "$root/$tp_proj" -c Release --no-build -m:1 ${tp_filter[@]+"${tp_filter[@]}"} || test_exit=$?
         echo "$((SECONDS - test_began))" >"$scope_log.secs"
         exit "$test_exit"
       ) >"$scope_log" 2>&1 &
@@ -1090,6 +1127,7 @@ elif [ -n "$scope_projects" ]; then
         tp="${scope_ran[$i]}"
         scope_log="${scope_logs[$i]}"
         scope_name="$(basename "$(dirname "$tp")")"
+        [ "$tp" = "${tp%%#*}" ] || scope_name="$scope_name (half ${tp#*#})"
         if [ -n "$scope_stopped" ] && kill -0 "${scope_pids[$i]}" 2>/dev/null; then
           pkill -TERM -P "${scope_pids[$i]}" 2>/dev/null
           wait "${scope_pids[$i]}" 2>/dev/null
@@ -1111,7 +1149,7 @@ elif [ -n "$scope_projects" ]; then
 
     if [ -n "$gate_tree" ] && [ -n "$scope_passed" ]; then
       # shellcheck disable=SC2086
-      printf '%s\n' $scope_passed | python3 "$root/scripts/lib/gate_stamps.py" record "$root" "$gate_tree" "$gate_salt"
+      printf '%s\n' $scope_passed | { grep -v '#' || true; } | python3 "$root/scripts/lib/gate_stamps.py" record "$root" "$gate_tree" "$gate_salt"
     fi
 
     # The test-result cache: a marker for each suite that PASSED, and beside it the suite's own coverage, which a
