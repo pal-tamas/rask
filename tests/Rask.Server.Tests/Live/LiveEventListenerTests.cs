@@ -76,6 +76,8 @@ public class LiveEventListenerTests
         await using var page = await OpenAsync(host, "alice");
 
         await Publish(host, new BoardChanged(1));
+        // Delivered first: a delivery is not queued behind the settle's handler, nor it behind the delivery.
+        await page.Session.LiveEventsDelivered;
         var frames = await page.Ws.SettledAsync();
 
         Assert.Single(frames, static f => f.Contains("heard=", StringComparison.Ordinal));
