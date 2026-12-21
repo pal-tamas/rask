@@ -526,11 +526,13 @@ public sealed class LiveRenderContext : IDisposable
     ///         on screen would make every cache hit pay full latency to change nothing.
     ///     </para>
     /// </remarks>
-    internal static void AwaitBeforeFirstPaint(Task work)
+    /// <param name="work">The work the render waits for.</param>
+    /// <param name="reader">The component that reads it, named if the render gives up on it.</param>
+    internal static void AwaitBeforeFirstPaint(Task work, Component reader)
     {
         if (work is { IsCompleted: false })
         {
-            QuiescenceScope.Current?.TrackExternal(work);
+            QuiescenceScope.Current?.TrackExternal(work, reader, PendingKind.Read);
         }
     }
 

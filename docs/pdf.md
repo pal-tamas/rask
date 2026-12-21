@@ -46,10 +46,36 @@ awaits its data in `OnMount` prints the data, not its "Loading…":
 protected override async Task OnMount() => _rows = await Refunds.For(Quarter);
 ```
 
-What that wait cannot cover is printed as it stands: work the page detaches (`_ = Poll()`), work waiting on the
-browser (a JavaScript call never returns here), and anything still out when the budget is spent. A page that loads
-its data some other way — a timer, a click — prints its placeholder. The budget is the server's for every first
-GET; `Rask:Pdf:Timeout` is a separate limit on the print itself.
+**A page that has not settled is never printed.** When the budget is spent with an `OnMount`, an `OnUpdated` or a
+query's first read still out, what the page has drawn is not the page — often its very first render, the
+"Loading…" — so `Pdf.From` throws a `PageNotSettledException` instead of printing it. Its message names the page, the
+budget and what was still pending:
+
+```text
+The page at /refunds/7 had not settled when its 5 s (Rask:Server:QuiescenceTimeout) ran out, so it is not printed:
+what it had drawn by then is not the page. Still pending: RefundRows (a Query read). Make that work finish sooner, or
+give every first render longer with Rask:Server:QuiescenceTimeout.
+```
+
+`Page`, `Budget` and `Pending` carry the same on the exception. It is a `TimeoutException`, as a print over
+`Rask:Pdf:Timeout` is. From a button's handler the reader gets the usual error toast with its reference, and the
+message is logged at Error with it ([a handler that throws](lifecycle.md)); in a minimal-API endpoint it is a 500
+unless the endpoint catches it.
+
+A page that is slow but right — a report whose query takes 8 seconds — needs a longer budget, set for the app:
+
+```json
+{ "Rask": { "Server": { "QuiescenceTimeout": "00:00:15" } } }
+```
+
+The budget is the server's for every first GET, so a page that is slower than that also waits that long before it is
+served. A JavaScript call is no reason to stop waiting in a print — there is no browser to answer it, so it does not
+cut the wait short as it does for a GET — and a page whose own load waits on one is refused when the budget is spent,
+saying so. `0` (no wait) still renders a print in waves: a page that starts no work prints, one that does is refused.
+`Rask:Pdf:Timeout` is a separate limit on the print itself.
+
+What the wait cannot see is printed as it stands: work the page detaches (`_ = Poll()`) and a page that loads its
+data some other way — a timer, a click — print their placeholder, because nothing is pending.
 
 The page is rendered in the caller's language when the app ships it (`AddRaskCulture`), and in the app's default
 otherwise.

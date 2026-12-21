@@ -237,7 +237,7 @@ public sealed class Query<T> : IQueryState, ILiveQuery
 
         if ((!cell.HasData || cell.Stale) && cell.InFlight is { } reading)
         {
-            LiveRenderContext.AwaitBeforeFirstPaint(reading);
+            LiveRenderContext.AwaitBeforeFirstPaint(reading, _owner);
         }
 
         return cell;

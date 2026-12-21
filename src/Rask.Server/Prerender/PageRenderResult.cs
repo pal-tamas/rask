@@ -1,3 +1,5 @@
+using Rask.Core.Live;
+
 namespace Rask.Server.Prerender;
 
 /// <summary>A page render, and the response it ends in.</summary>
@@ -12,4 +14,14 @@ internal readonly record struct PageRenderResult(
     PageRenderKind Kind,
     string Html,
     string? RedirectLocation,
-    int StatusCode);
+    int StatusCode)
+{
+    /// <summary>
+    ///     For a <see cref="PageRenderInput.ForPrint" /> render, what the page was still waiting for when its budget ran
+    ///     out; null when it settled, and for every other render.
+    /// </summary>
+    public StalledWork? Unsettled { get; init; }
+
+    /// <summary>With <see cref="Unsettled" />: a JavaScript call was waiting for a browser, which a print never has.</summary>
+    public bool BrowserCallQueued { get; init; }
+}

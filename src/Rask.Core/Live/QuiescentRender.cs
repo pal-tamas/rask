@@ -136,7 +136,7 @@ public static class QuiescentRender
             waves++;
         }
 
-        return new QuiescentRenderResult(html, quiescence.TimedOut, waves);
+        return new QuiescentRenderResult(html, quiescence.TimedOut, waves) { Stalled = quiescence.Stalled };
     }
 
     // Waits for one wave's work. False, with the scope marked timed out, when the budget or the wave cap is spent.
@@ -145,7 +145,7 @@ public static class QuiescentRender
     {
         if (remaining <= TimeSpan.Zero || !wavesLeft)
         {
-            quiescence.MarkTimedOut(batch);
+            quiescence.MarkTimedOut(batch, waveCapReached: !wavesLeft);
             return false;
         }
 

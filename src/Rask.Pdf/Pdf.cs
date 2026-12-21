@@ -24,11 +24,17 @@ public static class Pdf
 
     /// <summary>Prints the app's page at <paramref name="route"/>, as the calling user sees it.</summary>
     /// <exception cref="UnauthorizedAccessException">The page's authorization does not admit the caller.</exception>
+    /// <exception cref="PageNotSettledException">
+    /// The page was still loading when <c>Rask:Server:QuiescenceTimeout</c> ran out, so it is not printed.
+    /// </exception>
     /// <exception cref="TimeoutException">The PDF was not ready within <c>Rask:Pdf:Timeout</c>.</exception>
     public static Task<byte[]> From(RouteUrl route, PdfOptions? options = null) =>
         Run((printing, cancellation) => printing.Print(route, options, cancellation));
 
     /// <summary>Prints <paramref name="component"/> as a whole document of the app — its shell, stylesheet and fonts.</summary>
+    /// <exception cref="PageNotSettledException">
+    /// The component was still loading when <c>Rask:Server:QuiescenceTimeout</c> ran out, so it is not printed.
+    /// </exception>
     /// <exception cref="TimeoutException">The PDF was not ready within <c>Rask:Pdf:Timeout</c>.</exception>
     public static Task<byte[]> From(Component component, PdfOptions? options = null)
     {
