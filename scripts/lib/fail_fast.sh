@@ -97,20 +97,23 @@ run() {
   rm -f "$stopped"
   # Its own session, so a stop ends the whole tree (dotnet, test hosts, browsers) — and so the runner's own
   # cancel (a matrix sibling went red) reaches it through the trap below.
-  env -u FAIL_FAST_TOKEN setsid bash -c "$command" >"$log" 2>&1 </dev/null &
+  env -u FAIL_FAST_TOKEN setsid bash -c "$command" >>"$log" 2>&1 </dev/null &   # appended to, as the watch does
   pid=$!
   trap 'kill -TERM -- "-$pid" 2>/dev/null' INT TERM
   tail -n +1 -f --pid="$pid" "$log" &
   tailer=$!
   if [ "${RASK_FAIL_FAST:-}" = 1 ] && [ -n "${FAIL_FAST_TOKEN:-}" ]; then
-    watch "$pid" &
+    # Into the gate's log, which the tail above shows, never onto this step's output itself: a process holding that
+    # open holds the step open, and the watch's `sleep` can outlive the command by up to RASK_FAIL_FAST_POLL.
+    watch "$pid" >>"$log" 2>&1 </dev/null &
     watcher=$!
   fi
   wait "$pid"
   status=$?
-  # The watcher and the `sleep` it waits in: a sleep left behind keeps this step's output open, and GitHub ends a
-  # step only when every process writing to it has — up to RASK_FAIL_FAST_POLL (15 s) on the end of every gate,
-  # 5 s on average on the run's last ones (ci run 50734076014: the coverage merge ended 5 s after its check).
+  # The watcher writes to the log, not to this step's output (above): GitHub ends a step only when every process
+  # writing to its output has, and the watch's `sleep` held every gate's end up to RASK_FAIL_FAST_POLL (15 s) when it
+  # did (ci run 50734076014: the coverage merge ended 5 s after its check; killing the sleep raced its fork, ci run
+  # 50803703708).
   [ -z "$watcher" ] || kill "$watcher" $(pgrep -P "$watcher") 2>/dev/null
   wait "$tailer" 2>/dev/null
   if [ -f "$stopped" ]; then
