@@ -38,7 +38,7 @@ UiKitPillboxPagedTests 2
 UiKitKeyboardRingPhoneDarkFirstHalfTests 2
 UiKitDataDisplayTests 2
 FragmentNavigationWasmTests 2
-UiKitAccessibilityTests 2
+UiKitAccessibilityTests 5
 NavigationAnnouncedWasmTests 2
 UiKitFiltersTests 2
 UiKitToggleTests 2
@@ -92,3 +92,5 @@ WasmExamplePagesTests 2
 # (2 m 15 s) and nine page checks after it, one after another. The page checks are WasmExamplePagesTests now, on shard
 # 5 (139 s); ConfirmWasmTests goes from shard 2 (241 s) to 4 (182 s) and UiKitCarouselTests from 3 (231 s) to 1.
 # The next warm run (50761776678) put shard 5 at 253 s with the page checks and shard 2 at 202: they go to shard 2.
+# Then (warm ci run 50850279794, 312 s) shard 2 took 273 s with the page checks beside its UiKit suites: UiKitAccessibilityTests
+# goes to shard 5 (177-184 s on the last two warm runs).
