@@ -214,7 +214,7 @@ jobs:
           # job (`parts`, as the small browser suites, the benchmarks and CLI build 1/2 do) or replaces one. A cold run adds the analyzer shards; a run whose suites already passed skips them (the test-result cache).
           # LONGEST FIRST (2026-12-18): GitHub starts a matrix's jobs in this order, so a run with more gates than the
           # account's twenty runners queues its shortest ones, not the long gates on its critical path (ci run 50313505932:
-          # analyzers 5/6 and templates waited four minutes for a runner). Ordered by the measured seconds of a cold run.
+          # analyzers 5/6 and templates waited four minutes for a runner). Ordered by measured seconds of a cold run.
           GATES: >-
             [
               {"set": "push", "deps": true, "when": "code",                    "name": "analyzers 5/6",      "wasm": true, "run": "scripts/run-unit-local.sh --lane-slots $(nproc)", "part": "analyzers-5"},
