@@ -42,11 +42,31 @@ runs:
     # Installed into a runner-owned directory, not the image's /usr/share/dotnet: that one is root's, so
     # the workload cache below could be saved from it but never restored into it — tar failed on every
     # chmod, the restore was abandoned with a warning, and each job reinstalled the workload from scratch.
+    # THE SDK FROM THE CACHE (2026-12-21, CI under five minutes): an exact version (the plan's `sdk`) is the same bytes
+    # every time, and the cache gives them back in a few seconds where the download and unpack took eight on every job.
+    # Saved right after the install, before any workload goes into the same directory; setup-dotnet then finds the
+    # version installed and downloads nothing. A band (11.0.x) is not an exact version: it is always downloaded.
+    - name: Restore the .NET SDK
+      id: sdk-cache
+      if: ${{ !endsWith(inputs.sdk-version, '.x') }}
+      uses: actions/cache/restore@v6
+      with:
+        path: ${{ runner.temp }}/dotnet
+        key: dotnet-sdk-v1-${{ runner.os }}-${{ runner.arch }}-${{ inputs.sdk-version }}
+
     - uses: actions/setup-dotnet@v6
       env:
         DOTNET_INSTALL_DIR: ${{ runner.temp }}/dotnet
       with:
         dotnet-version: ${{ inputs.sdk-version }}
+
+    - name: Save the .NET SDK
+      if: ${{ !endsWith(inputs.sdk-version, '.x') && steps.sdk-cache.outputs.cache-hit != 'true' }}
+      continue-on-error: true   # a sibling job saved the same key first
+      uses: actions/cache/save@v6
+      with:
+        path: ${{ runner.temp }}/dotnet
+        key: dotnet-sdk-v1-${{ runner.os }}-${{ runner.arch }}-${{ inputs.sdk-version }}
 
     # Keyed on the versions, not the project files: with central package management every version is in
     # Directory.Packages.props, and a key over **/*.csproj saved a new 1.8 GB copy for every project edit.

@@ -10,7 +10,8 @@ Each half is a test run of its own: its own result-cache key (`<project>.csproj#
 its own coverage (coverage.py, branch by branch, so the halves union exactly), and its own count check, which is
 xUnit's discovery count held as a SUM across the halves:
 
-    check   the assembly's own listing (`<dll> -list full/json`, every test case xUnit discovers) is split by the
+    check   the assembly's own listing (`<dll> -list full/json -preEnumerateTheories`: every test case, a theory's
+            data rows each one, as the VSTest adapter discovers them) is split by the
             same rule the VSTest filter applies; the two halves' counts must add up to the listing's total, the
             total must equal the discovery count in this half's TRX, and this half's TRX must hold at least its
             half's count of results. A class unit-splits.txt names that the assembly no longer has fails the check:
@@ -97,7 +98,7 @@ def check(project: str, half: str, results: Path, dll: Path) -> int:
     if dll.suffix == ".json":  # a listing saved earlier (scripts/tests/unit-split.test.sh)
         listed = json.loads(dll.read_text(encoding="utf-8"))
     else:
-        listed = json.loads(subprocess.run(["dotnet", str(dll), "-list", "full/json"], check=True,
+        listed = json.loads(subprocess.run(["dotnet", str(dll), "-list", "full/json", "-preEnumerateTheories"], check=True,
                                            capture_output=True, text=True).stdout)
     fqns = [f"{t['Class']}.{t['Method']}" for t in listed]
     second = sum(in_second(f, classes) for f in fqns)
