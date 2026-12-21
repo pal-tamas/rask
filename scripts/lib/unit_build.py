@@ -23,9 +23,6 @@ its own projects, as it did before there was a pack.
     unit_build.py assets  <root> -                        projects on stdin -> exit 0 when each one's restore is already
                                                                   done: its obj/project.assets.json is there and every
                                                                   package it names is in the package folder it names
-    unit_build.py nuget   <root> -                        the packages a restored build's assets name, for the NuGet
-                                                                  cache of exactly those (gates.yml): `key=` and `paths<<`
-                                                                  lines for $GITHUB_OUTPUT
 """
 
 from __future__ import annotations
@@ -201,39 +198,7 @@ def assets(root: Path, projects: list[str]) -> int:
     return 0
 
 
-def nuget(root: Path) -> int:
-    """The NuGet packages every restored project's assets name, whole, as one cache key and its paths.
-
-    A gate that tests a build it took from the build cache compiles and restores nothing; what it reads of the NuGet
-    folder is these packages (their build files, the VSTest adapters, coverlet's collector). Its own cache of exactly
-    them is a fraction of the shared 1 GB one (16-18 s of every gate's setup, 2026-12-21). The key is the sorted
-    package list itself, so a pin that moves is a new key; a miss restores the shared cache and saves this one.
-    """
-    import json
-    packages: set[str] = set()
-    out = subprocess.run(["git", "-C", str(root), "ls-files", "-z", "--others", "--ignored", "--exclude-standard",
-                          "--", "src", "tests"], capture_output=True, text=True, check=True).stdout
-    for path in out.split("\0"):
-        if not path.endswith("/obj/project.assets.json"):
-            continue
-        data = json.loads((root / path).read_text(encoding="utf-8-sig"))
-        packages |= {lib["path"] for lib in data.get("libraries", {}).values() if lib.get("type") == "package"}
-    if not packages:
-        return 1
-    listed = sorted(packages)
-    digest = hashlib.sha256("\n".join(listed).encode()).hexdigest()[:40]
-    print(f"key=nuget-slice-v1-{digest}")
-    print("paths<<RASK_NUGET_PATHS")
-    for package in listed:
-        print(f"~/.nuget/packages/{package}")
-    print("RASK_NUGET_PATHS")
-    print(f"count={len(listed)}")
-    return 0
-
-
 def main() -> int:
-    if sys.argv[1:2] == ["nuget"]:
-        return nuget(Path(sys.argv[2]).resolve())
     command, root, flavour = sys.argv[1], Path(sys.argv[2]).resolve(), sys.argv[3]
     projects = sorted({line.strip() for line in sys.stdin if line.strip()})
     if command == "key":

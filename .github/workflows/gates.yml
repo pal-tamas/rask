@@ -771,27 +771,6 @@ jobs:
             echo "ok=1" >> "$GITHUB_OUTPUT"
           fi
 
-      # THE PACKAGES OF A RESTORED BUILD (2026-12-21, CI under five minutes): a gate that took its build from the cache
-      # restores and compiles nothing, so of the shared 1 GB NuGet cache (16-18 s of its setup) it reads only the packages
-      # its projects' assets name. Those, whole, are a cache of their own, keyed on the list itself (scripts/lib/
-      # unit_build.py nuget); a miss takes the shared cache as before and saves them for the next run. Only for the
-      # gates that test what they took — the unit shards, the providers, the browser and server journeys —, not for
-      # the ones that scaffold and restore new apps (templates, CLI build, devtools).
-      - name: The restored build's packages
-        id: nugetslice
-        if: >-
-          steps.bcached.outputs.ok == '1' && (startsWith(matrix.gate.part || '', 'unit-')
-          || contains(fromJSON('["providers","e2e-site","e2e-server"]'), matrix.gate.build || ''))
-        run: python3 scripts/lib/unit_build.py nuget . >> "$GITHUB_OUTPUT"
-      - name: Restore them
-        id: nugetcache
-        if: steps.nugetslice.outputs.key != ''
-        continue-on-error: true   # no answer: the shared cache, as before
-        uses: actions/cache/restore@v6
-        with:
-          path: ${{ steps.nugetslice.outputs.paths }}
-          key: ${{ runner.os }}-${{ runner.arch }}-${{ steps.nugetslice.outputs.key }}
-
       # The wasm-tools workload only where a gate builds or evaluates a WebAssembly app that relinks natively (its `wasm`):
       # the analyzer shards, the scaffolds, the WASM fixtures and the unit shards that reference Rask.Wasm. The rest
       # skip its 680 MB restore (2026-12-19), and so does a unit shard that took its build from the cache above: it
@@ -803,7 +782,6 @@ jobs:
             ${{ matrix.gate.wasm && !(startsWith(matrix.gate.part || '', 'unit-') && steps.bcached.outputs.ok == '1')
                 && 'wasm-tools' || '' }}
           playwright: ${{ matrix.gate.browser && 'true' || 'false' }}
-          nuget-cache: ${{ steps.nugetcache.outputs.cache-hit == 'true' && 'false' || 'true' }}
 
       # BUILD ONCE PER RUN: a unit shard takes the outputs the `build` job compiled for every unit shard of the run (or
       # a run before it, from the same inputs), and uses them only when scripts/lib/unit_build.py verifies them
@@ -960,15 +938,6 @@ jobs:
         uses: ./.github/actions/mark-passed
         with:
           markers: ${{ runner.temp }}/build-marker/markers.txt
-
-      # The restored build's packages, saved where the shared cache gave them (see "The restored build's packages").
-      - name: Save the restored build's packages
-        if: success() && steps.nugetslice.outputs.key != '' && steps.nugetcache.outputs.cache-hit != 'true'
-        continue-on-error: true   # a sibling with the same packages saved them first
-        uses: actions/cache/save@v6
-        with:
-          path: ${{ steps.nugetslice.outputs.paths }}
-          key: ${{ runner.os }}-${{ runner.arch }}-${{ steps.nugetslice.outputs.key }}
 
       # The test-result cache: a gate run whole (not a unit or analyzer shard, which record their own suites) passed
       # with this tree — its marker.
