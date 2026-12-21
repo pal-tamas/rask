@@ -100,12 +100,20 @@ public sealed class SpaDebugProxyTests
     [Fact]
     public async Task The_real_proxy_starts_and_the_debugger_is_redirected_to_it()
     {
-        // The proxy the WebAssembly SDK ships, when this machine has restored it — as any machine that has built a
-        // Rask WebAssembly project has.
+        // The proxy the WebAssembly SDK ships, which any machine that has built a Rask WebAssembly project has restored.
+        // A missing proxy FAILS this test (owner, 2026-12-21): it skipped quietly once, in CI, and Rask.Spa.Hosting fell
+        // under its coverage floor with nothing else saying why (ci run 50826391621). Only a developer who says so, by
+        // name, skips it here.
         var host = FindBrowserDebugHost();
-        Assert.SkipWhen(host is null, "No BrowserDebugHost.dll in the NuGet cache (build any WebAssembly project to restore it).");
+        if (host is null)
+        {
+            Assert.SkipWhen(!InCi && Environment.GetEnvironmentVariable(NoWasmPack) == "1",
+                $"{NoWasmPack}=1: this machine has no WebAssembly SDK pack to start the debug proxy from.");
+            Assert.Fail($"No BrowserDebugHost.dll under {Packages}/microsoft.net.sdk.webassembly.pack: build any Rask WebAssembly "
+                + $"project to restore it, or set {NoWasmPack}=1 to skip this test outside CI.");
+        }
 
-        await using var app = await HostAsync(host!);
+        await using var app = await HostAsync(host);
         using var http = app.GetTestServer().CreateClient();
 
         var response = await http.GetAsync("/_framework/debug/ws-proxy?browser=ws%3A%2F%2F127.0.0.1%3A9222%2Fdevtools%2Fbrowser%2Fabc", TestContext.Current.CancellationToken);
@@ -126,11 +134,20 @@ public sealed class SpaDebugProxyTests
         return app;
     }
 
+    // The named opt-out of the real-proxy test, honoured outside CI only.
+    private const string NoWasmPack = "RASK_NO_WASM_PACK";
+
+    private static bool InCi =>
+        !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("CI"))
+        || !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("GITHUB_ACTIONS"));
+
+    private static string Packages =>
+        Environment.GetEnvironmentVariable("NUGET_PACKAGES")
+        ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".nuget", "packages");
+
     private static string? FindBrowserDebugHost()
     {
-        var packages = Environment.GetEnvironmentVariable("NUGET_PACKAGES")
-            ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".nuget", "packages");
-        var pack = Path.Combine(packages, "microsoft.net.sdk.webassembly.pack");
+        var pack = Path.Combine(Packages, "microsoft.net.sdk.webassembly.pack");
         return Directory.Exists(pack)
             ? Directory.EnumerateFiles(pack, "BrowserDebugHost.dll", SearchOption.AllDirectories).Order(StringComparer.Ordinal).LastOrDefault()
             : null;
