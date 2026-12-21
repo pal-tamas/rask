@@ -338,6 +338,19 @@ rm -rf "$repo/artifacts/coverage-cached"
 out="$(plan record)"
 check "a car (record) starts unit-2 all the same" "unit-2" "$(out_of unit_gates | jq -r '.[0].part')"
 check "...and the benchmarks" "benchmarks" "$(out_of gates | jq -r '.[0].name')"
+check "...and the coverage job merges, with no gate scripts job to carry it" "true" "$(out_of coverage_job)"
+
+# The coverage merge rides on the gate scripts job when the run has one and no analyzer shard (plan_cache.sh).
+saved_gates="$gates_json"
+gates_json='[{"set":"push","when":"code","name":"unit 2/4","run":"x","part":"unit-2"},{"set":"push","when":"scripts","name":"gate scripts","run":"x","part":"checks"}]'
+out="$(plan record)"
+check "beside the gate scripts job, no coverage job" "false" "$(out_of coverage_job)"
+check "...the gate scripts job merges once the unit shards end" '["unit 2/4"]' "$(out_of gates | jq -c '.[] | select(.part == "checks") | .coverage_after')"
+gates_json='[{"set":"push","when":"code","name":"unit 2/4","run":"x","part":"unit-2"},{"set":"push","when":"scripts","name":"gate scripts","run":"x","part":"checks"},{"set":"push","when":"code","name":"analyzers 1/6","run":"x","part":"analyzers-1"}]'
+out="$(plan record)"
+check "beside an analyzer shard, the coverage job as before" "true" "$(out_of coverage_job)"
+check "...and the gate scripts job merges nothing" "null" "$(out_of gates | jq -c '.[] | select(.part == "checks") | .coverage_after')"
+gates_json="$saved_gates"
 check "...and builds unit-2's projects once" "$(grep -c . <<<"$shard2")" "$(out_of build | wc -w | tr -d ' ')"
 
 # The coverage of one suite cannot be had: that suite is run, and its shard with it.

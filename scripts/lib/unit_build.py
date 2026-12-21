@@ -20,6 +20,9 @@ its own projects, as it did before there was a pack.
     unit_build.py pack    <root> <flavour> <out-file> <key>   projects on stdin -> the pack (the key computed
                                                                   BEFORE the build, on the checkout it built)
     unit_build.py restore <root> <flavour> <pack-file>    projects on stdin -> exit 0 restored, 1 not (and why)
+    unit_build.py assets  <root> -                        projects on stdin -> exit 0 when each one's restore is already
+                                                                  done: its obj/project.assets.json is there and every
+                                                                  package it names is in the package folder it names
 """
 
 from __future__ import annotations
@@ -174,6 +177,27 @@ def restore(root: Path, flavour: str, projects: list[str], pack_file: Path) -> i
     return 0
 
 
+def assets(root: Path, projects: list[str]) -> int:
+    """Whether a restore of these projects would change nothing: the pack holds each one's obj/ (its assets file, its
+    nuget.g.props), so what a restore adds is the packages themselves — and those are the NuGet cache's. Any package the
+    assets file names that its package folder lacks (a cache taken from older pins, say) and the restore runs."""
+    import json
+    for project in projects:
+        path = root / Path(project).parent / "obj" / "project.assets.json"
+        if not path.is_file():
+            print(f"unit_build: {project} has no project.assets.json — restoring", file=sys.stderr)
+            return 1
+        data = json.loads(path.read_text(encoding="utf-8-sig"))
+        folders = [Path(folder) for folder in data.get("packageFolders", {})]
+        for name, library in data.get("libraries", {}).items():
+            if library.get("type") != "package":
+                continue
+            if not any((folder / library["path"] / ".nupkg.metadata").is_file() for folder in folders):
+                print(f"unit_build: {project} names {name}, which no package folder holds — restoring", file=sys.stderr)
+                return 1
+    return 0
+
+
 def main() -> int:
     command, root, flavour = sys.argv[1], Path(sys.argv[2]).resolve(), sys.argv[3]
     projects = sorted({line.strip() for line in sys.stdin if line.strip()})
@@ -184,6 +208,8 @@ def main() -> int:
         return pack(root, projects, Path(sys.argv[4]).resolve(), sys.argv[5])
     if command == "restore":
         return restore(root, flavour, projects, Path(sys.argv[4]).resolve())
+    if command == "assets":
+        return assets(root, projects)
     print(f"unit_build: unknown command {command}", file=sys.stderr)
     return 2
 

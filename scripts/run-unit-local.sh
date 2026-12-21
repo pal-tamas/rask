@@ -583,6 +583,10 @@ fi
 
 if [ "$skip_build" = 1 ]; then
   echo "==> Build: none — this shard has no project the change reaches."
+elif [ "$skip_build" = 2 ] && printf '%s\n' "$unit_tests" | python3 "$root/scripts/lib/unit_build.py" assets "$root" -; then
+  # The pack holds each test project's obj/ as the build's restore wrote it, and the NuGet cache every package it names:
+  # a restore here would change nothing, and evaluating the projects for it was 5-11 s of every unit shard (2026-12-20).
+  echo "==> Build: none — the run's build job compiled these (verified), and their restore is the pack's (every package in place)."
 elif [ "$skip_build" = 2 ]; then
   echo "==> Build: none — the run's build job compiled these (verified); restoring their packages only."
   prebuilt_proj="${TMPDIR:-/tmp}/rask-prebuilt-$$.proj"

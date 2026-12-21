@@ -12,6 +12,7 @@
 #                  (empty unless RASK_UNIT_BUILD_ONCE=1: each shard builds its own, for the wall time)
 #   coverage       false also when the coverage gate's whole input — the tree — already passed it
 #   cached_coverage true when a skipped suite's coverage was restored (the coverage job merges it)
+#   coverage_job   false when the gate scripts job merges the coverage instead (its gate carries coverage_after)
 #   hits           "<key> <run> <sha>" of every suite skipped, for the shards (RASK_CACHE_HITS)
 #
 # Where the policy skips (main, a train, a release):
@@ -219,8 +220,23 @@ if [ -n "$skipped_rows" ]; then
   } >>"$summary"
 fi
 
+# THE COVERAGE MERGE RIDES ON THE GATE SCRIPTS JOB (2026-12-20, CI under five minutes): the coverage job started after
+# the last unit shard, waited for a runner, set up and merged — 25 s on the end of every warm run (ci run 50684842489),
+# and a twenty-first job. The `gate scripts` job ends minutes before the unit shards: it waits for them, then merges and
+# holds the floor itself (gates.yml), and the coverage job does not start. Not when an analyzer shard runs (a cold run,
+# more gates than runners: a job idling for one would hold a runner others queue for), nor without the gate scripts job.
+coverage_job="$coverage"
+if [ "$coverage" = "true" ] && [ "$(jq length <<<"$unit_kept")" -gt 0 ] \
+  && jq -e 'any(.[]; .part == "checks") and all(.[]; (.part // "") | startswith("analyzers-") | not)' <<<"$kept" >/dev/null; then
+  kept="$(jq -c --argjson units "$(jq -c '[.[].name]' <<<"$unit_kept")" \
+    'map(if .part == "checks" then . + {coverage: true, coverage_after: $units} else . end)' <<<"$kept")"
+  coverage_job=false
+  echo "coverage: merged by the gate scripts job once the unit shards end — no coverage job"
+fi
+
 if [ -n "${GITHUB_OUTPUT:-}" ]; then
   {
+    echo "coverage_job=$coverage_job"
     echo "gates=$kept"
     echo "unit_gates=$unit_kept"
     echo "site_gates=$site_kept"

@@ -92,6 +92,7 @@ jobs:
       analyze: ${{ steps.pick.outputs.analyze }}
       range: ${{ steps.pick.outputs.range }}
       coverage: ${{ steps.cache.outputs.coverage }}
+      coverage_job: ${{ steps.cache.outputs.coverage_job }}
       cached_coverage: ${{ steps.cache.outputs.cached_coverage }}
       hits: ${{ steps.cache.outputs.hits }}
       cache: ${{ steps.policy.outputs.cache }}
@@ -945,8 +946,55 @@ jobs:
           GATE: ${{ toJSON(matrix.gate) }}
         run: |
           mkdir -p "$RUNNER_TEMP/rask-cache"
-          python3 scripts/lib/test_cache.py marker "$(python3 scripts/lib/test_cache.py tree . --kind gate --flavour "$GATE")" \
+          # The gate as the plan looks it up: without the coverage merge the plan may have put on it (plan_cache.sh).
+          gate="$(jq -c 'del(.coverage, .coverage_after)' <<<"$GATE")"
+          python3 scripts/lib/test_cache.py marker "$(python3 scripts/lib/test_cache.py tree . --kind gate --flavour "$gate")" \
             >> "$RUNNER_TEMP/rask-cache/markers.txt"
+      # THE COVERAGE MERGE, where the plan put it on this gate (`coverage_after`, scripts/lib/plan_cache.sh): the coverage
+      # job's work, in a job already set up — once every unit shard has ended. A unit shard that did not pass leaves
+      # nothing merged, as the coverage job did not start then either; the run is red on that shard.
+      - name: Wait for the unit shards
+        id: covwait
+        if: success() && matrix.gate.coverage
+        env:
+          GH_TOKEN: ${{ github.token }}
+          UNITS: ${{ toJSON(matrix.gate.coverage_after) }}
+          AWAIT_PLAN_FOR: '2100'
+        run: |
+          while IFS= read -r unit; do
+            if ! scripts/lib/await_plan.sh "$unit"; then
+              echo "coverage: $unit did not pass — nothing to merge"
+              exit 0
+            fi
+          done < <(jq -r '.[]' <<<"$UNITS")
+          echo "go=true" >> "$GITHUB_OUTPUT"
+      - if: steps.covwait.outputs.go == 'true'
+        uses: actions/download-artifact@v8
+        with:
+          pattern: coverage-shard-*
+          path: artifacts/coverage-shards
+          merge-multiple: true
+      - name: Merge the shards and hold the floor
+        if: steps.covwait.outputs.go == 'true'
+        env:
+          GATE_NAME: coverage
+          RASK_FAIL_FAST: ${{ inputs.fail_fast && '1' || '' }}
+          FAIL_FAST_TOKEN: ${{ inputs.fail_fast && github.token || '' }}
+        run: scripts/lib/fail_fast.sh run 'python3 scripts/lib/coverage.py merge artifacts/coverage-shards artifacts/coverage-merged.json --check'
+      - name: Record the coverage pass
+        if: success() && steps.covwait.outputs.go == 'true' && env.RASK_CACHE != ''
+        run: |
+          mkdir -p "$RUNNER_TEMP/rask-cache"
+          python3 scripts/lib/test_cache.py marker "$(python3 scripts/lib/test_cache.py tree . --kind coverage --flavour 'merge --check')" \
+            >> "$RUNNER_TEMP/rask-cache/markers.txt"
+      - if: always() && steps.covwait.outputs.go == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage-merged
+          path: artifacts/coverage-merged.json
+          retention-days: 7   # `coverage.py raise` reads a whole run's from here
+          if-no-files-found: ignore
+
       # Each passed suite's own coverage, kept a week for a run that skips it (test_cache.py restore) — saved before
       # the markers that point at it.
       - name: The passed suites' coverage
@@ -1112,7 +1160,8 @@ jobs:
     needs: [plan, unit-gate]
     if: >-
       ${{ !cancelled() && (needs.unit-gate.result == 'success' || needs.unit-gate.result == 'skipped')
-          && needs.plan.outputs.coverage == 'true' && (contains(needs.plan.outputs.unit_gates, '"part":"unit-')
+          && needs.plan.outputs.coverage == 'true' && needs.plan.outputs.coverage_job != 'false'
+          && (contains(needs.plan.outputs.unit_gates, '"part":"unit-')
           || contains(needs.plan.outputs.gates, '"part":"analyzers-') || needs.plan.outputs.cached_coverage == 'true') }}
     runs-on: ubuntu-26.04
     timeout-minutes: 10
