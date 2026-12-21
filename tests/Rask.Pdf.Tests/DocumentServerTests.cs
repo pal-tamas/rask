@@ -16,8 +16,7 @@ public sealed class DocumentServerTests(SharedPrinter shared) : IClassFixture<Sh
     [Fact]
     public async Task The_stylesheet_and_web_font_come_from_the_apps_own_files()
     {
-        var (file, name) = InstalledMonospace();
-        Assert.SkipWhen(file is null, "No monospaced TrueType font is installed here to serve as the web font.");
+        var (file, name) = Monospace();
         var assets = new Assets(new()
         {
             ["/css/app.css"] = new(Encoding.UTF8.GetBytes(
@@ -60,8 +59,7 @@ public sealed class DocumentServerTests(SharedPrinter shared) : IClassFixture<Sh
     [Fact]
     public async Task A_web_font_only_the_print_stylesheet_names_is_waited_for()
     {
-        var (file, name) = InstalledMonospace();
-        Assert.SkipWhen(file is null, "No monospaced TrueType font is installed here to serve as the web font.");
+        var (file, name) = Monospace();
         var assets = new Assets(new()
         {
             ["/fonts/riport.ttf"] = new(await File.ReadAllBytesAsync(file, TestContext.Current.CancellationToken), "font/ttf"),
@@ -94,8 +92,20 @@ public sealed class DocumentServerTests(SharedPrinter shared) : IClassFixture<Sh
         Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAEklEQVR4nGP4z8CAFWEXHbQSACj/P8Fu7N9hAAAAAElFTkSuQmCC");
 
     /// <summary>A monospaced TrueType font installed here and the name it is embedded under, or nulls.</summary>
-    internal static (string? File, string Name) InstalledMonospace() =>
-        Fonts.FirstOrDefault(font => File.Exists(font.File));
+    /// <summary>The first of <see cref="Fonts" /> on this machine; failing the test when none is (<see cref="MissingPiece" />).</summary>
+    internal static (string File, string Name) Monospace()
+    {
+        var font = Fonts.FirstOrDefault(font => File.Exists(font.File));
+        if (font.File is null)
+        {
+            MissingPiece.Missing(
+                MissingPiece.NoMonospaceFont,
+                "No monospaced TrueType font is installed here to serve as the web font",
+                "install DejaVu Sans Mono or Liberation Mono (fonts-dejavu-core)");
+        }
+
+        return font;
+    }
 
     private sealed class Assets(Dictionary<string, PrintAsset> files, TimeSpan delay = default) : IPrintAssets
     {

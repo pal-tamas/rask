@@ -9,7 +9,7 @@ public sealed class KitPrintTests
     [Fact]
     public async Task A_kit_page_prints_its_content_without_its_chrome_or_controls()
     {
-        Assert.SkipWhen(TestChromium.Installed is null, "No Chromium is installed here, so nothing printed.");
+        TestChromium.Require();
         await using var host = await PrintHost.Start(SiteDemoPdfTests.Fonts());
 
         var pdf = await host.As(PrintHost.Anonymous, () => Pdf.From(PrintTestApp.KitPage()));
@@ -27,7 +27,7 @@ public sealed class KitPrintTests
     [Fact]
     public async Task A_closed_accordion_item_prints_open()
     {
-        Assert.SkipWhen(TestChromium.Installed is null, "No Chromium is installed here, so nothing printed.");
+        TestChromium.Require();
         await using var host = await PrintHost.Start();
 
         var pdf = await host.As(PrintHost.Anonymous, () => Pdf.From(PrintTestApp.KitPage()));
@@ -40,7 +40,7 @@ public sealed class KitPrintTests
     [Fact]
     public async Task A_kit_table_runs_on_with_its_heading_on_every_page_and_its_long_cells_wrapped()
     {
-        Assert.SkipWhen(TestChromium.Installed is null, "No Chromium is installed here, so nothing printed.");
+        TestChromium.Require();
         await using var host = await PrintHost.Start();
 
         var pdf = await host.As(PrintHost.Anonymous, () => Pdf.From(PrintTestApp.KitPage()));

@@ -126,12 +126,36 @@ internal sealed class ProviderServer : IAsyncDisposable
         }
     }
 
+    /// <summary>The servers <c>RASK_PROVIDERS_SERVERS</c> names, or null when it names none, so every server may be used.</summary>
+    /// <exception cref="InvalidOperationException">
+    ///     It names one that is not a server here: a misspelt name would otherwise skip every fact of the server it
+    ///     meant, with nothing red (owner, 2026-12-21).
+    /// </exception>
+    internal static IReadOnlyList<string>? NamedServers(string? servers)
+    {
+        if (string.IsNullOrWhiteSpace(servers))
+        {
+            return null;
+        }
+
+        var named = servers.Split(',', StringSplitOptions.TrimEntries);
+        var unknown = named.Where(static one => !Known.Contains(one, StringComparer.OrdinalIgnoreCase)).ToList();
+        return unknown.Count == 0
+            ? named
+            : throw new InvalidOperationException(
+                $"{ServersVariable}={servers} names {string.Join(", ", unknown.Select(static one => $"'{one}'"))}, which is no "
+                + $"server here: say a comma list of {string.Join(", ", Known)}.");
+    }
+
+    // A property, not a field: the servers above are built, and ask this, before a field below them would be set.
+    private static string[] Known => ["postgres", "sqlserver"];
+
     private static string? Skip(string name, string? hostCannot)
     {
-        if (Environment.GetEnvironmentVariable(ServersVariable) is { Length: > 0 } servers
-            && !servers.Split(',', StringSplitOptions.TrimEntries).Contains(name, StringComparer.OrdinalIgnoreCase))
+        if (NamedServers(Environment.GetEnvironmentVariable(ServersVariable)) is { } servers
+            && !servers.Contains(name, StringComparer.OrdinalIgnoreCase))
         {
-            return $"{ServersVariable}={servers}: this process does not run against {name}.";
+            return $"{ServersVariable}={string.Join(',', servers)}: this process does not run against {name}.";
         }
 
         if (!InCi && Environment.GetEnvironmentVariable(LocalVariable) != "1")

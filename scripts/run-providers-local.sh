@@ -57,6 +57,18 @@ auth_suites=(
   tests/Rask.Auth.LongKey.E2E.Tests/Rask.Auth.LongKey.E2E.Tests.csproj
 )
 
+# RASK_PROVIDERS_SERVERS (ProviderServer.cs) names the servers a process may use; each leg below sets its own. A name it
+# does not know is refused here, before anything builds, as the suite refuses it: misspelt, it would skip every fact of
+# the server it meant with nothing red (owner, 2026-12-21).
+IFS=',' read -r -a named_servers <<<"${RASK_PROVIDERS_SERVERS:-}"
+for one in ${named_servers[@]+"${named_servers[@]}"}; do
+  one="$(printf '%s' "$one" | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]')"
+  case "$one" in
+    postgres|sqlserver) ;;
+    *) echo "run-providers-local: RASK_PROVIDERS_SERVERS=${RASK_PROVIDERS_SERVERS} names '$one', which is no server here: say a comma list of postgres, sqlserver." >&2; exit 2 ;;
+  esac
+done
+
 # ONE LEG A JOB (RASK_PROVIDERS_LEG, gates.yml's six "providers" gates): sqlserver-1..3 (the SQL Server classes dealt in
 # scripts/lib/provider-shards.txt, shard 3 the rest), pg-newest, pg-floor, sqlite-auth (SQLite, the suites that name no
 # provider, and the numbered accounts' suites). Unset, every leg runs here, side by side, as before.

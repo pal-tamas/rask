@@ -75,4 +75,11 @@ if ! grep -qE '^[[:space:]]*Total tests: [1-9]' "$output"; then
   echo "run-template-e2e: no test ran — \`dotnet test\` reported no total. A gate that runs nothing is not a gate." >&2
   exit 1
 fi
+# The cases read RASK_TEMPLATE_E2E to run at all: a run where they all skipped is red (scripts/lib/opted_in_ran.sh). A
+# --filter run is not the full gate and may select none of them.
+if [ -z "$filter" ]; then
+  # shellcheck source=lib/opted_in_ran.sh
+  . "$root/scripts/lib/opted_in_ran.sh"
+  rask_opted_in_ran "run-template-e2e" RASK_TEMPLATE_E2E "$output" TemplateBuildE2ETests || exit 1
+fi
 echo "==> Template gate passed."

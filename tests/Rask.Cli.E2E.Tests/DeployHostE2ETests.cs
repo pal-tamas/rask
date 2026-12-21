@@ -492,7 +492,16 @@ public sealed class DeployHostE2ETests(DeployHostFixture host) : IClassFixture<D
     {
         var project = Start(out var console, out var command);
         var (buildx, _) = await DeployE2E.RunAsync("docker", ["buildx", "version"], cancellationToken: TestContext.Current.CancellationToken);
-        Assert.SkipWhen(buildx != 0, "this docker CLI has no buildx, which a runner's build cache needs");
+        // A docker CLI with no buildx FAILS this test (owner, 2026-12-21): a runner's build cache is what it proves, and a
+        // skip would leave it unproven with every check green. Only a developer who says so, by name, skips it, outside CI.
+        if (buildx != 0)
+        {
+            Assert.SkipWhen(!InCi && Environment.GetEnvironmentVariable(NoBuildx) == "1",
+                $"{NoBuildx}=1: this docker CLI has no buildx, which a runner's build cache needs.");
+            Assert.Fail($"This docker CLI has no buildx, which a runner's build cache needs: install the buildx plugin, or set "
+                + $"{NoBuildx}=1 to skip this test outside CI.");
+        }
+
         var temp = Path.Combine(project, "runner-temp");
         command.ReadEnvironment = name => name switch { "GITHUB_ACTIONS" => "true", "RUNNER_TEMP" => temp, _ => null };
         var mount = "rask-e2e-" + Guid.NewGuid().ToString("N")[..8];
@@ -536,6 +545,13 @@ public sealed class DeployHostE2ETests(DeployHostFixture host) : IClassFixture<D
     }
 
     /// <summary>An app whose body identifies which build is serving.</summary>
+    // The named opt-out of the runner build-cache test, honoured outside CI only.
+    private const string NoBuildx = "RASK_NO_DOCKER_BUILDX";
+
+    private static bool InCi =>
+        !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("CI"))
+        || !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("GITHUB_ACTIONS"));
+
     private static string AppWithMarker(string marker) =>
         $$"""
         FROM docker.io/library/nginx:alpine

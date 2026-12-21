@@ -26,6 +26,8 @@ cd "$root"
 
 # shellcheck source=lib/build-failure.sh
 . "$root/scripts/lib/build-failure.sh"
+# shellcheck source=lib/opted_in_ran.sh
+. "$root/scripts/lib/opted_in_ran.sh"
 
 # The gates read this to decide whether to run; without it every case reports SKIPPED.
 export RASK_CLI_BUILD_E2E=1
@@ -103,11 +105,14 @@ if [ "$status" -eq 0 ]; then
   # E2ETests class but those, so a new or renamed class lands in 2 by itself and cannot fall between them. The tutorial
   # walk is minutes of one build after another, so it gets the classes that leave it the cores.
   cli_shard_one="TutorialChapterBuildE2ETests TemplateImagePdfShellE2ETests TemplateImageRestoreE2ETests"
+  # The classes shard 2 runs that read RASK_CLI_BUILD_E2E: each must pass a test (rask_opted_in_ran, below).
+  cli_shard_two="ProjectGeneratorBuildE2ETests TailwindPublishBuildE2ETests ReleasePublishDebuggerE2ETests"
   filter="FullyQualifiedName~E2ETests"
+  opted_in="$cli_shard_one $cli_shard_two"
   case "${RASK_CLI_SHARD:-}" in
     "") ;;
-    1) filter="$(printf 'FullyQualifiedName~.%s.|' $cli_shard_one)"; filter="${filter%|}" ;;
-    2) filter="FullyQualifiedName~E2ETests$(printf '&FullyQualifiedName!~.%s.' $cli_shard_one)" ;;
+    1) filter="$(printf 'FullyQualifiedName~.%s.|' $cli_shard_one)"; filter="${filter%|}"; opted_in="$cli_shard_one" ;;
+    2) filter="FullyQualifiedName~E2ETests$(printf '&FullyQualifiedName!~.%s.' $cli_shard_one)"; opted_in="$cli_shard_two" ;;
     *) echo "run-cli-build-e2e: RASK_CLI_SHARD must be 1, 2 or unset — not '$RASK_CLI_SHARD'." >&2; exit 2 ;;
   esac
   [ -z "${RASK_CLI_SHARD:-}" ] || echo "    shard ${RASK_CLI_SHARD} of 2: $filter"
@@ -139,6 +144,8 @@ if ! grep -qE '^[[:space:]]*Total tests: [1-9]' "$log"; then
   echo "run-cli-build-e2e: no test ran — \`dotnet test\` reported no total. A gate that runs nothing is not a gate." >&2
   exit 1
 fi
+# shellcheck disable=SC2086  # deliberate word split: the class names
+rask_opted_in_ran "run-cli-build-e2e" RASK_CLI_BUILD_E2E "$log" $opted_in || exit 1
 skipped="$(grep -E '^[[:space:]]*Skipped ' "$log" || true)"
 if [ -n "$skipped" ]; then
   echo

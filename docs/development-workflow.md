@@ -734,10 +734,16 @@ first red gate; `full.yml` runs every journey of every suite to the end.
   *writes* compiles: it packs this commit's packages to a local feed, scaffolds every `rask new` flag
   combination and the [tutorial](tutorial/00-overview.md) walk-through, and builds each with
   `-warnaserror`. The script exports `RASK_CLI_BUILD_E2E=1`; without it every case reports
-  **SKIPPED** rather than passing silently.
+  **SKIPPED** rather than passing silently, and the gate fails unless every class it opts into passed a test
+  (`scripts/lib/opted_in_ran.sh`) — as do the template, watch, deploy and storage gates for their own variables.
 - **Templates — `scripts/run-template-e2e.sh`** (push set). Scaffolds `server` and
   `wasm` through the dispatch `rask new` uses and builds what it wrote. Exports
   `RASK_TEMPLATE_E2E=1`, with the same SKIPPED rule.
+- **A missing piece fails, it never skips.** A test that needs something of the machine fails without it, in CI
+  always; outside CI only its named opt-out skips it: `RASK_NO_CHROMIUM=1` (Rask.Pdf's printing tests),
+  `RASK_NO_MONOSPACE_FONT=1` (their web-font tests), `RASK_NO_WASM_PACK=1` (the WebAssembly SDK pack's tests),
+  `RASK_NO_DOCKER_BUILDX=1` (the deploy gate's runner build cache), `RASK_NO_SUDO=1` (the provider gate's box scripts).
+  `RASK_PROVIDERS_SERVERS` refuses a server it does not know.
 - **Watch hot reload — `scripts/run-watch-e2e.sh`** (release set). See [the inner loop](#the-inner-loop).
 - **Deploy — `scripts/run-deploy-e2e-local.sh`** (release set). Points the real `rask deploy` at a
   throwaway privileged container standing in for a bare VPS and asserts on the host: an image built

@@ -10,12 +10,40 @@ namespace Rask.Providers.E2E.Tests;
 /// </summary>
 internal static class BoxScripts
 {
+    /// <summary>The named opt-out of the box scripts' facts on a Linux machine with no passwordless sudo, outside CI only.</summary>
+    internal const string NoSudo = "RASK_NO_SUDO";
+
     /// <summary>Why the box scripts cannot run here, or null: they need Linux, the run's PostgreSQL and a passwordless sudo.</summary>
-    internal static async Task<string?> SkipReasonAsync() =>
-        !Postgres.Available ? Postgres.SkipReason
-        : !OperatingSystem.IsLinux() ? "the box scripts are Linux's (GNU find, stat, df, sed)"
-        : (await RunAsync("sudo", ["-n", "true"])).Exit != 0 ? "needs a passwordless sudo, as the box's root steps do"
-        : null;
+    /// <remarks>
+    ///     A Linux machine that has the run's PostgreSQL but no passwordless sudo FAILS the facts (owner, 2026-12-21): a
+    ///     skip there would leave the box's root steps unproven with every check green. Only a developer who says so, by
+    ///     name (<see cref="NoSudo" />=1), skips them, and only outside CI.
+    /// </remarks>
+    internal static async Task<string?> SkipReasonAsync()
+    {
+        if (!Postgres.Available)
+        {
+            return Postgres.SkipReason;
+        }
+
+        if (!OperatingSystem.IsLinux())
+        {
+            return "the box scripts are Linux's (GNU find, stat, df, sed)";
+        }
+
+        if ((await RunAsync("sudo", ["-n", "true"])).Exit == 0)
+        {
+            return null;
+        }
+
+        var inCi = !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("CI"))
+                   || !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("GITHUB_ACTIONS"));
+        return !inCi && Environment.GetEnvironmentVariable(NoSudo) == "1"
+            ? $"{NoSudo}=1: no passwordless sudo here, which the box's root steps need."
+            : throw new InvalidOperationException(
+                "The box scripts need a passwordless sudo, as the box's root steps do, and `sudo -n true` failed here: "
+                + $"allow one, or set {NoSudo}=1 to skip these facts outside CI.");
+    }
 
     /// <summary>Runs <paramref name="script"/>'s <paramref name="step"/> as root with <paramref name="settings"/>.</summary>
     internal static async Task<(int Exit, string Output)> StepAsync(

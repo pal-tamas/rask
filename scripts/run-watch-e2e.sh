@@ -51,10 +51,17 @@ gate_packages="$root/artifacts/cli-gate-packages"
 mkdir -p "$gate_packages"
 
 echo "==> Watch hot-reload gate (real dotnet watch + a real live session)"
+log="$(mktemp -t rask-watch-gate.XXXXXX)"
+trap 'rm -f "$log"' EXIT
 NUGET_PACKAGES="$gate_packages" \
 dotnet test tests/Rask.Cli.E2E.Tests/Rask.Cli.E2E.Tests.csproj -c Release --no-build \
   --filter "FullyQualifiedName~WatchHotReloadE2ETests" \
-  --logger "console;verbosity=normal"
+  --logger "console;verbosity=normal" 2>&1 | tee "$log"
+
+# The cases read RASK_WATCH_E2E to run at all: a run where they all skipped is red.
+# shellcheck source=lib/opted_in_ran.sh
+. "$root/scripts/lib/opted_in_ran.sh"
+rask_opted_in_ran "run-watch-e2e" RASK_WATCH_E2E "$log" WatchHotReloadE2ETests
 
 echo
 echo "==> Watch hot-reload gate passed."

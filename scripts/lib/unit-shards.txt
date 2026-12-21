@@ -97,3 +97,7 @@ Rask.Auth.TypedId.Tests 5
 Rask.Auth.SignInName.Tests 5
 Rask.Cli.Tests 5
 Rask.Testing.Database.Tests 6
+
+# Shard 1 on purpose (2026-12-21): FullIcuPropertyNameTests reads the wasm-tools workload's pack and FAILS without it,
+# and unit 1 is the shard gates.yml installs the workload on whatever its build (its `wasmpack`). Move both together.
+Rask.Wasm.Tasks.Tests 1

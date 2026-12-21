@@ -10,7 +10,7 @@ public sealed class PdfFromTests
     [Fact]
     public async Task A_page_prints_its_hungarian_text_as_the_server_rendered_it()
     {
-        Assert.SkipWhen(TestChromium.Installed is null, "No Chromium is installed here, so nothing printed.");
+        TestChromium.Require();
         await using var host = await PrintHost.Start();
 
         var pdf = await host.As(PrintHost.Anonymous, () => Pdf.From(Routes.RefundReportPage()));
@@ -23,7 +23,7 @@ public sealed class PdfFromTests
     [Fact]
     public async Task A_guarded_page_prints_for_the_signed_in_caller_under_their_own_name()
     {
-        Assert.SkipWhen(TestChromium.Installed is null, "No Chromium is installed here, so nothing printed.");
+        TestChromium.Require();
         await using var host = await PrintHost.Start();
 
         var pdf = await host.As(PrintHost.SignedIn("Kovács Ödön"), () => Pdf.From(Routes.MyReportPage()));
@@ -56,7 +56,7 @@ public sealed class PdfFromTests
     [Fact]
     public async Task A_page_for_admins_prints_for_an_admin()
     {
-        Assert.SkipWhen(TestChromium.Installed is null, "No Chromium is installed here, so nothing printed.");
+        TestChromium.Require();
         await using var host = await PrintHost.Start();
 
         var pdf = await host.As(PrintHost.SignedIn("Ödön", "admin"), () => Pdf.From(Routes.AdminReportPage()));
@@ -100,7 +100,7 @@ public sealed class PdfFromTests
     [Fact]
     public async Task A_component_prints_as_a_whole_document_of_the_app()
     {
-        Assert.SkipWhen(TestChromium.Installed is null, "No Chromium is installed here, so nothing printed.");
+        TestChromium.Require();
         await using var host = await PrintHost.Start();
 
         var pdf = await host.As(PrintHost.Anonymous, () => Pdf.From(PrintTestApp.ReceiptFor("Szűcs Éva")));
@@ -111,9 +111,8 @@ public sealed class PdfFromTests
     [Fact]
     public async Task The_page_prints_in_the_web_font_the_apps_own_stylesheet_names()
     {
-        Assert.SkipWhen(TestChromium.Installed is null, "No Chromium is installed here, so nothing printed.");
-        var (font, name) = DocumentServerTests.InstalledMonospace();
-        Assert.SkipWhen(font is null, "No monospaced TrueType font is installed here to serve as the web font.");
+        TestChromium.Require();
+        var (font, name) = DocumentServerTests.Monospace();
         await using var host = await PrintHost.Start(new Dictionary<string, byte[]>(StringComparer.Ordinal)
         {
             ["/css/app.css"] = Encoding.UTF8.GetBytes("@font-face { font-family: Riport; src: url(/fonts/riport.ttf); } body { font-family: Riport; }"),
@@ -138,7 +137,7 @@ public sealed class PdfFromTests
     [Fact]
     public async Task Stopping_the_host_closes_its_browser()
     {
-        Assert.SkipWhen(TestChromium.Installed is null, "No Chromium is installed here, so nothing printed.");
+        TestChromium.Require();
         var host = await PrintHost.Start();
         await host.As(PrintHost.Anonymous, () => Pdf.From(Routes.RefundReportPage()));
         var browser = host.Services.GetRequiredService<ChromiumPrinter>().Browser!;

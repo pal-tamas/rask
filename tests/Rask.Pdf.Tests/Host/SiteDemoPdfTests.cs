@@ -15,7 +15,7 @@ public sealed partial class SiteDemoPdfTests
     [Fact]
     public async Task The_pdf_rask_sh_serves_is_still_the_report_the_site_shows()
     {
-        Assert.SkipWhen(TestChromium.Installed is null, "No Chromium is installed here, so nothing printed.");
+        TestChromium.Require();
         await using var host = await PrintHost.Start(Fonts());
 
         var printed = await host.As(PrintHost.Anonymous, () => Pdf.From(PrintTestApp.SiteReport(), new PdfOptions { Footer = Footer }));

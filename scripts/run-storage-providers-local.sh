@@ -26,10 +26,11 @@ S3_PORT="$(free_port)"
 AZURE_PORT="$(free_port)"
 AZURITE_KEY="Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw=="
 
+log="$(mktemp -t rask-storage-gate.XXXXXX)"
 cleanup() {
   docker rm -f "$MINIO" "$AZURITE" >/dev/null 2>&1 || true
 }
-trap cleanup EXIT
+trap 'cleanup; rm -f "$log"' EXIT
 cleanup
 
 docker run -d --name "$MINIO" -p "127.0.0.1:${S3_PORT}:9000" \
@@ -70,4 +71,9 @@ RASK_STORAGE_S3_KEY=raskminio \
 RASK_STORAGE_S3_SECRET=raskminiosecret \
   dotnet test tests/Rask.Storage.Tests/Rask.Storage.Tests.csproj --nologo \
     --filter "FullyQualifiedName~ProviderSmokeTests" \
-    --logger "console;verbosity=normal"
+    --logger "console;verbosity=normal" 2>&1 | tee "$log"
+
+# The cases read RASK_STORAGE_PROVIDERS to run at all: a run where they all skipped is red.
+# shellcheck source=lib/opted_in_ran.sh
+. scripts/lib/opted_in_ran.sh
+rask_opted_in_ran "run-storage-providers-local" RASK_STORAGE_PROVIDERS "$log" ProviderSmokeTests

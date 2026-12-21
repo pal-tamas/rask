@@ -30,13 +30,23 @@ public sealed class FullIcuPropertyNameTests
     [Fact]
     public void Rask_sets_the_property_the_WebAssembly_SDK_reads()
     {
+        // A missing pack FAILS this test (owner, 2026-12-21): it skipped quietly in CI, on the unit shard that took its build
+        // from the cache and so skipped the wasm-tools workload, and the property went unchecked with every check green.
+        // gates.yml installs the workload on this test's shard whatever its build; only a developer who says so, by name,
+        // skips it here.
         var sdkTargets = WebAssemblySdkTargets();
-        Assert.SkipWhen(sdkTargets is null, "the Microsoft.NET.Runtime.WebAssembly.Sdk pack is not on this machine.");
+        if (sdkTargets is null)
+        {
+            Assert.SkipWhen(!InCi && Environment.GetEnvironmentVariable(NoWasmPack) == "1",
+                $"{NoWasmPack}=1: this machine has no WebAssembly SDK pack to read the property from.");
+            Assert.Fail("The Microsoft.NET.Runtime.WebAssembly.Sdk pack is not on this machine: install the wasm-tools workload "
+                + $"(dotnet workload install wasm-tools), or set {NoWasmPack}=1 to skip this test outside CI.");
+        }
 
         // Every WasmIncludeFullIcu* spelling the SDK knows about, comments INCLUDED: the SDK declares
         // this property in a documentation block, so stripping comments there finds nothing at all.
         var sdkNames = new HashSet<string>(
-            sdkTargets!.SelectMany(file => NamesIn(File.ReadAllText(file))));
+            sdkTargets.SelectMany(file => NamesIn(File.ReadAllText(file))));
 
         Assert.True(
             sdkNames.Count > 0,
@@ -63,6 +73,13 @@ public sealed class FullIcuPropertyNameTests
                 + "in the wrong language, with every check green. This is #853.");
         }
     }
+
+    // The named opt-out of this test, honoured outside CI only.
+    private const string NoWasmPack = "RASK_NO_WASM_PACK";
+
+    private static bool InCi =>
+        !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("CI"))
+        || !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("GITHUB_ACTIONS"));
 
     private static HashSet<string> NamesIn(string targets) =>
         [.. System.Text.RegularExpressions.Regex
