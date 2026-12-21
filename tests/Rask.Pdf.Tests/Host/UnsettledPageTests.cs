@@ -68,7 +68,7 @@ public sealed class UnsettledPageTests
     [Fact]
     public async Task A_page_whose_load_finishes_within_its_time_prints_its_data()
     {
-        Assert.SkipWhen(TestChromium.Installed is null, "No Chromium is installed here, so nothing printed.");
+        TestChromium.Require();
         var gate = new PrintGate();
         await using var host = await PrintHost.Start(settle: TimeSpan.FromMinutes(1), gate: gate);
         gate.OpenWhenReached();
@@ -83,7 +83,7 @@ public sealed class UnsettledPageTests
     [Fact]
     public async Task A_page_whose_query_read_finishes_within_its_time_prints_its_data()
     {
-        Assert.SkipWhen(TestChromium.Installed is null, "No Chromium is installed here, so nothing printed.");
+        TestChromium.Require();
         var gate = new PrintGate();
         await using var host = await PrintHost.Start(settle: TimeSpan.FromMinutes(1), gate: gate);
         gate.OpenWhenReached();
