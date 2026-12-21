@@ -87,7 +87,8 @@ FieldBusyMarkWasmTests 5
 PrerenderedFoldWasmTests 5
 # Re-dealt on 2026-12-21 (warm ci run 50734076014: browser shards 1 and 4 took 254 and 247 s, 2 and 5 took 179 and
 # 178): ConfirmWasmTests goes to shard 2 and DarkModeTests to shard 5.
-WasmExamplePagesTests 5
+WasmExamplePagesTests 2
 # Then (warm ci run 50752873224, 301 s) shard 1 was the run's last job, 250 s, its floor WasmExampleTests: the journey
 # (2 m 15 s) and nine page checks after it, one after another. The page checks are WasmExamplePagesTests now, on shard
 # 5 (139 s); ConfirmWasmTests goes from shard 2 (241 s) to 4 (182 s) and UiKitCarouselTests from 3 (231 s) to 1.
+# The next warm run (50761776678) put shard 5 at 253 s with the page checks and shard 2 at 202: they go to shard 2.
