@@ -712,9 +712,6 @@ internal sealed partial class LiveSession : LiveSessionBase, IAsyncDisposable
         }
     }
 
-    // A published event a component of this page handles: behind the handlers already queued, like a click.
-    protected override void EnqueueLiveEvent(Func<Task> work) => RunInOrderCore(work);
-
     // As a render nobody asked for is made, with the event's work first: the user asked about when the answer is
     // old, and a page between connections renders for the next one — nothing is dropped.
     protected override async Task RunAsEventAsync(Func<Task> work)

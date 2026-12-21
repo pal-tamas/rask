@@ -90,7 +90,7 @@ public class LiveEventListenerTests
         await page.ClickAsync("hide");
 
         await Publish(host, new BoardChanged(1));
-        await Task.Delay(200, TestContext.Current.CancellationToken);
+        await page.Session.LiveEventsDelivered;
         await page.Session.LastHandlerTask;
 
         Assert.Empty(log.HeardBy);
@@ -149,6 +149,37 @@ public class LiveEventListenerTests
         Assert.Equal(["alice", "bob", "bob"], log.HeardBy.Order(StringComparer.Ordinal));
     }
 
+    // TA, 2026-12-21: pages whose listeners re-render them several times a second, on a host with a few sessions, took
+    // a press 17-44 s to start, or none within 70 s: every delivery waited in the clicks' own queue, each with its whole
+    // render, and the press sat behind all of them. A press waits for the render the page is making when it comes —
+    // never for the deliveries queued behind that one. Counted in deliveries, not timed: the first delivery is held
+    // while the rest are published and the press is sent, so the queue is as long as it can be, every run.
+    [Fact]
+    public async Task A_press_starts_after_the_delivery_in_progress_not_after_every_delivery_queued()
+    {
+        using var host = CreateHost();
+        await using var alice = await OpenAsync(host, "alice");
+        await using var bob = await OpenAsync(host, "bob");
+        var log = host.Server.Services.GetRequiredService<ListenerLog>();
+        log.HoldFirstTick = true;
+        const int ticks = 20;
+
+        await Task.Run(() => host.Server.Services.GetRequiredService<IEvents>().Publish(new Ticked(1), TestContext.Current.CancellationToken), TestContext.Current.CancellationToken);
+        await log.TickHeld.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+        for (var tick = 2; tick <= ticks; tick++)
+        {
+            await host.Server.Services.GetRequiredService<IEvents>().Publish(new Ticked(tick), TestContext.Current.CancellationToken);
+        }
+
+        await alice.PressAsync("press");
+        await WaitFor.True(() => alice.Session.PendingHandlers > 0, "the press is queued");
+        log.TickOpen.TrySetResult();
+        await WaitFor.True(() => log.Ticks("alice") == ticks && log.Ticks("bob") == ticks, "every tick is heard on both pages");
+
+        var before = log.TicksBefore("alice", "alice pressed");
+        Assert.True(before <= 2, $"the press started after {before} of {ticks} deliveries: {string.Join(", ", log.Order)}");
+    }
+
     private static Task Publish(RaskTestHost host, BoardChanged e) =>
         host.Server.Services.GetRequiredService<IEvents>().Publish(e);
 
@@ -204,6 +235,13 @@ public class LiveEventListenerTests
             }
         }
 
+        // Sends a press and does not wait for it.
+        public Task PressAsync(string button)
+        {
+            var id = Regex.Match(html, "<button[^>]*data-rask-on-click=\"(h\\d+)\"[^>]*>" + button).Groups[1].Value;
+            return ws.SendJsonAsync(new { id }, ct: TestContext.Current.CancellationToken);
+        }
+
         public ValueTask DisposeAsync()
         {
             ws.Dispose();
@@ -213,6 +251,8 @@ public class LiveEventListenerTests
 }
 
 public sealed record BoardChanged(int Board) : IEvent;
+
+public sealed record Ticked(int Tick) : IEvent;
 
 public sealed class ListenerLog
 {
@@ -252,6 +292,34 @@ public sealed class ListenerLog
     }
 
     public void ServiceRan() => Interlocked.Increment(ref _serviceHandled);
+
+    public bool HoldFirstTick { get; set; }
+
+    private int _held;
+
+    // Both pages' first deliveries are held, each with its page's lock.
+    public int HeldOne() => Interlocked.Increment(ref _held);
+
+    public TaskCompletionSource TickHeld { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    public TaskCompletionSource TickOpen { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    public int Ticks(string user)
+    {
+        lock (_gate)
+        {
+            return Order.Count(entry => entry.StartsWith(user + " tick", StringComparison.Ordinal));
+        }
+    }
+
+    public int TicksBefore(string user, string entry)
+    {
+        lock (_gate)
+        {
+            var at = Order.IndexOf(entry);
+            return Order.Take(at < 0 ? Order.Count : at).Count(e => e.StartsWith(user + " tick", StringComparison.Ordinal));
+        }
+    }
 }
 
 public sealed class ListenerScoped : IDisposable
@@ -292,7 +360,33 @@ public sealed partial class BoardListener(ListenerLog log, IUserProvider users) 
     protected override Component? Render() => Span[$"heard={_heard}"];
 }
 
-public sealed partial class ListenerApp(ListenerLog log) : Component
+// A pump's progress: heard on every tick, and drawn again from inside its own handler, as a pump page does.
+public sealed partial class TickListener(ListenerLog log, IUserProvider users) : Component, IEventHandler<Ticked>
+{
+    private int _tick;
+
+    public async Task Handle(Ticked e)
+    {
+        var user = users.Current.Identity?.Name ?? "nobody";
+        if (e.Tick == 1 && log.HoldFirstTick)
+        {
+            if (log.HeldOne() == 2)
+            {
+                log.TickHeld.TrySetResult();
+            }
+
+            await log.TickOpen.Task;
+        }
+
+        _tick = e.Tick;
+        log.Note($"{user} tick {e.Tick}");
+        StateHasChanged();
+    }
+
+    protected override Component? Render() => Span[$"tick={_tick}"];
+}
+
+public sealed partial class ListenerApp(ListenerLog log, IUserProvider users) : Component
 {
     private bool _showBoard = true;
 
@@ -303,6 +397,8 @@ public sealed partial class ListenerApp(ListenerLog log) : Component
             _showBoard ? BoardListener : null,
             Button.OnClick(() => _showBoard = false)["hide"],
             Button.OnClick(HoldAsync)["hold"],
+            TickListener,
+            Button.OnClick(() => log.Note($"{users.Current.Identity?.Name} pressed"))["press"],
             ToastOutlet.Template(static (toasts, _) => Div[toasts.Select(static t => Span.Key(t.Id)[t.Message])])
         ];
 

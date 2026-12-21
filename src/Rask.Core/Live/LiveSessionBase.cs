@@ -444,13 +444,31 @@ internal abstract class LiveSessionBase : IRenderHandle, ILiveJsHost, IDisposabl
     private Task Bare(Component listener, Func<object, object, Task> handle, object e) =>
         Task.Run(() => RunAsEventAsync(() => listener.HandleLiveEvent(handle, e, EventServices)), CancellationToken.None);
 
-    /// <summary>Queues work behind this session's earlier work, in order. A host with its own chain uses that.</summary>
+    /// <summary>
+    ///     Queues a delivery behind this session's earlier deliveries, in the order published. Never behind the
+    ///     reader's events: each delivery takes the session's lock for its handler and its render, so a press waits at
+    ///     most for the one in progress (TA, 2026-12-21: queued with the presses, a page whose listeners re-rendered it
+    ///     several times a second started a press 17-44 s late, behind every delivery and its render).
+    /// </summary>
     protected virtual void EnqueueLiveEvent(Func<Task> work)
     {
         var gate = LazyInitializer.EnsureInitialized(ref _liveEventsGate);
         lock (gate)
         {
             _liveEvents = InOrderAsync(_liveEvents, work);
+        }
+    }
+
+    /// <summary>Completes once every published event queued for this session so far has been delivered.</summary>
+    internal Task LiveEventsDelivered
+    {
+        get
+        {
+            var gate = LazyInitializer.EnsureInitialized(ref _liveEventsGate);
+            lock (gate)
+            {
+                return _liveEvents;
+            }
         }
     }
 

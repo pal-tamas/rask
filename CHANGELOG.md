@@ -704,6 +704,12 @@ them until tagged releases begin.
   `ConfirmLeaveLeave` read "Elveti a módosításokat?", "Mégse" and "Elvetés" now.
 
 ### Fixed
+- **A press is answered while a page's listeners fall behind** (Rask.Core, Rask.Server; 2026-12-21). A published event a
+  page's component handles (`IEventHandler<T>`) was queued with the reader's own clicks, each delivery with its render, so
+  a page told of events faster than it could draw them started a press only after every delivery queued before it: 17-44 s
+  late, or not within 70 s, on a host with a few such pages. Deliveries now have a queue of their own, still in the order
+  published and still under the session's lock, so a press waits at most for the delivery in progress. The shutdown drain
+  waits for both queues.
 - **A query reading through an app's own members is shared by the tenant's sessions whatever its namespace starts with**
   (Rask.Batteries.Generators; 2026-12-20). The tenant-wide check refused every member of a namespace under `Rask.Core`,
   `Rask.Auth` or `Rask.Server`, so an app whose own namespace started that way kept each such query per session. Those

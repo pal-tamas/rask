@@ -250,6 +250,9 @@ internal sealed class RaskDrainService : IHostedService, IDisposable
             }
 
             await SwallowAsync(session.LastHandlerTask.WaitAsync(token)).ConfigureAwait(false);
+
+            // The published events its pages handle, queued apart from the reader's events.
+            await SwallowAsync(session.LiveEventsDelivered.WaitAsync(token)).ConfigureAwait(false);
         }
     }
 
