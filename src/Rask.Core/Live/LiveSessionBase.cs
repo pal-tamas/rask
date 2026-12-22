@@ -637,7 +637,17 @@ internal abstract class LiveSessionBase : IRenderHandle, ILiveJsHost, IDisposabl
     ///     Whether the handler <paramref name="id" /> names may run ahead of the render its batch owes — see
     ///     <see cref="Component.HandlerOutlivesRender(string, System.Text.Json.JsonElement, Dictionary{Component, Component})" />. When it may not, the host renders first.
     /// </summary>
-    internal bool HandlerOutlivesRender(string id, System.Text.Json.JsonElement sent)
+    internal bool HandlerOutlivesRender(string id, System.Text.Json.JsonElement sent) =>
+        View.HandlerOutlivesRender(id, sent, Parents());
+
+    /// <summary>
+    ///     Whether <paramref name="listener" /> is sure to be on the page after the render the batch of published events
+    ///     in progress owes — see <see cref="Component.StaysThroughRender" />. When it may not be, the batch ends and
+    ///     the render decides.
+    /// </summary>
+    internal bool ListenerStaysThroughRender(Component listener) => View.StaysThroughRender(listener, Parents());
+
+    private Dictionary<Component, Component> Parents()
     {
         _parents ??= new Dictionary<Component, Component>(ReferenceEqualityComparer.Instance);
         if (!_parentsMapped)
@@ -646,7 +656,7 @@ internal abstract class LiveSessionBase : IRenderHandle, ILiveJsHost, IDisposabl
             _parentsMapped = true;
         }
 
-        return View.HandlerOutlivesRender(id, sent, _parents);
+        return _parents;
     }
 
     // A walk shows everything the handlers before it did, and may mount or remove anything.

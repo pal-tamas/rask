@@ -125,7 +125,7 @@ internal sealed class LiveDeliveries(LiveSessionBase session)
         _handling = true;
         try
         {
-            for (var handled = 0; handled < PerBatch && TakeOne() is { } delivery; handled++)
+            for (var handled = 0; handled < PerBatch && TakeNext(first: handled == 0) is { } delivery; handled++)
             {
                 // Each event's services are its own — a DbContext per delivery, as when each was an event of its own —
                 // and the last one's stay for the render, as they always did.
@@ -202,11 +202,32 @@ internal sealed class LiveDeliveries(LiveSessionBase session)
         }
     }
 
-    private Delivery? TakeOne()
+    // The next delivery — unless an earlier handler of the batch may have taken its component off the page. Before
+    // batches every delivery was rendered before the next ran, and the render that hid a component unmounted it, so its
+    // later deliveries found it torn down and were dropped. In a batch nothing renders between handlers: a component
+    // hidden by an earlier one is still mounted, and its handler would run, saves, toasts and all, for a component
+    // about to leave. So a delivery under a component a handler has changed ends the batch: it is the first of the next
+    // one, after the render, which drops it if that render removed its component (Component.HandleLiveEvent).
+    // Only this run takes from the queue, and Enqueue only adds behind: what was peeked is what is dequeued.
+    private Delivery? TakeNext(bool first)
     {
+        Delivery delivery;
         lock (_gate)
         {
-            return _queued.TryDequeue(out var delivery) ? delivery : null;
+            if (!_queued.TryPeek(out delivery))
+            {
+                return null;
+            }
+        }
+
+        if (!first && !session.ListenerStaysThroughRender(delivery.Listener))
+        {
+            return null;
+        }
+
+        lock (_gate)
+        {
+            return _queued.Dequeue();
         }
     }
 

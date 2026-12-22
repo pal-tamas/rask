@@ -57,6 +57,32 @@ public abstract partial class Component
         return false;
     }
 
+    /// <summary>
+    ///     Whether <paramref name="component" />, mounted under this render root, is sure to be there after the render
+    ///     its batch owes: no component above it is dirty, so no render can take it away.
+    /// </summary>
+    /// <remarks>
+    ///     Asked between two published events of a batch (<c>LiveDeliveries</c>). Only a component above it can take a
+    ///     component off the page, so its own dirt does not count. A component the last walk did not reach answers
+    ///     <c>false</c>, and the delivery waits for the render.
+    /// </remarks>
+    /// <param name="component">The component a delivery is for.</param>
+    /// <param name="parents">The tree as last rendered, child to parent — from <see cref="MapParents" />.</param>
+    internal bool StaysThroughRender(Component component, Dictionary<Component, Component> parents)
+    {
+        while (!ReferenceEquals(component, this))
+        {
+            if (!parents.TryGetValue(component, out var parent) || parent._live is { StateDirty: true } or { PropsDirty: true })
+            {
+                return false;
+            }
+
+            component = parent;
+        }
+
+        return true;
+    }
+
     /// <summary>Fills <paramref name="parents" /> with this tree as it was last rendered, child to parent.</summary>
     internal void MapParents(Dictionary<Component, Component> parents)
     {

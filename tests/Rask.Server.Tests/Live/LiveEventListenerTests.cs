@@ -270,6 +270,66 @@ public class LiveEventListenerTests
         Assert.Equal([1, 2, 3, 4, 5, 6], ledger.Handled);
     }
 
+    // In a batch nothing renders between two handlers, so a component an earlier handler hid was still mounted and heard
+    // its later events — saves, toasts and all — for a component about to leave. When each event rendered on its own, the
+    // render after the hide unmounted it and they were dropped. Held, so both events wait in one batch, every run.
+    [Fact]
+    public async Task A_component_an_earlier_delivery_of_its_batch_hides_hears_nothing_more()
+    {
+        using var host = CreateAisleHost();
+        await using var page = await OpenAsync(host, "alice");
+        var aisle = host.Server.Services.GetRequiredService<AisleLog>();
+
+        await HoldThenPublishAsync(host, aisle, static e => e.Publish(new AisleClosed()), static e => e.Publish(new AislePriced(1)));
+        await page.Ws.ReceiveUntilAsync(static f => f.Contains("aisle=closed", StringComparison.Ordinal), "the page shows the aisle closed");
+        await page.Session.LiveEventsDelivered;
+
+        Assert.Empty(aisle.Priced);
+    }
+
+    // The other half: a component under one an earlier handler changed but kept hears its event, in the order
+    // published — after the render that shows the change.
+    [Fact]
+    public async Task A_component_under_one_an_earlier_delivery_changed_but_kept_still_hears_its_event_in_order()
+    {
+        using var host = CreateAisleHost();
+        await using var page = await OpenAsync(host, "alice");
+        var aisle = host.Server.Services.GetRequiredService<AisleLog>();
+
+        await HoldThenPublishAsync(
+            host,
+            aisle,
+            static e => e.Publish(new AisleRenamed()),
+            static e => e.Publish(new AislePriced(1)),
+            static e => e.Publish(new AisleRenamed()),
+            static e => e.Publish(new AislePriced(2)));
+        await page.Ws.ReceiveUntilAsync(static f => f.Contains("price=2", StringComparison.Ordinal), "the page shows the last price");
+        await page.Session.LiveEventsDelivered;
+
+        Assert.Equal(["renamed 1", "priced 1", "renamed 2", "priced 2"], aisle.Order);
+    }
+
+    // The first delivery is held while the rest are published, so all of them wait behind it in one batch.
+    private static async Task HoldThenPublishAsync(RaskTestHost host, AisleLog aisle, params Func<IEvents, Task>[] rest)
+    {
+        var events = host.Server.Services.GetRequiredService<IEvents>();
+        await Task.Run(() => events.Publish(new AisleHeld(), TestContext.Current.CancellationToken), TestContext.Current.CancellationToken);
+        await aisle.Held.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+        foreach (var publish in rest)
+        {
+            await publish(events);
+        }
+
+        aisle.Open.TrySetResult();
+    }
+
+    private static RaskTestHost CreateAisleHost() =>
+        RaskTestHost.Create<AisleApp>(services =>
+        {
+            services.AddRaskEvents();
+            services.AddSingleton<AisleLog>();
+        });
+
     private static int Batches(int deliveries) => (deliveries + Rask.Core.Live.LiveDeliveries.PerBatch - 1) / Rask.Core.Live.LiveDeliveries.PerBatch;
 
     private static RaskTestHost CreateDownloadHost() =>
@@ -618,6 +678,100 @@ public sealed partial class DownloadApp : Component
         Div[
             DownloadListener,
             DownloadShelf,
+            ToastOutlet.Template(static (toasts, _) => Div[toasts.Select(static t => Span.Key(t.Id)[t.Message])])
+        ];
+}
+
+public sealed record AisleHeld : IEvent;
+
+public sealed record AisleClosed : IEvent;
+
+public sealed record AisleRenamed : IEvent;
+
+public sealed record AislePriced(int Price) : IEvent;
+
+/// <summary>What the aisle's components heard, in the order their handlers ran.</summary>
+public sealed class AisleLog
+{
+    private readonly Lock _gate = new();
+
+    public TaskCompletionSource Held { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    public TaskCompletionSource Open { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    public List<string> Order { get; } = [];
+
+    public List<int> Priced { get; } = [];
+
+    public void Note(string entry)
+    {
+        lock (_gate)
+        {
+            Order.Add(entry);
+        }
+    }
+
+    public void Price(int price)
+    {
+        lock (_gate)
+        {
+            Priced.Add(price);
+            Order.Add($"priced {price}");
+        }
+    }
+}
+
+// The aisle: holds the batch's first event, and shows its price tag until it is closed.
+public sealed partial class AisleKeeper(AisleLog log) : Component, IEventHandler<AisleHeld>, IEventHandler<AisleClosed>, IEventHandler<AisleRenamed>
+{
+    private bool _open = true;
+    private int _name;
+
+    public async Task Handle(AisleHeld e)
+    {
+        log.Held.TrySetResult();
+        await log.Open.Task;
+    }
+
+    public Task Handle(AisleClosed e)
+    {
+        _open = false;
+        return Task.CompletedTask;
+    }
+
+    public Task Handle(AisleRenamed e)
+    {
+        _name++;
+        log.Note($"renamed {_name}");
+        return Task.CompletedTask;
+    }
+
+    protected override Component? Render() =>
+        Div[Span[$"aisle={(_open ? "open" : "closed")} name={_name}"], _open ? AislePriceTag : null];
+}
+
+// The price tag, inside the aisle: what an aisle that closes takes off the page.
+public sealed partial class AislePriceTag(AisleLog log) : Component, IEventHandler<AislePriced>
+{
+    private int _price;
+
+    public Task Handle(AislePriced e)
+    {
+        _price = e.Price;
+        log.Price(e.Price);
+        return Task.CompletedTask;
+    }
+
+    protected override Component? Render() => Span[$"price={_price}"];
+}
+
+public sealed partial class AisleApp : Component
+{
+    protected override Component? HeadAssets => Title["aisle"];
+
+    protected override Component? Render() =>
+        Div[
+            AisleKeeper,
             ToastOutlet.Template(static (toasts, _) => Div[toasts.Select(static t => Span.Key(t.Id)[t.Message])])
         ];
 }

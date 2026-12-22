@@ -725,6 +725,8 @@ event; a component's runs once per open page** that has that component mounted â
   in the order published (up to 64 at a time, so a click waits for no more), and the page renders once after the last.
   A page is never more than one render behind what was published, however slow its render, and a query the handlers'
   saves or events outdate (`.On<E>()`) is read again once for all of them, not once per event.
+  A component an earlier handler hides hears nothing more, as when each event rendered on its own: a handler for a
+  component under one an earlier handler changed waits for the render, which drops it if the component is gone.
 - **Never dropped.** A page between two connections handles it and is sent the result when it reconnects.
 - **Only while mounted.** A component that has left the page hears nothing more; there is nothing to unsubscribe.
 - **A fault stays on its page.** One that throws is logged and shown as the handler-fault toast, as a click's would be;

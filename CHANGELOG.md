@@ -727,6 +727,11 @@ them until tagged releases begin.
   `ConfirmLeaveLeave` read "Elveti a módosításokat?", "Mégse" and "Elvetés" now.
 
 ### Fixed
+- **A component an earlier event of its batch hides hears no more events** (Rask.Core; 2026-12-22). With published
+  events handled in batches, nothing rendered between two handlers, so a component an earlier handler had hidden was
+  still mounted and its later events ran, with their saves and toasts, for a component about to leave. When each event
+  rendered on its own the render unmounted it and they were dropped. A handler for a component under one an earlier
+  handler changed now waits for the render, which drops it when the component is gone.
 - **A page told of events faster than it draws them no longer falls behind** (Rask.Core, Rask.Server, Rask.Wasm;
   2026-12-22). Each published event a page's component handles (`IEventHandler<T>`) took the session's lock, ran its
   handler and rendered on its own, so once a render took longer than the events came the page fell further behind with
