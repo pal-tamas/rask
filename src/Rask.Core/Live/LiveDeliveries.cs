@@ -33,10 +33,6 @@ internal sealed class LiveDeliveries(LiveSessionBase session)
     private Task _running = Task.CompletedTask;
     private bool _draining;
 
-    // Whether the host ran the batch it was handed: one it refused — the session ended, its reader may no longer be
-    // pushed to — is dropped, as a delivery the host refused always was. Touched by the run alone.
-    private bool _ran;
-
     // The queries the batch's events outdated, each read once as the batch's handlers are done. Under _gate.
     private List<ILiveQuery>? _owedReads;
     private volatile bool _handling;
@@ -95,10 +91,16 @@ internal sealed class LiveDeliveries(LiveSessionBase session)
     {
         while (AnyQueued())
         {
-            _ran = false;
+            // Whether the host ran the batch it was handed: one it refused — the session ended, its reader may no longer
+            // be pushed to — is dropped, as a delivery the host refused always was.
+            var ran = false;
             try
             {
-                await session.RunDeliveriesAsync(RunBatchAsync).ConfigureAwait(false);
+                await session.RunDeliveriesAsync(() =>
+                {
+                    ran = true;
+                    return RunBatchAsync();
+                }).ConfigureAwait(false);
             }
 #pragma warning disable CA1031 // A batch whose render fails must not stop the next one: reported.
             catch (Exception ex)
@@ -107,7 +109,7 @@ internal sealed class LiveDeliveries(LiveSessionBase session)
                 Report(ex);
             }
 
-            if (!_ran)
+            if (!ran)
             {
                 DropBatch();
             }
@@ -120,7 +122,6 @@ internal sealed class LiveDeliveries(LiveSessionBase session)
     // the rest of the batch.
     private async Task RunBatchAsync()
     {
-        _ran = true;
         _handling = true;
         try
         {

@@ -190,9 +190,9 @@ public class LiveEventListenerTests
     [Fact]
     public async Task Saves_made_by_a_batch_of_deliveries_read_the_page_s_query_once_per_batch_not_once_per_save()
     {
-        using var host = CreateLedgerHost();
+        using var host = CreateDownloadHost();
         await using var page = await OpenAsync(host, "alice");
-        var ledger = host.Server.Services.GetRequiredService<Ledger>();
+        var ledger = host.Server.Services.GetRequiredService<DownloadLedger>();
         var events = host.Server.Services.GetRequiredService<IEvents>();
         const int saves = 200;
         ledger.HoldFirst = true;
@@ -220,9 +220,9 @@ public class LiveEventListenerTests
     [Fact]
     public async Task A_query_that_reads_again_on_an_event_reads_once_per_batch_of_them()
     {
-        using var host = CreateLedgerHost();
+        using var host = CreateDownloadHost();
         await using var page = await OpenAsync(host, "alice");
-        var ledger = host.Server.Services.GetRequiredService<Ledger>();
+        var ledger = host.Server.Services.GetRequiredService<DownloadLedger>();
         var events = host.Server.Services.GetRequiredService<IEvents>();
         const int restocks = 200;
         ledger.HoldFirst = true;
@@ -249,9 +249,9 @@ public class LiveEventListenerTests
     [Fact]
     public async Task A_delivery_that_throws_in_a_batch_leaves_the_ones_after_it_to_run_in_order()
     {
-        using var host = CreateLedgerHost();
+        using var host = CreateDownloadHost();
         await using var page = await OpenAsync(host, "alice");
-        var ledger = host.Server.Services.GetRequiredService<Ledger>();
+        var ledger = host.Server.Services.GetRequiredService<DownloadLedger>();
         var events = host.Server.Services.GetRequiredService<IEvents>();
         ledger.HoldFirst = true;
         ledger.ThrowOn = 3;
@@ -272,11 +272,11 @@ public class LiveEventListenerTests
 
     private static int Batches(int deliveries) => (deliveries + Rask.Core.Live.LiveDeliveries.PerBatch - 1) / Rask.Core.Live.LiveDeliveries.PerBatch;
 
-    private static RaskTestHost CreateLedgerHost() =>
-        RaskTestHost.Create<LedgerApp>(services =>
+    private static RaskTestHost CreateDownloadHost() =>
+        RaskTestHost.Create<DownloadApp>(services =>
         {
             services.AddRaskEvents();
-            services.AddSingleton<Ledger>();
+            services.AddSingleton<DownloadLedger>();
         });
 
     private static Task Publish(RaskTestHost host, BoardChanged e) =>
@@ -514,13 +514,13 @@ public sealed record LineRecorded(int Line) : IEvent;
 public sealed record ShelfRestocked(int Stock) : IEvent;
 
 /// <summary>An aggregate no other test saves: what the ledger's query reads.</summary>
-public sealed class LedgerLine;
+public sealed class DownloadLine;
 
 /// <summary>An aggregate nothing saves: the shelf's query is read again on its event alone.</summary>
-public sealed class ShelfLine;
+public sealed class DownloadShelfLine;
 
 /// <summary>What the ledger's pages save and read, and how often they read it.</summary>
-public sealed class Ledger
+public sealed class DownloadLedger
 {
     private readonly Lock _gate = new();
     private int _lines;
@@ -560,7 +560,7 @@ public sealed class Ledger
         Note(line);
 
         Volatile.Write(ref _lines, line);
-        QueryChanges.Saved([typeof(LedgerLine)], QueryChanges.Next(), Clock.Now);
+        QueryChanges.Saved([typeof(DownloadLine)], QueryChanges.Next(), Clock.Now);
     }
 
     public string ReadLines()
@@ -577,9 +577,9 @@ public sealed class Ledger
 }
 
 // A pump page: told of every record the download saves, and showing the saved lines through a query that reads them.
-public sealed partial class LedgerListener(Ledger ledger) : Component, IEventHandler<LineRecorded>
+public sealed partial class DownloadListener(DownloadLedger ledger) : Component, IEventHandler<LineRecorded>
 {
-    private Query<string> Lines => Query(new QuerySite([typeof(LedgerLine)], null), _ => Task.FromResult(ledger.ReadLines()));
+    private Query<string> Lines => Query(new QuerySite([typeof(DownloadLine)], null), _ => Task.FromResult(ledger.ReadLines()));
 
     public async Task Handle(LineRecorded e)
     {
@@ -603,23 +603,23 @@ public sealed partial class LedgerListener(Ledger ledger) : Component, IEventHan
 
 // A query over a service that names the event changing it, read again on each — what the generated .On<E>() registration
 // hands the component: ReloadOn.
-public sealed partial class StockShelf(Ledger ledger) : Component, IEventHandler<ShelfRestocked>
+public sealed partial class DownloadShelf(DownloadLedger ledger) : Component, IEventHandler<ShelfRestocked>
 {
-    private Query<string> Stock => Query(new QuerySite([typeof(ShelfLine)], null), _ => Task.FromResult(ledger.ReadStock())).On<ShelfRestocked>();
+    private Query<string> Stock => Query(new QuerySite([typeof(DownloadShelfLine)], null), _ => Task.FromResult(ledger.ReadStock())).On<ShelfRestocked>();
 
     public Task Handle(ShelfRestocked e) => ReloadOn(e);
 
     protected override Component? Render() => Span[Stock.Data ?? "stock=none"];
 }
 
-public sealed partial class LedgerApp : Component
+public sealed partial class DownloadApp : Component
 {
     protected override Component? HeadAssets => Title["ledger"];
 
     protected override Component? Render() =>
         Div[
-            LedgerListener,
-            StockShelf,
+            DownloadListener,
+            DownloadShelf,
             ToastOutlet.Template(static (toasts, _) => Div[toasts.Select(static t => Span.Key(t.Id)[t.Message])])
         ];
 }
