@@ -198,6 +198,27 @@ public sealed class Query<T> : IQueryState, ILiveQuery
             return Task.CompletedTask;
         }
 
+        // Heard in a batch of its session's deliveries: read once, as the batch's handlers are done, however many of its
+        // events the query hears (LiveDeliveries).
+        if (_session is { HandlingLiveEvents: true } session)
+        {
+            session.OweReadAfterLiveEvents(this);
+            return Task.CompletedTask;
+        }
+
+        var reading = Fetch(cell);
+        _readers.RenderAll();
+        return reading;
+    }
+
+    Task ILiveQuery.ReadOwed()
+    {
+        var cell = Advance();
+        if (_gone || !cell.Stale)
+        {
+            return Task.CompletedTask;
+        }
+
         var reading = Fetch(cell);
         _readers.RenderAll();
         return reading;

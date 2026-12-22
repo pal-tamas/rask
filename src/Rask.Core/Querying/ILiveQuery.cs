@@ -27,4 +27,10 @@ internal interface ILiveQuery
     ///     is read once for them all.
     /// </summary>
     Task Heard(DateTimeOffset at);
+
+    /// <summary>
+    ///     The batch of deliveries that heard it is done (<see cref="ILiveQuery.Heard" /> inside one): it reads again
+    ///     now, once for all of them, unless it read since.
+    /// </summary>
+    Task ReadOwed();
 }

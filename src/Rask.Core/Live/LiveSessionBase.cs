@@ -410,13 +410,28 @@ internal abstract class LiveSessionBase : IRenderHandle, ILiveJsHost, IDisposabl
         }
     }
 
-    // The published events this session's components are still to handle, one after another (LiveListeners).
-    private Task _liveEvents = Task.CompletedTask;
-    private Lock? _liveEventsGate;
+    // The published events this session's components are still to handle (LiveListeners): made on the first one, so a
+    // session no event reaches pays nothing for them.
+    private LiveDeliveries? _deliveries;
+
+    private LiveDeliveries Deliveries
+    {
+        get
+        {
+            if (Volatile.Read(ref _deliveries) is { } deliveries)
+            {
+                return deliveries;
+            }
+
+            var made = new LiveDeliveries(this);
+            return Interlocked.CompareExchange(ref _deliveries, made, null) ?? made;
+        }
+    }
 
     /// <summary>
     ///     Hands <paramref name="e" /> to <paramref name="listener" />, mounted in this session, as an event of the
-    ///     session's own: in order behind what it is doing, under its lock, with the event's services, and rendered once.
+    ///     session's own: in order behind what it is doing, under its lock, with the event's services, and drawn by its
+    ///     batch's one render (<see cref="LiveDeliveries" />).
     /// </summary>
     /// <remarks>
     ///     Queued in the order published, and run in none of the publisher's flow: a job publishes from inside the
@@ -424,68 +439,44 @@ internal abstract class LiveSessionBase : IRenderHandle, ILiveJsHost, IDisposabl
     ///     every <see cref="AsyncLocal{T}" /> it holds wins over what this session's own scope says. Inherited, a page of
     ///     one tenant drew another tenant's rows. Started bare, the delivery sees what any work of the session's own
     ///     sees: its scope (<see cref="EnterWorkScope" />), its user and the tenant they belong to.
+    ///     <para>
+    ///         Never queued with the reader's events: each batch takes the session's lock for its handlers and its render,
+    ///         so a press waits at most for the batch in progress (TA, 2026-12-21: queued with the presses, a page whose
+    ///         listeners re-rendered it several times a second started a press 17-44 s late, behind every delivery and its
+    ///         render).
+    ///     </para>
     /// </remarks>
     internal void DeliverLiveEvent(Component listener, Func<object, object, Task> handle, object e)
     {
         if (ExecutionContext.IsFlowSuppressed())
         {
-            EnqueueLiveEvent(() => Bare(listener, handle, e));
+            Deliveries.Enqueue(listener, handle, e);
             return;
         }
 
         using (ExecutionContext.SuppressFlow())
         {
-            EnqueueLiveEvent(() => Bare(listener, handle, e));
-        }
-    }
-
-    // Never inline: the queue runs the work at once when nothing is ahead of it, which would be on the publisher's
-    // thread, with its flow. Started while the flow is suppressed, the task begins with none.
-    private Task Bare(Component listener, Func<object, object, Task> handle, object e) =>
-        Task.Run(() => RunAsEventAsync(() => listener.HandleLiveEvent(handle, e, EventServices)), CancellationToken.None);
-
-    /// <summary>
-    ///     Queues a delivery behind this session's earlier deliveries, in the order published. Never behind the
-    ///     reader's events: each delivery takes the session's lock for its handler and its render, so a press waits at
-    ///     most for the one in progress (TA, 2026-12-21: queued with the presses, a page whose listeners re-rendered it
-    ///     several times a second started a press 17-44 s late, behind every delivery and its render).
-    /// </summary>
-    protected virtual void EnqueueLiveEvent(Func<Task> work)
-    {
-        var gate = LazyInitializer.EnsureInitialized(ref _liveEventsGate);
-        lock (gate)
-        {
-            _liveEvents = InOrderAsync(_liveEvents, work);
+            Deliveries.Enqueue(listener, handle, e);
         }
     }
 
     /// <summary>Completes once every published event queued for this session so far has been delivered.</summary>
-    internal Task LiveEventsDelivered
-    {
-        get
-        {
-            var gate = LazyInitializer.EnsureInitialized(ref _liveEventsGate);
-            lock (gate)
-            {
-                return _liveEvents;
-            }
-        }
-    }
+    internal Task LiveEventsDelivered => Volatile.Read(ref _deliveries)?.Delivered ?? Task.CompletedTask;
 
-    private static async Task InOrderAsync(Task previous, Func<Task> work)
-    {
-        await previous.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
-        try
-        {
-            await work().ConfigureAwait(false);
-        }
-#pragma warning disable CA1031 // One page's delivery that fails must not stop the next one: reported.
-        catch (Exception ex)
-#pragma warning restore CA1031
-        {
-            RaskDiagnostics.Report(RaskLogLevel.Error, "Rask.Live", "Rask Live: delivering a published event threw", ex);
-        }
-    }
+    /// <summary>A batch of published events is being handled: a query they outdate is read once its handlers are done.</summary>
+    internal bool HandlingLiveEvents => Volatile.Read(ref _deliveries) is { Handling: true };
+
+    /// <summary>Reads <paramref name="query" /> once the batch of published events in progress has been handled.</summary>
+    internal void OweReadAfterLiveEvents(Querying.ILiveQuery query) => Deliveries.OweRead(query);
+
+    /// <summary>Runs a batch of deliveries as one event of this session (<see cref="RunAsEventAsync" />).</summary>
+    internal Task RunDeliveriesAsync(Func<Task> batch) => RunAsEventAsync(batch);
+
+    /// <summary>The reader's own events wait for the session's lock: a batch of deliveries ends early for them.</summary>
+    internal bool ReaderEventsQueued => ReaderEventsQueuedCore;
+
+    // A host whose reader's events never wait behind a delivery's lock (WASM runs each as it comes) says no.
+    protected virtual bool ReaderEventsQueuedCore => false;
 
     /// <summary>
     ///     Runs <paramref name="work" /> as an event of this session — under its lock, then one render. A host without

@@ -4,6 +4,7 @@ using System.Text.RegularExpressions;
 using Microsoft.Extensions.DependencyInjection;
 using Rask.Core;
 using Rask.Core.Authentication;
+using Rask.Core.Querying;
 using Rask.Server.Tests.Infrastructure;
 
 #pragma warning disable RASK019 // test-infra app predates framework-managed <head>
@@ -181,6 +182,102 @@ public class LiveEventListenerTests
         var before = log.TicksBefore("alice", "alice pressed");
         Assert.True(before <= 2, $"the press started after {before} of {ticks} deliveries: {string.Join(", ", log.Order)}");
     }
+
+    // TA, 2026-12-22: a pump download saved a record and told the pumps page of it every few milliseconds, and every
+    // delivery's render read the page's query again — 1-2.6 s each — so the page fell further behind with every record.
+    // The deliveries queued while one runs are handled as one batch, and the batch's render reads once. Counted, not
+    // timed: the first delivery is held while the rest are published, so all of them wait behind it, every run.
+    [Fact]
+    public async Task Saves_made_by_a_batch_of_deliveries_read_the_page_s_query_once_per_batch_not_once_per_save()
+    {
+        using var host = CreateLedgerHost();
+        await using var page = await OpenAsync(host, "alice");
+        var ledger = host.Server.Services.GetRequiredService<Ledger>();
+        var events = host.Server.Services.GetRequiredService<IEvents>();
+        const int saves = 200;
+        ledger.HoldFirst = true;
+
+        await Task.Run(() => events.Publish(new LineRecorded(1), TestContext.Current.CancellationToken), TestContext.Current.CancellationToken);
+        await ledger.Held.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+        for (var line = 2; line <= saves; line++)
+        {
+            await events.Publish(new LineRecorded(line), TestContext.Current.CancellationToken);
+        }
+
+        var readBefore = ledger.LineReads;
+        ledger.Open.TrySetResult();
+        await page.Ws.ReceiveUntilAsync(static f => f.Contains($"lines={saves}", StringComparison.Ordinal), "the page shows the last save");
+        await page.Session.LiveEventsDelivered;
+
+        // The held delivery's render, then one for each batch of the rest.
+        var reads = ledger.LineReads - readBefore;
+        Assert.True(reads <= 1 + Batches(saves - 1), $"{saves} saves read the page's query {reads} times");
+        Assert.Equal(saves, ledger.Lines);
+    }
+
+    // The same for a query that reads again on an event (.On<E>()): each event it hears in a batch outdates it, and it is
+    // read once as the batch's handlers are done — before the batch's render, so that render shows the new rows.
+    [Fact]
+    public async Task A_query_that_reads_again_on_an_event_reads_once_per_batch_of_them()
+    {
+        using var host = CreateLedgerHost();
+        await using var page = await OpenAsync(host, "alice");
+        var ledger = host.Server.Services.GetRequiredService<Ledger>();
+        var events = host.Server.Services.GetRequiredService<IEvents>();
+        const int restocks = 200;
+        ledger.HoldFirst = true;
+
+        await Task.Run(() => events.Publish(new LineRecorded(1), TestContext.Current.CancellationToken), TestContext.Current.CancellationToken);
+        await ledger.Held.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+        for (var stock = 1; stock <= restocks; stock++)
+        {
+            ledger.Stock = stock;
+            await events.Publish(new ShelfRestocked(stock), TestContext.Current.CancellationToken);
+        }
+
+        var readBefore = ledger.StockReads;
+        ledger.Open.TrySetResult();
+        await page.Ws.ReceiveUntilAsync(static f => f.Contains($"stock={restocks}", StringComparison.Ordinal), "the page shows the last restock");
+        await page.Session.LiveEventsDelivered;
+
+        var reads = ledger.StockReads - readBefore;
+        Assert.True(reads <= Batches(restocks), $"{restocks} events read the page's query {reads} times");
+    }
+
+    // Each delivery of a batch is isolated, as each was when it was an event of its own: one that throws is reported, the
+    // ones after it in the same batch still run, in the order published, and the page draws the last.
+    [Fact]
+    public async Task A_delivery_that_throws_in_a_batch_leaves_the_ones_after_it_to_run_in_order()
+    {
+        using var host = CreateLedgerHost();
+        await using var page = await OpenAsync(host, "alice");
+        var ledger = host.Server.Services.GetRequiredService<Ledger>();
+        var events = host.Server.Services.GetRequiredService<IEvents>();
+        ledger.HoldFirst = true;
+        ledger.ThrowOn = 3;
+
+        await Task.Run(() => events.Publish(new LineRecorded(1), TestContext.Current.CancellationToken), TestContext.Current.CancellationToken);
+        await ledger.Held.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+        for (var line = 2; line <= 6; line++)
+        {
+            await events.Publish(new LineRecorded(line), TestContext.Current.CancellationToken);
+        }
+
+        ledger.Open.TrySetResult();
+        await page.Ws.ReceiveUntilAsync(static f => f.Contains("lines=6", StringComparison.Ordinal), "the page shows the last line");
+        await page.Session.LiveEventsDelivered;
+
+        Assert.Equal([1, 2, 3, 4, 5, 6], ledger.Handled);
+    }
+
+    private static int Batches(int deliveries) => (deliveries + Rask.Core.Live.LiveDeliveries.PerBatch - 1) / Rask.Core.Live.LiveDeliveries.PerBatch;
+
+    private static RaskTestHost CreateLedgerHost() =>
+        RaskTestHost.Create<LedgerApp>(services =>
+        {
+            services.AddRaskEvents();
+            services.AddSingleton<Ledger>();
+        });
 
     private static Task Publish(RaskTestHost host, BoardChanged e) =>
         host.Server.Services.GetRequiredService<IEvents>().Publish(e);
@@ -410,4 +507,119 @@ public sealed partial class ListenerApp(ListenerLog log, IUserProvider users) : 
         await log.Open.Task;
         log.Note("click done");
     }
+}
+
+public sealed record LineRecorded(int Line) : IEvent;
+
+public sealed record ShelfRestocked(int Stock) : IEvent;
+
+/// <summary>An aggregate no other test saves: what the ledger's query reads.</summary>
+public sealed class LedgerLine;
+
+/// <summary>An aggregate nothing saves: the shelf's query is read again on its event alone.</summary>
+public sealed class ShelfLine;
+
+/// <summary>What the ledger's pages save and read, and how often they read it.</summary>
+public sealed class Ledger
+{
+    private readonly Lock _gate = new();
+    private int _lines;
+    private int _lineReads;
+    private int _stockReads;
+
+    public bool HoldFirst { get; set; }
+
+    public int? ThrowOn { get; set; }
+
+    public TaskCompletionSource Held { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    public TaskCompletionSource Open { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    public List<int> Handled { get; } = [];
+
+    public int Lines => Volatile.Read(ref _lines);
+
+    public int LineReads => Volatile.Read(ref _lineReads);
+
+    public int StockReads => Volatile.Read(ref _stockReads);
+
+    public int Stock { get; set; }
+
+    // A line handled, saved or not, in the order its handler ran.
+    public void Note(int line)
+    {
+        lock (_gate)
+        {
+            Handled.Add(line);
+        }
+    }
+
+    // A save of a line: committed, and told to the queries that read lines, as Rask.Data tells them.
+    public void Save(int line)
+    {
+        Note(line);
+
+        Volatile.Write(ref _lines, line);
+        QueryChanges.Saved([typeof(LedgerLine)], QueryChanges.Next(), Clock.Now);
+    }
+
+    public string ReadLines()
+    {
+        Interlocked.Increment(ref _lineReads);
+        return $"lines={Lines}";
+    }
+
+    public string ReadStock()
+    {
+        Interlocked.Increment(ref _stockReads);
+        return $"stock={Stock}";
+    }
+}
+
+// A pump page: told of every record the download saves, and showing the saved lines through a query that reads them.
+public sealed partial class LedgerListener(Ledger ledger) : Component, IEventHandler<LineRecorded>
+{
+    private Query<string> Lines => Query(new QuerySite([typeof(LedgerLine)], null), _ => Task.FromResult(ledger.ReadLines()));
+
+    public async Task Handle(LineRecorded e)
+    {
+        if (e.Line == 1 && ledger.HoldFirst)
+        {
+            ledger.Held.TrySetResult();
+            await ledger.Open.Task;
+        }
+
+        if (e.Line == ledger.ThrowOn)
+        {
+            ledger.Note(e.Line);
+            throw new InvalidOperationException("the line could not be saved");
+        }
+
+        ledger.Save(e.Line);
+    }
+
+    protected override Component? Render() => Span[Lines.Data ?? "lines=none"];
+}
+
+// A query over a service that names the event changing it, read again on each — what the generated .On<E>() registration
+// hands the component: ReloadOn.
+public sealed partial class StockShelf(Ledger ledger) : Component, IEventHandler<ShelfRestocked>
+{
+    private Query<string> Stock => Query(new QuerySite([typeof(ShelfLine)], null), _ => Task.FromResult(ledger.ReadStock())).On<ShelfRestocked>();
+
+    public Task Handle(ShelfRestocked e) => ReloadOn(e);
+
+    protected override Component? Render() => Span[Stock.Data ?? "stock=none"];
+}
+
+public sealed partial class LedgerApp : Component
+{
+    protected override Component? HeadAssets => Title["ledger"];
+
+    protected override Component? Render() =>
+        Div[
+            LedgerListener,
+            StockShelf,
+            ToastOutlet.Template(static (toasts, _) => Div[toasts.Select(static t => Span.Key(t.Id)[t.Message])])
+        ];
 }

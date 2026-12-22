@@ -727,6 +727,16 @@ them until tagged releases begin.
   `ConfirmLeaveLeave` read "Elveti a módosításokat?", "Mégse" and "Elvetés" now.
 
 ### Fixed
+- **A page told of events faster than it draws them no longer falls behind** (Rask.Core, Rask.Server, Rask.Wasm;
+  2026-12-22). Each published event a page's component handles (`IEventHandler<T>`) took the session's lock, ran its
+  handler and rendered on its own, so once a render took longer than the events came the page fell further behind with
+  every one: TA's 4000-record pump download re-read the pumps page's query after every record (1-2.6 s a render on the
+  box) and an event that mattered reached the page 45 s after it was published. Deliveries now run in batches: every
+  handler queued when the page gets to them (64 at most), in the order published, each isolated — one that throws is
+  reported and the next still runs, each with its event's own scoped services — under one lock, then one render. A query
+  the batch's saves outdate is read once by that render, and one that reads again on an event (`.On<E>()`) once after the
+  batch's last handler, not once per event. No API changes; `LiveEventsDelivered` and the shutdown drain still wait for
+  every queued event.
 - **A press is answered while a page's listeners fall behind** (Rask.Core, Rask.Server; 2026-12-21). A published event a
   page's component handles (`IEventHandler<T>`) was queued with the reader's own clicks, each delivery with its render, so
   a page told of events faster than it could draw them started a press only after every delivery queued before it: 17-44 s

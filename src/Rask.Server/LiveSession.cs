@@ -370,6 +370,9 @@ internal sealed partial class LiveSession : LiveSessionBase, IAsyncDisposable
     // Queued behind the handler running now, which counts itself while its scope is open.
     protected override bool EventsWaitingCore => PendingHandlers > (InHandlerScope ? 1 : 0);
 
+    // Read by a batch of deliveries, which holds the lock: no handler of the reader's is running, so each one counted waits.
+    protected override bool ReaderEventsQueuedCore => PendingHandlers > 0;
+
     // The newest event seq this session has run. The browser numbers its events in the order it sends them and
     // sends again, on its next connection, every one no ack answered — some of which arrived before the old one died.
     private long _eventsSeen;

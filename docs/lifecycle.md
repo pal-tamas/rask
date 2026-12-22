@@ -720,7 +720,11 @@ event; a component's runs once per open page** that has that component mounted â
   published.
 - **As that page's user, with the event's own services.** It gets a fresh scope, as every event does
   ([above](#each-event-gets-its-own-scoped-services)): the session's current user and tenant, a `DbContext` of its own.
-- **Drawn once.** The page renders once when `On` returns; no `StateHasChanged()` to call.
+- **Drawn once.** The page renders once when `On` returns; no `StateHasChanged()` to call. Events that reach a page
+  faster than it draws are handled together: every handler queued when the page gets to them runs, one after another
+  in the order published (up to 64 at a time, so a click waits for no more), and the page renders once after the last.
+  A page is never more than one render behind what was published, however slow its render, and a query the handlers'
+  saves or events outdate (`.On<E>()`) is read again once for all of them, not once per event.
 - **Never dropped.** A page between two connections handles it and is sent the result when it reconnects.
 - **Only while mounted.** A component that has left the page hears nothing more; there is nothing to unsubscribe.
 - **A fault stays on its page.** One that throws is logged and shown as the handler-fault toast, as a click's would be;
