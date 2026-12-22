@@ -7981,6 +7981,7 @@ static Rask.Values.Country.VN.get -> Rask.Values.Country!
 static Rask.Values.Country.VU.get -> Rask.Values.Country!
 static Rask.Values.Country.WF.get -> Rask.Values.Country!
 static Rask.Values.Country.WS.get -> Rask.Values.Country!
+static Rask.Values.Country.XI.get -> Rask.Values.Country!
 static Rask.Values.Country.XK.get -> Rask.Values.Country!
 static Rask.Values.Country.YE.get -> Rask.Values.Country!
 static Rask.Values.Country.YT.get -> Rask.Values.Country!

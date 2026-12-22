@@ -19,7 +19,7 @@ trap 'rm -rf "$tmp"' EXIT
 files=(scripts/upstream/upstream.py scripts/upstream/npm.py scripts/upstream/images.py scripts/upstream/litestream.py
        scripts/upstream/tools.py scripts/upstream/chrome.py scripts/upstream/actions.py
        scripts/upstream/cldr.py scripts/upstream/cldr-plurals.py scripts/upstream/cldr-money.py
-       scripts/upstream/cldr_common.py scripts/upstream/cldr-text.py scripts/upstream/cldr-supplemental.py scripts/upstream/followers.json
+       scripts/upstream/cldr_common.py scripts/upstream/cldr-money.supplement.json scripts/upstream/cldr-text.py scripts/upstream/cldr-supplemental.py scripts/upstream/followers.json
        src/Rask.Core/build/cldr/hu.text.json src/Rask.Core/Globalization/CldrWeek.g.cs
        src/Rask.Core/Values/Currency.g.cs src/Rask.Core/Values/Country.g.cs src/Rask.Core/build/cldr/hu.json src/Rask.Core/build/cldr/LICENSE.txt
        src/Rask.Core/Globalization/HomeRegions.g.cs src/Rask.Wasm/build/Rask.Wasm.HomeZones.g.props

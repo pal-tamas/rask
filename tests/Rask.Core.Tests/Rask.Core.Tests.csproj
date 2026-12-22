@@ -111,6 +111,8 @@
     <RaskTestReads Include="..\..\src\Rask.Core\Resources\**" />
     <RaskTestReads Include="..\..\src\Rask.Wasm\Resources\**" />
     <RaskTestReads Include="..\..\src\Rask.Wasm\Browser\**" />
+    <RaskTestReads Include="..\..\src\Rask.Core\build\cldr\**" />
+    <RaskTestReads Include="..\..\scripts\upstream\cldr-money.supplement.json" />
   </ItemGroup>
 
   <ItemGroup>

@@ -376,6 +376,19 @@ them until tagged releases begin.
 - **Rask.Ui's editor engine follows upstream: the tree re-resolved.** `ui-editor.js` grows by 235 bytes (455329 -> 455564), within the 2048 bytes the owner lets it grow unattended (`maxGrowthBytes`, `scripts/upstream/followers.json`).
 
 ### Added
+- **`Country.XI`: Northern Ireland as the EU VAT area names it** (Rask.Core; owner, 2026-12-21). VIES and OSS write
+  Northern Ireland's VAT numbers with the prefix `XI` (Windsor Framework), a user-assigned code ISO 3166-1 and CLDR do
+  not have, so `Country.Of("XI")` used to throw `InvalidCountry`. It is now a member like the others: any letter case,
+  `char(2)` column `XI`, `CurrencyOn` what GB pays in (GBP), `DisplayName()` "Northern Ireland", "Észak-Írország",
+  "Nordirland". `GB` is unchanged. It is declared in `scripts/upstream/cldr-money.supplement.json`, which the CLDR
+  follower (`cldr-money.py`) reads on every run and writes into `Country.g.cs` and `build/cldr/<lang>.json` beside
+  CLDR's; the follower fails (its issue opens) when CLDR starts naming XI itself or a language that names GB has no XI
+  name. The names: 83 from CLDR 49's subdivision `gbnir`, 2 inherited from a CLDR parent locale (ca-ES-valencia, nn),
+  15 from Wikidata Q26, 3 Cyrillic transliterations (az-Cyrl, bs-Cyrl, uz-Cyrl). In ak, as, blo, cop, hi-Latn, ig,
+  kk-Arab, mi, or, pcm, sd-Deva, ti, wo, xh and zu no source names it, and it falls back like other unnamed
+  territories: to its code, `XI`. Rask has no EU or VAT-area membership API on `Country`; `TaxNumber`'s EU-27 list is
+  internal, and XI is not in it.
+
 - **A unique value's refusal can name the row that holds it: `UniqueRefused<THolder>`** (Rask.Core, Rask.Data,
   Rask.Batteries.Generators; owner, 2026-12-20). `UniqueRefused`'s fixed sentence could not say whose the value is, and
   Eszaf's VAT number clash used to name the company ("Ez az adószám már XY Kft.-é."). The value object says

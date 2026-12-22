@@ -103,6 +103,22 @@ public sealed class MoneyMappingTests : IDisposable
     }
 
     [Fact]
+    public async Task Northern_Ireland_in_the_EU_VAT_area_is_saved_as_XI_and_read_back_as_itself()
+    {
+        await using var database = await StartDatabaseAsync();
+        var till = Till.Of(new Money(10m, Currency.GBP), 1m, Country.XI);
+        await till.Save(cancellationToken: TestContext.Current.CancellationToken);
+
+        var stored = (await database.Load<Till>(till.Id, TestContext.Current.CancellationToken))!;
+        var column = await database.Context.Database.SqlQueryRaw<string>("SELECT \"country\" AS \"Value\" FROM \"Tills\"")
+            .SingleAsync(TestContext.Current.CancellationToken);
+
+        Assert.Same(Country.XI, stored.Country);
+        Assert.NotEqual(Country.GB, stored.Country);
+        Assert.Equal("XI", column);
+    }
+
+    [Fact]
     public async Task A_query_reads_an_amount_of_a_price_as_its_column()
     {
         await using var database = await StartDatabaseAsync();

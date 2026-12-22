@@ -6,13 +6,15 @@ namespace Rask.Values;
 
 /// <summary>
 ///     A country, by its ISO 3166-1 alpha-2 code: <c>Country.HU</c>, <c>Country.AT</c>, or <c>Country.Of("AT")</c> for
-///     a code read from a file.
+///     a code read from a file; and <c>Country.XI</c>, Northern Ireland as the EU VAT area names it (VIES, OSS).
 /// </summary>
 /// <remarks>
 ///     Every country is one of the generated members, so a code is checked as it is named, and <see cref="Of" /> refuses
 ///     a code it does not have with <see cref="InvalidCountry" />. Stored as its code, a <c>char(2)</c> column. Its name in
 ///     the visitor's language (<see cref="DisplayName" />) and the currency it paid in on a day (<see cref="CurrencyOn" />)
-///     come from Unicode CLDR, followed daily (<c>scripts/upstream/cldr-money.py</c>).
+///     come from Unicode CLDR, followed daily (<c>scripts/upstream/cldr-money.py</c>). <c>XI</c> is a user-assigned code
+///     neither ISO 3166-1 nor CLDR has: the follower writes it in from <c>scripts/upstream/cldr-money.supplement.json</c>,
+///     with the names that file gives it and the currencies of <c>GB</c>, which stays as CLDR names it.
 /// </remarks>
 public sealed partial record Country : IParsable<Country>
 {
@@ -31,7 +33,7 @@ public sealed partial record Country : IParsable<Country>
     {
     }
 
-    /// <summary>The ISO 3166-1 alpha-2 code: <c>"HU"</c>.</summary>
+    /// <summary>The ISO 3166-1 alpha-2 code: <c>"HU"</c>; <c>"XI"</c> for Northern Ireland in the EU VAT area.</summary>
     public string Code { get; }
 
     /// <summary>Every country CLDR names.</summary>

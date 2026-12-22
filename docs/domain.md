@@ -844,7 +844,7 @@ Rask carries money as value objects of its own (`Rask.Values`), so no app writes
 | Type | What it is | Columns |
 |---|---|---|
 | `Currency` | An ISO 4217 currency: `Currency.EUR`, `Currency.Of("huf")` | its code, `char(3)` |
-| `Country` | An ISO 3166-1 country: `Country.HU`, `Country.Of("at")`, `country.CurrencyOn(day)` | its code, `char(2)` |
+| `Country` | An ISO 3166-1 country: `Country.HU`, `Country.Of("at")`, `country.CurrencyOn(day)`; also `Country.XI`, Northern Ireland in the EU VAT area (below) | its code, `char(2)` |
 | `Money` | `new Money(1270m, Currency.HUF)`: an exact amount and its currency | `Price_Amount decimal(28, 9)`, `Price_Currency` |
 | `VatRate` | `VatRate.Create(27m)`: a percentage from 0 to 100, two places | one column |
 | `Pricing` | A gross, a net, the VAT and both unit prices, in one currency | `Supplier_Gross`, `_Net`, `_Vat`, `_GrossUnit`, `_NetUnit`, `_Currency` |
@@ -879,6 +879,13 @@ public sealed class Supply : Aggregate<int>
 - **A code is checked.** `Currency.Of`/`Country.Of` take any letter case and throw `InvalidCurrency`/`InvalidCountry`
   (422) for a code ISO does not have; `TryOf` and `IParsable` do the same quietly. Historical codes (`HRK`) are members,
   and a country's currencies have dates: `Country.HR.CurrencyOn(new(2022, 12, 31))` is `HRK`.
+- **XI is Northern Ireland in the EU VAT area.** VIES and OSS prefix its VAT numbers with `XI` (Windsor Framework), a
+  user-assigned code that is not in ISO 3166-1 or CLDR; `Country.XI` carries it beside `Country.GB`, which is unchanged.
+  It pays in what GB pays in and is named in the visitor's language ("Northern Ireland", "Észak-Írország"). Its names
+  and the reason it exists live in `scripts/upstream/cldr-money.supplement.json`, which the daily CLDR follower writes
+  in beside CLDR's data; in the languages no source names it in (ak, as, blo, cop, hi-Latn, ig, kk-Arab, mi, or, pcm,
+  sd-Deva, ti, wo, xh, zu) it falls back like other unnamed territories, to its code. `Country` has no EU or
+  VAT-area membership API.
 - **Money of one currency is one column.** `builder.Money(s => s.TotalSumEur, Currency.EUR)` stores only the amount;
   saving money of another currency there throws `CurrencyMismatch` before anything is written.
 - **A form field binds it whole.** `Ui.Input.Bind(() => f.Price)` is the amount typed in the reader's marks, to the
@@ -948,7 +955,7 @@ A record may carry more than its value — `public FuelType Fuel { get; init; }`
 its statics' initializers; only the stored value reaches the database. A code that is not `sealed partial`, derives
 from another code or is stored as another type is [RASK317](diagnostics.md#rask317); two statics stored as the same
 value are [RASK318](diagnostics.md#rask318). Currencies and countries are not codes: they are
-[`Currency` and `Country`](#money-prices-and-vat) — ISO 4217 and ISO 3166-1 from CLDR, stored as their ISO code.
+[`Currency` and `Country`](#money-prices-and-vat) — ISO 4217 and ISO 3166-1 from CLDR (plus `Country.XI`, Northern Ireland in the EU VAT area), stored as their code.
 
 **Compared with other frameworks.** Rails' [ActiveHash](https://github.com/active-hash/active_hash) keeps such rows in
 a Ruby array and lets a model `belongs_to` one; Laravel's backed enums (`enum FuelType: string { case Diesel = 'D'; }`)
