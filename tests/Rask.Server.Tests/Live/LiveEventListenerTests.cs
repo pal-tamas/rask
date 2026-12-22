@@ -601,13 +601,11 @@ public sealed partial class DownloadListener(DownloadLedger ledger) : Component,
     protected override Component? Render() => Span[Lines.Data ?? "lines=none"];
 }
 
-// A query over a service that names the event changing it, read again on each — what the generated .On<E>() registration
-// hands the component: ReloadOn.
-public sealed partial class DownloadShelf(DownloadLedger ledger) : Component, IEventHandler<ShelfRestocked>
+// A query over a service that names the event changing it, read again on each through the registration the generator
+// writes for .On<E>(): ReloadOn.
+public sealed partial class DownloadShelf(DownloadLedger ledger) : Component
 {
     private Query<string> Stock => Query(new QuerySite([typeof(DownloadShelfLine)], null), _ => Task.FromResult(ledger.ReadStock())).On<ShelfRestocked>();
-
-    public Task Handle(ShelfRestocked e) => ReloadOn(e);
 
     protected override Component? Render() => Span[Stock.Data ?? "stock=none"];
 }
