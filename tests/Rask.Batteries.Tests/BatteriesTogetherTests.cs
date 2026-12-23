@@ -94,9 +94,9 @@ public sealed class BatteriesTogetherTests
     // What an E2E host does: it answers its health check, and the test makes the schema after that. Every poll before
     // then read a table that was not there, and the jobs, the mail queue and the outbox each said so as an error, with
     // the database's own error beside it, every poll ("no such table: outbox_messages"). They wait for the schema
-    // instead, quietly, and do the work once it is there.
+    // instead, with one line each at Information, and do the work once it is there.
     [Fact]
-    public async Task An_app_started_before_its_schema_is_made_waits_for_it_quietly_and_then_does_the_work()
+    public async Task An_app_started_before_its_schema_is_made_waits_for_it_with_one_information_line_and_then_does_the_work()
     {
         var inbox = new ReceiptInbox();
         var logs = new ConcurrentQueue<(LogLevel Level, string Category, string Message)>();
@@ -106,7 +106,7 @@ public sealed class BatteriesTogetherTests
         await app.StartAsync(TestContext.Current.CancellationToken);
         try
         {
-            // Each battery has polled the database with no tables in it: said once, at Debug, that it waits — or, as
+            // Each battery has polled the database with no tables in it: said once, at Information, that it waits — or, as
             // before, failed.
             await Rask.TestSupport.WaitFor.True(
                 () => logs.Any(static l => l.Level >= LogLevel.Error)

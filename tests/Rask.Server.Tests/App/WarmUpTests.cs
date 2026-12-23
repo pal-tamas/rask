@@ -1,7 +1,11 @@
 using System.Collections.Concurrent;
+using Microsoft.AspNetCore.Hosting.Server;
+using Microsoft.AspNetCore.Hosting.Server.Features;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using Rask.Core;
 
 namespace Rask.Server.Tests.App;
@@ -34,6 +38,82 @@ public sealed class WarmUpTests
         finally
         {
             await built.StopAsync(TestContext.Current.CancellationToken);
+        }
+    }
+
+    // A database that cannot be reached when the host starts (down, wrong address) must not keep the host from
+    // starting: the warm-up reports it as a Warning and the host listens, and the first request that needs the
+    // database reports it there.
+    [Fact]
+    public async Task A_database_that_cannot_be_reached_at_start_is_a_warning_and_the_host_still_listens()
+    {
+        var logs = new ConcurrentQueue<(LogLevel Level, string Message)>();
+        var app = RaskApp.Create([], b =>
+        {
+            b.WebHost.UseSetting("urls", "http://127.0.0.1:0");
+            b.Logging.AddProvider(new CapturedLogs(logs));
+        });
+        app.Configure(c => c.Data.Off());
+        app.Services.AddSingleton<IWarmUp>(new UnreachableDatabaseWarmUp());
+        var built = app.Build<WarmApp>();
+
+        await built.StartAsync(TestContext.Current.CancellationToken);
+        try
+        {
+            var address = Assert.Single(built.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses);
+            using var http = new HttpClient();
+            using var health = await http.GetAsync(new Uri(new Uri(address), "/health"), TestContext.Current.CancellationToken);
+
+            Assert.True(health.IsSuccessStatusCode, $"/health answered {(int)health.StatusCode}");
+            var warnings = logs.Where(static l => l.Level == LogLevel.Warning).Select(static l => l.Message).ToList();
+            Assert.Contains(warnings, static m => m.Contains("Warming up the unreachable database", StringComparison.Ordinal));
+        }
+        finally
+        {
+            await built.StopAsync(TestContext.Current.CancellationToken);
+        }
+    }
+}
+
+/// <summary>A warm-up step that reads a database whose file cannot be opened, as a step does over one that is down.</summary>
+internal sealed class UnreachableDatabaseWarmUp : IWarmUp
+{
+    public string Name => "the unreachable database";
+
+    public async Task WarmUp(CancellationToken cancellationToken)
+    {
+        var options = new DbContextOptionsBuilder<DbContext>()
+            .UseSqlite("Data Source=/no/such/directory/rask.db;Mode=ReadOnly")
+            .Options;
+        var db = new DbContext(options);
+        await using (db.ConfigureAwait(false))
+        {
+            _ = await db.Database.SqlQueryRaw<int>("SELECT 1 AS \"Value\"").ToListAsync(cancellationToken).ConfigureAwait(false);
+        }
+    }
+}
+
+/// <summary>Every line logged, with its level, for a test that asserts on what the host said.</summary>
+internal sealed class CapturedLogs(ConcurrentQueue<(LogLevel, string)> sink) : ILoggerProvider
+{
+    public ILogger CreateLogger(string categoryName) => new Logger(sink);
+
+    public void Dispose()
+    {
+    }
+
+    private sealed class Logger(ConcurrentQueue<(LogLevel, string)> sink) : ILogger
+    {
+        public IDisposable? BeginScope<TState>(TState state)
+            where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(
+            LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+        {
+            ArgumentNullException.ThrowIfNull(formatter);
+            sink.Enqueue((logLevel, formatter(state, exception)));
         }
     }
 }

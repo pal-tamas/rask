@@ -727,7 +727,7 @@ public sealed partial class OutboxProcessor<TContext>(
     private static partial void StreamColumnsMissing(ILogger logger, Exception exception, string doc);
 
     [LoggerMessage(
-        Level = LogLevel.Debug,
+        Level = LogLevel.Information,
         Message = "The database has no tables yet, so the outbox waits for its schema before it polls; it starts once the "
                   + "migrations (or the test's own schema) have made them.")]
     private static partial void WaitingForSchema(ILogger logger);

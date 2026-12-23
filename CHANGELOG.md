@@ -749,7 +749,7 @@ them until tagged releases begin.
   its health check and the test makes the schema after it, and an app with `MigrateOnStart` off migrates in a release
   step. Until the tables came, each of the three logged its poll as an error every poll, next to EF Core's own failed
   command (`no such table: outbox_messages`), and the first-run check logged a failed query too. Now each asks first
-  whether the database has any table. Until it has, the battery skips its poll and says once, at Debug, that it waits,
+  whether the database has any table. Until it has, the battery skips its poll and says once, at Information, that it waits for the schema,
   and the first-run check reads the app as unclaimed. Once the tables are there they work as before. A table missing
   from a database that has others is still reported every poll, and so is a database that cannot be reached. The
   batteries also no longer create an empty SQLite file by polling it.

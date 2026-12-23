@@ -474,7 +474,7 @@ public sealed partial class MailProcessor<TContext>(
     private static partial void UserColumnMissing(ILogger logger, Exception exception);
 
     [LoggerMessage(
-        Level = LogLevel.Debug,
+        Level = LogLevel.Information,
         Message = "The database has no tables yet, so the mail queue waits for its schema before it polls; it starts once the "
                   + "migrations (or the test's own schema) have made them.")]
     private static partial void WaitingForSchema(ILogger logger);

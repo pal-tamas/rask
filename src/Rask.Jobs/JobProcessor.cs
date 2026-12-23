@@ -1262,7 +1262,7 @@ public sealed partial class JobProcessor<TContext>(
     private static partial void JobDoneElsewhere(ILogger logger, Guid id, string type, string? lane);
 
     [LoggerMessage(
-        Level = LogLevel.Debug,
+        Level = LogLevel.Information,
         Message = "The database has no tables yet, so the job queue waits for its schema before it polls; it starts once the "
                   + "migrations (or the test's own schema) have made them.")]
     private static partial void WaitingForSchema(ILogger logger);
