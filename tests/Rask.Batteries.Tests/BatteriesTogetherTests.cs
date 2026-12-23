@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Rask.Core;
 using Rask.Data;
 using Rask.Jobs;
@@ -90,6 +91,52 @@ public sealed class BatteriesTogetherTests
         Assert.Equal(("ann@example.com", alice), Assert.Single(inbox.Received));
     }
 
+    // What an E2E host does: it answers its health check, and the test makes the schema after that. Every poll before
+    // then read a table that was not there, and the jobs, the mail queue and the outbox each said so as an error, with
+    // the database's own error beside it, every poll ("no such table: outbox_messages"). They wait for the schema
+    // instead, quietly, and do the work once it is there.
+    [Fact]
+    public async Task An_app_started_before_its_schema_is_made_waits_for_it_quietly_and_then_does_the_work()
+    {
+        var inbox = new ReceiptInbox();
+        var logs = new ConcurrentQueue<(LogLevel Level, string Category, string Message)>();
+        await using var database = new InMemorySqlite();
+        var app = Built(database.ConnectionString, inbox, logs);
+
+        await app.StartAsync(TestContext.Current.CancellationToken);
+        try
+        {
+            // Each battery has polled the database with no tables in it: said once, at Debug, that it waits — or, as
+            // before, failed.
+            await Rask.TestSupport.WaitFor.True(
+                () => logs.Any(static l => l.Level >= LogLevel.Error)
+                      || logs.Count(static l => l.Message.Contains("waits for its schema", StringComparison.Ordinal)) >= 3,
+                "the batteries never polled the database");
+
+            await using (var db = await app.Services.GetRequiredService<IDbContextFactory<RaskAppDbContext>>()
+                             .CreateDbContextAsync(TestContext.Current.CancellationToken))
+            {
+                await db.Database.EnsureCreatedAsync(TestContext.Current.CancellationToken);
+            }
+
+            using (var session = app.Services.CreateScope())
+            {
+                await session.ServiceProvider.GetRequiredService<IEvents>()
+                    .Publish(new OrderPlaced("ann@example.com"), TestContext.Current.CancellationToken);
+            }
+
+            await Rask.TestSupport.WaitFor.True(() => !inbox.Received.IsEmpty, "the receipt never arrived");
+        }
+        finally
+        {
+            await app.StopAsync(TestContext.Current.CancellationToken);
+        }
+
+        Assert.Empty(logs
+            .Where(static l => l.Level >= LogLevel.Error || l.Message.Contains("no such table", StringComparison.OrdinalIgnoreCase))
+            .Select(static l => $"{l.Category}: {l.Message}"));
+    }
+
     [Fact]
     public async Task The_same_flow_runs_on_the_fakes_alone_with_no_processor_and_no_database()
     {
@@ -112,9 +159,18 @@ public sealed class BatteriesTogetherTests
         Assert.False(File.Exists(file));
     }
 
-    private static Microsoft.AspNetCore.Builder.WebApplication Built(string connectionString, ReceiptInbox inbox)
+    private static Microsoft.AspNetCore.Builder.WebApplication Built(
+        string connectionString, ReceiptInbox inbox, ConcurrentQueue<(LogLevel, string, string)>? logs = null)
     {
-        var app = RaskApp.Create([], b => b.WebHost.UseSetting("urls", "http://127.0.0.1:0"));
+        var app = RaskApp.Create([], b =>
+        {
+            b.WebHost.UseSetting("urls", "http://127.0.0.1:0");
+            if (logs is not null)
+            {
+                b.Logging.SetMinimumLevel(LogLevel.Debug);
+                b.Logging.AddProvider(new QueueLogs(logs));
+            }
+        });
         app.Services.AddSingleton<IMailSender>(inbox);
         app.Configure(c =>
         {
@@ -129,5 +185,30 @@ public sealed class BatteriesTogetherTests
             c.Outbox.Configure(o => o.PollInterval = TimeSpan.FromMilliseconds(20));
         });
         return app.Build<TogetherApp>();
+    }
+}
+
+/// <summary>Every line logged, with its level and category, for a test that asserts on what the batteries said.</summary>
+internal sealed class QueueLogs(ConcurrentQueue<(LogLevel, string, string)> sink) : ILoggerProvider
+{
+    public ILogger CreateLogger(string categoryName) => new Logger(sink, categoryName);
+
+    public void Dispose()
+    {
+    }
+
+    private sealed class Logger(ConcurrentQueue<(LogLevel, string, string)> sink, string category) : ILogger
+    {
+        public IDisposable? BeginScope<TState>(TState state)
+            where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(
+            LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+        {
+            ArgumentNullException.ThrowIfNull(formatter);
+            sink.Enqueue((logLevel, category, formatter(state, exception)));
+        }
     }
 }

@@ -51,6 +51,9 @@ public sealed partial class JobProcessor<TContext>(
     // What watched jobs say (.Shown): published in order, off the jobs' own flows.
     private readonly JobWorkFeed _feed = new(scopeFactory, logger);
 
+    // Whether the database has its schema yet: a host can start before it does (StoreSchema).
+    private readonly StoreSchema _schema = new();
+
     private int _looks;
 
     /// <summary>How many times the watch has looked at the running jobs: what a test waits on after it moves the clock.</summary>
@@ -361,6 +364,12 @@ public sealed partial class JobProcessor<TContext>(
     {
         try
         {
+            // Not before the database has its schema: until then there is no row to work on (StoreSchema).
+            if (!await _schema.Made(contextFactory, () => WaitingForSchema(logger), cancellationToken).ConfigureAwait(false))
+            {
+                return;
+            }
+
             await EnqueueDueRecurringAsync(cancellationToken).ConfigureAwait(false);
             await DrainAsync(cancellationToken).ConfigureAwait(false);
             await SweepAsync(cancellationToken).ConfigureAwait(false);
@@ -1251,6 +1260,12 @@ public sealed partial class JobProcessor<TContext>(
         Level = LogLevel.Warning,
         Message = "Job {Id} ({Type}, lane {Lane}) was marked done or deleted outside the processor; stopped.")]
     private static partial void JobDoneElsewhere(ILogger logger, Guid id, string type, string? lane);
+
+    [LoggerMessage(
+        Level = LogLevel.Debug,
+        Message = "The database has no tables yet, so the job queue waits for its schema before it polls; it starts once the "
+                  + "migrations (or the test's own schema) have made them.")]
+    private static partial void WaitingForSchema(ILogger logger);
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Job processing cycle failed; retrying on the next poll.")]
     private static partial void CycleFailed(ILogger logger, Exception exception);

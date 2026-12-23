@@ -348,11 +348,7 @@ internal sealed partial class AccountService<TUser, TKey>(
             // belong to two accounts. FirstOrDefault over an unordered query would then sign somebody into whichever
             // row the database happened to return first, which is both non-deterministic and the wrong tenant half
             // the time.
-            var candidates = await db.Set<TUser>()
-                .Where(AccountName<TUser, TKey>.Is(db, normalized))
-                .Take(2)
-                .ToListAsync(cancellationToken)
-                .ConfigureAwait(false);
+            var candidates = await Named(db, normalized, cancellationToken).ConfigureAwait(false);
 
             if (candidates.Count > 1)
             {
@@ -958,6 +954,17 @@ internal sealed partial class AccountService<TUser, TKey>(
     private string? PasswordProblem(string password) => AccountChecks.PasswordProblem(password, options, hasher);
 
     private static AccountOutcome Fail(AuthError error, string? message = null) => new(AuthResult.Fail(error, message), null);
+
+    /// <summary>
+    ///     The accounts the sign-in finds by <paramref name="normalized" />, two at most (see the sign-in for why two). Its
+    ///     own method, so the start compiles the same query before anybody signs in (<see cref="AuthWarmUp{TContext, TUser, TKey}" />).
+    ///     The caller has opened <c>AccountsAcross.For(AccountReach.SignIn)</c>.
+    /// </summary>
+    internal static Task<List<TUser>> Named(DbContext db, string normalized, CancellationToken cancellationToken) =>
+        db.Set<TUser>()
+            .Where(AccountName<TUser, TKey>.Is(db, normalized))
+            .Take(2)
+            .ToListAsync(cancellationToken);
 
     [LoggerMessage(Level = LogLevel.Error, Message =
         "Sign-in for an address held by more than one tenant was refused. Rask cannot tell which " +

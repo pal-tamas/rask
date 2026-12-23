@@ -137,6 +137,8 @@ public static class RaskAuthServiceCollectionExtensions
         services.TryAddSingleton<PasskeyChallenges>();
         services.TryAddSingleton<PasskeySite>();
         services.TryAddSingleton<IAuthSessions, AuthSessions<TContext, TUser, TKey>>();
+        // Its reads compiled at start, before the host listens, instead of by the first visit and sign-in (AuthWarmUp).
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IWarmUp, AuthWarmUp<TContext, TUser, TKey>>());
         services.TryAddScoped<AuthCookieEvents>();
 
         services.TryAddScoped<AuthMail>();

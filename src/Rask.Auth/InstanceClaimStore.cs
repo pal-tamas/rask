@@ -19,6 +19,13 @@ internal sealed class InstanceClaimStore<TContext, TUser>(
         var db = await factory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
         await using (db.ConfigureAwait(false))
         {
+            // A database with no tables yet (the first migration has not run, an E2E host makes its schema after it
+            // answers) has no account and no claim: unclaimed, read without a query that fails (StoreSchema).
+            if (!await Rask.Data.StoreSchema.IsMade(db, cancellationToken).ConfigureAwait(false))
+            {
+                return false;
+            }
+
             return await db.Set<AuthInstanceClaim>().AnyAsync(cancellationToken).ConfigureAwait(false)
                    || await db.Set<TUser>().IgnoreQueryFilters().AnyAsync(cancellationToken).ConfigureAwait(false);
         }

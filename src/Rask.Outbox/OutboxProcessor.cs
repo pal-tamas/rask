@@ -32,6 +32,9 @@ public sealed partial class OutboxProcessor<TContext>(
     /// <summary>The token on the batch currently in flight, so shutdown can hand it back.</summary>
     private Guid _lease;
 
+    // Whether the database has its schema yet: a host can start before it does (StoreSchema).
+    private readonly StoreSchema _schema = new();
+
     /// <summary>Whether the app has a model database to run a handler and its mark in one transaction; asked once.</summary>
     private bool? _hasModelDatabase;
 
@@ -178,6 +181,12 @@ public sealed partial class OutboxProcessor<TContext>(
     {
         try
         {
+            // Not before the database has its schema: until then there is no row to work on (StoreSchema).
+            if (!await _schema.Made(contextFactory, () => WaitingForSchema(logger), cancellationToken).ConfigureAwait(false))
+            {
+                return;
+            }
+
             await DrainAsync(cancellationToken).ConfigureAwait(false);
             await SampleQueueDepthAsync(cancellationToken).ConfigureAwait(false);
         }
@@ -716,6 +725,12 @@ public sealed partial class OutboxProcessor<TContext>(
         Message = "Rask.Outbox added Stream and NextAttemptAt columns (per-aggregate order, retry backoff) that this "
             + "database does not have. Run: rask db add AddOutboxStream && rask db update. See docs/{Doc}.")]
     private static partial void StreamColumnsMissing(ILogger logger, Exception exception, string doc);
+
+    [LoggerMessage(
+        Level = LogLevel.Debug,
+        Message = "The database has no tables yet, so the outbox waits for its schema before it polls; it starts once the "
+                  + "migrations (or the test's own schema) have made them.")]
+    private static partial void WaitingForSchema(ILogger logger);
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Outbox processing cycle failed; retrying on the next poll.")]
     private static partial void CycleFailed(ILogger logger, Exception exception);
