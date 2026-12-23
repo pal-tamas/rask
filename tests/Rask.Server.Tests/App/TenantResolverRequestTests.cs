@@ -40,14 +40,16 @@ public sealed class TenantResolverRequestTests
         var asked = new Counter();
         var app = await StartAsync(asked);
 
+        // The start's own first page (RaskWarmUp) is a request too, and was asked once.
+        var atStart = asked.Value;
         try
         {
             await GetAsync(app, "/ping", tenant: "42");
-            var afterAnEndpointThatReadsNothing = asked.Value;
+            var afterAnEndpointThatReadsNothing = asked.Value - atStart;
             await GetAsync(app, "/tenant-twice", tenant: "42");
 
             Assert.Equal(1, afterAnEndpointThatReadsNothing);
-            Assert.Equal(2, asked.Value);
+            Assert.Equal(2, asked.Value - atStart);
         }
         finally
         {

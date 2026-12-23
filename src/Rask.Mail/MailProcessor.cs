@@ -31,6 +31,9 @@ public sealed partial class MailProcessor<TContext>(
     /// <summary>The token on the batch currently in flight, so shutdown can hand it back.</summary>
     private Guid _lease;
 
+    // Whether the database has its schema yet: a host can start before it does (StoreSchema).
+    private readonly StoreSchema _schema = new();
+
     /// <summary>
     /// Atomically takes a batch of due emails for this instance, so a second processor cannot send them
     /// too. See <c>JobProcessor.ClaimAsync</c> for why the compare-and-swap is portable and why the
@@ -155,6 +158,12 @@ public sealed partial class MailProcessor<TContext>(
     {
         try
         {
+            // Not before the database has its schema: until then there is no row to work on (StoreSchema).
+            if (!await _schema.Made(contextFactory, () => WaitingForSchema(logger), cancellationToken).ConfigureAwait(false))
+            {
+                return;
+            }
+
             await DrainAsync(cancellationToken).ConfigureAwait(false);
             await SampleQueueDepthAsync(cancellationToken).ConfigureAwait(false);
         }
@@ -463,6 +472,12 @@ public sealed partial class MailProcessor<TContext>(
         Message = "Rask.Mail added a UserId column (the user an email is sent for) that this database does not "
             + "have. Run: rask db add AddMailUser && rask db update.")]
     private static partial void UserColumnMissing(ILogger logger, Exception exception);
+
+    [LoggerMessage(
+        Level = LogLevel.Debug,
+        Message = "The database has no tables yet, so the mail queue waits for its schema before it polls; it starts once the "
+                  + "migrations (or the test's own schema) have made them.")]
+    private static partial void WaitingForSchema(ILogger logger);
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Mail processing cycle failed; retrying on the next poll.")]
     private static partial void CycleFailed(ILogger logger, Exception exception);

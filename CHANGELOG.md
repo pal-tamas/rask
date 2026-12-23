@@ -376,6 +376,18 @@ them until tagged releases begin.
 - **Rask.Ui's editor engine follows upstream: the tree re-resolved.** `ui-editor.js` grows by 235 bytes (455329 -> 455564), within the 2048 bytes the owner lets it grow unattended (`maxGrowthBytes`, `scripts/upstream/followers.json`).
 
 ### Added
+- **A `RaskApp` warms up before it answers healthy** (Rask.Server, Rask.Auth; owner, 2026-12-22). The first person after
+  every deploy paid for the host's first-use work: the first query compiled, the first render's code compiled, the first
+  cookie sealed (Eszaf: 0.9 s for the first sign-in on a quiet box, up to 70 s with the CPU starved). The app now does
+  that work as it starts, in a `StartingAsync` that runs after the start's migrations and before the server listens, so
+  `/health` and `/version` (what `rask deploy`, `RaskSite` and an E2E host wait for) answer once it is done. It builds the
+  model of every context Rask wired, runs the session and sign-in reads Rask owns (for a session and an address nobody
+  has, so it finds nothing and writes nothing, and only when the database has its schema), seals a cookie for nobody,
+  and renders the sign-in page once, server-side, as the first GET would. An app without accounts gets a path no route
+  answers, which renders its layouts around the not-found page. That session is removed as soon as it is written. On the
+  template app the first sign-in's cold overhead fell from about 270 ms to about 130 ms, and the start got about 240 ms
+  longer. A step that fails is logged at Warning and the start goes on; the whole warm-up has 30 s. Nothing to write and
+  nothing to turn off. A host wired by hand (`AddRask`) has no warm-up.
 - **`Country.XI`: Northern Ireland as the EU VAT area names it** (Rask.Core; owner, 2026-12-21). VIES and OSS write
   Northern Ireland's VAT numbers with the prefix `XI` (Windsor Framework), a user-assigned code ISO 3166-1 and CLDR do
   not have, so `Country.Of("XI")` used to throw `InvalidCountry`. It is now a member like the others: any letter case,
@@ -732,6 +744,15 @@ them until tagged releases begin.
   still mounted and its later events ran, with their saves and toasts, for a component about to leave. When each event
   rendered on its own the render unmounted it and they were dropped. A handler for a component under one an earlier
   handler changed now waits for the render, which drops it when the component is gone.
+- **The job queue, the mail queue and the outbox wait quietly for a schema that is not there yet** (Rask.Data,
+  Rask.Jobs, Rask.Mail, Rask.Outbox, Rask.Auth; 2026-12-22). A host can start before its tables exist: an E2E host answers
+  its health check and the test makes the schema after it, and an app with `MigrateOnStart` off migrates in a release
+  step. Until the tables came, each of the three logged its poll as an error every poll, next to EF Core's own failed
+  command (`no such table: outbox_messages`), and the first-run check logged a failed query too. Now each asks first
+  whether the database has any table. Until it has, the battery skips its poll and says once, at Debug, that it waits,
+  and the first-run check reads the app as unclaimed. Once the tables are there they work as before. A table missing
+  from a database that has others is still reported every poll, and so is a database that cannot be reached. The
+  batteries also no longer create an empty SQLite file by polling it.
 - **A page told of events faster than it draws them no longer falls behind** (Rask.Core, Rask.Server, Rask.Wasm;
   2026-12-22). Each published event a page's component handles (`IEventHandler<T>`) took the session's lock, ran its
   handler and rendered on its own, so once a render took longer than the events came the page fell further behind with

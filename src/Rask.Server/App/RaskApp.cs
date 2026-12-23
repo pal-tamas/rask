@@ -259,6 +259,10 @@ public sealed partial class RaskApp
 
         hostServices(_builder.Services);
 
+        // Last, so its StartingAsync runs after every other one, the start's migrations among them: the first-use work
+        // done before the host listens, and so before /health answers (RaskWarmUp).
+        _builder.Services.AddHostedService(static sp => sp.GetRequiredService<RaskWarmUp>());
+
         var app = _builder.Build();
 
         BindAppServices(app);

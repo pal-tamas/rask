@@ -62,6 +62,12 @@ only to TCP — so leave it (and `AllowStreamLocalForwarding`) at the default `y
   keeps serving. When a
   pipeline applies migrations instead, pass `--env Rask:Database:MigrateOnStart=false`. See
   [migrations apply themselves on start](data.md#migrations-apply-themselves-on-start).
+- **Warm before healthy.** After its migrations and before it listens, a `RaskApp` does its first-use work: it builds
+  each context's model, runs the session and sign-in reads Rask owns (they find nothing and write nothing, and run
+  only once the database has its schema), seals a cookie for nobody and renders the sign-in page once, server-side.
+  So the health check passes only after that, and the first person after a deploy does not pay for it. The start
+  takes about as much longer as that work takes. A step that fails is logged at Warning and the start goes on. There
+  is nothing to configure.
 - **Migrations run as their own step, before the app starts.** Before it starts the new colour, the deploy asks the
   new image which migrations the database has not had (`dotnet App.dll rask db pending`, in a one-off container on
   the app's network and volume). When any is pending it runs them as a step of its own — a one-off `<app>-migrate`

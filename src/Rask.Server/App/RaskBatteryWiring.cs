@@ -295,6 +295,8 @@ internal static class RaskBatteryWiring
         // migrations to add, ever: it reads the tables the write side owns. With it hidden, `rask db add` finds
         // exactly one context, Rask's or the app's, and needs no --context.
         services.TryAddSingleton<IDbContextFactory<RaskReadDbContext>>(static sp => new ReadContextFactory(sp));
+        // Its model is a model of its own, built at start with the app's (ModelWarmUp, RaskWarmUp).
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<Core.IWarmUp, ModelWarmUp<RaskReadDbContext>>());
 
         if (appContext is not null)
         {
@@ -503,6 +505,9 @@ internal static class RaskBatteryWiring
         {
             services.AddHostedService(static sp => sp.GetRequiredService<MigrateOnStart<TContext>>());
         }
+
+        // Its model built at start, before the host listens, rather than for the first query (RaskWarmUp).
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<Core.IWarmUp, ModelWarmUp<TContext>>());
 
         WireLogStore<TContext>(services, options, provider);
 

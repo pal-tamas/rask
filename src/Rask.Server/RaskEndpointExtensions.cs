@@ -250,6 +250,9 @@ public static partial class RaskEndpointExtensions
         // `dotnet App.dll rask …` (what `rask deploy` asks an image) answered instead of starting, however the host is wired.
         AppCommandLifetime.Register(services);
 
+        // The first-use work done at start (RaskWarmUp). A RaskApp starts it, after its migrations; MapRask mounts its pages.
+        services.TryAddSingleton<RaskWarmUp>();
+
         // What Rask.Pdf prints a page through: the first GET's own render, for a given user, without a socket.
         services.TryAddSingleton<Printing.ServerPrintablePages>();
         services.TryAddSingleton<Core.Printing.IPrintablePages>(static sp => sp.GetRequiredService<Printing.ServerPrintablePages>());
@@ -786,6 +789,7 @@ public static partial class RaskEndpointExtensions
 
         EnsureRuntimeMapped(endpoints, pathBaseNormalized, selector);
         endpoints.ServiceProvider.GetService<Printing.ServerPrintablePages>()?.Mount(selector, pathBaseNormalized);
+        endpoints.ServiceProvider.GetService<RaskWarmUp>()?.Mount(selector, pathBaseNormalized);
 
         // Hoisted so the same handler can serve the host's catch-all AND each mounted application's
         // pattern. It already decides which application owns a request from the path, so mapping it more
@@ -861,7 +865,8 @@ public static partial class RaskEndpointExtensions
     // Which application owns this path decides BOTH the table it resolves against and the root
     // built for it. Answered together, because a root rendered against another application's
     // routes resolves perfectly and shows the wrong thing.
-    private static async Task ServePageAsync(HttpContext httpContext, RaskRootSelector selector, string pathBaseNormalized)
+    internal static async Task ServePageAsync(
+        HttpContext httpContext, RaskRootSelector selector, string pathBaseNormalized, Action<LiveSession>? opened = null)
     {
         var store = httpContext.RequestServices.GetRequiredService<LiveSessionStore>();
         var limits = httpContext.RequestServices.GetRequiredService<RaskServerLimits>();
@@ -903,6 +908,7 @@ public static partial class RaskEndpointExtensions
             return;
         }
 
+        opened?.Invoke(session); // the warm-up's (RaskWarmUp), which removes it once the page is written
         BindToApplication(session, selector, path);
 
         // Render the GET shell and seed both baselines: the dedup baseline so a no-op click after
