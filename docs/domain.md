@@ -338,7 +338,7 @@ Ui.Field.Bind(() => m.Email)    // <input type="email" maxlength="200" autocompl
 | `Url` | an absolute `http` or `https` address | 2048 unless declared | `type="url"` | `[Url]` |
 | `Password` | its lengths, its pattern and its `Rules()`; not trimmed unless `Trim: true` | — never stored | `type="password"`, `autocomplete="current-password"` (`New: true`: `"new-password"`), its value never written by the server | `[DataType(DataType.Password)]` |
 | `Multiline` | as `Text` | as declared | `Ui.Field.Bind` draws a `Ui.Textarea` | `[DataType(DataType.MultilineText)]` |
-| `TaxNumber` | an EU-27 tax number's form and check digits ([below](#tax-numbers-taxnumber)) | 16 | drawn in capitals, no `maxlength` (separators may be typed) | — |
+| `TaxNumber` | an EU-27 (or Northern Irish, `XI`) tax number's form and check digits ([below](#tax-numbers-taxnumber)) | 16 | drawn in capitals, no `maxlength` (separators may be typed) | — |
 | `Iban` | an IBAN's country form and check digits; in Hungary a GIRO number too ([below](#bank-accounts-iban)) | 34 | drawn in capitals, no `maxlength` (spaces may be typed) | — |
 
 The attributes in the last column are no longer asked by Rask: one left on a property is
@@ -410,6 +410,8 @@ PartnerTaxNumber.Create("12345676-2-41");   // Value "HU12345676241"
 PartnerTaxNumber.Create("12345676");        // Value "HU12345676"   (the törzsszám alone)
 PartnerTaxNumber.Create("hu 12345676");     // Value "HU12345676"
 PartnerTaxNumber.Create("ATU 135 856 27");  // Value "ATU13585627"  (another member state's prefix: that country)
+PartnerTaxNumber.Create("XI 434 0314 94");  // Value "XI434031494"  (Northern Ireland: Country.XI)
+PartnerTaxNumber.Create("GB434031494");     // refused: GB is outside the EU VAT area
 PartnerTaxNumber.Create("12345678");        // refused: "Enter a valid tax number, e.g. 12345676-2-41."
 ```
 
@@ -421,7 +423,11 @@ PartnerTaxNumber.Create("12345678");        // refused: "Enter a valid tax numbe
   VIES and an EU invoice name), `.Region`. `Format.TaxNumber(x)` and `Format.Value(x)` show a number of the region as its
   country writes it and a foreign one in its community form.
 - **The checks:** every EU-27 member state's form and check digits, ported from stdnum-js (MIT; its licence is in
-  `THIRD-PARTY-NOTICES.txt`, packed into the `Rask` package), with its test vectors. A Hungarian one: the törzsszám's check digit
+  `THIRD-PARTY-NOTICES.txt`, packed into the `Rask` package), with its test vectors. Northern Ireland, in the EU VAT
+  area under the Windsor Framework, is the one more: `XI` and 9 digits, 12 (a branch 001-999), `GD` and 000-499 (a
+  government department) or `HA` and 500-999 (a health authority), the digits checked as the UK's — MOD97 or MOD9755,
+  each with the ranges it never issues (the member states' published construction rules, BMF Austria, November 2020).
+  `GB` is refused, as a prefix and as a `Region`. A Hungarian one: the törzsszám's check digit
   (weights 9-7-3-1), and on the 11-digit adószám an ÁFA code of 1-5 and a tax directorate that is (02-20 and 22-40 the
   counties, 41-43 Budapest, 44 and 51 the large taxpayers and priority cases). Whether a number is *registered* is not asked here — that is VIES, online. The message is the strings catalog's
   `ValidationTaxNumber` (`Érvényes adószámot adjon meg, pl. 12345676-2-41.` in Hungarian), or the record's `Message`.

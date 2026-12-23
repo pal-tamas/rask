@@ -42,6 +42,18 @@ public sealed class TaxNumberColumnTests : IDisposable
     }
 
     [Fact]
+    public async Task A_northern_irish_branch_number_round_trips_as_its_kept_form()
+    {
+        await using var database = await TestDatabase.Start(o => o.UseSqlite(_sqlite.ConnectionString), cancellationToken: TestContext.Current.CancellationToken);
+        var partner = TradingPartner.Of("xi 434 0314 94 001");
+        await partner.Save(cancellationToken: TestContext.Current.CancellationToken);
+
+        var stored = await database.Load<TradingPartner>(partner.Id, TestContext.Current.CancellationToken);
+
+        Assert.Equal(("XI434031494001", Country.XI, "XI434031494001"), (stored!.TaxNumber.Value, stored.TaxNumber.Country, stored.TaxNumber.Community));
+    }
+
+    [Fact]
     public async Task A_number_stored_before_it_was_compacted_is_loaded_as_stored_and_read_in_its_region()
     {
         await using var database = await TestDatabase.Start(o => o.UseSqlite(_sqlite.ConnectionString), cancellationToken: TestContext.Current.CancellationToken);

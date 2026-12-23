@@ -93,7 +93,8 @@ public abstract record Text : Value
         {
             throw new ArgumentOutOfRangeException(
                 nameof(declared), declared.Region,
-                "A tax number's Region is an EU-27 member state's ISO 3166-1 code (\"HU\", \"AT\", \"GR\"). Declared with none, it is the country " +
+                "A tax number's Region is an EU-27 member state's ISO 3166-1 code (\"HU\", \"AT\", \"GR\") or \"XI\" (Northern Ireland). " +
+                "Declared with none, it is the country " +
                 "of the app's first language in Rask:Cultures (\"hu-HU\" is HU): declare TaxNumber(Value, Region: \"HU\"), or name the app's language.");
         }
 

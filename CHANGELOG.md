@@ -376,6 +376,16 @@ them until tagged releases begin.
 - **Rask.Ui's editor engine follows upstream: the tree re-resolved.** `ui-editor.js` grows by 235 bytes (455329 -> 455564), within the 2048 bytes the owner lets it grow unattended (`maxGrowthBytes`, `scripts/upstream/followers.json`).
 
 ### Added
+- **`TaxNumber` accepts Northern Ireland's EU VAT numbers: `XI`** (Rask.Core; owner, 2026-12-22). Under the Windsor
+  Framework Northern Ireland stays in the EU VAT area, and VIES names its traders with the prefix `XI`; until now a
+  `TaxNumber` refused them, as it refuses every number outside EU-27. It now keeps `XI434031494` (9 digits),
+  `XI434031494001` (a branch: 3 more digits, 001-999), `XIGD100` (a government department, GD and 000-499) and
+  `XIHA500` (a health authority, HA and 500-999), typed in any case and with the usual separators, as `Country.XI`;
+  `.Community` is the same `XI…` form, and `Region: "XI"` is a region a number typed without its prefix is of. The 9
+  and 12 digits are checked as the UK's: MOD97 or the newer MOD9755 on the first 9, each with the ranges it never
+  issues, as the member states' published construction rules give them (BMF Austria, *Konstruktionsregeln der
+  Umsatzsteuer-Identifikationsnummern*, November 2020, sections GB and XI). `GB` stays refused, as a prefix and as a
+  `Region`: the UK is no longer in the EU VAT area. A column of 16 holds the longest, `XI` and 12 digits.
 - **A `RaskApp` warms up before it answers healthy** (Rask.Server, Rask.Auth; owner, 2026-12-22). The first person after
   every deploy paid for the host's first-use work: the first query compiled, the first render's code compiled, the first
   cookie sealed (Eszaf: 0.9 s for the first sign-in on a quiet box, up to 70 s with the CPU starved). The app now does
@@ -398,8 +408,8 @@ them until tagged releases begin.
   name. The names: 83 from CLDR 49's subdivision `gbnir`, 2 inherited from a CLDR parent locale (ca-ES-valencia, nn),
   15 from Wikidata Q26, 3 Cyrillic transliterations (az-Cyrl, bs-Cyrl, uz-Cyrl). In ak, as, blo, cop, hi-Latn, ig,
   kk-Arab, mi, or, pcm, sd-Deva, ti, wo, xh and zu no source names it, and it falls back like other unnamed
-  territories: to its code, `XI`. Rask has no EU or VAT-area membership API on `Country`; `TaxNumber`'s EU-27 list is
-  internal, and XI is not in it.
+  territories: to its code, `XI`. Rask has no EU or VAT-area membership API on `Country`; `TaxNumber`'s list of the
+  countries that issue EU VAT numbers is internal (XI joined it on 2026-12-22: see the entry above).
 
 - **A unique value's refusal can name the row that holds it: `UniqueRefused<THolder>`** (Rask.Core, Rask.Data,
   Rask.Batteries.Generators; owner, 2026-12-20). `UniqueRefused`'s fixed sentence could not say whose the value is, and

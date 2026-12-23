@@ -20,10 +20,13 @@ internal static class TaxNumberForms
     /// </summary>
     public static string RegionOf(string? declared) => declared?.Trim().ToUpperInvariant() ?? HomeRegion();
 
-    /// <summary>Whether <paramref name="country" /> is an EU-27 member state, by its ISO 3166-1 code (Greece is GR).</summary>
+    /// <summary>
+    ///     Whether <paramref name="country" /> issues EU VAT numbers, by its ISO 3166-1 code: an EU-27 member state
+    ///     (Greece is GR), or XI, Northern Ireland under the Windsor Framework. GB is none: it left the EU VAT area.
+    /// </summary>
     public static bool IsMember(string? country) =>
         country is "AT" or "BE" or "BG" or "CY" or "CZ" or "DE" or "DK" or "EE" or "ES" or "FI" or "FR" or "GR" or "HR" or "HU"
-            or "IE" or "IT" or "LT" or "LU" or "LV" or "MT" or "NL" or "PL" or "PT" or "RO" or "SE" or "SI" or "SK";
+            or "IE" or "IT" or "LT" or "LU" or "LV" or "MT" or "NL" or "PL" or "PT" or "RO" or "SE" or "SI" or "SK" or "XI";
 
     /// <summary>
     ///     What is kept of <paramref name="text" />: the ISO country and the compacted national number, <c>HU12345676241</c> —
@@ -98,6 +101,7 @@ internal static class TaxNumberForms
             "RO" => "18547290",
             "SE" => "123456789701",
             "SI" => "50223054",
+            "XI" => "434031494",
             _ => "2022749619",
         };
 

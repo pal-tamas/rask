@@ -1,7 +1,8 @@
 namespace Rask.Values;
 
 /// <summary>
-///     The base of a value object that holds an EU-27 tax number:
+///     The base of a value object that holds an EU VAT-area tax number — an EU-27 member state's, or Northern
+///     Ireland's (<c>XI</c>):
 ///     <c>public sealed partial record CompanyTaxNumber(string Value) : TaxNumber(Value);</c>
 /// </summary>
 /// <remarks>
@@ -9,7 +10,8 @@ namespace Rask.Values;
 ///         It takes what people type — <c>12345676-2-41</c>, the 8-digit törzsszám <c>12345676</c>, the community form
 ///         <c>HU12345676</c>, <c>ATU 135 856 27</c> — and keeps the country and the full national number, compacted:
 ///         <c>HU12345676241</c>, <c>HU12345676</c>, <c>ATU13585627</c>. A number with no country prefix is of the
-///         <c>Region</c> it is declared with; one with an EU-27 prefix (<c>EL</c> for Greece) is of that country.
+///         <c>Region</c> it is declared with; one with an EU-27 prefix (<c>EL</c> for Greece) or <c>XI</c> is of that
+///         country; <c>GB</c> is none.
 ///     </para>
 ///     <para>
 ///         Its form and check digits are checked as the country issues them, ported from stdnum-js (MIT): a Hungarian
@@ -24,7 +26,7 @@ public abstract record TaxNumber : Text
     // The region a number with no prefix is of: as declared, or the app's home region.
     private readonly string _region;
 
-    /// <summary>Keeps <paramref name="Value" /> once it is a tax number of an EU-27 member state.</summary>
+    /// <summary>Keeps <paramref name="Value" /> once it is a tax number of an EU-27 member state or of Northern Ireland (XI).</summary>
     /// <param name="Value">The number as given; the derived record's own positional parameter.</param>
     /// <param name="Region">
     ///     The country a number typed without a prefix is of, by its ISO 3166-1 code: <c>"HU"</c>, <c>"AT"</c>,
@@ -34,7 +36,7 @@ public abstract record TaxNumber : Text
     /// </param>
     /// <param name="Message">What a text that is no tax number is told, or null for the framework's words.</param>
     /// <param name="Required">Whether it must be filled; with <c>false</c> an empty number is kept as <c>""</c>.</param>
-    /// <exception cref="ArgumentOutOfRangeException">The region is no EU-27 member state, or none is declared and the app's home region is none.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">The region is no EU-27 member state and not XI, or none is declared and the app's home region is none.</exception>
     /// <exception cref="UnprocessableContent">The text is no tax number.</exception>
 #pragma warning disable IDE1006 // PascalCase on purpose: the declaration reads `TaxNumber(Value, Region: "AT")`, like an attribute's named argument
     protected TaxNumber(string Value, string? Region = null, string? Message = null, bool Required = true)

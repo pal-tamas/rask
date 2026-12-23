@@ -21,6 +21,12 @@ public sealed partial record WordedTaxNumber(string Value) : TaxNumber(Value, Re
 /// <summary>A region written in small letters.</summary>
 public sealed partial record SmallRegionTaxNumber(string Value) : TaxNumber(Value, Region: "hu");
 
+/// <summary>A Northern Irish firm's VAT number: XI, in the EU VAT area under the Windsor Framework.</summary>
+public sealed partial record NorthernIrishTaxNumber(string Value) : TaxNumber(Value, Region: "XI");
+
+/// <summary>A British region: outside the EU VAT area, a declaration that cannot be.</summary>
+public sealed partial record BritishTaxNumber(string Value) : TaxNumber(Value, Region: "GB");
+
 /// <summary>A region outside the EU: a declaration that cannot be.</summary>
 public sealed partial record AmericanTaxNumber(string Value) : TaxNumber(Value, Region: "US");
 
@@ -233,6 +239,9 @@ public sealed class TaxNumberTests
     [Theory]
     [InlineData("CHE-113.869.137")]
     [InlineData("GB980780684")]
+    [InlineData("GB434031494")]
+    [InlineData("GB 340 8043 29")]
+    [InlineData("GBGD100")]
     [InlineData("US123456789")]
     [InlineData("XX12345676")]
     public void A_number_of_a_country_outside_the_eu_is_refused(string typed)
@@ -324,5 +333,117 @@ public sealed class TaxNumberTests
         var shape = (field.Upper, field.MaxLength);
 
         Assert.Equal((true, (int?)null), shape);
+    }
+
+    [Theory]
+    [InlineData("XI434031494", "XI434031494")]
+    [InlineData("XI 434 0314 94", "XI434031494")]
+    [InlineData("xi-434.0314.94", "XI434031494")]
+    [InlineData("XI980780684", "XI980780684")]
+    [InlineData("XI340804329", "XI340804329")]
+    [InlineData("XI 346 2700 13", "XI346270013")]
+    [InlineData("XI949050062", "XI949050062")]
+    [InlineData("XI434031494001", "XI434031494001")]
+    [InlineData("XI 434 0314 94 999", "XI434031494999")]
+    [InlineData("XIGD000", "XIGD000")]
+    [InlineData("XI GD 499", "XIGD499")]
+    [InlineData("xiha500", "XIHA500")]
+    [InlineData("XI-HA-999", "XIHA999")]
+    public void A_northern_irish_vat_number_is_kept_with_its_xi_prefix(string typed, string kept)
+    {
+        var number = PartnerTaxNumber.Create(typed);
+
+        var forms = (number.Value, number.Country, number.Community);
+
+        Assert.Equal((kept, Country.XI, kept), forms);
+    }
+
+    [Theory]
+    [InlineData("XI434031495")]
+    [InlineData("XI802311781")]
+    [InlineData("XI434031394")]
+    [InlineData("XI050000062")]
+    [InlineData("XI050000007")]
+    [InlineData("XI949050020")]
+    [InlineData("XI000000000")]
+    public void A_northern_irish_number_whose_check_digits_fail_both_mod_97_and_mod_9755_in_their_range_is_refused(string typed)
+    {
+        var accepted = PartnerTaxNumber.TryCreate(typed, out var number, out _);
+
+        Assert.False(accepted);
+        Assert.Null(number);
+    }
+
+    [Theory]
+    [InlineData("XI43403149")]
+    [InlineData("XI4340314940")]
+    [InlineData("XI43403149400")]
+    [InlineData("XI4340314940010")]
+    [InlineData("XI434031494000")]
+    [InlineData("XIGD10")]
+    [InlineData("XIGD1000")]
+    [InlineData("XIGD500")]
+    [InlineData("XIHA499")]
+    [InlineData("XIGA100")]
+    [InlineData("XIGD1A0")]
+    [InlineData("XI")]
+    public void A_northern_irish_number_of_another_length_or_form_is_refused(string typed)
+    {
+        var accepted = PartnerTaxNumber.TryCreate(typed, out var number, out _);
+
+        Assert.False(accepted);
+        Assert.Null(number);
+    }
+
+    [Fact]
+    public void A_number_typed_without_a_prefix_is_northern_irish_when_its_region_is_xi()
+    {
+        var number = NorthernIrishTaxNumber.Create("434 0314 94");
+        var department = NorthernIrishTaxNumber.Create("gd 100");
+
+        var forms = (number.Value, number.Country, number.National, number.Domestic, number.Community, number.Region);
+
+        Assert.Equal(("XI434031494", Country.XI, "434031494", "434031494", "XI434031494", Country.XI), forms);
+        Assert.Equal(("XIGD100", Country.XI, "GD100"), (department.Value, department.Country, department.National));
+        Assert.Equal("XIGD100", NorthernIrishTaxNumber.Create(department.Value).Value);
+    }
+
+    [Fact]
+    public void A_northern_irish_region_refuses_a_british_number_and_shows_its_own_example()
+    {
+        var accepted = NorthernIrishTaxNumber.TryCreate("GB434031494", out _, out var problems);
+
+        Assert.False(accepted);
+        Assert.Equal(["Enter a valid tax number, e.g. 434031494."], GeneratedValueRules.Messages(problems));
+    }
+
+    [Fact]
+    public void A_british_region_is_refused_as_the_value_is_made()
+    {
+        var refused = Assert.Throws<ArgumentOutOfRangeException>(() => BritishTaxNumber.Create("434031494"));
+
+        Assert.Contains("\"XI\"", refused.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_northern_irish_tax_number_is_compacted_as_it_is_read_from_json_and_written_as_it_is_kept()
+    {
+        var read = JsonSerializer.Deserialize<PartnerTaxNumber>("\"xi 434 0314 94 001\"", Web);
+
+        var written = JsonSerializer.Serialize(read, Web);
+
+        Assert.Equal("XI434031494001", read!.Value);
+        Assert.Equal("\"XI434031494001\"", written);
+    }
+
+    [Fact]
+    public void A_reader_sees_a_northern_irish_number_in_its_community_form_abroad_and_its_own_form_at_home()
+    {
+        var abroad = PartnerTaxNumber.Create("XI434031494");
+        var home = NorthernIrishTaxNumber.Create("XI434031494");
+
+        var shown = (Format.TaxNumber(abroad), Format.TaxNumber(home));
+
+        Assert.Equal(("XI434031494", "434031494"), shown);
     }
 }

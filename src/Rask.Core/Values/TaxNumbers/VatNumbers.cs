@@ -6,8 +6,9 @@ using static Rask.Values.VatChecksums;
 
 namespace Rask.Values;
 
-// The VAT identification number of each EU-27 member state other than Hungary (HungarianTaxNumbers): its form and
-// its check digits, as stdnum-js checks them. Each rule is handed the national part — separators gone, capitals,
+// The VAT identification number of each EU-27 member state other than Hungary (HungarianTaxNumbers), and of Northern
+// Ireland (XI, in the EU VAT area under the Windsor Framework): its form and its check digits, as stdnum-js checks
+// them (XI as the member states' published construction rules give it). Each rule is handed the national part — separators gone, capitals,
 // the country's prefix cut off — and answers it compacted, or null when it is no such number.
 internal static class VatNumbers
 {
@@ -15,7 +16,7 @@ internal static class VatNumbers
     private static readonly SearchValues<char> IrishCheckLetters = SearchValues.Create(IrishLetters);
 
     /// <summary>The compacted national part of a VAT number of <paramref name="country" />, or null when it is none.</summary>
-    /// <param name="country">The ISO 3166-1 code of an EU-27 member state other than HU (Greece is GR).</param>
+    /// <param name="country">The ISO 3166-1 code of an EU-27 member state other than HU (Greece is GR), or XI.</param>
     /// <param name="number">The national part: no separators, in capitals, no country prefix.</param>
     public static string? Compact(string country, string number) =>
         country switch
@@ -46,6 +47,7 @@ internal static class VatNumbers
             "SE" => Sweden(number),
             "SI" => Slovenia(number),
             "SK" => Slovakia(number),
+            "XI" => NorthernIreland(number),
             _ => null,
         };
 
@@ -464,4 +466,35 @@ internal static class VatNumbers
     // sk/dph: 10 digits, not starting 0, the third 2, 3, 4, 7, 8 or 9, the whole a multiple of 11.
     private static string? Slovakia(string n) =>
         n.Length == 10 && IsDigits(n) && n[0] != '0' && n[2] is '2' or '3' or '4' or '7' or '8' or '9' && Number(n) % 11 == 0 ? n : null;
+
+    // xi: Northern Ireland's VAT number, the body of the UK's (GB stays out: no EU VAT area). Not from stdnum-js: from
+    // the construction rules the member states released for publication, in the European Commission's layout — BMF
+    // (Austria), "Information über die Konstruktionsregeln der Umsatzsteuer-Identifikationsnummern (UID)", Stand
+    // November 2020, sections "GB" and "XI – Nordirische UID" (the XI algorithm is GB's, only the prefix differs):
+    // https://bmf.gv.at/dam/jcr:d6794f8f-d321-43df-9840-1a841f9bf5dc/BMF_UID_Konstruktionsregeln_Stand_November%202020.pdf
+    // Format 1: GD and 000-499 (a government department), HA and 500-999 (a health authority). Format 2: 9 digits, or
+    // 12 (a branch 001-999 after them), not all 0; with S = 8·C1 + 7·C2 + 6·C3 + 5·C4 + 4·C5 + 3·C6 + 2·C7 + C8C9,
+    // MOD97 is S mod 97 = 0 with C1-C7 not in 0100000-0999999, 9490001-9700000 or 9990001-9999999, and MOD9755 is
+    // (S + 55) mod 97 = 0 with C1-C7 not in 0000001-1000000; either one makes it a number.
+    private static string? NorthernIreland(string n)
+    {
+        if (n.Length == 5 && IsDigits(n.AsSpan(2)))
+        {
+            var unit = Number(n.AsSpan(2));
+            return (n.StartsWith("GD", StringComparison.Ordinal) && unit < 500) || (n.StartsWith("HA", StringComparison.Ordinal) && unit >= 500)
+                ? n
+                : null;
+        }
+
+        if (n.Length is not (9 or 12) || !IsDigits(n) || Number(n.AsSpan(0, 9)) == 0 || (n.Length == 12 && Number(n.AsSpan(9)) == 0))
+        {
+            return null;
+        }
+
+        var front = Number(n.AsSpan(0, 7));
+        var sum = (WeightedSum(n.AsSpan(0, 7), [8, 7, 6, 5, 4, 3, 2], 97) + (int)Number(n.AsSpan(7, 2))) % 97;
+        var mod97 = sum == 0 && front is not ((>= 100_000 and <= 999_999) or (>= 9_490_001 and <= 9_700_000) or >= 9_990_001);
+        var mod9755 = (sum + 55) % 97 == 0 && front is not (>= 1 and <= 1_000_000);
+        return mod97 || mod9755 ? n : null;
+    }
 }
