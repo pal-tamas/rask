@@ -24,18 +24,7 @@ internal static class LiveQueries
         services?.GetService(typeof(LiveQueryTable)) as LiveQueryTable ?? Process;
 
     /// <summary>Whether a query on an open page of any host reads <paramref name="aggregate" />.</summary>
-    internal static bool IsRead(Type aggregate)
-    {
-        foreach (var table in Tables())
-        {
-            if (table.IsRead(aggregate))
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
+    internal static bool IsRead(Type aggregate) => Tables().Any(table => table.IsRead(aggregate));
 
     /// <summary>Holds <paramref name="query" /> in the table of the work in progress's host, which it hands back.</summary>
     internal static LiveQueryTable Add(ILiveQuery query, Type[]? reads)
@@ -60,31 +49,11 @@ internal static class LiveQueries
     /// </summary>
     internal static ILiveQuery[] Reading(IReadOnlyCollection<Type> types, LiveQueryTable? only = null)
     {
-        if (only is not null)
-        {
-            return only.Reading(types);
-        }
-
-        List<ILiveQuery> all = [];
-        foreach (var table in Tables())
-        {
-            all.AddRange(table.Reading(types));
-        }
-
-        return [.. all];
+        return only is not null ? only.Reading(types) : [.. Tables().SelectMany(table => table.Reading(types))];
     }
 
     /// <summary>Every query whose component renders in <paramref name="session" />, whichever table holds it.</summary>
-    internal static ILiveQuery[] Of(object session)
-    {
-        List<ILiveQuery> all = [];
-        foreach (var table in Tables())
-        {
-            all.AddRange(table.Of(session));
-        }
-
-        return [.. all];
-    }
+    internal static ILiveQuery[] Of(object session) => [.. Tables().SelectMany(table => table.Of(session))];
 
     internal static void Know(LiveQueryTable table)
     {
@@ -96,14 +65,6 @@ internal static class LiveQueries
 
     internal static void Counted(int by) => Interlocked.Add(ref _total, by);
 
-    private static IEnumerable<LiveQueryTable> Tables()
-    {
-        foreach (var weak in Volatile.Read(ref _tables))
-        {
-            if (weak.TryGetTarget(out var table))
-            {
-                yield return table;
-            }
-        }
-    }
+    private static IEnumerable<LiveQueryTable> Tables() =>
+        Volatile.Read(ref _tables).Select(static weak => weak.TryGetTarget(out var table) ? table : null).OfType<LiveQueryTable>();
 }
