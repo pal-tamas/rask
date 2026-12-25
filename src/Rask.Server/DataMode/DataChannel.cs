@@ -388,7 +388,13 @@ internal sealed class DataChannel(
             {
                 return null;
             }
-            catch (OperationCanceledException ex) when (linked.IsCancellationRequested && !stopping.IsCancellationRequested)
+            catch (OperationCanceledException) when (stopping.IsCancellationRequested)
+            {
+                // The host stopped the call, past its drain: neither the call's answer nor a fault of the app's. It is
+                // not answered, and the page sends it again to whichever host it reaches next.
+                throw;
+            }
+            catch (OperationCanceledException ex) when (linked.IsCancellationRequested)
             {
                 return new DataReply.Fault(ErrorReference.Of(new TimeoutException($"The data call '{call.Op}' ran past HandlerTimeout.", ex), Reached));
             }
