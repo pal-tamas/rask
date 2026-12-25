@@ -22,7 +22,8 @@ public static partial class RaskEndpointExtensions
         var channel = services.GetRequiredService<DataChannel>();
         var stopping = services.GetRequiredService<RaskDrainCoordinator>().HardStopping;
 
-        var (status, session) = channel.Open(DataHello.Of(hello), upgrade, user, transport);
+        var opened = DataHello.Of(hello);
+        var (status, session) = channel.Open(opened, upgrade, user);
         if (session is null)
         {
             await DataRefusedAsync(ws, transport, status, channel, ct).ConfigureAwait(false);
@@ -31,7 +32,9 @@ public static partial class RaskEndpointExtensions
 
         try
         {
-            await session.SendAsync(DataFrames.Ready(session.Id, channel.Contract), limits.SendTimeout, ct).ConfigureAwait(false);
+            await session.AttachAsync(
+                transport, DataFrames.PieceCharsFor(opened.Limit), DataFrames.Ready(session.Id, channel.Contract), limits.SendTimeout, ct)
+                .ConfigureAwait(false);
             while (ws.State == WebSocketState.Open && !ct.IsCancellationRequested)
             {
                 if (await reader.ReceiveAsync().ConfigureAwait(false) is not { } payload)
@@ -105,7 +108,7 @@ public static partial class RaskEndpointExtensions
         var generation = registry.NextGeneration();
         var transport = new SseTransport(ctx.Response.BodyWriter, generation, lifetime: ct);
 
-        var (status, session) = channel.Open(hello, ctx.Request, UserOf(ctx), transport);
+        var (status, session) = channel.Open(hello, ctx.Request, UserOf(ctx));
         if (session is null)
         {
             if (status == DataOpenStatus.Rebuild)
@@ -121,9 +124,12 @@ public static partial class RaskEndpointExtensions
 
         try
         {
-            await session.SendAsync(
-                DataFrames.Ready(session.Id, channel.Contract, generation, limits.MaxInboundFrameBytes), limits.SendTimeout, ct)
-                .ConfigureAwait(false);
+            await session.AttachAsync(
+                transport,
+                DataFrames.PieceCharsFor(hello.Limit),
+                DataFrames.Ready(session.Id, channel.Contract, generation, limits.MaxInboundFrameBytes),
+                limits.SendTimeout,
+                ct).ConfigureAwait(false);
             await KeepAliveAsync(transport, ct).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is OperationCanceledException or IOException)

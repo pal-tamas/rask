@@ -1,4 +1,6 @@
+using System.Collections.Concurrent;
 using System.Net.WebSockets;
+using System.Text;
 
 namespace Rask.Server.Tests.Infrastructure;
 
@@ -20,6 +22,9 @@ internal sealed class StallingWebSocket : WebSocket
 
     public int Aborted { get; private set; }
 
+    /// <summary>The frames delivered, as text, in the order they were.</summary>
+    public ConcurrentQueue<string> Frames { get; } = new();
+
     public override WebSocketState State { get; } = WebSocketState.Open;
     public override WebSocketCloseStatus? CloseStatus => null;
     public override string? CloseStatusDescription => null;
@@ -35,16 +40,18 @@ internal sealed class StallingWebSocket : WebSocket
 
     public override Task SendAsync(
         ArraySegment<byte> buffer, WebSocketMessageType type, bool end, CancellationToken ct) =>
-        SendCoreAsync(ct);
+        SendCoreAsync(buffer, ct);
 
     public override async ValueTask SendAsync(
         ReadOnlyMemory<byte> buffer, WebSocketMessageType type, bool end, CancellationToken ct) =>
-        await SendCoreAsync(ct);
+        await SendCoreAsync(buffer, ct);
 
-    private async Task SendCoreAsync(CancellationToken ct)
+    private async Task SendCoreAsync(ReadOnlyMemory<byte> buffer, CancellationToken ct)
     {
+        var text = Encoding.UTF8.GetString(buffer.Span);
         _sending.TrySetResult();
         await _released.Task.WaitAsync(ct);
+        Frames.Enqueue(text);
         _delivered.TrySetResult();
     }
 

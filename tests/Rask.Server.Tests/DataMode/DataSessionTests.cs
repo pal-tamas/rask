@@ -47,6 +47,23 @@ public sealed class DataSessionTests
     }
 
     [Fact]
+    public async Task An_answer_finishing_as_the_page_reconnects_goes_out_after_the_ready_never_before_it()
+    {
+        using var session = NewSession();
+        var socket = new StallingWebSocket();
+        var attaching = session.AttachAsync(
+            new WebSocketTransport(socket), DataFrames.DefaultPieceChars, "ready"u8.ToArray(), TimeSpan.FromSeconds(5), CancellationToken.None);
+        await socket.Sending.WaitAsync(LiveFrames.HangCeiling, TestContext.Current.CancellationToken);
+
+        var answering = session.SendAsync("reply"u8.ToArray(), TimeSpan.FromSeconds(5), CancellationToken.None);
+        socket.Release();
+        await attaching;
+        await answering;
+
+        Assert.Equal(["ready", "reply"], socket.Frames);
+    }
+
+    [Fact]
     public async Task A_send_with_no_connection_attached_is_dropped_without_waiting()
     {
         using var session = NewSession();

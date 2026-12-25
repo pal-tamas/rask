@@ -797,6 +797,10 @@ them until tagged releases begin.
   `ConfirmLeaveLeave` read "Elveti a módosításokat?", "Mégse" and "Elvetés" now.
 
 ### Fixed
+- **A data-mode page that reconnects is told `ready` before any answer** (Rask.Server; 2026-12-25). A call its last
+  connection made, finishing as the page came back, could send its answer on the new connection ahead of the `ready`,
+  which the page then read as its hello's answer. The connection now attaches and sends its `ready` in one turn of the
+  channel's sender, so an answer always follows it.
 - **A disposed host no longer leaves its background work running** (Rask.Jobs, Rask.Outbox, Rask.Mail, Rask.Logging,
   Rask.Auth, Rask.Storage, Rask.Server, Rask.SQLite.Snapshots, Rask.SQLite.Litestream, Rask.Testing, Rask.Cli;
   2026-12-25). A host disposed without being stopped — a test's, one whose stop was cut short — only cancelled its

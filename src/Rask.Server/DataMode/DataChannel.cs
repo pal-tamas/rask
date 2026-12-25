@@ -71,11 +71,11 @@ internal sealed class DataChannel(
         && OwnPage.Allows(request, echoed);
 
     /// <summary>
-    ///     Opens the channel <paramref name="hello" /> asks for on <paramref name="transport" />: the one it names when
-    ///     it is this user's and still held, else a new one.
+    ///     Opens the channel <paramref name="hello" /> asks for: the one it names when it is this user's and still held,
+    ///     else a new one. The connection attaches with its <c>ready</c> (<see cref="DataSession.AttachAsync" />), so no
+    ///     answer goes out on it first.
     /// </summary>
-    public (DataOpenStatus Status, DataSession? Session) Open(
-        DataHello hello, HttpRequest request, ClaimsPrincipal user, ILiveTransport transport)
+    public (DataOpenStatus Status, DataSession? Session) Open(DataHello hello, HttpRequest request, ClaimsPrincipal user)
     {
         if (!IsOwnPage(request, hello.Proof))
         {
@@ -95,7 +95,6 @@ internal sealed class DataChannel(
             return (DataOpenStatus.Full, null);
         }
 
-        session.Attach(transport, DataFrames.PieceCharsFor(hello.Limit));
         return (DataOpenStatus.Ready, session);
     }
 

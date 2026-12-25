@@ -244,6 +244,34 @@ internal sealed class DataSession(string id, ClaimsPrincipal user, string? userK
     }
 
     /// <summary>
+    ///     Attaches <paramref name="transport" /> (<see cref="Attach" />) and sends it <paramref name="ready" /> first, in
+    ///     one turn of the sender: an answer to a call the page's last connection made, finishing as this one opens,
+    ///     goes out after the <c>ready</c>, never ahead of it.
+    /// </summary>
+    public async Task AttachAsync(ILiveTransport transport, int pieceChars, byte[] ready, TimeSpan timeout, CancellationToken ct)
+    {
+        try
+        {
+            await _send.WaitAsync(ct).ConfigureAwait(false);
+        }
+        catch (ObjectDisposedException)
+        {
+            // The channel expired as the page came back: the next hello opens a new one.
+            return;
+        }
+
+        try
+        {
+            Attach(transport, pieceChars);
+            await SendOn(transport, ready, timeout, ct).ConfigureAwait(false);
+        }
+        finally
+        {
+            ReleaseSend();
+        }
+    }
+
+    /// <summary>
     ///     Sends <paramref name="frame" /> on the attached connection, one frame at a time — or drops it when none is
     ///     attached: the page sends the call again when it reconnects.
     /// </summary>
@@ -267,36 +295,42 @@ internal sealed class DataSession(string id, ClaimsPrincipal user, string? userK
                 transport = _transport;
             }
 
-            if (transport is not { IsOpen: true })
-            {
-                return;
-            }
-
-            using var deadline = CancellationTokenSource.CreateLinkedTokenSource(ct);
-            if (timeout > TimeSpan.Zero)
-            {
-                deadline.CancelAfter(timeout);
-            }
-
-            try
-            {
-                await transport.SendAsync(frame, deadline.Token).ConfigureAwait(false);
-            }
-            catch (Exception ex) when (ex is OperationCanceledException or IOException or System.Net.WebSockets.WebSocketException or ObjectDisposedException)
-            {
-                // A page that stopped reading (SendTimeout), or a connection that died mid-send: dropped, and the page
-                // sends the call again on its next connection.
-                if (ex is OperationCanceledException && !ct.IsCancellationRequested)
-                {
-                    transport.Record.Ended(ClosedBy.Timeout, "send timeout");
-                }
-
-                transport.Abort();
-            }
+            await SendOn(transport, frame, timeout, ct).ConfigureAwait(false);
         }
         finally
         {
             ReleaseSend();
+        }
+    }
+
+    // The caller holds the sender.
+    private static async Task SendOn(ILiveTransport? transport, byte[] frame, TimeSpan timeout, CancellationToken ct)
+    {
+        if (transport is not { IsOpen: true })
+        {
+            return;
+        }
+
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        if (timeout > TimeSpan.Zero)
+        {
+            deadline.CancelAfter(timeout);
+        }
+
+        try
+        {
+            await transport.SendAsync(frame, deadline.Token).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is OperationCanceledException or IOException or System.Net.WebSockets.WebSocketException or ObjectDisposedException)
+        {
+            // A page that stopped reading (SendTimeout), or a connection that died mid-send: dropped, and the page
+            // sends the call again on its next connection.
+            if (ex is OperationCanceledException && !ct.IsCancellationRequested)
+            {
+                transport.Record.Ended(ClosedBy.Timeout, "send timeout");
+            }
+
+            transport.Abort();
         }
     }
 
