@@ -57,6 +57,38 @@ public partial class LifecycleSyncContextTests
     }
 
     [Fact]
+    public async Task A_post_before_the_walk_holds_the_event_waits_for_the_hold()
+    {
+        var component = new RecordingComponent();
+        var ctx = new LifecycleSyncContext(component, quiescence: null) { AwaitsHold = true };
+        var ran = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        ctx.Post(_ => ran.SetResult(), null);
+        var beforeHold = ran.Task.IsCompleted;
+        ctx.Held();
+        await ran.Task;
+
+        Assert.False(beforeHold);
+        Assert.True(ran.Task.IsCompletedSuccessfully);
+    }
+
+    [Fact]
+    public async Task A_continuation_that_parks_after_its_hold_came_goes_on_at_once()
+    {
+        // The window between Post's look at AwaitsHold and the park: the hold has come, and found nothing parked yet.
+        var component = new RecordingComponent();
+        var ctx = new LifecycleSyncContext(component, quiescence: null) { AwaitsHold = true };
+        var ran = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        ctx.Held();
+
+        var parked = LifecycleSyncContext.WaitForHold(ctx, _ => ran.SetResult(), null);
+        await ran.Task;
+
+        Assert.True(parked);
+        Assert.True(ran.Task.IsCompletedSuccessfully);
+    }
+
+    [Fact]
     public void CreateCopy_gives_an_independent_instance()
     {
         var component = new RecordingComponent();

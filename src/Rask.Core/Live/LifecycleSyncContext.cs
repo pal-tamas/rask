@@ -130,7 +130,7 @@ internal sealed class LifecycleSyncContext : SynchronizationContext
     }
 
     // Parks a continuation until Held: false when the hold has come since, and it goes on now.
-    private static bool WaitForHold(LifecycleSyncContext hook, SendOrPostCallback d, object? state)
+    internal static bool WaitForHold(LifecycleSyncContext hook, SendOrPostCallback d, object? state)
     {
         _anyWaited = true;
         var waiting = WaitingForHold.GetValue(hook, static _ => new Waiting());

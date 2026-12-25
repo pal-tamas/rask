@@ -270,6 +270,35 @@ public sealed class JobLeaseTests
     }
 
     [Fact]
+    public async Task A_renewal_extends_the_leases_its_instance_holds_and_no_others()
+    {
+        // The renewal runs on its own timer; called here in the order a test chooses, so an instance holding nothing
+        // renews nothing, and the holder extends its own lease, whenever the timer would have fired.
+        var (a, b) = Pair(o => o.LeaseDuration = TimeSpan.FromMinutes(3));
+        await using var _ = a;
+        await using var __ = b;
+        await a.Queue.Enqueue(new RecordJob("held"), TestContext.Current.CancellationToken);
+        Assert.Single(await ClaimAsync(a));
+        var claimed = await LeaseAsync(a);
+        a.Clock.Advance(TimeSpan.FromMinutes(1));
+        b.Clock.Advance(TimeSpan.FromMinutes(1));
+
+        await b.Jobs.RenewLeasesOnceAsync();
+        var afterOthers = await LeaseAsync(a);
+        await a.Jobs.RenewLeasesOnceAsync();
+        var afterOwn = await LeaseAsync(a);
+
+        Assert.Equal(claimed, afterOthers);
+        Assert.Equal(Timestamp.Create(Start.UtcDateTime.AddMinutes(4)), afterOwn);
+    }
+
+    private static async Task<Timestamp?> LeaseAsync(JobsHarness h)
+    {
+        await using var db = h.NewContext();
+        return (await db.Set<Job>().SingleAsync(TestContext.Current.CancellationToken)).ClaimedUntil;
+    }
+
+    [Fact]
     public async Task A_claim_leaves_no_lease_on_a_completed_job()
     {
         // A finished job must not sit there looking claimed until its lease runs out.

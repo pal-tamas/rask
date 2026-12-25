@@ -298,7 +298,7 @@ public sealed partial class JobProcessor<TContext>(
         }
     }
 
-    private async Task RenewLeasesOnceAsync()
+    internal async Task RenewLeasesOnceAsync()
     {
         var held = _leases.Keys.Select(lease => (Guid?)lease).ToList();
         if (held.Count == 0)
