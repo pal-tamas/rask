@@ -69,6 +69,10 @@ public static class Uuid
 
     private sealed class Sequence
     {
+        // One step at a time: the tick is read and moved on as one, so two ids made at once never share one. A lock
+        // rather than a compare-and-swap loop, whose retry ran only when two threads met — a path no test could make
+        // on purpose, and the coverage gate saw it come and go between runs.
+        private readonly Lock _gate = new();
         private long _lastTick;
 
         internal Guid Next(DateTimeOffset now)
@@ -76,13 +80,12 @@ public static class Uuid
             ArgumentOutOfRangeException.ThrowIfLessThan(now, DateTimeOffset.UnixEpoch);
             var millisecond = now.ToUnixTimeMilliseconds();
 
-            long last, tick;
-            do
+            long tick;
+            lock (_gate)
             {
-                last = Volatile.Read(ref _lastTick);
-                tick = Math.Max(millisecond << 12, last + 1);
+                tick = Math.Max(millisecond << 12, _lastTick + 1);
+                _lastTick = tick;
             }
-            while (Interlocked.CompareExchange(ref _lastTick, tick, last) != last);
 
             Span<byte> bytes = stackalloc byte[16];
             Guid.NewGuid().TryWriteBytes(bytes, bigEndian: true, out _);

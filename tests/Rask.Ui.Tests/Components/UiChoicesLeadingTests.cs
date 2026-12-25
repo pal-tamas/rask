@@ -266,6 +266,23 @@ public partial class UiChoicesLeadingTests
     }
 
     [Fact]
+    public async Task A_render_that_drops_the_choices_step_keeps_neither_its_choices_nor_its_leading_rows()
+    {
+        var filter = new Filter();
+        var chained = true;
+        var page = Acting.Render(() => chained
+            ? Ui.Select.Bind(() => filter.CompanyId).Choices(Companies).Leading(NoCompany)
+            : Ui.Select.Bind(() => filter.CompanyId)[Ui.SelectOption.Value(9)["Kilenc"]]);
+        chained = false;
+
+        await Acting.Act(page);
+
+        page.Shows("Kilenc");
+        page.DoesNotShow("Nincs cég");
+        page.DoesNotShow("Walther");
+    }
+
+    [Fact]
     public void Leading_rows_written_before_the_choices_name_the_order_to_write()
     {
         var filter = new Filter();

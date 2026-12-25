@@ -19,7 +19,6 @@ internal static class LiveListeners
     {
         if (LiveEvents.Any && LiveEvents.Of(component.GetType()) is { } listeners)
         {
-            LiveEvents.Deliver ??= Deliver;
             Listening.AddOrUpdate(component, listeners);
         }
     }
@@ -55,7 +54,9 @@ internal static class LiveListeners
         }
     }
 
-    private static void Deliver(object e)
+    /// <summary>Hands <paramref name="e" /> to every listener mounted in a live session (<see cref="LiveEvents.Deliver" />).</summary>
+    /// <param name="e">The event.</param>
+    internal static void Deliver(object e)
     {
         foreach (var (component, listeners) in Listening)
         {

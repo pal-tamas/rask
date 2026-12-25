@@ -29,8 +29,12 @@ internal static class LiveEvents
     /// <summary>Whether a component of the app handles <paramref name="eventType" />.</summary>
     internal static bool Handles(Type eventType) => _events.Contains(eventType);
 
-    /// <summary>Hands an event to every mounted component that handles it, each in its own session. Set by Rask.Core.</summary>
-    internal static Action<object>? Deliver { get; set; }
+    /// <summary>Hands an event to every mounted component that handles it, each in its own session.</summary>
+    /// <remarks>
+    ///     Set from the start, not on the first listener's mount: a publish made before any page has mounted one reaches
+    ///     the shared results it outdates all the same, and finds no listener to hand it to.
+    /// </remarks>
+    internal static Action<object> Deliver { get; set; } = Rask.Core.Live.LiveListeners.Deliver;
 
     /// <summary>
     ///     Holds <c>work</c> until the transaction in progress commits — the commit awaits it — and drops it on a rollback;
@@ -45,11 +49,7 @@ internal static class LiveEvents
     /// <summary>Hands <paramref name="e" /> to the components that handle it — after the commit, inside a transaction.</summary>
     internal static void Publish(object e)
     {
-        if (Deliver is not { } deliver)
-        {
-            return;
-        }
-
+        var deliver = Deliver;
         if (DeferUntilCommit?.Invoke(() =>
             {
                 Heard(e, deliver);

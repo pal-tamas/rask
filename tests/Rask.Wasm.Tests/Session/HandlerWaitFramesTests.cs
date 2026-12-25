@@ -63,6 +63,22 @@ public sealed class HandlerWaitFramesTests : ResettingTestBase, IDisposable
     }
 
     [Fact]
+    public async Task A_session_disposed_while_its_paint_waits_for_a_read_ends_the_dispatch_and_paints_nothing()
+    {
+        var app = new HeldPagingApp { RowsAreAChilds = true };
+        var (session, click) = await Open(app, Patient);
+        var dispatch = session.DispatchAsync(Click(click));
+        await app.ReadStarted();
+
+        session.Dispose();
+        var ended = await Record.ExceptionAsync(() => dispatch);
+        app.Release();
+
+        Assert.Null(ended);
+        Assert.Empty(_painted);
+    }
+
+    [Fact]
     public async Task A_handler_budget_of_zero_paints_what_the_handler_set_before_its_await_at_once()
     {
         var app = new HeldPagingApp();
