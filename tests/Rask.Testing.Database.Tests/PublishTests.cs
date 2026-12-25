@@ -8,14 +8,12 @@ public sealed record BellRang(int Times) : IEvent;
 
 public sealed record ShelfCleared : IEvent;
 
-/// <summary>What the bell is built with: how it words what it heard, and a note of every ring it heard and every render.</summary>
+/// <summary>What the bell is built with: a note of every ring it heard and of every render.</summary>
 public sealed class Chimes
 {
     public List<int> Heard { get; } = [];
 
     public int Renders { get; set; }
-
-    public string Word(int rings) => $"Rang {rings}";
 }
 
 /// <summary>A component that takes a constructor service and hears an event, as an app's bell does.</summary>
@@ -36,7 +34,7 @@ public sealed partial class PublishBell : Component
     protected override Component? Render()
     {
         _chimes.Renders++;
-        return P[_chimes.Word(_rings)];
+        return P[$"Rang {_rings}"];
     }
 }
 
