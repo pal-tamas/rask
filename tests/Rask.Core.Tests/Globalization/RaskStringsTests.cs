@@ -15,12 +15,12 @@ public partial class RaskStringsTests : IDisposable
 {
     private static readonly CultureInfo Hungarian = CultureInfo.GetCultureInfo("hu-HU");
 
-    public RaskStringsTests() => RaskCulture.IsEnabled = true;
+    private readonly IDisposable _cultures = RaskCulture.UseInFlow(true);
 
     public void Dispose()
     {
         RaskStrings.ResetForTests();
-        RaskCulture.ResetForTests();
+        _cultures.Dispose();
         GC.SuppressFinalize(this);
     }
 
@@ -146,7 +146,7 @@ public partial class RaskStringsTests : IDisposable
         // otherwise draw a Hungarian pager.
         CultureInfo.CurrentUICulture = Hungarian;
         RaskStrings.UseLibrarySource(new Table("hu", (RaskString.SelectEmpty, "Nincs találat")));
-        RaskCulture.ResetForTests();
+        using var off = RaskCulture.UseInFlow(false);
 
         var text = RaskStrings.Get(RaskString.SelectEmpty, "No results found");
 
@@ -174,7 +174,7 @@ public partial class RaskStringsTests : IDisposable
     [RestoreCulture]
     public void A_sentence_of_the_models_names_is_read_in_the_apps_language_under_an_english_reader()
     {
-        RaskCulture.IsEnabled = false;
+        using var off = RaskCulture.UseInFlow(false);
         RaskStrings.UseLibrarySource(CoreHungarian.Instance);
         CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("en-US");
         var before = AppLanguage.Started;
@@ -202,7 +202,7 @@ public partial class RaskStringsTests : IDisposable
     [RestoreCulture]
     public void Rasks_own_text_is_read_in_the_apps_language_when_no_visitor_can_choose_another()
     {
-        RaskCulture.IsEnabled = false;
+        using var off = RaskCulture.UseInFlow(false);
         RaskStrings.UseLibrarySource(CoreHungarian.Instance);
         CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("en-US");
         var before = AppLanguage.Started;
@@ -229,7 +229,7 @@ public partial class RaskStringsTests : IDisposable
     [RestoreCulture]
     public void Rasks_own_text_stays_the_default_when_the_apps_language_is_not_hungarian()
     {
-        RaskCulture.IsEnabled = false;
+        using var off = RaskCulture.UseInFlow(false);
         RaskStrings.UseLibrarySource(CoreHungarian.Instance);
         CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("hu-HU");
         var before = AppLanguage.Started;
@@ -254,7 +254,6 @@ public partial class RaskStringsTests : IDisposable
     [RestoreCulture]
     public void With_languages_configured_a_job_speaks_the_apps_language_and_a_visitor_their_own()
     {
-        RaskCulture.IsEnabled = true;
         RaskStrings.UseLibrarySource(CoreHungarian.Instance);
         CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("en-US");
         var before = AppLanguage.Started;
@@ -276,7 +275,6 @@ public partial class RaskStringsTests : IDisposable
         }
         finally
         {
-            RaskCulture.IsEnabled = false;
             RaskCulture.UseAppLanguage(before ?? "en");
             AppLanguage.Started = before;
         }

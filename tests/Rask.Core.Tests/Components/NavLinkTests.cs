@@ -17,9 +17,7 @@ public partial class NavLinkTests
     // why this survived. Everything that is not an intercepted click went to the origin root and 404'd:
     // open in a new tab, middle-click, copy link address, a crawler, any reload.
     //
-    // LiveOptions.PathBase is process-wide static, so it is saved and restored. Nothing else in this
-    // assembly reads or writes it; if that ever changes, these belong in their own non-parallel
-    // collection rather than left to race.
+    // The path base is this test's own (LiveOptions.Use): its flow's, never the process's.
     [Theory]
     [InlineData("", "/users/42")]
     [InlineData("/docs", "/docs/users/42")]
@@ -27,19 +25,11 @@ public partial class NavLinkTests
     [InlineData("docs", "/docs/users/42")]
     public void Href_carries_the_deploy_path_base(string pathBase, string expected)
     {
-        var prior = LiveOptions.PathBase;
-        try
-        {
-            LiveOptions.PathBase = pathBase;
+        using var deployed = LiveOptions.Use(pathBase);
 
-            Assert.Equal(
-                $"<a href=\"{expected}\" data-rask-nav></a>",
-                NavLink.Href("/users/42").ToHtml());
-        }
-        finally
-        {
-            LiveOptions.PathBase = prior;
-        }
+        var html = NavLink.Href("/users/42").ToHtml();
+
+        Assert.Equal($"<a href=\"{expected}\" data-rask-nav></a>", html);
     }
 
     [Fact]

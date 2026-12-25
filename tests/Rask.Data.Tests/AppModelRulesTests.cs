@@ -96,17 +96,13 @@ public sealed class PayrollModelFixture
 {
     public PayrollModelFixture()
     {
-        ModelRegistry.UseModel(typeof(PayrollRules), PayrollRules.Conventions, PayrollRules.Model);
-        try
+        // Named for this flow alone: the rules never reach a model another test builds meanwhile.
+        using (ModelRegistry.UseModelInFlow(typeof(PayrollRules), PayrollRules.Conventions, PayrollRules.Model))
         {
             // Both models, while the rules are named: EF caches each on first use.
             using var context = Open("Data Source=:memory:");
             Model = context.GetService<IDesignTimeModel>().Model;
             _ = context.Model;
-        }
-        finally
-        {
-            ModelRegistry.ForgetModel();
         }
     }
 
@@ -246,20 +242,13 @@ public sealed class AppModelRulesTests(PayrollModelFixture fixture)
     [Fact]
     public void A_second_model_class_is_refused_naming_both()
     {
-        ModelRegistry.UseModel(typeof(PayrollRules), PayrollRules.Conventions, PayrollRules.Model);
+        using var named = ModelRegistry.UseModelInFlow(typeof(PayrollRules), PayrollRules.Conventions, PayrollRules.Model);
 
-        try
-        {
-            var refused = Assert.Throws<InvalidOperationException>(() =>
-                ModelRegistry.UseModel(typeof(PayrollModelFixture), static _ => { }, static _ => { }));
+        var refused = Assert.Throws<InvalidOperationException>(() =>
+            ModelRegistry.UseModelInFlow(typeof(PayrollModelFixture), static _ => { }, static _ => { }));
 
-            Assert.Contains(typeof(PayrollRules).FullName!, refused.Message, StringComparison.Ordinal);
-            Assert.Contains(typeof(PayrollModelFixture).FullName!, refused.Message, StringComparison.Ordinal);
-        }
-        finally
-        {
-            ModelRegistry.ForgetModel();
-        }
+        Assert.Contains(typeof(PayrollRules).FullName!, refused.Message, StringComparison.Ordinal);
+        Assert.Contains(typeof(PayrollModelFixture).FullName!, refused.Message, StringComparison.Ordinal);
     }
 
     [Fact]

@@ -11,8 +11,7 @@ public class ReportOnceEvictionTests
     public void A_new_key_is_still_reported_after_a_thousand_and_more_distinct_ones()
     {
         var captured = new List<RaskDiagnosticEvent>();
-        var previous = RaskDiagnostics.Sink;
-        RaskDiagnostics.Sink = captured.Add;
+        using var capture = RaskDiagnostics.Capture(captured.Add);
         RaskDiagnostics.ResetReportOnceForTests();
         try
         {
@@ -30,7 +29,6 @@ public class ReportOnceEvictionTests
         }
         finally
         {
-            RaskDiagnostics.Sink = previous;
             RaskDiagnostics.ResetReportOnceForTests();
         }
     }

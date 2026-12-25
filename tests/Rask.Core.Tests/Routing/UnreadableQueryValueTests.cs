@@ -202,19 +202,10 @@ public partial class UnreadableQueryValueTests
     private static List<RaskDiagnosticEvent> Reported(bool? development, Action act)
     {
         var captured = new List<RaskDiagnosticEvent>();
-        var sink = RaskDiagnostics.Sink;
-        var was = LiveOptions.IsDevelopment;
-        RaskDiagnostics.Sink = captured.Add;
-        LiveOptions.IsDevelopment = development;
-        try
-        {
-            act();
-        }
-        finally
-        {
-            LiveOptions.IsDevelopment = was;
-            RaskDiagnostics.Sink = sink;
-        }
+        using var capture = RaskDiagnostics.Capture(captured.Add);
+        using var scope = LiveOptions.UseDevelopment(development);
+
+        act();
 
         return captured;
     }

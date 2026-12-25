@@ -90,17 +90,9 @@ public sealed partial class HandlerRefusalFramesTests
     private static async Task<(List<string> Frames, List<RaskDiagnosticEvent> Logged)> Logged(Func<Task<List<string>>> act)
     {
         var captured = new System.Collections.Concurrent.ConcurrentQueue<RaskDiagnosticEvent>();
-        var previous = RaskDiagnostics.Sink;
-        RaskDiagnostics.Sink = captured.Enqueue;
-        try
-        {
-            var frames = await act();
-            return (frames, captured.Where(static line => line.Exception?.Message.Contains("hunter2", StringComparison.Ordinal) == true).ToList());
-        }
-        finally
-        {
-            RaskDiagnostics.Sink = previous;
-        }
+        using var capture = RaskDiagnostics.Capture(captured.Enqueue);
+        var frames = await act();
+        return (frames, captured.Where(static line => line.Exception?.Message.Contains("hunter2", StringComparison.Ordinal) == true).ToList());
     }
 
     [GeneratedRegex("quote this reference: ([A-Z0-9]{8})", RegexOptions.CultureInvariant, 1000)]

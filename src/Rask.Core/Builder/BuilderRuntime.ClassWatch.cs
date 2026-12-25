@@ -18,16 +18,70 @@ public static partial class BuilderRuntime
     [ThreadStatic]
     private static List<ClassWatchEntry>? _classWatches;
 
-    // How many watch entries this thread's scans have looked at: a test's measure of the work, which a quadratic
-    // settle makes grow with the square of the cells instead of with the cells.
-    [ThreadStatic]
-    private static long _classWatchVisits;
+    // How many watch entries the scans of a flow have looked at: a test's measure of the work, which a quadratic settle
+    // makes grow with the square of the cells instead of with the cells. Counted for the flow that asked
+    // (CountClassWatchVisits), wherever its renders run, and never for another's; while nobody counts, a scan reads one
+    // integer.
+    private static readonly AsyncLocal<ClassWatchCount?> Counting = new();
+    private static int _counting;
 
-    /// <summary>The watch entries this thread's class-watch scans have visited, for tests.</summary>
-    internal static long ClassWatchVisits
+    /// <summary>
+    ///     Counts the watch entries the class-watch scans of the calling flow visit — its renders, on whichever thread
+    ///     they run — until the count is disposed. For tests.
+    /// </summary>
+    internal static ClassWatchCount CountClassWatchVisits()
     {
-        get => _classWatchVisits;
-        set => _classWatchVisits = value;
+        var count = new ClassWatchCount(Counting.Value);
+        Counting.Value = count;
+        Interlocked.Increment(ref _counting);
+        return count;
+    }
+
+    private static void Visited(long entries)
+    {
+        if (Volatile.Read(ref _counting) != 0 && Counting.Value is { } count)
+        {
+            count.Add(entries);
+        }
+    }
+
+    // Once a thread's slots are all drained, every watch has been settled: each is opened for a slot's target and
+    // settled with it. One still here belongs to no pass — and kept, the next pass on this pooled thread, another
+    // host's, would scan it and hold its component.
+    private static void DropOrphanedWatches()
+    {
+        var watches = _classWatches;
+        if (watches is not { Count: > 0 })
+        {
+            return;
+        }
+
+        foreach (var watch in watches)
+        {
+            ClearClassMarks(watch.Target);
+        }
+
+        watches.Clear();
+    }
+
+    /// <summary>How many class-watch entries a flow's scans visited (<see cref="CountClassWatchVisits" />).</summary>
+    internal sealed class ClassWatchCount(ClassWatchCount? previous) : IDisposable
+    {
+        private long _visits;
+        private int _disposed;
+
+        internal long Visits => Interlocked.Read(ref _visits);
+
+        internal void Add(long entries) => Interlocked.Add(ref _visits, entries);
+
+        public void Dispose()
+        {
+            if (Interlocked.Exchange(ref _disposed, 1) == 0)
+            {
+                Counting.Value = previous;
+                Interlocked.Decrement(ref _counting);
+            }
+        }
     }
 
     private static void WatchClass(Component target, ulong bit, string? before, string? after)
@@ -42,13 +96,13 @@ public static partial class BuilderRuntime
                 ref var watch = ref watches[i];
                 if (ReferenceEquals(watch.Target, target) && watch.Bit == bit)
                 {
-                    _classWatchVisits += watches.Length - i;
+                    Visited(watches.Length - i);
                     watch.After = after;
                     return;
                 }
             }
 
-            _classWatchVisits += watches.Length;
+            Visited(watches.Length);
         }
 
         if (!string.Equals(before, after, StringComparison.Ordinal))
@@ -72,13 +126,13 @@ public static partial class BuilderRuntime
         {
             if (ReferenceEquals(watches[i].Target, target) && watches[i].Bit == bit)
             {
-                _classWatchVisits += watches.Count - i;
+                Visited(watches.Count - i);
                 watches.RemoveAt(i);
                 return;
             }
         }
 
-        _classWatchVisits += watches.Count;
+        Visited(watches.Count);
     }
 
     // Marks a drained component's open watches for the settle pass that follows the drain.
@@ -104,7 +158,7 @@ public static partial class BuilderRuntime
             return;
         }
 
-        _classWatchVisits += watches.Count;
+        Visited(watches.Count);
         var write = 0;
         for (var read = 0; read < watches.Count; read++)
         {

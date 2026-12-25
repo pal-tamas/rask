@@ -76,8 +76,9 @@ public sealed class DispatchCancellationTests
     [Fact]
     public async Task A_publish_given_no_token_hands_the_one_in_scope_to_its_invoker()
     {
+        using var events = EventTable.Isolate(withTheProcess: true);
         var seen = default(CancellationToken);
-        EventRegistry.RegisterEvent(typeof(HappenedElsewhere), (_, _, token) =>
+        events.RegisterEvent(typeof(HappenedElsewhere), (_, _, token) =>
         {
             seen = token;
             return Task.CompletedTask;

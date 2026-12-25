@@ -135,8 +135,5 @@ internal sealed class LiveServerHost : IAsyncDisposable
     {
         await _app.StopAsync();
         await _app.DisposeAsync();
-
-        // The path base is one value for the whole process: a host mapped under one must not leave it behind.
-        Rask.Core.Live.LiveOptions.PathBase = string.Empty;
     }
 }

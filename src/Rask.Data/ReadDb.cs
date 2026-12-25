@@ -126,6 +126,20 @@ public static class ReadDb
     internal static object IdentityFor(IServiceProvider? scope) =>
         ScopedFactory(scope) ?? (object?)(Db.InFlow is { Read: not null } flow ? flow : null) ?? _factory ?? Unconfigured;
 
+    /// <summary>
+    ///     The read identity (<see cref="IdentityFor" />) of the work saving now — its app's read-context factory, or the
+    ///     test database bound to its flow — or null when the save belongs to no app's work the process can tell apart:
+    ///     what is kept for every app then goes.
+    /// </summary>
+    internal static object? SavedIdentity() =>
+        ScopedFactory(null) ?? (object?)(Db.InFlow is { Read: not null } flow ? flow : null);
+
+    /// <summary>
+    ///     The identity reads made outside any app's work are kept under — the process-wide factory's: whichever app
+    ///     saves, what those reads keep may be its row, so every save drops them too.
+    /// </summary>
+    internal static object ProcessIdentity => (object?)_factory ?? Unconfigured;
+
     [UnconditionalSuppressMessage("Trimming", "IL2026:RequiresUnreferencedCode",
         Justification = "As Configure(IServiceProvider): the factory is the app's own registration, which reported EF's "
                         + "IL2026 at the line that chose EF.")]

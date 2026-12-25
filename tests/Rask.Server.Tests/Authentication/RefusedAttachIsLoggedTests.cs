@@ -75,27 +75,19 @@ public sealed class RefusedAttachIsLoggedTests
     private static async Task<RaskDiagnosticEvent[]> HelloAsync(RaskTestHost host, string sessionId, string? caller)
     {
         var captured = new ConcurrentQueue<RaskDiagnosticEvent>();
-        var previous = RaskDiagnostics.Sink;
-        RaskDiagnostics.Sink = captured.Enqueue;
-        try
+        using var capture = RaskDiagnostics.Capture(captured.Enqueue);
+        host.WebSockets.ConfigureRequest = request =>
         {
-            host.WebSockets.ConfigureRequest = request =>
+            if (caller is not null)
             {
-                if (caller is not null)
-                {
-                    request.Headers[UserHeader] = caller;
-                }
-            };
-            using var ws = await host.WebSockets.ConnectAsync(host.WebSocketUri, TestContext.Current.CancellationToken);
-            await ws.SendJsonAsync(new { type = "hello", session = sessionId }, TestContext.Current.CancellationToken);
-            await ws.ReceiveUntilAsync(
-                static frame => frame.Contains("\"status\":\"unknown\"", StringComparison.Ordinal), "the refusal");
+                request.Headers[UserHeader] = caller;
+            }
+        };
+        using var ws = await host.WebSockets.ConnectAsync(host.WebSocketUri, TestContext.Current.CancellationToken);
+        await ws.SendJsonAsync(new { type = "hello", session = sessionId }, TestContext.Current.CancellationToken);
+        await ws.ReceiveUntilAsync(
+            static frame => frame.Contains("\"status\":\"unknown\"", StringComparison.Ordinal), "the refusal");
 
-            return [.. captured.Where(static e => e.Message.Contains("refused", StringComparison.Ordinal))];
-        }
-        finally
-        {
-            RaskDiagnostics.Sink = previous;
-        }
+        return [.. captured.Where(static e => e.Message.Contains("refused", StringComparison.Ordinal))];
     }
 }

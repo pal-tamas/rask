@@ -89,18 +89,9 @@ public partial class HandlerFaultTests
     {
         var page = new TrailerApp(new InvalidOperationException(Secret));
         using var toasts = Toast.Fake();
-        var previous = LiveOptions.IsDevelopment;
-        LiveOptions.IsDevelopment = true;
+        using var development = LiveOptions.UseDevelopment(true);
 
-        List<RaskDiagnosticEvent> reported;
-        try
-        {
-            reported = await Reported(page.Delete);
-        }
-        finally
-        {
-            LiveOptions.IsDevelopment = previous;
-        }
+        var reported = await Reported(page.Delete);
 
         var reference = Assert.Single(reported).Message[^8..];
         toasts.Shown($"{Failed} {Recorded}{reference} InvalidOperationException: {Secret}").Once();
@@ -112,18 +103,9 @@ public partial class HandlerFaultTests
         var services = new ServiceCollection().AddSingleton(HostMode.For(false)).BuildServiceProvider();
         var page = new TrailerApp(new InvalidOperationException(Secret), services: services);
         using var toasts = Toast.Fake();
-        var previous = LiveOptions.IsDevelopment;
-        LiveOptions.IsDevelopment = true;
+        using var development = LiveOptions.UseDevelopment(true);
 
-        List<RaskDiagnosticEvent> reported;
-        try
-        {
-            reported = await Reported(page.Delete);
-        }
-        finally
-        {
-            LiveOptions.IsDevelopment = previous;
-        }
+        var reported = await Reported(page.Delete);
 
         var reference = Assert.Single(reported).Message[^8..];
         toasts.Shown($"{Failed} {Recorded}{reference}").Once();
@@ -242,16 +224,8 @@ public partial class HandlerFaultTests
     private static async Task<List<RaskDiagnosticEvent>> Reported(Func<Task> act)
     {
         var captured = new List<RaskDiagnosticEvent>();
-        var previous = RaskDiagnostics.Sink;
-        RaskDiagnostics.Sink = captured.Add;
-        try
-        {
-            await act();
-        }
-        finally
-        {
-            RaskDiagnostics.Sink = previous;
-        }
+        using var capture = RaskDiagnostics.Capture(captured.Add);
+        await act();
 
         return captured;
     }

@@ -20,7 +20,12 @@ public sealed class LiveRenderContext : IDisposable
     // different thread and must still observe Current / IsActive) — those keep reading _current.
     [ThreadStatic] private static LiveRenderContext? _syncCurrent;
 
-    private static readonly Func<IServiceProvider?> RenderServices = static () => _current.Value?.AmbientServices;
+    /// <summary>
+    ///     What a static call made while a component renders or mounts — <c>Cache.Remember(…)</c> — reaches: this session's
+    ///     services, as one made from a handler does (<see cref="Ambient.FallbackServices" />, set once by
+    ///     <see cref="AmbientSources" />).
+    /// </summary>
+    internal static readonly Func<IServiceProvider?> RenderServices = static () => _current.Value?.AmbientServices;
 
     /// <summary>
     ///     What a static call made while this render runs reaches: the services of the session's event in progress,
@@ -61,11 +66,6 @@ public sealed class LiveRenderContext : IDisposable
         HeadAssetRegistry headAssets,
         HashSet<Type> mountedTypes)
     {
-        // A static call made while a component renders or mounts — `Cache.Remember(…)` — reaches this
-        // session's services, as one made from a handler does. Set here rather than in a static constructor,
-        // which would cost every hot-path read of this type's statics an initialization check.
-        Ambient.FallbackServices ??= RenderServices;
-
         _root = root;
         _previousEditContexts = previousEditContexts;
         _currentEditContexts = currentEditContexts;

@@ -41,6 +41,9 @@ public static class RaskEventsServiceCollectionExtensions
         // scope on Server, the root scope on WASM); it holds no per-session state.
         services.TryAddTransient<LocalEvents>();
         services.TryAddTransient<IEvents>(static sp => sp.GetRequiredService<LocalEvents>());
+        // Who hears which event in this container's work: the process's table, unless the flow building it has one of its
+        // own (a test's).
+        services.TryAddSingleton(EventTable.ForHost());
 
         AddEvents(services, options);
 

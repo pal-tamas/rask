@@ -24,6 +24,12 @@ internal static class SharedQueries
     /// </summary>
     internal static Func<Type[], bool> Personal { get; set; } = static _ => false;
 
+    /// <summary>
+    ///     The database the read in flight runs against — the app's read identity — so a tenant of one app never shares a
+    ///     result with the same tenant of another in the process. Set by Rask.Data; null without it.
+    /// </summary>
+    internal static Func<object?> Database { get; set; } = static () => null;
+
     internal static void Add(SharedQuery query)
     {
         lock (Gate)
@@ -38,7 +44,7 @@ internal static class SharedQueries
     /// </summary>
     internal static SharedKey? KeyNow(Type[] reads) =>
         !Personal(reads) && Tenant() is { } tenant
-            ? new SharedKey(tenant, CultureInfo.CurrentCulture.Name, CultureInfo.CurrentUICulture.Name)
+            ? new SharedKey(Database(), tenant, CultureInfo.CurrentCulture.Name, CultureInfo.CurrentUICulture.Name)
             : null;
 
     /// <summary>A save of <paramref name="types" /> committed at <paramref name="at" />: the shared results over them are out of date.</summary>

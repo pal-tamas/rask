@@ -102,20 +102,12 @@ public sealed class UninterruptibleShutdownTests
         var wait = new UninterruptibleCallsWait(calls) { ReportEvery = TimeSpan.FromMilliseconds(50) };
         using var call = calls.Enter("PumpWork.Reset");
         var captured = new ConcurrentQueue<RaskDiagnosticEvent>();
-        var previous = RaskDiagnostics.Sink;
-        RaskDiagnostics.Sink = captured.Enqueue;
+        using var capture = RaskDiagnostics.Capture(captured.Enqueue);
 
-        try
-        {
-            var waiting = wait.Saying(TestContext.Current.CancellationToken);
-            await Task.Delay(120, TestContext.Current.CancellationToken);
-            call.Dispose();
-            await waiting.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
-        }
-        finally
-        {
-            RaskDiagnostics.Sink = previous;
-        }
+        var waiting = wait.Saying(TestContext.Current.CancellationToken);
+        await Task.Delay(120, TestContext.Current.CancellationToken);
+        call.Dispose();
+        await waiting.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
 
         var said = captured.Where(static e => string.Equals(e.Category, "Rask.Shutdown", StringComparison.Ordinal)).Select(static e => e.Message).ToList();
         Assert.NotEmpty(said);

@@ -1,5 +1,6 @@
 #pragma warning disable RASK014 // test-defined Component subclasses have no generated factories
 using System.Runtime.CompilerServices;
+using Microsoft.Extensions.DependencyInjection;
 using Rask.Core.Querying;
 
 namespace Rask.Core.Tests.Querying;
@@ -33,6 +34,30 @@ public sealed class LiveQueriesTests
         Assert.Empty(LiveQueries.Reading([typeof(Tank), typeof(Pump)]));
     }
 
+    [Fact]
+    public void A_save_in_one_hosts_work_reads_that_hosts_queries_again_and_not_anothers()
+    {
+        using var first = new ServiceCollection().AddSingleton<LiveQueryTable>().BuildServiceProvider();
+        using var second = new ServiceCollection().AddSingleton<LiveQueryTable>().BuildServiceProvider();
+        var inFirst = new Query();
+        var inSecond = new Query();
+        using (Ambient.Enter(first))
+        {
+            LiveQueries.Add(inFirst, [typeof(Tank)]);
+        }
+
+        using (Ambient.Enter(second))
+        {
+            LiveQueries.Add(inSecond, [typeof(Tank)]);
+        }
+
+        QueryChanges.Saved([typeof(Tank)], QueryChanges.Next(), Clock.Now, LiveQueries.TableOf(first));
+        LiveQueries.Remove(inFirst, [typeof(Tank)]);
+        LiveQueries.Remove(inSecond, [typeof(Tank)]);
+
+        Assert.Equal((1, 0), (inFirst.Outdates, inSecond.Outdates));
+    }
+
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static void Gone() => LiveQueries.Add(new Query(), [typeof(Tank), typeof(Pump)]);
 
@@ -46,9 +71,9 @@ public sealed class LiveQueriesTests
 
         public bool Hears(object e) => false;
 
-        public void Outdated(long change, DateTimeOffset at)
-        {
-        }
+        public int Outdates { get; private set; }
+
+        public void Outdated(long change, DateTimeOffset at) => Outdates++;
 
         public void Forget()
         {

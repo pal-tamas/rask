@@ -60,18 +60,9 @@ public sealed class CurrentServiceTests
     public void The_request_in_progress_answers_when_nothing_was_pushed()
     {
         var request = new OnDemandServicesTests.WaitingApp.Services(new ManualClock());
-        var previous = Ambient.RequestServices;
-        Ambient.RequestServices = () => request;
+        using var requesting = WorkInProgress.Request(request);
 
-        TimeProvider resolved;
-        try
-        {
-            resolved = Current.Service<TimeProvider>();
-        }
-        finally
-        {
-            Ambient.RequestServices = previous;
-        }
+        var resolved = Current.Service<TimeProvider>();
 
         Assert.IsType<ManualClock>(resolved);
     }
@@ -81,20 +72,12 @@ public sealed class CurrentServiceTests
     {
         var job = new OnDemandServicesTests.WaitingApp.Services(new ManualClock());
         var request = new OnDemandServicesTests.WaitingApp.Services(TimeProvider.System);
-        var previous = Ambient.RequestServices;
-        Ambient.RequestServices = () => request;
+        using var requesting = WorkInProgress.Request(request);
 
         TimeProvider resolved;
-        try
+        using (Ambient.Enter(job))
         {
-            using (Ambient.Enter(job))
-            {
-                resolved = Current.Service<TimeProvider>();
-            }
-        }
-        finally
-        {
-            Ambient.RequestServices = previous;
+            resolved = Current.Service<TimeProvider>();
         }
 
         Assert.IsType<ManualClock>(resolved);

@@ -158,11 +158,32 @@ public class ClassJoinChangeTests
     {
         var sp = RenderHarness.EmptyServices();
         var host = new WatchedTableHost { Rows = rows };
-        BuilderRuntime.ClassWatchVisits = 0;
+        using var visits = BuilderRuntime.CountClassWatchVisits();
 
         RenderLive(host, sp);
 
         var cells = rows * 10;
-        Assert.InRange(BuilderRuntime.ClassWatchVisits, cells, 4L * cells);
+        Assert.InRange(visits.Visits, cells, 4L * cells);
+    }
+
+    // Counted on the thread a render ran on, the measure read zero for a render that ran on another and took in what a
+    // render of another test left on this one. The count is the flow's, wherever its renders run.
+    [Fact]
+    public async Task A_render_on_another_thread_counts_for_the_flow_that_asked_and_not_for_another()
+    {
+        var sp = RenderHarness.EmptyServices();
+        using var visits = BuilderRuntime.CountClassWatchVisits();
+
+        await Task.Run(() => RenderLive(new WatchedTableHost { Rows = 50 }, sp), TestContext.Current.CancellationToken);
+        var ours = visits.Visits;
+        Task<string> unflowed;
+        using (ExecutionContext.SuppressFlow())
+        {
+            unflowed = Task.Run(() => RenderLive(new WatchedTableHost { Rows = 50 }, sp), TestContext.Current.CancellationToken);
+        }
+        await unflowed;
+
+        Assert.InRange(ours, 500, 4L * 500);
+        Assert.Equal(ours, visits.Visits);
     }
 }

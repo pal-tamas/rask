@@ -16,38 +16,14 @@ public static class EventRegistry
     /// <summary>Invokes every handler for an event.</summary>
     public delegate Task EventInvoker(IServiceProvider provider, object e, CancellationToken cancellationToken);
 
-    private static readonly Lock _lock = new();
-    private static readonly Dictionary<Type, EventInvoker> _manualEvents = new();
-
-    // One entry per contributing assembly, keyed by that assembly's generated registry type.
-    private static readonly List<(object Key, (Type Type, EventInvoker Invoker)[] Items)> _eventGroups = new();
-
-    // The flattened dispatch tables. Rebuilt under the lock and installed in a single store, so a
-    // dispatch in flight observes either the complete old table or the complete new one.
-    private static volatile Dictionary<Type, EventInvoker> _events =
-        new Dictionary<Type, EventInvoker>();
-
-    // Durable handlers, per contributing assembly: (event type, (handler type, invoker)).
-    private static readonly List<(object Key, (Type Type, (Type Handler, EventInvoker Invoker) Invoker)[] Items)> _durableGroups = new();
-
-    private static volatile DurableTable _durable = DurableTable.Empty;
-
-    // [Immediate] handlers, per declaring type: (event type, (declaring type, invoker)).
-    private static readonly List<(object Key, (Type Type, (Type Handler, EventInvoker Invoker) Invoker)[] Items)> _immediateGroups = new();
-
-    private static volatile Dictionary<Type, EventInvoker[]> _immediate = [];
-
     // The stored name of each event asked about, read off its [Event] once.
     private static readonly ConcurrentDictionary<Type, string> _eventNames = new();
 
     private static readonly ConcurrentQueue<Action<IServiceCollection, ServiceLifetime>> Registrations = new();
 
-    // Bumped whenever a table changes, so a reader that caches an answer about them knows when to ask again.
-    private static int _version;
-
     /// <summary>Changes whenever a handler, a listener or a durable handler is installed or taken away.</summary>
     [EditorBrowsable(EditorBrowsableState.Never)]
-    public static int Version => Volatile.Read(ref _version);
+    public static int Version => EventTable.Current.Version;
 
     /// <summary>
     ///     Whether anything in this process hears <paramref name="eventType" />: a handler run in memory, a durable one, or
@@ -58,22 +34,13 @@ public static class EventRegistry
     public static bool IsHandled(Type eventType)
     {
         ArgumentNullException.ThrowIfNull(eventType);
-        return _durable.ByEvent.ContainsKey(eventType) || _events.ContainsKey(eventType) || _immediate.ContainsKey(eventType) ||
-               LiveEvents.Handles(eventType);
+        return EventTable.Current.IsHandled(eventType);
     }
-
-    private static void Changed() => Interlocked.Increment(ref _version);
 
     /// <summary>Maps an event type to its fan-out invoker.</summary>
     public static void RegisterEvent(Type eventType, EventInvoker invoker)
     {
-        ArgumentNullException.ThrowIfNull(eventType);
-        ArgumentNullException.ThrowIfNull(invoker);
-        lock (_lock)
-        {
-            _manualEvents[eventType] = invoker;
-            RebuildEvents();
-        }
+        EventTable.Process.RegisterEvent(eventType, invoker);
     }
 
     /// <summary>
@@ -89,10 +56,9 @@ public static class EventRegistry
         ArgumentNullException.ThrowIfNull(groupKey);
         ArgumentNullException.ThrowIfNull(listeners);
 
-        LiveEvents.Replace(groupKey, listeners
+        EventTable.Process.ReplaceListeners(groupKey, listeners
             .Select(static l => (l.Component, l.Event, (Func<object, object, Task>)((component, e) => l.Handle(component, (IEvent)e))))
             .ToArray());
-        Changed();
     }
 
     /// <summary>
@@ -106,17 +72,7 @@ public static class EventRegistry
         object groupKey,
         IEnumerable<(Type Type, EventInvoker Invoker)> registrations)
     {
-        ArgumentNullException.ThrowIfNull(groupKey);
-        ArgumentNullException.ThrowIfNull(registrations);
-
-        var items = registrations as (Type Type, EventInvoker Invoker)[] ?? registrations.ToArray();
-        lock (_lock)
-        {
-            if (ReplaceGroup(_eventGroups, groupKey, items))
-            {
-                RebuildEvents();
-            }
-        }
+        EventTable.Process.ReplaceEvents(groupKey, registrations);
     }
 
     /// <summary>
@@ -129,18 +85,7 @@ public static class EventRegistry
         object groupKey,
         IEnumerable<(Type EventType, Type HandlerType, EventInvoker Invoker)> registrations)
     {
-        ArgumentNullException.ThrowIfNull(groupKey);
-        ArgumentNullException.ThrowIfNull(registrations);
-
-        var items = registrations.Select(static r => (r.EventType, (r.HandlerType, r.Invoker))).ToArray();
-        lock (_lock)
-        {
-            if (ReplaceGroup(_durableGroups, groupKey, items))
-            {
-                _durable = DurableTable.From(_durableGroups.SelectMany(static g => g.Items));
-                Changed();
-            }
-        }
+        EventTable.Process.ReplaceDurableHandlers(groupKey, registrations);
     }
 
     /// <summary>
@@ -152,21 +97,7 @@ public static class EventRegistry
         object groupKey,
         IEnumerable<(Type EventType, Type HandlerType, EventInvoker Invoker)> registrations)
     {
-        ArgumentNullException.ThrowIfNull(groupKey);
-        ArgumentNullException.ThrowIfNull(registrations);
-
-        var items = registrations.Select(static r => (r.EventType, (r.HandlerType, r.Invoker))).ToArray();
-        lock (_lock)
-        {
-            if (ReplaceGroup(_immediateGroups, groupKey, items))
-            {
-                _immediate = _immediateGroups
-                    .SelectMany(static g => g.Items)
-                    .GroupBy(static i => i.Type)
-                    .ToDictionary(static g => g.Key, static g => g.Select(static i => i.Invoker.Invoker).ToArray());
-                Changed();
-            }
-        }
+        EventTable.Process.ReplaceImmediateHandlers(groupKey, registrations);
     }
 
     /// <summary>
@@ -177,24 +108,12 @@ public static class EventRegistry
     [EditorBrowsable(EditorBrowsableState.Never)]
     public static IReadOnlyList<EventSubscriber> Subscribers()
     {
-        List<EventSubscriber> all;
-        lock (_lock)
-        {
-            all =
-            [
-                .. _durableGroups.SelectMany(static g => g.Items).Select(static i => new EventSubscriber(
-                    i.Type, i.Invoker.Handler, "durable", DurableNameOf(i.Invoker.Handler, i.Type))),
-                .. _immediateGroups.SelectMany(static g => g.Items).Select(static i => new EventSubscriber(i.Type, i.Invoker.Handler, "immediate", null)),
-            ];
-        }
-
-        all.AddRange(LiveEvents.All().Select(static l => new EventSubscriber(l.Event, l.Component, "page", null)));
+        var all = EventTable.Current.Subscribers();
         return [.. all.OrderBy(static s => NameOf(s.Event), StringComparer.Ordinal).ThenBy(static s => NameOf(s.Handler), StringComparer.Ordinal)];
     }
 
     /// <summary>The <see cref="ImmediateAttribute" /> handlers of <paramref name="eventType" />, none when it has none.</summary>
-    internal static EventInvoker[] ImmediateHandlersOf(Type eventType) =>
-        _immediate.TryGetValue(eventType, out var handlers) ? handlers : [];
+    internal static EventInvoker[] ImmediateHandlersOf(Type eventType) => EventTable.Current.ImmediateHandlersOf(eventType);
 
     /// <summary>
     ///     The names of the durable handlers of <paramref name="eventType" /> — what the outbox stores one row per —
@@ -205,12 +124,12 @@ public static class EventRegistry
     public static IReadOnlyList<string> DurableHandlersOf(Type eventType)
     {
         ArgumentNullException.ThrowIfNull(eventType);
-        return _durable.ByEvent.TryGetValue(eventType, out var names) ? names : [];
+        return EventTable.Current.DurableHandlersOf(eventType);
     }
 
     /// <summary>Whether any loaded assembly declares an <see cref="IDurableHandler{TEvent}" /> — so the outbox is in use.</summary>
     [EditorBrowsable(EditorBrowsableState.Never)]
-    public static bool HasDurableHandlers => _durable.ByHandler.Count > 0;
+    public static bool HasDurableHandlers => EventTable.Current.HasDurableHandlers;
 
     /// <summary>The invoker that runs the durable handler stored as <paramref name="handler" />, or null.</summary>
     /// <param name="handler">A name from <see cref="DurableHandlersOf" />.</param>
@@ -218,7 +137,7 @@ public static class EventRegistry
     public static EventInvoker? FindDurableHandler(string handler)
     {
         ArgumentNullException.ThrowIfNull(handler);
-        return _durable.ByHandler.TryGetValue(handler, out var invoker) ? invoker : null;
+        return EventTable.Current.FindDurableHandler(handler);
     }
 
     /// <summary>The event type stored as <paramref name="name" /> by <see cref="NameOf" />, when a durable handler takes it.</summary>
@@ -227,7 +146,7 @@ public static class EventRegistry
     public static Type? FindDurableEvent(string name)
     {
         ArgumentNullException.ThrowIfNull(name);
-        return _durable.EventsByName.TryGetValue(name, out var type) ? type : null;
+        return EventTable.Current.FindDurableEvent(name);
     }
 
     /// <summary>
@@ -259,55 +178,6 @@ public static class EventRegistry
     // What an outbox row names its handler by: the handler AND the event, since one class may handle two events durably.
     internal static string DurableNameOf(Type handlerType, Type eventType) => $"{NameOf(handlerType)}:{NameOf(eventType)}";
 
-    // Caller holds _lock. Returns false when the group's contribution is unchanged, so an unrelated hot
-    // reload — which re-runs every RefreshAll() — does not rebuild a table nothing changed in. The
-    // invokers are static lambdas, so a regenerated set compares equal when the handlers are unchanged.
-    private static bool ReplaceGroup<TInvoker>(
-        List<(object Key, (Type Type, TInvoker Invoker)[] Items)> groups,
-        object groupKey,
-        (Type Type, TInvoker Invoker)[] items)
-    {
-        for (var i = 0; i < groups.Count; i++)
-        {
-            if (!ReferenceEquals(groups[i].Key, groupKey))
-            {
-                continue;
-            }
-
-            if (groups[i].Items.AsSpan().SequenceEqual(items))
-            {
-                return false;
-            }
-
-            groups[i] = (groupKey, items);
-            return true;
-        }
-
-        groups.Add((groupKey, items));
-        return true;
-    }
-
-    // Caller holds _lock.
-    private static void RebuildEvents()
-    {
-        var map = new Dictionary<Type, EventInvoker>();
-        foreach (var (_, items) in _eventGroups)
-        {
-            foreach (var (type, invoker) in items)
-            {
-                map[type] = invoker;
-            }
-        }
-
-        foreach (var (type, invoker) in _manualEvents)
-        {
-            map[type] = invoker;
-        }
-
-        _events = map;
-        Changed();
-    }
-
     /// <summary>Called by generated code to enqueue a handler's DI registration (applied by <c>AddRaskEvents</c>).</summary>
     public static void RegisterServices(Action<IServiceCollection, ServiceLifetime> registration) =>
         Registrations.Enqueue(registration);
@@ -320,52 +190,16 @@ public static class EventRegistry
     public static EventInvoker? FindEventInvoker(Type eventType)
     {
         ArgumentNullException.ThrowIfNull(eventType);
-        return _events.TryGetValue(eventType, out var invoker) ? invoker : null;
+        return EventTable.Current.FindEventInvoker(eventType);
     }
 
-    internal static EventInvoker? GetEventInvoker(Type eventType) =>
-        _events.TryGetValue(eventType, out var invoker) ? invoker : null;
+    internal static EventInvoker? GetEventInvoker(Type eventType) => EventTable.Current.FindEventInvoker(eventType);
 
     internal static void ApplyRegistrations(IServiceCollection services, ServiceLifetime lifetime)
     {
         foreach (var registration in Registrations)
         {
             registration(services, lifetime);
-        }
-    }
-
-    // The flattened durable lookups, built together and installed in one store.
-    private sealed record DurableTable(
-        Dictionary<Type, string[]> ByEvent,
-        Dictionary<string, EventInvoker> ByHandler,
-        Dictionary<string, Type> EventsByName)
-    {
-        public static readonly DurableTable Empty = new([], new(StringComparer.Ordinal), new(StringComparer.Ordinal));
-
-        public static DurableTable From(IEnumerable<(Type Type, (Type Handler, EventInvoker Invoker) Invoker)> items)
-        {
-            var byEvent = new Dictionary<Type, List<string>>();
-            var byHandler = new Dictionary<string, EventInvoker>(StringComparer.Ordinal);
-            var eventsByName = new Dictionary<string, Type>(StringComparer.Ordinal);
-            foreach (var (eventType, (handlerType, invoker)) in items)
-            {
-                // Keyed by handler AND event: one class may handle two events durably, and each is its own row.
-                var name = DurableNameOf(handlerType, eventType);
-                if (!byEvent.TryGetValue(eventType, out var names))
-                {
-                    byEvent[eventType] = names = [];
-                }
-
-                names.Add(name);
-                byHandler[name] = invoker;
-
-                // Read back by the stable name it is stored under, and by its full type name: a row stored before the
-                // event took an [Event] name still carries that one.
-                eventsByName[NameOf(eventType)] = eventType;
-                eventsByName[EventNameOf(eventType)] = eventType;
-            }
-
-            return new DurableTable(byEvent.ToDictionary(static p => p.Key, static p => p.Value.ToArray()), byHandler, eventsByName);
         }
     }
 }

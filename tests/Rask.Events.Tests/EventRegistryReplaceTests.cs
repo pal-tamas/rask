@@ -2,9 +2,9 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Rask.EventTests;
 
-// The event tables are process-global and the generated module initializer already owns a group in
-// them, so every test here drives its own group key with types that have no generated handler of their
-// own. Everything is asserted through the public publish surface.
+// Each test registers into a table of its own (EventTable.Isolate), holding what the generated module initializers
+// registered, with types that have no generated handler of their own. Everything is asserted through the public
+// publish surface.
 public sealed class EventRegistryReplaceTests
 {
     // A type per test rather than shared ones: the tables are keyed by Type and live for the process, so
@@ -30,15 +30,16 @@ public sealed class EventRegistryReplaceTests
     {
         // An event with no invoker is a silent no-op, so a stale one is the worse failure: the fan-out
         // keeps running handlers that were deleted.
+        using var events = EventTable.Isolate(withTheProcess: true);
         var log = new List<string>();
         var key = new object();
-        EventRegistry.ReplaceEvents(key, [(typeof(Noticed), Notes(log, "noticed"))]);
+        events.ReplaceEvents(key, [(typeof(Noticed), Notes(log, "noticed"))]);
 
         await Publisher().Publish(new Noticed(1), TestContext.Current.CancellationToken);
 
         Assert.Equal(["noticed"], log);
 
-        EventRegistry.ReplaceEvents(key, []);
+        events.ReplaceEvents(key, []);
 
         await Publisher().Publish(new Noticed(1), TestContext.Current.CancellationToken);
 
@@ -50,13 +51,14 @@ public sealed class EventRegistryReplaceTests
     {
         // A hot reload re-runs RefreshAll() for every loaded assembly, so refreshing one contributor must
         // not empty the others' tables.
+        using var events = EventTable.Isolate(withTheProcess: true);
         var log = new List<string>();
         var mine = new object();
         var theirs = new object();
-        EventRegistry.ReplaceEvents(theirs, [(typeof(OtherGroupKept), Notes(log, "theirs"))]);
-        EventRegistry.ReplaceEvents(mine, [(typeof(OtherGroupRemoved), Notes(log, "mine"))]);
+        events.ReplaceEvents(theirs, [(typeof(OtherGroupKept), Notes(log, "theirs"))]);
+        events.ReplaceEvents(mine, [(typeof(OtherGroupRemoved), Notes(log, "mine"))]);
 
-        EventRegistry.ReplaceEvents(mine, []);
+        events.ReplaceEvents(mine, []);
         await Publisher().Publish(new OtherGroupKept(1), TestContext.Current.CancellationToken);
         await Publisher().Publish(new OtherGroupRemoved(1), TestContext.Current.CancellationToken);
 
@@ -66,8 +68,9 @@ public sealed class EventRegistryReplaceTests
     [Fact]
     public void Replace_rejects_a_null_group_key_or_set()
     {
-        Assert.Throws<ArgumentNullException>(() => EventRegistry.ReplaceEvents(null!, []));
+        using var events = EventTable.Isolate(withTheProcess: true);
+        Assert.Throws<ArgumentNullException>(() => events.ReplaceEvents(null!, []));
 
-        Assert.Throws<ArgumentNullException>(() => EventRegistry.ReplaceEvents(new object(), null!));
+        Assert.Throws<ArgumentNullException>(() => events.ReplaceEvents(new object(), null!));
     }
 }

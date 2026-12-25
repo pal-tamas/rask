@@ -108,6 +108,9 @@ public sealed class FullPageReplyReasonTests
 
     private static async Task<(string Frame, List<RaskDiagnosticEvent> Reasons)> SwapAsync(RaskTestHost host, string path = "/")
     {
+        // Before the socket opens: the session's work on it carries this flow's capture.
+        var captured = new ConcurrentQueue<RaskDiagnosticEvent>();
+        using var capture = RaskDiagnostics.Capture(captured.Enqueue);
         var html = await host.Http.GetStringAsync(path, TestContext.Current.CancellationToken);
         var sessionId = MarkupAssert.SessionId(html);
         using var ws = await host.WebSockets.ConnectAsync(host.WebSocketUri, TestContext.Current.CancellationToken);
@@ -115,21 +118,11 @@ public sealed class FullPageReplyReasonTests
         await ws.AttachedAsync(host, sessionId, TimeSpan.FromSeconds(5));
         var handler = Regex.Match(html, "id=\"swap\" data-rask-on-click=\"([^\"]+)\"").Groups[1].Value;
 
-        // After the host is up: mapping it points the sink at its own logger.
-        var captured = new ConcurrentQueue<RaskDiagnosticEvent>();
-        var previous = RaskDiagnostics.Sink;
-        RaskDiagnostics.Sink = captured.Enqueue;
-        try
-        {
-            await ws.SendJsonAsync(new { id = handler }, ct: TestContext.Current.CancellationToken);
-            var frame = await ws.ReceiveUntilAsync(static frame => !frame.StartsWith("{\"type\":\"ack\"", StringComparison.Ordinal), "the reply to the press");
+        captured.Clear();
+        await ws.SendJsonAsync(new { id = handler }, ct: TestContext.Current.CancellationToken);
+        var frame = await ws.ReceiveUntilAsync(static frame => !frame.StartsWith("{\"type\":\"ack\"", StringComparison.Ordinal), "the reply to the press");
 
-            return (frame, [.. captured.Where(e => string.Equals(e.Category, "Rask.Live", StringComparison.Ordinal))]);
-        }
-        finally
-        {
-            RaskDiagnostics.Sink = previous;
-        }
+        return (frame, [.. captured.Where(e => string.Equals(e.Category, "Rask.Live", StringComparison.Ordinal))]);
     }
 }
 

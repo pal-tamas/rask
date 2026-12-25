@@ -62,16 +62,16 @@ public sealed class RedirectLoopTests
         Assert.DoesNotContain(after, f => LiveFrames.HistoryUrl(f) is not null);
     }
 
-    // The process-wide sink, swapped for the life of one test: the collection keeps two of these apart.
+    // The test's own capture of what the framework reports, for the life of one test.
     private sealed class CapturedDiagnostics : IDisposable
     {
         private readonly ConcurrentQueue<RaskDiagnosticEvent> _events = new();
-        private readonly Action<RaskDiagnosticEvent>? _previous = RaskDiagnostics.Sink;
+        private readonly IDisposable _capture;
 
-        public CapturedDiagnostics() => RaskDiagnostics.Sink = _events.Enqueue;
+        public CapturedDiagnostics() => _capture = RaskDiagnostics.Capture(_events.Enqueue);
 
         public IEnumerable<string> Errors => _events.Select(e => e.Exception?.Message ?? string.Empty);
 
-        public void Dispose() => RaskDiagnostics.Sink = _previous;
+        public void Dispose() => _capture.Dispose();
     }
 }

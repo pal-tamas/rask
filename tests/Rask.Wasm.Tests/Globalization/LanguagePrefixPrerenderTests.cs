@@ -1,6 +1,5 @@
 using System.Globalization;
 using Rask.Core;
-using Rask.Core.Globalization;
 using Rask.Core.Routing;
 using Rask.Wasm.Tests.Infrastructure;
 
@@ -138,8 +137,8 @@ public partial class LanguagePrefixPrerenderTests
         await File.WriteAllTextAsync(Path.Combine(dir, "index.html"), Shell, TestContext.Current.CancellationToken);
 
         using var buildMachine = ProcessCulture.Set("en-US");
-        RaskCulture.ResetForTests();
-        RouteRegistry.Replace(RouteGroup, [
+        using var routes = RouteTable.Isolate(withTheProcess: true);
+        routes.Replace(RouteGroup, [
             new RouteRegistration(typeof(LanguagePage), "/", null),
             new RouteRegistration(typeof(LanguagePage), "/language-month", null),
         ]);
@@ -162,8 +161,6 @@ public partial class LanguagePrefixPrerenderTests
         {
             Environment.SetEnvironmentVariable(WasmPrerender.OutputVariable, null);
             Environment.SetEnvironmentVariable(WasmPrerender.SiteUrlVariable, null);
-            RouteRegistry.Replace(RouteGroup, []);
-            RaskCulture.ResetForTests();
         }
     }
 

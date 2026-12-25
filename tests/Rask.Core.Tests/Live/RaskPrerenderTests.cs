@@ -108,7 +108,9 @@ public class RaskPrerenderTests
     [Fact]
     public void The_plan_keeps_routes_whose_every_segment_is_a_literal()
     {
-        RouteRegistry.Replace(nameof(The_plan_keeps_routes_whose_every_segment_is_a_literal), [
+        using var routes = RouteTable.Isolate(withTheProcess: true);
+
+        routes.Replace(nameof(The_plan_keeps_routes_whose_every_segment_is_a_literal), [
             new RouteRegistration(typeof(PlainPage), "/", null),
             new RouteRegistration(typeof(PlainPage), "/about", null),
             new RouteRegistration(typeof(PlainPage), "/guides/intro", null),
@@ -127,7 +129,9 @@ public class RaskPrerenderTests
         // The point of Skipped being a field rather than a log line. A parameterised route cannot be
         // enumerated without knowing the values, and a catch-all is a 404 page at best — but a pass
         // that quietly covered only the static half would read as though it had covered everything.
-        RouteRegistry.Replace(nameof(The_plan_REPORTS_what_it_cannot_prerender_rather_than_dropping_it), [
+        using var routes = RouteTable.Isolate(withTheProcess: true);
+
+        routes.Replace(nameof(The_plan_REPORTS_what_it_cannot_prerender_rather_than_dropping_it), [
             new RouteRegistration(typeof(PlainPage), "/products/{id}", null),
             new RouteRegistration(typeof(PlainPage), "/docs/{**rest}", null),
             new RouteRegistration(typeof(PlainPage), "/plain", null),

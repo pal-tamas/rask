@@ -35,6 +35,7 @@ public class LiveSessionDirectTests
     [Fact]
     public void Disposing_the_session_unsubscribes_from_CultureChanged()
     {
+        using var cultures = RaskCulture.UseInFlow(true);
         var (session, culture) = NewCultureSession();
 
         session.Dispose();
@@ -45,6 +46,7 @@ public class LiveSessionDirectTests
     [Fact]
     public async Task Disposing_the_session_asynchronously_unsubscribes_from_CultureChanged()
     {
+        using var cultures = RaskCulture.UseInFlow(true);
         var (session, culture) = NewCultureSession();
 
         await session.DisposeAsync();
@@ -54,8 +56,6 @@ public class LiveSessionDirectTests
 
     private static (LiveSession Session, CountingCulture Culture) NewCultureSession()
     {
-        // Process-wide and not reset: it only decides whether a session looks for a culture service.
-        RaskCulture.IsEnabled = true;
         var culture = new CountingCulture();
         var sp = new ServiceCollection().AddSingleton<IRaskCulture>(culture).BuildServiceProvider();
         var scope = sp.GetRequiredService<IServiceScopeFactory>().CreateScope();

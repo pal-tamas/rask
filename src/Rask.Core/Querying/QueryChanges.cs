@@ -2,7 +2,8 @@ namespace Rask.Core.Querying;
 
 /// <summary>
 ///     Where a committed save meets the queries that read what it wrote: Rask.Data tells it once per save, and every
-///     open page reading one of the aggregates reads again — the session that saved, and every other.
+///     open page of the saving host reading one of the aggregates reads again — the session that saved, and every other
+///     of that host. A save no host's work makes reaches every host's.
 /// </summary>
 internal static class QueryChanges
 {
@@ -12,7 +13,11 @@ internal static class QueryChanges
     internal static long Next() => Interlocked.Increment(ref _last);
 
     /// <summary>A save of <paramref name="types" /> (aggregate roots) committed at <paramref name="at" />.</summary>
-    internal static void Saved(IReadOnlyCollection<Type> types, long change, DateTimeOffset at)
+    /// <param name="types">The aggregates written.</param>
+    /// <param name="change">The save's number (<see cref="Next" />).</param>
+    /// <param name="at">When it committed.</param>
+    /// <param name="host">The saving host's queries, or null for every host's.</param>
+    internal static void Saved(IReadOnlyCollection<Type> types, long change, DateTimeOffset at, LiveQueryTable? host = null)
     {
         if (types.Count == 0)
         {
@@ -21,7 +26,7 @@ internal static class QueryChanges
 
         // The tenants' shared results first: a query told next reads again, and must not be handed the one before.
         SharedQueries.Saved(types, at);
-        foreach (var query in LiveQueries.Reading(types))
+        foreach (var query in LiveQueries.Reading(types, host))
         {
             query.Outdated(change, at);
         }

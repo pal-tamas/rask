@@ -14,8 +14,9 @@ public class BuildMachineLocaleTests
     {
         var dir = Path.Combine(Path.GetTempPath(), "rask-prerender-" + Guid.NewGuid().ToString("N")[..8]);
         using var buildMachine = ProcessCulture.Set("hu-HU");
-        RaskCulture.ResetForTests();
-        RouteRegistry.Replace(RouteGroup, [new RouteRegistration(typeof(MonthTitle), "/month", null)]);
+        using var off = RaskCulture.UseInFlow(false);
+        using var routes = RouteTable.Isolate(withTheProcess: true);
+        routes.Replace(RouteGroup, [new RouteRegistration(typeof(MonthTitle), "/month", null)]);
         Environment.SetEnvironmentVariable(WasmPrerender.OutputVariable, dir);
 
         try
@@ -37,8 +38,8 @@ public class BuildMachineLocaleTests
     {
         var dir = Path.Combine(Path.GetTempPath(), "rask-prerender-" + Guid.NewGuid().ToString("N")[..8]);
         using var buildMachine = ProcessCulture.Set("en-US");
-        RaskCulture.ResetForTests();
-        RouteRegistry.Replace(RouteGroup, [new RouteRegistration(typeof(MonthTitle), "/month", null)]);
+        using var routes = RouteTable.Isolate(withTheProcess: true);
+        routes.Replace(RouteGroup, [new RouteRegistration(typeof(MonthTitle), "/month", null)]);
         Environment.SetEnvironmentVariable(WasmPrerender.OutputVariable, dir);
 
         try
@@ -52,7 +53,6 @@ public class BuildMachineLocaleTests
         finally
         {
             Environment.SetEnvironmentVariable(WasmPrerender.OutputVariable, null);
-            RaskCulture.ResetForTests();
             try { Directory.Delete(dir, recursive: true); } catch (IOException) { /* best effort */ }
         }
     }

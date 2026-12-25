@@ -2,10 +2,10 @@ using Rask.Core.Diagnostics;
 
 namespace Rask.Core.Tests.Diagnostics;
 
-// Joins the serialized ConsoleRedirect collection: these tests mutate the process-global
-// RaskDiagnostics.Sink (including setting it to null), and the lifecycle tests in that collection
-// capture Console.Error and assert that real faults reach the default (stderr) sink. Running in the
-// same non-parallel collection keeps the two from racing on that shared global state.
+// Joins the serialized ConsoleRedirect collection: the null-sink tests here mutate the process-global
+// RaskDiagnostics.Sink, and the lifecycle tests in that collection capture Console.Error and assert that
+// real faults reach the default (stderr) sink. Running in the same non-parallel collection keeps the two
+// from racing on that shared global state.
 [Collection("ConsoleRedirect")]
 public class RaskDiagnosticsTests
 {
@@ -13,23 +13,15 @@ public class RaskDiagnosticsTests
     public void A_report_invokes_the_wired_sink_with_structured_fields()
     {
         var captured = new List<RaskDiagnosticEvent>();
-        var previous = RaskDiagnostics.Sink;
-        RaskDiagnostics.Sink = captured.Add;
-        try
-        {
-            var boom = new InvalidOperationException("boom");
-            RaskDiagnostics.Report(RaskLogLevel.Error, "Rask.Test", "something faulted", boom);
+        using var capture = RaskDiagnostics.Capture(captured.Add);
+        var boom = new InvalidOperationException("boom");
+        RaskDiagnostics.Report(RaskLogLevel.Error, "Rask.Test", "something faulted", boom);
 
-            var e = Assert.Single(captured);
-            Assert.Equal(RaskLogLevel.Error, e.Level);
-            Assert.Equal("Rask.Test", e.Category);
-            Assert.Equal("something faulted", e.Message);
-            Assert.Same(boom, e.Exception);
-        }
-        finally
-        {
-            RaskDiagnostics.Sink = previous;
-        }
+        var e = Assert.Single(captured);
+        Assert.Equal(RaskLogLevel.Error, e.Level);
+        Assert.Equal("Rask.Test", e.Category);
+        Assert.Equal("something faulted", e.Message);
+        Assert.Same(boom, e.Exception);
     }
 
     [Fact]
@@ -53,8 +45,7 @@ public class RaskDiagnosticsTests
     {
         var captured = new List<RaskDiagnosticEvent>();
         var builds = 0;
-        var previous = RaskDiagnostics.Sink;
-        RaskDiagnostics.Sink = captured.Add;
+        using var capture = RaskDiagnostics.Capture(captured.Add);
         RaskDiagnostics.ResetReportOnceForTests();
         try
         {
@@ -75,7 +66,6 @@ public class RaskDiagnosticsTests
         }
         finally
         {
-            RaskDiagnostics.Sink = previous;
             RaskDiagnostics.ResetReportOnceForTests();
         }
     }
@@ -84,8 +74,7 @@ public class RaskDiagnosticsTests
     public void Reporting_once_with_distinct_keys_reports_each()
     {
         var captured = new List<RaskDiagnosticEvent>();
-        var previous = RaskDiagnostics.Sink;
-        RaskDiagnostics.Sink = captured.Add;
+        using var capture = RaskDiagnostics.Capture(captured.Add);
         RaskDiagnostics.ResetReportOnceForTests();
         try
         {
@@ -97,7 +86,6 @@ public class RaskDiagnosticsTests
         }
         finally
         {
-            RaskDiagnostics.Sink = previous;
             RaskDiagnostics.ResetReportOnceForTests();
         }
     }

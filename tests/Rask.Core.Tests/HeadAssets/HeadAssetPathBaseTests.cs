@@ -16,26 +16,16 @@ namespace Rask.Core.Tests.HeadAssets;
 [Collection("ScopedAssets")]
 public sealed class HeadAssetPathBaseTests : IDisposable
 {
-    private readonly string _priorPathBase;
+    public HeadAssetPathBaseTests() => ScopedAssetRegistry.InvalidateAll();
 
-    public HeadAssetPathBaseTests()
-    {
-        _priorPathBase = LiveOptions.PathBase;
-        ScopedAssetRegistry.InvalidateAll();
-        LiveOptions.PathBase = string.Empty;
-    }
-
-    public void Dispose()
-    {
-        LiveOptions.PathBase = _priorPathBase;
-        ScopedAssetRegistry.InvalidateAll();
-    }
+    public void Dispose() => ScopedAssetRegistry.InvalidateAll();
 
     [Fact]
     public void An_empty_path_base_emits_root_relative_bundle_urls()
     {
         ScopedAssetRegistry.RegisterCss(typeof(Widget), ".x { color: red; }");
         ScopedAssetRegistry.RegisterJs(typeof(Widget), "export function f(){}");
+        using var deployed = LiveOptions.Use(string.Empty);
         var cssHash = ScopedAssetRegistry.GetBundleHash(AssetKind.Css);
         var jsHash = ScopedAssetRegistry.GetBundleHash(AssetKind.Js);
 
@@ -54,7 +44,7 @@ public sealed class HeadAssetPathBaseTests : IDisposable
         ScopedAssetRegistry.RegisterCss(typeof(Widget), ".x { color: red; }");
         ScopedAssetRegistry.RegisterJs(typeof(Widget), "export function f(){}");
 
-        LiveOptions.PathBase = "/appA";
+        using var deployed = LiveOptions.Use("/appA");
         var cssHash = ScopedAssetRegistry.GetBundleHash(AssetKind.Css);
         var jsHash = ScopedAssetRegistry.GetBundleHash(AssetKind.Js);
 
@@ -74,7 +64,7 @@ public sealed class HeadAssetPathBaseTests : IDisposable
     {
         ScopedAssetRegistry.RegisterCss(typeof(Widget), ".x { color: red; }");
 
-        LiveOptions.PathBase = "/sub/";
+        using var deployed = LiveOptions.Use("/sub/");
         var hash = ScopedAssetRegistry.GetBundleHash(AssetKind.Css);
 
         var sb = new StringBuilder();
@@ -90,7 +80,7 @@ public sealed class HeadAssetPathBaseTests : IDisposable
     {
         ScopedAssetRegistry.RegisterCss(typeof(Widget), ".x { color: red; }");
 
-        LiveOptions.PathBase = "/a/b";
+        using var deployed = LiveOptions.Use("/a/b");
         var hash = ScopedAssetRegistry.GetBundleHash(AssetKind.Css);
 
         var sb = new StringBuilder();

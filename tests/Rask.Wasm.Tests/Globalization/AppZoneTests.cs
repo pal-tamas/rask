@@ -16,14 +16,12 @@ public sealed class AppZoneTests : IDisposable
     {
         AmbientClock.ConfiguredZone = null;
         AmbientClock.HomeZone = null;
-        RaskCulture.ResetForTests();
     }
 
     public void Dispose()
     {
         AmbientClock.ConfiguredZone = _configured;
         AmbientClock.HomeZone = _home;
-        RaskCulture.ResetForTests();
     }
 
     [Fact]

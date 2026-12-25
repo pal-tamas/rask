@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -16,12 +17,16 @@ internal static class RequestAmbient
 {
     private static readonly HttpContextAccessor Accessor = new();
 
-    internal static void Register(IServiceCollection services)
-    {
-        // Registered, the host stamps each request into the accessor's flow; unregistered, it reads null.
-        services.AddHttpContextAccessor();
-        Ambient.RequestServices ??= static () => Accessor.HttpContext is { WebSockets.IsWebSocketRequest: false } request
+    // Once, as Rask.Server loads: the source reads the flow's request, not a host's, so nothing swaps it.
+#pragma warning disable CA2255 // a library module initializer is the point: in place before any request runs
+    [ModuleInitializer]
+#pragma warning restore CA2255
+    internal static void Init() =>
+        Ambient.RequestServices = static () => Accessor.HttpContext is { WebSockets.IsWebSocketRequest: false } request
             ? request.RequestServices
             : null;
-    }
+
+    internal static void Register(IServiceCollection services) =>
+        // Registered, the host stamps each request into the accessor's flow; unregistered, it reads null.
+        services.AddHttpContextAccessor();
 }

@@ -88,22 +88,14 @@ public partial class ShellWithoutBodyTests
     private static List<RaskDiagnosticEvent> Reported(Action act)
     {
         var captured = new List<RaskDiagnosticEvent>();
-        var previous = RaskDiagnostics.Sink;
-        RaskDiagnostics.Sink = e =>
+        using var capture = RaskDiagnostics.Capture(e =>
         {
             lock (captured)
             {
                 captured.Add(e);
             }
-        };
-        try
-        {
-            act();
-        }
-        finally
-        {
-            RaskDiagnostics.Sink = previous;
-        }
+        });
+        act();
 
         return captured;
     }

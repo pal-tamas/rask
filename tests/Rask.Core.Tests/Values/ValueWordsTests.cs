@@ -11,15 +11,16 @@ namespace Rask.Core.Tests.Values;
 [Collection(CultureCollection.Name)]
 public sealed class ValueWordsTests : IDisposable
 {
+    private readonly IDisposable _cultures = RaskCulture.UseInFlow(true);
+
     public ValueWordsTests()
     {
-        RaskCulture.IsEnabled = true;
         RaskStrings.UseLibrarySource(CoreHungarian.Instance);
     }
 
     public static TheoryData<string> EveryKind => new(Enum.GetNames<ValueProblemKind>());
 
-    public void Dispose() => RaskCulture.ResetForTests();
+    public void Dispose() => _cultures.Dispose();
 
     [Theory]
     [MemberData(nameof(EveryKind))]

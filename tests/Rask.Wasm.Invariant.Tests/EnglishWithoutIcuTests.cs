@@ -24,6 +24,7 @@ public sealed class EnglishWithoutIcuTests : IDisposable
     private readonly CultureInfo _uiCulture = CultureInfo.CurrentUICulture;
     private readonly CultureInfo? _defaultCulture = CultureInfo.DefaultThreadCurrentCulture;
     private readonly CultureInfo? _defaultUICulture = CultureInfo.DefaultThreadCurrentUICulture;
+    private readonly IDisposable _cultures = RaskCulture.UseInFlow(true);
 
     public void Dispose()
     {
@@ -31,7 +32,7 @@ public sealed class EnglishWithoutIcuTests : IDisposable
         CultureInfo.CurrentUICulture = _uiCulture;
         CultureInfo.DefaultThreadCurrentCulture = _defaultCulture;
         CultureInfo.DefaultThreadCurrentUICulture = _defaultUICulture;
-        RaskCulture.ResetForTests();
+        _cultures.Dispose();
     }
 
     [Fact]
@@ -90,6 +91,7 @@ public sealed class EnglishWithoutIcuTests : IDisposable
     [Fact]
     public void An_app_that_names_no_language_formats_as_us_english_too()
     {
+        using var off = RaskCulture.UseInFlow(false);
         using var services = new ServiceCollection().BuildServiceProvider();
 
         WasmCultureSeeder.PinWhenUnconfigured(services);
@@ -116,7 +118,6 @@ public sealed class EnglishWithoutIcuTests : IDisposable
 
     private static ServiceProvider Cultures(string language)
     {
-        RaskCulture.IsEnabled = true;
         var options = new RaskCultureOptions();
         options.SupportedCultures.Add(language);
         return new ServiceCollection()

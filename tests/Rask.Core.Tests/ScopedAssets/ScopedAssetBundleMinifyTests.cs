@@ -20,7 +20,6 @@ public class ScopedAssetBundleMinifyTests : IDisposable
     public void Dispose()
     {
         ScopedAssetRegistry.InvalidateAll();
-        LiveOptions.MinifyScopedAssets = null; // don't leak the flag to sibling tests in the collection
     }
 
     private static string CssBundle()
@@ -35,11 +34,17 @@ public class ScopedAssetBundleMinifyTests : IDisposable
     {
         ScopedAssetRegistry.RegisterCss(typeof(WidgetA), PrettyCss);
 
-        LiveOptions.MinifyScopedAssets = false;
-        var raw = CssBundle();
+        string raw;
+        using (LiveOptions.UseMinify(false))
+        {
+            raw = CssBundle();
+        }
 
-        LiveOptions.MinifyScopedAssets = true;
-        var min = CssBundle();
+        string min;
+        using (LiveOptions.UseMinify(true))
+        {
+            min = CssBundle();
+        }
 
         Assert.Contains("\n", raw);              // unminified keeps the source formatting
         Assert.DoesNotContain("\n", min);        // minified collapses it
@@ -53,11 +58,17 @@ public class ScopedAssetBundleMinifyTests : IDisposable
     {
         ScopedAssetRegistry.RegisterCss(typeof(WidgetA), PrettyCss);
 
-        LiveOptions.MinifyScopedAssets = false;
-        var rawHash = ScopedAssetRegistry.GetBundleHash(AssetKind.Css);
+        string rawHash;
+        using (LiveOptions.UseMinify(false))
+        {
+            rawHash = ScopedAssetRegistry.GetBundleHash(AssetKind.Css);
+        }
 
-        LiveOptions.MinifyScopedAssets = true;
-        var minHash = ScopedAssetRegistry.GetBundleHash(AssetKind.Css);
+        string minHash;
+        using (LiveOptions.UseMinify(true))
+        {
+            minHash = ScopedAssetRegistry.GetBundleHash(AssetKind.Css);
+        }
 
         Assert.NotEqual(rawHash, minHash); // the minified bytes hash differently → a fresh immutable URL
     }
@@ -67,7 +78,7 @@ public class ScopedAssetBundleMinifyTests : IDisposable
     {
         ScopedAssetRegistry.RegisterCss(typeof(WidgetA), PrettyCss);
         ScopedAssetRegistry.RegisterCss(typeof(WidgetB), ".btn { padding: 2px; }");
-        LiveOptions.MinifyScopedAssets = true;
+        using var minify = LiveOptions.UseMinify(true);
 
         var first = ScopedAssetRegistry.GetBundleHash(AssetKind.Css);
         ScopedAssetRegistry.InvalidateAll();
@@ -83,7 +94,7 @@ public class ScopedAssetBundleMinifyTests : IDisposable
     {
         const string prettyJs = "export function f() {\n    return 1;   /* keep me */\n}\n";
         ScopedAssetRegistry.RegisterJs(typeof(WidgetA), prettyJs);
-        LiveOptions.MinifyScopedAssets = true;
+        using var minify = LiveOptions.UseMinify(true);
 
         var hash = ScopedAssetRegistry.GetBundleHash(AssetKind.Js);
         var js = Encoding.UTF8.GetString(ScopedAssetRegistry.GetByHash(hash, AssetKind.Js)!.Value.Utf8.Span);

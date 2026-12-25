@@ -107,17 +107,9 @@ public partial class HandlerAuthorizationTests
         var page = new Trailers(Person("ana", "driver"));
         using var toasts = Toast.Fake();
         var captured = new List<RaskDiagnosticEvent>();
-        var previous = RaskDiagnostics.Sink;
-        RaskDiagnostics.Sink = captured.Add;
+        using var capture = RaskDiagnostics.Capture(captured.Add);
 
-        try
-        {
-            await page.Click("by-method-group");
-        }
-        finally
-        {
-            RaskDiagnostics.Sink = previous;
-        }
+        await page.Click("by-method-group");
 
         var line = Assert.Single(captured);
         Assert.Equal(RaskLogLevel.Information, line.Level);

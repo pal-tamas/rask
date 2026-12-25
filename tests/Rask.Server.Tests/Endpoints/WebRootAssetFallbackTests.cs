@@ -4,7 +4,6 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.TestHost;
 using Rask.Core;
 using Rask.Core.Components;
-using Rask.Core.Live;
 using Rask.Core.ScopedAssets;
 using Rask.Spa.Hosting;
 
@@ -36,9 +35,6 @@ public sealed class WebRootAssetFallbackTests : IDisposable
 
     public void Dispose()
     {
-        LiveOptions.PathBase = string.Empty;
-        LiveOptions.IsDevelopment = null;
-
         try
         {
             Directory.Delete(_root, recursive: true);

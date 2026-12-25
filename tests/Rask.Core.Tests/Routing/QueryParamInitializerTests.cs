@@ -69,21 +69,17 @@ public partial class QueryParamInitializerTests
     [Fact]
     public void A_route_table_changed_between_two_addresses_still_restores_the_initializer()
     {
+        using var routes = RouteTable.Isolate(withTheProcess: true);
         var page = new ListPage();
         PageBinder.Bind(page, NoSegments, Query(("page", "3")));
         const string group = nameof(A_route_table_changed_between_two_addresses_still_restores_the_initializer);
-        RouteRegistry.Replace(group, [new RouteRegistration(typeof(ListPage), "/" + Guid.NewGuid().ToString("N"), null)]);
-        try
-        {
-            var changed = PageBinder.Bind(page, NoSegments, new QueryCollection());
 
-            Assert.True(changed);
-            Assert.Equal(1, page.Page);
-        }
-        finally
-        {
-            RouteRegistry.Replace(group, []);
-        }
+        routes.Replace(group, [new RouteRegistration(typeof(ListPage), "/" + Guid.NewGuid().ToString("N"), null)]);
+
+        var changed = PageBinder.Bind(page, NoSegments, new QueryCollection());
+
+        Assert.True(changed);
+        Assert.Equal(1, page.Page);
     }
 
     [Theory]

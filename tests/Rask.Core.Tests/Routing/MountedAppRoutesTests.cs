@@ -21,16 +21,17 @@ public class MountedAppRoutesTests : IDisposable
 
     private static Assembly MountAssembly => typeof(string).Assembly;
 
+    private readonly RouteTable _routes = RouteTable.Isolate();
+
     public MountedAppRoutesTests()
     {
-        RouteRegistry.Reset();
-        RouteRegistry.Replace(_hostKey, [new RouteRegistration(typeof(HostPage), "/orders", null)]);
-        RouteRegistry.Replace(_mountKey, [new RouteRegistration(typeof(MountPage), "/_rask", null)]);
+        _routes.Replace(_hostKey, [new RouteRegistration(typeof(HostPage), "/orders", null)]);
+        _routes.Replace(_mountKey, [new RouteRegistration(typeof(MountPage), "/_rask", null)]);
     }
 
     public void Dispose()
     {
-        RouteRegistry.Reset();
+        _routes.Dispose();
         GC.SuppressFinalize(this);
     }
 
@@ -73,7 +74,7 @@ public class MountedAppRoutesTests : IDisposable
     [Fact]
     public void A_host_catch_all_does_not_answer_inside_the_mounted_application()
     {
-        RouteRegistry.Replace(_hostKey,
+        _routes.Replace(_hostKey,
         [
             new RouteRegistration(typeof(HostPage), "/orders", null),
             new RouteRegistration(typeof(HostNotFound), "{**__rask_notfound}", null),
@@ -87,7 +88,7 @@ public class MountedAppRoutesTests : IDisposable
     [Fact]
     public void The_host_keeps_its_own_catch_all()
     {
-        RouteRegistry.Replace(_hostKey,
+        _routes.Replace(_hostKey,
         [
             new RouteRegistration(typeof(HostPage), "/orders", null),
             new RouteRegistration(typeof(HostNotFound), "{**__rask_notfound}", null),
@@ -103,7 +104,7 @@ public class MountedAppRoutesTests : IDisposable
     [Fact]
     public void Manually_added_routes_belong_to_the_host_not_to_a_mount()
     {
-        RouteRegistry.Add([new RouteRegistration(typeof(ManualPage), "/manual", null)]);
+        _routes.Add([new RouteRegistration(typeof(ManualPage), "/manual", null)]);
 
         Assert.Contains(RouteRegistry.BuildTreeExcept(MountAssembly), r => r.PageType == typeof(ManualPage));
         Assert.DoesNotContain(RouteRegistry.BuildTree(MountAssembly), r => r.PageType == typeof(ManualPage));
@@ -117,7 +118,7 @@ public class MountedAppRoutesTests : IDisposable
         var before = RouteRegistry.BuildTree(MountAssembly);
         Assert.Contains(before, r => r.PageType == typeof(MountPage));
 
-        RouteRegistry.Replace(_mountKey, [new RouteRegistration(typeof(OtherMountPage), "/_rask", null)]);
+        _routes.Replace(_mountKey, [new RouteRegistration(typeof(OtherMountPage), "/_rask", null)]);
 
         var after = RouteRegistry.BuildTree(MountAssembly);
         Assert.DoesNotContain(after, r => r.PageType == typeof(MountPage));

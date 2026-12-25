@@ -11,28 +11,20 @@ public class UseCultureTests
     [Fact]
     public void Languages_named_after_the_builder_is_made_are_the_ones_the_app_runs_with()
     {
-        RaskCulture.ResetForTests();
         var host = WasmHostBuilder.CreateDefault();
 
-        try
-        {
-            host.UseCulture(c => c.SupportedCultures.Add("hu")).UseCulture(c => c.SupportedCultures.Add("en"));
-            using var services = host.BuildServices();
+        host.UseCulture(c => c.SupportedCultures.Add("hu")).UseCulture(c => c.SupportedCultures.Add("en"));
+        using var services = host.BuildServices();
 
-            Assert.Equal(["hu", "en"], services.GetRequiredService<RaskCultureOptions>().SupportedCultures);
-            Assert.Equal("hu", services.GetRequiredService<IRaskCulture>().Culture.Name);
-            Assert.True(RaskCulture.IsEnabled);
-        }
-        finally
-        {
-            RaskCulture.ResetForTests();
-        }
+        Assert.Equal(["hu", "en"], services.GetRequiredService<RaskCultureOptions>().SupportedCultures);
+        Assert.Equal("hu", services.GetRequiredService<IRaskCulture>().Culture.Name);
+        Assert.True(RaskCulture.IsEnabled);
     }
 
     [Fact]
     public void An_app_that_names_no_language_leaves_culture_support_off()
     {
-        RaskCulture.ResetForTests();
+        using var off = RaskCulture.UseInFlow(false);
 
         using var services = WasmHostBuilder.CreateDefault().BuildServices();
 

@@ -270,7 +270,10 @@ public static class CurrentRows
         }
     }
 
-    /// <summary>Drops the rows held for any of <paramref name="saved" />: a save of the tenant or the user changed them.</summary>
+    /// <summary>
+    ///     Drops the rows held for any of <paramref name="saved" />: a save of the tenant or the user changed them — in the
+    ///     saving work's database alone (<see cref="ReadDb.SavedIdentity" />), so another app's rows in the process stay.
+    /// </summary>
     internal static void Saved(IEnumerable<Type> saved)
     {
         var tenant = TenantRow;
@@ -280,17 +283,29 @@ public static class CurrentRows
             return;
         }
 
+        var database = ReadDb.SavedIdentity();
+
         foreach (var type in saved)
         {
             if (tenant?.Aggregate == type)
             {
-                tenant.Forget();
+                Forget(tenant, database);
             }
 
             if (user?.Aggregate == type)
             {
-                user.Forget();
+                Forget(user, database);
             }
+        }
+    }
+
+    // The saving app's rows, and the ones reads outside any app's work kept, which may be its own.
+    private static void Forget(CurrentRow row, object? database)
+    {
+        row.Forget(database);
+        if (database is not null)
+        {
+            row.Forget(ReadDb.ProcessIdentity);
         }
     }
 

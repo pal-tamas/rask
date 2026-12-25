@@ -13,21 +13,9 @@ namespace Rask.Wasm.Tests.Hosting;
 [Collection("RaskPrerenderEnvironment")]
 public class WasmPrerenderTests : IDisposable
 {
-    // Each test files its routes in the process-wide RouteRegistry under its own name, and several of them
-    // register the same "/about". Left behind, those routes reach whichever test runs next — and xUnit orders
-    // tests by a hash of the name, so a rename was enough to make one of them see "/about" seven times. Every
-    // test's group is emptied after it, so none sees another's. Interned, because a group is matched by
-    // REFERENCE and each test keyed its group with a nameof literal.
-    public void Dispose()
-    {
-        foreach (var test in typeof(WasmPrerenderTests).GetMethods())
-        {
-            if (test.IsDefined(typeof(FactAttribute), inherit: true))
-            {
-                RouteRegistry.Replace(string.Intern(test.Name), []);
-            }
-        }
-    }
+    private readonly RouteTable _routes = RouteTable.Isolate(withTheProcess: true);
+
+    public void Dispose() => _routes.Dispose();
 
     [Fact]
     public void The_root_goes_to_the_directorys_own_index()
@@ -66,7 +54,7 @@ public class WasmPrerenderTests : IDisposable
         // classes in parallel — the same race that made the diagnostics-sink tests flaky.
         var dir = Path.Combine(Path.GetTempPath(), "rask-prerender-" + Guid.NewGuid().ToString("N")[..8]);
 
-        RouteRegistry.Replace(nameof(It_writes_a_page_for_every_prerenderable_route_and_skips_the_rest), [
+        _routes.Replace(nameof(It_writes_a_page_for_every_prerenderable_route_and_skips_the_rest), [
             new RouteRegistration(typeof(Home), "/", null),
             new RouteRegistration(typeof(Home), "/about", null),
             new RouteRegistration(typeof(Home), "/products/{id}", null),
@@ -77,10 +65,6 @@ public class WasmPrerenderTests : IDisposable
 
         try
         {
-            // The count is deliberately not asserted: RouteRegistry is process-global and Replace
-            // swaps only this group, so the plan also carries whatever other tests have registered.
-            // Asserting a total here would fail depending on what else ran, which is a worse test than
-            // none — the claim is about THESE routes.
             await WasmPrerender.RunAsync<Home>(
                 services.BuildServiceProvider(), dir, TimeSpan.FromSeconds(5));
 
@@ -110,7 +94,7 @@ public class WasmPrerenderTests : IDisposable
         // still serves the route at runtime, so skipping loses nothing.
         var dir = Path.Combine(Path.GetTempPath(), "rask-prerender-" + Guid.NewGuid().ToString("N")[..8]);
 
-        RouteRegistry.Replace(nameof(A_page_that_throws_is_not_written), [
+        _routes.Replace(nameof(A_page_that_throws_is_not_written), [
             new RouteRegistration(typeof(Broken), "/broken", null),
         ]);
 
@@ -139,7 +123,7 @@ public class WasmPrerenderTests : IDisposable
         // whose only symptom is a small sitemap.
         var dir = Path.Combine(Path.GetTempPath(), "rask-prerender-" + Guid.NewGuid().ToString("N")[..8]);
 
-        RouteRegistry.Replace(nameof(An_app_can_supply_the_paths_a_parameterised_route_expands_to), [
+        _routes.Replace(nameof(An_app_can_supply_the_paths_a_parameterised_route_expands_to), [
             new RouteRegistration(typeof(Home), "/", null),
             new RouteRegistration(typeof(Home), "/guides/{slug}", null),
         ]);
@@ -170,7 +154,7 @@ public class WasmPrerenderTests : IDisposable
         // crawler reads as a malformed file rather than as a duplicate.
         var dir = Path.Combine(Path.GetTempPath(), "rask-prerender-" + Guid.NewGuid().ToString("N")[..8]);
 
-        RouteRegistry.Replace(nameof(A_supplied_path_that_is_already_a_literal_route_is_not_rendered_twice), [
+        _routes.Replace(nameof(A_supplied_path_that_is_already_a_literal_route_is_not_rendered_twice), [
             new RouteRegistration(typeof(Home), "/about", null),
         ]);
 
@@ -210,7 +194,7 @@ public class WasmPrerenderTests : IDisposable
         // sitemap of relative paths. Nothing in a static publish knows the origin, so the app names it.
         var dir = Path.Combine(Path.GetTempPath(), "rask-prerender-" + Guid.NewGuid().ToString("N")[..8]);
 
-        RouteRegistry.Replace(nameof(A_sitemap_lists_every_page_that_was_written), [
+        _routes.Replace(nameof(A_sitemap_lists_every_page_that_was_written), [
             new RouteRegistration(typeof(Home), "/", null),
             new RouteRegistration(typeof(Home), "/about", null),
         ]);
@@ -264,7 +248,7 @@ public class WasmPrerenderTests : IDisposable
         // than a convention the build guesses at.
         var dir = Path.Combine(Path.GetTempPath(), "rask-prerender-" + Guid.NewGuid().ToString("N")[..8]);
 
-        RouteRegistry.Replace(nameof(A_host_that_strips_the_slash_gets_urls_without_one), [
+        _routes.Replace(nameof(A_host_that_strips_the_slash_gets_urls_without_one), [
             new RouteRegistration(typeof(Home), "/about", null),
         ]);
 
@@ -299,11 +283,9 @@ public class WasmPrerenderTests : IDisposable
         // The page is written to where/index.html, which GitHub Pages serves at /where/ — so once the bundle
         // boots, RouteState.Path is "/where/". A prerender that rendered the bare "/where" disagreed with its
         // own hydrated frame, and rask.sh's "path:" badge visibly jumped from /docs to /docs/ on every load.
-        // A path no other test registers: the registry is process-global, and a second component claiming
-        // one of their routes puts that path in their plan twice.
         var dir = Path.Combine(Path.GetTempPath(), "rask-prerender-" + Guid.NewGuid().ToString("N")[..8]);
 
-        RouteRegistry.Replace(nameof(A_page_renders_the_path_the_browser_will_report), [
+        _routes.Replace(nameof(A_page_renders_the_path_the_browser_will_report), [
             new RouteRegistration(typeof(PathPrinter), "/where", null),
         ]);
 
@@ -334,7 +316,7 @@ public class WasmPrerenderTests : IDisposable
         // render that writes the file, and the title here is loaded after an await, as a guide's is.
         var dir = Path.Combine(Path.GetTempPath(), "rask-prerender-" + Guid.NewGuid().ToString("N")[..8]);
 
-        RouteRegistry.Replace(nameof(A_baked_page_carries_its_title_in_the_layouts_crumb_and_in_the_document_title), [
+        _routes.Replace(nameof(A_baked_page_carries_its_title_in_the_layouts_crumb_and_in_the_document_title), [
             new RouteRegistration(typeof(TitledLayout), "/baked-titles", null),
             new RouteRegistration(typeof(TitledGuide), "guide", typeof(TitledLayout)),
         ]);
@@ -367,7 +349,7 @@ public class WasmPrerenderTests : IDisposable
         // crawler at exactly the blank page prerendering exists to stop it seeing.
         var dir = Path.Combine(Path.GetTempPath(), "rask-prerender-" + Guid.NewGuid().ToString("N")[..8]);
 
-        RouteRegistry.Replace(nameof(A_route_that_was_not_written_stays_out_of_the_sitemap), [
+        _routes.Replace(nameof(A_route_that_was_not_written_stays_out_of_the_sitemap), [
             new RouteRegistration(typeof(BrokenOnOneRoute), "/fine", null),
             new RouteRegistration(typeof(BrokenOnOneRoute), "/broken", null),
         ]);
@@ -469,7 +451,7 @@ public class WasmPrerenderTests : IDisposable
         // never the time of the publish, which would mark every URL changed on every deploy.
         var dir = Path.Combine(Path.GetTempPath(), "rask-prerender-" + Guid.NewGuid().ToString("N")[..8]);
 
-        RouteRegistry.Replace(nameof(A_sitemap_carries_the_date_a_page_states_and_none_for_a_page_that_states_none), [
+        _routes.Replace(nameof(A_sitemap_carries_the_date_a_page_states_and_none_for_a_page_that_states_none), [
             new RouteRegistration(typeof(DatedOnOneRoute), "/dated", null),
             new RouteRegistration(typeof(DatedOnOneRoute), "/plain", null),
         ]);
@@ -517,7 +499,7 @@ public class WasmPrerenderTests : IDisposable
         // but one, and nothing about the output says it was invented.
         var dir = Path.Combine(Path.GetTempPath(), "rask-prerender-" + Guid.NewGuid().ToString("N")[..8]);
 
-        RouteRegistry.Replace(nameof(No_origin_means_no_sitemap_rather_than_a_guessed_one), [
+        _routes.Replace(nameof(No_origin_means_no_sitemap_rather_than_a_guessed_one), [
             new RouteRegistration(typeof(Home), "/", null),
         ]);
 
@@ -546,7 +528,7 @@ public class WasmPrerenderTests : IDisposable
         // has said something this pass has no business editing.
         var dir = Path.Combine(Path.GetTempPath(), "rask-prerender-" + Guid.NewGuid().ToString("N")[..8]);
 
-        RouteRegistry.Replace(nameof(Robots_points_at_the_sitemap_but_never_overwrites_the_apps_own), [
+        _routes.Replace(nameof(Robots_points_at_the_sitemap_but_never_overwrites_the_apps_own), [
             new RouteRegistration(typeof(Home), "/", null),
         ]);
 
@@ -650,7 +632,7 @@ public class WasmPrerenderTests : IDisposable
         var dir = Path.Combine(Path.GetTempPath(), "rask-prerender-" + Guid.NewGuid().ToString("N")[..8]);
         Directory.CreateDirectory(dir);
 
-        RouteRegistry.Replace(nameof(A_page_written_beside_a_boot_shell_is_spliced_into_it_rather_than_over_it), [
+        _routes.Replace(nameof(A_page_written_beside_a_boot_shell_is_spliced_into_it_rather_than_over_it), [
             new RouteRegistration(typeof(Home), "/", null),
             new RouteRegistration(typeof(Home), "/about", null),
         ]);
@@ -693,7 +675,7 @@ public class WasmPrerenderTests : IDisposable
         var dir = Path.Combine(Path.GetTempPath(), "rask-prerender-" + Guid.NewGuid().ToString("N")[..8]);
         Directory.CreateDirectory(dir);
 
-        RouteRegistry.Replace(nameof(The_shell_is_read_once_so_the_root_page_is_not_used_as_the_next_pages_shell), [
+        _routes.Replace(nameof(The_shell_is_read_once_so_the_root_page_is_not_used_as_the_next_pages_shell), [
             new RouteRegistration(typeof(Home), "/", null),
             new RouteRegistration(typeof(Home), "/about", null),
         ]);
@@ -735,7 +717,7 @@ public class WasmPrerenderTests : IDisposable
         var dir = Path.Combine(Path.GetTempPath(), "rask-prerender-" + Guid.NewGuid().ToString("N")[..8]);
         Directory.CreateDirectory(dir);
 
-        RouteRegistry.Replace(nameof(The_untouched_shell_is_kept_as_a_neutral_fallback_for_routes_that_were_not_prerendered), [
+        _routes.Replace(nameof(The_untouched_shell_is_kept_as_a_neutral_fallback_for_routes_that_were_not_prerendered), [
             new RouteRegistration(typeof(Home), "/", null),
         ]);
 
@@ -780,7 +762,7 @@ public class WasmPrerenderTests : IDisposable
         var dir = Path.Combine(Path.GetTempPath(), "rask-prerender-" + Guid.NewGuid().ToString("N")[..8]);
         Directory.CreateDirectory(dir);
 
-        RouteRegistry.Replace(nameof(No_boot_shell_means_no_fallback_is_invented), [
+        _routes.Replace(nameof(No_boot_shell_means_no_fallback_is_invented), [
             new RouteRegistration(typeof(Home), "/", null),
         ]);
 
@@ -809,7 +791,7 @@ public class WasmPrerenderTests : IDisposable
         // sitemap — with the log saying the author had asked for it.
         var dir = Path.Combine(Path.GetTempPath(), "rask-prerender-" + Guid.NewGuid().ToString("N")[..8]);
 
-        RouteRegistry.Replace(nameof(Its_own_robots_is_rewritten_rather_than_mistaken_for_the_apps), [
+        _routes.Replace(nameof(Its_own_robots_is_rewritten_rather_than_mistaken_for_the_apps), [
             new RouteRegistration(typeof(Home), "/", null),
         ]);
 
@@ -857,7 +839,7 @@ public class WasmPrerenderTests : IDisposable
         var dir = Path.Combine(Path.GetTempPath(), "rask-prerender-" + Guid.NewGuid().ToString("N")[..8]);
         Directory.CreateDirectory(dir);
 
-        RouteRegistry.Replace(nameof(Publishing_twice_into_the_same_directory_writes_the_same_bytes), [
+        _routes.Replace(nameof(Publishing_twice_into_the_same_directory_writes_the_same_bytes), [
             new RouteRegistration(typeof(HeadContributor), "/", null),
             new RouteRegistration(typeof(HeadContributor), "/about", null),
         ]);
@@ -907,7 +889,7 @@ public class WasmPrerenderTests : IDisposable
         var dir = Path.Combine(Path.GetTempPath(), "rask-prerender-" + Guid.NewGuid().ToString("N")[..8]);
         Directory.CreateDirectory(dir);
 
-        RouteRegistry.Replace(nameof(A_rendered_page_with_no_pristine_shell_beside_it_is_refused_rather_than_merged_into), [
+        _routes.Replace(nameof(A_rendered_page_with_no_pristine_shell_beside_it_is_refused_rather_than_merged_into), [
             new RouteRegistration(typeof(Home), "/", null),
         ]);
 

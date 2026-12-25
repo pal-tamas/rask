@@ -16,11 +16,11 @@ public partial class CultureFlowTests : IDisposable
     private static readonly CultureInfo Hungarian = CultureInfo.GetCultureInfo("hu-HU");
     private static readonly CultureInfo German = CultureInfo.GetCultureInfo("de-DE");
 
-    public CultureFlowTests() => RaskCulture.IsEnabled = true;
+    private readonly IDisposable _cultures = RaskCulture.UseInFlow(true);
 
     public void Dispose()
     {
-        RaskCulture.ResetForTests();
+        _cultures.Dispose();
         GC.SuppressFinalize(this);
     }
 

@@ -24,20 +24,18 @@ public sealed class MountNavigationTests : IDisposable
     private static readonly object _hostKey = typeof(MountNavigationTests);
     private static readonly object _mountKey = typeof(string);
 
+    private readonly RouteTable _routes = RouteTable.Isolate(withTheProcess: true);
+
     public MountNavigationTests()
     {
-        RouteRegistry.Replace(_hostKey, [
+        _routes.Replace(_hostKey, [
             new RouteRegistration(typeof(HostPage), "/host-page", null),
             new RouteRegistration(typeof(OtherHostPage), "/host-other", null),
         ]);
-        RouteRegistry.Replace(_mountKey, [new RouteRegistration(typeof(MountedPage), "/_mounted", null)]);
+        _routes.Replace(_mountKey, [new RouteRegistration(typeof(MountedPage), "/_mounted", null)]);
     }
 
-    public void Dispose()
-    {
-        RouteRegistry.Replace(_hostKey, []);
-        RouteRegistry.Replace(_mountKey, []);
-    }
+    public void Dispose() => _routes.Dispose();
 
     [Fact]
     public async Task A_host_session_navigating_to_a_mounted_path_is_sent_to_load_it_as_a_page()

@@ -203,33 +203,27 @@ public partial class RouterTests
     [Fact]
     public void A_router_without_routes_resolves_them_from_the_registry()
     {
-        RouteRegistry.Reset();
-        try
+        using var routes = RouteTable.Isolate();
+
+        routes.Add(new[]
         {
-            RouteRegistry.Add(new[]
-            {
-                new RouteRegistration(typeof(HomePage), "/", null),
-                new RouteRegistration(typeof(UserPage), "/users/{id}", null)
-            });
+            new RouteRegistration(typeof(HomePage), "/", null),
+            new RouteRegistration(typeof(UserPage), "/users/{id}", null)
+        });
 
-            var state = new RouteState();
-            var services = new ServiceCollection();
-            services.AddSingleton(state);
-            var sp = services.BuildServiceProvider();
-            var view = new StubComponent(() => Router);
+        var state = new RouteState();
+        var services = new ServiceCollection();
+        services.AddSingleton(state);
+        var sp = services.BuildServiceProvider();
+        var view = new StubComponent(() => Router);
 
-            state.Path = "/";
+        state.Path = "/";
 
-            Assert.Equal("<span>home</span>", view.RenderAsLiveRoot(sp));
+        Assert.Equal("<span>home</span>", view.RenderAsLiveRoot(sp));
 
-            state.Path = "/users/7";
+        state.Path = "/users/7";
 
-            Assert.Equal("<span>user:7</span>", view.RenderAsLiveRoot(sp));
-        }
-        finally
-        {
-            RouteRegistry.Reset();
-        }
+        Assert.Equal("<span>user:7</span>", view.RenderAsLiveRoot(sp));
     }
 
     [Fact]

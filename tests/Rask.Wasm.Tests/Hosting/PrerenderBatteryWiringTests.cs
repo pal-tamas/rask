@@ -32,7 +32,8 @@ public class PrerenderBatteryWiringTests
     {
         var dir = Path.Combine(Path.GetTempPath(), "rask-prerender-" + Guid.NewGuid().ToString("N")[..8]);
 
-        RouteRegistry.Replace(RouteGroup, [
+        using var routes = RouteTable.Isolate(withTheProcess: true);
+        routes.Replace(RouteGroup, [
             new RouteRegistration(typeof(NeedsABattery), "/needs-a-battery", null),
         ]);
 

@@ -23,21 +23,24 @@ public static class Ambient
     private static readonly AsyncLocal<IServiceProvider?> PushedServices = new();
     private static readonly AsyncLocal<CancellationToken> PushedToken = new();
 
-    /// <summary>
-    ///     Where to look when nothing was pushed in this flow — the renderer registers the render in
-    ///     progress, which it tracks itself.
-    /// </summary>
-    public static Func<IServiceProvider?>? FallbackServices { get; set; }
+    // The three sources below each read the flow — the render in progress, the request in progress, the test database
+    // the flow started — never a host: so each is set ONCE, by the module initializer of the assembly that owns what it
+    // reads (Rask.Core, Rask.Server, Rask.Data), and no host and no test swaps it for another's.
 
     /// <summary>
-    ///     Where to look last: the HTTP request in progress, which the server host registers — so a minimal-API
-    ///     endpoint or a controller of a hand-wired host has its request's services as an event has its own.
+    ///     Where to look when nothing was pushed in this flow: the render in progress, which Rask.Core tracks itself.
+    /// </summary>
+    internal static Func<IServiceProvider?>? FallbackServices { get; set; }
+
+    /// <summary>
+    ///     Where to look last: the HTTP request in progress, which Rask.Server reads — so a minimal-API endpoint or a
+    ///     controller of a hand-wired host has its request's services as an event has its own.
     /// </summary>
     internal static Func<IServiceProvider?>? RequestServices { get; set; }
 
     /// <summary>
     ///     Where a facade's call looks last (<see cref="Require" />): the <c>TestDatabase</c> a test started in this
-    ///     flow, which Rask.Data registers — so a test's own <c>Accounts.Create(…)</c> or <c>await User.SignIn(…)</c>
+    ///     flow, which Rask.Data reads — so a test's own <c>Accounts.Create(…)</c> or <c>await User.SignIn(…)</c>
     ///     reaches the batteries its database wired, as a save handler's call does.
     /// </summary>
     internal static Func<IServiceProvider?>? DatabaseServices { get; set; }

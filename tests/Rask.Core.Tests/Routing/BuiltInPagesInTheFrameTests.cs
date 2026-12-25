@@ -14,9 +14,9 @@ using static Rask.Markup;
 [Collection("RouteRegistry")]
 public sealed partial class BuiltInPagesInTheFrameTests : IDisposable
 {
-    public BuiltInPagesInTheFrameTests() => RouteRegistry.Reset();
+    private readonly RouteTable _routes = RouteTable.Isolate();
 
-    public void Dispose() => RouteRegistry.Reset();
+    public void Dispose() => _routes.Dispose();
 
     [Fact]
     public void The_not_found_page_renders_inside_the_root_layout()
@@ -44,7 +44,7 @@ public sealed partial class BuiltInPagesInTheFrameTests : IDisposable
     public void An_apps_own_not_found_page_still_wins()
     {
         RegisterTheApp();
-        RouteRegistry.Add([new RouteRegistration(typeof(OwnNotFound), RouteRegistry.DefaultFallbackTemplate, typeof(Frame))]);
+        _routes.Add([new RouteRegistration(typeof(OwnNotFound), RouteRegistry.DefaultFallbackTemplate, typeof(Frame))]);
 
         var html = RenderAt("/no/such/page");
 
@@ -85,8 +85,8 @@ public sealed partial class BuiltInPagesInTheFrameTests : IDisposable
 
     private static void RegisterTheApp()
     {
-        RouteRegistry.SetDefaultFallback(typeof(DefaultNotFoundPage));
-        RouteRegistry.Add(
+        _routes.SetDefaultFallback(typeof(DefaultNotFoundPage));
+        _routes.Add(
         [
             new RouteRegistration(typeof(Frame), "/", null),
             new RouteRegistration(typeof(About), "about", typeof(Frame)),

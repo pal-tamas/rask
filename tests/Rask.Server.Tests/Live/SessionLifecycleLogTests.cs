@@ -111,19 +111,11 @@ public sealed class SessionLifecycleLogTests
         var sessionId = await OpenPageAsync(host);
         await LineAsync(log, "removed:");
         var refusals = new ConcurrentQueue<RaskDiagnosticEvent>();
-        var previous = RaskDiagnostics.Sink;
-        RaskDiagnostics.Sink = refusals.Enqueue;
+        using var capture = RaskDiagnostics.Capture(refusals.Enqueue);
 
-        try
-        {
-            using var ws = await host.WebSockets.ConnectAsync(host.WebSocketUri, TestContext.Current.CancellationToken);
-            await ws.SendJsonAsync(new { type = "hello", session = sessionId }, TestContext.Current.CancellationToken);
-            await ws.ReceiveUntilAsync(static f => f.Contains("\"status\":\"unknown\"", StringComparison.Ordinal), "the refusal");
-        }
-        finally
-        {
-            RaskDiagnostics.Sink = previous;
-        }
+        using var ws = await host.WebSockets.ConnectAsync(host.WebSocketUri, TestContext.Current.CancellationToken);
+        await ws.SendJsonAsync(new { type = "hello", session = sessionId }, TestContext.Current.CancellationToken);
+        await ws.ReceiveUntilAsync(static f => f.Contains("\"status\":\"unknown\"", StringComparison.Ordinal), "the refusal");
 
         var refused = Assert.Single(refusals, static e => e.Message.Contains("refused", StringComparison.Ordinal));
         Assert.Contains("it was removed", refused.Message, StringComparison.Ordinal);

@@ -25,19 +25,11 @@ public sealed class DataChannelShutdownTests
         await probe.Started.Task.WaitAsync(LiveFrames.HangCeiling, TestContext.Current.CancellationToken);
 
         var captured = new ConcurrentQueue<RaskDiagnosticEvent>();
-        var previous = RaskDiagnostics.Sink;
-        RaskDiagnostics.Sink = captured.Enqueue;
-        try
-        {
-            // The read waits for a release that never comes: the drain settles on it until its budget runs out.
-            await host.StopAsync().WaitAsync(LiveFrames.HangCeiling, TestContext.Current.CancellationToken);
-            await probe.Cancelled.Task.WaitAsync(LiveFrames.HangCeiling, TestContext.Current.CancellationToken);
-            await WaitFor.True(() => session.RunningCount == 0, "the read to end");
-        }
-        finally
-        {
-            RaskDiagnostics.Sink = previous;
-        }
+        using var capture = RaskDiagnostics.Capture(captured.Enqueue);
+        // The read waits for a release that never comes: the drain settles on it until its budget runs out.
+        await host.StopAsync().WaitAsync(LiveFrames.HangCeiling, TestContext.Current.CancellationToken);
+        await probe.Cancelled.Task.WaitAsync(LiveFrames.HangCeiling, TestContext.Current.CancellationToken);
+        await WaitFor.True(() => session.RunningCount == 0, "the read to end");
 
         // Stopped by the host, the call faulted nothing of the app's: no error, no reference to look up.
         Assert.DoesNotContain(captured, static e => e.Level == RaskLogLevel.Error);

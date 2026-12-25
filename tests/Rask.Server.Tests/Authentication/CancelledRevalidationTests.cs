@@ -116,25 +116,17 @@ public sealed class CancelledRevalidationTests
             new RaskRootSelector(_ => new Shell(), []),
             metrics: null, resumeCulture: default, ct);
 
-    // After the host is up: mapping it points the sink at its own logger.
+    // In this flow: the attach runs in it, and reports to this capture.
     private static async Task<T> CapturingErrorsAsync<T>(ConcurrentQueue<RaskDiagnosticEvent> errors, Func<Task<T>> act)
     {
-        var previous = RaskDiagnostics.Sink;
-        RaskDiagnostics.Sink = e =>
+        using var capture = RaskDiagnostics.Capture(e =>
         {
             if (e.Level == RaskLogLevel.Error)
             {
                 errors.Enqueue(e);
             }
-        };
-        try
-        {
-            return await act();
-        }
-        finally
-        {
-            RaskDiagnostics.Sink = previous;
-        }
+        });
+        return await act();
     }
 
     /// <summary>Reads the user's row as EF over SQL Server does: a cancelled query comes out as an InvalidOperationException.</summary>

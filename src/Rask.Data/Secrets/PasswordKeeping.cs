@@ -15,6 +15,9 @@ namespace Rask.Data;
 public static class PasswordKeeping
 {
     private static readonly AsyncLocal<IPasswordHashes?> InFlow = new();
+
+    // The host whose start the flow came from: its own hosted services — a seeder — keep it, whatever host started after.
+    private static readonly AsyncLocal<IPasswordHashes?> HostStarted = new();
     private static IPasswordHashes? _default;
 
     /// <summary>The hasher used when the work in progress has none: set by the host at start, or by a test.</summary>
@@ -30,10 +33,20 @@ public static class PasswordKeeping
     /// </summary>
     internal static void UseInFlow(IPasswordHashes? hashes) => InFlow.Value = hashes;
 
+    /// <summary>
+    ///     A host starting with <paramref name=\"hashes\" />: what its hosted services run outside any work uses them, over
+    ///     <see cref=\"Default\" />. Not async, so it marks the flow of the host's start, which goes on to start the rest of
+    ///     its hosted services.
+    /// </summary>
+    internal static void StartHost(IPasswordHashes hashes)
+    {
+        HostStarted.Value = hashes;
+    }
+
     /// <summary>The hasher to use now.</summary>
     /// <exception cref="InvalidOperationException">Nothing registered one.</exception>
     internal static IPasswordHashes Current =>
-        Ambient.Services?.GetService<IPasswordHashes>() ?? InFlow.Value ?? Default ?? throw new InvalidOperationException(
+        Ambient.Services?.GetService<IPasswordHashes>() ?? InFlow.Value ?? HostStarted.Value ?? Default ?? throw new InvalidOperationException(
             "A Password column was written or checked, but no IPasswordHashes is registered to hash it with. A Rask.Server host " +
             "registers Rask.Auth's hasher; a host wired by hand registers its own (services.AddSingleton<IPasswordHashes, …>()), " +
             "and a test sets PasswordKeeping.Default.");

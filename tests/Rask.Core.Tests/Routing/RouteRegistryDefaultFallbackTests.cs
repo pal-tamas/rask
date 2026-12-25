@@ -5,13 +5,14 @@ namespace Rask.Core.Tests.Routing;
 [Collection("RouteRegistry")]
 public class RouteRegistryDefaultFallbackTests : IDisposable
 {
-    public RouteRegistryDefaultFallbackTests() => RouteRegistry.Reset();
-    public void Dispose() => RouteRegistry.Reset();
+    private readonly RouteTable _routes = RouteTable.Isolate();
+
+    public void Dispose() => _routes.Dispose();
 
     [Fact]
     public void With_only_the_fallback_set_the_tree_holds_a_synthetic_catch_all()
     {
-        RouteRegistry.SetDefaultFallback(typeof(Fallback));
+        _routes.SetDefaultFallback(typeof(Fallback));
 
         var tree = RouteRegistry.BuildTree();
 
@@ -23,8 +24,8 @@ public class RouteRegistryDefaultFallbackTests : IDisposable
     [Fact]
     public void The_fallback_and_a_typed_route_are_both_in_the_tree()
     {
-        RouteRegistry.SetDefaultFallback(typeof(Fallback));
-        RouteRegistry.Add(new[] { new RouteRegistration(typeof(Home), "/", null) });
+        _routes.SetDefaultFallback(typeof(Fallback));
+        _routes.Add(new[] { new RouteRegistration(typeof(Home), "/", null) });
 
         var tree = RouteRegistry.BuildTree();
 
@@ -36,8 +37,8 @@ public class RouteRegistryDefaultFallbackTests : IDisposable
     [Fact]
     public void A_registered_user_catch_all_leaves_the_fallback_out()
     {
-        RouteRegistry.SetDefaultFallback(typeof(Fallback));
-        RouteRegistry.Add(new[] { new RouteRegistration(typeof(UserNotFound), "{**rest}", null) });
+        _routes.SetDefaultFallback(typeof(Fallback));
+        _routes.Add(new[] { new RouteRegistration(typeof(UserNotFound), "{**rest}", null) });
 
         var tree = RouteRegistry.BuildTree();
 
@@ -48,8 +49,8 @@ public class RouteRegistryDefaultFallbackTests : IDisposable
     [Fact]
     public void The_fallback_nests_under_the_root_layout_the_apps_pages_share()
     {
-        RouteRegistry.SetDefaultFallback(typeof(Fallback));
-        RouteRegistry.Add(new[]
+        _routes.SetDefaultFallback(typeof(Fallback));
+        _routes.Add(new[]
         {
             new RouteRegistration(typeof(Layout), "/", null),
             new RouteRegistration(typeof(Home), "", typeof(Layout)),
@@ -65,8 +66,8 @@ public class RouteRegistryDefaultFallbackTests : IDisposable
     [Fact]
     public void A_home_page_with_nothing_under_it_leaves_the_fallback_at_the_top()
     {
-        RouteRegistry.SetDefaultFallback(typeof(Fallback));
-        RouteRegistry.Add(new[] { new RouteRegistration(typeof(Home), "/", null) });
+        _routes.SetDefaultFallback(typeof(Fallback));
+        _routes.Add(new[] { new RouteRegistration(typeof(Home), "/", null) });
 
         var tree = RouteRegistry.BuildTree();
 
@@ -77,8 +78,8 @@ public class RouteRegistryDefaultFallbackTests : IDisposable
     [Fact]
     public void Two_layouts_at_the_root_leave_the_fallback_at_the_top()
     {
-        RouteRegistry.SetDefaultFallback(typeof(Fallback));
-        RouteRegistry.Add(new[]
+        _routes.SetDefaultFallback(typeof(Fallback));
+        _routes.Add(new[]
         {
             new RouteRegistration(typeof(Layout), "/", null),
             new RouteRegistration(typeof(Home), "", typeof(Layout)),
@@ -95,9 +96,9 @@ public class RouteRegistryDefaultFallbackTests : IDisposable
     [Fact]
     public void Reset_clears_the_fallback()
     {
-        RouteRegistry.SetDefaultFallback(typeof(Fallback));
+        _routes.SetDefaultFallback(typeof(Fallback));
 
-        RouteRegistry.Reset();
+        _routes.Reset();
 
         Assert.Empty(RouteRegistry.BuildTree());
     }
@@ -105,10 +106,10 @@ public class RouteRegistryDefaultFallbackTests : IDisposable
     [Fact]
     public void Setting_the_fallback_after_building_the_tree_invalidates_the_cache()
     {
-        RouteRegistry.Add(new[] { new RouteRegistration(typeof(Home), "/", null) });
+        _routes.Add(new[] { new RouteRegistration(typeof(Home), "/", null) });
         var first = RouteRegistry.BuildTree();
 
-        RouteRegistry.SetDefaultFallback(typeof(Fallback));
+        _routes.SetDefaultFallback(typeof(Fallback));
         var second = RouteRegistry.BuildTree();
 
         Assert.NotSame(first, second);

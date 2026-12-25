@@ -356,6 +356,57 @@ public sealed class CurrentTenantRowTests : IDisposable
         Assert.Equal(["AA", "B"], names);
     }
 
+    [Fact]
+    public async Task A_save_of_the_tenant_in_one_database_keeps_the_row_another_database_holds()
+    {
+        UseTenant<NumberShop, NumberShopRead, int>(static key => row => row.Id == key, static row => row.Id);
+        var firstHasRead = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var secondHasSaved = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        await using var other = new InMemorySqlite();
+        var cancellationToken = TestContext.Current.CancellationToken;
+
+        // Two apps in one process, as two test classes running in parallel are: the second saves its tenant 2 while the
+        // first holds its own tenant 2, read from another database.
+        var first = Task.Run(async () =>
+        {
+            await using var database = await StartAsync();
+            await SeedAsync(database, NumberShop.Open(2, "A"));
+            using (TenantInFlight.Use(2))
+            {
+                _ = CurrentRows.Tenant<NumberShopRead>();
+                _queries.Reset();
+                firstHasRead.SetResult();
+                await secondHasSaved.Task;
+                _ = CurrentRows.Tenant<NumberShopRead>();
+            }
+
+            return _queries.Total;
+        }, cancellationToken);
+        var second = Task.Run(async () =>
+        {
+            await using var database = await TestDatabase.Start(o => o.UseSqlite(other.ConnectionString));
+            await SeedAsync(database, NumberShop.Open(2, "B"));
+            await firstHasRead.Task;
+            try
+            {
+                using (TenantInFlight.Use(2))
+                {
+                    var shop = (await NumberShop.Find(2, cancellationToken))!;
+                    shop.Rename("B2");
+                    await shop.Save(cancellationToken: cancellationToken);
+                }
+            }
+            finally
+            {
+                secondHasSaved.SetResult();
+            }
+        }, cancellationToken);
+        var queriesAfterTheOtherSave = await first;
+        await second;
+
+        Assert.Equal(0, queriesAfterTheOtherSave);
+    }
+
     private static void UseTenant<TAggregate, [DynamicallyAccessedMembers(DataTrimming.Entity)] TRead, TKey>(
         Func<TKey, System.Linq.Expressions.Expression<Func<TRead, bool>>> byKey, Func<TRead, TKey> keyOf)
         where TRead : class, IReadModel =>

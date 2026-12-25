@@ -18,6 +18,7 @@ internal static class SharedQueryTenant
     {
         SharedQueries.Tenant = InFlight;
         SharedQueries.Personal = Gated;
+        SharedQueries.Database = static () => ReadDb.IdentityFor(null);
     }
 
     // A read of a type with a gated member answers each user as their gates allow, so the first reader's answer is not

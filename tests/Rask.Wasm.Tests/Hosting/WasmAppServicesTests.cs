@@ -47,7 +47,8 @@ public class WasmAppServicesTests
     public async Task The_prerender_pass_builds_a_page_that_asks_for_the_app_s_own_class_with_no_battery_wired()
     {
         var dir = Path.Combine(Path.GetTempPath(), "rask-prerender-" + Guid.NewGuid().ToString("N")[..8]);
-        RouteRegistry.Replace(RouteGroup, [new RouteRegistration(typeof(BrowserTallyPage), "/tally", null)]);
+        using var routes = RouteTable.Isolate(withTheProcess: true);
+        routes.Replace(RouteGroup, [new RouteRegistration(typeof(BrowserTallyPage), "/tally", null)]);
         // No battery at all — CQRS off included: the registration is Rask.Core's own.
         RaskWasmBatteryRegistry.Use(static (_, _) => { });
         Environment.SetEnvironmentVariable(WasmPrerender.OutputVariable, dir);
@@ -64,7 +65,6 @@ public class WasmAppServicesTests
         {
             Environment.SetEnvironmentVariable(WasmPrerender.OutputVariable, null);
             RaskWasmBatteryRegistry.Reset();
-            RouteRegistry.Replace(RouteGroup, []);
             try { Directory.Delete(dir, recursive: true); } catch (IOException) { /* best effort */ }
         }
     }

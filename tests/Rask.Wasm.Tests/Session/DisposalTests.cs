@@ -41,9 +41,8 @@ public class DisposalTests
     [Fact]
     public void Disposing_the_session_unsubscribes_from_CultureChanged()
     {
-        // Process-wide, and deliberately not reset: it only decides whether a session LOOKS for a culture
-        // service (see RaskCulture.IsEnabled), so leaving it on cannot change what a parallel test renders.
-        RaskCulture.IsEnabled = true;
+        // It only decides whether a session LOOKS for a culture service (see RaskCulture.IsEnabled).
+        using var cultures = RaskCulture.UseInFlow(true);
         var culture = new CountingCulture();
         var services = new ServiceCollection();
         services.AddSingleton<RouteState>();

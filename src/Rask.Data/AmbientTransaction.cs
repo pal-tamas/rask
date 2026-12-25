@@ -76,16 +76,22 @@ internal sealed class AmbientTransaction
             ? current
             : null;
 
+    // Once, as Rask.Data loads — not first-wins on every Enter: an event published inside reaches the live pages that
+    // handle it once this commits, and not on a rollback; and what Rask starts from inside — a repaint, a render a
+    // StateHasChanged asks for, a query's fetch — runs outside. Both read the flow's transaction, never a host's.
+#pragma warning disable CA2255 // a library module initializer is the point: in place before any transaction opens
+    [System.Runtime.CompilerServices.ModuleInitializer]
+#pragma warning restore CA2255
+    internal static void KnowTheFlow()
+    {
+        LiveEvents.DeferUntilCommit = DeferUntilCommit;
+        SpawnedWork.Leave = Leave;
+    }
+
     /// <summary>Makes <paramref name="transaction" /> the one every context in this flow joins, until disposed.</summary>
     internal static Scope Enter(
         DbContext owner, IDbContextTransaction transaction, IsolationLevel? isolation, string? manyAggregates = null)
     {
-        // An event published inside reaches the live pages that handle it once this commits, and not on a rollback.
-        LiveEvents.DeferUntilCommit ??= DeferUntilCommit;
-
-        // What Rask starts from inside — a repaint, a render a StateHasChanged asks for, a query's fetch — runs outside.
-        SpawnedWork.Leave ??= Leave;
-
         var entered = new AmbientTransaction(owner, transaction.GetDbTransaction(), isolation, manyAggregates);
 
         // A test's Db.Record() hears of the transaction once it commits, with what it wrote.

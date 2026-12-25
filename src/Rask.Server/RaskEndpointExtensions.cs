@@ -463,10 +463,21 @@ public static partial class RaskEndpointExtensions
         services.AddSingleton<RaskDrainCoordinator>();
         // Which Server-Sent Events stream each session is on, for the HTTP transport. Per host, never static.
         services.AddSingleton<StreamRegistry>();
+        // This host's path base and bundle minification (LiveOptions), named by MapRask.
+        services.TryAddSingleton<HostLiveOptions>();
+        // Where this host's work reports framework diagnostics: its own log (RaskServerDiagnostics.Install).
+        services.TryAddSingleton<HostDiagnostics>();
+        // The route table this host serves: the process's, unless the flow building it has one of its own (a test's).
+        services.TryAddSingleton(RouteTable.ForHost());
+        // And who hears which event in it, on the same terms.
+        services.TryAddSingleton(EventTable.ForHost());
+        // The queries of this host's open pages: a save in its work reads them again, and no other host's.
+        services.TryAddSingleton<Rask.Core.Querying.LiveQueryTable>();
         services.AddSingleton(CreateSessionStore);
         // Graceful shutdown for the live sessions: announce, settle in-flight handlers, close each socket
         // with a real handshake, dispose awaited. Registered unconditionally — a drain is not an opt-in.
-        // The [Uninterruptible] calls the drain waits for: the process's own, which every interceptor counts in.
+        // The [Uninterruptible] calls the drain waits for: the ones this host's work makes (UninterruptibleCalls.Of). The
+        // process's unless a host is handed its own — the process's also counts the calls no host's work makes.
         services.TryAddSingleton(UninterruptibleCalls.Process);
         services.AddHostedService<RaskDrainService>();
         // A hidden tab's session let go into the tab's resume record, and rebuilt from it when the tab is looked at
@@ -723,17 +734,17 @@ public static partial class RaskEndpointExtensions
     {
         // Route every framework diagnostic (Rask.Core + this host) into the application's logging
         // pipeline. No-ops when no ILoggerFactory is registered, leaving the stderr default in place.
-        RaskServerDiagnostics.Install(services.GetService<ILoggerFactory>());
+        RaskServerDiagnostics.Install(services);
 
         if (services.GetService<IHostEnvironment>() is not { } environment)
         {
             return;
         }
 
-        // Resolve the scoped-CSS minification default from the host environment unless an explicit
+        // Resolve this host's scoped-CSS minification default from its environment unless an explicit
         // true/false was already set (via AddRask or directly): minify outside Development, and keep it
         // readable + hot-reloadable in Development.
-        LiveOptions.MinifyScopedAssets ??= !environment.IsDevelopment();
+        LiveOptions.DefaultMinifyForHost(services, !environment.IsDevelopment());
     }
 
     /// <summary>
@@ -828,10 +839,6 @@ public static partial class RaskEndpointExtensions
         // options exist — AddRask only registered them. An explicit pathBase argument wins; without one, the
         // configured Rask:Live:PathBase does (an omitted argument used to reset a configured prefix to the root).
         var liveOptions = endpoints.ServiceProvider.GetService<RaskLiveOptions>();
-        if (liveOptions?.MinifyScopedAssets is { } minify)
-        {
-            LiveOptions.MinifyScopedAssets = minify;
-        }
 
         var cultures = endpoints.ServiceProvider.GetService<RaskCultureOptions>();
         UseAppCulture(cultures);
@@ -845,7 +852,8 @@ public static partial class RaskEndpointExtensions
         }
 
         var pathBaseNormalized = RaskPath.Normalize(pathBase.Length > 0 ? pathBase : liveOptions?.PathBase ?? "");
-        LiveOptions.PathBase = pathBaseNormalized;
+        // This host's own: another host in the process keeps its own, and the process's stays the WASM/standalone one.
+        LiveOptions.UseForHost(endpoints.ServiceProvider, pathBaseNormalized, liveOptions?.MinifyScopedAssets);
         return pathBaseNormalized;
     }
 

@@ -17,7 +17,30 @@ public sealed class SharedQueryTests
     private static readonly Guid Acme = Guid.Parse("0f3c8a51-6f1e-4c55-9d0e-1b2a3c4d5e6f");
     private static readonly Guid Globex = Guid.Parse("7a9e2b10-3c4d-4e5f-8a6b-7c8d9e0f1a2b");
 
-    public SharedQueryTests() => SharedQueries.Tenant = static () => Tenant.Value;
+    private static readonly AsyncLocal<object?> Database = new();
+
+    public SharedQueryTests()
+    {
+        SharedQueries.Tenant = static () => Tenant.Value;
+        SharedQueries.Database = static () => Database.Value;
+    }
+
+    [Fact]
+    public void The_same_tenant_of_two_databases_never_shares_a_result()
+    {
+        var stocks = new Stocks();
+        var site = QuerySite.SharedBy([typeof(Fuel)]);
+        using var acme = In(Acme);
+
+        Database.Value = "first database";
+        var first = Rendered.Render(new Tanks(stocks, site));
+        Database.Value = "second database";
+        var second = Rendered.Render(new Tanks(stocks, site));
+
+        first.Shows($"{Acme}:1");
+        second.Shows($"{Acme}:2");
+        Assert.Equal(2, stocks.Reads);
+    }
 
     [Fact]
     public void Two_pages_of_a_tenant_read_once_and_once_again_after_a_save()
@@ -237,7 +260,7 @@ public sealed class SharedQueryTests
     {
         [ModuleInitializer]
         internal static void Install() =>
-            LiveEvents.Replace(typeof(HeardListeners), [(typeof(HeardTanks), typeof(Refilled), static (component, e) => ((Component)component).ReloadOn(e))]);
+            EventTable.Process.ReplaceListeners(typeof(HeardListeners), [(typeof(HeardTanks), typeof(Refilled), static (component, e) => ((Component)component).ReloadOn(e))]);
     }
 
     // A shared query that reads again when the tanks are refilled, as PumpNotices does on PumpBoardChanged.

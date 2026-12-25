@@ -81,18 +81,9 @@ public partial class HookFaultBeforeTheWalkTests
     public void In_development_the_page_is_replaced_and_names_the_exception_as_it_does_for_a_render_fault()
     {
         var root = new RootErrorBoundary(new StubComponent(() => Div[new Loader(Hook.Mount)]));
-        var previous = LiveOptions.IsDevelopment;
-        LiveOptions.IsDevelopment = true;
+        using var development = LiveOptions.UseDevelopment(true);
 
-        string html;
-        try
-        {
-            html = root.RenderAsLiveRoot(RenderHarness.EmptyServices());
-        }
-        finally
-        {
-            LiveOptions.IsDevelopment = previous;
-        }
+        var html = root.RenderAsLiveRoot(RenderHarness.EmptyServices());
 
         Assert.True(root.RenderedFallback);
         Assert.Contains("Something went wrong", html, StringComparison.Ordinal);
@@ -189,10 +180,8 @@ public partial class HookFaultBeforeTheWalkTests
     private static (string Html, List<RaskDiagnosticEvent> Reported) Reported(Func<string> render)
     {
         var captured = new List<RaskDiagnosticEvent>();
-        var previous = RaskDiagnostics.Sink;
-        // The sink is the whole process's: a class running beside this one reports into it too. Only what was
-        // said about this class's own fault is counted.
-        RaskDiagnostics.Sink = line =>
+        // Only what was said about this class's own fault is counted.
+        using var capture = RaskDiagnostics.Capture(line =>
         {
             if (line.Exception is not { Message: Secret })
             {
@@ -203,16 +192,9 @@ public partial class HookFaultBeforeTheWalkTests
             {
                 captured.Add(line);
             }
-        };
+        });
 
-        try
-        {
-            return (render(), captured);
-        }
-        finally
-        {
-            RaskDiagnostics.Sink = previous;
-        }
+        return (render(), captured);
     }
 
     public enum Hook

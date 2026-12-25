@@ -21,7 +21,11 @@ namespace Rask;
 /// </remarks>
 public static class Events
 {
+    // The root of the last container that started events, for a call outside any work no host started. A host's own
+    // hosted services start in the flow its EventsStart marked (HostRoot), so a BackgroundService of one host publishes
+    // into that host, whatever host started after it.
     private static IServiceProvider? _root;
+    private static readonly AsyncLocal<IServiceProvider?> HostRoot = new();
 
     // How many fakes are open anywhere, so a publish outside any test reads one integer and not the AsyncLocal.
     private static int _open;
@@ -33,7 +37,7 @@ public static class Events
     internal static readonly AsyncLocal<bool> Inline = new();
 
     /// <summary>Whether a call has an app to reach: work is in progress, or the app has started.</summary>
-    public static bool IsOn => _root is not null || Ambient.Services?.GetService<IEvents>() is not null;
+    public static bool IsOn => HostRoot.Value is not null || _root is not null || Ambient.Services?.GetService<IEvents>() is not null;
 
     /// <summary>Publishes <paramref name="e" />: every subscription watching it is told, and every handler of it runs.</summary>
     public static Task Publish<TEvent>(TEvent e, CancellationToken cancellationToken = default)
@@ -104,6 +108,17 @@ public static class Events
     /// <summary>Remembers the app's root provider, which a call outside any work opens its scope from.</summary>
     internal static void Start(IServiceProvider root) => _root = root;
 
+    /// <summary>
+    ///     A host starting with <paramref name="root" />: the flow it starts its hosted services in — which they keep —
+    ///     publishes into it from outside any work.
+    /// </summary>
+    /// <remarks>Not async, so the mark stays in the flow of the host's start, which goes on to start the rest.</remarks>
+    internal static void StartHost(IServiceProvider root)
+    {
+        _root = root;
+        HostRoot.Value = root;
+    }
+
     internal static void Opened() => Interlocked.Increment(ref _open);
 
     internal static void Closed() => Interlocked.Decrement(ref _open);
@@ -134,7 +149,7 @@ public static class Events
     }
 
     private static IServiceProvider Root() =>
-        _root ?? throw new InvalidOperationException(
+        HostRoot.Value ?? _root ?? throw new InvalidOperationException(
             "Events.Publish was called before the app started, so there is no app to reach. Call it once the host is "
             + "built, or inject IEvents where a scope is already to hand.");
 }

@@ -212,7 +212,7 @@ public sealed partial class PersistentStateTests
     }
 
     // The matching "…reports a diagnostic" test lives in PersistentStateDiagnosticTests: it swaps the
-    // process-global RaskDiagnostics.Sink, so it belongs in the serialised collection, and xUnit binds
+    // process-global report-once set, so it belongs in the serialised collection, and xUnit binds
     // collections per class rather than per test.
 
     [Fact]

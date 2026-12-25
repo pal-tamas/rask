@@ -241,16 +241,8 @@ public partial class FormSubmitFaultTests
     private static async Task<List<RaskDiagnosticEvent>> Reported(Func<Task> act)
     {
         var captured = new List<RaskDiagnosticEvent>();
-        var previous = RaskDiagnostics.Sink;
-        RaskDiagnostics.Sink = captured.Add;
-        try
-        {
-            await act();
-        }
-        finally
-        {
-            RaskDiagnostics.Sink = previous;
-        }
+        using var capture = RaskDiagnostics.Capture(captured.Add);
+        await act();
 
         return captured;
     }

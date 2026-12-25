@@ -30,12 +30,25 @@ public static class RaskCulture
     ///     never resolves a culture service and every accessor here is a thread-culture read.
     /// </summary>
     /// <remarks>
-    ///     Process-wide rather than per-host, which the repo normally avoids. It is safe precisely
-    ///     because it is not a source of truth: it only decides whether to <em>look</em> for one. Two
-    ///     hosts in one process take the union — both then pay a lookup, and neither can read the
-    ///     other's culture, because the value itself always comes from the session.
+    ///     The union of the hosts in the process, which is safe precisely because it is not a source of truth: it only
+    ///     decides whether to <em>look</em> for one. Two hosts in one process both then pay a lookup, and neither can read
+    ///     the other's culture, because the value itself always comes from the session. A host only ever turns it on; a
+    ///     test says it for its own flow (<see cref="UseInFlow" />), never for the tests beside it.
     /// </remarks>
-    public static bool IsEnabled { get; internal set; }
+    public static bool IsEnabled
+    {
+        get => FlowEnabled.TryGet(out var flow) ? flow : Volatile.Read(ref _anyHost);
+        internal set => Volatile.Write(ref _anyHost, value || Volatile.Read(ref _anyHost));
+    }
+
+    private static readonly FlowOverride<bool> FlowEnabled = new();
+    private static bool _anyHost;
+
+    /// <summary>
+    ///     Makes <see cref="IsEnabled" /> <paramref name="enabled" /> for the calling flow — the test that calls it and
+    ///     what it awaits — until the scope is disposed. Test seam: the process's is every other test's too.
+    /// </summary>
+    internal static IDisposable UseInFlow(bool enabled) => FlowEnabled.Use(enabled);
 
     /// <summary>
     ///     The language a document is written in when the app configured none: the <c>&lt;html lang&gt;</c>
@@ -53,8 +66,28 @@ public static class RaskCulture
     ///     orders as the database does with nothing said. It is the app's, not the visitor's: a page in another language
     ///     still orders its database's rows in this one. <see cref="Current" /> is the visitor's.
     /// </remarks>
-    public static CultureInfo App { get; private set; } = Resolved(AppLanguage.Unconfigured);
+    /// <remarks>
+    ///     The language of the app whose work is in progress (<c>AppLanguage.Of</c>: its host's options, else a test
+    ///     database's, else the started host's), so two hosts in one process each order text in their own.
+    /// </remarks>
+    public static CultureInfo App
+    {
+        get
+        {
+            var language = AppLanguage.Of(Ambient.Services);
+            var started = _app;
+            return string.Equals(started.Language, language, StringComparison.Ordinal)
+                ? started.Culture
+                : Others.GetOrAdd(language, static tag => Resolved(tag));
+        }
+    }
 
+    // The started host's culture, and every other app's language asked about, resolved once each.
+    private static StartedApp _app = new(AppLanguage.Unconfigured, Resolved(AppLanguage.Unconfigured));
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, CultureInfo> Others =
+        new(StringComparer.Ordinal);
+
+    // The last language→region answer: a memo of a pure function, not state.
     private static HomeOf? _home;
 
     /// <summary>
@@ -84,7 +117,7 @@ public static class RaskCulture
     {
         get
         {
-            var language = AppLanguage.Started ?? AppLanguage.Unconfigured;
+            var language = AppLanguage.Of(Ambient.Services);
             if (_home is { } home && string.Equals(home.Language, language, StringComparison.Ordinal))
             {
                 return home.Region;
@@ -227,9 +260,10 @@ public static class RaskCulture
     /// <returns>The app's culture.</returns>
     internal static CultureInfo UseAppLanguage(string language)
     {
-        App = Resolved(language);
+        var started = new StartedApp(language, Resolved(language));
+        _app = started;
         Rask.AppLanguage.Started = language;
-        return App;
+        return started.Culture;
     }
 
     /// <summary>
@@ -239,8 +273,9 @@ public static class RaskCulture
     /// </summary>
     internal static void UseAppAsProcessDefault()
     {
-        CultureInfo.DefaultThreadCurrentCulture = FormattingCulture.Of(App);
-        CultureInfo.DefaultThreadCurrentUICulture = App;
+        var app = _app.Culture;
+        CultureInfo.DefaultThreadCurrentCulture = FormattingCulture.Of(app);
+        CultureInfo.DefaultThreadCurrentUICulture = app;
     }
 
     // A runtime with no culture data (an English-only browser app) still answers: English as the invariant culture.
@@ -252,6 +287,5 @@ public static class RaskCulture
 
     private sealed record HomeOf(string Language, Country Region);
 
-    /// <summary>Test-only: returns the process to the "no app configured a culture" state.</summary>
-    internal static void ResetForTests() => IsEnabled = false;
+    private sealed record StartedApp(string Language, CultureInfo Culture);
 }

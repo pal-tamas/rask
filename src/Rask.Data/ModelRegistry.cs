@@ -30,6 +30,8 @@ public static class ModelRegistry
 {
     private static readonly ConcurrentDictionary<Type, Contribution> Contributions = new();
 
+    // The app's model rules, which its generated code names as it loads — and a test's own, for its flow alone.
+    private static readonly AsyncLocal<AppModel?> InFlow = new();
     private static AppModel? _appModel;
 
     /// <summary>Whether any assembly has contributed entities.</summary>
@@ -80,20 +82,42 @@ public static class ModelRegistry
     /// <summary>The app's model rules, as delegates: what <see cref="UseModel{TModel}" /> records.</summary>
     internal static void UseModel(Type type, Action<ModelConfigurationBuilder> conventions, Action<ModelBuilder> model)
     {
-        // Two assemblies loading the same type (a hot reload, a test host) is one model; two different types is two
-        // sets of rules for one database, and picking either would quietly change the schema.
-        if (_appModel is { } current && !string.Equals(current.Type.FullName, type.FullName, StringComparison.Ordinal))
+        Refuse(_appModel, type);
+        _appModel = new AppModel(type, conventions, model);
+    }
+
+    /// <summary>
+    ///     Names <paramref name="type" />'s rules as the app's for the calling flow — the test that calls it and what it
+    ///     awaits — until the scope is disposed, over the ones the process's code named. Test seam: those are every other
+    ///     test's too. Not async, so it binds the flow of whatever calls it.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">The flow already named a different one.</exception>
+    internal static IDisposable UseModelInFlow(Type type, Action<ModelConfigurationBuilder> conventions, Action<ModelBuilder> model)
+    {
+        var previous = InFlow.Value;
+        Refuse(previous, type);
+        InFlow.Value = new AppModel(type, conventions, model);
+        return new FlowModel(previous);
+    }
+
+    private static AppModel? Current => InFlow.Value ?? _appModel;
+
+    // Two assemblies loading the same type (a hot reload, a test host) is one model; two different types is two
+    // sets of rules for one database, and picking either would quietly change the schema.
+    private static void Refuse(AppModel? current, Type type)
+    {
+        if (current is not null && !string.Equals(current.Type.FullName, type.FullName, StringComparison.Ordinal))
         {
             throw new InvalidOperationException(
                 $"Both {current.Type.FullName} and {type.FullName} implement IRaskModel. An app has one: move the rules "
                 + "of one into the other and delete it.");
         }
-
-        _appModel = new AppModel(type, conventions, model);
     }
 
-    /// <summary>Forgets the app's model rules — for a test that named some.</summary>
-    internal static void ForgetModel() => _appModel = null;
+    private sealed class FlowModel(AppModel? previous) : IDisposable
+    {
+        public void Dispose() => InFlow.Value = previous;
+    }
 
     /// <summary>Registers every assembly's strongly-typed id conversions.</summary>
     /// <remarks>
@@ -152,7 +176,7 @@ public static class ModelRegistry
         }
 
         // The app's own rules last, so they can say otherwise about anything above.
-        _appModel?.Conventions(configurationBuilder);
+        Current?.Conventions(configurationBuilder);
 
         // A tenant's aggregate with no index led by its tenant gets one — after every other convention and the app's own,
         // so an index any of them adds is seen, and before the constraints are named, so the app's rule names it too.
@@ -212,7 +236,7 @@ public static class ModelRegistry
         }
 
         // The app-wide rules before any entity's own, which is the one thing that comes after them.
-        _appModel?.Model(modelBuilder);
+        Current?.Model(modelBuilder);
 
         foreach (var contribution in Contributions.Values)
         {

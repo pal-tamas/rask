@@ -15,11 +15,11 @@ using static Rask.Markup;
 [Collection(CultureCollection.Name)]
 public partial class FormattingCultureTests : IDisposable
 {
-    public FormattingCultureTests() => RaskCulture.IsEnabled = true;
+    private readonly IDisposable _cultures = RaskCulture.UseInFlow(true);
 
     public void Dispose()
     {
-        RaskCulture.ResetForTests();
+        _cultures.Dispose();
         GC.SuppressFinalize(this);
     }
 
@@ -82,7 +82,7 @@ public partial class FormattingCultureTests : IDisposable
     [RestoreCulture]
     public void An_app_that_names_no_language_renders_in_the_threads_culture_untouched()
     {
-        RaskCulture.ResetForTests();
+        using var off = RaskCulture.UseInFlow(false);
         CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("en");
         CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("en");
         var page = new PriceTag();

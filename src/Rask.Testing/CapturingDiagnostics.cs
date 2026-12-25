@@ -20,17 +20,10 @@ namespace Rask.Testing;
 ///         on the framework — and a public seam is an irreversible commitment where this is not.
 ///     </para>
 ///     <para>
-///         <b>The sink is process-global</b>, so installs are tracked as a set rather than as a single
-///         slot: every capture that is currently installed receives every event, and the sink that was
-///         there before is restored when the last one is disposed. That is what makes this safe under
-///         xUnit's default parallelism — with a save/restore slot, two test classes installing at once
-///         meant the first to dispose silently unhooked the second, which then captured nothing and
-///         failed on a full-solution run while passing standalone (#769).
-///     </para>
-///     <para>
-///         Concurrent captures therefore see each other's events. A test asserting on a <em>count</em>
-///         should filter to the events it provoked (<see cref="OfCategory" />) rather than assert over
-///         everything captured.
+///         <b>A capture hears its own test.</b> It takes what the flow that installed it reports — the test, what it
+///         awaits, and the work it starts from there: the app it renders, the requests and sessions of the host it
+///         drives in memory. A test running beside it, with a capture of its own or none, is never heard, and never
+///         loses what it reports to this one. Captures nested in one flow each hear it.
 ///     </para>
 ///     <code>
 ///     using var diagnostics = CapturingDiagnostics.Install();
@@ -40,22 +33,13 @@ namespace Rask.Testing;
 /// </remarks>
 public sealed class CapturingDiagnostics : IDisposable
 {
-    private static readonly Lock InstallGate = new();
-
-    // Every capture currently installed. Guarded by InstallGate for mutation; readers take a snapshot
-    // under the same lock, because a diagnostic can be reported from any thread at any time.
-    private static readonly List<CapturingDiagnostics> Installed = [];
-
-    // The sink that was in place before the FIRST capture installed — restored when the last one goes.
-    private static Action<RaskDiagnosticEvent>? _outerSink;
-
     private readonly Lock _gate = new();
     private readonly List<CapturedDiagnostic> _captured = [];
 
     // The error-level ones, republished whole on each capture: errors are rare, reads are not, and a reader
     // gets a snapshot no later capture can change under it.
     private CapturedDiagnostic[] _errors = [];
-    private bool _disposed;
+    private IDisposable? _flow;
 
     // The flow's own ReportOnce record while this capture is installed: a once-only diagnostic the test provokes is
     // reported to it whatever a test beside it reported. Installing used to clear the PROCESS's record instead, so a
@@ -66,43 +50,13 @@ public sealed class CapturingDiagnostics : IDisposable
     {
     }
 
-    /// <summary>
-    ///     Installs a capturing sink. Dispose to remove it; the sink that was in place before the first
-    ///     install is restored once the last capture is disposed, in whatever order they are disposed.
-    /// </summary>
+    /// <summary>Installs a capture of what this test's flow reports. Dispose to remove it.</summary>
     public static CapturingDiagnostics Install()
     {
         var capture = new CapturingDiagnostics();
-
-        lock (InstallGate)
-        {
-            if (Installed.Count == 0)
-            {
-                _outerSink = RaskDiagnostics.Sink;
-                RaskDiagnostics.Sink = Fanout;
-            }
-
-            Installed.Add(capture);
-        }
-
+        capture._flow = RaskDiagnostics.Capture(capture.Capture);
         capture._reportOnce = RaskDiagnostics.BeginReportOnceScope();
         return capture;
-    }
-
-    // One sink, fanned out to every installed capture. Snapshotting under the lock keeps a Dispose that
-    // races a report from mutating the list mid-iteration; the captures' own Capture takes its own lock.
-    private static void Fanout(RaskDiagnosticEvent e)
-    {
-        CapturingDiagnostics[] targets;
-        lock (InstallGate)
-        {
-            targets = Installed.ToArray();
-        }
-
-        foreach (var target in targets)
-        {
-            target.Capture(e);
-        }
     }
 
     /// <summary>Everything captured so far, oldest first.</summary>
@@ -124,36 +78,16 @@ public sealed class CapturingDiagnostics : IDisposable
     public IReadOnlyList<CapturedDiagnostic> OfCategory(string category) =>
         Captured.Where(e => string.Equals(e.Category, category, StringComparison.Ordinal)).ToArray();
 
-    /// <summary>
-    ///     Removes this capture. The sink that was in place before the first install is restored once the
-    ///     last capture is disposed — a capture still in use by another test is never unhooked.
-    /// </summary>
+    /// <summary>Removes this capture: what the flow reports from here on goes where it went before.</summary>
     public void Dispose()
     {
-        lock (InstallGate)
+        if (Interlocked.Exchange(ref _flow, null) is not { } flow)
         {
-            if (_disposed)
-            {
-                return;
-            }
-
-            _disposed = true;
-            Uninstall(this);
+            return;
         }
 
         _reportOnce.Dispose();
-    }
-
-    // Callers hold InstallGate.
-    private static void Uninstall(CapturingDiagnostics capture)
-    {
-        Installed.Remove(capture);
-
-        if (Installed.Count == 0)
-        {
-            RaskDiagnostics.Sink = _outerSink;
-            _outerSink = null;
-        }
+        flow.Dispose();
     }
 
     private void Capture(RaskDiagnosticEvent e)

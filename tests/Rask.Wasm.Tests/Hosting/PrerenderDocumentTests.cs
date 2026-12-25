@@ -46,7 +46,8 @@ public class PrerenderDocumentTests
     private static async Task<string> BakeAsync(WasmHostBuilder host)
     {
         var dir = Path.Combine(Path.GetTempPath(), "rask-prerender-doc-" + Guid.NewGuid().ToString("N")[..8]);
-        RouteRegistry.Replace(RouteGroup, [new RouteRegistration(typeof(PlainPage), "/plain", null)]);
+        using var routes = RouteTable.Isolate(withTheProcess: true);
+        routes.Replace(RouteGroup, [new RouteRegistration(typeof(PlainPage), "/plain", null)]);
         Environment.SetEnvironmentVariable(WasmPrerender.OutputVariable, dir);
 
         try

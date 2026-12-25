@@ -197,66 +197,48 @@ public class RouteGuardPipelineTests
     [Fact]
     public async Task An_anonymous_visitor_to_a_path_that_falls_to_a_not_found_page_under_a_guarded_layout_is_sent_to_sign_in()
     {
-        PutTheNotFoundPageUnderAGuardedLayout();
-        try
-        {
-            using var host = CreateHost();
+        using var routes = RouteTable.Isolate(withTheProcess: true);
+        PutTheNotFoundPageUnderAGuardedLayout(routes);
+        using var host = CreateHost();
 
-            var resp = await host.Http.GetAsync("/no-such-page", TestContext.Current.CancellationToken);
+        var resp = await host.Http.GetAsync("/no-such-page", TestContext.Current.CancellationToken);
 
-            Assert.Equal(HttpStatusCode.Found, resp.StatusCode);
-            Assert.Equal("/login", resp.Headers.Location!.AbsolutePath);
-            Assert.Contains("ReturnUrl", resp.Headers.Location!.Query);
-        }
-        finally
-        {
-            __RaskRoutesRegistry.RefreshAll();
-        }
+        Assert.Equal(HttpStatusCode.Found, resp.StatusCode);
+        Assert.Equal("/login", resp.Headers.Location!.AbsolutePath);
+        Assert.Contains("ReturnUrl", resp.Headers.Location!.Query);
     }
 
     [Fact]
     public async Task A_signed_in_visitor_to_a_path_that_falls_to_a_not_found_page_under_a_guarded_layout_gets_it_with_404()
     {
-        PutTheNotFoundPageUnderAGuardedLayout();
-        try
-        {
-            using var host = CreateHost();
-            var cookie = await SignInAsync(host, "alice");
+        using var routes = RouteTable.Isolate(withTheProcess: true);
+        PutTheNotFoundPageUnderAGuardedLayout(routes);
+        using var host = CreateHost();
+        var cookie = await SignInAsync(host, "alice");
 
-            var resp = await GetWithCookieAsync(host, "/no-such-page", cookie);
+        var resp = await GetWithCookieAsync(host, "/no-such-page", cookie);
 
-            var body = await resp.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
-            Assert.Equal(HttpStatusCode.NotFound, resp.StatusCode);
-            Assert.Matches(@"<div id=""locked"">.*locked-not-found.*</div>", body);
-        }
-        finally
-        {
-            __RaskRoutesRegistry.RefreshAll();
-        }
+        var body = await resp.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        Assert.Equal(HttpStatusCode.NotFound, resp.StatusCode);
+        Assert.Matches(@"<div id=""locked"">.*locked-not-found.*</div>", body);
     }
 
     [Fact]
     public async Task A_sign_in_page_challenged_again_and_again_keeps_the_same_address_instead_of_growing_until_431()
     {
-        PutTheNotFoundPageUnderAGuardedLayout(); // /login itself falls to the guarded not-found page
-        try
-        {
-            using var host = CreateHost();
-            var first = (await host.Http.GetAsync("/orders?tab=2", TestContext.Current.CancellationToken)).Headers.Location!;
+        using var routes = RouteTable.Isolate(withTheProcess: true);
+        PutTheNotFoundPageUnderAGuardedLayout(routes); // /login itself falls to the guarded not-found page
+        using var host = CreateHost();
+        var first = (await host.Http.GetAsync("/orders?tab=2", TestContext.Current.CancellationToken)).Headers.Location!;
 
-            var location = first;
-            for (var i = 0; i < 5; i++)
-            {
-                location = (await host.Http.GetAsync(location, TestContext.Current.CancellationToken)).Headers.Location!;
-            }
-
-            Assert.Equal("/login?ReturnUrl=%2Forders%3Ftab%3D2", first.PathAndQuery);
-            Assert.Equal(first.PathAndQuery, location.PathAndQuery);
-        }
-        finally
+        var location = first;
+        for (var i = 0; i < 5; i++)
         {
-            __RaskRoutesRegistry.RefreshAll();
+            location = (await host.Http.GetAsync(location, TestContext.Current.CancellationToken)).Headers.Location!;
         }
+
+        Assert.Equal("/login?ReturnUrl=%2Forders%3Ftab%3D2", first.PathAndQuery);
+        Assert.Equal(first.PathAndQuery, location.PathAndQuery);
     }
 
     [Fact]
@@ -273,8 +255,8 @@ public class RouteGuardPipelineTests
 
     // This assembly's routes as an app whose [NotFound] page sits under its [Authorize] root layout, registered the
     // way the generator registers a [NotFound] one: under the reserved fallback template, parented by its layout.
-    private static void PutTheNotFoundPageUnderAGuardedLayout() =>
-        RouteRegistry.Replace(typeof(__RaskRoutesRegistry), [
+    private static void PutTheNotFoundPageUnderAGuardedLayout(RouteTable routes) =>
+        routes.Replace(typeof(__RaskRoutesRegistry), [
             new RouteRegistration(typeof(LockedLayout), "/", null),
             new RouteRegistration(typeof(LockedNotFoundPage), RouteRegistry.DefaultFallbackTemplate, typeof(LockedLayout)),
         ]);

@@ -8,9 +8,10 @@ namespace Rask.Core.Shutdown;
 ///     method begins one here; mark the method instead of calling this.
 /// </summary>
 /// <remarks>
-///     One for the process (<see cref="Process" />): what a shutdown stops is the process, and a marked method is
-///     reached from a session, a request, a job or a timer alike, which the interceptor cannot tell apart. A host waits
-///     on the one its services name, which is this one unless a test hands it its own.
+///     A call is counted in the one of the work it runs in — the <see cref="UninterruptibleCalls" /> its services name —
+///     so a host waits for its own calls and not for another host's in the same process. A host names the process's
+///     (<see cref="Process" />) unless it is handed its own, and a call made outside any work — a timer's — is counted
+///     there too, so the host that waits on the process's waits for it.
 /// </remarks>
 [EditorBrowsable(EditorBrowsableState.Never)]
 public sealed class UninterruptibleCalls
@@ -41,7 +42,11 @@ public sealed class UninterruptibleCalls
     /// <summary>Counts a call to <paramref name="method" /> as running until the call handed back is disposed.</summary>
     /// <param name="method">The method as a stopping host names it: <c>PumpWork.Reset</c>.</param>
     /// <returns>The call, to dispose when the method has returned (or its task has ended).</returns>
-    public static UninterruptibleCall Begin(string method) => Process.Enter(method);
+    public static UninterruptibleCall Begin(string method) => Of(Ambient.Services).Enter(method);
+
+    /// <summary>The calls of the work <paramref name="services" /> belong to: its host's, else the process's.</summary>
+    internal static UninterruptibleCalls Of(IServiceProvider? services) =>
+        services?.GetService(typeof(UninterruptibleCalls)) as UninterruptibleCalls ?? Process;
 
     /// <summary>Counts a call to <paramref name="method" /> as running here until the call handed back is disposed.</summary>
     internal UninterruptibleCall Enter(string method)

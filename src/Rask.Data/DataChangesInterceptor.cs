@@ -198,8 +198,12 @@ internal sealed class DataChangesInterceptor : SaveChangesInterceptor, IDbTransa
         // What the host keeps across sessions, as surely.
         TellWatchers(types);
 
-        // Every open page reading what it wrote reads again, in its own session: the one that saved, and every other.
-        Core.Querying.QueryChanges.Saved(types, Core.Querying.QueryChanges.Next(), Clock.Now);
+        // Every open page of the saving host reading what it wrote reads again, in its own session: the one that saved,
+        // and every other.
+        // The saving host's: another host in the process reads another database. A save no host's work makes — a test's
+        // own, a hand-wired context's — reaches every host's.
+        var host = Ambient.Services?.GetService(typeof(Core.Querying.LiveQueryTable)) as Core.Querying.LiveQueryTable;
+        Core.Querying.QueryChanges.Saved(types, Core.Querying.QueryChanges.Next(), Clock.Now, host);
     }
 
     // Asked per changed row, so no closure: an app with no watcher pays one length check.

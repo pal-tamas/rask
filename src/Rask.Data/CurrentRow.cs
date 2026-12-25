@@ -25,6 +25,10 @@ namespace Rask.Data;
 ///         two apps in one process — two tests side by side, each on its own <c>TestDatabase</c>, both with a tenant
 ///         2 — never read each other's row. The databases are held weakly, so one let go of takes its rows with it.
 ///     </para>
+///     <para>
+///         So is what a save drops: each database's rows carry a generation of their own, and a save moves only the
+///         saving work's — one app's save of its tenant leaves the rows every other app in the process holds.
+///     </para>
 /// </remarks>
 internal abstract class CurrentRow(CurrentRowKind kind, Type aggregate)
 {
@@ -35,8 +39,7 @@ internal abstract class CurrentRow(CurrentRowKind kind, Type aggregate)
     // keeps the ones it is serving, not every one it ever saw.
     private const int SweepAbove = 4096;
 
-    private readonly ConditionalWeakTable<object, ConcurrentDictionary<Guid, Held>> _held = new();
-    private long _generation;
+    private readonly ConditionalWeakTable<object, Rows> _held = new();
 
     /// <summary>Which row this is.</summary>
     internal CurrentRowKind Kind => kind;
@@ -54,16 +57,16 @@ internal abstract class CurrentRow(CurrentRowKind kind, Type aggregate)
     /// </exception>
     internal object Read(Guid key)
     {
-        var database = ReadDb.IdentityFor(null);
-        if (TryHeld(database, key, out var held))
+        var rows = RowsOf(ReadDb.IdentityFor(null));
+        if (rows.TryHeld(key, out var held))
         {
             return held;
         }
 
-        var generation = Volatile.Read(ref _generation);
+        var generation = rows.Generation;
         CurrentRows.CountQuery(kind);
 
-        return Keep(database, key, Load(key), generation)
+        return Keep(rows, key, Load(key), generation)
                ?? throw Missing(key);
     }
 
@@ -71,7 +74,8 @@ internal abstract class CurrentRow(CurrentRowKind kind, Type aggregate)
     ///     Whether a row keyed <paramref name="key" /> is held, and still trusted, for the database the work of
     ///     <paramref name="scope" /> reads — or the ambient work's, when null.
     /// </summary>
-    internal bool Holds(IServiceProvider? scope, Guid key) => TryHeld(ReadDb.IdentityFor(scope), key, out _);
+    internal bool Holds(IServiceProvider? scope, Guid key) =>
+        _held.TryGetValue(ReadDb.IdentityFor(scope), out var rows) && rows.TryHeld(key, out _);
 
     /// <summary>Reads the row keyed <paramref name="key" /> ahead of the work that may ask for it, and keeps it.</summary>
     /// <remarks>
@@ -88,8 +92,8 @@ internal abstract class CurrentRow(CurrentRowKind kind, Type aggregate)
     /// <remarks>A failure to read is the caller's to decide about, as <see cref="Prime" />'s is.</remarks>
     internal async ValueTask<bool> Exists(Guid key, CancellationToken cancellationToken)
     {
-        var database = ReadDb.IdentityFor(null);
-        if (TryHeld(database, key, out _))
+        var rows = RowsOf(ReadDb.IdentityFor(null));
+        if (rows.TryHeld(key, out _))
         {
             return true;
         }
@@ -99,14 +103,14 @@ internal abstract class CurrentRow(CurrentRowKind kind, Type aggregate)
             return false;
         }
 
-        var generation = Volatile.Read(ref _generation);
+        var generation = rows.Generation;
         var loaded = await LoadAsync(key, cancellationToken).ConfigureAwait(false);
         if (loaded is null || !Owns(loaded, key))
         {
             return false;
         }
 
-        Store(database, key, loaded, generation);
+        rows.Store(key, loaded, generation);
         return true;
     }
 
@@ -119,7 +123,10 @@ internal abstract class CurrentRow(CurrentRowKind kind, Type aggregate)
     internal virtual Task<IReadOnlyList<Guid>> Keys(CancellationToken cancellationToken) =>
         throw new NotSupportedException($"The {Name} rows cannot be listed here.");
 
-    /// <summary>Drops every row held: one of them was just saved.</summary>
+    /// <summary>
+    ///     Drops the rows held for <paramref name="database" />: one of them was just saved by work reading it. Null —
+    ///     a save no app's work can be told from — drops every database's.
+    /// </summary>
     /// <remarks>
     ///     <para>
     ///         The generation moves first, so a read that started before the save and lands after it is not kept
@@ -127,17 +134,26 @@ internal abstract class CurrentRow(CurrentRowKind kind, Type aggregate)
     ///         in, so one a racing read stored after the clear is not served.
     ///     </para>
     ///     <para>
-    ///         Every database's rows go, not only the saving one's: which read database a write context saves to is
-    ///         not knowable here, and a save of the tenant or the user is rare enough that the next read's one
-    ///         query is the cheaper answer.
+    ///         The database is the saving work's read identity (<see cref="ReadDb.SavedIdentity" />): an app's write
+    ///         and read contexts come from its one container, so its save drops what its reads keep — and another
+    ///         app's rows, in another database, stay.
     ///     </para>
     /// </remarks>
-    internal void Forget()
+    internal void Forget(object? database)
     {
-        Interlocked.Increment(ref _generation);
-        foreach (var (_, held) in _held)
+        if (database is null)
         {
-            held.Clear();
+            foreach (var (_, rows) in _held)
+            {
+                rows.Forget();
+            }
+
+            return;
+        }
+
+        if (_held.TryGetValue(database, out var held))
+        {
+            held.Forget();
         }
     }
 
@@ -153,22 +169,9 @@ internal abstract class CurrentRow(CurrentRowKind kind, Type aggregate)
     /// <summary>Whether <paramref name="key" /> can name a row of this aggregate at all, read as the key it is keyed by.</summary>
     protected virtual bool Names(Guid key) => true;
 
-    private bool TryHeld(object database, Guid key, out object row)
-    {
-        if (_held.TryGetValue(database, out var rows) &&
-            rows.TryGetValue(key, out var held) &&
-            held.Generation == Volatile.Read(ref _generation) &&
-            Environment.TickCount64 < held.Until)
-        {
-            row = held.Row;
-            return true;
-        }
+    private Rows RowsOf(object database) => _held.GetValue(database, static _ => new Rows());
 
-        row = null!;
-        return false;
-    }
-
-    private object? Keep(object database, Guid key, object? loaded, long generation)
+    private object? Keep(Rows rows, Guid key, object? loaded, long generation)
     {
         if (loaded is null)
         {
@@ -183,33 +186,8 @@ internal abstract class CurrentRow(CurrentRowKind kind, Type aggregate)
                 "text key in another form than the Guid it carries.");
         }
 
-        Store(database, key, loaded, generation);
+        rows.Store(key, loaded, generation);
         return loaded;
-    }
-
-    private void Store(object database, Guid key, object row, long generation)
-    {
-        // Read inside a Db.Transaction, the row may be one that transaction wrote and has not committed — or will
-        // roll back. It answers this work, and is not kept for anybody else's.
-        if (AmbientTransaction.Current is not null || generation != Volatile.Read(ref _generation))
-        {
-            return;
-        }
-
-        var rows = _held.GetValue(database, static _ => new ConcurrentDictionary<Guid, Held>());
-        if (rows.Count > SweepAbove)
-        {
-            var now = Environment.TickCount64;
-            foreach (var entry in rows)
-            {
-                if (entry.Value.Until <= now)
-                {
-                    rows.TryRemove(entry);
-                }
-            }
-        }
-
-        rows[key] = new Held(row, Environment.TickCount64 + (long)Lifetime.TotalMilliseconds, generation);
     }
 
     private string Name => kind is CurrentRowKind.Tenant ? "tenant" : "user";
@@ -226,4 +204,57 @@ internal abstract class CurrentRow(CurrentRowKind kind, Type aggregate)
                 "with them.");
 
     private sealed record Held(object Row, long Until, long Generation);
+
+    // One database's rows, and the generation its saves move.
+    private sealed class Rows
+    {
+        private readonly ConcurrentDictionary<Guid, Held> _entries = new();
+        private long _generation;
+
+        internal long Generation => Volatile.Read(ref _generation);
+
+        internal bool TryHeld(Guid key, out object row)
+        {
+            if (_entries.TryGetValue(key, out var held) &&
+                held.Generation == Generation &&
+                Environment.TickCount64 < held.Until)
+            {
+                row = held.Row;
+                return true;
+            }
+
+            row = null!;
+            return false;
+        }
+
+        internal void Store(Guid key, object row, long generation)
+        {
+            // Read inside a Db.Transaction, the row may be one that transaction wrote and has not committed — or will
+            // roll back. It answers this work, and is not kept for anybody else's.
+            if (AmbientTransaction.Current is not null || generation != Generation)
+            {
+                return;
+            }
+
+            if (_entries.Count > SweepAbove)
+            {
+                var now = Environment.TickCount64;
+                foreach (var entry in _entries)
+                {
+                    if (entry.Value.Until <= now)
+                    {
+                        _entries.TryRemove(entry);
+                    }
+                }
+            }
+
+            _entries[key] = new Held(row, Environment.TickCount64 + (long)Lifetime.TotalMilliseconds, generation);
+        }
+
+        internal void Forget()
+        {
+            Interlocked.Increment(ref _generation);
+            _entries.Clear();
+        }
+    }
 }

@@ -43,6 +43,13 @@ public static partial class Db
 {
     private static readonly AsyncLocal<IServiceProvider?> AmbientScope = new();
     private static readonly AsyncLocal<FlowDatabase?> Flow = new();
+
+    // Once, as Rask.Data loads: a facade's call reaches the test database its flow started (Ambient.DatabaseServices).
+    // The source reads the flow, not a host, so nothing swaps it.
+#pragma warning disable CA2255 // a library module initializer is the point: in place before any test starts a database
+    [System.Runtime.CompilerServices.ModuleInitializer]
+#pragma warning restore CA2255
+    internal static void KnowDatabaseServices() => Ambient.DatabaseServices = static () => Flow.Value?.Services;
     private static Func<DbContext>? _factory;
     private static int _generation;
 
@@ -70,7 +77,6 @@ public static partial class Db
     {
         var bound = new FlowDatabase(write, read, Interlocked.Increment(ref _generation), services);
         Flow.Value = bound;
-        Ambient.DatabaseServices ??= static () => Flow.Value?.Services;
         Ambient.DeclineTestApp();
         return bound;
     }

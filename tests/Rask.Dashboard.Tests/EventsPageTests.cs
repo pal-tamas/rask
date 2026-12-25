@@ -15,8 +15,9 @@ public sealed class EventsPageTests
     [Fact]
     public async Task The_catalogue_lists_each_handler_with_how_it_runs_and_its_waiting_rows()
     {
-        EventRegistry.ReplaceDurableHandlers(typeof(CatalogueTicks), [(typeof(CatalogueTicked), typeof(CatalogueTicks), static (_, _, _) => Task.CompletedTask)]);
-        EventRegistry.ReplaceImmediateHandlers(typeof(CatalogueTicks), [(typeof(CatalogueTicked), typeof(CatalogueTicks), static (_, _, _) => Task.CompletedTask)]);
+        using var events = EventTable.Isolate(withTheProcess: true);
+        events.ReplaceDurableHandlers(typeof(CatalogueTicks), [(typeof(CatalogueTicked), typeof(CatalogueTicks), static (_, _, _) => Task.CompletedTask)]);
+        events.ReplaceImmediateHandlers(typeof(CatalogueTicks), [(typeof(CatalogueTicked), typeof(CatalogueTicks), static (_, _, _) => Task.CompletedTask)]);
         await using var h = new DashboardHarness(Batteries.Outbox);
         var stored = $"{EventRegistry.NameOf(typeof(CatalogueTicks))}:{EventRegistry.NameOf(typeof(CatalogueTicked))}";
         await using (var db = h.NewContext())

@@ -26,21 +26,13 @@ public sealed class KindChosenAfterRefusedSaveFramesTests
         await ws.SettledAsync();
         var choose = Regex.Match(html, "id=\"f-kind-" + kind.ToLowerInvariant() + "\"[^>]*data-rask-on-change=\"([^\"]+)\"").Groups[1].Value;
         var captured = new ConcurrentQueue<RaskDiagnosticEvent>();
-        var previous = RaskDiagnostics.Sink;
-        RaskDiagnostics.Sink = captured.Enqueue;
+        using var capture = RaskDiagnostics.Capture(captured.Enqueue);
 
         List<string> frames;
-        try
-        {
-            await ws.SendJsonAsync(new { id = choose, value = kind }, ct: TestContext.Current.CancellationToken);
-            frames = await ws.SettledAsync();
-            await host.Store.Snapshot().Single().RequestRender();
-            frames.AddRange(await ws.SettledAsync());
-        }
-        finally
-        {
-            RaskDiagnostics.Sink = previous;
-        }
+        await ws.SendJsonAsync(new { id = choose, value = kind }, ct: TestContext.Current.CancellationToken);
+        frames = await ws.SettledAsync();
+        await host.Store.Snapshot().Single().RequestRender();
+        frames.AddRange(await ws.SettledAsync());
 
         var replies = frames.Where(static frame => !frame.StartsWith("{\"type\":\"ack\"", StringComparison.Ordinal)).ToList();
         var said = captured.Where(static e => string.Equals(e.Category, "Rask.Live", StringComparison.Ordinal)).Select(static e => e.Message);

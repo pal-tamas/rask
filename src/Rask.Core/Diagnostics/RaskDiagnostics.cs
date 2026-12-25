@@ -9,10 +9,9 @@ namespace Rask.Core.Diagnostics;
 ///     writing to <see cref="Console.Error" /> directly.
 ///     <para>
 ///         The default <see cref="Sink" /> reproduces the historical <c>Console.Error</c> behaviour, so an
-///         unconfigured app is unchanged. A host (via the server/WASM hosting layer, which can see these
-///         internals) bridges <see cref="Sink" /> once at startup to route every framework diagnostic into
-///         its own <c>ILogger</c> / metrics pipeline; a test swaps in a capturing sink and restores the
-///         previous one afterwards. Kept <c>internal</c> for now: the public, documented host-facing knob
+///         unconfigured app is unchanged. A server host keeps a sink of its own (<see cref="UseForHost" />), so what its
+///         work reports goes to its own <c>ILogger</c> pipeline and not another host's in the process; a test captures
+///         what its own flow reports (<see cref="Capture" />) without touching anybody else's. Kept <c>internal</c> for now: the public, documented host-facing knob
 ///         is introduced by the server-side observability layer that consumes this seam.
 ///     </para>
 /// </summary>
@@ -23,14 +22,78 @@ internal static class RaskDiagnostics
     private static readonly ReportedOnce Global = new();
     private static readonly AsyncLocal<ReportedOnce?> Scoped = new();
 
+    // A test's own sink, for its flow alone (Capture), and how many are open: while none is, a report never reads the
+    // flow.
+    private static readonly AsyncLocal<Action<RaskDiagnosticEvent>?> Captured = new();
+    private static int _captures;
+
+    // Whether any host keeps a sink of its own (UseForHost): until one does, a report never looks up the work's host.
+    private static int _hostSinks;
+
     /// <summary>
     ///     Where framework diagnostics go. Defaults to a <see cref="Console.Error" /> writer (matching the
     ///     framework's prior <c>"…: {ex}"</c> stderr format). A host bridges this to structured logging; a
-    ///     test swaps in a capturing sink and restores the previous value. Set to <c>null</c> to silence
+    ///     test captures its own flow's instead (<see cref="Capture" />). Set to <c>null</c> to silence
     ///     framework diagnostics entirely. Read into a local before invocation, so reassigning it
     ///     concurrently with a <see cref="Report" /> is safe.
     /// </summary>
+    /// <remarks>
+    ///     The process's: what a report goes to when neither the flow (<see cref="Capture" />) nor the host whose work
+    ///     reports it (<see cref="UseForHost" />) has a sink of its own.
+    /// </remarks>
     public static Action<RaskDiagnosticEvent>? Sink { get; set; } = WriteToStandardError;
+
+    /// <summary>
+    ///     Makes <paramref name="sink" /> where the diagnostics of the host whose services are <paramref name="services" />
+    ///     go — reported in its work, so two hosts in one process each log their own. False when the host registered
+    ///     no <see cref="HostDiagnostics" />.
+    /// </summary>
+    internal static bool UseForHost(IServiceProvider services, Action<RaskDiagnosticEvent> sink)
+    {
+        if (services.GetService(typeof(HostDiagnostics)) is not HostDiagnostics host)
+        {
+            return false;
+        }
+
+        host.Sink = sink;
+        Volatile.Write(ref _hostSinks, 1);
+        return true;
+    }
+
+    /// <summary>
+    ///     Sends what the calling flow reports — the test that calls it, and what it awaits or starts — to
+    ///     <paramref name="sink" /> until the returned scope is disposed — and to a capture the flow had open already, so
+    ///     nested captures each hear it. Test seam: <see cref="Sink" /> is every other test's too.
+    /// </summary>
+    internal static IDisposable Capture(Action<RaskDiagnosticEvent> sink)
+    {
+        ArgumentNullException.ThrowIfNull(sink);
+        var previous = Captured.Value;
+        Captured.Value = previous is null ? sink : e =>
+        {
+            sink(e);
+            previous(e);
+        };
+        Interlocked.Increment(ref _captures);
+        return new CaptureScope(previous);
+    }
+
+    // The flow's own sink, else the reporting work's host's, else the process's.
+    private static Action<RaskDiagnosticEvent>? Target()
+    {
+        if (Volatile.Read(ref _captures) != 0 && Captured.Value is { } captured)
+        {
+            return captured;
+        }
+
+        if (Volatile.Read(ref _hostSinks) != 0
+            && Ambient.Services?.GetService(typeof(HostDiagnostics)) is HostDiagnostics { Sink: { } host })
+        {
+            return host;
+        }
+
+        return Sink;
+    }
 
     /// <summary>
     ///     Surface a framework diagnostic through the active <see cref="Sink" />. A no-op when the sink
@@ -39,7 +102,7 @@ internal static class RaskDiagnostics
     public static void Report(RaskLogLevel level, string category, string message, Exception? exception = null)
     {
         // Snapshot the settable sink so a concurrent reassignment can't null it out mid-call.
-        var sink = Sink;
+        var sink = Target();
         var diagnostic = new RaskDiagnosticEvent(level, category, message, exception);
         DevTools.RaskDevToolsHook.Active?.DiagnosticReported(diagnostic);
         sink?.Invoke(diagnostic);
@@ -63,7 +126,7 @@ internal static class RaskDiagnostics
         Exception? exception = null)
     {
         // Nothing to deliver to, so don't burn the dedup key — a later, real sink should still see it.
-        var sink = Sink;
+        var sink = Target();
         if (sink is null)
         {
             return;
@@ -120,6 +183,21 @@ internal static class RaskDiagnostics
         var before = Scoped.Value;
         Scoped.Value = new ReportedOnce();
         return new ReportOnceScope(before);
+    }
+
+    // Puts back the sink the flow had before Capture.
+    private sealed class CaptureScope(Action<RaskDiagnosticEvent>? previous) : IDisposable
+    {
+        private int _disposed;
+
+        public void Dispose()
+        {
+            if (Interlocked.Exchange(ref _disposed, 1) == 0)
+            {
+                Captured.Value = previous;
+                Interlocked.Decrement(ref _captures);
+            }
+        }
     }
 
     /// <summary>Puts back the record the flow had before <see cref="BeginReportOnceScope" />.</summary>

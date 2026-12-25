@@ -16,7 +16,7 @@ public class BrowserLocaleTests
     public async Task A_browser_in_another_locale_formats_as_the_document_does_when_no_culture_is_configured()
     {
         using var browser = ProcessCulture.Set("hu-HU");
-        RaskCulture.ResetForTests();
+        using var off = RaskCulture.UseInFlow(false);
         var (session, services) = WasmSessionHarness.NewSession<MonthTitle>(
             configure: s => s.AddRaskCulture(lifetime: ServiceLifetime.Singleton));
 
@@ -33,21 +33,14 @@ public class BrowserLocaleTests
     public async Task A_configured_culture_still_formats_in_the_language_negotiation_chose()
     {
         using var browser = ProcessCulture.Set("en-US");
-        try
-        {
-            var (session, services) = WasmSessionHarness.NewSession<MonthTitle>(
-                configure: s => s.AddRaskCulture(c => c.SupportedCultures.Add("hu"), ServiceLifetime.Singleton));
+        var (session, services) = WasmSessionHarness.NewSession<MonthTitle>(
+            configure: s => s.AddRaskCulture(c => c.SupportedCultures.Add("hu"), ServiceLifetime.Singleton));
 
-            WasmCultureSeeder.Seed(services);
-            var html = Html(await session.InitialRenderAsync());
+        WasmCultureSeeder.Seed(services);
+        var html = Html(await session.InitialRenderAsync());
 
-            Assert.Contains("<html lang=\"hu\"", html, StringComparison.Ordinal);
-            Assert.Equal("2026. október", MonthTitle.In(html));
-        }
-        finally
-        {
-            RaskCulture.ResetForTests();
-        }
+        Assert.Contains("<html lang=\"hu\"", html, StringComparison.Ordinal);
+        Assert.Equal("2026. október", MonthTitle.In(html));
     }
 
     private static string Html(byte[] frame)

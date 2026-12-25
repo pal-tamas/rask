@@ -320,9 +320,8 @@ public partial class UiSelectAskedSearchTests
     public async Task Two_selects_on_one_page_may_key_their_options_alike()
     {
         var reports = new List<RaskDiagnosticEvent>();
-        var previous = RaskDiagnostics.Sink;
         RaskDiagnostics.ResetReportOnceForTests();
-        RaskDiagnostics.Sink = reports.Add;
+        using var capture = RaskDiagnostics.Capture(reports.Add);
         string[] rows;
         try
         {
@@ -341,7 +340,6 @@ public partial class UiSelectAskedSearchTests
         }
         finally
         {
-            RaskDiagnostics.Sink = previous;
             RaskDiagnostics.ResetReportOnceForTests();
         }
 
@@ -354,9 +352,8 @@ public partial class UiSelectAskedSearchTests
     public async Task Selects_in_the_rows_of_an_operation_form_may_key_their_options_alike()
     {
         var reports = new List<RaskDiagnosticEvent>();
-        var previous = RaskDiagnostics.Sink;
         RaskDiagnostics.ResetReportOnceForTests();
-        RaskDiagnostics.Sink = reports.Add;
+        using var capture = RaskDiagnostics.Capture(reports.Add);
         try
         {
             var page = Rendered.Visit("/ui-operation-form/fuel-rows");
@@ -366,7 +363,6 @@ public partial class UiSelectAskedSearchTests
         }
         finally
         {
-            RaskDiagnostics.Sink = previous;
             RaskDiagnostics.ResetReportOnceForTests();
         }
 

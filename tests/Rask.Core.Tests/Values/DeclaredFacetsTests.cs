@@ -33,9 +33,9 @@ public sealed class DeclaredFacetsTests : IDisposable
             _ => null,
         });
 
-    public DeclaredFacetsTests() => RaskCulture.IsEnabled = true;
+    private readonly IDisposable _cultures = RaskCulture.UseInFlow(true);
 
-    public void Dispose() => RaskCulture.ResetForTests();
+    public void Dispose() => _cultures.Dispose();
 
     [Fact]
     [RestoreCulture]

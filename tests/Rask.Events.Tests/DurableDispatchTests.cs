@@ -57,8 +57,9 @@ public sealed class DurableDispatchTests
     [Fact]
     public async Task Without_a_store_a_durable_handler_runs_in_memory_when_its_event_is_published()
     {
+        using var events = EventTable.Isolate(withTheProcess: true);
         var log = new List<string>();
-        EventRegistry.ReplaceDurableHandlers(new object(), [(typeof(NoStoreEvent), typeof(Receipt), Notes(log, "receipt"))]);
+        events.ReplaceDurableHandlers(new object(), [(typeof(NoStoreEvent), typeof(Receipt), Notes(log, "receipt"))]);
 
         await Publisher().Publish(new NoStoreEvent(1), TestContext.Current.CancellationToken);
 
@@ -68,9 +69,10 @@ public sealed class DurableDispatchTests
     [Fact]
     public async Task With_a_store_publishing_hands_it_every_durable_handler_and_runs_none_here()
     {
+        using var events = EventTable.Isolate(withTheProcess: true);
         var log = new List<string>();
         var store = new RecordingStore();
-        EventRegistry.ReplaceDurableHandlers(new object(),
+        events.ReplaceDurableHandlers(new object(),
         [
             (typeof(StoredEvent), typeof(Receipt), Notes(log, "receipt")),
             (typeof(StoredEvent), typeof(Charge), Notes(log, "charge")),
@@ -85,8 +87,9 @@ public sealed class DurableDispatchTests
     [Fact]
     public async Task An_event_its_save_already_stored_is_not_stored_again_when_published_after_the_commit()
     {
+        using var events = EventTable.Isolate(withTheProcess: true);
         var store = new RecordingStore();
-        EventRegistry.ReplaceDurableHandlers(new object(), [(typeof(AlreadyStored), typeof(Receipt), Notes([], "receipt"))]);
+        events.ReplaceDurableHandlers(new object(), [(typeof(AlreadyStored), typeof(Receipt), Notes([], "receipt"))]);
         var e = new AlreadyStored(1);
         DurableEvents.MarkStored(e);
 
@@ -98,11 +101,12 @@ public sealed class DurableDispatchTests
     [Fact]
     public void Replacing_the_durable_group_drops_a_handler_it_no_longer_registers()
     {
+        using var events = EventTable.Isolate(withTheProcess: true);
         var key = new object();
-        EventRegistry.ReplaceDurableHandlers(key, [(typeof(Dropped), typeof(Receipt), Notes([], "receipt"))]);
+        events.ReplaceDurableHandlers(key, [(typeof(Dropped), typeof(Receipt), Notes([], "receipt"))]);
         var name = Assert.Single(EventRegistry.DurableHandlersOf(typeof(Dropped)));
 
-        EventRegistry.ReplaceDurableHandlers(key, []);
+        events.ReplaceDurableHandlers(key, []);
 
         Assert.Empty(EventRegistry.DurableHandlersOf(typeof(Dropped)));
         Assert.Null(EventRegistry.FindDurableHandler(name));

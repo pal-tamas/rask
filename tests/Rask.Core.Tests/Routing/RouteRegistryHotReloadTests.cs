@@ -15,14 +15,15 @@ public class RouteRegistryHotReloadTests : IDisposable
     private static readonly object _asmOne = new();
     private static readonly object _asmTwo = new();
 
-    public RouteRegistryHotReloadTests() => RouteRegistry.Reset();
-    public void Dispose() => RouteRegistry.Reset();
+    private readonly RouteTable _routes = RouteTable.Isolate();
+
+    public void Dispose() => _routes.Dispose();
 
     [Fact]
     public void Replacing_the_same_key_twice_replaces_rather_than_appends()
     {
-        RouteRegistry.Replace(_asmOne, new[] { new RouteRegistration(typeof(A), "/a", null) });
-        RouteRegistry.Replace(_asmOne, new[] { new RouteRegistration(typeof(A), "/a2", null) });
+        _routes.Replace(_asmOne, new[] { new RouteRegistration(typeof(A), "/a", null) });
+        _routes.Replace(_asmOne, new[] { new RouteRegistration(typeof(A), "/a2", null) });
 
         // The whole point: Add() would have left two nodes for A here.
         var route = Assert.Single(RouteRegistry.BuildTree());
@@ -33,12 +34,12 @@ public class RouteRegistryHotReloadTests : IDisposable
     [Fact]
     public void Replacing_drops_a_route_deleted_from_the_group()
     {
-        RouteRegistry.Replace(_asmOne, new[]
+        _routes.Replace(_asmOne, new[]
         {
             new RouteRegistration(typeof(A), "/a", null), new RouteRegistration(typeof(B), "/b", null)
         });
 
-        RouteRegistry.Replace(_asmOne, new[] { new RouteRegistration(typeof(A), "/a", null) });
+        _routes.Replace(_asmOne, new[] { new RouteRegistration(typeof(A), "/a", null) });
 
         var route = Assert.Single(RouteRegistry.BuildTree());
         Assert.Equal(typeof(A), route.PageType);
@@ -49,10 +50,10 @@ public class RouteRegistryHotReloadTests : IDisposable
     {
         // Two assemblies each contribute routes; refreshing one must not disturb the other. A
         // clear-then-reinvoke-everything design would drop whichever assembly refreshed first.
-        RouteRegistry.Replace(_asmOne, new[] { new RouteRegistration(typeof(A), "/a", null) });
-        RouteRegistry.Replace(_asmTwo, new[] { new RouteRegistration(typeof(B), "/b", null) });
+        _routes.Replace(_asmOne, new[] { new RouteRegistration(typeof(A), "/a", null) });
+        _routes.Replace(_asmTwo, new[] { new RouteRegistration(typeof(B), "/b", null) });
 
-        RouteRegistry.Replace(_asmOne, new[] { new RouteRegistration(typeof(A), "/a2", null) });
+        _routes.Replace(_asmOne, new[] { new RouteRegistration(typeof(A), "/a2", null) });
 
         var tree = RouteRegistry.BuildTree();
         Assert.Equal(2, tree.Count);
@@ -63,10 +64,10 @@ public class RouteRegistryHotReloadTests : IDisposable
     [Fact]
     public void Replacing_preserves_manually_added_registrations()
     {
-        RouteRegistry.Add(new[] { new RouteRegistration(typeof(C), "/c", null) });
-        RouteRegistry.Replace(_asmOne, new[] { new RouteRegistration(typeof(A), "/a", null) });
+        _routes.Add(new[] { new RouteRegistration(typeof(C), "/c", null) });
+        _routes.Replace(_asmOne, new[] { new RouteRegistration(typeof(A), "/a", null) });
 
-        RouteRegistry.Replace(_asmOne, new[] { new RouteRegistration(typeof(A), "/a2", null) });
+        _routes.Replace(_asmOne, new[] { new RouteRegistration(typeof(A), "/a2", null) });
 
         var tree = RouteRegistry.BuildTree();
         Assert.Equal(2, tree.Count);
@@ -79,10 +80,10 @@ public class RouteRegistryHotReloadTests : IDisposable
         // The sharp edge. _defaultFallback is seeded once by RaskDefaultFallback's
         // [ModuleInitializer], which never re-runs — so a refresh implemented via Reset() would
         // make every 404 after the first hot reload an unhandled route, invisibly.
-        RouteRegistry.SetDefaultFallback(typeof(Fallback));
-        RouteRegistry.Replace(_asmOne, new[] { new RouteRegistration(typeof(A), "/a", null) });
+        _routes.SetDefaultFallback(typeof(Fallback));
+        _routes.Replace(_asmOne, new[] { new RouteRegistration(typeof(A), "/a", null) });
 
-        RouteRegistry.Replace(_asmOne, new[] { new RouteRegistration(typeof(A), "/a2", null) });
+        _routes.Replace(_asmOne, new[] { new RouteRegistration(typeof(A), "/a2", null) });
 
         var tree = RouteRegistry.BuildTree();
         Assert.Contains(tree, r => r.PageType == typeof(Fallback)
@@ -92,10 +93,10 @@ public class RouteRegistryHotReloadTests : IDisposable
     [Fact]
     public void Replacing_invalidates_the_tree_cache()
     {
-        RouteRegistry.Replace(_asmOne, new[] { new RouteRegistration(typeof(A), "/a", null) });
+        _routes.Replace(_asmOne, new[] { new RouteRegistration(typeof(A), "/a", null) });
         var before = RouteRegistry.BuildTree();
 
-        RouteRegistry.Replace(_asmOne, new[] { new RouteRegistration(typeof(A), "/a2", null) });
+        _routes.Replace(_asmOne, new[] { new RouteRegistration(typeof(A), "/a2", null) });
         var after = RouteRegistry.BuildTree();
 
         Assert.NotSame(before, after);
@@ -108,10 +109,10 @@ public class RouteRegistryHotReloadTests : IDisposable
         // Every RefreshAll() re-runs on every apply, including reloads that touched no route at
         // all. Re-registering identical content must not churn the tree.
         var items = new[] { new RouteRegistration(typeof(A), "/a", null) };
-        RouteRegistry.Replace(_asmOne, items);
+        _routes.Replace(_asmOne, items);
         var before = RouteRegistry.BuildTree();
 
-        RouteRegistry.Replace(_asmOne, new[] { new RouteRegistration(typeof(A), "/a", null) });
+        _routes.Replace(_asmOne, new[] { new RouteRegistration(typeof(A), "/a", null) });
 
         Assert.Same(before, RouteRegistry.BuildTree());
     }
@@ -119,12 +120,12 @@ public class RouteRegistryHotReloadTests : IDisposable
     [Fact]
     public void Replacing_preserves_parent_child_nesting()
     {
-        RouteRegistry.Replace(_asmOne, new[]
+        _routes.Replace(_asmOne, new[]
         {
             new RouteRegistration(typeof(A), "/a", null), new RouteRegistration(typeof(B), "b", typeof(A))
         });
 
-        RouteRegistry.Replace(_asmOne, new[]
+        _routes.Replace(_asmOne, new[]
         {
             new RouteRegistration(typeof(A), "/a", null), new RouteRegistration(typeof(B), "b2", typeof(A))
         });
@@ -140,8 +141,8 @@ public class RouteRegistryHotReloadTests : IDisposable
     public void Add_still_appends_its_routes()
     {
         // Regression guard: Replace must not have changed Add's public contract.
-        RouteRegistry.Add(new[] { new RouteRegistration(typeof(A), "/a", null) });
-        RouteRegistry.Add(new[] { new RouteRegistration(typeof(B), "/b", null) });
+        _routes.Add(new[] { new RouteRegistration(typeof(A), "/a", null) });
+        _routes.Add(new[] { new RouteRegistration(typeof(B), "/b", null) });
 
         Assert.Equal(2, RouteRegistry.BuildTree().Count);
     }
@@ -150,8 +151,8 @@ public class RouteRegistryHotReloadTests : IDisposable
     public void Replacing_with_null_arguments_throws()
     {
         Assert.Throws<ArgumentNullException>(() =>
-            RouteRegistry.Replace(null!, Array.Empty<RouteRegistration>()));
-        Assert.Throws<ArgumentNullException>(() => RouteRegistry.Replace(_asmOne, null!));
+            _routes.Replace(null!, Array.Empty<RouteRegistration>()));
+        Assert.Throws<ArgumentNullException>(() => _routes.Replace(_asmOne, null!));
     }
 
     private sealed class A;

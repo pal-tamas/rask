@@ -342,6 +342,10 @@ public static partial class BuilderRuntime
         }
 
         slots.RemoveRange(write, slots.Count - write);
+        if (slots.Count == 0)
+        {
+            DropOrphanedWatches();
+        }
     }
 
     /// <summary>
@@ -408,6 +412,10 @@ public static partial class BuilderRuntime
         }
 
         slots.RemoveRange(depth, slots.Count - depth);
+        if (slots.Count == 0)
+        {
+            DropOrphanedWatches();
+        }
     }
 
     // ---- Entry construction ----------------------------------------------------------------------

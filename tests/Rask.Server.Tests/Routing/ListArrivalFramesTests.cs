@@ -211,9 +211,12 @@ public sealed class ListArrivalFramesTests(ITestOutputHelper output)
         RaskTestHost.Create<ListArrivalApp>(
             configureServices: services => services.AddSingleton(store), environment: "Development", configureServer: configure);
 
-    private sealed class Arrival(RaskTestHost host, WebSocket ws, ITestOutputHelper output, Action restoreSink) : IAsyncDisposable
+    private sealed class Arrival(
+        RaskTestHost host, WebSocket ws, ITestOutputHelper output, ConcurrentQueue<RaskDiagnosticEvent> said, IDisposable capture)
+        : IAsyncDisposable
     {
-        private readonly ConcurrentQueue<RaskDiagnosticEvent> _said = new();
+        private readonly ConcurrentQueue<RaskDiagnosticEvent> _said = said;
+        private readonly IDisposable _capture = capture;
 
         public string Html { get; private init; } = string.Empty;
 
@@ -224,15 +227,15 @@ public sealed class ListArrivalFramesTests(ITestOutputHelper output)
         public static async Task<Arrival> Open(
             ListArrivalStore store, string path, ITestOutputHelper output, Action<RaskServerOptions>? configure = null)
         {
+            // Before the host's work starts: its requests and its socket carry this flow's capture.
+            var said = new ConcurrentQueue<RaskDiagnosticEvent>();
+            var capture = RaskDiagnostics.Capture(said.Enqueue);
             var host = Host(store, configure);
             var html = await host.Http.GetStringAsync(path);
             var sessionId = MarkupAssert.SessionId(html);
             var ws = await host.WebSockets.ConnectAsync(host.WebSocketUri, CancellationToken.None);
 
-            // After the host is up: mapping it points the sink at its own logger.
-            var previous = RaskDiagnostics.Sink;
-            var arrival = new Arrival(host, ws, output, () => RaskDiagnostics.Sink = previous) { Html = html };
-            RaskDiagnostics.Sink = arrival._said.Enqueue;
+            var arrival = new Arrival(host, ws, output, said, capture) { Html = html };
             await ws.SendJsonAsync(new { type = "hello", session = sessionId });
             await ws.AttachedAsync(host, sessionId);
             output.WriteLine($"GET {path}: {Encoding.UTF8.GetByteCount(html)} B ({Deflated(html)} B deflated)");
@@ -289,7 +292,7 @@ public sealed class ListArrivalFramesTests(ITestOutputHelper output)
 
         public async ValueTask DisposeAsync()
         {
-            restoreSink();
+            _capture.Dispose();
             try
             {
                 if (ws.State == WebSocketState.Open)

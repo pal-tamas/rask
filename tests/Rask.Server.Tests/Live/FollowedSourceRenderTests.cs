@@ -177,15 +177,22 @@ public sealed class FollowedSourceRenderTests
         Assert.DoesNotContain(page.Heard, static e => e.Exception is not null || e.Level >= RaskLogLevel.Error);
     }
 
-    private sealed class Page(RaskTestHost host, WebSocket ws, string html, Action restoreSink) : IAsyncDisposable
+    private sealed class Page(
+        RaskTestHost host, WebSocket ws, string html, ConcurrentQueue<RaskDiagnosticEvent> heard, IDisposable capture)
+        : IAsyncDisposable
     {
-        private readonly ConcurrentQueue<RaskDiagnosticEvent> _heard = new();
+        private readonly ConcurrentQueue<RaskDiagnosticEvent> _heard = heard;
+        private readonly IDisposable _capture = capture;
 
         /// <summary>Everything the framework reported while this page was open.</summary>
         public RaskDiagnosticEvent[] Heard => [.. _heard];
 
         public static async Task<Page> Open(PumpBoard board, Action<RaskServerOptions>? configure = null)
         {
+            // Before the host's work starts: its requests and its socket carry this flow's capture.
+            var heard = new ConcurrentQueue<RaskDiagnosticEvent>();
+            var capture = RaskDiagnostics.Capture(heard.Enqueue);
+
             // Whole pages, so a frame says everything the reader sees.
             var host = RaskTestHost.Create<BoardApp>(
                 configureServices: services => services.AddSingleton(board),
@@ -195,10 +202,7 @@ public sealed class FollowedSourceRenderTests
             var sessionId = MarkupAssert.SessionId(html);
             var ws = await host.WebSockets.ConnectAsync(host.WebSocketUri, CancellationToken.None);
 
-            // After the host is up: mapping it points the sink at its own logger.
-            var previous = RaskDiagnostics.Sink;
-            var page = new Page(host, ws, html, () => RaskDiagnostics.Sink = previous);
-            RaskDiagnostics.Sink = page._heard.Enqueue;
+            var page = new Page(host, ws, html, heard, capture);
             await ws.SendJsonAsync(new { type = "hello", session = sessionId });
             await ws.AttachedAsync(host, sessionId);
             return page;
@@ -231,7 +235,7 @@ public sealed class FollowedSourceRenderTests
 
         public async ValueTask DisposeAsync()
         {
-            restoreSink();
+            _capture.Dispose();
             try
             {
                 if (ws.State == WebSocketState.Open)

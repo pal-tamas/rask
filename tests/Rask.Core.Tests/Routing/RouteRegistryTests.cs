@@ -5,8 +5,9 @@ namespace Rask.Core.Tests.Routing;
 [Collection("RouteRegistry")]
 public class RouteRegistryTests : IDisposable
 {
-    public RouteRegistryTests() => RouteRegistry.Reset();
-    public void Dispose() => RouteRegistry.Reset();
+    private readonly RouteTable _routes = RouteTable.Isolate();
+
+    public void Dispose() => _routes.Dispose();
 
     [Fact]
     public void With_no_registrations_the_tree_is_empty() => Assert.Empty(RouteRegistry.BuildTree());
@@ -14,7 +15,7 @@ public class RouteRegistryTests : IDisposable
     [Fact]
     public void Flat_registrations_are_all_roots()
     {
-        RouteRegistry.Add(new[]
+        _routes.Add(new[]
         {
             new RouteRegistration(typeof(A), "/a", null), new RouteRegistration(typeof(B), "/b", null)
         });
@@ -30,7 +31,7 @@ public class RouteRegistryTests : IDisposable
     [Fact]
     public void Nested_registrations_build_children_under_their_parent()
     {
-        RouteRegistry.Add(new[]
+        _routes.Add(new[]
         {
             new RouteRegistration(typeof(A), "/a", null), new RouteRegistration(typeof(B), "b", typeof(A)),
             new RouteRegistration(typeof(C), "c", typeof(A))
@@ -49,7 +50,7 @@ public class RouteRegistryTests : IDisposable
     [Fact]
     public void An_orphan_child_is_dropped_from_the_tree()
     {
-        RouteRegistry.Add(new[]
+        _routes.Add(new[]
         {
             new RouteRegistration(typeof(A), "/a", null),
             new RouteRegistration(typeof(B), "b", typeof(C)) // C never registered
@@ -65,7 +66,7 @@ public class RouteRegistryTests : IDisposable
     [Fact]
     public void The_tree_is_cached_across_calls()
     {
-        RouteRegistry.Add(new[] { new RouteRegistration(typeof(A), "/a", null) });
+        _routes.Add(new[] { new RouteRegistration(typeof(A), "/a", null) });
 
         var first = RouteRegistry.BuildTree();
         var second = RouteRegistry.BuildTree();
@@ -76,10 +77,10 @@ public class RouteRegistryTests : IDisposable
     [Fact]
     public void Adding_after_building_the_tree_invalidates_the_cache()
     {
-        RouteRegistry.Add(new[] { new RouteRegistration(typeof(A), "/a", null) });
+        _routes.Add(new[] { new RouteRegistration(typeof(A), "/a", null) });
         var first = RouteRegistry.BuildTree();
 
-        RouteRegistry.Add(new[] { new RouteRegistration(typeof(B), "/b", null) });
+        _routes.Add(new[] { new RouteRegistration(typeof(B), "/b", null) });
         var second = RouteRegistry.BuildTree();
 
         Assert.NotSame(first, second);

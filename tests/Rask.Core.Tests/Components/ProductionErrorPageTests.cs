@@ -106,27 +106,19 @@ public partial class ProductionErrorPageTests
     {
         var thrown = Leaking();
         var logged = new List<RaskDiagnosticEvent>();
-        var previous = RaskDiagnostics.Sink;
-        RaskDiagnostics.Sink = line =>
+        using var capture = RaskDiagnostics.Capture(line =>
         {
             lock (logged)
             {
                 logged.Add(line);
             }
-        };
+        });
 
-        try
+        await Task.Run(() =>
         {
-            await Task.Run(() =>
-            {
-                ErrorReference.RenderingForNobody();
-                ErrorReference.Of(thrown, "an error boundary from a lifecycle hook");
-            }, TestContext.Current.CancellationToken);
-        }
-        finally
-        {
-            RaskDiagnostics.Sink = previous;
-        }
+            ErrorReference.RenderingForNobody();
+            ErrorReference.Of(thrown, "an error boundary from a lifecycle hook");
+        }, TestContext.Current.CancellationToken);
 
         var line = Assert.Single(logged, line => line.Message.Contains("hunter2", StringComparison.Ordinal));
         Assert.Equal(RaskLogLevel.Information, line.Level);
@@ -213,25 +205,17 @@ public partial class ProductionErrorPageTests
     private static (string Html, List<RaskDiagnosticEvent> Logged) Lines(Func<string> act, string text)
     {
         var captured = new List<RaskDiagnosticEvent>();
-        var previous = RaskDiagnostics.Sink;
-        RaskDiagnostics.Sink = line =>
+        using var capture = RaskDiagnostics.Capture(line =>
         {
             lock (captured)
             {
                 captured.Add(line);
             }
-        };
-        try
+        });
+        var html = act();
+        lock (captured)
         {
-            var html = act();
-            lock (captured)
-            {
-                return (html, captured.Where(line => line.Message.Contains(text, StringComparison.Ordinal)).ToList());
-            }
-        }
-        finally
-        {
-            RaskDiagnostics.Sink = previous;
+            return (html, captured.Where(line => line.Message.Contains(text, StringComparison.Ordinal)).ToList());
         }
     }
 
@@ -240,25 +224,17 @@ public partial class ProductionErrorPageTests
     private static (string Html, List<RaskDiagnosticEvent> Logged) Reported(Exception thrown, Func<string> act)
     {
         var captured = new List<RaskDiagnosticEvent>();
-        var previous = RaskDiagnostics.Sink;
-        RaskDiagnostics.Sink = line =>
+        using var capture = RaskDiagnostics.Capture(line =>
         {
             lock (captured)
             {
                 captured.Add(line);
             }
-        };
-        try
+        });
+        var html = act();
+        lock (captured)
         {
-            var html = act();
-            lock (captured)
-            {
-                return (html, captured.Where(line => ReferenceEquals(line.Exception, thrown)).ToList());
-            }
-        }
-        finally
-        {
-            RaskDiagnostics.Sink = previous;
+            return (html, captured.Where(line => ReferenceEquals(line.Exception, thrown)).ToList());
         }
     }
 

@@ -17,12 +17,12 @@ using static Rask.Markup;
 [Collection(CultureCollection.Name)]
 public partial class NotFoundPageLanguageTests : IDisposable
 {
-    public NotFoundPageLanguageTests() => RaskCulture.IsEnabled = true;
+    private readonly IDisposable _cultures = RaskCulture.UseInFlow(true);
 
     public void Dispose()
     {
         RaskStrings.ResetForTests();
-        RaskCulture.ResetForTests();
+        _cultures.Dispose();
         GC.SuppressFinalize(this);
     }
 

@@ -1,158 +1,109 @@
-using System.Diagnostics.CodeAnalysis;
-
 namespace Rask.Core.Querying;
 
 /// <summary>
-///     The queries of this process's open pages, by the aggregates they read: a save reaches exactly the ones that
-///     read what it wrote, in every session — each reads again in its own session, under its own user and tenant.
+///     The queries of the open pages, per host (<see cref="LiveQueryTable" />): a query is held in the table of the host
+///     whose work built it, and a save in a host's work reaches that host's — a save no host's work makes, every one.
 /// </summary>
-/// <remarks>Held weakly: a page that went without unmounting keeps nothing alive.</remarks>
 internal static class LiveQueries
 {
     private static readonly Lock Gate = new();
-    private static readonly Dictionary<Type, List<Held>> ByRead = [];
-    private static readonly List<Held> Unknown = [];
+    private static WeakReference<LiveQueryTable>[] _tables = [];
+    private static int _total;
 
-    private static volatile int _count;
+    /// <summary>The table of the pages no host's services built.</summary>
+    internal static LiveQueryTable Process { get; } = new();
 
-    /// <summary>Whether any page holds a query: false, and a save walks nothing for them.</summary>
-    internal static bool Any => _count > 0;
+    /// <summary>Whether any page of any host holds a query: false, and a save walks nothing for them.</summary>
+    internal static bool Any => Volatile.Read(ref _total) > 0;
 
-    /// <summary>How many queries are held: one removed, or found gone, is no longer counted.</summary>
-    internal static int Count => _count;
+    /// <summary>How many queries are held, in every table.</summary>
+    internal static int Count => Volatile.Read(ref _total);
 
-    /// <summary>Whether a query on an open page reads <paramref name="aggregate" />, or one whose reads are not known is open.</summary>
+    /// <summary>The table of the host whose services are <paramref name="services" />, else the process's.</summary>
+    internal static LiveQueryTable TableOf(IServiceProvider? services) =>
+        services?.GetService(typeof(LiveQueryTable)) as LiveQueryTable ?? Process;
+
+    /// <summary>Whether a query on an open page of any host reads <paramref name="aggregate" />.</summary>
     internal static bool IsRead(Type aggregate)
     {
-        lock (Gate)
+        foreach (var table in Tables())
         {
-            return Unknown.Count > 0 || (ByRead.TryGetValue(aggregate, out var queries) && queries.Count > 0);
+            if (table.IsRead(aggregate))
+            {
+                return true;
+            }
         }
+
+        return false;
     }
 
-    internal static void Add(ILiveQuery query, Type[]? reads)
+    /// <summary>Holds <paramref name="query" /> in the table of the work in progress's host, which it hands back.</summary>
+    internal static LiveQueryTable Add(ILiveQuery query, Type[]? reads)
     {
-        var held = new Held(query);
-        lock (Gate)
-        {
-            _count++;
-            if (reads is null)
-            {
-                Unknown.Add(held);
-                return;
-            }
-
-            foreach (var read in reads)
-            {
-                if (!ByRead.TryGetValue(read, out var queries))
-                {
-                    ByRead[read] = queries = [];
-                }
-
-                queries.Add(held);
-            }
-        }
+        var table = TableOf(Ambient.Services);
+        table.Add(query, reads);
+        return table;
     }
 
+    /// <summary>Lets go of <paramref name="query" />, in whichever table holds it.</summary>
     internal static void Remove(ILiveQuery query, Type[]? reads)
     {
-        lock (Gate)
+        foreach (var table in Tables())
         {
-            _count--;
-            if (reads is null)
-            {
-                Drop(Unknown, query);
-                return;
-            }
-
-            foreach (var read in reads)
-            {
-                if (ByRead.TryGetValue(read, out var queries))
-                {
-                    Drop(queries, query);
-                }
-            }
+            table.Remove(query, reads);
         }
     }
 
-    /// <summary>The queries that read any of <paramref name="types" />, and those whose reads are not known.</summary>
-    internal static ILiveQuery[] Reading(IReadOnlyCollection<Type> types)
+    /// <summary>
+    ///     The queries that read any of <paramref name="types" /> — in <paramref name="only" />'s table, or in every one when
+    ///     null — and those whose reads are not known.
+    /// </summary>
+    internal static ILiveQuery[] Reading(IReadOnlyCollection<Type> types, LiveQueryTable? only = null)
     {
-        var found = new HashSet<ILiveQuery>(ReferenceEqualityComparer.Instance);
-        lock (Gate)
+        if (only is not null)
         {
-            foreach (var type in types)
-            {
-                if (ByRead.TryGetValue(type, out var queries))
-                {
-                    Collect(queries, found);
-                }
-            }
-
-            Collect(Unknown, found);
+            return only.Reading(types);
         }
 
-        return [.. found];
+        List<ILiveQuery> all = [];
+        foreach (var table in Tables())
+        {
+            all.AddRange(table.Reading(types));
+        }
+
+        return [.. all];
     }
 
-    /// <summary>Every query whose component renders in <paramref name="session" />.</summary>
+    /// <summary>Every query whose component renders in <paramref name="session" />, whichever table holds it.</summary>
     internal static ILiveQuery[] Of(object session)
     {
-        var found = new HashSet<ILiveQuery>(ReferenceEqualityComparer.Instance);
+        List<ILiveQuery> all = [];
+        foreach (var table in Tables())
+        {
+            all.AddRange(table.Of(session));
+        }
+
+        return [.. all];
+    }
+
+    internal static void Know(LiveQueryTable table)
+    {
         lock (Gate)
         {
-            foreach (var queries in ByRead.Values)
-            {
-                Collect(queries, found);
-            }
-
-            Collect(Unknown, found);
+            _tables = [.. _tables.Where(static weak => weak.TryGetTarget(out _)), new WeakReference<LiveQueryTable>(table)];
         }
-
-        return [.. found.Where(query => ReferenceEquals(query.Owner.RenderHandle, session))];
     }
 
-    private static void Collect(List<Held> queries, HashSet<ILiveQuery> into)
+    internal static void Counted(int by) => Interlocked.Add(ref _total, by);
+
+    private static IEnumerable<LiveQueryTable> Tables()
     {
-        queries.RemoveAll(static held => Gone(held));
-        foreach (var held in queries)
+        foreach (var weak in Volatile.Read(ref _tables))
         {
-            if (held.TryGetTarget(out var query))
+            if (weak.TryGetTarget(out var table))
             {
-                into.Add(query);
+                yield return table;
             }
         }
-    }
-
-    private static void Drop(List<Held> queries, ILiveQuery query) =>
-        queries.RemoveAll(held => Gone(held) || (held.TryGetTarget(out var target) && ReferenceEquals(target, query)));
-
-    // Whether the query is gone: its page went without unmounting, and nothing called Remove for it. Counted out once,
-    // by whichever list finds it first: left counted, Any stayed true for the rest of the process, and every save walked
-    // the lists for nobody.
-    private static bool Gone(Held held)
-    {
-        if (held.TryGetTarget(out _))
-        {
-            return false;
-        }
-
-        if (!held.CountedOut)
-        {
-            held.CountedOut = true;
-            _count--;
-        }
-
-        return true;
-    }
-
-    // One query, as every list it reads in holds it.
-    private sealed class Held(ILiveQuery query)
-    {
-        private readonly WeakReference<ILiveQuery> _query = new(query);
-
-        public bool CountedOut { get; set; }
-
-        public bool TryGetTarget([NotNullWhen(true)] out ILiveQuery? query) => _query.TryGetTarget(out query);
     }
 }

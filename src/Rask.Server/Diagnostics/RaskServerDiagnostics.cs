@@ -13,11 +13,12 @@ namespace Rask.Server.Diagnostics;
 ///     Without this bridge the seam keeps its default behaviour (a plain <c>Console.Error</c> writer),
 ///     so logging is opt-in via the host but on by default for any Rask server app.
 ///     <para>
-///         <see cref="RaskDiagnostics.Sink" /> is a process-global seam, so in a multi-host process
-///         (e.g. a test run that spins up several <c>WebApplication</c>s) the most recently installed
-///         factory wins for all hosts. That is benign — diagnostics are still logged — and
-///         <see cref="Emit" /> never lets a logging fault (including a factory disposed by an earlier
-///         host's teardown) escape back into the framework's own catch blocks.
+///         Each host logs its own: what its work reports goes to its own factory (<see cref="RaskDiagnostics.UseForHost" />),
+///         so in a multi-host process (a test run that spins up several <c>WebApplication</c>s) one host's diagnostics
+///         never land in another's log. What no host's work reports — a timer's, a socket loop's outside any work —
+///         goes to the process's <see cref="RaskDiagnostics.Sink" />, which the most recently installed factory takes.
+///         <see cref="Emit" /> never lets a logging fault (including a factory disposed by an earlier host's teardown)
+///         escape back into the framework's own catch blocks.
 ///     </para>
 /// </summary>
 internal static partial class RaskServerDiagnostics
@@ -26,17 +27,19 @@ internal static partial class RaskServerDiagnostics
     private static ILoggerFactory? _factory;
 
     /// <summary>
-    ///     Routes <see cref="RaskDiagnostics.Sink" /> into <paramref name="factory" />. A no-op when no
+    ///     Routes the diagnostics of the host whose services are <paramref name="services" /> into its
+    ///     <see cref="ILoggerFactory" />, and the process's (<see cref="RaskDiagnostics.Sink" />) too. A no-op when no
     ///     logger factory is available (the seam then keeps its stderr default). Idempotent: re-installing
     ///     simply repoints at the latest factory.
     /// </summary>
-    public static void Install(ILoggerFactory? factory)
+    public static void Install(IServiceProvider services)
     {
-        if (factory is null)
+        if (services.GetService(typeof(ILoggerFactory)) is not ILoggerFactory factory)
         {
             return;
         }
 
+        RaskDiagnostics.UseForHost(services, e => Emit(factory, e));
         lock (Gate)
         {
             // Publish the factory before the sink so a concurrent Forward always sees a non-null factory.

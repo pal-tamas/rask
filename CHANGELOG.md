@@ -77,6 +77,28 @@ them until tagged releases begin.
   running, `ThreadPool.QueueUserWorkItem`) is an error.
 
 ### Changed
+- **BREAKING: `Ambient.FallbackServices` is no longer public** (Rask.Wire; 2026-12-25). The render in progress (Rask.Core),
+  the request in progress (Rask.Server) and a test's database (Rask.Data) are each set once, by their assembly's module
+  initializer — no first-wins `??=` on the hot path, and nothing a host or a test can swap for every other one in the
+  process. **Upgrading:** code that set `Ambient.FallbackServices` pushes its services instead (`Ambient.Enter(services)`).
+- **Several hosts in one process no longer share each other's state** (Rask.Core, Rask.Data, Rask.Server, Rask.Auth;
+  2026-12-25). What was process-wide now belongs to the host whose work reads it, flowing through the work's services
+  or its async flow; app call sites are unchanged:
+  - a save of the tenant or the user drops the `Tenant.Current` / `User.Current` rows of the saving app's database alone,
+    not every database's;
+  - a save reads again the live queries of the saving host's pages, not every host's, and a tenant's shared query
+    result is keyed by its database too — two apps' tenant 2 never share one;
+  - `LiveOptions.PathBase` and `MinifyScopedAssets`, the route table, the event and listener tables, the diagnostics
+    sink (each host logs its own), the `[Uninterruptible]` calls a host's drain waits for, `RaskCulture.App` and
+    `HomeRegion`, and what a host's own hosted services reach outside any work (`Events.Publish`, the `Secret` and
+    `Password` keepers, the password hasher) are the host's. Outside any host's work, a read is the process's value, as
+    before: the last host that set it, or the WASM/standalone one;
+  - class-watch scratch no longer outlives its render pass on a pooled thread.
+  Tests no longer swap process-wide tables: each takes a table or value of its own flow (`RouteTable.Isolate()`,
+  `EventTable.Isolate()`, `LiveOptions.Use(…)`, `RaskCulture.UseInFlow(…)`, `RaskDiagnostics.Capture(…)`).
+- **`CapturingDiagnostics` hears its own test** (Rask.Testing; 2026-12-25). A capture takes what the flow that installed
+  it reports — the test, what it awaits, and the work it starts, such as the host it drives in memory — and no longer
+  every diagnostic of the process: a test beside it is neither heard nor robbed of its own.
 - **`Country` and `Currency` are written to JSON as their ISO code** (Rask.Core; Eszaf, 2026-12-25). System.Text.Json
   wrote them as an object, `{"Code":"HU"}`, and a `Money` as `{"amount":12.5,"currency":{"code":"HUF"}}`; an API, a
   JSON column or a payload now carries `"HU"`, `"HUF"`, as a column stores them, and a `Dictionary<Currency, …>` is keyed

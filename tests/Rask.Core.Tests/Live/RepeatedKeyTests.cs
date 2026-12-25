@@ -113,9 +113,8 @@ public partial class RepeatedKeyTests
     public void A_key_written_twice_in_one_render_is_reported_once_naming_the_owner_and_the_row()
     {
         var captured = new List<RaskDiagnosticEvent>();
-        var previous = RaskDiagnostics.Sink;
         RaskDiagnostics.ResetReportOnceForTests();
-        RaskDiagnostics.Sink = captured.Add;
+        using var capture = RaskDiagnostics.Capture(captured.Add);
 
         try
         {
@@ -125,7 +124,6 @@ public partial class RepeatedKeyTests
         }
         finally
         {
-            RaskDiagnostics.Sink = previous;
             RaskDiagnostics.ResetReportOnceForTests();
         }
 

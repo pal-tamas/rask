@@ -1,19 +1,30 @@
 namespace Rask.Core.Live;
 
 /// <summary>
-///     Static accessor for the process-wide live options that back the content-addressed asset
-///     registries. Set by <c>AddRask()</c> / <c>MapRask&lt;TApp&gt;()</c> from the configured
-///     <see cref="RaskLiveOptions" />. <see cref="PathBase" /> and <see cref="MinifyScopedAssets" />
-///     live here because the <see cref="ScopedAssets.ScopedAssetRegistry" /> and
-///     <c>HeadAssetRegistry</c> build one shared, content-hashed bundle per process — not per session.
-///     The per-render <c>DiffMode</c>, by contrast, is carried on each <c>LiveSession</c>
-///     (see <see cref="LiveSessionBase" />) so concurrent hosts and parallel tests don't race a
-///     shared mutable field. Hosts that don't go through <c>AddRask()</c> (some standalone WASM
-///     bootstraps) can also write these properties directly.
+///     Static accessor for the live options that back the content-addressed asset registries and the URLs a page
+///     writes. A server host keeps its own (<c>MapRask&lt;TApp&gt;()</c> names them from its <see cref="RaskLiveOptions" />),
+///     read through the services of the work in progress, so two hosts in one process each write their own URLs and build
+///     their own bundle; outside any host's work — and in a host that never names one: a WASM app, a standalone bootstrap,
+///     a prerender — a read is the process's value, which the setters write. The per-render <c>DiffMode</c> is carried on
+///     each <c>LiveSession</c> (see <see cref="LiveSessionBase" />).
 /// </summary>
 public static class LiveOptions
 {
+    // The process's own values: a WASM app's, a standalone host's, a prerender's. A server host keeps its own
+    // (HostLiveOptions), so two hosts side by side never write each other's URLs or build each other's bundle; a test
+    // keeps its flow's (Use…). Outside any host's work and any such flow, a read is the process's.
     private static string _pathBase = string.Empty;
+    private static bool? _minify;
+    private static bool? _isDevelopment;
+
+    private static readonly FlowOverride<string> FlowPathBase = new();
+    private static readonly FlowOverride<bool?> FlowMinify = new();
+    private static readonly FlowOverride<bool?> FlowDevelopment = new();
+
+    // Whether a host has named a value of its own while another was the process's (sticky): until one has, a read is
+    // the one field read it always was.
+    private static int _hostsNamed;
+    private static int _hostsVary;
 
     /// <summary>
     ///     Resolved scoped-CSS minification switch read by <see cref="ScopedAssets.ScopedAssetRegistry" />
@@ -21,7 +32,31 @@ public static class LiveOptions
     ///     auto default from <see cref="RaskLiveOptions.MinifyScopedAssets" /> + the host environment; a
     ///     standalone host (or a test) can also set it directly.
     /// </summary>
-    public static bool? MinifyScopedAssets { get; set; }
+    /// <remarks>
+    ///     The host's whose work is in progress, once a host has resolved its own (<c>MapRask</c>) — the bundle is built,
+    ///     and cached, per value — else the process's, which this setter writes.
+    /// </remarks>
+    public static bool? MinifyScopedAssets
+    {
+        get
+        {
+            if (FlowMinify.TryGet(out var flow))
+            {
+                return flow;
+            }
+
+            return Volatile.Read(ref _hostsVary) == 0 ? _minify : Host()?.MinifyScopedAssets ?? _minify;
+        }
+
+        set
+        {
+            _minify = value;
+            if (Volatile.Read(ref _hostsNamed) != 0)
+            {
+                HostsVary();
+            }
+        }
+    }
 
     /// <summary>
     ///     Whether the app is running in Development, for a host that cannot say so itself — a browser (WASM) app
@@ -43,7 +78,11 @@ public static class LiveOptions
     ///     the first host to start once decided whether every later host's visitors were shown exception text.
     ///     This is the last word only where no host answered: a WASM app, a component rendered outside a host.
     /// </remarks>
-    public static bool? IsDevelopment { get; set; }
+    public static bool? IsDevelopment
+    {
+        get => FlowDevelopment.TryGet(out var flow) ? flow : _isDevelopment;
+        set => _isDevelopment = value;
+    }
 
     /// <summary>
     ///     The <see cref="AppContext" /> data name <see cref="PathBase" /> is also published under, for a package that
@@ -57,16 +96,124 @@ public static class LiveOptions
     internal const string PathBaseDataName = "Rask.PathBase";
 
     /// <summary>
+    ///     The <see cref="AppContext" /> data name a <see cref="Func{TResult}" /> answering <see cref="PathBase" /> for the
+    ///     work in progress is published under, once a host keeps a path base of its own — what Rask.Storage reads first.
+    /// </summary>
+    internal const string PathBaseReaderDataName = "Rask.PathBase.Reader";
+
+    /// <summary>
     ///     Active URL prefix (see <see cref="RaskLiveOptions.PathBase" />).
     ///     Always normalized: <c>""</c> or <c>"/segment"</c> (no trailing slash).
     /// </summary>
+    /// <remarks>
+    ///     The path base of the host whose work is in progress — a server host keeps its own, so two hosts in one
+    ///     process each write their own URLs — else the process's, which this setter writes: a WASM app's, a standalone
+    ///     host's, a prerender's.
+    /// </remarks>
     public static string PathBase
     {
-        get => _pathBase;
+        get
+        {
+            if (FlowPathBase.TryGet(out var flow))
+            {
+                return flow;
+            }
+
+            return Volatile.Read(ref _hostsVary) == 0 ? _pathBase : Host()?.PathBase ?? _pathBase;
+        }
+
         set
         {
             _pathBase = RaskPath.Normalize(value);
             AppContext.SetData(PathBaseDataName, _pathBase);
+            if (Volatile.Read(ref _hostsNamed) != 0)
+            {
+                HostsVary();
+            }
         }
     }
+
+    /// <summary>
+    ///     Makes <paramref name="pathBase" /> — and <paramref name="minify" />, when it is set — the values of the host whose
+    ///     services are <paramref name="services" />.
+    /// </summary>
+    /// <remarks>
+    ///     A host that registered no <see cref="HostLiveOptions" /> — a hand-wired one — has none of its own, and sets the
+    ///     process's, as every host did before.
+    /// </remarks>
+    internal static void UseForHost(IServiceProvider services, string pathBase, bool? minify = null)
+    {
+        var normalized = RaskPath.Normalize(pathBase);
+        if (services.GetService(typeof(HostLiveOptions)) is not HostLiveOptions host)
+        {
+            PathBase = normalized;
+            if (minify is not null)
+            {
+                MinifyScopedAssets = minify;
+            }
+
+            return;
+        }
+
+        host.PathBase = normalized;
+        host.MinifyScopedAssets = minify ?? host.MinifyScopedAssets;
+        Volatile.Write(ref _hostsNamed, 1);
+        if (!string.Equals(normalized, _pathBase, StringComparison.Ordinal) || host.MinifyScopedAssets != _minify)
+        {
+            HostsVary();
+        }
+    }
+
+    /// <summary>
+    ///     Makes <paramref name="minify" /> the <see cref="MinifyScopedAssets" /> of the host whose services are
+    ///     <paramref name="services" /> unless it has one already — its environment's default; the process's, for a host
+    ///     with no <see cref="HostLiveOptions" />, unless that has one.
+    /// </summary>
+    internal static void DefaultMinifyForHost(IServiceProvider services, bool minify)
+    {
+        if (services.GetService(typeof(HostLiveOptions)) is not HostLiveOptions host)
+        {
+            _minify ??= minify;
+            return;
+        }
+
+        if (host.MinifyScopedAssets is null)
+        {
+            host.MinifyScopedAssets = minify;
+            Volatile.Write(ref _hostsNamed, 1);
+            if (minify != _minify)
+            {
+                HostsVary();
+            }
+        }
+    }
+
+    /// <summary>
+    ///     Makes <paramref name="pathBase" /> the path base of the calling flow — the test that calls it and what it
+    ///     awaits — until the scope is disposed. Test seam: the process's is every other test's too.
+    /// </summary>
+    internal static IDisposable Use(string pathBase)
+    {
+        var scope = FlowPathBase.Use(RaskPath.Normalize(pathBase));
+        PublishReader();
+        return scope;
+    }
+
+    /// <summary>Makes <paramref name="minify" /> the calling flow's <see cref="MinifyScopedAssets" /> until disposed. Test seam.</summary>
+    internal static IDisposable UseMinify(bool? minify) => FlowMinify.Use(minify);
+
+    /// <summary>Makes <paramref name="isDevelopment" /> the calling flow's <see cref="IsDevelopment" /> until disposed. Test seam.</summary>
+    internal static IDisposable UseDevelopment(bool? isDevelopment) => FlowDevelopment.Use(isDevelopment);
+
+    private static HostLiveOptions? Host() => Ambient.Services?.GetService(typeof(HostLiveOptions)) as HostLiveOptions;
+
+    private static void HostsVary()
+    {
+        if (Interlocked.Exchange(ref _hostsVary, 1) == 0)
+        {
+            PublishReader();
+        }
+    }
+
+    private static void PublishReader() => AppContext.SetData(PathBaseReaderDataName, (Func<string>)(static () => PathBase));
 }

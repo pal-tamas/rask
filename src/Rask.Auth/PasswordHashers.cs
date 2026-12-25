@@ -13,6 +13,9 @@ namespace Rask.Auth;
 internal static class PasswordHashers
 {
     private static readonly AsyncLocal<PasswordHasher?> InFlow = new();
+
+    // The host whose start the flow came from: its own hosted services keep its hasher, whatever host started after.
+    private static readonly AsyncLocal<PasswordHasher?> HostStarted = new();
     private static readonly Lazy<PasswordHasher> Fallback = new(static () => new PasswordHasher());
     private static PasswordHasher? _atStart;
 
@@ -25,7 +28,13 @@ internal static class PasswordHashers
 
     /// <summary>The hasher to use now.</summary>
     internal static PasswordHasher Current =>
-        InFlow.Value ?? Ambient.Services?.GetService<PasswordHasher>() ?? AtStart ?? Fallback.Value;
+        InFlow.Value ?? Ambient.Services?.GetService<PasswordHasher>() ?? HostStarted.Value ?? AtStart ?? Fallback.Value;
+
+    /// <summary>
+    /// A host starting with <paramref name="hasher" />: its hosted services use it outside any work, over
+    /// <see cref="AtStart" />. Not async, so it marks the flow of the host's start.
+    /// </summary>
+    internal static void StartHost(PasswordHasher hasher) => HostStarted.Value = hasher;
 
     /// <summary>
     /// Makes <paramref name="hasher" /> the one the calling flow uses over every other. Test seam; not async, so it sets

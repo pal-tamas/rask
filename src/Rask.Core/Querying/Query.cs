@@ -31,6 +31,7 @@ public sealed class Query<T> : IQueryState, ILiveQuery
     // The page whose published events it hears: the session, or a page under test. Null outside one.
     private readonly ILiveEventHost? _host;
     private readonly QuerySite _site;
+    private readonly LiveQueryTable _table;
     private readonly Func<CancellationToken, Task<T>> _read;
     private readonly QueryReaders _readers = new();
     private readonly Lock _gate = new();
@@ -50,7 +51,7 @@ public sealed class Query<T> : IQueryState, ILiveQuery
         _site = site;
         _read = read;
         _cell = new QueryCell(site.KeyOf(owner));
-        LiveQueries.Add(this, site.Reads);
+        _table = LiveQueries.Add(this, site.Reads);
     }
 
     /// <summary>What was read, or <c>default</c> until the first read lands — the rows before while a new key loads.</summary>
@@ -240,7 +241,7 @@ public sealed class Query<T> : IQueryState, ILiveQuery
     {
         _gone = true;
         _cell.Stop();
-        LiveQueries.Remove(this, _site.Reads);
+        _table.Remove(this, _site.Reads);
         _readers.Clear();
         LetGo();
     }

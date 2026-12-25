@@ -15,6 +15,9 @@ namespace Rask.Data;
 public static class SecretKeeping
 {
     private static readonly AsyncLocal<ISecrets?> InFlow = new();
+
+    // The host whose start the flow came from: its own hosted services — a seeder — keep it, whatever host started after.
+    private static readonly AsyncLocal<ISecrets?> HostStarted = new();
     private static ISecrets? _default;
 
     /// <summary>The secrets used when the work in progress has none: set by the host at start, or by a test.</summary>
@@ -31,10 +34,20 @@ public static class SecretKeeping
     /// </summary>
     internal static void UseInFlow(ISecrets? secrets) => InFlow.Value = secrets;
 
+    /// <summary>
+    ///     A host starting with <paramref name=\"secrets\" />: what its hosted services run outside any work uses them, over
+    ///     <see cref=\"Default\" />. Not async, so it marks the flow of the host's start, which goes on to start the rest of
+    ///     its hosted services.
+    /// </summary>
+    internal static void StartHost(ISecrets secrets)
+    {
+        HostStarted.Value = secrets;
+    }
+
     /// <summary>The secrets to encrypt with now.</summary>
     /// <exception cref="InvalidOperationException">Nothing registered any.</exception>
     internal static ISecrets Current =>
-        Ambient.Services?.GetService<ISecrets>() ?? InFlow.Value ?? Default ?? throw new InvalidOperationException(
+        Ambient.Services?.GetService<ISecrets>() ?? InFlow.Value ?? HostStarted.Value ?? Default ?? throw new InvalidOperationException(
             "A Secret column was written or read, but no ISecrets is registered to encrypt it with. A Rask.Server host " +
             "registers one over its Data Protection key ring; a host wired by hand registers its own " +
             "(services.AddSingleton<ISecrets, …>()), and a test sets SecretKeeping.Default.");

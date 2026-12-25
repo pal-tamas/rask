@@ -29,7 +29,9 @@ public sealed class SignInOutsideTheAppTests : IDisposable
 {
     private const string UserHeader = "X-Test-User";
 
-    public void Dispose() => __RaskRoutesRegistry.RefreshAll();
+    private readonly RouteTable _routes = RouteTable.Isolate(withTheProcess: true);
+
+    public void Dispose() => _routes.Dispose();
 
     [Fact]
     public async Task An_event_after_the_sign_in_ended_loads_the_cookie_scheme_s_login_page_with_the_page_s_full_address()
@@ -193,8 +195,8 @@ public sealed class SignInOutsideTheAppTests : IDisposable
     // ── helpers ──────────────────────────────────────────────────────────────────────────────────
 
     // This assembly's routes without its page at /login: the app the site's sign-in page is beside.
-    private static void HideTheSignInPage() =>
-        RouteRegistry.Replace(typeof(__RaskRoutesRegistry), [
+    private void HideTheSignInPage() =>
+        _routes.Replace(typeof(__RaskRoutesRegistry), [
             new RouteRegistration(typeof(FollowOpenPage), "/open", null),
             new RouteRegistration(typeof(FollowKeptPage), "/kept", null),
         ]);

@@ -104,15 +104,7 @@ public partial class UiRoutePathBaseTests
 
     private static void UnderPathBase(string pathBase, Action assert)
     {
-        var prior = LiveOptions.PathBase;
-        try
-        {
-            LiveOptions.PathBase = pathBase;
-            assert();
-        }
-        finally
-        {
-            LiveOptions.PathBase = prior;
-        }
+        using var deployed = LiveOptions.Use(pathBase);
+        assert();
     }
 }

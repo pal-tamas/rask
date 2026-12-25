@@ -1,6 +1,6 @@
 namespace Rask.Wire.Tests;
 
-// The fallbacks are process-wide: a class that sets one runs apart from every class that reads it.
+// The fallback sources are set once, as their assemblies load (here, WorkInProgress); what they read is the flow.
 [Collection(nameof(Ambient))]
 public sealed class OnDemandServicesTests
 {
@@ -82,21 +82,15 @@ public sealed class OnDemandServicesTests
     {
         var app = new WaitingApp();
         var work = new WaitingApp.Services(TimeProvider.System);
-        var previous = Ambient.FallbackServices;
-        Ambient.FallbackServices = () => work;
+        using var rendering = WorkInProgress.Render(work);
 
-        try
+        IServiceProvider? needed;
+        using (Ambient.Enter(app))
         {
-            using (Ambient.Enter(app))
-            {
-                Assert.Same(work, Ambient.Needed);
-            }
-        }
-        finally
-        {
-            Ambient.FallbackServices = previous;
+            needed = Ambient.Needed;
         }
 
+        Assert.Same(work, needed);
         Assert.Equal(0, app.Starts);
     }
 
