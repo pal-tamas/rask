@@ -25,7 +25,7 @@ internal sealed partial class DevToolsBootstrap
         var probe = new DevToolsProbe(feeds);
         services.AddSingleton(feeds);
         services.AddSingleton(probe);
-        RaskDevToolsHook.Probe = probe;
+        RaskDevToolsHook.ProcessProbe = probe;
 
         // The pill and the panel, once the app has rendered: the host starts hosted services last.
         services.AddSingleton<IHostedService>(new DevToolsWasmPanelHost(feeds));

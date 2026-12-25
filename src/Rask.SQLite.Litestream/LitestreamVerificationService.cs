@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Rask.Hosting.Shared;
 
 namespace Rask.SQLite.Litestream;
 
@@ -14,7 +15,7 @@ namespace Rask.SQLite.Litestream;
 /// escaping it can stop the schedule — a backup problem never takes down the app it protects.
 /// </para>
 /// </summary>
-internal sealed partial class LitestreamVerificationService : BackgroundService
+internal sealed partial class LitestreamVerificationService : BackgroundService, IAsyncDisposable
 {
     private readonly LitestreamOptions _options;
     private readonly ISqliteBackupVerifier _verifier;
@@ -80,4 +81,12 @@ internal sealed partial class LitestreamVerificationService : BackgroundService
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Litestream backup verification threw; will retry on the next interval.")]
     private static partial void LogVerificationThrew(ILogger logger, Exception exception);
+
+    /// <summary>Cancels the loop and waits for it to end, so nothing of it runs once the host's dispose has returned.</summary>
+    /// <returns>The wait.</returns>
+    public async ValueTask DisposeAsync()
+    {
+        await BackgroundServiceEnd.Awaited(this).ConfigureAwait(false);
+        GC.SuppressFinalize(this);
+    }
 }

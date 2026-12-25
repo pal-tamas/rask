@@ -50,6 +50,7 @@
 
   <ItemGroup>
     <Compile Include="..\Rask.Hosting.Shared\RaskOptionsRegistration.cs" Link="Shared\RaskOptionsRegistration.cs"/>
+    <Compile Include="..\Rask.Hosting.Shared\BackgroundServiceEnd.cs" Link="Shared\BackgroundServiceEnd.cs"/>
   </ItemGroup>
 
   <!-- The boot-time "is the log table mapped?" check for AddRaskLogging<TContext>, source-linked like every

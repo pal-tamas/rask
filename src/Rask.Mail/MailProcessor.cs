@@ -4,6 +4,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Rask.Data;
 using Rask.Values;
+using Rask.Hosting.Shared;
 
 namespace Rask.Mailing;
 
@@ -22,7 +23,7 @@ public sealed partial class MailProcessor<TContext>(
     MailOptions options,
     TimeProvider timeProvider,
     MailMetrics metrics,
-    ILogger<MailProcessor<TContext>> logger) : BackgroundService
+    ILogger<MailProcessor<TContext>> logger) : BackgroundService, IAsyncDisposable
     where TContext : DbContext
 {
     /// <summary>Identifies this instance in logs — not persisted; the per-batch token is what rows carry.</summary>
@@ -503,4 +504,12 @@ public sealed partial class MailProcessor<TContext>(
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Could not release mail leases on shutdown; they expire in {Lease}.")]
     private static partial void LeaseReleaseFailed(ILogger logger, Exception exception, TimeSpan lease);
+
+    /// <summary>Cancels the loop and waits for it to end, so nothing of it runs once the host's dispose has returned.</summary>
+    /// <returns>The wait.</returns>
+    public async ValueTask DisposeAsync()
+    {
+        await BackgroundServiceEnd.Awaited(this).ConfigureAwait(false);
+        GC.SuppressFinalize(this);
+    }
 }

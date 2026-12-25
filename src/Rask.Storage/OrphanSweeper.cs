@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging;
 using Rask.Data;
 using Rask.Storage.Backends;
 using Rask.Values;
+using Rask.Hosting.Shared;
 
 namespace Rask.Storage;
 
@@ -37,7 +38,7 @@ namespace Rask.Storage;
 internal sealed partial class OrphanSweeper<TContext>(
     IDbContextFactory<TContext> contextFactory,
     StorageRuntime runtime,
-    ILogger<OrphanSweeper<TContext>> logger) : BackgroundService
+    ILogger<OrphanSweeper<TContext>> logger) : BackgroundService, IAsyncDisposable
     where TContext : DbContext
 {
     internal const int BatchSize = 500;
@@ -354,4 +355,12 @@ internal sealed partial class OrphanSweeper<TContext>(
 
     [LoggerMessage(Level = LogLevel.Information, Message = "The storage orphan sweep removed {Deleted} objects with no StoredFile row.")]
     private static partial void OrphansRemoved(ILogger logger, int deleted);
+
+    /// <summary>Cancels the loop and waits for it to end, so nothing of it runs once the host's dispose has returned.</summary>
+    /// <returns>The wait.</returns>
+    public async ValueTask DisposeAsync()
+    {
+        await BackgroundServiceEnd.Awaited(this).ConfigureAwait(false);
+        GC.SuppressFinalize(this);
+    }
 }

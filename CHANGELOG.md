@@ -769,6 +769,20 @@ them until tagged releases begin.
   `ConfirmLeaveLeave` read "Elveti a módosításokat?", "Mégse" and "Elvetés" now.
 
 ### Fixed
+- **A disposed host no longer leaves its background work running** (Rask.Jobs, Rask.Outbox, Rask.Mail, Rask.Logging,
+  Rask.Auth, Rask.Storage, Rask.Server, Rask.SQLite.Snapshots, Rask.SQLite.Litestream, Rask.Testing, Rask.Cli;
+  2026-12-25). A host disposed without being stopped — a test's, one whose stop was cut short — only cancelled its
+  background services and returned while their loops were still unwinding on the thread pool: a poll's last query, a
+  job's outcome being written, a drain's backstop tripping a deadline after the host had gone. Every Rask background
+  service is now `IAsyncDisposable` and its dispose waits for its loop to end; the live-session store waits for the
+  removals it scheduled, the shutdown drain for its backstop and announcement, Rask.Testing's booted app for its own
+  shutdown to the end (no longer cut at 10 s), and `rask dev`'s status server for its serving loop.
+- **Two hosts in one process no longer share their devtools or a hook's cancellation** (Rask.DevTools, Rask.Core,
+  Rask.Wire; 2026-12-25). The devtools probe was one process-wide static: a second host in the process (a test run,
+  an in-process restart) reported its renders into the first one's panel. Each Development host now carries its own
+  probe in the flow of every request it serves. `Ambient.CancellationToken` reads a lifecycle hook's cancellation from
+  the context the hook runs under instead of a process-wide `Ambient.FallbackToken` (removed; it was machinery, marked
+  never-browsable), and a hook's hold looks for parked continuations only when that hook's own have waited.
 - **A field checked again after overlapping checks no longer throws** (Rask.Core; 2026-12-25). When a later check of a
   field ended while an earlier one was still awaiting a validator that ignores its token, the later run disposed its
   token source but left it on the field, and the next commit cancelled a disposed source: `ObjectDisposedException` out

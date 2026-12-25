@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Rask.Hosting.Shared;
 
 namespace Rask.SQLite.Litestream;
 
@@ -10,7 +11,7 @@ namespace Rask.SQLite.Litestream;
 /// (so a transient failure doesn't stop backups for good), and a failure is never propagated, so a backup
 /// problem cannot take the web app down with it.
 /// </summary>
-internal sealed partial class LitestreamReplicationService : BackgroundService
+internal sealed partial class LitestreamReplicationService : BackgroundService, IAsyncDisposable
 {
     private static readonly TimeSpan MaxRestartDelay = TimeSpan.FromMinutes(1);
 
@@ -104,4 +105,12 @@ internal sealed partial class LitestreamReplicationService : BackgroundService
 
     [LoggerMessage(Level = LogLevel.Critical, Message = "Litestream replication could not run; restarting in {Delay}.")]
     private static partial void LogCouldNotRun(ILogger logger, Exception exception, TimeSpan delay);
+
+    /// <summary>Cancels the loop and waits for it to end, so nothing of it runs once the host's dispose has returned.</summary>
+    /// <returns>The wait.</returns>
+    public async ValueTask DisposeAsync()
+    {
+        await BackgroundServiceEnd.Awaited(this).ConfigureAwait(false);
+        GC.SuppressFinalize(this);
+    }
 }

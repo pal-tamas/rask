@@ -104,6 +104,19 @@ public sealed class DevStatusServerTests
     }
 
     [Fact]
+    public async Task Disposing_returns_only_once_its_serving_loop_has_ended()
+    {
+        var server = DevStatusServer.TryStart(new DevBuildWatcher());
+        Assert.NotNull(server);
+        using var client = new HttpClient();
+        _ = await client.GetStringAsync(server.Url, TestContext.Current.CancellationToken);
+
+        server.Dispose();
+
+        Assert.True(server.Serving.IsCompletedSuccessfully);
+    }
+
+    [Fact]
     public async Task Disposing_releases_the_port()
     {
         var server = DevStatusServer.TryStart(new DevBuildWatcher());

@@ -2,7 +2,7 @@ using System.Runtime.CompilerServices;
 
 namespace Rask.Core.Live;
 
-internal sealed class LifecycleSyncContext : SynchronizationContext
+internal sealed class LifecycleSyncContext : SynchronizationContext, ICancellingContext
 {
     private readonly Component _component;
 
@@ -28,18 +28,16 @@ internal sealed class LifecycleSyncContext : SynchronizationContext
     // buys it.
     private readonly QuiescenceScope? _quiescence;
 
-    // A lifecycle hook — Mount, Updated — runs its synchronous part and
-    // every continuation under this context, so it is where a static call made from one finds the component
-    // it is cancelled with. Read on demand, rather than pushed per mount: most hooks are the empty default.
-    private static readonly Func<CancellationToken> HookToken = static () =>
-        Current is LifecycleSyncContext hook ? hook._component.LifetimeTokenInternal : default;
-
     public LifecycleSyncContext(Component component, QuiescenceScope? quiescence)
     {
-        Ambient.FallbackToken ??= HookToken;
         _component = component;
         _quiescence = quiescence;
     }
+
+    // A lifecycle hook — Mount, Updated — runs its synchronous part and every continuation under this context, so it is
+    // where a static call made from one finds the component it is cancelled with (Ambient.CancellationToken). Read on
+    // demand, rather than pushed per mount: most hooks are the empty default.
+    CancellationToken ICancellingContext.CancellationToken => _component.LifetimeTokenInternal;
 
     // Set the first time Post runs. InvokeAsyncLifecycleWithRendering's terminal
     // ContinueWith reads this to suppress its own StateHasChanged when Post already
@@ -87,8 +85,13 @@ internal sealed class LifecycleSyncContext : SynchronizationContext
     // the event's own tables are: a field there would cost every hook for what a few, on a loaded machine, ever need.
     private static readonly ConditionalWeakTable<LifecycleSyncContext, Waiting> WaitingForHold = new();
 
-    // Whether any continuation has ever waited: until one has, a hold costs no lookup.
-    private static volatile bool _anyWaited;
+    // Whether a continuation of this hook has waited: until one has, its hold costs no lookup. The hook's own, beside the
+    // two bools above in the context's padding — a process-wide flag would make every hook's hold look its table up once
+    // any hook anywhere had waited, so what one session's hold did would hang on what another's did.
+    private bool _waited;
+
+    /// <summary>Whether a continuation of this hook has waited for its hold.</summary>
+    internal bool Waited => Volatile.Read(ref _waited);
 
     // CreateCopy is invoked along ExecutionContext capture paths; our Post explicitly
     // SuppressFlow()s ExecutionContext propagation, so the runtime never reaches this
@@ -123,7 +126,7 @@ internal sealed class LifecycleSyncContext : SynchronizationContext
 
         // Between the write and the read: the other half is WaitForHold's, so at least one of the two sees the other.
         Interlocked.MemoryBarrier();
-        if (_anyWaited)
+        if (Waited)
         {
             GoOn();
         }
@@ -132,7 +135,7 @@ internal sealed class LifecycleSyncContext : SynchronizationContext
     // Parks a continuation until Held: false when the hold has come since, and it goes on now.
     internal static bool WaitForHold(LifecycleSyncContext hook, SendOrPostCallback d, object? state)
     {
-        _anyWaited = true;
+        Volatile.Write(ref hook._waited, true);
         var waiting = WaitingForHold.GetValue(hook, static _ => new Waiting());
         lock (waiting)
         {

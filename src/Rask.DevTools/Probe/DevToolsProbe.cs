@@ -20,8 +20,9 @@ namespace Rask.DevTools.Probe;
 /// <remarks>
 ///     <para>
 ///         Installed into <see cref="RaskDevToolsHook.Probe" /> only where the devtools switch on — Development on a Server
-///         host, a page served from this machine on a WASM one, and the kit the panel is drawn with present — so every
-///         other process keeps the null the hook sites branch on.
+///         host (into the flow of each of its requests, so another host in the process never reports here), a page served
+///         from this machine on a WASM one, and the kit the panel is drawn with present — so everything else keeps the
+///         null the hook sites branch on.
 ///     </para>
 ///     <para>
 ///         The panel is a Rask page with sessions of its own. Those are never recorded: a panel that measured itself

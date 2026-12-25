@@ -44,6 +44,15 @@ internal sealed class DevToolsServerEndpoints : IRaskServerDevTools
     private PathString _prefixUnderBase;
     private bool _allowRemote;
 
+    // The probe this host's requests report into: set once the devtools switched on, taken back when the host stops.
+    private DevToolsProbe? _installed;
+
+    /// <summary>
+    ///     The probe each request of this host carries in its flow (<see cref="RaskDevToolsHook.Probe" />), or null: before
+    ///     the endpoints are mapped, outside Development, without the kit, and once the host is stopping.
+    /// </summary>
+    internal DevToolsProbe? Installed => Volatile.Read(ref _installed);
+
     /// <summary>The panel page's script, under the app's path base; null until mapped, and outside Development.</summary>
     internal string? PanelScriptUrl { get; private set; }
 
@@ -77,17 +86,12 @@ internal sealed class DevToolsServerEndpoints : IRaskServerDevTools
         }
 
         // The probe the runtime reports to, now that the devtools are on. Installed here, where both conditions were just
-        // decided, and taken back out when this host stops — only if it is still this host's — so a process that builds
-        // another host afterwards (a test run, an in-process restart) never reports into a stopped host's feeds.
-        var probe = endpoints.ServiceProvider.GetRequiredService<DevToolsProbe>();
-        RaskDevToolsHook.Probe = probe;
-        endpoints.ServiceProvider.GetService<IHostApplicationLifetime>()?.ApplicationStopping.Register(() =>
-        {
-            if (ReferenceEquals(RaskDevToolsHook.Probe, probe))
-            {
-                RaskDevToolsHook.Probe = null;
-            }
-        });
+        // decided, for this host's requests only (DevToolsRequestFlow puts it into each one's flow), and taken back out
+        // when this host stops — so another host in the process (a test run, an in-process restart) never reports into
+        // this one's feeds, nor a request this host still finishes into a stopped one's.
+        Volatile.Write(ref _installed, endpoints.ServiceProvider.GetRequiredService<DevToolsProbe>());
+        endpoints.ServiceProvider.GetService<IHostApplicationLifetime>()?.ApplicationStopping.Register(
+            () => Volatile.Write(ref _installed, null));
 
         // A RequestDelegate, not a minimal-API Delegate, for the reason MapRask gives for its own endpoints:
         // RequestDelegateFactory is RequiresDynamicCode, and nothing generates this library's delegates.

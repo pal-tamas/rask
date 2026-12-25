@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Rask.Hosting.Shared;
 
 namespace Rask.Backups;
 
@@ -15,7 +16,7 @@ internal sealed partial class DatabaseBackupService(
     BackupRestorer restorer,
     DatabaseBackupOptions options,
     TimeProvider clock,
-    ILogger<DatabaseBackupService> logger) : BackgroundService
+    ILogger<DatabaseBackupService> logger) : BackgroundService, IAsyncDisposable
 {
     /// <summary>How often the schedule looks at what is due — the grain of <see cref="DatabaseBackupOptions.LogEvery"/>.</summary>
     internal static readonly TimeSpan Tick = TimeSpan.FromMinutes(1);
@@ -90,4 +91,12 @@ internal sealed partial class DatabaseBackupService(
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Verified the newest backup (whole: {Whole}): {Report}")]
     private static partial void LogVerified(ILogger logger, bool whole, string report);
+
+    /// <summary>Cancels the loop and waits for it to end, so nothing of it runs once the host's dispose has returned.</summary>
+    /// <returns>The wait.</returns>
+    public async ValueTask DisposeAsync()
+    {
+        await BackgroundServiceEnd.Awaited(this).ConfigureAwait(false);
+        GC.SuppressFinalize(this);
+    }
 }

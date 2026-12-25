@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Rask.Hosting.Shared;
 
 namespace Rask.Logging;
 
@@ -17,7 +18,7 @@ internal sealed partial class LogWriter(
     LogsOptions options,
     LogMetrics metrics,
     TimeProvider timeProvider,
-    ILogger<LogWriter> logger) : BackgroundService
+    ILogger<LogWriter> logger) : BackgroundService, IAsyncDisposable
 {
     /// <summary>How often a store that keeps failing is reported again after its first failure.</summary>
     internal static readonly TimeSpan FailureReminderInterval = TimeSpan.FromMinutes(1);
@@ -224,4 +225,12 @@ internal sealed partial class LogWriter(
         Level = LogLevel.Error,
         Message = "The log store is still failing: {FailedFlushes} flushes in a row, their entries counted on rask.logs.dropped.")]
     private static partial void StillFailing(ILogger logger, Exception exception, int failedFlushes);
+
+    /// <summary>Cancels the loop and waits for it to end, so nothing of it runs once the host's dispose has returned.</summary>
+    /// <returns>The wait.</returns>
+    public async ValueTask DisposeAsync()
+    {
+        await BackgroundServiceEnd.Awaited(this).ConfigureAwait(false);
+        GC.SuppressFinalize(this);
+    }
 }

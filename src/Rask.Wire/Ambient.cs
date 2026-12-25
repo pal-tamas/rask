@@ -30,12 +30,6 @@ public static class Ambient
     public static Func<IServiceProvider?>? FallbackServices { get; set; }
 
     /// <summary>
-    ///     Where to look for a cancellation when nothing was pushed in this flow — the renderer registers the
-    ///     component whose lifecycle hook is running, which it already tracks without a write per mount.
-    /// </summary>
-    public static Func<CancellationToken>? FallbackToken { get; set; }
-
-    /// <summary>
     ///     Where to look last: the HTTP request in progress, which the server host registers — so a minimal-API
     ///     endpoint or a controller of a hand-wired host has its request's services as an event has its own.
     /// </summary>
@@ -82,8 +76,22 @@ public static class Ambient
         PushedServices.Value is OnDemandServices onDemand ? onDemand.Started : PushedServices.Value;
 
     /// <summary>The cancellation of the work in progress, or <see cref="CancellationToken.None" /> outside any.</summary>
-    public static CancellationToken CancellationToken =>
-        PushedToken.Value is { CanBeCanceled: true } pushed ? pushed : FallbackToken?.Invoke() ?? default;
+    /// <remarks>
+    ///     What was pushed in this flow, else the context the code runs under (<see cref="ICancellingContext" />): the
+    ///     component whose lifecycle hook is running, which the renderer already tracks without a write per mount.
+    /// </remarks>
+    public static CancellationToken CancellationToken
+    {
+        get
+        {
+            if (PushedToken.Value is { CanBeCanceled: true } pushed)
+            {
+                return pushed;
+            }
+
+            return SynchronizationContext.Current is ICancellingContext running ? running.CancellationToken : default;
+        }
+    }
 
     /// <summary><paramref name="token" /> when the caller passed one, else the work in progress's.</summary>
     public static CancellationToken Or(CancellationToken token) =>

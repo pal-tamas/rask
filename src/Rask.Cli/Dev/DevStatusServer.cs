@@ -32,6 +32,9 @@ internal sealed class DevStatusServer : IDisposable
     private readonly CancellationTokenSource _stopping = new();
     private readonly HashSet<string> _appOrigins;
 
+    // The serving loop, awaited by Dispose: nothing of it runs once Dispose has returned.
+    private Task _serving = Task.CompletedTask;
+
     private DevStatusServer(DevBuildWatcher watcher, int port, HashSet<string> appOrigins)
     {
         _watcher = watcher;
@@ -105,7 +108,7 @@ internal sealed class DevStatusServer : IDisposable
             try
             {
                 server._listener.Start();
-                _ = server.ServeAsync();
+                server._serving = server.ServeAsync();
                 return server;
             }
             catch (HttpListenerException)
@@ -209,6 +212,9 @@ internal sealed class DevStatusServer : IDisposable
         return origins;
     }
 
+    /// <summary>The serving loop: ended once <see cref="Dispose" /> has returned.</summary>
+    internal Task Serving => _serving;
+
     public void Dispose()
     {
         _stopping.Cancel();
@@ -217,6 +223,12 @@ internal sealed class DevStatusServer : IDisposable
         // for it back — the managed listener finds its endpoint again by binding the port — and threw whenever
         // something had taken it in between.
         _listener.Close();
+
+        // The loop's own way out, waited for: a poll being answered finishes, the wait for the next one ends with the
+        // close, and the server is done — not still leaving its loop on a pool thread after the caller has gone on.
+        // The loop catches what a close throws into it and continues on the pool (ConfigureAwait(false)), so this wait
+        // needs no thread of the caller's.
+        _serving.GetAwaiter().GetResult();
 
         _stopping.Dispose();
     }

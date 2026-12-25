@@ -130,6 +130,7 @@ static Rask.Outbox.OutboxMessageReadAccess.get_All() -> Rask.Data.ModelQuery<Ras
 Rask.Outbox.OutboxMessage.Handler.get -> string?
 Rask.Outbox.OutboxMessageRead.Handler.get -> string?
 Rask.Outbox.OutboxMessageRead.Handler.init -> void
+Rask.Outbox.OutboxProcessor<TContext>.DisposeAsync() -> System.Threading.Tasks.ValueTask
 Rask.Outbox.OutboxProcessor<TContext>.OutboxProcessor(Microsoft.EntityFrameworkCore.IDbContextFactory<TContext!>! contextFactory, Microsoft.Extensions.DependencyInjection.IServiceScopeFactory! scopeFactory, Rask.Outbox.OutboxOptions! options, System.TimeProvider! timeProvider, Rask.Outbox.OutboxMetrics! metrics, Rask.Outbox.OutboxSignal! signal, Microsoft.Extensions.Logging.ILogger<Rask.Outbox.OutboxProcessor<TContext!>!>! logger) -> void
 Rask.Outbox.OutboxSignal
 Rask.Outbox.OutboxSignal.Dispose() -> void

@@ -30,7 +30,7 @@ namespace Rask.Server;
 ///         click, a request, a job.
 ///     </para>
 /// </summary>
-internal sealed class RaskDrainService : IHostedService, IDisposable
+internal sealed class RaskDrainService : IHostedService, IDisposable, IAsyncDisposable
 {
     // Ceiling on the post-deadline teardown pass. Disposal is local work (unmount hooks, DI scope
     // disposal) with every socket already aborted, so this is a wedge-guard, not a budget.
@@ -46,6 +46,9 @@ internal sealed class RaskDrainService : IHostedService, IDisposable
     private readonly DataMode.DataChannel? _channel;
 
     private Task _announce = Task.CompletedTask;
+
+    // The backstop BeginDrain armed, awaited by DisposeAsync: it never trips a deadline after the host has gone.
+    private Task _backstop = Task.CompletedTask;
     private CancellationTokenRegistration _stoppingRegistration;
 
     public RaskDrainService(
@@ -68,7 +71,22 @@ internal sealed class RaskDrainService : IHostedService, IDisposable
         _shutdownBudget = host?.Value.ShutdownTimeout ?? Timeout.InfiniteTimeSpan;
     }
 
+    /// <summary>The backstop the drain armed: ended once <see cref="DisposeAsync" /> has returned.</summary>
+    internal Task Backstop => _backstop;
+
     public void Dispose() => _stoppingRegistration.Dispose();
+
+    /// <summary>
+    ///     Ends what the drain started and waits for it: the backstop (the deadline is tripped, if no stop tripped it) and
+    ///     the announcement — so neither runs once the host's dispose has returned.
+    /// </summary>
+    public async ValueTask DisposeAsync()
+    {
+        _stoppingRegistration.Dispose();
+        _coordinator.TripDeadline();
+        await SwallowAsync(_backstop).ConfigureAwait(false);
+        await SwallowAsync(_announce).ConfigureAwait(false);
+    }
 
     public Task StartAsync(CancellationToken cancellationToken)
     {
@@ -177,7 +195,7 @@ internal sealed class RaskDrainService : IHostedService, IDisposable
 
         // The backstop is armed here rather than in StopAsync so it holds even if StopAsync never runs,
         // or runs so late that the budget is already gone — once no [Uninterruptible] call runs.
-        _ = Task.Run(() => TripDeadlineWhenDueAsync(_limits.ShutdownDrainTimeout), CancellationToken.None);
+        _backstop = Task.Run(() => TripDeadlineWhenDueAsync(_limits.ShutdownDrainTimeout), CancellationToken.None);
 
         var sessions = _store.Count;
         if (sessions > 0)
@@ -202,7 +220,14 @@ internal sealed class RaskDrainService : IHostedService, IDisposable
     {
         using var held = new CancellationTokenSource(HeldAtMost(drain));
         await _calls.Quietly(held.Token).ConfigureAwait(false);
-        await Task.Delay(drain, CancellationToken.None).ConfigureAwait(false);
+
+        // Over at once when the stop has tripped the deadline itself: nothing is left to back up.
+        await Task.Delay(drain, _coordinator.HardStopping).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+        if (_coordinator.HardStopping.IsCancellationRequested)
+        {
+            return;
+        }
+
         await _calls.Quietly(held.Token).ConfigureAwait(false);
         _coordinator.TripDeadline();
     }

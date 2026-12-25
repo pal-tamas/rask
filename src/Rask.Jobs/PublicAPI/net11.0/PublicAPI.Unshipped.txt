@@ -83,6 +83,7 @@ Rask.Jobs.JobMetrics.ObserveQueueDepth(int pending, int deadLetters) -> void
 Rask.Jobs.JobMetrics.Processed(string! jobType, double milliseconds) -> void
 Rask.Jobs.JobMetrics.WantsQueueDepth.get -> bool
 Rask.Jobs.JobProcessor<TContext>
+Rask.Jobs.JobProcessor<TContext>.DisposeAsync() -> System.Threading.Tasks.ValueTask
 Rask.Jobs.JobProcessor<TContext>.JobProcessor(Microsoft.EntityFrameworkCore.IDbContextFactory<TContext!>! contextFactory, Microsoft.Extensions.DependencyInjection.IServiceScopeFactory! scopeFactory, Rask.Jobs.JobsOptions! options, System.TimeProvider! timeProvider, Rask.Jobs.JobMetrics! metrics, Microsoft.Extensions.Logging.ILogger<Rask.Jobs.JobProcessor<TContext!>!>! logger) -> void
 Rask.Jobs.JobRead
 Rask.Jobs.JobRead.Attempts.get -> int

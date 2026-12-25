@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Rask.Hosting.Shared;
 
 namespace Rask.SQLite.Snapshots;
 
@@ -8,7 +9,7 @@ namespace Rask.SQLite.Snapshots;
 /// startup when <see cref="SqliteSnapshotOptions.SnapshotOnStartup"/> is set). A snapshot failure is
 /// logged and the schedule continues — a backup problem never crashes the app.
 /// </summary>
-internal sealed partial class SqliteSnapshotService : BackgroundService
+internal sealed partial class SqliteSnapshotService : BackgroundService, IAsyncDisposable
 {
     private readonly SqliteSnapshotOptions _options;
     private readonly ISqliteSnapshotter _snapshotter;
@@ -69,4 +70,12 @@ internal sealed partial class SqliteSnapshotService : BackgroundService
 
     [LoggerMessage(Level = LogLevel.Error, Message = "SQLite snapshot failed; will retry on the next interval.")]
     private static partial void LogSnapshotFailed(ILogger logger, Exception exception);
+
+    /// <summary>Cancels the loop and waits for it to end, so nothing of it runs once the host's dispose has returned.</summary>
+    /// <returns>The wait.</returns>
+    public async ValueTask DisposeAsync()
+    {
+        await BackgroundServiceEnd.Awaited(this).ConfigureAwait(false);
+        GC.SuppressFinalize(this);
+    }
 }

@@ -30,6 +30,19 @@ public class LiveSessionStoreTests
     }
 
     [Fact]
+    public async Task Disposing_the_store_ends_every_removal_it_scheduled_before_it_returns()
+    {
+        var store = NewStore();
+        var session = store.Create(_ => new BasicComponent());
+        store.ScheduleRemoval(session.Id, TimeSpan.FromMinutes(5));
+
+        await store.DisposeAsync();
+
+        Assert.Equal(0, store.RemovalsRunning);
+        Assert.Equal(0, store.Count);
+    }
+
+    [Fact]
     public async Task A_scheduled_removal_with_no_reconnect_removes_the_session_after_the_delay()
     {
         var store = NewStore();

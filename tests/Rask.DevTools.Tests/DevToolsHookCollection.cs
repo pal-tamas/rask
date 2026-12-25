@@ -4,9 +4,9 @@ namespace Rask.DevTools.Tests;
 ///     The test classes that start a Development host with the devtools attached.
 /// </summary>
 /// <remarks>
-///     Such a host installs its probe into <c>RaskDevToolsHook.Probe</c>, which is process-wide. Run in parallel, one
-///     class's host would replace another's probe in the middle of an assertion about it, so they share one collection
-///     that never runs alongside itself.
+///     Such a host carries its own probe in each of its requests' flows (<c>RaskDevToolsHook.Probe</c>), so two never
+///     report into each other's; they still share one collection that never runs alongside itself, for what else a
+///     Development host sets for the process (the path base, the dev session).
 /// </remarks>
 [CollectionDefinition(Name, DisableParallelization = true)]
 public sealed class DevToolsHookCollection

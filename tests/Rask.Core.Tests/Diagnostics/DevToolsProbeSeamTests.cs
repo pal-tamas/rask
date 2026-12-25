@@ -10,8 +10,8 @@ namespace Rask.Core.Tests.Diagnostics;
 using static Rask.Markup;
 
 /// <summary>
-///     Runs the probe tests alone. <see cref="RaskDevToolsHook.Probe" /> is process-wide, so a probe installed by one
-///     test would otherwise record the renders of every other test class running beside it.
+///     Runs the probe tests alone. <see cref="RaskDevToolsHook.Probe" /> is the flow's — each test sets it in its
+///     constructor, which xUnit flows into the test — and running alone keeps the seams' order a test's own.
 /// </summary>
 [CollectionDefinition(Name, DisableParallelization = true)]
 public sealed class DevToolsProbeCollection

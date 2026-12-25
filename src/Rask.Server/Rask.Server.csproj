@@ -110,6 +110,7 @@
   <ItemGroup>
     <Compile Include="..\Rask.Hosting.Shared\RaskDataProtectionSetup.cs" Link="Shared\RaskDataProtectionSetup.cs"/>
     <Compile Include="..\Rask.Hosting.Shared\RaskShutdownDefaults.cs" Link="Shared\RaskShutdownDefaults.cs"/>
+    <Compile Include="..\Rask.Hosting.Shared\BackgroundServiceEnd.cs" Link="Shared\BackgroundServiceEnd.cs"/>
     <Compile Include="..\Rask.Hosting.Shared\StopElapsed.cs" Link="Shared\StopElapsed.cs"/>
     <Compile Include="..\Rask.Hosting.Shared\ContentEncodingNegotiation.cs" Link="Shared\ContentEncodingNegotiation.cs"/>
     <!-- RaskOptionsRegistration, TenantChoosing, SameOrigin and OwnPage (the own-page proof for Rask's own

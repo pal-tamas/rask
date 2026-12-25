@@ -200,7 +200,7 @@ whole time adds to the wall clock. The shared cause, and the change that frees e
 | `Db.Configure` per `RaskApp.Build` | Server `RaskAppCollection` (25 classes, ~195 tests) | bind per request with `Db.Use` (already an `AsyncLocal`) instead of the process-wide `Configure` |
 | `JSInterop`'s static session and `AppliedFrames` | Wasm `WasmSession` (46 classes, ~160 tests) | carry them on the session in the non-browser build |
 | `LiveOptions.PathBase` / `MinifyScopedAssets` / `IsDevelopment` statics | Core and Server `ScopedAssets` (~240), the path-base collections | a scoped override (`AsyncLocal`) behind the three properties |
-| `RaskDevToolsHook.Probe`, `RouteRegistry`, `RaskCulture.IsEnabled`, `RASK_PRERENDER_OUT` | DevTools (64), Core `RouteRegistry` (64), `Culture` (54), Wasm prerender (45) | resolve per host, or an `AsyncLocal` override, the static only as the fallback |
+| `RouteRegistry`, `RaskCulture.IsEnabled`, `RASK_PRERENDER_OUT` (`RaskDevToolsHook.Probe` is per host since 2026-12-25: each request carries its host's) | DevTools (64), Core `RouteRegistry` (64), `Culture` (54), Wasm prerender (45) | resolve per host, or an `AsyncLocal` override, the static only as the fallback |
 
 Real and staying serial: hot reload's `MetadataUpdater`, `ThreadPool.SetMinThreads`, the process
 culture, the allocation pins, `ProcessWideDb` (its subject is `Db.Configure`), `ModelRegistry`.

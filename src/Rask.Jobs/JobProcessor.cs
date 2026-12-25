@@ -25,7 +25,7 @@ public sealed partial class JobProcessor<TContext>(
     JobsOptions options,
     TimeProvider timeProvider,
     JobMetrics metrics,
-    ILogger<JobProcessor<TContext>> logger) : BackgroundService
+    ILogger<JobProcessor<TContext>> logger) : BackgroundService, IAsyncDisposable
     where TContext : DbContext
 {
 
@@ -1318,4 +1318,12 @@ public sealed partial class JobProcessor<TContext>(
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Could not release job leases on shutdown; they expire in {Lease}.")]
     private static partial void LeaseReleaseFailed(ILogger logger, Exception exception, TimeSpan lease);
+
+    /// <summary>Cancels the loop and waits for it to end, so nothing of it runs once the host's dispose has returned.</summary>
+    /// <returns>The wait.</returns>
+    public async ValueTask DisposeAsync()
+    {
+        await BackgroundServiceEnd.Awaited(this).ConfigureAwait(false);
+        GC.SuppressFinalize(this);
+    }
 }

@@ -33,6 +33,9 @@ public sealed class LiveSessionStore : IAsyncDisposable
     private const int FanOutConcurrency = 32;
 
     private readonly ConcurrentDictionary<string, LiveSession> _sessions = new(StringComparer.Ordinal);
+
+    // The removals scheduled and not yet run to their end, awaited by DisposeAsync.
+    private readonly OwnedWork _removals = new();
     private readonly CancellationToken _stopping;
 
     // Atomic count of live + in-flight sessions, used by the hard capacity reservation in
@@ -179,6 +182,9 @@ public sealed class LiveSessionStore : IAsyncDisposable
         }
 
         CancelAllPending();
+
+        // Cancelled, the removals still waiting end at once; one already removing finishes before the store goes.
+        await _removals.Ended().ConfigureAwait(false);
         foreach (var key in _sessions.Keys.ToArray())
         {
             if (Detach(key, SessionRemoval.Shutdown, TimeSpan.Zero) is { } session)
@@ -465,7 +471,7 @@ public sealed class LiveSessionStore : IAsyncDisposable
 
         if (_stopping.IsCancellationRequested)
         {
-            _ = RemoveAsync(id, SessionRemoval.Shutdown);
+            _removals.Track(RemoveAsync(id, SessionRemoval.Shutdown));
             return;
         }
 
@@ -483,7 +489,7 @@ public sealed class LiveSessionStore : IAsyncDisposable
         var cts = CancellationTokenSource.CreateLinkedTokenSource(_stopping);
         var token = cts.Token;
         InstallPendingRemoval(id, cts);
-        _ = Task.Run(() => RemoveAfterAsync(id, cts, delay, why, token), CancellationToken.None);
+        _removals.Track(Task.Run(() => RemoveAfterAsync(id, cts, delay, why, token), CancellationToken.None));
     }
 
     // Install the new CTS, retiring any prior pending removal for this id. A CTS must
@@ -563,6 +569,9 @@ public sealed class LiveSessionStore : IAsyncDisposable
 
         await RemoveAsync(id, why, delay).ConfigureAwait(false);
     }
+
+    /// <summary>The removals scheduled and not yet run to their end: none once <see cref="DisposeAsync" /> has returned.</summary>
+    internal int RemovalsRunning => _removals.Count;
 
     internal void CancelPendingRemoval(string id)
     {

@@ -21,6 +21,7 @@ internal sealed partial class DevToolsBootstrap
         services.TryAddSingleton<DevToolsServerEndpoints>();
         services.TryAddSingleton<IRaskServerDevTools>(sp => sp.GetRequiredService<DevToolsServerEndpoints>());
         services.TryAddScoped<IDevToolsInspection, DevToolsServerInspection>();
+        DevToolsRequestFlow.Register(services);
 
         // Once, however often the devtools attach: a second mount of the same pattern would be a second endpoint.
         if (!services.Any(d => !d.IsKeyedService && d.ImplementationInstance is RaskMountedApp { Root: var root }

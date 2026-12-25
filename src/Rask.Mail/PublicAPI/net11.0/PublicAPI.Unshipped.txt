@@ -63,6 +63,7 @@ Rask.Mailing.MailOptions.ShutdownGracePeriod.set -> void
 Rask.Mailing.MailOptions.Smtp.get -> Rask.Mailing.SmtpOptions?
 Rask.Mailing.MailOptions.Smtp.set -> void
 Rask.Mailing.MailProcessor<TContext>
+Rask.Mailing.MailProcessor<TContext>.DisposeAsync() -> System.Threading.Tasks.ValueTask
 Rask.Mailing.MailProcessor<TContext>.MailProcessor(Microsoft.EntityFrameworkCore.IDbContextFactory<TContext!>! contextFactory, Microsoft.Extensions.DependencyInjection.IServiceScopeFactory! scopeFactory, Rask.Mailing.MailOptions! options, System.TimeProvider! timeProvider, Rask.Mailing.MailMetrics! metrics, Microsoft.Extensions.Logging.ILogger<Rask.Mailing.MailProcessor<TContext!>!>! logger) -> void
 Rask.Mailing.MailOutbox<TContext>
 Rask.Mailing.MailOutbox<TContext>.MailOutbox(Microsoft.EntityFrameworkCore.IDbContextFactory<TContext!>! contextFactory, Rask.Mailing.MailOptions! options, System.TimeProvider! timeProvider) -> void

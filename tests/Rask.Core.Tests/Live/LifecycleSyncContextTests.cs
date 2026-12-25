@@ -89,6 +89,25 @@ public partial class LifecycleSyncContextTests
     }
 
     [Fact]
+    public async Task One_hooks_wait_is_its_own_and_another_hooks_hold_releases_nothing()
+    {
+        var waiting = new LifecycleSyncContext(new RecordingComponent(), quiescence: null) { AwaitsHold = true };
+        var other = new LifecycleSyncContext(new RecordingComponent(), quiescence: null) { AwaitsHold = true };
+        var ran = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        waiting.Post(_ => ran.SetResult(), null);
+
+        other.Held();
+        var afterOthersHold = ran.Task.IsCompleted;
+        waiting.Held();
+        await ran.Task;
+
+        Assert.True(waiting.Waited);
+        Assert.False(other.Waited);
+        Assert.False(afterOthersHold);
+        Assert.True(ran.Task.IsCompletedSuccessfully);
+    }
+
+    [Fact]
     public void CreateCopy_gives_an_independent_instance()
     {
         var component = new RecordingComponent();

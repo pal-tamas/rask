@@ -12,7 +12,6 @@ internal static class TestApp
     // Long enough for a cold first boot (JIT, migrations) on a loaded machine; a hang past it is a Program.cs that
     // never reaches its host, and the test says so instead of stalling the run.
     private static readonly TimeSpan StartupLimit = TimeSpan.FromSeconds(60);
-    private static readonly TimeSpan ShutdownLimit = TimeSpan.FromSeconds(10);
 
     // Whatever a test run did not shut down itself (a visit outside a test hook) goes when the process does.
     private static readonly ConcurrentBag<Booted> Left = [];
@@ -39,9 +38,11 @@ internal static class TestApp
                 return;
             }
 
-            // The app's own shutdown: its Run returns, and disposes it, on the thread it runs on.
+            // The app's own shutdown: its Run returns, and disposes it, on the thread it runs on. Waited for to the end —
+            // the host's own shutdown budget bounds it — so nothing of the app runs once the test's dispose has returned:
+            // a wait cut at a limit left its last hosted-service work running beside the next test.
             stop();
-            program.Join(ShutdownLimit);
+            program.Join();
             try
             {
                 Directory.Delete(folder, recursive: true);

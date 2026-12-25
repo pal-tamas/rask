@@ -26,6 +26,18 @@ public class ShutdownDrainTests
     private static readonly Action<RaskServerOptions> RoomToClose = o => o.ShutdownDrainTimeout = TimeSpan.FromSeconds(5);
 
     [Fact]
+    public void A_host_disposed_while_its_drain_waits_ends_the_drain_s_backstop_before_the_dispose_returns()
+    {
+        var host = RaskTestHost.Create<TestApp>(configureServer: o => o.ShutdownDrainTimeout = TimeSpan.FromMinutes(5));
+        var drain = host.Services.GetServices<IHostedService>().OfType<RaskDrainService>().Single();
+        host.Services.GetRequiredService<IHostApplicationLifetime>().StopApplication();
+
+        host.Dispose();
+
+        Assert.True(drain.Backstop.IsCompleted);
+    }
+
+    [Fact]
     public void The_shutdown_frame_has_the_exact_shape_the_client_branches_on()
     {
         // Asserted as a whole literal for the same reason as the hot-reload frame: rask.js switches on
