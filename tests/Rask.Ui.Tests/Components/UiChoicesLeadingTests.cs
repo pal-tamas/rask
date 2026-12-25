@@ -271,8 +271,8 @@ public partial class UiChoicesLeadingTests
         var filter = new Filter();
         var chained = true;
         var page = Acting.Render(() => chained
-            ? Ui.Select.Bind(() => filter.CompanyId).Choices(Companies).Leading(NoCompany)
-            : Ui.Select.Bind(() => filter.CompanyId)[Ui.SelectOption.Value(9)["Kilenc"]]);
+            ? Ui.Select.Bind(() => filter.CompanyId).Listbox.Choices(Companies).Leading(NoCompany)
+            : Ui.Select.Bind(() => filter.CompanyId).Listbox.Searchable(true)[Ui.SelectOption.Value(9)["Kilenc"]]);
         chained = false;
 
         await Acting.Act(page);
