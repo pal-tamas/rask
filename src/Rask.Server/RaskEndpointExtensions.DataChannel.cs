@@ -78,6 +78,19 @@ public static partial class RaskEndpointExtensions
     // Why a hello got no channel, as the close says it: not the page, or no room (at MaxSessions, or draining).
     private static string ReasonOf(DataOpenStatus status) => status == DataOpenStatus.Full ? "capacity" : "proof";
 
+    // A stream that got no channel: told to rebuild, or closed with why.
+    private static async Task StreamRefusedAsync(SseTransport transport, DataOpenStatus status, DataChannel channel, CancellationToken ct)
+    {
+        if (status == DataOpenStatus.Rebuild)
+        {
+            await transport.SendAsync(DataFrames.Rebuild(channel.Contract), ct).ConfigureAwait(false);
+        }
+
+        await transport.CloseAsync(
+            status == DataOpenStatus.Rebuild ? LiveTransportClose.Normal : LiveTransportClose.PolicyViolation,
+            status == DataOpenStatus.Rebuild ? "rebuild" : ReasonOf(status), ct).ConfigureAwait(false);
+    }
+
     /// <summary>A data channel's stream: <c>ready</c> (or <c>rebuild</c>) first, then the answers.</summary>
     private static async Task StreamDataAsync(HttpContext ctx)
     {
@@ -111,14 +124,7 @@ public static partial class RaskEndpointExtensions
         var (status, session) = channel.Open(hello, ctx.Request, UserOf(ctx));
         if (session is null)
         {
-            if (status == DataOpenStatus.Rebuild)
-            {
-                await transport.SendAsync(DataFrames.Rebuild(channel.Contract), ct).ConfigureAwait(false);
-            }
-
-            await transport.CloseAsync(
-                status == DataOpenStatus.Rebuild ? LiveTransportClose.Normal : LiveTransportClose.PolicyViolation,
-                status == DataOpenStatus.Rebuild ? "rebuild" : ReasonOf(status), ct).ConfigureAwait(false);
+            await StreamRefusedAsync(transport, status, channel, ct).ConfigureAwait(false);
             return;
         }
 

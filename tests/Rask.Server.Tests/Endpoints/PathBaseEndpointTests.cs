@@ -95,8 +95,8 @@ public sealed class PathBaseEndpointTests
         // not the legacy "/_rask/a/..." path. End-to-end check that LiveOptions.PathBase
         // assignment at MapRask time propagates into the head emission on first paint.
         ScopedAssetRegistry.RegisterCss(typeof(TestApp), ".test { color: blue; }");
-        var hash = ScopedAssetRegistry.GetBundleHash(AssetKind.Css);
         using var host = RaskTestHost.Create<TestApp>(pathBase: "/appA");
+        var hash = BundleHashIn(host);
 
         var response = await host.Http.GetAsync("/appA/", TestContext.Current.CancellationToken);
         var body = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
@@ -147,5 +147,14 @@ public sealed class PathBaseEndpointTests
     private sealed class Widget : Component
     {
         protected override Component? Render() => this;
+    }
+
+    // The bundle as the host builds it: minified or not, as that host's environment says.
+    private static string BundleHashIn(RaskTestHost host)
+    {
+        using (Ambient.Enter(host.Services))
+        {
+            return ScopedAssetRegistry.GetBundleHash(AssetKind.Css);
+        }
     }
 }

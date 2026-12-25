@@ -13,8 +13,9 @@ public sealed class RedirectLoopTests
     [Fact]
     public async Task A_link_into_two_pages_that_redirect_to_each_other_ends_with_an_error_and_the_session_goes_on()
     {
-        await using var redirects = await RedirectingSession.Open("/redirect/start", LiveDiffMode.DisabledFull);
+        // Before the session opens: its socket's work carries this flow's capture.
         using var reported = new CapturedDiagnostics();
+        await using var redirects = await RedirectingSession.Open("/redirect/start", LiveDiffMode.DisabledFull);
 
         var looped = await redirects.Navigate("/redirect/ping");
         var after = await redirects.Navigate("/redirect/start");
@@ -28,8 +29,9 @@ public sealed class RedirectLoopTests
     [Fact]
     public async Task A_handler_that_goes_into_a_redirect_loop_ends_with_an_error_and_does_not_hang()
     {
-        await using var redirects = await RedirectingSession.Open("/redirect/start", LiveDiffMode.DisabledFull);
+        // Before the session opens: its socket's work carries this flow's capture.
         using var reported = new CapturedDiagnostics();
+        await using var redirects = await RedirectingSession.Open("/redirect/start", LiveDiffMode.DisabledFull);
 
         var frames = await redirects.Click("to-ping");
 
