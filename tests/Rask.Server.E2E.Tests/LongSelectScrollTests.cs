@@ -357,6 +357,10 @@ internal static class LongSelectScroll
     /// </summary>
     internal static async Task<Settled> SettledAsync(ILocator box, string last)
     {
+        // The answer for where the box is now first, then a stillness: measured on stillness alone, a box whose answer was
+        // still on its way stood still for as long as the sampling looked, and read as one that never drew the row.
+        await Expect(box.GetByTitle(last, new() { Exact = true }).First).ToBeAttachedAsync();
+
         var said = string.Empty;
         var same = 0;
         for (var i = 0; i < 100 && same < 5; i++)
