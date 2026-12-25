@@ -65,4 +65,17 @@ public class RulesTests
         Assert.Equal("Kötelező kitölteni.", saidOfMissing);
         Assert.Empty(saidOfGiven);
     }
+
+    [Fact]
+    public void A_class_value_that_must_be_given_says_so_only_when_nothing_is_picked()
+    {
+        Rask.Values.Country? missing = null;
+        var given = Rask.Values.Country.HU;
+
+        var saidOfMissing = KitCulture.In("hu-HU", () => Rules.Given(missing).Single());
+        var saidOfGiven = Rules.Given(given);
+
+        Assert.Equal("Kötelező kitölteni.", saidOfMissing);
+        Assert.Empty(saidOfGiven);
+    }
 }

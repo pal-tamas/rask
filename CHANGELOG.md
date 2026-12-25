@@ -77,6 +77,11 @@ them until tagged releases begin.
   running, `ThreadPool.QueueUserWorkItem`) is an error.
 
 ### Changed
+- **`Country` and `Currency` are written to JSON as their ISO code** (Rask.Core; Eszaf, 2026-12-25). System.Text.Json
+  wrote them as an object, `{"Code":"HU"}`, and a `Money` as `{"amount":12.5,"currency":{"code":"HUF"}}`; an API, a
+  JSON column or a payload now carries `"HU"`, `"HUF"`, as a column stores them, and a `Dictionary<Currency, …>` is keyed
+  by the code. A code there is none of is refused as the value's own refusal (`InvalidCountry`, `InvalidCurrency`, a
+  422 under the member), and the old object form is still read, so what was stored before stays readable.
 - **`Pdf.From` never prints a page that has not settled** (Rask.Pdf, Rask.Server, Rask.Core; 2026-12-21, a blank refund
   PDF with only its footer in production). When `Rask:Server:QuiescenceTimeout` (5 s) ran out with a page's `OnMount`,
   `OnUpdated` or a `Query` read still out, the print went ahead with whatever was drawn — often the first render, its
@@ -376,6 +381,10 @@ them until tagged releases begin.
 - **Rask.Ui's editor engine follows upstream: the tree re-resolved.** `ui-editor.js` grows by 235 bytes (455329 -> 455564), within the 2048 bytes the owner lets it grow unattended (`maxGrowthBytes`, `scripts/upstream/followers.json`).
 
 ### Added
+- **`Rules.Given` for a class value: a required `Country`, `Currency` or picked row** (Rask.Core; Eszaf, 2026-12-25).
+  `Rules.Given<T>(T? value)` took only a nullable struct, so a required picker of a `Country` had no framework rule:
+  `Ui.Select.Bind(() => model.Country).Validate(Rules.Given)` now says `Rules.Required` until something is picked, as it
+  does for an `int?` ([forms-validation](docs/forms-validation.md)).
 - **A test hands a published event to a rendered page: `await page.Publish(e)`** (Rask.Testing, Rask.Core; Eszaf,
   2026-12-25). A component with an instance `On(E e)` — a page listener — could not be tested through the public path:
   a page under test heard no published event, so "the bell hears `LoadMoved` and toasts once" was untestable for a

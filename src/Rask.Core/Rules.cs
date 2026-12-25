@@ -60,4 +60,16 @@ public static class Rules
     public static IEnumerable<string> Given<T>(T? value)
         where T : struct =>
         value is null ? [Required] : [];
+
+    /// <summary>
+    ///     What is wrong with a value a form requires that is a class — a <c>Country</c>, a <c>Currency</c>, a row picked
+    ///     from a list: <see cref="Required" /> when nothing is picked, nothing otherwise.
+    ///     <c>Ui.Select.Bind(() => model.Country).Validate(Rules.Given)</c>.
+    /// </summary>
+    /// <param name="value">The value.</param>
+    /// <typeparam name="T">The value's type.</typeparam>
+    /// <returns>The one sentence that applies, or none.</returns>
+    public static IEnumerable<string> Given<T>(T? value)
+        where T : class =>
+        value is null ? [Required] : [];
 }

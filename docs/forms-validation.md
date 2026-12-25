@@ -261,13 +261,14 @@ rule that only needs "filled, and not too long" writes no words of its own:
 Ui.Input.Bind(() => _model.Driver).Validate(name => Rules.Text(name, 100))
 Ui.Input.Bind(() => _model.Note).Validate(note => Rules.Optional(note, 500))
 Ui.Input.Bind(() => _model.Litres).Validate(Rules.Given)   // a decimal? that must be given
+Ui.Select.Bind(() => _model.Country).Validate(Rules.Given)  // a Country (a class) that must be picked
 ```
 
 | Rule | Says | Hungarian |
 |---|---|---|
 | `Rules.Text(value, max)` | `Required` when empty or blank, `TooLong(max)` past `max` | |
 | `Rules.Optional(value, max)` | `TooLong(max)` past `max`; empty is fine | |
-| `Rules.Given(value)` | `Required` when a nullable value is null | |
+| `Rules.Given(value)` | `Required` when a nullable value — a number, a date, a `Country` — is null | |
 | `Rules.Required` | *This field is required.* | *Kötelező kitölteni.* |
 | `Rules.TooLong(max)` | *Enter at most 100 characters.* | *Maximum 100 karakter hosszúnak kell lennie.* |
 

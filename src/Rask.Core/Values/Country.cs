@@ -16,6 +16,7 @@ namespace Rask.Values;
 ///     neither ISO 3166-1 nor CLDR has: the follower writes it in from <c>scripts/upstream/cldr-money.supplement.json</c>,
 ///     with the names that file gives it and the currencies of <c>GB</c>, which stays as CLDR names it.
 /// </remarks>
+[System.Text.Json.Serialization.JsonConverter(typeof(CountryJson))]
 public sealed partial record Country : IParsable<Country>
 {
     // The currencies it has paid in, the newest first, each from its first day to its last (none: still).
