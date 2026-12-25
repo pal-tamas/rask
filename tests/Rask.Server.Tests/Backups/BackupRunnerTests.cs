@@ -140,6 +140,26 @@ public sealed class BackupRunnerTests : IDisposable
         Assert.Equal([new Uri("https://hc-ping.com/abc")], pinged);
     }
 
+    [Fact]
+    public async Task The_schedule_takes_what_is_due_at_start_and_at_each_tick_and_stops_without_a_fault()
+    {
+        var clock = new ManualClock(new DateTimeOffset(2026, 12, 3, 2, 30, 0, TimeSpan.Zero), holdTimers: true);
+        var runner = Runner(clock, destination: null);
+        var staging = new BackupStaging(Staging, Staging);
+        using var schedule = new DatabaseBackupService(
+            runner, new BackupRestorer(new FileWritingBackups(staging, clock), runner, clock),
+            new DatabaseBackupOptions { LogEvery = DatabaseBackupService.Tick }, clock, NullLogger<DatabaseBackupService>.Instance);
+
+        await schedule.StartAsync(CancellationToken.None);
+        await WaitFor.True(() => BackupState.Read(staging, "shop").Full is not null, "the start takes a whole backup");
+        clock.Advance(DatabaseBackupService.Tick);
+        await WaitFor.True(() => BackupState.Read(staging, "shop") is { Full: { } full, Log: { } log } && log > full, "the tick takes the log");
+        await schedule.StopAsync(CancellationToken.None);
+
+        Assert.True(schedule.ExecuteTask!.IsCompletedSuccessfully);
+        Assert.Equal(clock.GetUtcNow(), BackupState.Read(staging, "shop").Log);
+    }
+
     private BackupRunner Runner(TimeProvider clock, IBackupDestination? destination, HttpClient? http = null, string? heartbeat = null)
     {
         var staging = new BackupStaging(Staging, Staging);

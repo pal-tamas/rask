@@ -67,6 +67,33 @@ public sealed class ConnectionGoesUnderTests
         public void Abort() => IsOpen = false;
     }
 
+    /// <summary>
+    ///     A connection that attaches between a render request's look and its note: closed to the first read, open to every
+    ///     read after it — the reconnect that lands while the request decides it has nobody to send to.
+    /// </summary>
+    private sealed class OpeningTransport : ILiveTransport
+    {
+        private int _reads;
+
+        public bool IsOpen => Interlocked.Increment(ref _reads) > 1;
+
+        public ConnectionRecord Record { get; } = new(0, "test", 0);
+
+        public List<string> Sent { get; } = [];
+
+        public ValueTask SendAsync(ReadOnlyMemory<byte> frame, CancellationToken ct)
+        {
+            Sent.Add(System.Text.Encoding.UTF8.GetString(frame.Span));
+            return ValueTask.CompletedTask;
+        }
+
+        public Task CloseAsync(LiveTransportClose reason, string description, CancellationToken ct) => Task.CompletedTask;
+
+        public void Abort()
+        {
+        }
+    }
+
     private static async Task<(RaskTestHost Host, LiveSession Session)> Started(Action<RaskServerOptions>? server = null)
     {
         var host = RaskTestHost.Create<TestApp>(configureServer: server);
@@ -155,6 +182,23 @@ public sealed class ConnectionGoesUnderTests
         Assert.Null(ended);
         Assert.False(held);
         Assert.NotEmpty(second.Sent);
+    }
+
+    [Fact]
+    public async Task A_render_asked_for_as_a_connection_attaches_between_its_look_and_its_note_is_sent_to_it()
+    {
+        var (host, session) = await Started();
+        using var _ = host;
+        var earlier = new GatedTransport();
+        earlier.Open();
+        session.AttachTransport(earlier, CancellationToken.None);
+        session.DetachTransport(earlier);
+        var attaching = new OpeningTransport();
+        session.AttachTransport(attaching, CancellationToken.None);
+
+        await session.RequestRender();
+
+        Assert.NotEmpty(attaching.Sent);
     }
 
     [Fact]

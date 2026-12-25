@@ -111,6 +111,26 @@ public class SessionUploadStoreTests
         Assert.NotNull(await Stage(store, "s1", 10 * 1024 * 1024, 0));
     }
 
+    [Fact]
+    public async Task A_file_that_writes_more_than_it_declared_is_refused_by_what_it_wrote_and_deleted()
+    {
+        using var store = new SessionUploadStore();
+        string? written = null;
+
+        var staged = await store.StageAsync(
+            "s1", "f.bin", "application/octet-stream", size: 10, DateTimeOffset.UnixEpoch,
+            async path =>
+            {
+                written = path;
+                await File.WriteAllBytesAsync(path, new byte[200]).ConfigureAwait(false);
+            },
+            maxBytesPerSession: 100);
+
+        Assert.Null(staged);
+        Assert.False(File.Exists(written));
+        Assert.NotNull(await Stage(store, "s1", 100, 100));
+    }
+
     private static Task<SessionUploadStore.Entry?> Stage(
         SessionUploadStore store, string sessionId, int size, long quota) =>
         store.StageAsync(
