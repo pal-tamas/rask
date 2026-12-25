@@ -115,26 +115,7 @@ internal sealed class RaskDrainService : IHostedService, IDisposable, IAsyncDisp
         // The one deadline BeginDrain armed at ApplicationStopping, not a fresh budget from here: a second
         // timer started later let these steps wait on sockets the backstop had already aborted (#1138), and
         // stretched a late-running StopAsync to twice the budget.
-        var token = _coordinator.HardStopping;
-
-        try
-        {
-            // Bounded by the drain budget like every other step. Un-bounded, a client that has stopped
-            // reading TCP holds the announcement for the whole per-send SendTimeout (30s by default) —
-            // longer than the drain budget, longer than HostOptions.ShutdownTimeout, and long enough for
-            // `rask deploy`'s SIGKILL to land in the middle of a SQLite checkpoint. Anyone who misses
-            // their frame simply reconnects the old way, which is a far cheaper loss.
-            await SwallowAsync(_announce.WaitAsync(token)).ConfigureAwait(false);
-            await SettleHandlersAsync(token).ConfigureAwait(false);
-            await CloseDataChannelsAsync(token).ConfigureAwait(false);
-            await CloseSocketsAsync(token).ConfigureAwait(false);
-            await SwallowAsync(_coordinator.WhenSocketsDrained().WaitAsync(token)).ConfigureAwait(false);
-        }
-        catch (OperationCanceledException)
-        {
-            // Budget spent. Fall through: the abandoned count is reported below and the deadline is
-            // tripped either way, so a wedged handler costs the budget rather than the shutdown.
-        }
+        await StepsAsync(_coordinator.HardStopping).ConfigureAwait(false);
 
         // A call begun while the drain ran — from a request, a job, a click just before the socket closed — still runs.
         await _calls.Saying(cancellationToken).ConfigureAwait(false);
@@ -157,6 +138,35 @@ internal sealed class RaskDrainService : IHostedService, IDisposable, IAsyncDisp
                     CultureInfo.InvariantCulture,
                     $"Rask: {abandoned} live session(s) were still connected when the {_limits.ShutdownDrainTimeout.TotalSeconds:0.##}s drain budget ran out; their sockets were aborted. Raise RaskServerOptions.ShutdownDrainTimeout, or HostOptions.ShutdownTimeout if it is the tighter of the two."));
         }
+    }
+
+    // The drain's steps, each bounded by the one deadline: the announcement, the handlers, the data channels, the sockets.
+    private async Task StepsAsync(CancellationToken token)
+    {
+        try
+        {
+            // Bounded by the drain budget like every other step. Un-bounded, a client that has stopped
+            // reading TCP holds the announcement for the whole per-send SendTimeout (30s by default) —
+            // longer than the drain budget, longer than HostOptions.ShutdownTimeout, and long enough for
+            // `rask deploy`'s SIGKILL to land in the middle of a SQLite checkpoint. Anyone who misses
+            // their frame simply reconnects the old way, which is a far cheaper loss.
+            await SwallowAsync(_announce.WaitAsync(token)).ConfigureAwait(false);
+            await SettleHandlersAsync(token).ConfigureAwait(false);
+            await CloseDataChannelsAsync(token).ConfigureAwait(false);
+            await CloseSocketsAsync(token).ConfigureAwait(false);
+            await SwallowAsync(_coordinator.WhenSocketsDrained().WaitAsync(token)).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+            // Budget spent. Fall through: the abandoned count is reported below and the deadline is
+            // tripped either way, so a wedged handler costs the budget rather than the shutdown.
+        }
+
+        // Off whoever woke the steps above. When the budget runs out, the backstop's own TripDeadline runs these
+        // continuations inside its Cancel: the rest of the stop, the host's stop after it and a dispose the caller
+        // makes next would all run on the backstop's stack, and DisposeAsync, which waits for the backstop, would
+        // wait for itself.
+        await Task.CompletedTask.ConfigureAwait(ConfigureAwaitOptions.ForceYielding);
     }
 
     // Every per-session await goes through this. One session whose socket already faulted, whose handler
