@@ -46,7 +46,7 @@ red_gate_seen() {
   local etag_file="${1:-}" etag="" headers body code
   [ -z "$etag_file" ] || etag="$(cat "$etag_file" 2>/dev/null)"
   headers="$(mktemp)"
-  body="$(curl -sS -D "$headers" -H "Authorization: Bearer $FAIL_FAST_TOKEN" -H 'Accept: application/vnd.github+json' \
+  body="$(curl -sS --max-time 20 -D "$headers" -H "Authorization: Bearer $FAIL_FAST_TOKEN" -H 'Accept: application/vnd.github+json' \
     ${etag:+-H "If-None-Match: $etag"} \
     "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=red-gate-${GITHUB_RUN_ATTEMPT:-1}" 2>/dev/null)" || { rm -f "$headers"; return 1; }
   code="$(awk 'NR == 1 { sub(/\r$/, ""); print $2 }' "$headers")"
@@ -73,8 +73,13 @@ say_stopped() {
 
 watch() {
   local group="$1" etag_file
+  # Its sleep is a child it waits on, so a stop leaves nothing running: the TERM's trap runs at once in `wait`, ends
+  # the sleep and reaps it. $! names the sleep from the moment its fork is done (`: &` first: never the run's tail).
+  # A lookup in flight holds the trap until it answers, which --max-time bounds (red_gate_seen).
+  : &
+  trap 'kill "$!" 2>/dev/null; wait "$!" 2>/dev/null; exit 0' TERM
   etag_file="$(mktemp)"
-  while sleep "${RASK_FAIL_FAST_POLL:-15}"; do
+  while sleep "${RASK_FAIL_FAST_POLL:-15}" & wait "$!"; do
     red_gate_seen "$etag_file" || continue
     mark_stopped
     kill -TERM -- "-$group" 2>/dev/null
@@ -114,9 +119,13 @@ run() {
   status=$?
   # The watcher writes to the log, not to this step's output (above): GitHub ends a step only when every process
   # writing to its output has, and the watch's `sleep` held every gate's end up to RASK_FAIL_FAST_POLL (15 s) when it
-  # did (ci run 50734076014: the coverage merge ended 5 s after its check; killing the sleep raced its fork, ci run
-  # 50803703708).
-  [ -z "$watcher" ] || kill "$watcher" $(pgrep -P "$watcher") 2>/dev/null
+  # did (ci run 50734076014: the coverage merge ended 5 s after its check). Killing the watcher and the children pgrep
+  # listed raced the next fork of its sleep (ci run 50803703708); the watcher ends its own sleep now (watch), and this
+  # waits until it has.
+  if [ -n "$watcher" ]; then
+    kill "$watcher" 2>/dev/null
+    wait "$watcher" 2>/dev/null
+  fi
   wait "$tailer" 2>/dev/null
   if [ -f "$stopped" ]; then
     sleep 2

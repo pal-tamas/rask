@@ -154,18 +154,22 @@ check "a re-run of failed jobs is not stopped by the attempt it re-runs ($status
 expect "...and runs its gate to the end" "$out" 'finished'
 # The step's output is open as long as any process writes to it, and GitHub ends the step only then: the watch's
 # `sleep` must not outlive the command (it held every gate's end up to RASK_FAIL_FAST_POLL, ci run 50734076014).
-# The command substitution waits the same way, for every writer.
-# Twenty times: the command ends in any instant of the watch's loop, its sleep's fork included (ci run 50803703708).
+# The command substitution waits the same way, for every writer, so an hour's poll that held it would hold it an hour:
+# the run's own ceiling below would end it, red. Twenty times: the command ends in any instant of the watch's loop, its
+# sleep's fork included (ci run 50803703708), and no run leaves its sleep behind. Never a stopwatch: twenty runs took
+# 21 s on a loaded runner, against a 20 s bound (ci run 51799623199).
 set +e
 runner
-started=$SECONDS
+held=0
 for _ in $(seq 20); do
-  out="$(PATH="$tmp/bin:$PATH" GITHUB_RUN_ATTEMPT=2 RASK_FAIL_FAST=1 RASK_FAIL_FAST_POLL=30 FAIL_FAST_TOKEN=t GATE_NAME=templates \
-    bash "$script" run 'echo done')"
+  out="$(PATH="$tmp/bin:$PATH" GITHUB_RUN_ATTEMPT=2 RASK_FAIL_FAST=1 RASK_FAIL_FAST_POLL=3599 FAIL_FAST_TOKEN=t GATE_NAME=templates \
+    timeout 600 bash "$script" run 'echo done')"
+  [ $? = 0 ] || held=$((held + 1))
 done
+left="$(pgrep -f 'sleep 3599')"
 set -e
-check "the step's output closes when the command ends, not when the watch's sleep does (20 runs, $((SECONDS - started)) s)" \
-  [ $((SECONDS - started)) -lt 20 ]
+check "the step's output closes when the command ends, not when the watch's sleep does (20 runs, $held held)" [ "$held" = 0 ]
+check "no run leaves the watch's sleep behind (${left:-none})" [ -z "$left" ]
 
 echo "check: a gate already red"
 runner
