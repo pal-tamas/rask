@@ -435,6 +435,8 @@ public static partial class RaskEndpointExtensions
         services.TryAddSingleton(EventTable.ForHost());
         // The queries of this host's open pages: a save in its work reads them again, and no other host's.
         services.TryAddSingleton<Rask.Core.Querying.LiveQueryTable>();
+        // Which host this is: what its work publishes reaches its own live pages alone.
+        services.TryAddSingleton<LiveHost>();
     }
 
     private static void AddSessionHosting(IServiceCollection services)

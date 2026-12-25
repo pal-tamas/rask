@@ -54,13 +54,18 @@ internal static class LiveListeners
         }
     }
 
-    /// <summary>Hands <paramref name="e" /> to every listener mounted in a live session (<see cref="LiveEvents.Deliver" />).</summary>
+    /// <summary>
+    ///     Hands <paramref name="e" /> to every listener mounted in a live session of the publishing host
+    ///     (<see cref="LiveEvents.Deliver" />) — of every host, for a publish no host's work makes.
+    /// </summary>
     /// <param name="e">The event.</param>
     internal static void Deliver(object e)
     {
+        var publisher = LiveHost.Of(Ambient.Services);
         foreach (var (component, listeners) in Listening)
         {
-            if (component.IsTornDown || component.RenderHandle is not LiveSessionBase session)
+            if (component.IsTornDown || component.RenderHandle is not LiveSessionBase session
+                || (publisher is not null && !ReferenceEquals(LiveHost.Of(session.Services), publisher)))
             {
                 continue;
             }

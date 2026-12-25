@@ -93,6 +93,8 @@ them until tagged releases begin.
     `HomeRegion`, and what a host's own hosted services reach outside any work (`Events.Publish`, the `Secret` and
     `Password` keepers, the password hasher) are the host's. Outside any host's work, a read is the process's value, as
     before: the last host that set it, or the WASM/standalone one;
+  - an event published in a host's work reaches the live pages of that host, not every host's (a publish no host's
+    work makes still reaches them all);
   - class-watch scratch no longer outlives its render pass on a pooled thread.
   Tests no longer swap process-wide tables: each takes a table or value of its own flow (`RouteTable.Isolate()`,
   `EventTable.Isolate()`, `LiveOptions.Use(…)`, `RaskCulture.UseInFlow(…)`, `RaskDiagnostics.Capture(…)`).

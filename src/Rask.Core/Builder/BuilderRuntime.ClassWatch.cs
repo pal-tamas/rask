@@ -116,8 +116,9 @@ public static partial class BuilderRuntime
     // would never settle, holding the component for the life of the thread.
     private static void ForgetClass(Component target, ulong bit)
     {
-        var watches = _classWatches;
-        if (watches is null || !target.ClassWatchedInternal)
+        // Asked of the target first: a watched target has its watch on this thread's list, so whether a list exists — a
+        // fact of the thread's history, not of this pass — is never what decides.
+        if (!target.ClassWatchedInternal || _classWatches is not { } watches)
         {
             return;
         }

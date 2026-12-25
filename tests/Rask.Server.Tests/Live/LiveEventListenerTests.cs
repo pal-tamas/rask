@@ -32,6 +32,25 @@ public class LiveEventListenerTests
         Assert.Equal(["alice", "bob"], log.HeardBy.Order(StringComparer.Ordinal));
     }
 
+    [Fact]
+    public async Task An_event_published_in_one_hosts_work_reaches_that_hosts_pages_and_not_another_hosts()
+    {
+        using var first = CreateHost();
+        using var second = CreateHost();
+        await using var inFirst = await OpenAsync(first, "alice");
+        await using var inSecond = await OpenAsync(second, "bob");
+
+        using (Ambient.Enter(first.Server.Services))
+        {
+            await Publish(first, new BoardChanged(1));
+        }
+
+        await inFirst.Ws.ReceiveUntilAsync(static f => f.Contains("heard=1", StringComparison.Ordinal), "the first host's page hears it");
+        await inSecond.Session.LastHandlerTask;
+        Assert.Equal(["alice"], first.Server.Services.GetRequiredService<ListenerLog>().HeardBy);
+        Assert.Empty(second.Server.Services.GetRequiredService<ListenerLog>().HeardBy);
+    }
+
     // What CI once saw as "nobody" was this: the test signed the page in by hand before the attach had adopted its
     // connection's own principal (anonymous), which then replaced it. A delivery runs as the user the page holds
     // when it runs — never one it held before.
