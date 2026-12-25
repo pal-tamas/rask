@@ -64,10 +64,11 @@ public sealed class DataQueryInvalidationTests
         var services = app.Build<MinimalApp>().Services;
         using var session = services.CreateScope();
 
-        // Two pages' queries over notes — the writer's and someone else's — and one over tags.
-        using var mine = ListeningQuery.Reading(typeof(Note));
-        using var theirs = ListeningQuery.Reading(typeof(Note));
-        using var tags = ListeningQuery.Reading(typeof(Tag));
+        // Two pages' queries over notes — the writer's and someone else's — and one over tags, held by this host as
+        // its pages' are: a save in its work reads its own pages again.
+        using var mine = InTheHost(session.ServiceProvider, typeof(Note));
+        using var theirs = InTheHost(session.ServiceProvider, typeof(Note));
+        using var tags = InTheHost(session.ServiceProvider, typeof(Tag));
 
         // What the host does around a session's render and every handler it dispatches.
         using (Db.UseScope(session.ServiceProvider))
@@ -81,5 +82,13 @@ public sealed class DataQueryInvalidationTests
         Assert.Equal(1, mine.Outdates);
         Assert.Equal(1, theirs.Outdates);
         Assert.Equal(0, tags.Outdates);
+    }
+
+    private static ListeningQuery InTheHost(IServiceProvider services, Type reads)
+    {
+        using (Ambient.Enter(services))
+        {
+            return ListeningQuery.Reading(reads);
+        }
     }
 }
