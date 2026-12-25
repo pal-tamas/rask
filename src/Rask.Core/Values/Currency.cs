@@ -21,6 +21,7 @@ namespace Rask.Values;
 ///         the ISO list, followed daily (<c>scripts/upstream/cldr-money.py</c>).
 ///     </para>
 /// </remarks>
+[System.Text.Json.Serialization.JsonConverter(typeof(CurrencyJson))]
 public sealed partial record Currency : IParsable<Currency>
 {
     // Kept beside the code, never stored: the code is the one value a column holds.
