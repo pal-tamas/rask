@@ -35,12 +35,11 @@ internal static class TaxNumberForms
     public static string? Stored(string text, string region)
     {
         var clean = Clean(text);
-        if (clean.Length >= 2 && char.IsAsciiLetterUpper(clean[0]) && char.IsAsciiLetterUpper(clean[1]))
+        if (clean.Length >= 2 && char.IsAsciiLetterUpper(clean[0]) && char.IsAsciiLetterUpper(clean[1])
+            && Country.TryOfVatPrefix(clean[..2], out var named) && IsMember(named.Code)
+            && Compact(named.Code, clean[2..]) is { } prefixed)
         {
-            if (Country.TryOfVatPrefix(clean[..2], out var named) && IsMember(named.Code) && Compact(named.Code, clean[2..]) is { } prefixed)
-            {
-                return named.Code + prefixed;
-            }
+            return named.Code + prefixed;
         }
 
         // A national number that only starts like a prefix — a French one whose check characters are letters — is the region's.
