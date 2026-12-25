@@ -13,7 +13,7 @@ namespace Rask.Core.Live;
 // diff-vs-full and write the frame into WriteBuffer. The hosts keep what genuinely differs — their
 // transport (WS push vs ApplyRender), their locking, reconnect/dispatch lifecycle, and the dedup
 // strategy around the send (Server double-buffers; WASM returns a byte[] each frame).
-internal abstract class LiveSessionBase : IRenderHandle, ILiveJsHost, IDisposable
+internal abstract class LiveSessionBase : IRenderHandle, ILiveJsHost, ILiveEventHost, IDisposable
 {
     // Pooled across the session lifetime; ResetWrittenCount between frames keeps the rented backing
     // array hot. Non-readonly: TryEmitFrameAsync swaps it with the previous-frame buffer for zero-copy dedup.
@@ -471,6 +471,24 @@ internal abstract class LiveSessionBase : IRenderHandle, ILiveJsHost, IDisposabl
 
     /// <summary>Runs a batch of deliveries as one event of this session (<see cref="RunAsEventAsync" />).</summary>
     internal Task RunDeliveriesAsync(Func<Task> batch) => RunAsEventAsync(batch);
+
+    // What LiveListeners and LiveDeliveries hand a page's published events through (ILiveEventHost): this session's own.
+    IServiceProvider ILiveEventHost.EventServices => EventServices;
+
+    bool ILiveEventHost.ReaderEventsQueued => ReaderEventsQueued;
+
+    bool ILiveEventHost.HandlingLiveEvents => HandlingLiveEvents;
+
+    void ILiveEventHost.DeliverLiveEvent(Component listener, Func<object, object, Task> handle, object e) =>
+        DeliverLiveEvent(listener, handle, e);
+
+    void ILiveEventHost.OweReadAfterLiveEvents(Querying.ILiveQuery query) => OweReadAfterLiveEvents(query);
+
+    Task ILiveEventHost.RunDeliveriesAsync(Func<Task> batch) => RunDeliveriesAsync(batch);
+
+    void ILiveEventHost.EndEvent() => EndEvent();
+
+    bool ILiveEventHost.ListenerStaysThroughRender(Component listener) => ListenerStaysThroughRender(listener);
 
     /// <summary>The reader's own events wait for the session's lock: a batch of deliveries ends early for them.</summary>
     internal bool ReaderEventsQueued => ReaderEventsQueuedCore;

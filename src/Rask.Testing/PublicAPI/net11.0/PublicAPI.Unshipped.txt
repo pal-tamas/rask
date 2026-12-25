@@ -224,3 +224,4 @@ static Rask.Testing.ComponentTest.Render(System.Func<Rask.Core.Component?>! fact
 static Rask.Testing.ComponentTest.Render<T>(T! component, System.IServiceProvider? services = null) -> Rask.Testing.Rendered<T!>!
 static Rask.Testing.ComponentTest.RenderDocument<T>(T! app, System.IServiceProvider? services = null) -> Rask.Testing.Rendered<T!>!
 static Rask.Testing.ComponentTest.Visit(string! url, System.IServiceProvider? services = null) -> Rask.Testing.Rendered!
+Rask.Testing.Rendered.Publish(params Rask.IEvent![]! events) -> System.Threading.Tasks.Task<string!>!

@@ -33,6 +33,28 @@ internal static class LiveListeners
         }
     }
 
+    /// <summary>
+    ///     Hands <paramref name="e" /> to the components mounted on <paramref name="page" /> that handle it, and to no other
+    ///     page: a page under test hears what its test publishes to it, never what a test beside it publishes.
+    /// </summary>
+    /// <param name="page">The page whose listeners hear it.</param>
+    /// <param name="e">The event.</param>
+    internal static void DeliverOn(ILiveEventHost page, object e)
+    {
+        foreach (var (component, listeners) in Listening)
+        {
+            if (component.IsTornDown || !ReferenceEquals(component.RenderHandle, page))
+            {
+                continue;
+            }
+
+            foreach (var listener in listeners.Where(listener => listener.Event == e.GetType()))
+            {
+                page.DeliverLiveEvent(component, listener.Handle, e);
+            }
+        }
+    }
+
     private static void Deliver(object e)
     {
         foreach (var (component, listeners) in Listening)

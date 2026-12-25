@@ -376,6 +376,17 @@ them until tagged releases begin.
 - **Rask.Ui's editor engine follows upstream: the tree re-resolved.** `ui-editor.js` grows by 235 bytes (455329 -> 455564), within the 2048 bytes the owner lets it grow unattended (`maxGrowthBytes`, `scripts/upstream/followers.json`).
 
 ### Added
+- **A test hands a published event to a rendered page: `await page.Publish(e)`** (Rask.Testing, Rask.Core; Eszaf,
+  2026-12-25). A component with an instance `On(E e)` — a page listener — could not be tested through the public path:
+  a page under test heard no published event, so "the bell hears `LoadMoved` and toasts once" was untestable for a
+  component built with constructor services. `Rendered.Publish(params IEvent[] events)` works on every page a test renders
+  (`Render(…)`, `Render(() => …)`, `Visit(url)`) and takes the path an open page's events take (the session's delivery
+  run, now behind an internal `ILiveEventHost` that a live session and a page under test both implement): each handler
+  in turn and isolated, then one render — the events of one call are one batch and one render; a component an earlier
+  handler takes off the page hears nothing more; an `.On<E>()` query reads once; inside `Db.Transaction` the page hears
+  them after the commit (the transaction's `await` returns after the render) and never after a rollback. Only that page
+  hears them, so tests side by side never hear each other's events; a plain `Events.Publish` still reaches no page under
+  test ([testing](docs/testing.md#a-component-that-hears-an-event-pagepublish)).
 - **`TaxNumber` accepts Northern Ireland's EU VAT numbers: `XI`** (Rask.Core; owner, 2026-12-22). Under the Windsor
   Framework Northern Ireland stays in the EU VAT area, and VIES names its traders with the prefix `XI`; until now a
   `TaxNumber` refused them, as it refuses every number outside EU-27. It now keeps `XI434031494` (9 digits),

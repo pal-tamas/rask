@@ -27,6 +27,9 @@ public sealed class Query<T> : IQueryState, ILiveQuery
 
     // The live session the query was made in, whose work its reads are: null outside one.
     private readonly LiveSessionBase? _session;
+
+    // The page whose published events it hears: the session, or a page under test. Null outside one.
+    private readonly ILiveEventHost? _host;
     private readonly QuerySite _site;
     private readonly Func<CancellationToken, Task<T>> _read;
     private readonly QueryReaders _readers = new();
@@ -41,7 +44,9 @@ public sealed class Query<T> : IQueryState, ILiveQuery
     internal Query(Component owner, QuerySite site, Func<CancellationToken, Task<T>> read)
     {
         _owner = owner;
-        _session = (LiveRenderContext.CurrentSync ?? LiveRenderContext.Current)?.Handle as LiveSessionBase;
+        var handle = (LiveRenderContext.CurrentSync ?? LiveRenderContext.Current)?.Handle;
+        _session = handle as LiveSessionBase;
+        _host = handle as ILiveEventHost;
         _site = site;
         _read = read;
         _cell = new QueryCell(site.KeyOf(owner));
@@ -200,9 +205,9 @@ public sealed class Query<T> : IQueryState, ILiveQuery
 
         // Heard in a batch of its session's deliveries: read once, as the batch's handlers are done, however many of its
         // events the query hears (LiveDeliveries).
-        if (_session is { HandlingLiveEvents: true } session)
+        if (_host is { HandlingLiveEvents: true } host)
         {
-            session.OweReadAfterLiveEvents(this);
+            host.OweReadAfterLiveEvents(this);
             return Task.CompletedTask;
         }
 

@@ -558,6 +558,7 @@ guide in one file is https://rask.sh/llms-full.txt, and each guide's Markdown is
   Static `Mail.Send`/`Jobs.Enqueue`/`Cache`/`Files`/`Dispatcher` work INSIDE a job, a durable handler and a custom mail sender, and `User.Current` there is the user who started the work.
   A COMPONENT with an instance `On(E e)` (void or Task; IEventHandler<T> is retired) is a PAGE LISTENER: `Dispatcher.Publish(e)` (or an aggregate's domain event, after commit;
   inside Db.Transaction only after commit) runs its On ONCE PER OPEN PAGE in that page's session — queued behind its events, as its user, fresh per-event scope, rendered once;
+  a TEST hands a rendered page the event with `await page.Publish(e)` (Rask.Testing: same batches, one render per call, held until commit inside Db.Transaction; only that page hears it, a plain Events.Publish reaches no page under test);
   a service handler runs once per event;
   a component is never a DI service;
   in-process only.

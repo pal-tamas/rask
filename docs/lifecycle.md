@@ -734,6 +734,9 @@ event; a component's runs once per open page** that has that component mounted �
 - **After the commit.** Published inside `Db.Transaction` — or raised by an aggregate with `Raise(…)` — it reaches the
   pages once the transaction commits, and never after a rollback.
 
+A test hands a page the event with `await page.Publish(e)`, through the same batches
+([testing](testing.md#a-component-that-hears-an-event-pagepublish)).
+
 Registration is generated at build time, so a component that handles nothing costs nothing to mount, and a component
 is never a DI service: a publish never builds one. Delivery stays inside this process — every open page this server
 holds; a browser app hears what is published in that tab.

@@ -74,6 +74,8 @@ it did find.
   `.Files(...)`, `.Raise(domEvent, json?)`. Each dispatches and re-renders; returns the new `Html`.
 - **`.Invoke(handlerId, json?)`** — dispatch a handler by id (optionally with a JSON event payload like
   `"{\"value\":\"hi\"}"` for an input) and re-render; returns the new `Html`.
+- **`.Publish(e, …)`** — hand published events to the page's listeners (a component's `On(E e)`) as a live page
+  hears them: one batch, one render; held until commit inside `Db.Transaction`. Returns the new `Html`.
 - **`.HandlerId(domEvent)`** — the handler id wired to `"click"`/`"input"`/`"change"`/`"submit"`/…
 - **`.Attr(name)`** — the first `name="…"` attribute value in the current `Html`.
 - **`.HandlerIds(domEvent)`** / **`.Attrs(name)`** — every match, in document order. Index these to target

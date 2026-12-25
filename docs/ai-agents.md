@@ -116,7 +116,8 @@ An assistant writes every Rask app in one style ([domain modelling](domain.md)),
 - **Markup is written in a component, a test or a mail** — never in a static helper or a job handler
   ([RASK043](diagnostics.md#rask043), [RASK118](diagnostics.md#rask118)). A test that renders is
   `public sealed partial class HomePageTests : ComponentTest` with `var page = Render(HomePage);` or
-  `Visit("/orders")` (each a `Rendered`); an email is `public sealed partial class OrderReceiptMail(Order order) : Mail`
+  `Visit("/orders")` (each a `Rendered`; a page listener hears an event in a test through `await page.Publish(e)`,
+  one batch and one render per call); an email is `public sealed partial class OrderReceiptMail(Order order) : Mail`
   (`Subject`, `Body()`), sent with `await Mail.To(customer.Email).Send(new OrderReceiptMail(order))`
   ([mail](mail.md)). There is no generated `<Root>.Markup` class to import.
 - **Browser tests are journeys** on `Rask.Testing.Playwright`: a `…JourneyTests` class of one `[Fact]`,

@@ -114,7 +114,7 @@ internal sealed class AmbientTransaction
     /// </summary>
     internal static IDisposable? LeaveIfEnded() => Current is { _transaction.Connection: null } ? new Left(Open.Value) : null;
 
-    private static bool DeferUntilCommit(Action work)
+    private static bool DeferUntilCommit(Func<Task> work)
     {
         if (Current is not { } open)
         {

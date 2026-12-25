@@ -33,10 +33,10 @@ internal static class LiveEvents
     internal static Action<object>? Deliver { get; set; }
 
     /// <summary>
-    ///     Holds <c>work</c> until the transaction in progress commits, and drops it on a rollback; false when no
-    ///     transaction is in progress. Set by Rask.Data.
+    ///     Holds <c>work</c> until the transaction in progress commits — the commit awaits it — and drops it on a rollback;
+    ///     false when no transaction is in progress. Set by Rask.Data.
     /// </summary>
-    internal static Func<Action, bool>? DeferUntilCommit { get; set; }
+    internal static Func<Func<Task>, bool>? DeferUntilCommit { get; set; }
 
     /// <summary>What <paramref name="component" /> handles, or null when it handles nothing.</summary>
     internal static Listener[]? Of(Type component) =>
@@ -50,7 +50,11 @@ internal static class LiveEvents
             return;
         }
 
-        if (DeferUntilCommit?.Invoke(() => Heard(e, deliver)) == true)
+        if (DeferUntilCommit?.Invoke(() =>
+            {
+                Heard(e, deliver);
+                return Task.CompletedTask;
+            }) == true)
         {
             return;
         }
@@ -58,13 +62,28 @@ internal static class LiveEvents
         Heard(e, deliver);
     }
 
-    // The tenants' shared results a query reads again on it first, for every session at once: a page handed the event
-    // next, or one opening before its session is, must not be handed the result read before it (TA, 2026-12-19).
     private static void Heard(object e, Action<object> deliver)
     {
-        Rask.Core.Querying.SharedQueries.Published(e, Clock.Now);
+        Outdate(e);
         deliver(e);
     }
+
+    /// <summary>
+    ///     Runs <paramref name="reach" />, which hands published events to pages, now — or, inside a transaction, once it
+    ///     commits, never on a rollback. Completes at once when held: the commit is what awaits it.
+    /// </summary>
+    /// <param name="reach">The delivery.</param>
+    /// <returns>The delivery, or a completed task when the transaction holds it.</returns>
+    internal static Task AfterCommit(Func<Task> reach) =>
+        DeferUntilCommit?.Invoke(reach) == true ? Task.CompletedTask : reach();
+
+    /// <summary>
+    ///     The tenants' shared results a query reads again on <paramref name="e" />, outdated before any page is handed it,
+    ///     for every session at once: a page handed the event next, or one opening before its session is, must not be
+    ///     handed the result read before it (TA, 2026-12-19).
+    /// </summary>
+    /// <param name="e">The event published.</param>
+    internal static void Outdate(object e) => Rask.Core.Querying.SharedQueries.Published(e, Clock.Now);
 
     /// <summary>Installs one assembly's whole table (generated), replacing what it installed before.</summary>
     internal static void Replace(object group, (Type Component, Type Event, Func<object, object, Task> Handle)[] listeners)

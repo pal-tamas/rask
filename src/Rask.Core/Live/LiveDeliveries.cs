@@ -21,7 +21,7 @@ namespace Rask.Core.Live;
 ///         batch's last handler and before its render, however many of them it hears (<see cref="OweRead" />).
 ///     </para>
 /// </remarks>
-internal sealed class LiveDeliveries(LiveSessionBase session)
+internal sealed class LiveDeliveries(ILiveEventHost session)
 {
     /// <summary>The most handlers one batch runs.</summary>
     internal const int PerBatch = 64;
@@ -52,23 +52,61 @@ internal sealed class LiveDeliveries(LiveSessionBase session)
     /// <summary>A batch's handlers are running: a query its events outdate is read once they are done.</summary>
     internal bool Handling => _handling;
 
+    // Open Gathering() scopes: while any is, what is queued waits for the last to end, and is one run's.
+    private int _gathering;
+
     /// <summary>
-    ///     Queues <paramref name="e" /> for <paramref name="listener" />, behind every delivery queued before it. The
-    ///     caller has suppressed the flow: the run starts with none, never inline on the publisher's thread.
+    ///     Queues <paramref name="e" /> for <paramref name="listener" />, behind every delivery queued before it. The run
+    ///     starts in the caller's flow, never inline on its thread: a live session has suppressed the flow, so it starts
+    ///     with none of the publisher's; a page under test starts it in the test's own.
     /// </summary>
     internal void Enqueue(Component listener, Func<object, object, Task> handle, object e)
     {
         lock (_gate)
         {
             _queued.Enqueue(new Delivery(listener, handle, e));
-            if (_draining)
+            if (_gathering == 0)
             {
-                return;
+                StartUnderGate();
             }
-
-            _draining = true;
-            _running = Task.Run(DrainAsync, CancellationToken.None);
         }
+    }
+
+    /// <summary>
+    ///     Holds the run back until the returned scope ends, so every delivery queued inside it is in the queue before the
+    ///     run takes the first: events published together are one batch.
+    /// </summary>
+    /// <returns>The scope; its end starts the run.</returns>
+    internal IDisposable Gathering()
+    {
+        lock (_gate)
+        {
+            _gathering++;
+        }
+
+        return new GatheringScope(this);
+    }
+
+    private void EndGathering()
+    {
+        lock (_gate)
+        {
+            if (--_gathering == 0 && _queued.Count > 0)
+            {
+                StartUnderGate();
+            }
+        }
+    }
+
+    private void StartUnderGate()
+    {
+        if (_draining)
+        {
+            return;
+        }
+
+        _draining = true;
+        _running = Task.Run(DrainAsync, CancellationToken.None);
     }
 
     /// <summary>
@@ -246,6 +284,19 @@ internal sealed class LiveDeliveries(LiveSessionBase session)
 
     private static void Report(Exception ex) =>
         RaskDiagnostics.Report(RaskLogLevel.Error, "Rask.Live", "Rask Live: delivering a published event threw", ex);
+
+    private sealed class GatheringScope(LiveDeliveries deliveries) : IDisposable
+    {
+        private int _ended;
+
+        public void Dispose()
+        {
+            if (Interlocked.Exchange(ref _ended, 1) == 0)
+            {
+                deliveries.EndGathering();
+            }
+        }
+    }
 
     private readonly record struct Delivery(Component Listener, Func<object, object, Task> Handle, object Event);
 }

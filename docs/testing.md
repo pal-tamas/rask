@@ -231,6 +231,30 @@ var services = new TestServiceProvider()
 Registrations are by exact type with no lifetimes or scopes — whatever you put in is what comes out. When a
 test needs more than that, build a real container and pass its provider instead.
 
+### A component that hears an event: `page.Publish`
+
+A component with an instance `On(E e)` is a [page listener](lifecycle.md#a-page-that-handles-an-event). A test hands it
+the event through the page, and reads the page once it has rendered:
+
+```csharp
+var bell = Render(() => LoadNotices, services);        // built with its constructor services; Visit("/x") works too
+
+await bell.Publish(new LoadMoved(batch, tenant, user));
+
+bell.Shows("Betöltés kész");
+```
+
+`Publish` takes the path a published event takes to an open page: every handler on the page in turn, each with its own
+failure, then **one render** — so `await page.Publish(first, second)` is one batch and one render, as two events that
+reach a busy page together are. A component an earlier handler of the batch takes off the page hears nothing more, a
+query that reads again on the event (`.On<E>()`) reads once, and a handler that throws shows the handler-fault toast
+rather than failing the call. Inside `Db.Transaction` the page hears the events once the transaction commits — the
+transaction's `await` returns after the render — and never after a rollback. It returns the new `Html`, as a click does.
+
+Only that page hears them: the event's handlers in memory and in the outbox do not run, no other page under test hears
+it, and a plain `Events.Publish(e)` reaches no page under test — so tests side by side never hear each other's events.
+To assert what the code under test published, use [`Events.Fake()`](#asserting-what-was-published-eventsfake).
+
 ### Forms: asserting validation state
 
 Validation state (messages, `IsModified`, `IsValidating`) never reaches the markup, so reach the form's
