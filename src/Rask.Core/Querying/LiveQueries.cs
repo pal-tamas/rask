@@ -1,3 +1,5 @@
+using System.Diagnostics.CodeAnalysis;
+
 namespace Rask.Core.Querying;
 
 /// <summary>
@@ -8,13 +10,16 @@ namespace Rask.Core.Querying;
 internal static class LiveQueries
 {
     private static readonly Lock Gate = new();
-    private static readonly Dictionary<Type, List<WeakReference<ILiveQuery>>> ByRead = [];
-    private static readonly List<WeakReference<ILiveQuery>> Unknown = [];
+    private static readonly Dictionary<Type, List<Held>> ByRead = [];
+    private static readonly List<Held> Unknown = [];
 
     private static volatile int _count;
 
     /// <summary>Whether any page holds a query: false, and a save walks nothing for them.</summary>
     internal static bool Any => _count > 0;
+
+    /// <summary>How many queries are held: one removed, or found gone, is no longer counted.</summary>
+    internal static int Count => _count;
 
     /// <summary>Whether a query on an open page reads <paramref name="aggregate" />, or one whose reads are not known is open.</summary>
     internal static bool IsRead(Type aggregate)
@@ -27,7 +32,7 @@ internal static class LiveQueries
 
     internal static void Add(ILiveQuery query, Type[]? reads)
     {
-        var held = new WeakReference<ILiveQuery>(query);
+        var held = new Held(query);
         lock (Gate)
         {
             _count++;
@@ -107,9 +112,9 @@ internal static class LiveQueries
         return [.. found.Where(query => ReferenceEquals(query.Owner.RenderHandle, session))];
     }
 
-    private static void Collect(List<WeakReference<ILiveQuery>> queries, HashSet<ILiveQuery> into)
+    private static void Collect(List<Held> queries, HashSet<ILiveQuery> into)
     {
-        queries.RemoveAll(held => !held.TryGetTarget(out _));
+        queries.RemoveAll(static held => Gone(held));
         foreach (var held in queries)
         {
             if (held.TryGetTarget(out var query))
@@ -119,6 +124,35 @@ internal static class LiveQueries
         }
     }
 
-    private static void Drop(List<WeakReference<ILiveQuery>> queries, ILiveQuery query) =>
-        queries.RemoveAll(held => !held.TryGetTarget(out var target) || ReferenceEquals(target, query));
+    private static void Drop(List<Held> queries, ILiveQuery query) =>
+        queries.RemoveAll(held => Gone(held) || (held.TryGetTarget(out var target) && ReferenceEquals(target, query)));
+
+    // Whether the query is gone: its page went without unmounting, and nothing called Remove for it. Counted out once,
+    // by whichever list finds it first: left counted, Any stayed true for the rest of the process, and every save walked
+    // the lists for nobody.
+    private static bool Gone(Held held)
+    {
+        if (held.TryGetTarget(out _))
+        {
+            return false;
+        }
+
+        if (!held.CountedOut)
+        {
+            held.CountedOut = true;
+            _count--;
+        }
+
+        return true;
+    }
+
+    // One query, as every list it reads in holds it.
+    private sealed class Held(ILiveQuery query)
+    {
+        private readonly WeakReference<ILiveQuery> _query = new(query);
+
+        public bool CountedOut { get; set; }
+
+        public bool TryGetTarget([NotNullWhen(true)] out ILiveQuery? query) => _query.TryGetTarget(out query);
+    }
 }

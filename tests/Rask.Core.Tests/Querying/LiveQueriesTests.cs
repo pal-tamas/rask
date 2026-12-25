@@ -1,0 +1,69 @@
+#pragma warning disable RASK014 // test-defined Component subclasses have no generated factories
+using System.Runtime.CompilerServices;
+using Rask.Core.Querying;
+
+namespace Rask.Core.Tests.Querying;
+
+/// <summary>Runs alone: it counts the queries the process holds, which every page of a test beside it changes.</summary>
+[CollectionDefinition(Name, DisableParallelization = true)]
+public sealed class LiveQueriesCollection
+{
+    public const string Name = "LiveQueries";
+}
+
+/// <summary>The queries of the process's open pages, held weakly: one whose page went without unmounting.</summary>
+[Collection(LiveQueriesCollection.Name)]
+public sealed class LiveQueriesTests
+{
+    [Fact]
+    public void A_query_whose_page_went_without_unmounting_is_counted_out_once_when_a_list_finds_it_gone()
+    {
+        var before = LiveQueries.Count;
+        Gone();
+        var kept = new Query();
+        LiveQueries.Add(kept, [typeof(Tank), typeof(Pump)]);
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
+
+        // Both lists hold the gone one: the first to find it counts it out, the second only lets it go.
+        LiveQueries.Remove(kept, [typeof(Tank), typeof(Pump)]);
+
+        Assert.Equal(before, LiveQueries.Count);
+        Assert.Empty(LiveQueries.Reading([typeof(Tank), typeof(Pump)]));
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static void Gone() => LiveQueries.Add(new Query(), [typeof(Tank), typeof(Pump)]);
+
+    private sealed record Tank;
+
+    private sealed record Pump;
+
+    private sealed class Query : ILiveQuery
+    {
+        public Component Owner { get; } = new Blank();
+
+        public bool Hears(object e) => false;
+
+        public void Outdated(long change, DateTimeOffset at)
+        {
+        }
+
+        public void Forget()
+        {
+        }
+
+        public void Leave()
+        {
+        }
+
+        public Task Reload() => Task.CompletedTask;
+
+        public Task Heard(DateTimeOffset at) => Task.CompletedTask;
+
+        public Task ReadOwed() => Task.CompletedTask;
+    }
+
+    private sealed class Blank : Component;
+}
