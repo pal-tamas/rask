@@ -140,6 +140,37 @@ public sealed class BackupRunnerTests : IDisposable
         Assert.Equal([new Uri("https://hc-ping.com/abc")], pinged);
     }
 
+    [Fact]
+    public async Task Without_a_heartbeat_nothing_is_pinged()
+    {
+        var pinged = 0;
+        var http = new HttpClient(new Answering(_ =>
+        {
+            pinged++;
+            return new HttpResponseMessage(HttpStatusCode.OK);
+        }));
+        var runner = Runner(new ManualClock(), null, http, heartbeat: " ");
+
+        await runner.Beat(CancellationToken.None);
+
+        Assert.Equal(0, pinged);
+    }
+
+    [Fact]
+    public async Task A_heartbeat_the_monitor_refuses_or_cannot_be_reached_is_only_logged()
+    {
+        var refused = Runner(new ManualClock(), null, new HttpClient(new Answering(static _ => new HttpResponseMessage(HttpStatusCode.ServiceUnavailable))),
+            heartbeat: "https://hc-ping.com/abc");
+        var unreachable = Runner(new ManualClock(), null, new HttpClient(new Answering(static _ => throw new HttpRequestException("no route"))),
+            heartbeat: "https://hc-ping.com/abc");
+
+        var whenRefused = await Record.ExceptionAsync(() => refused.Beat(CancellationToken.None));
+        var whenUnreachable = await Record.ExceptionAsync(() => unreachable.Beat(CancellationToken.None));
+
+        Assert.Null(whenRefused);
+        Assert.Null(whenUnreachable);
+    }
+
     private BackupRunner Runner(TimeProvider clock, IBackupDestination? destination, HttpClient? http = null, string? heartbeat = null)
     {
         var staging = new BackupStaging(Staging, Staging);
