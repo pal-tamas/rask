@@ -422,6 +422,21 @@ public static partial class RaskEndpointExtensions
                 RaskDataProtectionSetup.Create));
     }
 
+    // What is this host's own, never the process's: another host in the process keeps its own.
+    private static void AddHostState(IServiceCollection services)
+    {
+        // This host's path base and bundle minification (LiveOptions), named by MapRask.
+        services.TryAddSingleton<HostLiveOptions>();
+        // Where this host's work reports framework diagnostics: its own log (RaskServerDiagnostics.Install).
+        services.TryAddSingleton<HostDiagnostics>();
+        // The route table this host serves: the process's, unless the flow building it has one of its own (a test's).
+        services.TryAddSingleton(RouteTable.ForHost());
+        // And who hears which event in it, on the same terms.
+        services.TryAddSingleton(EventTable.ForHost());
+        // The queries of this host's open pages: a save in its work reads them again, and no other host's.
+        services.TryAddSingleton<Rask.Core.Querying.LiveQueryTable>();
+    }
+
     private static void AddSessionHosting(IServiceCollection services)
     {
         // The data channel: a page's calls over the same connection, in data mode (architecture/live-rendering.md).
@@ -463,16 +478,7 @@ public static partial class RaskEndpointExtensions
         services.AddSingleton<RaskDrainCoordinator>();
         // Which Server-Sent Events stream each session is on, for the HTTP transport. Per host, never static.
         services.AddSingleton<StreamRegistry>();
-        // This host's path base and bundle minification (LiveOptions), named by MapRask.
-        services.TryAddSingleton<HostLiveOptions>();
-        // Where this host's work reports framework diagnostics: its own log (RaskServerDiagnostics.Install).
-        services.TryAddSingleton<HostDiagnostics>();
-        // The route table this host serves: the process's, unless the flow building it has one of its own (a test's).
-        services.TryAddSingleton(RouteTable.ForHost());
-        // And who hears which event in it, on the same terms.
-        services.TryAddSingleton(EventTable.ForHost());
-        // The queries of this host's open pages: a save in its work reads them again, and no other host's.
-        services.TryAddSingleton<Rask.Core.Querying.LiveQueryTable>();
+        AddHostState(services);
         services.AddSingleton(CreateSessionStore);
         // Graceful shutdown for the live sessions: announce, settle in-flight handlers, close each socket
         // with a real handshake, dispose awaited. Registered unconditionally — a drain is not an opt-in.

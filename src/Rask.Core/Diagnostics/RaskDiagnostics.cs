@@ -24,7 +24,7 @@ internal static class RaskDiagnostics
 
     // A test's own sink, for its flow alone (Capture), and how many are open: while none is, a report never reads the
     // flow.
-    private static readonly AsyncLocal<Action<RaskDiagnosticEvent>?> Captured = new();
+    private static readonly AsyncLocal<Captures?> Captured = new();
     private static int _captures;
 
     // Whether any host keeps a sink of its own (UseForHost): until one does, a report never looks up the work's host.
@@ -62,20 +62,15 @@ internal static class RaskDiagnostics
 
     /// <summary>
     ///     Sends what the calling flow reports — the test that calls it, and what it awaits or starts — to
-    ///     <paramref name="sink" /> until the returned scope is disposed — and to a capture the flow had open already, so
-    ///     nested captures each hear it. Test seam: <see cref="Sink" /> is every other test's too.
+    ///     <paramref name="sink" /> until the returned scope is disposed — and to every capture the flow has open beside it,
+    ///     each until its own scope is disposed, in any order. Test seam: <see cref="Sink" /> is every other test's too.
     /// </summary>
     internal static IDisposable Capture(Action<RaskDiagnosticEvent> sink)
     {
         ArgumentNullException.ThrowIfNull(sink);
-        var previous = Captured.Value;
-        Captured.Value = previous is null ? sink : e =>
-        {
-            sink(e);
-            previous(e);
-        };
+        Captured.Value = Captures.With(Captured.Value, sink);
         Interlocked.Increment(ref _captures);
-        return new CaptureScope(previous);
+        return new CaptureScope(sink);
     }
 
     // The flow's own sink, else the reporting work's host's, else the process's.
@@ -83,7 +78,7 @@ internal static class RaskDiagnostics
     {
         if (Volatile.Read(ref _captures) != 0 && Captured.Value is { } captured)
         {
-            return captured;
+            return captured.Deliver;
         }
 
         if (Volatile.Read(ref _hostSinks) != 0
@@ -185,8 +180,29 @@ internal static class RaskDiagnostics
         return new ReportOnceScope(before);
     }
 
-    // Puts back the sink the flow had before Capture.
-    private sealed class CaptureScope(Action<RaskDiagnosticEvent>? previous) : IDisposable
+    // The captures a flow has open, in the order they opened: each hears every report, and each leaves alone, in
+    // whatever order they are disposed.
+    private sealed class Captures(Action<RaskDiagnosticEvent>[] sinks)
+    {
+        internal static Captures With(Captures? open, Action<RaskDiagnosticEvent> sink) =>
+            new([.. open?._sinks ?? [], sink]);
+
+        private readonly Action<RaskDiagnosticEvent>[] _sinks = sinks;
+
+        internal static Captures? Without(Captures? open, Action<RaskDiagnosticEvent> sink) =>
+            open?._sinks.Where(each => !ReferenceEquals(each, sink)).ToArray() is { Length: > 0 } left ? new(left) : null;
+
+        internal void Deliver(RaskDiagnosticEvent e)
+        {
+            foreach (var sink in _sinks)
+            {
+                sink(e);
+            }
+        }
+    }
+
+    // Takes this capture out of the flow's, leaving the others open.
+    private sealed class CaptureScope(Action<RaskDiagnosticEvent> sink) : IDisposable
     {
         private int _disposed;
 
@@ -194,7 +210,7 @@ internal static class RaskDiagnostics
         {
             if (Interlocked.Exchange(ref _disposed, 1) == 0)
             {
-                Captured.Value = previous;
+                Captured.Value = Captures.Without(Captured.Value, sink);
                 Interlocked.Decrement(ref _captures);
             }
         }
