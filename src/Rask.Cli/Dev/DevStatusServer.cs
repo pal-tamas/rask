@@ -111,8 +111,9 @@ internal sealed class DevStatusServer : IDisposable
             catch (HttpListenerException)
             {
                 // The probe released the port before HttpListener claimed it, and something took it in
-                // between. Another candidate costs nothing.
-                server.Dispose();
+                // between. Another candidate costs nothing. It never listened, so it holds no port, and closing the
+                // listener would bind one (see Dispose).
+                server._stopping.Dispose();
             }
         }
 
@@ -121,22 +122,8 @@ internal sealed class DevStatusServer : IDisposable
 
     private async Task ServeAsync()
     {
-        while (!_stopping.IsCancellationRequested)
+        while (await NextPollAsync().ConfigureAwait(false) is { } context)
         {
-            HttpListenerContext context;
-            try
-            {
-                context = await _listener.GetContextAsync().ConfigureAwait(false);
-            }
-            catch (Exception) when (_stopping.IsCancellationRequested || !_listener.IsListening)
-            {
-                return;
-            }
-            catch (HttpListenerException)
-            {
-                return;
-            }
-
             try
             {
                 Respond(context);
@@ -146,6 +133,24 @@ internal sealed class DevStatusServer : IDisposable
                 // A dropped poll is not worth a word: the client polls again in a moment, and `rask dev`'s
                 // console belongs to the build output, not to this.
             }
+        }
+    }
+
+    // The next poll, or null once the server is stopping. One way out of the loop, whenever the stop lands: while
+    // a poll is being answered, or while the listener waits for the next one.
+    private async Task<HttpListenerContext?> NextPollAsync()
+    {
+        try
+        {
+            return await _listener.GetContextAsync().ConfigureAwait(false);
+        }
+        catch (Exception) when (_stopping.IsCancellationRequested || !_listener.IsListening)
+        {
+            return null;
+        }
+        catch (HttpListenerException)
+        {
+            return null;
         }
     }
 
@@ -207,17 +212,11 @@ internal sealed class DevStatusServer : IDisposable
     public void Dispose()
     {
         _stopping.Cancel();
-        try { _listener.Stop(); }
-        catch
-        {
-            /* already stopped */
-        }
 
-        try { _listener.Close(); }
-        catch
-        {
-            /* already closed */
-        }
+        // Close alone: it stops the listener and disposes it in one. Stop and then Close let go of the port and asked
+        // for it back — the managed listener finds its endpoint again by binding the port — and threw whenever
+        // something had taken it in between.
+        _listener.Close();
 
         _stopping.Dispose();
     }

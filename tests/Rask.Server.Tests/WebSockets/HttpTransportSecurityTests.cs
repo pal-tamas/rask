@@ -203,7 +203,9 @@ public sealed class HttpTransportSecurityTests
     [Fact]
     public async Task A_flood_of_frames_is_refused_and_ends_the_stream()
     {
-        using var host = RaskTestHost.Create<NoOpApp>(configureServer: o => o.MaxInboundFramesPerSecond = 3);
+        using var host = RaskTestHost.Create<NoOpApp>(
+            configureServices: s => s.AddSingleton<TimeProvider>(new StoppedClock()),
+            configureServer: o => o.MaxInboundFramesPerSecond = 3);
         var sessionId = await StartSessionAsync(host);
 
         var (response, reader, generation) = await OpenStreamAsync(host, sessionId);
@@ -224,6 +226,40 @@ public sealed class HttpTransportSecurityTests
             var lines = await ReadUntilAsync(reader, "frame rate");
             Assert.Contains(lines, l => l.Contains("frame rate", StringComparison.Ordinal));
         }
+    }
+
+    /// <summary>The cap counts a second at a time: a full batch a second after another has the whole allowance again.</summary>
+    [Fact]
+    public async Task A_batch_posted_a_second_after_a_full_one_is_admitted()
+    {
+        var clock = new StoppedClock();
+        using var host = RaskTestHost.Create<NoOpApp>(
+            configureServices: s => s.AddSingleton<TimeProvider>(clock),
+            configureServer: o => o.MaxInboundFramesPerSecond = 3);
+        var sessionId = await StartSessionAsync(host);
+
+        var (response, reader, generation) = await OpenStreamAsync(host, sessionId);
+        using (response)
+        using (reader)
+        {
+            using var full = await PostAsync(host, sessionId, generation, frames: 3);
+            clock.Advance(TimeSpan.FromSeconds(1));
+            using var next = await PostAsync(host, sessionId, generation, frames: 3);
+
+            Assert.Equal(HttpStatusCode.NoContent, full.StatusCode);
+            Assert.Equal(HttpStatusCode.NoContent, next.StatusCode);
+        }
+    }
+
+    private static async Task<HttpResponseMessage> PostAsync(RaskTestHost host, string sessionId, string generation, int frames)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/_rask/send")
+        {
+            Content = JsonContent.Create(Enumerable.Repeat(new { type = "noop" }, frames).ToArray()),
+        };
+        request.Headers.Add("Rask-Session", sessionId);
+        request.Headers.Add("Rask-Stream", generation);
+        return await host.Http.SendAsync(request, TestContext.Current.CancellationToken);
     }
 
     [Fact]

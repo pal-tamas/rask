@@ -232,6 +232,28 @@ public sealed class ConnectionGoesUnderTests
         Assert.Empty(transport.Sent);
     }
 
+    [Fact]
+    public async Task A_repaint_whose_session_is_disposed_while_its_frame_is_on_the_wire_ends_quietly()
+    {
+        var (host, session) = await Started();
+        using var _ = host;
+        var earlier = new GatedTransport();
+        earlier.Open();
+        session.AttachTransport(earlier, CancellationToken.None);
+        var transport = new GatedTransport();
+        session.AttachTransport(transport, CancellationToken.None);
+        var repaint = session.RepaintMidFlightAsync();
+        var removal = host.Store.RemoveAsync(session.Id);
+
+        transport.FailWaiting(new ObjectDisposedException("socket"));
+        var repainted = await Record.ExceptionAsync(() => repaint);
+        await removal;
+
+        Assert.Null(repainted);
+        Assert.Single(transport.Sent);
+        Assert.True(session.IsDisposed);
+    }
+
     /// <summary>A browser socket that closed before it could be told anything.</summary>
     private sealed class ClosedSocket : WebSocket
     {

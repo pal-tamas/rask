@@ -218,14 +218,16 @@ public sealed partial class EditContext
         }
         finally
         {
+            // This run's token source is disposed below, so the field lets go of it now, whether or not an older run is
+            // still pending: kept, the next commit cancelled a disposed source and threw.
+            if (ReferenceEquals(state.Cts, cts))
+            {
+                state.Cts = null;
+            }
+
             state.PendingCount--;
             if (state.PendingCount == 0)
             {
-                if (ReferenceEquals(state.Cts, cts))
-                {
-                    state.Cts = null;
-                }
-
                 ArmStickyDismissal(field, state);
                 ValidationStateChanged?.Invoke(this, EventArgs.Empty);
             }

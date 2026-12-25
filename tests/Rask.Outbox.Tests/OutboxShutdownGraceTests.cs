@@ -93,6 +93,32 @@ public sealed class OutboxShutdownGraceTests : IDisposable
     }
 
     [Fact]
+    public async Task A_processor_that_never_took_a_batch_hands_back_nothing_when_it_stops()
+    {
+        Build(TimeSpan.FromSeconds(5));
+        await EnqueueGatedAsync();
+        var elsewhere = Guid.NewGuid();
+        var until = TimeProvider.System.GetUtcNow().UtcDateTime.AddHours(1);
+        await using (var db = NewContext())
+        {
+            // Another instance holds the message: nothing is due, so this one claims nothing, however often it polls.
+            await db.Set<OutboxMessage>().ExecuteUpdateAsync(
+                s => s.SetProperty(m => m.ClaimToken, elsewhere)
+                    .SetProperty(m => m.ClaimedUntil, Timestamp.Create(until))
+                    .SetProperty(m => m.Attempts, 1),
+                TestContext.Current.CancellationToken);
+        }
+
+        await Processor.StartAsync(CancellationToken.None);
+        await Processor.StopAsync(CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+
+        var message = await SingleMessageAsync();
+        Assert.Equal(elsewhere, message.ClaimToken);
+        Assert.Equal(1, message.Attempts);
+        Assert.Null(message.ProcessedAt);
+    }
+
+    [Fact]
     public void AddRaskOutbox_now_validates_its_options()
     {
         // Outbox was the only battery whose registration never validated (Jobs, Mail and Cache all did), so

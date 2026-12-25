@@ -56,6 +56,30 @@ public class AsyncValidatorTests
     }
 
     [Fact]
+    public async Task A_check_deaf_to_its_token_is_superseded_by_a_later_commit_reports_false_once_it_wakes_and_the_field_validates_again()
+    {
+        var m = new Model();
+        var ctx = new EditContext(m);
+        var fid = new FieldIdentifier(m, "Name");
+        var held = new TaskCompletionSource();
+        // The first run waits on a gate its cancellation cannot open, so the later commit finds it still in flight: it
+        // cancels it, and nothing of the first run's runs inside that cancel.
+        ctx.AddValidator(new DeafValidator(n => n == 1 ? held.Task : Task.CompletedTask));
+        var first = ctx.ValidateField(fid, TestContext.Current.CancellationToken);
+
+        var latest = await ctx.ValidateField(fid, TestContext.Current.CancellationToken);
+        held.SetResult();
+        var superseded = await first;
+        var again = await ctx.ValidateField(fid, TestContext.Current.CancellationToken);
+
+        Assert.True(latest);
+        Assert.False(superseded);
+        Assert.True(again);
+        Assert.Empty(ctx.GetValidationMessages(fid));
+        Assert.False(ctx.IsValidating(fid));
+    }
+
+    [Fact]
     public async Task IsValidating_is_true_during_the_await_and_false_after()
     {
         var m = new Model();
@@ -158,6 +182,17 @@ public class AsyncValidatorTests
                 context.AddValidationMessage(field, message);
             }
         }
+    }
+
+    // A validator that never looks at its token: it waits for whatever the test hands it, and finds nothing wrong.
+    private sealed class DeafValidator(Func<int, Task> wait) : IAsyncFieldValidator
+    {
+        private int _calls;
+
+        public ValueTask Validate(EditContext context, CancellationToken cancellationToken) => ValueTask.CompletedTask;
+
+        public async ValueTask ValidateField(EditContext context, FieldIdentifier field, CancellationToken cancellationToken) =>
+            await wait(Interlocked.Increment(ref _calls)).ConfigureAwait(false);
     }
 
     private sealed class GatedValidator(Func<int, FieldIdentifier, CancellationToken, Task> wait) : IAsyncFieldValidator

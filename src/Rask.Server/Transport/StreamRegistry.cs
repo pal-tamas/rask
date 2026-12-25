@@ -22,7 +22,7 @@ namespace Rask.Server.Transport;
 ///         process (a test run, an app hosting two Rask apps) each keep their own streams and numbering.
 ///     </para>
 /// </remarks>
-internal sealed class StreamRegistry
+internal sealed class StreamRegistry(TimeProvider clock)
 {
     private readonly ConcurrentDictionary<string, Entry> _streams = new(StringComparer.Ordinal);
     private int _generation;
@@ -31,7 +31,8 @@ internal sealed class StreamRegistry
     public int NextGeneration() => Interlocked.Increment(ref _generation);
 
     /// <summary>Makes <paramref name="transport" /> the session's current stream.</summary>
-    public void Set(string sessionId, SseTransport transport) => _streams[sessionId] = new Entry(transport);
+    public void Set(string sessionId, SseTransport transport) =>
+        _streams[sessionId] = new Entry(transport, clock.GetTimestamp());
 
     /// <summary>
     ///     Forgets <paramref name="transport" />, unless a newer stream has already replaced it — in which case
@@ -73,10 +74,12 @@ internal sealed class StreamRegistry
             return false;
         }
 
+        // On the host's clock, as the socket's window is (LiveSession): a test that stops it decides which second a
+        // batch falls in, rather than however long a loaded runner took between two POSTs.
         lock (entry.Gate)
         {
-            var now = Environment.TickCount64;
-            if (now - entry.WindowStart >= 1000)
+            var now = clock.GetTimestamp();
+            if (clock.GetElapsedTime(entry.WindowStart, now) >= TimeSpan.FromSeconds(1))
             {
                 entry.WindowStart = now;
                 entry.FramesInWindow = 0;
@@ -98,10 +101,10 @@ internal sealed class StreamRegistry
         }
     }
 
-    internal sealed class Entry(SseTransport transport)
+    internal sealed class Entry(SseTransport transport, long opened)
     {
         internal readonly Lock Gate = new();
-        internal long WindowStart = Environment.TickCount64;
+        internal long WindowStart = opened;
         internal int FramesInWindow;
 
         internal SseTransport Transport { get; } = transport;

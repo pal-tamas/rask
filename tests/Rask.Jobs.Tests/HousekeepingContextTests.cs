@@ -91,6 +91,25 @@ public sealed class HousekeepingContextTests
     }
 
     [Fact]
+    public void A_context_that_configures_itself_is_made_by_the_applications_factory_every_time()
+    {
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddDbContextFactory<SelfConfiguredContext>();
+        using var provider = services.BuildServiceProvider();
+        var factory = new HousekeepingContextFactory<SelfConfiguredContext>(provider);
+
+        using var first = factory.CreateDbContext();
+        using var second = factory.CreateDbContext();
+
+        // No constructor takes the quiet options, so the sweep is not failed over a log level: the app's own factory
+        // makes the context, on the first call and on every one after it.
+        Assert.Equal(1, first.Database.SqlQueryRaw<int>("SELECT 1 AS \"Value\"").AsEnumerable().Single());
+        Assert.Equal(1, second.Database.SqlQueryRaw<int>("SELECT 1 AS \"Value\"").AsEnumerable().Single());
+        Assert.NotSame(first, second);
+    }
+
+    [Fact]
     public void Registering_the_battery_twice_still_registers_one_processor()
     {
         var services = new ServiceCollection();
@@ -105,6 +124,13 @@ public sealed class HousekeepingContextTests
         // on the implementation type it can read off that delegate. Typed wrong, this is two processors
         // racing for the same rows — the one thing a lease cannot make safe on SQLite.
         Assert.Single(provider.GetServices<IHostedService>().OfType<JobProcessor<JobsDbContext>>());
+    }
+
+    /// <summary>A context built the older way: no options constructor, its provider chosen in OnConfiguring.</summary>
+    private sealed class SelfConfiguredContext : DbContext
+    {
+        protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder) =>
+            optionsBuilder.UseSqlite("Data Source=:memory:");
     }
 
     /// <summary>Counts what the application's own factory was asked for.</summary>

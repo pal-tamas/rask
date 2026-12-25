@@ -769,6 +769,14 @@ them until tagged releases begin.
   `ConfirmLeaveLeave` read "Elveti a módosításokat?", "Mégse" and "Elvetés" now.
 
 ### Fixed
+- **A field checked again after overlapping checks no longer throws** (Rask.Core; 2026-12-25). When a later check of a
+  field ended while an earlier one was still awaiting a validator that ignores its token, the later run disposed its
+  token source but left it on the field, and the next commit cancelled a disposed source: `ObjectDisposedException` out
+  of `ValidateField`. Each run now lets go of its own source as it ends.
+- **`rask dev`'s status server stops without asking for its port back** (Rask.Cli; 2026-12-25). Its teardown stopped
+  the listener and then closed it, and the managed listener finds its endpoint on close by binding the port again: a
+  port something else had taken by then made the close throw. It now closes once. The SSE transport's frame-rate window
+  is counted on the host's `TimeProvider`, as the socket's already was (Rask.Server).
 - **A select that stops taking `.Choices(…)` no longer keeps the old rows or its leading row** (Rask.Ui, Rask.Core;
   2026-12-25). A `Ui.Select` or `Ui.Pillbox` whose chain took `.Choices(rows).Leading(none)` in one render and drew its
   own options in the next still listed the last render's choices and its "Nincs cég" row: the rows a hand-written step
