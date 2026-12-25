@@ -136,16 +136,18 @@ public static class RaskCulture
     {
         get
         {
-            if (!IsEnabled)
-            {
-                return CultureInfo.CurrentCulture;
-            }
-
+            // A walk whose session carries a culture reads it whatever the flag says: the flag a test sets is its flow's,
+            // and a walk can run where no flow reaches (a continuation the lifecycle runs with the flow suppressed).
             var ctx = LiveRenderContext.CurrentSync;
-            if (ctx is not null)
+            if (ctx is { HasCulture: true } || (ctx is not null && IsEnabled))
             {
                 ctx.MarkCurrentReadsAmbientState();
                 return ctx.Culture;
+            }
+
+            if (!IsEnabled)
+            {
+                return CultureInfo.CurrentCulture;
             }
 
             if (RaskCultureScope.Current is { } scope)
@@ -164,16 +166,18 @@ public static class RaskCulture
     {
         get
         {
-            if (!IsEnabled)
-            {
-                return CultureInfo.CurrentUICulture;
-            }
-
+            // A walk whose session carries a culture reads it whatever the flag says: the flag a test sets is its flow's,
+            // and a walk can run where no flow reaches (a continuation the lifecycle runs with the flow suppressed).
             var ctx = LiveRenderContext.CurrentSync;
-            if (ctx is not null)
+            if (ctx is { HasCulture: true } || (ctx is not null && IsEnabled))
             {
                 ctx.MarkCurrentReadsAmbientState();
                 return ctx.UICulture;
+            }
+
+            if (!IsEnabled)
+            {
+                return CultureInfo.CurrentUICulture;
             }
 
             if (RaskCultureScope.Current is { } scope)
