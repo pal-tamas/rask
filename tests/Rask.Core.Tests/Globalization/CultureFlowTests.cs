@@ -159,12 +159,14 @@ public partial class CultureFlowTests : IDisposable
         Assert.Equal(Hungarian, probe.Second);
     }
 
+    // A session of an app that names its languages: what a walk reads even where the flow that enabled them is not.
     private sealed class FixedCultureHandle(CultureInfo culture) : IRenderHandle
     {
         public Task RequestRender() => Task.CompletedTask;
 
         CultureInfo IRenderHandle.Culture => culture;
         CultureInfo IRenderHandle.UICulture => culture;
+        bool IRenderHandle.HasCulture => true;
     }
 
     private sealed class MutableCultureHandle(CultureInfo culture) : IRenderHandle
