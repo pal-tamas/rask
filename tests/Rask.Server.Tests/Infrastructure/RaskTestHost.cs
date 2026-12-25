@@ -13,6 +13,9 @@ internal sealed class RaskTestHost : IDisposable
 
     private readonly string _pathBase;
 
+    // The stop, once it is asked for: a test's own, or the dispose's.
+    private Task? _stop;
+
     private RaskTestHost(WebApplication app, TestServer server, string pathBase)
     {
         _pathBase = pathBase;
@@ -37,11 +40,16 @@ internal sealed class RaskTestHost : IDisposable
     ///     hosted service's <c>StopAsync</c>. Lets a test observe the shutdown drain (and assert on what
     ///     is true *when the stop returns*) instead of disposing and losing the host.
     /// </summary>
-    public Task StopAsync() => _app.StopAsync();
+    public Task StopAsync() => _stop ??= _app.StopAsync();
 
     public void Dispose()
     {
         Http.Dispose();
+
+        // Stopped before it is disposed, as every real host is (RunAsync stops, then disposes): disposed unstopped, the
+        // container disposed what a background loop was still using while that loop ran, and the loop's next step failed
+        // on it — a poll, a handler, a log line — or did not, as the threads fell.
+        StopAsync().GetAwaiter().GetResult();
         _app.DisposeAsync().AsTask().GetAwaiter().GetResult();
         // Reset the static PathBase so a pathBase-configured host doesn't leak
         // into subsequent tests in the same AppDomain. Cheap; matches the
