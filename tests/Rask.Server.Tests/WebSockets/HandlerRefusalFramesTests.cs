@@ -41,9 +41,13 @@ public sealed partial class HandlerRefusalFramesTests
     [Fact]
     public async Task A_handler_that_throws_anything_else_is_answered_in_production_with_a_toast_that_says_nothing_of_it()
     {
+        // Before the socket opens: the session's work on it reports to this flow's capture.
+        var captured = new System.Collections.Concurrent.ConcurrentQueue<RaskDiagnosticEvent>();
+        using var capture = RaskDiagnostics.Capture(captured.Enqueue);
         await using var list = await Open("Production");
 
-        var (frames, logged) = await Logged(() => list.Click("fail"));
+        var frames = await list.Click("fail");
+        var logged = Secrets(captured);
 
         var told = LiveFrames.Told(frames);
         Assert.Contains("That did not work. Please try again. The problem has been recorded.", told, StringComparison.Ordinal);
@@ -86,14 +90,9 @@ public sealed partial class HandlerRefusalFramesTests
         Assert.DoesNotContain("rask-error-boundary", told, StringComparison.Ordinal);
     }
 
-    // What `act` was answered with, and the lines logged for the exception that carries the secret.
-    private static async Task<(List<string> Frames, List<RaskDiagnosticEvent> Logged)> Logged(Func<Task<List<string>>> act)
-    {
-        var captured = new System.Collections.Concurrent.ConcurrentQueue<RaskDiagnosticEvent>();
-        using var capture = RaskDiagnostics.Capture(captured.Enqueue);
-        var frames = await act();
-        return (frames, captured.Where(static line => line.Exception?.Message.Contains("hunter2", StringComparison.Ordinal) == true).ToList());
-    }
+    // The lines logged for the exception that carries the secret.
+    private static List<RaskDiagnosticEvent> Secrets(IEnumerable<RaskDiagnosticEvent> captured) =>
+        [.. captured.Where(static line => line.Exception?.Message.Contains("hunter2", StringComparison.Ordinal) == true)];
 
     [GeneratedRegex("quote this reference: ([A-Z0-9]{8})", RegexOptions.CultureInvariant, 1000)]
     private static partial Regex Reference();

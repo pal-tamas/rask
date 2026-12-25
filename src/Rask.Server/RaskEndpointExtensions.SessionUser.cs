@@ -529,7 +529,7 @@ public static partial class RaskEndpointExtensions
         {
             if (await HostSignInPage.FindAsync(session.Services).ConfigureAwait(false) is { } host)
             {
-                return new GuardRedirect(host.For(LiveOptions.PathBase + pageUrl), string.Empty, AsPage: true, Outside: true);
+                return new GuardRedirect(host.For(LiveOptions.PathBaseOf(session.Services) + pageUrl), string.Empty, AsPage: true, Outside: true);
             }
 
             session.SignInEnded = false;

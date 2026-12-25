@@ -205,6 +205,15 @@ public static class LiveOptions
     /// <summary>Makes <paramref name="isDevelopment" /> the calling flow's <see cref="IsDevelopment" /> until disposed. Test seam.</summary>
     internal static IDisposable UseDevelopment(bool? isDevelopment) => FlowDevelopment.Use(isDevelopment);
 
+    /// <summary>
+    ///     The path base of the host whose services are <paramref name="services" /> — for host code that holds them where
+    ///     no work of its own is ambient (a socket's loop) — else what <see cref="PathBase" /> reads.
+    /// </summary>
+    internal static string PathBaseOf(IServiceProvider? services) =>
+        FlowPathBase.TryGet(out var flow)
+            ? flow
+            : (services?.GetService(typeof(HostLiveOptions)) as HostLiveOptions)?.PathBase ?? PathBase;
+
     private static HostLiveOptions? Host() => Ambient.Services?.GetService(typeof(HostLiveOptions)) as HostLiveOptions;
 
     private static void HostsVary()

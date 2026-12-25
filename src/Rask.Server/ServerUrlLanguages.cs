@@ -49,7 +49,7 @@ internal sealed class ServerUrlLanguages(RaskCultureOptions? options)
         }
 
         var root = request.Scheme + "://" + request.Host.ToUriComponent() + request.PathBase.ToUriComponent()
-                   + LiveOptions.PathBase;
+                   + LiveOptions.PathBaseOf(sessionServices);
         var routePath = route.RoutePath;
         return LanguageAlternates.AddTo(html, languages, language, each => root + languages.Join(each, routePath));
     }

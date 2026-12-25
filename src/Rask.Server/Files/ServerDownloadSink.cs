@@ -7,12 +7,14 @@ internal sealed class ServerDownloadSink : IDownloadSink
 {
     private readonly RaskSessionContext _session;
     private readonly SessionDownloadStore _store;
+    private readonly HostLiveOptions? _host;
     private SessionDownloadStore.Entry? _pending;
 
-    public ServerDownloadSink(SessionDownloadStore store, RaskSessionContext session)
+    public ServerDownloadSink(SessionDownloadStore store, RaskSessionContext session, HostLiveOptions? host = null)
     {
         _store = store;
         _session = session;
+        _host = host;
     }
 
     public void Stage(string filename, byte[] bytes, string? contentType)
@@ -42,7 +44,8 @@ internal sealed class ServerDownloadSink : IDownloadSink
         }
 
         // The token alone: the browser navigates to it, and a URL is written down by logs, history and Referer.
-        var url = $"{LiveOptions.PathBase}/_rask/download/{_pending.Token}";
+        // This host's path base, wherever the download is taken up: a session's work, or its socket's loop.
+        var url = $"{_host?.PathBase ?? LiveOptions.PathBase}/_rask/download/{_pending.Token}";
         download = new PendingDownload(_pending.Filename, _pending.ContentType, url);
         _pending = null;
         return true;
