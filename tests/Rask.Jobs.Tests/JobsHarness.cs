@@ -372,6 +372,27 @@ public sealed class CommandCounter : Microsoft.EntityFrameworkCore.Diagnostics.D
     /// </summary>
     public Func<string, Task?>? Hold { get; set; }
 
+    /// <summary>
+    ///     A write (an <c>UPDATE</c>, a <c>DELETE</c>) this hands a task for waits for that task before it reaches the
+    ///     database: the lever on the moment between a claim's look at the due rows and its update of them.
+    /// </summary>
+    public Func<string, Task?>? HoldWrite { get; set; }
+
+    public override async ValueTask<Microsoft.EntityFrameworkCore.Diagnostics.InterceptionResult<int>> NonQueryExecutingAsync(
+        System.Data.Common.DbCommand command,
+        Microsoft.EntityFrameworkCore.Diagnostics.CommandEventData eventData,
+        Microsoft.EntityFrameworkCore.Diagnostics.InterceptionResult<int> result,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(command);
+        if (HoldWrite?.Invoke(command.CommandText) is { } held)
+        {
+            await held.ConfigureAwait(false);
+        }
+
+        return await base.NonQueryExecutingAsync(command, eventData, result, cancellationToken).ConfigureAwait(false);
+    }
+
     public override async ValueTask<Microsoft.EntityFrameworkCore.Diagnostics.InterceptionResult<System.Data.Common.DbDataReader>> ReaderExecutingAsync(
         System.Data.Common.DbCommand command,
         Microsoft.EntityFrameworkCore.Diagnostics.CommandEventData eventData,

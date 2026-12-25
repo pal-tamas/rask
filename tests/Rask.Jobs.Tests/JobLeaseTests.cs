@@ -51,6 +51,36 @@ public sealed class JobLeaseTests
     }
 
     [Fact]
+    public async Task An_instance_whose_rows_were_claimed_between_its_look_and_its_update_takes_nothing()
+    {
+        var (a, b) = Pair();
+        await using var _ = a;
+        await using var __ = b;
+        await a.Queue.Enqueue(new RecordJob("x"), TestContext.Current.CancellationToken);
+        var reached = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        b.Commands.HoldWrite = text =>
+        {
+            if (!text.TrimStart().StartsWith("UPDATE", StringComparison.OrdinalIgnoreCase))
+            {
+                return null;
+            }
+
+            reached.TrySetResult();
+            return release.Task;
+        };
+        var losing = ClaimAsync(b);
+        await reached.Task;
+
+        var winning = await ClaimAsync(a);
+        release.SetResult();
+        var lost = await losing;
+
+        Assert.Single(winning);
+        Assert.Empty(lost);
+    }
+
+    [Fact]
     public async Task A_second_instance_claims_what_the_first_left()
     {
         var (a, b) = Pair(o => o.BatchSize = 3);

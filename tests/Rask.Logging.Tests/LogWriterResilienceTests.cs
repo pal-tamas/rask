@@ -47,10 +47,14 @@ public sealed class LogWriterResilienceTests
             FlushInterval = TimeSpan.FromMinutes(5),
         });
 
-        await writer.StartAsync(CancellationToken.None);
+        // Never started: a first cycle racing the write would take the entry before the drain could, so the drain's
+        // failure would be the cycle's on one run and the drain's on the next.
         channel.Write(Entry("lost"));
 
-        Assert.Null(await Record.ExceptionAsync(() => writer.StopAsync(CancellationToken.None)));
+        var thrown = await Record.ExceptionAsync(() => writer.StopAsync(CancellationToken.None));
+
+        Assert.Null(thrown);
+        Assert.Equal(1, store.Attempts);
     }
 
     /// <summary>
