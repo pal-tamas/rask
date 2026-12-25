@@ -3787,7 +3787,7 @@ public static partial class RaskEndpointExtensions
         RaskDiagnostics.Report(RaskLogLevel.Error, "Rask.Live", $"Rask Live handler '{handler}' threw", ex);
     }
 
-    private static async Task SendSessionUnknownAsync(WebSocket ws, CancellationToken ct)
+    internal static async Task SendSessionUnknownAsync(WebSocket ws, CancellationToken ct)
     {
         try
         {

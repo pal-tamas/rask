@@ -202,6 +202,79 @@ public sealed class ConnectionGoesUnderTests
     }
 
     [Fact]
+    public async Task A_repaint_whose_connection_was_cancelled_under_it_ends_quietly()
+    {
+        var (host, session) = await Started();
+        using var _ = host;
+        var transport = new GatedTransport();
+        transport.Open();
+        session.AttachTransport(transport, new CancellationToken(canceled: true));
+
+        var repainted = await Record.ExceptionAsync(session.RepaintMidFlightAsync);
+
+        Assert.Null(repainted);
+        Assert.Empty(transport.Sent);
+    }
+
+    [Fact]
+    public async Task A_repaint_a_handler_asks_for_after_its_session_was_disposed_ends_quietly()
+    {
+        var (host, session) = await Started();
+        using var _ = host;
+        var transport = new GatedTransport();
+        transport.Open();
+        await host.Store.RemoveAsync(session.Id);
+        session.AttachTransport(transport, CancellationToken.None);
+
+        var repainted = await Record.ExceptionAsync(session.RepaintMidFlightAsync);
+
+        Assert.Null(repainted);
+        Assert.Empty(transport.Sent);
+    }
+
+    /// <summary>A browser socket that closed before it could be told anything.</summary>
+    private sealed class ClosedSocket : WebSocket
+    {
+        public override WebSocketCloseStatus? CloseStatus => WebSocketCloseStatus.EndpointUnavailable;
+
+        public override string? CloseStatusDescription => "gone";
+
+        public override WebSocketState State => WebSocketState.Aborted;
+
+        public override string? SubProtocol => null;
+
+        public override void Abort()
+        {
+        }
+
+        public override Task CloseAsync(WebSocketCloseStatus closeStatus, string? statusDescription, CancellationToken cancellationToken) =>
+            Task.CompletedTask;
+
+        public override Task CloseOutputAsync(WebSocketCloseStatus closeStatus, string? statusDescription, CancellationToken cancellationToken) =>
+            Task.CompletedTask;
+
+        public override void Dispose()
+        {
+        }
+
+        public override Task<WebSocketReceiveResult> ReceiveAsync(ArraySegment<byte> buffer, CancellationToken cancellationToken) =>
+            throw new WebSocketException("the client went away");
+
+        public override Task SendAsync(ArraySegment<byte> buffer, WebSocketMessageType messageType, bool endOfMessage, CancellationToken cancellationToken) =>
+            throw new WebSocketException("the client went away");
+    }
+
+    [Fact]
+    public async Task A_socket_that_closed_before_it_could_be_told_its_session_is_unknown_is_let_go_quietly()
+    {
+        using var socket = new ClosedSocket();
+
+        var told = await Record.ExceptionAsync(() => RaskEndpointExtensions.SendSessionUnknownAsync(socket, CancellationToken.None));
+
+        Assert.Null(told);
+    }
+
+    [Fact]
     public async Task A_session_offers_a_resume_record_only_while_it_lives_with_resume_on_and_its_state_within_budget()
     {
         var (host, session) = await Started();

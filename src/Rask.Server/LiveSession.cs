@@ -539,7 +539,7 @@ internal sealed partial class LiveSession : LiveSessionBase, IAsyncDisposable
 
     // A handler outlives its connection, and its session when a shutdown's drain gives up on it. Its repaint
     // then has nobody to reach, which is not the handler failing: it runs on, and nothing is thrown at it.
-    private async Task RepaintMidFlightAsync()
+    internal async Task RepaintMidFlightAsync()
     {
         // Before the walk: a call queued while it runs may have missed its drain, and is sent after it.
         _repaintedMidFlight = true;
