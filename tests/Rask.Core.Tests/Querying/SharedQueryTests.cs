@@ -1,4 +1,5 @@
 #pragma warning disable RASK014 // test-defined Component subclasses have no generated factories
+using System.Runtime.CompilerServices;
 using Rask.Core.Querying;
 
 namespace Rask.Core.Tests.Querying;
@@ -15,9 +16,6 @@ public sealed class SharedQueryTests
     private static readonly AsyncLocal<Guid?> Tenant = new();
     private static readonly Guid Acme = Guid.Parse("0f3c8a51-6f1e-4c55-9d0e-1b2a3c4d5e6f");
     private static readonly Guid Globex = Guid.Parse("7a9e2b10-3c4d-4e5f-8a6b-7c8d9e0f1a2b");
-
-    // The listener table a generated registration installs for HeardTanks, under a key of this class's own.
-    private static readonly object HeardGroup = new();
 
     public SharedQueryTests() => SharedQueries.Tenant = static () => Tenant.Value;
 
@@ -170,32 +168,24 @@ public sealed class SharedQueryTests
     [Fact]
     public async Task An_event_a_shared_query_reads_again_on_outdates_the_tenants_result_for_every_session()
     {
-        LiveEvents.Replace(HeardGroup, [(typeof(HeardTanks), typeof(Refilled), static (component, e) => ((Component)component).ReloadOn(e))]);
-        try
-        {
-            var stocks = new Stocks();
-            var site = QuerySite.SharedBy([typeof(Fuel)]);
-            using var acme = In(Acme);
-            var (one, other) = (new HeardTanks(stocks, site), new HeardTanks(stocks, site));
-            var first = Rendered.Render(one);
-            var second = Rendered.Render(other);
-            first.Shows($"{Acme}:1");
-            second.Shows($"{Acme}:1");
+        var stocks = new Stocks();
+        var site = QuerySite.SharedBy([typeof(Fuel)]);
+        using var acme = In(Acme);
+        var (one, other) = (new HeardTanks(stocks, site), new HeardTanks(stocks, site));
+        var first = Rendered.Render(one);
+        var second = Rendered.Render(other);
+        first.Shows($"{Acme}:1");
+        second.Shows($"{Acme}:1");
 
-            LiveEvents.Publish(new Refilled());
-            var opened = Rendered.Render(new HeardTanks(stocks, site));
-            opened.Shows($"{Acme}:2");
-            await one.ReloadOn(new Refilled());
-            await other.ReloadOn(new Refilled());
+        LiveEvents.Publish(new Refilled());
+        var opened = Rendered.Render(new HeardTanks(stocks, site));
+        opened.Shows($"{Acme}:2");
+        await one.ReloadOn(new Refilled());
+        await other.ReloadOn(new Refilled());
 
-            first.Shows($"{Acme}:2");
-            second.Shows($"{Acme}:2");
-            Assert.Equal(2, stocks.Reads);
-        }
-        finally
-        {
-            LiveEvents.Replace(HeardGroup, []);
-        }
+        first.Shows($"{Acme}:2");
+        second.Shows($"{Acme}:2");
+        Assert.Equal(2, stocks.Reads);
     }
 
     private static Scope In(Guid tenant) => new(tenant);
@@ -238,6 +228,16 @@ public sealed class SharedQueryTests
         public Query<string> Level => Query(site, stocks.Read);
 
         protected override Component? Render() => P[$"{Level.Data ?? "none"} error:{Level.Error?.Message ?? "none"}"];
+    }
+
+    // The listener table a generated registration installs for HeardTanks, installed as a generated one is: once, as the
+    // assembly loads, and never taken back. Installed by a test and removed after it, the process's listener table changed
+    // under every page the tests beside it mounted and unmounted meanwhile.
+    internal static class HeardListeners
+    {
+        [ModuleInitializer]
+        internal static void Install() =>
+            LiveEvents.Replace(typeof(HeardListeners), [(typeof(HeardTanks), typeof(Refilled), static (component, e) => ((Component)component).ReloadOn(e))]);
     }
 
     // A shared query that reads again when the tanks are refilled, as PumpNotices does on PumpBoardChanged.

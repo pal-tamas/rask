@@ -33,9 +33,6 @@ internal sealed class CodeColumnsConvention : IPropertyAddedConvention
     // One converter per code, shared by every column of it.
     private static readonly ConcurrentDictionary<Type, ValueConverter> Converters = new();
 
-    /// <summary>Whether any model mapped a code's column: a save asks about retired and unknown values only then.</summary>
-    internal static bool Mapped { get; private set; }
-
     /// <summary>Maps every property of a code as its column, wherever it stands.</summary>
     /// <param name="configurationBuilder">The model's conventions.</param>
     internal static void Add(ModelConfigurationBuilder configurationBuilder)
@@ -54,7 +51,6 @@ internal sealed class CodeColumnsConvention : IPropertyAddedConvention
             return;
         }
 
-        Mapped = true;
         propertyBuilder.HasConversion(Converters.GetOrAdd(kind.Type, static (_, of) => ConverterOf(of), kind));
         if (kind.LongestText is { } longest)
         {
