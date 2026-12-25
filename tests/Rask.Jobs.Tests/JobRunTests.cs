@@ -156,6 +156,32 @@ public sealed class JobRunTests
     }
 
     [Fact]
+    public async Task An_awaited_job_wakes_the_processor_rather_than_waiting_for_its_next_poll()
+    {
+        // A poll an hour apart: no tick comes while the test runs. The first job may run in the processor's first round;
+        // the second is written after that round's one claim, so only the wake its Run gives can start the round that
+        // runs it.
+        await using var h = new JobsHarness(o =>
+        {
+            o.PollInterval = TimeSpan.FromHours(1);
+            o.LeaseDuration = TimeSpan.FromHours(2);
+        });
+        await h.Processor.StartAsync(CancellationToken.None);
+        try
+        {
+            await h.Queue.Run(new Calibrate("pump-1"), TestContext.Current.CancellationToken).InLane("pump-1");
+
+            await h.Queue.Run(new Calibrate("pump-2"), TestContext.Current.CancellationToken).InLane("pump-2");
+
+            Assert.Equal(["calibrated:pump-1", "calibrated:pump-2"], h.Recorder.Values);
+        }
+        finally
+        {
+            await h.Processor.StopAsync(CancellationToken.None);
+        }
+    }
+
+    [Fact]
     public async Task A_job_that_answers_nothing_is_awaited_until_it_has_run()
     {
         await using var h = new JobsHarness();

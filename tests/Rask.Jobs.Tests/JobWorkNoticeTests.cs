@@ -219,6 +219,46 @@ public sealed class JobWorkNoticeTests
         Assert.Empty(await Board(h, user: null));
     }
 
+    [Fact]
+    public async Task The_board_takes_a_running_jobs_bar_from_the_host_running_it_only_once_that_run_has_reported()
+    {
+        // Each run is set as the processor leaves it, by the test: none here, ended, begun without a report, reporting.
+        await using var h = new JobsHarness();
+        await Enqueue(h, Alice, new RecordJob("elsewhere"), "Run elsewhere");
+        await Enqueue(h, Alice, new RecordJob("ended"), "Ended here");
+        await Enqueue(h, Alice, new RecordJob("quiet"), "Begun, silent");
+        await Enqueue(h, Alice, new RecordJob("reporting"), "Reporting");
+        await Enqueue(h, Alice, new RecordJob("finished"), "Finished");
+        await using (var db = h.NewContext())
+        {
+            var finished = await h.IdOf("finished");
+            await db.Set<Job>().Where(j => j.Id == finished)
+                .ExecuteUpdateAsync(s => s.SetProperty(j => j.ProcessedAt, Rask.Values.Timestamp.At(h.Clock.GetUtcNow())), Ct);
+        }
+
+        var signals = h.Get<JobsOptions>().Signals;
+        var ended = await RunHere(h, signals, "ended");
+        ended.End();
+        await RunHere(h, signals, "quiet");
+        (await RunHere(h, signals, "reporting")).Report("2 of 8 rows", 2, 8);
+        var board = await Board(h, Alice);
+
+        Assert.Equal(5, board.Count);
+        Assert.All(board.Where(w => w.Title != "Reporting"), w => Assert.Null(w.Progress));
+        Assert.Contains(board, w => w is { Title: "Reporting", State: WorkState.Running, Progress: "2 of 8 rows", Done: 2, Of: 8 });
+        Assert.Contains(board, w => w is { Title: "Finished", State: WorkState.Done });
+        Assert.Equal(4, board.Count(w => w.State == WorkState.Running));
+    }
+
+    private static async Task<JobRun> RunHere(JobsHarness h, JobSignals signals, string tag)
+    {
+        var id = await h.IdOf(tag);
+        await using var db = h.NewContext();
+        var run = new JobRun(await db.Set<Job>().SingleAsync(j => j.Id == id, Ct), h.Clock, CancellationToken.None);
+        signals.Began(run);
+        return run;
+    }
+
     [Theory]
     [InlineData("Notice")]
     [InlineData("Progress")]
