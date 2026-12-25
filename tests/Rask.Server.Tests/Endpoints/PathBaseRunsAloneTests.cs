@@ -2,17 +2,20 @@ using Rask.Server.Tests.Infrastructure;
 
 namespace Rask.Server.Tests.Endpoints;
 
-// The path base is the process's, and a page rendered beside a host mounted under one carries its prefix in the
-// runtime tag. A test that runs in parallel with the others may not mount one: its neighbours' frames would change.
+// The path base is the host's: a host mounted under one, beside a host at the root in the same process, writes its
+// prefix into its own pages' runtime tag and never into the other's.
 public sealed class PathBaseRunsAloneTests
 {
     [Fact]
-    public void A_test_that_runs_beside_others_cannot_mount_a_host_under_a_path_base()
+    public async Task Two_hosts_side_by_side_each_write_their_own_path_base()
     {
-        var mount = static () => RaskTestHost.Create<TestApp>(pathBase: "/uj");
+        using var mounted = RaskTestHost.Create<TestApp>(pathBase: "/uj");
+        using var atTheRoot = RaskTestHost.Create<TestApp>();
 
-        var refused = Assert.Throws<InvalidOperationException>(mount);
+        var underThePrefix = await mounted.Http.GetStringAsync("/uj/", TestContext.Current.CancellationToken);
+        var atRoot = await atTheRoot.Http.GetStringAsync("/", TestContext.Current.CancellationToken);
 
-        Assert.Contains("DisableParallelization", refused.Message, StringComparison.Ordinal);
+        Assert.Contains("data-rask-base=\"/uj/\"", underThePrefix, StringComparison.Ordinal);
+        Assert.DoesNotContain("/uj", atRoot, StringComparison.Ordinal);
     }
 }
