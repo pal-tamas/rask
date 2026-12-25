@@ -53,4 +53,25 @@ public sealed partial class PagedChoicesAfterAKeyedFieldTests
         Assert.Contains("Category 5", drawn, StringComparison.Ordinal);
         Assert.Contains("Company 1", drawn, StringComparison.Ordinal);
     }
+
+    [Fact]
+    public void A_keyed_picker_keeps_its_leading_row_and_the_picker_after_it_is_asked_once_however_often_the_form_draws()
+    {
+        var vehicle = new Vehicle();
+        var (companies, categories) = (new Store("Company", 80), new Store("Category", 5));
+        using var session = new OlderPage(new StubComponent(() => Div[
+            Ui.Field.Key("company")[
+                Ui.Label["Company"],
+                Ui.Select.Bind(() => vehicle.CompanyId).Choices(companies.Find).Leading(new Ui.Choice<int>(0, "No company"))
+            ],
+            Ui.Field[Ui.Label["Category"], Ui.Select.Bind(() => vehicle.CategoryId).Choices(categories.Find)]
+        ]));
+
+        session.Rerender();
+        var drawn = session.Rerender();
+
+        Assert.Equal((1, 1), (companies.Asked, categories.Asked));
+        Assert.Contains("No company", drawn, StringComparison.Ordinal);
+        Assert.Contains("Category 5", drawn, StringComparison.Ordinal);
+    }
 }

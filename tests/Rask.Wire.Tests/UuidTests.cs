@@ -22,6 +22,29 @@ public sealed class UuidTests
     }
 
     [Fact]
+    public void A_key_whose_tick_another_took_first_tries_again_and_comes_after_it()
+    {
+        var now = new DateTimeOffset(2026, 12, 25, 12, 0, 0, TimeSpan.Zero);
+        Guid? between = null;
+        var contended = false;
+        Uuid.Sequence? sequence = null;
+        sequence = new Uuid.Sequence(contend: () =>
+        {
+            if (!contended)
+            {
+                contended = true;
+                between = sequence!.Next(now);
+            }
+        });
+
+        var key = sequence.Next(now);
+
+        Assert.NotNull(between);
+        Assert.NotEqual(between, key);
+        Assert.True(key.CompareTo(between!.Value) > 0, "the key that lost the exchange takes the tick after the one that won");
+    }
+
+    [Fact]
     public void Keys_made_on_many_threads_at_once_never_meet_and_each_thread_s_run_increases()
     {
         var runs = new ConcurrentBag<List<Guid>>();

@@ -27,6 +27,13 @@ internal sealed class UiChoosing
     private bool _chained;
     private bool _led;
 
+    // Whether the chain running now took `.Choices(…)`: set by it, read and cleared as that chain ends (ChainEnded).
+    private bool _took;
+
+    // This render's step was handed on to the instance a key kept: what this one holds was put back for the next chain to
+    // find, and its chain's end takes nothing away.
+    private bool _handedOn;
+
     /// <summary>What the last <c>.Choices(…)</c> made; null before the first.</summary>
     internal UiChosen? Chosen { get; private set; }
 
@@ -45,6 +52,7 @@ internal sealed class UiChoosing
         _made = step;
         _before = Chosen;
         _chained = true;
+        _took = true;
         _led = false;
         Run(owner);
     }
@@ -80,7 +88,33 @@ internal sealed class UiChoosing
             (_made, Chosen, Leading) = _lent;
             _before = null;
             _chained = false;
+            _took = false;
             _led = false;
+            _handedOn = true;
+        }
+    }
+
+    /// <summary>
+    ///     The owner's chain has run in its parent's render: one that took no <c>.Choices(…)</c> this time has no rows of
+    ///     the last one's, nor the leading rows pinned before them — the select draws its own options again.
+    /// </summary>
+    internal void ChainEnded()
+    {
+        var took = _took;
+        _took = false;
+        if (_handedOn)
+        {
+            _handedOn = false;
+            return;
+        }
+
+        if (!took)
+        {
+            _step = null;
+            _made = null;
+            _before = null;
+            Chosen = null;
+            Leading = null;
         }
     }
 

@@ -769,6 +769,11 @@ them until tagged releases begin.
   `ConfirmLeaveLeave` read "Elveti a módosításokat?", "Mégse" and "Elvetés" now.
 
 ### Fixed
+- **A select that stops taking `.Choices(…)` no longer keeps the old rows or its leading row** (Rask.Ui, Rask.Core;
+  2026-12-25). A `Ui.Select` or `Ui.Pillbox` whose chain took `.Choices(rows).Leading(none)` in one render and drew its
+  own options in the next still listed the last render's choices and its "Nincs cég" row: the rows a hand-written step
+  made were kept until a chain took `.Choices(…)` again. The end of the chain that builds the control now drops them,
+  as a prop the chain does not name is reset; a step a key hands to the instance it keeps is not dropped.
 - **A component an earlier event of its batch hides hears no more events** (Rask.Core; 2026-12-22). With published
   events handled in batches, nothing rendered between two handlers, so a component an earlier handler had hidden was
   still mounted and its later events ran, with their saves and toasts, for a component about to leave. When each event

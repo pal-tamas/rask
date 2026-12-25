@@ -67,12 +67,13 @@ public static class Uuid
         return new Guid(bytes, bigEndian: true);
     }
 
-    private sealed class Sequence
+    /// <summary>One clock's run of keys: each one's tick later than the one before it, whichever thread asks.</summary>
+    /// <param name="contend">
+    ///     For tests: runs between the read of the last tick and the exchange that moves it on, so a test can make
+    ///     another key there — two threads meeting — and see the exchange lose and try again. Null everywhere else.
+    /// </param>
+    internal sealed class Sequence(Action? contend = null)
     {
-        // One step at a time: the tick is read and moved on as one, so two ids made at once never share one. A lock
-        // rather than a compare-and-swap loop, whose retry ran only when two threads met — a path no test could make
-        // on purpose, and the coverage gate saw it come and go between runs.
-        private readonly Lock _gate = new();
         private long _lastTick;
 
         internal Guid Next(DateTimeOffset now)
@@ -80,12 +81,14 @@ public static class Uuid
             ArgumentOutOfRangeException.ThrowIfLessThan(now, DateTimeOffset.UnixEpoch);
             var millisecond = now.ToUnixTimeMilliseconds();
 
-            long tick;
-            lock (_gate)
+            long last, tick;
+            do
             {
-                tick = Math.Max(millisecond << 12, _lastTick + 1);
-                _lastTick = tick;
+                last = Volatile.Read(ref _lastTick);
+                tick = Math.Max(millisecond << 12, last + 1);
+                contend?.Invoke();
             }
+            while (Interlocked.CompareExchange(ref _lastTick, tick, last) != last);
 
             Span<byte> bytes = stackalloc byte[16];
             Guid.NewGuid().TryWriteBytes(bytes, bigEndian: true, out _);

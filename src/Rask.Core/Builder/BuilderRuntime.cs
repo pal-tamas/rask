@@ -318,6 +318,7 @@ public static partial class BuilderRuntime
             if (ReferenceEquals(slot.Parent, parent))
             {
                 slot.Reset(slot.Target, slot.PendingMask);
+                (slot.Target as ICarriesHandSteps)?.ChainEnded();
                 settle |= MarkForSettling(slot.Target);
             }
         }
@@ -392,6 +393,7 @@ public static partial class BuilderRuntime
         {
             var slot = slots[i];
             slot.Reset(slot.Target, slot.PendingMask);
+            (slot.Target as ICarriesHandSteps)?.ChainEnded();
             settle |= MarkForSettling(slot.Target);
         }
 

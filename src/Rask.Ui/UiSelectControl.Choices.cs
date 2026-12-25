@@ -77,4 +77,7 @@ public abstract partial class UiSelectControl<T>
             mine.CarryTo(other, other._choices ??= new UiChoosing());
         }
     }
+
+    /// <inheritdoc />
+    void ICarriesHandSteps.ChainEnded() => _choices?.ChainEnded();
 }

@@ -144,4 +144,7 @@ public sealed partial class UiPillbox<T>
             mine.CarryTo(other, other._choices ??= new UiChoosing());
         }
     }
+
+    /// <inheritdoc />
+    void ICarriesHandSteps.ChainEnded() => _choices?.ChainEnded();
 }

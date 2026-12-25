@@ -15,4 +15,12 @@ internal interface ICarriesHandSteps
     /// <summary>Writes onto <paramref name="kept" /> what this render's chain wrote here by hand.</summary>
     /// <param name="kept">The instance the key keeps, of this one's type, its props already replayed.</param>
     void CarryTo(Component kept);
+
+    /// <summary>
+    ///     The chain that built this instance in its parent's render has ended: a hand-written step it did not take this
+    ///     time is gone, as a prop the chain does not name is reset (<c>.Choices(…)</c> left out drops the rows it made).
+    /// </summary>
+    void ChainEnded()
+    {
+    }
 }
