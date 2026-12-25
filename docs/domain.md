@@ -892,6 +892,11 @@ public sealed class Supply : Aggregate<int>
   in beside CLDR's data; in the languages no source names it in (ak, as, blo, cop, hi-Latn, ig, kk-Arab, mi, or, pcm,
   sd-Deva, ti, wo, xh, zu) it falls back like other unnamed territories, to its code. `Country` has no EU or
   VAT-area membership API.
+- **A VAT number's prefix is the country's.** `Country.GR.VatPrefix` is `"EL"`, as VIES and an invoice write Greece;
+  every other country's is its code (`Country.XI.VatPrefix` is `"XI"`). `Country.OfVatPrefix("EL")` is `Country.GR`, and
+  an ISO code names its own country too (`"GR"`, `"hu"`), in any letter case; a prefix that names none throws
+  `InvalidCountry`, and `Country.TryOfVatPrefix(text, out var country)` asks quietly. `TaxNumber` reads and writes its
+  prefix through these, so the rule lives in one place.
 - **Money of one currency is one column.** `builder.Money(s => s.TotalSumEur, Currency.EUR)` stores only the amount;
   saving money of another currency there throws `CurrencyMismatch` before anything is written.
 - **A form field binds it whole.** `Ui.Input.Bind(() => f.Price)` is the amount typed in the reader's marks, to the
