@@ -55,9 +55,9 @@ public partial class Rendered : ILiveEventHost
     public Task<string> Publish(params IEvent[] events)
     {
         ArgumentNullException.ThrowIfNull(events);
-        foreach (var e in events)
+        if (events.Any(static e => e is null))
         {
-            ArgumentNullException.ThrowIfNull(e, nameof(events));
+            throw new ArgumentException("Every event published must be one: the list holds a null.", nameof(events));
         }
 
         return Published([.. events]);
