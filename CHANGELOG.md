@@ -381,6 +381,12 @@ them until tagged releases begin.
 - **Rask.Ui's editor engine follows upstream: the tree re-resolved.** `ui-editor.js` grows by 235 bytes (455329 -> 455564), within the 2048 bytes the owner lets it grow unattended (`maxGrowthBytes`, `scripts/upstream/followers.json`).
 
 ### Added
+- **`Country.VatPrefix`, `Country.OfVatPrefix` and `Country.TryOfVatPrefix`: the prefix a VAT number is written with**
+  (Rask.Core; 2026-12-25). Greece's is `EL` (VIES's name for it), every other country's its ISO code (`XI` for Northern
+  Ireland); `Country.OfVatPrefix("EL")` is `Country.GR`, an ISO code (`"GR"`, `"hu"`) names its own country in any letter
+  case, and a prefix that names none throws `InvalidCountry` (`TryOfVatPrefix` asks quietly). `TaxNumber`'s prefix
+  reading and its `.Community` form use them, so an app that writes or reads a VAT prefix no longer keeps its own
+  `GR`/`EL` rule ([domain](docs/domain.md#money-prices-and-vat)).
 - **`Rules.Given` for a class value: a required `Country`, `Currency` or picked row** (Rask.Core; Eszaf, 2026-12-25).
   `Rules.Given<T>(T? value)` took only a nullable struct, so a required picker of a `Country` had no framework rule:
   `Ui.Select.Bind(() => model.Country).Validate(Rules.Given)` now says `Rules.Required` until something is picked, as it

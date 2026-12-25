@@ -4767,6 +4767,7 @@ Rask.Values.Country.Code.get -> string!
 Rask.Values.Country.CurrencyOn(System.DateOnly day) -> Rask.Values.Currency?
 Rask.Values.Country.DisplayName(System.Globalization.CultureInfo? culture = null) -> string!
 Rask.Values.Country.Equals(Rask.Values.Country? other) -> bool
+Rask.Values.Country.VatPrefix.get -> string!
 Rask.Values.Currency
 Rask.Values.Currency.<Clone>$() -> Rask.Values.Currency!
 Rask.Values.Currency.Code.get -> string!
@@ -7901,6 +7902,7 @@ static Rask.Values.Country.NR.get -> Rask.Values.Country!
 static Rask.Values.Country.NU.get -> Rask.Values.Country!
 static Rask.Values.Country.NZ.get -> Rask.Values.Country!
 static Rask.Values.Country.Of(string! code) -> Rask.Values.Country!
+static Rask.Values.Country.OfVatPrefix(string! prefix) -> Rask.Values.Country!
 static Rask.Values.Country.OM.get -> Rask.Values.Country!
 static Rask.Values.Country.operator !=(Rask.Values.Country? left, Rask.Values.Country? right) -> bool
 static Rask.Values.Country.operator ==(Rask.Values.Country? left, Rask.Values.Country? right) -> bool
@@ -7961,6 +7963,7 @@ static Rask.Values.Country.TN.get -> Rask.Values.Country!
 static Rask.Values.Country.TO.get -> Rask.Values.Country!
 static Rask.Values.Country.TR.get -> Rask.Values.Country!
 static Rask.Values.Country.TryOf(string? code, out Rask.Values.Country? country) -> bool
+static Rask.Values.Country.TryOfVatPrefix(string? prefix, out Rask.Values.Country? country) -> bool
 static Rask.Values.Country.TryParse(string? s, System.IFormatProvider? provider, out Rask.Values.Country! result) -> bool
 static Rask.Values.Country.TT.get -> Rask.Values.Country!
 static Rask.Values.Country.TV.get -> Rask.Values.Country!

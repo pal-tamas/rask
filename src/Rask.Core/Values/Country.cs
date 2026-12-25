@@ -37,6 +37,12 @@ public sealed partial record Country : IParsable<Country>
     /// <summary>The ISO 3166-1 alpha-2 code: <c>"HU"</c>; <c>"XI"</c> for Northern Ireland in the EU VAT area.</summary>
     public string Code { get; }
 
+    /// <summary>
+    ///     The prefix VIES and an invoice write before its VAT number: its code, but <c>"EL"</c> for Greece (<see cref="GR" />);
+    ///     <c>"XI"</c> for Northern Ireland.
+    /// </summary>
+    public string VatPrefix => Code is "GR" ? "EL" : Code;
+
     /// <summary>Every country CLDR names.</summary>
     public static IEnumerable<Country> SupportedValues => ByCode.Values;
 
@@ -55,6 +61,31 @@ public sealed partial record Country : IParsable<Country>
     {
         country = null;
         return code is not null && ByCode.TryGetValue(code.Trim(), out country);
+    }
+
+    /// <summary>
+    ///     The country a VAT number's prefix names, in any letter case: <c>"EL"</c> is <see cref="GR" /> (VIES writes Greece
+    ///     so), and an ISO code — <c>"GR"</c>, <c>"hu"</c>, <c>"XI"</c> — is its own country.
+    /// </summary>
+    /// <param name="prefix">The prefix: <c>"EL"</c>, <c>"AT"</c>.</param>
+    /// <returns>The country.</returns>
+    /// <exception cref="InvalidCountry">It names no country.</exception>
+    public static Country OfVatPrefix(string prefix) =>
+        TryOfVatPrefix(prefix, out var country) ? country : throw new InvalidCountry(prefix);
+
+    /// <summary>The country a VAT number's prefix names (<see cref="OfVatPrefix" />), or false when it names none.</summary>
+    /// <param name="prefix">The prefix, in any letter case, surrounding spaces ignored.</param>
+    /// <param name="country">The country, when there is one.</param>
+    /// <returns>Whether there is one.</returns>
+    public static bool TryOfVatPrefix([NotNullWhen(true)] string? prefix, [NotNullWhen(true)] out Country? country)
+    {
+        if (prefix is not null && prefix.AsSpan().Trim().Equals("EL", StringComparison.OrdinalIgnoreCase))
+        {
+            country = GR;
+            return true;
+        }
+
+        return TryOf(prefix, out country);
     }
 
     /// <inheritdoc cref="Of" />

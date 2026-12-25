@@ -35,13 +35,11 @@ internal static class TaxNumberForms
     public static string? Stored(string text, string region)
     {
         var clean = Clean(text);
-        if (clean.Length >= 2 && char.IsAsciiLetterUpper(clean[0]) && char.IsAsciiLetterUpper(clean[1]))
+        if (clean.Length >= 2 && char.IsAsciiLetterUpper(clean[0]) && char.IsAsciiLetterUpper(clean[1])
+            && Country.TryOfVatPrefix(clean[..2], out var named) && IsMember(named.Code)
+            && Compact(named.Code, clean[2..]) is { } prefixed)
         {
-            var prefix = clean.StartsWith("EL", StringComparison.Ordinal) ? "GR" : clean[..2];
-            if (IsMember(prefix) && Compact(prefix, clean[2..]) is { } prefixed)
-            {
-                return prefix + prefixed;
-            }
+            return named.Code + prefixed;
         }
 
         // A national number that only starts like a prefix — a French one whose check characters are letters — is the region's.
@@ -56,8 +54,8 @@ internal static class TaxNumberForms
     public static string NationalOf(string stored, string region) =>
         stored.Length >= 2 && char.IsAsciiLetterUpper(stored[0]) && char.IsAsciiLetterUpper(stored[1]) ? stored[2..] : stored;
 
-    /// <summary>The prefix VIES and an invoice write before a VAT number: the ISO code, <c>EL</c> for Greece.</summary>
-    public static string VatPrefix(string country) => country is "GR" ? "EL" : country;
+    /// <summary>The prefix VIES and an invoice write before a VAT number (<see cref="Country.VatPrefix" />): <c>EL</c> for Greece.</summary>
+    public static string VatPrefix(string country) => Country.TryOf(country, out var known) ? known.VatPrefix : country;
 
     /// <summary>The VAT number of a kept tax number: its prefix and the national number, a Hungarian one's first 8 digits.</summary>
     public static string Community(string stored, string region)
