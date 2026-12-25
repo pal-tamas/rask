@@ -34,8 +34,8 @@ public static class PasswordKeeping
     internal static void UseInFlow(IPasswordHashes? hashes) => InFlow.Value = hashes;
 
     /// <summary>
-    ///     A host starting with <paramref name=\"hashes\" />: what its hosted services run outside any work uses them, over
-    ///     <see cref=\"Default\" />. Not async, so it marks the flow of the host's start, which goes on to start the rest of
+    ///     A host starting with <paramref name="hashes" />: what its hosted services run outside any work uses them, over
+    ///     <see cref="Default" />. Not async, so it marks the flow of the host's start, which goes on to start the rest of
     ///     its hosted services.
     /// </summary>
     internal static void StartHost(IPasswordHashes hashes)

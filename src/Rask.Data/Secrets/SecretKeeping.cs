@@ -35,8 +35,8 @@ public static class SecretKeeping
     internal static void UseInFlow(ISecrets? secrets) => InFlow.Value = secrets;
 
     /// <summary>
-    ///     A host starting with <paramref name=\"secrets\" />: what its hosted services run outside any work uses them, over
-    ///     <see cref=\"Default\" />. Not async, so it marks the flow of the host's start, which goes on to start the rest of
+    ///     A host starting with <paramref name="secrets" />: what its hosted services run outside any work uses them, over
+    ///     <see cref="Default" />. Not async, so it marks the flow of the host's start, which goes on to start the rest of
     ///     its hosted services.
     /// </summary>
     internal static void StartHost(ISecrets secrets)
