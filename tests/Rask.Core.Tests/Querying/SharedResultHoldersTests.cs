@@ -9,8 +9,8 @@ namespace Rask.Core.Tests.Querying;
 /// </summary>
 public sealed class SharedResultHoldersTests
 {
-    private static readonly SharedKey Acme = new(Guid.Parse("0f3c8a51-6f1e-4c55-9d0e-1b2a3c4d5e6f"), "hu-HU", "hu-HU");
-    private static readonly SharedKey Globex = new(Guid.Parse("7a9e2b10-3c4d-4e5f-8a6b-7c8d9e0f1a2b"), "hu-HU", "hu-HU");
+    private static readonly SharedKey Acme = new(null, Guid.Parse("0f3c8a51-6f1e-4c55-9d0e-1b2a3c4d5e6f"), "hu-HU", "hu-HU");
+    private static readonly SharedKey Globex = new(null, Guid.Parse("7a9e2b10-3c4d-4e5f-8a6b-7c8d9e0f1a2b"), "hu-HU", "hu-HU");
 
     private sealed record TankRefilled;
 

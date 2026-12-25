@@ -83,7 +83,7 @@ public sealed partial class BuiltInPagesInTheFrameTests : IDisposable
             html);
     }
 
-    private static void RegisterTheApp()
+    private void RegisterTheApp()
     {
         _routes.SetDefaultFallback(typeof(DefaultNotFoundPage));
         _routes.Add(
