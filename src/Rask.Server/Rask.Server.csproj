@@ -110,10 +110,9 @@
   <ItemGroup>
     <Compile Include="..\Rask.Hosting.Shared\RaskDataProtectionSetup.cs" Link="Shared\RaskDataProtectionSetup.cs"/>
     <Compile Include="..\Rask.Hosting.Shared\RaskShutdownDefaults.cs" Link="Shared\RaskShutdownDefaults.cs"/>
-    <Compile Include="..\Rask.Hosting.Shared\BackgroundServiceEnd.cs" Link="Shared\BackgroundServiceEnd.cs"/>
     <Compile Include="..\Rask.Hosting.Shared\StopElapsed.cs" Link="Shared\StopElapsed.cs"/>
     <Compile Include="..\Rask.Hosting.Shared\ContentEncodingNegotiation.cs" Link="Shared\ContentEncodingNegotiation.cs"/>
-    <!-- RaskOptionsRegistration, TenantChoosing, SameOrigin and OwnPage (the own-page proof for Rask's own
+    <!-- RaskOptionsRegistration, BackgroundServiceEnd, TenantChoosing, SameOrigin and OwnPage (the own-page proof for Rask's own
          /api/auth and tenant-choice endpoints) come from Rask.Auth, which compiles them and lets this
          assembly see them: a second copy here would be the same internal type twice (CS0436). -->
     <!-- The app's own problem writers first. -->

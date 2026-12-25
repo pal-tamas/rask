@@ -82,7 +82,7 @@ internal sealed class RaskDrainService : IHostedService, IDisposable, IAsyncDisp
     /// </summary>
     public async ValueTask DisposeAsync()
     {
-        _stoppingRegistration.Dispose();
+        await _stoppingRegistration.DisposeAsync().ConfigureAwait(false);
         _coordinator.TripDeadline();
         await SwallowAsync(_backstop).ConfigureAwait(false);
         await SwallowAsync(_announce).ConfigureAwait(false);
