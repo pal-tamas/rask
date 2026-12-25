@@ -603,10 +603,14 @@ public sealed class DataChannelTests
         await page.SendAsync(Query(2, "Echo"));
         var reason = await page.ClosedAsync();
 
-        Assert.Equal("handler backlog", reason);
-        probe.Release.SetResult();
         await using var back = await DataTestConnection.ReadyAsync(host, transport, session: page.Session);
+        probe.Release.SetResult();
+        var held = await back.ReplyAsync();
+
+        Assert.Equal("handler backlog", reason);
         Assert.Equal(page.Session, back.Session);
+        // The call the ended connection made still ran, and is answered on the page's next one.
+        Assert.Equal(1, IdOf(held));
     }
 
     [Theory]
@@ -621,9 +625,13 @@ public sealed class DataChannelTests
 
         await page.SendAsync(Query(2, "Echo", new { text = new string('x', 500) }));
         var reason = await page.ClosedAsync();
+        // The held call answered on the page's next connection before the host goes: no answer is left racing it.
+        await using var back = await DataTestConnection.ReadyAsync(host, transport, session: page.Session);
+        probe.Release.SetResult();
+        var held = await back.ReplyAsync();
 
         Assert.Equal("handler backlog", reason);
-        probe.Release.SetResult();
+        Assert.Equal(1, IdOf(held));
     }
 
     [Theory]
