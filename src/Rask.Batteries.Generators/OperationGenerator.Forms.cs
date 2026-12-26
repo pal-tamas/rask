@@ -339,7 +339,8 @@ public sealed partial class OperationGenerator
             return new FormField(property, UploadFqn + "?", null, optional, Required: !optional, Text: false, Fill: null) { Attachment = true };
         }
 
-        var held = aggregate.GetMembers(property).OfType<IPropertySymbol>().FirstOrDefault(static p => !p.IsStatic);
+        // Declared on the aggregate or a base of it: a given key is its Aggregate base's Id.
+        var held = PropertyNamed(aggregate, property);
         // A declared default (`int count = 3`) is what the field starts from where nothing is read into it; a null one is empty.
         var field = MemberField(property, parameterType, optional, held, "aggregate", lift: true);
         // What the parameter's own attributes say of its field: `[DataType(DataType.Date)] WallMoment? at` is a day.
