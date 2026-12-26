@@ -23,7 +23,7 @@ public sealed partial class ShownPage(NotesReady ready, Elsewhere elsewhere) : C
         await ready.Task.ConfigureAwait(true);
         if (_id == Guid.Empty)
         {
-            _id = (await Note.Create(new NoteTitle("first")).ConfigureAwait(true)).Id;
+            _id = (await Note.Create(NoteTitle.Create("first")).ConfigureAwait(true)).Id;
         }
 
         _title = (await Note.Find(_id).ConfigureAwait(true)).Title;
@@ -45,7 +45,7 @@ public sealed partial class ShownPage(NotesReady ready, Elsewhere elsewhere) : C
 
     private async Task Save()
     {
-        await Note.Retitle(_id, new NoteTitle(_title + "!")).ConfigureAwait(true);
+        await Note.Retitle(_id, NoteTitle.Create(_title + "!")).ConfigureAwait(true);
         _title = (await Note.Find(_id).ConfigureAwait(true)).Title;
     }
 }
@@ -64,7 +64,7 @@ public sealed class Elsewhere(IServiceProvider services)
             {
                 using (Db.UseScope(services))
                 {
-                    await Note.Retitle(id, new NoteTitle(title)).ConfigureAwait(false);
+                    await Note.Retitle(id, NoteTitle.Create(title)).ConfigureAwait(false);
                 }
             });
         }
