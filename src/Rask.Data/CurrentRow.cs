@@ -73,8 +73,8 @@ internal abstract class CurrentRow(CurrentRowKind kind, Type aggregate)
     /// <summary>The row keyed <paramref name="key" />: held, or read by a synchronous query and kept; null when there is none.</summary>
     internal object? Find(Guid key)
     {
-        var database = ReadDb.IdentityFor(null);
-        if (TryHeld(database, key, out var held))
+        var rows = RowsOf(ReadDb.IdentityFor(null));
+        if (rows.TryHeld(key, out var held))
         {
             return held;
         }
@@ -84,16 +84,16 @@ internal abstract class CurrentRow(CurrentRowKind kind, Type aggregate)
             return null;
         }
 
-        var generation = Volatile.Read(ref _generation);
+        var generation = rows.Generation;
         CurrentRows.CountQuery(kind);
-        return Keep(database, key, Load(key), generation);
+        return Keep(rows, key, Load(key), generation);
     }
 
     /// <summary>The row keyed <paramref name="key" />: held, or read now and kept; null when there is none.</summary>
     internal async ValueTask<object?> FindAsync(Guid key, CancellationToken cancellationToken)
     {
-        var database = ReadDb.IdentityFor(null);
-        if (TryHeld(database, key, out var held))
+        var rows = RowsOf(ReadDb.IdentityFor(null));
+        if (rows.TryHeld(key, out var held))
         {
             return held;
         }
@@ -103,8 +103,8 @@ internal abstract class CurrentRow(CurrentRowKind kind, Type aggregate)
             return null;
         }
 
-        var generation = Volatile.Read(ref _generation);
-        return Keep(database, key, await LoadAsync(key, cancellationToken).ConfigureAwait(false), generation);
+        var generation = rows.Generation;
+        return Keep(rows, key, await LoadAsync(key, cancellationToken).ConfigureAwait(false), generation);
     }
 
     /// <summary>
