@@ -838,6 +838,11 @@ them until tagged releases begin.
   `ConfirmLeaveLeave` read "Elveti a módosításokat?", "Mégse" and "Elvetés" now.
 
 ### Fixed
+- **`RaskSite` no longer starts an app on half of `localhost`** (Rask.Testing.Playwright; 2026-12-26). The port it starts
+  the app on was checked free on `[::1]` alone. When another host held it on `127.0.0.1`, Kestrel listened on `[::1]`
+  only and the browser reached the other host on `127.0.0.1`: a walk's sign-out answered 405, a page that is not there
+  answered whole, and every page after that host stopped was refused. A port is now kept only when it is free on every
+  loopback family; the test suites' own fixture hosts take their ports the same way.
 - **A data-mode page that reconnects is told `ready` before any answer** (Rask.Server; 2026-12-25). A call its last
   connection made, finishing as the page came back, could send its answer on the new connection ahead of the `ready`,
   which the page then read as its hello's answer. The connection now attaches and sends its `ready` in one turn of the
