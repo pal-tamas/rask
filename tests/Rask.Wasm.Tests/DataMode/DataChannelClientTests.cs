@@ -132,8 +132,8 @@ public sealed class DataChannelClientTests
         var calls = Enumerable.Range(0, 4).Select(_ => wire.Channel.Call("Op", "{}")).ToArray();
 
         wire.Channel.Receive($$"""{"type":"reply","id":{{calls[0].Id}},"ok":null}""");
-        wire.Channel.Receive($$"""{"type":"reply","id":{{calls[1].Id}},"refused":{"kind":"Conflict","sentence":"Taken."}}""");
-        wire.Channel.Receive($$"""{"type":"reply","id":{{calls[2].Id}},"fault":{"reference":"K7WQ2MZP"}}""");
+        wire.Channel.Receive($$$"""{"type":"reply","id":{{{calls[1].Id}}},"refused":{"kind":"Conflict","sentence":"Taken."}}""");
+        wire.Channel.Receive($$$"""{"type":"reply","id":{{{calls[2].Id}}},"fault":{"reference":"K7WQ2MZP"}}""");
         wire.Channel.Receive($$"""{"type":"reply","id":{{calls[3].Id}},"unknown":true}""");
 
         Assert.Equal(JsonValueKind.Null, Assert.IsType<DataAnswer.Ok>(await calls[0].Answer).Value.ValueKind);
