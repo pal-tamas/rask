@@ -109,7 +109,8 @@ public partial class FormattingCultureTests : IDisposable
             html = page.ToHtml();
         }
 
-        Assert.Equal($"<p>hu|hu|{1234.5m.ToString("N1", CultureInfo.GetCultureInfo("hu"))}</p>", html);
+        var grouped = System.Text.Encodings.Web.HtmlEncoder.Default.Encode(1234.5m.ToString("N1", CultureInfo.GetCultureInfo("hu")));
+        Assert.Equal($"<p>hu|hu|{grouped}</p>", html);
         Assert.Equal(Rask.Values.Culture.Hu, page.Seen);
     }
 
