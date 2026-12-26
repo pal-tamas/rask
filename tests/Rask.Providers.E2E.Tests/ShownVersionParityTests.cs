@@ -64,8 +64,9 @@ public abstract class ShownVersionParityTests(ProviderLeg leg) : ParityTests<Sho
             var refused = toasts.Shown(ShownWrites.Message).Count;
             var label = (await ShownCrate.Find(id, Ct)).Label;
             await Until(second, "first");
+            var shown = second.Html;
             await second.Click("Relabel");
-            return (refused, label, second.Html, (await ShownCrate.Find(id, Ct)).Label);
+            return (refused, label, shown, (await ShownCrate.Find(id, Ct)).Label);
         });
 
         Assert.Equal(1, refusedOnce);
@@ -79,6 +80,7 @@ public abstract class ShownVersionParityTests(ProviderLeg leg) : ParityTests<Sho
     {
         RequireServer();
         using var toasts = Toast.Fake();
+        using var reads = ReadDb.Use(() => Leg.Open<RaskReadDbContext>(o => new RaskReadDbContext(o)));
 
         var (refusedOnce, stored, shownAfter) = await OnTheSurface(async () =>
         {
