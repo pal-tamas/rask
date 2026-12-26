@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Rask.Core;
+using Rask.Core.Live;
 using Rask.Core.Querying;
 using Rask.Data;
 
@@ -120,6 +121,17 @@ public class SaveAnnounceBenchmarks
         public Task Heard(DateTimeOffset at) => Task.CompletedTask;
 
         public Task ReadOwed() => Task.CompletedTask;
+
+        public object? Shown => null;
+
+        public long ShownAt => 0;
+
+        public IReadOnlyList<ShownNote>? Notes => null;
+
+        public void Note(ShownNote note)
+        {
+            // Nothing is shown here: no page reads through it.
+        }
 
         private sealed class Blank : Component;
     }

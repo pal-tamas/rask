@@ -1,5 +1,6 @@
 #pragma warning disable RASK014 // test-defined Component subclasses have no generated factories
 using Rask.Core;
+using Rask.Core.Live;
 using Rask.Core.Querying;
 
 namespace Rask.Server.Tests.Infrastructure;
@@ -46,6 +47,17 @@ internal sealed class ListeningQuery : ILiveQuery, IDisposable
     public Task Heard(DateTimeOffset at) => Task.CompletedTask;
 
     public Task ReadOwed() => Task.CompletedTask;
+
+    public object? Shown => null;
+
+    public long ShownAt => 0;
+
+    public IReadOnlyList<ShownNote>? Notes => null;
+
+    public void Note(ShownNote note)
+    {
+        // Nothing is shown here: no page reads through it.
+    }
 
     private sealed class Blank : Component;
 }

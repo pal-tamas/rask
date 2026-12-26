@@ -1,4 +1,5 @@
 using System.Runtime.CompilerServices;
+using Rask.Core.Live;
 using Rask.Core.Querying;
 
 namespace Rask.Core.Tests.Querying;
@@ -38,6 +39,17 @@ public sealed class SharedResultHoldersTests
         public Task Heard(DateTimeOffset at) => Task.CompletedTask;
 
         public Task ReadOwed() => Task.CompletedTask;
+
+        public object? Shown => null;
+
+        public long ShownAt => 0;
+
+        public IReadOnlyList<ShownNote>? Notes => null;
+
+        public void Note(ShownNote note)
+        {
+            // Nothing is shown here: no page reads through it.
+        }
     }
 
     // Held by an object nothing references once this returns: the page that went without leaving.
