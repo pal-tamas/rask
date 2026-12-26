@@ -8,6 +8,7 @@
 # Rask.Data.Tests (2026-12-21, owner: a whole run under five minutes): 179 s alone on unit 5 (warm ci run 50684842489),
 # CPU-bound on four cores, where sixteen xUnit threads made it slower (278 s). Its 222 classes are dealt longest first
 # into two halves of equal test-seconds (a whole run of the suite: 498 s, 249 + 249).
+Rask.Data.Tests 2 Rask.Data.QueryHeavy.Archiving.ArchivingTests
 Rask.Data.Tests 2 Rask.Data.QueryHeavy.NestedReadFace.NestedReadFaceQueryTests
 Rask.Data.Tests 2 Rask.Data.Tests.AdminTenantSwitchTests
 Rask.Data.Tests 2 Rask.Data.Tests.AfterCommitFailureTests
@@ -92,8 +93,6 @@ Rask.Data.Tests 2 Rask.Data.Tests.ReadModelTests
 Rask.Data.Tests 2 Rask.Data.Tests.ReferencedDeleteTests
 Rask.Data.Tests 2 Rask.Data.Tests.Refunds.HeldChildRelationshipReadTests
 Rask.Data.Tests 2 Rask.Data.Tests.RequestEntryTests
-Rask.Data.Tests 2 Rask.Data.Tests.SoftDeleteUpdateShapeTests
-Rask.Data.Tests 2 Rask.Data.Tests.SoftRemovedTests
 Rask.Data.Tests 2 Rask.Data.Tests.SqliteFileGuardTests
 Rask.Data.Tests 2 Rask.Data.Tests.StaleRefusalTests
 Rask.Data.Tests 2 Rask.Data.Tests.TenancyBelowTheRootTests
