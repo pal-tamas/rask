@@ -151,23 +151,23 @@ internal static partial class DevErrorPanel
     private static void AppendDetailLine(StringBuilder html, string line)
     {
         var frame = Frame().Match(line);
-        if (frame.Success && !IsDeterministicPath(frame.Groups[2].Value))
+        if (frame.Success && !IsDeterministicPath(frame.Groups["path"].Value))
         {
-            var path = frame.Groups[2].Value;
-            var number = frame.Groups[3].Value;
-            html.Append(Encode(frame.Groups[1].Value));
+            var path = frame.Groups["path"].Value;
+            var number = frame.Groups["line"].Value;
+            html.Append(Encode(frame.Groups["lead"].Value));
             AppendSourceLink(html, EditorHref(path, number, column: null), path + ":line " + number);
             return;
         }
 
         var build = Build().Match(line);
-        if (build.Success && !IsDeterministicPath(build.Groups[1].Value))
+        if (build.Success && !IsDeterministicPath(build.Groups["path"].Value))
         {
-            var path = build.Groups[1].Value;
-            var number = build.Groups[2].Value;
-            var column = build.Groups[3].Value;
+            var path = build.Groups["path"].Value;
+            var number = build.Groups["line"].Value;
+            var column = build.Groups["column"].Value;
             AppendSourceLink(html, EditorHref(path, number, column), path + "(" + number + "," + column + ")");
-            html.Append(Encode(build.Groups[4].Value));
+            html.Append(Encode(build.Groups["rest"].Value));
             return;
         }
 
@@ -185,11 +185,11 @@ internal static partial class DevErrorPanel
 
     // Anchored, applied to one line of a detail Rask.Core caps at 8 KB: one lazy split per line, so no timeout to
     // fail the payload over (a timeout throwing here would lose the fault it was reporting).
-    [GeneratedRegex(@"^(.*? in )((?:[A-Za-z]:[\\/]|\/)[^:]*?):line (\d+)\s*$",
+    [GeneratedRegex(@"^(?<lead>.*? in )(?<path>(?:[A-Za-z]:[\\/]|\/)[^:]*?):line (?<line>\d+)\s*$",
         RegexOptions.CultureInvariant, matchTimeoutMilliseconds: Timeout.Infinite)]
     private static partial Regex Frame();
 
-    [GeneratedRegex(@"^((?:[A-Za-z]:[\\/]|\/)[^(]*?)\((\d+),(\d+)\)(:.*)$",
+    [GeneratedRegex(@"^(?<path>(?:[A-Za-z]:[\\/]|\/)[^(]*?)\((?<line>\d+),(?<column>\d+)\)(?<rest>:.*)$",
         RegexOptions.CultureInvariant, matchTimeoutMilliseconds: Timeout.Infinite)]
     private static partial Regex Build();
 }
