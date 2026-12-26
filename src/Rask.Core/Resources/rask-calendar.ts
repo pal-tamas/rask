@@ -176,7 +176,6 @@ export function isoWeek(week: number[]): number {
 /** `day` written with a .NET custom pattern (d dd ddd dddd M MM MMM MMMM y yy yyyy, quotes and backslash). */
 export function formatDay(day: number, pattern: string, c: Culture): string {
     const p = parts(day);
-    const genitive = /(^|[^d])d{1,2}([^d]|$)/.test(pattern.replace(/'[^']*'/g, ""));
     let out = "";
     for (let i = 0; i < pattern.length;) {
         const ch = pattern[i];
@@ -196,6 +195,7 @@ export function formatDay(day: number, pattern: string, c: Culture): string {
         if (ch === "d") {
             out += n === 1 ? p.d : n === 2 ? pad(p.d, 2) : n === 3 ? c.daysAbbreviated[p.w] : c.days[p.w];
         } else if (ch === "M") {
+            const genitive = n >= 3 && genitiveAt(pattern, i, n);
             out += n === 1 ? p.m + 1 : n === 2 ? pad(p.m + 1, 2)
                 : n === 3 ? (genitive ? c.monthsAbbreviatedGenitive : c.monthsAbbreviated)[p.m]
                 : (genitive ? c.monthsGenitive : c.months)[p.m];
@@ -207,6 +207,30 @@ export function formatDay(day: number, pattern: string, c: Culture): string {
         i += n;
     }
     return out;
+}
+
+/**
+ * Whether the month token at `index` is written in its genitive form — .NET's own rule
+ * (DateTimeFormat.IsUseGenitiveForm), so the browser's redraw says what the first paint said: the nearest `d` before
+ * the token, and else the nearest after, starts a run of one or two. Quotes are not skipped, as .NET does not skip them:
+ * Catalan's "MMMM 'del' yyyy" writes "de gener del 2026" because of the d in 'del'.
+ */
+function genitiveAt(pattern: string, index: number, length: number): boolean {
+    let i = index - 1;
+    while (i >= 0 && pattern[i] !== "d") i--;
+    if (i >= 0) {
+        let repeat = 0;
+        while (--i >= 0 && pattern[i] === "d") repeat++;
+        if (repeat <= 1) return true;
+    }
+    i = index + length;
+    while (i < pattern.length && pattern[i] !== "d") i++;
+    if (i < pattern.length) {
+        let repeat = 0;
+        while (++i < pattern.length && pattern[i] === "d") repeat++;
+        if (repeat <= 1) return true;
+    }
+    return false;
 }
 
 // ----- What the page holds ------------------------------------------------------------------------------

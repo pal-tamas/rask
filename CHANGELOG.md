@@ -862,6 +862,10 @@ them until tagged releases begin.
 - **A time picked in the browser is written with the culture's time separator** (Rask.Ui, Rask.Core; 2026-12-26). In a
   culture whose separator is not a colon (Danish, Finnish), the datetime picker's first paint said `14.30` and the
   browser's redraw `14:30`; the picker now hands the browser its `timeSeparator`.
+- **A calendar redrawn in the browser picks a month's genitive name as .NET does** (Rask.Core; 2026-12-26). The browser
+  skipped quoted text when it looked for a day beside the month; .NET does not, so Catalan's `MMMM 'del' yyyy` heading
+  said "de gener del 2026" on the first paint and "gener del 2026" once the browser turned the page. The browser now
+  runs .NET's rule (`IsUseGenitiveForm`): the nearest `d` before the month, else after, starting a run of one or two.
 - **A data-mode page that reconnects is told `ready` before any answer** (Rask.Server; 2026-12-25). A call its last
   connection made, finishing as the page came back, could send its answer on the new connection ahead of the `ready`,
   which the page then read as its hello's answer. The connection now attaches and sends its `ready` in one turn of the
