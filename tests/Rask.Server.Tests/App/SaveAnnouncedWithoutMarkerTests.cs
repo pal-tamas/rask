@@ -46,7 +46,7 @@ public sealed class SaveAnnouncedWithoutMarkerTests
         var services = app.Build<MinimalApp>().Services;
         using var writer = services.CreateScope();
         using var reader = services.CreateScope();
-        using var theirs = ListeningQuery.Reading(typeof(Bulletin));
+        using var theirs = InTheHost(reader.ServiceProvider, typeof(Bulletin));
 
         using (Db.UseScope(writer.ServiceProvider))
         {
@@ -61,5 +61,14 @@ public sealed class SaveAnnouncedWithoutMarkerTests
 
         Assert.NotSame(writer.ServiceProvider, reader.ServiceProvider);
         Assert.Equal(2, theirs.Outdates);
+    }
+
+    // Held by this host as its pages' queries are: the reader's session's, not the writer's.
+    private static ListeningQuery InTheHost(IServiceProvider services, Type reads)
+    {
+        using (Ambient.Enter(services))
+        {
+            return ListeningQuery.Reading(reads);
+        }
     }
 }
