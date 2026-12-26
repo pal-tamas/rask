@@ -79,7 +79,8 @@ internal static class ShownWrites
                 deletes
                     ? RaskStrings.Get(RaskString.DeletedAlready, DeletedAlreadyMessage)
                     : RaskStrings.Get(RaskString.DeletedMeanwhile, DeletedMeanwhileMessage),
-                missing) { Reread = true, Key = key };
+                missing)
+            { Reread = true, Key = key };
         }
 
         if (saved() is IStoredAggregate { DeleteMarked: false } aggregate)
