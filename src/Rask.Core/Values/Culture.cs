@@ -25,7 +25,7 @@ namespace Rask.Values;
 /// </remarks>
 [System.Text.Json.Serialization.JsonConverter(typeof(CultureJson))]
 [TypeConverter(typeof(CultureConverter))]
-public sealed partial record Culture : IParsable<Culture>
+public sealed partial record Culture : IParsable<Culture>, IFormatProvider
 {
     // The culture each .NET culture a page formats with is, read once per CultureInfo: see Of(CultureInfo).
     private static readonly ConditionalWeakTable<CultureInfo, Culture> Read = [];
@@ -59,6 +59,15 @@ public sealed partial record Culture : IParsable<Culture>
     /// </summary>
     /// <exception cref="CultureNotFoundException">The runtime carries no culture data (invariant globalization).</exception>
     public CultureInfo Info => _info ?? CultureInfo.GetCultureInfo(Tag);
+
+    /// <summary>
+    ///     The formatting <see cref="Info" /> answers, so a culture is passed where .NET asks for an
+    ///     <see cref="IFormatProvider" />: <c>total.ToString("C", Culture.Hu)</c>, <c>string.Format(Culture, …)</c>.
+    /// </summary>
+    /// <param name="formatType">The format object asked for, as <see cref="CultureInfo.GetFormat(Type)" /> takes it.</param>
+    /// <returns><see cref="Info" />'s answer: its <see cref="NumberFormatInfo" />, <see cref="DateTimeFormatInfo" />, or null.</returns>
+    /// <exception cref="CultureNotFoundException">The runtime carries no culture data (invariant globalization).</exception>
+    public object? GetFormat(Type? formatType) => Info.GetFormat(formatType);
 
     /// <summary>The member that names it: <c>EnGB</c> for <c>en-GB</c>, <c>BeTarask</c> for <c>be-tarask</c>.</summary>
     internal string MemberName =>

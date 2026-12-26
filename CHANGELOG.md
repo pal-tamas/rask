@@ -107,6 +107,11 @@ them until tagged releases begin.
     `UiDatetimePickerText`; `ColorScriptMatrixTests`: channel, HSV and computed-CSS cases against `UiColorValue`), so
     the browser's copies cannot drift. Not covered: non-Gregorian calendars and a culture's date separator, which the
     TypeScript does not model.
+- **BREAKING: a component's `UICulture` is a `Culture`** (Rask.Core; 2026-12-26). `Component.UICulture` was a
+  `CultureInfo`; it is now a `Rask.Values.Culture`, as `Culture` already is — `UICulture.Tag` is the language the text is
+  in (`"hu"`), `UICulture.Info` the `CultureInfo` the page chooses its text in, and a language switch still repaints a
+  component that reads it. **Upgrading:** `UICulture.Name` → `UICulture.Tag`; where an API takes a `CultureInfo`, pass
+  `UICulture.Info` (or `UICulture` itself where it takes an `IFormatProvider`, see Added).
 - **BREAKING: a culture is a `Culture`, and naming one in code carries its CLDR data** (Rask.Core, Rask.Server, Rask.Wasm,
   Rask.Generators, Rask.Generators.CodeFixes, Rask.Batteries.Generators; 2026-12-26). `Rask.Values.Culture` is generated
   from Unicode CLDR like `Country` (`scripts/upstream/cldr-money.py`): every locale of the languages CLDR covers and the one
@@ -465,6 +470,10 @@ them until tagged releases begin.
 - **Rask.Ui's editor engine follows upstream: the tree re-resolved.** `ui-editor.js` grows by 235 bytes (455329 -> 455564), within the 2048 bytes the owner lets it grow unattended (`maxGrowthBytes`, `scripts/upstream/followers.json`).
 
 ### Added
+- **A `Culture` is an `IFormatProvider`** (Rask.Core; 2026-12-26). `Culture.GetFormat` hands out what its `Info` holds,
+  so a culture formats without naming the `CultureInfo`: `price.ToString("C", Culture)` in a component,
+  `issued.ToString("d", Culture.HuHU)`, `string.Format(Culture, "{0:N2}", total)`. `.Info` stays for an API that takes
+  only a `CultureInfo`.
 - **`Country.VatPrefix`, `Country.OfVatPrefix` and `Country.TryOfVatPrefix`: the prefix a VAT number is written with**
   (Rask.Core; 2026-12-25). Greece's is `EL` (VIES's name for it), every other country's its ISO code (`XI` for Northern
   Ireland); `Country.OfVatPrefix("EL")` is `Country.GR`, an ISO code (`"GR"`, `"hu"`) names its own country in any letter
@@ -866,6 +875,11 @@ them until tagged releases begin.
   skipped quoted text when it looked for a day beside the month; .NET does not, so Catalan's `MMMM 'del' yyyy` heading
   said "de gener del 2026" on the first paint and "gener del 2026" once the browser turned the page. The browser now
   runs .NET's rule (`IsUseGenitiveForm`): the nearest `d` before the month, else after, starting a run of one or two.
+- **`RaskSite` no longer starts an app on half of `localhost`** (Rask.Testing.Playwright; 2026-12-26). The port it starts
+  the app on was checked free on `[::1]` alone. When another host held it on `127.0.0.1`, Kestrel listened on `[::1]`
+  only and the browser reached the other host on `127.0.0.1`: a walk's sign-out answered 405, a page that is not there
+  answered whole, and every page after that host stopped was refused. A port is now kept only when it is free on every
+  loopback family; the test suites' own fixture hosts take their ports the same way.
 - **A data-mode page that reconnects is told `ready` before any answer** (Rask.Server; 2026-12-25). A call its last
   connection made, finishing as the page came back, could send its answer on the new connection ahead of the `ready`,
   which the page then read as its hello's answer. The connection now attaches and sends its `ready` in one turn of the

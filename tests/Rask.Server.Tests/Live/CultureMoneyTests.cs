@@ -79,7 +79,7 @@ public sealed class CultureMoneyTests
             Div[
                 Button.OnClick(() => _price++)["Dearer"],
                 P.Id("price")[$"{_price:C}"],
-                P.Id("language")[UICulture.Name]
+                P.Id("language")[UICulture.Tag]
             ];
     }
 }

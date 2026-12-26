@@ -38,9 +38,27 @@ internal static class LoopbackPort
     private static readonly HashSet<int> HandedOut = [];
     private static readonly Lock Gate = new();
 
-    /// <summary>Returns a port the OS has just confirmed free on the loopback family <c>localhost</c> uses.</summary>
-    public static int Reserve() =>
-        Reserve(Socket.OSSupportsIPv6 ? IPAddress.IPv6Loopback : IPAddress.Loopback);
+    /// <summary>
+    ///     Returns a port the OS has just confirmed free on every loopback family, for a host told <c>localhost</c>:
+    ///     Kestrel binds both, and when one is taken it listens on the other alone, so a port another host holds on
+    ///     <c>127.0.0.1</c> would put the browser on that host.
+    /// </summary>
+    public static int Reserve()
+    {
+        lock (Gate)
+        {
+            for (var attempt = 0; attempt < 64; attempt++)
+            {
+                var port = Probe(Socket.OSSupportsIPv6 ? IPAddress.IPv6Loopback : IPAddress.Loopback);
+                if ((!Socket.OSSupportsIPv6 || Bindable(IPAddress.Loopback, port)) && HandedOut.Add(port))
+                {
+                    return port;
+                }
+            }
+
+            throw new InvalidOperationException("The OS kept handing back ports this run already gave out, or that another host holds.");
+        }
+    }
 
     /// <summary>
     ///     Returns a port the OS has just confirmed free on <paramref name="loopback" />, for a host told an
@@ -60,6 +78,24 @@ internal static class LoopbackPort
             }
 
             throw new InvalidOperationException("The OS kept handing back ports this run already gave out.");
+        }
+    }
+
+    private static bool Bindable(IPAddress loopback, int port)
+    {
+        var probe = new TcpListener(loopback, port);
+        try
+        {
+            probe.Start();
+            return true;
+        }
+        catch (SocketException)
+        {
+            return false;
+        }
+        finally
+        {
+            probe.Stop();
         }
     }
 

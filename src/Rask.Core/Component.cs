@@ -410,8 +410,9 @@ public abstract partial class Component : RaskMarkup
 
     /// <summary>
     ///     The culture to format dates, numbers and currency with for the visitor rendering this
-    ///     component: <c>Culture.Tag</c> is its BCP&#160;47 tag, <c>Culture.Info</c> the <see cref="CultureInfo" /> to
-    ///     format with (<c>total.ToString("C", Culture.Info)</c>).
+    ///     component: <c>Culture.Tag</c> is its BCP&#160;47 tag, and it formats as it is — a <see cref="Values.Culture" />
+    ///     is an <see cref="IFormatProvider" /> (<c>total.ToString("C", Culture)</c>); <c>Culture.Info</c> is the
+    ///     <see cref="CultureInfo" />, for what takes one.
     /// </summary>
     /// <remarks>
     ///     <para>
@@ -427,8 +428,12 @@ public abstract partial class Component : RaskMarkup
     /// </remarks>
     protected static Values.Culture Culture => Values.Culture.Of(Globalization.RaskCulture.Current);
 
-    /// <summary>The language to render this component's text in. Marks ambient state, as <see cref="Culture" /> does.</summary>
-    protected static System.Globalization.CultureInfo UICulture => Globalization.RaskCulture.CurrentUI;
+    /// <summary>
+    ///     The language to render this component's text in, a <see cref="Values.Culture" /> as <see cref="Culture" /> is:
+    ///     <c>UICulture.Tag</c> is the configured language (<c>"hu"</c>), <c>UICulture.Info</c> the <see cref="CultureInfo" />
+    ///     the page's text is chosen in. Marks ambient state, as <see cref="Culture" /> does.
+    /// </summary>
+    protected static Values.Culture UICulture => Values.Culture.Of(Globalization.RaskCulture.CurrentUI);
 
     /// <summary>Whether the visitor's language is written right-to-left. Marks ambient state.</summary>
     protected static bool IsRightToLeft => Globalization.RaskCulture.IsRightToLeft;
