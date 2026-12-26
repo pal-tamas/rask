@@ -72,13 +72,15 @@ public sealed class CountrySupplementTests
     }
 
     [Fact]
-    public void XI_in_a_language_the_app_ships_no_data_for_is_its_code_like_any_country()
+    public void XI_in_a_language_the_app_ships_no_data_for_is_refused_like_any_country()
     {
+        // A CLDR read in a language the app carries no data for throws, naming how to carry it, rather than write a
+        // bare code: XI is no exception.
         var finnish = CultureInfo.GetCultureInfo("fi-FI");
 
-        var name = Country.XI.DisplayName(finnish);
+        var refused = Assert.Throws<InvalidOperationException>(() => Country.XI.DisplayName(finnish));
 
-        Assert.Equal("XI", name);
+        Assert.Contains("\"fi-FI\"", refused.Message, StringComparison.Ordinal);
     }
 
     [Fact]
