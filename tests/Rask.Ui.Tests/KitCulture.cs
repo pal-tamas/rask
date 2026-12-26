@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Runtime.CompilerServices;
 using Microsoft.Extensions.DependencyInjection;
 using Rask.Core.Globalization;
+using Rask.Values;
 
 namespace Rask.UiTests;
 
@@ -21,8 +22,8 @@ internal static class KitCulture
     {
         new ServiceCollection().AddRaskCulture(options =>
         {
-            options.SupportedCultures.Add("en");
-            options.SupportedCultures.Add("hu");
+            options.SupportedCultures.Add(Culture.En);
+            options.SupportedCultures.Add(Culture.Hu);
         });
 
         // The machine's language is not the test's business: a Hungarian desktop would otherwise fail every

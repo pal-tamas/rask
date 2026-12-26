@@ -164,9 +164,10 @@ public sealed class RaskAppOptions
     /// A visitor's language is negotiated per request (<c>?culture=</c> beats a remembered cookie, which
     /// beats <c>Accept-Language</c>) and then belongs to their session, so it survives every render over
     /// the live socket. Text comes from <c>Resources/Strings.{culture}.json</c>, compiled into typed
-    /// members — a missing key is a build error rather than a blank on the page.
+    /// members — a missing key is a build error rather than a blank on the page. Named as
+    /// <c>c.Cultures.Add(Culture.Hu)</c>, which also carries that language's CLDR data into the app.
     /// </remarks>
-    public IList<string> Cultures { get; } = [];
+    public IList<Values.Culture> Cultures { get; } = [];
 
     /// <summary>
     /// The zone of the clock on the app's wall, as an IANA id: <c>c.TimeZone = "Europe/Budapest"</c>, or

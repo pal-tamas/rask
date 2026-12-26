@@ -7,6 +7,7 @@ using Rask.Core;
 using Rask.Core.Globalization;
 using Rask.Core.Routing;
 using Rask.Server.Tests.Infrastructure;
+using Rask.Values;
 
 namespace Rask.Server.Tests.Routing;
 
@@ -20,8 +21,8 @@ public sealed class UrlLanguagesOnTheServerTests
     private static RaskTestHost Host() =>
         RaskTestHost.Create<UrlLanguageApp>(configureCulture: c =>
         {
-            c.SupportedCultures.Add("en");
-            c.SupportedCultures.Add("de");
+            c.SupportedCultures.Add(Culture.En);
+            c.SupportedCultures.Add(Culture.De);
             c.UrlPrefix = true;
         });
 
@@ -135,8 +136,8 @@ public sealed class UrlLanguagesOnTheServerTests
     {
         using var host = RaskTestHost.Create<UrlLanguageApp>(configureCulture: c =>
         {
-            c.SupportedCultures.Add("en");
-            c.SupportedCultures.Add("de");
+            c.SupportedCultures.Add(Culture.En);
+            c.SupportedCultures.Add(Culture.De);
         });
 
         var response = await host.Http.GetAsync("/de/ulp/about", TestContext.Current.CancellationToken);
@@ -222,8 +223,8 @@ public sealed class UrlLanguagesOnTheServerTests
     private static RaskCultureOptions Options(bool urlPrefix)
     {
         var options = new RaskCultureOptions { UrlPrefix = urlPrefix };
-        options.SupportedCultures.Add("en");
-        options.SupportedCultures.Add("de");
+        options.SupportedCultures.Add(Culture.En);
+        options.SupportedCultures.Add(Culture.De);
         return options;
     }
 

@@ -78,7 +78,7 @@ static Rask.Server.Diagnostics.RaskHealthCheckExtensions.AddRaskLiveSessions(thi
 static Rask.Server.RaskDataHostExtensions.AddRaskData<TContext>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Action<Microsoft.EntityFrameworkCore.DbContextOptionsBuilder!>! configure) -> Rask.Server.DataBuilder<TContext!>!
 static Rask.Server.RaskDataHostExtensions.AddRaskData<TContext>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Action<System.IServiceProvider!, Microsoft.EntityFrameworkCore.DbContextOptionsBuilder!>! configure) -> Rask.Server.DataBuilder<TContext!>!
 static Rask.Server.RaskDataHostExtensions.UseRaskData(this Microsoft.AspNetCore.Builder.IApplicationBuilder! app) -> Microsoft.AspNetCore.Builder.IApplicationBuilder!
-static Rask.Server.RaskEndpointExtensions.AddRask(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Action<Rask.Core.Live.RaskLiveOptions!>? configure = null, System.Action<Rask.Server.RaskServerOptions!>? configureServer = null, System.Action<Rask.Core.Globalization.RaskCultureOptions!>? configureCulture = null, string? culture = null, string? timeZone = null, Rask.StoredTimes? storedTimes = null) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static Rask.Server.RaskEndpointExtensions.AddRask(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Action<Rask.Core.Live.RaskLiveOptions!>? configure = null, System.Action<Rask.Server.RaskServerOptions!>? configureServer = null, System.Action<Rask.Core.Globalization.RaskCultureOptions!>? configureCulture = null, Rask.Values.Culture? culture = null, string? timeZone = null, Rask.StoredTimes? storedTimes = null) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 static Rask.Server.RaskEndpointExtensions.MapRask<TApp>(this Microsoft.AspNetCore.Builder.WebApplication! app, string! pattern = "/{**path}", string! pathBase = "") -> Microsoft.AspNetCore.Builder.WebApplication!
 static Rask.Server.RaskEndpointExtensions.MapRask<TApp>(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints, string! pattern = "/{**path}", string! pathBase = "") -> Microsoft.AspNetCore.Routing.IEndpointRouteBuilder!
 static Rask.Server.RaskPwaExtensions.AddRaskPwa(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, Rask.Core.Browser.WebAppManifest! manifest) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
@@ -101,7 +101,7 @@ Rask.RaskAppOptions.BehindProxy.set -> void
 Rask.RaskAppOptions.Cache.get -> Rask.Settings<Rask.Caching.CacheOptions!>!
 Rask.RaskAppOptions.ConnectionString.get -> string?
 Rask.RaskAppOptions.ConnectionString.set -> void
-Rask.RaskAppOptions.Cultures.get -> System.Collections.Generic.IList<string!>!
+Rask.RaskAppOptions.Cultures.get -> System.Collections.Generic.IList<Rask.Values.Culture!>!
 Rask.RaskAppOptions.TimeZone.get -> string?
 Rask.RaskAppOptions.TimeZone.set -> void
 Rask.RaskAppOptions.StoredTimes.get -> Rask.StoredTimes?
@@ -193,4 +193,4 @@ static Rask.Server.Response.SeeOther(string! url) -> Microsoft.AspNetCore.Http.I
 Rask.Server.DataMode.DataCallSites
 static Rask.Server.DataMode.DataCallSites.Register(Microsoft.Extensions.DependencyInjection.IServiceCollection! services, string! op, bool writes, System.Func<System.Text.Json.JsonElement, System.Security.Claims.ClaimsPrincipal!, System.IServiceProvider!, System.Threading.CancellationToken, System.Threading.Tasks.ValueTask<System.ReadOnlyMemory<byte>>>! run) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 Rask.Server.RaskHostBuilderExtensions
-static Rask.Server.RaskHostBuilderExtensions.AddRask<TBuilder>(this TBuilder builder, System.Action<Rask.Core.Live.RaskLiveOptions!>? configure = null, System.Action<Rask.Server.RaskServerOptions!>? configureServer = null, System.Action<Rask.Core.Globalization.RaskCultureOptions!>? configureCulture = null, string? culture = null, string? timeZone = null, Rask.StoredTimes? storedTimes = null) -> TBuilder
+static Rask.Server.RaskHostBuilderExtensions.AddRask<TBuilder>(this TBuilder builder, System.Action<Rask.Core.Live.RaskLiveOptions!>? configure = null, System.Action<Rask.Server.RaskServerOptions!>? configureServer = null, System.Action<Rask.Core.Globalization.RaskCultureOptions!>? configureCulture = null, Rask.Values.Culture? culture = null, string? timeZone = null, Rask.StoredTimes? storedTimes = null) -> TBuilder

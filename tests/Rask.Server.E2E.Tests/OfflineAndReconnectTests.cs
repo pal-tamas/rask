@@ -2,6 +2,7 @@ using Microsoft.Playwright;
 using Rask.Core;
 using Rask.Server.E2E.Tests.Infrastructure;
 using Rask.Site.E2E.Tests.Infrastructure;
+using Rask.Values;
 using static Microsoft.Playwright.Assertions;
 
 #pragma warning disable RASK019 // a small test page; its <head> is not what is under test
@@ -33,7 +34,7 @@ public sealed class OfflineAndReconnectTests(PlaywrightFixture playwright) : ICl
     {
         await using var session = await HookSession.OpenAsync<OfflinePage>(
             playwright, new() { Locale = "hu-HU", ViewportSize = new() { Width = 1000, Height = 700 } },
-            beforeLoad: page => page.AddInitScriptAsync("(" + Remember + ")()"), cultures: o => o.SupportedCultures.Add("hu"),
+            beforeLoad: page => page.AddInitScriptAsync("(" + Remember + ")()"), cultures: o => o.SupportedCultures.Add(Culture.Hu),
             journey: nameof(OfflineAndReconnectTests));
         var page = session.Page;
 

@@ -150,7 +150,7 @@ public sealed class WasmHostBuilder
     ///         culture formats identically — the app still runs, and says so once at startup.
     ///     </para>
     ///     <code>
-    ///     host.UseCulture(c => c.DefaultCulture = "hu");
+    ///     host.UseCulture(c => c.DefaultCulture = Culture.Hu);
     ///     </code>
     /// </remarks>
     public WasmHostBuilder UseCulture(Action<RaskCultureOptions> configure)
@@ -317,6 +317,13 @@ public sealed class WasmHostBuilder
         RaskCulture.UseApp(provider.GetService<RaskCultureOptions>());
         UseAppZone(provider.GetService<RaskCultureOptions>());
 
+        // A language the app supports but carries no CLDR data for fails here, as a server's start does, rather than
+        // write its country and currency names as bare codes.
+        if (provider.GetService<RaskCultureOptions>() is { } supported)
+        {
+            CldrData.RefuseUncarried(supported);
+        }
+
         // The render path looks for a culture only once some host has named one. The options exist only
         // now, so this is the first point it can be told — before the first render either path makes.
         if (provider.GetService<RaskCultureOptions>() is { SupportedCultures.Count: > 0 } cultures)
@@ -352,7 +359,7 @@ public sealed class WasmHostBuilder
             return;
         }
 
-        HomeRegions.UseZoneOf(cultures is { SupportedCultures.Count: > 0 } or { DefaultCulture.Length: > 0 }
+        HomeRegions.UseZoneOf(cultures is { SupportedCultures.Count: > 0 } or { DefaultCulture: not null }
             ? ((IAppLanguageSource)cultures).AppLanguage
             : null);
     }

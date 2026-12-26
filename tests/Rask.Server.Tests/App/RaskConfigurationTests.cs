@@ -174,7 +174,7 @@ public sealed class RaskConfigurationTests
 
         var built = Build(settings);
 
-        Assert.Equal(["en", "hu"], built.Services.GetRequiredService<Rask.Core.Globalization.RaskCultureOptions>().SupportedCultures);
+        Assert.Equal(["en", "hu"], built.Services.GetRequiredService<Rask.Core.Globalization.RaskCultureOptions>().SupportedCultures.Select(static c => c.Tag));
     }
 
     [Fact]

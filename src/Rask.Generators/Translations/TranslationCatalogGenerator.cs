@@ -325,6 +325,7 @@ public sealed class TranslationCatalogGenerator : IIncrementalGenerator
         ("NoSuchKey", 2),
         ("MoneyCurrencyUnknown", 1),
         ("MoneyCountryUnknown", 1),
+        ("CultureUnknown", 1),
         ("MoneyPricingRate", 3),
         ("MoneyPricingNet", 2),
         ("MoneyCurrencyMismatch", 2),
@@ -367,7 +368,8 @@ public sealed class TranslationCatalogGenerator : IIncrementalGenerator
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
         var files = context.AdditionalTextsProvider
-            .Where(static f => f.Path.EndsWith(".json", System.StringComparison.OrdinalIgnoreCase))
+            // Not the CLDR data Rask.Core.targets hands over for CldrEmbedGenerator: megabytes no catalog is.
+            .Where(static f => f.Path.EndsWith(".json", System.StringComparison.OrdinalIgnoreCase) && !Globalization.CldrFiles.Is(f.Path))
             .Select(static (f, ct) => (Path: f.Path, Text: f.GetText(ct)?.ToString() ?? string.Empty))
             .Collect();
 

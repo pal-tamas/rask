@@ -66,6 +66,9 @@ An assistant writes every Rask app in one style ([domain modelling](domain.md)),
   `<html lang>`) follows the visitor's language; data defaults follow the app's home region, `RaskCulture.HomeRegion`
   (the first entry's country, `hu` → HU) — its zone is `Clock.Zone` with no `"TimeZone"` written (named only for a
   country of several zones, `en` → US), never the machine's. No `timeZone:` in code, no `GetCultureInfo("hu-HU")`.
+- **In code a culture is a `Culture`, never its tag**: `AddRask(culture: Culture.Hu)`, `c.Cultures.Add(Culture.EnGB)`
+  (`Rask.Values`, generated from CLDR; `culture: "hu"` is RASK377). Naming one embeds its CLDR data into the app; a
+  culture supported only at run time with no data fails the start.
 - **Reads answer the read face, writes the aggregate**: `X.Where(…)` gives `XRead` rows to show, `X.Find(id)` the `X` to change.
 - **A rule a query asks is a getter, written once**: `public bool Counts => MergedParentId == null && State == FuelingState.Normal;`
   on the aggregate, then `Fueling.Where(f => f.Counts)`, `OrderBy(f => f.Quantity)`, `HasIndex(…).Where(f => f.Counts)` —

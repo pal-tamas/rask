@@ -50,15 +50,25 @@ public sealed class CldrDataTests
     }
 
     [Fact]
-    public void A_language_the_app_ships_no_text_for_has_none_and_money_stays_where_it_was()
+    public void A_language_the_app_carries_no_data_for_is_refused_rather_than_written_as_codes()
     {
-        var french = CldrData.For(CultureInfo.GetCultureInfo("fr-FR"));
-        var hungarian = CldrData.For(CultureInfo.GetCultureInfo("hu-HU"));
+        var french = CultureInfo.GetCultureInfo("fr-FR");
 
-        Assert.Null(french.Find("lists", "standard"));
-        Assert.Null(french.Country("HU"));
-        Assert.Equal("Magyarország", hungarian.Country("HU"));
-        Assert.Equal("Ft", hungarian.Currency("HUF")!.Value.Symbol);
+        var refused = Assert.Throws<InvalidOperationException>(() => CldrData.For(french));
+
+        Assert.StartsWith("The app supports \"fr-FR\", but carries no CLDR data for it", refused.Message, StringComparison.Ordinal);
+        Assert.Contains("Name it in code (Culture.FrFR), in Rask:Cultures, or in <RaskCldrLanguages>.", refused.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_language_the_app_carries_reads_its_money_and_countries()
+    {
+        var hungarian = CultureInfo.GetCultureInfo("hu-HU");
+
+        var data = CldrData.For(hungarian);
+
+        Assert.Equal("Magyarország", data.Country("HU"));
+        Assert.Equal("Ft", data.Currency("HUF")!.Value.Symbol);
     }
 
     [Fact]

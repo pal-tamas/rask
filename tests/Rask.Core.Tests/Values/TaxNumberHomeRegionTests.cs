@@ -19,7 +19,7 @@ public sealed class TaxNumberHomeRegionTests
     [InlineData("hu")]
     public void A_number_without_a_prefix_is_of_the_country_of_the_apps_language(string language)
     {
-        var number = InApp(new RaskCultureOptions { SupportedCultures = { language, "en" } }, static () => HomeTaxNumber.Create("12345676-2-41"));
+        var number = InApp(new RaskCultureOptions { SupportedCultures = { Culture.Of(language), Culture.En } }, static () => HomeTaxNumber.Create("12345676-2-41"));
 
         var forms = (number.Value, number.Region, number.Domestic);
 
@@ -29,9 +29,9 @@ public sealed class TaxNumberHomeRegionTests
     [Fact]
     public void The_first_language_the_app_names_decides_not_a_later_one()
     {
-        var austrian = InApp(new RaskCultureOptions { SupportedCultures = { "de-AT", "hu-HU" } }, static () => HomeTaxNumber.TryCreate("U13585627", out var n, out _) ? n : null);
+        var austrian = InApp(new RaskCultureOptions { SupportedCultures = { Culture.DeAT, Culture.HuHU } }, static () => HomeTaxNumber.TryCreate("U13585627", out var n, out _) ? n : null);
 
-        var hungarian = InApp(new RaskCultureOptions { SupportedCultures = { "de-AT", "hu-HU" } }, static () => HomeTaxNumber.TryCreate("12345676", out var n, out _) ? n : null);
+        var hungarian = InApp(new RaskCultureOptions { SupportedCultures = { Culture.DeAT, Culture.HuHU } }, static () => HomeTaxNumber.TryCreate("12345676", out var n, out _) ? n : null);
 
         Assert.Equal("ATU13585627", austrian?.Value);
         Assert.Null(hungarian);
@@ -43,7 +43,7 @@ public sealed class TaxNumberHomeRegionTests
     {
         CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("de-AT");
 
-        var number = InApp(new RaskCultureOptions { SupportedCultures = { "hu-HU", "de-AT" } }, static () => HomeTaxNumber.Create("12345676"));
+        var number = InApp(new RaskCultureOptions { SupportedCultures = { Culture.HuHU, Culture.DeAT } }, static () => HomeTaxNumber.Create("12345676"));
 
         Assert.Equal(("HU12345676", Country.HU), (number.Value, number.Region));
     }
@@ -51,7 +51,7 @@ public sealed class TaxNumberHomeRegionTests
     [Fact]
     public void An_explicit_region_wins_over_the_apps_home_region()
     {
-        var number = InApp(new RaskCultureOptions { SupportedCultures = { "hu-HU" } }, static () => AustrianTaxNumber.Create("U13585627"));
+        var number = InApp(new RaskCultureOptions { SupportedCultures = { Culture.HuHU } }, static () => AustrianTaxNumber.Create("U13585627"));
 
         var region = number.Region;
 

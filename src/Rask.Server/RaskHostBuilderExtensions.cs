@@ -18,7 +18,7 @@ public static class RaskHostBuilderExtensions
     /// <remarks>
     ///     <code>
     ///     var builder = WebApplication.CreateBuilder(args);
-    ///     builder.AddRask(culture: "hu", timeZone: "Europe/Budapest");
+    ///     builder.AddRask(culture: Culture.Hu, timeZone: "Europe/Budapest");
     ///     builder.Services.AddSingleton&lt;OpsStats&gt;();   // the one OpsStats, wherever this line stands
     ///     </code>
     ///     The registration at build time goes through the builder's container factory: a host that installs a
@@ -37,7 +37,7 @@ public static class RaskHostBuilderExtensions
         Action<RaskLiveOptions>? configure = null,
         Action<RaskServerOptions>? configureServer = null,
         Action<RaskCultureOptions>? configureCulture = null,
-        string? culture = null,
+        Values.Culture? culture = null,
         string? timeZone = null,
         StoredTimes? storedTimes = null)
         where TBuilder : IHostApplicationBuilder

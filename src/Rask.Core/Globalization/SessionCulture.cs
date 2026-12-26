@@ -29,7 +29,7 @@ public sealed class SessionCulture : IRaskCulture
         var supported = new List<CultureInfo>(options.SupportedCultures.Count);
         var missing = false;
         var hasData = RaskCultureResolver.IsGlobalizationSupported;
-        foreach (var name in options.SupportedCultures)
+        foreach (var name in options.SupportedCultures.Select(static c => c.Tag))
         {
             // Without culture data a language still resolves by name — its text is looked up by the tag — but
             // formats as the invariant culture. English formats as US English there (InvariantEnglish), which is why a

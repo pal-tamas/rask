@@ -302,7 +302,7 @@ public class ConfigurableLimitsTests
 
         var culture = provider.GetRequiredService<RaskCultureOptions>();
 
-        Assert.Equal(["en", "hu"], culture.SupportedCultures);
+        Assert.Equal(["en", "hu"], culture.SupportedCultures.Select(static c => c.Tag));
         Assert.False(culture.UseCookie);
     }
 

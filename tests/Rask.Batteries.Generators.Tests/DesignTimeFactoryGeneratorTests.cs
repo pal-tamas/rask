@@ -48,7 +48,7 @@ public class DesignTimeFactoryGeneratorTests
 
                 public StoredTimes? StoredTimes { get; set; }
 
-                public System.Collections.Generic.IList<string> Cultures { get; } = new System.Collections.Generic.List<string>();
+                public System.Collections.Generic.IList<Rask.Values.Culture> Cultures { get; } = new System.Collections.Generic.List<Rask.Values.Culture>();
             }
 
             public enum StoredTimes
@@ -59,6 +59,20 @@ public class DesignTimeFactoryGeneratorTests
 
             public class RaskAppDbContext(Microsoft.EntityFrameworkCore.DbContextOptions<RaskAppDbContext> options)
                 : Microsoft.EntityFrameworkCore.DbContext(options);
+        }
+
+        namespace Rask.Values
+        {
+            public sealed class Culture
+            {
+                public static Culture Hu { get; } = new();
+
+                public static Culture En { get; } = new();
+
+                public static Culture De { get; } = new();
+
+                public static Culture Of(string tag) => new();
+            }
         }
 
         namespace Rask.Server
@@ -75,7 +89,7 @@ public class DesignTimeFactoryGeneratorTests
             {
                 public static Microsoft.Extensions.DependencyInjection.IServiceCollection AddRask(
                     this Microsoft.Extensions.DependencyInjection.IServiceCollection services,
-                    string? culture = null,
+                    Rask.Values.Culture? culture = null,
                     string? timeZone = null,
                     Rask.StoredTimes? storedTimes = null) => services;
             }
@@ -84,7 +98,7 @@ public class DesignTimeFactoryGeneratorTests
             {
                 public static TBuilder AddRask<TBuilder>(
                     this TBuilder builder,
-                    string? culture = null,
+                    Rask.Values.Culture? culture = null,
                     string? timeZone = null,
                     Rask.StoredTimes? storedTimes = null)
                     where TBuilder : class => builder;
@@ -294,7 +308,7 @@ public class DesignTimeFactoryGeneratorTests
                 public static class Wiring
                 {
                     public static void Wire(Microsoft.Extensions.DependencyInjection.IServiceCollection services) =>
-                        services.AddRask(culture: "hu", timeZone: "Europe/Budapest");
+                        services.AddRask(culture: Rask.Values.Culture.Hu, timeZone: "Europe/Budapest");
                 }
             }
             """;
@@ -302,7 +316,7 @@ public class DesignTimeFactoryGeneratorTests
         var run = Run(source);
 
         Assert.Empty(run.GeneratedCompileErrors());
-        Assert.Contains(AddsRask + "\"hu\", timeZone: \"Europe/Budapest\", storedTimes: null);", run.GeneratedSource("__RaskDesignTimeFactory.Shop.ShopDb"), StringComparison.Ordinal);
+        Assert.Contains(AddsRask + "global::Rask.Values.Culture.Of(\"hu\"), timeZone: \"Europe/Budapest\", storedTimes: null);", run.GeneratedSource("__RaskDesignTimeFactory.Shop.ShopDb"), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -316,7 +330,7 @@ public class DesignTimeFactoryGeneratorTests
                 public static class Wiring
                 {
                     public static void Wire(Microsoft.AspNetCore.Builder.WebApplicationBuilder builder) =>
-                        builder.AddRask(culture: "hu", timeZone: "Europe/Budapest");
+                        builder.AddRask(culture: Rask.Values.Culture.Hu, timeZone: "Europe/Budapest");
                 }
             }
             """;
@@ -324,7 +338,7 @@ public class DesignTimeFactoryGeneratorTests
         var run = Run(source);
 
         Assert.Empty(run.GeneratedCompileErrors());
-        Assert.Contains(AddsRask + "\"hu\", timeZone: \"Europe/Budapest\", storedTimes: null);", run.GeneratedSource("__RaskDesignTimeFactory.Shop.ShopDb"), StringComparison.Ordinal);
+        Assert.Contains(AddsRask + "global::Rask.Values.Culture.Of(\"hu\"), timeZone: \"Europe/Budapest\", storedTimes: null);", run.GeneratedSource("__RaskDesignTimeFactory.Shop.ShopDb"), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -347,7 +361,7 @@ public class DesignTimeFactoryGeneratorTests
     }
 
     [Theory]
-    [InlineData("services.AddRask(culture: \"hu\")")]
+    [InlineData("services.AddRask(culture: Rask.Values.Culture.Hu)")]
     [InlineData("services.AddRask(timeZone: System.Environment.GetEnvironmentVariable(\"ZONE\"))")]
     [InlineData("services.AddRask(timeZone: \"Europe/Budapest\").AddRask(timeZone: \"Europe/London\")")]
     public void An_app_naming_no_one_zone_the_code_says_has_AddRask_read_it_from_its_configuration_not_guessed(string call)
@@ -542,7 +556,7 @@ public class DesignTimeFactoryGeneratorTests
                 public static class Wiring
                 {
                     public static void Wire(Microsoft.Extensions.DependencyInjection.IServiceCollection services) =>
-                        services.AddRask(culture: "hu");
+                        services.AddRask(culture: Rask.Values.Culture.Hu);
                 }
             }
             """;
@@ -550,7 +564,7 @@ public class DesignTimeFactoryGeneratorTests
         var run = Run(source);
 
         Assert.Empty(run.GeneratedCompileErrors());
-        Assert.Contains(AddsRask + "\"hu\", timeZone: null, storedTimes: null);", run.GeneratedSource("__RaskDesignTimeFactory.Shop.ShopDb"), StringComparison.Ordinal);
+        Assert.Contains(AddsRask + "global::Rask.Values.Culture.Of(\"hu\"), timeZone: null, storedTimes: null);", run.GeneratedSource("__RaskDesignTimeFactory.Shop.ShopDb"), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -563,8 +577,8 @@ public class DesignTimeFactoryGeneratorTests
                 {
                     public static System.Action<Rask.RaskAppOptions> Configure => c =>
                     {
-                        c.Cultures.Add("hu");
-                        c.Cultures.Add("en");
+                        c.Cultures.Add(Rask.Values.Culture.Hu);
+                        c.Cultures.Add(Rask.Values.Culture.En);
                     };
                 }
             }
@@ -573,13 +587,13 @@ public class DesignTimeFactoryGeneratorTests
         var run = Run(source);
 
         Assert.Empty(run.GeneratedCompileErrors());
-        Assert.Contains(AddsRask + "\"hu\", timeZone: null", run.GeneratedSource("__RaskDesignTimeFactory.Shop.ShopDb"), StringComparison.Ordinal);
+        Assert.Contains(AddsRask + "global::Rask.Values.Culture.Of(\"hu\"), timeZone: null", run.GeneratedSource("__RaskDesignTimeFactory.Shop.ShopDb"), StringComparison.Ordinal);
     }
 
     [Theory]
     [InlineData("services.AddRask()")]
-    [InlineData("services.AddRask(culture: System.Environment.GetEnvironmentVariable(\"LANGUAGE\"))")]
-    [InlineData("services.AddRask(culture: \"hu\").AddRask(culture: \"de\")")]
+    [InlineData("services.AddRask(culture: Rask.Values.Culture.Of(System.Environment.GetEnvironmentVariable(\"LANGUAGE\")!))")]
+    [InlineData("services.AddRask(culture: Rask.Values.Culture.Hu).AddRask(culture: Rask.Values.Culture.De)")]
     public void An_app_naming_no_one_language_the_code_says_has_AddRask_read_it_from_its_configuration(string call)
     {
         var source = ShopDb + """
@@ -612,7 +626,7 @@ public class DesignTimeFactoryGeneratorTests
                 public static class Wiring
                 {
                     public static void Wire(Microsoft.Extensions.DependencyInjection.IServiceCollection services) =>
-                        services.AddRask(culture: "hu");
+                        services.AddRask(culture: Rask.Values.Culture.Hu);
                 }
             }
             """;

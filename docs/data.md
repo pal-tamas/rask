@@ -1076,7 +1076,7 @@ public sealed class AppModel : IRaskModel
   the children going with their aggregate while the database's key says `NO ACTION` — what a schema another tool made
   usually has.
 - **Text is in the app's language — nothing to name.** The app's culture (`"Rask": { "Cultures": [ "hu" ] }` in
-  appsettings.json, its first entry; `AddRask(culture: "hu")` or a `RaskApp`'s `c.Cultures` override it in code;
+  appsettings.json, its first entry; `AddRask(culture: Culture.Hu)` or a `RaskApp`'s `c.Cultures` override it in code;
   **English** when it names none) decides how every text column orders and compares, on
   every database and in memory: **case aside, accents kept apart, in the language's alphabet** — in Hungarian `Á` stands
   with `A` (after it on a tie), `Cs` after every `Cu`, `Dzs` after `Dz`, `Ö`/`Ő` and `Ü`/`Ű` after their vowels, and a
@@ -1634,7 +1634,7 @@ menetlevél hivatkozik rá." — the deleted type's `[DisplayName]` and the refe
 `ValidationInUseBy`. So a mapped relationship never needs a sentence for the delete to be told.
 
 **The sentence is in the app's language**, as the names in it are: a `[DisplayName("Sofőr")]` is written once, in the
-language the app names (`AddRask(culture: "hu")`, `RaskCulture.App`), so the catalog's template around it is read in that
+language the app names (`AddRask(culture: Culture.Hu)`, `RaskCulture.App`), so the catalog's template around it is read in that
 language too — whoever reads it, a test under an English culture included — never "The sofőr cannot be deleted". The
 same holds for every sentence Rask makes of the model's names: `ValidationInUseBy`, `ValidationInUse`,
 `ValidationNameTaken`, `ValidationValueTaken`, `ValidationTakenByAnother`, `ValidationNoSuch` and `NoSuchKey`. An app

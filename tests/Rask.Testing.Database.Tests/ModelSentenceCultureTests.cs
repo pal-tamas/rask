@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Rask.Core.Globalization;
 using Rask.Testing.Fixture.Pumps;
+using Rask.Values;
 
 namespace Rask.Testing.Database.Tests;
 
@@ -71,5 +72,5 @@ public sealed class ModelSentenceCultureTests
 
     // The culture options the app's host registers, with no host started.
     private static Action<IServiceCollection> Culture(string language) =>
-        services => services.AddRaskCulture(c => c.SupportedCultures.Add(language));
+        services => services.AddRaskCulture(c => c.SupportedCultures.Add(Culture.Of(language)));
 }

@@ -1,4 +1,5 @@
 using Rask.Core.Globalization;
+using Rask.Values;
 
 namespace Rask.Wasm.Tests.Globalization;
 
@@ -12,7 +13,7 @@ public class WasmCultureSeederTests
         var options = new RaskCultureOptions();
         foreach (var name in supported)
         {
-            options.SupportedCultures.Add(name);
+            options.SupportedCultures.Add(Culture.Of(name));
         }
 
         return options;

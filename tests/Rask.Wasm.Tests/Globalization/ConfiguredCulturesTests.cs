@@ -1,6 +1,7 @@
 using System.Reflection;
 using System.Reflection.Emit;
 using Rask.Core.Globalization;
+using Rask.Values;
 
 namespace Rask.Wasm.Tests.Globalization;
 
@@ -15,18 +16,18 @@ public class ConfiguredCulturesTests
 
         ConfiguredCultures.AddTo(options, app);
 
-        Assert.Equal(["hu", "en", "de"], options.SupportedCultures);
+        Assert.Equal(["hu", "en", "de"], options.SupportedCultures.Select(static c => c.Tag));
     }
 
     [Fact]
     public void A_language_already_named_is_not_named_twice()
     {
         var app = AppWith("en,hu");
-        var options = new RaskCultureOptions { SupportedCultures = { "HU" } };
+        var options = new RaskCultureOptions { SupportedCultures = { Culture.Hu } };
 
         ConfiguredCultures.AddTo(options, app);
 
-        Assert.Equal(["HU", "en"], options.SupportedCultures);
+        Assert.Equal(["hu", "en"], options.SupportedCultures.Select(static c => c.Tag));
     }
 
     [Fact]

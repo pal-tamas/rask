@@ -3,6 +3,7 @@ using Rask.Core;
 using Rask.Core.Routing;
 using Rask.Server.E2E.Tests.Infrastructure;
 using Rask.Site.E2E.Tests.Infrastructure;
+using Rask.Values;
 using static Microsoft.Playwright.Assertions;
 
 #pragma warning disable RASK019 // a small test page; its <head> is not what is under test
@@ -55,7 +56,7 @@ public sealed class ChoicesReadAfterMountTests(PlaywrightFixture playwright) : I
     {
         await using var session = await HookSession.OpenAsync<ChoicesEditorApp>(
             playwright, new() { Locale = locale, ViewportSize = new() { Width = 1280, Height = 800 } },
-            path: EditorPath, cultures: o => o.SupportedCultures.Add("hu"), journey: nameof(ChoicesReadAfterMountTests) + "-" + locale);
+            path: EditorPath, cultures: o => o.SupportedCultures.Add(Culture.Hu), journey: nameof(ChoicesReadAfterMountTests) + "-" + locale);
         var page = session.Page;
 
         foreach (var width in new[] { 1280, 390 })

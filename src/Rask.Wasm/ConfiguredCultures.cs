@@ -22,9 +22,10 @@ internal static class ConfiguredCultures
         var baked = app?.GetCustomAttributes<AssemblyMetadataAttribute>()
             .FirstOrDefault(a => string.Equals(a.Key, MetadataKey, StringComparison.Ordinal))?.Value;
 
-        foreach (var name in Parse(baked).Where(n => !options.SupportedCultures.Contains(n, StringComparer.OrdinalIgnoreCase)))
+        var cultures = Parse(baked).Select(static (tag, at) => ConfiguredCulture.Of(tag, $"Rask:Cultures:{at}"));
+        foreach (var culture in cultures.Where(c => !options.SupportedCultures.Contains(c)).ToList())
         {
-            options.SupportedCultures.Add(name);
+            options.SupportedCultures.Add(culture);
         }
     }
 

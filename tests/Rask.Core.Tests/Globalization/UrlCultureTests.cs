@@ -2,6 +2,7 @@ using System.Globalization;
 using Rask.Core.Globalization;
 using Rask.Core.Routing;
 using Rask.Core.Tests.Routing;
+using Rask.Values;
 
 namespace Rask.Core.Tests.Globalization;
 
@@ -10,7 +11,7 @@ namespace Rask.Core.Tests.Globalization;
 public class UrlCultureTests
 {
     private static RaskCultureOptions Options() =>
-        new() { UrlPrefix = true, SupportedCultures = { "hu", "en", "de" } };
+        new() { UrlPrefix = true, SupportedCultures = { Culture.Hu, Culture.En, Culture.De } };
 
     private static CultureNegotiation Negotiated(string name, CultureSource source)
     {

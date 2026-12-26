@@ -4,6 +4,7 @@ using Rask.Core.Components;
 using Rask.Core.Routing;
 using Rask.Server.E2E.Tests.Infrastructure;
 using Rask.Site.E2E.Tests.Infrastructure;
+using Rask.Values;
 using static Microsoft.Playwright.Assertions;
 
 namespace Rask.Server.E2E.Tests;
@@ -30,8 +31,8 @@ public sealed class UrlLanguagesTests(PlaywrightFixture playwright) : IClassFixt
             path: "/de/ule/about",
             cultures: c =>
             {
-                c.SupportedCultures.Add("en");
-                c.SupportedCultures.Add("de");
+                c.SupportedCultures.Add(Culture.En);
+                c.SupportedCultures.Add(Culture.De);
                 c.UrlPrefix = true;
             },
             journey: $"{nameof(UrlLanguagesTests)}-{width}");

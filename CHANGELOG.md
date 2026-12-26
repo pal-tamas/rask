@@ -77,6 +77,27 @@ them until tagged releases begin.
   running, `ThreadPool.QueueUserWorkItem`) is an error.
 
 ### Changed
+- **BREAKING: a culture is a `Culture`, and naming one in code carries its CLDR data** (Rask.Core, Rask.Server, Rask.Wasm,
+  Rask.Generators, Rask.Generators.CodeFixes, Rask.Batteries.Generators; 2026-12-26). `Rask.Values.Culture` is generated
+  from Unicode CLDR like `Country` (`scripts/upstream/cldr-money.py`): every locale of the languages CLDR covers and the one
+  each means by default — `Culture.Hu`, `Culture.En`, `Culture.EnGB`, `Culture.PtBR`, `Culture.ZhHant`, `Culture.EnUS`
+  (the language capitalised, then its script or region as BCP 47 writes it, with no dash) — with `.Tag` (`"en-GB"`),
+  `.Language`, `.Info` (the `CultureInfo`), `Culture.Of(…)`/`TryOf` in any case (`InvalidCulture`, 422, refuses a tag CLDR
+  has no culture of), a `TypeConverter` and `IParsable`, and System.Text.Json writes the tag. `AddRask(culture:)` (both
+  overloads) takes a `Culture?` — there is no string overload — and `RaskCultureOptions.SupportedCultures`,
+  `SupportedUICultures` and `RaskAppOptions.Cultures` are `IList<Culture>`, `DefaultCulture` a `Culture?`.
+  `"Rask": { "Cultures": [...] }` in appsettings is unchanged; a tag CLDR has no culture of stops the start naming its
+  index and value (`Rask:Cultures:1 is "xx", …`), on the server and in a browser app. The source generator finds every
+  `Culture.X` an assembly names (syntax first, then the symbol) and embeds that language's money and text data into it as
+  UTF-8 literals, registered with `CldrData` by a module initializer; a library carries its own, a language the build
+  already embeds (`<RaskCldrLanguages>`, or `Rask:Cultures` in appsettings) is not embedded twice, and an app that names
+  none carries English. A culture the app supports but carries no data for — one named only at run time — now fails the
+  start ("The app supports "de", but carries no CLDR data for it — … Name it in code (Culture.De), in Rask:Cultures, or in
+  <RaskCldrLanguages>."), and a CLDR read for such a language throws instead of writing the bare code. **RASK377** (error,
+  quick-fix, Fix all) turns `culture: "hu"` into `culture: Culture.Hu`; the design-time factory reads `Culture.X` too
+  ([a culture is a `Culture`](docs/localization.md#a-culture-is-a-culture)). **Upgrading:** take RASK377's Fix all, and add
+  `using Rask.Values;` where a `Program.cs` names a culture; inside a component, `Culture` is its `CultureInfo` property,
+  so write `Rask.Values.Culture.Hu` there.
 - **BREAKING: `Ambient.FallbackServices` is no longer public** (Rask.Wire; 2026-12-25). The render in progress (Rask.Core),
   the request in progress (Rask.Server) and a test's database (Rask.Data) are each set once, by their assembly's module
   initializer — no first-wins `??=` on the hot path, and nothing a host or a test can swap for every other one in the

@@ -26,7 +26,7 @@ A `configureCulture` callback on `AddRask` still works and runs after the sectio
 rather than replaced, so a language added in code joins the configured ones:
 
 ```csharp
-builder.AddRask(configureCulture: c => c.SupportedCultures.Add("hu"));
+builder.AddRask(configureCulture: c => c.SupportedCultures.Add(Culture.Hu));
 ```
 
 An app written in **one** language lists only it — the language is the default, so every request renders in it
@@ -38,11 +38,52 @@ whatever the browser asks for, and the kit's texts and a form's validation messa
 ```
 
 Program.cs says nothing (`RaskApp.Create(args).Run<App>()`, or `builder.AddRask()` on a host wired by hand).
-Code can override it — `builder.AddRask(culture: "hu")` joins the list and becomes the default, and on
-`RaskApp` `app.Configure(c => c.Cultures.Add("hu"))` does the same — but needs not.
+Code can override it — `builder.AddRask(culture: Culture.Hu)` joins the list and becomes the default, and on
+`RaskApp` `app.Configure(c => c.Cultures.Add(Culture.Hu))` does the same — but needs not.
 
 A value object's rules, a field required by its type and a save past a column's length speak Hungarian too
 ([below](#a-value-objects-messages)).
+
+### A culture is a `Culture`
+
+In code a language is a `Rask.Values.Culture`, never its tag as a string: `Culture.Hu`, `Culture.En`, `Culture.EnGB`,
+`Culture.PtBR`, `Culture.ZhHant` — the language capitalised, then its script or region as BCP 47 writes it, with no
+dash. The members are generated from Unicode CLDR (every locale of the languages it covers, and the one each means by
+default: `Culture.EnUS`, `Culture.HuHU`), so a typo does not compile:
+
+```csharp
+builder.AddRask(culture: Culture.Hu);                       // AddRask takes a Culture? — there is no string overload
+app.Configure(c => c.Cultures.Add(Culture.EnGB));          // RaskAppOptions.Cultures is an IList<Culture>
+builder.AddRask(configureCulture: c =>
+{
+    c.SupportedCultures.Add(Culture.Hu);                   // SupportedCultures, SupportedUICultures: IList<Culture>
+    c.DefaultCulture = Culture.Hu;                          // DefaultCulture: Culture?
+});
+
+var read = Culture.Of("en-gb");                             // a tag from a file, any case; refused with InvalidCulture
+_ = (read.Tag, read.Language, read.Info);                   // "en-GB", "en", the CultureInfo
+```
+
+`Culture.TryOf` answers false instead of refusing; System.Text.Json writes a culture as its tag (`"en-GB"`).
+`appsettings.json` is unchanged — `"Rask": { "Cultures": [ "hu", "en-GB" ] }` binds to the same lists — and a tag CLDR
+has no culture of stops the start naming its index and value: `Rask:Cultures:1 is "xx", which is no culture Unicode
+CLDR has data for`. Writing the tag where a `Culture` is taken (`AddRask(culture: "hu")`) is
+[RASK377](diagnostics.md#rask377), whose quick-fix (Fix all too) writes `Culture.Hu`.
+
+**Naming a culture in code carries its data.** The Rask source generator finds every `Culture.X` an assembly names and
+embeds that language's CLDR data into it — its country and currency names, lists and relative times — so
+`AddRask(culture: Culture.De)` is all a German app says. A library carries what it names itself; a language the build
+already embeds (`<RaskCldrLanguages>`, or the languages of `Rask:Cultures` the build reads out of `appsettings.json`) is
+not embedded twice; an app that names no culture anywhere carries English. A culture the app supports but carries no
+data for — named only in the environment (`Rask__Cultures__1=de`), say — fails the start:
+
+```text
+The app supports "de", but carries no CLDR data for it — its country and currency names, lists and relative times
+would be bare codes. Name it in code (Culture.De), in Rask:Cultures, or in <RaskCldrLanguages>.
+```
+
+Inside a component, `Culture` is the component's own `CultureInfo` property: name a culture there as
+`Rask.Values.Culture.Hu`, or — better — in `Program.cs`, where an app names its languages.
 
 A browser (WebAssembly) app lists them in the same section, read by its **build** — see
 [WebAssembly apps](#webassembly-apps).
@@ -413,10 +454,10 @@ Money of a named currency is a [`Money`](domain.md#money-prices-and-vat): `money
 `Format.Money(money)` write it with Unicode CLDR's sign for the visitor's language (the narrow one where the language
 has it: `€`, `Ft`, `$`) and the places CLDR writes the currency in (its cash digits where it has them: HUF and CZK
 whole, EUR two), where and how the culture writes an amount. The names and signs are CLDR's for the app's own
-languages only — the languages of `Rask:Cultures`, or `<RaskCldrLanguages>en;hu</RaskCldrLanguages>` in the project —
-embedded into the app at build, so a server and its browser half write the same text and a browser downloads only its
-own languages. A language with no data writes the code (`EUR 5.00`). CLDR follows its upstream by itself
-(`scripts/upstream/cldr-money.py`).
+languages only — the languages of `Rask:Cultures`, those the code names (`Culture.Hu`), or
+`<RaskCldrLanguages>en;hu</RaskCldrLanguages>` in the project — embedded into the app at build, so a server and its
+browser half write the same text and a browser downloads only its own languages. A supported language with no data
+fails the start ([above](#a-culture-is-a-culture)). CLDR follows its upstream by itself (`scripts/upstream/cldr-money.py`).
 
 The same languages carry CLDR's words around values, embedded beside the money data as `<language>.text.json`
 (`scripts/upstream/cldr-text.py`): list patterns, relative times, compact numbers, date intervals, unit names, language
@@ -432,7 +473,7 @@ unspecified `DateTime` is a wall-clock time already and is written as it is.
 > with a `using` beside `Rask`, the two are ambiguous (CS0104) — delete the app's, or name it.
 
 **Text in the language's order.** The app's culture alone decides how its text is ordered and compared — the one
-`Rask:Cultures` names first (`DefaultCulture`, else the first language; overridden in code by `AddRask(culture: "hu")`,
+`Rask:Cultures` names first (`DefaultCulture`, else the first language; overridden in code by `AddRask(culture: Culture.Hu)`,
 a `RaskApp`'s `c.Cultures` or WebAssembly's `UseCulture`), and **English** when the app names none. There is nothing to say anywhere else:
 
 ```csharp

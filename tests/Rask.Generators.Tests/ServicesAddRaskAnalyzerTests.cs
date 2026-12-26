@@ -20,6 +20,7 @@ public sealed class ServicesAddRaskAnalyzerTests
                                                    using Microsoft.Extensions.Hosting;
                                                    using Rask;
                                                    using Rask.Server;
+                                                   using Rask.Values;
 
                                                    public static class Program
                                                    {
@@ -46,7 +47,7 @@ public sealed class ServicesAddRaskAnalyzerTests
     [Fact]
     public async Task Any_host_application_builder_is_reported_too()
     {
-        var source = Program("var host = Host.CreateApplicationBuilder(); host.Services.AddRask(culture: \"hu\");");
+        var source = Program("var host = Host.CreateApplicationBuilder(); host.Services.AddRask(culture: Culture.Hu);");
 
         var diagnostics = await Diagnostics(source);
 
@@ -55,7 +56,7 @@ public sealed class ServicesAddRaskAnalyzerTests
 
     [Theory]
     [InlineData("builder.AddRask();")]
-    [InlineData("builder.AddRask(culture: \"hu\", timeZone: \"Europe/Budapest\");")]
+    [InlineData("builder.AddRask(culture: Culture.Hu, timeZone: \"Europe/Budapest\");")]
     [InlineData("new ServiceCollection().AddRask();")]
     [InlineData("IServiceCollection services = builder.Services; services.AddRask();")]
     public async Task The_builder_s_form_and_a_bare_collection_are_not_reported(string body)
@@ -70,12 +71,12 @@ public sealed class ServicesAddRaskAnalyzerTests
     [Fact]
     public async Task The_fix_moves_the_call_to_the_builder_keeping_every_argument()
     {
-        var source = Program("""builder.Services.AddRask(culture: "hu", timeZone: "Europe/Budapest", storedTimes: StoredTimes.Local);""");
+        var source = Program("""builder.Services.AddRask(culture: Culture.Hu, timeZone: "Europe/Budapest", storedTimes: StoredTimes.Local);""");
 
         var fixedSource = await CodeFixHarness.ApplyAnalyzerFixAsync(
             new ServicesAddRaskAnalyzer(), new BuilderAddRaskCodeFixProvider(), "RASK372", source);
 
-        Assert.Contains("""builder.AddRask(culture: "hu", timeZone: "Europe/Budapest", storedTimes: StoredTimes.Local);""",
+        Assert.Contains("""builder.AddRask(culture: Culture.Hu, timeZone: "Europe/Budapest", storedTimes: StoredTimes.Local);""",
             fixedSource, StringComparison.Ordinal);
         Assert.DoesNotContain("Services.AddRask", fixedSource, StringComparison.Ordinal);
         Assert.Empty(await Diagnostics(fixedSource));

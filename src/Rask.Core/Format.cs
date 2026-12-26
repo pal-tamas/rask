@@ -10,7 +10,7 @@ namespace Rask;
 /// </summary>
 /// <remarks>
 ///     <para>
-///         The culture is the visitor's — <c>AddRask(culture: "hu")</c> writes <c>2026. 10. 09.</c> and <c>24 000</c>,
+///         The culture is the visitor's — <c>AddRask(culture: Culture.Hu)</c> writes <c>2026. 10. 09.</c> and <c>24 000</c>,
 ///         English <c>10/9/2026</c> and <c>24,000</c> — and reading it marks the component being rendered as depending
 ///         on it, as <c>Culture</c> does, so a language switch repaints what it wrote.
 ///     </para>

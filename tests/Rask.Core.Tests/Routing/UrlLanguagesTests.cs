@@ -1,5 +1,6 @@
 using Rask.Core.Globalization;
 using Rask.Core.Routing;
+using Rask.Values;
 
 namespace Rask.Core.Tests.Routing;
 
@@ -12,7 +13,7 @@ public class UrlLanguagesTests
         var options = new RaskCultureOptions { UrlPrefix = true };
         foreach (var name in supported)
         {
-            options.SupportedCultures.Add(name);
+            options.SupportedCultures.Add(Culture.Of(name));
         }
 
         return UrlLanguages.From(options)!;
@@ -21,7 +22,7 @@ public class UrlLanguagesTests
     [Fact]
     public void An_app_that_keeps_languages_out_of_its_urls_has_none()
     {
-        var options = new RaskCultureOptions { SupportedCultures = { "hu", "en" } };
+        var options = new RaskCultureOptions { SupportedCultures = { Culture.Hu, Culture.En } };
 
         var languages = UrlLanguages.From(options);
 
@@ -40,7 +41,7 @@ public class UrlLanguagesTests
     [Fact]
     public void A_configured_default_culture_is_the_roots_language()
     {
-        var options = new RaskCultureOptions { UrlPrefix = true, DefaultCulture = "de", SupportedCultures = { "en", "de" } };
+        var options = new RaskCultureOptions { UrlPrefix = true, DefaultCulture = Culture.De, SupportedCultures = { Culture.En, Culture.De } };
 
         var languages = UrlLanguages.From(options)!;
 

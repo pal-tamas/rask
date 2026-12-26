@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Rask.Auth.Client;
 using Rask.Data;
+using Rask.Values;
 using Rask.Wasm;
 using Rask.Wasm.Fixture.Wasm;
 
@@ -13,8 +14,8 @@ host.Services.AddRaskAuthClient();
 // English and Hungarian.
 host.UseCulture(c =>
 {
-    c.SupportedCultures.Add("en");
-    c.SupportedCultures.Add("hu");
+    c.SupportedCultures.Add(Culture.En);
+    c.SupportedCultures.Add(Culture.Hu);
 });
 // English first, whose home region (the US) keeps several zones: the app names its own, the runner's.
 host.UseTimeZone("UTC");

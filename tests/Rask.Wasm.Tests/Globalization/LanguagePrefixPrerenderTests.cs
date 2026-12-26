@@ -1,6 +1,7 @@
 using System.Globalization;
 using Rask.Core;
 using Rask.Core.Routing;
+using Rask.Values;
 using Rask.Wasm.Tests.Infrastructure;
 
 #pragma warning disable RASK014 // test-defined Component subclasses have no generated chain entries
@@ -150,8 +151,8 @@ public partial class LanguagePrefixPrerenderTests
             await WasmHostBuilder.CreateDefault()
                 .UseCulture(c =>
                 {
-                    c.SupportedCultures.Add("hu");
-                    c.SupportedCultures.Add("en");
+                    c.SupportedCultures.Add(Culture.Hu);
+                    c.SupportedCultures.Add(Culture.En);
                     c.UrlPrefix = true;
                 })
                 .Run<LanguagePage>();

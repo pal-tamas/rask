@@ -1,6 +1,7 @@
 using Rask.Core;
 using Rask.Server.E2E.Tests.Infrastructure;
 using Rask.Site.E2E.Tests.Infrastructure;
+using Rask.Values;
 using static Microsoft.Playwright.Assertions;
 
 #pragma warning disable RASK019 // a small test page; its <head> is not what is under test
@@ -34,8 +35,8 @@ public sealed class SaveThatThrowsTests(PlaywrightFixture playwright) : IClassFi
             environment: "Production",
             cultures: static c =>
             {
-                c.SupportedCultures.Add("en");
-                c.SupportedCultures.Add("hu");
+                c.SupportedCultures.Add(Culture.En);
+                c.SupportedCultures.Add(Culture.Hu);
             },
             journey: nameof(SaveThatThrowsTests));
         var page = session.Page;

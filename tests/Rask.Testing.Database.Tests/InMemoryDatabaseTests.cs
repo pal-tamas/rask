@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Rask.Core.Globalization;
 using Rask.Testing.Fixture.Pumps;
+using Rask.Values;
 
 namespace Rask.Testing.Database.Tests;
 
@@ -127,7 +128,7 @@ public sealed class InMemoryDatabaseTests
 
     // The culture options the app's host registers: Hungarian, as TA's and Eszaf's.
     private static void Hungarian(IServiceCollection services) =>
-        services.AddRaskCulture(c => c.SupportedCultures.Add("hu"));
+        services.AddRaskCulture(c => c.SupportedCultures.Add(Culture.Hu));
 
     [Fact]
     public async Task A_database_over_Rask_s_own_context_starts_in_memory_too()

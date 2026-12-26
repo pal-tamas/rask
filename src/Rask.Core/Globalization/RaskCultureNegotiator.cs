@@ -70,7 +70,7 @@ public static class RaskCultureNegotiator
             }
         }
 
-        var defaultName = options.DefaultCulture ?? options.SupportedCultures[0];
+        var defaultName = (options.DefaultCulture ?? options.SupportedCultures[0]).Tag;
         var culture = RaskCultureResolver.TryResolve(defaultName, out var resolved)
             ? resolved
             : CultureInfo.InvariantCulture;
@@ -116,8 +116,8 @@ public static class RaskCultureNegotiator
     ///     culture: a runtime with no culture data gives every culture the invariant one as its parent, so a
     ///     walk over <see cref="CultureInfo.Parent" /> never reached a supported <c>hu</c> from <c>hu-HU</c>.
     /// </remarks>
-    private static CultureInfo? Match(string? requested, IList<string>? supported) =>
-        LanguageTag.Match(requested, supported) is { } name && RaskCultureResolver.TryResolve(name, out var culture)
+    private static CultureInfo? Match(string? requested, IList<Values.Culture>? supported) =>
+        LanguageTag.Match(requested, supported?.Select(static c => c.Tag)) is { } name && RaskCultureResolver.TryResolve(name, out var culture)
             ? culture
             : null;
 }

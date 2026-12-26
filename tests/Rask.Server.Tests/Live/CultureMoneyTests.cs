@@ -4,6 +4,7 @@ using System.Text.Json;
 using Rask.Core;
 using Rask.Core.Live;
 using Rask.Server.Tests.Infrastructure;
+using Rask.Values;
 
 #pragma warning disable RASK014 // test-defined Component subclasses have no generated factories
 
@@ -63,8 +64,8 @@ public sealed class CultureMoneyTests
             diffMode: LiveDiffMode.DisabledFull,
             configureCulture: c =>
             {
-                c.SupportedCultures.Add("en");
-                c.SupportedCultures.Add("hu");
+                c.SupportedCultures.Add(Culture.En);
+                c.SupportedCultures.Add(Culture.Hu);
             });
         host.Http.DefaultRequestHeaders.AcceptLanguage.Add(new StringWithQualityHeaderValue(language));
         return host;

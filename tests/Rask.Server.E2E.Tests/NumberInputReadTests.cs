@@ -2,6 +2,7 @@ using Microsoft.Playwright;
 using Rask.Core;
 using Rask.Server.E2E.Tests.Infrastructure;
 using Rask.Site.E2E.Tests.Infrastructure;
+using Rask.Values;
 using static Microsoft.Playwright.Assertions;
 
 #pragma warning disable RASK019 // a small test page; its <head> is not what is under test
@@ -50,7 +51,7 @@ public sealed class NumberInputReadTests(PlaywrightFixture playwright) : IClassF
     {
         await using var session = await HookSession.OpenAsync<NumberReadPage>(
             playwright, new() { Locale = "hu-HU", ViewportSize = new() { Width = 1000, Height = 700 } },
-            cultures: o => o.SupportedCultures.Add("hu"), journey: nameof(NumberInputReadTests) + "-hu");
+            cultures: o => o.SupportedCultures.Add(Culture.Hu), journey: nameof(NumberInputReadTests) + "-hu");
         var page = session.Page;
 
         await session.StepAsync("a fraction is told in Hungarian, goes at the first key of the correction, and the correction saves", async () =>

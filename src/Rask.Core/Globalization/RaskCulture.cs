@@ -57,7 +57,7 @@ public static class RaskCulture
     internal const string UnconfiguredLanguage = AppLanguage.Unconfigured;
 
     /// <summary>
-    ///     The app's own language — the one it names (<c>AddRask(culture: "hu")</c>, a <c>RaskApp</c>'s <c>c.Cultures</c>,
+    ///     The app's own language — the one it names (<c>AddRask(culture: Culture.Hu)</c>, a <c>RaskApp</c>'s <c>c.Cultures</c>,
     ///     WebAssembly's <c>UseCulture</c>), or English when it names none. Text is ordered and compared in it everywhere:
     ///     every text column of the database, a bare <c>OrderBy(x =&gt; x.Name)</c> in memory, and the kit's lists.
     /// </summary>

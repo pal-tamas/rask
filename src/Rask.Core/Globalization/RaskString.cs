@@ -1047,4 +1047,7 @@ public enum RaskString
     ///     arrived — the row, the toast or the item it was on is gone or was replaced — and so nothing ran.
     /// </summary>
     HandlerChangedMeanwhile = 335,
+
+    /// <summary>What a tag Unicode CLDR has no culture of says (<c>Culture.Of</c>). <c>{0}</c> is the tag as given.</summary>
+    CultureUnknown = 336,
 }

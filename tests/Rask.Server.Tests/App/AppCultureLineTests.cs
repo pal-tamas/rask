@@ -10,14 +10,15 @@ using Rask.Core.Globalization;
 using Rask.Core.Live;
 using Rask.Server.Tests.Infrastructure;
 using Rask.Server.Tests.WebSockets;
+using Rask.Values;
 
 #pragma warning disable RASK014 // test-defined Component subclasses have no generated factories
 
 namespace Rask.Server.Tests.App;
 
 /// <summary>
-///     <c>AddRask(culture: "hu")</c>: the one line a single-language app writes (#1289), and the same answer a
-///     <see cref="RaskApp" /> gives for <c>c.Cultures.Add("hu")</c>.
+///     <c>AddRask(culture: Culture.Hu)</c>: the one line a single-language app writes (#1289), and the same answer a
+///     <see cref="RaskApp" /> gives for <c>c.Cultures.Add(Culture.Hu)</c>.
 /// </summary>
 [Collection(RaskAppCollection.Name)]
 public sealed class AppCultureLineTests
@@ -25,7 +26,7 @@ public sealed class AppCultureLineTests
     [Fact]
     public async Task The_culture_named_in_the_line_is_the_request_culture_whatever_the_browser_asks_for()
     {
-        using var host = RaskTestHost.Create<LanguagePage>(culture: "hu");
+        using var host = RaskTestHost.Create<LanguagePage>(culture: Culture.Hu);
         host.Http.DefaultRequestHeaders.AcceptLanguage.Add(new StringWithQualityHeaderValue("en"));
 
         var html = await host.Http.GetStringAsync("/", TestContext.Current.CancellationToken);
@@ -41,7 +42,7 @@ public sealed class AppCultureLineTests
         var before = (CultureInfo.DefaultThreadCurrentCulture, CultureInfo.DefaultThreadCurrentUICulture);
         try
         {
-            using var host = RaskTestHost.Create<LanguagePage>(culture: "hu");
+            using var host = RaskTestHost.Create<LanguagePage>(culture: Culture.Hu);
 
             string[] names = ["Zsolt", "Csaba", "Cukor", "Ödön", "Olga"];
             var ordered = names.Order(TextOrder.App).ToArray();
@@ -63,7 +64,7 @@ public sealed class AppCultureLineTests
     {
         // The app ships the kit, whose catalog carries the Hungarian: loading it is what referencing Rask.Ui does.
         RuntimeHelpers.RunModuleConstructor(typeof(UiButton).Module.ModuleHandle);
-        using var host = RaskTestHost.Create<EditTankApp>(diffMode: LiveDiffMode.DisabledFull, culture: "hu");
+        using var host = RaskTestHost.Create<EditTankApp>(diffMode: LiveDiffMode.DisabledFull, culture: Culture.Hu);
         var (page, ws) = await UnreadValueSubmitTests.OpenAsync(host);
         await using var connection = ws;
 
@@ -98,7 +99,7 @@ public sealed class AppCultureLineTests
             .AddInMemoryCollection(new Dictionary<string, string?> { ["Rask:Cultures:0"] = "en" })
             .Build();
 
-        using var services = new ServiceCollection().AddSingleton<IConfiguration>(configuration).AddRask(culture: "hu").BuildServiceProvider();
+        using var services = new ServiceCollection().AddSingleton<IConfiguration>(configuration).AddRask(culture: Culture.Hu).BuildServiceProvider();
 
         Assert.Equal("hu", AppLanguage.Of(services));
     }
@@ -106,15 +107,15 @@ public sealed class AppCultureLineTests
     [Fact]
     public void The_line_and_a_raskapp_naming_the_same_culture_end_with_the_same_options()
     {
-        using var hand = new ServiceCollection().AddRask(culture: "hu").BuildServiceProvider();
+        using var hand = new ServiceCollection().AddRask(culture: Culture.Hu).BuildServiceProvider();
         var app = RaskApp.Create([], b => b.WebHost.UseSetting("urls", "http://127.0.0.1:0"));
-        app.Configure(c => c.Cultures.Add("hu"));
+        app.Configure(c => c.Cultures.Add(Culture.Hu));
 
         var byHand = hand.GetRequiredService<RaskCultureOptions>();
         var byApp = app.Build<MinimalApp>().Services.GetRequiredService<RaskCultureOptions>();
 
-        Assert.Equal(["hu"], byHand.SupportedCultures);
-        Assert.Equal("hu", byHand.DefaultCulture);
+        Assert.Equal([Culture.Hu], byHand.SupportedCultures);
+        Assert.Equal(Culture.Hu, byHand.DefaultCulture);
         Assert.Equal(byHand.SupportedCultures, byApp.SupportedCultures);
         Assert.Equal(byHand.DefaultCulture, byApp.DefaultCulture);
     }
@@ -123,13 +124,61 @@ public sealed class AppCultureLineTests
     public void A_language_added_alongside_the_line_joins_it_and_the_line_stays_the_default()
     {
         using var services = new ServiceCollection()
-            .AddRask(configureCulture: c => c.SupportedCultures.Add("en"), culture: "hu")
+            .AddRask(configureCulture: c => c.SupportedCultures.Add(Culture.En), culture: Culture.Hu)
             .BuildServiceProvider();
 
         var options = services.GetRequiredService<RaskCultureOptions>();
 
-        Assert.Equal(["hu", "en"], options.SupportedCultures);
-        Assert.Equal("hu", options.DefaultCulture);
+        Assert.Equal([Culture.Hu, Culture.En], options.SupportedCultures);
+        Assert.Equal(Culture.Hu, options.DefaultCulture);
+    }
+
+    [Fact]
+    public void Two_hosts_naming_two_cultures_each_keep_their_own_language_and_home_region()
+    {
+        using var hungarian = new ServiceCollection().AddRask(culture: Culture.Hu, timeZone: "Europe/Budapest").BuildServiceProvider();
+        using var german = new ServiceCollection().AddRask(culture: Culture.De, timeZone: "Europe/Berlin").BuildServiceProvider();
+
+        (string, Country) inHungarian, inGerman;
+        using (Ambient.Enter(hungarian))
+        {
+            inHungarian = (RaskCulture.App.Name, RaskCulture.HomeRegion);
+        }
+
+        using (Ambient.Enter(german))
+        {
+            inGerman = (RaskCulture.App.Name, RaskCulture.HomeRegion);
+        }
+
+        Assert.Equal(("hu", Country.HU), inHungarian);
+        Assert.Equal(("de", Country.DE), inGerman);
+    }
+
+    [Fact]
+    public void A_culture_only_the_configuration_names_and_no_code_carries_stops_the_start_naming_where_to_name_it()
+    {
+        // Georgian: nothing in this assembly names Culture.Ka, and its project embeds no CLDR language of its own.
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["Rask:Cultures:0"] = "hu", ["Rask:Cultures:1"] = "ka" })
+            .Build();
+        var services = new ServiceCollection().AddSingleton<IConfiguration>(configuration);
+
+        var refused = Assert.Throws<InvalidOperationException>(() => services.AddRask(timeZone: "Europe/Budapest"));
+
+        Assert.Equal(
+            "The app supports \"ka\", but carries no CLDR data for it — its country and currency names, lists and relative "
+            + "times would be bare codes. Name it in code (Culture.Ka), in Rask:Cultures, or in <RaskCldrLanguages>.",
+            refused.Message);
+    }
+
+    [Fact]
+    public void A_culture_named_in_code_carries_its_country_and_currency_names()
+    {
+        using var services = new ServiceCollection().AddRask(culture: Culture.Hu, timeZone: "Europe/Budapest").BuildServiceProvider();
+
+        var names = (Country.AT.DisplayName(Culture.Hu.Info), Currency.EUR.Symbol(Culture.Hu.Info));
+
+        Assert.Equal(("Ausztria", "€"), names);
     }
 
     private sealed class LanguagePage : Component

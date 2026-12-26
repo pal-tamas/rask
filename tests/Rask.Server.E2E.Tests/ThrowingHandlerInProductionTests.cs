@@ -2,6 +2,7 @@ using System.Text.RegularExpressions;
 using Rask.Core;
 using Rask.Server.E2E.Tests.Infrastructure;
 using Rask.Site.E2E.Tests.Infrastructure;
+using Rask.Values;
 using static Microsoft.Playwright.Assertions;
 
 #pragma warning disable RASK019 // a small test page; its <head> is not what is under test
@@ -31,8 +32,8 @@ public sealed partial class ThrowingHandlerInProductionTests(PlaywrightFixture p
             environment: "Production",
             cultures: static c =>
             {
-                c.SupportedCultures.Add("en");
-                c.SupportedCultures.Add("hu");
+                c.SupportedCultures.Add(Culture.En);
+                c.SupportedCultures.Add(Culture.Hu);
             },
             journey: nameof(ThrowingHandlerInProductionTests) + "-handler");
         var page = session.Page;

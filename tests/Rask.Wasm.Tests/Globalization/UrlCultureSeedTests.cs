@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Rask.Core.Globalization;
 using Rask.Core.Routing;
+using Rask.Values;
 
 namespace Rask.Wasm.Tests.Globalization;
 
@@ -12,7 +13,7 @@ public class UrlCultureSeedTests
 {
     private static (IServiceProvider Services, RouteState Route) Boot(string path)
     {
-        var options = new RaskCultureOptions { UrlPrefix = true, SupportedCultures = { "hu", "en", "de" } };
+        var options = new RaskCultureOptions { UrlPrefix = true, SupportedCultures = { Culture.Hu, Culture.En, Culture.De } };
         var route = new RouteState { Languages = UrlLanguages.From(options) };
         route.Path = path;
         var services = new ServiceCollection()

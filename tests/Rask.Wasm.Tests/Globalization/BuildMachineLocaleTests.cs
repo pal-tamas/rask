@@ -1,5 +1,6 @@
 using Rask.Core.Globalization;
 using Rask.Core.Routing;
+using Rask.Values;
 using Rask.Wasm.Tests.Infrastructure;
 
 namespace Rask.Wasm.Tests.Globalization;
@@ -44,7 +45,7 @@ public class BuildMachineLocaleTests
 
         try
         {
-            await WasmHostBuilder.CreateDefault().UseCulture(c => c.SupportedCultures.Add("hu")).Run<MonthTitle>();
+            await WasmHostBuilder.CreateDefault().UseCulture(c => c.SupportedCultures.Add(Culture.Hu)).Run<MonthTitle>();
 
             var html = await File.ReadAllTextAsync(Path.Combine(dir, "month", "index.html"), TestContext.Current.CancellationToken);
             Assert.Equal("2026. október", MonthTitle.In(html));

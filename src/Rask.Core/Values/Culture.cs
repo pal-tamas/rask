@@ -1,0 +1,92 @@
+using System.ComponentModel;
+using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
+
+namespace Rask.Values;
+
+/// <summary>
+///     A language an app speaks, by its BCP&#160;47 tag as Unicode CLDR names it: <c>Culture.Hu</c>, <c>Culture.En</c>,
+///     <c>Culture.EnGB</c>, <c>Culture.PtBR</c>, <c>Culture.ZhHant</c> — the language capitalised, then its script or region
+///     as BCP&#160;47 writes it, with no dash — or <c>Culture.Of("en-GB")</c> for a tag read from a file.
+/// </summary>
+/// <remarks>
+///     <para>
+///         Every culture is one of the generated members: each locale of the languages CLDR covers, and the one each of them
+///         means by default (<c>en-US</c>, <c>hu-HU</c>). A tag is checked as it is named — <c>Culture.Hn</c> does not
+///         compile — and <see cref="Of" /> refuses one CLDR has no data for with <see cref="InvalidCulture" />. Followed daily
+///         from CLDR (<c>scripts/upstream/cldr-money.py</c>).
+///     </para>
+///     <para>
+///         Naming one in code is also what carries its language's CLDR data into the app: the Rask source generator finds
+///         <c>Culture.Hu</c> and embeds Hungarian's country and currency names, lists and relative times into the assembly
+///         that names it. System.Text.Json and a configuration file write it as its tag, <c>"en-GB"</c>.
+///     </para>
+/// </remarks>
+[System.Text.Json.Serialization.JsonConverter(typeof(CultureJson))]
+[TypeConverter(typeof(CultureConverter))]
+public sealed partial record Culture : IParsable<Culture>
+{
+    private Culture(string tag)
+    {
+        Tag = tag;
+        var dash = tag.IndexOf('-', StringComparison.Ordinal);
+        Language = dash < 0 ? tag : tag[..dash];
+    }
+
+    /// <summary>The BCP&#160;47 tag, as CLDR writes it: <c>"en-GB"</c>, <c>"zh-Hant"</c>, <c>"hu"</c>.</summary>
+    public string Tag { get; }
+
+    /// <summary>The language alone: <c>"en"</c> for <c>en-GB</c>, <c>"zh"</c> for <c>zh-Hant</c>.</summary>
+    public string Language { get; }
+
+    /// <summary>
+    ///     The .NET culture of the tag, for what takes a <see cref="CultureInfo" />: <c>Culture.Hu.Info</c> is
+    ///     <c>CultureInfo.GetCultureInfo("hu")</c>.
+    /// </summary>
+    /// <exception cref="CultureNotFoundException">The runtime carries no culture data (invariant globalization).</exception>
+    public CultureInfo Info => CultureInfo.GetCultureInfo(Tag);
+
+    /// <summary>The member that names it: <c>EnGB</c> for <c>en-GB</c>, <c>BeTarask</c> for <c>be-tarask</c>.</summary>
+    internal string MemberName =>
+        string.Concat(Tag.Split('-').Select(static (part, at) =>
+            at == 0 || part.All(char.IsLower) ? char.ToUpperInvariant(part[0]) + part[1..] : part));
+
+    /// <summary>Every culture CLDR has data for.</summary>
+    public static IEnumerable<Culture> SupportedValues => ByTag.Values;
+
+    /// <summary>The culture of <paramref name="tag" />, in any letter case: <c>"en-GB"</c>, <c>"EN-gb"</c>, <c>"hu"</c>.</summary>
+    /// <param name="tag">The BCP&#160;47 tag.</param>
+    /// <returns>The culture.</returns>
+    /// <exception cref="InvalidCulture">CLDR has no such culture.</exception>
+    public static Culture Of(string tag) =>
+        TryOf(tag, out var culture) ? culture : throw new InvalidCulture(tag);
+
+    /// <summary>The culture of <paramref name="tag" />, or false when CLDR has no such culture.</summary>
+    /// <param name="tag">The BCP&#160;47 tag, in any letter case, surrounding spaces ignored.</param>
+    /// <param name="culture">The culture, when there is one.</param>
+    /// <returns>Whether there is one.</returns>
+    public static bool TryOf([NotNullWhen(true)] string? tag, [NotNullWhen(true)] out Culture? culture)
+    {
+        culture = null;
+        return tag is not null && ByTag.TryGetValue(tag.Trim(), out culture);
+    }
+
+    /// <inheritdoc cref="Of" />
+    public static Culture Parse(string s, IFormatProvider? provider) => Of(s);
+
+    /// <inheritdoc />
+    public static bool TryParse([NotNullWhen(true)] string? s, IFormatProvider? provider, [MaybeNullWhen(false)] out Culture result) =>
+        TryOf(s, out result);
+
+    /// <summary>Two cultures are one when their tags are.</summary>
+    /// <param name="other">The other culture.</param>
+    /// <returns>Whether they are the same culture.</returns>
+    public bool Equals(Culture? other) => other is not null && string.Equals(Tag, other.Tag, StringComparison.Ordinal);
+
+    /// <inheritdoc />
+    public override int GetHashCode() => StringComparer.Ordinal.GetHashCode(Tag);
+
+    /// <summary>The BCP&#160;47 tag: <c>en-GB</c>.</summary>
+    /// <returns>The tag.</returns>
+    public override string ToString() => Tag;
+}

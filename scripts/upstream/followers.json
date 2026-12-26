@@ -86,6 +86,7 @@
       "outputs": [
         "src/Rask.Core/Values/Currency.g.cs",
         "src/Rask.Core/Values/Country.g.cs",
+        "src/Rask.Core/Values/Culture.g.cs",
         "src/Rask.Core/build/cldr/*.json",
         "src/Rask.Core/build/cldr/LICENSE.txt",
         "src/Rask.Core/Globalization/HomeRegions.g.cs",

@@ -1,4 +1,4 @@
-# Rask diagnostics (RASK001–RASK151, RASK165–RASK169, RASK171–RASK199, RASK201–RASK203, RASK205, RASK207–RASK215, RASK227–RASK230, RASK238–RASK245, RASK260–RASK269, RASK295–RASK304, RASK308–RASK309, RASK316–RASK327, RASK331–RASK336, RASK349–RASK350, RASK362, RASK364, RASK367, RASK369–RASK375)
+# Rask diagnostics (RASK001–RASK151, RASK165–RASK169, RASK171–RASK199, RASK201–RASK203, RASK205, RASK207–RASK215, RASK227–RASK230, RASK238–RASK245, RASK260–RASK269, RASK295–RASK304, RASK308–RASK309, RASK316–RASK327, RASK331–RASK336, RASK349–RASK350, RASK362, RASK364, RASK367, RASK369–RASK375, RASK377)
 
 Every Rask diagnostic, what triggers it, and how to fix it. Errors block the build; warnings don't
 but flag a real problem; the hidden ones are informational, surfaced only as an IDE suggestion.
@@ -77,6 +77,7 @@ Some diagnostics ship an **IDE quick-fix** (the lightbulb / `Ctrl`+`.`):
 | **RASK370** | `IValidatableObject` → `IRules`, `Validate(ValidationContext)` → `public async IAsyncEnumerable<Problem> Rules()` (on an aggregate or entity: `protected override … Saving()`), `new ValidationResult("…", [nameof(X)])` → `Problem.At(X, "…")` (Fix all supported) |
 | **CS0117** on `X.MayY` | the generated `MayY` is gone: writes `await Current.IsAuthorized<X>(nameof(X.Y))` where an `await` can be written (Fix all supported) |
 | **RASK372** | rewrites `builder.Services.AddRask(…)` as `builder.AddRask(…)`, every argument kept |
+| **RASK377** | writes the culture member for a tag: `AddRask(culture: "hu")` → `AddRask(culture: Culture.Hu)`, `c.SupportedCultures.Add("en-gb")` → `Culture.EnGB`, adding `using Rask.Values;` where it is missing (Fix all supported) |
 | **RASK373** | says the refusal in one line: `if (closed) throw new PeriodClosed();` → `Conflict.When(closed, Texts.Closed);`, `if (lastDay < firstDay) throw new EndsBeforeStart();` → `UnprocessableContent.When(lastDay < firstDay, () => lastDay, Texts.EndsBeforeStart);`, and deletes the class (its file too, when nothing else is left in it) once nothing uses it (Fix all: document, project, solution) |
 
 These are delivered by `Rask.Generators.CodeFixes`, packed alongside the analyzers in the
@@ -306,6 +307,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK373](#rask373) | Info · quick-fix | A refusal class that says nothing but its sentence |
 | [RASK374](#rask374) | Error | A tenant scope can outlive the work it was opened for |
 | [RASK375](#rask375) | Error · quick-fix | An aggregate keeps a tenant key but belongs to no tenant |
+| [RASK377](#rask377) | Error · quick-fix | A culture written as its tag where Rask takes a `Culture` |
 
 **Retired, never recycled:** RASK005, RASK025, RASK027, RASK030, RASK032, RASK034, RASK042, RASK046, RASK047, RASK048,
 RASK049, RASK050, RASK054, RASK056, RASK057, RASK058, RASK059, RASK061, RASK062, RASK063, RASK064, RASK065, RASK066, RASK067, RASK068, RASK069, RASK070,
@@ -1340,12 +1342,12 @@ with **none**. It is worse than a plain no-op: `AddRaskCulture` still flips the 
 
 ```csharp
 // ✗ builder.AddRask();
-//   builder.AddRask(configureCulture: c => c.SupportedCultures.Add("hu"));   // silently dropped
+//   builder.AddRask(configureCulture: c => c.SupportedCultures.Add(Culture.Hu));   // silently dropped
 
 // ✓ builder.AddRask(configureCulture: c =>
 //   {
-//       c.SupportedCultures.Add("en");   // the first entry is the default
-//       c.SupportedCultures.Add("hu");
+//       c.SupportedCultures.Add(Culture.En);   // the first entry is the default
+//       c.SupportedCultures.Add(Culture.Hu);
 //   });
 ```
 
@@ -6134,8 +6136,8 @@ receiver is a host builder's `Services`; a bare service collection (a test's) ke
 
 ```csharp
 var builder = WebApplication.CreateBuilder(args);
-builder.Services.AddRask(culture: "hu");   // ✗ RASK372
-builder.AddRask(culture: "hu");            // ✓
+builder.Services.AddRask(culture: Culture.Hu);   // ✗ RASK372
+builder.AddRask(culture: Culture.Hu);            // ✓
 ```
 
 **Fix:** call it on the builder (**quick-fix available**, Fix All included — every argument is kept; offered where the
@@ -6329,3 +6331,23 @@ call would no longer throw. A `null` check still narrows after the call: both ar
 nothing uses it — its file too when nothing else is left in it, and a `using` of a namespace it leaves empty — and kept
 while another use still creates it (`x ?? throw new X()`). No fix is offered for a class another project of the solution
 asks by its type: assert the sentence there (`Assert.Equal(Texts.Closed, refusal.Sentence)`), then fix.
+
+## RASK377
+
+**A culture written as its tag where Rask takes a `Culture`** · Error · quick-fix
+
+`AddRask`'s `culture`, a `RaskApp`'s `c.Cultures` and the culture options (`SupportedCultures`, `SupportedUICultures`,
+`DefaultCulture`) take a `Rask.Values.Culture`, generated from Unicode CLDR — there is no string overload. A tag written
+as a string there does not compile (CS1503, CS0029); this names the member to write instead, which also carries the
+language's CLDR data into the app ([localization.md](localization.md#a-culture-is-a-culture)). Reported where every
+overload the compiler weighed takes a `Culture` at that argument, or the property assigned is one, and only for a tag
+`Culture` has a member of; any other tag is left to the compiler's error.
+
+```csharp
+builder.AddRask(culture: "hu");                        // ✗ RASK377: write Culture.Hu
+builder.AddRask(culture: Culture.Hu);                  // ✓
+c.SupportedCultures.Add("en-gb");                      // ✗ RASK377: write Culture.EnGB
+```
+
+**Fix:** write the member (**quick-fix available**, Fix all over a document, a project or the solution; it adds
+`using Rask.Values;` where the file cannot name `Culture` yet).

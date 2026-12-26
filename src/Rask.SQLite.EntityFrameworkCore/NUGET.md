@@ -49,7 +49,7 @@ o.UseRaskSqlite(sp, p =>
 
 ## Text in the app's language
 
-The app's culture (`AddRask(culture: "hu")`, English when it names none) decides how text compares on every
+The app's culture (`AddRask(culture: Culture.Hu)`, English when it names none) decides how text compares on every
 `UseRaskSqlite` connection: the `RASK_TEXT` collation on every text column (equality, unique indexes, a bare
 `ORDER BY`), `BINARY` on a key, and `instr`/`LIKE` replaced so `Contains`, `StartsWith` and `EndsWith` ignore case
 beyond ASCII.

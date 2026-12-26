@@ -2,6 +2,7 @@ using Microsoft.Playwright;
 using Rask.Core;
 using Rask.Server.E2E.Tests.Infrastructure;
 using Rask.Site.E2E.Tests.Infrastructure;
+using Rask.Values;
 using static Microsoft.Playwright.Assertions;
 
 #pragma warning disable RASK019 // a small test page; its <head> is not what is under test
@@ -36,7 +37,7 @@ public sealed class PickerUnreadTests(PlaywrightFixture playwright) : IClassFixt
     {
         await using var session = await HookSession.OpenAsync<PickerEditPage>(
             playwright, new() { Locale = "hu-HU", ViewportSize = new() { Width = 1000, Height = 700 } },
-            cultures: o => o.SupportedCultures.Add("hu"), journey: nameof(PickerUnreadTests) + "-hu");
+            cultures: o => o.SupportedCultures.Add(Culture.Hu), journey: nameof(PickerUnreadTests) + "-hu");
         var page = session.Page;
 
         await session.StepAsync("a date with its day erased is told in Hungarian and the stored day is not saved", async () =>

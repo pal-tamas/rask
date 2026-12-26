@@ -39,7 +39,7 @@ public sealed class AppHomeZoneTests : AppZoneScope
     {
         var services = new ServiceCollection();
 
-        services.AddRask(culture: "de");
+        services.AddRask(culture: Culture.De);
 
         Assert.Equal(TimeZoneInfo.FindSystemTimeZoneById("Europe/Berlin").Id, Clock.Zone.Id);
     }
@@ -48,7 +48,7 @@ public sealed class AppHomeZoneTests : AppZoneScope
     public void A_raskapp_naming_hu_runs_on_Budapest_s_wall_clock()
     {
         var app = RaskApp.Create([], b => b.WebHost.UseSetting("urls", "http://127.0.0.1:0"));
-        app.Configure(c => c.Cultures.Add("hu"));
+        app.Configure(c => c.Cultures.Add(Culture.Hu));
 
         _ = app.Build<MinimalApp>();
 
@@ -72,7 +72,7 @@ public sealed class AppHomeZoneTests : AppZoneScope
     public void A_raskapp_naming_a_region_of_several_zones_fails_its_build()
     {
         var app = RaskApp.Create([], b => b.WebHost.UseSetting("urls", "http://127.0.0.1:0"));
-        app.Configure(c => c.Cultures.Add("pt-BR"));
+        app.Configure(c => c.Cultures.Add(Culture.PtBR));
 
         var refused = Assert.Throws<InvalidOperationException>(() => app.Build<MinimalApp>());
 
@@ -85,7 +85,7 @@ public sealed class AppHomeZoneTests : AppZoneScope
     {
         var services = new ServiceCollection();
 
-        services.AddRask(culture: "hu", timeZone: "Europe/London");
+        services.AddRask(culture: Culture.Hu, timeZone: "Europe/London");
 
         Assert.Equal(London, Clock.Zone.Id);
         Assert.Null(AmbientClock.HomeZone);
@@ -107,7 +107,7 @@ public sealed class AppHomeZoneTests : AppZoneScope
         var app = RaskApp.Create([], b => b.WebHost.UseSetting("urls", "http://127.0.0.1:0"));
         app.Configure(c =>
         {
-            c.Cultures.Add("en");
+            c.Cultures.Add(Culture.En);
             c.TimeZone = "Europe/London";
         });
 
@@ -139,13 +139,13 @@ public sealed class AppHomeZoneTests : AppZoneScope
     }
 
     [Fact]
-    public void A_language_CLDR_knows_no_country_of_fails_the_start_even_beside_a_named_zone()
+    public void A_tag_CLDR_has_no_culture_of_in_appsettings_stops_the_start_naming_its_index_and_value()
     {
-        var services = new ServiceCollection();
+        var services = new ServiceCollection().AddSingleton(Configuration(("Rask:Cultures:0", "en"), ("Rask:Cultures:1", "xx")));
 
-        var refused = Assert.Throws<InvalidOperationException>(() => services.AddRask(culture: "xx", timeZone: "Europe/Budapest"));
+        var refused = Assert.Throws<InvalidOperationException>(() => services.AddRask(timeZone: "Europe/Budapest"));
 
-        Assert.Contains("\"xx\" (Rask:Cultures), names no country", refused.Message, StringComparison.Ordinal);
+        Assert.StartsWith("Rask:Cultures:1 is \"xx\", which is no culture Unicode CLDR has data for", refused.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -153,8 +153,8 @@ public sealed class AppHomeZoneTests : AppZoneScope
     {
         using var host = RaskTestHost.Create<HomePage>(configureCulture: c =>
         {
-            c.SupportedCultures.Add("hu");
-            c.SupportedCultures.Add("en");
+            c.SupportedCultures.Add(Culture.Hu);
+            c.SupportedCultures.Add(Culture.En);
         }, timeZone: null);
         host.Http.DefaultRequestHeaders.AcceptLanguage.Add(new StringWithQualityHeaderValue("en"));
 
@@ -174,8 +174,8 @@ public sealed class AppHomeZoneTests : AppZoneScope
         services.AddRask(configureCulture: c =>
         {
             calls++;
-            c.SupportedCultures.Add("hu");
-            c.DefaultCulture = "hu";
+            c.SupportedCultures.Add(Culture.Hu);
+            c.DefaultCulture = Culture.Hu;
         });
         using var provider = services.BuildServiceProvider();
         var options = provider.GetRequiredService<RaskCultureOptions>();
@@ -193,7 +193,7 @@ public sealed class AppHomeZoneTests : AppZoneScope
         using var host = RaskTestHost.Create<HomePage>(configureCulture: c =>
         {
             calls++;
-            c.SupportedCultures.Add("hu");
+            c.SupportedCultures.Add(Culture.Hu);
         }, timeZone: null);
 
         _ = await host.Http.GetStringAsync("/", TestContext.Current.CancellationToken);

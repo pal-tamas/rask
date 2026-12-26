@@ -2,6 +2,7 @@ using System.Globalization;
 using Rask.Core;
 using Rask.Core.Forms;
 using Rask.Core.Globalization;
+using Rask.Values;
 using Rendered = Rask.Testing.Rendered;
 
 namespace Rask.UiTests.Components;
@@ -57,7 +58,7 @@ public partial class UiChoicesTests
     {
         var before = CultureInfo.CurrentCulture;
         CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("hu-HU");
-        RaskCulture.UseApp(new RaskCultureOptions { DefaultCulture = "hu" });
+        RaskCulture.UseApp(new RaskCultureOptions { DefaultCulture = Culture.Hu });
         try
         {
             return render();

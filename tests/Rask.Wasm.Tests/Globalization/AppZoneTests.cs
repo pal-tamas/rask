@@ -27,7 +27,7 @@ public sealed class AppZoneTests : IDisposable
     [Fact]
     public void An_app_that_names_hu_runs_on_Budapest_s_wall_clock_not_the_browser_s()
     {
-        var host = WasmHostBuilder.CreateDefault().UseCulture(c => c.SupportedCultures.Add("hu"));
+        var host = WasmHostBuilder.CreateDefault().UseCulture(c => c.SupportedCultures.Add(Culture.Hu));
 
         using var services = host.BuildServices();
 
@@ -40,8 +40,8 @@ public sealed class AppZoneTests : IDisposable
     {
         var host = WasmHostBuilder.CreateDefault().UseCulture(c =>
         {
-            c.SupportedCultures.Add("en");
-            c.SupportedCultures.Add("hu");
+            c.SupportedCultures.Add(Culture.En);
+            c.SupportedCultures.Add(Culture.Hu);
         });
 
         var refused = Assert.Throws<InvalidOperationException>(() => host.BuildServices());
@@ -54,7 +54,7 @@ public sealed class AppZoneTests : IDisposable
     public void A_zone_named_with_UseTimeZone_wins_over_the_home_region_s()
     {
         var host = WasmHostBuilder.CreateDefault()
-            .UseCulture(c => c.SupportedCultures.Add("en"))
+            .UseCulture(c => c.SupportedCultures.Add(Culture.En))
             .UseTimeZone("Europe/London");
 
         using var services = host.BuildServices();

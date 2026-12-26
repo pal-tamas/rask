@@ -1,5 +1,6 @@
 using System.Globalization;
 using Rask.Core.Globalization;
+using Rask.Values;
 
 namespace Rask.Core.Tests.Globalization;
 
@@ -11,7 +12,7 @@ public class CultureNegotiationTests
         var options = new RaskCultureOptions();
         foreach (var name in supported)
         {
-            options.SupportedCultures.Add(name);
+            options.SupportedCultures.Add(Culture.Of(name));
         }
 
         return options;
@@ -85,7 +86,7 @@ public class CultureNegotiationTests
         Assert.Equal("hu", RaskCultureNegotiator.Negotiate(null, null, null, Options("hu", "en")).Culture.Name);
 
         var explicitDefault = Options("hu", "en");
-        explicitDefault.DefaultCulture = "en";
+        explicitDefault.DefaultCulture = Culture.En;
         Assert.Equal("en", RaskCultureNegotiator.Negotiate(null, null, null, explicitDefault).Culture.Name);
     }
 
@@ -131,7 +132,7 @@ public class CultureNegotiationTests
     {
         // Formats for Austrian German, but the app's text only exists in German.
         var options = Options("en", "de-AT");
-        options.SupportedUICultures = ["en", "de"];
+        options.SupportedUICultures = [Culture.En, Culture.De];
 
         var result = RaskCultureNegotiator.Negotiate("de-AT", null, null, options);
         Assert.Equal("de-AT", result.Culture.Name);

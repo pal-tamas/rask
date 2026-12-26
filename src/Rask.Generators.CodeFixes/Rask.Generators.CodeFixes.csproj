@@ -22,6 +22,7 @@
 
   <ItemGroup>
     <Compile Include="..\Rask.Generators.Shared\FifteenDigits.cs" Link="Shared\FifteenDigits.cs"/>
+    <Compile Include="..\Rask.Generators.Shared\CultureMembers.cs" Link="Shared\CultureMembers.cs"/>
   </ItemGroup>
 
   <ItemGroup>

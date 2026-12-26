@@ -31,7 +31,7 @@ public sealed class IbanHomeRegionTests : IDisposable
     [InlineData("hu")]
     public void A_hungarian_app_reads_a_giro_number_as_its_iban(string language)
     {
-        var account = InApp(new RaskCultureOptions { SupportedCultures = { language, "en" } }, static () => HomeAccount.Create("11773016-11111018"));
+        var account = InApp(new RaskCultureOptions { SupportedCultures = { Culture.Of(language), Culture.En } }, static () => HomeAccount.Create("11773016-11111018"));
 
         var forms = (account.Value, account.Region, account.Domestic);
 
@@ -41,9 +41,9 @@ public sealed class IbanHomeRegionTests : IDisposable
     [Fact]
     public void An_app_of_another_country_takes_only_ibans()
     {
-        var giro = InApp(new RaskCultureOptions { SupportedCultures = { "de-DE", "hu-HU" } }, static () => HomeAccount.TryCreate("11773016-11111018", out var a, out _) ? a : null);
+        var giro = InApp(new RaskCultureOptions { SupportedCultures = { Culture.DeDE, Culture.HuHU } }, static () => HomeAccount.TryCreate("11773016-11111018", out var a, out _) ? a : null);
 
-        var iban = InApp(new RaskCultureOptions { SupportedCultures = { "de-DE", "hu-HU" } }, static () => HomeAccount.Create("HU42 1177 3016 1111 1018 0000 0000"));
+        var iban = InApp(new RaskCultureOptions { SupportedCultures = { Culture.DeDE, Culture.HuHU } }, static () => HomeAccount.Create("HU42 1177 3016 1111 1018 0000 0000"));
 
         Assert.Null(giro);
         Assert.Equal(("HU42117730161111101800000000", Country.DE), (iban.Value, iban.Region));
@@ -55,7 +55,7 @@ public sealed class IbanHomeRegionTests : IDisposable
     {
         CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("de-DE");
 
-        var account = InApp(new RaskCultureOptions { SupportedCultures = { "hu-HU", "de-DE" } }, static () => HomeAccount.Create("11773016-11111018"));
+        var account = InApp(new RaskCultureOptions { SupportedCultures = { Culture.HuHU, Culture.DeDE } }, static () => HomeAccount.Create("11773016-11111018"));
 
         Assert.Equal(Country.HU, account.Region);
     }
@@ -66,7 +66,7 @@ public sealed class IbanHomeRegionTests : IDisposable
     {
         CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("hu-HU");
 
-        var said = InApp(new RaskCultureOptions { SupportedCultures = { "hu-HU", "en" } }, static () => HomeAccount.Check("11773016-11111019").ToList());
+        var said = InApp(new RaskCultureOptions { SupportedCultures = { Culture.HuHU, Culture.En } }, static () => HomeAccount.Check("11773016-11111019").ToList());
 
         Assert.Equal(["Érvényes bankszámlaszámot adjon meg, pl. HU42 1177 3016 1111 1018 0000 0000."], said);
     }
@@ -77,7 +77,7 @@ public sealed class IbanHomeRegionTests : IDisposable
     {
         CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("en-GB");
 
-        var said = InApp(new RaskCultureOptions { SupportedCultures = { "hu-HU", "en" } }, static () => HomeAccount.Check("11773016-11111019").ToList());
+        var said = InApp(new RaskCultureOptions { SupportedCultures = { Culture.HuHU, Culture.En } }, static () => HomeAccount.Check("11773016-11111019").ToList());
 
         Assert.Equal(["Enter a valid IBAN, e.g. HU42 1177 3016 1111 1018 0000 0000."], said);
     }

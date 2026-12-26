@@ -1,6 +1,7 @@
 using System.Globalization;
 using Microsoft.Extensions.DependencyInjection;
 using Rask.Core.Globalization;
+using Rask.Values;
 
 namespace Rask.Wasm.Tests.Globalization;
 
@@ -26,7 +27,7 @@ public sealed class SatelliteLoadTests : IDisposable
         var options = new RaskCultureOptions();
         foreach (var name in supported)
         {
-            options.SupportedCultures.Add(name);
+            options.SupportedCultures.Add(Culture.Of(name));
         }
 
         var culture = new SessionCulture(options);

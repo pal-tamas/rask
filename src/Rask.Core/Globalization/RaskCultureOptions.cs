@@ -1,3 +1,5 @@
+using Rask.Values;
+
 namespace Rask.Core.Globalization;
 
 /// <summary>
@@ -13,23 +15,27 @@ namespace Rask.Core.Globalization;
 public sealed class RaskCultureOptions : IAppLanguageSource
 {
     /// <summary>
-    ///     The languages this app ships, as BCP&#160;47 tags. <b>The first is the default</b> that
+    ///     The languages this app ships: <c>c.SupportedCultures.Add(Culture.Hu)</c>. <b>The first is the default</b> that
     ///     negotiation falls back to. Empty (the default) turns culture support off.
     /// </summary>
-    public IList<string> SupportedCultures { get; } = [];
+    /// <remarks>
+    ///     Each must be one the app carries CLDR data for — named in code (<c>Culture.Hu</c>), in <c>Rask:Cultures</c>, or in
+    ///     <c>&lt;RaskCldrLanguages&gt;</c> — or the app's start fails, naming it.
+    /// </remarks>
+    public IList<Culture> SupportedCultures { get; } = [];
 
     /// <summary>
     ///     The languages the <em>UI text</em> is available in, when that differs from the set of
     ///     languages whose date and number formats you support. <c>null</c> (the default) means the same
     ///     list as <see cref="SupportedCultures" />, which is what most apps want.
     /// </summary>
-    public IList<string>? SupportedUICultures { get; set; }
+    public IList<Culture>? SupportedUICultures { get; set; }
 
     /// <summary>
     ///     The culture used when negotiation finds nothing. <c>null</c> (the default) means the first
     ///     entry of <see cref="SupportedCultures" />.
     /// </summary>
-    public string? DefaultCulture { get; set; }
+    public Culture? DefaultCulture { get; set; }
 
     /// <summary>
     ///     Whether every page has a URL per language: the default language at the root (<c>/</c>,
@@ -91,7 +97,6 @@ public sealed class RaskCultureOptions : IAppLanguageSource
 
     /// <summary>The app's own language, which its text is ordered in: the default, else the first, else English.</summary>
     string IAppLanguageSource.AppLanguage =>
-        DefaultCulture is { Length: > 0 } chosen ? chosen
-        : SupportedCultures.FirstOrDefault(static c => !string.IsNullOrWhiteSpace(c)) ?? AppLanguage.Unconfigured;
+        DefaultCulture?.Tag ?? SupportedCultures.FirstOrDefault()?.Tag ?? AppLanguage.Unconfigured;
 
 }

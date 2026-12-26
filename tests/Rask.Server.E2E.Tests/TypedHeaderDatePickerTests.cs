@@ -2,6 +2,7 @@ using Microsoft.Playwright;
 using Rask.Core;
 using Rask.Server.E2E.Tests.Infrastructure;
 using Rask.Site.E2E.Tests.Infrastructure;
+using Rask.Values;
 using static Microsoft.Playwright.Assertions;
 
 #pragma warning disable RASK019 // a small test page; its <head> is not what is under test
@@ -66,7 +67,7 @@ public sealed class TypedHeaderDatePickerTests(PlaywrightFixture playwright) : I
                 frames = SocketFrames.Of(opened);
                 return Task.CompletedTask;
             },
-            cultures: o => o.SupportedCultures.Add("hu"), journey: nameof(TypedHeaderDatePickerTests));
+            cultures: o => o.SupportedCultures.Add(Culture.Hu), journey: nameof(TypedHeaderDatePickerTests));
         await session.HooksLoadedAsync();
         var socket = frames!;
         // The socket's hello is behind what a journey counts (SocketHello).

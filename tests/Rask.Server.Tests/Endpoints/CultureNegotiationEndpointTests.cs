@@ -1,6 +1,7 @@
 using System.Net.Http.Headers;
 using Rask.Core;
 using Rask.Server.Tests.Infrastructure;
+using Rask.Values;
 
 #pragma warning disable RASK014 // test-defined Component subclasses have no generated factories
 
@@ -14,9 +15,9 @@ public class CultureNegotiationEndpointTests
     private static RaskTestHost Host() =>
         RaskTestHost.Create<CulturePage>(configureCulture: c =>
         {
-            c.SupportedCultures.Add("en");
-            c.SupportedCultures.Add("hu");
-            c.SupportedCultures.Add("ar");
+            c.SupportedCultures.Add(Culture.En);
+            c.SupportedCultures.Add(Culture.Hu);
+            c.SupportedCultures.Add(Culture.Ar);
         });
 
     [Fact]

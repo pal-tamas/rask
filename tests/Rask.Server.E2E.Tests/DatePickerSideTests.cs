@@ -2,6 +2,7 @@ using Microsoft.Playwright;
 using Rask.Core;
 using Rask.Server.E2E.Tests.Infrastructure;
 using Rask.Site.E2E.Tests.Infrastructure;
+using Rask.Values;
 using static Microsoft.Playwright.Assertions;
 
 #pragma warning disable RASK019 // a small test page; its <head> is not what is under test
@@ -57,7 +58,7 @@ public sealed class DatePickerSideTests(PlaywrightFixture playwright) : IClassFi
     {
         await using var session = await HookSession.OpenAsync<DateFormPage>(
             playwright, new() { Locale = "hu-HU", ViewportSize = new() { Width = 1440, Height = 950 } },
-            cultures: o => o.SupportedCultures.Add("hu"), journey: nameof(DatePickerSideTests));
+            cultures: o => o.SupportedCultures.Add(Culture.Hu), journey: nameof(DatePickerSideTests));
         await session.HooksLoadedAsync();
         var page = session.Page;
 

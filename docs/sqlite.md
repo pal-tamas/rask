@@ -193,7 +193,7 @@ converting an existing table means rebuilding it. `rask new` therefore scaffolds
 
 ## Text in the app's language
 
-The app's culture decides how its text compares — `AddRask(culture: "hu")`, a `RaskApp`'s `c.Cultures`, a browser
+The app's culture decides how its text compares — `AddRask(culture: Culture.Hu)`, a `RaskApp`'s `c.Cultures`, a browser
 app's `UseCulture`; English when it names none ([Data](data.md#app-wide-model-rules-one-iraskmodel)). Through
 `UseRaskSqlite(...)` nothing more is said, and the database compares as the language does — case aside, accents kept
 apart, in its alphabet — so the app's tests on SQLite mean what they would on SQL Server or PostgreSQL:

@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Runtime.CompilerServices;
 using Microsoft.Extensions.DependencyInjection;
 using Rask.Core.Globalization;
+using Rask.Values;
 
 namespace Rask.Pdf.Tests;
 
@@ -20,8 +21,8 @@ internal static class PrintCulture
     {
         new ServiceCollection().AddRaskCulture(options =>
         {
-            options.SupportedCultures.Add("en");
-            options.SupportedCultures.Add("hu");
+            options.SupportedCultures.Add(Culture.En);
+            options.SupportedCultures.Add(Culture.Hu);
         });
         CultureInfo.DefaultThreadCurrentUICulture = CultureInfo.GetCultureInfo("en-US");
         RuntimeHelpers.RunModuleConstructor(typeof(global::Rask.Ui).Module.ModuleHandle);

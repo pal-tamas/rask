@@ -7,6 +7,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Operations;
 using Microsoft.CodeAnalysis.Text;
+using Rask.Generators.Shared;
 
 namespace Rask.Batteries.Generators;
 
@@ -42,7 +43,7 @@ namespace Rask.Batteries.Generators;
 /// as a RaskApp does — a new app's scaffold sets both in appsettings.json.
 /// </para>
 /// <para>
-/// The app's language is read the same way — <c>AddRask(culture: "hu")</c> or a RaskApp's first <c>c.Cultures.Add("hu")</c>
+/// The app's language is read the same way — <c>AddRask(culture: Culture.Hu)</c> or a RaskApp's first <c>c.Cultures.Add(Culture.Hu)</c>
 /// — and handed to <c>AddRask</c>, so the model's text columns are annotated with the language the app's database compares
 /// in. Where the code names none, <c>AddRask</c> reads <c>Rask:Cultures</c> from the configuration, as the app does.
 /// </para>
@@ -434,9 +435,9 @@ public sealed class DesignTimeFactoryGenerator : IIncrementalGenerator
     };
 
     /// <summary>
-    /// The language <c>AddRask(culture: …)</c> or <c>RaskAppOptions.Cultures.Add(…)</c> names — its tag when a string
-    /// constant says it, a fact with none when only the running app can evaluate it — or null where the node names no
-    /// language of Rask's.
+    /// The language <c>AddRask(culture: …)</c> or <c>RaskAppOptions.Cultures.Add(…)</c> names — its tag when a
+    /// <c>Culture</c> member says it (<c>Culture.Hu</c>), a fact with none when only the running app can evaluate it — or
+    /// null where the node names no language of Rask's.
     /// </summary>
     private static CultureFact? CultureNamed(GeneratorSyntaxContext ctx)
     {
@@ -457,7 +458,10 @@ public sealed class DesignTimeFactoryGenerator : IIncrementalGenerator
         {
             null => null,
             { ConstantValue: { HasValue: true, Value: null } } => null,
-            { ConstantValue: { HasValue: true, Value: string tag } } => new CultureFact(tag, listed),
+            // `Culture.Hu`, `Culture.EnGB`: the tag is read back off the member's name.
+            IPropertyReferenceOperation { Property: { IsStatic: true, ContainingType: { } culture } member }
+                when string.Equals(culture.ToDisplayString(), CultureMembers.TypeName, StringComparison.Ordinal)
+                => new CultureFact(CultureMembers.TagOf(member.Name), listed),
             _ => new CultureFact(null, listed),
         };
     }

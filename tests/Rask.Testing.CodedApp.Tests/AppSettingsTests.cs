@@ -1,10 +1,11 @@
 using System.Globalization;
 using Microsoft.EntityFrameworkCore;
+using Rask.Values;
 
 namespace Rask.Testing.CodedApp.Tests;
 
 // The app these tests reference names its language, its zone and how it keeps moments in its Program.cs alone —
-// AddRask(culture: "hu", timeZone: "Europe/Budapest", storedTimes: StoredTimes.Local) — and nothing here repeats them:
+// AddRask(culture: Culture.Hu, timeZone: "Europe/Budapest", storedTimes: StoredTimes.Local) — and nothing here repeats them:
 // no module initializer, no appsettings.json. The tests run as the app does all the same.
 public sealed class AppSettingsTests
 {

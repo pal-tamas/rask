@@ -25,6 +25,7 @@ public class DuplicateAddRaskAnalyzerTests
                                                    using Microsoft.Extensions.Hosting;
                                                    using Rask.Core;
                                                    using Rask.Server;
+                                                   using Rask.Values;
 
                                                    public static class Program
                                                    {
@@ -43,7 +44,7 @@ public class DuplicateAddRaskAnalyzerTests
         // its options, and then loses to the TryAddSingleton the first call already made.
         var d = Assert.Single(await Diagnostics(Program("""
             builder.Services.AddRask();
-            builder.Services.AddRask(configureCulture: c => c.SupportedCultures.Add("hu"));
+            builder.Services.AddRask(configureCulture: c => c.SupportedCultures.Add(Culture.Hu));
             """)));
 
         Assert.Equal("RASK060", d.Id);
@@ -62,7 +63,7 @@ public class DuplicateAddRaskAnalyzerTests
     [Fact]
     public async Task One_call_reports_nothing() =>
         Assert.Empty(await Diagnostics(Program(
-            "builder.Services.AddRask(configureCulture: c => c.SupportedCultures.Add(\"en\"));")));
+            "builder.Services.AddRask(configureCulture: c => c.SupportedCultures.Add(Culture.En));")));
 
     [Fact]
     public async Task Two_different_collections_report_nothing() =>
@@ -93,7 +94,7 @@ public class DuplicateAddRaskAnalyzerTests
         Assert.Empty(await Diagnostics(Program("""
             if (builder.Environment.IsDevelopment())
             {
-                builder.Services.AddRask(configureCulture: c => c.SupportedCultures.Add("en"));
+                builder.Services.AddRask(configureCulture: c => c.SupportedCultures.Add(Culture.En));
             }
             else
             {

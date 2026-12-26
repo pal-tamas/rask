@@ -820,7 +820,7 @@ clock.Advance(2.Hours);             // lanes and Clock.Now both read monday 11:0
 field or a fixture runs, on any test framework — and `TestDatabase.Start()` and the per-test hook again, as the app does —
 `Rask:Cultures`, `Rask:TimeZone` and `Rask:StoredTimes` from the environment (`Rask__StoredTimes`, `Rask__Cultures__0`),
 `appsettings.Test.json` and `appsettings.json` beside the tests (a test project that references the app gets its
-appsettings.json copied there), under any constant the app's code overrides them with (`AddRask(culture: "hu",
+appsettings.json copied there), under any constant the app's code overrides them with (`AddRask(culture: Culture.Hu,
 timeZone: …, storedTimes: …)`, `c.Cultures`, `c.TimeZone`, `c.StoredTimes`; the build writes those into the app's
 assembly). So a `Local` app's test database holds a moment as the wall clock of its zone, as its production database
 does, and `Clock.Zone` is the app's zone, as on its pages; and a Hungarian app's test database orders and compares its

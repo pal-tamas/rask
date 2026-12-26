@@ -623,8 +623,8 @@ public sealed partial class FormAutomaticRulesTests : IDisposable
                 ? null
                 : c =>
                 {
-                    c.SupportedCultures.Add("en");
-                    c.SupportedCultures.Add("hu");
+                    c.SupportedCultures.Add(Culture.En);
+                    c.SupportedCultures.Add(Culture.Hu);
                 });
 
         // The reader's language rides on the culture cookie, on the page request and on the socket alike.

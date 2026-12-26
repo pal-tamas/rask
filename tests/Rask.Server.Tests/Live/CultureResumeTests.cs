@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Rask.Core;
 using Rask.Core.Live;
 using Rask.Server.Tests.Infrastructure;
+using Rask.Values;
 
 #pragma warning disable RASK014 // test-defined Component subclasses have no generated factories
 
@@ -37,8 +38,8 @@ public sealed class CultureResumeTests
     private static RaskTestHost Host() =>
         RaskTestHost.Create<LanguagePage>(configureCulture: c =>
         {
-            c.SupportedCultures.Add("en");
-            c.SupportedCultures.Add("hu");
+            c.SupportedCultures.Add(Culture.En);
+            c.SupportedCultures.Add(Culture.Hu);
         });
 
     [Fact]

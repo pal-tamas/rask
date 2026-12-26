@@ -53,6 +53,7 @@ using Rask.Server.Hibernation;
 using Rask.Server.Http;
 using Rask.Server.JSInterop;
 using Rask.Server.Transport;
+using Rask.Values;
 using static Rask.Markup;
 using IQueryCollection = Microsoft.AspNetCore.Http.IQueryCollection;
 using QueryCollection = Rask.Core.Routing.QueryCollection;
@@ -136,16 +137,17 @@ public static partial class RaskEndpointExtensions
     ///     <code>
     ///     services.AddRask(configureCulture: c =&gt;
     ///     {
-    ///         c.SupportedCultures.Add("en");   // the first entry is the default
-    ///         c.SupportedCultures.Add("hu");
+    ///         c.SupportedCultures.Add(Culture.En);   // the first entry is the default
+    ///         c.SupportedCultures.Add(Culture.Hu);
     ///     });
     ///     </code>
     /// </param>
     /// <param name="culture">
-    ///     The language this app is written in, as a BCP&#160;47 tag — the one line a single-language app needs:
+    ///     The language this app is written in — the one line a single-language app needs:
     ///     <code>
-    ///     services.AddRask(culture: "hu");
+    ///     services.AddRask(culture: Culture.Hu);
     ///     </code>
+    ///     Naming it in code also carries its CLDR data (country and currency names, lists, relative times) into the app.
     ///     An app says it in appsettings.json instead — <c>"Rask": { "Cultures": [ "hu" ] }</c> — and this overrides that.
     ///     It joins <see cref="RaskCultureOptions.SupportedCultures" /> (after any <c>Rask:Cultures</c> lists) and
     ///     becomes the <see cref="RaskCultureOptions.DefaultCulture" />, so every request renders in it, whatever the
@@ -157,7 +159,7 @@ public static partial class RaskEndpointExtensions
     ///     The zone of the clock on the app's wall, as an IANA id — the one line an app needs for its times to be its
     ///     users', whatever the server's own zone is:
     ///     <code>
-    ///     services.AddRask(culture: "hu", timeZone: "Europe/Budapest");
+    ///     services.AddRask(culture: Culture.Hu, timeZone: "Europe/Budapest");
     ///     </code>
     ///     <see cref="Clock.Today" /> and a moment's <c>Day</c> read it, and <c>Format.Day</c>/<c>Format.Moment</c>
     ///     show a UTC moment on it. Unset, <c>Rask:TimeZone</c> in the host's configuration names it (appsettings.json:
@@ -195,7 +197,7 @@ public static partial class RaskEndpointExtensions
         Action<RaskLiveOptions>? configure = null,
         Action<RaskServerOptions>? configureServer = null,
         Action<RaskCultureOptions>? configureCulture = null,
-        string? culture = null,
+        Culture? culture = null,
         string? timeZone = null,
         StoredTimes? storedTimes = null) =>
         AddRaskServices(services, appServicesNow: true, configure, configureServer, configureCulture, culture, timeZone,
@@ -208,7 +210,7 @@ public static partial class RaskEndpointExtensions
         Action<RaskLiveOptions>? configure,
         Action<RaskServerOptions>? configureServer,
         Action<RaskCultureOptions>? configureCulture,
-        string? culture,
+        Culture? culture,
         string? timeZone,
         StoredTimes? storedTimes)
     {
@@ -216,7 +218,6 @@ public static partial class RaskEndpointExtensions
 
         if (culture is not null)
         {
-            ArgumentException.ThrowIfNullOrWhiteSpace(culture);
             var configured = configureCulture;
             configureCulture = c =>
             {
@@ -572,17 +573,30 @@ public static partial class RaskEndpointExtensions
     // `"Cultures": ["en", "hu"]` is the list itself — the same word as `c.Cultures` in code. The named settings sit
     // beside it (`Rask__Cultures__0=en`, `Rask__Cultures__UseCookie=false`), or the whole thing is written as an
     // object: `"Cultures": { "SupportedCultures": [...], "DefaultCulture": "hu" }`.
+    // Every tag is read first, so one CLDR has no culture of stops the start naming its key and value
+    // (`Rask:Cultures:1 is "xx"`) rather than as the binder's conversion failure.
     private static void BindCultures(IConfigurationSection section, RaskCultureOptions options)
     {
-        section.Bind(options);
-        foreach (var entry in section.GetChildren())
+        foreach (var named in new[] { section, section.GetSection(nameof(RaskCultureOptions.SupportedCultures)), section.GetSection(nameof(RaskCultureOptions.SupportedUICultures)) })
         {
-            if (int.TryParse(entry.Key, NumberStyles.None, CultureInfo.InvariantCulture, out _)
-                && !string.IsNullOrWhiteSpace(entry.Value))
+            foreach (var entry in named.GetChildren().Where(static e => IsIndex(e.Key) && !string.IsNullOrWhiteSpace(e.Value)))
             {
-                options.SupportedCultures.Add(entry.Value);
+                _ = ConfiguredCulture.Of(entry.Value, entry.Path);
             }
         }
+
+        if (section.GetSection(nameof(RaskCultureOptions.DefaultCulture)) is { Value: { Length: > 0 } chosen } defaultCulture)
+        {
+            _ = ConfiguredCulture.Of(chosen, defaultCulture.Path);
+        }
+
+        section.Bind(options);
+        foreach (var entry in section.GetChildren().Where(static e => IsIndex(e.Key) && !string.IsNullOrWhiteSpace(e.Value)))
+        {
+            options.SupportedCultures.Add(ConfiguredCulture.Of(entry.Value, entry.Path));
+        }
+
+        static bool IsIndex(string key) => int.TryParse(key, NumberStyles.None, CultureInfo.InvariantCulture, out _);
     }
 
     private static void AddVisitorServices(IServiceCollection services, AppCultureOptions? cultures)

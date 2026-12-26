@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Rask.Core.Globalization;
+using Rask.Values;
 
 namespace Rask.Wasm.Tests.Globalization;
 
@@ -13,10 +14,10 @@ public class UseCultureTests
     {
         var host = WasmHostBuilder.CreateDefault();
 
-        host.UseCulture(c => c.SupportedCultures.Add("hu")).UseCulture(c => c.SupportedCultures.Add("en"));
+        host.UseCulture(c => c.SupportedCultures.Add(Culture.Hu)).UseCulture(c => c.SupportedCultures.Add(Culture.En));
         using var services = host.BuildServices();
 
-        Assert.Equal(["hu", "en"], services.GetRequiredService<RaskCultureOptions>().SupportedCultures);
+        Assert.Equal(["hu", "en"], services.GetRequiredService<RaskCultureOptions>().SupportedCultures.Select(static c => c.Tag));
         Assert.Equal("hu", services.GetRequiredService<IRaskCulture>().Culture.Name);
         Assert.True(RaskCulture.IsEnabled);
     }

@@ -46,8 +46,8 @@ internal sealed class UrlLanguages
             return null;
         }
 
-        var supported = options.SupportedCultures;
-        var fallback = options.DefaultCulture ?? supported[0];
+        var supported = options.SupportedCultures.Select(static c => c.Tag).ToList();
+        var fallback = options.DefaultCulture?.Tag ?? supported[0];
         var @default = LanguageTag.Match(fallback, supported) ?? supported[0];
 
         var all = new List<string>(supported.Count) { @default };

@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Rask.Core.Globalization;
+using Rask.Values;
 using Rask.Wasm.Tests.Infrastructure;
 
 namespace Rask.Wasm.Tests.Globalization;
@@ -34,7 +35,7 @@ public class BrowserLocaleTests
     {
         using var browser = ProcessCulture.Set("en-US");
         var (session, services) = WasmSessionHarness.NewSession<MonthTitle>(
-            configure: s => s.AddRaskCulture(c => c.SupportedCultures.Add("hu"), ServiceLifetime.Singleton));
+            configure: s => s.AddRaskCulture(c => c.SupportedCultures.Add(Culture.Hu), ServiceLifetime.Singleton));
 
         WasmCultureSeeder.Seed(services);
         var html = Html(await session.InitialRenderAsync());

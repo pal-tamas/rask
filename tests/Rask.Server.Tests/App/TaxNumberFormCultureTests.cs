@@ -158,8 +158,8 @@ public sealed partial class TaxNumberFormCultureTests : IDisposable
             // Rask:Cultures as an app names them: Hungarian first, so Hungary is the home region.
             configureCulture: c =>
             {
-                c.SupportedCultures.Add("hu");
-                c.SupportedCultures.Add("en");
+                c.SupportedCultures.Add(Culture.Hu);
+                c.SupportedCultures.Add(Culture.En);
             });
 
         host.Http.DefaultRequestHeaders.Add("Cookie", Cookie(language));

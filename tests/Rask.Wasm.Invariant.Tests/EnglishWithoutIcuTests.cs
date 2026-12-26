@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Rask.Core;
 using Rask.Core.Globalization;
 using Rask.Core.Live;
+using Rask.Values;
 using Rask.Wasm;
 
 namespace Rask.Wasm.Invariant.Tests;
@@ -119,7 +120,7 @@ public sealed class EnglishWithoutIcuTests : IDisposable
     private static ServiceProvider Cultures(string language)
     {
         var options = new RaskCultureOptions();
-        options.SupportedCultures.Add(language);
+        options.SupportedCultures.Add(Culture.Of(language));
         return new ServiceCollection()
             .AddSingleton(options)
             .AddSingleton<IRaskCulture>(new SessionCulture(options))

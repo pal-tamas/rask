@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# gate-inputs: scripts/upstream/.*\.py$|src/Rask\.Cli/Commands/(DeployCommand|DbCommand\.Backup)\.cs$|src/Rask\.SQLite\.Litestream/build/|src/Rask\.Pdf/build/Rask\.Pdf\.ChromePin\.props$|src/Rask\.Templates/[^/]+/Dockerfile$|Rask\.Core\.targets$|TypeScriptToolPins\.cs$|Rask\.Tailwind\.props$|TailwindPins\.cs$|docs/tailwind\.md$|GitHubActionsWorkflow\.cs$|src/Rask\.Ui/(UiDatetimePickerJoins\.g\.cs|Resources/cldr\.LICENSE\.txt)$|src/Rask\.Core/Values/(Currency|Country)\.g\.cs$|src/Rask\.Core/Globalization/(Cldr[A-Za-z]*|HomeRegions)\.g\.cs$|Rask\.Wasm\.HomeZones\.g\.props$|src/Rask\.Core/build/cldr/|cldr-plurals\.json$|ProviderServer\.cs$|PostgresBulkInsertReport\.cs$
+# gate-inputs: scripts/upstream/.*\.py$|src/Rask\.Cli/Commands/(DeployCommand|DbCommand\.Backup)\.cs$|src/Rask\.SQLite\.Litestream/build/|src/Rask\.Pdf/build/Rask\.Pdf\.ChromePin\.props$|src/Rask\.Templates/[^/]+/Dockerfile$|Rask\.Core\.targets$|TypeScriptToolPins\.cs$|Rask\.Tailwind\.props$|TailwindPins\.cs$|docs/tailwind\.md$|GitHubActionsWorkflow\.cs$|src/Rask\.Ui/(UiDatetimePickerJoins\.g\.cs|Resources/cldr\.LICENSE\.txt)$|src/Rask\.Core/Values/(Currency|Country|Culture)\.g\.cs$|src/Rask\.Core/Globalization/(Cldr[A-Za-z]*|HomeRegions)\.g\.cs$|Rask\.Wasm\.HomeZones\.g\.props$|src/Rask\.Core/build/cldr/|cldr-plurals\.json$|ProviderServer\.cs$|PostgresBulkInsertReport\.cs$
 # The Python followers under scripts/upstream/, each run in a copy of the files it rewrites against saved
 # upstream answers (RASK_UPSTREAM_FIXTURES): a newer stable release moves every copy of the pin, with digests
 # computed from what was downloaded; a prerelease, an older release or a mismatched checksum moves nothing.
@@ -21,7 +21,7 @@ files=(scripts/upstream/upstream.py scripts/upstream/npm.py scripts/upstream/ima
        scripts/upstream/cldr.py scripts/upstream/cldr-plurals.py scripts/upstream/cldr-money.py
        scripts/upstream/cldr_common.py scripts/upstream/cldr-money.supplement.json scripts/upstream/cldr-text.py scripts/upstream/cldr-supplemental.py scripts/upstream/followers.json
        src/Rask.Core/build/cldr/hu.text.json src/Rask.Core/Globalization/CldrWeek.g.cs
-       src/Rask.Core/Values/Currency.g.cs src/Rask.Core/Values/Country.g.cs src/Rask.Core/build/cldr/hu.json src/Rask.Core/build/cldr/LICENSE.txt
+       src/Rask.Core/Values/Currency.g.cs src/Rask.Core/Values/Country.g.cs src/Rask.Core/Values/Culture.g.cs src/Rask.Core/build/cldr/hu.json src/Rask.Core/build/cldr/LICENSE.txt
        src/Rask.Core/Globalization/HomeRegions.g.cs src/Rask.Wasm/build/Rask.Wasm.HomeZones.g.props
        src/Rask.Ui/UiDatetimePickerJoins.g.cs src/Rask.Ui/Resources/cldr.LICENSE.txt tests/Rask.Generators.Tests/cldr-plurals.json
        src/Rask.Cli/Commands/DeployCommand.cs src/Rask.Cli/Commands/DbCommand.Backup.cs tests/Rask.Cli.Tests/DeployCommandTests.cs
@@ -283,7 +283,7 @@ check "...while --check has nothing to compare, and passes" 0 "$(exited plurals 
 check "...for the date-time joins too"                 75 "$(exited run cldr.py)"
 check "...which stay as they were"                     "" "$(unchanged src/Rask.Ui/UiDatetimePickerJoins.g.cs src/Rask.Ui/Resources/cldr.LICENSE.txt)"
 check "...for the currencies and countries too"        75 "$(exited run cldr-money.py)"
-check "...which stay as they were"                     "" "$(unchanged src/Rask.Core/Values/Currency.g.cs src/Rask.Core/Values/Country.g.cs src/Rask.Core/build/cldr/hu.json src/Rask.Core/build/cldr/LICENSE.txt src/Rask.Core/Globalization/HomeRegions.g.cs src/Rask.Wasm/build/Rask.Wasm.HomeZones.g.props)"
+check "...which stay as they were"                     "" "$(unchanged src/Rask.Core/Values/Currency.g.cs src/Rask.Core/Values/Country.g.cs src/Rask.Core/Values/Culture.g.cs src/Rask.Core/build/cldr/hu.json src/Rask.Core/build/cldr/LICENSE.txt src/Rask.Core/Globalization/HomeRegions.g.cs src/Rask.Wasm/build/Rask.Wasm.HomeZones.g.props)"
 
 echo "==> upstream cldr text and supplemental"
 # scripts/tests/cldr-fixtures.py saves a small CLDR release (English, Hungarian, German and 300 locales that are none of

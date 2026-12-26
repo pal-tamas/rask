@@ -62,7 +62,7 @@ internal sealed class RaskTestHost : IDisposable
         string? environment = null,
         Action<RaskCultureOptions>? configureCulture = null,
         bool endpointRouting = false,
-        string? culture = null,
+        Rask.Values.Culture? culture = null,
         string? timeZone = "Etc/UTC")
         where TApp : Component
     {

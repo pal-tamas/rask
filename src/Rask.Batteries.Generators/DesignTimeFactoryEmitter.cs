@@ -118,7 +118,7 @@ internal static class DesignTimeFactoryEmitter
         source.Append(indent).AppendLine("        // The app's language, wall-clock zone and how it stores moments, as AddRask reads them as the app starts: from");
         source.Append(indent).AppendLine("        // Rask:Cultures, Rask:TimeZone and Rask:StoredTimes above, unless its code names them. Never this machine's.");
         source.Append(indent).Append("        global::Rask.Server.RaskEndpointExtensions.AddRask(services");
-        source.Append(", culture: ").Append(culture is null ? "null" : SymbolDisplay.FormatLiteral(culture, quote: true));
+        source.Append(", culture: ").Append(culture is null ? "null" : "global::Rask.Values.Culture.Of(" + SymbolDisplay.FormatLiteral(culture, quote: true) + ")");
         source.Append(", timeZone: ").Append(clock.Zone is null ? "null" : SymbolDisplay.FormatLiteral(clock.Zone, quote: true));
         source.Append(", storedTimes: ").Append(clock.StoredTimes switch
         {

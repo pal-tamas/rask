@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Rask.Core.Globalization;
+using Rask.Values;
 
 
 namespace Rask.Server.Tests.App;
@@ -532,14 +533,14 @@ public sealed class RaskAppTests
         // would ship with no languages while its Program.cs plainly listed two.
         var app = NewApp(a => a.Configure(c =>
         {
-            c.Cultures.Add("en");
-            c.Cultures.Add("hu");
+            c.Cultures.Add(Culture.En);
+            c.Cultures.Add(Culture.Hu);
             c.TimeZone = "Etc/UTC"; // English first: its home region, US, keeps several zones
         })).Build<MinimalApp>();
 
         var cultures = app.Services.GetRequiredService<RaskCultureOptions>().SupportedCultures;
 
-        Assert.Equal(["en", "hu"], cultures);
+        Assert.Equal(["en", "hu"], cultures.Select(static c => c.Tag));
     }
 
     [Fact]
