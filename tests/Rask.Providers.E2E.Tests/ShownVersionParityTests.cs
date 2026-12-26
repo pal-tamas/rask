@@ -355,7 +355,7 @@ public abstract class ShownVersionParityTests(ProviderLeg leg) : ParityTests<Sho
                     P[line.Label],
                     Button.OnClick(() => ShownCrate.Relabel(line.Id, label))["Relabel"]
                 ])]
-                : P["loading"];
+                : P[Lines.Error is { } failed ? "failed: " + failed : "loading"];
     }
 
     /// <summary>A form-like page that loads its crate by hand into a field of its own.</summary>
