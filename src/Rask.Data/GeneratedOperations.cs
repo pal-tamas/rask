@@ -345,17 +345,13 @@ public static class GeneratedOperations
         var checkedAt = ShownWrites.Checked<TAggregate>(page, key, version);
         return ShownWrites.Written<TAggregate, bool>(
             page, key, version is null && checkedAt is not null, deletes: true,
-            async () =>
-            {
-                await Removed(operation, rule, key, checkedAt, delete, cancellationToken).ConfigureAwait(false);
-                return true;
-            },
+            () => Removed(operation, rule, key, checkedAt, delete, cancellationToken),
             static () => null, cancellationToken);
     }
 
     // One delete of the aggregate, at `version`. A parent of dependents asks their rules in this transaction, then deletes
     // its row, which the database cascades.
-    private static Task Removed<[DynamicallyAccessedMembers(DataTrimming.Entity)] TAggregate>(
+    private static Task<bool> Removed<[DynamicallyAccessedMembers(DataTrimming.Entity)] TAggregate>(
         string operation, IAuthorizeData[]? rule, object key, RowVersion? version, Action<TAggregate> delete,
         CancellationToken cancellationToken)
         where TAggregate : class, IAggregate =>

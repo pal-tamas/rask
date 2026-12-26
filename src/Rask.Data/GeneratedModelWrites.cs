@@ -255,40 +255,15 @@ public static partial class GeneratedModelWrites
         if ((db is null ? Rask.Wire.PageVersions.Page : null) is { } page)
         {
             var checkedAt = ShownWrites.Checked<TEntity>(page, key, version);
-            await ShownWrites.Written<TEntity, bool>(
+            await ShownWrites.Written<TEntity, TEntity>(
                 page, key, version is null && checkedAt is not null, deletes: true,
-                async () =>
-                {
-                    await DeletedOnce(key, checkedAt, delete, db, cancellationToken).ConfigureAwait(false);
-                    return true;
-                },
+                () => DeletedOnce(key, checkedAt, delete, db, cancellationToken),
                 static () => null, cancellationToken).ConfigureAwait(false);
             return;
         }
 
         await DeletedOnce(key, version, delete, db, cancellationToken).ConfigureAwait(false);
     }
-
-    private static Task DeletedOnce<[DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity>(
-        object key, RowVersion? version, Action<TEntity> delete, DbContext? db, CancellationToken cancellationToken)
-        where TEntity : class, IAggregate =>
-        StaleExplanation.Explained(db is null ? version : null, () => InContextAsync(db, async context =>
-        {
-            var entity = await LoadAsync<TEntity>(context, key, cancellationToken).ConfigureAwait(false);
-
-            ExpectVersion(context, entity, version);
-            await WriteAuthorization.Demand(typeof(TEntity), entity, WriteAuthorization.Delete, cancellationToken).ConfigureAwait(false);
-
-            // Its own Delete() first — the app's, when it checks or records something — and the row goes once it has
-            // called base.Delete(); a Delete() that returned without it leaves the row, its other changes saved.
-            delete(entity);
-            if (entity is IStoredAggregate { DeleteMarked: true })
-            {
-                TrackedReferenceRefusal.Remove(context, entity);
-            }
-
-            return entity;
-        }, cancellationToken), () => StaleExplanation.Deletion<TEntity>(key, cancellationToken));
 
     /// <summary>
     ///     Deletes the aggregate the caller holds — what <c>product.Delete(); await product.Save();</c> does — from what <c>Find</c> read,
@@ -327,6 +302,27 @@ public static partial class GeneratedModelWrites
         await AggregateSave.StageDeleteAsync(context, entity, cancellationToken).ConfigureAwait(false);
         await StaleWrite.SaveAsync(context, cancellationToken).ConfigureAwait(false);
     }
+
+    private static Task<TEntity> DeletedOnce<[DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity>(
+        object key, RowVersion? version, Action<TEntity> delete, DbContext? db, CancellationToken cancellationToken)
+        where TEntity : class, IAggregate =>
+        StaleExplanation.Explained(db is null ? version : null, () => InContextAsync(db, async context =>
+        {
+            var entity = await LoadAsync<TEntity>(context, key, cancellationToken).ConfigureAwait(false);
+
+            ExpectVersion(context, entity, version);
+            await WriteAuthorization.Demand(typeof(TEntity), entity, WriteAuthorization.Delete, cancellationToken).ConfigureAwait(false);
+
+            // Its own Delete() first — the app's, when it checks or records something — and the row goes once it has
+            // called base.Delete(); a Delete() that returned without it leaves the row, its other changes saved.
+            delete(entity);
+            if (entity is IStoredAggregate { DeleteMarked: true })
+            {
+                TrackedReferenceRefusal.Remove(context, entity);
+            }
+
+            return entity;
+        }, cancellationToken), () => StaleExplanation.Deletion<TEntity>(key, cancellationToken));
 
     /// <summary>
     ///     Loads the aggregate with <paramref name="key" /> whole — what <c>Product.Find(id)</c> returns, to change
