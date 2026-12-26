@@ -85,13 +85,14 @@ public sealed class CurrencyTests
     }
 
     [Fact]
-    public void A_language_the_app_ships_no_data_for_names_the_code()
+    public void A_language_the_app_ships_no_data_for_is_refused_rather_than_written_as_the_code()
     {
         var finnish = CultureInfo.GetCultureInfo("fi-FI");
 
-        var (name, sign) = (Currency.EUR.DisplayName(finnish), Currency.EUR.Symbol(finnish));
+        var name = Assert.Throws<InvalidOperationException>(() => Currency.EUR.DisplayName(finnish));
+        var sign = Assert.Throws<InvalidOperationException>(() => Currency.EUR.Symbol(finnish));
 
-        Assert.Equal(("EUR", "EUR"), (name, sign));
+        Assert.All([name.Message, sign.Message], static m => Assert.Contains("\"fi-FI\"", m, StringComparison.Ordinal));
     }
 
     [Fact]
@@ -137,13 +138,13 @@ public sealed class CurrencyTests
     }
 
     [Fact]
-    public void A_country_in_a_language_the_app_ships_no_data_for_is_its_code()
+    public void A_country_in_a_language_the_app_ships_no_data_for_is_refused_rather_than_written_as_its_code()
     {
         var finnish = CultureInfo.GetCultureInfo("fi-FI");
 
-        var name = Country.AT.DisplayName(finnish);
+        var refused = Assert.Throws<InvalidOperationException>(() => Country.AT.DisplayName(finnish));
 
-        Assert.Equal("AT", name);
+        Assert.Contains("\"fi-FI\"", refused.Message, StringComparison.Ordinal);
         Assert.Equal(Country.AT.DisplayName(RaskCulture.Current), Country.AT.DisplayName());
     }
 }
