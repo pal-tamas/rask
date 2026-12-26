@@ -394,6 +394,13 @@ public sealed partial class HTMLFormElement<[DynamicallyAccessedMembers(Dynamica
             return true;
         }
 
+        // Refused over what the page showed, with fields this page loaded by hand: the toast says it and offers the reload.
+        if (ChangedMeanwhile.Say(this, ex))
+        {
+            ctx.NoteRefused();
+            return true;
+        }
+
         return Refusal.Find(ex) is { } refusal && Shows(refusal, ctx);
     }
 

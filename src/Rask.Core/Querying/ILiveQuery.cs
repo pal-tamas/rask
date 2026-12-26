@@ -33,4 +33,17 @@ internal interface ILiveQuery
     ///     now, once for all of them, unless it read since.
     /// </summary>
     Task ReadOwed();
+
+    /// <summary>What its owner's last render drew from it: the rows the page shows, for the versions they hold.</summary>
+    object? Shown { get; }
+
+    /// <summary>When <see cref="Shown" /> arrived (<see cref="System.Diagnostics.Stopwatch.GetTimestamp" />).</summary>
+    long ShownAt { get; }
+
+    /// <summary>The aggregates its last read loaded by hand — <c>UpdateRequest.Of(id)</c> in the lambda — at their versions.</summary>
+    IReadOnlyList<Live.ShownNote>? Notes { get; }
+
+    /// <summary>The read in progress loaded an aggregate by hand.</summary>
+    /// <param name="note">The aggregate, its id and the version it was read at.</param>
+    void Note(Live.ShownNote note);
 }

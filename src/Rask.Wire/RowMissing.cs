@@ -17,5 +17,11 @@ internal sealed class RowMissing : NotFound
     /// <summary>The key that was looked for, or null when a query matched nothing.</summary>
     internal object? Key { get; init; }
 
+    /// <summary>
+    ///     Whether a page's write found its row gone, and the page has read it again: the sentence is said to the reader
+    ///     (a deletion meanwhile), where a row missing elsewhere says nothing on a page.
+    /// </summary>
+    internal bool Reread { get; init; }
+
     public override string Sentence => _sentence;
 }

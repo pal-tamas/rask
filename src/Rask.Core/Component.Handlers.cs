@@ -285,7 +285,8 @@ public abstract partial class Component
         // What the browser sent is written back beside the field by the render that answers it (HeardValues).
         RenderHandle?.HeardValues?.Hear(id, payload);
 
-        using var __dispatchScope = DispatchServicesScope.Push(services);
+        // The frame also says whose handler runs on which page: an entry it calls with no version checks what was shown.
+        using var __dispatchScope = DispatchServicesScope.Push(services, owner, this);
         using var __owner = EventServices.Dispatching(services, owner); // what it resolves is its component's
 
         // A handler runs outside any render walk, so there is no LiveRenderContext to read the culture
@@ -383,9 +384,22 @@ public abstract partial class Component
         }
 
         // What the handler was about is gone — deleted meanwhile: nothing to say, and the page renders without it.
+        // Unless the page's own write found it gone: the page read it again, and the reader is told it was deleted meanwhile.
         if (Refusal.Of<NotFound>(ex) is { } missing)
         {
+            if (missing is RowMissing { Reread: true })
+            {
+                _ = Toast.TryError(missing.Sentence);
+            }
+
             ReportRefused(owner, missing.Failures);
+            return true;
+        }
+
+        // Refused over what the page showed: the page read it again, and what was loaded by hand reloads on a word.
+        if (ChangedMeanwhile.Say(owner, ex))
+        {
+            ReportRefused(owner, Refusal.Find(ex) ?? []);
             return true;
         }
 

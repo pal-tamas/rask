@@ -42,6 +42,13 @@ public sealed class Query<T> : IQueryState, ILiveQuery
     private long _advancedIn;
     private bool _gone;
 
+    // What the owner's last render drew from it and when that arrived, and the aggregates its last read loaded by hand:
+    // what the page showed, for an entry its event calls with no version (ShownVersions). One reference per change.
+    private object? _shown;
+    private long _shownAt;
+    private ShownNote[]? _notes;
+    private List<ShownNote>? _reading;
+
     internal Query(Component owner, QuerySite site, Func<CancellationToken, Task<T>> read)
     {
         _owner = owner;
@@ -62,10 +69,17 @@ public sealed class Query<T> : IQueryState, ILiveQuery
             var cell = Touch();
             if (cell.HasData)
             {
+                Showing(cell.Data);
                 return (T?)cell.Data;
             }
 
-            return _previous is { HasData: true } previous ? (T?)previous.Data : default;
+            if (_previous is { HasData: true } previous)
+            {
+                Showing(previous.Data);
+                return (T?)previous.Data;
+            }
+
+            return default;
         }
     }
 
@@ -187,6 +201,41 @@ public sealed class Query<T> : IQueryState, ILiveQuery
     }
 
     Component ILiveQuery.Owner => _owner;
+
+    object? ILiveQuery.Shown => _shown;
+
+    long ILiveQuery.ShownAt => _shownAt;
+
+    IReadOnlyList<ShownNote>? ILiveQuery.Notes => _notes;
+
+    void ILiveQuery.Note(ShownNote note)
+    {
+        lock (_gate)
+        {
+            (_reading ??= []).Add(note);
+        }
+    }
+
+    // Drawn in a render: the rows the page shows now. Written only when they change, so a render of the same rows pays a
+    // reference compare.
+    private void Showing(object? data)
+    {
+        if (!ReferenceEquals(data, _shown) && LiveRenderContext.CurrentSync is not null)
+        {
+            _shown = data;
+            _shownAt = System.Diagnostics.Stopwatch.GetTimestamp();
+        }
+    }
+
+    // The loads the read that just landed made by hand (UpdateRequest.Of, Find inside the lambda) are the ones it shows.
+    private void Landed()
+    {
+        lock (_gate)
+        {
+            _notes = _reading?.ToArray();
+            _reading = null;
+        }
+    }
 
     void ILiveQuery.Outdated(long change, DateTimeOffset at)
     {
@@ -330,6 +379,7 @@ public sealed class Query<T> : IQueryState, ILiveQuery
             try
             {
                 var (rows, readSince) = await ReadOnce(again, token).ConfigureAwait(false);
+                Landed();
                 cell.Succeeded(rows, generation, readSince);
                 break;
             }
@@ -373,6 +423,7 @@ public sealed class Query<T> : IQueryState, ILiveQuery
 
         var readSince = Clock.Now;
         using (Ambient.Enter(token))
+        using (QueryReads.Enter(this))
         {
             return (await _read(token).ConfigureAwait(false), readSince);
         }

@@ -807,6 +807,12 @@ rather than overwriting the other one — a `Stale` about the whole form, shown 
 [forms over an aggregate's entries](domain.md#forms-over-an-aggregates-entries). `Form.Model(…)` is for a model you
 write yourself — a sign-up, a search, a command that is no aggregate's entry.
 
+**A plain form is checked too.** A submit that calls an entry without a version — `Ui.Form.OnSubmit(() =>
+Trailer.Update(Id, Name, Plate))` over fields the page loaded in `OnMount`, or over a query's row — is checked against
+the version the page showed: someone's save since is refused, the page's queries read the record again (the reader's
+input stays), and a field loaded by hand is never written over — the toast's **Reload** loads it again on the reader's
+word ([the page checks what it showed](data.md#the-page-checks-what-it-showed)).
+
 ### An edit page that reads its record
 
 `Form.For(Trailer.Update, Id)` reads an aggregate's record itself, and draws `.Missing(…)` for an id no row has

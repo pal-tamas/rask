@@ -33,7 +33,8 @@ Rask app correctly without you re-explaining the conventions.
 An assistant writes every Rask app in one style ([domain modelling](domain.md)), never "the old way" beside it:
 
 - **Every write is an aggregate's own method**, run through its generated entry (`Supply.Update(id, version, …)`),
-  one aggregate per transaction. No service layer, no application or domain service, no context injected into a page
+  one aggregate per transaction. From a page's event the version-less entry (`Supply.Update(id, …)`) is checked against
+  the version the page showed ([data.md](data.md#the-page-checks-what-it-showed)), so a page passes no version. No service layer, no application or domain service, no context injected into a page
   or a handler, no `SaveChanges` in app code.
 - **No queries, commands or mediator.** `IQuery`, `ICommand`, their handlers, `Dispatcher.Query`/`Send`, pipeline
   behaviors and request validators are retired (RASK349): a read is a `Query(() => …)` at the call site or a read face,

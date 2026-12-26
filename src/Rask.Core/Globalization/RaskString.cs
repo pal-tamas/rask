@@ -1074,4 +1074,22 @@ public enum RaskString
 
     /// <summary>What a tag Unicode CLDR has no culture of says (<c>Culture.Of</c>). <c>{0}</c> is the tag as given.</summary>
     CultureUnknown = 336,
+
+    /// <summary>
+    ///     What a write from a page says when someone saved the record since the page showed it, and the page has read it
+    ///     again: "Someone changed this meanwhile. We reloaded it — review it and try again." (Rask.Data).
+    /// </summary>
+    ChangedMeanwhileReread = 391,
+
+    /// <summary>
+    ///     What a delete from a page says when someone deleted the record already; the page has read it again: "Someone
+    ///     deleted this in the meantime." (Rask.Data).
+    /// </summary>
+    DeletedAlready = 392,
+
+    /// <summary>
+    ///     What a change from a page says when someone deleted the record meanwhile; the page has read it again: "Someone
+    ///     deleted this meanwhile." (Rask.Data).
+    /// </summary>
+    DeletedMeanwhile = 393,
 }

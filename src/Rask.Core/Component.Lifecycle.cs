@@ -108,6 +108,22 @@ public abstract partial class Component
         InvokeAsyncLifecycleWithRendering(OnUpdated, isLoad: true);
     }
 
+    /// <summary>
+    ///     Runs this component's loads again — <see cref="OnMount" /> and <see cref="OnUpdated" /> — as if it had just come
+    ///     onto the page: the reader's reload after a write was refused over what it loaded by hand (ChangedMeanwhile).
+    /// </summary>
+    internal void LoadAgain()
+    {
+        if (IsTornDown)
+        {
+            return;
+        }
+
+        Live.StateDirty = true;
+        InvokeAsyncLifecycleWithRendering(OnMount, isLoad: true);
+        InvokeAsyncLifecycleWithRendering(OnUpdated, isLoad: true);
+    }
+
     internal void RaiseOnRendered(bool publishOnly = false)
     {
         // publishOnly: this is the render walk triggered by a previous OnRendered

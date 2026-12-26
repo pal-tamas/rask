@@ -76,6 +76,26 @@ them until tagged releases begin.
   returning one, passing one on, or starting work inside one that is not awaited (`_ = Send();`, a `Task.Run` left
   running, `ThreadPool.QueueUserWorkItem`) is an error.
 
+### Added
+- **The page checks what it showed: an entry called from a page's event without a version is checked against the
+  version the page showed** (Rask.Core, Rask.Data, Rask.Wire; owner, 2026-12-15). `Ui.Form.OnSubmit(() =>
+  Supply.Rename(Id, Name))` and `Ui.Button.OnClick(() => Supply.Close(row.Id))` need no version: the page remembers the
+  rows its queries drew (aggregates, read faces, lists, rows of the app's own holding them) and what its hooks, query
+  lambdas and handlers loaded by hand (`Find`, `Load`, `UpdateRequest.Of`; a handler's own load counts once it ends).
+  Someone's save since is refused as a `Stale` saying *Someone changed this meanwhile. We reloaded it — review it and
+  try again.* (new `RaskString.ChangedMeanwhileReread`, Hungarian built in); the page's queries over the aggregate read
+  it again, and a component that loaded it by hand gets a **Reload** on the toast that runs its loads again — its
+  fields are never written over. The page's own saves (the last 256) never refuse its next click; the handler's own
+  component and its ancestors answer before the rest of the page, so a dialog older than the list behind it is
+  refused. A version the call gives still wins; an id the page never showed is unchecked (logged in Development); a job,
+  a request, a live-event handler, a hook's write and a test's own call are checked from their own load to their own
+  save, unchanged. Nothing is copied per render: a query keeps one reference to the rows its render drew, searched only
+  when an entry asks. Not yet: projections (`.Select` to a type of your own) and WebAssembly pages
+  ([data.md](docs/data.md#the-page-checks-what-it-showed)). A delete or a change from a page whose row somebody
+  deleted meanwhile is said by Rask itself — *Someone deleted this in the meantime.* (`RaskString.DeletedAlready`) /
+  *Someone deleted this meanwhile.* (`RaskString.DeletedMeanwhile`), Hungarian built in — and the page's queries read it
+  again; the app catches nothing. On no page (a job, an API call, a test's own call) it stays a `NotFound`.
+
 ### Changed
 - **Less hand-kept TypeScript: what C# already knows is said once, in C#** (Rask.Core, Rask.Server, Rask.Wasm,
   Rask.DevTools, Rask.Cli, Rask.Ui, the site; 2026-12-26).

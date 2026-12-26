@@ -30,6 +30,7 @@ internal sealed class LifecycleSyncContext : SynchronizationContext, ICancelling
 
     public LifecycleSyncContext(Component component, QuiescenceScope? quiescence)
     {
+        PageReads.Register();
         _component = component;
         _quiescence = quiescence;
     }
