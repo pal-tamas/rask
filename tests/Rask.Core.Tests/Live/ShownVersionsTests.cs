@@ -118,6 +118,10 @@ public sealed class ShownVersionsTests
     private static ToastMessage Last(ToastFake toasts) =>
         ((List<ToastMessage>)typeof(ToastFake).GetField("_shown", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(toasts)!)[^1];
 
+    // A site that names what it reads, as the generator's do: a query of unknown reads is read again on every save, and
+    // the tests beside these that ask which queries read their own types would find it too.
+    private static readonly QuerySite ReadsCrates = new([typeof(Crate)], null);
+
     private static RowVersion? Ask(object key) => PageVersions.Page?.Shown(typeof(Crate), typeof(CrateRead), key);
 
     private sealed class Crate;
@@ -135,7 +139,7 @@ public sealed class ShownVersionsTests
 
         public RowVersion? AskedInHook { get; private set; } = new RowVersion(-1);
 
-        private Query<List<CrateRead>> Rows => Query(() => Task.FromResult(rows));
+        private Query<List<CrateRead>> Rows => Query(ReadsCrates, _ => Task.FromResult(rows));
 
         protected override Task OnMount()
         {
@@ -209,7 +213,7 @@ public sealed class ShownVersionsTests
     {
         public RowVersion? Answer { get; private set; }
 
-        private Query<string> Loaded => Query(() =>
+        private Query<string> Loaded => Query(ReadsCrates, _ =>
         {
             PageVersions.Page!.Loaded(typeof(Crate), 3, new RowVersion(5));
             return Task.FromResult("loaded");
