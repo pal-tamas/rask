@@ -16,7 +16,7 @@ public sealed class ModelSentenceCultureTests
     [Fact]
     public async Task A_taken_value_is_refused_in_hungarian_when_the_apps_culture_is_hu()
     {
-        await using var database = await TestDatabase.Start<PumpsContext>(services: Culture("hu"), cancellationToken: Ct);
+        await using var database = await TestDatabase.Start<PumpsContext>(services: Speaking(Culture.Hu), cancellationToken: Ct);
 
         var refused = await TakenTwiceAsync();
 
@@ -26,7 +26,7 @@ public sealed class ModelSentenceCultureTests
     [Fact]
     public async Task A_taken_value_is_refused_in_the_default_language_when_the_apps_culture_is_not_hu()
     {
-        await using var database = await TestDatabase.Start<PumpsContext>(services: Culture("en"), cancellationToken: Ct);
+        await using var database = await TestDatabase.Start<PumpsContext>(services: Speaking(Culture.En), cancellationToken: Ct);
 
         var refused = await TakenTwiceAsync();
 
@@ -46,7 +46,7 @@ public sealed class ModelSentenceCultureTests
     [Fact]
     public async Task A_row_that_is_not_there_is_said_in_hungarian_when_the_apps_culture_is_hu()
     {
-        await using var database = await TestDatabase.Start<PumpsContext>(services: Culture("hu"), cancellationToken: Ct);
+        await using var database = await TestDatabase.Start<PumpsContext>(services: Speaking(Culture.Hu), cancellationToken: Ct);
 
         var missing = await Assert.ThrowsAnyAsync<NotFound>(() => Company.Find(Guid.Empty, cancellationToken: Ct));
 
@@ -56,7 +56,7 @@ public sealed class ModelSentenceCultureTests
     [Fact]
     public async Task A_row_that_is_not_there_is_said_in_the_default_language_when_the_apps_culture_is_not_hu()
     {
-        await using var database = await TestDatabase.Start<PumpsContext>(services: Culture("en"), cancellationToken: Ct);
+        await using var database = await TestDatabase.Start<PumpsContext>(services: Speaking(Culture.En), cancellationToken: Ct);
 
         var missing = await Assert.ThrowsAnyAsync<NotFound>(() => Company.Find(Guid.Empty, cancellationToken: Ct));
 
@@ -71,6 +71,6 @@ public sealed class ModelSentenceCultureTests
     }
 
     // The culture options the app's host registers, with no host started.
-    private static Action<IServiceCollection> Culture(string language) =>
-        services => services.AddRaskCulture(c => c.SupportedCultures.Add(Culture.Of(language)));
+    private static Action<IServiceCollection> Speaking(Culture language) =>
+        services => services.AddRaskCulture(c => c.SupportedCultures.Add(language));
 }
