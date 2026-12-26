@@ -343,24 +343,6 @@ public abstract class ShownVersionParityTests(ProviderLeg leg) : ParityTests<Sho
                 : ShownCrate.Relabel(relabels ?? id, label);
     }
 
-    /// <summary>A crate's line, projected to a row of the page's own with the version it was read at.</summary>
-    private sealed record CrateLine(int Id, RowVersion Version, string Label);
-
-    /// <summary>A crate shown through a projection carrying its version, and a button that relabels it by the version-less entry.</summary>
-    private sealed class ProjectedCratePage(int id, string label) : Component
-    {
-        private Query<List<CrateLine>> Lines =>
-            Query(() => ShownCrate.Where(c => c.Id == id).Select(c => new CrateLine(c.Id, c.Version, c.Label)));
-
-        protected override Component? Render() =>
-            Lines.Data is { } lines
-                ? Div[lines.Select(line => Div.Key(line.Id)[
-                    P[line.Label],
-                    Button.OnClick(() => ShownCrate.Relabel(line.Id, label))["Relabel"]
-                ])]
-                : P[Lines.Error is { } failed ? "failed: " + failed : "loading"];
-    }
-
     /// <summary>A form-like page that loads its crate by hand into a field of its own.</summary>
     private sealed class CrateEditor(int id) : Component
     {
@@ -370,6 +352,27 @@ public abstract class ShownVersionParityTests(ProviderLeg leg) : ParityTests<Sho
 
         protected override Component? Render() => Button.OnClick(() => ShownCrate.Relabel(id, Label + "!"))["Save"];
     }
+}
+
+/// <summary>A crate's line, projected to a row of the page's own with the version it was read at.</summary>
+public sealed record CrateLine(int Id, RowVersion Version, string Label);
+
+/// <summary>
+///     A crate shown through a projection carrying its version, and a button that relabels it by the version-less entry.
+///     Public, so the generator describes its query (the one aggregate it reads), as it does an app's page.
+/// </summary>
+public sealed partial class ProjectedCratePage(int id, string label) : Component
+{
+    private Query<List<CrateLine>> Lines =>
+        Query(() => ShownCrate.Where(c => c.Id == id).Select(c => new CrateLine(c.Id, c.Version, c.Label)));
+
+    protected override Component? Render() =>
+        Lines.Data is { } lines
+            ? Div[lines.Select(line => Div.Key(line.Id)[
+                P[line.Label],
+                Button.OnClick(() => ShownCrate.Relabel(line.Id, label))["Relabel"]
+            ])]
+            : P[Lines.Error is { } failed ? "failed: " + failed : "loading"];
 }
 
 [Collection(SqlServerCollection.Name)]
