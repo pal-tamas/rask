@@ -970,6 +970,7 @@ they say when you set nothing.
 | `ValidationDuplicateRow` | Validation — a form's list of rows | `The same row is in this list twice.` |
 | `MoneyCurrencyUnknown` | Money — a currency code ISO 4217 does not have (`Currency.Of`, `InvalidCurrency`); `{0}` the code | `"{0}" is no ISO 4217 currency code.` |
 | `MoneyCountryUnknown` | Money — a country code ISO 3166-1 does not have (`Country.Of`, `InvalidCountry`); `{0}` the code | `"{0}" is no ISO 3166-1 country code.` |
+| `CultureUnknown` | A tag Unicode CLDR has no culture of (`Culture.Of`, `InvalidCulture`); `{0}` the tag as given | `"{0}" is no culture Unicode CLDR has data for.` |
 | `MoneyPricingRate` | Money — a net and a gross the VAT rate does not join within one minor unit (`Pricing.FromBoth`, `InvalidPricing`); `{0}` the net, `{1}` the gross, `{2}` the rate | `The net {0} and the gross {1} do not agree at {2}% VAT.` |
 | `MoneyPricingNet` | Money — a net above the gross or of the other sign (`Pricing.FromBoth`, `InvalidPricing`); `{0}` the net, `{1}` the gross | `The net {0} does not fit the gross {1}.` |
 | `MoneyCurrencyMismatch` | Money — two currencies counted together (`CurrencyMismatch`); `{0}` and `{1}` the codes | `{0} and {1} cannot be counted together.` |
