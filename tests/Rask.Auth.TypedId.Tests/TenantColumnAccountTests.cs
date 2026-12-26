@@ -39,6 +39,9 @@ public sealed class TenantColumnUser<TShape> : Aggregate<Guid>, IAccount
 
     IEnumerable<System.Security.Claims.Claim> IAccount.Claims() => [];
 
+    // The generators skip a generic type, so the opener IAccount asks for is written here.
+    public new void Delete() => base.Delete();
+
     void IAccount.Write(AccountWrite write) => Email = write.Email ?? Email;
 }
 

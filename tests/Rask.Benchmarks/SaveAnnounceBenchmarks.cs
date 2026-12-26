@@ -117,6 +117,10 @@ public class SaveAnnounceBenchmarks
 
         public Task Reload() => Task.CompletedTask;
 
+        public Task Heard(DateTimeOffset at) => Task.CompletedTask;
+
+        public Task ReadOwed() => Task.CompletedTask;
+
         private sealed class Blank : Component;
     }
 }

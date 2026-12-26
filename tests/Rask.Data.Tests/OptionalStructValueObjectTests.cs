@@ -169,7 +169,7 @@ public sealed class OptionalStructValueObjectTests : IDisposable
         await database.Context.Database.ExecuteSqlRawAsync(
             """
             DROP TABLE "Offers";
-            CREATE TABLE "Offers" ("Id" INTEGER PRIMARY KEY AUTOINCREMENT, "Title" TEXT NOT NULL, "Discount" INTEGER NOT NULL, "Code" TEXT NULL);
+            CREATE TABLE "Offers" ("Id" INTEGER PRIMARY KEY AUTOINCREMENT, "Title" TEXT NOT NULL, "Discount" INTEGER NOT NULL, "Code" TEXT NULL, "version" INTEGER NOT NULL);
             """,
             TestContext.Current.CancellationToken);
 

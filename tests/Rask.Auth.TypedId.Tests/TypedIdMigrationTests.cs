@@ -108,7 +108,8 @@ public sealed class TypedIdMigrationTests
         var operations = after.GetService<IMigrationsModelDiffer>().GetDifferences(
             before.GetService<IDesignTimeModel>().Model.GetRelationalModel(),
             after.GetService<IDesignTimeModel>().Model.GetRelationalModel())
-            .Where(static o => o is not AddColumnOperation { Name: "archived_at" });
+            .Where(static o => o is not AddColumnOperation { Name: "archived_at" })
+            .ToList();
 
         // The account of a tenant is filtered by it on every read, so it is indexed by it as every table of the tenant is.
         Assert.Equal(2, operations.Count);

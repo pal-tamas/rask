@@ -80,33 +80,38 @@ public sealed class CompositeFormTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task An_id_added_to_the_list_inserts_one_link_and_nothing_else()
+    public async Task An_id_added_to_the_list_inserts_one_link_bumps_the_companys_version_and_nothing_else()
     {
         var company = await CreateAsync(Acme, "Acme", [_teaors[0]]);
         _log.Clear();
 
         await UpdateAsync(Acme, company.Id, [_teaors[0], _teaors[2]]);
 
-        var write = Assert.Single(Writes());
-        Assert.StartsWith("INSERT INTO \"CompanyTeaors\"", write, StringComparison.Ordinal);
+        // A change to a link is a change to the company: its Version is bumped, alone.
+        var writes = Writes();
+        Assert.Equal(2, writes.Count);
+        Assert.Single(writes, static w => w.StartsWith("INSERT INTO \"CompanyTeaors\"", StringComparison.Ordinal));
+        Assert.Single(writes, IsVersionBump);
         Assert.Equal([_teaors[0], _teaors[2]], await ActivitiesAsync(Acme, company.Id));
     }
 
     [Fact]
-    public async Task An_id_taken_off_the_list_deletes_its_link_and_nothing_else()
+    public async Task An_id_taken_off_the_list_deletes_its_link_bumps_the_companys_version_and_nothing_else()
     {
         var company = await CreateAsync(Acme, "Acme", [_teaors[0], _teaors[1]]);
         _log.Clear();
 
         await UpdateAsync(Acme, company.Id, [_teaors[1]]);
 
-        var write = Assert.Single(Writes());
-        Assert.StartsWith("DELETE FROM \"CompanyTeaors\"", write, StringComparison.Ordinal);
+        var writes = Writes();
+        Assert.Equal(2, writes.Count);
+        Assert.Single(writes, static w => w.StartsWith("DELETE FROM \"CompanyTeaors\"", StringComparison.Ordinal));
+        Assert.Single(writes, IsVersionBump);
         Assert.Equal([_teaors[1]], await ActivitiesAsync(Acme, company.Id));
     }
 
     [Fact]
-    public async Task Ids_added_and_taken_off_in_one_save_insert_and_delete_by_key_and_never_update()
+    public async Task Ids_added_and_taken_off_in_one_save_insert_and_delete_by_key_and_update_only_the_companys_version()
     {
         var company = await CreateAsync(Acme, "Acme", [_teaors[0], _teaors[1]]);
         _log.Clear();
@@ -114,7 +119,8 @@ public sealed class CompositeFormTests : IAsyncLifetime
         await UpdateAsync(Acme, company.Id, [_teaors[1], _teaors[2], _teaors[3]]);
 
         var writes = Writes();
-        Assert.Equal(3, writes.Count);
+        Assert.Equal(4, writes.Count);
+        Assert.Single(writes, IsVersionBump);
         Assert.Equal(2, writes.Count(static w => w.StartsWith("INSERT INTO \"CompanyTeaors\"", StringComparison.Ordinal)));
         Assert.Single(writes, static w => w.StartsWith("DELETE FROM \"CompanyTeaors\"", StringComparison.Ordinal));
         Assert.Equal([_teaors[1], _teaors[2], _teaors[3]], await ActivitiesAsync(Acme, company.Id));
@@ -231,6 +237,11 @@ public sealed class CompositeFormTests : IAsyncLifetime
     }
 
     // The INSERT, UPDATE and DELETE statements the saves since the last Clear sent, one per row.
+    // The root's own write when only a link changed: its Version, nothing else of it.
+    private static bool IsVersionBump(string write) =>
+        write.StartsWith("UPDATE \"companies\" SET \"version\" = @p", StringComparison.Ordinal)
+        && !write.Contains(',', StringComparison.Ordinal);
+
     private List<string> Writes() =>
         [.. _log.Texts
             .SelectMany(static t => t.Split(';'))

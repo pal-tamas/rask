@@ -45,13 +45,13 @@ public sealed class Semitrailer : Aggregate<Guid>, IBelongsTo<GuidShop>
 }
 
 /// <summary>
-///     A dolly under a roadster, numbered on two axes: its fields named by their <c>[Display]</c> names, and by the row its key refers
+///     A bogie under a roadster, numbered on two axes: its fields named by their <c>[Display]</c> names, and by the row its key refers
 ///     to where the key names nothing itself — never by a raw member name.
 /// </summary>
 [Display(Name = "Kocsi")]
-public sealed class Dolly : Aggregate<Guid>, IBelongsTo<GuidShop>
+public sealed class Bogie : Aggregate<Guid>, IBelongsTo<GuidShop>
 {
-    private Dolly() { }
+    private Bogie() { }
 
     public Guid? TenantId { get; private set; }
 
@@ -63,9 +63,9 @@ public sealed class Dolly : Aggregate<Guid>, IBelongsTo<GuidShop>
     [Display(Name = "Tengely")]
     public int Axle { get; private set; }
 
-    public static Dolly Under(Roadster roadster, int serial, int axle) => new() { RoadsterId = roadster.Id, Serial = serial, Axle = axle };
+    public static Bogie Under(Roadster roadster, int serial, int axle) => new() { RoadsterId = roadster.Id, Serial = serial, Axle = axle };
 
-    public static void Configure(EntityTypeBuilder<Dolly> builder)
+    public static void Configure(EntityTypeBuilder<Bogie> builder)
     {
         builder.HasOne<Roadster>().WithMany().HasForeignKey(d => d.RoadsterId);
         builder.HasIndex(d => new { d.TenantId, d.RoadsterId, d.Serial, d.Axle }).IsUnique();
@@ -159,9 +159,9 @@ public sealed class EfUniqueIndexRefusalTests : IDisposable
         await using var database = await StartDatabaseAsync();
         var roadster = Roadster.Of("DLY-001", "MAN");
         await SaveAsync(roadster);
-        await SaveAsync(Dolly.Under(roadster, 1, 2));
+        await SaveAsync(Bogie.Under(roadster, 1, 2));
 
-        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => SaveAsync(Dolly.Under(roadster, 1, 2)));
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => SaveAsync(Bogie.Under(roadster, 1, 2)));
 
         var failure = Assert.Single(refused.Failures);
         Assert.Equal("A kocsi with this jármű, sorszám, tengely already exists.", failure.Message);

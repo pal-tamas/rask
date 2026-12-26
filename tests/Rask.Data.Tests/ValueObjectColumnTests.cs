@@ -84,6 +84,9 @@ public sealed class ComplexContact
     public ContactCode? Code { get; set; }
 
     public ContactRank Rank { get; set; }
+
+    // Every aggregate carries its Version: the table had it before the value objects moved too.
+    public int Version { get; set; }
 }
 
 public sealed class ComplexContactContext(DbContextOptions<ComplexContactContext> options) : DbContext(options)
@@ -97,6 +100,7 @@ public sealed class ComplexContactContext(DbContextOptions<ComplexContactContext
             e.ComplexProperty(x => x.Name, b => b.Property(v => v.Value).HasColumnName("name").HasMaxLength(255));
             e.ComplexProperty(x => x.Code, b => b.Property(v => v.Value).HasColumnName("code"));
             e.ComplexProperty(x => x.Rank, b => b.Property(v => v.Value).HasColumnName("rank"));
+            e.Property(x => x.Version).HasColumnName("version");
         });
 }
 

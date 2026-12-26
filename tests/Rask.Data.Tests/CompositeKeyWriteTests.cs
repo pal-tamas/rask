@@ -78,7 +78,9 @@ public sealed class CompositeKeyWriteTests : IAsyncLifetime
         }
 
         var writes = Writes();
-        Assert.Equal(3, writes.Count);
+        Assert.Equal(4, writes.Count);
+        // A change to a fuelling is a change to the note: its UpdatedAt and Version are written, alone.
+        Assert.Single(writes, static w => w.StartsWith("UPDATE \"DeliveryNotes\" SET", StringComparison.Ordinal));
         Assert.Single(writes, static w => w.StartsWith("UPDATE \"DeliveryNoteTransactions\" SET \"quantity\" = @p", StringComparison.Ordinal)
                                           && w.Contains("WHERE \"delivery_note_id\" = @p", StringComparison.Ordinal)
                                           && w.Contains("AND \"transaction_id\" = @p", StringComparison.Ordinal));
@@ -159,7 +161,9 @@ public sealed class CompositeKeyWriteTests : IAsyncLifetime
         }
 
         var writes = Writes();
-        Assert.Equal(3, writes.Count);
+        Assert.Equal(4, writes.Count);
+        // A change to a fuelling is a change to the note: its UpdatedAt and Version are written, alone.
+        Assert.Single(writes, static w => w.StartsWith("UPDATE \"DeliveryNotes\" SET", StringComparison.Ordinal));
         Assert.Single(writes, static w => w.StartsWith("UPDATE \"DeliveryNoteTransactions\" SET \"quantity\"", StringComparison.Ordinal));
         Assert.Single(writes, static w => w.StartsWith("INSERT INTO \"DeliveryNoteTransactions\"", StringComparison.Ordinal));
         Assert.Single(writes, static w => w.StartsWith("DELETE FROM \"DeliveryNoteTransactions\"", StringComparison.Ordinal));

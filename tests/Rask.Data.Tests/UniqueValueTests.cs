@@ -400,7 +400,7 @@ public sealed class UniqueValueTests : IDisposable
         await SaveAsync(Acme, () => other.Save(cancellationToken: Ct));
 
         using var acme = TenantInFlight.Use(Acme);
-        var failures = await Station.DryRunRegister(other.Id, 0, "HU1", Ct);
+        var failures = await Station.DryRunRegister(other.Id, other.Version, "HU1", Ct);
 
         var failure = Assert.Single(failures);
         Assert.Equal("This VAT number is already Kút Kft.'s.", failure.Message);

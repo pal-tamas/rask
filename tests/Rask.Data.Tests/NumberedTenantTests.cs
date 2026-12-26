@@ -775,7 +775,7 @@ public sealed class NumberedTenantTests : IDisposable
     private static async Task<int> InsertOrphanAsync(TestDatabase database, string name)
     {
         await database.Context.Database.ExecuteSqlAsync(
-            $"INSERT INTO Destinations (name, tenant_id) VALUES ({name}, NULL)", TestContext.Current.CancellationToken);
+            $"INSERT INTO Destinations (name, tenant_id, version) VALUES ({name}, NULL, 1)", TestContext.Current.CancellationToken);
 
         return (await database.Context.Database
             .SqlQuery<int>($"SELECT id AS Value FROM Destinations WHERE name = {name}")
