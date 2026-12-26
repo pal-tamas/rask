@@ -63,7 +63,7 @@ public sealed class CultureTagCodeFixProvider : CodeFixProvider
         var named = NamesCulture(model, replaced.Keys.First().SpanStart);
         var fixedRoot = root.ReplaceNodes(replaced.Keys, (original, _) =>
             ParseExpression("Culture." + replaced[original]).WithTriviaFrom(original));
-        return document.WithSyntaxRoot(named ? fixedRoot : WithValues((CompilationUnitSyntax)fixedRoot));
+        return document.WithSyntaxRoot(named ? fixedRoot : WithValues(fixedRoot));
     }
 
     // Whether `Culture` already names Rask.Values.Culture where the tag stands: a using of the file's, or a global one.

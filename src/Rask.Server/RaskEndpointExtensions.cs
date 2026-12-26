@@ -573,30 +573,60 @@ public static partial class RaskEndpointExtensions
     // `"Cultures": ["en", "hu"]` is the list itself — the same word as `c.Cultures` in code. The named settings sit
     // beside it (`Rask__Cultures__0=en`, `Rask__Cultures__UseCookie=false`), or the whole thing is written as an
     // object: `"Cultures": { "SupportedCultures": [...], "DefaultCulture": "hu" }`.
-    // Every tag is read first, so one CLDR has no culture of stops the start naming its key and value
-    // (`Rask:Cultures:1 is "xx"`) rather than as the binder's conversion failure.
+    // Read by hand rather than by the configuration binder, which cannot make a Culture: every tag is read as the
+    // culture it names, so one CLDR has no culture of stops the start naming its key and value (`Rask:Cultures:1 is "xx"`).
+    // Every tag is checked before any is kept, so a bad one leaves the options as they were.
     private static void BindCultures(IConfigurationSection section, RaskCultureOptions options)
     {
-        foreach (var named in new[] { section, section.GetSection(nameof(RaskCultureOptions.SupportedCultures)), section.GetSection(nameof(RaskCultureOptions.SupportedUICultures)) })
+        var listed = Cultures(section);
+        var supported = Cultures(section.GetSection(nameof(RaskCultureOptions.SupportedCultures)));
+        var ui = Cultures(section.GetSection(nameof(RaskCultureOptions.SupportedUICultures)));
+        var chosen = section.GetSection(nameof(RaskCultureOptions.DefaultCulture)) is { Value: { Length: > 0 } tag } defaultCulture
+            ? ConfiguredCulture.Of(tag, defaultCulture.Path)
+            : null;
+
+        foreach (var culture in supported.Concat(listed))
         {
-            foreach (var entry in named.GetChildren().Where(static e => IsIndex(e.Key) && !string.IsNullOrWhiteSpace(e.Value)))
+            options.SupportedCultures.Add(culture);
+        }
+
+        if (ui.Count > 0)
+        {
+            options.SupportedUICultures ??= [];
+            foreach (var culture in ui)
             {
-                _ = ConfiguredCulture.Of(entry.Value, entry.Path);
+                options.SupportedUICultures.Add(culture);
             }
         }
 
-        if (section.GetSection(nameof(RaskCultureOptions.DefaultCulture)) is { Value: { Length: > 0 } chosen } defaultCulture)
+        if (chosen is not null)
         {
-            _ = ConfiguredCulture.Of(chosen, defaultCulture.Path);
+            options.DefaultCulture = chosen;
         }
 
-        section.Bind(options);
-        foreach (var entry in section.GetChildren().Where(static e => IsIndex(e.Key) && !string.IsNullOrWhiteSpace(e.Value)))
+        options.UrlPrefix = section.GetValue(nameof(RaskCultureOptions.UrlPrefix), options.UrlPrefix);
+        options.UseQueryString = section.GetValue(nameof(RaskCultureOptions.UseQueryString), options.UseQueryString);
+        if (section[nameof(RaskCultureOptions.QueryKey)] is { } queryKey)
         {
-            options.SupportedCultures.Add(ConfiguredCulture.Of(entry.Value, entry.Path));
+            options.QueryKey = queryKey;
         }
 
-        static bool IsIndex(string key) => int.TryParse(key, NumberStyles.None, CultureInfo.InvariantCulture, out _);
+        options.UseCookie = section.GetValue(nameof(RaskCultureOptions.UseCookie), options.UseCookie);
+        if (section[nameof(RaskCultureOptions.CookieName)] is { } cookieName)
+        {
+            options.CookieName = cookieName;
+        }
+
+        options.CookieMaxAgeDays = section.GetValue(nameof(RaskCultureOptions.CookieMaxAgeDays), options.CookieMaxAgeDays);
+        options.UseClientPreference = section.GetValue(nameof(RaskCultureOptions.UseClientPreference), options.UseClientPreference);
+
+        static List<Culture> Cultures(IConfigurationSection list) =>
+        [
+            .. list.GetChildren()
+                .Where(static e => int.TryParse(e.Key, NumberStyles.None, CultureInfo.InvariantCulture, out _)
+                                   && !string.IsNullOrWhiteSpace(e.Value))
+                .Select(static e => ConfiguredCulture.Of(e.Value, e.Path)),
+        ];
     }
 
     private static void AddVisitorServices(IServiceCollection services, AppCultureOptions? cultures)
