@@ -92,7 +92,8 @@ public sealed class CurrencyTests
         var name = Assert.Throws<InvalidOperationException>(() => Currency.EUR.DisplayName(finnish));
         var sign = Assert.Throws<InvalidOperationException>(() => Currency.EUR.Symbol(finnish));
 
-        Assert.All([name.Message, sign.Message], static m => Assert.Contains("\"fi-FI\"", m, StringComparison.Ordinal));
+        Assert.Contains("\"fi-FI\"", name.Message, StringComparison.Ordinal);
+        Assert.Contains("\"fi-FI\"", sign.Message, StringComparison.Ordinal);
     }
 
     [Fact]
