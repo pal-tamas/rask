@@ -71,6 +71,18 @@ public class DesignTimeFactoryGeneratorTests
 
                 public static Culture De { get; } = new();
 
+                public static Culture EnGB { get; } = new();
+
+                public static Culture ZhHantTW { get; } = new();
+
+                public static Culture Es419 { get; } = new();
+
+                public static Culture CaESValencia { get; } = new();
+
+                public static Culture SrLatn { get; } = new();
+
+                public static Culture BADLY { get; } = new();
+
                 public static Culture Of(string tag) => new();
             }
         }
@@ -317,6 +329,55 @@ public class DesignTimeFactoryGeneratorTests
 
         Assert.Empty(run.GeneratedCompileErrors());
         Assert.Contains(AddsRask + "global::Rask.Values.Culture.Of(\"hu\"), timeZone: \"Europe/Budapest\", storedTimes: null);", run.GeneratedSource("__RaskDesignTimeFactory.Shop.ShopDb"), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("EnGB", "en-GB")]
+    [InlineData("ZhHantTW", "zh-Hant-TW")]
+    [InlineData("Es419", "es-419")]
+    [InlineData("CaESValencia", "ca-ES-valencia")]
+    [InlineData("SrLatn", "sr-Latn")]
+    public void A_culture_member_reaches_dotnet_ef_as_the_tag_it_names(string member, string tag)
+    {
+        var source = ShopDb + $$"""
+            namespace Shop
+            {
+                using Rask.Server;
+
+                public static class Wiring
+                {
+                    public static void Wire(Microsoft.Extensions.DependencyInjection.IServiceCollection services) =>
+                        services.AddRask(culture: Rask.Values.Culture.{{member}});
+                }
+            }
+            """;
+
+        var run = Run(source);
+
+        Assert.Empty(run.GeneratedCompileErrors());
+        Assert.Contains(AddsRask + "global::Rask.Values.Culture.Of(\"" + tag + "\"),", run.GeneratedSource("__RaskDesignTimeFactory.Shop.ShopDb"), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_culture_member_whose_name_is_no_tag_leaves_the_language_to_the_configuration()
+    {
+        var source = ShopDb + """
+            namespace Shop
+            {
+                using Rask.Server;
+
+                public static class Wiring
+                {
+                    public static void Wire(Microsoft.Extensions.DependencyInjection.IServiceCollection services) =>
+                        services.AddRask(culture: Rask.Values.Culture.BADLY);
+                }
+            }
+            """;
+
+        var run = Run(source);
+
+        Assert.Empty(run.GeneratedCompileErrors());
+        Assert.Contains(AddsRask + "null,", run.GeneratedSource("__RaskDesignTimeFactory.Shop.ShopDb"), StringComparison.Ordinal);
     }
 
     [Fact]
