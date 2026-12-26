@@ -276,7 +276,7 @@ them until tagged releases begin.
   stored, bound by a form and sent over the wire as it is, and so is a `Day` (`new Day(date)`); an app's own still derive
   from either with rules (`record FuelingMoment(DateTime Value) : Moment(Value, NotAfterNow: true)`), their generated
   members hiding the base's. `Timestamp` is deleted — every stamp and every time in Rask's own tables is a `Moment`
-  (`public Moment CreatedAt { get; }`, `UpdatedAt`, `Moment? DeletedAt`; a job's `RunAt`, a session's `ExpiresAt`, …),
+  (`public Moment CreatedAt { get; }`, `UpdatedAt`, `Moment? ArchivedAt`; a job's `RunAt`, a session's `ExpiresAt`, …),
   and a stamp may be a moment declared from `Moment` too. Storage and wire are unchanged — the UTC instant
   (`timestamptz` on PostgreSQL, `datetime2` on SQL Server, the same text on SQLite), so a model that held a `Timestamp`
   migrates to nothing. Not called a timestamp because SQL Server's `timestamp` is a row version and PostgreSQL's a
@@ -395,7 +395,7 @@ them until tagged releases begin.
   }
 
   // After
-  public sealed partial class Product : Aggregate<Guid>, IHasTimestamps, IVersioned
+  public sealed partial class Product : Aggregate<Guid>
   {
       public static Task<Product> Create(CreateRequest r) => Create<Product>(r);
       public void Update(UpdateRequest r) => base.Update(r);
