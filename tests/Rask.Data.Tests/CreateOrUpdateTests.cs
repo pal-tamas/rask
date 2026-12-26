@@ -140,6 +140,43 @@ public sealed class CreateOrUpdateTests : IDisposable
     }
 
     [Fact]
+    public async Task An_archived_row_keeps_its_key_so_its_update_is_refused_and_nothing_is_created()
+    {
+        await using var database = await StartAsync();
+        using var tenant = TenantInFlight.Use(_acme);
+        var (archived, _) = await Puncheon.CreateOrUpdate(PuncheonSource.Ta, "T-1",
+            create: () => Puncheon.Taken(PuncheonSource.Ta, "T-1", "Oak"), update: _ => { }, Token);
+        await Puncheon.Archive(archived.Id, archived.Version, Token);
+        var built = false;
+
+        var refused = await Assert.ThrowsAsync<Archived>(() => Puncheon.CreateOrUpdate(PuncheonSource.Ta, "T-1", create: () =>
+        {
+            built = true;
+            return Puncheon.Taken(PuncheonSource.Ta, "T-1", "Elm");
+        }, update: c => c.Refill(40), Token));
+
+        Assert.NotNull(refused);
+        Assert.False(built);
+        var stored = await Puncheon.Find(archived.Id, Token);
+        Assert.Equal(("Oak", 0, true), (stored.Name, stored.Litres, stored.ArchivedAt is not null));
+        Assert.Equal(1, await database.Context.Set<Puncheon>().IgnoreQueryFilters().CountAsync(Token));
+    }
+
+    [Fact]
+    public async Task Find_or_create_hands_back_an_archived_row_its_key_finds_as_stored()
+    {
+        await using var database = await StartAsync();
+        using var tenant = TenantInFlight.Use(_acme);
+        var (made, _) = await Puncheon.FindOrCreate(PuncheonSource.Ta, "T-1", create: () => Puncheon.Taken(PuncheonSource.Ta, "T-1", "Oak"), Token);
+        await Puncheon.Archive(made.Id, made.Version, Token);
+
+        var (found, created) = await Puncheon.FindOrCreate(PuncheonSource.Ta, "T-1", create: () => Puncheon.Taken(PuncheonSource.Ta, "T-1", "Elm"), Token);
+
+        Assert.Equal((false, made.Id, true), (created, found.Id, found.ArchivedAt is not null));
+        Assert.Equal(1, await database.Context.Set<Puncheon>().IgnoreQueryFilters().CountAsync(Token));
+    }
+
+    [Fact]
     public async Task Find_or_create_makes_a_new_one_past_a_row_the_filtered_key_leaves_out()
     {
         await using var database = await StartAsync();

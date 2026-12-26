@@ -28,6 +28,13 @@ public sealed class Puncheon : Aggregate<Guid>, IBelongsTo<GuidShop>
 
     public bool Retired { get; private set; }
 
+    // Archived, it keeps its key: the unique index still holds it, so CreateOrUpdate and FindOrCreate still find it.
+    public global::Rask.Values.Moment? ArchivedAt { get; }
+
+    public new void Archive() => base.Archive();
+
+    public new void Restore() => base.Restore();
+
     public static Puncheon Taken(PuncheonSource source, string? externalId, string name) =>
         new() { Source = source, ExternalId = externalId, Name = name };
 

@@ -127,7 +127,7 @@ and one with no id yet (an integer key before its insert) is equal only to itsel
 
 | You declare | What it is | What it gets |
 | --- | --- | --- |
-| `Aggregate<TId>`, plus the trait interfaces it names | A consistency boundary: the thing you load, change and save as one | Its table, the static writes, its read face, domain events, the operations it opens (`Create`, `Update`, `Delete` — each a public one-liner over the base, [below](#create-and-update-from-a-draft)) — and the [traits](#choosing-what-a-table-carries) it names: timestamps, `Version`, soft delete |
+| `Aggregate<TId>`, plus the trait interfaces it names | A consistency boundary: the thing you load, change and save as one | Its table, the static writes, its read face, domain events, the operations it opens (`Create`, `Update`, `Delete` — each a public one-liner over the base, [below](#create-and-update-from-a-draft)) — and the [traits](#choosing-what-a-table-carries) it names: timestamps, `Version`, an archive (`ArchivedAt`) |
 | `Entity<TId>` | Something with identity inside an aggregate, such as an order's line | Its table, and the rows its parent's form carries ([below](#children)); it is loaded, saved and deleted with its aggregate |
 | a `record` or a `record struct` it holds | A value object: `Money`, `Address`, `Email` | Columns on the owner's row ([below](#value-objects)) |
 
