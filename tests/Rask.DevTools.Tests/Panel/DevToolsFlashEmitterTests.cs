@@ -37,6 +37,20 @@ public sealed class DevToolsFlashEmitterTests
         Assert.Equal("Row · state", box[1].GetString());
     }
 
+    // The panel's script reports the remembered setting under whatever the element carries (HostOverlayTests pins that
+    // side), so the prefix is rendered from the one constant the emitter reads it by.
+    [Fact]
+    public void The_element_carries_the_prefix_the_setting_is_reported_under()
+    {
+#pragma warning disable RASK014 // rendered alone, the way the panel page would chain it
+        var emitter = new DevToolsFlashEmitter { Feed = new DevToolsFeed(), On = false };
+#pragma warning restore RASK014
+
+        var page = Rendered.Render(emitter);
+
+        Assert.Equal(DevToolsFlashEmitter.SettingKeyPrefix, page.Find("[data-rask-devtools-flash]").Attributes["data-rask-devtools-key"]);
+    }
+
     [Fact]
     public void Off_it_says_so_and_carries_no_places()
     {

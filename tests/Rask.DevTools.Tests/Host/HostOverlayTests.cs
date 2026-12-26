@@ -71,7 +71,7 @@ public sealed class HostOverlayTests
         // Flashing, from the panel: the remembered setting reported once as a keydown; the page told of the panel's
         // setting; commits already held when it came on are not flashed, each newer commit is flashed once, and one with
         // no places posts nothing.
-        Assert.Equal("flash:on", Str("flashReported"));
+        Assert.Equal("flashed~on", Str("flashReported"));
         Assert.Equal(0, r.GetProperty("flashPostsBeforeAgreement").GetInt32());
         Assert.Equal("setting:true,flash:C · props,setting:false", Str("flashPosts"));
         Assert.True(Bool("flashReportedOnce"));
@@ -85,7 +85,7 @@ public sealed class HostOverlayTests
         // Patch times: a burst from the page is one report once the batch interval passes; a report from anywhere else,
         // or one that is not a finite non-negative number, is dropped. The page's hook posts a frame's apply time.
         Assert.Equal(1, r.GetProperty("patchTimersScheduled").GetInt32());
-        Assert.Equal("patch:3.46@2048,12.00@-1", Str("patchKeys"));
+        Assert.Equal("patched~3.46@2048,12.00@-1", Str("patchKeys"));
 
         // Errors: the bridge puts the panel's count on the pill (ignoring a count that is not a number) and notes that
         // the panel is listening; the panel posts its count when it changes, and hands the page's show request over once.
@@ -93,9 +93,9 @@ public sealed class HostOverlayTests
         Assert.Equal("4", Str("alerts"));
         Assert.True(Bool("heardFromPanel"));
         Assert.Equal("count:2,count:0", Str("errorPosts"));
-        Assert.Equal("errors:show", Str("showErrorsKeys"));
+        Assert.Equal("show~", Str("showErrorsKeys"));
         // The browser is named first, once, for a bug report; then the failure.
-        Assert.Matches("^browser:[^,]+,page-error:\\{\"kind\":\"page\",\"title\":\"TypeError\",\"message\":\"boom\"\\}$", Str("pageErrorKeys"));
+        Assert.Matches("^browsed~[^,]+,failed~\\{\"kind\":\"page\",\"title\":\"TypeError\",\"message\":\"boom\"\\}$", Str("pageErrorKeys"));
         Assert.Equal("Chrome 131,Edge 131,Firefox 133,Safari 18.1,Unknown browser", Str("browsers"));
         Assert.Equal("timed@357,zero@-1", Str("patchPosted"));
     }

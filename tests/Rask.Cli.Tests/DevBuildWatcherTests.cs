@@ -224,11 +224,11 @@ public sealed class DevBuildWatcherTests
 
         Assert.Equal("ok", doc.RootElement.GetProperty("state").GetString());
         Assert.Equal(0, doc.RootElement.GetProperty("count").GetInt32());
-        Assert.Equal(string.Empty, doc.RootElement.GetProperty("message").GetString());
+        Assert.False(doc.RootElement.TryGetProperty("message", out _));
     }
 
     [Fact]
-    public void The_json_carries_the_count_the_first_error_and_all_of_them()
+    public void The_json_carries_the_count_and_the_errors_only_inside_the_panel()
     {
         var watcher = new DevBuildWatcher();
         watcher.Observe(Error);
@@ -238,8 +238,9 @@ public sealed class DevBuildWatcherTests
 
         Assert.Equal("failed", doc.RootElement.GetProperty("state").GetString());
         Assert.Equal(2, doc.RootElement.GetProperty("count").GetInt32());
-        Assert.Equal(Error, doc.RootElement.GetProperty("message").GetString());
-        Assert.Equal(Error + "\n" + OtherError, doc.RootElement.GetProperty("detail").GetString());
+        Assert.False(doc.RootElement.TryGetProperty("message", out _));
+        Assert.False(doc.RootElement.TryGetProperty("detail", out _));
+        Assert.Equal(["state", "count", "html"], doc.RootElement.EnumerateObject().Select(static p => p.Name).ToArray());
     }
 
     [Fact]
@@ -290,7 +291,10 @@ public sealed class DevBuildWatcherTests
 
         using var doc = JsonDocument.Parse(watcher.ToJson());
 
-        Assert.Equal(nasty, doc.RootElement.GetProperty("message").GetString());
+        Assert.Contains(
+            System.Net.WebUtility.HtmlEncode(""": error CS0103: The name "x\y" does not exist"""),
+            doc.RootElement.GetProperty("html").GetString(),
+            StringComparison.Ordinal);
     }
 
     [Fact]

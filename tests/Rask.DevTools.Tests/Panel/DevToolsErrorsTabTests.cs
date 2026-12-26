@@ -50,6 +50,18 @@ public sealed class DevToolsErrorsTabTests
             page.FindAll("button").First(b => b.TextContent.Trim() == text).Attributes["data-rask-on-click"],
             "{\"type\":\"click\"}");
 
+    // The panel's script hands the page's "show the errors" request over under whatever the element carries
+    // (HostOverlayTests pins that side).
+    [Fact]
+    public void The_tab_strip_carries_the_key_it_takes_a_show_request_by()
+    {
+        var (page, app) = Logs();
+
+        var tabs = Tabs(DevToolsTabIds.Tree, page, app);
+
+        Assert.Equal(DevToolsTabIds.ShowErrorsKey, tabs.Find("[data-rask-devtools-errors]").Attributes["data-rask-devtools-key"]);
+    }
+
     [Fact]
     public void A_row_says_what_failed_where_whether_it_was_caught_and_when()
     {

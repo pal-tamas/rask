@@ -30,7 +30,7 @@ internal sealed partial class DevToolsPageErrorReceiver : Component
     /// <inheritdoc />
     protected override Component? Render() =>
         Span.Hidden(true)
-            .Data("rask-devtools-page-errors", "")
+            .Data(("rask-devtools-page-errors", ""), ("rask-devtools-key", KeyPrefix), ("rask-devtools-browser-key", BrowserKeyPrefix))
             .OnKeyDown(e => Received(e.Key));
 
     private void Received(string? key)

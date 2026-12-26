@@ -96,7 +96,8 @@ internal sealed partial class DevToolsTabs : Component
             // For the panel's script: the count, for the pill's dot, and the page's request to show the errors.
             Span.Hidden(true)
                 .Data(
-                    ("rask-devtools-errors", unseen.ToString(CultureInfo.InvariantCulture)))
+                    ("rask-devtools-errors", unseen.ToString(CultureInfo.InvariantCulture)),
+                    ("rask-devtools-key", DevToolsTabIds.ShowErrorsKey))
                 .OnKeyDown(e => Requested(e.Key))
         ];
     }

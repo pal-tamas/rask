@@ -82,7 +82,7 @@ internal sealed partial class DevToolsFlashEmitter : Component
     protected override Component? Render() =>
     [
         Span.Key("flash").Hidden(true)
-            .Data("rask-devtools-flash", On ? "on" : "off")
+            .Data(("rask-devtools-flash", On ? "on" : "off"), ("rask-devtools-key", SettingKeyPrefix))
             .OnKeyDown(e => Reported(e.Key)),
         On
             ? Span.Key("flashes").Hidden(true)

@@ -25,6 +25,19 @@ public sealed class DevToolsPageErrorReceiverTests
         page.On("[data-rask-devtools-page-errors]").Raise(
             "keydown", System.Text.Json.JsonSerializer.Serialize(new { key = DevToolsPageErrorReceiver.KeyPrefix + json }));
 
+    // The panel's script reports under whatever the element carries (HostOverlayTests pins that side).
+    [Fact]
+    public void The_element_carries_the_prefixes_a_failure_and_the_browser_are_reported_under()
+    {
+        var feed = Feed();
+
+        var page = Receiver(feed);
+
+        var element = page.Find("[data-rask-devtools-page-errors]");
+        Assert.Equal(DevToolsPageErrorReceiver.KeyPrefix, element.Attributes["data-rask-devtools-key"]);
+        Assert.Equal(DevToolsPageErrorReceiver.BrowserKeyPrefix, element.Attributes["data-rask-devtools-browser-key"]);
+    }
+
     [Fact]
     public async Task A_script_error_is_listed_as_the_page_reported_it()
     {

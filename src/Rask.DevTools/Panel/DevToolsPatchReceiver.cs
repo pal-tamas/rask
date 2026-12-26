@@ -29,7 +29,7 @@ internal sealed partial class DevToolsPatchReceiver : Component
     /// <inheritdoc />
     protected override Component? Render() =>
         Span.Hidden(true)
-            .Data("rask-devtools-patch", "")
+            .Data(("rask-devtools-patch", ""), ("rask-devtools-key", KeyPrefix))
             .OnKeyDown(e => Received(e.Key));
 
     private void Received(string? key)

@@ -9,18 +9,6 @@
 import {isToggleShortcut} from "../host/dock.js";
 import {asFrameMessage, CHANNEL, type FrameMessage, readFlashSetting} from "../rask-devtools-frame-protocol.js";
 
-/** The prefix of the keydown `key` the remembered flash setting is reported as; `DevToolsFlashEmitter.SettingKeyPrefix`. */
-export const FLASH_KEY_PREFIX = "flash:";
-
-/** The keydown `key` that asks the panel to show its Errors tab; `DevToolsTabIds.ShowErrorsKey`. */
-export const SHOW_ERRORS_KEY = "errors:show";
-
-/** The prefix of the keydown `key` a page failure is reported as, followed by its JSON; `DevToolsPageErrorReceiver.KeyPrefix`. */
-export const PAGE_ERROR_KEY_PREFIX = "page-error:";
-
-/** The prefix of the keydown `key` the browser is named in; `DevToolsPageErrorReceiver.BrowserKeyPrefix`. */
-export const BROWSER_KEY_PREFIX = "browser:";
-
 /** `Chrome 131`, `Firefox 133`, `Safari 18.1`, `Edge 131` — the browser and its major version, nothing else from the UA. */
 export function browserName(userAgent: string): string {
     const found = (pattern: RegExp, name: string) => {
@@ -34,8 +22,15 @@ export function browserName(userAgent: string): string {
         ?? "Unknown browser";
 }
 
-/** The prefix of the keydown `key` the page's patch times are reported as; `DevToolsPatchReceiver.KeyPrefix`. */
-export const PATCH_KEY_PREFIX = "patch:";
+/**
+ * The `key` a hidden element of the panel takes a report under: the C# component that renders the element writes it
+ * there (`data-rask-devtools-key`, and the page-errors element's `data-rask-devtools-browser-key`), so its own constant
+ * — `DevToolsFlashEmitter.SettingKeyPrefix`, `DevToolsTabIds.ShowErrorsKey`, `DevToolsPageErrorReceiver.KeyPrefix` and
+ * `.BrowserKeyPrefix`, `DevToolsPatchReceiver.KeyPrefix` — is the only copy.
+ */
+function keyOf(el: Element, attribute = "data-rask-devtools-key"): string {
+    return el.getAttribute(attribute) ?? "";
+}
 
 /** How long patch times are collected before one report carries them all, in milliseconds. */
 export const PATCH_BATCH_MS = 250;
@@ -95,7 +90,7 @@ export function installPanelClient(options: PanelClientOptions): void {
         }
         if (showErrorsWanted) {
             showErrorsWanted = false;
-            el.dispatchEvent(new KeyboardEvent("keydown", {key: SHOW_ERRORS_KEY, bubbles: true}));
+            el.dispatchEvent(new KeyboardEvent("keydown", {key: keyOf(el), bubbles: true}));
         }
     };
 
@@ -108,10 +103,10 @@ export function installPanelClient(options: PanelClientOptions): void {
         if (!el) return;
         if (!browserNamed) {
             browserNamed = true;
-            el.dispatchEvent(new KeyboardEvent("keydown", {key: BROWSER_KEY_PREFIX + browserName(navigator.userAgent), bubbles: true}));
+            el.dispatchEvent(new KeyboardEvent("keydown", {key: keyOf(el, "data-rask-devtools-browser-key") + browserName(navigator.userAgent), bubbles: true}));
         }
         for (const report of pageErrors.splice(0)) {
-            el.dispatchEvent(new KeyboardEvent("keydown", {key: PAGE_ERROR_KEY_PREFIX + JSON.stringify(report), bubbles: true}));
+            el.dispatchEvent(new KeyboardEvent("keydown", {key: keyOf(el) + JSON.stringify(report), bubbles: true}));
         }
     };
 
@@ -125,7 +120,7 @@ export function installPanelClient(options: PanelClientOptions): void {
         const el = document.querySelector("[data-rask-devtools-patch]");
         if (!el || batch.length === 0) return;
         el.dispatchEvent(new KeyboardEvent("keydown", {
-            key: PATCH_KEY_PREFIX + batch.join(","),
+            key: keyOf(el) + batch.join(","),
             bubbles: true,
         }));
     };
@@ -149,7 +144,7 @@ export function installPanelClient(options: PanelClientOptions): void {
             flashReported = true;
             const remembered = readFlashSetting();
             if (remembered !== (setting === "on")) {
-                el.dispatchEvent(new KeyboardEvent("keydown", {key: FLASH_KEY_PREFIX + (remembered ? "on" : "off"), bubbles: true}));
+                el.dispatchEvent(new KeyboardEvent("keydown", {key: keyOf(el) + (remembered ? "on" : "off"), bubbles: true}));
                 return;
             }
         }

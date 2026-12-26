@@ -48,6 +48,17 @@ public sealed class DevToolsPerfTabTests
         Assert.Empty(page.FindAll("tbody tr"));
     }
 
+    // The panel's script reports patch times under whatever the element carries (HostOverlayTests pins that side).
+    [Fact]
+    public void The_patch_receiver_carries_the_prefix_it_reads_its_reports_by()
+    {
+        var feed = new DevToolsFeed();
+
+        var page = Receiver(feed);
+
+        Assert.Equal(DevToolsPatchReceiver.KeyPrefix, page.Find("[data-rask-devtools-patch]").Attributes["data-rask-devtools-key"]);
+    }
+
     [Fact]
     public void Interactions_are_listed_newest_first_with_where_their_time_went()
     {

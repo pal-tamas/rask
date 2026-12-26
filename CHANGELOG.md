@@ -86,15 +86,16 @@ them until tagged releases begin.
   - **The development error panel is rendered in C#** (`DevErrorPanel`, one renderer for an app's fault and
     `rask dev`'s build status, every string HTML-encoded, the VS Code source links ported as they were);
     `rask-deverror.ts` keeps only placing it, the repeat count, Stack/Dismiss and the console line. The payload's
-    `devError` is now the panel's markup instead of `{kind,title,message,detail}`, the build status JSON carries
-    `html` beside its old fields, and a dismissed build-failure panel stays dismissed until the errors change.
+    `devError` is now the panel's markup instead of `{kind,title,message,detail}`, the build status JSON is
+    `{state,count,html}` (its `message` and `detail` are gone: the errors' text travels only inside the panel), and a dismissed build-failure panel stays dismissed until the errors change.
   - **The browser runtime's .NET interop types come from C#:** `rask-interop.generated.d.ts` is generated from every
     `[JSExport]`/`[JSImport]` (`InteropDeclarationTests` fails while it is stale; `RASK_UPDATE_GOLDEN=1` refreshes it),
     and a generated check holds each module to what .NET imports from it. It removed two exports C# never had
     (`EndInvokeJS`, `Paint`) and corrected `applyRender` (a MemoryView) and `bootFailed` (`detail` is `null`).
     `rask-window.d.ts` and `rask-globals.d.ts` stay hand-written: C# names that surface only as dotted strings.
-  - **DevTools' pick key prefix** is rendered by the Tree tab where the panel script reads it, so
-    `DevToolsTreeTab.PickKeyPrefix` is the only copy.
+  - **DevTools' report keys are rendered by C# where the panel script reads them:** the Tree tab's pick prefix
+    (`data-rask-devtools-picked`), and the flash setting's, the Errors request's, a page failure's, the browser name's and
+    the patch times' (`data-rask-devtools-key`, `data-rask-devtools-browser-key`), so each C# constant is the only copy.
   - **The site's code samples and guide chrome use the framework's hooks:** the copy button is `data-rask-copy` on the
     shown `<code>` (nothing is sent; "Copied!" while `data-copied`), and the guides' Chapters and "On this page"
     links are `NavLink`s to the page's own sections, lit by the section spy, with CSS smooth scrolling.

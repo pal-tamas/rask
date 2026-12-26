@@ -227,7 +227,9 @@ let flashesEl: StubEl | null = null;
 const pickedEl = new StubEl();
 // Not the tab's real prefix: the panel has to report a pick under whatever the element carries, never a copy of its own.
 pickedEl.attributes.set("data-rask-devtools-picked", "chosen~");
+// Nor are the other elements' keys: each is the one the C# component wrote on its element.
 const patchEl = new StubEl();
+patchEl.attributes.set("data-rask-devtools-key", "patched~");
 globals.window = {
     addEventListener: (type: string, handler: Handler) => panelWindowListeners.push({type, handler}),
 };
@@ -284,6 +286,7 @@ out.heardFromPanel = panelHeard > 0;
 panelPosts.length = 0;
 message(page, {channel: ch, kind: "show-errors"});
 errorsEl = new StubEl();
+errorsEl.attributes.set("data-rask-devtools-key", "show~");
 errorsEl.attributes.set("data-rask-devtools-errors", "2");
 observerCallback!();
 observerCallback!(); // unchanged: no second post, and the request is handed over once
@@ -296,6 +299,8 @@ out.showErrorsKeys = errorsEl.dispatched.map(e => e.key).join(",");
 message(page, {channel: ch, kind: "page-error", report: {kind: "page", title: "TypeError", message: "boom"}});
 message(page, {channel: ch, kind: "page-error", report: null});
 pageErrorsEl = new StubEl();
+pageErrorsEl.attributes.set("data-rask-devtools-key", "failed~");
+pageErrorsEl.attributes.set("data-rask-devtools-browser-key", "browsed~");
 observerCallback!();
 out.pageErrorKeys = pageErrorsEl.dispatched.map(e => e.key).join(",");
 out.browsers = [
@@ -342,6 +347,7 @@ out.patchPosted = patchPosts.map(m => m.kind === "patch" ? `${m.ms >= 5 && m.ms 
 panelPosts.length = 0;
 storage.set("rask.devtools.flash", "on");
 flashEl = new StubEl();
+flashEl.attributes.set("data-rask-devtools-key", "flashed~");
 flashEl.attributes.set("data-rask-devtools-flash", "off");
 observerCallback!();
 out.flashReported = flashEl.dispatched.map(e => e.key).join(",");
