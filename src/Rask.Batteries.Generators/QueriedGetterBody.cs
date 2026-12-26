@@ -322,16 +322,14 @@ internal sealed class QueriedGetterBody
         return inner.Problem is { } problem ? Refuse(at, $"reads {getter.Name}, whose body a query cannot hold: {problem}") : null;
     }
 
-    // Id, CreatedAt, …: Rask's own columns, which the table has only where the row's traits say.
+    // Id and Version: the columns Rask's own bases give a row — every row its Id, every aggregate its Version. A stamp or an
+    // ArchivedAt is the class's own declaration, a column like any other.
     private string? Framework(IPropertySymbol property, INamedTypeSymbol entity, SyntaxNode at)
     {
         var has = property.Name switch
         {
             "Id" => true,
-            "CreatedAt" => AggregateShape.StampsCreated(entity),
-            "UpdatedAt" => AggregateShape.StampsUpdated(entity),
             "Version" => AggregateShape.HasVersion(entity),
-            "DeletedAt" => AggregateShape.SoftDeletes(entity) || AggregateShape.SoftRemoves(entity),
             _ => false,
         };
 

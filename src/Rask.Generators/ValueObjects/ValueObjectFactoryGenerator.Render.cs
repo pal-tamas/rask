@@ -223,7 +223,7 @@ public sealed partial class ValueObjectFactoryGenerator
         s.AppendLine("    /// <param name=\"value\">The value as a form holds it; null when it is empty.</param>");
         s.AppendLine("    /// <returns>The messages its rules give; empty when they accept it.</returns>");
         s.AppendLine(Hidden);
-        s.Append("    public static ").Append(Messages).Append(" __Problems(").Append(held.OptionalType).AppendLine(" value)");
+        s.Append("    public static ").Append(Hides(value)).Append(Messages).Append(" __Problems(").Append(held.OptionalType).AppendLine(" value)");
         s.AppendLine("    {");
         if (held.IsValueType)
         {
@@ -232,34 +232,39 @@ public sealed partial class ValueObjectFactoryGenerator
             s.Append("            return ").Append(Rules).AppendLine(".Required();");
             s.AppendLine("        }");
             s.AppendLine();
-            s.AppendLine("        TryCreate(__given, out _, out var __problems);");
+            s.Append("        TryCreate(__given, out ").Append(Discarded(value)).AppendLine(", out var __problems);");
         }
         else
         {
-            s.AppendLine("        TryCreate(value!, out _, out var __problems);");
+            s.Append("        TryCreate(value!, out ").Append(Discarded(value)).AppendLine(", out var __problems);");
         }
 
         s.Append("        return ").Append(Rules).AppendLine(".Messages(__problems);");
         s.AppendLine("    }");
 
-        AppendCheck(s, value.Name, held.OptionalType);
+        AppendCheck(s, value, held.OptionalType);
         if (held.IsValueType && !held.Nullable)
         {
-            AppendCheck(s, value.Name, held.Type);
+            AppendCheck(s, value, held.Type);
         }
     }
+
+    // A result TryCreate makes and nobody reads: `_`, or typed as the record's own when the base's TryCreate is there too.
+    private static string Discarded(ValueObject value) => HidesBase(value) ? value.FullyQualifiedName + "? _" : "_";
 
     // The same answer, public, in the shape of a field's rule (Rask.Core.Forms.Validate<T>), so a form over a model of
     // its own asks it by name: `Ui.Input.Bind(() => m.Name).Validate(DriverName.Check)`. A value type gets it for the
     // value and for its nullable form, so it fits a field of either.
-    private static void AppendCheck(StringBuilder s, string name, string type)
+    private static void AppendCheck(StringBuilder s, ValueObject value, string type)
     {
+        var name = value.Name;
         s.AppendLine();
         s.Append("    /// <summary>What the rules of <see cref=\"").Append(name)
             .AppendLine("\" /> say against <paramref name=\"value\" />, as a field's rule: <c>.Validate(X.Check)</c>.</summary>");
         s.AppendLine("    /// <param name=\"value\">The value as the field holds it.</param>");
         s.AppendLine("    /// <returns>The messages its rules give, the same its <c>Create</c> refuses with; empty when they accept it.</returns>");
-        s.Append("    public static global::System.Collections.Generic.IEnumerable<string> Check(").Append(type).AppendLine(" value) => __Problems(value);");
+        s.Append("    public static ").Append(Hides(value)).Append("global::System.Collections.Generic.IEnumerable<string> Check(").Append(type)
+            .AppendLine(" value) => __Problems(value);");
     }
 
     // What the column is given — read when the app was compiled, so no instance (and no rule) is asked for it.

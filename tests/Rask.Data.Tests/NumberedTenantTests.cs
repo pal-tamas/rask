@@ -7,7 +7,7 @@ namespace Rask.Data.Tests;
 /// A table that already exists, mapped as it is: an identity key, a tenant numbered by an <c>int</c>, a name
 /// unique within the tenant, and none of the framework's columns.
 /// </summary>
-public sealed class Destination : Aggregate<int>, IUpdatable, IDeletable, IBelongsTo<GuidShop>
+public sealed class Destination : Aggregate<int>, IBelongsTo<GuidShop>
 {
     private Destination() { }
 
@@ -25,11 +25,16 @@ public sealed class Destination : Aggregate<int>, IUpdatable, IDeletable, IBelon
         builder.Property(d => d.Name).IsRequired().HasMaxLength(255);
         builder.HasIndex(d => new { d.Name, d.TenantId }).IsUnique();
     }
+
+    public new void Delete() => base.Delete();
 }
 
 /// <summary>The same with a <c>long</c> tenant, and a child that keeps the tenant in its own column.</summary>
-public sealed class Waybill : Aggregate<long>, IHasTimestamps, IVersioned, IDeletable, IBelongsTo<GuidShop>
+public sealed class Waybill : Aggregate<long>, IBelongsTo<GuidShop>
 {
+    public global::Rask.Values.Moment CreatedAt { get; }
+    public global::Rask.Values.Moment UpdatedAt { get; }
+
     private readonly List<WaybillLine> _lines = [];
 
     private Waybill() { }
@@ -48,6 +53,8 @@ public sealed class Waybill : Aggregate<long>, IHasTimestamps, IVersioned, IDele
     }
 
     public void Add(string goods) => _lines.Add(WaybillLine.Of(goods));
+
+    public new void Delete() => base.Delete();
 }
 
 public sealed class WaybillLine : Entity<long>

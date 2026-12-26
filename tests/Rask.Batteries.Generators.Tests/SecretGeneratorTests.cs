@@ -26,14 +26,19 @@ public class SecretGeneratorTests
             public ValueList<Pair> Pairs { get; init; } = [];
         }
 
-        public sealed class Partner : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable
+        public sealed class Partner : Aggregate<Guid>
         {
+            public Moment CreatedAt { get; }
+            public Moment UpdatedAt { get; }
+
             private Partner() { }
             public string Name { get; private set; } = "";
             public ApiKey? Token { get; private set; }
             public PartnerPassword Password { get; private set; } = null!;
             public Well? Settings { get; private set; }
             public ValueList<Well> Wells { get; private set; } = [];
+
+            public new void Delete() => base.Delete();
         }
         """;
 

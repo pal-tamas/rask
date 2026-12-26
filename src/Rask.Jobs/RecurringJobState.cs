@@ -12,8 +12,14 @@ namespace Rask.Jobs;
 /// what the create race relies on — the instance that loses gets a constraint violation either way — so
 /// nothing about the scheduling changes; the surrogate is only what lets the row have a read face.
 /// </remarks>
-public sealed class RecurringJobState : Aggregate<Guid>, IHasTimestamps, IInfrastructure
+public sealed class RecurringJobState : Aggregate<Guid>, IInfrastructure
 {
+    /// <summary>When the row was added: stamped by Rask on save, through its backing field.</summary>
+    public Moment CreatedAt { get; } = StampColumn.Unset;
+
+    /// <summary>When the row last changed: stamped by Rask on every save that changes it.</summary>
+    public Moment UpdatedAt { get; } = StampColumn.Unset;
+
     private RecurringJobState()
     {
     }
@@ -23,7 +29,7 @@ public sealed class RecurringJobState : Aggregate<Guid>, IHasTimestamps, IInfras
 
     /// <summary>When this recurring job was last enqueued (UTC), or <c>null</c> if it never has been.</summary>
 #pragma warning disable S1144 // EF materializes the column through the setter; code only moves it with ExecuteUpdate
-    public Timestamp? LastEnqueuedAt { get; private set; }
+    public Moment? LastEnqueuedAt { get; private set; }
 #pragma warning restore S1144
 
     /// <summary>Starts the bookkeeping for <paramref name="name" />, never yet enqueued.</summary>
@@ -32,6 +38,6 @@ public sealed class RecurringJobState : Aggregate<Guid>, IHasTimestamps, IInfras
         new() { Name = name };
 
     // Started as if it had just run at lastEnqueuedAt: a new schedule then waits for its next occurrence.
-    internal static RecurringJobState For(string name, Timestamp? lastEnqueuedAt) =>
+    internal static RecurringJobState For(string name, Moment? lastEnqueuedAt) =>
         new() { Name = name, LastEnqueuedAt = lastEnqueuedAt };
 }

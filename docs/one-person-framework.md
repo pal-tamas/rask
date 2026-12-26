@@ -35,7 +35,7 @@ component code runs on two hosts — you pick per project, not per component:
 
 Behind the UI, features are **vertical slices**: [`Rask.Cqrs`](cqrs.md) gives you source-generated
 commands/queries/events, and [`Rask.Data`](data.md) gives every aggregate a base with identity,
-audit stamps, opt-in soft delete, optimistic concurrency, and domain events — driven by EF Core interceptors, not
+audit stamps, opt-in archiving, optimistic concurrency, and domain events — driven by EF Core interceptors, not
 boilerplate you copy into each feature. You don't wire a mediator or write a repository; you describe the
 slice and the framework assembles it.
 
@@ -68,7 +68,7 @@ Everything a solo developer needs to go from empty folder to shipped, in the box
 |---------|--------------|
 | **[The `rask` CLI](cli.md)** | `rask new` (scaffold), `rask dev` (watch + hot reload), `rask db`, `rask deploy`. The front door. |
 | **[A CRUD vertical slice](tutorial/02-first-feature.md)** | Encapsulated entity, forms over its entries (`Form.For`), EF mapping, CQRS commands/queries, and list/create/edit pages — written once in the tutorial and repeated per feature. |
-| **[`Rask.Data`](data.md)** | `Aggregate<TId>` + EF interceptors: audit stamps, opt-in soft delete, optimistic concurrency, domain events. |
+| **[`Rask.Data`](data.md)** | `Aggregate<TId>` + EF interceptors: audit stamps, opt-in archiving, optimistic concurrency, domain events. |
 | **[`Rask.Cqrs`](cqrs.md)** | Source-generated, reflection-free CQRS/mediator — trim/AOT-safe, zero runtime scanning. |
 | **[`Rask.Jobs`](jobs.md)** | Durable background jobs on the app's own database — enqueue, delayed, and recurring, run by a hosted worker. |
 | **[`Rask.Mail`](mail.md)** | Transactional email queued in the same database and delivered by a background worker (SMTP/MailKit). |

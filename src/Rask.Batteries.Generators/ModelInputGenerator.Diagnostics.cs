@@ -17,7 +17,7 @@ public sealed partial class ModelInputGenerator
         true,
         description: "An aggregate is a consistency boundary, and the border is what one aggregate can SEE of "
                      + "another: holding nothing but an id is what makes crossing a boundary by accident "
-                     + "impossible. Another AGGREGATE has its own version, its own soft delete and its own "
+                     + "impossible. Another AGGREGATE has its own version and its own "
                      + "reads and writes, so a form post on this one must never add to it and never delete "
                      + "from it. Nothing is lost by holding the id: the generated read face carries the "
                      + "navigation the write model is not allowed to have, so the join you wanted is still one "

@@ -91,7 +91,7 @@ public sealed class PasskeyVerifierTests
                 authenticator.SignIn(RelyingPartyId, Origin, Challenge, passkey.UserId), Ceremony(), passkey, out _);
 
             Assert.NotNull(verified);
-            passkey.Used(verified.Value.SignCount, Timestamp.Now);
+            passkey.Used(verified.Value.SignCount, Moment.Now);
         }
     }
 
@@ -101,7 +101,7 @@ public sealed class PasskeyVerifierTests
     {
         using var authenticator = new TestAuthenticator { SignCount = 7 };
         var passkey = Registered(authenticator);
-        passkey.Used(7, Timestamp.Now);
+        passkey.Used(7, Moment.Now);
 
         Assert.Null(PasskeyVerifier.VerifyAssertion(
             authenticator.SignIn(RelyingPartyId, Origin, Challenge, passkey.UserId), Ceremony(), passkey, out var failure));
@@ -351,6 +351,6 @@ public sealed class PasskeyVerifierTests
             verified.Value.SignCount,
             verified.Value.BackedUp,
             "internal",
-            Timestamp.Now);
+            Moment.Now);
     }
 }

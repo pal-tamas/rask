@@ -7,8 +7,11 @@ using Rask.Tests.Shared;
 namespace Rask.Outbox.Tests;
 
 // An entity that raises an outbox event on creation.
-public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable
+public sealed class Order : Aggregate<Guid>
 {
+    public global::Rask.Values.Moment CreatedAt { get; }
+    public global::Rask.Values.Moment UpdatedAt { get; }
+
     private Order() { }
 
     public string Customer { get; private set; } = "";
@@ -63,6 +66,8 @@ public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeleta
         order.Raise(new SaboteurEvent());
         return order;
     }
+
+    public new void Delete() => base.Delete();
 }
 
 public sealed record OrderPlaced(Guid Id, string Customer) : IEvent;

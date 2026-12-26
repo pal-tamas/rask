@@ -6,14 +6,16 @@ namespace Rask.Data;
 
 /// <summary>
 ///     The children an aggregate holds, read by everyone and changed only by the aggregate itself (RASK180): its own
-///     verbs add and remove them one by one, and its generated <c>Update</c> alone makes them what a form's rows say
+///     verbs add and remove them one by one, and its <c>Update</c> opener alone makes them what a form's rows say
 ///     (RASK309).
 /// </summary>
 /// <remarks>
 ///     <code>
-/// public sealed class Supply : Aggregate&lt;SupplyId&gt;, IUpdatable
+/// public sealed partial class Supply : Aggregate&lt;SupplyId&gt;
 /// {
 ///     public HasMany&lt;SupplyPart&gt; Parts { get; } = [];
+///
+///     public void Update(UpdateRequest r) =&gt; base.Update(r);
 ///
 ///     public void Spare(SupplyPart part) =&gt; Parts.Add(part);
 /// }
@@ -23,7 +25,7 @@ namespace Rask.Data;
 ///     <para>
 ///         The generated <c>Update</c> takes the children as rows of a generated <c>{Child}Row</c>, as Rails'
 ///         <c>accepts_nested_attributes_for</c> does: a row whose <c>Id</c> is a child's writes that child, a row with none
-///         adds one, a child no row names goes. Nothing else writes the whole list — a hand-written one is RASK309.
+///         adds one, a child no row names goes (its <c>Deleting</c> asked), and no rows at all keep them. Nothing else writes the whole list — a hand-written one is RASK309.
 ///     </para>
 ///     <para>
 ///         Declared <c>{ get; } = [];</c>, the one way (RASK201 reports <c>= new()</c> and a <c>partial</c>

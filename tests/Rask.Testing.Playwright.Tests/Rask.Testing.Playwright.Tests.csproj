@@ -5,7 +5,7 @@
     of its own, waited for, ended — and the data a site arranges on the app's database (RaskSiteArrangeTests). It runs
     Rask.Testing.Fixture.App the way an app's own E2E project runs its app: referenced, and started by RaskSite<Program>.
     The journey helpers drive that app in Chromium (GuestbookJourneyTests), which RaskSite installs on first use; the
-    walks are in Rask.Server.E2E.Tests (RaskSiteWalkTests). SignInProbeTests use Playwright's request API, hence the
+    walks too (RaskSiteWalkTests). SignInProbeTests use Playwright's request API, hence the
     package reference of its own (the driver is copied by its build targets).
   -->
   <PropertyGroup>

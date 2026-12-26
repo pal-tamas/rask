@@ -9,14 +9,17 @@ public class ImpliedTypedIdPipelineTests
 {
     private const string Fleet = """
         using System;
+        using System.Threading.Tasks;
         using Rask.Data;
 
         namespace Fleet.Garage
         {
-            public sealed class Vehicle : Aggregate<VehicleId>, IVersioned, IUpdatable
+            public sealed partial class Vehicle : Aggregate<VehicleId>
             {
                 private Vehicle() { }
                 public string Plate { get; private set; } = "";
+
+                public static Task<Vehicle> Create(CreateRequest r) => Create<Vehicle>(r);
             }
         }
 
@@ -24,9 +27,14 @@ public class ImpliedTypedIdPipelineTests
         {
             using Fleet.Garage;
 
-            public sealed class Fueling : Aggregate<FuelingId>, IUpdatable
+            public sealed partial class Fueling : Aggregate<FuelingId>
             {
                 private Fueling() { }
+
+                public static Task<Fueling> Create(CreateRequest r) => Create<Fueling>(r);
+
+                public void Update(UpdateRequest r) => base.Update(r);
+
                 public decimal Litres { get; private set; }
                 public BelongsTo<Vehicle>? Vehicle { get; private set; }
                 public BelongsTo<Vehicle> Tanker { get; private set; }
@@ -100,7 +108,7 @@ public class ImpliedTypedIdPipelineTests
 
             namespace Fleet.Stations
             {
-                public sealed class Station : Aggregate<StationId>, IUpdatable
+                public sealed class Station : Aggregate<StationId>
                 {
                     private Station() { }
                     public string Name { get; private set; } = "";
@@ -109,9 +117,12 @@ public class ImpliedTypedIdPipelineTests
 
             namespace Fleet.Cards
             {
-                public sealed class Card : Aggregate<CardId>, IUpdatable
+                public sealed partial class Card : Aggregate<CardId>
                 {
                     private Card() { }
+
+                    public static System.Threading.Tasks.Task<Card> Create(CreateRequest r) => Create<Card>(r);
+
                     public BelongsTo<Fleet.Stations.Station>? Home { get; private set; }
                     public HasMany<Swipe> Swipes { get; } = [];
 
@@ -153,7 +164,7 @@ public class ImpliedTypedIdPipelineTests
 
             namespace Shop.Companies
             {
-                public sealed class Company : Aggregate<CompanyId>, IUpdatable, IBelongsTo<Shop.Tenants.Tenant>
+                public sealed class Company : Aggregate<CompanyId>, IBelongsTo<Shop.Tenants.Tenant>
                 {
                     private Company() { }
                     public Tenants.TenantId? TenantId { get; private set; }
@@ -170,11 +181,13 @@ public class ImpliedTypedIdPipelineTests
 
             namespace Shop.Auth
             {
-                public sealed class LoginSession : Aggregate<LoginSessionId>, IDeletable
+                public sealed class LoginSession : Aggregate<LoginSessionId>
                 {
                     private LoginSession() { }
                     public Users.UserId UserId { get; private set; }
                     public Users.UserId? ActingFor { get; private set; }
+
+                    public new void Delete() => base.Delete();
                 }
 
                 public static class Reads

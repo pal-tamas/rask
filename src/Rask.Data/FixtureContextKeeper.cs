@@ -116,7 +116,7 @@ internal sealed class FixtureContextKeeper : SaveChangesInterceptor, IDbTransact
             return;
         }
 
-        // Last in the chain, so the soft delete and the stamps are already what is written.
+        // Last in the chain, so the stamps are already what is written.
         List<Written> written =
         [
             .. context.ChangeTracker.Entries()

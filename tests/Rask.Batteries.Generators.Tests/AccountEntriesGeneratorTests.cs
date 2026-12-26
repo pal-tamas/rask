@@ -24,7 +24,7 @@ public class AccountEntriesGeneratorTests
 
             public static class Calls
             {
-                public static async Task Run(Guid id, int version)
+                public static async Task Run(Guid id, Rask.Values.RowVersion version)
                 {
                     User made = await User.Create("anna@shop.test", "Password1", "Kovács Anna");
                     User named = await User.Create("anna@shop.test", "Password1", "Kovács Anna", phone: "+36 1 234 5678");
@@ -52,7 +52,7 @@ public class AccountEntriesGeneratorTests
             "global::Rask.Auth.AccountEntries.Create<global::Shop.User, global::System.Guid>(UserOperations.__Rule0, name, password, __aggregate => __aggregate.__DefaultUpdate(fullName, phone), cancellationToken);",
             generated, StringComparison.Ordinal);
         Assert.Contains(
-            "Update(global::System.Guid id, int version, string name, string? password, string fullName, string? phone = default, global::System.Threading.CancellationToken cancellationToken = default) =>",
+            "Update(global::System.Guid id, global::Rask.Values.RowVersion version, string name, string? password, string fullName, string? phone = default, global::System.Threading.CancellationToken cancellationToken = default) =>",
             generated, StringComparison.Ordinal);
         Assert.Contains(
             "Update(global::System.Guid id, string name, string? password, string fullName, string? phone = default, global::System.Threading.CancellationToken cancellationToken = default) =>",
@@ -110,7 +110,7 @@ public class AccountEntriesGeneratorTests
     }
 
     [Fact]
-    public void A_user_that_writes_its_own_create_keeps_it_and_still_gets_the_update_and_the_delete()
+    public void A_user_that_opens_its_own_create_keeps_it_and_still_gets_the_update_and_the_delete()
     {
         var run = Run("""
             using System;
@@ -122,7 +122,7 @@ public class AccountEntriesGeneratorTests
                 {
                     public string FullName { get; private set; } = "";
 
-                    private static User Create(string fullName) => new() { FullName = fullName };
+                    public static System.Threading.Tasks.Task<User> Create(string fullName) => Create<User>(() => new User { FullName = fullName });
                 }
             }
             """);

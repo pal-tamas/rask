@@ -2,21 +2,32 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Rask.Providers.E2E.Tests;
 
-/// <summary>A crew that keeps watch at a berth: an aggregate a watch refers to, named by its <c>Name</c>; deleted, it stays as a marked row.</summary>
-public sealed class WatchCrew : Aggregate<Guid>, ISoftDeletes
+/// <summary>
+///     A crew that keeps watch at a berth: an aggregate a watch refers to, named by its <c>Name</c>. Archived, it stays
+///     as it was; taken off the roster, the context's own filter hides it from every read.
+/// </summary>
+public sealed class WatchCrew : Aggregate<Guid>
 {
     private WatchCrew() { } // EF materialization
 
     public string Name { get; private set; } = "";
 
+    public Moment? ArchivedAt { get; }
+
+    public bool OffRoster { get; private set; }
+
     public static WatchCrew Named(string name) => new() { Name = name };
+
+    public new void Archive() => base.Archive();
+
+    public void TakeOffRoster() => OffRoster = true;
 }
 
 /// <summary>The days a watch is kept: from a day, to the day it is handed over (that day no longer its), or open.</summary>
 public sealed record WatchDays(DateOnly From, DateOnly? To);
 
 /// <summary>A crew's watch at a berth — one crew per berth at a time — titled by the crew it belongs to.</summary>
-public sealed class BerthWatch : Aggregate<Guid>, IDeletable
+public sealed class BerthWatch : Aggregate<Guid>
 {
     private BerthWatch() { } // EF materialization
 
@@ -44,7 +55,12 @@ public sealed class BerthWatchDbContext(DbContextOptions<BerthWatchDbContext> op
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema(Database.IsSqlite() ? null : Schema);
-        modelBuilder.Entity<WatchCrew>(b => b.Property(c => c.Name).HasMaxLength(40));
+        modelBuilder.Entity<WatchCrew>(b =>
+        {
+            b.Property(c => c.Name).HasMaxLength(40);
+            // A filter of the app's own: a crew off the roster is read by nobody, while a watch still points at its row.
+            b.HasQueryFilter(c => !c.OffRoster);
+        });
         modelBuilder.Entity<BerthWatch>(b =>
         {
             b.Property(w => w.Berth).HasMaxLength(20);
@@ -58,8 +74,8 @@ public sealed class BerthWatchDbContext(DbContextOptions<BerthWatchDbContext> op
 
 /// <summary>
 ///     The row an exclusive range's refusal names, on every provider: a <c>[Title] BelongsTo&lt;X&gt;</c> names it by the
-///     row it points at — "This period overlaps North Crew, …" — read once by its key; and a refusal whose title row
-///     cannot be read (a deleted crew) names the row by its type instead, with no exception.
+///     row it points at — "This period overlaps North Crew, …" — read once by its key, an archived crew too; and a refusal
+///     whose title row cannot be read (a crew the context's filter hides) names the row by its type instead, with no exception.
 /// </summary>
 public abstract class ExclusiveTitleParityTests(ProviderLeg leg) : ParityTests<BerthWatchDbContext>(leg)
 {
@@ -91,8 +107,8 @@ public abstract class ExclusiveTitleParityTests(ProviderLeg leg) : ParityTests<B
         await SaveAsync(BerthWatch.Of(north, "B-1", Day, null));
         await using (var db = Open())
         {
-            // The crew is deleted — marked, so the watch's id still points at its row — and no read sees it any more.
-            db.Remove(await db.Set<WatchCrew>().SingleAsync(c => c.Id == north.Id, Ct));
+            // The crew is taken off the roster — its row stays, so the watch's id still points at it — and no read sees it any more.
+            (await db.Set<WatchCrew>().SingleAsync(c => c.Id == north.Id, Ct)).TakeOffRoster();
             await db.SaveChangesAsync(Ct);
         }
 
@@ -100,6 +116,27 @@ public abstract class ExclusiveTitleParityTests(ProviderLeg leg) : ParityTests<B
 
         var said = Assert.Single(refused.Errors["Days"]);
         Assert.StartsWith("This period overlaps Berth watch, ", said, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task An_overlap_names_the_watch_by_its_crew_though_the_crew_is_archived()
+    {
+        RequireServer();
+        var north = WatchCrew.Named("North Crew");
+        var south = WatchCrew.Named("South Crew");
+        await SaveAsync(north, south);
+        await SaveAsync(BerthWatch.Of(north, "B-1", Day, null));
+        await using (var db = Open())
+        {
+            // Archived, the crew is still the row the watch points at: an old record names what it named.
+            (await db.Set<WatchCrew>().SingleAsync(c => c.Id == north.Id, Ct)).Archive();
+            await db.SaveChangesAsync(Ct);
+        }
+
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => SaveAsync(BerthWatch.Of(south, "B-1", Day.AddDays(1), Day.AddDays(2))));
+
+        var said = Assert.Single(refused.Errors["Days"]);
+        Assert.StartsWith("This period overlaps North Crew, ", said, StringComparison.Ordinal);
     }
 
     private protected override BerthWatchDbContext Open() => Leg.Open<BerthWatchDbContext>(o => new BerthWatchDbContext(o));

@@ -15,16 +15,19 @@ namespace Rask.Auth.TypedId.Tests;
 ///     Generic, so no generator takes it for this project's user or a second tenant.
 /// </summary>
 /// <typeparam name="TShape">Unused: what keeps the type out of the generators.</typeparam>
-public sealed class GuidUser<TShape> : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable, IAccount
+public sealed class GuidUser<TShape> : Aggregate<Guid>, IAccount
 {
+    public global::Rask.Values.Moment CreatedAt { get; }
+    public global::Rask.Values.Moment UpdatedAt { get; }
+
     // The account's members as the build generates them into a user: a generic class gets none, so they are written here.
     public string Email { get; private set; } = "";
 
     public PasswordHash Password { get; private set; } = PasswordHash.None;
 
-    public Rask.Values.Timestamp? EmailConfirmedAt { get; private set; }
+    public Rask.Values.Moment? EmailConfirmedAt { get; private set; }
 
-    public Rask.Values.Timestamp? PasswordChangedAt { get; private set; }
+    public Rask.Values.Moment? PasswordChangedAt { get; private set; }
 
     public IReadOnlyList<string> Roles { get; private set; } = [];
 
@@ -43,6 +46,8 @@ public sealed class GuidUser<TShape> : Aggregate<Guid>, IHasTimestamps, IVersion
     IEnumerable<System.Security.Claims.Claim> IAccount.Claims() => [];
 
     void IAccount.Write(AccountWrite write) => Email = write.Email ?? Email;
+
+    public new void Delete() => base.Delete();
 }
 
 /// <summary>The tenant as the app had it: keyed by a Guid.</summary>
@@ -86,8 +91,8 @@ internal sealed class BeforeTypedIds(DbContextOptions<BeforeTypedIds> options) :
 /// </summary>
 public sealed class TypedIdMigrationTests
 {
-    // What the generated registration of a non-generic account says: the account's IHasTimestamps, IVersioned and
-    // IDeletable.
+    // What the generated registration of a non-generic account says: the account's generated CreatedAt and UpdatedAt,
+    // its Version and its public Delete().
     static TypedIdMigrationTests() =>
         ConventionRegistry.Declare(
             typeof(GuidUser<BeforeTypedIds>),
@@ -99,9 +104,11 @@ public sealed class TypedIdMigrationTests
         using var before = new BeforeTypedIds(SqlServer<BeforeTypedIds>());
         using var after = new TypedDb(SqlServer<TypedDb>());
 
+        // The tenant declares an ArchivedAt for the archive tests (TypedAccountTests): its column is no part of the move.
         var operations = after.GetService<IMigrationsModelDiffer>().GetDifferences(
             before.GetService<IDesignTimeModel>().Model.GetRelationalModel(),
-            after.GetService<IDesignTimeModel>().Model.GetRelationalModel());
+            after.GetService<IDesignTimeModel>().Model.GetRelationalModel())
+            .Where(static o => o is not AddColumnOperation { Name: "archived_at" });
 
         // The account of a tenant is filtered by it on every read, so it is indexed by it as every table of the tenant is.
         Assert.Equal(2, operations.Count);

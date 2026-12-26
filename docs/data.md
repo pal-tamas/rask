@@ -73,6 +73,7 @@ await Product.OrderBy(p => p.Name).Select(p => p.Name);   // reads one column
 await Product.Single(id);                                 // by id — throws NotFound naming the id when there is no such row
 await Product.SingleOrDefault(id);                        // …or null instead
 await Product.Where(p => p.Name.Contains(typed));         // a Text searched as itself: the column's LIKE, no .Value
+await Product.Where(p => p.Active).WithArchived();        // archived rows too (see below)
 await Product.First(p => p.Name == "Anvil");
 await Product.SingleOrDefault(p => p.Name == "Anvil");    // null for none, throws for two
 await Product.Count(p => p.Active);
@@ -84,7 +85,7 @@ await foreach (var p in Product.AsAsyncEnumerable()) { }
 **One row by its id** is `Product.Single(id)` and `Product.SingleOrDefault(id)` — on the read face of every aggregate,
 and of every child keyed by an `Id`, taking that type's own id (`DriverId`, not `DriverId?`). `Single(id)` throws
 `NotFound` naming the id as `Find(id)` does ("No such product: 42."), `SingleOrDefault(id)` answers null; both read
-through the tenant in flight and the soft delete, so another tenant's id is no row. `Find(id)` stays the load of the
+through the tenant in flight and without archived rows, so another tenant's id is no row. `Find(id)` stays the load of the
 aggregate for a change. A filter by the id written out — `Product.Where(p => p.Id == id).First()`,
 `(await Product.Where(p => p.Id == id)).SingleOrDefault()` — is [RASK299](diagnostics.md#rask299), whose Fix all
 writes the call.
@@ -120,7 +121,7 @@ A select over another table — a company, a driver, a vehicle — asks the read
 write the same three helpers for it: the row the form holds, a page of rows for what was typed, and how many there are.
 The read face of every aggregate of the app has them, and so does every child entity keyed by an `Id` — a shooter's
 pistol, a supply's part — read, as every read of a child is, [through its parent's tenant](multi-tenancy.md#a-child-belongs-to-its-roots-tenant)
-and soft delete (a battery package's own tables, built `RaskReadFacesOnly`, do not — nothing picks a stored file or a
+and archiving (a battery package's own tables, built `RaskReadFacesOnly`, do not — nothing picks a stored file or a
 queued job, and Rask.Storage must not reference Rask.Core):
 
 ```csharp
@@ -136,7 +137,7 @@ await Company.Where(c => c.Active).Choices(c => c.Id, c => c.Name).Page(typed, 0
   the app's language's order ([text in the app's language](#app-wide-model-rules-one-iraskmodel)), then by id, so
   the pages follow on and no row is on two. `Total` is how many the search finds; it is read only when the page
   cannot say it. `Picked` names the rows the picker holds whether or not they are on this page, in the order given.
-- **Through the tenant in flight and the soft delete**, as every read is: an id of another tenant's row — a post, a
+- **Through the tenant in flight**, as every read is, and without the [archived](#archived-rows) rows — except the one a picker holds (`Choice(id)`, `Picked` name it whatever became of it): an id of another tenant's row — a post, a
   stale link — is answered with nothing, by `Choice` and in `Picked`. So `Choice(id) is null` is also the check that
   an id is one the reader may pick; a save asks the same of every reference it sets
   ([multi-tenancy.md](multi-tenancy.md#a-reference-names-a-row-of-the-same-tenant)).
@@ -332,8 +333,11 @@ Every navigation the read face infers also works backwards: the **target** gets 
 at it. A distribution moves fuel from one fueling to another, and holds nothing but their ids:
 
 ```csharp
-public sealed class Distribution : Aggregate<string>, IDeletable
+public sealed partial class Distribution : Aggregate<string>
 {
+    public static Task<Distribution> Create(CreateRequest r) => Create<Distribution>(r);
+    public new void Delete() => base.Delete();
+
     public string FromFuelingId { get; private set; } = "";
     public string ToFuelingId { get; private set; } = "";
     public decimal Quantity { get; private set; }
@@ -368,7 +372,7 @@ A name of EF's own, `WithMany("TotalOf")`, cannot be given instead: EF refuses a
 behind it, and an aggregate holds ids, not navigations.
 
 The collection is an `IReadOnlyList<DistributionRead>`, and it exists exactly when the navigation it mirrors does,
-inferred by the same rules. **Its rows go through their own filters**: a soft-deleted distribution is not in it, and
+inferred by the same rules. **Its rows go through their own filters**: an archived distribution is not in it, and
 when the referencing aggregate says `IBelongsTo<Tenant>`, only the current tenant's rows are, even if the target is shared by
 every tenant. The target keeps its own filters too, so another tenant's fueling and the rows pointing at it never
 appear. A name the target's face already uses — a column, a navigation, a child collection — or one that two ids
@@ -430,8 +434,8 @@ Product product = await Product.Find(id);   // whole, children loaded — NotFou
 Product? maybe = await Product.FindOrDefault(id);   // null when none
 ```
 
-`Find` is a filtered query by key, not EF Core's `Find` — which **bypasses query filters** and would return a
-soft-deleted row that `Where` hides. Both spellings agree: a soft-deleted or another tenant's row is not there —
+`Find` is a filtered query by key, not EF Core's `Find` — which **bypasses query filters** and would return an
+archived row that `Where` hides. Both spellings agree: an archived or another tenant's row is not there —
 `FirstOrDefault()`/`FindOrDefault(id)` return `null`, and `First()`/`Find(id)` throw `NotFound`, which Rask
 answers by itself ([not there](lifecycle.md#not-there-notfound)): the app's not-found page and a 404 for a
 page, a 404 problem for an endpoint, and nothing for a handler — the row is gone, the page stays. No `catch` is written.
@@ -466,6 +470,30 @@ var byMonth = await Product.Query((q, ct) =>
      .Select(g => new { Month = g.Key, Total = g.Sum(p => p.Price.Amount) })
      .ToListAsync(ct));
 ```
+
+### Archived rows
+
+A table whose class declares [`public Moment? ArchivedAt { get; }`](domain.md#archiving-archivedat) has an `ArchivedAt` column, and an archived row is out
+of the way: left out of every read of the read face — `Where`, `Select`, `All`, a total, a read by id — and of every
+picker (`Choices`, `ChoicePage`), so nothing new can pick it.
+
+```csharp
+await Lorry.Where(l => l.Plate.StartsWith("ABC"));              // in use only
+await Lorry.Where(l => l.Plate.StartsWith("ABC")).Archived();   // archived only
+await Lorry.Where(l => l.Plate.StartsWith("ABC")).Archived(showArchived);   // a list filter's switch: only archived, or only in use
+await Lorry.Where(l => l.Plate.StartsWith("ABC")).WithArchived();           // both (what IgnoreQueryFilters() means)
+```
+
+What still sees an archived row:
+
+- **A navigation from another row**: an old fueling still names the lorry it was made for, archived since.
+- **A picker's held value**: `Choice(id)` and `page.Picked` name the row a form holds whatever became of it; the page
+  offers only the rows in use.
+- **The aggregate's own load** — `X.Find`, an editor — so an archived row can be read and
+  [restored](domain.md#archiving-archivedat); a write to it is refused with `Archived`, `Restore` aside.
+
+It is **not an EF Core query filter**, deliberately: a filter on a navigation's target would drop the rows that
+reference it. Rask applies it to the queries of the read face, not to the model.
 
 ### Rows read for update: `ForUpdate()`
 
@@ -519,8 +547,15 @@ A filter several pages share — Rails' `scope :in_stock`, Laravel's `#[Scope]` 
 that returns the query, unrun. `Product.Where(…)` returns a `ModelQuery<ProductRead>`, so that is the type:
 
 ```csharp
-public sealed class Product : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
+public sealed partial class Product : Aggregate<Guid>
 {
+    public static Task<Product> Create(CreateRequest r) => Create<Product>(r);
+    public void Update(UpdateRequest r) => base.Update(r);
+    public new void Delete() => base.Delete();
+
+    public Moment CreatedAt { get; }
+    public Moment UpdatedAt { get; }
+
     public string Name { get; private set; } = "";
     public int Stock { get; private set; }
 
@@ -664,7 +699,7 @@ var drivers = await Fueling.All.Distinct(f => f.DriverId);    // the drivers a f
   reads that one column and hands back its values (an `IReadOnlySet<TKey>`), never rows — a model query has no
   parameterless `Distinct()` of rows, and LINQ's own on an `IQueryable` (`AsQueryable().Distinct()`) is untouched.
 
-Each step reads the tenant and soft-delete filters as any query does. `FilterBetween`, `FilterIn` and `SortBy` are on any
+Each step reads the tenant filter and leaves out archived rows as any query does. `FilterBetween`, `FilterIn` and `SortBy` are on any
 `IQueryable` too — `Product.AsQueryable()`, an EF Core set — as `ListQueryableExtensions`. On an EF Core set `SortBy`
 ties by the key as well; on `AsQueryable()` it cannot see the key yet, so end the order yourself (`.ThenBy(p => p.Id)`).
 
@@ -700,7 +735,7 @@ public sealed partial class ProductsPage : Component
 A list spanning two aggregates is possible here, because the read face carries the navigation:
 `OrderBy(o => o.Customer.Name)` needs nothing declared. Where there is no navigation — a bare id — another read
 face can be used inside the LINQ as a lookup, and it runs as a subquery of the same SQL statement, its own
-filters (soft delete, tenant) included:
+filters (tenant, archived rows) included:
 
 ```csharp
 Vehicle.AsQueryable().OrderBy(v => VehicleGroup.AsQueryable()
@@ -721,6 +756,7 @@ extension methods, and EF applies them only to its own query provider — called
 
 ```csharp
 Product.Include(p => p.Reviews).AsQueryable();        // ✓ travels with the queryable
+Product.WithArchived().AsQueryable();                 // ✓ archived rows too
 Product.AsSplitQuery().AsQueryable();                 // ✓ travels too
 
 Product.AsQueryable().Include(p => p.Reviews);        // ✗ compiles, loads no reviews
@@ -831,7 +867,7 @@ Rask template enforces. A `using` written *inside* a namespace is searched first
 One trait partitions a table by tenant. Opt-in, so a table that does not name it is one table for everybody:
 
 ```csharp
-public sealed class Invoice : Aggregate<Guid>, IHasTimestamps, IBelongsTo<Tenant> { }
+public sealed class Invoice : Aggregate<Guid>, IBelongsTo<Tenant> { public Moment CreatedAt { get; } }
 
 var invoices = await Invoice.OrderByDescending(i => i.CreatedAt).Take(20);   // this tenant's
 ```
@@ -883,8 +919,8 @@ made in the factory with `XId.Create()`, a time-ordered version-7 `Guid`, and Ra
 ([choosing the key](domain.md#choosing-the-key-a-typed-id-over-a-guid)); an `int` or a `long`, or a typed id over one,
 is the database's identity, produced on insert, unless `Configure` says `b.Property(x => x.Id).ValueGeneratedNever()`.
 
-It runs **last** — after Rask's conventions — so it can extend them or overrule them, replacing the
-soft-delete query filter or dropping the concurrency token. It is optional; an entity without one is
+It runs **last** — after Rask's conventions — so it can extend them or overrule them, overruling
+a query filter or dropping the concurrency token. It is optional; an entity without one is
 mapped by convention. An index declared here is kept exactly as written — on a
 [tenant-scoped](multi-tenancy.md#an-index-is-what-you-write) table too, which gets its tenant's own index only when
 [none of its indexes starts with `TenantId`](multi-tenancy.md#every-tenant-table-is-indexed-by-its-tenant).
@@ -1524,7 +1560,7 @@ refuse — a legacy schema's `0` for a `HardwareNumber(int Value) : Integer(Valu
 clock, in UTC**: `SYSUTCDATETIME()` on SQL Server (`TODATETIMEOFFSET(…, 0)` for a `DateTimeOffset`), `now()` on
 PostgreSQL, `strftime('%Y-%m-%d %H:%M:%f', 'now')` on SQLite — the text a `DateTime` is stored as there. It is the
 moment the database writes the row, on the database server; `Clock.Fake` does not move it. A row Rask writes takes
-its moment from the entity, which reads `Clock.Now` — an aggregate's `IHasTimestamps` are stamped that way.
+its moment from the entity, which reads `Clock.Now` — an aggregate's declared `CreatedAt` and `UpdatedAt` are stamped that way.
 
 There is no other clock default: a column of moments defaults to `Clock.Now` (or `Clock.Now.UtcDateTime`
 for a `DateTime`). Any other initializer is C#-only, with no column default ([RASK304](diagnostics.md#rask304)); `Clock.Today` too. SQLite cannot add a column whose default is an expression, so there the clock column must exist from the start. In an app that keeps moments as
@@ -1653,7 +1689,13 @@ that names no language leaves them to the visitor's.
 - **A context that already tracks the referencing row refuses before the database does.** EF Core throws an
   `InvalidOperationException` from `Remove` itself for a required relationship that does not cascade.
   `Trailer.Delete(id, db: context)` answers that with the same sentence (the two types' names when the relationship has no sentence); a plain `context.Remove(trailer)` is
-  EF Core's own and keeps its exception — delete in a context that is not holding the referencing rows.
+  EF Core's own and keeps its exception — delete in a context that is not holding the referencing rows. An
+  **optional** reference EF Core does not refuse: it would null the tracked row's key and save it, writing another
+  aggregate behind its back — so `Trailer.Delete(…)` refuses that row too, with the same sentence, as the database
+  refuses the rows the context does not track.
+- **A nullable `BelongsTo` that says `ClearsOnDelete()` is cleared instead of refusing** — in the same save, each
+  referencing aggregate loaded whole, its rules asked and its `XUpdated` raised
+  ([deleting across the border](domain.md#aggregate-boundaries)); a row it did not clear (another tenant's) still refuses.
 - **`OnDelete(behavior)` with no string is still EF Core's own**, and such a relationship has no sentence of its own. The
   string is also accepted when the relationship is written from the other end (`HasOne<Trailer>().WithMany()`)
   and on a one-to-one.
@@ -1664,8 +1706,6 @@ that names no language leaves them to the visitor's.
   exists the constraint's name in the database has to be the one in the model
   (`FK_{Dependent}_{Principal}_{Column}`, or `HasConstraintName("…")`) for the relationship's sentence to be
   found; under any other name `ValidationInUse` answers.
-- **A soft delete is never refused.** An aggregate that says `ISoftDeletes` keeps its row, so
-  the database is not asked and the rows that reference it stay as they are.
 - **The other side — a key that points at no row — is told under the key**: see
   [what a missing reference says](#what-a-missing-reference-says).
 
@@ -1700,7 +1740,7 @@ await fueling.Save();                           // UnprocessableContent: Vehicle
   key to refuse it, so the [entry asks it](domain.md#an-operation-run-as-one-write) before the step: one query per
   aggregate, a failure under the parameter (`Products[2]`). The save does not ask again for an id found there.
 - **A dry run asks the same** — a form over the aggregate or the operation — as queries, since it never writes: one per
-  referenced table, through its filters, so a soft-deleted row is not there to pick either.
+  referenced table, through its filters, so an archived row is not there to pick either.
 
 ### How long between two dates, in a query
 
@@ -1765,7 +1805,7 @@ time does. An existing SQLite database with `DateTimeOffset` columns gets the co
 A `Moment` value object is the same instant on all three, **stored as UTC** (unless the app [keeps the wall clock](#how-moments-are-stored-utc-or-the-wall-clock)): the column holds `.Utc` — every
 tick of it, the two `02:30`s of an October night kept apart — and the row comes back as that instant, `.Utc`: time is
 always UTC, in the column and in the code. A query compares moments — `Where(f => f.At > since)` with a moment
-`since` (`FuelingMoment.Create(cutoff.UtcDateTime)`, `Timestamp.At(Clock.Now)`), or its `.Utc` with an instant —
+`since` (`FuelingMoment.Create(cutoff.UtcDateTime)`, `Moment.At(Clock.Now)`), or its `.Utc` with an instant —
 `Where(f => f.At.Utc > Clock.Now.AddDays(-7))`, `MinAsync(f => f.At.Utc)` — the column itself either way, an index
 seek; a local time typed by a
 person is made one first with `FromLocal` ([Moment and Day](domain.md#moment-and-day)). A moment's day reads the
@@ -1841,14 +1881,14 @@ calendar day as a `Day` ([RASK147](diagnostics.md#rask147) points at each one); 
 says how it is stored with `HasConversion(…)`. A table that is no entity of the domain is left as Npgsql maps it. No
 name and no namespace is exempt: Rask's own tables hold their times as moments too (see below).
 
-**Rask's own times are moments.** `CreatedAt`, `UpdatedAt` and `DeletedAt` on every entity, and the times of Rask's
-own tables — a job's `RunAt`, a session's `ExpiresAt`, a queued mail's `ProcessedAt` — are a `Timestamp`, the
-framework's own `Moment` (`Rask.Values.Timestamp`), stored as the UTC instant on every database: `.Utc` is the
+**Rask's own times are moments.** `CreatedAt`, `UpdatedAt` and `ArchivedAt` on every entity, and the times of Rask's
+own tables — a job's `RunAt`, a session's `ExpiresAt`, a queued mail's `ProcessedAt` — are a `Moment`
+(`Rask.Values.Moment`, Rask's one instant type), stored as the UTC instant on every database: `.Utc` is the
 instant, `.Day` its day in `Clock.Zone`, `Format.Moment(stamp)` what a person reads. Rask always wrote these columns as UTC, so the upgrade changes
 the CLR type only: the next migration has no operation for them, and no row is rewritten. In a query they are moments
-like any other — `OrderByDescending(p => p.CreatedAt)`, `p.CreatedAt >= since` with a `Timestamp since`,
-`EF.Property<Timestamp>(p, Columns.CreatedAt)` for a shadow column, `.Day` for the day in `Clock.Zone`. A read face holds
-one as the `Timestamp` it is — UTC, never a wall-clock `DateTime` — as it holds any moment.
+like any other — `OrderByDescending(p => p.CreatedAt)`, `p.CreatedAt >= since` with a `Moment since`,
+`EF.Property<Moment>(p, Columns.CreatedAt)` for a shadow column, `.Day` for the day in `Clock.Zone`. A read face holds
+one as the `Moment` it is — UTC, never a wall-clock `DateTime` — as it holds any moment.
 
 ### How moments are stored: UTC or the wall clock
 
@@ -1889,8 +1929,8 @@ names two instants, and a row holding `02:30` that night reads back as the first
 everywhere ([`FromLocal`](domain.md#moment-and-day), SQL Server's `AT TIME ZONE`). Ordering by the column orders that
 hour's rows by wall time, so the second `02:30` sorts with the first.
 
-**`Timestamp`s are UTC under both.** `CreatedAt`, `UpdatedAt`, `DeletedAt` and every time in Rask's own tables (jobs,
-outbox, sessions, cache, logs, mail) are `Timestamp`s that Rask always wrote as UTC, so they stay UTC: no rewrite under
+**`Moment`s are UTC under both.** `CreatedAt`, `UpdatedAt`, `ArchivedAt` and every time in Rask's own tables (jobs,
+outbox, sessions, cache, logs, mail) are `Moment`s that Rask always wrote as UTC, so they stay UTC: no rewrite under
 either mode, and a job's `RunAt` stays monotonic across the October hour. A moment inside a JSON document keeps its
 instant with its `Z` under both.
 
@@ -1989,7 +2029,7 @@ not each name's. All or none: when one is not granted, the ones already taken ar
 
 ## Optimistic concurrency
 
-An `IVersioned` aggregate's `Version` is an EF Core concurrency token, bumped on every save that changes the
+Every aggregate's `Version` is an EF Core concurrency token, bumped on every save that changes the
 aggregate or any of its children. The writes check it for you, against the version the caller **read** — a freshly
 loaded row's version is whatever the database holds now, which would make every check pass:
 
@@ -2016,7 +2056,7 @@ answers with what that says:
 - **The step refuses there** — a `Conflict` the method throws, `Saving()`, `Creating()`, `Updating(changed)` or `Deleting()`, a store rule
   (a unique value, a reference) asked as a query: the caller hears that refusal — still a `Stale`, carrying the step's
   sentence and its fields — *This period is already closed.*
-- **There is no row any more** — deleted, or soft-deleted, meanwhile: *Someone else deleted this in the meantime.*
+- **There is no row any more** — deleted meanwhile: *Someone else deleted this in the meantime.*
   (`RaskString.ValidationDeletedSince`).
 - **The step would go through**: the concurrency refusal stands — the reader reviews what changed and saves again.
 
@@ -2043,7 +2083,7 @@ the interceptors. A class that does not derive from `Entity<TId>` stays an ordin
 Registering an `IDbContextFactory<YourContext>` is all it takes at the app level. Rask binds
 the model surface and every database-backed battery to the context you registered, and
 `RaskAppDbContext` is never constructed. Call `modelBuilder.ApplyRaskConventions(this)` from its
-`OnModelCreating` to keep the query filters (soft delete where an aggregate opts in, and the
+`OnModelCreating` to keep the query filter (the
 [tenant](multi-tenancy.md)) and the concurrency tokens, or `ModelRegistry.Apply(modelBuilder)` to keep every
 declared entity mapped as well. A context with a tenant-scoped table implements `ITenantScoped`, as
 `RaskDbContext` does; the parameterless `ApplyRaskConventions()` is for one without.
@@ -2154,8 +2194,9 @@ host.Services.AddRaskCqrs();
 ## Mapping tables that already exist
 
 An app that already has a database — its own `DbContext`, its own classes, its own migrations — can model
-its domain with aggregates over the tables it has, with **no migration**. A bare aggregate carries no column of
-the framework's, so the work is naming only the traits the table really has, on the entity that maps it.
+its domain with aggregates over the tables it has. A bare aggregate carries one column of the framework's — its
+`Version`, which one migration adds — so the rest of the work is naming only the traits the table really has, on the
+entity that maps it.
 
 ```csharp
 public sealed class Destination : Aggregate<int>, IBelongsTo<Tenant>   // filtered and stamped by TenantId — nothing else
@@ -2177,11 +2218,11 @@ public sealed class Destination : Aggregate<int>, IBelongsTo<Tenant>   // filter
 
 | What Rask can map | What an existing table usually has | How to say so |
 |---|---|---|
-| `CreatedAt` and `UpdatedAt` | neither, or one | say nothing, or `IHasCreatedAt` / `IHasUpdatedAt` for the one it has — on the root; a [child](domain.md#children) says it on its own class |
-| a `Version` concurrency token | none | say nothing — a write then takes no version, and the last writer wins |
-| a delete | a hard one | `IDeletable`; `ISoftDeletes` only for a table with a `DeletedAt` column; neither, and there is no `Delete` |
+| `CreatedAt` and `UpdatedAt` | neither, or one | declare `Moment CreatedAt { get; }` / `UpdatedAt` for the one it has — on the root; a [child](domain.md#children) says it on its own class |
+| a `Version` concurrency token | none | nothing to say — every aggregate has one; the migration adds the column and seeds existing rows with 1. A write without a version is the [unchecked one](domain.md#the-version-on-every-aggregate) |
+| a delete | a hard one | the `Delete` opener (`public new void Delete() => base.Delete();`); no opener, and there is no `Delete` — a declared `Moment? ArchivedAt` to keep the row |
 | a table named after the class | a plural, or a name of its own | `b.ToTable("Destinations")` in `Configure` |
-| an integer key the database numbers | a key the application numbers | `b.Property(d => d.Id).ValueGeneratedNever()` in `Configure` — the aggregate then takes its key as [`Create`'s first parameter, `id`](domain.md#a-generated-create-and-update) |
+| an integer key the database numbers | a key the application numbers | `b.Property(d => d.Id).ValueGeneratedNever()` in `Configure` — the aggregate then takes its key as [`Create`'s first parameter, `id`](domain.md#create-and-update-from-a-draft) |
 | a `Guid?` tenant column | an `int` one | an `int` tenant (`Tenant : Aggregate<int>, ITenant`), `IBelongsTo<Tenant>`, and declare `public int? TenantId { get; private set; }` to read it — see [numbered tenants](multi-tenancy.md#tenants-that-are-numbered) |
 | — | `TenantId` in a per-tenant index | write it into the index: it is [left exactly as written](multi-tenancy.md#an-index-is-what-you-write) |
 
@@ -2254,12 +2295,11 @@ the filter: **[Multi-tenancy](multi-tenancy.md#from-the-request-a-resolver)**.
 - **`WritableChildrenInterceptor`** — first of all: hands a held collection EF Core can fill, and asks the domain's
   rules of the save ([what every save asks](domain.md#what-every-save-asks)) before any other interceptor touches a row.
 - **`ProjectionInterceptor`** — next: raises each [declared projection](domain.md#declared-projections-projects)'s event onto
-  the rows the save changed, before soft-delete rewrites a removal and before the outbox and the publish read the events.
-- **`AuditingInterceptor`** — stamps `CreatedAt`/`UpdatedAt` (a `Timestamp` of now, from an injectable `TimeProvider`) and
-  increments each `IVersioned` aggregate's `Version` on update, so the stored token changes (SQLite has no rowversion).
-- **`SoftDeleteInterceptor`** — for an aggregate that says `ISoftDeletes`, rewrites a `Deleted`
-  entry to `Modified` + sets `DeletedAt`. Your handler just calls `db.Remove(entity)`; the row stays and no read of the app's
-  shows it again (a test reads it with `X.IgnoreQueryFilters()`, Rask.Testing.Data). Every other entity's delete removes the row.
+  the rows the save changed, before the outbox and the publish read the events.
+- **`AuditingInterceptor`** — stamps `CreatedAt`/`UpdatedAt` (a `Moment` of now, from an injectable `TimeProvider`) and
+  increments each aggregate's `Version` on update, so the stored token changes (SQLite has no rowversion).
+  It also refuses, before anything is written, a write to an archived aggregate (anything but `Restore`) and any write in
+  an archived tenant: `Archived`.
 - **`DomainEventInterceptor`**: after the change commits, publishes each entity's `DomainEvents`
   through `IDispatcher.Publish` (in a fresh scope) and clears them, so every `[Immediate]` handler and component reacts in memory.
   A durable `On(E e)` is not run here: [`Rask.Outbox`](outbox.md)'s interceptor stored it in the save's own
@@ -2339,8 +2379,7 @@ What counts as an overlap is PostgreSQL's, on all three databases, and follows t
 - **The key compares as the app's language says**: its text columns compare case aside, so `C-1` and `c-1` are one
   chip on every provider, and `árvíz` stays apart from `arviz`.
 - **Only the rows the rule holds count**: its `ExclusiveWhen<TEntity>` condition (a filtered index's subset —
-  columns compared with constants, joined by `&&`), and, for an aggregate that soft deletes, the rows not deleted — a deleted row frees its
-  range.
+  columns compared with constants, joined by `&&`). An archived row still counts, as the database's index counts it.
 
 An entity may hold several ranges, each with its rule. Each is one database object named `xc_{table}_{key columns}_{start column}`:
 

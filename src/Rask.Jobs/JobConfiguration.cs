@@ -17,9 +17,8 @@ public sealed class JobConfiguration : IEntityTypeConfiguration<Job>
         ArgumentNullException.ThrowIfNull(builder);
 
         ValueObjectColumn.MapStamps(builder);
-        // Not versioned and never soft-deleted, mapped with or without ApplyRaskConventions.
+        // Not versioned, mapped with or without ApplyRaskConventions; it declares no ArchivedAt, so it is never archived.
         builder.Ignore(x => x.Version);
-        builder.Ignore(x => x.DeletedAt);
         ConfigureKey(builder);
         builder.Property(x => x.Type).IsRequired().HasMaxLength(512);
         builder.Property(x => x.Payload).IsRequired();
@@ -40,7 +39,7 @@ public sealed class JobConfiguration : IEntityTypeConfiguration<Job>
 
         // A job that ran is history: kept a week, then pruned (Prune:Job, daily at 03:00; Rask:Jobs:Prune:Job:Keep|At|Off).
         // A dead letter has no ProcessedAt, so it stays until an operator retries or deletes it.
-        builder.Prune((j, keep) => j.ProcessedAt != null && j.ProcessedAt < Timestamp.At(Clock.Now - keep), keep: Retention);
+        builder.Prune((j, keep) => j.ProcessedAt != null && j.ProcessedAt < Moment.At(Clock.Now - keep), keep: Retention);
 
         // Mapped EXPLICITLY, and the table is deliberately not IBelongsTo<Tenant>. A partitioned table takes a
         // query filter, and a filter here would hide other tenants' rows from the drain — the runner has to
@@ -85,14 +84,14 @@ public sealed class JobConfiguration : IEntityTypeConfiguration<Job>
         builder.HasIndex(x => x.Lane).Where(x => x.ProcessedAt == null);
     }
 
-    // Its moments are Rask's own timestamps, each one column holding the UTC instant (TimestampColumn): mapped here, or
-    // EF Core would take a Timestamp for an entity of its own.
+    // Its moments are Rask's own timestamps, each one column holding the UTC instant (StampColumn): mapped here, or
+    // EF Core would take a Moment for an entity of its own.
     private static void ConfigureMoments(EntityTypeBuilder<Job> builder)
     {
-        ValueObjectColumn.MapTimestamp(builder.Property(x => x.RunAt));
-        ValueObjectColumn.MapTimestamp(builder.Property(x => x.ProcessedAt));
-        ValueObjectColumn.MapTimestamp(builder.Property(x => x.ClaimedUntil));
-        ValueObjectColumn.MapTimestamp(builder.Property(x => x.StartedAt));
+        ValueObjectColumn.MapMoment(builder.Property(x => x.RunAt));
+        ValueObjectColumn.MapMoment(builder.Property(x => x.ProcessedAt));
+        ValueObjectColumn.MapMoment(builder.Property(x => x.ClaimedUntil));
+        ValueObjectColumn.MapMoment(builder.Property(x => x.StartedAt));
     }
 
     private static void ConfigureKey(EntityTypeBuilder<Job> builder)

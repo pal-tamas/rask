@@ -26,8 +26,8 @@ public sealed class CrudEntryTests : IDisposable
         await galleon.Save(cancellationToken: Token);
 
         var stored = await database.Load<Galleon>(galleon.Id, Token);
-        Assert.Equal((20, true, 1), (stored!.Guns, stored.Moored, stored.Version));
-        Assert.Equal(1, galleon.Version);
+        Assert.Equal((20, true, 2), (stored!.Guns, stored.Moored, stored.Version.Value));
+        Assert.Equal(2, galleon.Version.Value);
     }
 
     [Fact]
@@ -55,7 +55,7 @@ public sealed class CrudEntryTests : IDisposable
 
         var renamed = await Galleon.Rename(galleon, "Ranger", Token);
 
-        Assert.Equal(("Ranger", 1), (renamed.Name, renamed.Version));
+        Assert.Equal(("Ranger", 2), (renamed.Name, renamed.Version.Value));
         Assert.Equal("Ranger", (await database.Load<Galleon>(galleon.Id, Token))!.Name);
     }
 
@@ -77,7 +77,7 @@ public sealed class CrudEntryTests : IDisposable
         await using var database = await StartDatabaseAsync();
         using var signedIn = Current.UsePrincipal(Signed("Quartermaster"));
 
-        var galleon = Galleon.New("Adventure", 4);
+        var galleon = Galleon.Built("Adventure", 4);
         galleon.Arm(8);
         var unsaved = await database.Load<Galleon>(galleon.Id, Token);
         await galleon.Save(cancellationToken: Token);
@@ -112,8 +112,8 @@ public sealed class CrudEntryTests : IDisposable
     public async Task An_insert_the_apps_own_code_makes_with_nobody_signed_in_is_not_asked_the_roles_of_Create()
     {
         await using var database = await StartDatabaseAsync();
-        var saved = Galleon.New("Adventure", 4);
-        var created = Galleon.New("Ranger", 6);
+        var saved = Galleon.Built("Adventure", 4);
+        var created = Galleon.Built("Ranger", 6);
 
         await saved.Save(cancellationToken: Token);
         await Galleon.Create(created, cancellationToken: Token);

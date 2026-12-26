@@ -67,7 +67,7 @@ public sealed partial class OperationGenerator
     private static void AppendRequest(StringBuilder s, OperatedAggregate aggregate, Operation operation)
     {
         var name = operation.Name + "Request";
-        var fields = operation.Parameters.Select(static p => p.Field!).ToList();
+        var fields = operation.Parameters.Select(static p => HeldField(p)!).ToList();
         s.Append("    /// <summary>What <c>").Append(aggregate.Name).Append('.').Append(operation.Name)
             .Append("(…)</c> is given, a member per parameter: bind a form's fields to them and submit it with <c>")
             .Append(aggregate.Name).Append('.').Append(operation.Name).Append(operation.Factory ? "(request)" : "(id, request)").AppendLine("</c>.</summary>");
@@ -88,7 +88,7 @@ public sealed partial class OperationGenerator
         if (!operation.Factory && aggregate.Versioned)
         {
             s.AppendLine("        /// <summary>The version the aggregate was read at — <c>Of(id)</c> sets it — so a save made since is refused; null runs it on the aggregate as it now stands.</summary>");
-            s.AppendLine("        public int? Version { get; set; }");
+            s.AppendLine("        public global::Rask.Values.RowVersion? Version { get; set; }");
             s.AppendLine();
         }
 
@@ -121,7 +121,7 @@ public sealed partial class OperationGenerator
 
     private static void AppendRequestParameter(StringBuilder s, Operation operation, OperationParameter parameter)
     {
-        var field = parameter.Field!;
+        var field = HeldField(parameter)!;
         AppendRequestProperty(s, "        ", field, "What <c>" + operation.Name + "</c> is given as <c>" + parameter.Name.TrimStart('@') + "</c>.");
         if (field.Clearable)
         {
@@ -212,7 +212,7 @@ public sealed partial class OperationGenerator
     // same name, at the version it is at. Left out for a factory's, and when a member is itself named `Of`.
     private static void AppendRequestOf(StringBuilder s, OperatedAggregate aggregate, Operation operation, string name)
     {
-        if (operation.Factory || operation.Parameters.Any(static p => string.Equals(p.Field!.Property, "Of", StringComparison.Ordinal)))
+        if (operation.Factory || operation.Parameters.Any(static p => string.Equals(HeldField(p)!.Property, "Of", StringComparison.Ordinal)))
         {
             return;
         }
@@ -245,15 +245,49 @@ public sealed partial class OperationGenerator
             AppendRequestRules(s, aggregate, operation);
         }
 
+        AppendRequestMappings(s, aggregate, requested);
+
+        // The opener of the CreateRequest is `X.Create(request)` itself: no entry of the request is generated over it.
+        var entries = requested.Where(static o => o is not ({ Factory: true, Synthesized: true, Opener: not null } or { RequestOnly: true })).ToList();
+        if (entries.Count == 0)
+        {
+            return;
+        }
+
         s.AppendLine();
         s.Append("    extension(").Append(aggregate.FullyQualifiedName).AppendLine(")");
         s.AppendLine("    {");
-        foreach (var operation in requested)
+        foreach (var operation in entries)
         {
             AppendRequestEntry(s, aggregate, operation);
+            if (operation is { Factory: false, Synthesized: true, Opener: not null } && aggregate.Versioned)
+            {
+                AppendVersionedRequestEntry(s, aggregate, operation);
+            }
         }
 
         s.AppendLine("    }");
+    }
+
+    // `Product.Update(id, version, request)`: the request run at the version the caller read, whatever the request says.
+    private static void AppendVersionedRequestEntry(StringBuilder s, OperatedAggregate aggregate, Operation operation)
+    {
+        var request = RequestName(aggregate, operation);
+        s.Append("        /// <summary>Runs <c>").Append(operation.Opener).AppendLine("(request)</c> on the aggregate at the version the caller read.</summary>");
+        s.AppendLine("        /// <param name=\"id\">The id of the aggregate.</param>");
+        s.AppendLine("        /// <param name=\"version\">The version the caller read: a save since is refused.</param>");
+        s.AppendLine("        /// <param name=\"request\">What the update is given.</param>");
+        s.AppendLine("        /// <param name=\"cancellationToken\">Cancels the operation.</param>");
+        s.AppendLine("        /// <returns>The saved aggregate, once committed.</returns>");
+        s.Append("        [global::System.CodeDom.Compiler.GeneratedCode(\"").Append(Tool).AppendLine("\", \"1\")]");
+        s.Append("        public static ").Append(EntryTask(aggregate, operation)).Append(' ').Append(operation.Name).Append('(').Append(aggregate.IdType).Append(" id, global::Rask.Values.RowVersion version, ")
+            .Append(request).Append(" request, ").Append(TokenFqn).AppendLine(" cancellationToken = default)");
+        s.AppendLine("        {");
+        s.AppendLine("            global::System.ArgumentNullException.ThrowIfNull(request);");
+        s.AppendLine("            request.Version = version;");
+        s.Append("            return ").Append(aggregate.FullyQualifiedName).Append('.').Append(operation.Name).AppendLine("(id, request, cancellationToken);");
+        s.AppendLine("        }");
+        s.AppendLine();
     }
 
     // The entry's dry run over its request, asked as Form.For's is: as each field is left and once more on submit — every
@@ -276,6 +310,16 @@ public sealed partial class OperationGenerator
         s.AppendLine("                return failures;");
         s.AppendLine("            }");
         s.AppendLine();
+        if (operation.RequestOnly)
+        {
+            // A request no opener takes has no write to try: what its members are made into is all it is told.
+            s.Append("            return await global::System.Threading.Tasks.Task.FromResult<global::System.Collections.Generic.IReadOnlyList<").Append(FailureFqn)
+                .AppendLine(">>(failures).ConfigureAwait(false);");
+            s.AppendLine("        }");
+            s.AppendLine("    }");
+            return;
+        }
+
         if (!operation.Factory)
         {
             s.AppendLine("            if (!input.__Read)");
@@ -308,9 +352,9 @@ public sealed partial class OperationGenerator
         }
 
         var request = RequestName(aggregate, operation);
-        var assignments = RequestAssignments(operation.Parameters.Select(static p => p.Field!)).ToList();
-        assignments.AddRange(operation.Parameters.Where(static p => p.Field!.StoredFrom is not null)
-            .Select(static p => p.Field!.Property + "Stored = aggregate." + p.Field.StoredFrom + " is not null"));
+        var assignments = RequestAssignments(operation.Parameters.Select(static p => HeldField(p)!)).ToList();
+        assignments.AddRange(operation.Parameters.Where(static p => HeldField(p)!.StoredFrom is not null)
+            .Select(static p => HeldField(p)!.Property + "Stored = aggregate." + HeldField(p)!.StoredFrom + " is not null"));
         if (aggregate.Versioned)
         {
             assignments.Insert(0, "Version = aggregate.Version");
@@ -375,6 +419,12 @@ public sealed partial class OperationGenerator
             s.Append(aggregate.FullyQualifiedName).Append('.').Append(operation.Name).Append('(')
                 .Append(string.Concat(operation.Parameters.Select(static p => p.Name + ", "))).Append("cancellationToken)");
         }
+        else if (operation is { Synthesized: true, Opener: { } opener })
+        {
+            // The update opener is handed the request itself, which its mapping reads again on the loaded aggregate.
+            var run = operation with { Call = "{ " + Self + "." + opener + "(" + parameter + "); return " + TaskFqn + ".FromResult(" + Self + "); }" };
+            s.Append(RunCall(aggregate, run, aggregate.Versioned ? parameter + ".Version" : "null"));
+        }
         else
         {
             s.Append(RunCall(aggregate, operation, aggregate.Versioned ? parameter + ".Version" : "null",
@@ -399,7 +449,7 @@ public sealed partial class OperationGenerator
         }
 
         AppendOptionalRegistrations(s, request, operation);
-        var gated = operation.Parameters.Select(static p => p.Field!).Where(static f => f.Gated).ToList();
+        var gated = operation.Parameters.Select(static p => HeldField(p)!).Where(static f => f.Gated).ToList();
         if (gated.Count > 0)
         {
             s.Append("        ").Append(ValidationFqn).Append(".RegisterHiddenFields(typeof(").Append(request).Append("), static property => property switch { ")
@@ -409,7 +459,7 @@ public sealed partial class OperationGenerator
 
         s.Append("        ").Append(ValidationFqn).Append(".RegisterStoreRules(typeof(").Append(request).Append("), static _ => new ")
             .Append(operation.Name).AppendLine("RequestRules());");
-        var clearable = operation.Parameters.Select(static p => p.Field!).Where(static f => f.Clearable).ToList();
+        var clearable = operation.Parameters.Select(static p => HeldField(p)!).Where(static f => f.Clearable).ToList();
         if (clearable.Count > 0)
         {
             s.Append("        ").Append(ValidationFqn).Append(".RegisterClearing(typeof(").Append(request).Append("), static property => property switch { ")
@@ -421,7 +471,7 @@ public sealed partial class OperationGenerator
     // Each nested model's name, beside the key its shapes and required fields are written under (`ChangeParts` → `PartsRow`).
     private static IEnumerable<(string Key, string Model)> NestedModelNames(Operation operation)
     {
-        foreach (var field in operation.Parameters.Select(static p => p.Field!))
+        foreach (var field in operation.Parameters.Select(static p => HeldField(p)!))
         {
             if ((field.Group?.Model ?? field.Rows?.Model) is { } model)
             {

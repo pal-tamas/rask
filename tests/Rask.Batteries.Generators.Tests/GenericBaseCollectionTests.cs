@@ -16,9 +16,11 @@ public class GenericBaseCollectionTests
             private FilingLine() { }
             public string Text { get; private set; } = "";
         }
-        public abstract class Filing<TSelf> : Aggregate<int>, IDeletable
+        public abstract class Filing<TSelf> : Aggregate<int>
             where TSelf : Filing<TSelf>
         {
+            public new void Delete() => base.Delete();
+
             private readonly List<FilingLine> _lines = [];
             private readonly List<string> _tags = [];
             public string Title { get; private set; } = "";

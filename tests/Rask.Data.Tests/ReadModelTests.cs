@@ -4,29 +4,42 @@ using Microsoft.EntityFrameworkCore.Metadata;
 namespace Rask.Data.Tests;
 
 // A supplier an order points at by id — never by navigation, which is the whole border.
-public sealed class Supplier : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable, ISoftDeletes
+public sealed class Supplier : Aggregate<Guid>
 {
+    public global::Rask.Values.Moment CreatedAt { get; }
+    public global::Rask.Values.Moment UpdatedAt { get; }
+
     private Supplier() { } // EF materialization
 
     public string Country { get; private set; } = "";
 
     public static Supplier In(string country) => new() { Country = country };
+
+    public new void Delete() => base.Delete();
 }
 
 // The courier, to prove a SUFFIX match: PickedUpByCourierId -> Courier.
-public sealed class Courier : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable, ISoftDeletes
+public sealed class Courier : Aggregate<Guid>
 {
+    public global::Rask.Values.Moment CreatedAt { get; }
+    public global::Rask.Values.Moment UpdatedAt { get; }
+
     private Courier() { } // EF materialization
 
     public string Name { get; private set; } = "";
 
     public static Courier Named(string name) => new() { Name = name };
+
+    public new void Delete() => base.Delete();
 }
 
 public sealed record Freight(decimal Amount, string Currency);
 
-public sealed class Consignment : Aggregate<Guid>, IHasTimestamps, IVersioned, ISoftDeletes
+public sealed class Consignment : Aggregate<Guid>
 {
+    public global::Rask.Values.Moment CreatedAt { get; }
+    public global::Rask.Values.Moment UpdatedAt { get; }
+
     private readonly List<ConsignmentLine> _lines = [];
 
     private Consignment() { } // EF materialization
@@ -58,6 +71,8 @@ public sealed class Consignment : Aggregate<Guid>, IHasTimestamps, IVersioned, I
     }
 
     public void PickedUpBy(Guid courierId) => PickedUpByCourierId = courierId;
+
+    public new void Delete() => base.Delete();
 }
 
 public sealed class ConsignmentLine : Entity<Guid>
@@ -198,26 +213,6 @@ public sealed class ReadModelTests : IDisposable
         // No aggregate is named "External", so there is a Guid and no navigation. That the member exists
         // at all is the assertion; a navigation would have made this a join to nowhere.
         Assert.Equal(1, found);
-    }
-
-    [Fact]
-    public async Task A_soft_deleted_root_is_hidden_from_the_read_face()
-    {
-        await using var database = await StartAsync();
-        var supplier = Supplier.In("HU");
-        var consignment = Consignment.For(supplier.Id, "C-1", 10m);
-
-        database.Context.Add(supplier);
-        database.Context.Add(consignment);
-        await database.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
-
-        database.Context.Remove(consignment);
-        await database.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
-
-        Assert.Equal(0, await Consignment.Count(TestContext.Current.CancellationToken));
-        Assert.Equal(
-            1,
-            await Consignment.IgnoreQueryFilters().Count(TestContext.Current.CancellationToken));
     }
 
     [Fact]

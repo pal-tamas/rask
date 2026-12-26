@@ -27,7 +27,7 @@ public sealed class ConventionRestatedDefaultsTests
                 private Pistol() { }
                 public int Number { get; private set; }
             }
-            public sealed class Tank : Aggregate<TankId>, IVersioned
+            public sealed class Tank : Aggregate<TankId>
             {
                 private Tank() { }
                 public List<Pistol> Pistols { get; } = [];

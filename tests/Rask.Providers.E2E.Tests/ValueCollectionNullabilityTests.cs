@@ -39,6 +39,7 @@ public sealed class ValueCollectionNullabilityTests
                 "Files nvarchar(max) NOT NULL default=-",
                 "Id int NOT NULL default=-",
                 "Labels nvarchar(max) NOT NULL default=-",
+                "Version int NOT NULL default=-",
             ],
             columns);
         Assert.Contains("[Files] nvarchar(max) NOT NULL", script, StringComparison.Ordinal);
@@ -60,6 +61,7 @@ public sealed class ValueCollectionNullabilityTests
                 "Files jsonb NOT NULL default=-",
                 "Id integer NOT NULL default=-",
                 "Labels text[] NOT NULL default=-",
+                "Version integer NOT NULL default=-",
             ],
             columns);
         Assert.Contains("\"Files\" jsonb NOT NULL", script, StringComparison.Ordinal);
@@ -125,7 +127,7 @@ public sealed class ValueCollectionNullabilityTests
         {
             await owned.Database.EnsureDeletedAsync(TestContext.Current.CancellationToken);
             await owned.Database.EnsureCreatedAsync(TestContext.Current.CancellationToken);
-            await SeedOnTheOwnedMappingAsync(owned, "INSERT INTO [ReturnFilings] ([Files], [Labels]) VALUES (NULL, N'[]')");
+            await SeedOnTheOwnedMappingAsync(owned, "INSERT INTO [ReturnFilings] ([Files], [Labels], [Version]) VALUES (NULL, N'[]', 1)");
         }
 
         await using var rask = OnSqlServer(connection);
@@ -145,7 +147,7 @@ public sealed class ValueCollectionNullabilityTests
         await using (var owned = new OwnedFilingContext(new DbContextOptionsBuilder<OwnedFilingContext>().UseNpgsql(connection).Options))
         {
             await Postgres.ResetSchemaAsync(owned, Schema);
-            await SeedOnTheOwnedMappingAsync(owned, "INSERT INTO \"ReturnFilings\" (\"Files\", \"Labels\") VALUES (NULL, '{}')");
+            await SeedOnTheOwnedMappingAsync(owned, "INSERT INTO \"ReturnFilings\" (\"Files\", \"Labels\", \"Version\") VALUES (NULL, '{}', 1)");
         }
 
         await using var rask = new FilingContext(OnPostgres<FilingContext>(connection));

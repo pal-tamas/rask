@@ -22,7 +22,7 @@ namespace Rask.Data;
 ///     <para>
 ///         A locked parent refuses the save with one <see cref="UnprocessableContent" />: under the parent
 ///         field when the save writes the row's parent (a new row, a moved one), and about the whole row otherwise. The
-///         parents are read past every query filter: a soft-deleted closed period still holds its notes.
+///         parents are read past every query filter: an archived closed period still holds its notes.
 ///     </para>
 /// </remarks>
 public static class LockedByBuilderExtensions

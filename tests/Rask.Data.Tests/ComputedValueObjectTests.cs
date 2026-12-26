@@ -6,8 +6,11 @@ namespace Rask.Data.Tests;
 public readonly record struct PermitKind(string Name, int Rank);
 
 /// <summary>An aggregate with a computed get-only property of a record struct type: no column behind it.</summary>
-public sealed class Permit : Aggregate<int>, IHasTimestamps, IUpdatable, IDeletable
+public sealed class Permit : Aggregate<int>
 {
+    public global::Rask.Values.Moment CreatedAt { get; }
+    public global::Rask.Values.Moment UpdatedAt { get; }
+
     private Permit() { } // EF materialization
 
     public int Level { get; private set; }
@@ -15,10 +18,12 @@ public sealed class Permit : Aggregate<int>, IHasTimestamps, IUpdatable, IDeleta
     public PermitKind Kind => Level > 1 ? new PermitKind("senior", 2) : new PermitKind("junior", 1);
 
     public static Permit AtLevel(int level) => new() { Level = level };
+
+    public new void Delete() => base.Delete();
 }
 
 /// <summary>An aggregate whose field-backed lists sit beside members computed from them.</summary>
-public sealed class Hamper : Aggregate<Guid>, IDeletable
+public sealed class Hamper : Aggregate<Guid>
 {
     private readonly List<HamperItem> _items = [];
     private readonly List<string> _labels = [];
@@ -44,6 +49,8 @@ public sealed class Hamper : Aggregate<Guid>, IDeletable
         hamper._labels.AddRange(["fragile", "chilled"]);
         return hamper;
     }
+
+    public new void Delete() => base.Delete();
 }
 
 public sealed class HamperItem : Entity<Guid>

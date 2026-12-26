@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using System.Linq;
 using System.Text;
 using System.Threading;
@@ -26,7 +27,9 @@ public sealed partial class ValueObjectFactoryGenerator
             return false;
         }
 
-        return !type.AllInterfaces.Any(IsComparable) &&
+        // Moment and Day order themselves; a record declared from either takes an order of its own type all the same.
+        var inherited = RaskHeldBaseOf(type) is { } heldBase ? heldBase.AllInterfaces : ImmutableArray<INamedTypeSymbol>.Empty;
+        return !type.AllInterfaces.Any(i => !inherited.Any(b => SymbolEqualityComparer.Default.Equals(b, i)) && IsComparable(i)) &&
                type.GetMembers("CompareTo").IsEmpty &&
                type.GetMembers("op_LessThan").IsEmpty;
     }

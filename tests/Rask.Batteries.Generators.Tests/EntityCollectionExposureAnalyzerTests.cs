@@ -14,11 +14,21 @@ public class EntityCollectionExposureAnalyzerTests
             using System.Collections.ObjectModel;
             using Rask.Data;
             namespace Shop;
-            public sealed class OrderLine : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable { }
+            public sealed class OrderLine : Aggregate<Guid> {
+                public global::Rask.Values.Moment CreatedAt { get; }
+                public global::Rask.Values.Moment UpdatedAt { get; }
+
+                public new void Delete() => base.Delete();
+            }
             public sealed record Money(decimal Amount, string Currency);
-            public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable
+            public sealed class Order : Aggregate<Guid>
             {
+                public global::Rask.Values.Moment CreatedAt { get; }
+                public global::Rask.Values.Moment UpdatedAt { get; }
+
                 {{members}}
+
+                public new void Delete() => base.Delete();
             }
             """);
 
@@ -127,7 +137,12 @@ public class EntityCollectionExposureAnalyzerTests
             using System.Collections.Generic;
             using Rask.Data;
             namespace Shop;
-            public sealed class OrderLine : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable { }
+            public sealed class OrderLine : Aggregate<Guid> {
+                public global::Rask.Values.Moment CreatedAt { get; }
+                public global::Rask.Values.Moment UpdatedAt { get; }
+
+                public new void Delete() => base.Delete();
+            }
             public sealed class OrderForm { public List<OrderLine> Lines { get; set; } = []; }
             """));
 
@@ -139,8 +154,16 @@ public class EntityCollectionExposureAnalyzerTests
             using System.Collections.Generic;
             using Rask.Data;
             namespace Shop;
-            public sealed class Note : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable { }
-            public abstract class Annotated : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable { public List<Note> Notes { get; } = []; }
+            public sealed class Note : Aggregate<Guid> {
+                public global::Rask.Values.Moment CreatedAt { get; }
+                public global::Rask.Values.Moment UpdatedAt { get; }
+
+                public new void Delete() => base.Delete();
+            }
+            public abstract class Annotated : Aggregate<Guid> { public global::Rask.Values.Moment CreatedAt { get; } public global::Rask.Values.Moment UpdatedAt { get; } public List<Note> Notes { get; } = [];
+
+                public new void Delete() => base.Delete();
+            }
             public sealed class Order : Annotated { }
             """));
 

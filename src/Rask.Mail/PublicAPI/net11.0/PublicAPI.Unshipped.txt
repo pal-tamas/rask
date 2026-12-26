@@ -95,15 +95,15 @@ Rask.Mailing.QueuedMail.Attachments.get -> string?
 Rask.Mailing.QueuedMail.Attempts.get -> int
 Rask.Mailing.QueuedMail.Bcc.get -> string?
 Rask.Mailing.QueuedMail.Cc.get -> string?
-Rask.Mailing.QueuedMail.ClaimedUntil.get -> Rask.Values.Timestamp?
+Rask.Mailing.QueuedMail.ClaimedUntil.get -> Rask.Values.Moment?
 Rask.Mailing.QueuedMail.ClaimToken.get -> System.Guid?
 Rask.Mailing.QueuedMail.Error.get -> string?
 Rask.Mailing.QueuedMail.From.get -> string!
 Rask.Mailing.QueuedMail.HtmlBody.get -> string?
-Rask.Mailing.QueuedMail.ProcessedAt.get -> Rask.Values.Timestamp?
+Rask.Mailing.QueuedMail.ProcessedAt.get -> Rask.Values.Moment?
 Rask.Mailing.QueuedMail.QueuedMail() -> void
 Rask.Mailing.QueuedMail.ReplyTo.get -> string?
-Rask.Mailing.QueuedMail.RunAt.get -> Rask.Values.Timestamp!
+Rask.Mailing.QueuedMail.RunAt.get -> Rask.Values.Moment!
 Rask.Mailing.QueuedMail.Subject.get -> string!
 Rask.Mailing.QueuedMail.TenantId.get -> System.Guid?
 Rask.Mailing.QueuedMail.TextBody.get -> string?
@@ -311,11 +311,11 @@ Rask.Mailing.MailTestDatabase
 Rask.Mailing.MailTestDatabase.extension(Rask.Data.TestDatabase!)
 Rask.Mailing.MailTestDatabase.extension(Rask.Data.TestDatabase!).Mail.get -> Rask.Mailing.MailFake!
 static Rask.Mailing.MailTestDatabase.get_Mail(Rask.Data.TestDatabase! database) -> Rask.Mailing.MailFake!
-Rask.Mailing.QueuedMailRead.ClaimedUntil.get -> Rask.Values.Timestamp?
-Rask.Mailing.QueuedMailRead.CreatedAt.get -> Rask.Values.Timestamp!
-Rask.Mailing.QueuedMailRead.ProcessedAt.get -> Rask.Values.Timestamp?
-Rask.Mailing.QueuedMailRead.RunAt.get -> Rask.Values.Timestamp!
-Rask.Mailing.QueuedMailRead.UpdatedAt.get -> Rask.Values.Timestamp!
+Rask.Mailing.QueuedMailRead.ClaimedUntil.get -> Rask.Values.Moment?
+Rask.Mailing.QueuedMailRead.CreatedAt.get -> Rask.Values.Moment!
+Rask.Mailing.QueuedMailRead.ProcessedAt.get -> Rask.Values.Moment?
+Rask.Mailing.QueuedMailRead.RunAt.get -> Rask.Values.Moment!
+Rask.Mailing.QueuedMailRead.UpdatedAt.get -> Rask.Values.Moment!
 static Rask.Mailing.QueuedMailReadAccess.Average(System.Linq.Expressions.Expression<System.Func<Rask.Mailing.QueuedMailRead!, decimal?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<decimal?>!
 static Rask.Mailing.QueuedMailReadAccess.Average(System.Linq.Expressions.Expression<System.Func<Rask.Mailing.QueuedMailRead!, double?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<double?>!
 static Rask.Mailing.QueuedMailReadAccess.Average(System.Linq.Expressions.Expression<System.Func<Rask.Mailing.QueuedMailRead!, int?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<double?>!
@@ -374,6 +374,8 @@ static Rask.Mailing.QueuedMailReadAccess.extension(Rask.Mailing.QueuedMail!).ToD
 static Rask.Mailing.QueuedMailReadAccess.extension(Rask.Mailing.QueuedMail!).When(string? value, System.Func<Rask.Data.ModelQuery<Rask.Mailing.QueuedMailRead!>!, string!, Rask.Data.ModelQuery<Rask.Mailing.QueuedMailRead!>!>! apply) -> Rask.Data.ModelQuery<Rask.Mailing.QueuedMailRead!>!
 static Rask.Mailing.QueuedMailReadAccess.extension(Rask.Mailing.QueuedMail!).When<TValue>(TValue? value, System.Func<Rask.Data.ModelQuery<Rask.Mailing.QueuedMailRead!>!, TValue!, Rask.Data.ModelQuery<Rask.Mailing.QueuedMailRead!>!>! apply) -> Rask.Data.ModelQuery<Rask.Mailing.QueuedMailRead!>!
 static Rask.Mailing.QueuedMailReadAccess.extension(Rask.Mailing.QueuedMail!).When<TValue>(TValue? value, System.Func<Rask.Data.ModelQuery<Rask.Mailing.QueuedMailRead!>!, TValue, Rask.Data.ModelQuery<Rask.Mailing.QueuedMailRead!>!>! apply) -> Rask.Data.ModelQuery<Rask.Mailing.QueuedMailRead!>!
+Rask.Mailing.QueuedMail.CreatedAt.get -> Rask.Values.Moment!
+Rask.Mailing.QueuedMail.UpdatedAt.get -> Rask.Values.Moment!
 Rask.Mailing.Mail.Mail() -> void
 abstract Rask.Mailing.Mail.Subject.get -> string!
 abstract Rask.Mailing.Mail.Body() -> Rask.Core.Component!

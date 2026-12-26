@@ -25,7 +25,7 @@ internal sealed class RaskSqlServerModelValidator(
     /// <remarks>Then refuses the cascading paths SQL Server would refuse as the migration runs (<see cref="CascadePaths" />).</remarks>
     public override void Validate(IModel model, IDiagnosticsLogger<DbLoggerCategory.Model.Validation> logger)
     {
-        base.Validate(model, logger);
+        UnmappedVersion.Validate(model, () => base.Validate(model, logger));
         CascadePaths.Refuse(model);
     }
 

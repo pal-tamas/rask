@@ -66,6 +66,34 @@ public partial class UiRowActionsTests
     }
 
     [Fact]
+    public void An_archivable_row_offers_its_archive_asking_first_and_once_archived_its_restore()
+    {
+        var live = Ui.RowActions.Row(new ArchivableRow(archived: false, mayArchive: true));
+        var archived = Ui.RowActions.Row(new ArchivableRow(archived: true, mayArchive: true));
+
+        var liveHtml = live.ToHtml().AsText();
+        var archivedHtml = archived.ToHtml().AsText();
+
+        Assert.Contains("data-rask-key=\"archive\"", liveHtml, StringComparison.Ordinal);
+        Assert.Contains("data-rask-confirm-heading=\"Archive\"", liveHtml, StringComparison.Ordinal);
+        Assert.DoesNotContain("data-rask-key=\"restore\"", liveHtml, StringComparison.Ordinal);
+        Assert.Contains("data-rask-key=\"restore\"", archivedHtml, StringComparison.Ordinal);
+        Assert.Contains("data-rask-confirm-heading=\"Restore\"", archivedHtml, StringComparison.Ordinal);
+        Assert.DoesNotContain("data-rask-key=\"archive\"", archivedHtml, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_row_whose_archive_the_user_may_not_run_offers_neither()
+    {
+        var actions = Ui.RowActions.Row(new ArchivableRow(archived: false, mayArchive: false));
+
+        var html = actions.ToHtml().AsText();
+
+        Assert.DoesNotContain("data-rask-key=\"archive\"", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("<button", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void A_row_nothing_can_be_done_with_keeps_its_cell_and_has_no_ellipsis()
     {
         var actions = Ui.RowActions;
@@ -234,4 +262,16 @@ public partial class UiRowActionsTests
                 Ui.TableCell[Ui.Dropdown[Ui.Button.Icon(Ui.IconName.EllipsisHorizontal), Ui.Menu[Ui.MenuItem.Key("edit")["Edit"]]]]
             ])]];
     }
+}
+
+/// <summary>A list row of an archivable aggregate, as its generated read face is one: who may, and whether it is.</summary>
+internal sealed class ArchivableRow(bool archived, bool mayArchive) : IArchivableRow
+{
+    public bool MayArchive => mayArchive;
+
+    public bool IsArchived => archived;
+
+    public Task Archive() => Task.CompletedTask;
+
+    public Task Restore() => Task.CompletedTask;
 }

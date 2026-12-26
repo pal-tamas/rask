@@ -12,8 +12,11 @@ namespace Rask.Providers.E2E.Tests;
 
 /// <summary>A tenant-scoped table whose tenants are numbered, which makes the stored-file tenant an <c>int</c>.</summary>
 // Numbered tenants: any aggregate keyed by an int names the column type; the tenant row is no part of this test.
-public sealed class Consignment : Aggregate<Guid>, IHasTimestamps, IBelongsTo<SlipMonth>
+public sealed class Consignment : Aggregate<Guid>, IBelongsTo<SlipMonth>
 {
+    public global::Rask.Values.Moment CreatedAt { get; }
+    public global::Rask.Values.Moment UpdatedAt { get; }
+
     private Consignment() { }
 
     public string Reference { get; private set; } = "";

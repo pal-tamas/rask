@@ -9,12 +9,17 @@ namespace Rask.Jobs;
 /// and drained by the <see cref="JobProcessor{TContext}"/>.
 /// </summary>
 /// <remarks>
-/// Names neither <see cref="ISoftDeletes"/> nor <see cref="IVersioned"/>: a soft-delete query filter would hide rows
-/// from the claim query and turn the dashboard's purge into a stamp, and a <c>Version</c> would be a second
+/// Its configuration ignores the <c>Version</c> every other aggregate has: a <c>Version</c> would be a second
 /// concurrency token beside <see cref="ClaimToken"/> that the processor's <c>ExecuteUpdate</c> never maintains.
 /// </remarks>
-public sealed class Job : Aggregate<Guid>, IHasTimestamps, IInfrastructure
+public sealed class Job : Aggregate<Guid>, IInfrastructure
 {
+    /// <summary>When the row was added: stamped by Rask on save, through its backing field.</summary>
+    public Moment CreatedAt { get; } = StampColumn.Unset;
+
+    /// <summary>When the row last changed: stamped by Rask on every save that changes it.</summary>
+    public Moment UpdatedAt { get; } = StampColumn.Unset;
+
     private Job()
     {
     }
@@ -26,10 +31,10 @@ public sealed class Job : Aggregate<Guid>, IHasTimestamps, IInfrastructure
     public string Payload { get; private set; } = "";
 
     /// <summary>The earliest time (UTC) the job is eligible to run — enqueue time, or later for a delayed job or a backed-off retry.</summary>
-    public Timestamp RunAt { get; private set; }
+    public Moment RunAt { get; private set; }
 
     /// <summary>When the job completed successfully (UTC), or <c>null</c> while it is pending.</summary>
-    public Timestamp? ProcessedAt { get; private set; }
+    public Moment? ProcessedAt { get; private set; }
 
     /// <summary>How many times the job has been attempted.</summary>
     public int Attempts { get; private set; }
@@ -50,7 +55,7 @@ public sealed class Job : Aggregate<Guid>, IHasTimestamps, IInfrastructure
     /// When the current claim expires (UTC). Null or in the past means the job is claimable — which is
     /// also how a processor that died mid-job releases its work: the lease simply runs out.
     /// </summary>
-    public Timestamp? ClaimedUntil { get; private set; }
+    public Moment? ClaimedUntil { get; private set; }
 
     /// <summary>
     /// The user the job was enqueued for — the user in flight at the time — or <c>null</c> when it
@@ -121,7 +126,7 @@ public sealed class Job : Aggregate<Guid>, IHasTimestamps, IInfrastructure
     public JobStop? Stopped { get; private set; }
 
     /// <summary>When the job was last claimed to run (UTC), or null while it has never been: what "started 12 minutes ago" reads.</summary>
-    public Timestamp? StartedAt { get; private set; }
+    public Moment? StartedAt { get; private set; }
 
     /// <summary>
     ///     What the job is, in words for the person who enqueued it — the title of <c>.Shown("Import of prices.csv")</c> — or
@@ -186,7 +191,7 @@ public sealed class Job : Aggregate<Guid>, IHasTimestamps, IInfrastructure
     ///         belongs to nobody.
     ///     </para>
     /// </remarks>
-    public static Job For(string type, string payload, Timestamp runAt, string? lane = null)
+    public static Job For(string type, string payload, Moment runAt, string? lane = null)
     {
         var userId = CurrentUser.Id;
         return new Job
@@ -210,7 +215,7 @@ public sealed class Job : Aggregate<Guid>, IHasTimestamps, IInfrastructure
     /// <param name="payload">The serialized job.</param>
     /// <param name="runAt">The earliest time (UTC) it may run.</param>
     /// <param name="lane">The lane it runs in, or <c>null</c> for the default one.</param>
-    internal static Job Waiting(string type, string payload, Timestamp runAt, string? lane)
+    internal static Job Waiting(string type, string payload, Moment runAt, string? lane)
     {
         var job = For(type, payload, runAt, lane);
         job.WaitingKey = JobWaitingKey.Of(type, payload, JobSameWork.Pending, lane, job.TenantId);
@@ -222,7 +227,7 @@ public sealed class Job : Aggregate<Guid>, IHasTimestamps, IInfrastructure
     /// <param name="payload">The serialized job.</param>
     /// <param name="runAt">The earliest time (UTC) it may run.</param>
     /// <param name="lane">The lane it runs in, or <c>null</c> for the default one.</param>
-    internal static Job ForAwaiting(string type, string payload, Timestamp runAt, string? lane)
+    internal static Job ForAwaiting(string type, string payload, Moment runAt, string? lane)
     {
         var job = For(type, payload, runAt, lane);
         job.Awaited = true;
@@ -237,7 +242,7 @@ public sealed class Job : Aggregate<Guid>, IHasTimestamps, IInfrastructure
 
     /// <summary>Records a successful run, clearing any error from an earlier attempt.</summary>
     /// <param name="at">When it completed (UTC).</param>
-    public void Completed(Timestamp at)
+    public void Completed(Moment at)
     {
         ProcessedAt = at;
         Error = null;
@@ -245,7 +250,7 @@ public sealed class Job : Aggregate<Guid>, IHasTimestamps, IInfrastructure
 
     /// <summary>Records when its handler started (UTC) — later than the claim for a job that waited behind others of its batch.</summary>
     /// <param name="at">When it started.</param>
-    internal void Began(Timestamp at)
+    internal void Began(Moment at)
     {
         StartedAt = at;
         Reported(null, null, null); // a new attempt starts with nothing said of it
@@ -279,7 +284,7 @@ public sealed class Job : Aggregate<Guid>, IHasTimestamps, IInfrastructure
     /// </summary>
     /// <param name="detail">What its handler said.</param>
     /// <param name="at">When it ended (UTC).</param>
-    internal void Refused(string? detail, Timestamp at)
+    internal void Refused(string? detail, Moment at)
     {
         ProcessedAt = at;
         Error = $"Refused: {detail}";
@@ -289,7 +294,7 @@ public sealed class Job : Aggregate<Guid>, IHasTimestamps, IInfrastructure
     /// <summary>Records a job that was stopped before it finished: processed, with why, and neither done nor failed.</summary>
     /// <param name="why">Why it was stopped.</param>
     /// <param name="at">When it ended (UTC).</param>
-    internal void Ended(JobStop why, Timestamp at)
+    internal void Ended(JobStop why, Moment at)
     {
         ProcessedAt = at;
         Stopped = why;
@@ -298,7 +303,7 @@ public sealed class Job : Aggregate<Guid>, IHasTimestamps, IInfrastructure
     /// <summary>Records why an attempt failed, and when the job may next be tried.</summary>
     /// <param name="error">The failure message.</param>
     /// <param name="retryAt">The earliest time (UTC) of the next attempt.</param>
-    public void Failed(string error, Timestamp retryAt)
+    public void Failed(string error, Moment retryAt)
     {
         Error = error;
         RunAt = retryAt;

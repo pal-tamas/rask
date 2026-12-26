@@ -35,7 +35,7 @@ public sealed class OutboxRetentionTests : IDisposable
         await BatteryPrune.Run(_provider!, "OutboxMessage", Ct);
 
         var survivor = Assert.Single(await AllAsync());
-        Assert.Equal(Timestamp.Create(now.AddDays(-6)), survivor.ProcessedAt);
+        Assert.Equal(Moment.Create(now.AddDays(-6)), survivor.ProcessedAt);
     }
 
     [Fact]
@@ -69,7 +69,7 @@ public sealed class OutboxRetentionTests : IDisposable
         await BatteryPrune.Run(_provider!, "OutboxMessage", Ct);
 
         var survivor = Assert.Single(await AllAsync());
-        Assert.Equal(Timestamp.Create(now.AddHours(-12)), survivor.ProcessedAt);
+        Assert.Equal(Moment.Create(now.AddHours(-12)), survivor.ProcessedAt);
     }
 
     [Fact]
@@ -184,11 +184,11 @@ public sealed class OutboxRetentionTests : IDisposable
     private OutboxMessage Message(
         DateTime? occurredAt = null, DateTime? processedAt = null, int attempts = 0, string? error = null)
     {
-        var message = OutboxMessage.For("Some.Event", "{}", "Some.Handler:Some.Event", Timestamp.Create(occurredAt ?? _clock.GetUtcNow().UtcDateTime));
+        var message = OutboxMessage.For("Some.Event", "{}", "Some.Handler:Some.Event", Moment.Create(occurredAt ?? _clock.GetUtcNow().UtcDateTime));
 
         if (processedAt is { } published)
         {
-            message.Published(Timestamp.Create(published));
+            message.Published(Moment.Create(published));
         }
 
         if (error is not null)

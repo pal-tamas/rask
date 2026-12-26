@@ -5,7 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Rask.Providers.E2E.Tests;
 
 /// <summary>A tenant's sign-ins: a name unique among every tenant, a badge unique within one, as the app wrote them.</summary>
-public sealed class Login : Aggregate<string>, IDeletable, IBelongsTo<Agency>
+public sealed class Login : Aggregate<string>, IBelongsTo<Agency>
 {
     public const string UsernameTaken = "Ez a felhasználónév foglalt.";
     public const string BadgeTaken = "This badge is already handed out.";
@@ -22,6 +22,8 @@ public sealed class Login : Aggregate<string>, IDeletable, IBelongsTo<Agency>
 
     public static Login Named(string username, string? badge = null) =>
         new() { Id = Guid.NewGuid().ToString("N"), Username = username, Badge = badge };
+
+    public new void Delete() => base.Delete();
 }
 
 /// <summary>A context of the app's own, the way TA's is: the tenant as text, the index names its database has.</summary>

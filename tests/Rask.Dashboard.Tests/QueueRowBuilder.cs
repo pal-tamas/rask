@@ -24,16 +24,16 @@ internal static class QueueRowBuilder
     internal static Job Job(
         DateTime runAt, int attempts = 0, DateTime? processedAt = null, string? error = null)
     {
-        var job = Rask.Jobs.Job.For("Some.Job", "{}", Timestamp.Create(runAt));
+        var job = Rask.Jobs.Job.For("Some.Job", "{}", Moment.Create(runAt));
 
         if (error is not null)
         {
-            job.Failed(error, Timestamp.Create(runAt));
+            job.Failed(error, Moment.Create(runAt));
         }
 
         if (processedAt is { } completed)
         {
-            job.Completed(Timestamp.Create(completed));
+            job.Completed(Moment.Create(completed));
         }
 
         Attempts(job) = attempts;
@@ -55,11 +55,11 @@ internal static class QueueRowBuilder
     /// <param name="stopped">The stop asked of it, if one was.</param>
     internal static Job Running(DateTime startedAt, DateTime claimedUntil, string? lane = null, int attempts = 1, JobStop? stopped = null)
     {
-        var job = Rask.Jobs.Job.For("Some.Job", "{}", Timestamp.Create(startedAt), lane);
+        var job = Rask.Jobs.Job.For("Some.Job", "{}", Moment.Create(startedAt), lane);
         Attempts(job) = attempts;
         ClaimToken(job) = Guid.NewGuid();
-        ClaimedUntil(job) = Timestamp.Create(claimedUntil);
-        StartedAt(job) = Timestamp.Create(startedAt);
+        ClaimedUntil(job) = Moment.Create(claimedUntil);
+        StartedAt(job) = Moment.Create(startedAt);
         Stopped(job) = stopped;
         return job;
     }
@@ -81,10 +81,10 @@ internal static class QueueRowBuilder
     private static extern ref Guid? ClaimToken(Job job);
 
     [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "<ClaimedUntil>k__BackingField")]
-    private static extern ref Timestamp? ClaimedUntil(Job job);
+    private static extern ref Moment? ClaimedUntil(Job job);
 
     [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "<StartedAt>k__BackingField")]
-    private static extern ref Timestamp? StartedAt(Job job);
+    private static extern ref Moment? StartedAt(Job job);
 
     [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "<Stopped>k__BackingField")]
     private static extern ref JobStop? Stopped(Job job);

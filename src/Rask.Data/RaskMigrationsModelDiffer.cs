@@ -21,7 +21,8 @@ namespace Rask.Data;
 ///     EF Core's migration differ, with an empty ARRAY — not an object — as the default of a JSON collection column that
 ///     a migration adds or turns <c>NOT NULL</c>, the foreign keys from a tenant's tables to the tenant
 ///     (<c>IBelongsTo&lt;Tenant&gt;</c>), and a constraint renamed rather than dropped and added
-///     (<see cref="ConstraintRenames" />).
+///     (<see cref="ConstraintRenames" />), and a retired soft delete's <c>DeletedAt</c> renamed to the <c>ArchivedAt</c> that
+///     replaces it (<see cref="ArchivedAtRename" />).
 /// </summary>
 /// <remarks>
 ///     <para>
@@ -29,6 +30,9 @@ namespace Rask.Data;
 ///     writes into the rows that are there: right for one value object, but a collection of them can read none of those
 ///     rows back. <c>"[]"</c> is what an empty collection is stored as, so the generated migration fills them with that.
 ///     A JSON column holding ONE value object keeps <c>"{}"</c>.
+///     </para>
+///     <para>
+///         The <c>Version</c> an aggregate's table gains — every aggregate has one — starts its rows at 1, as a new row does.
 ///     </para>
 ///     <para>
 ///         A <see cref="TenantReference" /> is no foreign key of the model, so EF Core's differ never sees it: it is added
@@ -84,6 +88,8 @@ internal sealed class RaskMigrationsModelDiffer(
 {
     private const string EmptyObject = "{}";
     private const string EmptyArray = "[]";
+    private const int FirstVersion = 1;
+    private const string VersionColumn = "Version";
     private const string RegisteredKey = "Rask:MigrationsModelDiffer";
     private const string OldJobsNamespace = "Rask.Background.";
     private const string NewJobsNamespace = "Rask.Jobs.";
@@ -102,6 +108,9 @@ internal sealed class RaskMigrationsModelDiffer(
     public static void Register(IServiceCollection services)
     {
         services.AddScoped<IMigrationsModelDiffer, RaskMigrationsModelDiffer>();
+
+        // X.UpdateWhere moves each row's Version on in the statement: RowVersion.Next() is written as "Version" + 1.
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<Microsoft.EntityFrameworkCore.Query.IMethodCallTranslatorPlugin, RowVersionTranslatorPlugin>());
 
         // Keyed by name, not by a type: this file is compiled into Rask.SqlServer too, whose copy of a marker type would
         // be another type to the convention in Rask.Data that asks for it.
@@ -122,6 +131,8 @@ internal sealed class RaskMigrationsModelDiffer(
             return operations;
         }
 
+        // A retired soft delete's DeletedAt becomes the ArchivedAt that replaces it: renamed, so its stamped rows stay hidden.
+        operations = ArchivedAtRename.Apply(operations, source);
         operations = WithTenantReferences(operations, source, target);
         operations = StoreKeyRebuildOperations.Apply(
             operations,
@@ -157,18 +168,7 @@ internal sealed class RaskMigrationsModelDiffer(
         // SQLite refuses a rename that changes only a name's case (Fuelings → fuelings): it goes through a name of its own.
         operations = CaseOnlyRenames.Apply(operations, databaseProvider.Name);
 
-        foreach (var operation in operations)
-        {
-            switch (operation)
-            {
-                case AddColumnOperation { DefaultValue: EmptyObject } added when IsJsonCollection(target, added.Table, added.Schema, added.Name):
-                    added.DefaultValue = EmptyArray;
-                    break;
-                case AlterColumnOperation { DefaultValue: EmptyObject } altered when IsJsonCollection(target, altered.Table, altered.Schema, altered.Name):
-                    altered.DefaultValue = EmptyArray;
-                    break;
-            }
-        }
+        SetDefaults(operations, target);
 
         // A key or an index Rask's conventions own, on a table already there, is added only when the database lacks it.
         IfMissing.Mark(operations, target);
@@ -398,6 +398,36 @@ internal sealed class RaskMigrationsModelDiffer(
 
         public override int GetHashCode() => HashCode.Combine(Table, string.Concat(Create));
     }
+
+    // The defaults EF Core would give wrong: an empty JSON collection is "[]", not "{}"; and the Version every aggregate has
+    // starts the rows of a table that had none at 1, as a new row does.
+    private static void SetDefaults(IReadOnlyList<MigrationOperation> operations, IRelationalModel target)
+    {
+        foreach (var operation in operations)
+        {
+            switch (operation)
+            {
+                case AddColumnOperation { DefaultValue: EmptyObject } added when IsJsonCollection(target, added.Table, added.Schema, added.Name):
+                    added.DefaultValue = EmptyArray;
+                    break;
+                case AlterColumnOperation { DefaultValue: EmptyObject } altered when IsJsonCollection(target, altered.Table, altered.Schema, altered.Name):
+                    altered.DefaultValue = EmptyArray;
+                    break;
+                case AddColumnOperation versioned when IsAggregateVersion(target, versioned.Table, versioned.Schema, versioned.Name):
+                    versioned.DefaultValue = FirstVersion;
+                    break;
+            }
+        }
+    }
+
+    // The Version every aggregate has: the concurrency token Rask maps on its table (ModelBuilderExtensions.ApplyVersion), a
+    // RowVersion stored as an int.
+    // Named, not Columns.Version: this file is compiled into Rask.SqlServer too, which does not reference Rask.Data.
+    private static bool IsAggregateVersion(IRelationalModel model, string table, string? schema, string column) =>
+        string.Equals(column, VersionColumn, StringComparison.Ordinal) &&
+        model.FindTable(table, schema) is { } found &&
+        found.EntityTypeMappings.Any(static m => m.TypeBase is IEntityType entity &&
+            entity.FindProperty(VersionColumn) is { IsConcurrencyToken: true });
 
     // Whether the column holds a collection of value objects as JSON: a complex collection whose container it is, on
     // an entity the table maps or inside one of its complex properties.

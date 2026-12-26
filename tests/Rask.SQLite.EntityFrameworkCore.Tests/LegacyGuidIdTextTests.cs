@@ -62,7 +62,7 @@ public sealed class LegacyGuidIdTextTests : IAsyncLifetime
         var table = context.Model.FindEntityType(typeof(Bin))!.GetTableName();
 #pragma warning disable EF1002 // the table name is the model's own, not input
         await context.Database.ExecuteSqlRawAsync(
-            $"INSERT INTO \"{table}\" (\"Id\", \"Label\") VALUES ('{Legacy.ToString().ToUpperInvariant()}', 'legacy')",
+            $"INSERT INTO \"{table}\" (\"Id\", \"Label\", \"Version\") VALUES ('{Legacy.ToString().ToUpperInvariant()}', 'legacy', 1)",
             Cancellation);
 #pragma warning restore EF1002
         return context;

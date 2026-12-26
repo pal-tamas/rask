@@ -38,16 +38,17 @@ public sealed partial class DataPage(NotesReady ready) : Component
     }
 }
 
-public sealed class Note : Aggregate<Guid>, IHasTimestamps, IVersioned
+public sealed class Note : Aggregate<Guid>
 {
+    public Moment CreatedAt { get; }
+    public Moment UpdatedAt { get; }
+
     public string Title { get; private set; } = "";
+
+    public static Task<Note> Create(NoteTitle title) => Create<Note>(() => new Note { Title = title.Value });
 
     public static void Configure(Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<Note> builder) =>
         builder.Property(n => n.Title).HasMaxLength(120);
-
-#pragma warning disable S1144 // reached by its generated entry Note.Create(…) through an [UnsafeAccessor], which Sonar does not see
-    private static Note Create(NoteTitle title) => new() { Title = title.Value };
-#pragma warning restore S1144
 }
 
 /// <summary>A note's title: never blank, at most 120 characters. A blank one is refused in the note's own words.</summary>

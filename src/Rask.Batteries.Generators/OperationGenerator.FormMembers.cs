@@ -178,6 +178,14 @@ public sealed partial class OperationGenerator
     /// <param name="name">The C# of its path, under which a refusal is shown: <c>"Name"</c>, <c>__at + ".Tonnes"</c>.</param>
     private static string MadeFrom(FormField field, string given, string name)
     {
+        // A value no form field holds is handed on as the request carries it; one that may not be null is refused while it is.
+        if (field.Plain)
+        {
+            return field.Optional
+                ? given
+                : "global::Rask.Data.GeneratedOperations.Given(() => " + given + " ?? throw " + Missing(name) + ", failures)!";
+        }
+
         // A picked file is handed on as an attachment the save stores; a refusal of the store comes back under this field.
         if (field.Attachment)
         {

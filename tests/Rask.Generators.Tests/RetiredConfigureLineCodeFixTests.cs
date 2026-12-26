@@ -32,7 +32,7 @@ public class RetiredConfigureLineCodeFixTests
 
             public bool Closed { get; private set; }
 
-            public Timestamp SentAt { get; private set; } = null!;
+            public Moment SentAt { get; private set; } = null!;
 
             public Guid? PartnerId { get; private set; }
 
@@ -112,7 +112,7 @@ public class RetiredConfigureLineCodeFixTests
         var fixed_ = await CodeFixHarness.ApplyAnalyzerFixAsync(
             new RetiredConfigureLineAnalyzer(), new RetiredConfigureLineCodeFixProvider(), "RASK303", source, Assemblies);
 
-        Assert.Contains("public Timestamp SentAt { get; private set; } = null!;", fixed_, StringComparison.Ordinal);
+        Assert.Contains("public Moment SentAt { get; private set; } = null!;", fixed_, StringComparison.Ordinal);
         Assert.DoesNotContain("Clock.Now", fixed_, StringComparison.Ordinal);
         Assert.DoesNotContain("builder.Default(", fixed_, StringComparison.Ordinal);
     }
@@ -132,7 +132,7 @@ public class RetiredConfigureLineCodeFixTests
 
         Assert.Contains("public int Limit { get; private set; }\n", fixed_.ReplaceLineEndings("\n"), StringComparison.Ordinal);
         Assert.Contains("public DateTime OpenedAt { get; private set; } = Clock.Now.UtcDateTime;", fixed_, StringComparison.Ordinal);
-        Assert.Contains("public Timestamp SentAt { get; private set; } = null!;", fixed_, StringComparison.Ordinal);
+        Assert.Contains("public Moment SentAt { get; private set; } = null!;", fixed_, StringComparison.Ordinal);
         Assert.DoesNotContain("= false", fixed_, StringComparison.Ordinal);
         Assert.DoesNotContain("builder.Default(", fixed_, StringComparison.Ordinal);
     }

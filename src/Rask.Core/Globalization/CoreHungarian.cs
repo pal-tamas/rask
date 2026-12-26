@@ -94,6 +94,14 @@ internal sealed class CoreHungarian : IRaskStringSource
     {
         RaskString.ValidationCodeUnknown => "„{0}” nem választható érték.",
         RaskString.ValidationCodeRetired => "{0} már nem választható.",
+        _ => Archiving(key),
+    };
+
+    // An archived row's and an archived tenant's refusals.
+    private static string? Archiving(RaskString key) => key switch
+    {
+        RaskString.ArchivedReadOnly => "Archiválva — csak olvasható.",
+        RaskString.TenantArchived => "A fiók archiválva.",
         _ => null,
     };
 }

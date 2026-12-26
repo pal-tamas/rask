@@ -132,7 +132,7 @@ internal sealed partial class OrphanSweeper<TContext>(
         var db = await contextFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
         await using (db.ConfigureAwait(false))
         {
-            var before = Timestamp.At(cutoff);
+            var before = Moment.At(cutoff);
             var rows = db.Set<StoredFile>().AsNoTracking()
                 .Where(f => f.CreatedAt < before)
                 .Where(f => f.Provider == StorageProvider.Disk)

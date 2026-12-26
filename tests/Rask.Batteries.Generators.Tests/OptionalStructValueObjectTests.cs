@@ -18,11 +18,16 @@ public class OptionalStructValueObjectTests
         """;
 
     private const string Norm = """
-        public sealed class Norm : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable
+        public sealed class Norm : Aggregate<Guid>
         {
+            public global::Rask.Values.Moment CreatedAt { get; }
+            public global::Rask.Values.Moment UpdatedAt { get; }
+
             private Norm() { }
             public Percent? Discount { get; private set; }
             public Percent Rate { get; private set; }
+
+            public new void Delete() => base.Delete();
         }
         """;
 
@@ -55,10 +60,15 @@ public class OptionalStructValueObjectTests
     {
         var run = Run("""
             public sealed record Size(Percent? Tolerance, int Units);
-            public sealed class Norm : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable
+            public sealed class Norm : Aggregate<Guid>
             {
+                public global::Rask.Values.Moment CreatedAt { get; }
+                public global::Rask.Values.Moment UpdatedAt { get; }
+
                 private Norm() { }
                 public Size Size { get; private set; } = new(null, 0);
+
+                public new void Delete() => base.Delete();
             }
             """);
 
@@ -75,10 +85,15 @@ public class OptionalStructValueObjectTests
     public void A_nullable_struct_of_several_values_is_left_as_the_plain_value_it_was()
     {
         var run = Run("""
-            public sealed class Norm : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable
+            public sealed class Norm : Aggregate<Guid>
             {
+                public global::Rask.Values.Moment CreatedAt { get; }
+                public global::Rask.Values.Moment UpdatedAt { get; }
+
                 private Norm() { }
                 public Money? Price { get; private set; }
+
+                public new void Delete() => base.Delete();
             }
             """);
 

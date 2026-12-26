@@ -48,7 +48,7 @@ public sealed partial class OutboxProcessor<TContext>(
     {
         ArgumentNullException.ThrowIfNull(db);
 
-        var now = Timestamp.Create(utcNow);
+        var now = Moment.Create(utcNow);
 
         var ids = await Due(db.Set<OutboxMessage>(), now, options.MaxAttempts)
             .OrderBy(m => m.Id)
@@ -65,7 +65,7 @@ public sealed partial class OutboxProcessor<TContext>(
         ids.Sort();
 
         var token = Guid.NewGuid();
-        var until = Timestamp.At(now.Utc + options.LeaseDuration);
+        var until = Moment.At(now.Utc + options.LeaseDuration);
 
         // Attempts is incremented HERE, not on failure — a handler that takes the process down never
         // reaches the failure path, and counting only failures would retry it forever.
@@ -97,7 +97,7 @@ public sealed partial class OutboxProcessor<TContext>(
 
     // Due, and first in its stream: no older row of the same aggregate and handler is running or waiting out its backoff.
     // The older ones still due are claimed in the same batch, ahead of it, so one stream drains in one batch.
-    private static IQueryable<OutboxMessage> Due(DbSet<OutboxMessage> rows, Timestamp now, int max) =>
+    private static IQueryable<OutboxMessage> Due(DbSet<OutboxMessage> rows, Moment now, int max) =>
         rows.Where(m => m.ProcessedAt == null
             && m.Attempts < max
             && (m.ClaimedUntil == null || m.ClaimedUntil <= now)
@@ -136,7 +136,7 @@ public sealed partial class OutboxProcessor<TContext>(
                 .ExecuteUpdateAsync(
                     s => s
                         .SetProperty(m => m.ClaimToken, (Guid?)null)
-                        .SetProperty(m => m.ClaimedUntil, (Timestamp?)null)
+                        .SetProperty(m => m.ClaimedUntil, (Moment?)null)
                         .SetProperty(m => m.Attempts, m => m.Attempts - 1),
                     CancellationToken.None)
                 .ConfigureAwait(false);
@@ -326,7 +326,7 @@ public sealed partial class OutboxProcessor<TContext>(
             .ExecuteUpdateAsync(
                 s => s
                     .SetProperty(m => m.ClaimToken, (Guid?)null)
-                    .SetProperty(m => m.ClaimedUntil, (Timestamp?)null)
+                    .SetProperty(m => m.ClaimedUntil, (Moment?)null)
                     .SetProperty(m => m.Attempts, m => m.Attempts - 1),
                 CancellationToken.None)
             .ConfigureAwait(false);
@@ -359,7 +359,7 @@ public sealed partial class OutboxProcessor<TContext>(
         {
             var db = await contextFactory.CreateDbContextAsync(CancellationToken.None).ConfigureAwait(false);
             await using var dbScope = db.ConfigureAwait(false);
-            var until = Timestamp.At(timeProvider.GetUtcNow() + options.LeaseDuration);
+            var until = Moment.At(timeProvider.GetUtcNow() + options.LeaseDuration);
             await db.Set<OutboxMessage>()
                 .Where(m => m.ClaimToken == lease && m.ProcessedAt == null)
                 .ExecuteUpdateAsync(s => s.SetProperty(m => m.ClaimedUntil, until), CancellationToken.None)
@@ -445,7 +445,7 @@ public sealed partial class OutboxProcessor<TContext>(
             return false;
         }
 
-        message.Refused(sentence, Timestamp.At(timeProvider.GetUtcNow()));
+        message.Refused(sentence, Moment.At(timeProvider.GetUtcNow()));
         message.Release();
         HandlerRefused(logger, ex, message.Id, message.Type, sentence);
         return true;
@@ -493,7 +493,7 @@ public sealed partial class OutboxProcessor<TContext>(
 
     private void MarkPublished(OutboxMessage message)
     {
-        message.Published(Timestamp.At(timeProvider.GetUtcNow()));
+        message.Published(Moment.At(timeProvider.GetUtcNow()));
         message.Release();
     }
 
@@ -624,7 +624,7 @@ public sealed partial class OutboxProcessor<TContext>(
 
     private void Fail(OutboxMessage message, string error)
     {
-        message.Failed(error, Timestamp.At(timeProvider.GetUtcNow() + Backoff.After(message.Attempts, options.RetryDelay, options.MaxRetryDelay)));
+        message.Failed(error, Moment.At(timeProvider.GetUtcNow() + Backoff.After(message.Attempts, options.RetryDelay, options.MaxRetryDelay)));
         message.Release();
         metrics.Failed(message.Type);
         if (message.Attempts >= options.MaxAttempts)

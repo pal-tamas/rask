@@ -42,7 +42,7 @@ test, which goes through the aggregate (`X.UpdateWhere`, `X.DeleteWhere`). RASK1
 ## What the table holds: `X.IgnoreQueryFilters()`
 
 ```csharp
-var rows = await Company.IgnoreQueryFilters().OrderBy(c => c.Name);         // every tenant's, the soft-deleted ones too
+var rows = await Company.IgnoreQueryFilters().OrderBy(c => c.Name);         // every tenant's, the archived ones too
 var acme = await Company.Where(c => c.Name == name).IgnoreQueryFilters().Single();
 ```
 

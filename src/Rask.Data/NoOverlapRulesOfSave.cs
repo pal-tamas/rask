@@ -15,7 +15,7 @@ namespace Rask.Data;
 /// <remarks>
 ///     <para>
 ///         The same question the database's rule asks: a row of the same key whose range overlaps the new one, among the
-///         rows the rule holds (its <c>ExclusiveWhen</c> condition; a soft-deleted row is filtered out by the soft delete's own filter).
+///         rows the rule holds (its <c>ExclusiveWhen</c> condition; an archived row keeps its range).
 ///         The tenant filter is lifted, as the rule's own columns decide whose rows count. A row this save changes or
 ///         deletes is asked as the save leaves it, not as the database still holds it — two bookings swapped in one save
 ///         are no conflict.
@@ -119,8 +119,8 @@ internal static class NoOverlapRulesOfSave
 
     /// <summary>
     ///     What <paramref name="row" /> holds for <paramref name="rule" />, its values read through <paramref name="valueOf" />
-    ///     — or null when the rule does not hold it: a key part that is null, a row its condition leaves out, a
-    ///     soft-deleted row, or an empty range.
+    ///     — or null when the rule does not hold it: a key part that is null, a row its condition leaves out, or an
+    ///     empty range.
     /// </summary>
     internal static Span? Held(EntityEntry row, NoOverlapRule rule, Func<EntityEntry, string, object?> valueOf) =>
         Held(row, rule, valueOf, original: false);
@@ -145,7 +145,7 @@ internal static class NoOverlapRulesOfSave
     }
 
     // A new row is asked; a changed one only when the change is the rule's — its key or its range changed, or the rule
-    // did not hold the row before (a filter it entered, a key that was null, a soft delete undone). What stood may stand.
+    // did not hold the row before (a filter it entered, a key that was null). What stood may stand.
     private static bool Asks(EntityEntry row, NoOverlapRule rule) =>
         row.State == EntityState.Added ||
         rule.KeyPaths.Append(rule.FromPath).Append(rule.ToPath).Any(path => Changed(row, path)) ||
@@ -164,8 +164,6 @@ internal static class NoOverlapRulesOfSave
         var from = Value(row, rule.FromPath, valueOf, original);
         var to = Value(row, rule.ToPath, valueOf, original);
         if (keys.Any(static k => k is null) || from is null ||
-            (ConventionRegistry.Has(row.Metadata.ClrType, TraitSet.SoftDelete) && row.Metadata.FindProperty(Columns.DeletedAt) is not null &&
-             valueOf(row, Columns.DeletedAt) is not null) ||
             (NoOverlapRows.Of(row.Metadata.ClrType, rule.Name) is { } kept && !FilteredRows.Keeps(kept, name => valueOf(row, name))))
         {
             return null;
@@ -384,7 +382,7 @@ internal static class NoOverlapRulesOfSave
             .FirstOrDefaultAsync((Expression<Func<TEntity, bool>>)where, cancellationToken)
             .ConfigureAwait(false);
 
-    // The first row the reader may see: through every filter — the tenant in flight's above all, and the soft delete's.
+    // The first row the reader may see: through every filter — the tenant in flight's above all.
     private static async Task<object?> ReadableOfAsync<[DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity>(
         DbContext context, LambdaExpression where, CancellationToken cancellationToken)
         where TEntity : class =>

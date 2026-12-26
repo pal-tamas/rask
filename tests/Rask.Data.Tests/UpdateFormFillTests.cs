@@ -4,7 +4,7 @@ namespace Rask.Data.Tests;
 
 // A dinghy holds the terminal it is moored at and its oars only once a crew says so: both are nullable on the aggregate,
 // while its Update takes them as values it must be given — a lifted field each, held nullable so a new form starts empty.
-public sealed class Dinghy : Aggregate<Guid>, IVersioned, IUpdatable
+public sealed class Dinghy : Aggregate<Guid>
 {
     private Dinghy() { } // EF materialization
 
@@ -18,7 +18,7 @@ public sealed class Dinghy : Aggregate<Guid>, IVersioned, IUpdatable
 
     public void Update(string name, TerminalId terminalId, int oars) => (Name, TerminalId, Oars) = (name, terminalId, oars);
 
-    private static Dinghy Create(string name) => new() { Name = name };
+    public static Task<Dinghy> Create(string name) => Create<Dinghy>(() => new Dinghy { Name = name });
 }
 
 // The generated Update form starts from the stored aggregate, a nullable property under a lifted field included.

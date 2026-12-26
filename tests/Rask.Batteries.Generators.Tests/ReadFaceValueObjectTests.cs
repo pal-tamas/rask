@@ -24,8 +24,11 @@ public class ReadFaceValueObjectTests
         public sealed partial record VehicleKey(string Value) : Secret;
         public sealed record Access(string Login, VehicleKey Token);
         public readonly partial record struct VehicleId(int Value);
-        public sealed class Vehicle : Aggregate<VehicleId>, IHasTimestamps, IVersioned, ISoftDeletes
+        public sealed class Vehicle : Aggregate<VehicleId>
         {
+            public Moment CreatedAt { get; }
+            public Moment UpdatedAt { get; }
+
             private Vehicle() { }
             public Plate Plate { get; private set; } = null!;
             public Litres? Tank { get; private set; }
@@ -38,6 +41,8 @@ public class ReadFaceValueObjectTests
             public Settings Settings { get; private set; } = new(1, "auto");
             public Access Access { get; private set; } = null!;
             public static void Configure(EntityTypeBuilder<Vehicle> b) => b.Json(v => v.Settings);
+
+            public new void Delete() => base.Delete();
         }
         public sealed class Fueling : Aggregate<Guid>
         {
@@ -116,9 +121,8 @@ public class ReadFaceValueObjectTests
     {
         var face = Run().GeneratedSource("Fleet_VehicleRead");
 
-        Assert.Contains("public global::Rask.Values.Timestamp CreatedAt { get; init; } = null!;", face, StringComparison.Ordinal);
-        Assert.Contains("public global::Rask.Values.Timestamp UpdatedAt { get; init; } = null!;", face, StringComparison.Ordinal);
-        Assert.Contains("public global::Rask.Values.Timestamp? DeletedAt { get; init; }", face, StringComparison.Ordinal);
+        Assert.Contains("public global::Rask.Values.Moment CreatedAt { get; init; } = null!;", face, StringComparison.Ordinal);
+        Assert.Contains("public global::Rask.Values.Moment UpdatedAt { get; init; } = null!;", face, StringComparison.Ordinal);
     }
 
     [Fact]

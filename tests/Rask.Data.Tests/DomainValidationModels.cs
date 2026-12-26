@@ -4,7 +4,7 @@ namespace Rask.Data.Tests;
 
 // An aggregate with bare columns its Configure limits, a rule of its own over its rows and one about its delete: what
 // every save of it is asked (DomainValidationTests).
-public sealed class Voyage : Aggregate<Guid>, IVersioned, IDeletable
+public sealed class Voyage : Aggregate<Guid>
 {
     public const string SeatsOutOfRange = "A voyage takes 1 to 100 seats.";
 
@@ -77,6 +77,8 @@ public sealed class Voyage : Aggregate<Guid>, IVersioned, IDeletable
             yield return Problem.Whole("A sealed voyage is kept.");
         }
     }
+
+    public new void Delete() => base.Delete();
 }
 
 /// <summary>A voyage's code: a value object, whose column its own rules speak for, not the save's column check.</summary>
@@ -106,7 +108,7 @@ public sealed class VoyageLeg : Entity<Guid>
 }
 
 // An aggregate written through its generated Create, whose save asks the store before it lets a name through.
-public sealed class Charter : Aggregate<Guid>, IUpdatable
+public sealed partial class Charter : Aggregate<Guid>
 {
     public const string Taken = "Name is taken.";
 
@@ -115,6 +117,8 @@ public sealed class Charter : Aggregate<Guid>, IUpdatable
     public string Name { get; private set; } = "";
 
     public int Guests { get; private set; }
+
+    public static Task<Charter> Create(CreateRequest r) => Create<Charter>(r);
 
     public void Rename(string name) => Name = name;
 

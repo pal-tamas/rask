@@ -34,7 +34,7 @@ internal sealed class AuthSessions<TContext, TUser, TKey>(
     {
         var now = clock.GetUtcNow();
         var session = Session.Start(
-            userId, ipAddress, userAgent, persistent, Timestamp.At(now), Timestamp.At(options.ExpiresAt(now, options.ExpireTimeSpan)));
+            userId, ipAddress, userAgent, persistent, Moment.At(now), Moment.At(options.ExpiresAt(now, options.ExpireTimeSpan)));
 
         var db = await contexts.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
         await using (db.ConfigureAwait(false))
@@ -47,7 +47,7 @@ internal sealed class AuthSessions<TContext, TUser, TKey>(
     }
 
     // Compiled once: a live page resumes before every event, and translating the same LINQ each time was most of
-    // what a resume cost. Both query filters apply: an ended (soft-deleted) session and a deleted user are not found.
+    // what a resume cost. An ended session is past its expiry, and a deleted user is not found.
     // A Guid key joins the session to its user in one query, and so does a typed id over one where the store keeps a
     // Guid natively. A text key reads them one after the other, because the session holds the Guid the text carries and
     // turning one into the other inside SQL is spelled differently on every database — and so does a typed id kept as
@@ -180,14 +180,21 @@ internal sealed class AuthSessions<TContext, TUser, TKey>(
             if (used && found is not null && found.ExpiresAt.Utc > now && now - found.LastSeenAt.Utc >= Session.TouchInterval)
             {
                 // A slide never crosses the daily expiry, and a row from before it was set is brought under it.
-                var expiresAt = Timestamp.At(options.SlidingExpiration
+                var expiresAt = Moment.At(options.SlidingExpiration
                     ? options.ExpiresAt(now, options.ExpireTimeSpan)
                     : options.ExpiresAt(now, found.ExpiresAt.Utc - now));
-                await TouchAsync(db, sessionId, Timestamp.At(now), expiresAt, cancellationToken).ConfigureAwait(false);
+                await TouchAsync(db, sessionId, Moment.At(now), expiresAt, cancellationToken).ConfigureAwait(false);
             }
 
             sound = true;
             if (found is null || found.ExpiresAt.Utc <= now)
+            {
+                return null;
+            }
+
+            // Its tenant archived since the sign-in, the session is over at its next request; an administrator who entered
+            // the tenant belongs to none, and still reads it.
+            if (found.User.CarriedTenant is { } tenant && await CurrentRows.TenantArchivedAsync(tenant, cancellationToken).ConfigureAwait(false))
             {
                 return null;
             }
@@ -203,7 +210,7 @@ internal sealed class AuthSessions<TContext, TUser, TKey>(
 
     // At most once a minute: a write per request would make every page view a database write.
     private static Task<int> TouchAsync(
-        TContext db, Guid sessionId, Timestamp now, Timestamp expiresAt, CancellationToken cancellationToken) =>
+        TContext db, Guid sessionId, Moment now, Moment expiresAt, CancellationToken cancellationToken) =>
         db.Set<Session>()
             .Where(s => s.Id == sessionId)
             .ExecuteUpdateAsync(
@@ -256,11 +263,11 @@ internal sealed class AuthSessions<TContext, TUser, TKey>(
 
     public async Task<bool> ActInTenantAsync(Guid sessionId, Guid? tenant, CancellationToken cancellationToken = default)
     {
-        var now = Timestamp.At(clock.GetUtcNow());
+        var now = Moment.At(clock.GetUtcNow());
         var db = await contexts.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
         await using (db.ConfigureAwait(false))
         {
-            // The soft-delete filter applies, so an ended session is not given a tenant back.
+            // An ended session's expiry is behind it, so it is not given a tenant back.
             var session = await db.Set<Session>()
                 .FirstOrDefaultAsync(s => s.Id == sessionId && s.ExpiresAt > now, cancellationToken)
                 .ConfigureAwait(false);
@@ -287,8 +294,7 @@ internal sealed class AuthSessions<TContext, TUser, TKey>(
                 return;
             }
 
-            session.End(Timestamp.At(clock.GetUtcNow()));
-            db.Remove(session);
+            session.End(Moment.At(clock.GetUtcNow()));
             await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         }
     }
@@ -298,14 +304,14 @@ internal sealed class AuthSessions<TContext, TUser, TKey>(
         var db = await contexts.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
         await using (db.ConfigureAwait(false))
         {
-            var ended = await Session.EndAll(db, userId, except, Timestamp.At(clock.GetUtcNow()), cancellationToken)
+            var ended = await Session.EndAll(db, userId, except, Moment.At(clock.GetUtcNow()), cancellationToken)
                 .ConfigureAwait(false);
             await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
             return ended;
         }
     }
 
-    private sealed record Row(TUser User, Timestamp ExpiresAt, Timestamp LastSeenAt, Guid? ActingInTenant)
+    private sealed record Row(TUser User, Moment ExpiresAt, Moment LastSeenAt, Guid? ActingInTenant)
     {
         // What the user signs in with, for an account that signs in by name; its address otherwise, which needs no copy.
         public string? Name { get; init; }
@@ -313,7 +319,7 @@ internal sealed class AuthSessions<TContext, TUser, TKey>(
         public string SignInName => Name ?? User.Email;
     }
 
-    private sealed record SessionRow(Guid UserId, Timestamp ExpiresAt, Timestamp LastSeenAt, Guid? ActingInTenant);
+    private sealed record SessionRow(Guid UserId, Moment ExpiresAt, Moment LastSeenAt, Guid? ActingInTenant);
 
     // Everything of a user's row that reaches their principal.
     private sealed record Issued(

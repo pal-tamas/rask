@@ -21,14 +21,14 @@ public sealed class StaleRefusalTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
         var period = await OpenedAsync();
-        await Fiscal.Close(period.Id, 0, Token);
+        await Fiscal.Close(period.Id, new RowVersion(1), Token);
 
-        var refused = await Assert.ThrowsAsync<Stale>(() => Fiscal.Close(period.Id, 0, Token));
+        var refused = await Assert.ThrowsAsync<Stale>(() => Fiscal.Close(period.Id, new RowVersion(1), Token));
 
         var failure = Assert.Single(refused.Failures);
         Assert.Equal("This period is already closed.", failure.Message);
         Assert.Empty(failure.Fields);
-        Assert.Equal(1, (await database.Load<Fiscal>(period.Id, Token))!.Version);
+        Assert.Equal(2, (await database.Load<Fiscal>(period.Id, Token))!.Version.Value);
     }
 
     [Fact]
@@ -36,13 +36,13 @@ public sealed class StaleRefusalTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
         var period = await OpenedAsync();
-        await Fiscal.Rename(period.Id, 0, "November", Token);
+        await Fiscal.Rename(period.Id, new RowVersion(1), "November", Token);
 
-        var refused = await Assert.ThrowsAsync<Stale>(() => Fiscal.Close(period.Id, 0, Token));
+        var refused = await Assert.ThrowsAsync<Stale>(() => Fiscal.Close(period.Id, new RowVersion(1), Token));
 
         Assert.Equal(ChangedMeanwhile, Assert.Single(refused.Failures).Message);
         var stored = await database.Load<Fiscal>(period.Id, Token);
-        Assert.Equal((false, 1), (stored!.Closed, stored.Version));
+        Assert.Equal((false, 2), (stored!.Closed, stored.Version.Value));
     }
 
     [Fact]
@@ -50,9 +50,9 @@ public sealed class StaleRefusalTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
         var period = await OpenedAsync();
-        await Fiscal.Close(period.Id, 0, Token);
+        await Fiscal.Close(period.Id, new RowVersion(1), Token);
 
-        var refused = await Assert.ThrowsAsync<Stale>(() => Fiscal.Plan(period.Id, 0, 500, Token));
+        var refused = await Assert.ThrowsAsync<Stale>(() => Fiscal.Plan(period.Id, new RowVersion(1), 500, Token));
 
         var failure = Assert.Single(refused.Failures);
         Assert.Equal("A closed period takes at most 100.", failure.Message);
@@ -66,7 +66,7 @@ public sealed class StaleRefusalTests : IDisposable
         await using var database = await StartDatabaseAsync();
         var period = await OpenedAsync();
         var screen = (await Fiscal.Find(period.Id, Token))!;
-        await Fiscal.Close(period.Id, 0, Token);
+        await Fiscal.Close(period.Id, new RowVersion(1), Token);
 
         var refused = await Assert.ThrowsAsync<Stale>(() => Fiscal.Close(screen, Token));
 
@@ -78,9 +78,9 @@ public sealed class StaleRefusalTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
         var period = await OpenedAsync();
-        await Fiscal.Delete(period.Id, 0, Token);
+        await Fiscal.Delete(period.Id, new RowVersion(1), Token);
 
-        var refused = await Assert.ThrowsAnyAsync<NotFound>(() => Fiscal.Delete(period.Id, 0, Token));
+        var refused = await Assert.ThrowsAnyAsync<NotFound>(() => Fiscal.Delete(period.Id, new RowVersion(1), Token));
 
         Assert.Equal("Someone else deleted this in the meantime.", Assert.Single(refused.Failures).Message);
     }
@@ -90,9 +90,9 @@ public sealed class StaleRefusalTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
         var period = await OpenedAsync();
-        await Fiscal.Delete(period.Id, 0, Token);
+        await Fiscal.Delete(period.Id, new RowVersion(1), Token);
 
-        var refused = await Assert.ThrowsAnyAsync<NotFound>(() => Fiscal.Close(period.Id, 0, Token));
+        var refused = await Assert.ThrowsAnyAsync<NotFound>(() => Fiscal.Close(period.Id, new RowVersion(1), Token));
 
         Assert.Equal("Someone else deleted this in the meantime.", Assert.Single(refused.Failures).Message);
     }
@@ -102,9 +102,9 @@ public sealed class StaleRefusalTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
         var period = await OpenedAsync();
-        await Fiscal.Close(period.Id, 0, Token);
+        await Fiscal.Close(period.Id, new RowVersion(1), Token);
 
-        var refused = await Assert.ThrowsAsync<Stale>(() => Fiscal.Delete(period.Id, 0, Token));
+        var refused = await Assert.ThrowsAsync<Stale>(() => Fiscal.Delete(period.Id, new RowVersion(1), Token));
 
         Assert.Equal("A closed period is kept.", Assert.Single(refused.Failures).Message);
         Assert.NotNull(await database.Load<Fiscal>(period.Id, Token));
@@ -115,9 +115,9 @@ public sealed class StaleRefusalTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
         var period = await OpenedAsync();
-        await Fiscal.Rename(period.Id, 0, "November", Token);
+        await Fiscal.Rename(period.Id, new RowVersion(1), "November", Token);
 
-        var refused = await Assert.ThrowsAsync<Stale>(() => Fiscal.Delete(period.Id, 0, Token));
+        var refused = await Assert.ThrowsAsync<Stale>(() => Fiscal.Delete(period.Id, new RowVersion(1), Token));
 
         Assert.Equal(ChangedMeanwhile, Assert.Single(refused.Failures).Message);
         Assert.NotNull(await database.Load<Fiscal>(period.Id, Token));
@@ -128,7 +128,7 @@ public sealed class StaleRefusalTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
         var period = await OpenedAsync();
-        await Fiscal.Delete(period.Id, 0, Token);
+        await Fiscal.Delete(period.Id, new RowVersion(1), Token);
 
         var failures = await GeneratedOperations.TryRemoveAsStored<Fiscal>(period.Id, Token);
         var deleting = await Assert.ThrowsAnyAsync<NotFound>(() => GeneratedOperations.Stored<Fiscal>(period.Id, Token));

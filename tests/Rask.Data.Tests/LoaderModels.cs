@@ -11,7 +11,7 @@ public sealed record CaskLoaded(Guid Id, string Mark) : IEvent;
 // The aggregate a loader makes many of, carrying every rule a Create asks: its tenant (IBelongsTo), the role its Create
 // names, a value object made by the factory, a Validate() over its members, and an event the factory raises
 // (LoaderBatchTests, BulkRulesTests).
-public sealed class Cask : Aggregate<Guid>, IVersioned, IBelongsTo<GuidShop>
+public sealed class Cask : Aggregate<Guid>, IBelongsTo<GuidShop>
 {
     public const string TooHeavy = "A cask weighs at most 1000 kg.";
 
@@ -29,7 +29,10 @@ public sealed class Cask : Aggregate<Guid>, IVersioned, IBelongsTo<GuidShop>
 
     // A loader that reads whose cask it is passes the tenant; every other caller leaves it to the stamp.
     [Authorize(Roles = "Stevedore")]
-    private static Cask Create(string mark, int weight, Guid? tenant)
+    public static Task<Cask> Create(string mark, int weight, Guid? tenant) => Create<Cask>(() => Built(mark, weight, tenant));
+
+    // The tests' unsaved cask, past the opener's roles.
+    internal static Cask Built(string mark, int weight, Guid? tenant)
     {
         var cask = new Cask { Mark = CaskMark.Create(mark), Weight = weight, TenantId = tenant };
         cask.Raise(new CaskLoaded(cask.Id, mark));

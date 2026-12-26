@@ -17,9 +17,9 @@ Rask.Dashboard.Panels.ProviderUsage.Files.init -> void
 Rask.Dashboard.Panels.ProviderUsage.Provider.get -> Rask.Storage.StorageProvider
 Rask.Dashboard.Panels.ProviderUsage.Provider.init -> void
 Rask.Dashboard.Panels.ProviderUsage.ProviderUsage(Rask.Storage.StorageProvider Provider, int Files, long Bytes) -> void
-Rask.Dashboard.Panels.RecurringJobRow.Deconstruct(out string! Name, out string! Schedule, out Rask.Values.Timestamp? LastEnqueuedAt) -> void
-Rask.Dashboard.Panels.RecurringJobRow.LastEnqueuedAt.get -> Rask.Values.Timestamp?
-Rask.Dashboard.Panels.RecurringJobRow.RecurringJobRow(string! Name, string! Schedule, Rask.Values.Timestamp? LastEnqueuedAt) -> void
+Rask.Dashboard.Panels.RecurringJobRow.Deconstruct(out string! Name, out string! Schedule, out Rask.Values.Moment? LastEnqueuedAt) -> void
+Rask.Dashboard.Panels.RecurringJobRow.LastEnqueuedAt.get -> Rask.Values.Moment?
+Rask.Dashboard.Panels.RecurringJobRow.RecurringJobRow(string! Name, string! Schedule, Rask.Values.Moment? LastEnqueuedAt) -> void
 Rask.Dashboard.Panels.StorageStats
 Rask.Dashboard.Panels.StorageStats.ActiveProvider.get -> Rask.Storage.StorageProvider
 Rask.Dashboard.Panels.StorageStats.ActiveProvider.init -> void

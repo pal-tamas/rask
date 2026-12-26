@@ -238,7 +238,7 @@ public sealed class AuthEndpointTests
         await using (var confirming = app.NewContext())
         {
             // Only a confirmed address may add a passkey; the emailed link is not what this test is about.
-            (await confirming.Set<TestUser>().SingleAsync(u => u.Email == "owner@example.com", cancellationToken: TestContext.Current.CancellationToken)).ConfirmEmail(Timestamp.Now);
+            (await confirming.Set<TestUser>().SingleAsync(u => u.Email == "owner@example.com", cancellationToken: TestContext.Current.CancellationToken)).ConfirmEmail(Moment.Now);
             await confirming.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
 
@@ -480,8 +480,10 @@ public sealed class AuthEndpointTests
 
     private static async Task<int> ActiveSessionsAsync(EndpointApp app)
     {
+        // An ended session keeps its row, its ExpiresAt moved to the moment it ended.
         await using var db = app.NewContext();
-        return await db.Set<Session>().CountAsync();
+        var now = Moment.At(Clock.Now);
+        return await db.Set<Session>().CountAsync(s => s.ExpiresAt > now);
     }
 
     private static string SetCookie(HttpResponseMessage response) =>

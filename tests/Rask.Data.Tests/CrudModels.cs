@@ -2,9 +2,9 @@ using Microsoft.AspNetCore.Authorization;
 
 namespace Rask.Data.Tests;
 
-// An aggregate named as Rails and Laravel name the writes: a private Create, its Update (IUpdatable), Delete
-// (IDeletable) and a step of its own; making or updating one takes a quartermaster (CrudEntryTests).
-public sealed partial class Galleon : Aggregate<Guid>, IVersioned, IUpdatable, IDeletable
+// An aggregate named as Rails and Laravel name the writes: a private Create, its Update, Delete and a step of its
+// own; making or updating one takes a quartermaster (CrudEntryTests).
+public sealed partial class Galleon : Aggregate<Guid>
 {
     private Galleon() { } // EF materialization
 
@@ -28,7 +28,12 @@ public sealed partial class Galleon : Aggregate<Guid>, IVersioned, IUpdatable, I
     }
 
     [Authorize(Roles = "Quartermaster")]
-    private static Galleon Create(string name, int guns) => new() { Name = name, Guns = guns };
+    public static Task<Galleon> Create(string name, int guns) => Create<Galleon>(() => Built(name, guns));
+
+    // The tests' unsaved galleon, past the opener's roles.
+    internal static Galleon Built(string name, int guns) => new() { Name = name, Guns = guns };
+
+    public new void Delete() => base.Delete();
 
     public static void Configure(Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<Galleon> builder) =>
         builder.Property(g => g.Name).HasMaxLength(10);

@@ -37,11 +37,16 @@ public enum OrderStatus
     Shipped,
 }
 
-public sealed partial class Order : Aggregate<OrderId>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
+public sealed partial class Order : Aggregate<OrderId>
 {
     // What the order's refusals say: each carries nothing but its sentence.
     public const string AlreadyShipped = "This order has already shipped.";
     public const string NoLines = "An order has at least one line.";
+
+    public new void Delete() => base.Delete();
+
+    public Moment CreatedAt { get; }
+    public Moment UpdatedAt { get; }
 
     public CustomerEmail Customer { get; private set; }
 
@@ -55,12 +60,12 @@ public sealed partial class Order : Aggregate<OrderId>, IHasTimestamps, IVersion
 
     public HasMany<OrderLine> Lines { get; } = [];
 
-    private static Order Create(CustomerEmail customer, ShippingAddress shipTo, GiftNote? gift, IReadOnlyList<OrderLineSpec> lines)
+    public static Task<Order> Create(CustomerEmail customer, ShippingAddress shipTo, GiftNote? gift, IReadOnlyList<OrderLineSpec> lines) => Create<Order>(() =>
     {
         var order = new Order { Customer = customer, ShipTo = shipTo, Gift = gift };
         order.Take(lines);
         return order;
-    }
+    });
 
     public void Update(ShippingAddress shipTo, Change<GiftNote?> gift)
     {
@@ -301,10 +306,15 @@ public sealed partial record UnitPrice(decimal Value) : Number(Value, Min: 0, Ma
 
 public sealed partial record StockLevel(long Value) : Integer(Value, Min: 0);
 
-public sealed class Product : Aggregate<ProductId>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
+public sealed class Product : Aggregate<ProductId>
 {
     // What a discontinued product's refusal says: no class of its own, its sentence is all it carries.
     public const string KeepsItsPrice = "A discontinued product keeps its last price.";
+
+    public new void Delete() => base.Delete();
+
+    public Moment CreatedAt { get; }
+    public Moment UpdatedAt { get; }
 
     public ProductName Name { get; private set; }
 
@@ -317,8 +327,8 @@ public sealed class Product : Aggregate<ProductId>, IHasTimestamps, IVersioned, 
     public Attachment? Photo { get; private set; }
 
     [Authorize(Roles = "admin")]
-    private static Product Create(ProductName name, UnitPrice price, StockLevel stock) =>
-        new() { Name = name, Price = price, Stock = stock };
+    public static Task<Product> Create(ProductName name, UnitPrice price, StockLevel stock) =>
+        Create<Product>(() => new Product { Name = name, Price = price, Stock = stock });
 
     [Authorize(Roles = "admin")]
     public void Update(ProductName name, UnitPrice price, StockLevel stock)
@@ -356,7 +366,7 @@ In `ProductsPage`, the *New product* button and each row's *Edit* follow the rol
 Authorize<Product>("Create")[Ui.Button.Primary.Href(Routes.ProductsPage().New())["New product"]]
 ```
 
-(the factory is private, so it is named by its name), and the row's last cell — an empty cell for a reader who may
+(the opener is a public static method, so it is named by its name), and the row's last cell — an empty cell for a reader who may
 not edit:
 
 ```csharp
@@ -412,7 +422,7 @@ public sealed class ProductTests
         await Product.Discontinue(product.Id, product.Version);
 
         var refusal = await Assert.ThrowsAnyAsync<Conflict>(
-            () => Product.Update(product.Id, product.Version + 1, product.Name, UnitPrice.Create(5m), product.Stock));
+            () => Product.Update(product.Id, product.Version with { Value = product.Version.Value + 1 }, product.Name, UnitPrice.Create(5m), product.Stock));
 
         Assert.Equal(Product.KeepsItsPrice, refusal.Sentence);
     }
@@ -496,7 +506,7 @@ public sealed class OrderTests
         var order = await Placed();
         await Order.Ship(order.Id, order.Version, TrackingNumber.Create("1Z999"));
 
-        await Assert.ThrowsAsync<InUse>(() => Order.Delete(order.Id, order.Version + 1));
+        await Assert.ThrowsAsync<InUse>(() => Order.Delete(order.Id, order.Version with { Value = order.Version.Value + 1 }));
     }
 
     [Fact]

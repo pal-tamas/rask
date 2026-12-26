@@ -3,7 +3,7 @@ using Rask.Generators.CodeFixes;
 
 namespace Rask.Generators.Tests;
 
-/// <summary>RASK207: a retired form trait taken off an aggregate, the edit kept as IUpdatable.</summary>
+/// <summary>RASK207: a retired form trait taken off an aggregate, with its comma.</summary>
 public class RetiredFormTraitCodeFixTests
 {
     private static string Source(string traits) => $$"""
@@ -17,29 +17,29 @@ public class RetiredFormTraitCodeFixTests
         """;
 
     [Fact]
-    public async Task IHasForm_becomes_IUpdatable_in_its_place()
+    public async Task IHasForm_is_taken_off_and_nothing_is_said_in_its_place()
     {
         var fixed_ = await CodeFixHarness.ApplyAnalyzerFixAsync(
-            new RetiredFormTraitAnalyzer(), new RetiredFormTraitCodeFixProvider(), "RASK207", Source(", IVersioned, IHasForm, IDeletable"), "Rask.Data");
+            new RetiredFormTraitAnalyzer(), new RetiredFormTraitCodeFixProvider(), "RASK207", Source(", IVersioned, IHasForm, IHasTimestamps"), "Rask.Data");
 
-        Assert.Contains("public sealed class Supply : Aggregate<Guid>, IVersioned, IUpdatable, IDeletable", fixed_, StringComparison.Ordinal);
+        Assert.Contains("public sealed class Supply : Aggregate<Guid>, IVersioned, IHasTimestamps", fixed_, StringComparison.Ordinal);
     }
 
     [Fact]
     public async Task IHasCreateForm_is_taken_off_with_its_comma()
     {
         var fixed_ = await CodeFixHarness.ApplyAnalyzerFixAsync(
-            new RetiredFormTraitAnalyzer(), new RetiredFormTraitCodeFixProvider(), "RASK207", Source(", IVersioned, IHasCreateForm"), "Rask.Data");
+            new RetiredFormTraitAnalyzer(), new RetiredFormTraitCodeFixProvider(), "RASK207", Source(", ITenant, IHasCreateForm"), "Rask.Data");
 
-        Assert.Contains("public sealed class Supply : Aggregate<Guid>, IVersioned\n", fixed_.Replace("\r\n", "\n", StringComparison.Ordinal), StringComparison.Ordinal);
+        Assert.Contains("public sealed class Supply : Aggregate<Guid>, ITenant\n", fixed_.Replace("\r\n", "\n", StringComparison.Ordinal), StringComparison.Ordinal);
     }
 
     [Fact]
-    public async Task IHasUpdateForm_beside_IUpdatable_is_only_taken_off()
+    public async Task IHasUpdateForm_is_taken_off_with_its_comma()
     {
         var fixed_ = await CodeFixHarness.ApplyAnalyzerFixAsync(
-            new RetiredFormTraitAnalyzer(), new RetiredFormTraitCodeFixProvider(), "RASK207", Source(", IUpdatable, IHasUpdateForm"), "Rask.Data");
+            new RetiredFormTraitAnalyzer(), new RetiredFormTraitCodeFixProvider(), "RASK207", Source(", IVersioned, IHasUpdateForm"), "Rask.Data");
 
-        Assert.Contains("public sealed class Supply : Aggregate<Guid>, IUpdatable\n", fixed_.Replace("\r\n", "\n", StringComparison.Ordinal), StringComparison.Ordinal);
+        Assert.Contains("public sealed class Supply : Aggregate<Guid>, IVersioned\n", fixed_.Replace("\r\n", "\n", StringComparison.Ordinal), StringComparison.Ordinal);
     }
 }

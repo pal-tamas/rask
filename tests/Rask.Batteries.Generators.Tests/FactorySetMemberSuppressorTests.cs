@@ -112,6 +112,44 @@ public class FactorySetMemberSuppressorTests
         Assert.Equal([("Gauge", "Serial")], surviving);
     }
 
+    [Fact]
+    public async Task A_declared_stamp_is_spared_CS8618_at_any_accessibility_and_behind_any_constructor()
+    {
+        var source = """
+            using Rask.Data;
+            using Rask.Values;
+            namespace Fuel;
+
+            public sealed class Pump : Aggregate<int>
+            {
+                public Moment CreatedAt { get; }
+                public Moment UpdatedAt { get; private set; }
+            }
+
+            public class Hose : Aggregate<int>
+            {
+                protected Moment CreatedAt { get; }
+                private Moment UpdatedAt { get; }
+            }
+
+            public sealed class Nozzle : Entity<int>
+            {
+                public Nozzle(string grade) { Grade = grade; }
+                public string Grade { get; }
+                public Moment CreatedAt { get; }
+            }
+
+            public sealed class Gauge
+            {
+                public Moment CreatedAt { get; }
+            }
+            """;
+
+        var surviving = await SurvivingAsync(source);
+
+        Assert.Equal([("Gauge", "CreatedAt")], surviving);
+    }
+
     private static async Task<IReadOnlyList<(string Type, string Member)>> SurvivingAsync(string source)
     {
         var compilation = ModelStateAnalyzerHarness.Compile(source);

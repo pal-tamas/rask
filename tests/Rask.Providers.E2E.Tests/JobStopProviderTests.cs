@@ -116,10 +116,10 @@ public abstract class JobStopProviderTests<TContext, TBefore> : IAsyncLifetime
         var pending = await InsertBeforeUpgrade(new NoteJob("pending"), "pump-1");
         var running = await InsertBeforeUpgrade(new NoteJob("running"), "pump-2", s => s
             .SetProperty(j => j.ClaimToken, Guid.NewGuid())
-            .SetProperty(j => j.ClaimedUntil, Timestamp.Create(now - Minute)) // its host went down with the old version
+            .SetProperty(j => j.ClaimedUntil, Moment.Create(now - Minute)) // its host went down with the old version
             .SetProperty(j => j.Attempts, 1));
         var processed = await InsertBeforeUpgrade(new NoteJob("processed"), null, s => s
-            .SetProperty(j => j.ProcessedAt, Timestamp.Create(now - Minute))
+            .SetProperty(j => j.ProcessedAt, Moment.Create(now - Minute))
             .SetProperty(j => j.Attempts, 1));
         var dead = await InsertBeforeUpgrade(new NoteJob("dead"), "pump-3", s => s
             .SetProperty(j => j.Attempts, 25)
@@ -186,21 +186,21 @@ public abstract class JobStopProviderTests<TContext, TBefore> : IAsyncLifetime
         await Enqueue(jobs, new HoldJob("z"), "pump-z");
         await Update(running, s => s
             .SetProperty(j => j.ClaimToken, Guid.NewGuid())
-            .SetProperty(j => j.ClaimedUntil, Timestamp.Create(now + TimeSpan.FromMinutes(5)))
-            .SetProperty(j => j.StartedAt, Timestamp.Create(now))
+            .SetProperty(j => j.ClaimedUntil, Moment.Create(now + TimeSpan.FromMinutes(5)))
+            .SetProperty(j => j.StartedAt, Moment.Create(now))
             .SetProperty(j => j.Attempts, 1));
-        await Update(first, s => s.SetProperty(j => j.RunAt, Timestamp.Create(now - Minute)));
+        await Update(first, s => s.SetProperty(j => j.RunAt, Moment.Create(now - Minute)));
         await Update(dead, s => s.SetProperty(j => j.Attempts, 25).SetProperty(j => j.Error, "boom"));
-        await Update(done, s => s.SetProperty(j => j.ProcessedAt, Timestamp.Create(now)));
+        await Update(done, s => s.SetProperty(j => j.ProcessedAt, Moment.Create(now)));
         await Update(expired, s => s
             .SetProperty(j => j.ClaimToken, Guid.NewGuid())
-            .SetProperty(j => j.ClaimedUntil, Timestamp.Create(now - Minute))
-            .SetProperty(j => j.StartedAt, Timestamp.Create(now - TimeSpan.FromMinutes(10)))
+            .SetProperty(j => j.ClaimedUntil, Moment.Create(now - Minute))
+            .SetProperty(j => j.StartedAt, Moment.Create(now - TimeSpan.FromMinutes(10)))
             .SetProperty(j => j.Attempts, 1));
         await Update(lastTry, s => s
             .SetProperty(j => j.ClaimToken, Guid.NewGuid())
-            .SetProperty(j => j.ClaimedUntil, Timestamp.Create(now + TimeSpan.FromMinutes(5)))
-            .SetProperty(j => j.StartedAt, Timestamp.Create(now))
+            .SetProperty(j => j.ClaimedUntil, Moment.Create(now + TimeSpan.FromMinutes(5)))
+            .SetProperty(j => j.StartedAt, Moment.Create(now))
             .SetProperty(j => j.Attempts, 25));
         var reads = Reads.Count;
 
@@ -417,7 +417,7 @@ public abstract class JobStopProviderTests<TContext, TBefore> : IAsyncLifetime
         await Stage.Entered("a");
         var doneAt = _clock.GetUtcNow().UtcDateTime - TimeSpan.FromHours(1);
 
-        await Update(id, s => s.SetProperty(j => j.ProcessedAt, Timestamp.Create(doneAt)).SetProperty(j => j.Error, "fixed by hand"));
+        await Update(id, s => s.SetProperty(j => j.ProcessedAt, Moment.Create(doneAt)).SetProperty(j => j.Error, "fixed by hand"));
         await JobStopWait.Until(async () => (await Row(next))?.ProcessedAt is not null);
         var row = await Row(id);
 
@@ -497,7 +497,7 @@ public abstract class JobStopProviderTests<TContext, TBefore> : IAsyncLifetime
     private async Task<Guid> InsertBeforeUpgrade(IJob job, string? lane, Action<UpdateSettersBuilder<Job>>? state = null)
     {
         var (type, payload) = JobSerializerRegistry.Serialize(job);
-        var row = Job.For(type, payload, Timestamp.At(_clock.GetUtcNow() - Minute), lane);
+        var row = Job.For(type, payload, Moment.At(_clock.GetUtcNow() - Minute), lane);
         await using var db = NewContextBeforeUpgrade();
         db.Set<Job>().Add(row);
         await db.SaveChangesAsync(Ct);
@@ -559,7 +559,7 @@ public abstract class JobStopProviderTests<TContext, TBefore> : IAsyncLifetime
         await to.GetService<IMigrationCommandExecutor>().ExecuteNonQueryAsync(commands, to.GetService<IRelationalConnection>(), Ct);
     }
 
-    private void AssertSameMoment(DateTime expected, Timestamp? actual)
+    private void AssertSameMoment(DateTime expected, Moment? actual)
     {
         Assert.NotNull(actual);
         var instant = actual.Utc.UtcDateTime;

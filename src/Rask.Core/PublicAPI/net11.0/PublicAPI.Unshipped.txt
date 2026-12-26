@@ -18,13 +18,12 @@ override Rask.Values.Money.ToString() -> string!
 override Rask.Values.Pricing.Equals(object? obj) -> bool
 override Rask.Values.Pricing.GetHashCode() -> int
 override Rask.Values.Pricing.ToString() -> string!
-override Rask.Values.Timestamp.<Clone>$() -> Rask.Values.Timestamp!
-override Rask.Values.Timestamp.Equals(object? obj) -> bool
-override Rask.Values.Timestamp.GetHashCode() -> int
+override Rask.Values.Moment.<Clone>$() -> Rask.Values.Moment!
+override Rask.Values.Moment.Equals(object? obj) -> bool
+override Rask.Values.Moment.GetHashCode() -> int
 override Rask.Values.VatRate.<Clone>$() -> Rask.Values.VatRate!
 override Rask.Values.VatRate.Equals(object? obj) -> bool
 override Rask.Values.VatRate.GetHashCode() -> int
-override sealed Rask.Values.Timestamp.Equals(Rask.Values.Moment? other) -> bool
 override sealed Rask.Values.VatRate.Equals(Rask.Values.Number? other) -> bool
 Rask.Core.ButtonCommand
 Rask.Core.ButtonCommand.Close = 667630371 -> Rask.Core.ButtonCommand
@@ -4808,11 +4807,9 @@ Rask.Values.Pricing.GrossUnit.get -> Rask.Values.Money!
 Rask.Values.Pricing.Net.get -> Rask.Values.Money!
 Rask.Values.Pricing.NetUnit.get -> Rask.Values.Money!
 Rask.Values.Pricing.Vat.get -> Rask.Values.Money!
-Rask.Values.Timestamp
-Rask.Values.Timestamp.CompareTo(Rask.Values.Timestamp? other) -> int
-Rask.Values.Timestamp.Deconstruct(out System.DateTime Value) -> void
-Rask.Values.Timestamp.Equals(Rask.Values.Timestamp? other) -> bool
-Rask.Values.Timestamp.Timestamp(System.DateTime Value) -> void
+Rask.Values.Moment
+Rask.Values.Moment.CompareTo(Rask.Values.Moment? other) -> int
+Rask.Values.Moment.Moment(System.DateTime Value) -> void
 Rask.Values.VatRate
 Rask.Values.VatRate.CompareTo(Rask.Values.VatRate? other) -> int
 Rask.Values.VatRate.Deconstruct(out decimal Value) -> void
@@ -8323,25 +8320,25 @@ static Rask.Values.Pricing.FromGross(Rask.Values.Money! gross, Rask.Values.VatRa
 static Rask.Values.Pricing.FromNet(Rask.Values.Money! net, Rask.Values.VatRate! rate, decimal quantity) -> Rask.Values.Pricing!
 static Rask.Values.Pricing.operator !=(Rask.Values.Pricing? left, Rask.Values.Pricing? right) -> bool
 static Rask.Values.Pricing.operator ==(Rask.Values.Pricing? left, Rask.Values.Pricing? right) -> bool
-static Rask.Values.Timestamp.__Field.get -> Rask.Core.Forms.FieldShape!
-static Rask.Values.Timestamp.__Problems(System.DateTime? value) -> System.Collections.Generic.IReadOnlyList<string!>!
-static Rask.Values.Timestamp.At(System.DateTimeOffset instant) -> Rask.Values.Timestamp!
-static Rask.Values.Timestamp.Check(System.DateTime value) -> System.Collections.Generic.IEnumerable<string!>!
-static Rask.Values.Timestamp.Check(System.DateTime? value) -> System.Collections.Generic.IEnumerable<string!>!
-static Rask.Values.Timestamp.Create(System.DateTime Value, string? field = null) -> Rask.Values.Timestamp!
-static Rask.Values.Timestamp.CreateOptional(System.DateTime? Value, string? field = null) -> Rask.Values.Timestamp?
-static Rask.Values.Timestamp.FromLocal(System.DateTime local, System.TimeZoneInfo? zone = null, string? field = null) -> Rask.Values.Timestamp!
-static Rask.Values.Timestamp.Now.get -> Rask.Values.Timestamp!
-static Rask.Values.Timestamp.operator !=(Rask.Values.Timestamp? left, Rask.Values.Timestamp? right) -> bool
-static Rask.Values.Timestamp.operator <(Rask.Values.Timestamp? left, Rask.Values.Timestamp? right) -> bool
-static Rask.Values.Timestamp.operator <=(Rask.Values.Timestamp? left, Rask.Values.Timestamp? right) -> bool
-static Rask.Values.Timestamp.operator ==(Rask.Values.Timestamp? left, Rask.Values.Timestamp? right) -> bool
-static Rask.Values.Timestamp.operator >(Rask.Values.Timestamp? left, Rask.Values.Timestamp? right) -> bool
-static Rask.Values.Timestamp.operator >=(Rask.Values.Timestamp? left, Rask.Values.Timestamp? right) -> bool
-static Rask.Values.Timestamp.Parse(string! text, string? format = null, string? field = null) -> Rask.Values.Timestamp!
-static Rask.Values.Timestamp.TryCreate(System.DateTime Value, out Rask.Values.Timestamp? result, out System.Collections.Generic.IReadOnlyList<Rask.Values.Problem>! problems) -> bool
-static Rask.Values.Timestamp.TryParse(string? text, out Rask.Values.Timestamp? result) -> bool
-static Rask.Values.Timestamp.TryParse(string? text, string? format, out Rask.Values.Timestamp? result) -> bool
+static Rask.Values.Moment.__Field.get -> Rask.Core.Forms.FieldShape!
+static Rask.Values.Moment.__Problems(System.DateTime? value) -> System.Collections.Generic.IReadOnlyList<string!>!
+static Rask.Values.Moment.At(System.DateTimeOffset instant) -> Rask.Values.Moment!
+static Rask.Values.Moment.Check(System.DateTime value) -> System.Collections.Generic.IEnumerable<string!>!
+static Rask.Values.Moment.Check(System.DateTime? value) -> System.Collections.Generic.IEnumerable<string!>!
+static Rask.Values.Moment.Create(System.DateTime Value, string? field = null) -> Rask.Values.Moment!
+static Rask.Values.Moment.CreateOptional(System.DateTime? Value, string? field = null) -> Rask.Values.Moment?
+static Rask.Values.Moment.FromLocal(System.DateTime local, System.TimeZoneInfo? zone = null, string? field = null) -> Rask.Values.Moment!
+static Rask.Values.Moment.Now.get -> Rask.Values.Moment!
+static Rask.Values.Moment.operator !=(Rask.Values.Moment? left, Rask.Values.Moment? right) -> bool
+static Rask.Values.Moment.operator <(Rask.Values.Moment? left, Rask.Values.Moment? right) -> bool
+static Rask.Values.Moment.operator <=(Rask.Values.Moment? left, Rask.Values.Moment? right) -> bool
+static Rask.Values.Moment.operator ==(Rask.Values.Moment? left, Rask.Values.Moment? right) -> bool
+static Rask.Values.Moment.operator >(Rask.Values.Moment? left, Rask.Values.Moment? right) -> bool
+static Rask.Values.Moment.operator >=(Rask.Values.Moment? left, Rask.Values.Moment? right) -> bool
+static Rask.Values.Moment.Parse(string! text, string? format = null, string? field = null) -> Rask.Values.Moment!
+static Rask.Values.Moment.TryCreate(System.DateTime Value, out Rask.Values.Moment? result, out System.Collections.Generic.IReadOnlyList<Rask.Values.Problem>! problems) -> bool
+static Rask.Values.Moment.TryParse(string? text, out Rask.Values.Moment? result) -> bool
+static Rask.Values.Moment.TryParse(string? text, string? format, out Rask.Values.Moment? result) -> bool
 static Rask.Values.VatRate.__Facets.get -> Rask.Values.ValueFacets
 static Rask.Values.VatRate.__Field.get -> Rask.Core.Forms.FieldShape!
 static Rask.Values.VatRate.__Problems(decimal? value) -> System.Collections.Generic.IReadOnlyList<string!>!
@@ -20744,6 +20741,23 @@ virtual Rask.Values.Number.Equals(Rask.Values.Number? other) -> bool
 virtual Rask.Values.Text.Equals(Rask.Values.Text? other) -> bool
 virtual Rask.Values.Integer.Equals(Rask.Values.Integer? other) -> bool
 Rask.Values.Day.Day(System.DateOnly Value, System.DateOnly? NotBefore = null, System.DateOnly? NotAfter = null, bool NotAfterToday = false, string? Message = null) -> void
+Rask.Values.Day.Day(System.DateOnly Value) -> void
+override Rask.Values.Day.<Clone>$() -> Rask.Values.Day!
+Rask.Values.Day.CompareTo(Rask.Values.Day? other) -> int
+static Rask.Values.Day.__Field.get -> Rask.Core.Forms.FieldShape!
+static Rask.Values.Day.__Problems(System.DateOnly? value) -> System.Collections.Generic.IReadOnlyList<string!>!
+static Rask.Values.Day.Check(System.DateOnly value) -> System.Collections.Generic.IEnumerable<string!>!
+static Rask.Values.Day.Check(System.DateOnly? value) -> System.Collections.Generic.IEnumerable<string!>!
+static Rask.Values.Day.Create(System.DateOnly Value, string? field = null) -> Rask.Values.Day!
+static Rask.Values.Day.CreateOptional(System.DateOnly? Value, string? field = null) -> Rask.Values.Day?
+static Rask.Values.Day.operator <(Rask.Values.Day? left, Rask.Values.Day? right) -> bool
+static Rask.Values.Day.operator <=(Rask.Values.Day? left, Rask.Values.Day? right) -> bool
+static Rask.Values.Day.operator >(Rask.Values.Day? left, Rask.Values.Day? right) -> bool
+static Rask.Values.Day.operator >=(Rask.Values.Day? left, Rask.Values.Day? right) -> bool
+static Rask.Values.Day.Parse(string! text, string? format = null, string? field = null) -> Rask.Values.Day!
+static Rask.Values.Day.TryCreate(System.DateOnly Value, out Rask.Values.Day? result, out System.Collections.Generic.IReadOnlyList<Rask.Values.Problem>! problems) -> bool
+static Rask.Values.Day.TryParse(string? text, out Rask.Values.Day? result) -> bool
+static Rask.Values.Day.TryParse(string? text, string? format, out Rask.Values.Day? result) -> bool
 Rask.Values.Number.Number(decimal Value, decimal? Min = null, decimal? Max = null, int? Scale = null, int? Precision = null, bool Round = false, string? Message = null) -> void
 Rask.Values.Problem
 Rask.Values.Problem.Deconstruct(out string? Field, out string! Message) -> void
@@ -20798,7 +20812,6 @@ override Rask.Values.Value.ToString() -> string!
 override Rask.Values.ValueFacets.GetHashCode() -> int
 override Rask.Values.Integer.EqualityContract.get -> System.Type!
 override Rask.Values.Integer.PrintMembers(System.Text.StringBuilder! builder) -> bool
-override abstract Rask.Values.Day.<Clone>$() -> Rask.Values.Day!
 override abstract Rask.Values.Number.<Clone>$() -> Rask.Values.Number!
 override abstract Rask.Values.Range.<Clone>$() -> Rask.Values.Range!
 override abstract Rask.Values.Text.<Clone>$() -> Rask.Values.Text!
@@ -20843,22 +20856,16 @@ Rask.Values.ValueLoading
 Rask.Values.ValueLoading.Dispose() -> void
 Rask.Values.ValueLoading.ValueLoading() -> void
 static Rask.Values.GeneratedValueRules.Loading() -> Rask.Values.ValueLoading
-Rask.Values.Moment
 Rask.Values.Moment.Day.get -> System.DateOnly
 Rask.Values.Moment.Utc.get -> System.DateTimeOffset
 Rask.Values.Moment.LocalIn(System.TimeZoneInfo! zone) -> System.DateTime
 Rask.Values.Moment.Moment(Rask.Values.Moment! original) -> void
 Rask.Values.Moment.Moment(System.DateTime Value, System.DateTime? NotBefore = null, System.DateTime? NotAfter = null, bool NotAfterNow = false, string? Message = null) -> void
 Rask.Values.Moment.Value.get -> System.DateTime
-override Rask.Values.Moment.Equals(object? obj) -> bool
-override Rask.Values.Moment.GetHashCode() -> int
 override sealed Rask.Values.Moment.ToString() -> string!
 override Rask.Values.Moment.EqualityContract.get -> System.Type!
 override Rask.Values.Moment.PrintMembers(System.Text.StringBuilder! builder) -> bool
-override abstract Rask.Values.Moment.<Clone>$() -> Rask.Values.Moment!
 override sealed Rask.Values.Moment.Equals(Rask.Values.Value? other) -> bool
-static Rask.Values.Moment.operator !=(Rask.Values.Moment? left, Rask.Values.Moment? right) -> bool
-static Rask.Values.Moment.operator ==(Rask.Values.Moment? left, Rask.Values.Moment? right) -> bool
 virtual Rask.Values.Moment.Equals(Rask.Values.Moment? other) -> bool
 Rask.Core.Forms.FieldShape.Hint.get -> string?
 Rask.Core.Forms.FieldShape.Hint.init -> void
@@ -21303,6 +21310,19 @@ Rask.Core.Forms.RequestRules
 static Rask.Core.Forms.RequestRules.Check(object! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<Rask.Wire.FieldFailure!>!>
 Rask.Core.Globalization.RaskString.FormChangedMeanwhile = 302 -> Rask.Core.Globalization.RaskString
 Rask.Core.Globalization.RaskString.FormReload = 303 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.ArchivedReadOnly = 310 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.TenantArchived = 311 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.TenantArchivedBanner = 312 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.RowActionsArchive = 313 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.RowActionsRestore = 314 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.ArchiveQuestion = 315 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.RestoreQuestion = 316 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.FilterArchived = 317 -> Rask.Core.Globalization.RaskString
+Rask.IArchivableRow
+Rask.IArchivableRow.Archive() -> System.Threading.Tasks.Task!
+Rask.IArchivableRow.IsArchived.get -> bool
+Rask.IArchivableRow.MayArchive.get -> bool
+Rask.IArchivableRow.Restore() -> System.Threading.Tasks.Task!
 Rask.Core.Globalization.RaskString.ValidationTaxNumber = 325 -> Rask.Core.Globalization.RaskString
 Rask.Core.Globalization.RaskString.ClearedOnSave = 333 -> Rask.Core.Globalization.RaskString
 Rask.Core.Globalization.RaskString.ClearUndo = 334 -> Rask.Core.Globalization.RaskString

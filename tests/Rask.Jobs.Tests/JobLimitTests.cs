@@ -334,7 +334,7 @@ public sealed class JobLimitTests
                 await using (var db = h.NewContext())
                 {
                     var now = h.Clock.GetUtcNow().UtcDateTime;
-                    await db.Set<Job>().Where(j => j.Id == id).ExecuteUpdateAsync(s => s.SetProperty(j => j.ProcessedAt, Timestamp.Create(now)), Ct);
+                    await db.Set<Job>().Where(j => j.Id == id).ExecuteUpdateAsync(s => s.SetProperty(j => j.ProcessedAt, Moment.Create(now)), Ct);
                 }
 
                 break;

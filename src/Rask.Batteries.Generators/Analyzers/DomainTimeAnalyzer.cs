@@ -22,7 +22,7 @@ namespace Rask.Batteries.Generators.Analyzers;
 ///         Stored state only: an auto-property, a record's positional member, a property with a setter, a field. A
 ///         property computed from others, a static member and a constant are left alone, and so is the one value a
 ///         record declared from <c>Moment</c> hands its base. No name and no namespace is exempt: Rask's own tables hold
-///         their times as a <c>Timestamp</c> (a <c>Moment</c>), as an app's do. A warning; an error under
+///         their times as a <c>Moment</c>, as an app's do. A warning; an error under
 ///         <c>&lt;RaskStrict&gt;</c>. Reported only when the compilation has <c>Rask.Values.Moment</c>, so the quick-fix
 ///         always has somewhere to point.
 ///     </para>

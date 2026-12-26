@@ -26,10 +26,15 @@ public sealed partial record StockLevel(long Value) : Integer(Value, Min: 0);
 
 public sealed record CatalogChanged(ProductId Product) : IEvent;
 
-public sealed partial class Product : Aggregate<ProductId>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
+public sealed partial class Product : Aggregate<ProductId>
 {
     // What a discontinued product's refusal says: no class of its own, its sentence is all it carries.
     public const string KeepsItsPrice = "A discontinued product keeps its last price.";
+
+    public new void Delete() => base.Delete();
+
+    public Moment CreatedAt { get; }
+    public Moment UpdatedAt { get; }
 
     public ProductName Name { get; private set; }
 
@@ -42,12 +47,12 @@ public sealed partial class Product : Aggregate<ProductId>, IHasTimestamps, IVer
     public Attachment? Photo { get; private set; }
 
     [Authorize(Roles = "admin")]
-    private static Product Create(ProductName name, UnitPrice price, StockLevel stock)
+    public static Task<Product> Create(ProductName name, UnitPrice price, StockLevel stock) => Create<Product>(() =>
     {
         var product = new Product { Name = name, Price = price, Stock = stock };
         product.Raise(new CatalogChanged(product.Id));
         return product;
-    }
+    });
 
     [Authorize(Roles = "admin")]
     public void Update(ProductName name, UnitPrice price, StockLevel stock)
@@ -91,7 +96,7 @@ it, and how to forget it — and the handler that forgets it:
 ```csharp
 namespace Shop.Features.Products;
 
-public sealed record ProductListItem(ProductId Id, string Name, decimal Price, long Stock, Timestamp UpdatedAt);
+public sealed record ProductListItem(ProductId Id, string Name, decimal Price, long Stock, Moment UpdatedAt);
 
 public static class CatalogCache
 {
@@ -124,7 +129,7 @@ public static class ForgetTheCatalog
   one of them forgets to drop it. A cache you can find every use of is one you can reason about.
 - **Project to a record.** Cache values round-trip as JSON; a `ProductListItem` does, and `Select` reads only the
   columns it names. Its members are what the value objects hold — `p.Name.Value` a `string`, `p.Price.Value` a
-  `decimal` — so the cached list sorts in memory as plain values; `UpdatedAt` stays the `Timestamp` it is.
+  `decimal` — so the cached list sorts in memory as plain values; `UpdatedAt` stays the `Moment` it is.
 - **`Remember(…).For(5.Minutes)`** returns the stored value, or runs `Load` and stores what it returns. Nothing is read
   until it is awaited, which is why `Get` is `async`.
 - **`[Immediate] private static Task On(CatalogChanged e)`** runs in memory, straight after the save that raised it commits —

@@ -40,8 +40,11 @@
     <!-- Rask's migrations differ, registered by RaskSqlServerOptionsExtension. Linked, since this package does not
          reference Rask.Data; internal in both, so an app holding both sees neither. -->
     <Compile Include="..\Rask.Data\RaskMigrationsModelDiffer.cs" Link="Shared\RaskMigrationsModelDiffer.cs"/>
+    <!-- RowVersion.Next() as "Version" + 1, for X.UpdateWhere: registered beside the differ. -->
+    <Compile Include="..\Rask.Data\RowVersionTranslatorPlugin.cs" Link="Shared\RowVersionTranslatorPlugin.cs"/>
     <!-- The differ's constraint renames: Rask's pk_/fk_/uq_ names over an existing database. -->
     <Compile Include="..\Rask.Data\ConstraintRenames.cs" Link="Shared\ConstraintRenames.cs"/>
+    <Compile Include="..\Rask.Data\ArchivedAtRename.cs" Link="Shared\ArchivedAtRename.cs"/>
     <Compile Include="..\Rask.Data\CaseOnlyRenames.cs" Link="Shared\CaseOnlyRenames.cs"/>
     <!-- The one-time rewrite the differ emits when the model starts storing its uniqueidentifier columns by time. -->
     <Compile Include="..\Rask.Data\GuidOrderRewrite.cs" Link="Shared\GuidOrderRewrite.cs"/>
@@ -61,6 +64,8 @@
     <Compile Include="..\Rask.Data\StoreKeyCarry.cs" Link="Shared\StoreKeyCarry.cs"/>
     <!-- An optional value object whose members are all optional, held in its row's columns (RaskSqlServerModelValidator). -->
     <Compile Include="..\Rask.Data\OptionalComplexValues.cs" Link="Shared\OptionalComplexValues.cs"/>
+    <!-- An aggregate's Version a context maps without Rask's conventions, refused with the fix (RaskSqlServerModelValidator). -->
+    <Compile Include="..\Rask.Data\UnmappedVersion.cs" Link="Shared\UnmappedVersion.cs"/>
     <Compile Include="..\Rask.Data\TenantReference.cs" Link="Shared\TenantReference.cs"/>
     <!-- The keys and indexes of Rask's conventions, added only when the database lacks them. -->
     <Compile Include="..\Rask.Data\IfMissing.cs" Link="Shared\IfMissing.cs"/>

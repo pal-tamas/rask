@@ -13,12 +13,11 @@ public sealed class RecurringJobStateConfiguration : IEntityTypeConfiguration<Re
         ArgumentNullException.ThrowIfNull(builder);
 
         ValueObjectColumn.MapStamps(builder);
-        // Not versioned and never soft-deleted, mapped with or without ApplyRaskConventions.
+        // Not versioned, mapped with or without ApplyRaskConventions; it declares no ArchivedAt, so it is never archived.
         builder.Ignore(x => x.Version);
-        builder.Ignore(x => x.DeletedAt);
         builder.HasKey(x => x.Id);
         builder.Property(x => x.Name).IsRequired().HasMaxLength(200);
-        ValueObjectColumn.MapTimestamp(builder.Property(x => x.LastEnqueuedAt));
+        ValueObjectColumn.MapMoment(builder.Property(x => x.LastEnqueuedAt));
         // The name is still what identifies a recurring job, and still what makes two instances racing to
         // create the row resolve to one winner — as a unique index rather than as the primary key.
         builder.HasIndex(x => x.Name).IsUnique();

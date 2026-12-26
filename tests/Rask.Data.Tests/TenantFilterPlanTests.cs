@@ -6,13 +6,18 @@ namespace Rask.Data.Tests;
 public sealed record SkiffSize(int Width, int Height);
 
 /// <summary>A tenant-scoped aggregate holding a multi-value value object (a complex type).</summary>
-public sealed class Skiff : Aggregate<int>, IHasTimestamps, IVersioned, IUpdatable, IDeletable, IBelongsTo<GuidShop>
+public sealed class Skiff : Aggregate<int>, IBelongsTo<GuidShop>
 {
+    public global::Rask.Values.Moment CreatedAt { get; }
+    public global::Rask.Values.Moment UpdatedAt { get; }
+
     private Skiff() { }
 
     public SkiffSize Size { get; private set; } = new(0, 0);
 
     public static Skiff Of(int width, int height) => new() { Size = new SkiffSize(width, height) };
+
+    public new void Delete() => base.Delete();
 }
 
 /// <summary>
@@ -265,7 +270,7 @@ public sealed class TenantFilterPlanTests : IDisposable
         }
 
         await database.Context.Database.ExecuteSqlAsync(
-            $"INSERT INTO Destinations (name, tenant_id) VALUES ('Nowhere', NULL)", TestContext.Current.CancellationToken);
+            $"INSERT INTO Destinations (name, tenant_id, version) VALUES ('Nowhere', NULL, 1)", TestContext.Current.CancellationToken);
 
         return database;
     }

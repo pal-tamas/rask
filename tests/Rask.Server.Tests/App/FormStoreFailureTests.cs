@@ -15,7 +15,7 @@ using Rask.Tests.Shared;
 namespace Rask.Server.Tests.App;
 
 /// <summary>An existing table with one unique rule, filtered the way the real one is.</summary>
-public sealed class Wharf : Aggregate<int>, IDeletable, IBelongsTo<Mooring>
+public sealed class Wharf : Aggregate<int>, IBelongsTo<Mooring>
 {
     public const string NameTaken = "Ilyen néven már létezik rakpart.";
 
@@ -39,10 +39,12 @@ public sealed class Wharf : Aggregate<int>, IDeletable, IBelongsTo<Mooring>
             .IsUnique().HasAnnotation("Rask:ViolationMessage", NameTaken)
             .HasFilter("[TenantId] IS NOT NULL");
     }
+
+    public new void Delete() => base.Delete();
 }
 
 /// <summary>An existing table whose unique rule is over two columns the form binds.</summary>
-public sealed class Crane : Aggregate<int>, IDeletable, IBelongsTo<Mooring>
+public sealed class Crane : Aggregate<int>, IBelongsTo<Mooring>
 {
     public const string PlaceTaken = "Ezen a rakparton már áll daru ezen a helyen.";
 
@@ -68,11 +70,16 @@ public sealed class Crane : Aggregate<int>, IDeletable, IBelongsTo<Mooring>
             .HasDatabaseName("IX_Cranes_Pier_Slot_TenantId")
             .IsUnique().HasAnnotation("Rask:ViolationMessage", PlaceTaken);
     }
+
+    public new void Delete() => base.Delete();
 }
 
 public sealed class LegacyWharf
 {
     public int Id { get; set; }
+
+    // Every aggregate keeps a Version, which a new row starts at.
+    public int Version { get; set; } = 1;
 
     public string Name { get; set; } = "";
 
@@ -82,6 +89,9 @@ public sealed class LegacyWharf
 public sealed class LegacyCrane
 {
     public int Id { get; set; }
+
+    // Every aggregate keeps a Version, which a new row starts at.
+    public int Version { get; set; } = 1;
 
     public string Pier { get; set; } = "";
 

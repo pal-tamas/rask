@@ -11,6 +11,9 @@ public sealed class Tap
 {
     public TapId Id { get; set; }
 
+    // The Version every aggregate keeps, which the counted tap has as one.
+    public RowVersion Version { get; set; }
+
     public string Name { get; set; } = "";
 }
 
@@ -18,6 +21,8 @@ public sealed class Tap
 public sealed class Draught
 {
     public Guid Id { get; set; }
+
+    public RowVersion Version { get; set; }
 
     public decimal Litres { get; set; }
 
@@ -36,9 +41,10 @@ public sealed class HandCountedContext(DbContextOptions<HandCountedContext> opti
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        modelBuilder.Entity<Tap>();
+        modelBuilder.Entity<Tap>().Property(t => t.Version).IsConcurrencyToken();
         modelBuilder.Entity<Draught>(b =>
         {
+            b.Property(f => f.Version).IsConcurrencyToken();
             b.HasOne<Tap>().WithMany().HasForeignKey(f => f.OriginalTapId).OnDelete(DeleteBehavior.NoAction);
             b.HasOne<Tap>().WithMany().HasForeignKey(f => f.ModifiedTapId).OnDelete(DeleteBehavior.NoAction);
             b.Computed(f => f.TapId, f => f.ModifiedTapId ?? f.OriginalTapId);

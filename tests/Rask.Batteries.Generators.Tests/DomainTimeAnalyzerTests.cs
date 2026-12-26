@@ -24,7 +24,7 @@ public class DomainTimeAnalyzerTests
             public DateOnly Day { get; private set; }
             public DateTime Computed => Stamped.AddDays(1);
             public static DateTime Epoch { get; } = DateTime.UnixEpoch;
-            public DateTime DeletedAt { get; private set; }
+            public DateTime RemovedAt { get; private set; }
         }
         public sealed partial record Window(DateTime From, DateTime? To) : Rask.Values.Range(From, To);
         public sealed record Delivered(Guid Id, DateTime At) : IEvent;
@@ -41,7 +41,7 @@ public class DomainTimeAnalyzerTests
 
         var flagged = diagnostics.Select(d => d.Flagged()).ToList();
 
-        Assert.Equal(["_seen", "Stamped", "DueDate", "Logged", "DeletedAt", "From", "To", "At"], flagged);
+        Assert.Equal(["_seen", "Stamped", "DueDate", "Logged", "RemovedAt", "From", "To", "At"], flagged);
         Assert.All(diagnostics, d => Assert.Equal(DiagnosticSeverity.Warning, d.Severity));
         Assert.Contains("'Stamped' in 'Delivery' is a bare DateTime", diagnostics[1].GetMessage(), StringComparison.Ordinal);
         Assert.Contains("'Logged' in 'Delivery' is a bare DateTimeOffset", diagnostics[3].GetMessage(), StringComparison.Ordinal);
@@ -78,6 +78,6 @@ public class DomainTimeAnalyzerTests
 
         var diagnostics = await ModelStateAnalyzerHarness.RunAsync(new DomainTimeAnalyzer(), source);
 
-        Assert.Equal(["_seen", "Stamped", "DueDate", "Logged", "DeletedAt", "From", "To", "At"], diagnostics.Select(d => d.Flagged()));
+        Assert.Equal(["_seen", "Stamped", "DueDate", "Logged", "RemovedAt", "From", "To", "At"], diagnostics.Select(d => d.Flagged()));
     }
 }

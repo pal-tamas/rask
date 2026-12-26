@@ -167,6 +167,9 @@ public sealed class GuardedRow : Aggregate<long>, IBelongsTo<GuardedShop>
 
 public sealed class GuardedRowsContext(DbContextOptions<GuardedRowsContext> options) : DbContext(options), ITenantScoped
 {
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder) =>
+        ModelRegistry.ApplyConventions(configurationBuilder);
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<GuardedRow>();

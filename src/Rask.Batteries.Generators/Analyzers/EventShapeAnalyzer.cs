@@ -2,6 +2,8 @@ using System;
 using System.Collections.Immutable;
 using System.Linq;
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Operations;
 using Rask.Generators.Shared;
@@ -33,7 +35,7 @@ public sealed class EventShapeAnalyzer : DiagnosticAnalyzer
         "IBroadcasts is retired",
         "'{0}' says IBroadcasts, which is retired: a save of any aggregate a live page reads refreshes that page — remove it",
         DiagnosticHelp.Category,
-        DiagnosticSeverity.Warning,
+        DiagnosticSeverity.Error,
         true,
         description: "A save announces itself to every page whose live query reads the aggregate, and to none otherwise, so "
                      + "there is nothing left to declare.",
@@ -46,17 +48,26 @@ public sealed class EventShapeAnalyzer : DiagnosticAnalyzer
     {
         context.EnableConcurrentExecution();
         context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
-        context.RegisterSymbolAction(AnalyzeType, SymbolKind.NamedType);
         context.RegisterOperationAction(AnalyzeInvocation, OperationKind.Invocation);
+        context.RegisterCompilationStartAction(static start =>
+        {
+            // Only where Rask.Data is referenced: an app of its own may well name an IBroadcasts of its own.
+            if (RetiredMarkerName.ReferencesRaskData(start.Compilation))
+            {
+                start.RegisterSyntaxNodeAction(AnalyzeBroadcasts, SyntaxKind.SimpleBaseType);
+            }
+        });
     }
 
-    private static void AnalyzeType(SymbolAnalysisContext context)
+    // IBroadcasts is gone from Rask.Data, so the name binds to nothing: it is matched as written, and reported on the type.
+    private static void AnalyzeBroadcasts(SyntaxNodeAnalysisContext context)
     {
-        var type = (INamedTypeSymbol)context.Symbol;
-        if (type.Interfaces.Any(static i => i is { Arity: 0, Name: "IBroadcasts" } &&
-                                            string.Equals(i.ContainingNamespace.ToDisplayString(), "Rask.Data", StringComparison.Ordinal)))
+        var baseType = (SimpleBaseTypeSyntax)context.Node;
+        if (string.Equals(RetiredMarkerName.Of(baseType.Type), "IBroadcasts", StringComparison.Ordinal) &&
+            baseType.Parent?.Parent is TypeDeclarationSyntax declaration &&
+            RetiredMarkerName.IsRetired(context.SemanticModel, baseType.Type, context.Compilation, context.CancellationToken))
         {
-            context.ReportDiagnostic(Diagnostic.Create(Rask208, type.Locations.FirstOrDefault(), type.Name));
+            context.ReportDiagnostic(Diagnostic.Create(Rask208, declaration.Identifier.GetLocation(), declaration.Identifier.ValueText));
         }
     }
 

@@ -19,12 +19,12 @@ public sealed class TenantReadGuardMarksTests
 
         var all = Marked(Ignoring(rows));
         var tenant = Marked(Ignoring(rows, ModelBuilderExtensions.TenantFilter));
-        var softDelete = Marked(Ignoring(rows, ModelBuilderExtensions.SoftDeleteFilter));
+        var another = Marked(Ignoring(rows, "Other"));
         var plain = Marked(rows);
 
         Assert.True(all);
         Assert.True(tenant);
-        Assert.False(softDelete);
+        Assert.False(another);
         Assert.False(plain);
     }
 

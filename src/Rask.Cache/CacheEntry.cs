@@ -10,12 +10,16 @@ namespace Rask.Caching;
 /// <remarks>
 /// The table carries a surrogate <c>Id</c> and keeps <see cref="Key"/> as a UNIQUE index. Nothing ever looked
 /// this row up by primary key — every read is <c>Where(e =&gt; e.Key == key)</c> — and nothing holds a foreign
-/// key to it, so the surrogate changes no lookup; it is what lets the row have a read face. No
-/// <see cref="ISoftDeletes"/>: a soft-delete filter over a cache would hide entries the purge sweep is meant to
-/// remove.
+/// key to it, so the surrogate changes no lookup; it is what lets the row have a read face.
 /// </remarks>
-public sealed class CacheEntry : Aggregate<Guid>, IHasTimestamps, IInfrastructure
+public sealed class CacheEntry : Aggregate<Guid>, IInfrastructure
 {
+    /// <summary>When the row was added: stamped by Rask on save, or by this package where it writes the row itself.</summary>
+    public Moment CreatedAt { get; private set; } = StampColumn.Unset;
+
+    /// <summary>When the row last changed: stamped by Rask on every save that changes it.</summary>
+    public Moment UpdatedAt { get; private set; } = StampColumn.Unset;
+
     /// <summary>The cache key.</summary>
     public string Key { get; internal set; } = "";
 
@@ -29,9 +33,9 @@ public sealed class CacheEntry : Aggregate<Guid>, IHasTimestamps, IInfrastructur
     public static CacheEntry For(
         string key,
         byte[] value,
-        Timestamp expiresAt,
+        Moment expiresAt,
         DateTime savedAt,
-        Timestamp? absoluteExpiration = null,
+        Moment? absoluteExpiration = null,
         double? slidingSeconds = null)
     {
         var entry = new CacheEntry
@@ -45,7 +49,7 @@ public sealed class CacheEntry : Aggregate<Guid>, IHasTimestamps, IInfrastructur
 
         // This package writes its own rows and may be pointed at a DbContext that carries none of Rask's
         // interceptors, so the row times itself rather than hoping somebody else will.
-        entry.Stamp(Timestamp.Create(savedAt));
+        entry.CreatedAt = entry.UpdatedAt = Moment.Create(savedAt);
         return entry;
     }
 
@@ -53,7 +57,7 @@ public sealed class CacheEntry : Aggregate<Guid>, IHasTimestamps, IInfrastructur
     public byte[] Value { get; internal set; } = [];
 
     /// <summary>The absolute moment the entry expires, or <c>null</c> when it has no absolute deadline.</summary>
-    public Timestamp? AbsoluteExpiration { get; internal set; }
+    public Moment? AbsoluteExpiration { get; internal set; }
 
     /// <summary>The sliding window in seconds — each read within the window pushes <see cref="ExpiresAt"/> forward. <c>null</c> = no sliding.</summary>
     public double? SlidingSeconds { get; internal set; }
@@ -63,9 +67,9 @@ public sealed class CacheEntry : Aggregate<Guid>, IHasTimestamps, IInfrastructur
     /// read plus the sliding window (<see cref="Never"/> when the entry never expires). Drives both the
     /// read-time freshness check and the purge sweep.
     /// </summary>
-    public Timestamp ExpiresAt { get; internal set; }
+    public Moment ExpiresAt { get; internal set; }
 
     /// <summary>The <see cref="ExpiresAt"/> of an entry that never expires: the last instant a <see cref="DateTime"/> holds, in UTC.</summary>
-    public static Timestamp Never => Timestamp.At(DateTimeOffset.MaxValue);
+    public static Moment Never => Moment.At(DateTimeOffset.MaxValue);
 
 }

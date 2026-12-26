@@ -15,7 +15,7 @@ public sealed partial class ModelInputGenerator
 
     private const string DbDoc = "        /// <param name=\"db\">The context to work in, or <c>null</c> to open one. A given context is only STAGED — the caller saves it — and is not disposed.</param>";
 
-    private const string NotFoundDoc = "        /// <exception cref=\"global::Rask.NotFound\">No row has the id, or it is soft-deleted.</exception>";
+    private const string NotFoundDoc = "        /// <exception cref=\"global::Rask.NotFound\">No row has the id.</exception>";
 
     private const string ConflictDoc = "        /// <exception cref=\"global::Rask.Stale\">The row was saved by someone else since it was read.</exception>";
 
@@ -77,7 +77,7 @@ public sealed partial class ModelInputGenerator
 
         s.AppendLine("        /// <exception cref=\"global::System.InvalidOperationException\"><paramref name=\"forUpdate\" /> outside a Db.Transaction.</exception>");
         s.Append("        public ").Append(TaskFqn).Append('<').Append(entityType).Append("> Load(")
-            .Append(entity.Versioned ? "int? version = null, " : "")
+            .Append(entity.Versioned ? "global::Rask.Values.RowVersion? version = null, " : "")
             .Append("bool forUpdate = false, ").Append(TokenFqn).AppendLine(" cancellationToken = default) =>");
         s.Append("            ").Append(WritesFqn).Append(".Load<").Append(entityType).Append(">(id!, ")
             .Append(entity.Versioned ? "version" : "null").AppendLine(", forUpdate, cancellationToken);");
@@ -119,7 +119,7 @@ public sealed partial class ModelInputGenerator
             .Append(idType).Append(" id, ").Append(applyType).Append(" apply, ");
         if (entity.Versioned)
         {
-            s.Append("int? version = null, ");
+            s.Append("global::Rask.Values.RowVersion? version = null, ");
         }
 
         s.Append(DbParameter).Append(TokenFqn).AppendLine(" cancellationToken = default) =>");
@@ -128,8 +128,8 @@ public sealed partial class ModelInputGenerator
         s.AppendLine();
     }
 
-    // An aggregate that says neither IDeletable nor ISoftDeletes is cancelled or archived through its own methods, so a
-    // delete it cannot be asked for is one nobody can call by mistake.
+    // An aggregate that declares no public Delete() is cancelled or archived through its own methods, so a delete it
+    // cannot be asked for is one nobody can call by mistake. The delete calls that Delete() — the app's — first.
     private static void AppendDelete(StringBuilder s, Entity entity, string idType)
     {
         var entityType = entity.FullyQualifiedName;
@@ -148,18 +148,18 @@ public sealed partial class ModelInputGenerator
         s.Append("        public static ").Append(TaskFqn).Append(" Delete(").Append(idType).Append(" id, ");
         if (entity.Versioned)
         {
-            s.Append("int? version = null, ");
+            s.Append("global::Rask.Values.RowVersion? version = null, ");
         }
 
         s.Append(DbParameter).Append(TokenFqn).AppendLine(" cancellationToken = default) =>");
         s.Append("            ").Append(WritesFqn).Append(".Delete<").Append(entityType).Append(">(id!, ")
-            .Append(entity.Versioned ? "version" : "null").AppendLine(", db, cancellationToken);");
+            .Append(entity.Versioned ? "version" : "null").Append(", ").Append(OperationGenerator.OwnDelete).AppendLine(", db, cancellationToken);");
         s.AppendLine();
         Keep(s, entity.Deletable, deleteMark);
     }
 
     // The aggregate itself, to call its methods and `Save()`: detached, its snapshot remembered, so no `db:` — a
-    // query by key, not EF's Find, so a soft-deleted or another tenant's row is not found here either. `Find` throws
+    // query by key, not EF's Find, so a another tenant's row is not found here either. `Find` throws
     // Rask's NotFound for an id no row has; `FindOrDefault` hands back null, for "maybe".
     private static void AppendFind(StringBuilder s, Entity entity, string idType)
     {
@@ -180,7 +180,7 @@ public sealed partial class ModelInputGenerator
             .AppendLine("\" /> with <paramref name=\"id\" />, whole, as <c>Find</c> does — or <c>null</c> when no row has that id.</summary>");
         s.AppendLine("        /// <param name=\"id\">The id of the aggregate.</param>");
         s.AppendLine("        /// <param name=\"cancellationToken\">Cancels the load.</param>");
-        s.AppendLine("        /// <returns>The aggregate and its children, or <c>null</c> when none has that id or it is soft-deleted.</returns>");
+        s.AppendLine("        /// <returns>The aggregate and its children, or <c>null</c> when none has that id.</returns>");
         s.Append("        public static ").Append(TaskFqn).Append('<').Append(entityType).Append("?> FindOrDefault(")
             .Append(idType).Append(" id, ").Append(TokenFqn).AppendLine(" cancellationToken = default) =>");
         s.Append("            ").Append(WritesFqn).Append(".FindOrDefault<").Append(entityType)
@@ -202,7 +202,7 @@ public sealed partial class ModelInputGenerator
         s.AppendLine(NotFoundDoc);
         s.AppendLine(ConflictDoc);
         s.Append("        public static ").Append(TaskFqn).Append('<').Append(entityType).Append("> Find(")
-            .Append(idType).Append(" id, int version, ").Append(TokenFqn).AppendLine(" cancellationToken = default) =>");
+            .Append(idType).Append(" id, global::Rask.Values.RowVersion version, ").Append(TokenFqn).AppendLine(" cancellationToken = default) =>");
         s.Append("            ").Append(WritesFqn).Append(".Find<").Append(entityType)
             .AppendLine(">(id!, version, cancellationToken);");
         s.AppendLine();

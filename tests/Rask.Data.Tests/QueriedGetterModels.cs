@@ -92,7 +92,7 @@ public sealed class RefillFiling : Entity<Guid>
 ///     A pickup of a refill's litres, maybe naming the refill it came from: versioned, with getters over its reference and
 ///     its version that queries read as their bodies, and a rule of its save that reads a getter as C# does.
 /// </summary>
-public sealed partial class Pickup : Aggregate<Guid>, IVersioned
+public sealed partial class Pickup : Aggregate<Guid>
 {
     private Pickup() { } // EF materialization
 
@@ -103,8 +103,8 @@ public sealed partial class Pickup : Aggregate<Guid>, IVersioned
     /// <summary>Whether it names the refill it came from: a reference compared with null.</summary>
     public bool Sourced => Source != null;
 
-    /// <summary>Whether a save changed it after it was made: its version moved.</summary>
-    public bool Edited => Version > 0;
+    /// <summary>Whether a save changed it after it was made: its version moved on from the 1 a new row starts at.</summary>
+    public bool Edited => Version != new RowVersion(1);
 
     /// <summary>Whether it was changed and still names its refill: a getter reading both.</summary>
     public bool EditedFromSource => Edited && Sourced;

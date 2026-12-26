@@ -102,6 +102,13 @@ public sealed class TenantlessInsertAnalyzer : DiagnosticAnalyzer
             return IsFactory(entered, method.Name) ? entered : null;
         }
 
+        // An opener — `Driver.Create(request)`, the aggregate's own public static Task<Driver> — inserts as an entry does.
+        if (method is { IsStatic: true, ContainingType: { } owner, ReturnType: INamedTypeSymbol { Name: "Task", TypeArguments.Length: 1 } task } &&
+            SymbolEqualityComparer.Default.Equals(task.TypeArguments[0], owner) && AggregateShape.IsAggregate(owner))
+        {
+            return owner;
+        }
+
         return method is
         {
             Name: "Create" or "Save",
@@ -120,7 +127,9 @@ public sealed class TenantlessInsertAnalyzer : DiagnosticAnalyzer
     // An entry named after a static method of the aggregate that returns one: a factory, so the entry inserts.
     private static bool IsFactory(INamedTypeSymbol aggregate, string name) =>
         aggregate.GetMembers(name).OfType<IMethodSymbol>()
-            .Any(m => m.IsStatic && SymbolEqualityComparer.Default.Equals(m.ReturnType, aggregate));
+            .Any(m => m.IsStatic && (SymbolEqualityComparer.Default.Equals(m.ReturnType, aggregate) ||
+                                     (m.ReturnType is INamedTypeSymbol { Name: "Task", TypeArguments.Length: 1 } task &&
+                                      SymbolEqualityComparer.Default.Equals(task.TypeArguments[0], aggregate))));
 
     // Why the aggregate's TenantId cannot hold NULL, or "" when it can.
     private static string RequiredBecause(INamedTypeSymbol aggregate, CancellationToken cancellationToken)

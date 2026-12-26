@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Rask.Data.Tests;
 
-// A loader's batch — Cask.New(…) for each row, every Save() inside ONE Db.Transaction, or all staged on one context and
+// A loader's batch — Cask.Built(…) for each row, every Save() inside ONE Db.Transaction, or all staged on one context and
 // saved once — asks what a single Cask.Create(…) asks but the roles of Create, which guard that entry only: the tenant,
 // the value objects' rules, Validate(), and the events, published after the commit. A refusal anywhere rolls the whole
 // batch back.
@@ -30,7 +30,7 @@ public sealed class LoaderBatchTests : IDisposable
         {
             foreach (var mark in new[] { "A-1", "A-2", "A-3" })
             {
-                await Cask.New(mark, 10, null).Save(cancellationToken: Token);
+                await Cask.Built(mark, 10, null).Save(cancellationToken: Token);
             }
         }, OneLoad, cancellationToken: Token);
 
@@ -46,9 +46,9 @@ public sealed class LoaderBatchTests : IDisposable
 
         var refused = await Assert.ThrowsAsync<InvalidOperationException>(() => Db.Transaction(async () =>
         {
-            await Cask.New("A-1", 10, null).Save(cancellationToken: Token);
-            await Cask.New("G-1", 10, _globex).Save(cancellationToken: Token);
-            await Cask.New("A-2", 10, null).Save(cancellationToken: Token);
+            await Cask.Built("A-1", 10, null).Save(cancellationToken: Token);
+            await Cask.Built("G-1", 10, _globex).Save(cancellationToken: Token);
+            await Cask.Built("A-2", 10, null).Save(cancellationToken: Token);
         }, OneLoad, cancellationToken: Token));
         var created = await Assert.ThrowsAsync<InvalidOperationException>(() => Cask.Create("G-1", 10, _globex, Token));
 
@@ -64,7 +64,7 @@ public sealed class LoaderBatchTests : IDisposable
 
         var refused = await Assert.ThrowsAsync<InvalidOperationException>(() => Db.Transaction(async () =>
         {
-            await Cask.New("A-1", 10, null).Save(cancellationToken: Token);
+            await Cask.Built("A-1", 10, null).Save(cancellationToken: Token);
         }, OneLoad, cancellationToken: Token));
         var created = await Assert.ThrowsAsync<InvalidOperationException>(() => Cask.Create("A-1", 10, null, Token));
 
@@ -81,7 +81,7 @@ public sealed class LoaderBatchTests : IDisposable
 
         var refused = await Assert.ThrowsAnyAsync<Forbidden>(() => Db.Transaction(async () =>
         {
-            await Cask.New("A-1", 10, null).Save(cancellationToken: Token);
+            await Cask.Built("A-1", 10, null).Save(cancellationToken: Token);
             using var deckhand = Current.UsePrincipal(Signed("Deckhand"));
             await Cask.Create("A-2", 10, null, Token);
         }, OneLoad, cancellationToken: Token));
@@ -97,7 +97,7 @@ public sealed class LoaderBatchTests : IDisposable
         using var signedIn = Current.UsePrincipal(Signed("Stevedore"));
         using var acme = TenantInFlight.Use(_acme);
 
-        var atNew = Assert.ThrowsAny<UnprocessableContent>(() => Cask.New("FAR-TOO-LONG", 10, null));
+        var atNew = Assert.ThrowsAny<UnprocessableContent>(() => Cask.Built("FAR-TOO-LONG", 10, null));
         var atCreate = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => Cask.Create("FAR-TOO-LONG", 10, null, Token));
 
         Assert.Equal(Messages(atCreate), Messages(atNew));
@@ -113,9 +113,9 @@ public sealed class LoaderBatchTests : IDisposable
 
         var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => Db.Transaction(async () =>
         {
-            await Cask.New("A-1", 10, null).Save(cancellationToken: Token);
-            await Cask.New("A-2", 5000, null).Save(cancellationToken: Token);
-            await Cask.New("A-3", 10, null).Save(cancellationToken: Token);
+            await Cask.Built("A-1", 10, null).Save(cancellationToken: Token);
+            await Cask.Built("A-2", 5000, null).Save(cancellationToken: Token);
+            await Cask.Built("A-3", 10, null).Save(cancellationToken: Token);
         }, OneLoad, cancellationToken: Token));
         var created = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => Cask.Create("A-2", 5000, null, Token));
 
@@ -137,7 +137,7 @@ public sealed class LoaderBatchTests : IDisposable
         {
             foreach (var mark in new[] { "A-1", "A-2", "A-3" })
             {
-                await Cask.New(mark, 10, null).Save(cancellationToken: Token);
+                await Cask.Built(mark, 10, null).Save(cancellationToken: Token);
             }
 
             beforeTheCommit = events.Count;
@@ -158,9 +158,9 @@ public sealed class LoaderBatchTests : IDisposable
 
         await Assert.ThrowsAnyAsync<UnprocessableContent>(() => Db.Transaction(async () =>
         {
-            await Cask.New("A-1", 10, null).Save(cancellationToken: Token);
-            await Cask.New("A-2", 10, null).Save(cancellationToken: Token);
-            await Cask.New("A-3", 5000, null).Save(cancellationToken: Token);
+            await Cask.Built("A-1", 10, null).Save(cancellationToken: Token);
+            await Cask.Built("A-2", 10, null).Save(cancellationToken: Token);
+            await Cask.Built("A-3", 5000, null).Save(cancellationToken: Token);
         }, OneLoad, cancellationToken: Token));
 
         events.Published<CaskLoaded>().None();
@@ -180,7 +180,7 @@ public sealed class LoaderBatchTests : IDisposable
         {
             foreach (var mark in new[] { "A-1", "A-2", "A-3" })
             {
-                await Cask.New(mark, 10, null).Save(db: db, cancellationToken: Token);
+                await Cask.Built(mark, 10, null).Save(db: db, cancellationToken: Token);
             }
 
             await db.SaveChangesAsync(Token);
@@ -203,7 +203,7 @@ public sealed class LoaderBatchTests : IDisposable
         {
             foreach (var (mark, weight) in new[] { ("A-1", 10), ("A-2", 5000), ("A-3", 10) })
             {
-                await Cask.New(mark, weight, null).Save(db: db, cancellationToken: Token);
+                await Cask.Built(mark, weight, null).Save(db: db, cancellationToken: Token);
             }
 
             await db.SaveChangesAsync(Token);
@@ -222,7 +222,7 @@ public sealed class LoaderBatchTests : IDisposable
         using var signedIn = Current.UsePrincipal(Signed("Deckhand"));
         using var acme = TenantInFlight.Use(_acme);
 
-        await Cask.New("A-1", 10, null).Save(db: database.Context, cancellationToken: Token);
+        await Cask.Built("A-1", 10, null).Save(db: database.Context, cancellationToken: Token);
         await database.Context.SaveChangesAsync(Token);
 
         Assert.Equal(new Guid?[] { _acme }, await StoredTenantsAsync());
@@ -233,7 +233,7 @@ public sealed class LoaderBatchTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
         using var acme = TenantInFlight.Use(_acme);
-        var cask = Cask.New("A-1", 5000, null);
+        var cask = Cask.Built("A-1", 5000, null);
         await Assert.ThrowsAnyAsync<UnprocessableContent>(() => cask.Save(cancellationToken: Token));
         cask.Weigh(10);
 

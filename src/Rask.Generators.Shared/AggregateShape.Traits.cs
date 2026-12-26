@@ -17,32 +17,61 @@ internal static partial class AggregateShape
     public const int Created = 1;
     public const int Updated = 2;
     public const int Versioned = 4;
-    public const int CreateModel = 8;
-    public const int UpdateModel = 16;
+
+    // 8, 16, 64, 256 and 512 were IHasCreateForm, IHasUpdateForm, ISoftDeletes and IBroadcasts: retired, and not given out
+    // again.
     public const int Deletable = 32;
-    public const int SoftDelete = 64;
     public const int PerTenant = 128;
-    public const int Broadcast = 256;
-    public const int SoftRemoved = 512;
+
+    // Not a TraitSet member: no marker says it, the ArchivedAt property does (ArchivedAtOf). Pinned against
+    // Rask.Data's internal ConventionRegistry.Archivable by a test. Clear of every bit TraitSet names or has named.
+    public const int Archivable = 1024;
 
     /// <summary>
-    ///     The traits <paramref name="symbol" /> says — <c>Aggregate&lt;Guid&gt;, IHasTimestamps, ISoftDeletes</c> — as
-    ///     <c>Rask.Data.TraitSet</c> bits. None when it says none: a table carries only what it asks for.
+    ///     The traits <paramref name="symbol" /> has — the stamps it declares (<c>public Moment CreatedAt { get; }</c>),
+    ///     the <c>Version</c> every aggregate has, what its interfaces say (<c>IBelongsTo&lt;T&gt;</c>), and an
+    ///     <c>ArchivedAt</c> it declares — as <c>Rask.Data.TraitSet</c> bits.
     /// </summary>
     /// <remarks>
-    ///     Read off every interface the class has, its bases' included. The app's user (<see cref="IsAccount" />) carries
-    ///     timestamps, a version and a delete as well: the build generates them into it beside its credentials, in a
-    ///     partial this generator cannot see. Read at compile time and carried out as an int, since an ISymbol must not
-    ///     cross an incremental-generator step.
+    ///     Read off the class's properties and every interface it has, its bases' included. Rask's own plumbing tables have no
+    ///     <c>Version</c> of the generator's: their configurations decide it. The app's user (<see cref="IsAccount" />) carries
+    ///     timestamps and a delete as well: the build generates them into it beside its credentials, in a partial this
+    ///     generator cannot see. Read at compile time and carried out as an int, since an ISymbol must not cross an
+    ///     incremental-generator step.
     /// </remarks>
     public static int TraitsOf(INamedTypeSymbol symbol)
     {
         var traits = 0;
         var aggregate = IsAggregate(symbol);
-
         foreach (var trait in Traits(symbol))
         {
-            traits |= TraitOf(trait, aggregate);
+            traits |= TraitOf(trait);
+        }
+
+        if (IsArchivable(symbol))
+        {
+            traits |= Archivable;
+        }
+
+        // Deletion is opted into by a member, not a trait: `public new void Delete() => base.Delete();`.
+        if (aggregate && DeclaresDelete(symbol))
+        {
+            traits |= Deletable;
+        }
+
+        if (DeclaresStamp(symbol, CreatedAtName))
+        {
+            traits |= Created;
+        }
+
+        if (DeclaresStamp(symbol, UpdatedAtName))
+        {
+            traits |= Updated;
+        }
+
+        if (aggregate && !IsInfrastructure(symbol))
+        {
+            traits |= Versioned;
         }
 
         // An account's IBelongsTo<Tenant> types its optional TenantId and refers to the tenant, and partitions nothing:
@@ -50,7 +79,7 @@ internal static partial class AggregateShape
         return IsAccount(symbol) ? (traits | AccountTraits) & ~PerTenant : traits;
     }
 
-    // What the generated account partial says: IHasTimestamps, IVersioned, IDeletable.
+    // What the generated account partial has: CreatedAt and UpdatedAt, a Version, and the public Delete() it declares.
     private const int AccountTraits = Created | Updated | Versioned | Deletable;
 
     /// <summary>
@@ -184,35 +213,186 @@ internal static partial class AggregateShape
     /// <summary>The tenant aggregate <c>IBelongsTo&lt;TTenant&gt;</c> names, or null when the class names none.</summary>
     public static INamedTypeSymbol? TenantOf(INamedTypeSymbol symbol) => TypeArgumentOf(symbol, BelongsTo).FirstOrDefault();
 
-    /// <summary>Whether a removed child keeps its row, stamped: it says <c>ISoftDeletes</c>.</summary>
-    public static bool SoftRemoves(INamedTypeSymbol entity) => !IsAggregate(entity) && Has(entity, SoftRemoved);
-
     private static IEnumerable<INamedTypeSymbol> TypeArgumentOf(INamedTypeSymbol symbol, string trait) =>
         Traits(symbol)
             .Where(t => string.Equals(t.Name, trait, StringComparison.Ordinal) && t.TypeArguments.Length == 1)
             .Select(static t => t.TypeArguments[0])
             .OfType<INamedTypeSymbol>();
 
-    /// <summary>Whether the table has <c>CreatedAt</c>: only when it says <c>IHasCreatedAt</c> or <c>IHasTimestamps</c>.</summary>
-    public static bool StampsCreated(INamedTypeSymbol entity) => Has(entity, Created);
+    /// <summary>The stamp Rask writes when a row is added: an entity's <c>CreatedAt</c>.</summary>
+    public const string CreatedAtName = "CreatedAt";
 
-    /// <summary>Whether the table has <c>UpdatedAt</c>: only when it says <c>IHasUpdatedAt</c> or <c>IHasTimestamps</c>.</summary>
-    public static bool StampsUpdated(INamedTypeSymbol entity) => Has(entity, Updated);
+    /// <summary>The stamp Rask writes on every save that changes a row: an entity's <c>UpdatedAt</c>.</summary>
+    public const string UpdatedAtName = "UpdatedAt";
 
-    /// <summary>Whether the aggregate has a <c>Version</c>: only when it says <c>IVersioned</c>.</summary>
+    /// <summary>
+    ///     Whether <paramref name="property" /> is a stamp Rask writes: an instance <c>CreatedAt</c> or <c>UpdatedAt</c> of
+    ///     <c>Rask.Values.Moment</c> (or a <c>DateTime</c>) on an entity, at any accessibility. Declaring it is what gives the table the column
+    ///     — <c>public Moment CreatedAt { get; }</c> — and Rask stamps it on save, never a form or a factory.
+    /// </summary>
+    public static bool IsStamp(IPropertySymbol property) =>
+        property is { IsStatic: false, IsIndexer: false } &&
+        (string.Equals(property.Name, CreatedAtName, StringComparison.Ordinal) || string.Equals(property.Name, UpdatedAtName, StringComparison.Ordinal)) &&
+        IsStampType(property.Type) &&
+        property.ContainingType is { } holder && IsEntity(holder);
+
+    /// <summary>
+    ///     Whether <paramref name="type" /> is what a stamp may be: <c>Rask.Values.Moment</c>, a moment of the app's own
+    ///     declared from it, or <c>System.DateTime</c>.
+    /// </summary>
+    public static bool IsStampType(ITypeSymbol type) =>
+        type.SpecialType == SpecialType.System_DateTime || IsMoment(type);
+
+    /// <summary>
+    ///     Whether the read face shows the stamp <paramref name="name" />: the class declares it public — or it is the app's
+    ///     user, whose stamps the build generates public. A private or protected stamp is stamped, and read only inside the class.
+    /// </summary>
+    public static bool ShowsStamp(INamedTypeSymbol entity, string name)
+    {
+        if (IsAccount(entity))
+        {
+            return true;
+        }
+
+        for (var type = entity; type is not null && !IsRaskDataType(type); type = type.BaseType)
+        {
+            if (type.GetMembers(name).OfType<IPropertySymbol>().FirstOrDefault(IsStamp) is { } stamp)
+            {
+                return stamp.DeclaredAccessibility == Accessibility.Public && stamp.GetMethod?.DeclaredAccessibility is null or Accessibility.Public;
+            }
+        }
+
+        return false;
+    }
+
+    // Whether the class, or a base of its own below Rask.Data's, declares the stamp `name`, at any accessibility.
+    private static bool DeclaresStamp(INamedTypeSymbol symbol, string name)
+    {
+        for (var type = symbol; type is not null && !IsRaskDataType(type); type = type.BaseType)
+        {
+            if (type.GetMembers(name).OfType<IPropertySymbol>().Any(IsStamp))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    ///     Whether the aggregate has a <c>Version</c>: every aggregate does, Rask's own plumbing tables aside (their
+    ///     configurations say whether they have one).
+    /// </summary>
     public static bool HasVersion(INamedTypeSymbol entity) => IsAggregate(entity) && Has(entity, Versioned);
 
-    /// <summary>Whether the aggregate has a <c>DeletedAt</c>: only when it says <c>ISoftDeletes</c>.</summary>
-    public static bool SoftDeletes(INamedTypeSymbol entity) => IsAggregate(entity) && Has(entity, SoftDelete);
+    /// <summary>
+    ///     Whether the row can be archived: the aggregate or child declares <c>public Moment? ArchivedAt { get; }</c>
+    ///     (or <c>{ get; private set; }</c>), at any accessibility — a private one Rask stamps and filters on all the same
+    ///     (<see cref="ArchivedAtOf" />). The one test every archive rule asks — the column, the read filter, the entries,
+    ///     the row menu, the refusal of writes.
+    /// </summary>
+    public static bool IsArchivable(INamedTypeSymbol entity) => ArchivedAtOf(entity) is not null;
 
-    /// <summary>Whether the aggregate gets a generated <c>Delete</c>: <c>IDeletable</c> or <c>ISoftDeletes</c>.</summary>
-    public static bool IsDeletable(INamedTypeSymbol entity) =>
-        IsAggregate(entity) && (TraitsOf(entity) & (Deletable | SoftDelete)) != 0;
+    /// <summary>
+    ///     The <c>ArchivedAt</c> property <paramref name="entity" /> — or a base class of its own below Rask's
+    ///     <c>Entity&lt;TId&gt;</c> — declares, of type <c>Rask.Values.Moment</c> or one deriving from it (a moment of the app's own), at
+    ///     any accessibility: what makes a row
+    ///     archivable. Null when
+    ///     it declares none, or one of another type (a near miss, not an archive).
+    /// </summary>
+    public static IPropertySymbol? ArchivedAtOf(INamedTypeSymbol entity)
+    {
+        for (var type = entity; type is not null && !IsRaskDataType(type); type = type.BaseType)
+        {
+            foreach (var member in type.GetMembers(ArchivedAtMember))
+            {
+                if (member is IPropertySymbol { IsStatic: false, IsIndexer: false } property && IsMoment(property.Type))
+                {
+                    return property;
+                }
+            }
+        }
 
-    /// <summary>Whether the aggregate gets a generated <c>Update</c> entry for its own <c>Update</c>: it says <c>IUpdatable</c>.</summary>
-    public static bool IsUpdatable(INamedTypeSymbol entity) => IsAggregate(entity) && Says(entity, "IUpdatable");
+        return null;
+    }
 
-    /// <summary>Whether the table is plumbing beside the domain — it says <c>IInfrastructure</c> — and so gets no operation entries.</summary>
+    /// <summary>
+    ///     Whether <paramref name="entity" /> opens <paramref name="name" /> — <c>Archive</c> or <c>Restore</c> — to callers:
+    ///     it, or a base class of its own, declares a public, parameterless instance method of that name
+    ///     (<c>public new void Archive() =&gt; base.Archive();</c>). What the generated <c>X.Archive(id)</c> /
+    ///     <c>X.Restore(id)</c> call.
+    /// </summary>
+    public static bool Opens(INamedTypeSymbol entity, string name)
+    {
+        for (var type = entity; type is not null && !IsRaskDataType(type); type = type.BaseType)
+        {
+            if (type.GetMembers(name).OfType<IMethodSymbol>().Any(IsOpener))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>Whether <paramref name="method" /> has an opener's shape: public, parameterless, an instance method, not generic.</summary>
+    public static bool IsOpener(IMethodSymbol method) =>
+        method is { MethodKind: MethodKind.Ordinary, IsStatic: false, DeclaredAccessibility: Accessibility.Public, Parameters.Length: 0, IsGenericMethod: false };
+
+    /// <summary>
+    ///     The compiler's backing field of <paramref name="property" /> when it is an auto-property — what Rask writes a
+    ///     get-only <c>public Moment? ArchivedAt { get; }</c> through; null otherwise.
+    /// </summary>
+    public static IFieldSymbol? BackingFieldOf(IPropertySymbol property) =>
+        property.ContainingType.GetMembers().OfType<IFieldSymbol>()
+            .FirstOrDefault(f => SymbolEqualityComparer.Default.Equals(f.AssociatedSymbol, property));
+
+    private const string ArchivedAtMember = "ArchivedAt";
+
+    /// <summary>Whether <paramref name="type" /> is <c>Rask.Values.Moment</c> or a record deriving from it: an app's own moment.</summary>
+    public static bool IsMoment(ITypeSymbol type)
+    {
+        for (var at = type as INamedTypeSymbol; at is not null; at = at.BaseType)
+        {
+            if (at is { Name: "Moment", ContainingNamespace: { Name: "Values", ContainingNamespace: { Name: "Rask", ContainingNamespace.IsGlobalNamespace: true } } })
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    ///     Whether the aggregate can be deleted — it declares a public <c>Delete()</c> — and so gets a generated
+    ///     <c>X.Delete(id)</c> and an editor's Delete.
+    /// </summary>
+    public static bool IsDeletable(INamedTypeSymbol entity) => IsAggregate(entity) && Has(entity, Deletable);
+
+    /// <summary>
+    ///     Whether <paramref name="symbol" /> — or a base class of its own below <c>Aggregate&lt;TId&gt;</c> — declares a
+    ///     public, parameterless instance <c>Delete()</c>: the member an aggregate opts into deletion by.
+    /// </summary>
+    public static bool DeclaresDelete(INamedTypeSymbol symbol)
+    {
+        for (var type = symbol; type is not null && !IsRaskDataType(type); type = type.BaseType)
+        {
+            if (type.GetMembers(DeleteMember).OfType<IMethodSymbol>().Any(static m =>
+                    m is { MethodKind: MethodKind.Ordinary, IsStatic: false, DeclaredAccessibility: Accessibility.Public, Parameters.Length: 0, IsGenericMethod: false }))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private const string DeleteMember = "Delete";
+
+    /// <summary>
+    ///     Whether the table is Rask's own plumbing beside the domain — it says Rask.Data's internal <c>IInfrastructure</c>
+    ///     — and so gets no operation entries.
+    /// </summary>
     public static bool IsInfrastructure(INamedTypeSymbol entity) => Says(entity, "IInfrastructure");
 
     private static bool Says(INamedTypeSymbol entity, string marker) =>
@@ -222,8 +402,7 @@ internal static partial class AggregateShape
     private static IEnumerable<INamedTypeSymbol> Traits(INamedTypeSymbol symbol) =>
         symbol.AllInterfaces.Where(IsRaskDataType);
 
-    // ISoftDeletes means what its place makes it: a root's delete is a stamp, a child's removal keeps the row.
-    private static int TraitOf(INamedTypeSymbol trait, bool aggregate)
+    private static int TraitOf(INamedTypeSymbol trait)
     {
         if (!IsRaskDataType(trait))
         {
@@ -232,15 +411,7 @@ internal static partial class AggregateShape
 
         return trait.Name switch
         {
-            "IHasCreatedAt" => Created,
-            "IHasUpdatedAt" => Updated,
-            "IVersioned" => Versioned,
-            "IHasCreateForm" => CreateModel,
-            "IHasUpdateForm" => UpdateModel,
-            "IDeletable" => Deletable,
-            "ISoftDeletes" => aggregate ? SoftDelete : SoftRemoved,
             BelongsTo => PerTenant,
-            "IBroadcasts" => Broadcast,
             _ => 0,
         };
     }

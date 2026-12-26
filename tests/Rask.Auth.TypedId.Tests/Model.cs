@@ -10,9 +10,18 @@ public readonly partial record struct TenantId(Guid Value);
 /// <param name="Value">The Guid it holds.</param>
 public readonly partial record struct UserId(Guid Value);
 
-/// <summary>A company the app keeps apart from the others.</summary>
+/// <summary>A company the app keeps apart from the others — and archives once it leaves.</summary>
 public sealed class Tenant : Aggregate<TenantId>, ITenant
 {
+    /// <summary>When the company left, or none while it is with us.</summary>
+    public Rask.Values.Moment? ArchivedAt { get; }
+
+    /// <summary>Archives the company: its users can no longer sign in.</summary>
+    public new void Archive() => base.Archive();
+
+    /// <summary>Brings the company back.</summary>
+    public new void Restore() => base.Restore();
+
     /// <summary>The company's name.</summary>
     public string Name { get; private set; } = "";
 

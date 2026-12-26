@@ -20,11 +20,12 @@ namespace Rask.Batteries.Generators;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The names are the CRUD ones Rails and Laravel use: the factory is <c>private static Supply Create(…)</c> and its entry
-/// <c>Supply.Create(…)</c> builds, checks and saves it, handing it back; the main edit is the aggregate's own public
-/// <c>Update(…)</c>, whose entry <c>Supply.Update(id, version, …)</c> exists only for an <c>IUpdatable</c> aggregate; and
-/// <c>Supply.Delete(id, version)</c> only for an <c>IDeletable</c> one. Every other public step keeps its own name. What
-/// the aggregate does not write has no entry, so a call to it does not compile.
+/// The names are the CRUD ones Rails and Laravel use: the create is opened by a public one-liner that goes through the
+/// base <c>Create</c> — <c>public static Task&lt;Supply&gt; Create(CreateRequest r) =&gt; Create&lt;Supply&gt;(r);</c> — and
+/// that opener IS the entry <c>Supply.Create(…)</c>, which builds, checks and saves it, handing it back; the main edit is
+/// the aggregate's own public <c>Update(…)</c>, whose entry is <c>Supply.Update(id, version, …)</c>; and
+/// <c>Supply.Delete(id, version)</c> only for one that declares a public <c>Delete()</c>. Every other public step keeps its
+/// own name. What the aggregate does not open has no entry, so a call to it does not compile.
 /// </para>
 /// <para>
 /// An operation, by convention: a public instance method declared on the aggregate itself, not generic, taking no
@@ -33,9 +34,9 @@ namespace Rask.Batteries.Generators;
 /// so do the conventions (<c>Validate</c>, <c>ValidateDelete</c>, <c>On</c>) and the names the writes already take.
 /// </para>
 /// <para>
-/// A factory, by convention: a static method declared on the aggregate that returns it (or a <c>Task</c> of it). It is
-/// private — the entry reaches it through an <c>[UnsafeAccessor]</c> — since one the caller can see would win the call
-/// over the entry (RASK173).
+/// An opener, by convention: a public static method declared on the aggregate whose body calls the base <c>Create</c>
+/// (a draft, a draft and a <c>before</c>, or a build). A static method that returns the aggregate any other way is no
+/// entry (RASK173, RASK351).
 /// </para>
 /// <para>
 /// Who may run a write is its <c>[Authorize]</c> — the method's, else the aggregate's — asked by the entry, and told at
@@ -60,6 +61,8 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
     // writes — a parameter named `aggregate` would otherwise be shadowed and handed the aggregate itself.
     private const string Self = "__aggregate";
     private const string DeleteName = "Delete";
+    private const string ArchiveName = "Archive";
+    private const string RestoreName = "Restore";
     private const string UpdateName = "Update";
     private const string CreateName = "Create";
     private const string EditorType = "Rask.UiAggregateEditors";
@@ -71,7 +74,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         "global::System.Threading.Tasks.Task<global::System.Collections.Generic.IReadOnlyList<global::Rask.Wire.FieldFailure>>";
 
     // The names the writes and the conventions already take: an entry by one of them would hide a generated write. An
-    // instance method is no Create (the factory is) and a factory no Update; Delete is the IDeletable entry's.
+    // instance method is no Create (the factory is) and a factory no Update; Delete is the entry of a public Delete().
     private static readonly HashSet<string> ReservedOperations = new(StringComparer.Ordinal)
     {
         "Create", "Find", "FindOrDefault", "Delete", "Save", "Model", "Validate", "ValidateDelete", "On", "Configure",
@@ -104,17 +107,17 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
 
     internal static readonly DiagnosticDescriptor Rask173 = new(
         "RASK173",
-        "A factory is not private, so its generated entry cannot be called",
-        "'{0}.{1}' is a {2} factory, so a call to '{0}.{1}(…)' reaches it rather than the generated entry that saves "
-        + "what it builds — make it private, and '{0}.{1}(…)' builds, checks and saves the {0} in one write",
+        "A static method hands back an aggregate it has not saved",
+        "'{0}.{1}' is a {2} static method that returns a {0} without going through the base Create, so its caller gets one "
+        + "nothing saved — make it the opener, 'Create<{0}>(() => …)', and '{0}.{1}(…)' builds, checks and saves it in one write",
         DiagnosticHelp.Category,
         DiagnosticSeverity.Error,
         true,
-        description: "A static method of an aggregate that returns it is its factory, and gets a public static extension "
-                     + "entry of the same name that builds it, asks its roles and rules, saves it in one transaction and "
-                     + "hands it back. A member the caller can see wins over an extension, so a factory that is not "
-                     + "private would take every call and the entry would never run; the entry reaches a private one "
-                     + "through an [UnsafeAccessor].",
+        description: "An aggregate is created through a public opener: a static method whose body goes through the base "
+                     + "Create overloads — 'public static Task<Supply> Create(string note) => Create<Supply>(() => new Supply "
+                     + "{ Note = note });' — which asks its roles and rules, saves it in one transaction and hands it back. A "
+                     + "static method the caller can see that returns the aggregate any other way hands back one that is not "
+                     + "saved. The quick-fix makes it the opener, keeping its name and parameters.",
         helpLinkUri: DiagnosticHelp.Link("RASK173"));
 
     /// <inheritdoc />
@@ -130,42 +133,53 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         context.RegisterSourceOutput(aggregates.Collect(), static (spc, all) => Emit(spc, all));
     }
 
+    // The aggregate the class declares, with its id type — or null for a class that gets no entries.
+    private static (INamedTypeSymbol Symbol, ITypeSymbol IdType)? OperatedOf(GeneratorSyntaxContext ctx, CancellationToken cancellationToken) =>
+        ctx.SemanticModel.GetDeclaredSymbol((ClassDeclarationSyntax)ctx.Node, cancellationToken) is INamedTypeSymbol symbol &&
+        symbol.ContainingType is null &&
+        AggregateShape.IsWritableAggregate(symbol) &&
+        !AggregateShape.IsInfrastructure(symbol) &&
+        AggregateShape.TryGetIdType(symbol, out var idType) &&
+        idType is not (null or INamedTypeSymbol { IsTupleType: true })
+            ? (symbol, idType)
+            : null;
+
     private static OperatedAggregate? GetAggregate(GeneratorSyntaxContext ctx, CancellationToken cancellationToken)
     {
-        if (ctx.SemanticModel.GetDeclaredSymbol((ClassDeclarationSyntax)ctx.Node, cancellationToken) is not INamedTypeSymbol symbol ||
-            symbol.ContainingType is not null ||
-            !AggregateShape.IsWritableAggregate(symbol) ||
-            AggregateShape.IsInfrastructure(symbol) ||
-            !AggregateShape.TryGetIdType(symbol, out var idType) ||
-            idType is null or INamedTypeSymbol { IsTupleType: true })
+        if (OperatedOf(ctx, cancellationToken) is not { } operated)
         {
             return null;
         }
 
-        var roles = DeclaredRolesOf(symbol, ctx.SemanticModel.Compilation, cancellationToken);
+        var (symbol, idType) = operated;
+
+        var compilation = ctx.SemanticModel.Compilation;
+        var roles = DeclaredRolesOf(symbol, compilation, cancellationToken);
 
         var problems = new List<OperationProblem>();
-        var operations = WrittenOperations(symbol, roles, problems, ctx.SemanticModel.Compilation);
+        var openers = OpenersOf(symbol, compilation, cancellationToken);
+        var operations = WrittenOperations(symbol, roles, problems, openers);
 
-        // An aggregate that writes no Create, or says IUpdatable and writes no Update, gets one of each; the user, its account's.
-        var account = AccountWritesOf(symbol, roles, operations, ctx.SemanticModel.Compilation, cancellationToken);
-        var defaults = AggregateShape.IsAccount(symbol) ? null : DefaultsOf(symbol, roles, ctx.SemanticModel.Compilation, cancellationToken);
+        // The writes the aggregate opens with a draft are mapped and get their entries; the user, its account's.
+        var account = AccountWritesOf(symbol, roles, operations, compilation, cancellationToken);
+        var defaults = AggregateShape.IsAccount(symbol) ? null : DefaultsOf(symbol, roles, openers, operations, problems, compilation, cancellationToken);
         AddDefaults(operations, defaults);
         operations.AddRange(account?.Forms ?? new EquatableArray<Operation>([]));
 
         var editor = SharedEditorOf(symbol, operations);
         var delete = AggregateShape.IsAccount(symbol) ? null : DeleteOf(symbol, roles, operations);
+        var archive = AggregateShape.IsAccount(symbol) ? null : ArchiveOf(symbol, roles, operations);
         problems.AddRange(UnaskedRoles(symbol, roles, operations, problems).ToList());
         // An aggregate with no entry still tells its writes' rules — a base class's — to the saves
         // that are no entry and to Authorize(…); one whose writes are all open has nothing to tell.
-        var rules = RulesTable(symbol, roles, operations);
-        if (operations.Count == 0 && problems.Count == 0 && delete is null && account is null &&
+        var rules = WithArchive(RulesTable(symbol, roles, operations), archive);
+        if (operations.Count == 0 && problems.Count == 0 && delete is null && archive is null && account is null && defaults is null &&
             rules.All(static r => r.Rule is not { Grants.Count: > 0 }))
         {
             return null;
         }
 
-        return new OperatedAggregate(
+        return WithOpenerCalls(new OperatedAggregate(
             symbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
             symbol.Name,
             symbol.ContainingNamespace.IsGlobalNamespace ? null : symbol.ContainingNamespace.ToDisplayString(),
@@ -173,9 +187,9 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
             AggregateShape.HasVersion(symbol),
             new EquatableArray<Operation>(operations),
             new EquatableArray<OperationProblem>(problems),
-            ctx.SemanticModel.Compilation.GetTypeByMetadataName(OperationFormType) is not null,
+            compilation.GetTypeByMetadataName(OperationFormType) is not null,
             delete,
-            ctx.SemanticModel.Compilation.GetTypeByMetadataName(EditorType) is not null,
+            compilation.GetTypeByMetadataName(EditorType) is not null,
             symbol.DeclaredAccessibility == Accessibility.Public ? "public" : "internal",
             defaults?.Members ?? account?.Members,
             defaults?.Rows ?? account?.Rows ?? new EquatableArray<RowType>([]),
@@ -183,22 +197,71 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         {
             Editor = editor,
             Account = account?.Entry,
+            Archive = archive,
             Partial = IsPartial(symbol),
-            TakenNames = new EquatableArray<string>(symbol.MemberNames.Where(static n => n.EndsWith("Request", StringComparison.Ordinal)).ToList()),
-        };
+            TakenNames = TakenRequestNames(symbol),
+            Mappings = defaults?.Mappings ?? new EquatableArray<DraftMapping>([]),
+            Reasons = new EquatableArray<NamedReason>(ManyAggregatesOf(openers, roles)),
+            Requests = new EquatableArray<Operation>(new[] { defaults?.Create, defaults?.Update }.Where(static o => o is { RequestOnly: true }).OfType<Operation>().ToList()),
+        });
     }
 
-    // The Create a default write adds goes first, its Update last.
+    // The names ending in Request the aggregate declares — a member's, or a nested type's (`record CreateRequest(…)`), which
+    // MemberNames is not sure to list — so no generated request takes one. A nested partial class is the app's half of the
+    // generated request (`public sealed partial class CreateRequest : IRules { … }`), so it takes no name.
+    private static EquatableArray<string> TakenRequestNames(INamedTypeSymbol symbol)
+    {
+        var halves = symbol.GetTypeMembers().Where(static t => t.TypeKind == TypeKind.Class && IsPartial(t)).Select(static t => t.Name).ToList();
+        return new(symbol.MemberNames.Concat(symbol.GetTypeMembers().Select(static t => t.Name))
+            .Where(static n => n.EndsWith("Request", StringComparison.Ordinal))
+            .Where(n => !halves.Contains(n, StringComparer.Ordinal))
+            .Distinct(StringComparer.Ordinal)
+            .ToList());
+    }
+
+    // The reason each create opener gives in Configure for writing more than one aggregate, by its name — the run of the
+    // base Create reads it (GeneratedDrafts.Declare).
+    private static List<NamedReason> ManyAggregatesOf(OpenerSet openers, DeclaredRoles roles)
+    {
+        var reasons = new List<NamedReason>();
+        foreach (var name in openers.Creates.Select(static o => o.Method.Name).Distinct(StringComparer.Ordinal))
+        {
+            if (roles.Said.TryGetValue(name, out var said) && said.ManyAggregates is { } reason)
+            {
+                reasons.Add(new NamedReason(name, reason));
+            }
+        }
+
+        return reasons;
+    }
+
+    // The Create and Update the draft openers add go first, so their forms are the ones Form.For and the editor take.
+    // A request with no public opener is no write: it is kept apart (RequestsOf), its request generated alone.
     private static void AddDefaults(List<Operation> operations, DefaultWrites? defaults)
     {
-        if (defaults?.Create is { } create)
+        if (defaults?.Update is { RequestOnly: false } update)
+        {
+            operations.Insert(0, update);
+        }
+
+        if (defaults?.Create is { RequestOnly: false } create)
         {
             operations.Insert(0, create);
         }
 
-        if (defaults?.Update is { } update)
+        if (defaults is null || defaults.Mappings.Count == 0)
         {
-            operations.Add(update);
+            return;
+        }
+
+        // An opener of a draft of the app's own builds unsaved through its mapping too: `X.New(draft)`.
+        for (var i = 0; i < operations.Count; i++)
+        {
+            if (operations[i] is { Factory: true, Opener: not null, Synthesized: false, Parameters.Count: 1 } opener &&
+                defaults.Mappings.FirstOrDefault(m => !m.Update && string.Equals(m.Draft, opener.Parameters[0].Type.TrimEnd('?'), StringComparison.Ordinal)) is { } mapping)
+            {
+                operations[i] = opener with { Mapping = mapping.Method };
+            }
         }
     }
 
@@ -223,20 +286,23 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
 
     // The operations and factories the aggregate writes, each with its entry; what keeps one from it recorded in problems.
     private static List<Operation> WrittenOperations(
-        INamedTypeSymbol symbol, DeclaredRoles roles, List<OperationProblem> problems, Compilation compilation)
+        INamedTypeSymbol symbol, DeclaredRoles roles, List<OperationProblem> problems, OpenerSet openers)
     {
         var operations = new List<Operation>();
 
-        // Update is the IUpdatable aggregate's alone: without the marker its Update has no entry (RASK137 says add it).
-        var updatable = AggregateShape.IsUpdatable(symbol);
+        // A public Update(…) is the main edit, and gets its X.Update(id, version, …) as any step does. A static method is a
+        // write only as a public opener — one that goes through the base Create — and the opener of the generated
+        // CreateRequest, like the update opener of the UpdateRequest, is mapped and given its entries by DefaultsOf.
         foreach (var method in symbol.GetMembers().OfType<IMethodSymbol>().Where(m => IsOperation(m, symbol) || IsFactory(m, symbol)))
         {
-            if (!method.IsStatic && !updatable && string.Equals(method.Name, UpdateName, StringComparison.Ordinal))
+            if (method.IsStatic
+                    ? openers.CreateOf(method) is not { DefaultRequest: false } || method.DeclaredAccessibility != Accessibility.Public
+                    : openers.UpdateOf(method) is { DefaultRequest: true })
             {
                 continue;
             }
 
-            if (OperationOf(method, symbol, roles, problems, compilation) is { } operation)
+            if (OperationOf(method, symbol, roles, problems) is { } operation)
             {
                 operations.Add(operation);
             }
@@ -250,17 +316,10 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         IMethodSymbol method,
         INamedTypeSymbol symbol,
         DeclaredRoles roles,
-        List<OperationProblem> problems,
-        Compilation compilation)
+        List<OperationProblem> problems)
     {
         var location = SymbolLocation.From(method);
         var factory = method.IsStatic;
-        // A factory the caller can see would take the entry's calls: none is generated (CrudNamesAnalyzer says RASK173).
-        if (factory && method.DeclaredAccessibility != Accessibility.Private)
-        {
-            return null;
-        }
-
         var taken = factory ? FactoryEntryParameters : EntryParameters;
         if (method.Parameters.FirstOrDefault(p => taken.Contains(p.Name, StringComparer.Ordinal)) is { } clash)
         {
@@ -283,17 +342,12 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
             factory,
             named?.ManyAggregates,
             factory ? null : named?.ForUpdate,
-            !factory && AggregateShape.HasVersion(symbol) && ReadsOneWay(method, compilation),
+            !factory && AggregateShape.HasVersion(symbol),
             location,
             factory ? method.ReturnType.ToDisplayString(TypeFormat) : null,
-            ReturnsSelf: !factory && HandsBackSelf(method, symbol));
+            ReturnsSelf: !factory && HandsBackSelf(method, symbol),
+            Opener: factory ? method.Name : null);
     }
-
-    // Whether the entry without a version reads one way: `X.Book(id, 3)` would be the versioned entry given version 3
-    // AND this one given seats 3, so an operation whose first parameter takes a number gets none.
-    private static bool ReadsOneWay(IMethodSymbol method, Compilation compilation) =>
-        method.Parameters.FirstOrDefault() is not { } first ||
-        !compilation.ClassifyConversion(compilation.GetSpecialType(SpecialType.System_Int32), first.Type).IsImplicit;
 
     // An aggregate that can be deleted is deleted through an entry of its own, its roles named by nameof(Delete) —
     // roles that are no constant leave none rather than an open one (RASK172).
@@ -308,6 +362,59 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         return named is { Constant: false } ? null : new DeleteEntry(named?.Rule);
     }
 
+    // An archivable aggregate — it declares `public Moment? ArchivedAt { get; }` — is archived and
+    // restored through entries of its own, one for each of Archive() and Restore() it opens (`public new void Archive() =>
+    // base.Archive();`), unless it writes either itself as an operation that takes something. A tenant's own aggregate
+    // archives as it is updated — the rule of its Update, else of every write — and a shared one, or the tenant itself, by
+    // an administrator alone: it is every tenant's.
+    private static ArchiveEntry? ArchiveOf(INamedTypeSymbol symbol, DeclaredRoles roles, List<Operation> operations)
+    {
+        if (!AggregateShape.IsArchivable(symbol) || !AggregateShape.IsAggregate(symbol) ||
+            operations.Exists(static o => o.Name is ArchiveName or RestoreName))
+        {
+            return null;
+        }
+
+        var archive = AggregateShape.Opens(symbol, ArchiveName);
+        var restore = AggregateShape.Opens(symbol, RestoreName);
+        if (!archive && !restore)
+        {
+            return null;
+        }
+
+        return new ArchiveEntry(AggregateShape.Has(symbol, AggregateShape.PerTenant) ? roles.For(UpdateName) : AdministratorsOnly, archive, restore);
+    }
+
+    // A public, parameterless Archive() or Restore() opens Entity<TId>'s own: the opener the generated entry calls, never an
+    // operation of its own — and on a class that declares no ArchivedAt, no entry at all: it cannot be archived.
+    private static bool IsArchiveOpener(IMethodSymbol method) =>
+        method.Name is ArchiveName or RestoreName && AggregateShape.IsOpener(method);
+
+    // `[Authorize(Roles = "admin")]`: Rask.Wire's Role.Admin, which the administrator of every tenant holds.
+    private static readonly WriteRule AdministratorsOnly = new(new EquatableArray<Grant>([new Grant("admin", null)]));
+
+    // The archive's writes join the table every Authorize(…) and Current.IsAuthorized(…) read, under their names.
+    private static EquatableArray<NamedRule> WithArchive(EquatableArray<NamedRule> rules, ArchiveEntry? archive)
+    {
+        if (archive is null)
+        {
+            return rules;
+        }
+
+        var named = rules.Where(static r => r.Name is not (ArchiveName or RestoreName)).ToList();
+        if (archive.Archive)
+        {
+            named.Add(new NamedRule(ArchiveName, archive.Rule));
+        }
+
+        if (archive.Restore)
+        {
+            named.Add(new NamedRule(RestoreName, archive.Rule));
+        }
+
+        return new EquatableArray<NamedRule>(named.OrderBy(static r => r.Name, StringComparer.Ordinal).ToArray());
+    }
+
     internal static bool IsOperation(IMethodSymbol method, INamedTypeSymbol aggregate) =>
         method is { MethodKind: MethodKind.Ordinary, DeclaredAccessibility: Accessibility.Public, IsStatic: false }
         && !method.IsGenericMethod
@@ -315,6 +422,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         && !method.IsImplicitlyDeclared
         && !ReservedOperations.Contains(method.Name)
         && method.Parameters.All(static p => p.RefKind == RefKind.None)
+        && !IsArchiveOpener(method)
         && CallOf(method, aggregate) is not null;
 
     // A static method that returns the aggregate it is declared on: how it is born.
@@ -388,8 +496,11 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         };
     }
 
-    private static OperationParameter Parameter(EntryValue value, INamedTypeSymbol aggregate) =>
-        new(value.Declared, Identifier(value.Name), value.EntryDefault, FieldOf(value, aggregate), GivenOf(value, aggregate));
+    private static OperationParameter Parameter(EntryValue value, INamedTypeSymbol aggregate)
+    {
+        var field = FieldOf(value, aggregate);
+        return new(value.Declared, Identifier(value.Name), value.EntryDefault, field, GivenOf(value, aggregate), field is null ? PlainFieldOf(value, aggregate) : null);
+    }
 
     private static string Identifier(string name) =>
         SyntaxFacts.GetKeywordKind(name) != SyntaxKind.None ? "@" + name : name;
@@ -515,15 +626,14 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
 
             foreach (var problem in aggregate.Problems)
             {
-                var descriptor = string.Equals(problem.Id, Rask214.Id, StringComparison.Ordinal) ? Rask214 : Rask171;
-                context.ReportDiagnostic(Diagnostic.Create(descriptor, problem.Location?.ToLocation(), aggregate.Name, problem.Method, problem.Clash));
+                context.ReportDiagnostic(Diagnostic.Create(ProblemDescriptor(problem.Id), problem.Location?.ToLocation(), aggregate.Name, problem.Method, problem.Clash));
             }
 
             var hint = aggregate.FullyQualifiedName.Replace("global::", "") + ".Operations.g.cs";
             context.AddSource(hint, SourceText.From(Render(aggregate), Encoding.UTF8));
 
             var unformed = new List<Unformed>();
-            if (aggregate.Forms && (aggregate.Operations.Count > 0 || aggregate.Delete is not null) &&
+            if (aggregate.Forms && (aggregate.Operations.Count > 0 || aggregate.Delete is not null || aggregate.Requests.Count > 0) &&
                 RenderForms(aggregate, signatures, unformed) is { } forms)
             {
                 context.AddSource(aggregate.FullyQualifiedName.Replace("global::", "") + ".OperationForms.g.cs", SourceText.From(forms, Encoding.UTF8));
@@ -552,7 +662,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         s.AppendLine("[global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]");
         s.Append(aggregate.Accessibility).Append(" static class ").AppendLine(OperationsClass(aggregate));
         s.AppendLine("{");
-        if (aggregate.Operations.Count > 0 || aggregate.Delete is not null || aggregate.Account is not null)
+        if (aggregate.Operations.Count > 0 || aggregate.Delete is not null || aggregate.Archive is not null || aggregate.Account is not null)
         {
             s.Append("    extension(").Append(aggregate.FullyQualifiedName).AppendLine(")");
             s.AppendLine("    {");
@@ -562,6 +672,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
 
         AppendFactoryAccessors(s, aggregate);
         AppendRules(s, aggregate);
+        AppendDraftDeclaration(s, aggregate);
         if (aggregate.Defaults is { } defaults)
         {
             s.Append(defaults);
@@ -590,25 +701,11 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
 
             if (operation.Factory)
             {
-                var accessor = AccessorName(operation, factories++);
-                AppendFactoryEntry(s, aggregate, operation, accessor);
-                AppendFactoryDryRun(s, aggregate, operation, accessor);
-                if (string.Equals(operation.Name, CreateName, StringComparison.Ordinal))
-                {
-                    AppendNew(s, aggregate, operation, accessor);
-                }
+                AppendFactoryEntries(s, aggregate, operation, factories++);
             }
             else
             {
-                AppendEntry(s, aggregate, operation);
-                AppendAggregateEntry(s, aggregate, operation);
-                if (operation.Unversioned)
-                {
-                    AppendUnversionedEntry(s, aggregate, operation);
-                }
-
-                AppendDryRun(s, aggregate, operation);
-                AppendKeptEntries(s, aggregate, operation);
+                AppendStepEntries(s, aggregate, operation);
             }
         }
 
@@ -618,12 +715,74 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
             AppendAggregateDelete(s, aggregate);
         }
 
+        if (aggregate.Archive is { Archive: true } archive)
+        {
+            AppendArchive(s, aggregate, archive, ArchiveName, "Archives", "archived: read-only, left out of lists and pickers");
+        }
+
+        if (aggregate.Archive is { Restore: true } restore)
+        {
+            AppendArchive(s, aggregate, restore, RestoreName, "Restores", "back in use, as it was before it was archived");
+        }
+
         if (aggregate.Account is { } account)
         {
             AppendAccountEntries(s, aggregate, account);
         }
 
         return s.ToString().TrimEnd();
+    }
+
+    // A factory's entries: a public opener is its own entry, so beside it only what Form.For, a form's rules and New ask; a
+    // synthesized Create gets the flattened entry, its dry run and New.
+    private static void AppendFactoryEntries(StringBuilder s, OperatedAggregate aggregate, Operation operation, int index)
+    {
+        if (operation is { Synthesized: false, Opener: not null })
+        {
+            AppendOpenerEntry(s, aggregate, operation);
+            AppendOpenerDryRun(s, aggregate, operation);
+            if (operation.Mapping is { } mapping)
+            {
+                AppendMappedNew(s, aggregate, operation, mapping);
+            }
+
+            return;
+        }
+
+        var accessor = AccessorName(operation, index);
+        if (operation.Opener is not null && RequestReady(aggregate, operation))
+        {
+            AppendRequestedCreate(s, aggregate, operation, accessor);
+        }
+        else
+        {
+            AppendFactoryEntry(s, aggregate, operation, accessor);
+        }
+
+        AppendFactoryDryRun(s, aggregate, operation, accessor);
+        if (string.Equals(operation.Name, CreateName, StringComparison.Ordinal))
+        {
+            AppendNew(s, aggregate, operation, accessor);
+        }
+    }
+
+    // A step's entries: by id and version, on the aggregate in hand, without a version for a system actor, and its dry run.
+    private static void AppendStepEntries(StringBuilder s, OperatedAggregate aggregate, Operation operation)
+    {
+        AppendEntry(s, aggregate, operation);
+        AppendAggregateEntry(s, aggregate, operation);
+        if (operation.Unversioned)
+        {
+            AppendUnversionedEntry(s, aggregate, operation);
+        }
+
+        AppendDryRun(s, aggregate, operation);
+        if (operation.Unversioned)
+        {
+            AppendDryRun(s, aggregate, operation, versioned: false);
+        }
+
+        AppendKeptEntries(s, aggregate, operation);
     }
 
     private static string Indented(string members)
@@ -654,8 +813,8 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         var index = 0;
         foreach (var operation in aggregate.Operations.Where(static o => o.Factory))
         {
-            // A generated default Create is written in full beside the accessors, under the same name.
-            if (operation.Synthesized)
+            // A synthesized Create is written in full beside the accessors, under the same name; an opener is public.
+            if (operation.Synthesized || operation.Opener is not null)
             {
                 index++;
                 continue;
@@ -675,45 +834,64 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         }
     }
 
-    // `await Supply.Delete(id, version)`: the roles of nameof(Delete) asked, then loaded and deleted in one transaction,
-    // its Deleting() asked by the delete. Called with no version (or a db:), the generated write's Delete is meant,
+    // The aggregate's own public Delete(), called on the concrete type — never through the base — so an app's
+    // `public new void Delete()` that checks or records something first runs on every path that deletes.
+    internal const string OwnDelete = "static __x => __x.Delete()";
+
+    // `await Supply.Delete(id, version)`: the roles of nameof(Delete) asked, then loaded, its own Delete() called and
+    // deleted in one transaction, its Deleting() asked by the delete. Called with no version (or a db:), the generated write's Delete is meant,
     // which this one does not take, so the call still reaches it.
     private static void AppendDelete(StringBuilder s, OperatedAggregate aggregate, DeleteEntry delete)
     {
-        var version = aggregate.Versioned ? "int version, " : "";
+        var version = aggregate.Versioned ? "global::Rask.Values.RowVersion version, " : "";
         var given = aggregate.Versioned ? "version" : "null";
         var rule = RuleReference(aggregate, delete.Rule);
 
-        s.Append("    /// <summary>Deletes the <c>").Append(aggregate.Name)
-            .AppendLine("</c> as one write: its roles asked, loaded and deleted — its Deleting() asked — in one transaction.</summary>");
-        s.AppendLine("    /// <param name=\"id\">The id of the aggregate.</param>");
         if (aggregate.Versioned)
         {
-            s.AppendLine("    /// <param name=\"version\">The version the caller read: a save since is refused.</param>");
-        }
-
-        s.AppendLine("    /// <param name=\"cancellationToken\">Cancels the delete.</param>");
-        s.AppendLine("    /// <returns>A task that completes once the delete has committed.</returns>");
-        s.Append("    [global::System.CodeDom.Compiler.GeneratedCode(\"").Append(Tool).AppendLine("\", \"1\")]");
-        // With no version the token takes no default: the generated write's Delete(id, db = null, token = default) is
-        // as near a call of the id alone, which the overload below takes instead.
-        s.Append("    public static ").Append(TaskFqn).Append(" Delete(").Append(aggregate.IdType).Append(" id, ").Append(version)
-            .Append("global::System.Threading.CancellationToken cancellationToken").AppendLine(aggregate.Versioned ? " = default) =>" : ") =>");
-        s.Append("        global::Rask.Data.GeneratedOperations.Remove<").Append(aggregate.FullyQualifiedName).Append(">(\"Delete\", ")
-            .Append(rule).Append(", id!, ").Append(given).AppendLine(", cancellationToken);");
-        s.AppendLine();
-        if (!aggregate.Versioned)
-        {
             s.Append("    /// <summary>Deletes the <c>").Append(aggregate.Name)
-                .AppendLine("</c> as one write: its roles asked, loaded and deleted — its Deleting() asked — in one transaction.</summary>");
+                .AppendLine("</c> as one write at the version the caller read: its roles asked, loaded and deleted — its Deleting() asked — in one transaction; a save since is refused.</summary>");
             s.AppendLine("    /// <param name=\"id\">The id of the aggregate.</param>");
+            s.AppendLine("    /// <param name=\"version\">The version the caller read: a save since is refused.</param>");
+            s.AppendLine("    /// <param name=\"cancellationToken\">Cancels the delete.</param>");
             s.AppendLine("    /// <returns>A task that completes once the delete has committed.</returns>");
             s.Append("    [global::System.CodeDom.Compiler.GeneratedCode(\"").Append(Tool).AppendLine("\", \"1\")]");
-            s.Append("    public static ").Append(TaskFqn).Append(" Delete(").Append(aggregate.IdType).AppendLine(" id) =>");
-            s.Append("        ").Append(aggregate.FullyQualifiedName).AppendLine(".Delete(id, global::System.Threading.CancellationToken.None);");
+            s.Append("    public static ").Append(TaskFqn).Append(" Delete(").Append(aggregate.IdType)
+                .AppendLine(" id, global::Rask.Values.RowVersion version, global::System.Threading.CancellationToken cancellationToken = default) =>");
+            s.Append("        global::Rask.Data.GeneratedOperations.Remove<").Append(aggregate.FullyQualifiedName).Append(">(\"Delete\", ")
+                .Append(rule).Append(", id!, version, ").Append(OwnDelete).AppendLine(", cancellationToken);");
             s.AppendLine();
         }
 
+        // Without a version: the aggregate deleted as it now stands — unchecked, for a job or an event handler, which read
+        // none. The token takes no default: the generated write's Delete(id, db = null, token = default) is as near a call
+        // of the id alone, which the overload below takes instead.
+        s.Append("    /// <summary>Deletes the <c>").Append(aggregate.Name)
+            .AppendLine("</c> as it now stands, as one write: its roles asked, loaded and deleted — its Deleting() asked — in one transaction. No version is compared: for a job or an event handler; a form deletes at the version it read.</summary>");
+        s.AppendLine("    /// <param name=\"id\">The id of the aggregate.</param>");
+        s.AppendLine("    /// <param name=\"cancellationToken\">Cancels the delete.</param>");
+        s.AppendLine("    /// <returns>A task that completes once the delete has committed.</returns>");
+        s.Append("    [global::System.CodeDom.Compiler.GeneratedCode(\"").Append(Tool).AppendLine("\", \"1\")]");
+        s.Append("    public static ").Append(TaskFqn).Append(" Delete(").Append(aggregate.IdType)
+            .AppendLine(" id, global::System.Threading.CancellationToken cancellationToken) =>");
+        s.Append("        global::Rask.Data.GeneratedOperations.Remove<").Append(aggregate.FullyQualifiedName).Append(">(\"Delete\", ")
+            .Append(rule).Append(", id!, null, ").Append(OwnDelete).AppendLine(", cancellationToken);");
+        s.AppendLine();
+        s.Append("    /// <summary>Deletes the <c>").Append(aggregate.Name)
+            .AppendLine("</c> as it now stands, as one write — no version compared: for a job or an event handler.</summary>");
+        s.AppendLine("    /// <param name=\"id\">The id of the aggregate.</param>");
+        s.AppendLine("    /// <returns>A task that completes once the delete has committed.</returns>");
+        s.Append("    [global::System.CodeDom.Compiler.GeneratedCode(\"").Append(Tool).AppendLine("\", \"1\")]");
+        s.Append("    public static ").Append(TaskFqn).Append(" Delete(").Append(aggregate.IdType).AppendLine(" id) =>");
+        s.Append("        ").Append(aggregate.FullyQualifiedName).AppendLine(".Delete(id, global::System.Threading.CancellationToken.None);");
+        s.AppendLine();
+
+        AppendDeleteTries(s, aggregate, version, given);
+    }
+
+    // `DryRunDelete(id, version)`, and the unchecked `DryRunDelete(id)` beside the unchecked delete.
+    private static void AppendDeleteTries(StringBuilder s, OperatedAggregate aggregate, string version, string given)
+    {
         s.AppendLine("    /// <summary>Tries the delete without doing it: what its Deleting() and a stale version would refuse.</summary>");
         s.AppendLine("    /// <param name=\"id\">The id of the aggregate.</param>");
         if (aggregate.Versioned)
@@ -727,10 +905,76 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         s.Append("    public static ").Append(FailuresTask).Append(" DryRunDelete(").Append(aggregate.IdType).Append(" id, ").Append(version)
             .AppendLine("global::System.Threading.CancellationToken cancellationToken = default) =>");
         s.Append("        global::Rask.Data.GeneratedOperations.TryRemove<").Append(aggregate.FullyQualifiedName).Append(">(id!, ")
-            .Append(given).AppendLine(", cancellationToken);");
+            .Append(given).Append(", ").Append(OwnDelete).AppendLine(", cancellationToken);");
+        s.AppendLine();
+        if (!aggregate.Versioned)
+        {
+            return;
+        }
+
+        // The unchecked try beside the unchecked delete: as the aggregate now stands.
+        s.AppendLine("    /// <summary>Tries the delete of the aggregate as it now stands, without doing it: what its Deleting() would refuse.</summary>");
+        s.AppendLine("    /// <param name=\"id\">The id of the aggregate.</param>");
+        s.AppendLine("    /// <param name=\"cancellationToken\">Cancels the try.</param>");
+        s.AppendLine("    /// <returns>Every failure the delete would be refused for; empty when it would go through.</returns>");
+        AppendHidden(s);
+        s.Append("    public static ").Append(FailuresTask).Append(" DryRunDelete(").Append(aggregate.IdType)
+            .AppendLine(" id, global::System.Threading.CancellationToken cancellationToken = default) =>");
+        s.Append("        global::Rask.Data.GeneratedOperations.TryRemove<").Append(aggregate.FullyQualifiedName).Append(">(id!, null, ")
+            .Append(OwnDelete).AppendLine(", cancellationToken);");
+        s.AppendLine();
+    }
+
+    // `await Vehicle.Archive(id, version)` / `Restore`: the rule of the archive asked, then loaded at that version, its own
+    // public Archive() (or Restore()) called — on the concrete type, so an opener that checks or records something first
+    // runs on every path — and saved in one transaction, as any operation.
+    private static void AppendArchive(StringBuilder s, OperatedAggregate aggregate, ArchiveEntry archive, string name, string verb, string what)
+    {
+        var rule = RuleReference(aggregate, archive.Rule);
+        if (aggregate.Versioned)
+        {
+            s.Append("    /// <summary>").Append(verb).Append(" the <c>").Append(aggregate.Name).Append("</c> as one write at the version the caller read — ")
+                .Append(what).AppendLine("; a save since is refused.</summary>");
+            s.AppendLine("    /// <param name=\"id\">The id of the aggregate.</param>");
+            s.AppendLine("    /// <param name=\"version\">The version the caller read: a save since is refused.</param>");
+            s.AppendLine("    /// <param name=\"cancellationToken\">Cancels the write.</param>");
+            s.AppendLine("    /// <returns>A task that completes once the write has committed.</returns>");
+            s.Append("    [global::System.CodeDom.Compiler.GeneratedCode(\"").Append(Tool).AppendLine("\", \"1\")]");
+            s.Append("    public static ").Append(TaskFqn).Append(' ').Append(name).Append('(').Append(aggregate.IdType)
+                .AppendLine(" id, global::Rask.Values.RowVersion version, global::System.Threading.CancellationToken cancellationToken = default) =>");
+            AppendArchiveRun(s, aggregate, rule, name, "version");
+            s.AppendLine();
+        }
+
+        // Without a version: as it now stands — for a job or an event handler, which read none. The token takes no default,
+        // as Delete's does, so the id alone binds the overload below.
+        s.Append("    /// <summary>").Append(verb).Append(" the <c>").Append(aggregate.Name).Append("</c> as it now stands, as one write — ")
+            .Append(what).AppendLine(". No version is compared: for a job or an event handler.</summary>");
+        s.AppendLine("    /// <param name=\"id\">The id of the aggregate.</param>");
+        s.AppendLine("    /// <param name=\"cancellationToken\">Cancels the write.</param>");
+        s.AppendLine("    /// <returns>A task that completes once the write has committed.</returns>");
+        s.Append("    [global::System.CodeDom.Compiler.GeneratedCode(\"").Append(Tool).AppendLine("\", \"1\")]");
+        s.Append("    public static ").Append(TaskFqn).Append(' ').Append(name).Append('(').Append(aggregate.IdType)
+            .AppendLine(" id, global::System.Threading.CancellationToken cancellationToken) =>");
+        AppendArchiveRun(s, aggregate, rule, name, "null");
         s.AppendLine();
 
+        s.Append("    /// <summary>").Append(verb).Append(" the <c>").Append(aggregate.Name).Append("</c> as it now stands, as one write — no version compared: for a job or an event handler.</summary>");
+        s.AppendLine();
+        s.AppendLine("    /// <param name=\"id\">The id of the aggregate.</param>");
+        s.AppendLine("    /// <returns>A task that completes once the write has committed.</returns>");
+        s.Append("    [global::System.CodeDom.Compiler.GeneratedCode(\"").Append(Tool).AppendLine("\", \"1\")]");
+        s.Append("    public static ").Append(TaskFqn).Append(' ').Append(name).Append('(').Append(aggregate.IdType).AppendLine(" id) =>");
+        s.Append("        ").Append(aggregate.FullyQualifiedName).Append('.').Append(name).AppendLine("(id, global::System.Threading.CancellationToken.None);");
+        s.AppendLine();
     }
+
+    // The body of an archive entry: the aggregate loaded at the version given (or as it stands), its opener called, saved.
+    private static void AppendArchiveRun(StringBuilder s, OperatedAggregate aggregate, string rule, string name, string given) =>
+        s.Append("        global::Rask.Data.GeneratedOperations.Run<").Append(aggregate.FullyQualifiedName).Append(">(\"").Append(name).Append("\", ")
+            .Append(rule).Append(", id!, ").Append(given)
+            .Append(", static ").Append(Self).Append(" => { ").Append(Self).Append('.').Append(name)
+            .Append("(); return ").Append(TaskFqn).AppendLine(".CompletedTask; }, cancellationToken);");
 
     // `Supply.New(…)`: the private Create run and nothing saved — Rails' `new` beside `create`; Save() inserts it.
     private static void AppendNew(StringBuilder s, OperatedAggregate aggregate, Operation operation, string accessor)
@@ -819,7 +1063,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
             .Append(aggregate.IdType).Append(" id, ");
         if (aggregate.Versioned)
         {
-            s.Append("int version, ");
+            s.Append("global::Rask.Values.RowVersion version, ");
         }
 
         AppendParameters(s, operation);
@@ -977,7 +1221,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         s.Append(aggregate.IdType).Append(" id, ");
         if (aggregate.Versioned)
         {
-            s.Append("int version, ");
+            s.Append("global::Rask.Values.RowVersion version, ");
         }
 
         foreach (var parameter in operation.Parameters)
@@ -1004,15 +1248,17 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
     }
 
     // What a form asks while it is filled in: the operation run on a copy, nothing saved (GeneratedOperations.Try).
-    private static void AppendDryRun(StringBuilder s, OperatedAggregate aggregate, Operation operation)
+    private static void AppendDryRun(StringBuilder s, OperatedAggregate aggregate, Operation operation, bool versioned = true)
     {
+        // The unchecked try beside the unchecked entry: as the aggregate now stands, no version compared.
+        var checks = aggregate.Versioned && versioned;
         var arguments = string.Join(", ", operation.Parameters.Select(static p => p.Name));
         var call = operation.Call.Replace("{0}", operation.Name + "(" + arguments + ")");
 
         s.Append("    /// <summary>Tries <c>").Append(operation.Name)
             .AppendLine("(…)</c> on a copy of the aggregate, its rules asked as a save asks them, and nothing written: what it would be refused for.</summary>");
         s.AppendLine("    /// <param name=\"id\">The id of the aggregate.</param>");
-        if (aggregate.Versioned)
+        if (checks)
         {
             s.AppendLine("    /// <param name=\"version\">The version the caller read.</param>");
         }
@@ -1023,15 +1269,15 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         AppendHidden(s);
         s.Append("    public static ").Append(FailuresTask).Append(" DryRun").Append(operation.Name).Append('(')
             .Append(aggregate.IdType).Append(" id, ");
-        if (aggregate.Versioned)
+        if (checks)
         {
-            s.Append("int version, ");
+            s.Append("global::Rask.Values.RowVersion version, ");
         }
 
         AppendParameters(s, operation);
         s.AppendLine("global::System.Threading.CancellationToken cancellationToken = default) =>");
         s.Append("        global::Rask.Data.GeneratedOperations.Try<").Append(aggregate.FullyQualifiedName).Append(">(id!, ")
-            .Append(aggregate.Versioned ? "version" : "null").Append(", ").Append(Self).Append(" => ").Append(call)
+            .Append(checks ? "version" : "null").Append(", ").Append(Self).Append(" => ").Append(call)
             .Append(GivenArgument(operation)).AppendLine(", cancellationToken);");
         s.AppendLine();
     }
@@ -1117,15 +1363,39 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         /// <summary>The app's user's own entries — <c>User.Create(name, password, …)</c> and the rest — or null for any other aggregate.</summary>
         public AccountEntry? Account { get; init; }
 
+        /// <summary>Its generated <c>Archive</c> and <c>Restore</c>, when it declares an <c>ArchivedAt</c> and opens either; null otherwise.</summary>
+        public ArchiveEntry? Archive { get; init; }
+
         /// <summary>Whether it is declared <c>partial</c>, so its entries' requests (<c>Supply.DistributeRequest</c>) nest in it.</summary>
         public bool Partial { get; init; }
 
         /// <summary>The names its own members take that end in <c>Request</c>: no request is nested under one of them.</summary>
         public EquatableArray<string> TakenNames { get; init; } = new([]);
+
+        /// <summary>The mappings of the drafts of the app's own types its openers take.</summary>
+        public EquatableArray<DraftMapping> Mappings { get; init; } = new([]);
+
+        /// <summary>The reason each create opener gives for writing more than one aggregate, by its name.</summary>
+        public EquatableArray<NamedReason> Reasons { get; init; } = new([]);
+
+        /// <summary>
+        ///     The generated requests no public opener takes (D2): <c>CreateRequest</c> / <c>UpdateRequest</c>, written alone,
+        ///     with their readers and rules, for a write the app opens later or a base call in a method of its own.
+        /// </summary>
+        public EquatableArray<Operation> Requests { get; init; } = new([]);
     }
+
+    /// <summary>The reason a write gives for writing more than one aggregate (<c>manyAggregates:</c>), under its name.</summary>
+    private sealed record NamedReason(string Name, string Reason);
 
     /// <summary>The delete entry an aggregate that can be deleted gets, with the rule its delete asks.</summary>
     private sealed record DeleteEntry(WriteRule? Rule);
+
+    /// <summary>
+    ///     The archive and restore entries an archivable aggregate gets — one for each of <c>Archive()</c> and
+    ///     <c>Restore()</c> it opens — with the rule both ask.
+    /// </summary>
+    private sealed record ArchiveEntry(WriteRule? Rule, bool Archive, bool Restore);
 
     private sealed record Operation(
         string Name,
@@ -1140,13 +1410,21 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         string? ReturnType = null,
         bool Synthesized = false,
         bool ReturnsSelf = false,
-        bool Account = false);
+        bool Account = false,
+        string? Opener = null,
+        string? Mapping = null,
+        bool RequestOnly = false,
+        bool Mapped = false);
 
     /// <summary>The rows <c>forUpdate:</c> locks: the aggregate's own (no navigation), or one child collection's.</summary>
     private sealed record RowLock(string? Navigation, string? Child);
 
     /// <summary>One parameter of an operation: <paramref name="Given" /> is what it adds to the entry's GivenIds, or null.</summary>
-    private sealed record OperationParameter(string Type, string Name, string? Default, FormField? Field, string? Given = null);
+    private sealed record OperationParameter(string Type, string Name, string? Default, FormField? Field, string? Given = null, FormField? Plain = null);
+
+    // What the operation's request holds for the parameter: its form field, or — for a value no form field holds, such as a
+    // record of several values that derives from no Value — the value as it is (FormField.Plain), so the request is still made.
+    private static FormField? HeldField(OperationParameter parameter) => parameter.Field ?? parameter.Plain;
 
     private sealed record OperationProblem(string Id, string Method, string Clash, SymbolLocation? Location);
 

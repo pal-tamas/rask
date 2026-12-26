@@ -78,6 +78,10 @@ public static class AuthModelBuilderExtensions
         where TUser : Aggregate<TKey>, IAccount
         where TKey : notnull
     {
+        // Its generated stamps and its Version, mapped here too: a context that maps Rask's tables outside its migrations
+        // need not call ApplyRaskConventions.
+        ValueObjectColumn.MapStamps(b);
+
         // Unique on the normalized address WITHIN A TENANT: this is what makes "already registered" a
         // database guarantee rather than a check-then-insert race between two registrations arriving
         // together. Without tenants nothing sets TenantId, every row's TenantKey is Guid.Empty, and this
@@ -122,8 +126,8 @@ public static class AuthModelBuilderExtensions
             .IsRequired();
         DeclaredColumn.As(password, PasswordColumn);
 
-        ValueObjectColumn.MapTimestamp(b.Property<Timestamp?>(nameof(IAccount.EmailConfirmedAt)));
-        ValueObjectColumn.MapTimestamp(b.Property<Timestamp?>(nameof(IAccount.PasswordChangedAt)));
+        ValueObjectColumn.MapMoment(b.Property<Moment?>(nameof(IAccount.EmailConfirmedAt)));
+        ValueObjectColumn.MapMoment(b.Property<Moment?>(nameof(IAccount.PasswordChangedAt)));
         b.PrimitiveCollection<IReadOnlyList<string>>(nameof(IAccount.Roles));
     }
 
@@ -135,13 +139,13 @@ public static class AuthModelBuilderExtensions
         b.HasIndex(s => s.UserId);
         b.Property(s => s.IpAddress).HasMaxLength(Session.IpAddressLength);
         b.Property(s => s.UserAgent).HasMaxLength(Session.UserAgentLength);
-        ValueObjectColumn.MapTimestamp(b.Property(s => s.LastSeenAt));
-        ValueObjectColumn.MapTimestamp(b.Property(s => s.ExpiresAt));
+        ValueObjectColumn.MapMoment(b.Property(s => s.LastSeenAt));
+        ValueObjectColumn.MapMoment(b.Property(s => s.ExpiresAt));
 
         // A session that ended or expired keeps its row a day, so a device list can still say "signed out yesterday", then
-        // is pruned — hourly, as the sweep before it ran (Prune:Session; Rask:Jobs:Prune:Session:Keep|Every|Off). The prune
-        // sees the soft-deleted rows, which is what an ended session is.
-        b.Prune((s, keep) => s.DeletedAt < Timestamp.At(Clock.Now - keep) || s.ExpiresAt < Timestamp.At(Clock.Now - keep), keep: SessionGrace)
+        // is pruned — hourly, as the sweep before it ran (Prune:Session; Rask:Jobs:Prune:Session:Keep|Every|Off). Ending
+        // a session moves its expiry to now, so one column says both.
+        b.Prune((s, keep) => s.ExpiresAt < Moment.At(Clock.Now - keep), keep: SessionGrace)
             .Every(TimeSpan.FromHours(1));
     }
 
@@ -182,6 +186,6 @@ public static class AuthModelBuilderExtensions
         b.HasIndex(p => p.CredentialId).IsUnique();
         b.Property(p => p.Name).HasMaxLength(Passkey.NameLength).IsRequired();
         b.Property(p => p.Transports).HasMaxLength(Passkey.TransportsLength);
-        ValueObjectColumn.MapTimestamp(b.Property(p => p.LastUsedAt));
+        ValueObjectColumn.MapMoment(b.Property(p => p.LastUsedAt));
     }
 }

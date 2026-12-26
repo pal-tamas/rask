@@ -148,7 +148,7 @@ public sealed class JobShutdownDrainTests
         {
             h.Clock.Advance(TimeSpan.FromMilliseconds(150));
             var now = h.Clock.GetUtcNow().UtcDateTime;
-            await h.WaitUntilAsync(async () => (await h.SingleJobAsync()).ClaimedUntil >= Timestamp.Create(now.AddMilliseconds(300)));
+            await h.WaitUntilAsync(async () => (await h.SingleJobAsync()).ClaimedUntil >= Moment.Create(now.AddMilliseconds(300)));
         }
 
         var renewed = (await h.SingleJobAsync()).ClaimedUntil!.Utc;

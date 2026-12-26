@@ -9,21 +9,28 @@ using Rask.Generators.Shared;
 
 namespace Rask.Batteries.Generators;
 
-// The Create and Update an aggregate that writes none gets: `await Product.Create(name, price)` and, for an IUpdatable
-// one, `await Product.Update(id, version, name, price)` — one parameter per property it stores, a required one for what
-// cannot be null, an optional one for what can; a BelongsTo as the id it holds; children with fields of their own as a
-// list of rows of a generated `{Child}Row`, written by id on Update; links as the list of ids they name. They are
-// entries like any other — New, the dry run, the roles, Form.For — and a Create or Update the aggregate writes itself
-// takes their place.
+// The writes an aggregate opens with a draft: `public static Task<Product> Create(CreateRequest r) => Create<Product>(r);`
+// and `public void Update(UpdateRequest r) => base.Update(r);`. Each is mapped here from what the aggregate stores — one
+// value per stored property, a BelongsTo as the id it holds, children with fields of their own as a list of rows of a
+// generated `{Child}Row`, links as the list of ids they name — and the entries beside the opener are generated: the
+// flattened `X.Create(name, price)` that builds the CreateRequest and calls the opener, `X.New(…)`, the dry run, Form.For,
+// and `X.Update(id, version, …)` over the update. Nothing is generated for an aggregate that opens no write: there is no
+// default Create any more. The update half of each input (OnUpdate) is also the app's user's, whose account entry writes
+// its own members.
 public sealed partial class OperationGenerator
 {
     private const string DefaultPrefix = "__Default";
     private const string DefaultUpdateMethod = DefaultPrefix + UpdateName;
+    private const string FreshMethod = "__Fresh";
     private const string Fresh = "__made";
     private const string HasManyType = "HasMany";
 
-    /// <summary>The default writes of one aggregate: its entries, what its operations class holds for them, its row types.</summary>
-    private sealed record DefaultWrites(Operation? Create, Operation? Update, string Members, EquatableArray<RowType> Rows);
+    /// <summary>
+    ///     The draft writes of one aggregate: the synthesized Create and Update over its default requests, what its operations
+    ///     class holds for them, its row types, and the mappings of the drafts of its own types.
+    /// </summary>
+    private sealed record DefaultWrites(
+        Operation? Create, Operation? Update, string Members, EquatableArray<RowType> Rows, EquatableArray<DraftMapping> Mappings);
 
     /// <summary>A generated row type: <c>public sealed record SupplyPartRow(…)</c>, beside the child it stands for.</summary>
     private sealed record RowType(string FullName, string Source);
@@ -31,94 +38,263 @@ public sealed partial class OperationGenerator
     /// <summary>One value a default write takes, and what it does with it on a create and on an update.</summary>
     private sealed record DefaultInput(EntryValue Value, string OnCreate, string OnUpdate);
 
-    /// <summary>Whether <paramref name="symbol" /> declares a factory: a static method that returns it, of any accessibility.</summary>
-    internal static bool DeclaresFactory(INamedTypeSymbol symbol) =>
-        symbol.GetMembers().OfType<IMethodSymbol>().Any(m => m.IsStatic && FactoryCallOf(m, symbol) is not null &&
-                                                             !m.IsImplicitlyDeclared && m.MethodKind == MethodKind.Ordinary);
-
-    /// <summary>Whether <paramref name="symbol" /> declares its main edit: a public <c>Update</c>.</summary>
-    internal static bool DeclaresUpdate(INamedTypeSymbol symbol) =>
-        symbol.GetMembers(UpdateName).OfType<IMethodSymbol>().Any(static m => !m.IsStatic && m.DeclaredAccessibility == Accessibility.Public);
-
-    /// <summary>Whether an Update can be generated from what <paramref name="symbol" /> stores (RASK136 says when not).</summary>
-    internal static bool CanGenerateUpdate(INamedTypeSymbol symbol, Compilation compilation, CancellationToken cancellationToken) =>
-        CanDefault(symbol, compilation, cancellationToken) is { } builder && !Clashes(builder.Inputs, EntryParameters);
+    /// <summary>
+    ///     The mapping of one draft type of the app's own: <c>ProductDraft __d =&gt; __Draft0(__d)</c>, for a create or an
+    ///     update.
+    /// </summary>
+    /// <param name="Draft">The draft's type, fully qualified.</param>
+    /// <param name="Method">The generated method that maps it.</param>
+    /// <param name="Update">Whether it writes onto a stored aggregate rather than building a new one.</param>
+    private sealed record DraftMapping(string Draft, string Method, bool Update);
 
     /// <summary>
-    ///     The default Create (when <paramref name="symbol" /> declares no factory) and Update (when it says IUpdatable and
-    ///     declares none), or null when it needs neither or stores what no default write can set.
+    ///     Every call of a base write the aggregate makes, found once: its create calls and its update calls, the openers among
+    ///     them — the calls in its public methods — and the draft calls the mapping is written for, whatever method makes them.
+    /// </summary>
+    private sealed class OpenerSet(List<Opener> creates, List<Opener> updates)
+    {
+        public List<Opener> Creates { get; } = creates;
+
+        public List<Opener> Updates { get; } = updates;
+
+        /// <summary>The create opener <paramref name="method" /> is: its first base Create, in a public static method.</summary>
+        public Opener? CreateOf(IMethodSymbol method) =>
+            Creates.Find(o => SymbolEqualityComparer.Default.Equals(o.Method, method) && IsPublicStatic(o.Method));
+
+        /// <summary>The update opener <paramref name="method" /> is: its first base.Update, in a public method.</summary>
+        public Opener? UpdateOf(IMethodSymbol method) =>
+            Updates.Find(o => SymbolEqualityComparer.Default.Equals(o.Method, method) && o.Method is { DeclaredAccessibility: Accessibility.Public, MethodKind: MethodKind.Ordinary });
+
+        /// <summary>The public create opener of the generated CreateRequest, or null.</summary>
+        public Opener? CreateRequest => Creates.Find(static o => o.DefaultRequest && IsPublicStatic(o.Method));
+
+        /// <summary>The public update opener of the generated UpdateRequest, or null.</summary>
+        public Opener? UpdateRequest =>
+            Updates.Find(static o => o.DefaultRequest && o.Method is { DeclaredAccessibility: Accessibility.Public, MethodKind: MethodKind.Ordinary });
+
+        /// <summary>Any base Create handed the generated CreateRequest, in whatever method.</summary>
+        public Opener? AnyCreateRequest => Creates.Find(static o => o.DefaultRequest);
+
+        /// <summary>Any base.Update handed the generated UpdateRequest, in whatever method.</summary>
+        public Opener? AnyUpdateRequest => Updates.Find(static o => o.DefaultRequest);
+
+        private static bool IsPublicStatic(IMethodSymbol method) =>
+            method is { IsStatic: true, DeclaredAccessibility: Accessibility.Public, MethodKind: MethodKind.Ordinary, IsGenericMethod: false };
+    }
+
+    private static OpenerSet OpenersOf(INamedTypeSymbol symbol, Compilation compilation, CancellationToken cancellationToken)
+    {
+        var creates = new List<Opener>();
+        var updates = new List<Opener>();
+        foreach (var method in symbol.GetMembers().OfType<IMethodSymbol>())
+        {
+            foreach (var call in OpenerShape.Calls(method, symbol, tree => compilation.GetSemanticModel(tree), cancellationToken))
+            {
+                (call.Update ? updates : creates).Add(call);
+            }
+        }
+
+        return new OpenerSet(creates, updates);
+    }
+
+    /// <summary>
+    ///     The draft writes of <paramref name="symbol" />: the mapping of every draft its base calls hand in, the synthesized
+    ///     Create and Update over the generated requests — beside a public opener, the entries; with none, the request alone,
+    ///     for every partial aggregate whose name a hand-written write does not claim (D2) — or null when there is nothing to
+    ///     write. A draft call that cannot be mapped is a RASK35x error at the call.
     /// </summary>
     private static DefaultWrites? DefaultsOf(
-        INamedTypeSymbol symbol, DeclaredRoles roles, Compilation compilation, CancellationToken cancellationToken)
+        INamedTypeSymbol symbol, DeclaredRoles roles, OpenerSet openers, List<Operation> operations, List<OperationProblem> problems,
+        Compilation compilation, CancellationToken cancellationToken)
     {
-        var create = !DeclaresFactory(symbol);
-        var update = AggregateShape.IsUpdatable(symbol) && !DeclaresUpdate(symbol);
-        if ((!create && !update) || CanDefault(symbol, compilation, cancellationToken) is not { } builder)
+        var drafted = Distinct(openers.Creates.Where(static o => o is { Kind: OpenerKind.Draft, DefaultRequest: false }))
+            .Concat(Distinct(openers.Updates.Where(static o => o is { Kind: OpenerKind.Draft, DefaultRequest: false })))
+            .ToList();
+        var partial = IsPartial(symbol) && compilation.GetTypeByMetadataName(OperationFormType) is not null;
+        // A hand-written Create or Update whose parameters a request holds keeps its own request of that name (Requests.cs).
+        var createClaimed = operations.Exists(static o => o.Factory && Claims(o, CreateName)) ||
+                            symbol.MemberNames.Contains(OpenerShape.CreateRequest, StringComparer.Ordinal);
+        var updateClaimed = operations.Exists(static o => !o.Factory && Claims(o, UpdateName)) ||
+                            symbol.MemberNames.Contains(OpenerShape.UpdateRequest, StringComparer.Ordinal);
+        RefuseClaimed(openers.AnyCreateRequest, createClaimed, "Create", problems);
+        RefuseClaimed(openers.AnyUpdateRequest, updateClaimed, "Update", problems);
+
+        var creates = !createClaimed && (openers.AnyCreateRequest is not null || partial);
+        var updates = !updateClaimed && (openers.AnyUpdateRequest is not null || partial);
+        if (!creates && !updates && drafted.Count == 0)
         {
             return null;
         }
 
-        var inputs = builder.Inputs;
-        var location = SymbolLocation.From(symbol);
-        var fqn = symbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
-        var members = new StringBuilder(builder.Members.ToString());
+        if (CanDefault(symbol, compilation, cancellationToken) is not { } builder)
+        {
+            foreach (var opener in drafted.Concat(new[] { openers.AnyCreateRequest, openers.AnyUpdateRequest }.OfType<Opener>()))
+            {
+                problems.Add(new OperationProblem(Rask353.Id, opener.Method.Name,
+                    "what " + symbol.Name + " stores — a secret, a child that holds children, a key only the caller has — which no draft sets",
+                    SymbolLocation.From(opener.Call.GetLocation())));
+            }
 
-        Operation? created = null;
+            return null;
+        }
+
+        var writing = new DraftWriting(
+            symbol, builder, new StringBuilder(builder.Members.ToString()), builder.Key is { } key ? [key, .. builder.Inputs] : builder.Inputs,
+            symbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat), SymbolLocation.From(symbol), problems);
         roles.TryGetValue(CreateName, out var createRoles);
-        if (create && createRoles is not { Constant: false } && !Clashes(inputs, FactoryEntryParameters))
-        {
-            var given = builder.Key is { } key ? [key, .. inputs] : inputs;
-            AppendDefaultCreate(members, fqn, builder, given);
-            created = new Operation(
-                CreateName,
-                TaskFqn + ".FromResult({0})",
-                createRoles?.Rule,
-                new EquatableArray<OperationParameter>(given.Select(i => Parameter(i.Value with { Operation = CreateName }, symbol))),
-                Factory: true,
-                createRoles?.ManyAggregates,
-                Location: location,
-                ReturnType: fqn,
-                Synthesized: true);
-        }
-
-        Operation? updated = null;
         roles.TryGetValue(UpdateName, out var updateRoles);
-        if (update && updateRoles is not { Constant: false } && !Clashes(inputs, EntryParameters))
+        var created = creates ? SynthesizedCreate(writing, createRoles, openers) : null;
+        var mappings = MappingsOf(writing, drafted);
+        var updated = SynthesizedUpdate(writing, updateRoles, openers, updates, mappings);
+        return new DefaultWrites(created, updated, writing.Members.ToString(), new EquatableArray<RowType>(builder.Rows), new EquatableArray<DraftMapping>(mappings));
+    }
+
+    /// <summary>What the draft writes of one aggregate are written with, and into.</summary>
+    private sealed record DraftWriting(
+        INamedTypeSymbol Symbol, DefaultBuilder Builder, StringBuilder Members, List<DefaultInput> Given, string Fqn, SymbolLocation? Location,
+        List<OperationProblem> Problems);
+
+    // The synthesized Create over the CreateRequest, with `__Create0` that builds it — or null when it cannot be written.
+    private static Operation? SynthesizedCreate(DraftWriting writing, NamedRoles? roles, OpenerSet openers)
+    {
+        if (!Writable(openers.AnyCreateRequest, roles, writing.Builder.Inputs, FactoryEntryParameters, writing.Problems))
         {
-            AppendDefaultUpdate(members, fqn, inputs);
-            updated = new Operation(
-                UpdateName,
-                "{ " + Self + "." + DefaultPrefix + "{0}; return " + TaskFqn + ".FromResult(" + Self + "); }",
-                updateRoles?.Rule,
-                new EquatableArray<OperationParameter>(inputs.Select(i => Parameter(i.Value with { Operation = UpdateName }, symbol))),
-                Factory: false,
-                updateRoles?.ManyAggregates,
-                updateRoles?.ForUpdate,
-                AggregateShape.HasVersion(symbol) && ReadsOneWay(inputs, compilation),
-                location,
-                Synthesized: true,
-                ReturnsSelf: true);
+            return null;
         }
 
-        return created is null && updated is null
-            ? null
-            : new DefaultWrites(created, updated, members.ToString(), new EquatableArray<RowType>(builder.Rows));
+        AppendDefaultCreate(writing.Members, writing.Fqn, writing.Builder, writing.Given, "__" + CreateName + "0");
+        var opener = openers.CreateRequest?.Method.Name;
+        return new Operation(
+            CreateName,
+            TaskFqn + ".FromResult({0})",
+            roles?.Rule,
+            new EquatableArray<OperationParameter>(writing.Given.Select(i => Parameter(i.Value with { Operation = CreateName }, writing.Symbol))),
+            Factory: true,
+            roles?.ManyAggregates,
+            Location: openers.AnyCreateRequest is { } call ? SymbolLocation.From(call.Call.GetLocation()) : writing.Location,
+            ReturnType: writing.Fqn,
+            Synthesized: true,
+            Opener: opener,
+            RequestOnly: opener is null,
+            Mapped: openers.AnyCreateRequest is not null);
+    }
+
+    // The mapping of each draft of the app's own the base calls hand in, and `__Fresh` the create mappings build with.
+    private static List<DraftMapping> MappingsOf(DraftWriting writing, List<Opener> drafted)
+    {
+        var mappings = new List<DraftMapping>();
+        var freshWritten = false;
+        foreach (var opener in drafted)
+        {
+            var update = opener.Update;
+            var method = (update ? "__Drafted" : "__Draft") + mappings.Count.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            if (AppendDraftMapping(writing.Members, writing.Symbol, opener, update ? writing.Builder.Inputs : writing.Given, method, writing.Problems) is not { } draft)
+            {
+                continue;
+            }
+
+            mappings.Add(new DraftMapping(draft, method, update));
+            if (!update && !freshWritten)
+            {
+                AppendDefaultCreate(writing.Members, writing.Fqn, writing.Builder, writing.Given, FreshMethod);
+                freshWritten = true;
+            }
+        }
+
+        return mappings;
+    }
+
+    // The synthesized Update over the UpdateRequest, with `__DefaultUpdate` that writes it — or null when there is none.
+    private static Operation? SynthesizedUpdate(DraftWriting writing, NamedRoles? roles, OpenerSet openers, bool updates, List<DraftMapping> mappings)
+    {
+        var inputs = writing.Builder.Inputs;
+        var writable = updates && Writable(openers.AnyUpdateRequest, roles, inputs, EntryParameters, writing.Problems);
+        if (writable || mappings.Exists(static m => m.Update))
+        {
+            AppendDefaultUpdate(writing.Members, writing.Fqn, inputs);
+        }
+
+        if (!writable)
+        {
+            return null;
+        }
+
+        var opener = openers.UpdateRequest?.Method.Name;
+        return new Operation(
+            UpdateName,
+            "",
+            roles?.Rule,
+            new EquatableArray<OperationParameter>(inputs.Select(i => Parameter(i.Value with { Operation = UpdateName }, writing.Symbol))),
+            Factory: false,
+            roles?.ManyAggregates,
+            roles?.ForUpdate,
+            Unversioned: AggregateShape.HasVersion(writing.Symbol),
+            Location: openers.AnyUpdateRequest is { } call ? SymbolLocation.From(call.Call.GetLocation()) : writing.Location,
+            Synthesized: true,
+            ReturnsSelf: true,
+            Opener: opener,
+            RequestOnly: opener is null,
+            Mapped: openers.AnyUpdateRequest is not null);
+    }
+
+    // Whether a written write of the name gets a request of its own: every parameter is a value a request holds.
+    private static bool Claims(Operation operation, string name) =>
+        string.Equals(operation.Name, name, StringComparison.Ordinal) && operation.Parameters.All(static p => p.Field is not null);
+
+    // One call per draft type: two calls handing the same type in share its mapping.
+    private static IEnumerable<Opener> Distinct(IEnumerable<Opener> calls)
+    {
+        var all = calls.ToList();
+        return all.Where(static c => c.Draft is not null)
+            .GroupBy<Opener, ITypeSymbol>(static c => c.Draft!, SymbolEqualityComparer.Default)
+            .Select(static g => g.First())
+            .Concat(all.Where(static c => c.Draft is null));
+    }
+
+    // A call handing in the generated request where a hand-written write claims its name: that request is the written
+    // write's own, which no mapping writes — RASK353 at the call.
+    private static void RefuseClaimed(Opener? call, bool claimed, string write, List<OperationProblem> problems)
+    {
+        if (call is not null && claimed)
+        {
+            problems.Add(new OperationProblem(Rask353.Id, call.Method.Name,
+                "the " + write + "Request it hands in is the request of the " + write + "(…) written by hand, which no mapping writes — call that "
+                + write + " with its values, or hand in a draft of your own",
+                SymbolLocation.From(call.Call.GetLocation())));
+        }
+    }
+
+    // Whether the synthesized write can be generated: its rule is a constant and no stored member takes a name its entry
+    // needs. When a draft call needs it and it cannot be, RASK353 says why at the call.
+    private static bool Writable(Opener? call, NamedRoles? roles, List<DefaultInput> inputs, string[] taken, List<OperationProblem> problems)
+    {
+        var clash = inputs.Find(i => taken.Contains(i.Value.Name, StringComparer.Ordinal));
+        if (roles is not { Constant: false } && clash is null)
+        {
+            return true;
+        }
+
+        if (call is not null)
+        {
+            problems.Add(new OperationProblem(Rask353.Id, call.Method.Name,
+                clash is not null
+                    ? "the generated request cannot be written, as the stored member '" + Capitalised(clash.Value.Name) + "' takes a name its entry needs — rename the member"
+                    : "the generated request cannot be written, as the write's rule is no constant (RASK172)",
+                SymbolLocation.From(call.Call.GetLocation())));
+        }
+
+        return false;
     }
 
     private static bool Clashes(List<DefaultInput> inputs, string[] taken) =>
         inputs.Exists(i => taken.Contains(i.Value.Name, StringComparer.Ordinal));
 
-    // As for a written operation: a first parameter that takes a number would read `X.Update(id, 3)` both ways.
-    private static bool ReadsOneWay(List<DefaultInput> inputs, Compilation compilation) =>
-        inputs.Count == 0 || inputs[0].Value.Rows is not null || inputs[0].Value.Ids is not null ||
-        !compilation.ClassifyConversion(compilation.GetSpecialType(SpecialType.System_Int32), inputs[0].Value.Type).IsImplicit;
-
-    // `private static Supply __Create0(Supply? __type, …)`: the factory the entry, New and the dry run call, where a
-    // written one would be reached through its accessor — made empty, keyed, and every value written.
-    private static void AppendDefaultCreate(StringBuilder s, string fqn, DefaultBuilder builder, List<DefaultInput> inputs)
+    // `private static Supply __Create0(Supply? __type, …)`: what the flattened entry, New, the dry run and the request's
+    // mapping build a new one with — made empty, keyed, and every value written.
+    private static void AppendDefaultCreate(StringBuilder s, string fqn, DefaultBuilder builder, List<DefaultInput> inputs, string name)
     {
         s.AppendLine();
-        s.Append("    private static ").Append(fqn).Append(" __").Append(CreateName).Append("0(").Append(fqn).Append("? __type")
+        s.Append("    internal static ").Append(fqn).Append(' ').Append(name).Append('(').Append(fqn).Append("? __type")
             .Append(Declarations(inputs)).AppendLine(")");
         s.AppendLine("    {");
         s.Append("        var ").Append(Fresh).Append(" = ").Append(builder.Construct).AppendLine("();");
@@ -136,8 +312,8 @@ public sealed partial class OperationGenerator
         s.AppendLine("    }");
     }
 
-    // `internal static void __DefaultUpdate(this Supply __made, …)`: what the Update entry runs on the aggregate it loaded —
-    // and the entry taking an UpdateRequest, which the forms class beside it writes.
+    // `internal static void __DefaultUpdate(this Supply __made, …)`: what the Update entry runs on the aggregate it loaded,
+    // and what the mapping of an UpdateRequest writes it with.
     private static void AppendDefaultUpdate(StringBuilder s, string fqn, List<DefaultInput> inputs)
     {
         s.AppendLine();

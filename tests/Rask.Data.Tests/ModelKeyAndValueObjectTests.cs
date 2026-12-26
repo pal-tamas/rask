@@ -6,42 +6,66 @@ namespace Rask.Data.Tests;
 
 // Rask.Data's key convention leaves an integer key to the store's identity and marks every other key never
 // generated, so the generated Create (or New) is what assigns it. Saved the way every write is — through a context.
-public sealed class Coupon : Aggregate<int>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
+public sealed partial class Coupon : Aggregate<int>
 {
+    public global::Rask.Values.Moment CreatedAt { get; }
+    public global::Rask.Values.Moment UpdatedAt { get; }
+
     private Coupon() { }
 
     public string Code { get; private set; } = "";
+
+    public static Task<Coupon> Create(CreateRequest r) => Create<Coupon>(r);
+
+    public new void Delete() => base.Delete();
 }
 
 // An integer key the application assigns — a table numbered by something other than the store's identity.
-public sealed class Chit : Aggregate<int>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
+public sealed partial class Chit : Aggregate<int>
 {
+    public global::Rask.Values.Moment CreatedAt { get; }
+    public global::Rask.Values.Moment UpdatedAt { get; }
+
     private Chit() { }
 
     public string Code { get; private set; } = "";
 
+    public static Task<Chit> Create(CreateRequest r) => Create<Chit>(r);
+
     public void Recode(string code) => Code = code;
 
     public static void Configure(EntityTypeBuilder<Chit> builder) => builder.Property(v => v.Id).ValueGeneratedNever();
+
+    public new void Delete() => base.Delete();
 }
 
 public readonly record struct ParcelId(Guid Value);
 
 public readonly record struct LockerCode(string Value);
 
-public sealed class Locker : Aggregate<LockerCode>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
+public sealed partial class Locker : Aggregate<LockerCode>
 {
+    public global::Rask.Values.Moment CreatedAt { get; }
+    public global::Rask.Values.Moment UpdatedAt { get; }
+
     private Locker() { }
 
     public string Site { get; private set; } = "";
 
+    public static Task<Locker> Create(CreateRequest r) => Create<Locker>(r);
+
     public void MoveTo(string site) => Site = site;
+
+    public new void Delete() => base.Delete();
 }
 
 // Value objects the way RASK084 wants them — no public setters — so EF Core has to materialise them through
 // private members; only a round trip shows it can.
-public sealed class Parcel : Aggregate<ParcelId>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
+public sealed partial class Parcel : Aggregate<ParcelId>
 {
+    public global::Rask.Values.Moment CreatedAt { get; }
+    public global::Rask.Values.Moment UpdatedAt { get; }
+
     private Parcel() { }
 
     public string Label { get; private set; } = "";
@@ -49,6 +73,11 @@ public sealed class Parcel : Aggregate<ParcelId>, IHasTimestamps, IVersioned, IU
     public DeliveryAddress Destination { get; private set; }
 
     public ParcelWeight Weight { get; private set; }
+
+    public static Task<Parcel> Create(CreateRequest r) => Create<Parcel>(r);
+    public void Update(UpdateRequest r) => base.Update(r);
+
+    public new void Delete() => base.Delete();
 }
 
 // A private parameterless constructor and private setters.

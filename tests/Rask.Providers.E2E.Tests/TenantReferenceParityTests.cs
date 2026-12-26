@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 namespace Rask.Providers.E2E.Tests;
 
 /// <summary>A tenant whose key is the text of a Guid, as TA's <c>Partner</c> is.</summary>
-public sealed class Agency : Aggregate<string>, IDeletable
+public sealed class Agency : Aggregate<string>
 {
     public const string InUse = "The agency cannot be deleted: a voyage refers to it. Delete or change that voyage first.";
 
@@ -16,10 +16,12 @@ public sealed class Agency : Aggregate<string>, IDeletable
     {
         builder.Property(agency => agency.Id).HasMaxLength(64);
     }
+
+    public new void Delete() => base.Delete();
 }
 
 /// <summary>One of an agency's rows: its tenant a Guid, kept as text in the column.</summary>
-public sealed class Voyage : Aggregate<Guid>, IDeletable, IBelongsTo<Agency>
+public sealed class Voyage : Aggregate<Guid>, IBelongsTo<Agency>
 {
     private Voyage() { }
 
@@ -29,6 +31,8 @@ public sealed class Voyage : Aggregate<Guid>, IDeletable, IBelongsTo<Agency>
 
     public static void Configure(EntityTypeBuilder<Voyage> builder) =>
         builder.Property(voyage => voyage.TenantId).HasConversion<string>().HasMaxLength(64);
+
+    public new void Delete() => base.Delete();
 }
 
 public sealed class AgencyDbContext(DbContextOptions<AgencyDbContext> options) : DbContext(options), ITenantScoped

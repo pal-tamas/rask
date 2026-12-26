@@ -9,7 +9,7 @@ using SqlCommandLog = Rask.Data.Tests.SqlCommandLog;
 namespace Rask.Data.QueryHeavy.ReverseNavigation;
 
 /// <summary>A tenant's silo, and the gauges fitted to it.</summary>
-public sealed class Silo : Aggregate<string>, IDeletable, IBelongsTo<GuidShop>
+public sealed class Silo : Aggregate<string>, IBelongsTo<GuidShop>
 {
     private readonly List<Gauge> _gauges = [];
 
@@ -29,6 +29,8 @@ public sealed class Silo : Aggregate<string>, IDeletable, IBelongsTo<GuidShop>
         silo._gauges.AddRange(gauges.Select(Gauge.Labelled));
         return silo;
     }
+
+    public new void Delete() => base.Delete();
 }
 
 public sealed class Gauge : Entity<string>
@@ -41,7 +43,7 @@ public sealed class Gauge : Entity<string>
 }
 
 /// <summary>Grain moved between two silos, read off one gauge — another aggregate, holding nothing but ids.</summary>
-public sealed class Transfer : Aggregate<string>, IUpdatable, ISoftDeletes
+public sealed class Transfer : Aggregate<string>
 {
     private Transfer() { }
 
@@ -57,18 +59,22 @@ public sealed class Transfer : Aggregate<string>, IUpdatable, ISoftDeletes
 
     public static Transfer Moved(string id, string from, string to, int litres, string? gauge = null) =>
         new() { Id = id, FromSiloId = from, ToSiloId = to, Litres = litres, Cost = litres * 0.5m, GaugeId = gauge };
+
+    public new void Delete() => base.Delete();
 }
 
 /// <summary>A grade every tenant shares.</summary>
-public sealed class Grade : Aggregate<string>, IUpdatable, IDeletable
+public sealed class Grade : Aggregate<string>
 {
     private Grade() { }
 
     public static Grade Named(string id) => new() { Id = id };
+
+    public new void Delete() => base.Delete();
 }
 
 /// <summary>A tenant's reading of a shared grade.</summary>
-public sealed class Reading : Aggregate<string>, IUpdatable, IDeletable, IBelongsTo<GuidShop>
+public sealed class Reading : Aggregate<string>, IBelongsTo<GuidShop>
 {
     private Reading() { }
 
@@ -77,6 +83,8 @@ public sealed class Reading : Aggregate<string>, IUpdatable, IDeletable, IBelong
     public int Value { get; private set; }
 
     public static Reading Of(string id, string grade, int value) => new() { Id = id, GradeId = grade, Value = value };
+
+    public new void Delete() => base.Delete();
 }
 
 /// <summary>
@@ -173,7 +181,7 @@ public sealed class ReverseNavigationReadTests : IDisposable
     }
 
     [Fact]
-    public async Task A_reverse_collection_loads_with_include_and_without_the_soft_deleted_rows()
+    public async Task A_reverse_collection_loads_with_include_and_without_the_deleted_rows()
     {
         await using var database = await StartDatabaseAsync();
         await SeedSilosAsync();
@@ -233,7 +241,7 @@ public sealed class ReverseNavigationReadTests : IDisposable
         Assert.Equal(1, transfers);
     }
 
-    // Acme: s1 -> s2 (30 l, through g1), s1 -> s3 (5 l), and s3 -> s2 (1000 l) soft-deleted. Globex: x1 -> x1.
+    // Acme: s1 -> s2 (30 l, through g1), s1 -> s3 (5 l), and s3 -> s2 (1000 l) deleted. Globex: x1 -> x1.
     private static async Task SeedSilosAsync()
     {
         var token = TestContext.Current.CancellationToken;

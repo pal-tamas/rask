@@ -25,7 +25,7 @@ public sealed class Jetty : Aggregate<JettyId>
 }
 
 /// <summary>A punt: moored at a jetty or none, where it was moored before, and the jetty it calls home.</summary>
-public sealed class Punt : Aggregate<PuntId>, IDeletable
+public sealed class Punt : Aggregate<PuntId>
 {
     private Punt() { } // EF materialization
 
@@ -47,6 +47,8 @@ public sealed class Punt : Aggregate<PuntId>, IDeletable
         b.Property(p => p.Home).HasDefaultValue(Jetty.HouseId);
         b.Projects(p => new { p.MooredAt }, changed => new PuntsMoved(changed.Count()));
     }
+
+    public new void Delete() => base.Delete();
 }
 
 /// <summary>A rowboat: always kept at a jetty, the house jetty unless it says otherwise — a required reference's default.</summary>

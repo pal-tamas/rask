@@ -179,7 +179,7 @@ public sealed class RenamedApiCodeFixProvider : CodeFixProvider
             .OfType<INamedTypeSymbol>()
             .Any(t => t.Arity == arity && string.Equals(t.ContainingNamespace?.ToDisplayString(), ns, StringComparison.Ordinal));
 
-    // `Timestamp.FromWall(local)` → `Timestamp.FromLocal(local)`, when the receiver is Rask's and has the new name.
+    // `Moment.FromWall(local)` → `Moment.FromLocal(local)`, when the receiver is Rask's and has the new name.
     private static Edit? MemberEdit(SemanticModel model, SyntaxNode node, CancellationToken cancellationToken)
     {
         var name = node switch

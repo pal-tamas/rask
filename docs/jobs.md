@@ -262,7 +262,7 @@ app.Configure(c => c.Jobs.Configure(o => o.Prune["QueuedMail"].Keep = 60.Days));
 or `Rask:Jobs:Prune:QueuedMail:Keep=60.00:00:00`, with `…:At` (`04:00`), `…:Every` (`00:30:00`) and `…:Off`
 (`true`) beside it. `Keep` is read at each run, so an edited setting applies on the next one; the schedule and `Off`
 are read at start. A name no prune answers to, or a `Keep` for a prune that reads none, fails the start. What it
-deletes, what it refuses at boot (`Deleting()`, a heard `XDeleted`, `LockedBy`) and what it does to a soft-deleted
+deletes, what it refuses at boot (`Deleting()`, a heard `XDeleted`, `LockedBy`) and what it does to an archived
 aggregate: [Pruning old rows](data-writes.md#pruning-old-rows).
 
 ### Rask's own retention
@@ -600,9 +600,9 @@ context of your own — `Job.Where(j => j.ProcessedAt == null).Count()` for the 
 [dashboard](dashboard.md) shows the same table, with retry.
 
 A job's times — `RunAt`, `ProcessedAt`, `ClaimedUntil`, `StartedAt`, and a recurring job's `LastEnqueuedAt` — are
-`Timestamp`s, Rask's own [moment](domain.md#moment-and-day): each column holds the UTC instant, on every provider and
-on a plain `DbContext` too, so the two `02:30`s of an October night stay two times. A query compares them as
-timestamps — `Set<Job>().Where(j => j.RunAt <= Timestamp.At(Clock.Now))` — and `.Utc` reads the UTC instant back.
+[`Moment`](domain.md#moment-and-day)s: each column holds the UTC instant, on every provider and on a plain
+`DbContext` too, so the two `02:30`s of an October night stay two times. A query compares them as moments —
+`Set<Job>().Where(j => j.RunAt <= Moment.At(Clock.Now))` — and `.Utc` reads the UTC instant back.
 
 ## Shutdown
 

@@ -4,7 +4,7 @@ namespace Rask.Batteries.Generators.Tests;
 
 /// <summary>
 ///     <c>Order.IgnoreQueryFilters()</c> is a test project's alone: the read faces' generator gives it only to a compilation
-///     that references Rask.Testing.Data, so an app's own code has no way past its tenant and soft-delete filters but
+///     that references Rask.Testing.Data, so an app's own code has no way past its tenant filter but
 ///     <c>Order.Across("why")</c>.
 /// </summary>
 public class TestQueryFiltersGeneratorTests
@@ -14,10 +14,12 @@ public class TestQueryFiltersGeneratorTests
         using Rask.Data;
         namespace Shop;
 
-        public sealed class Order : Aggregate<Guid>, ISoftDeletes
+        public sealed class Order : Aggregate<Guid>
         {
             private Order() { }
             public string Number { get; private set; } = "";
+
+            public new void Delete() => base.Delete();
         }
 
         public static class Reports

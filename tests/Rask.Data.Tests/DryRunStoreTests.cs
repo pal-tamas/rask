@@ -25,7 +25,7 @@ public sealed class DryRunStoreTests : IDisposable
         await Slipway.Open("North", Token);
         var south = (await Slipway.Open("South", Token)).Id;
 
-        var failures = await Slipway.DryRunRename(south, 0, "North", Token);
+        var failures = await Slipway.DryRunRename(south, new RowVersion(1), "North", Token);
 
         var failure = Assert.Single(failures);
         Assert.Equal(Slipway.NameTaken, failure.Message);
@@ -45,7 +45,7 @@ public sealed class DryRunStoreTests : IDisposable
         using var acme = TenantInFlight.Use(Acme);
         var south = (await Slipway.Open("South", Token)).Id;
 
-        var failures = await Slipway.DryRunRename(south, 0, "North", Token);
+        var failures = await Slipway.DryRunRename(south, new RowVersion(1), "North", Token);
 
         Assert.Empty(failures);
     }
@@ -59,7 +59,7 @@ public sealed class DryRunStoreTests : IDisposable
         var company = RefCompany.Named("acme");
         await company.Save(cancellationToken: Token);
 
-        var failures = await Slipway.DryRunLetTo(south, 0, company.Id, Token);
+        var failures = await Slipway.DryRunLetTo(south, new RowVersion(1), company.Id, Token);
 
         Assert.Empty(failures);
     }
@@ -79,7 +79,7 @@ public sealed class DryRunStoreTests : IDisposable
         using var acme = TenantInFlight.Use(Acme);
         var south = (await Slipway.Open("South", Token)).Id;
 
-        var failures = await Slipway.DryRunLetTo(south, 0, theirs, Token);
+        var failures = await Slipway.DryRunLetTo(south, new RowVersion(1), theirs, Token);
 
         var failure = Assert.Single(failures);
         Assert.Equal("No such ref company.", failure.Message);
@@ -94,7 +94,7 @@ public sealed class DryRunStoreTests : IDisposable
         var slipway = (await Slipway.Open("North", Token)).Id;
         await Hawser.At(slipway).Save(cancellationToken: Token);
 
-        var failures = await Slipway.DryRunDelete(slipway, 0, Token);
+        var failures = await Slipway.DryRunDelete(slipway, new RowVersion(1), Token);
 
         Assert.Equal(Slipway.InUse, Assert.Single(failures).Message);
         Assert.Equal(1, await Slipway.Count(cancellationToken: Token));
@@ -107,7 +107,7 @@ public sealed class DryRunStoreTests : IDisposable
         using var acme = TenantInFlight.Use(Acme);
         var slipway = (await Slipway.Open("North", Token)).Id;
 
-        var failures = await Slipway.DryRunDelete(slipway, 0, Token);
+        var failures = await Slipway.DryRunDelete(slipway, new RowVersion(1), Token);
 
         Assert.Empty(failures);
     }

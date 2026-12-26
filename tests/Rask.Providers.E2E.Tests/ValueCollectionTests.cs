@@ -9,8 +9,11 @@ public sealed record TripStop(string City, int Day);
 /// An aggregate holding both shapes of value collection, in the encapsulated form Rask recommends: a private
 /// field and a read-only view.
 /// </summary>
-public sealed class Trip : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable
+public sealed class Trip : Aggregate<Guid>
 {
+    public global::Rask.Values.Moment CreatedAt { get; }
+    public global::Rask.Values.Moment UpdatedAt { get; }
+
     private readonly List<string> _tags = [];
     private readonly List<TripStop> _stops = [];
 
@@ -27,6 +30,8 @@ public sealed class Trip : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletab
     public void Tag(string tag) => _tags.Add(tag);
 
     public void StopAt(string city, int day) => _stops.Add(new TripStop(city, day));
+
+    public new void Delete() => base.Delete();
 }
 
 public sealed class TripDbContext(DbContextOptions<TripDbContext> options) : DbContext(options)

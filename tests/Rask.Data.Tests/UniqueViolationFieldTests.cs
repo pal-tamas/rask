@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 namespace Rask.Data.Tests;
 
 /// <summary>An aggregate whose children carry a number unique across every armory.</summary>
-public sealed class Armory : Aggregate<int>, IDeletable
+public sealed class Armory : Aggregate<int>
 {
     private readonly List<Pistol> _pistols = [];
 
@@ -21,6 +21,8 @@ public sealed class Armory : Aggregate<int>, IDeletable
         _pistols.Add(Pistol.Numbered(number));
         return this;
     }
+
+    public new void Delete() => base.Delete();
 }
 
 public sealed class Pistol : Entity<int>
@@ -38,7 +40,7 @@ public sealed class Pistol : Entity<int>
 }
 
 /// <summary>An aggregate whose unique column is a normalised copy of what the form edits.</summary>
-public sealed class PlateLocker : Aggregate<int>, IUpdatable, IDeletable
+public sealed class PlateLocker : Aggregate<int>
 {
     public const string PlateTaken = "A locker with this plate already exists.";
 
@@ -52,6 +54,8 @@ public sealed class PlateLocker : Aggregate<int>, IUpdatable, IDeletable
 
     public static void Configure(EntityTypeBuilder<PlateLocker> builder) =>
         builder.HasIndex(l => l.NormalizedPlate).IsUnique().HasAnnotation(UniqueViolation.MessageAnnotation, PlateTaken).HasAnnotation(UniqueViolation.FieldAnnotation, nameof(Plate));
+
+    public new void Delete() => base.Delete();
 }
 
 /// <summary>A plain EF Core entity whose unique index is over a member of a complex property.</summary>

@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Rask.Data.Tests;
 
 /// <summary>Value objects whose columns their own declaration shapes, or EF's [Precision] on the property over it.</summary>
-public sealed class Granary : Aggregate<int>, IUpdatable
+public sealed partial class Granary : Aggregate<int>
 {
     private Granary() { }
 
@@ -15,4 +15,6 @@ public sealed class Granary : Aggregate<int>, IUpdatable
 #pragma warning restore RASK128
 
     public RigChip Badge { get; private set; }
+
+    public static Task<Granary> Create(CreateRequest r) => Create<Granary>(r);
 }

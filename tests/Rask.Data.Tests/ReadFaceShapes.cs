@@ -24,8 +24,11 @@ public sealed record FuelboatSettings(int Interval, string Mode);
 public readonly partial record struct FuelboatId(int Value);
 
 /// <summary>An aggregate holding one value object of each kind a read face keeps as itself.</summary>
-public sealed class Fuelboat : Aggregate<FuelboatId>, IHasTimestamps, ISoftDeletes
+public sealed class Fuelboat : Aggregate<FuelboatId>
 {
+    public global::Rask.Values.Moment CreatedAt { get; }
+    public global::Rask.Values.Moment UpdatedAt { get; }
+
     private Fuelboat() { }
 
     public FuelboatPlate Plate { get; private set; }
@@ -45,6 +48,8 @@ public sealed class Fuelboat : Aggregate<FuelboatId>, IHasTimestamps, ISoftDelet
     public FuelboatSettings Settings { get; private set; } = new(1, "auto");
 
     public static void Configure(EntityTypeBuilder<Fuelboat> b) => b.Json(t => t.Settings);
+
+    public new void Delete() => base.Delete();
 }
 
 /// <summary>A row pointing at a tanker by its typed id: the read face joins it.</summary>

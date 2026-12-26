@@ -37,7 +37,7 @@ internal sealed class ModelQueryProvider<[DynamicallyAccessedMembers(DataTrimmin
 
     public Type ElementType => typeof(TEntity);
 
-    public Expression SourceIn(DbContext context) => _query.Apply(context.Set<TEntity>()).Expression;
+    public Expression SourceIn(DbContext context) => _query.Apply(context).Expression;
 
     public IQueryable CreateQuery(Expression expression) =>
         throw new NotSupportedException(

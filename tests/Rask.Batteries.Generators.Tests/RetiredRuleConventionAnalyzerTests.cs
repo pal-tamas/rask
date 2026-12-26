@@ -18,7 +18,7 @@ public class RetiredRuleConventionAnalyzerTests
         using Rask.Values;
         namespace Fleet;
 
-        public sealed class Voyage : Aggregate<System.Guid>, IDeletable
+        public sealed class Voyage : Aggregate<System.Guid>
         {
             private readonly List<Leg> _legs = [];
 
@@ -101,7 +101,7 @@ public class RetiredRuleConventionAnalyzerTests
             using Rask.Values;
             namespace Fleet;
 
-            public sealed class Ferry : Aggregate<System.Guid>, IDeletable
+            public sealed class Ferry : Aggregate<System.Guid>
             {
                 public bool Sealed { get; private set; }
 
@@ -114,6 +114,8 @@ public class RetiredRuleConventionAnalyzerTests
                 {
                     if (Sealed) yield return Problem.Whole("Sealed.");
                 }
+
+                public new void Delete() => base.Delete();
             }
             """;
 

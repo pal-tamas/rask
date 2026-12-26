@@ -18,7 +18,7 @@ using Rask.Tests.Shared;
 namespace Rask.Server.Tests.App;
 
 /// <summary>A table that already exists, mapped as it is: an identity key and a tenant numbered by an int.</summary>
-public sealed class Terminal : Aggregate<int>, IDeletable, IBelongsTo<Mooring>
+public sealed class Terminal : Aggregate<int>, IBelongsTo<Mooring>
 {
     private Terminal() { }
 
@@ -39,12 +39,17 @@ public sealed class Terminal : Aggregate<int>, IDeletable, IBelongsTo<Mooring>
         builder.Property(t => t.TenantId).HasColumnName("TenantId");
         builder.HasIndex(t => new { t.Name, t.TenantId }).HasDatabaseName("IX_Terminals_Name_TenantId").IsUnique().HasAnnotation("Rask:ViolationMessage", NameTaken);
     }
+
+    public new void Delete() => base.Delete();
 }
 
 /// <summary>The class and the context the app already had. They own the schema.</summary>
 public sealed class LegacyTerminal
 {
     public int Id { get; set; }
+
+    // Every aggregate keeps a Version, which a new row starts at.
+    public int Version { get; set; } = 1;
 
     public string Name { get; set; } = "";
 

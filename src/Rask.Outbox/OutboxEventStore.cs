@@ -27,7 +27,7 @@ internal sealed class OutboxEventStore<TContext>(
         await using (db.ConfigureAwait(false))
         {
             // No aggregate raised it, so no stream: it waits for nothing older.
-            db.AddRange(OutboxInterceptor.Rows(e, handlers, stream: null, Timestamp.At(timeProvider.GetUtcNow())));
+            db.AddRange(OutboxInterceptor.Rows(e, handlers, stream: null, Moment.At(timeProvider.GetUtcNow())));
             await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         }
 

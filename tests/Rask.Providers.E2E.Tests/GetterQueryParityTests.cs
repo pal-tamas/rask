@@ -99,7 +99,7 @@ public sealed class OfftakeFiling : Entity<Guid>
 ///     A run that carries a draw's litres away, maybe naming the draw: versioned, with getters over its reference and its
 ///     version that queries read as their bodies.
 /// </summary>
-public sealed class OfftakeRun : Aggregate<Guid>, IVersioned
+public sealed class OfftakeRun : Aggregate<Guid>
 {
     private OfftakeRun() { } // EF materialization
 
@@ -110,8 +110,8 @@ public sealed class OfftakeRun : Aggregate<Guid>, IVersioned
     /// <summary>Whether it names the draw it carries: a reference compared with null.</summary>
     public bool Drawn => Draw != null;
 
-    /// <summary>Whether a save changed it after it was made: its version moved.</summary>
-    public bool Edited => Version > 0;
+    /// <summary>Whether a save changed it after it was made: its version moved on from the 1 a new row starts at.</summary>
+    public bool Edited => Version != new RowVersion(1);
 
     /// <summary>Whether it was changed and still names its draw: a getter reading both.</summary>
     public bool EditedFromDraw => Edited && Drawn;
@@ -392,8 +392,8 @@ public abstract class GetterQueryParityTests(ProviderLeg leg) : ParityTests<Offt
         Assert.Equal(["ann-marie"], both);
         Assert.Equal(["ann-marie", "bob-ross", "cid"], ordered);
         Assert.Equal(
-            [("ann-marie", 1, true, true), ("bob-ross", 2, true, false), ("cid", 0, false, true)],
-            versions.Select(static v => (v.Driver, v.Version, v.Edited, v.Drawn)));
+            [("ann-marie", 2, true, true), ("bob-ross", 3, true, false), ("cid", 1, false, true)],
+            versions.Select(static v => (v.Driver, v.Version.Value, v.Edited, v.Drawn)));
     }
 
     // ann and cid name draw a; bob named it, then was renamed and let go of it. ann was renamed once.

@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Storage;
 namespace Rask.Providers.E2E.Tests;
 
 /// <summary>A tenant's safe, holding drawers: the root of a tenant-scoped aggregate.</summary>
-public sealed class Safe : Aggregate<Guid>, IDeletable, IBelongsTo<Agency>
+public sealed class Safe : Aggregate<Guid>, IBelongsTo<Agency>
 {
     private readonly List<SafeDrawer> _drawers = [];
 
@@ -197,7 +197,7 @@ public abstract class TenantReadGuardParityTests(ProviderLeg leg) : ParityTests<
     }
 
     [Fact]
-    public async Task A_filter_that_lifts_only_soft_delete_is_still_guarded()
+    public async Task A_filter_that_lifts_only_another_named_filter_is_still_guarded()
     {
         RequireServer();
         await SeedAsync();
@@ -206,7 +206,7 @@ public abstract class TenantReadGuardParityTests(ProviderLeg leg) : ParityTests<
         using var wrong = SafeDbContext.FilterAs(_globex);
 
         var blocked = await Assert.ThrowsAsync<TenantLeakBlocked>(() =>
-            db.Set<Safe>().IgnoreQueryFilters([ModelBuilderExtensions.SoftDeleteFilter]).ToListAsync(Ct));
+            db.Set<Safe>().IgnoreQueryFilters(["Other"]).ToListAsync(Ct));
 
         Assert.Equal(_acme, blocked.Expected);
     }

@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using Rask.Core.Globalization;
 using Rask.Data;
 using Rask.Hosting.Shared;
 using Rask.Values;
@@ -403,6 +404,11 @@ internal sealed partial class AccountService<TUser, TKey>(
             return Fail(AuthError.EmailNotConfirmed);
         }
 
+        if (await InArchivedTenantAsync(user, cancellationToken).ConfigureAwait(false))
+        {
+            return ArchivedAccount();
+        }
+
         return new AccountOutcome(AuthResult.Success, AuthPrincipal.For(user, AccountName<TUser, TKey>.Of(db.Model, user)));
     }
 
@@ -534,7 +540,7 @@ internal sealed partial class AccountService<TUser, TKey>(
                 return AuthResult.Fail(AuthError.WeakPassword, problem);
             }
 
-            var now = Timestamp.At(clock.GetUtcNow());
+            var now = Moment.At(clock.GetUtcNow());
             user.ResetPassword(hasher.Hash(password), now);
 
             // A completed reset is also a confirmation: holding this token proves what the confirmation link proves, that
@@ -597,7 +603,7 @@ internal sealed partial class AccountService<TUser, TKey>(
                 return AuthResult.Fail(AuthError.InvalidToken);
             }
 
-            user.ConfirmEmail(Timestamp.At(clock.GetUtcNow()));
+            user.ConfirmEmail(Moment.At(clock.GetUtcNow()));
             await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
             return AuthResult.Success;
@@ -765,24 +771,12 @@ internal sealed partial class AccountService<TUser, TKey>(
             var credentialId = verified.CredentialId;
             var taken = await db.Set<Passkey>()
                 .IgnoreQueryFilters()
-                .AsNoTracking()
-                .FirstOrDefaultAsync(p => p.CredentialId == credentialId, cancellationToken)
+                .AnyAsync(p => p.CredentialId == credentialId, cancellationToken)
                 .ConfigureAwait(false);
 
-            if (taken is { DeletedAt: null })
+            if (taken)
             {
                 return AuthResult.Fail(AuthError.PasskeyRejected, "That passkey is already on an account.");
-            }
-
-            if (taken is not null)
-            {
-                // A removed passkey keeps its row, and a credential id is unique, so adding the same device again would
-                // collide with its own tombstone forever. Registering it is what makes that row not worth keeping.
-                await db.Set<Passkey>()
-                    .IgnoreQueryFilters()
-                    .Where(p => p.Id == taken.Id)
-                    .ExecuteDeleteAsync(cancellationToken)
-                    .ConfigureAwait(false);
             }
 
             var passkey = Passkey.Register(
@@ -794,7 +788,7 @@ internal sealed partial class AccountService<TUser, TKey>(
                 verified.SignCount,
                 verified.BackedUp,
                 JoinTransports(request.Transports),
-                Timestamp.At(clock.GetUtcNow()));
+                Moment.At(clock.GetUtcNow()));
 
             db.Add(passkey);
 
@@ -918,7 +912,12 @@ internal sealed partial class AccountService<TUser, TKey>(
                 return Fail(AuthError.EmailNotConfirmed);
             }
 
-            passkey.Used(verified.SignCount, Timestamp.At(clock.GetUtcNow()));
+            if (await InArchivedTenantAsync(user, cancellationToken).ConfigureAwait(false))
+            {
+                return ArchivedAccount();
+            }
+
+            passkey.Used(verified.SignCount, Moment.At(clock.GetUtcNow()));
             await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
             return new AccountOutcome(AuthResult.Success, AuthPrincipal.For(user, AccountName<TUser, TKey>.Of(db.Model, user)));
@@ -965,6 +964,13 @@ internal sealed partial class AccountService<TUser, TKey>(
             .Where(AccountName<TUser, TKey>.Is(db, normalized))
             .Take(2)
             .ToListAsync(cancellationToken);
+
+    // Its tenant archived, nobody of it signs in; an administrator, who belongs to none, still does.
+    private static async ValueTask<bool> InArchivedTenantAsync(TUser user, CancellationToken cancellationToken) =>
+        user.CarriedTenant is { } tenant && await CurrentRows.TenantArchivedAsync(tenant, cancellationToken).ConfigureAwait(false);
+
+    private static AccountOutcome ArchivedAccount() =>
+        Fail(AuthError.AccountArchived, RaskStrings.Get(RaskString.TenantArchived, "The account is archived."));
 
     [LoggerMessage(Level = LogLevel.Error, Message =
         "Sign-in for an address held by more than one tenant was refused. Rask cannot tell which " +

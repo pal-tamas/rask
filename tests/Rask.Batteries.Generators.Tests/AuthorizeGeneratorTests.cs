@@ -5,7 +5,8 @@ namespace Rask.Batteries.Generators.Tests;
 /// <summary>
 ///     Who may write an aggregate is its <c>[Authorize]</c>: on the aggregate for every write, on a step or a factory for
 ///     that one, on <c>Deleting()</c> for the delete; <c>[AllowAnonymous]</c> opens one. Every entry asks its rule, and
-///     every write's rule is told at start-up; a rule on a write the aggregate does not have is RASK214.
+///     every write's rule is told at start-up — the table a public opener's run asks; a rule on a write the aggregate does
+///     not have is RASK214.
 /// </summary>
 public class AuthorizeGeneratorTests
 {
@@ -22,10 +23,10 @@ public class AuthorizeGeneratorTests
         Assert.Empty(run.GeneratedCompileErrors());
         Assert.Contains("IAuthorizeData[] __Rule0 = [" + Admin + "];", generated, StringComparison.Ordinal);
         Assert.Contains("IAuthorizeData[] __Rule1 = [new global::Microsoft.AspNetCore.Authorization.AuthorizeAttribute { Roles = \"Customer\" }];", generated, StringComparison.Ordinal);
-        Assert.Contains("GeneratedOperations.Build<global::Shop.Shelf>(\"Create\", ShelfOperations.__Rule0, null,", generated, StringComparison.Ordinal);
+        Assert.Contains("[\"Create\"] = ShelfOperations.__Rule0,", generated, StringComparison.Ordinal);
         Assert.Contains("GeneratedOperations.Run<global::Shop.Shelf>(\"Empty\", ShelfOperations.__Rule0, id!, version,", generated, StringComparison.Ordinal);
         Assert.Contains("GeneratedOperations.Run<global::Shop.Shelf>(\"Rate\", ShelfOperations.__Rule1, id!, version,", generated, StringComparison.Ordinal);
-        Assert.Contains("GeneratedOperations.Remove<global::Shop.Shelf>(\"Delete\", ShelfOperations.__Rule0, id!, version, cancellationToken);", generated, StringComparison.Ordinal);
+        Assert.Contains("GeneratedOperations.Remove<global::Shop.Shelf>(\"Delete\", ShelfOperations.__Rule0, id!, version, static __x => __x.Delete(), cancellationToken);", generated, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -71,8 +72,8 @@ public class AuthorizeGeneratorTests
 
         var generated = Run(source).GeneratedSource("Shop.Shelf.Operations");
 
-        Assert.Contains("GeneratedOperations.Remove<global::Shop.Shelf>(\"Delete\", ShelfOperations.__Rule0, id!, version, cancellationToken);", generated, StringComparison.Ordinal);
-        Assert.Contains("GeneratedOperations.Build<global::Shop.Shelf>(\"Create\", null, null,", generated, StringComparison.Ordinal);
+        Assert.Contains("GeneratedOperations.Remove<global::Shop.Shelf>(\"Delete\", ShelfOperations.__Rule0, id!, version, static __x => __x.Delete(), cancellationToken);", generated, StringComparison.Ordinal);
+        Assert.Contains("[\"Create\"] = [],", generated, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -107,7 +108,7 @@ public class AuthorizeGeneratorTests
 
         Assert.Empty(run.GeneratedCompileErrors());
         Assert.Contains("Roles = \"Harbourmaster\"", generated, StringComparison.Ordinal);
-        Assert.Contains("GeneratedOperations.Build<global::Shop.Shelf>(\"Create\", ShelfOperations.__Rule0, null,", generated, StringComparison.Ordinal);
+        Assert.Contains("[\"Create\"] = ShelfOperations.__Rule0,", generated, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -117,7 +118,7 @@ public class AuthorizeGeneratorTests
 
         Assert.DoesNotContain("__Rule0", generated, StringComparison.Ordinal);
         Assert.Contains("[\"Create\"] = [],", generated, StringComparison.Ordinal);
-        Assert.Contains("GeneratedOperations.Build<global::Shop.Shelf>(\"Create\", null, null,", generated, StringComparison.Ordinal);
+        Assert.DoesNotContain("GeneratedOperations.Build<", generated, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -152,7 +153,7 @@ public class AuthorizeGeneratorTests
             using Rask.Data;
             namespace Shop
             {
-                public sealed class Tag : Aggregate<System.Guid>, IVersioned
+                public sealed class Tag : Aggregate<System.Guid>
                 {
                     public string Name { get; private set; } = "";
                     [Authorize(Roles = "Admin")] private void Deleting() { }
@@ -162,10 +163,10 @@ public class AuthorizeGeneratorTests
 
         var diagnostic = Assert.Single(run.Diagnostics, static d => d.Id == "RASK214");
 
-        Assert.Contains("neither IDeletable nor ISoftDeletes", diagnostic.GetMessage(), StringComparison.Ordinal);
+        Assert.Contains("declares no public Delete()", diagnostic.GetMessage(), StringComparison.Ordinal);
     }
 
-    // A versioned shelf that is updatable and deletable, with a default Create and Update, a step of its own (Empty), a
+    // A versioned shelf that is updatable and deletable, with its Create opener, its Update, a step of its own (Empty), a
     // step meant for customers (Rate) and a question (IsFull) — its attributes, Configure, and any trait, given.
     private static string Shelf(
         string configure = "",
@@ -178,6 +179,7 @@ public class AuthorizeGeneratorTests
         string extra = "",
         string baseType = "Aggregate<Guid>") => $$"""
         using System;
+        using System.Threading.Tasks;
         using Microsoft.AspNetCore.Authorization;
         using Microsoft.EntityFrameworkCore.Metadata.Builders;
         using Rask.Data;
@@ -186,10 +188,13 @@ public class AuthorizeGeneratorTests
             {{traits}}
 
             {{classAttributes}}
-            public sealed class Shelf : {{baseType}}, IVersioned, IUpdatable, IDeletable{{(trait is null ? "" : ", " + trait)}}
+            public sealed class Shelf : {{baseType}}{{(trait is null ? "" : ", " + trait)}}
             {
                 public string Name { get; private set; } = "";
                 public int Stars { get; private set; }
+                public static Task<Shelf> Create(string name) => Create<Shelf>(() => new Shelf { Name = name });
+                public void Update(string name, int stars) { Name = name; Stars = stars; }
+                public new void Delete() => base.Delete();
                 public void Empty() => Name = "";
                 {{rate}} public void Rate(int stars) => Stars = stars;
                 {{isFull}} public bool IsFull() => Name.Length > 0;

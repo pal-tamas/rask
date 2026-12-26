@@ -253,8 +253,11 @@ public abstract class PostgresBulkInsertArms
 /// <see cref="BenchProduct"/> for PostgreSQL: an aggregate, so every arm writes the same columns and the Rask arms
 /// carry the stamping every entity gets.
 /// </summary>
-public sealed class PgBenchProduct : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable
+public sealed class PgBenchProduct : Aggregate<Guid>
 {
+    public global::Rask.Values.Moment CreatedAt { get; }
+    public global::Rask.Values.Moment UpdatedAt { get; }
+
     public string Sku { get; private set; } = string.Empty;
 
     public string Name { get; private set; } = string.Empty;
@@ -273,6 +276,8 @@ public sealed class PgBenchProduct : Aggregate<Guid>, IHasTimestamps, IVersioned
         Stock = i % 500,
         Active = i % 3 != 0,
     };
+
+    public new void Delete() => base.Delete();
 }
 
 /// <summary>The PostgreSQL bench context: the same model and auditing interceptor as <see cref="BenchContext"/>.</summary>

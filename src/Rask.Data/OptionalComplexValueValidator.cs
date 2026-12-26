@@ -41,14 +41,17 @@ internal sealed class OptionalComplexValueValidator(IModelValidator provider, Fu
 
     public void Validate(IModel model, IDiagnosticsLogger<DbLoggerCategory.Model.Validation> logger)
     {
-        try
+        UnmappedVersion.Validate(model, () =>
         {
-            provider.Validate(model, logger);
-        }
-        catch (InvalidOperationException refused) when (OptionalComplexValues.Refuses(model, refused))
-        {
-            relational().Validate(model, logger);
-        }
+            try
+            {
+                provider.Validate(model, logger);
+            }
+            catch (InvalidOperationException refused) when (OptionalComplexValues.Refuses(model, refused))
+            {
+                relational().Validate(model, logger);
+            }
+        });
     }
 
     // EF Core's relational validator, which lets an optional value object whose members are all optional pass.

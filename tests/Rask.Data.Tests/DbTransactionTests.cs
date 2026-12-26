@@ -108,38 +108,6 @@ public sealed class DbTransactionTests : IDisposable
     }
 
     [Fact]
-    public async Task A_soft_delete_of_a_found_aggregate_then_a_throw_leaves_it_unstamped()
-    {
-        await using var database = await StartDatabaseAsync();
-        var widget = await GeneratedModelWrites.Create(Widget.Create("anvil"), cancellationToken: TestContext.Current.CancellationToken);
-        var found = (await Widget.Find(widget.Id, cancellationToken: TestContext.Current.CancellationToken))!;
-
-        await Assert.ThrowsAsync<InvalidOperationException>(() => Db.Transaction(async () =>
-        {
-            found.Delete();
-            await found.Save(cancellationToken: TestContext.Current.CancellationToken);
-            throw new InvalidOperationException("roll back");
-        }, cancellationToken: TestContext.Current.CancellationToken));
-
-        Assert.Null(Assert.Single(await Widget.IgnoreQueryFilters()).DeletedAt);
-    }
-
-    [Fact]
-    public async Task A_soft_delete_of_a_found_aggregate_is_stamped_at_the_commit()
-    {
-        await using var database = await StartDatabaseAsync();
-        var widget = await GeneratedModelWrites.Create(Widget.Create("anvil"), cancellationToken: TestContext.Current.CancellationToken);
-        var found = (await Widget.Find(widget.Id, cancellationToken: TestContext.Current.CancellationToken))!;
-
-        await Db.Transaction(
-            () => { found.Delete(); return found.Save(cancellationToken: TestContext.Current.CancellationToken); },
-            cancellationToken: TestContext.Current.CancellationToken);
-
-        Assert.Equal(0, await Widget.Count(TestContext.Current.CancellationToken));
-        Assert.NotNull(Assert.Single(await Widget.IgnoreQueryFilters()).DeletedAt);
-    }
-
-    [Fact]
     public async Task The_work_can_hand_back_a_value()
     {
         await using var database = await StartDatabaseAsync();

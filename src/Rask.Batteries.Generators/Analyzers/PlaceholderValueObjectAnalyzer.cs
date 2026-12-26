@@ -56,7 +56,7 @@ public sealed class PlaceholderValueObjectAnalyzer : DiagnosticAnalyzer
         if (declaration.Initializer is not { } initializer || FactorySetMembers.IsNullForgiven(initializer.Value) ||
             IsColumnDefault(initializer.Value, context.SemanticModel, context.CancellationToken) ||
             context.SemanticModel.GetDeclaredSymbol(declaration, context.CancellationToken) is not { } property ||
-            property is { IsStatic: true } or { SetMethod: null } ||
+            property is { IsStatic: true } or { SetMethod: null } || AggregateShape.IsStamp(property) ||
             property.Type is not INamedTypeSymbol { IsReferenceType: true } held ||
             property.NullableAnnotation == NullableAnnotation.Annotated ||
             !AggregateShape.IsValueRecord(held) ||

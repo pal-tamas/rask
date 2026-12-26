@@ -22,7 +22,7 @@ public sealed class OperationLockTests : IDisposable
         await using var database = await StartDatabaseAsync();
         var caravan = await FormedAsync();
 
-        await Caravan.Supply(caravan.Id, 0, "anvil", Token);
+        await Caravan.Supply(caravan.Id, new RowVersion(1), "anvil", Token);
 
         Assert.Equal(1, await Widget.Count(Token));
         Assert.Equal("supplied", (await database.Load<Caravan>(caravan.Id, Token))!.Leader);
@@ -34,7 +34,7 @@ public sealed class OperationLockTests : IDisposable
         await using var database = await StartDatabaseAsync();
         var caravan = await FormedAsync();
 
-        await Assert.ThrowsAsync<ManyAggregatesException>(() => Caravan.Stock(caravan.Id, 0, "anvil", Token));
+        await Assert.ThrowsAsync<ManyAggregatesException>(() => Caravan.Stock(caravan.Id, new RowVersion(1), "anvil", Token));
 
         Assert.Equal(0, await Widget.Count(Token));
         Assert.Equal("Ann", (await database.Load<Caravan>(caravan.Id, Token))!.Leader);
@@ -47,7 +47,7 @@ public sealed class OperationLockTests : IDisposable
         var caravan = await FormedAsync();
         _reads.Locked.Clear();
 
-        await Caravan.Lead(caravan.Id, 0, "Bea", Token);
+        await Caravan.Lead(caravan.Id, new RowVersion(1), "Bea", Token);
 
         Assert.Contains("\"caravans\"", Assert.Single(_reads.Locked), StringComparison.Ordinal);
         Assert.Equal("Bea", (await database.Load<Caravan>(caravan.Id, Token))!.Leader);
@@ -60,7 +60,7 @@ public sealed class OperationLockTests : IDisposable
         var caravan = await FormedAsync();
         _reads.Locked.Clear();
 
-        await Caravan.Hitch(caravan.Id, 0, "salt", Token);
+        await Caravan.Hitch(caravan.Id, new RowVersion(1), "salt", Token);
 
         Assert.Contains("\"caravan_wagons\"", Assert.Single(_reads.Locked), StringComparison.Ordinal);
         Assert.Equal("salt", Assert.Single((await GeneratedModelWrites.Find<Caravan>(caravan.Id, Token))!.Wagons).Load);
@@ -74,7 +74,7 @@ public sealed class OperationLockTests : IDisposable
         _reads.Locked.Clear();
         Caravan? loaded = null;
 
-        await Db.Transaction(async () => loaded = await caravan.Id.Load(0, forUpdate: true, Token), cancellationToken: Token);
+        await Db.Transaction(async () => loaded = await caravan.Id.Load(new RowVersion(1), forUpdate: true, Token), cancellationToken: Token);
 
         Assert.Equal("Ann", loaded!.Leader);
         Assert.Single(_reads.Locked);

@@ -17,7 +17,7 @@ public sealed class BoothShop : Aggregate<BoothShopId>
     public static BoothShop Open(int id, string name) => new() { Id = new BoothShopId(id), Name = name };
 }
 
-public sealed class Booth : Aggregate<int>, IUpdatable, IBelongsTo<BoothShop>
+public sealed class Booth : Aggregate<int>, IBelongsTo<BoothShop>
 {
     private Booth() { }
 

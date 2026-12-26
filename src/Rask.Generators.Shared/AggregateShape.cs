@@ -190,10 +190,18 @@ internal static partial class AggregateShape
     private static bool IsRaskDateRange(INamedTypeSymbol type) =>
         type is { Name: "DateRange", Arity: 0, ContainingType: null } && IsRaskValuesType(type);
 
-    // The base's `Value`: Text's for a kind of text (Email, Password, …), the base's own for the others.
+    /// <summary>
+    ///     Whether <paramref name="type" /> is Rask.Values' own <c>Moment</c> or <c>Day</c>: the one instant type and the
+    ///     one calendar day, held as they are and derived from with rules of an app's own.
+    /// </summary>
+    public static bool IsRaskHeldBase(INamedTypeSymbol type) =>
+        type is { Name: "Moment" or "Day", Arity: 0, ContainingType: null, IsAbstract: false } && IsRaskValuesType(type);
+
+    // The base's `Value`: Text's for a kind of text (Email, Password, …), the base's own for the others — Moment's and
+    // Day's own when the type is one of them.
     private static List<IPropertySymbol> HeldValue(INamedTypeSymbol type)
     {
-        for (var current = type.BaseType; current is not null; current = current.BaseType)
+        for (var current = IsRaskHeldBase(type) ? type : type.BaseType; current is not null; current = current.BaseType)
         {
             var held = current.GetMembers("Value").OfType<IPropertySymbol>().ToList();
             if (held.Count > 0)
@@ -263,6 +271,12 @@ internal static partial class AggregateShape
         if (IsRaskDateRange(type) || (type.BaseType is { } range && IsRaskDateRange(range)))
         {
             return "DateRange";
+        }
+
+        // Moment and Day are held as they are too (`public Moment CreatedAt { get; }`): each is its own base.
+        if (IsRaskHeldBase(type))
+        {
+            return type.Name;
         }
 
         return type.BaseType is { Name: "Value" or "Text" or "Number" or "Integer" or "Day" or "Moment" or "Range" or "FileValue", Arity: 0, ContainingType: null } valueBase &&

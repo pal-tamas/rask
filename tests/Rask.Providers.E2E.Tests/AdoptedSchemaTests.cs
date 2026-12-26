@@ -10,7 +10,7 @@ namespace Rask.Providers.E2E.Tests;
 /// A table that already exists, mapped as it is: <c>Destinations (Id int IDENTITY, Name nvarchar(255) NOT NULL,
 /// TenantId int NULL)</c> with a unique index over <c>(Name, TenantId)</c>, and none of Rask's own columns.
 /// </summary>
-public sealed class Destination : Aggregate<int>, IDeletable, IBelongsTo<Agency>
+public sealed class Destination : Aggregate<int>, IBelongsTo<Agency>
 {
     public const string NameTaken = "Ilyen néven már létezik viszonylat.";
 
@@ -31,11 +31,16 @@ public sealed class Destination : Aggregate<int>, IDeletable, IBelongsTo<Agency>
         builder.Property(d => d.Id).HasColumnName("Id");
         builder.Property(d => d.Name).HasColumnName("Name").IsRequired().HasMaxLength(255);
         builder.Property(d => d.TenantId).HasColumnName("TenantId");
+
+        // The table has no Version, and adopting it adds none: the configuration keeps the aggregate without one.
+        builder.Ignore(d => d.Version);
         builder.HasIndex(d => new { d.Name, d.TenantId })
             .HasDatabaseName("IX_Destinations_Name_TenantId")
             .IsUnique().HasAnnotation("Rask:ViolationMessage", NameTaken)
             .HasFilter("[TenantId] IS NOT NULL");
     }
+
+    public new void Delete() => base.Delete();
 }
 
 /// <summary>The name as the domain holds it: one value, stored as the <c>Name</c> column it always was.</summary>
@@ -67,10 +72,14 @@ internal static class AdoptedSchemaScenario
         services.AddSingleton(tenant);
         services.AddRaskEvents();
         services.AddRaskData<AdoptedDomainContext>();
+        // A service provider of its own, as an app has one: EF Core counts it beside every suite's in this process.
         services.AddDbContextFactory<AdoptedDomainContext>((sp, o) => o
             .UseSqlServer(connectionString)
+            .ConfigureWarnings(static w => w.Ignore(CoreEventId.ManyServiceProvidersCreatedWarning))
             .AddInterceptors(sp.GetServices<ISaveChangesInterceptor>()));
-        services.AddDbContextFactory<RaskReadDbContext>(o => o.UseSqlServer(connectionString));
+        services.AddDbContextFactory<RaskReadDbContext>(o => o
+            .UseSqlServer(connectionString)
+            .ConfigureWarnings(static w => w.Ignore(CoreEventId.ManyServiceProvidersCreatedWarning)));
         services.AddRaskTenant(sp => sp.GetRequiredService<ResolvedHere>().TenantId);
 
         await using var app = services.BuildServiceProvider(validateScopes: true);

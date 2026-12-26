@@ -6,15 +6,17 @@ using Microsoft.EntityFrameworkCore.Query;
 namespace Rask.Data.Tests;
 
 /// <summary>A tenant's operating company — the aggregate the children below only point at.</summary>
-public sealed class Outfit : Aggregate<string>, IUpdatable, IDeletable, IBelongsTo<GuidShop>
+public sealed class Outfit : Aggregate<string>, IBelongsTo<GuidShop>
 {
     private Outfit() { }
 
     public static Outfit Named(string id) => new() { Id = id };
+
+    public new void Delete() => base.Delete();
 }
 
 /// <summary>A tenant's storage tank, holding its cells.</summary>
-public sealed class Cistern : Aggregate<string>, ISoftDeletes, IBelongsTo<GuidShop>
+public sealed class Cistern : Aggregate<string>, IBelongsTo<GuidShop>
 {
     private readonly List<Cell> _cells = [];
 
@@ -28,6 +30,8 @@ public sealed class Cistern : Aggregate<string>, ISoftDeletes, IBelongsTo<GuidSh
         cistern._cells.AddRange(cells.Select(c => Cell.Of(c.Cell, c.Outfit)));
         return cistern;
     }
+
+    public new void Delete() => base.Delete();
 }
 
 /// <summary>A cistern's cell, which names the outfit it is booked to.</summary>
@@ -41,7 +45,7 @@ public sealed class Cell : Entity<string>
 }
 
 /// <summary>A tenant's pump, holding its spouts.</summary>
-public sealed class Bowser : Aggregate<string>, IDeletable, IBelongsTo<GuidShop>
+public sealed class Bowser : Aggregate<string>, IBelongsTo<GuidShop>
 {
     private readonly List<Spout> _spouts = [];
 
@@ -55,6 +59,8 @@ public sealed class Bowser : Aggregate<string>, IDeletable, IBelongsTo<GuidShop>
         bowser._spouts.Add(Spout.Of(spout, cistern));
         return bowser;
     }
+
+    public new void Delete() => base.Delete();
 }
 
 /// <summary>A bowser's spout, which names the cistern it draws from.</summary>
@@ -68,7 +74,7 @@ public sealed class Spout : Entity<string>
 }
 
 /// <summary>A tenant's delivery, holding its lines.</summary>
-public sealed class Dropoff : Aggregate<string>, IDeletable, IBelongsTo<GuidShop>
+public sealed class Dropoff : Aggregate<string>, IBelongsTo<GuidShop>
 {
     private readonly List<DropoffLine> _lines = [];
 
@@ -82,6 +88,8 @@ public sealed class Dropoff : Aggregate<string>, IDeletable, IBelongsTo<GuidShop
         dropoff._lines.Add(DropoffLine.Of(line, cell));
         return dropoff;
     }
+
+    public new void Delete() => base.Delete();
 }
 
 /// <summary>A dropoff's line, which names the cell — another aggregate's child — it filled.</summary>
@@ -95,7 +103,7 @@ public sealed class DropoffLine : Entity<string>
 }
 
 /// <summary>One parent of a fob.</summary>
-public sealed class Chauffeur : Aggregate<string>, IDeletable, IBelongsTo<GuidShop>
+public sealed class Chauffeur : Aggregate<string>, IBelongsTo<GuidShop>
 {
     private readonly List<Fob> _fobs = [];
 
@@ -109,10 +117,12 @@ public sealed class Chauffeur : Aggregate<string>, IDeletable, IBelongsTo<GuidSh
         chauffeur._fobs.Add(Fob.Of(fob, outfit));
         return chauffeur;
     }
+
+    public new void Delete() => base.Delete();
 }
 
 /// <summary>The other parent of a fob.</summary>
-public sealed class Lorry : Aggregate<string>, IDeletable, IBelongsTo<GuidShop>
+public sealed class Lorry : Aggregate<string>, IBelongsTo<GuidShop>
 {
     private readonly List<Fob> _fobs = [];
 
@@ -126,6 +136,8 @@ public sealed class Lorry : Aggregate<string>, IDeletable, IBelongsTo<GuidShop>
         lorry._fobs.Add(Fob.Of(fob, outfit));
         return lorry;
     }
+
+    public new void Delete() => base.Delete();
 }
 
 /// <summary>A child of two roots that also names the outfit it was issued by.</summary>
@@ -226,31 +238,6 @@ public sealed class TenancyThroughHeldParentTests : IDisposable
         Assert.Equal(
             new[] { TableOf(read, typeof(ChauffeurRead)), TableOf(read, typeof(LorryRead)) }.Order(StringComparer.Ordinal),
             TablesAsked(read, fob));
-    }
-
-    [Fact]
-    public async Task A_child_whose_root_is_soft_deleted_is_hidden_though_the_aggregate_it_points_at_is_live()
-    {
-        await using var database = await StartDatabaseAsync();
-        var token = TestContext.Current.CancellationToken;
-        using (TenantInFlight.Use(Acme))
-        {
-            await Outfit.Named("oa").Save(cancellationToken: token);
-            await Cistern.Built("gone", ("c3", "oa")).Save(cancellationToken: token);
-        }
-
-        // Past the aggregate, which takes its children with it: a root marked deleted with its rows still there.
-        var table = database.Context.Model.FindEntityType(typeof(Cistern))!.GetTableName();
-        var markDeleted = $"UPDATE \"{table}\" SET \"deleted_at\" = '2026-01-01 00:00:00+00:00' WHERE \"id\" = 'gone'";
-        await database.Context.Database.ExecuteSqlRawAsync(markDeleted, token);
-
-        List<string> cells;
-        using (TenantInFlight.Use(Acme))
-        {
-            cells = await Cell.Select(c => c.Id);
-        }
-
-        Assert.Empty(cells);
     }
 
     [Fact]

@@ -26,6 +26,9 @@ public sealed class ChandleryRow
     public Guid? TenantId { get; set; }
 
     public string Name { get; set; } = "";
+
+    // The version the aggregate already had: the migration adds the index alone.
+    public int Version { get; set; } = 1;
 }
 
 /// <summary>The app's context today.</summary>
@@ -65,7 +68,7 @@ public sealed class TenantIndexMigrationTests : IAsyncLifetime
     {
         await _keeper.OpenAsync(Ct);
         await using var command = _keeper.CreateCommand();
-        command.CommandText = "CREATE TABLE chandleries (id TEXT PRIMARY KEY, tenant_id TEXT, name TEXT NOT NULL); " +
+        command.CommandText = "CREATE TABLE chandleries (id TEXT PRIMARY KEY, tenant_id TEXT, name TEXT NOT NULL, version INTEGER NOT NULL DEFAULT 1); " +
                               "CREATE INDEX ix_chandleries_tenant_id ON chandleries (tenant_id);";
         await command.ExecuteNonQueryAsync(Ct);
     }

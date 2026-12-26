@@ -212,13 +212,27 @@ internal static class TenantInFlight
         Ambient.Value is { AllTenants: false, Tenant: null, Cleared: false } && TestTenant.Value is null &&
         ResolvedTenant.For(Db.ScopeServices) is { Tenant: null };
 
-    /// <summary>Refuses a write to <paramref name="entity" /> when it is tenant-scoped and no tenant is resolved.</summary>
+    /// <summary>
+    ///     Refuses a write to <paramref name="entity" /> when it is tenant-scoped and no tenant is resolved, or the tenant is
+    ///     archived.
+    /// </summary>
     /// <exception cref="MissingTenantException">The resolver named no tenant for this work.</exception>
+    /// <exception cref="Archived">The tenant the work is for is archived: nothing in it is written.</exception>
     internal static void DemandForWrite(Type entity)
     {
-        if (ConventionRegistry.IsPerTenant(entity) && IsUnresolved)
+        if (!ConventionRegistry.IsPerTenant(entity))
+        {
+            return;
+        }
+
+        if (IsUnresolved)
         {
             throw MissingTenantException.ForWrite(entity.Name);
+        }
+
+        if (ArchivedWrite.InArchivedTenant())
+        {
+            throw ArchivedWrite.Refusal();
         }
     }
 

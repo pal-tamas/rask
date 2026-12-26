@@ -119,13 +119,18 @@ internal static class WireShape
 
         // A value object of one value travels as that value on every wire, a System.Text.Json server's too: the value
         // object generator gives each one its own converter that writes it so (ValueObjectJson) — a moment as its instant.
-        if ((unwrapValues || ValueObjectJson.Of(type) is not null) && TryClassifyOneValue(type, stack, compilation) is { } one)
+        // An aggregate's RowVersion travels as its number on every wire too: its own converter writes it so.
+        if ((unwrapValues || ValueObjectJson.Of(type) is not null || IsRowVersion(type)) && TryClassifyOneValue(type, stack, compilation) is { } one)
         {
             return one;
         }
 
         return ClassifyObject(type, stack, membersMayCarryFiles: allowFile, compilation, unwrapValues);
     }
+
+    private static bool IsRowVersion(INamedTypeSymbol type) =>
+        type is { Name: "RowVersion", Arity: 0, ContainingType: null } &&
+        string.Equals(type.ContainingNamespace?.ToDisplayString(), "Rask.Values", StringComparison.Ordinal);
 
     // A value object of one value, or a record struct id, as the value it holds: the property is the whole of it, so
     // {"value":"ABC-123"} would say nothing the bare "ABC-123" does not. Only where the held value is a plain scalar or

@@ -12,6 +12,9 @@ public sealed class LegacyDestination
     public string Name { get; set; } = "";
 
     public int? TenantId { get; set; }
+
+    // The version every aggregate carries: the one column the app's migration added for Rask.
+    public int Version { get; set; } = 1;
 }
 
 /// <summary>The context the app already has. It owns the schema, and knows nothing about Rask.</summary>
@@ -27,6 +30,7 @@ public sealed class LegacyContext(DbContextOptions<LegacyContext> options) : DbC
             b.Property(d => d.Id).HasColumnName("id");
             b.Property(d => d.Name).HasColumnName("name").IsRequired().HasMaxLength(255);
             b.Property(d => d.TenantId).HasColumnName("tenant_id");
+            b.Property(d => d.Version).HasColumnName("version");
             b.HasIndex(d => d.TenantId);
             b.HasIndex(d => new { d.Name, d.TenantId }).IsUnique();
         });

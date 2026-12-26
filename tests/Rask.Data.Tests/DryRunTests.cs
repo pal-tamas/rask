@@ -19,12 +19,12 @@ public sealed class DryRunTests : IDisposable
         await using var database = await StartDatabaseAsync();
         var expedition = await PlannedAsync();
 
-        var failures = await Expedition.DryRunBook(expedition.Id, 0, 500, Token);
+        var failures = await Expedition.DryRunBook(expedition.Id, new RowVersion(1), 500, Token);
 
         Assert.Equal(["Seats"], Assert.Single(failures).Fields);
         var stored = await database.Load<Expedition>(expedition.Id, Token);
         Assert.Equal(2, stored!.Seats);
-        Assert.Equal(0, stored.Version);
+        Assert.Equal(1, stored.Version.Value);
     }
 
     [Fact]
@@ -33,12 +33,12 @@ public sealed class DryRunTests : IDisposable
         await using var database = await StartDatabaseAsync();
         var expedition = await PlannedAsync();
 
-        var failures = await Expedition.DryRunBook(expedition.Id, 0, 7, Token);
+        var failures = await Expedition.DryRunBook(expedition.Id, new RowVersion(1), 7, Token);
 
         Assert.Empty(failures);
         var stored = await database.Load<Expedition>(expedition.Id, Token);
         Assert.Equal(2, stored!.Seats);
-        Assert.Equal(0, stored.Version);
+        Assert.Equal(1, stored.Version.Value);
     }
 
     [Fact]
@@ -50,7 +50,7 @@ public sealed class DryRunTests : IDisposable
         stored.Seal();
         await stored.Save(cancellationToken: Token);
 
-        var failures = await Expedition.DryRunRename(expedition.Id, 1, "South", Token);
+        var failures = await Expedition.DryRunRename(expedition.Id, new RowVersion(2), "South", Token);
 
         var failure = Assert.Single(failures);
         Assert.Equal("A sealed expedition keeps its name.", failure.Message);
@@ -62,9 +62,9 @@ public sealed class DryRunTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
         var expedition = await PlannedAsync();
-        await Expedition.Book(expedition.Id, 0, 7, Token);
+        await Expedition.Book(expedition.Id, new RowVersion(1), 7, Token);
 
-        var failures = await Expedition.DryRunBook(expedition.Id, 0, 9, Token);
+        var failures = await Expedition.DryRunBook(expedition.Id, new RowVersion(1), 9, Token);
 
         Assert.Empty(Assert.Single(failures).Fields);
     }
@@ -76,10 +76,10 @@ public sealed class DryRunTests : IDisposable
         var expedition = await PlannedAsync();
         await using var held = await Db.Lock(Expedition.Lock, Token);
 
-        var failures = await Expedition.DryRunBook(expedition.Id, 0, 7, Token);
+        var failures = await Expedition.DryRunBook(expedition.Id, new RowVersion(1), 7, Token);
 
         Assert.Empty(failures);
-        await Assert.ThrowsAsync<TimeoutException>(() => Expedition.Book(expedition.Id, 0, 7, Token));
+        await Assert.ThrowsAsync<TimeoutException>(() => Expedition.Book(expedition.Id, new RowVersion(1), 7, Token));
     }
 
     [Fact]
@@ -102,7 +102,7 @@ public sealed class DryRunTests : IDisposable
         stored.Seal();
         await stored.Save(cancellationToken: Token);
 
-        var failures = await Expedition.DryRunDelete(expedition.Id, 1, Token);
+        var failures = await Expedition.DryRunDelete(expedition.Id, new RowVersion(2), Token);
 
         Assert.Equal("A sealed expedition is kept.", Assert.Single(failures).Message);
         Assert.NotNull(await database.Load<Expedition>(expedition.Id, Token));
@@ -114,7 +114,7 @@ public sealed class DryRunTests : IDisposable
         await using var database = await StartDatabaseAsync();
         var expedition = await PlannedAsync();
 
-        var failures = await Expedition.DryRunDelete(expedition.Id, 0, Token);
+        var failures = await Expedition.DryRunDelete(expedition.Id, new RowVersion(1), Token);
 
         Assert.Empty(failures);
         Assert.NotNull(await database.Load<Expedition>(expedition.Id, Token));

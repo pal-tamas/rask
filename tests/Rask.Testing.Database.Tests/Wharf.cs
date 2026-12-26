@@ -7,7 +7,7 @@ namespace Rask.Testing.Database.Tests;
 ///     A tenant's wharf: its name unique within the tenant, its operator a company of the tenant's — what only the store
 ///     refuses, which a form tells as the field is left (FormShowsStoreTests).
 /// </summary>
-public sealed partial class Wharf : Aggregate<Guid>, IVersioned, IBelongsTo<Ledger>
+public sealed partial class Wharf : Aggregate<Guid>, IBelongsTo<Ledger>
 {
     public const string NameTaken = "Már van ilyen név.";
 
@@ -31,7 +31,7 @@ public sealed partial class Wharf : Aggregate<Guid>, IVersioned, IBelongsTo<Ledg
         b.HasOne<WharfOperator>().WithMany().HasForeignKey(x => x.WharfOperatorId);
     }
 
-    private static Wharf Build(string name) => new() { Name = name };
+    public static Task<Wharf> Build(string name) => Create<Wharf>(() => new Wharf { Name = name });
 }
 
 /// <summary>A tenant's company that runs wharves.</summary>

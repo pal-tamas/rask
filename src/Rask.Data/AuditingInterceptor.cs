@@ -11,8 +11,7 @@ namespace Rask.Data;
 /// Maintains the framework-owned columns before every save: stamps <c>CreatedAt</c> /
 /// <c>UpdatedAt</c>, and bumps the <c>Version</c> concurrency token on
 /// each update so the stored value changes (SQLite has no native rowversion). Registered by
-/// <see cref="RaskDataServiceCollectionExtensions.AddRaskData"/> after the <see cref="SoftDeleteInterceptor"/>,
-/// so a soft delete (rewritten to <see cref="EntityState.Modified"/>) is stamped and versioned too. It also
+/// <see cref="RaskDataServiceCollectionExtensions.AddRaskData"/>. It also
 /// refuses an added <see cref="Aggregate{TId}"/> whose never-generated key is still at its default — see
 /// <see cref="ModelBuilderExtensions.ApplyRaskConventions(Microsoft.EntityFrameworkCore.ModelBuilder)"/>.
 /// </summary>
@@ -92,6 +91,7 @@ public sealed class AuditingInterceptor(TimeProvider timeProvider) : SaveChanges
         RefuseTenantWritesForNobody(context);
         RefuseUnassignedKeys(context);
         TouchRootsOfChangedChildren(context);
+        ArchivedWrite.Refuse(context);
         RefuseRowsOfAnotherTenant(context);
 
         var now = _timeProvider.GetUtcNow().UtcDateTime;
@@ -125,12 +125,12 @@ public sealed class AuditingInterceptor(TimeProvider timeProvider) : SaveChanges
 
         foreach (var entry in context.ChangeTracker.Entries<IAggregate>())
         {
-            // Only an aggregate that maps the token: one that does not say IVersioned has no Version,
+            // Only an aggregate that maps the token: a plumbing table whose configuration ignored it has no Version,
             // and asking an entry for a property that is not mapped throws rather than no-ops.
             if (entry.State == EntityState.Modified && entry.Metadata.FindProperty(Columns.Version) is not null)
             {
                 var version = entry.Property(Columns.Version);
-                version.CurrentValue = (int)(version.CurrentValue ?? 0) + 1;
+                version.CurrentValue = version.CurrentValue is RowVersion current ? current.Next() : RowVersion.First;
             }
         }
     }
@@ -395,14 +395,14 @@ public sealed class AuditingInterceptor(TimeProvider timeProvider) : SaveChanges
             return;
         }
 
-        property.CurrentValue = TimestampColumn.Of(property.Metadata.ClrType, now);
+        property.CurrentValue = StampColumn.Of(property.Metadata, now);
     }
 
 
-    // A stamp already written: a Timestamp past 0001-01-01, or a DateTime a class declared that is not its default.
+    // A stamp already written: a Moment past 0001-01-01, or a DateTime a class declared that is not its default.
     private static bool IsStamped(object? value) => value switch
     {
-        Timestamp stamp => !TimestampColumn.IsUnset(stamp),
+        Moment stamp => !StampColumn.IsUnset(stamp),
         DateTime time => time.Ticks > 0,
         _ => false,
     };
@@ -419,7 +419,7 @@ public sealed class AuditingInterceptor(TimeProvider timeProvider) : SaveChanges
     /// <para>
     /// Only those two columns are flagged, never <c>State = Modified</c>. Marking the entry modified marks EVERY
     /// property modified, so the UPDATE would write back every column this context had loaded and quietly revert a
-    /// change another writer made since (#1055). The same reasoning as <see cref="SoftDeleteInterceptor" />.
+    /// change another writer made since (#1055).
     /// </para>
     /// <para>
     /// Children are found by walking up their foreign key rather than down the root's collection, because a child

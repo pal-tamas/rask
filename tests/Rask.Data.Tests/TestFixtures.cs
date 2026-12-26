@@ -2,10 +2,15 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Rask.Data.Tests;
 
-// A test entity exercising all three opt-ins: audit stamps (via the base), soft delete, and a
+// A test entity exercising the opt-ins: audit stamps (via the base), delete, and a
 // concurrency version — and it raises a domain event when renamed.
-public sealed class Widget : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable, ISoftDeletes
+public sealed class Widget : Aggregate<Guid>
 {
+    // Declared as an app declares them: Rask starts them at Unset, so a suite that saves a widget through a context
+    // without Rask's interceptors writes that instant, never NULL.
+    public global::Rask.Values.Moment CreatedAt { get; }
+    public global::Rask.Values.Moment UpdatedAt { get; }
+
     private Widget() { } // EF materialization
 
     public string Name { get; private set; } = "";
@@ -30,6 +35,8 @@ public sealed class Widget : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdat
     }
 
     public void MarkDeleted() => Raise(new WidgetDeleted(Id));
+
+    public new void Delete() => base.Delete();
 }
 
 public sealed record WidgetCreated(Guid Id) : IEvent;

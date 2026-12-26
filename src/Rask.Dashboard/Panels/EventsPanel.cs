@@ -69,7 +69,7 @@ internal sealed class EventsPanel<TContext>(
                 Pending = g.Count(m => m.Attempts < max),
                 Retrying = g.Count(m => m.Attempts < max && m.Error != null),
                 Dead = g.Count(m => m.Attempts >= max),
-                Oldest = g.Where(m => m.Attempts < max).Min(m => (Timestamp?)m.OccurredAt),
+                Oldest = g.Where(m => m.Attempts < max).Min(m => (Moment?)m.OccurredAt),
             })
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);

@@ -113,7 +113,7 @@ public sealed partial record RigSeal(int Count, string Mark) : Value
 }
 
 /// <summary>An aggregate holding one value object of each one-value base, with a generated model.</summary>
-public sealed class Rig : Aggregate<int>, IUpdatable, IDeletable
+public sealed class Rig : Aggregate<int>
 {
     private Rig() { }
 
@@ -143,6 +143,8 @@ public sealed class Rig : Aggregate<int>, IUpdatable, IDeletable
             Inspected = RigInspected.CreateOptional(inspected, nameof(Inspected)),
             Fueled = RigFueled.CreateOptional(fueled, nameof(Fueled)),
         };
+
+    public new void Delete() => base.Delete();
 }
 
 /// <summary>An aggregate holding value objects of several members, stored as complex values.</summary>
@@ -164,17 +166,19 @@ public sealed partial record RigRank(int Value) : Value
 public sealed partial record RigSeats(int Value) : Integer(Value, Min: 1, Max: 9);
 
 /// <summary>An aggregate holding one-value value objects of an int, written through its generated model.</summary>
-public sealed class Ladder : Aggregate<int>, IUpdatable
+public sealed partial class Ladder : Aggregate<int>
 {
     private Ladder() { }
 
     public RigRank Rank { get; private set; }
 
     public RigSeats Seats { get; private set; }
+
+    public static Task<Ladder> Create(CreateRequest r) => Create<Ladder>(r);
 }
 
 /// <summary>An aggregate written through its generated model, holding a value of several members with its own rule.</summary>
-public sealed class Bunker : Aggregate<int>, IUpdatable
+public sealed class Bunker : Aggregate<int>
 {
     private Bunker() { }
 
@@ -182,15 +186,17 @@ public sealed class Bunker : Aggregate<int>, IUpdatable
 }
 
 /// <summary>An aggregate holding a text that may be left empty, written through its generated model.</summary>
-public sealed class Notebook : Aggregate<int>, IUpdatable
+public sealed partial class Notebook : Aggregate<int>
 {
     private Notebook() { }
 
     public RigNote Note { get; private set; }
+
+    public static Task<Notebook> Create(CreateRequest r) => Create<Notebook>(r);
 }
 
 /// <summary>An aggregate written through its generated model, holding a range that checks itself.</summary>
-public sealed class Leg : Aggregate<int>, IUpdatable
+public sealed class Leg : Aggregate<int>
 {
     private Leg() { }
 
@@ -235,13 +241,15 @@ public sealed partial record RigQuantity(decimal Value) : Number(Value, Precisio
 public sealed partial record RigStart(DateTime Date, RigQuantity Quantity) : Value;
 
 /// <summary>An aggregate whose complex values are optional: a row may have none.</summary>
-public sealed class Tankyard : Aggregate<int>, IUpdatable
+public sealed partial class Tankyard : Aggregate<int>
 {
     private Tankyard() { }
 
     public string Name { get; private set; } = "";
 
     public RigStart? Start { get; private set; }
+
+    public void Update(UpdateRequest r) => base.Update(r);
 
     public static Tankyard Of(string name) => new() { Name = name };
 

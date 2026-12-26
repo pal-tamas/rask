@@ -5,7 +5,7 @@ namespace Rask.Testing.Database.Tests;
 /// <summary>
 ///     A test says its tenant once — <c>TestDatabase.Start(tenant: acme)</c>, <c>database.InTenant(globex)</c> — as Rails'
 ///     <c>ActsAsTenant.current_tenant = …</c> in <c>setup</c>; <c>Mooring.Where(…)</c> reads in it as the app does, and
-///     <c>Mooring.IgnoreQueryFilters()</c> (Rask.Testing.Data) reads what the table holds — every tenant's and the deleted
+///     <c>Mooring.IgnoreQueryFilters()</c> (Rask.Testing.Data) reads what the table holds — every tenant's and the archived
 ///     rows too, as Rails' <c>unscoped</c>.
 /// </summary>
 public sealed class TestTenantTests
@@ -79,12 +79,12 @@ public sealed class TestTenantTests
     }
 
     [Fact]
-    public async Task The_rows_are_every_tenants_and_the_deleted_ones_too_with_no_tenant_open()
+    public async Task The_rows_are_every_tenants_and_the_archived_ones_too_with_no_tenant_open()
     {
         await using var database = await TestDatabase.Start<PumpsContext>(cancellationToken: Ct);
         database.InTenant(Acme);
         var gone = await Mooring.Lay("Gone", Ct);
-        await Mooring.Delete(gone.Id, cancellationToken: Ct);
+        await Mooring.Archive(gone.Id, Ct);
         await Mooring.Lay("North", Ct);
         database.InTenant(Globex);
         await Mooring.Lay("South", Ct);

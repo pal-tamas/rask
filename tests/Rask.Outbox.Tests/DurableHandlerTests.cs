@@ -90,6 +90,10 @@ public sealed class RecordAnnounced(ShippingLog log) : IEventHandler<Announced>
 /// <summary>A context that never mapped the outbox table.</summary>
 public sealed class NoOutboxTableContext(DbContextOptions<NoOutboxTableContext> options) : DbContext(options)
 {
+    // Rask's conventions map the Version every aggregate has: only the outbox table is missing here.
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder) =>
+        ModelRegistry.ApplyConventions(configurationBuilder);
+
     protected override void OnModelCreating(ModelBuilder modelBuilder) =>
         modelBuilder.Entity<Order>().HasKey(x => x.Id);
 }

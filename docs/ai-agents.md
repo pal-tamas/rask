@@ -38,6 +38,13 @@ An assistant writes every Rask app in one style ([domain modelling](domain.md)),
 - **No queries, commands or mediator.** `IQuery`, `ICommand`, their handlers, `Dispatcher.Query`/`Send`, pipeline
   behaviors and request validators are retired (RASK349): a read is a `Query(() => …)` at the call site or a read face,
   a write is the entry, and an outside caller uses a plain minimal API. `Dispatcher.Publish` stays, for events.
+- **An aggregate opens each operation with a public one-liner** — the canonical shape, and the only way an entry
+  exists (`IUpdatable` / `IDeletable` are gone, a `private static` factory is no entry): `public static Task<Product>
+  Create(CreateRequest r) => Create<Product>(r);`, `public void Update(UpdateRequest r) => base.Update(r);`,
+  `public new void Delete() => base.Delete();` — only the ones it should have. A hand-built create is
+  `public static Task<X> Create(string note) => Create<X>(() => new X { Note = note });`. Call sites stay
+  `X.Create(name, price)`, `X.Update(id, version, …)`, `X.Delete(id, version)`, `Form.For(X.Create)`
+  ([Create and Update from a draft](domain.md#create-and-update-from-a-draft)).
 - **Every property is a value object or a typed id**: `public sealed partial record DriverName(string Value) : Text(Value, MaxLength: 200);`,
   a typed id Rask generates from the key that names it (`Vehicle : Aggregate<VehicleId>` with no `VehicleId` declared is
   `VehicleId(Guid Value)`; declare one only for an `int` key or to document it) — the rule is said once, in the type, made through
@@ -102,7 +109,9 @@ An assistant writes every Rask app in one style ([domain modelling](domain.md)),
   aggregate; write no new one.
 - **The border is the build's**: `HasMany` only of the aggregate's own parts, one parent per entity, no
   `OnDelete(Cascade)` between aggregates, one aggregate per save — RASK319–321 and a `ManyAggregatesException` in tests
-  ([aggregate boundaries](domain.md#aggregate-boundaries)).
+  ([aggregate boundaries](domain.md#aggregate-boundaries)). Every reference, nullable too, refuses its target's delete
+  naming who uses it; a nullable one that should let go says `b.Reference(f => f.Vehicle).ClearsOnDelete()` (each
+  referencing aggregate raises its `XUpdated`; on a non-null reference RASK363).
 - **No SQL and no provider API** — a bare `OrderBy` (in the app's language on every database), `Db.Lock`, `.Covering(…)`, a value object's `Scale`
   ([code written for one database](data.md#code-written-for-one-database)). A migration that must run alone says
   `b.Exclusive("why")`; an app's `int` keys move to Guid with the migration `rask db add` writes, nothing edited
@@ -200,7 +209,7 @@ by **every** save — an operation's entry, `Save()`, `New(…)` then `Save()`, 
 save changes, so old data that a rule tightened since still saves for its other fields. See
 [what every save asks](domain.md#what-every-save-asks).
 
-Children edited from a form are the framework's too: the generated `Update` of an `IUpdatable` aggregate adds, writes
+Children edited from a form are the framework's too: the `Update` opener's `base.Update(draft)` adds, writes
 and lets go of them by `Id` from its rows — the one write of a whole list (a hand-written one is RASK309) — a child's own `Saving()`, `Creating()`, `Updating(changed)` and `Deleting()` say what may
 not happen to a stored one, and a unique index on a child holds among the rows of one save — told under the later row.
 No hand add/change/remove loop, no `_touched` list, no duplicate check over the posted rows

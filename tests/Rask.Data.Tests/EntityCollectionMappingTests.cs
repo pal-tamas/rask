@@ -5,8 +5,11 @@ namespace Rask.Data.Tests;
 // The RASK085 shape: the entity keeps its lines in a private readonly field, hands out a read-only view,
 // and is the only thing that can add one. Nothing below configures anything — no HasMany, no HasField, no
 // UsePropertyAccessMode, and no key configuration either — which is the claim under test.
-public sealed class Cart : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable
+public sealed class Cart : Aggregate<Guid>
 {
+    public global::Rask.Values.Moment CreatedAt { get; }
+    public global::Rask.Values.Moment UpdatedAt { get; }
+
     private readonly List<CartLine> _lines = [];
 
     private Cart() { } // EF materialization
@@ -23,10 +26,12 @@ public sealed class Cart : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletab
         _lines.Add(line);
         return line;
     }
+
+    public new void Delete() => base.Delete();
 }
 
-// A part of the cart, so an Entity<Guid> rather than an Aggregate<Guid>: it has no version of its own, no soft
-// delete, and no reads or writes off its own type. A collection of aggregates here would be RASK087.
+// A part of the cart, so an Entity<Guid> rather than an Aggregate<Guid>: it has no version of its own, no
+// delete of its own, and no reads or writes off its own type. A collection of aggregates here would be RASK087.
 public sealed class CartLine : Entity<Guid>
 {
     private CartLine() { } // EF materialization

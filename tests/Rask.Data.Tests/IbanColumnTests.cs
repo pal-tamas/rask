@@ -7,7 +7,7 @@ namespace Rask.Data.Tests;
 public sealed partial record VendorAccount(string Value) : Iban(Value, Region: "HU");
 
 /// <summary>A vendor, its bank account one column.</summary>
-public sealed class Vendor : Aggregate<int>, IUpdatable
+public sealed class Vendor : Aggregate<int>
 {
     private Vendor() { }
 

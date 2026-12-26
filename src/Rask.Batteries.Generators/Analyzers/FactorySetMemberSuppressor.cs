@@ -13,7 +13,8 @@ namespace Rask.Batteries.Generators.Analyzers;
 ///     RASKSUP004 — suppresses "non-nullable member uninitialized" (<b>CS8618</b>) on a member of an aggregate, an
 ///     entity or a value-object class that EF Core materializes and the type's factories set:
 ///     <c>public ChipValidity Valid { get; private set; }</c> or <c>public ChipCode Code { get; }</c>, with no <c>= null!</c> — and on a property typed as a Rask
-///     value record, which a form starts empty and never submits unset.
+///     value record, which a form starts empty and never submits unset — and on an entity's declared stamp,
+///     <c>public Moment CreatedAt { get; }</c> or <c>UpdatedAt</c>, which Rask writes on save before anything reads it.
 /// </summary>
 /// <remarks>
 ///     <para>
@@ -26,7 +27,8 @@ namespace Rask.Batteries.Generators.Analyzers;
 ///     <para>
 ///         With no constructor of its own the compiler reports CS8618 on the member; with one it reports it on the
 ///         constructor, naming the member. Only a parameterless constructor (the one EF Core and the factories use) is
-///         spared there — a constructor that takes arguments and leaves a member unset is a real gap.
+///         spared there — a constructor that takes arguments and leaves a member unset is a real gap — except for a stamp,
+///         which no constructor sets.
 ///     </para>
 /// </remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
@@ -35,7 +37,7 @@ public sealed class FactorySetMemberSuppressor : DiagnosticSuppressor
     private static readonly SuppressionDescriptor Uninitialized = new(
         "RASKSUP004",
         "CS8618",
-        "EF Core materializes this member of a Rask domain type and every factory sets it (RASK198), a form starts this value object empty, or the test's setup sets it before anything reads it.");
+        "EF Core materializes this member of a Rask domain type and every factory sets it (RASK198), Rask stamps it on save (CreatedAt, UpdatedAt), a form starts this value object empty, or the test's setup sets it before anything reads it.");
 
     /// <inheritdoc />
     public override ImmutableArray<SuppressionDescriptor> SupportedSuppressions { get; } = ImmutableArray.Create(Uninitialized);
@@ -61,7 +63,8 @@ public sealed class FactorySetMemberSuppressor : DiagnosticSuppressor
         var node = tree.GetRoot(context.CancellationToken).FindNode(diagnostic.Location.SourceSpan);
         var member = Member(model, node, diagnostic, context.CancellationToken);
         return (member is IPropertySymbol property &&
-                (FactorySetMembers.IsMember(property, holders, context.CancellationToken) ||
+                (AggregateShape.IsStamp(property) ||
+                 FactorySetMembers.IsMember(property, holders, context.CancellationToken) ||
                  FactorySetMembers.IsGetOnlyMember(property, holders, context.CancellationToken) ||
                  IsComponentFilled(property, context.Compilation))) ||
                (member is not null && LifecycleSetMembers.SetBy(member, context.CancellationToken) is not null);
@@ -84,9 +87,16 @@ public sealed class FactorySetMemberSuppressor : DiagnosticSuppressor
             return model.GetDeclaredSymbol(variable, cancellationToken);
         }
 
-        return node.FirstAncestorOrSelf<ConstructorDeclarationSyntax>() is { ParameterList.Parameters.Count: 0, Initializer: null } constructor &&
-               model.GetDeclaredSymbol(constructor, cancellationToken) is { } built
-            ? Named(built.ContainingType, diagnostic)
+        if (node.FirstAncestorOrSelf<ConstructorDeclarationSyntax>() is not { } constructor ||
+            model.GetDeclaredSymbol(constructor, cancellationToken) is not { } built)
+        {
+            return null;
+        }
+
+        // Any constructor leaves a stamp to Rask; the other members only the parameterless one, which EF Core uses.
+        var named = Named(built.ContainingType, diagnostic);
+        return constructor is { ParameterList.Parameters.Count: 0, Initializer: null } || (named is IPropertySymbol stamp && AggregateShape.IsStamp(stamp))
+            ? named
             : null;
     }
 

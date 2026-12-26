@@ -168,7 +168,7 @@ public sealed partial class OperationGenerator
             s.Append(aggregate.IdType).Append(" id, ");
             if (aggregate.Versioned)
             {
-                s.Append("int version, ");
+                s.Append("global::Rask.Values.RowVersion version, ");
             }
         }
 
@@ -258,7 +258,7 @@ public sealed partial class OperationGenerator
         s.AppendLine("    /// <returns>The user as saved.</returns>");
         s.Append("    [global::System.CodeDom.Compiler.GeneratedCode(\"").Append(Tool).AppendLine("\", \"1\")]");
         s.Append("    public static ").Append(TaskFqn).Append('<').Append(aggregate.FullyQualifiedName).Append("> Update(")
-            .Append(aggregate.IdType).Append(" id, ").Append(versioned ? "int version, " : "").Append("string name, string? password, ");
+            .Append(aggregate.IdType).Append(" id, ").Append(versioned ? "global::Rask.Values.RowVersion version, " : "").Append("string name, string? password, ");
         AppendOwn(s, account);
         s.AppendLine("global::System.Threading.CancellationToken cancellationToken = default) =>");
         s.Append("        ").Append(AccountEntriesFqn).Append(".Update").Append(generic).Append('(').Append(RuleReference(aggregate, account.UpdateRule))

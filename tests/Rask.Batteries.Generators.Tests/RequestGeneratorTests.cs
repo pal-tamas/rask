@@ -16,13 +16,13 @@ public class RequestGeneratorTests
         {
             public sealed partial record ShipName(string Value) : Text(Value, MaxLength: 20);
 
-            public sealed partial class Galleon : Aggregate<Guid>, IVersioned, IUpdatable
+            public sealed partial class Galleon : Aggregate<Guid>
             {
                 private Galleon() { }
                 public string Name { get; private set; } = "";
                 public int Guns { get; private set; }
                 public decimal? Tonnage { get; private set; }
-                private static Galleon Create(ShipName name, int guns) => new() { Id = Guid.CreateVersion7(), Name = name.Value, Guns = guns };
+                public static Task<Galleon> Create(ShipName name, int guns) => Create<Galleon>(() => new Galleon() { Id = Guid.CreateVersion7(), Name = name.Value, Guns = guns });
                 public void Update(ShipName name, int guns, decimal? tonnage) => (Name, Guns, Tonnage) = (name.Value, guns, tonnage);
                 public void Arm(int guns) => Guns = guns;
             }
@@ -35,7 +35,7 @@ public class RequestGeneratorTests
                     Galleon galleon = await Galleon.Create(made);
                     Galleon.UpdateRequest changed = await Galleon.UpdateRequest.Of(id);
                     changed.Guns = 12;
-                    int? read = changed.Version;
+                    RowVersion? read = changed.Version;
                     await Galleon.Update(id, changed);
                     await Galleon.Arm(galleon.Id, new Galleon.ArmRequest { Guns = 2 });
                 }
@@ -128,7 +128,7 @@ public class RequestGeneratorTests
                 public sealed partial record Tonnage(decimal Value) : Number(Value, Min: 0.1m, Scale: 2);
                 public sealed record CargoPartSpec(Guid? Id, Tonnage Tonnes, int Crates);
 
-                public sealed partial class Cargo : Aggregate<Guid>, IVersioned
+                public sealed partial class Cargo : Aggregate<Guid>
                 {
                     public HasMany<CargoPart> Parts { get; } = [];
                     public void Load(IReadOnlyList<CargoPartSpec> parts) => Parts.Add(parts.Select(CargoPart.For));

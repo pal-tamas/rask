@@ -20,7 +20,7 @@ public class ConventionRestatedDefaultsCodeFixTests
         {
             private Pistol() { }
         }
-        public sealed class Tank : Aggregate<TankId>, IVersioned
+        public sealed class Tank : Aggregate<TankId>
         {
             private Tank() { }
             public List<Pistol> Pistols { get; } = [];

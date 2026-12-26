@@ -6,8 +6,11 @@ namespace Rask.Data.Tests;
 
 /// <summary>A tenant-scoped table whose indexes are declared every way an index can be.</summary>
 [Index(nameof(Region))]
-public sealed class Carrier : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable, IDeletable, IBelongsTo<GuidShop>
+public sealed class Carrier : Aggregate<Guid>, IBelongsTo<GuidShop>
 {
+    public global::Rask.Values.Moment CreatedAt { get; }
+    public global::Rask.Values.Moment UpdatedAt { get; }
+
     private Carrier() { }
 
     public Guid? TenantId { get; private set; }
@@ -35,6 +38,8 @@ public sealed class Carrier : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpda
         // The tenant alone — what a foreign key to a tenants table leaves behind.
         builder.HasIndex(c => c.TenantId);
     }
+
+    public new void Delete() => base.Delete();
 }
 
 /// <summary>

@@ -41,7 +41,7 @@ internal sealed class JobWorkBoard<TContext>(
         var user = viewer.User;
         var tenant = viewer.Tenant;
         var now = timeProvider.GetUtcNow().UtcDateTime;
-        var since = Timestamp.Create(now - Recently);
+        var since = Moment.Create(now - Recently);
         var max = options.MaxAttempts;
 
         var db = await contextFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);

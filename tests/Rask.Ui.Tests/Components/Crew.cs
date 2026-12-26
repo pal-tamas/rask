@@ -10,7 +10,7 @@ namespace Rask.UiTests.Components;
 ///     <c>[DisplayName]</c>.
 /// </summary>
 [DisplayName("Crew member")]
-public sealed partial class Crew : Aggregate<int>, IVersioned, IUpdatable, IDeletable
+public sealed partial class Crew : Aggregate<int>
 {
     /// <summary>The one whose delete <see cref="Deleting" /> refuses.</summary>
     public const string Captain = "Captain";
@@ -28,6 +28,18 @@ public sealed partial class Crew : Aggregate<int>, IVersioned, IUpdatable, IDele
 
     /// <summary>The crew member's name.</summary>
     public string Name { get; private set; } = "";
+
+    /// <summary>What the extended openers below noted, "update {name}" or "delete {name}": that every path ran them.</summary>
+    public static System.Collections.Concurrent.ConcurrentQueue<string> Opened { get; } = new();
+
+    public static Task<Crew> Create(CreateRequest r) => Create<Crew>(r);
+
+    /// <summary>The Update opener, extended: it notes the write, then maps the request.</summary>
+    public void Update(UpdateRequest r)
+    {
+        Opened.Enqueue("update " + r.Name);
+        base.Update(r);
+    }
 
     /// <summary>A name is at most 40 characters: what every save of a crew member asks.</summary>
 #pragma warning disable S1144 // found by convention: the generated domain rules reach it, as every save asks it
@@ -50,6 +62,13 @@ public sealed partial class Crew : Aggregate<int>, IVersioned, IUpdatable, IDele
         }
     }
 #pragma warning restore S1144
+
+    /// <summary>The Delete opener, extended: it notes the delete, then deletes.</summary>
+    public new void Delete()
+    {
+        Opened.Enqueue("delete " + Name);
+        base.Delete();
+    }
 
     /// <summary>The generated create request, given rules of its own across its members beside the aggregate.</summary>
     public sealed partial class CreateRequest : IRules

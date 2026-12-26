@@ -119,12 +119,31 @@ and Eszaf's `SignInNetworksTests.cs:80` and `HansaSignInTests.cs:75`.
 
 | Removed | Use instead |
 | --- | --- |
-| `ITimestamped`, `IVersioned`, `ISoftDeletable`, `IValueObject`, `[SkipModel]` | The traits a table carries are marker interfaces beside the aggregate's base (`ISoftDeletes`, `IUpdatable`, …), read like a sentence. See [Domain modelling](domain.md). |
+| `ITimestamped`, `IVersioned`, `IValueObject`, `[SkipModel]` | The traits a table carries are marker interfaces beside the aggregate's base (`IBelongsTo<T>`, …); the operations are public one-liners the aggregate writes (`Create`, `Update`, `Delete`), read like a sentence. See [Domain modelling](domain.md). |
+| `ISoftDeletes`, `ISoftDeletable` (and `DeletedAt`, `SoftDeleteInterceptor`, the query filter that hid deleted rows) | Every delete is a real delete: open it with `public new void Delete() => base.Delete();`. To keep the row, declare [`public Moment? ArchivedAt { get; }`](domain.md#archiving-archivedat) and open `Archive()` / `Restore()` — `X.Archive(id, version)` / `X.Restore(id, version)`, `x.ArchivedAt`, `X.Where(…).WithArchived()` for `IgnoreQueryFilters()`. Migrating: the next `rask db add` renames the `DeletedAt` column to `ArchivedAt` by itself (`deleted_at` to `archived_at`), so rows already stamped are archived after it — still hidden, read-only, kept; an aggregate that declares no `ArchivedAt` sees the column dropped. Delete what was only hidden with `X.DeleteWhere(…)`. `Rask.Auth`'s `Session` no longer soft-deletes: ending it sets `ExpiresAt` to now and the prune removes the row. |
+| `IVersioned` | Nothing: every aggregate has a `Version`. Every entry comes in two overloads, `X.Op(id, version, …)` (refuses a stale save, what a form uses) and `X.Op(id, …)` (loads the aggregate as it now stands; a direct call without a version is unchecked). |
+| `IHasTimestamps`, `IHasCreatedAt`, `IHasUpdatedAt` | Declare the stamps: `public Moment CreatedAt { get; }` and `public Moment UpdatedAt { get; }`, get-only. Rask stamps `CreatedAt` on add and `UpdatedAt` on every save that changes the row. Nothing is inherited from `Entity<TId>` any more: a class that declares no stamp has no stamp column. |
+| `IInfrastructure` | Nothing: Rask knows its own plumbing tables, and an app table that is plumbing is not an aggregate. |
+| `IBroadcasts` | Nothing: every committed save already outdates every open live query that reads it, across sessions ([RASK208](diagnostics.md#rask208)). |
+| `IHasForm`, `IHasCreateForm`, `IHasUpdateForm` | the `Update` opener and `Form.For(X.Create)` / `Form.For(X.Update, id)` ([RASK207](diagnostics.md#rask207)). |
 | `b.NoOverlap(key, x => x.Period, …)`, with `.WithinRootTenant()` or `.AcrossTenants("…")` (unreleased) | The range says it of itself: `record ChipPeriod(DateTime From, DateTime? To) : Range(From, To), Exclusive<ChipCode, Tenant>;` — the key's types as type arguments, the tenant (the row's own, or a child's root's) for `.WithinRootTenant()`, none for `.AcrossTenants`. The quick-fix on the compiler's CS1061 at the old call writes it and deletes the line (Fix all included). See [Non-overlapping ranges](data.md#non-overlapping-ranges). |
 | `b.NoOverlap(…).Where(x => …)` (unreleased) | No quick-fix: the condition moves onto the range as `ExclusiveWhen<TEntity>` with `public static Expression<Func<TEntity, bool>> When => x => …;` beside the `Exclusive<…>`. |
 | `b.NoOverlap(key, x => x.StartsAt, x => x.EndsAt, …)`, the two-ends overload (unreleased) | No quick-fix: hold the two columns as one range value object (`record Booked(DateTime From, DateTime? To) : Range(From, To), Exclusive<Room>`, mapped onto the old columns), then say `Exclusive<…>` on it. |
 | A `NoOverlap` key the type cannot say — a `string`, an `int` foreign key (unreleased) | No quick-fix: wrap the key in a value object of its own (or hold the reference as `BelongsTo<X>`), then say it as a type argument. |
 | Rows that already overlap when `Exclusive<…>` first reaches a table (unreleased) | Clean the overlaps first. On PostgreSQL the migration refuses: the exclusion constraint cannot be added over rows that break it, so it fails and leaves the table as it was. SQL Server and SQLite let existing rows stand and refuse only a new or moved overlap. |
+
+The markers `IVersioned`, `IHasTimestamps`, `IHasCreatedAt`, `IHasUpdatedAt` and `IInfrastructure` are
+[RASK365](diagnostics.md#rask365), an error; its quick-fix (Fix all) removes the marker and declares the stamps it
+asked for. A stamp declared with a setter is an Info, and the quick-fix makes it `{ get; }`. Then run `rask db add`:
+it produces one migration that adds `Version` (default 1) to each aggregate table that lacked it, so existing rows
+start at 1 and new rows start at 1. A call that passed no version before (an aggregate that was not `IVersioned`) now
+binds the unchecked overload and behaves as it did.
+
+## Values
+
+| Removed | Use instead |
+| --- | --- |
+| `Timestamp` (not yet in a release; on `main`) | `Moment`, held as it is: `public Moment CreatedAt { get; }`, `Moment.Now`, `Moment.At(instant)`, `Moment.Create(utc)` — the same members, the same UTC column (`timestamptz` on PostgreSQL, `datetime2` on SQL Server, the same text on SQLite) and the same wire, so the next migration is empty. [RASK368](diagnostics.md#rask368)'s quick-fix writes `Moment` in place of `Timestamp`, and Fix all does a whole solution. Not called a timestamp because SQL Server's `timestamp` is a row version and PostgreSQL's a wall-clock time without a zone. `Day` is held as it is the same way (`new Day(date)`). |
 
 ## The UI kit
 

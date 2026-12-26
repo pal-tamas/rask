@@ -19,11 +19,11 @@ internal sealed class PostgresMomentConventionSetPlugin : IConventionSetPlugin
         conventionSet.ModelFinalizingConventions.Insert(
             0, new UtcMomentConvention(rewritesWallClock: false, wallColumnType: UtcMomentConvention.PostgresWallColumn));
 
-        // Last of the entity-added conventions: after [NotMapped] set the stamps aside and discovery took a Timestamp for a
-        // navigation, both of which it overrides (TimestampConvention).
-        if (!conventionSet.EntityTypeAddedConventions.OfType<TimestampConvention>().Any())
+        // Last of the entity-added conventions: after [NotMapped] set the stamps aside and discovery took a Moment for a
+        // navigation, both of which it overrides (MomentConvention).
+        if (!conventionSet.EntityTypeAddedConventions.OfType<MomentConvention>().Any())
         {
-            var timestamps = new TimestampConvention();
+            var timestamps = new MomentConvention();
             conventionSet.EntityTypeAddedConventions.Add(timestamps);
             conventionSet.ModelFinalizingConventions.Insert(0, timestamps);
         }

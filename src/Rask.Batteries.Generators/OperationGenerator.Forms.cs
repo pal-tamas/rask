@@ -100,6 +100,9 @@ public sealed partial class OperationGenerator
         /// <summary>Whether it holds a list of plain values — the ids of links — handed on as it is.</summary>
         public bool Values { get; init; }
 
+        /// <summary>Whether it is a value no form field holds, carried by the request as it is (PlainFieldOf): no control, no Form.For.</summary>
+        public bool Plain { get; init; }
+
         /// <summary>
         ///     The <c>[Display]</c> the field's property carries, written out — the parameter's, else the aggregate
         ///     property's it writes — so its label, its help and every message about it say what the domain named it.
@@ -259,6 +262,29 @@ public sealed partial class OperationGenerator
         return ValueFieldOf(parameter, parameter.Type, aggregate);
     }
 
+    // A stored value no form field holds — a record of several values that derives from no Value, a class — held by the
+    // request as it is: no control is drawn for it and no Form.For is made (RASK188), but the generated CreateRequest and
+    // UpdateRequest still carry it, filled from the aggregate, refused as required when left null and the value may not be.
+    private static FormField? PlainFieldOf(EntryValue value, INamedTypeSymbol aggregate)
+    {
+        // A secret or a password is never carried as it is: it would be read off the aggregate into the request.
+        if (value.Ids is not null || value.Rows is not null || value.Type.IsValueType ||
+            AggregateShape.IsKeptUnread(value.Type) || AggregateShape.IsHashedValue(value.Type) ||
+            value.Type is INamedTypeSymbol { Name: "Change", TypeArguments.Length: 1 })
+        {
+            return null;
+        }
+
+        var property = Capitalised(value.Name);
+        var optional = value.Optional || value.Type.NullableAnnotation == NullableAnnotation.Annotated;
+        var declared = value.Type.WithNullableAnnotation(NullableAnnotation.NotAnnotated).ToDisplayString(TypeFormat);
+        var held = aggregate.GetMembers(property).OfType<IPropertySymbol>().FirstOrDefault(static p => !p.IsStatic);
+        var fill = held is not null && Same(held.Type, value.Type)
+            ? "aggregate." + held.Name
+            : null;
+        return new FormField(property, Optionally(declared), null, optional, Required: !optional, Text: false, fill) { Plain = true };
+    }
+
     // The aggregate's property a parameter of a step keeps when its field is left empty: one of its name and type, for a
     // Secret, a Password or an Attachment — none for a factory, which has nothing stored to keep.
     private static string? KeptProperty(EntryValue parameter, INamedTypeSymbol aggregate)
@@ -375,7 +401,7 @@ public sealed partial class OperationGenerator
             parameters.Add((aggregate.IdType, "id"));
             if (aggregate.Versioned)
             {
-                parameters.Add(("int", "version"));
+                parameters.Add(("global::Rask.Values.RowVersion", "version"));
             }
         }
 
@@ -404,7 +430,7 @@ public sealed partial class OperationGenerator
         return parameters;
     }
 
-    // `public delegate Task ChangeEntry(Guid id, int version, …, CancellationToken cancellationToken);`: the entry of an
+    // `public delegate Task ChangeEntry(Guid id, RowVersion version, …, CancellationToken cancellationToken);`: the entry of an
     // operation past Func's sixteen, which its method group converts to just as it would to a Func — or, with the mark
     // first, the one overload of an entry whose signature another shares that its method group alone converts to.
     private static void AppendEntryDelegate(StringBuilder s, OperatedAggregate aggregate, Operation operation, bool marked)
@@ -447,7 +473,13 @@ public sealed partial class OperationGenerator
     {
         var formed = Formed(aggregate, signatures, unformed);
         var edited = Edited(aggregate);
-        if (formed.Count == 0 && !edited)
+        // A request written alone, and a generated Create's or Update's whose member no form field holds: requests with no form.
+        var alone = aggregate.Requests
+            .Concat(aggregate.Operations.Where(o => o is { Synthesized: true, Mapped: true, Account: false } && !formed.Exists(f => f.Operation.Equals(o))))
+            .Where(o => RequestReady(aggregate, o))
+            .Distinct()
+            .ToList();
+        if (formed.Count == 0 && !edited && alone.Count == 0)
         {
             return null;
         }
@@ -461,7 +493,7 @@ public sealed partial class OperationGenerator
         }
 
         s.AppendLine();
-        var requested = Requested(aggregate, formed);
+        var requested = Requested(aggregate, formed).Concat(alone).ToList();
         AppendRequests(s, aggregate, requested);
         foreach (var (operation, _) in formed)
         {
@@ -477,12 +509,12 @@ public sealed partial class OperationGenerator
         s.AppendLine(HiddenFqn);
         s.Append(aggregate.Accessibility).Append(" static class ").AppendLine(forms);
         s.AppendLine("{");
-        if (formed.Count > 0)
+        if (formed.Count > 0 || requested.Count > 0)
         {
             AppendRegistrations(s, aggregate, formed, requested);
         }
 
-        AppendFormMembers(s, aggregate, formed);
+        AppendFormMembers(s, aggregate, formed, alone);
         AppendRequestMembers(s, aggregate, requested);
         if (edited)
         {
@@ -494,7 +526,8 @@ public sealed partial class OperationGenerator
     }
 
     // Each formed operation's opening, loader, reader, shapes and rules, then what they share.
-    private static void AppendFormMembers(StringBuilder s, OperatedAggregate aggregate, List<(Operation Operation, bool Marked)> formed)
+    private static void AppendFormMembers(
+        StringBuilder s, OperatedAggregate aggregate, List<(Operation Operation, bool Marked)> formed, List<Operation> alone)
     {
         // A classic extension of the seed, which the chain analyzer knows as an opening that takes the owed steps itself.
         foreach (var (operation, marked) in formed)
@@ -510,12 +543,18 @@ public sealed partial class OperationGenerator
             AppendRules(s, aggregate, operation);
         }
 
+        // A request written alone has no form, but its members are told their shapes and which must be filled as a form's are.
+        foreach (var operation in alone)
+        {
+            AppendShapesAndRequired(s, operation);
+        }
+
         if (aggregate.Editor.Shared)
         {
             AppendSharedRules(s, aggregate);
         }
 
-        AppendShapeHelpers(s, formed);
+        AppendShapeHelpers(s, [.. formed, .. alone.Select(static o => (o, false))]);
         AppendMarkedEntries(s, aggregate, formed);
     }
 
@@ -615,7 +654,7 @@ public sealed partial class OperationGenerator
     private static void AppendShapeHelpers(StringBuilder s, List<(Operation Operation, bool Marked)> formed)
     {
         var shapes = formed
-            .SelectMany(static f => f.Operation.Parameters.Select(static p => p.Field!))
+            .SelectMany(static f => f.Operation.Parameters.Select(static p => HeldField(p)!))
             .SelectMany(static f => (f.Group?.Members ?? f.Rows?.Members ?? new EquatableArray<FormField>([])).Append(f))
             .SelectMany(static f => (f.Group?.Members ?? new EquatableArray<FormField>([])).Append(f))
             .Select(static f => f.Shape)
@@ -653,7 +692,7 @@ public sealed partial class OperationGenerator
             }
 
             AppendOptionalRegistrations(s, input, operation);
-            var gated = operation.Parameters.Select(static p => p.Field!).Where(static f => f.Gated).ToList();
+            var gated = operation.Parameters.Select(static p => HeldField(p)!).Where(static f => f.Gated).ToList();
             if (gated.Count > 0)
             {
                 s.Append("        ").Append(ValidationFqn).Append(".RegisterHiddenFields(typeof(").Append(input).Append("), static property => property switch { ")
@@ -661,7 +700,7 @@ public sealed partial class OperationGenerator
                     .AppendLine(", _ => false });");
             }
 
-            var locked = operation.Parameters.Select(static p => p.Field!).Where(static f => f.Locked is not null).ToList();
+            var locked = operation.Parameters.Select(static p => HeldField(p)!).Where(static f => f.Locked is not null).ToList();
             if (locked.Count > 0)
             {
                 s.Append("        ").Append(ValidationFqn).Append(".RegisterReadOnlyFields(typeof(").Append(input).Append("), static property => property switch { ")
@@ -672,7 +711,7 @@ public sealed partial class OperationGenerator
 
             s.Append("        ").Append(ValidationFqn).Append(".RegisterStoreRules(typeof(").Append(input).Append("), static _ => new ")
                 .Append(SharesInput(aggregate, operation) ? "Input" : operation.Name).AppendLine("Rules());");
-            var clearable = operation.Parameters.Select(static p => p.Field!).Where(static f => f.Clearable).ToList();
+            var clearable = operation.Parameters.Select(static p => HeldField(p)!).Where(static f => f.Clearable).ToList();
             if (clearable.Count > 0)
             {
                 s.Append("        ").Append(ValidationFqn).Append(".RegisterClearing(typeof(").Append(input).Append("), static property => property switch { ")
@@ -693,14 +732,14 @@ public sealed partial class OperationGenerator
     // A value object of several values that may be absent: nothing in its group is required until one is filled.
     private static void AppendOptionalRegistrations(StringBuilder s, string input, Operation operation)
     {
-        var optional = operation.Parameters.Select(static p => p.Field!).Where(static f => f is { Group: not null, Optional: true }).ToList();
+        var optional = operation.Parameters.Select(static p => HeldField(p)!).Where(static f => f is { Group: not null, Optional: true }).ToList();
         if (optional.Count > 0)
         {
             s.Append("        ").Append(ValidationFqn).Append(".RegisterOptionalFields(typeof(").Append(input).Append("), static property => property is ")
                 .Append(string.Join(" or ", optional.Select(static f => SymbolDisplay.FormatLiteral(f.Property, quote: true)))).AppendLine(");");
         }
 
-        foreach (var rows in operation.Parameters.Select(static p => p.Field!.Rows).OfType<FormRows>())
+        foreach (var rows in operation.Parameters.Select(static p => HeldField(p)!.Rows).OfType<FormRows>())
         {
             var optionalGroups = rows.Members.Where(static m => m is { Group: not null, Optional: true }).ToList();
             if (optionalGroups.Count > 0)
@@ -736,13 +775,13 @@ public sealed partial class OperationGenerator
             s.AppendLine("    /// <summary>Starts the fields of the aggregate with <paramref name=\"id\" />, read at <paramref name=\"version\" />.</summary>");
             s.AppendLine("    /// <param name=\"id\">The aggregate the form changes.</param>");
             s.AppendLine("    /// <param name=\"version\">The version it was read at.</param>");
-            s.Append("    public ").Append(input).Append('(').Append(aggregate.IdType).AppendLine(" id, int version) => (Id, Version) = (id, version);");
+            s.Append("    public ").Append(input).Append('(').Append(aggregate.IdType).AppendLine(" id, global::Rask.Values.RowVersion version) => (Id, Version) = (id, version);");
             s.AppendLine();
             s.AppendLine("    /// <summary>The aggregate the form changes: never a field.</summary>");
             s.Append("    public ").Append(aggregate.IdType).AppendLine(" Id { get; }");
             s.AppendLine();
             s.AppendLine("    /// <summary>The version the aggregate was read at: never a field.</summary>");
-            s.AppendLine("    public int Version { get; }");
+            s.AppendLine("    public global::Rask.Values.RowVersion Version { get; }");
             s.AppendLine();
             AppendOf(s, aggregate, operation);
         }
@@ -760,7 +799,7 @@ public sealed partial class OperationGenerator
         AppendInputStarts(s, aggregate, operation, input);
         foreach (var parameter in operation.Parameters)
         {
-            var field = parameter.Field!;
+            var field = HeldField(parameter)!;
             AppendProperty(s, "    ", field, "What <c>" + operation.Name + "</c> is given as <c>" + parameter.Name.TrimStart('@') + "</c>.");
             if (field.Clearable)
             {
@@ -778,7 +817,7 @@ public sealed partial class OperationGenerator
             }
         }
 
-        foreach (var field in operation.Parameters.Select(static p => p.Field!))
+        foreach (var field in operation.Parameters.Select(static p => HeldField(p)!))
         {
             if (field.Group is { } group)
             {
@@ -910,11 +949,11 @@ public sealed partial class OperationGenerator
             .Append(aggregate.IdType).Append(" id, ").Append(TokenFqn).AppendLine(" cancellationToken) =>");
         s.Append("        await global::Rask.Data.GeneratedModelWrites.FindOrDefault<").Append(aggregate.FullyQualifiedName)
             .Append(">(id!, cancellationToken) is { } aggregate ? new ")
-            .Append(input).Append("(id, ").Append(aggregate.Versioned ? "aggregate.Version" : "0").Append(')');
-        var fills = operation.Parameters.Where(static p => p.Field!.Fill is not null)
-            .Select(static p => p.Field!.Property + " = " + p.Field.Fill)
-            .Concat(operation.Parameters.Where(static p => p.Field!.StoredFrom is not null)
-                .Select(static p => p.Field!.Property + "Stored = aggregate." + p.Field.StoredFrom + " is not null"))
+            .Append(input).Append("(id, ").Append(aggregate.Versioned ? "aggregate.Version" : "default").Append(')');
+        var fills = operation.Parameters.Where(static p => HeldField(p)!.Fill is not null)
+            .Select(static p => HeldField(p)!.Property + " = " + HeldField(p)!.Fill)
+            .Concat(operation.Parameters.Where(static p => HeldField(p)!.StoredFrom is not null)
+                .Select(static p => HeldField(p)!.Property + "Stored = aggregate." + HeldField(p)!.StoredFrom + " is not null"))
             .ToList();
         if (fills.Count > 0)
         {
@@ -929,7 +968,7 @@ public sealed partial class OperationGenerator
     // itself named `Of`, which the method would clash with.
     private static void AppendOf(StringBuilder s, OperatedAggregate aggregate, Operation operation)
     {
-        if (operation.Factory || operation.Parameters.Any(static p => string.Equals(p.Field!.Property, "Of", StringComparison.Ordinal)))
+        if (operation.Factory || operation.Parameters.Any(static p => string.Equals(HeldField(p)!.Property, "Of", StringComparison.Ordinal)))
         {
             return;
         }
@@ -1008,7 +1047,7 @@ public sealed partial class OperationGenerator
         s.AppendLine("    {");
         foreach (var parameter in operation.Parameters)
         {
-            var field = parameter.Field!;
+            var field = HeldField(parameter)!;
             // A gated field is not shown while its gate is shut, so what it holds is not read: kept, or nothing.
             var made = Made(operation, field, request);
             if (field.Gated)
@@ -1023,7 +1062,7 @@ public sealed partial class OperationGenerator
         s.AppendLine("        return failures.Count == 0;");
         s.AppendLine("    }");
 
-        foreach (var field in operation.Parameters.Select(static p => p.Field!))
+        foreach (var field in operation.Parameters.Select(static p => HeldField(p)!))
         {
             if (field.Group is not null)
             {
@@ -1079,7 +1118,7 @@ public sealed partial class OperationGenerator
     // Per model — the form's own, and each group's and each row's — what each field is told and which must be filled.
     private static void AppendShapesAndRequired(StringBuilder s, Operation operation)
     {
-        var fields = operation.Parameters.Select(static p => p.Field!).ToList();
+        var fields = operation.Parameters.Select(static p => HeldField(p)!).ToList();
         AppendShapesAndRequired(s, operation.Name, fields);
         foreach (var field in fields)
         {
@@ -1118,7 +1157,7 @@ public sealed partial class OperationGenerator
     private static IEnumerable<(string Key, string Type)> NestedModels(OperatedAggregate aggregate, Operation operation)
     {
         var input = InputName(aggregate, operation);
-        foreach (var field in operation.Parameters.Select(static p => p.Field!))
+        foreach (var field in operation.Parameters.Select(static p => HeldField(p)!))
         {
             if ((field.Group?.Model ?? field.Rows?.Model) is { } model)
             {

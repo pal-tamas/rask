@@ -11,21 +11,31 @@ public class ChildOfTwoRootsGeneratorTests
         using Rask.Data;
         namespace Fleet;
 
-        public sealed class Driver : Aggregate<string>, IHasTimestamps, IVersioned, IDeletable, IBelongsTo<GuidTenant>
+        public sealed class Driver : Aggregate<string>, IBelongsTo<GuidTenant>
         {
+            public global::Rask.Values.Moment CreatedAt { get; }
+            public global::Rask.Values.Moment UpdatedAt { get; }
+
             private readonly List<Chip> _chips = [];
             private Driver() { }
             public Guid? TenantId { get; private set; }
             public string Name { get; private set; } = "";
             public IReadOnlyList<Chip> Chips => _chips;
+
+            public new void Delete() => base.Delete();
         }
 
-        public sealed class Vehicle : Aggregate<string>, IHasTimestamps, IVersioned, IDeletable
+        public sealed class Vehicle : Aggregate<string>
         {
+            public global::Rask.Values.Moment CreatedAt { get; }
+            public global::Rask.Values.Moment UpdatedAt { get; }
+
             private readonly List<Chip> _chips = [];
             private Vehicle() { }
             public string Plate { get; private set; } = "";
             public IReadOnlyList<Chip> Chips => _chips;
+
+            public new void Delete() => base.Delete();
         }
 
         public sealed class Chip : Entity<string>
@@ -69,11 +79,16 @@ public class ChildOfTwoRootsGeneratorTests
             using Rask.Data;
             namespace Rounds;
 
-            public sealed class Tour : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable, IBelongsTo<GuidTenant>
+            public sealed class Tour : Aggregate<Guid>, IBelongsTo<GuidTenant>
             {
+                public global::Rask.Values.Moment CreatedAt { get; }
+                public global::Rask.Values.Moment UpdatedAt { get; }
+
                 private readonly List<Drop> _drops = [];
                 private Tour() { }
                 public IReadOnlyList<Drop> Drops => _drops;
+
+                public new void Delete() => base.Delete();
             }
 
             public sealed class Drop : Entity<Guid>

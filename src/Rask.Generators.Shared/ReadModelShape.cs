@@ -30,7 +30,7 @@ internal static class ReadModelShape
     private const string NotMappedAttribute = "System.ComponentModel.DataAnnotations.Schema.NotMappedAttribute";
 
     // Rask's own moment, which every framework time column is.
-    private const string Timestamp = "global::Rask.Values.Timestamp";
+    private const string Moment = "global::Rask.Values.Moment";
 
     /// <summary>Whether a read face is generated for <paramref name="symbol" />.</summary>
     /// <remarks>
@@ -341,7 +341,13 @@ internal static class ReadModelShape
             new EquatableArray<ReadChildCollection>([.. children]),
             new EquatableArray<ReadValueCollection>([.. valueCollections]),
             new EquatableArray<ReadRelationship>(relationships),
-            SymbolLocation.From(entity));
+            SymbolLocation.From(entity))
+        {
+            Archives = AggregateShape.IsAggregate(entity) && AggregateShape.IsArchivable(entity) && !AggregateShape.IsAccount(entity) &&
+                       !AggregateShape.IsInfrastructure(entity) && AggregateShape.Opens(entity, "Archive") && AggregateShape.Opens(entity, "Restore"),
+            Versioned = AggregateShape.HasVersion(entity),
+            Archivable = AggregateShape.IsArchivable(entity),
+        };
 
     /// <summary>What an entity offers the resolver: its read face and the key a reference must match.</summary>
     internal readonly struct ReadTarget(string name, string readTypeName, string keyTypeName, string ownerTypeName)
@@ -597,30 +603,36 @@ internal static class ReadModelShape
     /// </summary>
     private readonly record struct Prefixes(string Member, string Column, string Path, bool Optional = false);
 
-    // The framework columns the class says: CreatedAt / UpdatedAt, Version, DeletedAt — each time a Timestamp, as the
-    // entity holds it.
+    // The framework columns the class has: the CreatedAt / UpdatedAt it declares, Version, ArchivedAt — each time a
+    // Moment, as the face shows it.
     private static void AddFrameworkColumns(INamedTypeSymbol entity, List<ReadMember> members)
     {
         // Only the columns the table has. A face that showed one the consts ruled out would compile —
         // OrderBy(d => d.CreatedAt) — and fail at the first query, on a column that was never there.
-        if (AggregateShape.StampsCreated(entity))
+        // A stamp the class keeps private or protected is stamped all the same, and shown nowhere outside it.
+        if (AggregateShape.ShowsStamp(entity, AggregateShape.CreatedAtName))
         {
-            members.Add(new ReadMember("CreatedAt", "CreatedAt", "CreatedAt", Timestamp, false, true));
+            members.Add(new ReadMember("CreatedAt", "CreatedAt", "CreatedAt", Moment, false, true));
         }
 
-        if (AggregateShape.StampsUpdated(entity))
+        if (AggregateShape.ShowsStamp(entity, AggregateShape.UpdatedAtName))
         {
-            members.Add(new ReadMember("UpdatedAt", "UpdatedAt", "UpdatedAt", Timestamp, false, true));
+            members.Add(new ReadMember("UpdatedAt", "UpdatedAt", "UpdatedAt", Moment, false, true));
         }
 
         if (AggregateShape.HasVersion(entity))
         {
-            members.Add(new ReadMember("Version", "Version", "Version", "int", false, false));
+            members.Add(new ReadMember("Version", "Version", "Version", "global::Rask.Values.RowVersion", false, false));
         }
 
-        if (AggregateShape.SoftDeletes(entity) || AggregateShape.SoftRemoves(entity))
+        // The app declares ArchivedAt itself, so its face usually has it already; a non-public one is still read — in the
+        // type it is declared as, so a moment of the app's own reads through the converter its column was mapped with.
+        if (AggregateShape.IsArchivable(entity) && !members.Exists(static m => string.Equals(m.Name, "ArchivedAt", StringComparison.Ordinal)))
         {
-            members.Add(new ReadMember("DeletedAt", "DeletedAt", "DeletedAt", Timestamp, true, true));
+            var declared = AggregateShape.ArchivedAtOf(entity)?.Type is { DeclaredAccessibility: Accessibility.Public } type
+                ? type.WithNullableAnnotation(NullableAnnotation.NotAnnotated).ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)
+                : Moment;
+            members.Add(new ReadMember("ArchivedAt", "ArchivedAt", "ArchivedAt", declared, true, true));
         }
     }
 
@@ -669,7 +681,7 @@ internal static class ReadModelShape
                 if (property.IsStatic || property.IsIndexer ||
                     property.DeclaredAccessibility != Accessibility.Public ||
                     property.GetMethod is not { DeclaredAccessibility: Accessibility.Public } ||
-                    !seen.Add(property.Name) || HasOneShape.Is(property) ||
+                    !seen.Add(property.Name) || HasOneShape.Is(property) || AggregateShape.IsStamp(property) ||
                     string.Equals(property.Name, AggregateShape.TenantColumn, StringComparison.Ordinal))
                 {
                     continue;

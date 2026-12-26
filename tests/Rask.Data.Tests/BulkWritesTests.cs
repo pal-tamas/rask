@@ -29,19 +29,6 @@ public sealed class BulkWritesTests : IDisposable
     }
 
     [Fact]
-    public async Task DeleteWhere_on_a_soft_deleted_aggregate_stamps_the_rows_and_keeps_them()
-    {
-        await using var database = await StartAsync();
-        await GeneratedModelWrites.Create(Widget.Create("anvil"), cancellationToken: Token);
-        await GeneratedModelWrites.Create(Widget.Create("hammer"), cancellationToken: Token);
-
-        await Widget.DeleteWhere(w => w.Name == "anvil", Token);
-
-        Assert.Equal(1, await Widget.Count(Token));
-        Assert.Equal(2, await database.Context.Set<Widget>().IgnoreQueryFilters().CountAsync(Token));
-    }
-
-    [Fact]
     public async Task DeleteWhere_refuses_an_aggregate_whose_ValidateDelete_asks_each_row()
     {
         await using var database = await StartAsync();
@@ -80,7 +67,7 @@ public sealed class BulkWritesTests : IDisposable
 
         var after = (await database.Load<Tun>(tun.Id, Token))!;
         Assert.Equal(1, changed);
-        Assert.Equal((9, before.Version + 1), (after.Units, after.Version));
+        Assert.Equal((9, new RowVersion(before.Version.Value + 1)), (after.Units, after.Version));
         Assert.True(after.UpdatedAt >= before.UpdatedAt);
     }
 
@@ -181,7 +168,7 @@ public sealed class BulkWritesTests : IDisposable
             return Firkin.On("A", "a1", 9);
         }, Token);
 
-        Assert.Equal((4, 0, false, false), (found.Units, found.Version, built, foundNow));
+        Assert.Equal((4, 1, false, false), (found.Units, found.Version.Value, built, foundNow));
         Assert.Empty(saves.Transactions);
         Assert.Equal(1, await database.Context.Set<Firkin>().CountAsync(Token));
     }

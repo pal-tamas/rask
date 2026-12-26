@@ -41,14 +41,16 @@ public sealed class Visit : Aggregate<Guid>, IBelongsTo<PruneShop>
     public static Visit Of(bool old) => new() { Old = old };
 }
 
-/// <summary>A soft-deleted aggregate: its prune removes the stamped rows for good.</summary>
-public sealed class Draft : Aggregate<Guid>, ISoftDeletes
+/// <summary>An aggregate pruned by what it says: its prune removes the rows named "retired".</summary>
+public sealed class Draft : Aggregate<Guid>
 {
     private Draft() { }
 
     public string Name { get; private set; } = "";
 
     public static Draft Named(string name) => new() { Name = name };
+
+    public new void Delete() => base.Delete();
 }
 
 /// <summary>An aggregate whose delete a handler hears: a statement would skip it, so its prune is refused.</summary>
@@ -76,7 +78,7 @@ public sealed class PruneContext(DbContextOptions<PruneContext> options) : RaskD
         modelBuilder.AddRaskJobs();
         modelBuilder.Entity<Login>().Prune(l => l.ExpiresAt < Clock.Now.UtcDateTime, batchSize: 2).Every(TimeSpan.FromHours(1)).RunOnFirstStart();
         modelBuilder.Entity<Visit>().Prune(v => v.Old).Daily.At(3, 0);
-        modelBuilder.Entity<Draft>().Prune(d => d.DeletedAt != null).Weekly.On(DayOfWeek.Sunday).At(4, 0);
+        modelBuilder.Entity<Draft>().Prune(d => d.Name == "retired").Weekly.On(DayOfWeek.Sunday).At(4, 0);
         modelBuilder.Entity<Receipt>().Prune((r, keep) => r.IssuedAt < Clock.Now.UtcDateTime - keep, keep: TimeSpan.FromDays(30));
     }
 }

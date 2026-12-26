@@ -45,13 +45,13 @@ internal sealed class MailQueuePanel<TContext>(
 
     protected override Expression<Func<QueuedMail, bool>> ProcessedBefore(DateTime cutoff)
     {
-        var before = Timestamp.Create(cutoff);
+        var before = Moment.Create(cutoff);
         return m => m.ProcessedAt != null && m.ProcessedAt < before;
     }
 
     protected override Expression<Func<QueuedMail, bool>> RunsBy(DateTime now)
     {
-        var at = Timestamp.Create(now);
+        var at = Moment.Create(now);
         return m => m.RunAt <= at;
     }
 
@@ -59,5 +59,5 @@ internal sealed class MailQueuePanel<TContext>(
         rows.OrderBy(m => m.RunAt).ThenBy(m => m.Id);
 
     protected override void Reschedule(UpdateSettersBuilder<QueuedMail> setters, DateTime now) =>
-        setters.SetProperty(m => m.RunAt, Timestamp.Create(now));
+        setters.SetProperty(m => m.RunAt, Moment.Create(now));
 }

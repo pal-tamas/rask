@@ -10,7 +10,7 @@ namespace Rask.Values;
 ///     <para>
 ///         A <c>Range</c> is half-open, <c>[start, end)</c>: one ending at 10:00 and one starting at 10:00 are neighbours, a
 ///         null end is open, and an empty range (start = end) conflicts with nothing. A <see cref="DateRange" /> is whole
-///         days, <c>[from, to]</c>: two sharing a day overlap. A soft-deleted row frees its range.
+///         days, <c>[from, to]</c>: two sharing a day overlap. An archived row keeps its range.
 ///     </para>
 ///     <para>
 ///         The database holds it — PostgreSQL as an exclusion constraint, SQL Server and SQLite as triggers — and a save

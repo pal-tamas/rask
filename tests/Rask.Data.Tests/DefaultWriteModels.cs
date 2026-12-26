@@ -4,7 +4,7 @@ namespace Rask.Data.Tests;
 
 // An aggregate that writes no Create and no Update of its own (DefaultWriteTests): both are generated from what it
 // stores — its values, a reference to another aggregate as that one's id, and its cargo as rows synced by id.
-public sealed class Schooner : Aggregate<Guid>, IVersioned, IUpdatable
+public sealed partial class Schooner : Aggregate<Guid>
 {
     private Schooner() { } // EF materialization
 
@@ -17,6 +17,9 @@ public sealed class Schooner : Aggregate<Guid>, IVersioned, IUpdatable
     public BelongsTo<Roadstead>? Roadstead { get; private set; }
 
     public HasMany<Hogshead> Hogsheads { get; } = [];
+
+    public static Task<Schooner> Create(CreateRequest r) => Create<Schooner>(r);
+    public void Update(UpdateRequest r) => base.Update(r);
 
     public static void Configure(Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<Schooner> builder) =>
         builder.Property(s => s.Name).HasMaxLength(10);
@@ -39,11 +42,13 @@ public sealed class Hogshead : Entity<Guid>
     }
 }
 
-public sealed class Roadstead : Aggregate<Guid>
+public sealed partial class Roadstead : Aggregate<Guid>
 {
     private Roadstead() { } // EF materialization
 
     public string Name { get; private set; } = "";
+
+    public static Task<Roadstead> Create(CreateRequest r) => Create<Roadstead>(r);
 }
 
 /// <summary>What only a purser writes: an [Authorize] of the app's own, since ASP.NET's own cannot go on a property.</summary>
@@ -52,7 +57,7 @@ public sealed class PursersOnlyAttribute : AuthorizeAttribute;
 
 // A brig whose crew's pay only a purser writes: its generated Update keeps the stored pay for anyone else, and writes the
 // rest (DefaultWriteTests).
-public sealed class Brig : Aggregate<Guid>, IVersioned, IUpdatable
+public sealed partial class Brig : Aggregate<Guid>
 {
     private Brig() { } // EF materialization
 
@@ -60,4 +65,7 @@ public sealed class Brig : Aggregate<Guid>, IVersioned, IUpdatable
 
     [PursersOnly(Roles = "Purser")]
     public decimal Pay { get; private set; }
+
+    public static Task<Brig> Create(CreateRequest r) => Create<Brig>(r);
+    public void Update(UpdateRequest r) => base.Update(r);
 }

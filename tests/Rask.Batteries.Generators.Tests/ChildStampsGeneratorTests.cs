@@ -1,8 +1,8 @@
 namespace Rask.Batteries.Generators.Tests;
 
 /// <summary>
-/// A child entity carries timestamps only when its own base names them (<c>Entity&lt;string&gt;, IHasTimestamps</c>) —
-/// not on its read face, not in its registered conventions.
+/// A child entity carries timestamps only when it declares them itself (<c>public Moment CreatedAt { get; }</c>) —
+/// nothing inherited: not on its read face, not in its registered conventions.
 /// </summary>
 public class ChildStampsGeneratorTests
 {
@@ -26,7 +26,7 @@ public class ChildStampsGeneratorTests
     }
 
     [Fact]
-    public void The_root_keeps_the_timestamps_its_base_names()
+    public void The_root_keeps_the_timestamps_it_declares()
     {
         var run = Run();
 
@@ -39,9 +39,9 @@ public class ChildStampsGeneratorTests
     }
 
     [Fact]
-    public void A_child_that_names_its_own_keeps_them()
+    public void A_child_that_declares_its_own_keeps_them()
     {
-        var run = Run("Entity<string>, IHasTimestamps");
+        var run = Run(chipStamps: "public global::Rask.Values.Moment CreatedAt { get; }\n    public global::Rask.Values.Moment UpdatedAt { get; }");
 
         var chip = run.GeneratedSource("Fleet_ChipRead");
         var conventions = run.GeneratedSource("__RaskConventions");
@@ -53,7 +53,7 @@ public class ChildStampsGeneratorTests
         Assert.DoesNotContain("CreatedAt", run.GeneratedSource("Fleet_SealRead"), StringComparison.Ordinal);
     }
 
-    private static GeneratorRun Run(string chipBase = "Entity<string>") =>
+    private static GeneratorRun Run(string chipStamps = "") =>
         GeneratorHarness.Run(
             $$"""
             using System;
@@ -61,16 +61,22 @@ public class ChildStampsGeneratorTests
             using Rask.Data;
             namespace Fleet;
 
-            public sealed class Driver : Aggregate<string>, IHasTimestamps, IVersioned, IDeletable
+            public sealed class Driver : Aggregate<string>
             {
+                public global::Rask.Values.Moment CreatedAt { get; }
+                public global::Rask.Values.Moment UpdatedAt { get; }
+
                 private readonly List<Chip> _chips = [];
                 private Driver() { }
                 public string Name { get; private set; } = "";
                 public IReadOnlyList<Chip> Chips => _chips;
+
+                public new void Delete() => base.Delete();
             }
 
-            public sealed class Chip : {{chipBase}}
+            public sealed class Chip : Entity<string>
             {
+                {{chipStamps}}
                 private readonly List<Seal> _seals = [];
                 private Chip() { }
                 public string Code { get; private set; } = "";

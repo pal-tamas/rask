@@ -3,10 +3,16 @@ using System.Globalization;
 namespace Rask.Values;
 
 /// <summary>
-///     The base of a value object that holds one moment, an instant in UTC:
+///     One moment, an instant in UTC: Rask's one instant type. Hold one as it is — <c>public Moment CreatedAt { get; }</c>,
+///     <c>Moment.Now</c>, <c>new Moment(at)</c> — or name it after what it is, with the rules your domain says:
 ///     <c>public sealed partial record FuelingMoment(DateTime Value) : Moment(Value, NotAfterNow: true);</c>
 /// </summary>
 /// <remarks>
+///     <para>
+///         It is called a moment, not a timestamp, because a timestamp is something else in the databases it is stored
+///         in: SQL Server's <c>timestamp</c> is a row version, and Postgres's <c>timestamp</c> is a wall-clock time without
+///         a zone. A moment is stored as the UTC instant — <c>timestamptz</c> on Postgres, <c>datetime2</c> on SQL Server.
+///     </para>
 ///     <para>
 ///         A moment is ALWAYS UTC, in storage and in code: <see cref="Utc" /> is the one value it holds, what every
 ///         database keeps, what two moments are compared, ordered and subtracted by. The positional <see cref="DateTime" />
@@ -34,8 +40,20 @@ namespace Rask.Values;
 ///         are equal when they are of the same type and hold the same instant.
 ///     </para>
 /// </remarks>
-public abstract record Moment : Value
+public partial record Moment : Value
 {
+    /// <summary>Keeps <paramref name="Value" />, in UTC: a moment with no rules of its own.</summary>
+    /// <param name="Value">
+    ///     The moment in UTC; one of <see cref="DateTimeKind.Unspecified" /> is read as UTC too, one of
+    ///     <see cref="DateTimeKind.Local" /> converted from the machine's zone.
+    /// </param>
+#pragma warning disable IDE1006 // PascalCase on purpose: the parameter is the positional Value of every moment
+    public Moment(DateTime Value)
+#pragma warning restore IDE1006
+        : this(Value, null, null, false, null)
+    {
+    }
+
     /// <summary>Keeps <paramref name="Value" />, in UTC, once the bounds the other arguments declare accept it.</summary>
     /// <param name="Value">
     ///     The moment in UTC — the derived record's own positional parameter; one of <see cref="DateTimeKind.Local" /> is
@@ -51,7 +69,9 @@ public abstract record Moment : Value
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="NotBefore" /> is after <paramref name="NotAfter" />.</exception>
     /// <exception cref="UnprocessableContent">A bound refuses the moment.</exception>
 #pragma warning disable IDE1006 // PascalCase on purpose: the declaration reads `Moment(Value, NotAfterNow: true)`
+#pragma warning disable S3427 // both are needed: `new Moment(v)` for a plain one, and named bounds for a derived record — `Moment(Value, NotAfterNow: true)`
     protected Moment(DateTime Value, DateTime? NotBefore = null, DateTime? NotAfter = null, bool NotAfterNow = false, string? Message = null)
+#pragma warning restore S3427
 #pragma warning restore IDE1006
         : base(checkNow: false)
     {
@@ -72,6 +92,14 @@ public abstract record Moment : Value
             Check(Problems(this.Value, InUtc(NotBefore), InUtc(NotAfter), NotAfterNow, Message));
         }
     }
+
+    /// <summary>Now, as <see cref="Clock.Now" /> reads it.</summary>
+    public static Moment Now => new(Clock.Now.UtcDateTime);
+
+    /// <summary>The moment of <paramref name="instant" />.</summary>
+    /// <param name="instant">The instant.</param>
+    /// <returns>The moment.</returns>
+    public static Moment At(DateTimeOffset instant) => new(instant.UtcDateTime);
 
     /// <summary>
     ///     The instant it holds, in UTC (offset zero): THE value — what a database keeps, what two moments are equal,

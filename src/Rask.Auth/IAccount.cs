@@ -34,10 +34,10 @@ public interface IAccount : IUser
     PasswordHash Password { get; }
 
     /// <summary>When the address was confirmed, or <see langword="null" /> while it has not been.</summary>
-    Timestamp? EmailConfirmedAt { get; }
+    Moment? EmailConfirmedAt { get; }
 
     /// <summary>When the password last changed, or <see langword="null" /> when it never has since registering.</summary>
-    Timestamp? PasswordChangedAt { get; }
+    Moment? PasswordChangedAt { get; }
 
     /// <summary>The roles this user holds, such as <c>admin</c>. The principal carries each one.</summary>
     IReadOnlyList<string> Roles { get; }
@@ -69,6 +69,13 @@ public interface IAccount : IUser
     /// </summary>
     /// <returns>The extra claims.</returns>
     IEnumerable<Claim> Claims();
+
+    /// <summary>
+    /// Marks the account deleted — the user's own public <c>Delete()</c>, generated as <c>public new void Delete() =&gt;
+    /// base.Delete();</c> unless the app writes one — called by <c>User.Delete(id)</c> before the account, its sessions and
+    /// its passkeys go, so a <c>Delete()</c> of the app's that checks or records something runs first.
+    /// </summary>
+    void Delete();
 
     /// <summary>Applies a change of the credentials Rask.Auth decided on. Called by Rask.Auth only.</summary>
     /// <param name="write">The change; only Rask.Auth makes one.</param>

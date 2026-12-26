@@ -7,7 +7,7 @@ namespace Rask.Data.Tests;
 /// A table that already exists, whose tenant is a <see cref="Guid" /> kept as TEXT: a string key and a text
 /// <c>TenantId</c> column, as a database another tool made often has it.
 /// </summary>
-public sealed class Branch : Aggregate<string>, IUpdatable, IDeletable, IBelongsTo<GuidShop>
+public sealed class Branch : Aggregate<string>, IBelongsTo<GuidShop>
 {
     private Branch() { }
 
@@ -26,10 +26,12 @@ public sealed class Branch : Aggregate<string>, IUpdatable, IDeletable, IBelongs
         builder.Property(b => b.TenantId).HasConversion<string>().HasMaxLength(64);
         builder.HasIndex(b => new { b.Name, b.TenantId }).IsUnique();
     }
+
+    public new void Delete() => base.Delete();
 }
 
 /// <summary>A market stand of a tenant's, its code unique among every tenant's stands and the ones of none.</summary>
-public sealed class Stand : Aggregate<string>, IUpdatable, IDeletable, IBelongsTo<GuidShop>
+public sealed class Stand : Aggregate<string>, IBelongsTo<GuidShop>
 {
     public const string CodeTaken = "A stand with this code already exists.";
 
@@ -47,6 +49,8 @@ public sealed class Stand : Aggregate<string>, IUpdatable, IDeletable, IBelongsT
         builder.Property(s => s.TenantId).HasConversion<string>().HasMaxLength(64);
         builder.HasIndex(s => s.Code).IsUnique().HasAnnotation(UniqueViolation.MessageAnnotation, CodeTaken);
     }
+
+    public new void Delete() => base.Delete();
 }
 
 /// <summary>
@@ -203,7 +207,7 @@ public sealed class TextTenantTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
         await database.Context.Database.ExecuteSqlAsync(
-            $"INSERT INTO Branches (id, name, tenant_id) VALUES ('b-9', 'Szeged', {Acme.ToString()})", TestContext.Current.CancellationToken);
+            $"INSERT INTO Branches (id, name, tenant_id, version) VALUES ('b-9', 'Szeged', {Acme.ToString()}, 1)", TestContext.Current.CancellationToken);
 
         using (TenantInFlight.Use(Acme))
         {
@@ -222,7 +226,7 @@ public sealed class TextTenantTests : IDisposable
         await using var database = await StartDatabaseAsync();
         await SaveAsync(Acme, "b-1", "Budapest");
         await database.Context.Database.ExecuteSqlAsync(
-            $"INSERT INTO Branches (id, name, tenant_id) VALUES ('b-0', 'Nowhere', NULL)", TestContext.Current.CancellationToken);
+            $"INSERT INTO Branches (id, name, tenant_id, version) VALUES ('b-0', 'Nowhere', NULL, 1)", TestContext.Current.CancellationToken);
 
         List<string> names;
         Exception? updated;
@@ -248,7 +252,7 @@ public sealed class TextTenantTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
         await database.Context.Database.ExecuteSqlAsync(
-            $"INSERT INTO Stands (id, code, tenant_id) VALUES ('s-0', 'K-1', NULL)", TestContext.Current.CancellationToken);
+            $"INSERT INTO Stands (id, code, tenant_id, version) VALUES ('s-0', 'K-1', NULL, 1)", TestContext.Current.CancellationToken);
 
         Exception? refused;
         using (TenantInFlight.Use(Acme))

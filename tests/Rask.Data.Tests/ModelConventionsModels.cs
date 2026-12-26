@@ -11,16 +11,18 @@ namespace Rask.Data.Tests.ModelConventions;
 
 /// <summary>A trolley crates stand on: a delete of one a crate still names is refused in a sentence of the two names.</summary>
 [DisplayName("Kocsi")]
-public sealed class Trolley : Aggregate<Guid>, IDeletable
+public sealed class Trolley : Aggregate<Guid>
 {
     private Trolley() { } // EF materialization
 
     public string Name { get; private set; } = "";
+
+    public new void Delete() => base.Delete();
 }
 
 /// <summary>The crate whose slots start at 12, which is its column's default.</summary>
 [DisplayName("Rekesz")]
-public sealed class InitializedCrate : Aggregate<Guid>, IDeletable
+public sealed class InitializedCrate : Aggregate<Guid>
 {
     private InitializedCrate() { } // EF materialization
 
@@ -30,11 +32,13 @@ public sealed class InitializedCrate : Aggregate<Guid>, IDeletable
     public int Slots { get; private set; } = 12;
 
     public BelongsTo<Trolley> Trolley { get; private set; }
+
+    public new void Delete() => base.Delete();
 }
 
 /// <summary>The same crate, its default in Configure's own SQL.</summary>
 [DisplayName("Rekesz")]
-public sealed class ConfiguredCrate : Aggregate<Guid>, IDeletable
+public sealed class ConfiguredCrate : Aggregate<Guid>
 {
     private ConfiguredCrate() { } // EF materialization
 
@@ -49,6 +53,8 @@ public sealed class ConfiguredCrate : Aggregate<Guid>, IDeletable
     public static void Configure(EntityTypeBuilder<ConfiguredCrate> builder) =>
         builder.Property(c => c.Slots).HasDefaultValueSql("12").ValueGeneratedNever();
 #pragma warning restore RASK177
+
+    public new void Delete() => base.Delete();
 }
 
 /// <summary>A tank's capacity in litres: one value object, two tanks' defaults.</summary>

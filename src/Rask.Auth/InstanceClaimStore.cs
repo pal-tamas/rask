@@ -41,7 +41,7 @@ internal sealed class InstanceClaimStore<TContext, TUser>(
             {
                 Id = AuthInstanceClaim.SingletonId,
                 AdminUserId = userId,
-                ClaimedUtc = Timestamp.At(clock.GetUtcNow()),
+                ClaimedUtc = Moment.At(clock.GetUtcNow()),
             });
 
             try

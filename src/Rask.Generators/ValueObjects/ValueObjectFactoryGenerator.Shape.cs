@@ -153,7 +153,7 @@ public sealed partial class ValueObjectFactoryGenerator
         s.AppendLine(Hidden);
         // A kind of text adds what its input is told (Told).
         var init = Told(value, facets);
-        s.Append("    public static ").Append(FieldShapeType).Append(" __Field => new ").Append(FieldShapeType).Append('(')
+        s.Append("    public static ").Append(Hides(value)).Append(FieldShapeType).Append(" __Field => new ").Append(FieldShapeType).Append('(')
             .Append(string.Join(", ", named)).AppendLine(init.Count > 0 ? ") { " + string.Join(", ", init) + " };" : ");");
     }
 

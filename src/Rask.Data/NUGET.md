@@ -7,9 +7,11 @@ richer than a create, an update or a delete is EF Core exactly as you know it.
 
 - **`Aggregate<TId>` and `Entity<TId>`**: domain-driven design's building blocks as base classes. An entity carries
   `Id`; an aggregate adds domain events. Everything else is a **trait** the class says, an interface beside the base read like a sentence, in any order —
-  `Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable, IDeletable` is the CRUD shape `rask new` scaffolds: `IHasTimestamps`
-  (or `IHasCreatedAt` / `IHasUpdatedAt`), `IVersioned`, `IUpdatable`, `IDeletable` or `ISoftDeletes`,
-  `IBelongsTo<Tenant>`. A bare `Aggregate<Guid>` has none of them. A source generator finds every one and
+  `Aggregate<Guid>` plus three public one-liners (`Create`, `Update`, `Delete`) is the CRUD shape `rask new` scaffolds; it
+  says `IBelongsTo<Tenant>` when it is a tenant's. The stamps are declared, not said (`public Moment CreatedAt { get; }`,
+  `UpdatedAt`, get-only), and every aggregate has a `Version`. A bare `Aggregate<Guid>` has no stamps and no `Delete`. A row
+  that may be archived declares when it was — `public Moment? ArchivedAt { get; }` — and opens
+  `public new void Archive() => base.Archive();` / `Restore()`. A source generator finds every one and
   builds the model, so nothing is scanned or reflected and a trimmed publish cannot quietly drop a table.
 - **Value objects that compare by value**: a record, a record struct, or a class on `ValueObject` an entity holds maps as an
   EF **complex type**, columns on the owner's row. **Strongly-typed ids** get a generated value converter with
@@ -20,17 +22,17 @@ richer than a create, an update or a delete is EF Core exactly as you know it.
   **Every read is untracked and opens and disposes its own context**, which is what makes them safe on a
   page that lives as long as a browser's socket. `AsQueryable()` is a standard `IQueryable<T>` that opens a
   context per execution: hand it to a data grid and it sorts and pages in the database.
-- **A generated `Create` and `Update`**: an aggregate that writes no factory gets `Product.Create(…)` (and `Product.New(…)`),
-  one parameter per stored property, and an `IUpdatable` one with no `Update` gets `Product.Update(id, version, …)`.
+- **`Create`, `Update` and `Delete` opened by one-liners**: `public static Task<Product> Create(CreateRequest r) => Create<Product>(r);`, `public void Update(UpdateRequest r) => base.Update(r);` and `public new void Delete() => base.Delete();` give `Product.Create(…)` (and `Product.New(…)`),
+  one parameter per stored property, `Product.Update(id, version, …)` and `Product.Delete(id, version)`; the mapping is generated at compile time, and an aggregate without an opener has no such entry.
   A form is over an entry — `Form.For(Product.Create)`, `Form.For(Product.Update, id)` — its fields the entry's
   parameters, the edit form filled from the stored aggregate, every rule the aggregate's asked as a field is left.
 - **Writes off the type**: `Product.Create(…)`, `Product.Update(id, version, …)`, `Product.Update(id, p => …)`, each
   operation's entry by its name, `Product.New(…)` then `product.Save()`, and `Product.Delete(id, version)`, which removes
-  the row under `IDeletable` (or stamps `DeletedAt` under `ISoftDeletes`; with neither there is no delete at all). The
-  id is never a form's field; a stale `Version` is refused (`IVersioned`). Each takes an optional `DbContext` to join a
+  the row once the aggregate opens `Delete`; without the opener there is no delete at all (an `ArchivedAt` with an opened `Archive()` / `Restore()` gives `Product.Archive(id, version)` / `Restore` instead, for an administrator, and an archived row is read-only). The
+  id is never a form's field; a stale `Version` is refused (each entry also has an unchecked overload without one, for jobs and event handlers). Each takes an optional `DbContext` to join a
   caller's transaction.
 - **Find, change, Save**: `var order = await Order.Find(id);` loads the aggregate whole (a filtered query by key,
-  so a soft-deleted row is not found: `NotFound` (404), or `null` from `FindOrDefault(id)`), `order.Ship(…)` runs its rule, `await order.Save()` writes only what changed,
+  so an archived row is still found, but not by `Where`: `NotFound` (404), or `null` from `FindOrDefault(id)`), `order.Ship(…)` runs its rule, `await order.Save()` writes only what changed,
   syncs its children by id and refuses a stale `Version`. `Save()` on a new aggregate inserts it.
 - **State stays inside**: a public setter or mutable field on an aggregate, entity or value object is a build
   error with a lightbulb fix (RASK084), and an entity exposing a mutable collection of entities is a warning
@@ -44,8 +46,7 @@ richer than a create, an update or a delete is EF Core exactly as you know it.
   `TestDatabase.FromEnvironment<AppDbContext>("APP_TEST_DB", (o, cs) => o.UseSqlServer(cs))` takes the real database
   server from an environment variable — a database per test, or a shared standing one taken in turns — and skips the
   test where the variable is unset.
-- **Three `ISaveChangesInterceptor`s**: auditing timestamps and versions, **opt-in soft delete** (for an aggregate
-  that says `ISoftDeletes`, a delete becomes a `DeletedAt` stamp behind a global query filter), and **after-commit domain-event publication**
+- **Two `ISaveChangesInterceptor`s**: auditing timestamps and versions (and refusing a write to an archived row), and **after-commit domain-event publication**
   through Rask's events (`Events.Publish`, in the `Rask` package).
 - **`Current` and multi-tenancy**: `Current.Principal`, `Current.Claim(type)` and `Current.IsInRole(role)` answer from a static factory or anywhere
   else with no constructor to inject into, and `Tenant.Current` / `User.Current` are your own tenant and user rows
@@ -57,8 +58,15 @@ richer than a create, an update or a delete is EF Core exactly as you know it.
 ## Use
 
 ```csharp
-public sealed class Product : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
+public sealed partial class Product : Aggregate<Guid>
 {
+    public static Task<Product> Create(CreateRequest r) => Create<Product>(r);
+    public void Update(UpdateRequest r) => base.Update(r);
+    public new void Delete() => base.Delete();
+
+    public Moment CreatedAt { get; }
+    public Moment UpdatedAt { get; }
+
     [Required, MaxLength(200)]
     public string Name { get; private set; } = "";
     public Money Price { get; private set; } = new(0m, "EUR");
@@ -113,9 +121,8 @@ A class that does **not** derive from `Entity<TId>` stays an ordinary EF Core en
 and configurations and use them exactly as before. Registering an `IDbContextFactory<YourContext>` is
 the whole of opting out at the app level.
 
-A delete, `db.Remove(product)`, removes the row — or, for an aggregate that names
-`ISoftDeletes`, stamps `DeletedAt` so the row drops out of queries (a test sees it with `X.IgnoreQueryFilters()`,
-Rask.Testing.Data); a save of an `IVersioned` aggregate against a stale `Version` throws
+A delete, `db.Remove(product)`, removes the row (an aggregate that declares `Moment? ArchivedAt` is archived, not deleted, and
+`Where(…).WithArchived()` brings archived rows back into a read); a save of an aggregate against a stale `Version` throws
 `DbUpdateConcurrencyException`; and any `IEvent` raised on the aggregate is published after the change
 commits.
 

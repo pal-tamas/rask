@@ -46,7 +46,7 @@ public class QueryCodeFixTests
             using Rask;
             using Rask.Data;
 
-            public sealed partial class Driver : Aggregate<int>, IVersioned
+            public sealed partial class Driver : Aggregate<int>
             {
                 public string Name { get; private set; } = "";
                 public void Rename(string name) => Name = name;

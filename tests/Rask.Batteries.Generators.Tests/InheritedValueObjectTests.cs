@@ -20,7 +20,7 @@ public class InheritedValueObjectTests
             private Line() { }
             public string Text { get; private set; } = "";
         }
-        public abstract class Filing : Aggregate<int>, IDeletable
+        public abstract class Filing : Aggregate<int>
         {
             private readonly List<string> _tags = [];
             private readonly List<Line> _lines = [];
@@ -30,6 +30,8 @@ public class InheritedValueObjectTests
             public IReadOnlyList<string> Tags => _tags;
             public IReadOnlyList<Stamp> Stamps { get; private set; } = [];
             public IReadOnlyList<Line> Lines => _lines;
+
+            public new void Delete() => base.Delete();
         }
         public abstract class TaxFiling : Filing
         {

@@ -37,7 +37,7 @@ public sealed record ContactCode
 public readonly record struct ContactRank(int Value);
 
 /// <summary>An adopted table whose name is a value object — and is what the unique rule is over.</summary>
-public sealed class Contact : Aggregate<int>, IUpdatable, IDeletable, IBelongsTo<GuidShop>
+public sealed partial class Contact : Aggregate<int>, IBelongsTo<GuidShop>
 {
     public const string NameTaken = "Ilyen néven már van névjegy.";
     public const string CodeTaken = "This code is already in use.";
@@ -51,6 +51,8 @@ public sealed class Contact : Aggregate<int>, IUpdatable, IDeletable, IBelongsTo
     public ContactCode? Code { get; private set; }
 
     public ContactRank Rank { get; private set; }
+
+    public void Update(UpdateRequest r) => base.Update(r);
 
     public static Contact Named(string name, string? code = null, int rank = 0) =>
         new() { Name = ContactName.Create(name), Code = code is null ? null : ContactCode.Of(code), Rank = new ContactRank(rank) };
@@ -66,6 +68,8 @@ public sealed class Contact : Aggregate<int>, IUpdatable, IDeletable, IBelongsTo
         builder.HasIndex(c => new { c.Name, c.TenantId }).IsUnique().HasAnnotation(UniqueViolation.MessageAnnotation, NameTaken);
         builder.HasIndex(c => c.Code).IsUnique().HasAnnotation(UniqueViolation.MessageAnnotation, CodeTaken);
     }
+
+    public new void Delete() => base.Delete();
 }
 
 /// <summary>The same table as a one-value value object used to be mapped, for the columns to be compared with.</summary>

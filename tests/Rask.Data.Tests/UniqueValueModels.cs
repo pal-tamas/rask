@@ -24,7 +24,7 @@ public sealed partial record RiderLicence(string Value) : Text(Value, MaxLength:
 ///     across every tenant — and a nickname of the same text that is not unique, for the columns to be compared with.
 /// </summary>
 [DisplayName("Courier")]
-public sealed class Rider : Aggregate<Guid>, IUpdatable, IDeletable, IBelongsTo<GuidShop>
+public sealed class Rider : Aggregate<Guid>, IBelongsTo<GuidShop>
 {
     private Rider() { }
 
@@ -49,6 +49,8 @@ public sealed class Rider : Aggregate<Guid>, IUpdatable, IDeletable, IBelongsTo<
         };
 
     public void Rename(string name) => Name = RiderName.Create(name);
+
+    public new void Delete() => base.Delete();
 }
 
 /// <summary>A tenant's concourse, whose gates are numbered within it.</summary>
@@ -123,7 +125,7 @@ public sealed partial record WaitingCompany(string Value) : Text(Value, MaxLengt
 }
 
 /// <summary>A dispatch to a company, which waits until it is sent.</summary>
-public sealed class Dispatch : Aggregate<Guid>, IUpdatable, IBelongsTo<GuidShop>
+public sealed class Dispatch : Aggregate<Guid>, IBelongsTo<GuidShop>
 {
     private Dispatch() { }
 
@@ -159,7 +161,7 @@ public enum BaleState
 }
 
 /// <summary>A tenant's bale, labelled and sealed.</summary>
-public sealed class Bale : Aggregate<Guid>, IUpdatable, IBelongsTo<GuidShop>
+public sealed class Bale : Aggregate<Guid>, IBelongsTo<GuidShop>
 {
     private Bale() { }
 

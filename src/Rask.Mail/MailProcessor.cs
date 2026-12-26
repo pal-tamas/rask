@@ -44,7 +44,7 @@ public sealed partial class MailProcessor<TContext>(
     {
         ArgumentNullException.ThrowIfNull(db);
 
-        var now = Timestamp.Create(utcNow);
+        var now = Moment.Create(utcNow);
 
         var ids = await db.Set<QueuedMail>()
             .Where(m => m.ProcessedAt == null
@@ -66,7 +66,7 @@ public sealed partial class MailProcessor<TContext>(
         ids.Sort();
 
         var token = Guid.NewGuid();
-        var until = Timestamp.At(now.Utc + options.LeaseDuration);
+        var until = Moment.At(now.Utc + options.LeaseDuration);
 
         // Attempts is incremented HERE, not on failure — a send that takes the process down never reaches
         // the failure path, and counting only failures would retry it forever.
@@ -124,7 +124,7 @@ public sealed partial class MailProcessor<TContext>(
                 .ExecuteUpdateAsync(
                     s => s
                         .SetProperty(m => m.ClaimToken, (Guid?)null)
-                        .SetProperty(m => m.ClaimedUntil, (Timestamp?)null)
+                        .SetProperty(m => m.ClaimedUntil, (Moment?)null)
                         .SetProperty(m => m.Attempts, m => m.Attempts - 1),
                     CancellationToken.None)
                 .ConfigureAwait(false);
@@ -281,7 +281,7 @@ public sealed partial class MailProcessor<TContext>(
         {
             var db = await contextFactory.CreateDbContextAsync(CancellationToken.None).ConfigureAwait(false);
             await using var dbScope = db.ConfigureAwait(false);
-            var until = Timestamp.At(timeProvider.GetUtcNow() + options.LeaseDuration);
+            var until = Moment.At(timeProvider.GetUtcNow() + options.LeaseDuration);
             await db.Set<QueuedMail>()
                 .Where(m => m.ClaimToken == lease && m.ProcessedAt == null)
                 .ExecuteUpdateAsync(s => s.SetProperty(m => m.ClaimedUntil, until), CancellationToken.None)
@@ -302,7 +302,7 @@ public sealed partial class MailProcessor<TContext>(
         try
         {
             await DeliverAsync(message, graceToken).ConfigureAwait(false);
-            message.ProcessedAt = Timestamp.At(timeProvider.GetUtcNow());
+            message.ProcessedAt = Moment.At(timeProvider.GetUtcNow());
             message.Error = null;
             Release(message);
             metrics.Sent(timeProvider.GetElapsedTime(startedAt).TotalMilliseconds);
@@ -403,7 +403,7 @@ public sealed partial class MailProcessor<TContext>(
     private void Fail(QueuedMail message, string error)
     {
         message.Error = error;
-        message.RunAt = Timestamp.At(timeProvider.GetUtcNow() + options.RetryDelay(message.Attempts));
+        message.RunAt = Moment.At(timeProvider.GetUtcNow() + options.RetryDelay(message.Attempts));
         Release(message);
     }
 

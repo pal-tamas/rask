@@ -45,7 +45,7 @@ public sealed class OutboxMetricsTests : IDisposable
         await using (var db = NewContext())
         {
             db.Set<OutboxMessage>().Add(
-                OutboxMessage.For("Nothing.Registered.Here", "{}", "Some.Handler:Some.Event", Timestamp.Now));
+                OutboxMessage.For("Nothing.Registered.Here", "{}", "Some.Handler:Some.Event", Moment.Now));
             await db.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
 

@@ -2,8 +2,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Rask.Data.Tests;
 
-/// <summary>An aggregate with no Version that soft-deletes, holding a payload that may be large.</summary>
-public sealed class Satchel : Aggregate<Guid>, IUpdatable, ISoftDeletes
+/// <summary>An aggregate with no Version that deletes, holding a payload that may be large.</summary>
+public sealed class Satchel : Aggregate<Guid>
 {
     private Satchel() { } // EF materialization
 
@@ -15,6 +15,8 @@ public sealed class Satchel : Aggregate<Guid>, IUpdatable, ISoftDeletes
         new() { Name = name, Contents = contents };
 
     public void Rename(string name) => Name = name;
+
+    public new void Delete() => base.Delete();
 }
 
 // `Product.Find(id)` → its own methods → `product.Save()`: the aggregate loaded, changed and written back with
@@ -42,7 +44,7 @@ public sealed class AggregateSaveTests : IDisposable
     }
 
     [Fact]
-    public async Task Find_does_not_return_a_soft_deleted_aggregate()
+    public async Task Find_does_not_return_a_deleted_aggregate()
     {
         await using var database = await StartDatabaseAsync();
         var widget = await GeneratedModelWrites.Create(Widget.Create("anvil"), cancellationToken: TestContext.Current.CancellationToken);
@@ -67,8 +69,8 @@ public sealed class AggregateSaveTests : IDisposable
 
         var stored = await database.Load<Widget>(widget.Id, TestContext.Current.CancellationToken);
         Assert.Equal("mallet", stored!.Name);
-        Assert.Equal(2, stored.Version);
-        Assert.Equal(2, found.Version);
+        Assert.Equal(3, stored.Version.Value);
+        Assert.Equal(3, found.Version.Value);
     }
 
     [Fact]
@@ -140,35 +142,6 @@ public sealed class AggregateSaveTests : IDisposable
     }
 
     [Fact]
-    public async Task Save_of_a_versioned_row_soft_deleted_since_it_was_found_is_a_concurrency_conflict()
-    {
-        await using var database = await StartDatabaseAsync();
-        var widget = await GeneratedModelWrites.Create(Widget.Create("anvil"), cancellationToken: TestContext.Current.CancellationToken);
-        var found = (await Widget.Find(widget.Id, cancellationToken: TestContext.Current.CancellationToken))!;
-        await Widget.Delete(widget.Id, cancellationToken: TestContext.Current.CancellationToken);
-
-        found.Rename("hammer");
-        await Assert.ThrowsAsync<Stale>(() => found.Save(cancellationToken: TestContext.Current.CancellationToken));
-
-        Assert.Equal("anvil", Assert.Single(await Widget.IgnoreQueryFilters()).Name);
-    }
-
-    [Fact]
-    public async Task Save_of_an_unversioned_row_soft_deleted_since_it_was_found_throws_KeyNotFound()
-    {
-        await using var database = await StartDatabaseAsync();
-        var satchel = Satchel.Holding("kit", [1, 2, 3]);
-        await satchel.Save(cancellationToken: TestContext.Current.CancellationToken);
-        var found = (await Satchel.Find(satchel.Id, cancellationToken: TestContext.Current.CancellationToken))!;
-        await Satchel.Delete(satchel.Id, cancellationToken: TestContext.Current.CancellationToken);
-
-        found.Rename("bag");
-        await Assert.ThrowsAnyAsync<NotFound>(() => found.Save(cancellationToken: TestContext.Current.CancellationToken));
-
-        Assert.Equal("kit", Assert.Single(await Satchel.IgnoreQueryFilters()).Name);
-    }
-
-    [Fact]
     public async Task Save_of_a_row_deleted_outright_since_it_was_found_is_a_concurrency_conflict_not_an_insert()
     {
         await using var database = await StartDatabaseAsync();
@@ -227,7 +200,7 @@ public sealed class AggregateSaveTests : IDisposable
 
         Assert.Equal(1, Selects());
         Assert.Equal("hammer", (await database.Load<Widget>(widget.Id, TestContext.Current.CancellationToken))!.Name);
-        Assert.Equal(1, found.Version);
+        Assert.Equal(2, found.Version.Value);
     }
 
     [Fact]
@@ -245,7 +218,7 @@ public sealed class AggregateSaveTests : IDisposable
 
         Assert.Equal(1, Selects());
         Assert.Equal("mallet", (await database.Load<Widget>(widget.Id, TestContext.Current.CancellationToken))!.Name);
-        Assert.Equal(2, found.Version);
+        Assert.Equal(3, found.Version.Value);
     }
 
     [Fact]
@@ -260,9 +233,9 @@ public sealed class AggregateSaveTests : IDisposable
         found.Rename("bag");
         await found.Save(cancellationToken: TestContext.Current.CancellationToken);
 
-        // The other SELECT asks whether the unversioned row is still there, by its key alone.
+        // Find's is the only SELECT: the save writes by the key it holds.
         Assert.Equal(1, _log.Texts.Count(t => t.Contains("\"contents\"", StringComparison.Ordinal) && t.TrimStart().StartsWith("SELECT", StringComparison.Ordinal)));
-        Assert.Equal(2, Selects());
+        Assert.Equal(1, Selects());
         Assert.Equal("bag", (await database.Load<Satchel>(satchel.Id, TestContext.Current.CancellationToken))!.Name);
     }
 
@@ -326,7 +299,7 @@ public sealed class AggregateSaveTests : IDisposable
 
         var stored = await database.Load<Basket>(basket.Id, TestContext.Current.CancellationToken);
         Assert.Equal([("pear", 1)], stored!.Lines.Select(l => (l.Product, l.Quantity)));
-        Assert.Equal(1, stored.Version);
+        Assert.Equal(2, stored.Version.Value);
     }
 
     [Fact]
@@ -343,23 +316,6 @@ public sealed class AggregateSaveTests : IDisposable
 
         Assert.Equal("hammer", (await database.Load<Widget>(widget.Id, TestContext.Current.CancellationToken))!.Name);
         Assert.Single(await Widget.IgnoreQueryFilters());
-    }
-
-    [Fact]
-    public async Task Find_and_Delete_read_the_row_once_and_stamp_a_soft_deleting_one()
-    {
-        await using var database = await StartDatabaseAsync();
-        var widget = await GeneratedModelWrites.Create(Widget.Create("anvil"), cancellationToken: TestContext.Current.CancellationToken);
-        _log.Clear();
-
-        var found = (await Widget.Find(widget.Id, cancellationToken: TestContext.Current.CancellationToken))!;
-        found.Delete();
-        await found.Save(cancellationToken: TestContext.Current.CancellationToken);
-
-        Assert.Equal(1, Selects());
-        var stored = Assert.Single(await Widget.IgnoreQueryFilters());
-        Assert.NotNull(stored.DeletedAt);
-        Assert.Equal("anvil", stored.Name);
     }
 
     [Fact]
@@ -391,18 +347,6 @@ public sealed class AggregateSaveTests : IDisposable
         await Assert.ThrowsAsync<Stale>(() => { mine.Delete(); return mine.Save(cancellationToken: TestContext.Current.CancellationToken); });
 
         Assert.Equal("theirs", (await database.Load<Widget>(widget.Id, TestContext.Current.CancellationToken))!.Name);
-    }
-
-    [Fact]
-    public async Task Delete_of_an_unversioned_row_soft_deleted_since_it_was_found_throws_KeyNotFound()
-    {
-        await using var database = await StartDatabaseAsync();
-        var satchel = Satchel.Holding("kit", [1]);
-        await satchel.Save(cancellationToken: TestContext.Current.CancellationToken);
-        var found = (await Satchel.Find(satchel.Id, cancellationToken: TestContext.Current.CancellationToken))!;
-        await Satchel.Delete(satchel.Id, cancellationToken: TestContext.Current.CancellationToken);
-
-        await Assert.ThrowsAnyAsync<NotFound>(() => { found.Delete(); return found.Save(cancellationToken: TestContext.Current.CancellationToken); });
     }
 
     [Fact]

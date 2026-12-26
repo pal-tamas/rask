@@ -107,9 +107,9 @@ public sealed class QueriedGetterTests : IDisposable
         using var bound = database.Bind();
         var (sourced, loose) = await SavePickupsAsync(database);
 
-        await Pickup.Rename(sourced, 0, "ann-marie", Token);
-        await Pickup.Rename(loose, 0, "bob-ross", Token);
-        await Pickup.Detach(loose, 1, Token);
+        await Pickup.Rename(sourced, new RowVersion(1), "ann-marie", Token);
+        await Pickup.Rename(loose, new RowVersion(1), "bob-ross", Token);
+        await Pickup.Detach(loose, new RowVersion(2), Token);
 
         var named = await Pickup.AsQueryable().Where(p => p.Sourced).OrderBy(p => p.Driver).Select(p => p.Driver).ToListAsync(Token);
         var unnamed = await database.Context.Set<Pickup>().Where(p => !p.Sourced).OrderBy(p => p.Driver).Select(p => p.Driver).ToListAsync(Token);
@@ -121,7 +121,7 @@ public sealed class QueriedGetterTests : IDisposable
         Assert.Equal(["bob-ross"], unnamed);
         Assert.Equal(["ann-marie", "bob-ross"], edited);
         Assert.Equal(["ann-marie"], both);
-        Assert.Equal([("ann-marie", 1, true), ("bob-ross", 2, true), ("cid", 0, false)], versions.Select(static v => (v.Driver, v.Version, v.Edited)));
+        Assert.Equal([("ann-marie", 2, true), ("bob-ross", 3, true), ("cid", 1, false)], versions.Select(static v => (v.Driver, v.Version.Value, v.Edited)));
     }
 
     [Fact]
@@ -155,13 +155,13 @@ public sealed class QueriedGetterTests : IDisposable
         var unnamed = Pickup.Of("", source);
         await unnamed.Save(cancellationToken: Token);
 
-        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => Pickup.Detach(unnamed.Id, 0, Token));
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => Pickup.Detach(unnamed.Id, new RowVersion(1), Token));
         var orphan = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => Pickup.Of("", null).Save(cancellationToken: Token));
 
         var stored = Assert.Single(await Pickup.Where(p => p.Driver == ""));
         Assert.True(stored.Sourced);
         Assert.False(stored.Edited);
-        Assert.Equal(0, stored.Version);
+        Assert.Equal(new RowVersion(1), stored.Version);
         Assert.NotNull(refused);
         Assert.NotNull(orphan);
         Assert.Single(await Pickup.Where(p => p.Sourced));

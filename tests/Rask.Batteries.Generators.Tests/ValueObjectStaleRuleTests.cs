@@ -28,10 +28,15 @@ public class ValueObjectStaleRuleTests
 
     private const string Holder = """
 
-        public sealed class Product : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable
+        public sealed class Product : Aggregate<Guid>
         {
+            public Moment CreatedAt { get; }
+            public Moment UpdatedAt { get; }
+
             private Product() { }
             public Sku Sku { get; private set; } = new(default!);
+
+            public new void Delete() => base.Delete();
         }
         """;
 
@@ -131,10 +136,15 @@ public class ValueObjectStaleRuleTests
 
         var diagnostics = Rask132(source, """
 
-            public sealed class Product : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable
+            public sealed class Product : Aggregate<Guid>
             {
+                public Moment CreatedAt { get; }
+                public Moment UpdatedAt { get; }
+
                 private Product() { }
                 public Sku Sku { get; private set; } = Sku.Create("A-1");
+
+                public new void Delete() => base.Delete();
             }
             """);
 
@@ -170,11 +180,16 @@ public class ValueObjectStaleRuleTests
             """,
             """
 
-            public sealed class Product : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable
+            public sealed class Product : Aggregate<Guid>
             {
+                public Moment CreatedAt { get; }
+                public Moment UpdatedAt { get; }
+
                 private Product() { }
                 public Money Price { get; private set; } = new(0, "EUR");
                 public static string Validate(int value) => "";
+
+                public new void Delete() => base.Delete();
             }
             """);
 
@@ -202,18 +217,28 @@ public class ValueObjectStaleRuleTests
             """,
             """
 
-            public sealed class Product : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable
+            public sealed class Product : Aggregate<Guid>
             {
+                public Moment CreatedAt { get; }
+                public Moment UpdatedAt { get; }
+
                 private readonly List<ProductLine> _lines = [];
                 private Product() { }
                 public Sku Sku { get; private set; } = new("");
                 public Size Size { get; private set; } = new(new(""), 0);
                 public IReadOnlyList<ProductLine> Lines => _lines;
+
+                public new void Delete() => base.Delete();
             }
-            public sealed class Bundle : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable
+            public sealed class Bundle : Aggregate<Guid>
             {
+                public Moment CreatedAt { get; }
+                public Moment UpdatedAt { get; }
+
                 private Bundle() { }
                 public Sku Sku { get; private set; } = new("");
+
+                public new void Delete() => base.Delete();
             }
             public sealed class ProductLine : Entity<Guid>
             {

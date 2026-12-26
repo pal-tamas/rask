@@ -118,7 +118,7 @@ public sealed class QueuePanelTests
 
         await using (var db = h.NewContext())
         {
-            db.Set<OutboxMessage>().Add(OutboxMessage.For("Some.Event", "{}", "Some.Handler:Some.Event", Timestamp.Create(occurred)));
+            db.Set<OutboxMessage>().Add(OutboxMessage.For("Some.Event", "{}", "Some.Handler:Some.Event", Moment.Create(occurred)));
             await db.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
 
@@ -139,11 +139,11 @@ public sealed class QueuePanelTests
         var max = h.Get<OutboxOptions>().MaxAttempts;
         await using (var db = h.NewContext())
         {
-            db.Set<OutboxMessage>().Add(OutboxMessage.For("Some.Event", "{}", "Some.Handler:Some.Event", Timestamp.Create(occurred)));
+            db.Set<OutboxMessage>().Add(OutboxMessage.For("Some.Event", "{}", "Some.Handler:Some.Event", Moment.Create(occurred)));
             await db.SaveChangesAsync(TestContext.Current.CancellationToken);
             await db.Set<OutboxMessage>().ExecuteUpdateAsync(
                 s => s.SetProperty(m => m.Attempts, max).SetProperty(m => m.Error, "boom")
-                    .SetProperty(m => m.NextAttemptAt, Timestamp.Create(occurred.AddDays(60))),
+                    .SetProperty(m => m.NextAttemptAt, Moment.Create(occurred.AddDays(60))),
                 TestContext.Current.CancellationToken);
         }
 
@@ -154,7 +154,7 @@ public sealed class QueuePanelTests
         Assert.Equal(1, retried);
         Assert.Equal(0, message.Attempts);
         Assert.Null(message.NextAttemptAt);
-        Assert.Equal(Timestamp.Create(occurred), message.OccurredAt);
+        Assert.Equal(Moment.Create(occurred), message.OccurredAt);
     }
 
     [Fact]
@@ -165,8 +165,8 @@ public sealed class QueuePanelTests
         var next = now.AddMinutes(2);
         await using (var db = h.NewContext())
         {
-            var message = OutboxMessage.For("Some.Event", "{}", "Some.Handler:Some.Event", Timestamp.Create(now.AddMinutes(-1)));
-            message.Failed("boom", Timestamp.Create(next));
+            var message = OutboxMessage.For("Some.Event", "{}", "Some.Handler:Some.Event", Moment.Create(now.AddMinutes(-1)));
+            message.Failed("boom", Moment.Create(next));
             db.Set<OutboxMessage>().Add(message);
             await db.SaveChangesAsync(TestContext.Current.CancellationToken);
         }

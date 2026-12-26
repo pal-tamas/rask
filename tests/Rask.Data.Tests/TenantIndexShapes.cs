@@ -36,6 +36,9 @@ public sealed class CorncribRow
     public Guid? TenantId { get; set; }
 
     public string Name { get; set; } = "";
+
+    // The version the aggregate already had: the migration adds the index alone.
+    public int Version { get; set; } = 1;
 }
 
 /// <summary>The tannery's table as an older release mapped it, its unique index as it is today.</summary>
@@ -46,6 +49,9 @@ public sealed class TanneryRow
     public Guid? TenantId { get; set; }
 
     public string Name { get; set; } = "";
+
+    // The version the aggregate already had: the migration adds the index alone.
+    public int Version { get; set; } = 1;
 }
 
 /// <summary>The app's context, which writes no tenant index: the corncrib and the tannery, by Rask's conventions.</summary>

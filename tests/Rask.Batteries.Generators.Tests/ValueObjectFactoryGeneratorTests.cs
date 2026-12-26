@@ -42,8 +42,11 @@ public class ValueObjectFactoryGeneratorTests
         """;
 
     private const string Holder = """
-        public sealed class Delivery : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable
+        public sealed class Delivery : Aggregate<Guid>
         {
+            public Moment CreatedAt { get; }
+            public Moment UpdatedAt { get; }
+
             private Delivery() { }
             public DriverName Driver { get; private set; } = DriverName.Create("x");
             public DriverName? Mate { get; private set; }
@@ -51,6 +54,8 @@ public class ValueObjectFactoryGeneratorTests
             public Pieces Count { get; private set; } = Pieces.Create(0);
             public InvoiceDay? Invoiced { get; private set; }
             public FuelingMoment At { get; private set; } = FuelingMoment.Create(new DateTime(2026, 1, 1));
+
+            public new void Delete() => base.Delete();
         }
         """;
 
@@ -114,10 +119,14 @@ public class ValueObjectFactoryGeneratorTests
 
         var generated = run.GeneratedSource(name + ".Value.g.cs");
 
+        // A record declared from Moment or Day hides the base's own Create and CreateOptional, which Moment and Day have
+        // as they are held as they are.
+        var hides = name is "InvoiceDay" or "FuelingMoment" ? "new " : "";
+
         Assert.Empty(run.GeneratedCompileErrors());
-        Assert.Contains($"public static {name} Create({parameters}, string? field = null)", generated, StringComparison.Ordinal);
+        Assert.Contains($"public static {hides}{name} Create({parameters}, string? field = null)", generated, StringComparison.Ordinal);
         Assert.Contains($"public static bool TryCreate({parameters}, [global::System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out {name}? result,", generated, StringComparison.Ordinal);
-        Assert.Contains($"public static {name}? CreateOptional({optional}, string? field = null)", generated, StringComparison.Ordinal);
+        Assert.Contains($"public static {hides}{name}? CreateOptional({optional}, string? field = null)", generated, StringComparison.Ordinal);
         Assert.Contains("= new " + name + "(", generated, StringComparison.Ordinal);
     }
 
@@ -164,6 +173,35 @@ public class ValueObjectFactoryGeneratorTests
         Assert.DoesNotContain("__Problems", range, StringComparison.Ordinal);
     }
 
+    // Moment and Day are held as they are, with Create, Parse, Check and the rest of their own: a record declared from
+    // either hides each one it shares by signature, so the build says nothing of it, and a call on the record binds to
+    // the record's own, never ambiguously to the base's.
+    [Fact]
+    public void A_record_declared_from_moment_or_day_hides_their_own_members_without_a_warning()
+    {
+        var run = Run(ValueObjects + """
+            public static class Use
+            {
+                public static FuelingMoment Made(DateTime at) => FuelingMoment.TryCreate(at, out var made, out _) ? made : FuelingMoment.Parse("2026-01-01T00:00:00Z");
+                public static InvoiceDay Due(DateOnly on) => InvoiceDay.CreateOptional(on) ?? InvoiceDay.Create(on);
+                public static Moment Plain(DateTime at) => Moment.TryCreate(at, out var made, out _) ? made : Moment.Now;
+                public static bool Earlier(FuelingMoment a, FuelingMoment b) => a < b;
+            }
+            """);
+
+        var generated = run.RunResult.Results.SelectMany(static r => r.GeneratedSources)
+            .Select(static g => CSharpSyntaxTree.ParseText(g.SourceText, new CSharpParseOptions(LanguageVersion.Latest), path: g.HintName));
+        var warnings = run.Compilation.AddSyntaxTrees(generated).GetDiagnostics(TestContext.Current.CancellationToken)
+            .Where(static d => d.Id is "CS0108" or "CS0109" or "CS0114" or "CS0121" or "CS8197")
+            .Select(static d => d.ToString())
+            .ToList();
+
+        Assert.Empty(run.GeneratedCompileErrors());
+        Assert.Empty(warnings);
+        Assert.Contains("public static new FuelingMoment FromLocal(", run.GeneratedSource("FuelingMoment.Value.g.cs"), StringComparison.Ordinal);
+        Assert.Contains("public static new InvoiceDay Parse(", run.GeneratedSource("InvoiceDay.Value.g.cs"), StringComparison.Ordinal);
+    }
+
     [Fact]
     public void A_moment_and_a_day_are_read_from_text_and_a_record_s_own_Parse_is_kept()
     {
@@ -181,7 +219,7 @@ public class ValueObjectFactoryGeneratorTests
         var due = run.GeneratedSource("DueOn.Value.g.cs");
 
         Assert.Empty(run.GeneratedCompileErrors());
-        Assert.Contains("public static SentAt Parse(string text, string? format = null, string? field = null) =>", sent, StringComparison.Ordinal);
+        Assert.Contains("public static new SentAt Parse(string text, string? format = null, string? field = null) =>", sent, StringComparison.Ordinal);
         Assert.Contains("GeneratedValueRules.TryParseMoment(text, format, out var __read)", sent, StringComparison.Ordinal);
         Assert.Contains("GeneratedValueRules.ParseDay(text, format)", due, StringComparison.Ordinal);
         Assert.DoesNotContain("Parse(", run.GeneratedSource("Seats.Value.g.cs"), StringComparison.Ordinal);
@@ -196,8 +234,11 @@ public class ValueObjectFactoryGeneratorTests
             using Rask.Values;
             namespace Shop;
 
-            public sealed class Reminder : Aggregate<System.Guid>, IHasTimestamps, IVersioned, IDeletable
+            public sealed class Reminder : Aggregate<System.Guid>
             {
+                public Moment CreatedAt { get; }
+                public Moment UpdatedAt { get; }
+
                 private Reminder() { }
                 public SentAt Sent { get; private set; } = SentAt.Create(new System.DateTime(2026, 1, 1));
                 public DueOn? Due { get; private set; }
@@ -205,6 +246,8 @@ public class ValueObjectFactoryGeneratorTests
                 public Window? Open { get; private set; }
                 public System.DateTime Plain { get; private set; }
                 public System.DateOnly? PlainDay { get; private set; }
+
+                public new void Delete() => base.Delete();
             }
 
             public sealed partial record SentAt(System.DateTime Value) : Moment(Value);
@@ -535,6 +578,31 @@ public class ValueObjectFactoryGeneratorTests
         Assert.Empty(none);
     }
 
+    [Theory]
+    [InlineData("public static Moment At() => new Moment(System.DateTime.UtcNow);")]
+    [InlineData("public static Day On() => new(new System.DateOnly(2026, 1, 1));")]
+    [InlineData("public static Moment Later(Moment m) => m with { };")]
+    public async Task Rasks_own_Moment_and_Day_are_made_with_new_and_told_nothing(string elsewhere)
+    {
+        var diagnostics = await ModelStateAnalyzerHarness.RunAsync(
+            new ValueObjectCreationAnalyzer(), Plate.Replace("ELSEWHERE", elsewhere, StringComparison.Ordinal));
+
+        var none = diagnostics;
+
+        Assert.Empty(none);
+    }
+
+    [Fact]
+    public async Task A_moment_of_the_apps_own_made_with_new_is_still_RASK127()
+    {
+        var source = Plate.Replace("ELSEWHERE", "public static Fuelled Make() => new Fuelled(System.DateTime.UtcNow);", StringComparison.Ordinal)
+            + "\npublic sealed partial record Fuelled(System.DateTime Value) : Moment(Value, NotAfterNow: true);\n";
+
+        var diagnostics = await ModelStateAnalyzerHarness.RunAsync(new ValueObjectCreationAnalyzer(), source);
+
+        Assert.Equal("RASK127", Assert.Single(diagnostics).Id);
+    }
+
     [Fact]
     public async Task An_entitys_getter_that_is_a_new_is_read_by_a_query_and_not_RASK127_but_its_method_is()
     {
@@ -678,8 +746,11 @@ public class ValueObjectFactoryGeneratorTests
         public enum Kind { A, B }
         public readonly record struct CustomerId(Guid Value);
         public sealed partial record DriverName(string Value) : Text(Value, MaxLength: 100);
-        public sealed class Delivery : Aggregate<Guid>, IHasTimestamps, IVersioned
+        public sealed class Delivery : Aggregate<Guid>
         {
+            public Moment CreatedAt { get; }
+            public Moment UpdatedAt { get; }
+
             private Delivery() { }
             public string Note { get; private set; } = "";
             public decimal? Litres { get; private set; }

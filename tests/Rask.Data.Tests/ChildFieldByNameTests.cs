@@ -18,9 +18,11 @@ public sealed class CaseNote : Entity<int>
 /// as a read-only view.
 /// </summary>
 /// <typeparam name="TSelf">The aggregate deriving from it.</typeparam>
-public abstract class Casebook<TSelf> : Aggregate<int>, IDeletable
+public abstract class Casebook<TSelf> : Aggregate<int>
     where TSelf : Casebook<TSelf>
 {
+    public new void Delete() => base.Delete();
+
     private readonly List<CaseNote> _items = [];
 
     public string Title { get; private set; } = "";
@@ -61,7 +63,7 @@ public sealed class LogbookEntry : Entity<int>
 }
 
 /// <summary>An aggregate holding its own children in a field EF Core cannot match to the property by name.</summary>
-public sealed class Logbook : Aggregate<int>, IDeletable
+public sealed class Logbook : Aggregate<int>
 {
     private readonly List<LogbookEntry> _records = [];
 
@@ -80,6 +82,8 @@ public sealed class Logbook : Aggregate<int>, IDeletable
     }
 
     public static void Configure(EntityTypeBuilder<Logbook> builder) => builder.ToTable("Logbooks");
+
+    public new void Delete() => base.Delete();
 }
 
 /// <summary>

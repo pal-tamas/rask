@@ -5,8 +5,11 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 namespace Rask.Data.Tests;
 
 /// <summary>Referenced by a row the model maps: the relationship says what a refused delete means.</summary>
-public sealed class Trailer : Aggregate<int>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
+public sealed class Trailer : Aggregate<int>
 {
+    public global::Rask.Values.Moment CreatedAt { get; }
+    public global::Rask.Values.Moment UpdatedAt { get; }
+
     public const string OnADocket = "A pótkocsi nem törölhető, mert szállítólevél hivatkozik rá. Előbb törölje a rá hivatkozó tételeket, vagy állítsa át őket máshová.";
 
     private Trailer() { }
@@ -19,20 +22,30 @@ public sealed class Trailer : Aggregate<int>, IHasTimestamps, IVersioned, IUpdat
         builder.HasMany<Docket>().WithOne()
             .HasForeignKey(d => d.TrailerId)
             .OnDelete(DeleteBehavior.Restrict, OnADocket);
+
+    public new void Delete() => base.Delete();
 }
 
-public sealed class Docket : Aggregate<int>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
+public sealed class Docket : Aggregate<int>
 {
+    public global::Rask.Values.Moment CreatedAt { get; }
+    public global::Rask.Values.Moment UpdatedAt { get; }
+
     private Docket() { }
 
     public int TrailerId { get; private set; }
 
     public static Docket For(int trailerId) => new() { TrailerId = trailerId };
+
+    public new void Delete() => base.Delete();
 }
 
 /// <summary>Referenced by a table the model does not map: no names to say, so the neutral sentence.</summary>
-public sealed class Tractor : Aggregate<int>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
+public sealed class Tractor : Aggregate<int>
 {
+    public global::Rask.Values.Moment CreatedAt { get; }
+    public global::Rask.Values.Moment UpdatedAt { get; }
+
     public const string InUse = ModelSentences.InUseMessage;
 
     private Tractor() { }
@@ -40,11 +53,16 @@ public sealed class Tractor : Aggregate<int>, IHasTimestamps, IVersioned, IUpdat
     public string Plate { get; private set; } = "";
 
     public static Tractor Plated(string plate) => new() { Plate = plate };
+
+    public new void Delete() => base.Delete();
 }
 
 /// <summary>Referenced, and says nothing about it.</summary>
-public sealed class Garage : Aggregate<int>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
+public sealed class Garage : Aggregate<int>
 {
+    public global::Rask.Values.Moment CreatedAt { get; }
+    public global::Rask.Values.Moment UpdatedAt { get; }
+
     private Garage() { }
 
     public string Name { get; private set; } = "";
@@ -53,20 +71,30 @@ public sealed class Garage : Aggregate<int>, IHasTimestamps, IVersioned, IUpdata
 
     public static void Configure(EntityTypeBuilder<Garage> builder) =>
         builder.HasMany<Bay>().WithOne().HasForeignKey(b => b.GarageId).OnDelete(DeleteBehavior.Restrict);
+
+    public new void Delete() => base.Delete();
 }
 
-public sealed class Bay : Aggregate<int>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
+public sealed class Bay : Aggregate<int>
 {
+    public global::Rask.Values.Moment CreatedAt { get; }
+    public global::Rask.Values.Moment UpdatedAt { get; }
+
     private Bay() { }
 
     public int GarageId { get; private set; }
 
     public static Bay In(int garageId) => new() { GarageId = garageId };
+
+    public new void Delete() => base.Delete();
 }
 
 /// <summary>Two relationships with a sentence each, and one without: SQLite cannot say which refused.</summary>
-public sealed class Yard : Aggregate<int>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
+public sealed class Yard : Aggregate<int>
 {
+    public global::Rask.Values.Moment CreatedAt { get; }
+    public global::Rask.Values.Moment UpdatedAt { get; }
+
     public const string HasAGate = "The yard still has a gate.";
     public const string HasAFence = "The yard still has a fence.";
     public const string OnAShed = "The yard cannot be deleted: a shed refers to it. Delete or change that shed first.";
@@ -83,60 +111,51 @@ public sealed class Yard : Aggregate<int>, IHasTimestamps, IVersioned, IUpdatabl
         builder.HasMany<Fence>().WithOne().HasForeignKey(f => f.YardId).OnDelete(DeleteBehavior.Restrict, HasAFence);
         builder.HasMany<Shed>().WithOne().HasForeignKey(s => s.YardId).OnDelete(DeleteBehavior.Restrict);
     }
+
+    public new void Delete() => base.Delete();
 }
 
 /// <summary>On a yard through a relationship with no sentence of its own.</summary>
-public sealed class Shed : Aggregate<int>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
+public sealed class Shed : Aggregate<int>
 {
+    public global::Rask.Values.Moment CreatedAt { get; }
+    public global::Rask.Values.Moment UpdatedAt { get; }
+
     private Shed() { }
 
     public int YardId { get; private set; }
 
     public static Shed Of(int yardId) => new() { YardId = yardId };
+
+    public new void Delete() => base.Delete();
 }
 
-public sealed class Gate : Aggregate<int>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
+public sealed class Gate : Aggregate<int>
 {
+    public global::Rask.Values.Moment CreatedAt { get; }
+    public global::Rask.Values.Moment UpdatedAt { get; }
+
     private Gate() { }
 
     public int YardId { get; private set; }
 
     public static Gate Of(int yardId) => new() { YardId = yardId };
+
+    public new void Delete() => base.Delete();
 }
 
-public sealed class Fence : Aggregate<int>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
+public sealed class Fence : Aggregate<int>
 {
+    public global::Rask.Values.Moment CreatedAt { get; }
+    public global::Rask.Values.Moment UpdatedAt { get; }
+
     private Fence() { }
 
     public int YardId { get; private set; }
 
     public static Fence Of(int yardId) => new() { YardId = yardId };
-}
 
-/// <summary>Soft-deleted: the row stays, so the database is never asked.</summary>
-public sealed class Forwarder : Aggregate<int>, IHasTimestamps, IVersioned, IUpdatable, ISoftDeletes
-{
-    public const string HasAnAgreement = "The forwarder still has an agreement.";
-
-    private Forwarder() { }
-
-    public string Name { get; private set; } = "";
-
-    public static Forwarder Named(string name) => new() { Name = name };
-
-    public static void Configure(EntityTypeBuilder<Forwarder> builder) =>
-        builder.HasMany<Agreement>().WithOne()
-            .HasForeignKey(a => a.ForwarderId)
-            .OnDelete(DeleteBehavior.Restrict, HasAnAgreement);
-}
-
-public sealed class Agreement : Aggregate<int>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
-{
-    private Agreement() { }
-
-    public int ForwarderId { get; private set; }
-
-    public static Agreement With(int forwarderId) => new() { ForwarderId = forwarderId };
+    public new void Delete() => base.Delete();
 }
 
 /// <summary>
@@ -453,20 +472,6 @@ public sealed class ReferencedDeleteTests : IDisposable
             () => Badge.Numbered("A-1").Save(cancellationToken: Cancellation));
 
         Assert.Equal([Badge.SerialTaken], refused.Errors["Serial"]);
-    }
-
-    [Fact]
-    public async Task A_soft_deleted_row_is_never_refused_because_the_database_is_not_asked()
-    {
-        await using var database = await StartDatabaseAsync();
-        var forwarder = Forwarder.Named("Acme");
-        await forwarder.Save(cancellationToken: Cancellation);
-        await Agreement.With(forwarder.Id).Save(cancellationToken: Cancellation);
-
-        await Forwarder.Delete(forwarder.Id, cancellationToken: Cancellation);
-
-        Assert.Equal(0, await Forwarder.Count(c => c.Name == "Acme", Cancellation));
-        Assert.Equal(1, await Agreement.Count(a => a.ForwarderId == forwarder.Id, Cancellation));
     }
 
     [Fact]

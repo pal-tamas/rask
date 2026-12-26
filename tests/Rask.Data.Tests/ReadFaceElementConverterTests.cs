@@ -18,7 +18,7 @@ public enum SkidHandling
 /// An aggregate holding three collections of values whose ELEMENT is read through a converter: one-value value
 /// objects, enums stored as their names, and strings sealed by the app's own converter.
 /// </summary>
-public sealed class Skid : Aggregate<int>, IDeletable
+public sealed class Skid : Aggregate<int>
 {
     private readonly List<SkidBarcode> _barcodes = [];
     private readonly List<SkidHandling> _handling = [];
@@ -49,6 +49,8 @@ public sealed class Skid : Aggregate<int>, IDeletable
         builder.PrimitiveCollection(c => c.Handling).HasField("_handling").ElementType().HasConversion<string>();
         builder.PrimitiveCollection(c => c.Seals).HasField("_seals").ElementType().HasConversion(CofferConverters.Sealed);
     }
+
+    public new void Delete() => base.Delete();
 }
 
 /// <summary>

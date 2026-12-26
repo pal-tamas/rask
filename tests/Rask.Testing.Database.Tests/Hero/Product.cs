@@ -11,19 +11,20 @@ public sealed partial record UnitPrice(decimal Value)
 
 // The aggregate is the table, and each method is one write.
 public sealed class Product
-    : Aggregate<ProductId>, IHasTimestamps, IVersioned, IDeletable
+    : Aggregate<ProductId>
 {
     // A refusal says its sentence, with its HTTP kind (409).
     public const string KeepsItsPrice =
         "A discontinued product keeps its price.";
 
+    public Moment CreatedAt { get; }  // stamped by Rask
     public ProductName Name { get; private set; }
     public UnitPrice Price { get; private set; }
     public bool Discontinued { get; private set; }
 
     // The factory: Product.Create(…) saves what it makes.
-    private static Product Create(ProductName n, UnitPrice p) =>
-        new() { Name = n, Price = p };
+    public static Task<Product> Create(ProductName n, UnitPrice p) =>
+        Create<Product>(() => new Product { Name = n, Price = p });
 
     public void Reprice(UnitPrice price)
     {
@@ -32,4 +33,7 @@ public sealed class Product
     }
 
     public void Discontinue() => Discontinued = true;
+
+    // It may be deleted: Product.Delete(id, version).
+    public new void Delete() => base.Delete();
 }

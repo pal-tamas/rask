@@ -44,6 +44,18 @@ internal sealed record ReadShape(
     public EquatableArray<ReadGetter> Getters { get; init; } = new([]);
 
     /// <summary>
+    ///     Whether the source is an archivable aggregate that opens both <c>Archive()</c> and <c>Restore()</c>, so it gets the
+    ///     generated <c>Archive</c> / <c>Restore</c> and its face is an <c>IArchivableRow</c> a list row's menu archives and restores.
+    /// </summary>
+    public bool Archives { get; init; }
+
+    /// <summary>Whether the source declares an <c>ArchivedAt</c>, so its reads take <c>Archived()</c> and <c>WithArchived()</c>.</summary>
+    public bool Archivable { get; init; }
+
+    /// <summary>Whether the source has a <c>Version</c>, which its <c>Archive</c> and <c>Restore</c> take.</summary>
+    public bool Versioned { get; init; }
+
+    /// <summary>
     ///     The <c>HasOne</c> and <c>BelongsToThrough</c> it declares: one row of another entity each, read through a path
     ///     found at emit.
     /// </summary>

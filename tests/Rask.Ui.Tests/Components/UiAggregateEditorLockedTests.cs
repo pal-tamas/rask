@@ -17,7 +17,7 @@ public sealed class BosunsOnlyAttribute : AuthorizeAttribute;
 
 /// <summary>A deckhand whose watch only a bosun sets: anyone else sees it in the editor, and cannot change it.</summary>
 [DisplayName("Deckhand")]
-public sealed partial class Deckhand : Aggregate<int>, IVersioned, IUpdatable
+public sealed partial class Deckhand : Aggregate<int>
 {
     private Deckhand() { }
 
@@ -27,6 +27,9 @@ public sealed partial class Deckhand : Aggregate<int>, IVersioned, IUpdatable
     /// <summary>The watch the deckhand stands, set by the bosun alone.</summary>
     [BosunsOnly(Roles = "Bosun")]
     public int Watch { get; private set; }
+
+    public static Task<Deckhand> Create(CreateRequest r) => Create<Deckhand>(r);
+    public void Update(UpdateRequest r) => base.Update(r);
 }
 
 /// <summary>The deckhands' list, its editor drawing both fields.</summary>
@@ -82,6 +85,19 @@ public sealed class UiAggregateEditorLockedTests : IDisposable
 
         Assert.False(page.Exists("input#watch[readonly]"));
         Assert.Equal("2", page.Find("#watch").Attribute("value"));
+    }
+
+    [Fact]
+    public async Task An_aggregate_that_declares_no_public_Delete_has_an_editor_with_no_Delete()
+    {
+        await using var database = await StartAsync();
+        var deckhand = await Deckhand.Create("Ishmael", 2, Token);
+
+        using var bosun = Current.UsePrincipal(Signed("Bosun"));
+        var page = Rendered.Visit($"{List}/{deckhand.Id}/edit");
+
+        Assert.True(page.Exists("#name"));
+        Assert.False(page.Exists("#editor-delete"));
     }
 
     private static ClaimsPrincipal Signed(string role) =>

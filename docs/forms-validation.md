@@ -325,7 +325,7 @@ next render shows it — the record's C# runs where the handler does, never in t
 
 **What a member's attributes tell its control.** Beside the rules, a `FieldShape` carries the hints a property's
 display attributes give, read at compile time for a form over an entry — off the parameter, or for a
-[generated `Create`/`Update`](domain.md#a-generated-create-and-update) the property it was made from — and off the
+[`Create`/`Update` from a draft](domain.md#create-and-update-from-a-draft) the property it was made from — and off the
 property itself for a model written by hand (a model type that registered shapes answers for itself; a property it
 answers `null` for is read off its attributes):
 

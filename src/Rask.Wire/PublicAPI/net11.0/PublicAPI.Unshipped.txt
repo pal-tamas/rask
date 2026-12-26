@@ -269,6 +269,7 @@ Rask.Wire.AuthError.TooManyAttempts = 2 -> Rask.Wire.AuthError
 const Rask.Wire.AuthApi.LogoutEverywhere = "/logout-everywhere" -> string!
 const Rask.Wire.AuthApi.LogoutOtherDevices = "/logout-other-devices" -> string!
 Rask.Wire.AuthError.PasskeyRejected = 12 -> Rask.Wire.AuthError
+Rask.Wire.AuthError.AccountArchived = 13 -> Rask.Wire.AuthError
 Rask.Wire.PasskeyCreationChallenge
 Rask.Wire.PasskeyCreationChallenge.<Clone>$() -> Rask.Wire.PasskeyCreationChallenge!
 Rask.Wire.PasskeyCreationChallenge.Challenge.get -> string!
@@ -561,3 +562,22 @@ static Rask.Role.User.get -> Rask.Role
 static Rask.Role.operator !=(Rask.Role left, Rask.Role right) -> bool
 static Rask.Role.operator ==(Rask.Role left, Rask.Role right) -> bool
 ~override Rask.Role.Equals(object obj) -> bool
+Rask.Archived
+override Rask.Archived.Sentence.get -> string!
+Rask.Values.RowVersion
+Rask.Values.RowVersion.CompareTo(Rask.Values.RowVersion other) -> int
+Rask.Values.RowVersion.Deconstruct(out int Value) -> void
+Rask.Values.RowVersion.Equals(Rask.Values.RowVersion other) -> bool
+Rask.Values.RowVersion.RowVersion() -> void
+Rask.Values.RowVersion.RowVersion(int Value) -> void
+Rask.Values.RowVersion.Value.get -> int
+Rask.Values.RowVersion.Value.init -> void
+override Rask.Values.RowVersion.GetHashCode() -> int
+override Rask.Values.RowVersion.ToString() -> string!
+~override Rask.Values.RowVersion.Equals(object obj) -> bool
+static Rask.Values.RowVersion.operator !=(Rask.Values.RowVersion left, Rask.Values.RowVersion right) -> bool
+static Rask.Values.RowVersion.operator <(Rask.Values.RowVersion left, Rask.Values.RowVersion right) -> bool
+static Rask.Values.RowVersion.operator <=(Rask.Values.RowVersion left, Rask.Values.RowVersion right) -> bool
+static Rask.Values.RowVersion.operator ==(Rask.Values.RowVersion left, Rask.Values.RowVersion right) -> bool
+static Rask.Values.RowVersion.operator >(Rask.Values.RowVersion left, Rask.Values.RowVersion right) -> bool
+static Rask.Values.RowVersion.operator >=(Rask.Values.RowVersion left, Rask.Values.RowVersion right) -> bool

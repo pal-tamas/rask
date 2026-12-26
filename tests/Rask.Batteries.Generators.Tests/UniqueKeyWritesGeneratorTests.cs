@@ -14,7 +14,7 @@ public class UniqueKeyWritesGeneratorTests
             using Microsoft.EntityFrameworkCore.Metadata.Builders;
             using Rask.Data;
             namespace Shop;
-            public sealed class Company : Aggregate<Guid>, IHasTimestamps, IVersioned { }
+            public sealed class Company : Aggregate<Guid> { public global::Rask.Values.Moment CreatedAt { get; } public global::Rask.Values.Moment UpdatedAt { get; } }
             public enum Source { Ta, Mol }
 
             """ + source,
@@ -29,7 +29,7 @@ public class UniqueKeyWritesGeneratorTests
             using Rask.Data;
             using Rask.Values;
             namespace Shop;
-            public sealed class Company : Aggregate<Guid>, IHasTimestamps, IVersioned { }
+            public sealed class Company : Aggregate<Guid> { public global::Rask.Values.Moment CreatedAt { get; } public global::Rask.Values.Moment UpdatedAt { get; } }
 
             """ + source,
             [new ModelInputGenerator(), new ValueObjectFactoryGenerator()], "Rask.Data", "Rask.Core", "Microsoft.EntityFrameworkCore");
@@ -38,8 +38,11 @@ public class UniqueKeyWritesGeneratorTests
     public void A_key_takes_its_columns_in_order_typed_and_named_after_them_and_the_tenant_from_the_ambient_one()
     {
         var run = Run("""
-            public sealed class Supply : Aggregate<Guid>, IHasTimestamps, IVersioned, IBelongsTo<Company>
+            public sealed class Supply : Aggregate<Guid>, IBelongsTo<Company>
             {
+                public global::Rask.Values.Moment CreatedAt { get; }
+                public global::Rask.Values.Moment UpdatedAt { get; }
+
                 private Supply() { }
                 public Guid TenantId { get; private set; }
                 public Source Source { get; private set; }
@@ -67,8 +70,11 @@ public class UniqueKeyWritesGeneratorTests
     public void Two_keys_of_the_same_parameter_types_are_named_by_their_columns()
     {
         var run = Run("""
-            public sealed class Keg : Aggregate<int>, IHasTimestamps, IVersioned
+            public sealed class Keg : Aggregate<int>
             {
+                public global::Rask.Values.Moment CreatedAt { get; }
+                public global::Rask.Values.Moment UpdatedAt { get; }
+
                 private Keg() { }
                 public string Label { get; private set; } = "";
                 public string Code { get; private set; } = "";
@@ -95,8 +101,11 @@ public class UniqueKeyWritesGeneratorTests
     public void An_index_that_is_not_unique_or_names_no_property_gets_none()
     {
         var run = Run("""
-            public sealed class Tag : Aggregate<int>, IHasTimestamps, IVersioned
+            public sealed class Tag : Aggregate<int>
             {
+                public global::Rask.Values.Moment CreatedAt { get; }
+                public global::Rask.Values.Moment UpdatedAt { get; }
+
                 private Tag() { }
                 public string Label { get; private set; } = "";
                 public static void Configure(EntityTypeBuilder<Tag> b)
@@ -117,8 +126,10 @@ public class UniqueKeyWritesGeneratorTests
     {
         var run = RunWithValues("""
             public sealed partial record Plate(string Value) : Text(Value, MaxLength: 12), Unique<Company>;
-            public sealed class Truck : Aggregate<Guid>, IHasTimestamps, IVersioned, IBelongsTo<Company>
+            public sealed class Truck : Aggregate<Guid>, IBelongsTo<Company>
             {
+                public global::Rask.Values.Moment CreatedAt { get; }
+                public global::Rask.Values.Moment UpdatedAt { get; }
                 private Truck() { }
                 public Plate Plate { get; private set; } = null!;
             }
@@ -142,8 +153,10 @@ public class UniqueKeyWritesGeneratorTests
             {
                 public static Expression<Func<QueuedFile, bool>> When => p => p.State == FileState.Waiting;
             }
-            public sealed class QueuedFile : Aggregate<Guid>, IHasTimestamps, IVersioned, IBelongsTo<Company>
+            public sealed class QueuedFile : Aggregate<Guid>, IBelongsTo<Company>
             {
+                public global::Rask.Values.Moment CreatedAt { get; }
+                public global::Rask.Values.Moment UpdatedAt { get; }
                 private QueuedFile() { }
                 public LiveCompany Sender { get; private set; } = null!;
                 public FileState State { get; private set; }
@@ -169,13 +182,17 @@ public class UniqueKeyWritesGeneratorTests
             {
                 public static Expression<Func<QueuedFile, bool>> When => p => p.State == FileState.Waiting;
             }
-            public sealed class QueuedFile : Aggregate<Guid>, IHasTimestamps, IVersioned, IBelongsTo<Company>
+            public sealed class QueuedFile : Aggregate<Guid>, IBelongsTo<Company>
             {
+                public global::Rask.Values.Moment CreatedAt { get; }
+                public global::Rask.Values.Moment UpdatedAt { get; }
                 private QueuedFile() { }
                 public FileState State { get; private set; }
             }
-            public sealed class Upload : Aggregate<Guid>, IHasTimestamps, IVersioned, IBelongsTo<Company>
+            public sealed class Upload : Aggregate<Guid>, IBelongsTo<Company>
             {
+                public global::Rask.Values.Moment CreatedAt { get; }
+                public global::Rask.Values.Moment UpdatedAt { get; }
                 private Upload() { }
                 public LiveCompany Sender { get; private set; } = null!;
             }

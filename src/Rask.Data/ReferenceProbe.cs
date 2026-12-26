@@ -31,14 +31,19 @@ internal static class ReferenceProbe
     // Far under SQLite's 32,766 host parameters; a save that deleted more rows than this is answered as before.
     private const int MostValues = 10_000;
 
-    /// <summary>The relationships a delete of these types can be refused by, those with a sentence first.</summary>
+    /// <summary>
+    ///     The relationships a delete of these types can be refused by, those with a sentence first and those declared
+    ///     <c>ClearsOnDelete()</c> last: the save cleared their rows, and after its rollback they are back, so another key
+    ///     that still holds a row is the one that refused.
+    /// </summary>
     internal static List<IForeignKey> Refusing(IEnumerable<IEntityType> deleted) =>
         [.. deleted
             .SelectMany(static type => type.GetReferencingForeignKeys())
             .Distinct()
             .Where(static key => key.DeleteBehavior is not (DeleteBehavior.Cascade or DeleteBehavior.SetNull) &&
                                  StoreOf(key.DeclaringEntityType) is not null)
-            .OrderBy(static key => !ReferencedDelete.HasSentence(key))];
+            .OrderBy(static key => ReferenceClearing.Clears(key))
+            .ThenBy(static key => !ReferencedDelete.HasSentence(key))];
 
     /// <summary>The first of <paramref name="keys" /> that still holds a row onto one of <paramref name="deleted" />.</summary>
     /// <returns>The relationship; <see langword="null" /> when none does, or the rows cannot be named.</returns>

@@ -3,8 +3,11 @@ using Microsoft.EntityFrameworkCore;
 namespace Rask.Data.Tests;
 
 /// <summary>A tenant's delivery round: only the root carries the tenant.</summary>
-public sealed class Tour : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable, IBelongsTo<GuidShop>
+public sealed class Tour : Aggregate<Guid>, IBelongsTo<GuidShop>
 {
+    public global::Rask.Values.Moment CreatedAt { get; }
+    public global::Rask.Values.Moment UpdatedAt { get; }
+
     private readonly List<Drop> _drops = [];
 
     private Tour() { }
@@ -19,6 +22,8 @@ public sealed class Tour : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletab
         round._drops.Add(Drop.At(stop, packets));
         return round;
     }
+
+    public new void Delete() => base.Delete();
 }
 
 /// <summary>A child: no tenant, reached through its round.</summary>

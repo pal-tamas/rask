@@ -1,6 +1,3 @@
-using System.ComponentModel.DataAnnotations.Schema;
-using System.Runtime.CompilerServices;
-using Rask.Values;
 
 namespace Rask.Data;
 
@@ -20,6 +17,11 @@ namespace Rask.Data;
 /// for a child the aggregate holds, such as the lines of an order.
 /// </para>
 /// <para>
+/// A stamp is declared, not inherited: <c>public Moment CreatedAt { get; }</c> and
+/// <c>public Moment UpdatedAt { get; }</c> give the table those columns, and Rask stamps them on save —
+/// <c>CreatedAt</c> when the row is added, <c>UpdatedAt</c> whenever a save changes it.
+/// </para>
+/// <para>
 /// Two entities are equal when they are of the same type and have the same <see cref="Id" />, however they were
 /// loaded. One with no id yet — an integer key before its insert — is equal only to itself.
 /// </para>
@@ -32,8 +34,15 @@ public abstract class Entity<TId> : IEntity, IEquatable<Entity<TId>>, IGenerated
     // Taken once: an integer key is assigned on insert, and a set holding the entity must still find it after.
     private int? _hash;
 
-    /// <summary>Initializes the base, with a new key when Rask makes the key type's (<see cref="NewKeys" />).</summary>
-    protected Entity() => Id = NewKeys.Make<TId>();
+    /// <summary>
+    ///     Initializes the base, with a new key when Rask makes the key type's (<see cref="NewKeys" />), and the stamps the
+    ///     class declares at the instant that says a save has not written them yet — never null, on any context.
+    /// </summary>
+    protected Entity()
+    {
+        Id = NewKeys.Make<TId>();
+        ConventionRegistry.StartStamps(this);
+    }
 
     /// <summary>Equal when of the same type with the same <see cref="Id" />; see <see cref="Equals(Entity{TId})" />.</summary>
     public static bool operator ==(Entity<TId>? left, Entity<TId>? right) => Equals(left, right);
@@ -48,24 +57,49 @@ public abstract class Entity<TId> : IEntity, IEquatable<Entity<TId>>, IGenerated
     public TId Id { get; protected set; }
 
     /// <summary>
-    ///     When the row was inserted — a <see cref="Timestamp" />, stored as the UTC instant. Stamped by the framework on
-    ///     insert; a column only where the class says <see cref="IHasCreatedAt" />. Until something stamps it, it holds
-    ///     <c>0001-01-01T00:00:00Z</c>, as an unstamped <c>DateTime</c> did.
+    ///     Archives this row as of <see cref="Clock.Now" />: it stamps the <c>ArchivedAt</c> the class declares —
+    ///     <c>public Moment? ArchivedAt { get; }</c> — and the next <c>Save()</c> writes it. From then on
+    ///     the row is read-only and left out of every list and picker.
     /// </summary>
     /// <remarks>
-    ///     Not mapped by EF Core's own conventions: <c>ApplyRaskConventions</c> maps it where the trait asks for it, so a
-    ///     context that does not call it has no such column, rather than a moment it cannot store.
+    ///     <para>
+    ///         A class opens it when it wants it: <c>public new void Archive() =&gt; base.Archive();</c>. On an aggregate that
+    ///         opener is what the generated <c>X.Archive(id, version)</c> and a list row's ⋯ menu call; a child is archived
+    ///         by its aggregate, <c>part.Archive()</c>, inside one of the aggregate's own operations.
+    ///     </para>
+    ///     <para>Archiving a child already archived changes nothing; archiving an aggregate already archived is refused.</para>
     /// </remarks>
-    [NotMapped]
-    public Timestamp CreatedAt { get; private set; } = TimestampColumn.Unset;
+    /// <exception cref="Archived">The row is an aggregate, archived already.</exception>
+    /// <exception cref="InvalidOperationException">The class declares no auto-property <c>Moment? ArchivedAt</c>.</exception>
+    protected void Archive()
+    {
+        var archivedAt = ArchiveStamp();
+        if (archivedAt.Get(this) is null)
+        {
+            archivedAt.Set(this, Moment.Now);
+        }
+        else if (RefusesArchivingTwice)
+        {
+            throw ArchivedWrite.Refusal();
+        }
+    }
 
     /// <summary>
-    ///     When the row last changed — a <see cref="Timestamp" />, stored as the UTC instant. Stamped by the framework on
-    ///     every insert and update; a column only where the class says <see cref="IHasUpdatedAt" />, and
-    ///     <c>0001-01-01T00:00:00Z</c> until something stamps it.
+    ///     Brings this row back into use, as it was before it was archived: it clears the <c>ArchivedAt</c> the class
+    ///     declares, and the next <c>Save()</c> writes it. A class opens it as it opens <see cref="Archive" />:
+    ///     <c>public new void Restore() =&gt; base.Restore();</c>.
     /// </summary>
-    [NotMapped]
-    public Timestamp UpdatedAt { get; private set; } = TimestampColumn.Unset;
+    /// <exception cref="InvalidOperationException">The class declares no auto-property <c>Moment? ArchivedAt</c>.</exception>
+    protected void Restore() => ArchiveStamp().Set(this, null);
+
+    // Whether archiving this row once it is archived is refused, not ignored: an aggregate's is, a child's changes nothing.
+    private protected virtual bool RefusesArchivingTwice => false;
+
+    // The ArchivedAt the class declares, as its build registered it: one Rask writes through its backing field.
+    private ArchivedAtAccess ArchiveStamp() =>
+        ConventionRegistry.ArchivedAtOf(GetType())
+        ?? throw new InvalidOperationException(
+            $"{GetType().Name} cannot be archived: it declares no 'public Moment? ArchivedAt {{ get; }}'.");
 
     private bool IsTransient => EqualityComparer<TId>.Default.Equals(Id, default!);
 
@@ -104,36 +138,6 @@ public abstract class Entity<TId> : IEntity, IEquatable<Entity<TId>>, IGenerated
     public override int GetHashCode() =>
         _hash ??= IsTransient ? System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(this) : HashCode.Combine(GetType(), Id);
 #pragma warning restore S2328
-
-    /// <summary>
-    ///     Stamps this row's own times, for an entity whose package writes it and knows when.
-    /// </summary>
-    /// <param name="at">The moment to record.</param>
-    /// <remarks>
-    ///     <para>
-    ///         <c>CreatedAt</c> and <c>UpdatedAt</c> are normally the framework's: Rask's auditing interceptor
-    ///         fills them on save. An entity whose table lives in a package that does NOT own the DbContext
-    ///         cannot rely on that — the interceptor may simply not be installed — and a column nobody
-    ///         stamped reads as <c>0001-01-01</c>, which is not obviously wrong anywhere it is used. Rask's own
-    ///         file store found this the hard way: an unstamped <c>CreatedAt</c> became a
-    ///         <c>Last-Modified</c> header and the cutoff of an orphan sweep.
-    ///     </para>
-    ///     <para>
-    ///         So an entity that knows its own creation time says so, and the interceptor fills only what is
-    ///         still unset. <c>protected</c>, because forging an audit trail from outside is not a thing an
-    ///         application should be able to do.
-    ///     </para>
-    /// </remarks>
-    protected void Stamp(Timestamp at)
-    {
-        ArgumentNullException.ThrowIfNull(at);
-        if (TimestampColumn.IsUnset(CreatedAt))
-        {
-            CreatedAt = at;
-        }
-
-        UpdatedAt = at;
-    }
 
     /// <summary>
     ///     The rules across the entity's members, asked by every save before anything is written — an aggregate's

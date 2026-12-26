@@ -35,14 +35,14 @@ internal static class AccountCredentials
     internal static void Announce(this IAccount user) =>
         user.Write(AccountWrite.Announcing(new UserRegistered(user.AccountId, user.Email)));
 
-    internal static void ChangePasswordHash(this IAccount user, string passwordHash, Timestamp now) =>
+    internal static void ChangePasswordHash(this IAccount user, string passwordHash, Moment now) =>
         user.Write(AccountWrite.PasswordChanged(PasswordHash.Stored(passwordHash), now));
 
     // A rehash on sign-in is the same password under stronger parameters, so it is not a password change.
     internal static void Rehash(this IAccount user, string passwordHash) =>
         user.Write(AccountWrite.Rehashed(PasswordHash.Stored(passwordHash)));
 
-    internal static void ConfirmEmail(this IAccount user, Timestamp now)
+    internal static void ConfirmEmail(this IAccount user, Moment now)
     {
         if (user.EmailConfirmedAt is null)
         {
@@ -50,7 +50,7 @@ internal static class AccountCredentials
         }
     }
 
-    internal static void ResetPassword(this IAccount user, string passwordHash, Timestamp now) =>
+    internal static void ResetPassword(this IAccount user, string passwordHash, Moment now) =>
         user.Write(AccountWrite.PasswordChanged(PasswordHash.Stored(passwordHash), now, new PasswordReset(user.AccountId)));
 
     // A new address is not a proved one: it is confirmed again, by whoever reads mail sent to it.

@@ -36,10 +36,15 @@ public sealed partial record UnitPrice(decimal Value) : Number(Value, Min: 0, Ma
 
 public sealed partial record StockLevel(long Value) : Integer(Value, Min: 0);
 
-public sealed class Product : Aggregate<ProductId>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
+public sealed class Product : Aggregate<ProductId>
 {
     // What a discontinued product's refusal says: no class of its own, its sentence is all it carries.
     public const string KeepsItsPrice = "A discontinued product keeps its last price.";
+
+    public new void Delete() => base.Delete();
+
+    public Moment CreatedAt { get; }
+    public Moment UpdatedAt { get; }
 
     public ProductName Name { get; private set; }
 
@@ -51,8 +56,8 @@ public sealed class Product : Aggregate<ProductId>, IHasTimestamps, IVersioned, 
 
     public Attachment? Photo { get; private set; }
 
-    private static Product Create(ProductName name, UnitPrice price, StockLevel stock) =>
-        new() { Name = name, Price = price, Stock = stock };
+    public static Task<Product> Create(ProductName name, UnitPrice price, StockLevel stock) =>
+        Create<Product>(() => new Product { Name = name, Price = price, Stock = stock });
 
     public void Update(ProductName name, UnitPrice price, StockLevel stock)
     {
@@ -85,21 +90,24 @@ precision and the form's input its `maxlength`, `min` and `step`. Rask generates
 
 **The aggregate.** `Aggregate<ProductId, …>` comes from [Rask.Data](../domain.md). An **aggregate** is the unit your
 app loads, changes and saves as one. Deriving from it is all the mapping there is — no `DbSet`, no configuration
-class, no registration. The key comes first, and every name after it is a **trait** the table opts into:
+class, no registration. The key comes first, and every name after it is a **trait** the table opts into. Two things
+need no trait:
 
-- **`IHasTimestamps`** adds `CreatedAt` / `UpdatedAt`, stamped on every save.
-- **`IVersioned`** adds `Version`, a concurrency token bumped on every save. It is what stops two people editing the
+- **`CreatedAt` / `UpdatedAt`** are declared as properties (`public Moment CreatedAt { get; }`, with no setter) and
+  Rask stamps them when the row is added and on every save that changes it.
+- **`Version`** is on every aggregate: a concurrency token bumped on every save. It is what stops two people editing the
   same product from silently overwriting each other — section 5 proves it.
-- **`IDeletable`** generates `Product.Delete(id, version)`. An aggregate whose deleted rows must stay recoverable names
-  `ISoftDeletes` instead ([choosing what a table carries](../domain.md#choosing-what-a-table-carries)).
+- **`public new void Delete() => base.Delete();`** opens `Product.Delete(id, version)`, which removes the row. An aggregate
+  whose rows must be kept declares `public Moment? ArchivedAt { get; }` instead and opens `Archive()` / `Restore()`,
+  for `Product.Archive` and `Restore` ([archiving](../domain.md#archiving-archivedat)).
 
 **A factory and three operations, named as Rails and Laravel name them.** No `partial`: Rask writes its entries beside
 the class, as extension members:
 
-- `Create` is the **factory** — a static method that returns a `Product`. It is `private` because Rask generates the
-  public entry of the same name, `await Product.Create(name, price, stock)`, which builds the product, asks its rules,
-  saves it in one transaction and hands back its `ProductId`.
-- `Update` is the **main edit**, and `IUpdatable` gives it the entry `await Product.Update(id, version, name, price,
+- `Create` is the **opener** — a public static method that builds the product inside the base `Create<Product>(() => …)`.
+  It is the entry itself, `await Product.Create(name, price, stock)`: it asks its rules, saves the product in one
+  transaction and hands back the saved product.
+- `Update` is the **main edit**, and being public gives it the entry `await Product.Update(id, version, name, price,
   stock)`, which loads the product at the version you read, runs the method and saves it in one transaction.
   `Discontinue` and `Picture` are **steps** of their own, and get entries the same way
   ([operations](../domain.md#operations-what-the-aggregate-does), [CRUD names](../domain.md#crud-names-create-update-delete)).
@@ -262,7 +270,7 @@ See [a form over an operation](../forms.md#a-form-over-an-operation).
 `.Edit(p.Id)` is `/products/<id>/edit`; the page that draws `Product.Editor(…)` answers both, so a link, a reload or
 Back opens and closes it, and the list keeps its sort and page behind it. It is headed *New product* or *Edit product*,
 from the aggregate's name. Once one of its forms saves, it closes and hands the saved product to `saved:`, which says so in a
-toast; it says nothing of its own. A stored product, which `IDeletable` lets go, has a **Delete** button: it tries the
+toast; it says nothing of its own. A stored product, which the `Delete` opener lets go, has a **Delete** button: it tries the
 delete first (its rules may refuse it), asks in the page's `Ui.Confirm`, deletes through
 `Product.Delete(id, version)` and closes. An id no product has is the app's 404. See
 [the editor over its list](../ui-kit.md#the-editor-over-its-list).
@@ -355,7 +363,7 @@ public sealed class ProductTests
         await Product.Discontinue(product.Id, product.Version);
 
         var refusal = await Assert.ThrowsAnyAsync<Conflict>(
-            () => Product.Update(product.Id, product.Version + 1, product.Name, UnitPrice.Create(5m), product.Stock));
+            () => Product.Update(product.Id, product.Version with { Value = product.Version.Value + 1 }, product.Name, UnitPrice.Create(5m), product.Stock));
 
         Assert.Equal(Product.KeepsItsPrice, refusal.Sentence);
     }

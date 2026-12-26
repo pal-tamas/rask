@@ -57,7 +57,7 @@ public sealed partial class RaskDistributedCache<TContext>(
             // Past its deadline: a miss. Evict lazily so the row doesn't wait for the next purge sweep. The
             // ExpiresAt guard avoids deleting a row a concurrent writer just refreshed between this read and now.
             // Best-effort: a failed evict just leaves the row for the purger — it must not make the read throw.
-            var expired = Timestamp.At(now);
+            var expired = Moment.At(now);
             await BestEffortWriteAsync(
                 db.Set<CacheEntry>().Where(e => e.Key == key && e.ExpiresAt <= expired).ExecuteDeleteAsync(token),
                 token).ConfigureAwait(false);
@@ -67,7 +67,7 @@ public sealed partial class RaskDistributedCache<TContext>(
         // A read renews the sliding window (capped by any absolute deadline).
         if (entry.SlidingSeconds is { } seconds)
         {
-            var renewed = Timestamp.At(now.AddSeconds(seconds));
+            var renewed = Moment.At(now.AddSeconds(seconds));
             if (entry.AbsoluteExpiration is { } absolute && renewed > absolute)
             {
                 renewed = absolute;
@@ -184,7 +184,7 @@ public sealed partial class RaskDistributedCache<TContext>(
         TContext db,
         string key,
         byte[] value,
-        (Timestamp? Absolute, TimeSpan? Sliding, Timestamp ExpiresAt) expiry,
+        (Moment? Absolute, TimeSpan? Sliding, Moment ExpiresAt) expiry,
         DateTime now,
         CancellationToken token) =>
         db.Set<CacheEntry>()
@@ -195,7 +195,7 @@ public sealed partial class RaskDistributedCache<TContext>(
                     .SetProperty(e => e.AbsoluteExpiration, expiry.Absolute)
                     .SetProperty(e => e.SlidingSeconds, expiry.Sliding == null ? (double?)null : expiry.Sliding.Value.TotalSeconds)
                     .SetProperty(e => e.ExpiresAt, expiry.ExpiresAt)
-                    .SetProperty(e => e.CreatedAt, Timestamp.Create(now)),
+                    .SetProperty(e => e.CreatedAt, Moment.Create(now)),
                 token);
 
     // A key longer than the table's key column never stores on a provider that enforces the length
@@ -218,7 +218,7 @@ public sealed partial class RaskDistributedCache<TContext>(
 
     // Resolve the entry-options (absolute, relative-to-now, sliding) plus this instance's DefaultSlidingExpiration
     // into a concrete absolute deadline, sliding window, and the effective next-expiry timestamp.
-    private (Timestamp? Absolute, TimeSpan? Sliding, Timestamp ExpiresAt) Resolve(DistributedCacheEntryOptions entryOptions, DateTimeOffset now)
+    private (Moment? Absolute, TimeSpan? Sliding, Moment ExpiresAt) Resolve(DistributedCacheEntryOptions entryOptions, DateTimeOffset now)
     {
         var absolute = entryOptions.AbsoluteExpiration;
         if (entryOptions.AbsoluteExpirationRelativeToNow is { } relative)
@@ -253,7 +253,7 @@ public sealed partial class RaskDistributedCache<TContext>(
             return (null, null, CacheEntry.Never); // No expiration was requested: keep until explicitly removed.
         }
 
-        return (absolute is { } at ? Timestamp.At(at) : null, sliding, Timestamp.At(expiresAt));
+        return (absolute is { } at ? Moment.At(at) : null, sliding, Moment.At(expiresAt));
     }
 
     [LoggerMessage(Level = LogLevel.Debug, Message = "Best-effort cache maintenance write failed; ignoring.")]

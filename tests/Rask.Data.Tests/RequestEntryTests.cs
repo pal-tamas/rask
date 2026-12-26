@@ -82,7 +82,7 @@ public sealed class RequestEntryTests : IDisposable
         await Galleon.Update(galleon.Id, request, Token);
         var stale = await Assert.ThrowsAsync<Stale>(() => Galleon.Update(galleon.Id, request, Token));
 
-        Assert.Equal(("Revenge", (int?)0), read);
+        Assert.Equal(("Revenge", (RowVersion?)new RowVersion(1)), read);
         Assert.Equal("Ranger", (await database.Load<Galleon>(galleon.Id, Token))!.Name);
         Assert.NotNull(stale);
     }

@@ -927,6 +927,14 @@ they say when you set nothing.
 | `RowActionsRemove` | Row actions (the menu's delete item, and the title of its question) | `Delete` |
 | `RowActionsHeading` | A table's row actions column with no words of its own, for a screen reader; the ⋯'s tooltip | `Actions` |
 | `RowActionsView` | Row actions (the menu's item that opens the row to be looked at) | `View` |
+| `RowActionsArchive` | Row actions (the archive item of an archivable row, and the title of its question) | `Archive` |
+| `RowActionsRestore` | Row actions (the restore item, and the title of its question) | `Restore` |
+| `ArchiveQuestion` | Row actions: what the archive item asks first | `Archive it? It is kept, read only, and can be restored.` |
+| `RestoreQuestion` | Row actions: what the restore item asks first | `Restore it?` |
+| `FilterArchived` | `Ui.Switch.ShowsArchived(…)`, a list's archived filter | `Archived` |
+| `ArchivedReadOnly` | What a write to an archived record (or in an archived tenant) says | `Archived — read only.` |
+| `TenantArchived` | What signing in to an archived tenant's account says | `The account is archived.` |
+| `TenantArchivedBanner` | `Ui.Main`'s banner over an archived tenant an administrator entered | `Archived account — read only` |
 | `RemoveQuestion` | Form buttons and row actions: a delete given no question of its own | `Are you sure you want to delete it?` |
 | `SelectChoose` | Select and pillbox given rows by `.Choices(…)`, while nothing is chosen | `Choose...` |
 | `SelectAll` | Select and pillbox given `.NoneMeansAll()`, while nothing is chosen | `All` |

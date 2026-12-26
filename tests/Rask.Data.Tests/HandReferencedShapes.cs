@@ -13,6 +13,9 @@ public sealed class Quarry
     public Guid Id { get; set; }
 
     public string Name { get; set; } = "";
+
+    // The version an aggregate has, written by hand: its column is not what moves.
+    public RowVersion Version { get; set; } = new(1);
 }
 
 /// <summary>An excavator holding its quarry's id and a navigation to it, written by hand.</summary>
@@ -25,6 +28,8 @@ public sealed class Excavator
     public Guid? QuarryId { get; set; }
 
     public Quarry? Quarry { get; set; }
+
+    public RowVersion Version { get; set; } = new(1);
 }
 
 /// <summary>A dig holding its excavator's id and navigation, and the id of the quarry its spoil went to.</summary>
@@ -39,6 +44,8 @@ public sealed class Dig
     public Excavator? Excavator { get; set; }
 
     public Guid? DumpedAtId { get; set; }
+
+    public RowVersion Version { get; set; } = new(1);
 }
 
 /// <summary>

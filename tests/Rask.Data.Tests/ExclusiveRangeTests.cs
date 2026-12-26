@@ -6,16 +6,18 @@ namespace Rask.Data.Tests;
 
 public sealed record OverlapSpan(long From, long? To);
 
-// Soft-deletable because it asks to be: its rule holds the live rows only.
-public sealed class OverlapLease : Aggregate<int>, IHasTimestamps, IVersioned, IUpdatable, ISoftDeletes
+// Archivable: an archived lease still holds its range, as the database's own constraint counts it.
+public sealed class OverlapLease : Aggregate<int>
 {
+    public Rask.Values.Moment? ArchivedAt { get; }
+
     public int AssetId { get; private set; }
 
     public OverlapSpan Span { get; private set; }
 }
 
-// The default aggregate: hard delete, so there is no DeletedAt for the rule to filter on.
-public sealed class OverlapDesk : Aggregate<int>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
+// The default aggregate: a delete removes the row.
+public sealed class OverlapDesk : Aggregate<int>
 {
     public int RoomId { get; private set; }
 
@@ -77,7 +79,7 @@ public sealed class ExclusiveRangeTests
     }
 
     [Fact]
-    public void A_soft_deleting_aggregate_s_rule_holds_its_live_rows_and_a_hard_deleting_one_s_every_row()
+    public void An_archiving_aggregate_s_rule_and_a_deleting_one_s_both_hold_every_row()
     {
         var model = BuildModel(b =>
         {
@@ -90,7 +92,7 @@ public sealed class ExclusiveRangeTests
         var lease = Assert.Single(NoOverlapRule.Of(model.FindEntityType(typeof(OverlapLease))!));
         var desk = Assert.Single(NoOverlapRule.Of(model.FindEntityType(typeof(OverlapDesk))!));
 
-        Assert.Equal("\"deleted_at\" IS NULL", lease.Rows);
+        Assert.Equal("", lease.Rows);
         Assert.Equal("", desk.Rows);
     }
 

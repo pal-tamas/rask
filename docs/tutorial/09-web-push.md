@@ -138,11 +138,16 @@ public enum OrderStatus
     Shipped,
 }
 
-public sealed partial class Order : Aggregate<OrderId>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
+public sealed partial class Order : Aggregate<OrderId>
 {
     // What the order's refusals say: each carries nothing but its sentence.
     public const string AlreadyShipped = "This order has already shipped.";
     public const string NoLines = "An order has at least one line.";
+
+    public new void Delete() => base.Delete();
+
+    public Moment CreatedAt { get; }
+    public Moment UpdatedAt { get; }
 
     public CustomerEmail Customer { get; private set; }
 
@@ -158,13 +163,13 @@ public sealed partial class Order : Aggregate<OrderId>, IHasTimestamps, IVersion
 
     public HasMany<OrderLine> Lines { get; } = [];
 
-    private static Order Create(CustomerEmail customer, ShippingAddress shipTo, GiftNote? gift, IReadOnlyList<OrderLineSpec> lines)
+    public static Task<Order> Create(CustomerEmail customer, ShippingAddress shipTo, GiftNote? gift, IReadOnlyList<OrderLineSpec> lines) => Create<Order>(() =>
     {
         var order = new Order { Customer = customer, ShipTo = shipTo, Gift = gift, Account = User.Current?.Id };
         order.Take(lines);
         order.Raise(new OrderPlaced(order.Id, [.. lines.Select(l => new OrderedItem(l.Product, l.Quantity.Value))]));
         return order;
-    }
+    });
 
     public void Update(ShippingAddress shipTo, Change<GiftNote?> gift)
     {

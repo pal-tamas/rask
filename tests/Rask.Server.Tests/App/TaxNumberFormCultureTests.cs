@@ -18,11 +18,13 @@ namespace Rask.Server.Tests.App;
 public sealed partial record ConsignorTaxNumber(string Value) : TaxNumber(Value);
 
 /// <summary>An existing table with a tax number in it.</summary>
-public sealed class Consignor : Aggregate<int>, IDeletable
+public sealed partial class Consignor : Aggregate<int>
 {
     private Consignor() { }
 
     public ConsignorTaxNumber TaxNumber { get; private set; }
+
+    public static Task<Consignor> Create(CreateRequest r) => Create<Consignor>(r);
 
     public static void Configure(EntityTypeBuilder<Consignor> builder)
     {
@@ -30,11 +32,16 @@ public sealed class Consignor : Aggregate<int>, IDeletable
         builder.Property(c => c.Id).HasColumnName("Id");
         builder.Property(c => c.TaxNumber).HasColumnName("TaxNumber");
     }
+
+    public new void Delete() => base.Delete();
 }
 
 public sealed class LegacyConsignor
 {
     public int Id { get; set; }
+
+    // Every aggregate keeps a Version, which a new row starts at.
+    public int Version { get; set; } = 1;
 
     public string TaxNumber { get; set; } = "";
 }

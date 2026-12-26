@@ -30,7 +30,7 @@ internal sealed class CachePanel<TContext>(
 
         var db = await contextFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
         await using var dbScope = db.ConfigureAwait(false);
-        var now = Timestamp.At(timeProvider.GetUtcNow());
+        var now = Moment.At(timeProvider.GetUtcNow());
         var entries = db.Set<CacheEntry>();
 
         return new CacheStats(

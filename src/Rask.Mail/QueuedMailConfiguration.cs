@@ -18,9 +18,8 @@ public sealed class QueuedMailConfiguration : IEntityTypeConfiguration<QueuedMai
         ArgumentNullException.ThrowIfNull(builder);
 
         ValueObjectColumn.MapStamps(builder);
-        // Not versioned and never soft-deleted, mapped with or without ApplyRaskConventions.
+        // Not versioned, mapped with or without ApplyRaskConventions; it declares no ArchivedAt, so it is never archived.
         builder.Ignore(x => x.Version);
-        builder.Ignore(x => x.DeletedAt);
         builder.HasKey(x => x.Id);
         // Made by Rask before the insert (QueuedMail.For), never by the store: a version-7 Guid, so "oldest first" stays the order
         // the rows were written in, and no identity column or sequence is left for a deploy to fight over.
@@ -34,9 +33,9 @@ public sealed class QueuedMailConfiguration : IEntityTypeConfiguration<QueuedMai
         builder.Property(x => x.To).IsRequired();
         builder.Property(x => x.Subject).IsRequired();
         // Rask's own moments: each stored as the UTC instant it holds, on any context.
-        ValueObjectColumn.MapTimestamp(builder.Property(x => x.RunAt));
-        ValueObjectColumn.MapTimestamp(builder.Property(x => x.ProcessedAt));
-        ValueObjectColumn.MapTimestamp(builder.Property(x => x.ClaimedUntil));
+        ValueObjectColumn.MapMoment(builder.Property(x => x.RunAt));
+        ValueObjectColumn.MapMoment(builder.Property(x => x.ProcessedAt));
+        ValueObjectColumn.MapMoment(builder.Property(x => x.ClaimedUntil));
 
         // Unbounded on purpose, and SAID so: an app-wide string length (IRaskModel's Conventions) applies to every column
         // that states none, and would otherwise cut these off.
@@ -60,6 +59,6 @@ public sealed class QueuedMailConfiguration : IEntityTypeConfiguration<QueuedMai
 
         // A sent mail is kept a month — long enough to answer "did it go out?" — then pruned (Prune:QueuedMail, daily at
         // 03:00). A dead letter has no ProcessedAt, so it stays until an operator retries or deletes it.
-        builder.Prune((m, keep) => m.ProcessedAt != null && m.ProcessedAt < Timestamp.At(Clock.Now - keep), keep: Retention);
+        builder.Prune((m, keep) => m.ProcessedAt != null && m.ProcessedAt < Moment.At(Clock.Now - keep), keep: Retention);
     }
 }

@@ -3,8 +3,11 @@ using Microsoft.EntityFrameworkCore;
 namespace Rask.Data.Tests;
 
 /// <summary>A root that names Timestamps, so it carries both — and its children carry none.</summary>
-public sealed class Roster : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable
+public sealed class Roster : Aggregate<Guid>
 {
+    public global::Rask.Values.Moment CreatedAt { get; }
+    public global::Rask.Values.Moment UpdatedAt { get; }
+
     private readonly List<RosterSlot> _slots = [];
     private readonly List<RosterBadge> _badges = [];
 
@@ -27,6 +30,8 @@ public sealed class Roster : Aggregate<Guid>, IHasTimestamps, IVersioned, IDelet
     public void Open(string slot) => _slots.Add(RosterSlot.Holding(slot, "new"));
 
     public void Close(string slot) => _slots.RemoveAll(s => s.Label == slot);
+
+    public new void Delete() => base.Delete();
 }
 
 /// <summary>A child that names no timestamps, so it has none.</summary>
@@ -61,8 +66,11 @@ public sealed class SlotNote : Entity<Guid>
 }
 
 /// <summary>A child that opts in, which it keeps.</summary>
-public sealed class RosterBadge : Entity<Guid>, IHasTimestamps
+public sealed class RosterBadge : Entity<Guid>
 {
+    public global::Rask.Values.Moment CreatedAt { get; }
+    public global::Rask.Values.Moment UpdatedAt { get; }
+
     private RosterBadge() { }
 
     public string Title { get; private set; } = "";
@@ -97,6 +105,18 @@ public sealed class ChildStampsTests : IDisposable
 
         Assert.NotNull(model.FindEntityType(typeof(Roster))!.FindProperty(Columns.CreatedAt));
         Assert.NotNull(model.FindEntityType(typeof(Roster))!.FindProperty(Columns.UpdatedAt));
+    }
+
+    [Fact]
+    public void A_new_root_and_child_hold_their_declared_stamps_at_the_unset_instant_until_a_save_stamps_them()
+    {
+        var roster = Roster.Named("night", "gate", "bring keys", "lead");
+        var badge = Assert.Single(roster.Badges);
+
+        Assert.Equal(StampColumn.Unset, roster.CreatedAt);
+        Assert.Equal(StampColumn.Unset, roster.UpdatedAt);
+        Assert.Equal(StampColumn.Unset, badge.CreatedAt);
+        Assert.Equal(StampColumn.Unset, badge.UpdatedAt);
     }
 
     [Fact]

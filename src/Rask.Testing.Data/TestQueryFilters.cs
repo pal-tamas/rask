@@ -6,14 +6,14 @@ namespace Rask.Testing;
 
 /// <summary>
 ///     <c>Order.IgnoreQueryFilters()</c> and <c>Order.Where(…).IgnoreQueryFilters()</c> in a test: every row the table
-///     holds — every tenant's, the soft-deleted ones, past the app's own filters — read-only, for a test to assert on what
+///     holds — every tenant's, the archived ones, past the app's own filters — read-only, for a test to assert on what
 ///     the database has.
 /// </summary>
 /// <remarks>
 ///     <para>
 ///         Rails' <c>Order.unscoped</c>, Laravel's <c>Order::withoutGlobalScopes()</c>: the check after a write that a row
 ///         is there, is gone, is marked deleted or is in the tenant it belongs to — which the app's own reads, filtered by
-///         the tenant and the soft delete, are built not to show.
+///         the tenant and the archive, are built not to show.
 ///     </para>
 ///     <para>
 ///         Only in a test project: the static <c>Order.IgnoreQueryFilters()</c> is generated into the assembly that
@@ -27,7 +27,7 @@ public static class TestQueryFilters
         where TRead : class
     {
         /// <summary>
-        ///     The same query with no query filter: every tenant's rows, the soft-deleted ones too, untracked —
+        ///     The same query with no query filter: every tenant's rows, the archived ones too, untracked —
         ///     <c>await Order.Where(o =&gt; o.Number == "A-1").IgnoreQueryFilters().Single()</c>.
         /// </summary>
         /// <returns>The query, not run yet.</returns>

@@ -17,13 +17,15 @@ namespace Rask.Server.Tests.App;
 public sealed partial record JettyName(string Value) : Text(Value, MaxLength: 100), Unique<Mooring>;
 
 /// <summary>An existing table whose name is unique within the tenant, said by the property's type alone.</summary>
-public sealed class Jetty : Aggregate<int>, IDeletable, IBelongsTo<Mooring>
+public sealed partial class Jetty : Aggregate<int>, IBelongsTo<Mooring>
 {
     private Jetty() { }
 
     public int? TenantId { get; private set; }
 
     public JettyName Name { get; private set; }
+
+    public static Task<Jetty> Create(CreateRequest r) => Create<Jetty>(r);
 
     public static void Configure(EntityTypeBuilder<Jetty> builder)
     {
@@ -33,11 +35,16 @@ public sealed class Jetty : Aggregate<int>, IDeletable, IBelongsTo<Mooring>
         builder.Property(j => j.Name).HasColumnName("Name");
         builder.Property(j => j.TenantId).HasColumnName("TenantId");
     }
+
+    public new void Delete() => base.Delete();
 }
 
 public sealed class LegacyJetty
 {
     public int Id { get; set; }
+
+    // Every aggregate keeps a Version, which a new row starts at.
+    public int Version { get; set; } = 1;
 
     public string Name { get; set; } = "";
 

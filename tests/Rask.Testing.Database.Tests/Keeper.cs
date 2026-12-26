@@ -32,7 +32,7 @@ public sealed class Keeper : Aggregate<Guid>, IBelongsTo<Ledger>
         }
     }
 
-    private static Keeper Open(string name) => new() { Name = name };
+    public static Task<Keeper> Open(string name) => Create<Keeper>(() => new Keeper { Name = name });
 }
 
 /// <summary>A badge a keeper holds for a while: a child of its keeper, its tenant the keeper's.</summary>
@@ -72,7 +72,7 @@ public sealed class Quay : Aggregate<Guid>, IBelongsTo<Ledger>
     public void Let(string dock, DateOnly from, DateOnly to) =>
         _lets.Add(QuayLet.For(DockCode.Create(dock, nameof(Lets)), LetDays.Create(from, to, nameof(Lets))));
 
-    private static Quay Open() => new();
+    public static Task<Quay> Open() => Create<Quay>(() => new Quay());
 }
 
 /// <summary>A let of one dock for some days: a child of its quay, its tenant the quay's.</summary>

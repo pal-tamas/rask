@@ -3,9 +3,12 @@ using Microsoft.EntityFrameworkCore;
 namespace Rask.Data.Tests;
 
 // The child shape Rask recommends: the line is an Entity<Guid>, NOT an Aggregate<Guid>. It has no version of its
-// own, no soft delete and no query surface — it is part of the invoice, and the invoice is what you load and save.
-public sealed class Basket : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable
+// own, no delete of its own and no query surface — it is part of the invoice, and the invoice is what you load and save.
+public sealed class Basket : Aggregate<Guid>
 {
+    public global::Rask.Values.Moment CreatedAt { get; }
+    public global::Rask.Values.Moment UpdatedAt { get; }
+
     private readonly List<BasketLine> _lines = [];
 
     private Basket() { } // EF materialization
@@ -25,6 +28,8 @@ public sealed class Basket : Aggregate<Guid>, IHasTimestamps, IVersioned, IDelet
     }
 
     public void Remove(BasketLine line) => _lines.Remove(line);
+
+    public new void Delete() => base.Delete();
 }
 
 public sealed class BasketLine : Entity<Guid>
@@ -96,7 +101,7 @@ public sealed class AggregateChildrenTests : IDisposable
 
         var after = (await database.Load<Basket>(id, TestContext.Current.CancellationToken))!;
 
-        Assert.Equal(before.Version + 1, after.Version);
+        Assert.Equal(new RowVersion(before.Version.Value + 1), after.Version);
         Assert.Equal(_clock.UtcNow.UtcDateTime, after.UpdatedAt.Utc.UtcDateTime);
         Assert.Equal(9, after.Lines.Single(l => l.Product == "apple").Quantity);
 
@@ -113,7 +118,7 @@ public sealed class AggregateChildrenTests : IDisposable
 
         await Basket.Update(id, o => o.Add("plum", 2), cancellationToken: TestContext.Current.CancellationToken);
 
-        Assert.Equal(before + 1, (await database.Load<Basket>(id, TestContext.Current.CancellationToken))!.Version);
+        Assert.Equal(new RowVersion(before.Value + 1), (await database.Load<Basket>(id, TestContext.Current.CancellationToken))!.Version);
     }
 
     /// <summary>
@@ -130,7 +135,7 @@ public sealed class AggregateChildrenTests : IDisposable
 
         var after = (await database.Load<Basket>(id, TestContext.Current.CancellationToken))!;
 
-        Assert.Equal(before + 1, after.Version);
+        Assert.Equal(new RowVersion(before.Value + 1), after.Version);
         Assert.Equal(["apple"], after.Lines.Select(l => l.Product));
     }
 

@@ -243,6 +243,48 @@ them until tagged releases begin.
 - **BREAKING (wire shape): `WorkReported.At` is a `Timestamp`**, not a bare `DateTime` (Rask.Jobs): the moment a watched job
   was so, held as Rask's own moments are. A handler reads `e.At.Utc` and shows it with `Format.Moment(e.At)`; `e.At` compared
   to a `DateTime` becomes `e.At.Utc.UtcDateTime`.
+- **BREAKING: a nullable cross-aggregate reference refuses its target's delete, also when the context tracks the
+  referencing row; `ClearsOnDelete()` lets it go instead** (Rask.Data, Rask.Batteries.Generators; owner, 2026-12-15).
+  Every `BelongsTo<X>` and `BelongsTo<X>?` refuses `X`'s delete while it names the row, as an `InUse` in Rask's sentence
+  naming who uses it (`ValidationInUseBy`: *The vehicle cannot be deleted: a fueling refers to it. …*). The database key
+  was already `NoAction`, so nothing changes in the schema — **no migration**; what changes: a delete through
+  `X.Delete(…, db: context)` in a context that already tracked a referencing row through an **optional** key used to
+  null that row's key silently (EF Core's own behaviour for an optional key) and save it with no rule asked; it is now
+  refused with the same sentence. To keep the old outcome, say it on the reference, in its aggregate's `Configure`:
+  ```csharp
+  // before: nothing written; a tracked fueling lost its vehicle silently, an untracked one refused the delete
+  // after
+  public static void Configure(EntityTypeBuilder<Fueling> b) => b.Reference(f => f.Vehicle).ClearsOnDelete();
+  ```
+  Deleting the vehicle then nulls `Vehicle` on every fueling that names it **in the same save**: each fueling is loaded
+  whole, its `Updating(changed)` asked, its `Version` and `UpdatedAt` moved, and it raises its `FuelingUpdated` — a part
+  that holds the reference raises its aggregate's. The key stays `NoAction`, so a row the save did not clear (another
+  tenant's, or one written meanwhile) still refuses the delete; the cleared aggregates are the delete's own consequence
+  and are not counted by `OneAggregatePerTransaction`. `DeleteWhere` of a type a clearing reference names is refused (one
+  statement raises no event per row). The delete's permission covers the cleared references: clearing does not ask the
+  referencing aggregate's own `[Authorize]` (as Rails' `dependent: :nullify`). **Fixed** with it: a tracked row that names
+  a *part* the delete takes along (a pistol of the deleted pump) — through a required key EF Core's
+  `InvalidOperationException` escaped as a 500, through an optional one the row was nulled silently; both are now the
+  same `InUse` refusal with the `ValidationInUseBy` sentence. `ClearsOnDelete()` on a non-null reference is the new error **RASK363**, and the
+  model refuses it as it is built. The docs said two things before — RASK321 "refused until an event clears it",
+  domain.md "not refused, deleted from its event" — and now say this one; the "rows that belong to another aggregate"
+  pattern deletes them first, through a static of their own type (`Transaction.DeleteOf(file)`), then the parent.
+- **BREAKING: one instant type — `Timestamp` is `Moment`, and `Moment` and `Day` are held as they are** (Rask.Core,
+  Rask.Data, Rask.Generators, Rask.Generators.CodeFixes, Rask.Batteries.Generators, Rask.Auth, Rask.Jobs, Rask.Mail,
+  Rask.Outbox, Rask.Cache, Rask.WebPush, Rask.Storage, Rask.Dashboard). `Moment` and `Day` are no longer abstract: a
+  `Moment` is constructed (`new Moment(utc)`, `Moment.Now`, `Moment.At(instant)`, `Moment.Create`, `Parse`, `FromLocal`),
+  stored, bound by a form and sent over the wire as it is, and so is a `Day` (`new Day(date)`); an app's own still derive
+  from either with rules (`record FuelingMoment(DateTime Value) : Moment(Value, NotAfterNow: true)`), their generated
+  members hiding the base's. `Timestamp` is deleted — every stamp and every time in Rask's own tables is a `Moment`
+  (`public Moment CreatedAt { get; }`, `UpdatedAt`, `Moment? DeletedAt`; a job's `RunAt`, a session's `ExpiresAt`, …),
+  and a stamp may be a moment declared from `Moment` too. Storage and wire are unchanged — the UTC instant
+  (`timestamptz` on PostgreSQL, `datetime2` on SQL Server, the same text on SQLite), so a model that held a `Timestamp`
+  migrates to nothing. Not called a timestamp because SQL Server's `timestamp` is a row version and PostgreSQL's a
+  wall-clock time without a zone. In Rask.Data `ValueObjectColumn.MapTimestamp` is `MapMoment`.
+  Before → after: `public Timestamp CreatedAt { get; }` → `public Moment CreatedAt { get; }`; `Timestamp.Now` →
+  `Moment.Now`; `Timestamp.Create(utc)` → `Moment.Create(utc)`; `ValueObjectColumn.MapTimestamp(b.Property(x => x.At))` →
+  `ValueObjectColumn.MapMoment(b.Property(x => x.At))`. New **RASK368** (error) names a `Timestamp` left in an app, and its
+  quick-fix writes `Moment` in its place (Fix all supported). See [Upgrading](docs/upgrading.md#values).
 - **BREAKING: DataAnnotations validation and FluentValidation are gone — rules live in value objects, `Rules()` and
   `Saving()`** (every package; owner, 2026-12-10, V1–V11). The `Rask.Validation.FluentValidation` package and its
   `FluentValidation` dependency are deleted: no `AbstractValidator<T>` discovery, no in-type `static Rules`, no facets read
@@ -324,6 +366,128 @@ them until tagged releases begin.
   public sealed record OrderPlaced(OrderId Id) : IEvent;    // every event is local
   app.MapPost("/api/supplies", (SupplyForm form) => Supply.Add(form));   // what another process calls
   ```
+- **BREAKING (data): an aggregate opens `Create`, `Update` and `Delete` with public one-liners; `IUpdatable`, `IDeletable`
+  and `IDeletes` are gone** (Rask.Data, Rask.Generators, Rask.Batteries.Generators, Rask.Generators.CodeFixes; owner,
+  2026-12-14). `Aggregate<TId>` carries the operations as `protected` members — `Create<TSelf>(draft)` (and `(draft,
+  before)`, `Create<TSelf>(Func<TSelf>)`, `Create<TSelf>(Func<Task<TSelf>>)`), `Update(draft)`, `Delete()` — and the aggregate
+  makes public the ones it should have. **A public `Create` is the entry**, and the only one: the private-factory →
+  generated-entry path is retired, so a `private static X Create(…)` becomes the public opener with the same name and
+  parameters (call sites do not change). Each `Create` overload runs as the entry — a draft's own `IRules` (refused as
+  `UnprocessableContent`, as its form refuses it), the opener's `[Authorize]`, the tenant,
+  one transaction, `Creating()` / `Saving()`, the save, the events — and returns the saved aggregate. A public `Update(…)`
+  always gets `X.Update(id, version, …)` (no marker); without the `Delete` opener there is no `X.Delete`, calling it is a
+  compile error, and the editor and the row menu offer none. Rask always calls the aggregate's own public `Delete()`, so
+  `public new void Delete() { …checks…; base.Delete(); }` runs on `X.Delete`, the editor and the row menu (soft delete is
+  gone: archiving replaces it, below). A bare internal
+  `Delete()` inside an aggregate that did not opt in binds to the protected base (it marks the aggregate; the save refuses:
+  not deletable). `CreateRequest` / `UpdateRequest` are generated from the stored fields of every `partial` aggregate
+  (the default drafts; a hand-written `Create` / `Update` with other parameters keeps its own request), and the draft is
+  mapped onto the aggregate at compile time, no reflection (docs/domain.md#create-and-update-from-a-draft). A stored member no form field holds — a record that derives from no `Value` — is carried by the request as its own type (refused as required while null), so the requests are written for every partial aggregate; such an operation still gets no `Form.For` (RASK188). The default
+  Create an aggregate with no factory used to get, and the generated default Update, are gone — open them.
+
+  Before → after:
+
+  ```csharp
+  // Before: a simple CRUD aggregate
+  public sealed class Product : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
+  {
+      public string Name { get; private set; } = "";
+  }
+
+  // After
+  public sealed partial class Product : Aggregate<Guid>, IHasTimestamps, IVersioned
+  {
+      public static Task<Product> Create(CreateRequest r) => Create<Product>(r);
+      public void Update(UpdateRequest r) => base.Update(r);
+      public new void Delete() => base.Delete();
+
+      public string Name { get; private set; } = "";
+  }
+
+  // Before: a delete with a rule of its own had no place to run
+  // After: the checks run on X.Delete, the editor and the row menu
+  public new void Delete() { if (Shipped) throw new AlreadyShipped(); base.Delete(); }
+
+  // Before: a private factory, its entry generated
+  private static Supply Create(string note) => new() { Note = note };
+  // After: the factory is the opener, same name and parameters
+  public static Task<Supply> Create(string note) => Create<Supply>(() => new Supply { Note = note });
+  public static Task<DeliveryNote> Create(DeliveryNoteDraft d, int hours) => Create<DeliveryNote>(async () => { …; return note; });
+  ```
+
+  **Migration aid:** RASK351's quick-fix (**Fix all**) removes `IUpdatable` / `IDeletable` and writes the opener
+  (`Update(UpdateRequest)`, `Delete()` — an existing public `Delete()` gets `new` — and `Create(CreateRequest)` for a class
+  that relied on the default create), adding `partial` where a request opener is written; it also turns `ISoftDeletes` into the archive (below). RASK351 flags a private factory too (one id for every retired shape, so one Fix-all pass moves an app), and its quick-fix turns it into the opener. An aggregate that had no
+  marker and no factory is not flagged: the compile error at its `X.Create(…)` call sites is the signal.
+
+  Diagnostics: **new** RASK351 (retired markers: `IUpdatable`, `IDeletable`, `ISoftDeletes`), RASK352 (a draft names an
+  unstored member), RASK353 (a draft member's type does not map), RASK354 (a create draft leaves out a required member),
+  RASK355 (the draft's type is unknown), RASK356 (a draft names something a draft never writes), RASK351 again for a private factory (RASK357, folded into it, is retired: a private factory
+  is no entry), RASK361 (a request opener on an aggregate that is not `partial`; its fix adds `partial`, Fix all);
+  **retired** RASK136 and RASK137; **changed** RASK173 (a static method the caller sees hands back an aggregate it has not
+  saved; its fix makes it an opener), RASK146 (no `IDeletable` cases), RASK207 (its fix only takes the trait off), RASK309
+  (only `base.Update(draft)` writes a whole child list).
+
+  Every draft the aggregate hands a base write — in an opener or in a method of its own — is mapped at compile time or
+  refused there (RASK352–RASK356), so no draft reaches the base unmapped. **Deliberate limit of this version:** a draft
+  takes children only as rows of the generated `{Child}Row`; a list of a row type of the app's own is RASK353, whose
+  message names the generated row to use.
+
+  Docs: `docs/domain.md#create-and-update-from-a-draft`, `docs/diagnostics.md#rask351`–`#rask356`, `#rask361`; llms.txt;
+  `docs/cheatsheet.md`.
+- **BREAKING: the storage markers retire — the property is the declaration** (Rask.Data, Rask.Batteries.Generators,
+  Rask.Generators.CodeFixes, Rask.Generators.Shared, the batteries; owner, 2026-12-15). New error **RASK365 "A retired
+  storage marker: the property is the declaration"**, matched by the name written (the interfaces are gone), whose
+  quick-fix (Fix all) does each move below:
+  - **`IVersioned` is gone: every aggregate has a `Version`.** A save from a stale copy is refused (`Stale`) on every
+    aggregate. The migration an app gets adds `Version` to each aggregate table that had none, its rows starting at 1, as
+    a new row does now (it started at 0). An aggregate that said `IVersioned` sees no migration. Every entry comes in two
+    shapes: the checked one, as before — `X.Rename(id, version, name)`, `X.Delete(id, version)`, what every form calls —
+    and an unchecked one, `X.Rename(id, name)`, `X.Delete(id)`, which saves the aggregate as it now stands: for a job or a
+    handler. No call site that names no number breaks. `UpdateWhere` moves each row's version on in its statement, as
+    before. **The version is a value of its own**: `public RowVersion Version { get; }` (Rask.Wire, namespace
+    `Rask.Values`), compared and ordered, never computed. The checked entries, `X.Update(id, apply, version: row.Version)`,
+    `Find(id, version)`, an `XUpdateRequest`'s `Version` and the read face's carry a `RowVersion`; it is stored as an
+    `int` column and sent as a number, so no schema or message changes. It is not SQL Server's `rowversion` (`byte[]`).
+    An `int` passed as a version is CS1503, whose new quick-fix writes `new RowVersion(n)` (`X.Rename(id, 3, name)` →
+    `X.Rename(id, new RowVersion(3), name)`); pass the version a row was read at instead where you have it.
+    ```csharp
+    // before
+    public sealed class Product : Aggregate<ProductId>, IVersioned { … }
+    // after
+    public sealed class Product : Aggregate<ProductId> { … }
+    ```
+  - **`IHasTimestamps`, `IHasCreatedAt` and `IHasUpdatedAt` are gone: a declared stamp is the column.**
+    `public Moment CreatedAt { get; }` and `public Moment UpdatedAt { get; }` — get-only: Rask writes them through
+    the backing field, on save (`CreatedAt` when the row is added, `UpdatedAt` whenever a save changes it; a save that
+    changes nothing touches neither). Any accessibility works; a private or protected stamp is stamped and shown on no
+    read face. `Entity<TId>` no longer has `CreatedAt`, `UpdatedAt` or `Stamp(…)`: a class that declares none has none.
+    A stamp written `{ get; private set; }` still works and is RASK365 as a suggestion, whose fix takes the setter off.
+    CS8618 on a declared stamp is suppressed (RASKSUP004). Until a save stamps it, a new entity's stamp holds the unset
+    instant (0001-01-01 UTC) Rask's own tables start at, never null, so a context without Rask's interceptors writes
+    that and no NULL. A stamp or `ArchivedAt` of a moment of the app's own is mapped at any accessibility. The schema
+    does not change.
+    ```csharp
+    // before
+    public sealed class Order : Aggregate<OrderId>, IHasTimestamps { … }
+    // after
+    public sealed class Order : Aggregate<OrderId>
+    {
+        public Moment CreatedAt { get; }
+        public Moment UpdatedAt { get; }
+        …
+    }
+    ```
+  - **`IInfrastructure` is no longer public.** Rask knows its own plumbing tables (outbox, jobs, mail, sessions,
+    passkeys, stored files, cache, push subscribers), which keep their shapes. A table of an app's that is truly plumbing
+    is not an aggregate: take the marker off (before: `class Note : Aggregate<Guid>, IInfrastructure`; after:
+    `class Note : Aggregate<Guid>`, one aggregate of its own in a transaction).
+  - **`IBroadcasts` is deleted** (RASK208, now an error matched by name; its quick-fix removes it). Every committed save
+    of any aggregate already outdates every open page reading it, in every session. What that costs a save (`SaveAnnounceBenchmarks`, SQLite in memory, Rask's whole interceptor chain, CI, 2026-12-15): no time a run tells apart from noise — 106 µs without the announcer (±8), 97–101 µs with it, about 10 000 saves a second either way — and +0.06 KB allocated with no page open, +0.8 KB with one reading another type, +1.5 KB (+2%) with one reading the saved type.
+  - **`IHasForm`, `IHasCreateForm` and `IHasUpdateForm` are deleted** (RASK207, matched by name; its quick-fix is
+    unchanged).
+  `TraitSet.CreateModel`, `UpdateModel` and `Broadcast` are gone (as `SoftDelete` and `SoftRemoved` are, with soft delete). Docs: [domain.md](docs/domain.md),
+  [diagnostics.md#rask365](docs/diagnostics.md#rask365), [upgrading.md](docs/upgrading.md).
 - **BREAKING: `Ui.AppFrame` is retired — an app's layout is Flux's sidebar layout, written out; signing out is one press**
   (Rask.Ui, Rask.Generators, Rask.Generators.CodeFixes, Rask.Auth, Rask.Auth.Client, Rask.Core, Rask.Site). The frame
   was the kit's own, not Flux's. Gone with it: `UiAppFrame` and its menu, trail and link parts, the breadcrumbs written
@@ -571,6 +735,35 @@ them until tagged releases begin.
   of a namespace it leaves empty; Fix all works over a document, a project or the solution. A class caught or asserted by
   its type (`catch (X)`, `Assert.Throws<X>`) is not rewritten ([domain.md](docs/domain.md#refusing-in-one-line-conflictwhen-and-unprocessablecontentwhen),
   [RASK373](docs/diagnostics.md#rask373)).
+- **Archiving: keep a row, read-only and out of the way** (Rask.Data, Rask.Core, Rask.Wire, Rask.Ui, Rask.Auth,
+  Rask.Auth.Api; owner, 2026-12-09, property design 2026-12-15). No marker: an aggregate or a child declares
+  `public Moment? ArchivedAt { get; }` — recognised by name and type at any accessibility (a private one is stamped and
+  filtered too, only app code outside the aggregate cannot read it), `{ get; private set; }` as well — and that is its
+  `ArchivedAt` column. `Entity<TId>` has `protected Archive()` / `Restore()`, which stamp and clear it through generated
+  code (no reflection); the class opens them: `public new void Archive() => base.Archive();`.
+  - **Aggregate**: generated `X.Archive(id, version)` / `X.Restore(id, version)`, one for each opener it declares, calling
+    it (and the unchecked `X.Archive(id)` / `X.Restore(id)`, as every entry has); a class without an `ArchivedAt` gets none.
+    On a tenant's own aggregate (`IBelongsTo<…>`) the rights are `Update`'s `[Authorize]`; on a shared aggregate and on the
+    tenant (`ITenant`) administrators only.
+  - **Hidden by default**: archived rows are not in any `ModelQuery` read (`X.Where/Select/…`, by id too) nor in a picker
+    (`Choices`, `ChoicePage`). `.Archived()` lists only archived ones, `.Archived(bool only)` is the list filter's switch,
+    `.WithArchived()` both (`IgnoreQueryFilters()` now means `WithArchived()`). Still seen: aggregate loads (`X.Find`,
+    editors), navigations from other rows and a picker's held value. Deliberately no EF query filter: a filter on a
+    navigation's target would drop the rows that reference it.
+  - **Read-only**: every write to an archived aggregate is refused with `Archived` (a `Conflict`, "Archiválva — csak
+    olvasható."), `Restore` excepted; so is archiving an archived one.
+  - **Child**: it opens its own `Archive()` / `Restore()` (`internal new void Archive() => base.Archive();`) and the parent
+    calls them in its own method — `_trailers.Single(…).Archive()`; `trailer.ArchivedAt` says which it is. No admin entry;
+    hidden from child pickers and read-face queries.
+  - **UI**: `Ui.RowActions.Row(row)` (the read face of an aggregate that opens both) adds confirming "Archiválás" / "Visszaállítás" menu items, only for whom `Archive`
+    admits; `Ui.Switch.ShowsArchived(() => Archived)` is the list filter (a `[QueryParam] bool`, `.Archived(Archived)` on the
+    query). Texts are `RaskString`s (`RowActionsArchive`, `RowActionsRestore`, `ArchiveQuestion`, `RestoreQuestion`,
+    `FilterArchived`, `ArchivedReadOnly`, `TenantArchived`, `TenantArchivedBanner`) with Hungarian defaults.
+  - **Tenant**: when the app's `ITenant` aggregate declares an `ArchivedAt` and a tenant is archived, its users cannot sign in
+    (`AuthError.AccountArchived`, "A fiók archiválva."), a live session is signed out at its next request, and every
+    write in it is refused — UI entries, loaders, jobs, outbox handlers, data steps — by Rask's tenant guard, nothing
+    copied onto rows. An administrator can still enter it read-only (`Ui.Main` shows "Archivált fiók — csak
+    olvasható"); shared aggregates are unaffected; restoring brings everything back as it was.
 - **`rask db restore --remote [--at <time>]` on PostgreSQL** (Rask.Cli). It restores from the box's own backups: the
   newest base backup that ended before the moment, replayed through the archived WAL. The WAL written so far is closed
   and archived first, so the moment just past is in it. The replay runs in a throwaway container of the server's own
@@ -1217,6 +1410,21 @@ them until tagged releases begin.
     administration tenant as none. Rails: `before_action`; Laravel: the tenancy route middleware.
 
 ### Changed
+- **BREAKING: `ISoftDeletes` is removed — every delete is a real delete** (Rask.Data, Rask.Core, Rask.Auth,
+  Rask.Generators; owner, 2026-12-09). Gone with it: the `DeletedAt` stamp (`Aggregate.DeletedAt`, `Columns.DeletedAt`),
+  the query filter that hid deleted rows, `DeleteWhere` stamping, soft-removed children, `TraitSet.SoftDelete` /
+  `SoftRemoved`, `SoftDeleteInterceptor`, and RASK146's soft-delete case. Rask.Auth's `Session` no longer soft-deletes:
+  signing out sets `ExpiresAt` to now and the row stays until the prune.
+  - `class X : Aggregate<Guid>, ISoftDeletes` → a declared `public Moment? ArchivedAt { get; }` with `Archive()` /
+    `Restore()` opened when the row must be kept, else the `Delete` opener (`public new void Delete() => base.Delete();`).
+    RASK351 flags `ISoftDeletes`, and its quick-fix (Fix all) writes the archive — `ArchivedAt` and the two openers, public on
+    a root, `internal` on a child — so no row a soft delete kept is lost by the migration pass.
+  - `x.DeletedAt` → `x.ArchivedAt`. The rename is automatic: the next migration (`rask db add`) renames the `DeletedAt`
+    column to `ArchivedAt` — `deleted_at` to `archived_at` — instead of dropping it and adding an empty one, so rows
+    already stamped are archived after it (hidden, read-only, kept). Rows that were only hidden are deleted with
+    `X.DeleteWhere(…)`. An aggregate that stops keeping rows and declares no `ArchivedAt` sees its `DeletedAt` dropped.
+  - `X.Delete(id)` on a soft-deleting aggregate → `X.Archive(id, version)` (`X.Restore(id, version)` brings it back).
+  - `IgnoreQueryFilters()` → `WithArchived()`; a child that was soft-removed is archived by its parent instead.
 - **BREAKING: a range says it may not overlap in its type — `Exclusive<…>` replaces `b.NoOverlap(…)`** (Rask.Data,
   Rask.Core, Rask.Batteries.Generators, Rask.Generators; owner, 2026-12-10). Exactly as a unique value says `Unique`:
   `public sealed partial record ChipPeriod(DateTime From, DateTime? To) : Range(From, To), Exclusive<ChipCode, Tenant>;`
