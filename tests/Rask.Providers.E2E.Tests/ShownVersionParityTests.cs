@@ -80,10 +80,11 @@ public abstract class ShownVersionParityTests(ProviderLeg leg) : ParityTests<Sho
     {
         RequireServer();
         using var toasts = Toast.Fake();
-        using var reads = ReadDb.Use(() => Leg.Open<RaskReadDbContext>(o => new RaskReadDbContext(o)));
 
         var (refusedOnce, stored, shownAfter) = await OnTheSurface(async () =>
         {
+            // The read faces on this leg too, as a host points them beside the writes (Db.Reset forgets both).
+            ReadDb.Configure(() => Leg.Open<RaskReadDbContext>(o => new RaskReadDbContext(o)));
             var id = await Made("A");
             var first = Rendered.Render(new ProjectedCratePage(id, "first"));
             var second = Rendered.Render(new ProjectedCratePage(id, "second"));
