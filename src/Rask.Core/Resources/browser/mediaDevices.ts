@@ -1,6 +1,6 @@
 // Camera, microphone and screen capture — navigator.mediaDevices.
 //
-// See ./geolocation.ts for the two rules every module in this directory follows.
+// See ./globals.ts for the two rules every module in this directory follows.
 //
 // Secure context only, and `getUserMedia` needs transient user activation on most browsers. Stopping
 // a stream matters more than usual: until every track is stopped the camera stays on and so does its

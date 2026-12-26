@@ -5,7 +5,7 @@ namespace Rask.Core.Live;
 /// </summary>
 /// <param name="Kind">
 ///     What produced it — <c>"handler"</c> or <c>"lifecycle"</c> for an app fault, <c>"build"</c> for a
-///     compile failure reported by <c>rask dev</c>. The client uses it for the overlay's heading, so the
+///     compile failure reported by <c>rask dev</c>. The panel's heading comes from it, so the
 ///     reader knows whether to look at their last click or their last save.
 /// </param>
 /// <param name="Title">The exception type name, or the build tool's summary line.</param>
@@ -19,9 +19,10 @@ namespace Rask.Core.Live;
 ///         variable, and is never another host's answer.
 ///     </para>
 ///     <para>
-///         Deliberately four strings rather than the exception: the payload is JSON on a wire, the client
-///         renders text, and anything richer would be inventing a serialization format for exceptions that
-///         nothing needs.
+///         Deliberately four strings rather than the exception: the payload carries the panel's markup,
+///         rendered and HTML-encoded from these by <c>DevErrorPanel</c> (the same renderer <c>rask dev</c>
+///         uses for a broken build), and anything richer would be inventing a serialization format for
+///         exceptions that nothing needs.
 ///     </para>
 /// </remarks>
 public sealed record DevErrorInfo(string Kind, string Title, string Message, string Detail)

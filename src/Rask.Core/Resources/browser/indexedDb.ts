@@ -1,6 +1,6 @@
 // IndexedDB, as a key/value store — indexedDB.
 //
-// See ./geolocation.ts for the two rules every module in this directory follows.
+// See ./globals.ts for the two rules every module in this directory follows.
 //
 // Each named store is its own IndexedDB database holding a single object store, and the open
 // connection is cached. Every operation resolves when the TRANSACTION commits rather than when the

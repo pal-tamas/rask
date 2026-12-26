@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using Rask.Core.Live;
 using Rask.Server.Tests.Infrastructure;
@@ -30,11 +31,13 @@ public sealed class DevErrorOverlayTests
         Assert.Contains("count=", payload, StringComparison.Ordinal);
         Assert.DoesNotContain("Something went wrong", payload, StringComparison.Ordinal);
 
-        // …and the error rides the same payload, rather than arriving as its own frame.
-        Assert.Contains("\"devError\"", payload, StringComparison.Ordinal);
-        Assert.Contains("\"kind\":\"handler\"", payload, StringComparison.Ordinal);
-        Assert.Contains("InvalidOperationException", payload, StringComparison.Ordinal);
-        Assert.Contains("boom", payload, StringComparison.Ordinal);
+        // …and the error rides the same payload as the panel's markup, rather than arriving as its own frame.
+        using var doc = JsonDocument.Parse(payload);
+        var panel = doc.RootElement.GetProperty("devError").GetString();
+        Assert.Contains("data-rask-dev-error=\"handler\"", panel, StringComparison.Ordinal);
+        Assert.Contains("Unhandled exception in an event handler", panel, StringComparison.Ordinal);
+        Assert.Contains("<p class=\"rask-deverr__title\">InvalidOperationException</p>", panel, StringComparison.Ordinal);
+        Assert.Contains("<p class=\"rask-deverr__msg\">boom</p>", panel, StringComparison.Ordinal);
     }
 
     [Fact]

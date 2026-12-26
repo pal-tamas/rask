@@ -6,13 +6,8 @@
 // (Rask.Wasm/OffThread/OffThreadFrame.cs), and this module only carries them. An answer goes back into .NET through
 // the BrowserOffThreadChannel exports.
 
-interface MemoryView {
-    slice(): Uint8Array;
-}
-
-interface ChannelExports {
-    Rask: { Wasm: { BrowserOffThreadChannel: { Answered(id: number, frame: Uint8Array): void; Stopped(reason: string): void } } };
-}
+// The exports, and the functions .NET imports from here, are the ones C# declares (rask-interop.generated.d.ts).
+type ChannelExports = RaskWasmBrowserOffThreadChannelExports;
 
 declare global {
     // The .NET runtime's own accessor for a started runtime (dotnet.js).
@@ -20,13 +15,13 @@ declare global {
 }
 
 let worker: Worker | null = null;
-let channel: Promise<ChannelExports["Rask"]["Wasm"]["BrowserOffThreadChannel"]> | null = null;
+let channel: Promise<ChannelExports> | null = null;
 
-function exports(): Promise<ChannelExports["Rask"]["Wasm"]["BrowserOffThreadChannel"]> {
+function exports(): Promise<ChannelExports> {
     channel ??= (async () => {
         const runtime = globalThis.getDotnetRuntime?.(0);
         if (!runtime) throw new Error("The page's .NET runtime is not running.");
-        return (await runtime.getAssemblyExports("Rask.Wasm") as ChannelExports).Rask.Wasm.BrowserOffThreadChannel;
+        return (await runtime.getAssemblyExports("Rask.Wasm") as RaskWasmAssemblyExports).Rask.Wasm.BrowserOffThreadChannel;
     })();
     return channel;
 }
@@ -78,7 +73,7 @@ export function warm(culture: string): void {
 }
 
 /** Sends one request frame; the answer comes back through `Answered`. */
-export function call(id: number, frame: MemoryView, culture: string): void {
+export function call(id: number, frame: RaskMemoryView, culture: string): void {
     // Copied out at once: the view is over .NET memory, valid only during this call.
     const bytes = frame.slice();
     start(culture).postMessage({t: "call", id, frame: bytes.buffer}, [bytes.buffer]);

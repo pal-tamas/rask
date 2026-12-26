@@ -23,8 +23,9 @@ public class LivePayloadDiffTests
         // A handler that changed the page and then threw: the change and the fault are one frame.
         using var doc = JsonDocument.Parse(Encoding.UTF8.GetString(output.WrittenSpan));
         Assert.Equal(1, doc.RootElement.GetProperty("ops").GetArrayLength());
-        Assert.Equal("InvalidOperationException", doc.RootElement.GetProperty("devError").GetProperty("title").GetString());
-        Assert.Equal("refused", doc.RootElement.GetProperty("devError").GetProperty("message").GetString());
+        var panel = doc.RootElement.GetProperty("devError").GetString();
+        Assert.Contains("<p class=\"rask-deverr__title\">InvalidOperationException</p>", panel, StringComparison.Ordinal);
+        Assert.Contains("<p class=\"rask-deverr__msg\">refused</p>", panel, StringComparison.Ordinal);
     }
 
     [Fact]

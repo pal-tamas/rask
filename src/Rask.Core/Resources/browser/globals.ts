@@ -5,8 +5,12 @@
 // are globals rather than exports: the caller is .NET, and it resolves names, not modules.
 //
 // Importing this file registers those namespaces. Both framework clients do exactly that — Server's
-// rask.ts and WASM's rask.wasm.ts — while a TypeScript front end imports the modules beside it and
-// never loads this file at all.
+// rask.ts and WASM's rask.wasm.ts. Two rules hold for every module beside it:
+//
+//   1. No side effects at import time, and no `window` access outside a function body: this file is
+//      the one place that publishes anything, so a module stays inert until it is called.
+//   2. Where the platform already has a name, keep the platform's name (`requestFullscreen`, `open`
+//      for an EyeDropper), so what a reader knows from lib.dom transfers.
 //
 // What lives HERE rather than in a module is everything that belongs to .NET's calling convention
 // and not to the browser:

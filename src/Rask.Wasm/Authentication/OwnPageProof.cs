@@ -6,10 +6,10 @@ namespace Rask.Wasm.Authentication;
 // handed the page, echoed in the `rask-page` header. Rask's own inside endpoints answer nothing else — the app's own
 // page only, same origin plus the cookie plus its echo, no IP rule (W7) — so the accounts client and anything else on
 // the container's HttpClient reach them with no line of the app's own; the data channel carries the same echo in its
-// hello (rask-channel.ts). Read at each request, not once: a page load in another tab may have handed a new value.
+// hello (DataMode/DataChannelClient.cs). Read at each request, not once: a page load in another tab may have handed a new value.
 internal sealed class OwnPageProof(Uri origin, Func<string?>? cookies = null) : DelegatingHandler
 {
-    private const string Header = "rask-page";
+    private const string Header = Rask.Core.Live.DataModeWire.ProofHeader;
 
     protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {

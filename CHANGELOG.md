@@ -77,6 +77,36 @@ them until tagged releases begin.
   running, `ThreadPool.QueueUserWorkItem`) is an error.
 
 ### Changed
+- **Less hand-kept TypeScript: what C# already knows is said once, in C#** (Rask.Core, Rask.Server, Rask.Wasm,
+  Rask.DevTools, Rask.Cli, Rask.Ui, the site; 2026-12-26).
+  - **The data channel's client is C#** (`Rask.Wasm.DataMode.DataChannelClient`, with `DataPending` for the calls
+    held across a drop), written before anything wires it: the browser keeps only "send this text" and "this text
+    came". `rask-channel.ts` and the pending half of `rask-resend.ts` are gone, and the header names and `data` mode
+    value both ends read are one place, `Rask.Core.Live.DataModeWire`.
+  - **The development error panel is rendered in C#** (`DevErrorPanel`, one renderer for an app's fault and
+    `rask dev`'s build status, every string HTML-encoded, the VS Code source links ported as they were);
+    `rask-deverror.ts` keeps only placing it, the repeat count, Stack/Dismiss and the console line. The payload's
+    `devError` is now the panel's markup instead of `{kind,title,message,detail}`, the build status JSON carries
+    `html` beside its old fields, and a dismissed build-failure panel stays dismissed until the errors change.
+  - **The browser runtime's .NET interop types come from C#:** `rask-interop.generated.d.ts` is generated from every
+    `[JSExport]`/`[JSImport]` (`InteropDeclarationTests` fails while it is stale; `RASK_UPDATE_GOLDEN=1` refreshes it),
+    and a generated check holds each module to what .NET imports from it. It removed two exports C# never had
+    (`EndInvokeJS`, `Paint`) and corrected `applyRender` (a MemoryView) and `bootFailed` (`detail` is `null`).
+    `rask-window.d.ts` and `rask-globals.d.ts` stay hand-written: C# names that surface only as dotted strings.
+  - **DevTools' pick key prefix** is rendered by the Tree tab where the panel script reads it, so
+    `DevToolsTreeTab.PickKeyPrefix` is the only copy.
+  - **The site's code samples and guide chrome use the framework's hooks:** the copy button is `data-rask-copy` on the
+    shown `<code>` (nothing is sent; "Copied!" while `data-copied`), and the guides' Chapters and "On this page"
+    links are `NavLink`s to the page's own sections, lit by the section spy, with CSS smooth scrolling.
+    `CodeSample.ts` and `GuideChrome.ts` are gone.
+  - **A `NavLink` to a section of the page on show is the browser's own fragment move** (`rask-clicks.ts`): no
+    in-app navigation, nothing asked of the server, the page's `scroll-behavior` decides the scroll. A link to a
+    section of another page navigates as before.
+  - **The calendar, datetime picker and colour picker run one case table against C# and TypeScript**
+    (`CalendarScriptMatrixTests`: 24 cultures' day, time and week-row writing against `UiCalendar*`/
+    `UiDatetimePickerText`; `ColorScriptMatrixTests`: channel, HSV and computed-CSS cases against `UiColorValue`), so
+    the browser's copies cannot drift. Not covered: non-Gregorian calendars and a culture's date separator, which the
+    TypeScript does not model.
 - **BREAKING: a culture is a `Culture`, and naming one in code carries its CLDR data** (Rask.Core, Rask.Server, Rask.Wasm,
   Rask.Generators, Rask.Generators.CodeFixes, Rask.Batteries.Generators; 2026-12-26). `Rask.Values.Culture` is generated
   from Unicode CLDR like `Country` (`scripts/upstream/cldr-money.py`): every locale of the languages CLDR covers and the one
@@ -829,6 +859,9 @@ them until tagged releases begin.
   `ConfirmLeaveLeave` read "Elveti a módosításokat?", "Mégse" and "Elvetés" now.
 
 ### Fixed
+- **A time picked in the browser is written with the culture's time separator** (Rask.Ui, Rask.Core; 2026-12-26). In a
+  culture whose separator is not a colon (Danish, Finnish), the datetime picker's first paint said `14.30` and the
+  browser's redraw `14:30`; the picker now hands the browser its `timeSeparator`.
 - **A data-mode page that reconnects is told `ready` before any answer** (Rask.Server; 2026-12-25). A call its last
   connection made, finishing as the page came back, could send its answer on the new connection ahead of the `ready`,
   which the page then read as its hello's answer. The connection now attaches and sends its `ready` in one turn of the
@@ -1438,6 +1471,9 @@ them until tagged releases begin.
     controllers sets `Rask:Api:Controllers` to `true`; a program that called an inside `/api/…` moves to `/external/api/…`.
 
 ### Removed
+- **`browser/auth.ts` and `browser/index.ts`** (Rask.Core; 2026-12-26): a hand-copied TypeScript client of `AuthApi` for
+  the JavaScript front ends Rask no longer has, imported by nothing but its own test fixture. Rask's pages sign in through
+  `AuthClient`/`BrowserAuth` in C#.
 - **BREAKING: bearer-token sign-in is gone** (Rask.Auth, Rask.Wire; owner, 2026-12-15). No app used it, and no shims are
   left: `IBearerSignIn`, `BearerIssue`, `Rask.Wire.BearerSession`, `AuthOptions.Bearer`, `BearerSigningKey`,
   `BearerLifetime`, `BearerIssuer` and `BearerAudience`, `AuthApi.AuthModeHeader`, `AuthApi.BearerMode` and

@@ -59,9 +59,15 @@ public sealed partial class CodeSampleTests : ComponentTest
         Assert.Contains("sample-code-label", html);
         Assert.Contains("ElementRefDemo.cs", html);
         Assert.DoesNotContain("sample-tabs", html);
-        // The copy button is present on every card.
+        // The copy button is present on every card, and it is the framework's: it names the shown source's <code>,
+        // whose text the runtime copies in the click — nothing is sent — and says "Copied!" while it carries
+        // data-copied.
         Assert.Contains("sample-copy", html);
         Assert.Contains(">Copy</span>", html);
+        Assert.Contains(">Copied!</span>", html);
+        var source = System.Text.RegularExpressions.Regex.Match(html, "data-rask-copy=\"(?<id>[^\"]+)\"").Groups["id"].Value;
+        Assert.NotEmpty(source);
+        Assert.Matches($"<code[^>]* id=\"{System.Text.RegularExpressions.Regex.Escape(source)}\"", html);
     }
 
     [Fact]

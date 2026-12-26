@@ -123,8 +123,9 @@ public sealed class GuideChromeTests
         Assert.Contains("guide-prevnext", html);
         Assert.Contains("guide-banner", html);
 
-        // The Chapters TOC links a real section anchor (AutoIdentifiers slug of "## Registering routes").
-        Assert.Contains("href=\"#registering-routes\"", html);
+        // The Chapters TOC links a real section anchor (AutoIdentifiers slug of "## Registering routes"), by the
+        // guide's own address, as a NavLink the framework's section spy lights while that section is read.
+        Assert.Matches("href=\"[^\"]*/guides/routing/?#registering-routes\"[^>]* data-rask-nav-spy=\"active\"", html);
 
         // The embedded live demo mounted its CodeSample — the *real* showcase source is shown, proving
         // the marker resolved to a mounted component rather than being dropped as an HTML comment.

@@ -1,5 +1,4 @@
 using System.Globalization;
-using Microsoft.JSInterop;
 using Rask.Core.Components;
 using Rask.Site.Features;
 
@@ -9,67 +8,18 @@ namespace Rask.Site;
 // lays it out as a classic docs page: a slim version/source banner, a numbered "Chapters" table of
 // contents built from the guide's headings, the guide body (Markdown, which mounts any inline demos),
 // a sticky "On this page" rail that scroll-spies the current section, and prev/next book-navigation
-// following the GuideCatalog order. The scroll-spy runs entirely on the client (GuideChrome.js) — no
-// server round-trips — so it costs nothing on either transport.
+// following the GuideCatalog order. Both tables of contents are NavLinks to sections of this page: the
+// framework's section spy (data-rask-nav-spy) lights the one being read, a click is the browser's own
+// fragment move, and the scroll is smooth by CSS (GuideChrome.css) — no script of the site's own and no
+// round trip on either transport.
 public sealed partial class GuideChrome : Component
 {
-    // A ref to the whole guide root so the scoped JS can scope its heading/anchor queries to this
-    // component's subtree (and tear the observer down when the guide unmounts on SPA nav).
-    private readonly ElementRef _root = ElementRef.New();
-
     // Slug is a required factory param (non-nullable, no initializer) assigned by Rask after
     // construction, so the CS8618 on the property is expected — same shape as CodeSample.
 #pragma warning disable CS8618
     // Required positional param: the guide slug, e.g. "routing".
     public string Slug { get; set; }
 #pragma warning restore CS8618
-
-    protected override async Task OnFirstRender()
-    {
-        // Wire the scroll-spy once the guide body is in the DOM. The first-render guard IS this hook
-        // now, rather than a bool the every-render one had to test. Still guarded below because the
-        // guide can render a not-found state (no headings) and JS may be gone on a torn-down transport.
-        try
-        {
-            await Spy(_root);
-        }
-        catch (JSDisconnectedException)
-        {
-            // The circuit went away before the guide finished mounting — nothing to spy on.
-        }
-        catch (InvalidOperationException)
-        {
-            // NO SESSION, which is what a PRERENDER is: a render with no browser attached, so IJSRuntime
-            // has nothing to queue onto and says so. A scroll-spy is pure progressive enhancement — there
-            // is no viewport to observe and no scrolling to follow — so this is a no-op there, not a
-            // failure.
-            //
-            // It has to be caught rather than reasoned around, and it cost a page to learn that. Every
-            // guide hits this; it only became visible on one. The prerender pass reports a page as faulted
-            // when it observes the exception, and it only observes this one if the page runs enough render
-            // waves for the hook's task to be awaited — so on 134 guides the fault was swallowed as an
-            // unobserved task exception and the page was written anyway, while the one guide with async
-            // demos on it was skipped and shipped to crawlers as a boot shell. A latent fault that
-            // presents as a single unrelated-looking page is the worst shape this repo keeps a casebook
-            // about. (#1030)
-        }
-    }
-
-    protected override async Task OnUnmount()
-    {
-        try
-        {
-            await Stop(_root);
-        }
-        catch (JSDisconnectedException)
-        {
-            // Teardown during disconnect — the observer dies with the page anyway.
-        }
-        catch (InvalidOperationException)
-        {
-            // Same as above: nothing was ever wired, so there is nothing to tear down.
-        }
-    }
 
     protected override Component? Render()
     {
@@ -88,7 +38,7 @@ public sealed partial class GuideChrome : Component
         var headings = global::Rask.Site.Markdown.Headings(source);
         var (prev, next) = Adjacent(Slug);
 
-        return Div.Ref(_root).Class("guide")[
+        return Div.Class("guide")[
             Banner(),
             BackLink(),
             Chapters(headings),
@@ -140,7 +90,7 @@ public sealed partial class GuideChrome : Component
 
     // The numbered Chapters TOC: each ## is a chapter; the ### under it become a nested sub-list. Mirrors
     // the "Chapters" box at the top of each guide.
-    private static Component? Chapters(IReadOnlyList<Markdown.Heading> headings)
+    private Component? Chapters(IReadOnlyList<Markdown.Heading> headings)
     {
         if (headings.Count == 0)
         {
@@ -177,9 +127,8 @@ public sealed partial class GuideChrome : Component
         ];
     }
 
-    // The sticky secondary rail; the client scroll-spy toggles .active on the link whose section is in
-    // view. data-spy carries the target id so the JS can match without parsing the href.
-    private static Component? OnThisPage(IReadOnlyList<Markdown.Heading> headings)
+    // The sticky secondary rail; the section spy marks the link of the section being read `.active`.
+    private Component? OnThisPage(IReadOnlyList<Markdown.Heading> headings)
     {
         if (headings.Count == 0)
         {
@@ -202,9 +151,10 @@ public sealed partial class GuideChrome : Component
         ];
     }
 
-    // A fragment anchor into the guide body; the scroll-spy matches rail links by their "#id" href.
-    private static Component Anchor(Markdown.Heading h, string cssClass) =>
-        A.Href($"#{h.Id}").Class(cssClass)[h.Text];
+    // A link to a section of this guide, by the page's own address: a bare "#id" would resolve against the
+    // document's <base href>, not the page. NavLink hands its active class to the section spy.
+    private Component Anchor(Markdown.Heading h, string cssClass) =>
+        NavLink.Href($"{PageMeta.LinkTo(Routes.GuidePage(Slug))}#{h.Id}").Class(cssClass)[h.Text];
 
     private static Component? PrevNext(GuideEntry? prev, GuideEntry? next)
     {

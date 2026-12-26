@@ -56,10 +56,11 @@ public sealed class HostOverlayTests
         Assert.Equal("TaskRow · 612×44", Str("label"));
 
         // The panel side: one post per row entered, cleared outside a row and when the pointer leaves the panel; a pick
-        // posted when the anchors appear, change and go; a pick reported back only from the page, as a keydown.
+        // posted when the anchors appear, change and go; a pick reported back only from the page, as a keydown whose key
+        // starts with the prefix the hidden element carries (the fixture's own, so a copy in the script would not pass).
         Assert.Equal("1|0|1:Card,null:null", Str("hoverPosts"));
         Assert.Equal("pick:[],pick:null", Str("pickPosts"));
-        Assert.Equal("pick:42/true,pick:cancel/true", Str("pickedKeys"));
+        Assert.Equal("chosen~42/true,chosen~cancel/true", Str("pickedKeys"));
 
         // Flashing, at the bridge: the setting is remembered in the page's storage and forgotten again, and only
         // well-formed boxes are flashed.

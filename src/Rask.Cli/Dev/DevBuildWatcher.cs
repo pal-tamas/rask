@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
+using Rask.Hosting.Shared;
 
 namespace Rask.Cli.Dev;
 
@@ -229,15 +230,23 @@ internal sealed partial class DevBuildWatcher
             _ => "ok",
         };
 
-        // Hand-written rather than serialized: three fields, no reflection, and the shape is a contract
+        // Hand-written rather than serialized: a few fields, no reflection, and the shape is a contract
         // the client branches on — spelling it out here is what makes it reviewable next to the client.
+        // A failed build also carries the panel itself, rendered by the same DevErrorPanel the app's own
+        // faults use, so the browser shows it with no markup of its own.
         var detail = string.Join("\n", errors);
         var first = errors.Length > 0 ? errors[0] : string.Empty;
+        var panel = state == DevBuildState.Failed
+            ? ",\"html\":" + JsonString(DevErrorPanel.Html("build", BuildTitle(errors.Length), first, detail))
+            : string.Empty;
         return "{\"state\":\"" + name + "\","
                + "\"count\":" + errors.Length + ","
                + "\"message\":" + JsonString(first) + ","
-               + "\"detail\":" + JsonString(detail) + "}";
+               + "\"detail\":" + JsonString(detail) + panel + "}";
     }
+
+    private static string BuildTitle(int count) =>
+        count > 1 ? count.ToString(CultureInfo.InvariantCulture) + " build errors" : "1 build error";
 
     internal static string JsonString(string value)
     {

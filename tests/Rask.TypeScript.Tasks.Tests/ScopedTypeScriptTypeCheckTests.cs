@@ -89,6 +89,8 @@ public class ScopedTypeScriptTypeCheckTests
             Path.Combine(root, "src", "Rask.Wasm", "Resources", "rask-sw.ts"),
             // Not a service worker but a dedicated one ([OffThread]'s .NET runtime), on the same lib.
             Path.Combine(root, "src", "Rask.Wasm", "Resources", "rask-worker.ts"),
+            // The worker's interop with .NET, generated from C# (InteropDeclarations); ambient, and nothing of the DOM.
+            Path.Combine(root, "src", "Rask.Wasm", "Resources", "rask-interop.generated.d.ts"),
         ];
 
         foreach (var worker in workers)
@@ -205,6 +207,9 @@ public class ScopedTypeScriptTypeCheckTests
             Path.Combine(root, "src", "Rask.Core", "Resources", "rask-window.d.ts"),
             Path.Combine(root, "src", "Rask.Wasm", "Resources", "rask-wasm-window.d.ts"),
             Path.Combine(root, "src", "Rask.Wasm", "Browser", "rask.wasm.d.ts"),
+            // Generated from the [JSExport]/[JSImport] declarations (InteropDeclarations). rask-interop.generated.ts, the
+            // check that holds each module to its imports, is a runtime file below and compiled with them.
+            Path.Combine(root, "src", "Rask.Wasm", "Resources", "rask-interop.generated.d.ts"),
         ];
 
         foreach (var declaration in declarations)

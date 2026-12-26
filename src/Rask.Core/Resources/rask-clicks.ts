@@ -15,7 +15,9 @@ import { closestFrom } from "./rask-morph.js";
 /**
  * The same-origin URL a plain left click on an `a[data-rask-nav]` navigates to, with the browser's own
  * navigation cancelled — or null, untouched, for a click the browser should handle (a modified or
- * non-primary click, `target="_blank"`, a cross-origin or unparsable href, or one already cancelled).
+ * non-primary click, `target="_blank"`, a cross-origin or unparsable href, one already cancelled, or a
+ * link to a #section of the page on show — the browser's own fragment move, rask-fragment.ts, which asks
+ * the host for nothing and scrolls as the page's CSS `scroll-behavior` says).
  */
 export function navLinkClick(e: MouseEvent): URL | null {
     if (e.defaultPrevented) return null;
@@ -26,9 +28,13 @@ export function navLinkClick(e: MouseEvent): URL | null {
     if (a.getAttribute("target") === "_blank") return null;
     const href = a.getAttribute("href");
     const url = href ? inAppUrl(href) : null;
-    if (!url) return null;
+    if (!url || sectionOfShownPage(url)) return null;
     e.preventDefault();
     return url;
+}
+
+function sectionOfShownPage(url: URL): boolean {
+    return url.hash.length > 1 && url.pathname === location.pathname && url.search === location.search;
 }
 
 // A link that asks first and runs no handler — `Ui.MenuItem.Href(…).Confirm("…")`, a sign-out — is asked before the

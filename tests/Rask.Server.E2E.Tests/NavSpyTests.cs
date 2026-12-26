@@ -55,6 +55,19 @@ public sealed class NavSpyTests(PlaywrightFixture playwright) : IClassFixture<Pl
 
             await Expect(page.Locator("#to-about")).ToHaveAttributeAsync("aria-current", "true");
         });
+
+        // A section of the page on show is the browser's own fragment move: no in-app navigation writes the entry
+        // (rask-clicks.ts), so the server is asked for nothing and the page stays the one it was.
+        await session.StepAsync("a section link of the page on show moves within it without navigating", async () =>
+        {
+            await page.ClickAsync("#to-services");
+
+            await Expect(page).ToHaveURLAsync(new System.Text.RegularExpressions.Regex(
+                "#services$", System.Text.RegularExpressions.RegexOptions.None, TimeSpan.FromSeconds(1)));
+            await Expect(page.Locator("#services")).ToBeInViewportAsync();
+            await page.WaitForTimeoutAsync(300);
+            Assert.False(await page.EvaluateAsync<bool>("() => !!(history.state && history.state.rask)"));
+        });
     }
 }
 

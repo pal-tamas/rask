@@ -690,7 +690,7 @@ function drawMoments(root: Element, state: State, words: HTMLElement, t: TimeCon
         words.replaceWith(placeholder);
         return;
     }
-    const time = function (m: number, pattern: string = t.pattern): string { return formatTime(m, pattern, t.am, t.pm); };
+    const time = function (m: number, pattern: string = t.pattern): string { return formatTime(m, pattern, t.am, t.pm, t.timeSeparator); };
     let before: string, between: string, after: string;
     if (c.mode !== "range") {
         const date = formatDay(v.days[0], c.culture.medium, c.culture), at = time(times[0]!);
@@ -937,7 +937,7 @@ function drawTimeWords(words: HTMLElement, chosen: number | null, t: TimeConfig)
         shownWords.replaceWith(placeholder);
         return;
     }
-    const text = formatTime(chosen, t.pattern, t.am, t.pm);
+    const text = formatTime(chosen, t.pattern, t.am, t.pm, t.timeSeparator);
     if (shownWords.hasAttribute("data-ui-time-picker-placeholder")) {
         const box = el("div");
         box.setAttribute("dir", "auto");

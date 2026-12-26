@@ -89,6 +89,22 @@ public sealed class DevToolsTreeTabPickTests
         Assert.Empty(page.FindAll("[aria-pressed=\"true\"]"));
     }
 
+    // The panel's script prefixes a pick with what the hidden element carries (HostOverlayTests pins that side), so the
+    // constant is rendered once and read by both ends: a pick sent under the rendered value is the one the tab takes.
+    [Fact]
+    public async Task The_element_a_pick_is_reported_on_carries_the_prefix_the_tab_reads_it_by()
+    {
+        var page = Render();
+        await page.On("[aria-pressed=\"false\"]").Click();
+
+        var prefix = Assert.Single(page.FindAll("[data-rask-devtools-picked]")).Attributes["data-rask-devtools-picked"];
+        await page.On("[data-rask-devtools-picked]").Raise("keydown", "{\"key\":\"" + prefix + "99\"}");
+
+        Assert.Equal(DevToolsTreeTab.PickKeyPrefix, prefix);
+        var selected = Assert.Single(page.FindAll("[aria-selected=\"true\"]"));
+        Assert.Contains("Deepest", selected.TextContent, StringComparison.Ordinal);
+    }
+
     // The Errors tab's "Show in tree": the tab opens with the component asked for already opened to and selected.
     [Fact]
     public void A_component_to_reveal_is_opened_to_and_selected_when_the_tab_renders()

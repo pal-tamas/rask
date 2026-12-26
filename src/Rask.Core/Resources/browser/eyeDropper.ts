@@ -1,6 +1,6 @@
 // Screen colour picker — EyeDropper.
 //
-// See ./geolocation.ts for the two rules every module in this directory follows.
+// See ./globals.ts for the two rules every module in this directory follows.
 // Chromium-only, secure context, and needs transient user activation — see ./fullscreen.ts.
 
 /** lib.dom does not declare EyeDropper: it is Chromium-family only. */

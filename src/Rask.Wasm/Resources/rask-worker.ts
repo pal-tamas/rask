@@ -7,15 +7,8 @@
 
 /// <reference lib="webworker" />
 
-interface MemoryView {
-    slice(): Uint8Array;
-}
-
-interface OffThreadHost {
-    Start(mainAssembly: string, culture: string, baseAddress: string): Promise<void>;
-    Handle(id: number, frame: Uint8Array): void;
-    Cancel(id: number): void;
-}
+// OffThreadHost's exports, and the `answer` import below, are the ones C# declares (rask-interop.generated.d.ts).
+type OffThreadHost = RaskWasmOffThreadHostExports;
 
 interface DotnetRuntime {
     getAssemblyExports(assembly: string): Promise<unknown>;
@@ -32,7 +25,7 @@ const scope = self as unknown as DedicatedWorkerGlobalScope;
 let host: Promise<OffThreadHost> | null = null;
 
 // .NET's answer to one request: a view over its memory, copied into a buffer of exactly the frame and transferred.
-function answer(id: number, frame: MemoryView): void {
+function answer(id: number, frame: RaskMemoryView): void {
     const buffer = frame.slice().buffer;
     scope.postMessage({t: "answer", id, frame: buffer}, [buffer]);
 }
@@ -40,7 +33,7 @@ function answer(id: number, frame: MemoryView): void {
 async function boot(dotnetUrl: string, culture: string, base: string): Promise<OffThreadHost> {
     const {dotnet} = await import(/* @vite-ignore */ dotnetUrl) as DotnetModule;
     const runtime = await dotnet.create();
-    runtime.setModuleImports("rask-worker", {answer});
+    runtime.setModuleImports("rask-worker", {answer} satisfies RaskWorkerModuleImports);
     if (culture && runtime.INTERNAL?.loadSatelliteAssemblies) {
         try {
             await runtime.INTERNAL.loadSatelliteAssemblies([culture]);
@@ -48,7 +41,7 @@ async function boot(dotnetUrl: string, culture: string, base: string): Promise<O
             // An app without resources for this culture has none to load.
         }
     }
-    const exports = await runtime.getAssemblyExports("Rask.Wasm") as { Rask: { Wasm: { OffThreadHost: OffThreadHost } } };
+    const exports = await runtime.getAssemblyExports("Rask.Wasm") as RaskWasmAssemblyExports;
     const offThread = exports.Rask.Wasm.OffThreadHost;
     await offThread.Start(runtime.getConfig().mainAssemblyName ?? "", culture, base);
     return offThread;

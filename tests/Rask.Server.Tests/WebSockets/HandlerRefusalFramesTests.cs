@@ -83,7 +83,7 @@ public sealed partial class HandlerRefusalFramesTests
 
         var told = LiveFrames.Told(frames);
         Assert.Contains("\"devError\"", told, StringComparison.Ordinal);
-        Assert.Contains("\"kind\":\"handler\"", told, StringComparison.Ordinal);
+        Assert.Contains("data-rask-dev-error=\"handler\"", told, StringComparison.Ordinal);
         Assert.Matches(
             "quote this reference: [A-Z0-9]{8} InvalidOperationException: Login failed for user 'sa' with password 'hunter2'\\.", told);
         Assert.Contains("attempts=1", told, StringComparison.Ordinal);

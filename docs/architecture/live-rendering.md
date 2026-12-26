@@ -77,8 +77,9 @@ the page shell / `main.js`), so nothing is injected there.
 A browser-rendered page (WASM) still needs the server for what it cannot run itself: a read face, an entry, a
 server-only service. Those calls travel on the **same live endpoints** a Server page uses — the WebSocket at
 `/rask/ws`, or the SSE+POST fallback at `/_rask/stream` + `/_rask/send` — in *data mode*: no render tree, no diff,
-only calls and their answers. The code is `src/Rask.Server/DataMode/` (server), `src/Rask.Core/Resources/rask-channel.ts`
-(client) and `RaskEndpointExtensions.DataChannel.cs` (the endpoints). It is infrastructure: no app names a call. The
+only calls and their answers. The code is `src/Rask.Server/DataMode/` (server), `src/Rask.Wasm/DataMode/DataChannelClient.cs`
+(client, C# beside the page it serves; the browser only sends and delivers the text; the header names both ends read are
+`Rask.Core.Live.DataModeWire`) and `RaskEndpointExtensions.DataChannel.cs` (the endpoints). It is infrastructure: no app names a call. The
 frozen call sites (a later step) register their handlers through `DataCallSites.Register(services, op, writes, run)`,
 a public type hidden from completion (`[EditorBrowsable(Never)]`) for the generated code only; inside Rask the same
 seam is `DataChannelServices.AddDataCall(op, kind, handler)`.
@@ -126,8 +127,8 @@ registered op is a **read** or a **write** (`DataCallKind`):
 - `cancel` trips the call's token and it is answered with nothing; a write cancelled before its turn never runs, and
   its key is free again.
 
-**Resend.** The client holds every call until it is answered or cancelled (`createPending`, in `rask-resend.ts` beside
-the live events' `createUnacked`) and sends everything held, in order, each time the server says `ready`. A call the
+**Resend.** The client holds every call until it is answered or cancelled (`DataPending`, beside the client; the live
+events' own resend is `createUnacked` in `rask-resend.ts`) and sends everything held, in order, each time the server says `ready`. A call the
 server still runs is not started twice; its answer goes to whichever connection is attached when it is known — and
 again to the resend, since the first may have gone to the dead connection. The client takes an answer once.
 

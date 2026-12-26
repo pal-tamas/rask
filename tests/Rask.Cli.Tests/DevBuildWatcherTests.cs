@@ -243,6 +243,43 @@ public sealed class DevBuildWatcherTests
     }
 
     [Fact]
+    public void A_failed_build_carries_the_panel_with_each_error_opening_its_file()
+    {
+        // The browser shows this with no markup of its own: the app that would render it is the thing that broke.
+        var watcher = new DevBuildWatcher();
+        watcher.Observe(Error);
+        watcher.Observe(OtherError);
+
+        using var doc = JsonDocument.Parse(watcher.ToJson());
+
+        var html = doc.RootElement.GetProperty("html").GetString();
+        Assert.Contains("data-rask-dev-error=\"build\"", html, StringComparison.Ordinal);
+        Assert.Contains("<span class=\"rask-deverr__kind\">Build failed</span>", html, StringComparison.Ordinal);
+        Assert.Contains("<p class=\"rask-deverr__title\">2 build errors</p>", html, StringComparison.Ordinal);
+        Assert.Contains("href=\"vscode://file/app/Pages/Home.cs:12:9\"", html, StringComparison.Ordinal);
+        Assert.Contains("href=\"vscode://file/app/Pages/Home.cs:14:9\"", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_single_error_is_titled_in_the_singular()
+    {
+        var watcher = new DevBuildWatcher();
+        watcher.Observe(Error);
+
+        using var doc = JsonDocument.Parse(watcher.ToJson());
+
+        Assert.Contains("<p class=\"rask-deverr__title\">1 build error</p>", doc.RootElement.GetProperty("html").GetString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_healthy_build_carries_no_panel()
+    {
+        using var doc = JsonDocument.Parse(new DevBuildWatcher().ToJson());
+
+        Assert.False(doc.RootElement.TryGetProperty("html", out _));
+    }
+
+    [Fact]
     public void The_json_survives_an_error_message_containing_quotes_and_backslashes()
     {
         // Compiler messages quote identifiers, and Windows paths are full of backslashes. Hand-written

@@ -9,9 +9,6 @@
 import {isToggleShortcut} from "../host/dock.js";
 import {asFrameMessage, CHANNEL, type FrameMessage, readFlashSetting} from "../rask-devtools-frame-protocol.js";
 
-/** The prefix of the keydown `key` a pick is reported as; `DevToolsTreeTab.PickKeyPrefix` on the C# side. */
-export const PICK_KEY_PREFIX = "pick:";
-
 /** The prefix of the keydown `key` the remembered flash setting is reported as; `DevToolsFlashEmitter.SettingKeyPrefix`. */
 export const FLASH_KEY_PREFIX = "flash:";
 
@@ -251,9 +248,12 @@ export function parseFlashes(raw: string): [number, [string, string][]][] {
     return commits;
 }
 
-// A keydown on the tab's hidden element: the runtime's shared key forwarding sends it to the tab with its key.
+// A keydown on the tab's hidden element: the runtime's shared key forwarding sends it to the tab with its key. The key's
+// prefix is the element's own `data-rask-devtools-picked` value, which the tab renders from `DevToolsTreeTab.PickKeyPrefix`
+// — read rather than repeated here, so the C# constant is the only copy.
 function reportPick(value: string): void {
     const el = document.querySelector("[data-rask-devtools-picked]");
     if (!el) return;
-    el.dispatchEvent(new KeyboardEvent("keydown", {key: PICK_KEY_PREFIX + value, bubbles: true}));
+    const prefix = el.getAttribute("data-rask-devtools-picked") ?? "";
+    el.dispatchEvent(new KeyboardEvent("keydown", {key: prefix + value, bubbles: true}));
 }

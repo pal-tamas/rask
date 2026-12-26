@@ -1,6 +1,6 @@
 // Screen orientation — screen.orientation.
 //
-// See ./geolocation.ts for the two rules every module in this directory follows.
+// See ./globals.ts for the two rules every module in this directory follows.
 
 /**
  * The lock half of the Screen Orientation API.

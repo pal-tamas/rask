@@ -31,6 +31,10 @@ namespace Rask.DevTools.Panel;
 internal sealed partial class DevToolsTreeTab : Component
 {
     /// <summary>The <c>key</c> of the keydown a pick arrives as: this, then the picked node's id, or <c>cancel</c>.</summary>
+    /// <remarks>
+    ///     The one copy. The hidden element a pick is reported on carries it as its <c>data-rask-devtools-picked</c> value,
+    ///     and the panel's script reads it from there (<c>panel-client.ts</c>), so the two sides cannot disagree.
+    /// </remarks>
     internal const string PickKeyPrefix = "pick:";
 
     // How deep a view opens the first time it is shown: far enough to reach a page's own components through the layout
@@ -115,13 +119,14 @@ internal sealed partial class DevToolsTreeTab : Component
                     Ui.Switch.Value(_showTags).OnChange(v => _showTags = v).Label("Show HTML tags").Left
                 ]
             ],
-            // Where the panel's script finds what to tell the page, and where it reports a pick back; neither is seen.
+            // Where the panel's script finds what to tell the page, and where it reports a pick back — with the prefix it
+            // reports it under; neither is seen.
             _picking
                 ? Div.Key("anchors").Hidden(true)
                     .Data("rask-devtools-anchors", Anchors(root))
                 : Span.Key("anchors").Hidden(true),
             Span.Key("picked").Hidden(true)
-                .Data("rask-devtools-picked", "")
+                .Data("rask-devtools-picked", PickKeyPrefix)
                 .OnKeyDown(e => Picked(e.Key)),
             // The tree and the selected node's details side by side, or one above the other in a narrow drawer.
             Div.Class("flex flex-wrap gap-3")[

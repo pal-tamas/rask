@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.Json;
 
 namespace Rask;
 
@@ -36,6 +37,18 @@ internal static class UiDatetimePickerText
 
     /// <summary>Whether the pattern tells the time with AM and PM.</summary>
     internal static bool TwelveHour(string pattern) => pattern.Contains('h', StringComparison.Ordinal);
+
+    /// <summary>
+    ///     What the browser needs to write a time as <see cref="Time" /> does (<c>rask-datetime.ts</c>'s <c>formatTime</c>):
+    ///     the periods, and the separator a <c>:</c> in the pattern stands for — .NET writes the culture's (<c>14.30</c>
+    ///     in Danish), not the colon.
+    /// </summary>
+    internal static void WriteTimeWords(Utf8JsonWriter json, CultureInfo culture)
+    {
+        json.WriteString("am", UiTimePickerLook.Period(false, culture));
+        json.WriteString("pm", UiTimePickerLook.Period(true, culture));
+        json.WriteString("timeSeparator", culture.DateTimeFormat.TimeSeparator);
+    }
 
     /// <summary>A time as the list and the button write it.</summary>
     internal static string Time(TimeOnly time, string pattern, CultureInfo culture) =>

@@ -4,6 +4,7 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 using Rask.Core.Authentication;
 using Rask.Core.Routing;
+using Rask.Hosting.Shared;
 
 namespace Rask.Core.Live;
 
@@ -824,7 +825,7 @@ public static class LivePayload
     }
 
     /// <summary>
-    ///     Writes the development error overlay record when a handler or async lifecycle hook threw.
+    ///     Writes the development error panel's markup when a handler or async lifecycle hook threw.
     /// </summary>
     /// <remarks>
     ///     Rides inside the render payload for the same reason <see cref="WriteResume" /> does — the frame
@@ -844,12 +845,9 @@ public static class LivePayload
             return;
         }
 
-        writer.WriteStartObject("devError");
-        writer.WriteString("kind", devError.Kind);
-        writer.WriteString("title", devError.Title);
-        writer.WriteString("message", devError.Message);
-        writer.WriteString("detail", devError.Detail);
-        writer.WriteEndObject();
+        // The panel itself, rendered and encoded here (DevErrorPanel): the browser inserts it and reads its text
+        // back for the console, so the markup has one source and the wire carries the fault once.
+        writer.WriteString("devError", DevErrorPanel.Html(devError.Kind, devError.Title, devError.Message, devError.Detail));
     }
 
     private static void WriteJsonUtf8Body(

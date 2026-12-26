@@ -31,16 +31,16 @@ internal sealed class DataChannel(
     DataCalls calls, DataReplayCache replays, IServiceScopeFactory scopes, RaskServerLimits limits, LiveSessionStore store)
 {
     /// <summary>The HTTP fallback's mark of a data-mode request: <c>Rask-Mode: data</c>.</summary>
-    internal const string ModeHeader = "Rask-Mode";
+    internal const string ModeHeader = Rask.Core.Live.DataModeWire.ModeHeader;
 
     /// <summary>The channel a request names.</summary>
-    internal const string SessionHeader = "Rask-Session";
+    internal const string SessionHeader = Rask.Core.Live.DataModeWire.SessionHeader;
 
     /// <summary>The contract a stream's page was built against.</summary>
-    internal const string ContractHeader = "Rask-Contract";
+    internal const string ContractHeader = Rask.Core.Live.DataModeWire.ContractHeader;
 
     /// <summary>The largest frame a stream's page wants.</summary>
-    internal const string LimitHeader = "Rask-Limit";
+    internal const string LimitHeader = Rask.Core.Live.DataModeWire.LimitHeader;
 
     /// <summary>The page cookie, echoed (the same header Rask's inside endpoints read).</summary>
     internal const string ProofHeader = OwnPage.Header;
@@ -57,7 +57,7 @@ internal sealed class DataChannel(
 
     /// <summary>Whether an HTTP request is for the data channel.</summary>
     public static bool Asks(HttpRequest request) =>
-        string.Equals(request.Headers[ModeHeader].ToString(), "data", StringComparison.Ordinal);
+        string.Equals(request.Headers[ModeHeader].ToString(), Rask.Core.Live.DataModeWire.Mode, StringComparison.Ordinal);
 
     /// <summary>
     ///     Whether <paramref name="request" /> — a socket's upgrade, or a stream's GET or a POST — comes from the app's

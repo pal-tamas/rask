@@ -131,3 +131,12 @@
     content: none;
   }
 }
+
+/* A guide's two tables of contents move within its page (GuideChrome: NavLinks to its sections, which the
+   browser follows itself): the move glides, unless the reader asked for less motion. The headings' scroll-margin
+   above keeps the section clear of the sticky bar. */
+@media (prefers-reduced-motion: no-preference) {
+  html:has(.guide) {
+    scroll-behavior: smooth;
+  }
+}

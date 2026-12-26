@@ -5,8 +5,9 @@ namespace Rask.Site;
 
 public sealed partial class CodeSample : Component
 {
-    // A stable ref to the copy button so its scoped JS can flash "Copied!" on the element.
-    private readonly ElementRef _copyButton = ElementRef.New();
+    // The id of the shown source's <code>: the copy button names it (`data-rask-copy`), and the runtime copies its
+    // text — the raw source, which the highlighter's spans only wrap — in the click's own call stack.
+    private readonly string _sourceId = ElementRef.New().Id;
 
     // Non-nullable + no initializer + no `required` keyword: the factory generator emits
     // Files as the first required positional parameter (no default), preserving the
@@ -51,14 +52,6 @@ public sealed partial class CodeSample : Component
         return (file, source, SyntaxHighlighter.LanguageFor(ext), codeClass);
     }
 
-    // Copies the raw (un-highlighted) source of the active tab. C# already holds the string,
-    // so JS needs no DOM read; the button ref lets the scoped JS flash a "Copied!" affordance.
-    private async Task CopyAsync()
-    {
-        var (_, source, _, _) = Pane(_active);
-        await Copy(source, _copyButton);
-    }
-
     private Component? TitleLine() => Title is null ? null : H5.Class("mb-0 font-semibold")[Title];
 
     private Component? NotesLine()
@@ -93,15 +86,15 @@ public sealed partial class CodeSample : Component
 
         return Div.Class("sample-code-header flex min-h-11 items-center gap-2 border-b border-zinc-200 dark:border-white/10 bg-zinc-50 dark:bg-zinc-900 px-3 py-1.5")[
             files,
+            // The framework's copy button, as Ui.Input's copyable field has it: nothing is sent, and the button says
+            // `data-copied` for two seconds, which swaps its words for "Copied!".
             Ui.Button.Ghost.Sm
                 .Icon(Ui.IconName.ClipboardDocumentCheck)
-                // `copied` is toggled by the scoped script for the moment it flashes "Copied!".
-                .Class("sample-copy ms-auto shrink-0 [&.copied]:text-green-600 dark:[&.copied]:text-green-400")
-                .Ref(_copyButton)
-                .OnClick(CopyAsync)[
-                    // A real text node (not a CSS pseudo-element) so the button has an
-                    // accessible name; the scoped JS swaps it to "Copied!" on click.
-                    Span.Class("sample-copy-text")["Copy"]
+                .Class("sample-copy ms-auto shrink-0 data-copied:text-green-600 dark:data-copied:text-green-400")
+                .Attributes(("data-rask-copy", _sourceId))[
+                    // Real text nodes (not a CSS pseudo-element), so the button has an accessible name either way.
+                    Span.Class("sample-copy-text in-data-copied:hidden")["Copy"],
+                    Span.Class("sample-copied-text hidden in-data-copied:inline")["Copied!"]
             ]
         ];
     }
@@ -129,7 +122,7 @@ public sealed partial class CodeSample : Component
                 // The ground stays the site's ink in both schemes, because the syntax colours in global.css are one
                 // palette tuned for it.
                 Pre.Class("sample-code m-0 overflow-x-auto rounded-none bg-(--rask-ink) px-5 py-4 text-[0.82rem] leading-relaxed text-[#e7e3ff]")[
-                    Code.Class(codeClass)[
+                    Code.Id(_sourceId).Class(codeClass)[
                         // A known language is tokenized server-side and injected verbatim, while
                         // an unknown extension falls back to plain, HTML-encoded text.
                         activeLanguage is null

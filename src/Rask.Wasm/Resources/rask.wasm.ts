@@ -219,9 +219,10 @@ export function setExports(exports: RaskWasmExports): void {
 // copy on the JS side (the one unavoidable copy, replacing the prior per-frame byte[]
 // the C# side used to allocate); TextDecoder + JSON.parse then run on that. `.slice()`
 // is also valid on a Uint8Array, so this stays correct if ever called with one directly.
+// The parameter's type is the one C# states (rask-interop.generated.d.ts).
 const _payloadDecoder = new TextDecoder("utf-8");
 
-export function applyRender(payload: Uint8Array): void {
+export function applyRender(payload: RaskMemoryView): void {
     if (!payload || payload.length === 0) return;
     let reply;
     try {
@@ -248,9 +249,10 @@ export function applyRender(payload: Uint8Array): void {
  *
  * A no-op when the page has already painted, and when a shell has no bootstrap of ours at all.
  */
-export function bootFailed(message: string, detail?: string): void {
+export function bootFailed(message: string, detail?: string | null): void {
+    // .NET passes a missing detail as null, which is not the shell's `undefined`.
     const report = window.__raskBootFailed;
-    if (typeof report === "function") report(message, detail);
+    if (typeof report === "function") report(message, detail ?? undefined);
     else console.error(`[Rask] boot failed: ${message}`, detail ?? "");
 }
 

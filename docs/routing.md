@@ -645,7 +645,9 @@ A `NavLink` to a section of a page — `NavLink.Href("/#contact")` — lights up
 The server never sees a fragment, so it cannot mark the link active; the link carries its active class in
 `data-rask-nav-spy` and the runtime adds that class and `aria-current="true"` while the section's top has passed a third
 of the way down the viewport (at the very bottom of the page, the lowest section that shows). Above the first section
-none is lit. An empty `ActiveClass` opts out.
+none is lit. An empty `ActiveClass` opts out. Pressed while its page is the one on show, such a link is the browser's
+own fragment move — no navigation, nothing asked of the server — so the page's CSS `scroll-behavior` decides whether
+the scroll glides; a link to a section of another page navigates as any other.
 
 ## Reading the current URL — `RouteState`
 

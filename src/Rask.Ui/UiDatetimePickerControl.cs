@@ -449,8 +449,7 @@ public abstract partial class UiDatetimePickerControl<T> : Component, IFormContr
         json.WriteStartObject("time");
         json.WriteBoolean("input", times.Typed);
         json.WriteString("pattern", times.Pattern);
-        json.WriteString("am", UiTimePickerLook.Period(false, culture));
-        json.WriteString("pm", UiTimePickerLook.Period(true, culture));
+        UiDatetimePickerText.WriteTimeWords(json, culture);
         json.WriteString("join", UiDatetimePickerJoins.Of(culture));
         json.WriteString("atClass", UiDatetimePickerLook.At);
         json.WriteString("wordsClass", UiDatetimePickerLook.Words);

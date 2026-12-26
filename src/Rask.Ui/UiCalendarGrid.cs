@@ -245,7 +245,7 @@ internal abstract partial class UiCalendarGrid : global::Rask.Core.RaskMarkup
         Th.Key(key).Class("p-0", UiCalendarLook.Weekday, cell).Attributes(("scope", "col"))[name];
 
     // The ISO week its Thursday falls in, which is the week a row is known by whichever day it starts on.
-    private static int WeekOf(DateOnly[] week) =>
+    internal static int WeekOf(DateOnly[] week) =>
         ISOWeek.GetWeekOfYear(week.First(day => day.DayOfWeek == DayOfWeek.Thursday).ToDateTime(TimeOnly.MinValue));
 
     /// <summary>The rows a month is drawn as, the neighbouring months' days filling the first and last.</summary>

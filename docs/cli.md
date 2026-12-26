@@ -639,6 +639,10 @@ browser still ask after the server that sent it has gone. Development only: prod
 the attribute, so there is nothing to poll and nothing to leak. If the endpoint can't be bound, `rask dev`
 runs exactly as before — the browser just falls back to the reconnect overlay.
 
+**One panel, drawn in C#.** The panel is rendered on the .NET side by one renderer that `rask dev`'s endpoint
+and the app's own faults share (`DevErrorPanel`): the heading, the message, the stack with its source links,
+every string HTML-encoded. The browser only places it, counts repeats and wires **Stack** and **Dismiss**.
+
 ### When your code throws
 
 An unhandled exception from an event handler shows the same style of panel —

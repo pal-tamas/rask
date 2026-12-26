@@ -1,6 +1,6 @@
 // Fullscreen — the Fullscreen API.
 //
-// See ./geolocation.ts for the two rules every module in this directory follows.
+// See ./globals.ts for the two rules every module in this directory follows.
 //
 // `request` needs TRANSIENT USER ACTIVATION: it must run inside the call stack of a click or key
 // press, not after an await. That is the whole reason Rask's C# side exposes this only on the WASM

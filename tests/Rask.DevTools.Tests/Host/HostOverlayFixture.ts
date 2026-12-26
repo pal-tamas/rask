@@ -225,6 +225,8 @@ let errorsEl: StubEl | null = null;
 let pageErrorsEl: StubEl | null = null;
 let flashesEl: StubEl | null = null;
 const pickedEl = new StubEl();
+// Not the tab's real prefix: the panel has to report a pick under whatever the element carries, never a copy of its own.
+pickedEl.attributes.set("data-rask-devtools-picked", "chosen~");
 const patchEl = new StubEl();
 globals.window = {
     addEventListener: (type: string, handler: Handler) => panelWindowListeners.push({type, handler}),

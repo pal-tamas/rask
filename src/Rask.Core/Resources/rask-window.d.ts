@@ -398,7 +398,7 @@ interface RaskFrameReply {
     /** Full-HTML frames carry the document; a diff frame may carry just a <head> fragment. */
     html?: string;
     head?: string;
-    /** A development fault the app survived, riding the payload rather than a frame of its own. */
+    /** A development fault the app survived: the panel's markup, rendered in C#, riding the payload. */
     devError?: unknown;
     /**
      * A file the app asked the browser to save: the Server host sends a URL the browser fetches, the

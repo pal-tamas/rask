@@ -71,7 +71,9 @@ if (compared
     && !renderCache.LastDiffForcedFullHtml)
 ```
 
-The `"history"` field carries `{ action: "push"|"replace", url }`.
+The `"history"` field carries `{ action: "push"|"replace", url }`. The `"devError"` field (development only)
+carries the development error panel's markup, rendered and HTML-encoded by `DevErrorPanel`
+(`src/Rask.Hosting.Shared/Dev`, shared with `rask dev`'s build status); `rask-deverror.ts` only inserts it.
 
 ## Handler dispatch ordering
 

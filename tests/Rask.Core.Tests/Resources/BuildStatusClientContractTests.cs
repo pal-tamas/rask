@@ -111,8 +111,32 @@ public class BuildStatusClientContractTests
         // as "your app is getting worse".
         var fn = SharedJs[SharedJs.IndexOf("function showDevError", StringComparison.Ordinal)..];
 
-        Assert.Contains("""if (info.kind === "build")""", fn, StringComparison.Ordinal);
-        Assert.Contains("devErrorCount = 0;", fn, StringComparison.Ordinal);
+        Assert.Contains("""devErrorCount = kind === "build" ? 0 :""", fn, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_failed_build_shows_the_panel_rask_dev_rendered_and_only_when_it_changed()
+    {
+        // The markup is DevErrorPanel's (C#), carried by the status document. Re-shown only when the errors
+        // change, so an opened stack stays open and a dismissed panel stays dismissed while the poll runs.
+        var fn = SharedJs[SharedJs.IndexOf("function pollDevStatus", StringComparison.Ordinal)..];
+
+        Assert.Contains("typeof status.html !== \"string\"", fn, StringComparison.Ordinal);
+        Assert.Contains("if (status.html !== devStatusShown)", fn, StringComparison.Ordinal);
+        Assert.Contains("showDevError(status.html)", fn, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_client_inserts_the_server_rendered_panel_and_builds_no_markup_of_its_own()
+    {
+        // DevErrorPanel encodes every app string; the browser parses only that, and only a panel it recognises.
+        var js = SharedJs;
+
+        Assert.Contains("template.innerHTML = html;", js, StringComparison.Ordinal);
+        Assert.Contains("""panel.hasAttribute("data-rask-dev-error")""", js, StringComparison.Ordinal);
+        Assert.DoesNotContain("vscode://", js, StringComparison.Ordinal);
+        Assert.DoesNotContain("createElement(\"a\")", js, StringComparison.Ordinal);
+        Assert.DoesNotContain("insertAdjacentHTML", js, StringComparison.Ordinal);
     }
 
     private static string Read(params string[] parts) =>

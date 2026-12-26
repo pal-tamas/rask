@@ -14,6 +14,7 @@ export interface TimeConfig {
     input: boolean;          // typed times (`time="input"`)
     pattern: string;         // the .NET pattern the times are written in: "h:mm tt", "HH:mm"…
     am: string; pm: string;
+    timeSeparator: string;   // what a `:` in the pattern is written as: the culture's, as .NET writes it ("14.30" in da)
     join: string;            // between a moment's date and its time: a word, spaced (" at "), or the whole
                              // moment's pattern, {1} the date and {0} the time ("{1}, {0}") — CLDR's, by locale
     atClass: string;         // and the class it is drawn in
@@ -48,8 +49,11 @@ function two(n: number): string {
     return n < 10 ? "0" + n : String(n);
 }
 
-/** A time written with a .NET pattern's h, hh, H, HH, m, mm, t and tt; quotes and anything else as they stand. */
-export function formatTime(minutes: number, pattern: string, am: string, pm: string): string {
+/**
+ * A time written with a .NET pattern's h, hh, H, HH, m, mm, t and tt, and `:` as the culture's time separator; quotes
+ * and anything else as they stand.
+ */
+export function formatTime(minutes: number, pattern: string, am: string, pm: string, separator: string): string {
     const hour = Math.floor(minutes / 60), minute = minutes % 60;
     let out = "";
     for (let i = 0; i < pattern.length;) {
@@ -67,6 +71,7 @@ export function formatTime(minutes: number, pattern: string, am: string, pm: str
         else if (ch === "H") out += n > 1 ? two(hour) : hour;
         else if (ch === "m") out += n > 1 ? two(minute) : minute;
         else if (ch === "t") out += n > 1 ? (hour < 12 ? am : pm) : (hour < 12 ? am : pm).charAt(0);
+        else if (ch === ":") out += separator.repeat(n);
         else out += pattern.slice(i, i + n);
         i += n;
     }

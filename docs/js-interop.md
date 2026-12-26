@@ -87,7 +87,7 @@ export function width(el: HTMLElement | null): number {
     return el ? el.getBoundingClientRect().width : 0;
 }
 
-// async exports work too — e.g. CodeSample.ts
+// async exports work too
 export async function copy(text: string): Promise<void> {
     await navigator.clipboard.writeText(text);
 }

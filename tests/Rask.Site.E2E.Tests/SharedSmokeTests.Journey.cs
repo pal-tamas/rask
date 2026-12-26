@@ -951,24 +951,17 @@ public abstract partial class SharedSmokeTests
             .ToContainTextAsync("getBoundingClientRect", new LocatorAssertionsToContainTextOptions { Timeout = 10_000 });
         await Expect(codeCard.Locator(".sample-code code span[class]").First)
             .ToBeVisibleAsync(new LocatorAssertionsToBeVisibleOptions { Timeout = 10_000 });
-        // The copy click round-trips (handler → InvokeVoidAsync → scoped JS flashes "Copied!"); a single
-        // message can be dropped, and the copy action is idempotent, so retry the click a couple of times
-        // before failing. The flash restores after 1.5s.
+        // The copy button is the framework's (data-rask-copy): the click copies the shown source's text in its own
+        // call stack — nothing is sent — and the button says data-copied for two seconds, which shows "Copied!".
         var copyButton = codeCard.Locator(".sample-copy");
-        for (var attempt = 1; ; attempt++)
-        {
-            await copyButton.ClickAsync();
-            try
-            {
-                await Expect(copyButton).ToContainTextAsync("Copied!",
-                    new LocatorAssertionsToContainTextOptions { Timeout = attempt < 3 ? 3_000 : 10_000 });
-                break;
-            }
-            catch (PlaywrightException) when (attempt < 3)
-            {
-                // Bridge dropped the round-trip; click again.
-            }
-        }
+        await copyButton.ClickAsync();
+        await Expect(copyButton).ToHaveAttributeAsync("data-copied", "",
+            new LocatorAssertionsToHaveAttributeOptions { Timeout = 10_000 });
+        await Expect(copyButton.Locator(".sample-copied-text")).ToBeVisibleAsync();
+        await Expect(copyButton.Locator(".sample-copy-text")).ToBeHiddenAsync();
+        var copied = await Page.EvaluateAsync<string>("() => navigator.clipboard.readText()");
+        Assert.Contains("getBoundingClientRect", copied, StringComparison.Ordinal);
+        Assert.DoesNotContain("<span", copied, StringComparison.Ordinal);
 
         // IJSRuntime: sessionStorage set/read/remove round-trip through the unified IJSRuntime.
         await Page.Locator("#demo-input").FillAsync("hello-rask");
@@ -1877,8 +1870,8 @@ public abstract partial class SharedSmokeTests
                 new LocatorAssertionsToBeVisibleOptions { Timeout = 30_000 });
             await Expect(Page.Locator("main .markdown-body pre code[class*='language-']:has(span[class])").First)
                 .ToBeVisibleAsync(new LocatorAssertionsToBeVisibleOptions { Timeout = 30_000 });
-            // Deep link with a #fragment: on a hard load, GuideChrome.scrollToHash must scroll to the
-            // section (not sit at the top). Use a real late-heading id so the anchor always exists.
+            // Deep link with a #fragment: on a hard load the page arrives prerendered, so the browser's own
+            // jump lands on the section (not the top). Use a real late-heading id so the anchor always exists.
             var deepAnchor = await Page.Locator(".markdown-body :is(h2, h3)[id]").Last.GetAttributeAsync("id");
             Assert.False(string.IsNullOrEmpty(deepAnchor), "no anchored heading to deep-link to");
             await Page.GotoAsync($"{Docs}/guides/getting-started#{deepAnchor}");
@@ -1886,6 +1879,27 @@ public abstract partial class SharedSmokeTests
                 new LocatorAssertionsToBeVisibleOptions { Timeout = 30_000 });
             await Page.WaitForFunctionAsync("() => window.scrollY > 0",
                 null, new PageWaitForFunctionOptions { Timeout = 10_000 });
+
+            // The "On this page" rail is NavLinks to the guide's own sections: a click is the browser's own
+            // fragment move — the address takes the fragment, the section scrolls into view, and no in-app
+            // navigation writes the entry (rask-clicks.ts leaves it alone) — and the framework's section
+            // spy lights the link of the section being read.
+            await Page.EvaluateAsync("() => window.scrollTo(0, 0)");
+            var railLink = Page.Locator("nav[aria-label='On this page'] a.guide-onthispage-link").Last;
+            var railHref = await railLink.GetAttributeAsync("href");
+            Assert.False(string.IsNullOrEmpty(railHref), "the rail has no link");
+            var railSection = railHref![(railHref.IndexOf('#', StringComparison.Ordinal) + 1)..];
+            Assert.False(string.IsNullOrEmpty(railSection), $"the rail link {railHref} names no section");
+            Assert.Equal("active", await railLink.GetAttributeAsync("data-rask-nav-spy"));
+            await railLink.ClickAsync();
+            await Expect(Page).ToHaveURLAsync(new Regex(Regex.Escape("#" + railSection) + "$"));
+            await Expect(Page.Locator($"[id='{railSection}']")).ToBeInViewportAsync(
+                new LocatorAssertionsToBeInViewportOptions { Timeout = 10_000 });
+            await Expect(railLink).ToHaveAttributeAsync("aria-current", "true",
+                new LocatorAssertionsToHaveAttributeOptions { Timeout = 10_000 });
+            await Expect(railLink).ToHaveClassAsync(new Regex(@"(^|\s)active(\s|$)"));
+            Assert.False(await Page.EvaluateAsync<bool>("() => !!(history.state && history.state.rask)"),
+                "a rail click was taken as an in-app navigation, a round trip for a move within the page");
 
             // A deep link to an unknown route renders the [NotFound] page. NOT inside the layout shell:
             // the catch-all is top-level, because the showcase layout is rooted at /docs and a nested

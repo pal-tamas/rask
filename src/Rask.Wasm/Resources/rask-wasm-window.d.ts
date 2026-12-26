@@ -267,27 +267,15 @@ interface Window {
  * The assembly exports the .NET runtime hands the client at boot, reached through
  * `dotnetExports.Rask.Wasm.JSInterop`.
  *
- * Every member is optional and every call site tests for it, which is not defensiveness: the exports
- * arrive asynchronously, and a frame can be dispatched before the assembly the JSExports live in has
- * finished loading.
+ * The path is optional and every call site tests it, which is not defensiveness: the exports arrive
+ * asynchronously, and a frame can be dispatched before the assembly the JSExports live in has finished
+ * loading. The members are the ones C# exports, generated from its [JSExport] methods
+ * (rask-interop.generated.d.ts) rather than copied here.
  */
 interface RaskWasmExports {
     Rask?: {
         Wasm?: {
-            JSInterop?: {
-                BeginDotNetInvoke(callId: string, assembly: string, method: string, kind: number, argsJson: string): void;
-                EndInvokeJS?(taskId: string, succeeded: boolean, resultJson: string): void;
-                PullDownload?(token: string): Uint8Array;
-                Dispatch?(payload: Uint8Array): Promise<void> | void;
-                ReadsSettled?(): Promise<void> | void;
-                /** Who the browser carries now, as WasmUserWatch answers it (rask-wasm-auth.ts). */
-                AskWho?(): Promise<string>;
-                StopHostedServices?(): void;
-                EndInvokeJSResult?(payloadJson: string): void;
-
-                /** The takeover: hand this runtime the page the server runtime was driving. */
-                Paint?(url: string | null): Promise<void> | void;
-            };
+            JSInterop?: RaskWasmJSInteropExports;
         };
     };
 }

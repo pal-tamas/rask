@@ -1,6 +1,6 @@
 // Picture-in-Picture — the PiP API for <video>.
 //
-// See ./geolocation.ts for the two rules every module in this directory follows.
+// See ./globals.ts for the two rules every module in this directory follows.
 // Needs transient user activation, like ./fullscreen.ts.
 
 export function isSupported(): boolean {

@@ -1,6 +1,6 @@
 // Passkeys — navigator.credentials with a PublicKeyCredential.
 //
-// See ./geolocation.ts for the two rules every module in this directory follows.
+// See ./globals.ts for the two rules every module in this directory follows.
 //
 // This is the module that most earns its place. The platform takes and returns ArrayBuffers, while
 // every relying-party backend on earth speaks base64url — so the API you actually want is the one

@@ -12,7 +12,9 @@ internal readonly record struct DataHello(string? Session, string? Proof, string
 {
     /// <summary>Whether a socket's hello asks for the data channel.</summary>
     public static bool Asks(JsonElement hello) =>
-        hello.TryGetProperty("mode"u8, out var mode) && mode.ValueKind == JsonValueKind.String && mode.ValueEquals("data"u8);
+        hello.TryGetProperty("mode"u8, out var mode)
+        && mode.ValueKind == JsonValueKind.String
+        && mode.ValueEquals(Rask.Core.Live.DataModeWire.Mode);
 
     /// <summary>A socket's hello: <c>{"type":"hello","mode":"data","session","proof","contract","limit"}</c>.</summary>
     public static DataHello Of(JsonElement hello) =>
