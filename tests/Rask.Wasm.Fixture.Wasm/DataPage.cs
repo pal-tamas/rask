@@ -47,6 +47,8 @@ public sealed class Note : Aggregate<Guid>
 
     public static Task<Note> Create(NoteTitle title) => Create<Note>(() => new Note { Title = title.Value });
 
+    public void Retitle(NoteTitle title) => Title = title.Value;
+
     public static void Configure(Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<Note> builder) =>
         builder.Property(n => n.Title).HasMaxLength(120);
 }

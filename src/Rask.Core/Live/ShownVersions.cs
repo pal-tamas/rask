@@ -165,7 +165,8 @@ internal sealed class ShownVersions
                 continue;
             }
 
-            if (ShownScan.Find(query.Shown, aggregate, face, key) is { } version)
+            var projected = query.Reads is [var only] && only == aggregate;
+            if (ShownScan.Find(query.Shown, aggregate, face, key, projected) is { } version)
             {
                 latest = Later(latest, new ShownNote(aggregate, key, version, query.ShownAt));
             }

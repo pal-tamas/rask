@@ -90,8 +90,12 @@ them until tagged releases begin.
   refused. A version the call gives still wins; an id the page never showed is unchecked (logged in Development); a job,
   a request, a live-event handler, a hook's write and a test's own call are checked from their own load to their own
   save, unchanged. Nothing is copied per render: a query keeps one reference to the rows its render drew, searched only
-  when an entry asks. Not yet: projections (`.Select` to a type of your own) and WebAssembly pages
-  ([data.md](docs/data.md#the-page-checks-what-it-showed)). A delete or a change from a page whose row somebody
+  when an entry asks. A row a query reading one aggregate projects to a type of your own is checked by the `Version`
+  it carries (`.Select(d => new DriverRow(d.Id, d.Version, d.Name))`); a page write keyed by a projected row that
+  carries none — or whose query reads more than one aggregate — is **RASK378** (warning; Rask.Batteries.Generators,
+  Rask.Generators.CodeFixes), whose quick-fix carries `Version` through the record and its projection. A WebAssembly
+  page is checked the same, over Rask.Data in the browser. A tenant's shared query reads on no page, so a `Find` inside
+  it notes nothing for whichever session started it ([data.md](docs/data.md#the-page-checks-what-it-showed)). A delete or a change from a page whose row somebody
   deleted meanwhile is said by Rask itself — *Someone deleted this in the meantime.* (`RaskString.DeletedAlready`) /
   *Someone deleted this meanwhile.* (`RaskString.DeletedMeanwhile`), Hungarian built in — and the page's queries read it
   again; the app catches nothing. On no page (a job, an API call, a test's own call) it stays a `NotFound`.

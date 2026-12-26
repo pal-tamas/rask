@@ -30,6 +30,7 @@ host.Services.AddDbContextFactory<NotesDb>((sp, o) => o
     .AddInterceptors(sp.GetServices<ISaveChangesInterceptor>()));
 host.Services.AddDbContextFactory<RaskReadDbContext>(o => o.UseSqlite(Database));
 host.Services.AddSingleton<NotesReady>();
+host.Services.AddSingleton<Elsewhere>();
 host.Services.AddHostedService<NotesDatabase>();
 
 await host.Run<App>();

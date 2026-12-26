@@ -211,6 +211,28 @@ public sealed class SharedQueryTests
         Assert.Equal(2, stocks.Reads);
     }
 
+    // A tenant's shared read is no session's. Started from one session's handler, a Find inside it would have noted the
+    // aggregate for that session's page alone — whichever session's flow happened to start it. It runs on no page.
+    [Fact]
+    public async Task A_shared_read_runs_on_no_page_even_started_from_a_handler_and_a_sessions_own_read_on_its_page()
+    {
+        var shared = new PageProbe(QuerySite.SharedBy([typeof(Fuel)]));
+        var own = new PageProbe(new QuerySite([typeof(Fuel)], null));
+        using var acme = In(Acme);
+        var sharedPage = Rendered.Render(shared);
+        var ownPage = Rendered.Render(own);
+        sharedPage.Shows("read 1");
+        ownPage.Shows("read 1");
+
+        await sharedPage.Click("Read again");
+        await ownPage.Click("Read again");
+        sharedPage.Shows("read 2");
+        ownPage.Shows("read 2");
+
+        Assert.Equal([false, false], shared.OnAPage);
+        Assert.Equal([true, true], own.OnAPage);
+    }
+
     private static Scope In(Guid tenant) => new(tenant);
 
     private sealed record Fuel;
@@ -261,6 +283,25 @@ public sealed class SharedQueryTests
         [ModuleInitializer]
         internal static void Install() =>
             EventTable.Process.ReplaceListeners(typeof(HeardListeners), [(typeof(HeardTanks), typeof(Refilled), static (component, e) => ((Component)component).ReloadOn(e))]);
+    }
+
+    // Whether each read ran on a page: what a Find inside it asks before it notes what it loaded (PageVersions.Page).
+    private sealed partial class PageProbe(QuerySite site) : Component
+    {
+        private readonly System.Collections.Concurrent.ConcurrentQueue<bool> _onAPage = new();
+
+        public bool[] OnAPage => [.. _onAPage];
+
+        public Query<string> Level => Query(site, Read);
+
+        protected override Component? Render() =>
+            Div[P[Level.Data ?? "none"], Button.OnClick(() => Level.Reload())["Read again"]];
+
+        private Task<string> Read(CancellationToken cancellationToken)
+        {
+            _onAPage.Enqueue(Rask.Wire.PageVersions.Page is not null);
+            return Task.FromResult($"read {_onAPage.Count}");
+        }
     }
 
     // A shared query that reads again when the tanks are refilled, as PumpNotices does on PumpBoardChanged.

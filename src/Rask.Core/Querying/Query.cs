@@ -208,6 +208,8 @@ public sealed class Query<T> : IQueryState, ILiveQuery
 
     IReadOnlyList<ShownNote>? ILiveQuery.Notes => _notes;
 
+    IReadOnlyList<Type>? ILiveQuery.Reads => _site.Reads;
+
     void ILiveQuery.Note(ShownNote note)
     {
         lock (_gate)
@@ -429,9 +431,12 @@ public sealed class Query<T> : IQueryState, ILiveQuery
         }
     }
 
+    // A tenant's shared read is no session's: run on no page, a Find inside it notes nothing for whichever session's flow
+    // started it.
     private async Task<object?> Boxed(CancellationToken token)
     {
         using (Ambient.Enter(token))
+        using (PageReads.None())
         {
             return await _read(token).ConfigureAwait(false);
         }

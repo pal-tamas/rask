@@ -2086,7 +2086,8 @@ Ui.Button.OnClick(() => Supply.Close(row.Id))["Close"]   // the row the reader s
 ```
 
 What the page showed is what it read for the reader: the rows its queries drew — aggregates, read faces, a list or a
-page of them, a row of your own holding them — and the aggregates its code loaded by hand: `Find`, `Load`,
+page of them, a row of your own holding them, a row a query reading that one aggregate projects with its `Version`
+(`.Select(d => new DriverRow(d.Id, d.Version, d.Name))`) — and the aggregates its code loaded by hand: `Find`, `Load`,
 `UpdateRequest.Of` in a hook (`OnMount`, `OnUpdated`), in a query's lambda, or in a handler. A load inside a handler is
 noted when the handler ends, so an entry called after it in the same handler still checks what the reader saw. When
 the page shows one aggregate twice — a dialog over the list it was opened from — the handler's own component and its
@@ -2108,16 +2109,21 @@ that shows 5 is refused. Nothing is copied as the page renders; the rows are sea
 - **The page's own save** is remembered (the last 256 per page) until it shows that version or a later one: a second
   click before the list has read the first save again is not refused.
 - **A version the call gives wins**: `Supply.Close(id, version)` is checked against that one, as it always was.
-- **An id the page never showed** is written unchecked, and Development logs it (`Rask.Data`): show it — a query's
-  rows, or a `Find` in a hook — for the write to be checked.
+- **A projected row with no `Version`** shows no version, so a write keyed by it is unchecked: the compiler says so
+  ([RASK378](diagnostics.md#rask378), with a quick-fix that carries `Version` in the projection). So does a projection
+  whose query reads more than one aggregate, whose version cannot be told whose — give the version in the call there.
+- **An id the page never showed** — a route's id, a field set from elsewhere, a service's answer — is written
+  unchecked, and Development logs it (`Rask.Data`): show it — a query's rows, or a `Find` in a hook — for the write to be
+  checked.
 - **No page, no change.** A job, an HTTP request, a live-event handler (`static Task On(E e)`), a test's own call, a
   lifecycle hook's write and work a handler started without awaiting are checked from their own load to their own
   save, as before: `var s = await Supply.Find(id); s.Close(); await s.Save();` is refused when someone saved it in
-  between.
+  between. A tenant's [shared query](query.md#shared-across-a-tenants-sessions-when-it-depends-only-on-the-tenant) reads on no page too: it is no one session's, so a `Find` inside it
+  notes nothing for whichever session's page started it.
+- **A WebAssembly page is checked the same**: its handlers, hooks and queries run in the browser over Rask.Data there,
+  and what it showed is checked as on a server page.
 
-Not yet: rows a query projects to a type of your own (`.Select(r => new Row(…))`) carry no version, so an entry over
-them is unchecked; a WebAssembly page is checked from load to save. Code that holds the aggregate itself in a handler
-(`Find`, change, `Save()`) compares the version it loaded.
+Code that holds the aggregate itself in a handler (`Find`, change, `Save()`) compares the version it loaded.
 
 ## Using EF Core the usual way
 

@@ -1,4 +1,4 @@
-# Rask diagnostics (RASK001–RASK151, RASK165–RASK169, RASK171–RASK199, RASK201–RASK203, RASK205, RASK207–RASK215, RASK227–RASK230, RASK238–RASK245, RASK260–RASK269, RASK295–RASK304, RASK308–RASK309, RASK316–RASK327, RASK331–RASK336, RASK349–RASK356, RASK361–RASK365, RASK367–RASK375, RASK377)
+# Rask diagnostics (RASK001–RASK151, RASK165–RASK169, RASK171–RASK199, RASK201–RASK203, RASK205, RASK207–RASK215, RASK227–RASK230, RASK238–RASK245, RASK260–RASK269, RASK295–RASK304, RASK308–RASK309, RASK316–RASK327, RASK331–RASK336, RASK349–RASK356, RASK361–RASK365, RASK367–RASK375, RASK377–RASK378)
 
 Every Rask diagnostic, what triggers it, and how to fix it. Errors block the build; warnings don't
 but flag a real problem; the hidden ones are informational, surfaced only as an IDE suggestion.
@@ -81,6 +81,7 @@ Some diagnostics ship an **IDE quick-fix** (the lightbulb / `Ctrl`+`.`):
 | **CS0117** on `X.MayY` | the generated `MayY` is gone: writes `await Current.IsAuthorized<X>(nameof(X.Y))` where an `await` can be written (Fix all supported) |
 | **RASK372** | rewrites `builder.Services.AddRask(…)` as `builder.AddRask(…)`, every argument kept |
 | **RASK377** | writes the culture member for a tag: `AddRask(culture: "hu")` → `AddRask(culture: Culture.Hu)`, `c.SupportedCultures.Add("en-gb")` → `Culture.EnGB`, adding `using Rask.Values;` where it is missing (Fix all supported) |
+| **RASK378** | carries the version through a projected row: `record DriverRow(int Id, string Name)` → `record DriverRow(int Id, RowVersion Version, string Name)` and `new DriverRow(d.Id, d.Name)` → `new DriverRow(d.Id, d.Version, d.Name)`, adding `using Rask.Values;` where it is missing — offered when the query reads that one aggregate and every `new DriverRow(…)` is a projection |
 | **RASK373** | says the refusal in one line: `if (closed) throw new PeriodClosed();` → `Conflict.When(closed, Texts.Closed);`, `if (lastDay < firstDay) throw new EndsBeforeStart();` → `UnprocessableContent.When(lastDay < firstDay, () => lastDay, Texts.EndsBeforeStart);`, and deletes the class (its file too, when nothing else is left in it) once nothing uses it (Fix all: document, project, solution) |
 
 These are delivered by `Rask.Generators.CodeFixes`, packed alongside the analyzers in the
@@ -319,6 +320,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK374](#rask374) | Error | A tenant scope can outlive the work it was opened for |
 | [RASK375](#rask375) | Error · quick-fix | An aggregate keeps a tenant key but belongs to no tenant |
 | [RASK377](#rask377) | Error · quick-fix | A culture written as its tag where Rask takes a `Culture` |
+| [RASK378](#rask378) | Warning · quick-fix | A page's write keyed by a projected row is not checked against what the page showed |
 
 **Retired, never recycled:** RASK005, RASK025, RASK027, RASK030, RASK032, RASK034, RASK042, RASK046, RASK047, RASK048,
 RASK049, RASK050, RASK054, RASK056, RASK057, RASK058, RASK059, RASK061, RASK062, RASK063, RASK064, RASK065, RASK066, RASK067, RASK068, RASK069, RASK070,
@@ -6605,3 +6607,34 @@ c.SupportedCultures.Add("en-gb");                      // ✗ RASK377: write Cul
 
 **Fix:** write the member (**quick-fix available**, Fix all over a document, a project or the solution; it adds
 `using Rask.Values;` where the file cannot name `Culture` yet).
+
+## RASK378
+
+**A page's write keyed by a projected row is not checked against what the page showed** · Warning · quick-fix
+
+An entry a page's event calls with no version — `Driver.Retire(row.Id)`, `Driver.Delete(row.Id)` — is checked against
+the version the page showed ([data.md](data.md#the-page-checks-what-it-showed)). A row a query projects to a type of your
+own (`.Select(d => new DriverRow(d.Id, d.Name))`) shows no version, so the write is not checked at all: a reader saving
+over a change they never saw is not refused. Reported at the key, for every write of the component keyed by `x.Id` of a
+row one of its queries projects (`new Row(…)` or `new Row { … }` in a `Select` inside `Query(…)`), when the call gives no
+version itself.
+
+A projection whose query reads **more than one aggregate** is reported even with a `Version`: which aggregate's version
+it holds cannot be told, so the page checks nothing. Give the version in the call there.
+
+```csharp
+public sealed record DriverRow(int Id, string Name);
+
+private Query<List<DriverRow>> Rows => Query(() => Driver.Where(d => d.Active).Select(d => new DriverRow(d.Id, d.Name)));
+
+Ui.Button.OnClick(() => Driver.Retire(row.Id))["Retire"]   // ✗ RASK378: DriverRow carries no Version
+
+public sealed record DriverRow(int Id, RowVersion Version, string Name);
+….Select(d => new DriverRow(d.Id, d.Version, d.Name))      // ✓ checked against the version the row was read at
+Driver.Retire(row.Id, row.Version)                          // ✓ the call gives it: checked against that one
+```
+
+**Fix:** carry the aggregate's `Version` in the projection (**quick-fix available** for a positional record built
+positionally, when its query reads that one aggregate and every `new DriverRow(…)` in the solution is one of the
+projections: it adds `RowVersion Version` after the record's `Id`, `d.Version` to each projection, and `using
+Rask.Values;` where the file cannot name `RowVersion` yet), or give the version in the call.

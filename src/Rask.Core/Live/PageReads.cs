@@ -19,6 +19,9 @@ internal sealed class PageReads : IPageVersions
 {
     private static readonly Func<IPageVersions?> Resolver = Resolve;
 
+    // Set around a read no one page owns — a tenant's shared result — so nothing it loads is noted for any session.
+    private static readonly AsyncLocal<bool> Unowned = new();
+
     private readonly Component _component;
     private readonly ILiveQuery? _query;
     private readonly DispatchServicesScope.Frame? _handler;
@@ -33,6 +36,18 @@ internal sealed class PageReads : IPageVersions
     /// <summary>Makes Rask.Data's writes ask the page (<see cref="PageVersions.Resolve" />): once, as the first page comes up.</summary>
     internal static void Register() => PageVersions.Resolve ??= Resolver;
 
+    /// <summary>
+    ///     Runs what follows on no page until the scope is disposed: a read whose result a tenant's sessions share
+    ///     (<c>Query.Boxed</c>) belongs to none of them, so a <c>Find</c> inside it notes nothing — whichever session's flow
+    ///     happened to start it.
+    /// </summary>
+    internal static NoPage None()
+    {
+        var before = Unowned.Value;
+        Unowned.Value = true;
+        return new NoPage(before);
+    }
+
     /// <inheritdoc />
     public RowVersion? Shown(Type aggregate, Type? face, object key)
     {
@@ -41,13 +56,15 @@ internal sealed class PageReads : IPageVersions
             return null;
         }
 
+        // Kept beside RASK378, which sees a projection with no Version at compile time: this sees what no analyzer can — an
+        // id from a route, a field set elsewhere or a service's answer, which the page never showed at all.
         var shown = ShownVersions.Of(_component).Shown(_component, _handler.Root, aggregate, face, key);
         if (shown is null && (_component.RenderHandle?.IsDevelopment ?? HostMode.IsDevelopmentInScope))
         {
             RaskDiagnostics.Report(
                 RaskLogLevel.Information, "Rask.Data",
                 string.Create(CultureInfo.InvariantCulture,
-                    $"Rask: a handler on {_component.GetType().Name} wrote {aggregate.Name} {key} unchecked — the page never showed that id, so there is no version to check it against. Show it (a query's rows, or Find in a hook) for the write to be checked — see https://rask.sh/docs/guides/data#the-page-checks-what-it-showed"));
+                    $"Rask: a handler on {_component.GetType().Name} wrote {aggregate.Name} {key} unchecked — the page never showed that id with a version, so there is none to check it against. Show it (a query's rows, a projection carrying its Version, or Find in a hook) for the write to be checked — see https://rask.sh/docs/guides/data#the-page-checks-what-it-showed"));
         }
 
         return shown;
@@ -80,9 +97,15 @@ internal sealed class PageReads : IPageVersions
     public void Refused(Type aggregate, object key, RowVersion? current) =>
         ShownVersions.Of(_component).Refused(_component, aggregate, key, current);
 
-    // A query's read first — it may run inside a handler's flow — then a hook's own context, then the handler in progress.
+    // No page inside a shared read; else a query's read first — it may run inside a handler's flow — then a hook's own
+    // context, then the handler in progress.
     private static PageReads? Resolve()
     {
+        if (Unowned.Value)
+        {
+            return null;
+        }
+
         if (QueryReads.Current is { } query)
         {
             return new PageReads(query.Owner, query, handler: null);
@@ -94,5 +117,12 @@ internal sealed class PageReads : IPageVersions
         }
 
         return DispatchServicesScope.Dispatching is { Owner: { } owner } frame ? new PageReads(owner, query: null, frame) : null;
+    }
+
+    /// <summary>Puts back whether the flow was on a page. A struct, so the scope allocates nothing more than the flow does.</summary>
+    internal readonly struct NoPage(bool before) : IDisposable
+    {
+        /// <inheritdoc />
+        public void Dispose() => Unowned.Value = before;
     }
 }

@@ -43,6 +43,12 @@ internal interface ILiveQuery
     /// <summary>The aggregates its last read loaded by hand — <c>UpdateRequest.Of(id)</c> in the lambda — at their versions.</summary>
     IReadOnlyList<Live.ShownNote>? Notes { get; }
 
+    /// <summary>
+    ///     The aggregates its call site reads, as the generator found them; null when it did not describe the site. A row of
+    ///     the app's own it projects carries the version of the one aggregate it reads (<see cref="Live.ShownScan" />).
+    /// </summary>
+    IReadOnlyList<Type>? Reads => null;
+
     /// <summary>The read in progress loaded an aggregate by hand.</summary>
     /// <param name="note">The aggregate, its id and the version it was read at.</param>
     void Note(Live.ShownNote note);

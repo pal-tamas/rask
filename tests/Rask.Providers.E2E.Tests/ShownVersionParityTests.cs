@@ -75,6 +75,33 @@ public abstract class ShownVersionParityTests(ProviderLeg leg) : ParityTests<Sho
     }
 
     [Fact]
+    public async Task Of_two_pages_over_one_crate_projected_with_its_version_the_second_save_is_refused_and_its_page_reads_it_again()
+    {
+        RequireServer();
+        using var toasts = Toast.Fake();
+
+        var (refusedOnce, stored, shownAfter) = await OnTheSurface(async () =>
+        {
+            var id = await Made("A");
+            var first = Rendered.Render(new ProjectedCratePage(id, "first"));
+            var second = Rendered.Render(new ProjectedCratePage(id, "second"));
+            await Until(first, "A");
+            await Until(second, "A");
+
+            await first.Click("Relabel");
+            await second.Click("Relabel");
+            var refused = toasts.Shown(ShownWrites.Message).Count;
+            var label = (await ShownCrate.Find(id, Ct)).Label;
+            await Until(second, "first");
+            return (refused, label, second.Html);
+        });
+
+        Assert.Equal(1, refusedOnce);
+        Assert.Equal("first", stored);
+        Assert.Contains(">first<", shownAfter, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task A_custom_step_called_without_a_version_from_a_page_that_loaded_its_crate_by_hand_is_refused_and_reloads_on_the_readers_word()
     {
         RequireServer();
@@ -311,6 +338,24 @@ public abstract class ShownVersionParityTests(ProviderLeg leg) : ParityTests<Sho
             given is { } version
                 ? ShownCrate.Relabel(relabels ?? id, version, label)
                 : ShownCrate.Relabel(relabels ?? id, label);
+    }
+
+    /// <summary>A crate's line, projected to a row of the page's own with the version it was read at.</summary>
+    private sealed record CrateLine(int Id, RowVersion Version, string Label);
+
+    /// <summary>A crate shown through a projection carrying its version, and a button that relabels it by the version-less entry.</summary>
+    private sealed class ProjectedCratePage(int id, string label) : Component
+    {
+        private Query<List<CrateLine>> Lines =>
+            Query(() => ShownCrate.Where(c => c.Id == id).Select(c => new CrateLine(c.Id, c.Version, c.Label)));
+
+        protected override Component? Render() =>
+            Lines.Data is { } lines
+                ? Div[lines.Select(line => Div.Key(line.Id)[
+                    P[line.Label],
+                    Button.OnClick(() => ShownCrate.Relabel(line.Id, label))["Relabel"]
+                ])]
+                : P["loading"];
     }
 
     /// <summary>A form-like page that loads its crate by hand into a field of its own.</summary>

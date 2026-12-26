@@ -5,7 +5,8 @@ namespace Rask.Core.Tests.Live;
 
 /// <summary>
 ///     What a page shows of an aggregate is found in what its query handed the component: the row itself, a list of
-///     them, or a row of the app's own holding them — and nothing for an id it does not hold.
+///     them, a row of the app's own holding them, or a row of the app's own a query reading the aggregate alone projected
+///     with its version — and nothing for an id it does not hold.
 /// </summary>
 public sealed class ShownScanTests
 {
@@ -49,7 +50,41 @@ public sealed class ShownScanTests
         Assert.Null(shown);
     }
 
+    [Fact]
+    public void A_row_projected_by_a_query_reading_the_aggregate_alone_is_found_by_its_own_id_and_version()
+    {
+        List<CrateLine> rows = [new(1, new RowVersion(3), "one"), new(2, new RowVersion(8), "two")];
+
+        var shown = ShownScan.Find(rows, typeof(Crate), typeof(CrateRead), 2, projected: true);
+
+        Assert.Equal(new RowVersion(8), shown);
+    }
+
+    [Fact]
+    public void A_projected_row_is_not_read_for_a_query_that_reads_more_than_the_aggregate()
+    {
+        List<CrateLine> rows = [new(2, new RowVersion(8), "two")];
+
+        var shown = ShownScan.Find(rows, typeof(Crate), typeof(CrateRead), 2);
+
+        Assert.Null(shown);
+    }
+
+    [Fact]
+    public void A_projected_row_with_no_version_shows_nothing()
+    {
+        List<CrateName> rows = [new(2, "two")];
+
+        var shown = ShownScan.Find(rows, typeof(Crate), typeof(CrateRead), 2, projected: true);
+
+        Assert.Null(shown);
+    }
+
     private sealed class Crate;
+
+    private sealed record CrateLine(int Id, RowVersion Version, string Label);
+
+    private sealed record CrateName(int Id, string Label);
 
     private sealed record CrateRead(int Id, RowVersion Version);
 
