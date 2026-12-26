@@ -77,6 +77,11 @@ them until tagged releases begin.
   running, `ThreadPool.QueueUserWorkItem`) is an error.
 
 ### Changed
+- **BREAKING: a component's `UICulture` is a `Culture`** (Rask.Core; 2026-12-26). `Component.UICulture` was a
+  `CultureInfo`; it is now a `Rask.Values.Culture`, as `Culture` already is — `UICulture.Tag` is the language the text is
+  in (`"hu"`), `UICulture.Info` the `CultureInfo` the page chooses its text in, and a language switch still repaints a
+  component that reads it. **Upgrading:** `UICulture.Name` → `UICulture.Tag`; where an API takes a `CultureInfo`, pass
+  `UICulture.Info` (or `UICulture` itself where it takes an `IFormatProvider`, see Added).
 - **BREAKING: a culture is a `Culture`, and naming one in code carries its CLDR data** (Rask.Core, Rask.Server, Rask.Wasm,
   Rask.Generators, Rask.Generators.CodeFixes, Rask.Batteries.Generators; 2026-12-26). `Rask.Values.Culture` is generated
   from Unicode CLDR like `Country` (`scripts/upstream/cldr-money.py`): every locale of the languages CLDR covers and the one
@@ -435,6 +440,10 @@ them until tagged releases begin.
 - **Rask.Ui's editor engine follows upstream: the tree re-resolved.** `ui-editor.js` grows by 235 bytes (455329 -> 455564), within the 2048 bytes the owner lets it grow unattended (`maxGrowthBytes`, `scripts/upstream/followers.json`).
 
 ### Added
+- **A `Culture` is an `IFormatProvider`** (Rask.Core; 2026-12-26). `Culture.GetFormat` hands out what its `Info` holds,
+  so a culture formats without naming the `CultureInfo`: `price.ToString("C", Culture)` in a component,
+  `issued.ToString("d", Culture.HuHU)`, `string.Format(Culture, "{0:N2}", total)`. `.Info` stays for an API that takes
+  only a `CultureInfo`.
 - **`Country.VatPrefix`, `Country.OfVatPrefix` and `Country.TryOfVatPrefix`: the prefix a VAT number is written with**
   (Rask.Core; 2026-12-25). Greece's is `EL` (VIES's name for it), every other country's its ISO code (`XI` for Northern
   Ireland); `Country.OfVatPrefix("EL")` is `Country.GR`, an ISO code (`"GR"`, `"hu"`) names its own country in any letter

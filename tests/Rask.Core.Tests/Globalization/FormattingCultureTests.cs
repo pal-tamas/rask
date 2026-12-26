@@ -96,9 +96,37 @@ public partial class FormattingCultureTests : IDisposable
         Assert.Equal("<p>&#xA4;19.99 en</p>", html);
     }
 
+    [Fact]
+    [RestoreCulture]
+    public void A_components_text_language_is_a_culture_of_the_configured_language_and_formats_as_it()
+    {
+        var page = new LanguageProbe();
+        page.RenderHandle = new LanguageHandle(CultureInfo.GetCultureInfo("hu"));
+
+        string html;
+        using (LiveRenderContext.Begin(page))
+        {
+            html = page.ToHtml();
+        }
+
+        Assert.Equal($"<p>hu|hu|{1234.5m.ToString("N1", CultureInfo.GetCultureInfo("hu"))}</p>", html);
+        Assert.Equal(Rask.Values.Culture.Hu, page.Seen);
+    }
+
+    private sealed class LanguageProbe : Component
+    {
+        public Rask.Values.Culture? Seen { get; private set; }
+
+        protected override Component? Render()
+        {
+            Seen = UICulture;
+            return P[$"{UICulture.Tag}|{UICulture.Info.Name}|{1234.5m.ToString("N1", UICulture)}"];
+        }
+    }
+
     private sealed class PriceTag : Component
     {
-        protected override Component? Render() => P[$"{19.99m:C} {UICulture.Name}"];
+        protected override Component? Render() => P[$"{19.99m:C} {UICulture.Tag}"];
     }
 
     private sealed class LanguageHandle(CultureInfo language) : IRenderHandle

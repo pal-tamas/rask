@@ -281,7 +281,7 @@ public sealed partial class UrlLanguageAboutPage(RouteState route) : Component
 {
     protected override Component? Render() =>
         Div[
-            P.Id("about")[$"shown-in-{UICulture.Name}"],
+            P.Id("about")[$"shown-in-{UICulture.Tag}"],
             A.Id("contact").Href(Routes.UrlLanguageContactPage())["contact"],
             A.Id("in-en").Href(route.In("en"))["English"],
             A.Id("in-de").Href(route.In("de"))["Deutsch"],
@@ -292,5 +292,5 @@ public sealed partial class UrlLanguageAboutPage(RouteState route) : Component
 [Route("/ulp/contact")]
 public sealed partial class UrlLanguageContactPage : Component
 {
-    protected override Component? Render() => P.Id("contact-page")[$"contact-in-{UICulture.Name}"];
+    protected override Component? Render() => P.Id("contact-page")[$"contact-in-{UICulture.Tag}"];
 }

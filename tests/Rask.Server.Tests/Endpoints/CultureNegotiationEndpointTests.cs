@@ -164,6 +164,6 @@ public class CultureNegotiationEndpointTests
     // rather than only the one the document declares.
     private sealed class CulturePage : Component
     {
-        protected override Component Render() => Div[P[UICulture.Name]];
+        protected override Component Render() => Div[P[UICulture.Tag]];
     }
 }

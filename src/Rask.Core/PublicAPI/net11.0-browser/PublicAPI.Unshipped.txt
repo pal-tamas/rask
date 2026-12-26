@@ -9880,7 +9880,7 @@ static Rask.Core.Component.HostEngine.get -> Rask.Core.RenderEngine
 static Rask.Core.Component.IsRightToLeft.get -> bool
 static Rask.Core.Component.IsServer.get -> bool
 static Rask.Core.Component.IsWasm.get -> bool
-static Rask.Core.Component.UICulture.get -> System.Globalization.CultureInfo!
+static Rask.Core.Component.UICulture.get -> Rask.Values.Culture!
 static Rask.Core.Forms.FieldIdentifier.operator !=(Rask.Core.Forms.FieldIdentifier left, Rask.Core.Forms.FieldIdentifier right) -> bool
 static Rask.Core.Forms.FieldIdentifier.operator ==(Rask.Core.Forms.FieldIdentifier left, Rask.Core.Forms.FieldIdentifier right) -> bool
 static Rask.Core.Live.LiveRenderContext.NotifyParameters(Rask.Core.Component! component, bool propsChanged) -> void
@@ -21639,6 +21639,7 @@ override Rask.Values.InvalidCulture.Sentence.get -> string!
 Rask.Values.Culture
 Rask.Values.Culture.<Clone>$() -> Rask.Values.Culture!
 Rask.Values.Culture.Equals(Rask.Values.Culture? other) -> bool
+Rask.Values.Culture.GetFormat(System.Type? formatType) -> object?
 Rask.Values.Culture.Info.get -> System.Globalization.CultureInfo!
 Rask.Values.Culture.Language.get -> string!
 Rask.Values.Culture.Tag.get -> string!

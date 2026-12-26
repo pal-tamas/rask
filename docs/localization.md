@@ -358,15 +358,16 @@ public sealed partial class Receipt : Component
 {
     protected override Component Render() =>
         Div[
-            P[Total.ToString("C", Culture.Info)],
-            P[IssuedOn.ToString("d", Culture.Info)]
+            P[Total.ToString("C", Culture)],
+            P[IssuedOn.ToString("d", Culture)]
         ];
 }
 ```
 
-`Culture` is the visitor's, for formatting: a `Culture` like every other (`Culture.Tag` is `"hu-HU"`), whose `.Info` is
-the `CultureInfo` to format with. `UICulture` is the language their text is in. `IsRightToLeft` answers the layout
-question.
+`Culture` is the visitor's, for formatting: a `Culture` like every other (`Culture.Tag` is `"hu-HU"`). A `Culture` is an
+`IFormatProvider`, so it goes straight into `ToString`, `string.Format` and `StringBuilder.AppendFormat`; `.Info` is the
+`CultureInfo` for an API that takes only that. `UICulture` is the language their text is in, a `Culture` too
+(`UICulture.Tag` is `"hu"`). `IsRightToLeft` answers the layout question.
 
 **A language alone formats as its main country.** `Rask:Cultures: ["en", "hu"]` names languages, and a language alone
 (a .NET *neutral* culture) names no country and so no currency — `{price:C}` would write `¤19.99`. So while a page
@@ -421,7 +422,7 @@ the browser's from the start.
 ```csharp
 public sealed partial class DayPicker(Reader reader) : Component
 {
-    protected override Component Render() => Span[reader.Today.ToString("d", Culture.Info)];   // today on the reader's calendar
+    protected override Component Render() => Span[reader.Today.ToString("d", Culture)];   // today on the reader's calendar
 }
 ```
 

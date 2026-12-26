@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Globalization;
 using System.Text.Json;
 using Rask.Values;
 
@@ -72,6 +73,35 @@ public sealed class CultureTests
 
         Assert.True(converter.CanConvertFrom(typeof(string)));
         Assert.Same(Culture.Hu, culture);
+    }
+
+    [Fact]
+    public void A_culture_formats_a_number_and_a_date_as_its_dotnet_culture_does_without_naming_it()
+    {
+        var culture = Culture.HuHU;
+        var issued = new DateOnly(2026, 12, 26);
+
+        var price = 19.99m.ToString("C", culture);
+        var date = issued.ToString("d", culture);
+        var formatted = string.Format(culture, "{0:N2}", 1234.5m);
+
+        Assert.Equal(19.99m.ToString("C", culture.Info), price);
+        Assert.Equal(issued.ToString("d", culture.Info), date);
+        Assert.Equal(1234.5m.ToString("N2", culture.Info), formatted);
+    }
+
+    [Fact]
+    public void A_culture_hands_out_the_format_objects_its_dotnet_culture_holds()
+    {
+        IFormatProvider culture = Culture.EnGB;
+
+        var numbers = culture.GetFormat(typeof(NumberFormatInfo));
+        var dates = culture.GetFormat(typeof(DateTimeFormatInfo));
+        var other = culture.GetFormat(typeof(string));
+
+        Assert.Same(Culture.EnGB.Info.NumberFormat, numbers);
+        Assert.Same(Culture.EnGB.Info.DateTimeFormat, dates);
+        Assert.Null(other);
     }
 
     private sealed record Settings(Culture Language);

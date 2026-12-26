@@ -31,7 +31,7 @@ public sealed class CultureResumeTests
         {
             state.TryGet<int>("counter", out var count);
             // A second P rather than Span: the HTML Span entry collides with System.Span<T> here.
-            return Div[P[UICulture.Name], P[count.ToString(CultureInfo.InvariantCulture)]];
+            return Div[P[UICulture.Tag], P[count.ToString(CultureInfo.InvariantCulture)]];
         }
     }
 
