@@ -850,6 +850,24 @@ public static class LivePayload
         writer.WriteString("devError", DevErrorPanel.Html(devError.Kind, devError.Title, devError.Message, devError.Detail));
     }
 
+    /// <summary>
+    ///     The bytes <paramref name="devError" /> adds to a payload, field name, separator and the panel's escaped markup
+    ///     included — measured by writing it as a payload writes it, since the markup is most of a small page's frame.
+    /// </summary>
+    internal static int DevErrorBytes(DevErrorInfo devError)
+    {
+        var measured = new ArrayBufferWriter<byte>(4096);
+        using (var writer = new Utf8JsonWriter(measured, DiffWriterOptions))
+        {
+            writer.WriteStartObject();
+            WriteDevError(writer, devError);
+            writer.WriteEndObject();
+        }
+
+        // The braces of the measuring object stand for the comma that separates the field in a real payload.
+        return measured.WrittenCount - 1;
+    }
+
     private static void WriteJsonUtf8Body(
         Utf8JsonWriter writer,
         ReadOnlySpan<byte> htmlUtf8,

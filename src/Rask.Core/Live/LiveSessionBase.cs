@@ -1054,9 +1054,6 @@ internal abstract class LiveSessionBase : IRenderHandle, ILiveJsHost, ILiveEvent
     /// <summary>Bytes the <c>"resume":"…"</c> field name, quotes and separator add around the record itself.</summary>
     private const int ResumeFieldOverhead = 12;
 
-    /// <summary>Bytes the <c>devError</c> object's own field names, braces, quotes and separators add.</summary>
-    private const int DevErrorFieldOverhead = 64;
-
     private DevErrorInfo? _pendingDevError;
 
     /// <inheritdoc cref="IRenderHandle.ReportDevError" />
@@ -1081,9 +1078,7 @@ internal abstract class LiveSessionBase : IRenderHandle, ILiveJsHost, ILiveEvent
         return error;
     }
 
-    private static int DevErrorCost(DevErrorInfo error) =>
-        error.Kind.Length + error.Title.Length + error.Message.Length + error.Detail.Length
-        + DevErrorFieldOverhead;
+    private static int DevErrorCost(DevErrorInfo error) => LivePayload.DevErrorBytes(error);
 
     /// <summary>
     ///     Decide diff-vs-full for the just-rendered <paramref name="html" /> and write the frame
