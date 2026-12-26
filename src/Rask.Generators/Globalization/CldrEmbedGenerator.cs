@@ -37,6 +37,10 @@ public sealed class CldrEmbedGenerator : IIncrementalGenerator
     private const string Registry = "Rask.Core.Globalization.CldrData";
     private const string Unconfigured = "en";
 
+    private static readonly char[] ListSeparators = [';', ','];
+
+    private static readonly char[] TagSeparators = ['-', '_'];
+
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
         var named = context.SyntaxProvider
@@ -98,10 +102,10 @@ public sealed class CldrEmbedGenerator : IIncrementalGenerator
 
     // `en;hu-HU`, as Rask.Core.targets passes RaskCldrLanguages on: each entry's language, lower case.
     private static IEnumerable<string> LanguagesOf(string listed) =>
-        listed.Split(new[] { ';', ',' }, StringSplitOptions.RemoveEmptyEntries)
+        listed.Split(ListSeparators, StringSplitOptions.RemoveEmptyEntries)
             .Select(static entry => entry.Trim())
             .Where(static entry => entry.Length > 0)
-            .Select(static entry => entry.Split('-', '_')[0].ToLowerInvariant())
+            .Select(static entry => entry.Split(TagSeparators)[0].ToLowerInvariant())
             .Distinct(StringComparer.Ordinal);
 
     private static void Emit(SourceProductionContext spc, string language, ImmutableArray<AdditionalText> cldr, CancellationToken ct)

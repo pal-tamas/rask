@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 
 namespace Rask.Generators.Globalization;
 
@@ -34,16 +35,5 @@ internal static class CldrFiles
         return language.Length is >= 2 and <= 8 && IsLower(language) ? (language, text) : null;
     }
 
-    private static bool IsLower(string language)
-    {
-        foreach (var c in language)
-        {
-            if (c is not (>= 'a' and <= 'z'))
-            {
-                return false;
-            }
-        }
-
-        return true;
-    }
+    private static bool IsLower(string language) => language.All(static c => c is >= 'a' and <= 'z');
 }
