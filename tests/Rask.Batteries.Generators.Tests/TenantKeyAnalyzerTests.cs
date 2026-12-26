@@ -51,7 +51,6 @@ public class TenantKeyAnalyzerTests
 
     [Theory]
     [InlineData("Aggregate<Guid>, IBelongsTo<Shop>", "public ShopId? TenantId { get; private set; }")]
-    [InlineData("Aggregate<Guid>, IInfrastructure", "public Guid? TenantId { get; private set; }")]
     [InlineData("Aggregate<Guid>", "public Guid ShopKey { get; private set; }")]
     [InlineData("Aggregate<Guid>", "public string Tenant { get; private set; } = \"\";")]
     public async Task An_aggregate_that_says_its_tenant_or_keeps_no_tenant_key_is_not_reported(string declaration, string held)

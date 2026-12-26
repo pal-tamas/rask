@@ -319,10 +319,10 @@ public sealed class JobLeaseTests
         var afterOwn = await LeaseAsync(a);
 
         Assert.Equal(claimed, afterOthers);
-        Assert.Equal(Timestamp.Create(Start.UtcDateTime.AddMinutes(4)), afterOwn);
+        Assert.Equal(Moment.Create(Start.UtcDateTime.AddMinutes(4)), afterOwn);
     }
 
-    private static async Task<Timestamp?> LeaseAsync(JobsHarness h)
+    private static async Task<Moment?> LeaseAsync(JobsHarness h)
     {
         await using var db = h.NewContext();
         return (await db.Set<Job>().SingleAsync(TestContext.Current.CancellationToken)).ClaimedUntil;

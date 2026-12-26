@@ -233,7 +233,7 @@ public sealed class JobWorkNoticeTests
         {
             var finished = await h.IdOf("finished");
             await db.Set<Job>().Where(j => j.Id == finished)
-                .ExecuteUpdateAsync(s => s.SetProperty(j => j.ProcessedAt, Rask.Values.Timestamp.At(h.Clock.GetUtcNow())), Ct);
+                .ExecuteUpdateAsync(s => s.SetProperty(j => j.ProcessedAt, Rask.Values.Moment.At(h.Clock.GetUtcNow())), Ct);
         }
 
         var signals = h.Get<JobsOptions>().Signals;

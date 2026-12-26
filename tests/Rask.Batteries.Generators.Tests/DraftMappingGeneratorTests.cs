@@ -340,5 +340,5 @@ public class DraftMappingGeneratorTests
         GeneratorHarness.Run(
             source,
             [new OperationGenerator(), new BelongsToGenerator(), new ValueObjectFactoryGenerator()],
-            "Rask.Data", "Rask.Wire", "Rask.Cqrs", "Rask.Core", "Microsoft.EntityFrameworkCore", "Microsoft.EntityFrameworkCore.Relational");
+            "Rask.Data", "Rask.Wire", "Rask.Core", "Microsoft.EntityFrameworkCore", "Microsoft.EntityFrameworkCore.Relational");
 }

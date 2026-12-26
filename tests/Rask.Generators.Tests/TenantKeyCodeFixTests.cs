@@ -17,7 +17,7 @@ public class TenantKeyCodeFixTests
             using Rask.Data;
             namespace Fleet;
             public sealed class Partner : Aggregate<Guid>, ITenant { }
-            public sealed class Ledger : Aggregate<Guid>, IVersioned
+            public sealed class Ledger : Aggregate<Guid>
             {
                 public Guid? TenantId { get; private set; }
             }
@@ -26,6 +26,6 @@ public class TenantKeyCodeFixTests
         var fixed_ = await CodeFixHarness.ApplyAnalyzerFixAsync(
             new TenantKeyAnalyzer(), new TenantReferenceCodeFixProvider(), "RASK375", source, Assemblies);
 
-        Assert.Contains("public sealed class Ledger : Aggregate<Guid>, IVersioned, IBelongsTo<Partner>", fixed_, StringComparison.Ordinal);
+        Assert.Contains("public sealed class Ledger : Aggregate<Guid>, IBelongsTo<Partner>", fixed_, StringComparison.Ordinal);
     }
 }

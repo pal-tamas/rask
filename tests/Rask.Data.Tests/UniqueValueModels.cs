@@ -237,7 +237,7 @@ public sealed partial record StationLicence(string Value) : Text(Value, MaxLengt
 }
 
 /// <summary>A tenant's fuel station: its VAT number unique within the tenant, its licence across every tenant.</summary>
-public sealed partial class Station : Aggregate<Guid>, IVersioned, IBelongsTo<GuidShop>
+public sealed partial class Station : Aggregate<Guid>, IBelongsTo<GuidShop>
 {
     private Station() { }
 

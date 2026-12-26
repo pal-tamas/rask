@@ -523,5 +523,5 @@ public class ModelRegistryGeneratorTests
 
     private static GeneratorRun RunWithCore(string source) =>
         GeneratorHarness.Run(
-            source, new ModelRegistryGenerator(), "Rask.Data", "Rask.Core", "Rask.Cqrs", "Microsoft.EntityFrameworkCore");
+            source, new ModelRegistryGenerator(), "Rask.Data", "Rask.Core", "Microsoft.EntityFrameworkCore");
 }

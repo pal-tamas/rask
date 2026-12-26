@@ -191,7 +191,7 @@ internal static class UniqueHolders
     private static Task<object?> RowOf(DbContext read, Type face, LambdaExpression byKey, CancellationToken cancellationToken) =>
         (Task<object?>)RowMethod.MakeGenericMethod(face).Invoke(null, [read, byKey, cancellationToken])!;
 
-    // The first clashing row's key. The context's filters stay on: the tenant's, and the soft delete's.
+    // The first clashing row's key. The context's filters stay on: the tenant's.
     private static async Task<object?[]?> KeyOfAsync<[DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity>(
         DbContext context, LambdaExpression taken, IReadOnlyList<IProperty> key, CancellationToken cancellationToken)
         where TEntity : class

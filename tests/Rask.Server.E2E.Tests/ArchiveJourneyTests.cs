@@ -2,7 +2,6 @@ using System.Text.RegularExpressions;
 using Microsoft.Extensions.DependencyInjection;
 using Rask.Core;
 using Rask.Core.Routing;
-using Rask.Cqrs;
 using Rask.Server.E2E.Tests.Infrastructure;
 using Rask.Site.E2E.Tests.Infrastructure;
 using static Microsoft.Playwright.Assertions;
@@ -38,7 +37,7 @@ public sealed class ArchiveJourneyTests(PlaywrightFixture playwright) : IClassFi
         await using var session = await HookSession.OpenAsync<ArchiveJourneyApp>(
             playwright,
             path: "/archive-journey",
-            services: services => services.AddRaskCqrs().AddSingleton(rows),
+            services: services => services.AddRaskEvents().AddSingleton(rows),
             journey: nameof(ArchiveJourneyTests));
         var page = session.Page;
 
@@ -122,7 +121,7 @@ public sealed partial class ArchiveJourneyPage : Component
 {
     private readonly ArchiveJourneyRows _rows;
 
-    public ArchiveJourneyPage(ArchiveJourneyRows rows, IDispatcher dispatcher)
+    public ArchiveJourneyPage(ArchiveJourneyRows rows, IEvents dispatcher)
     {
         _rows = rows;
         rows.Announce(() => dispatcher.Publish(new TrailersChanged()));

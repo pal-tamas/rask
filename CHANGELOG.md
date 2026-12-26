@@ -240,7 +240,7 @@ them until tagged releases begin.
   builder.Services.AddRaskEvents(o => o.EventPublishStrategy = EventPublishStrategy.WhenAll);
   Rask.Outbox.DurableEvent.Current                       // "Rask": { "Events": { "EventPublishStrategy": "WhenAll" } }
   ```
-- **BREAKING (wire shape): `WorkReported.At` is a `Timestamp`**, not a bare `DateTime` (Rask.Jobs): the moment a watched job
+- **BREAKING (wire shape): `WorkReported.At` is a `Moment`**, not a bare `DateTime` (Rask.Jobs): the moment a watched job
   was so, held as Rask's own moments are. A handler reads `e.At.Utc` and shows it with `Format.Moment(e.At)`; `e.At` compared
   to a `DateTime` becomes `e.At.Utc.UtcDateTime`.
 - **BREAKING: a nullable cross-aggregate reference refuses its target's delete, also when the context tracks the

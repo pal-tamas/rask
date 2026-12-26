@@ -868,7 +868,7 @@ The guard stands aside where crossing is deliberate:
 - in a query that says `IgnoreQueryFilters()` (a test's, or a framework check's), which is tagged
   `-- rask:tenant-unfiltered` as it is compiled, so the guard skips exactly that query.
 
-`IgnoreQueryFilters([…])` of another filter alone (the soft delete's) is still guarded.
+`IgnoreQueryFilters([…])` of another named filter alone (one the app declares) is still guarded.
 
 **What it cannot see.** The guard compares with the tenant in flight. A tenant in flight that is itself wrong, such as
 a job's `Tenant.Use(other)` carried into a user's page, passes it. That is the second defence: every live session's

@@ -104,7 +104,7 @@ public sealed class OutboxShutdownGraceTests : IDisposable
             // Another instance holds the message: nothing is due, so this one claims nothing, however often it polls.
             await db.Set<OutboxMessage>().ExecuteUpdateAsync(
                 s => s.SetProperty(m => m.ClaimToken, elsewhere)
-                    .SetProperty(m => m.ClaimedUntil, Timestamp.Create(until))
+                    .SetProperty(m => m.ClaimedUntil, Moment.Create(until))
                     .SetProperty(m => m.Attempts, 1),
                 TestContext.Current.CancellationToken);
         }

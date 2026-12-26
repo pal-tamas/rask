@@ -113,7 +113,7 @@ and Eszaf's `SignInNetworksTests.cs:80` and `HansaSignInTests.cs:75`.
 | `Rask.Cqrs.DurableEvent` | `Rask.Outbox.DurableEvent`. Quick-fix on CS0234. |
 | `host.Configure(c => c.Cqrs.Off())` (WebAssembly) | Nothing: events are always on. Delete the line. |
 | `<RaskCqrsCodec>` | `<RaskOffThreadCodec>`. |
-| `WorkReported.At` as a `DateTime` | A `Timestamp`: `e.At.Utc`, `Format.Moment(e.At)`. |
+| `WorkReported.At` as a `DateTime` | A `Moment`: `e.At.Utc`, `Format.Moment(e.At)`. |
 
 ## Data
 

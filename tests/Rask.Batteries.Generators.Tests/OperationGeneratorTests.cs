@@ -1685,7 +1685,7 @@ public class OperationGeneratorTests
         GeneratorHarness.Run(
             source,
             [new OperationGenerator()],
-            "Rask.Data", "Rask.Wire", "Rask.Cqrs", "Rask.Core", "Microsoft.EntityFrameworkCore", "Microsoft.EntityFrameworkCore.Relational");
+            "Rask.Data", "Rask.Wire", "Rask.Core", "Microsoft.EntityFrameworkCore", "Microsoft.EntityFrameworkCore.Relational");
 
     private static GeneratorRun Run(string source) =>
         GeneratorHarness.Run(

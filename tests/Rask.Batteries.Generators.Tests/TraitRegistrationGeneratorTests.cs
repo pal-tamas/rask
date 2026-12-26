@@ -8,7 +8,7 @@ public class TraitRegistrationGeneratorTests
 {
     private static GeneratorRun Run(string source) =>
         GeneratorHarness.Run(
-            source, new ModelRegistryGenerator(), "Rask.Data", "Rask.Cqrs", "Microsoft.EntityFrameworkCore");
+            source, new ModelRegistryGenerator(), "Rask.Data", "Rask.Core", "Microsoft.EntityFrameworkCore");
 
     [Fact]
     public void An_aggregate_that_declares_its_stamps_is_registered_with_them_and_its_version()
