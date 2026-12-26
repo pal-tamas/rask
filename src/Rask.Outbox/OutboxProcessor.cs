@@ -4,9 +4,9 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Rask.Data;
+using Rask.Hosting.Shared;
 using Rask.Values;
 using Rask.Wire;
-using Rask.Hosting.Shared;
 
 namespace Rask.Outbox;
 
