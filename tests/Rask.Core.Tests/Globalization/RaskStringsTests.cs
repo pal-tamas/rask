@@ -76,11 +76,14 @@ public partial class RaskStringsTests : IDisposable
     [Fact]
     public void The_english_of_the_highest_pinned_key_is_written_with_its_value()
     {
+        // The key's own English, as its one call site writes it: a key's template is kept from the first call that
+        // writes it, so a test that wrote other English here would read whichever call came first in the process.
         var highest = Enum.GetValues<RaskString>()[^1];
 
-        var text = RaskStrings.Get(highest, "Undo {0}", 3);
+        var text = RaskStrings.Get(highest, "\"{0}\" is no culture Unicode CLDR has data for.", "xx");
 
-        Assert.Equal("Undo 3", text);
+        Assert.Equal(RaskString.CultureUnknown, highest);
+        Assert.Equal("\"xx\" is no culture Unicode CLDR has data for.", text);
     }
 
     [Fact]
