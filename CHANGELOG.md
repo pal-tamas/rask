@@ -78,8 +78,8 @@ them until tagged releases begin.
 
 ### Added
 - **The page checks what it showed: an entry called from a page's event without a version is checked against the
-  version the page showed** (Rask.Core, Rask.Data, Rask.Wire; owner, 2026-12-15). `Ui.Form.OnSubmit(() =>
-  Supply.Rename(Id, Name))` and `Ui.Button.OnClick(() => Supply.Close(row.Id))` need no version: the page remembers the
+  version the page showed** (Rask.Core, Rask.Data, Rask.Wire; owner, 2026-12-15). `Form.Model(m).OnSubmit(m =>
+  Supply.Rename(Id, m.Name))` and `Ui.Button.OnClick(() => Supply.Close(row.Id))` need no version: the page remembers the
   rows its queries drew (aggregates, read faces, lists, rows of the app's own holding them) and what its hooks, query
   lambdas and handlers loaded by hand (`Find`, `Load`, `UpdateRequest.Of`; a handler's own load counts once it ends).
   Someone's save since is refused as a `Stale` saying *Someone changed this meanwhile. We reloaded it — review it and

@@ -2081,7 +2081,7 @@ name, …)`, `Supply.Delete(id)`, a custom step's version-less overload, the mod
 `Delete(id)` — is checked against **the version the page showed**, as if the reader had passed it:
 
 ```csharp
-Ui.Form.OnSubmit(() => Supply.Rename(Id, Name))          // checked against the Supply this page showed
+Ui.Button.OnClick(() => Supply.Rename(Id, Name))["Save"]  // checked against the Supply this page showed
 Ui.Button.OnClick(() => Supply.Close(row.Id))["Close"]   // the row the reader saw, at the version they saw
 ```
 
