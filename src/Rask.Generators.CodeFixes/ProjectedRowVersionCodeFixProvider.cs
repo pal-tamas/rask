@@ -77,28 +77,25 @@ public sealed class ProjectedRowVersionCodeFixProvider : CodeFixProvider
             creations.Add((documentId, creation, source));
         }
 
-        if (constructor?.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax(cancellationToken) is not RecordDeclarationSyntax { ParameterList: { } parameters } record ||
+        if (constructor?.DeclaringSyntaxReferences.FirstOrDefault() is not { } declaration ||
+            await declaration.GetSyntaxAsync(cancellationToken).ConfigureAwait(false) is not RecordDeclarationSyntax { ParameterList: { } parameters } record ||
             solution.GetDocumentId(record.SyntaxTree) is not { } declared)
         {
             return null;
         }
 
         // Every `new Row(…)` must be one of the projections: another one would lose an argument.
-        foreach (var reference in await SymbolFinder.FindReferencesAsync(constructor, solution, cancellationToken).ConfigureAwait(false))
+        var references = await SymbolFinder.FindReferencesAsync(constructor, solution, cancellationToken).ConfigureAwait(false);
+        if (references.SelectMany(static r => r.Locations).Any(at =>
+                !creations.Any(c => c.Creation.SyntaxTree == at.Location.SourceTree && c.Creation.Span.Contains(at.Location.SourceSpan))))
         {
-            foreach (var at in reference.Locations)
-            {
-                if (!creations.Any(c => c.Creation.SyntaxTree == at.Location.SourceTree && c.Creation.Span.Contains(at.Location.SourceSpan)))
-                {
-                    return null;
-                }
-            }
+            return null;
         }
 
-        var id = parameters.Parameters.IndexOf(static p => p.Identifier.ValueText == "Id");
+        var id = parameters.Parameters.IndexOf(static p => string.Equals(p.Identifier.ValueText, "Id", System.StringComparison.Ordinal));
         var index = id < 0 ? parameters.Parameters.Count : id + 1;
-        var model2 = await solution.GetDocument(declared)!.GetSemanticModelAsync(cancellationToken).ConfigureAwait(false);
-        var binds = model2 is not null && UsingDirectives.Binds(model2, record.SpanStart, "RowVersion", RowVersion);
+        var declaredModel = await solution.GetDocument(declared)!.GetSemanticModelAsync(cancellationToken).ConfigureAwait(false);
+        var binds = declaredModel is not null && UsingDirectives.Binds(declaredModel, record.SpanStart, "RowVersion", RowVersion);
         return new Plan(declared, record, index, binds, creations);
     }
 

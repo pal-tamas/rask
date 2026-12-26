@@ -98,24 +98,28 @@ public sealed class ProjectedRowWriteAnalyzer : DiagnosticAnalyzer
 
                 symbolStart.RegisterSymbolEndAction(end =>
                 {
-                    foreach (var write in writes)
+                    foreach (var (write, made) in writes.Where(w => projections.ContainsKey(w.Row)).Select(w => (w, projections[w.Row])))
                     {
-                        if (!projections.TryGetValue(write.Row, out var made) || Unchecked(made) is not { } reason)
-                        {
-                            continue;
-                        }
-
-                        var fixable = made.All(static p => p.Fixable && !p.HasVersion && p.ReadsOne);
-                        var properties = fixable
-                            ? ImmutableDictionary<string, string?>.Empty.Add(FixableProperty, "true")
-                            : ImmutableDictionary<string, string?>.Empty;
-                        end.ReportDiagnostic(Diagnostic.Create(
-                            Rask378, write.Key.Syntax.GetLocation(), made.Select(static p => p.Location), properties,
-                            write.Call.Syntax.ToString(), write.Row.Name, reason.Shape, reason.Fix));
+                        Report(end, write, made);
                     }
                 });
             }, SymbolKind.NamedType);
         });
+    }
+
+    private static void Report(SymbolAnalysisContext end, Write write, ConcurrentBag<Projection> made)
+    {
+        if (Unchecked(made) is not { } reason)
+        {
+            return;
+        }
+
+        var properties = made.All(static p => p.Fixable && !p.HasVersion && p.ReadsOne)
+            ? ImmutableDictionary<string, string?>.Empty.Add(FixableProperty, "true")
+            : ImmutableDictionary<string, string?>.Empty;
+        end.ReportDiagnostic(Diagnostic.Create(
+            Rask378, write.Key.Syntax.GetLocation(), made.Select(static p => p.Location), properties,
+            write.Call.Syntax.ToString(), write.Row.Name, reason.Shape, reason.Fix));
     }
 
     // Why the rows of a type the component's queries project show no version — none in some projection, or a query that
@@ -144,22 +148,15 @@ public sealed class ProjectedRowWriteAnalyzer : DiagnosticAnalyzer
         }
 
         HashSet<INamedTypeSymbol>? reads = null;
-        foreach (var creation in body.DescendantsAndSelf().OfType<IObjectCreationOperation>())
+        foreach (var creation in body.DescendantsAndSelf().OfType<IObjectCreationOperation>().Where(c => IsProjection(c, rowVersion)))
         {
-            if (creation.Type is not INamedTypeSymbol row || row.DeclaringSyntaxReferences.Length == 0 || AggregateShape.IsEntity(row) ||
-                Property(row, "Id") is null || Selector(creation) is not { } selector ||
-                selector.Symbol.Parameters.FirstOrDefault()?.Type is not INamedTypeSymbol source ||
-                !IsVersion(Property(source, "Version")?.Type, rowVersion))
-            {
-                continue;
-            }
-
             if (reads is null)
             {
                 reads = new HashSet<INamedTypeSymbol>(SymbolEqualityComparer.Default);
                 QueryCalls.CollectReads(body, compilation, reads);
             }
 
+            var row = (INamedTypeSymbol)creation.Type!;
             var projection = new Projection(
                 creation.Syntax.GetLocation(),
                 IsVersion(Property(row, "Version")?.Type, rowVersion),
@@ -169,13 +166,20 @@ public sealed class ProjectedRowWriteAnalyzer : DiagnosticAnalyzer
         }
     }
 
+    // A row of the app's own with an Id, built in a Select over rows that carry a Version.
+    private static bool IsProjection(IObjectCreationOperation creation, INamedTypeSymbol rowVersion) =>
+        creation.Type is INamedTypeSymbol row && row.DeclaringSyntaxReferences.Length > 0 && !AggregateShape.IsEntity(row) &&
+        Property(row, "Id") is not null && Selector(creation) is { } selector &&
+        selector.Symbol.Parameters.FirstOrDefault()?.Type is INamedTypeSymbol source &&
+        IsVersion(Property(source, "Version")?.Type, rowVersion);
+
     // `Supply.Close(row.Id)`: a static write of an aggregate keyed by the Id of a row of the app's own, with no version given.
     private static Write? Keyed(IInvocationOperation call, INamedTypeSymbol rowVersion)
     {
         var method = call.TargetMethod;
         if (!method.IsStatic || method.Name.StartsWith("Create", StringComparison.Ordinal) ||
             method.Name.StartsWith("DryRun", StringComparison.Ordinal) || method.Name.StartsWith("Validate", StringComparison.Ordinal) ||
-            !QueryCalls.IsDataWrite(call) || call.Arguments.Length == 0)
+            !QueryCalls.IsDataWrite(call))
         {
             return null;
         }
@@ -186,7 +190,12 @@ public sealed class ProjectedRowWriteAnalyzer : DiagnosticAnalyzer
             return null;
         }
 
-        var key = call.Arguments.OrderBy(static a => a.Syntax.SpanStart).First().Value;
+        if (call.Arguments.Where(static a => a.ArgumentKind == ArgumentKind.Explicit).OrderBy(static a => a.Syntax.SpanStart).FirstOrDefault()
+            is not { Value: var key })
+        {
+            return null;
+        }
+
         return QueryCalls.Unwrap(key) is IPropertyReferenceOperation { Property.Name: "Id", Instance.Type: INamedTypeSymbol row }
             ? new Write(call, key, row.OriginalDefinition)
             : null;
