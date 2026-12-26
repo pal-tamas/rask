@@ -1885,6 +1885,12 @@ public abstract partial class SharedSmokeTests
             // fragment move — the address takes the fragment, the section scrolls into view, and no in-app
             // navigation writes the entry (rask-clicks.ts leaves it alone) — and the framework's section
             // spy lights the link of the section being read.
+            // On the guide's own address, which its links name (with the slash): a link to a section of a page at
+            // another address — the slashless one the deep link above opened — is an in-app navigation by design.
+            await NavigateToAsync($"{Docs}/guides/getting-started/");
+            await Expect(Page.Locator("main .markdown-body h1")).ToBeVisibleAsync(
+                new LocatorAssertionsToBeVisibleOptions { Timeout = 30_000 });
+            await WaitForInteractiveAsync();
             await Page.EvaluateAsync("() => window.scrollTo(0, 0)");
             var railLink = Page.Locator("nav[aria-label='On this page'] a.guide-onthispage-link").Last;
             var railHref = await railLink.GetAttributeAsync("href");
