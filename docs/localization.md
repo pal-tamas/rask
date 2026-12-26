@@ -82,8 +82,9 @@ The app supports "de", but carries no CLDR data for it — its country and curre
 would be bare codes. Name it in code (Culture.De), in Rask:Cultures, or in <RaskCldrLanguages>.
 ```
 
-Inside a component, `Culture` is the component's own `CultureInfo` property: name a culture there as
-`Rask.Values.Culture.Hu`, or — better — in `Program.cs`, where an app names its languages.
+Inside a component, `Culture` is the visitor's culture, and it is a `Culture` too — so `Culture.Hu` names Hungarian there
+as it does in `Program.cs`, and `Culture == Culture.HuHU` asks whether the page is in Hungarian. Its `.Info` is the
+`CultureInfo` the page formats with (see [Reading the culture in a component](#reading-the-culture-in-a-component)).
 
 A browser (WebAssembly) app lists them in the same section, read by its **build** — see
 [WebAssembly apps](#webassembly-apps).
@@ -357,14 +358,15 @@ public sealed partial class Receipt : Component
 {
     protected override Component Render() =>
         Div[
-            P[Total.ToString("C", Culture)],
-            P[IssuedOn.ToString("d", Culture)]
+            P[Total.ToString("C", Culture.Info)],
+            P[IssuedOn.ToString("d", Culture.Info)]
         ];
 }
 ```
 
-`Culture` is the visitor's, for formatting. `UICulture` is the language their text is in. `IsRightToLeft`
-answers the layout question.
+`Culture` is the visitor's, for formatting: a `Culture` like every other (`Culture.Tag` is `"hu-HU"`), whose `.Info` is
+the `CultureInfo` to format with. `UICulture` is the language their text is in. `IsRightToLeft` answers the layout
+question.
 
 **A language alone formats as its main country.** `Rask:Cultures: ["en", "hu"]` names languages, and a language alone
 (a .NET *neutral* culture) names no country and so no currency — `{price:C}` would write `¤19.99`. So while a page
@@ -419,7 +421,7 @@ the browser's from the start.
 ```csharp
 public sealed partial class DayPicker(Reader reader) : Component
 {
-    protected override Component Render() => Span[reader.Today.ToString("d", Culture)];   // today on the reader's calendar
+    protected override Component Render() => Span[reader.Today.ToString("d", Culture.Info)];   // today on the reader's calendar
 }
 ```
 

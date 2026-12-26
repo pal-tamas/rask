@@ -96,8 +96,17 @@ them until tagged releases begin.
   <RaskCldrLanguages>."), and a CLDR read for such a language throws instead of writing the bare code. **RASK377** (error,
   quick-fix, Fix all) turns `culture: "hu"` into `culture: Culture.Hu`; the design-time factory reads `Culture.X` too
   ([a culture is a `Culture`](docs/localization.md#a-culture-is-a-culture)). **Upgrading:** take RASK377's Fix all, and add
-  `using Rask.Values;` where a `Program.cs` names a culture; inside a component, `Culture` is its `CultureInfo` property,
-  so write `Rask.Values.Culture.Hu` there.
+  `using Rask.Values;` where a `Program.cs` names a culture.
+- **BREAKING: a component's `Culture` is a `Culture`** (Rask.Core; 2026-12-26). `Component.Culture` was the visitor's
+  `CultureInfo`, so inside a component `Culture.Hu` named a member of `CultureInfo` and did not compile. It is now the
+  `Rask.Values.Culture` of the visitor's culture, so `Culture.Hu` names Hungarian in a component as it does in
+  `Program.cs` — one concept, one name — and `Culture == Culture.HuHU`, `Culture.Tag` and `Culture.Language` read it. Its
+  `.Info` is the very `CultureInfo` the page formats with (a language's main country's, `hu` → `hu-HU`; Rask's own US
+  English in a browser app without ICU); a .NET culture CLDR names differently reads as its nearest parent CLDR has, and
+  the invariant culture as `Culture.En` ([reading the culture in a component](docs/localization.md#reading-the-culture-in-a-component)).
+  **Upgrading:** where a component passes `Culture` on as a `CultureInfo` or an `IFormatProvider`, write `Culture.Info`
+  (`total.ToString("C", Culture.Info)`), and `Culture.Name` `Culture.Info.Name` (or `Culture.Tag`, CLDR's tag). A file
+  that names a culture there needs `using Rask.Values;`, as `Program.cs` does.
 - **BREAKING: `Ambient.FallbackServices` is no longer public** (Rask.Wire; 2026-12-25). The render in progress (Rask.Core),
   the request in progress (Rask.Server) and a test's database (Rask.Data) are each set once, by their assembly's module
   initializer — no first-wins `??=` on the hot path, and nothing a host or a test can swap for every other one in the

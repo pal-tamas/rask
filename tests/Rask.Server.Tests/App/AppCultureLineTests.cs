@@ -183,6 +183,6 @@ public sealed class AppCultureLineTests
 
     private sealed class LanguagePage : Component
     {
-        protected override Component Render() => Div[P[$"{Culture.Name}|{UICulture.Name}"]];
+        protected override Component Render() => Div[P[$"{Culture.Tag}|{UICulture.Name}"]];
     }
 }

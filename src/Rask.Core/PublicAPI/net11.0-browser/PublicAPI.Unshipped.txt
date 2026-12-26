@@ -9875,7 +9875,7 @@ Rask.Core.ScopedAssets.ScopedAssetChangedEventArgs
 Rask.Core.ScopedAssets.ScopedAssetChangedEventArgs.Component.get -> System.Type!
 Rask.Core.ScopedAssets.ScopedAssetChangedEventArgs.Kind.get -> Rask.Core.ScopedAssets.AssetKind
 Rask.Core.ScopedAssets.ScopedAssetChangedEventArgs.ScopedAssetChangedEventArgs(System.Type! component, Rask.Core.ScopedAssets.AssetKind kind) -> void
-static Rask.Core.Component.Culture.get -> System.Globalization.CultureInfo!
+static Rask.Core.Component.Culture.get -> Rask.Values.Culture!
 static Rask.Core.Component.HostEngine.get -> Rask.Core.RenderEngine
 static Rask.Core.Component.IsRightToLeft.get -> bool
 static Rask.Core.Component.IsServer.get -> bool

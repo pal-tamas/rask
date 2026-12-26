@@ -410,15 +410,22 @@ public abstract partial class Component : RaskMarkup
 
     /// <summary>
     ///     The culture to format dates, numbers and currency with for the visitor rendering this
-    ///     component.
+    ///     component: <c>Culture.Tag</c> is its BCP&#160;47 tag, <c>Culture.Info</c> the <see cref="CultureInfo" /> to
+    ///     format with (<c>total.ToString("C", Culture.Info)</c>).
     /// </summary>
     /// <remarks>
-    ///     Unlike <see cref="HostEngine" />, which is fixed for the session, culture can change while the
-    ///     app is running — so reading it marks this component as depending on ambient state, which opts
-    ///     its subtree out of the clean-subtree render cache. Without that, switching language would
-    ///     leave cached subtrees on screen still rendered in the old one.
+    ///     <para>
+    ///         It is a <see cref="Values.Culture" />, so <c>Culture.Hu</c> names Hungarian inside a component as it does
+    ///         everywhere else — one concept, one name.
+    ///     </para>
+    ///     <para>
+    ///         Unlike <see cref="HostEngine" />, which is fixed for the session, culture can change while the
+    ///         app is running — so reading it marks this component as depending on ambient state, which opts
+    ///         its subtree out of the clean-subtree render cache. Without that, switching language would
+    ///         leave cached subtrees on screen still rendered in the old one.
+    ///     </para>
     /// </remarks>
-    protected static System.Globalization.CultureInfo Culture => Globalization.RaskCulture.Current;
+    protected static Values.Culture Culture => Values.Culture.Of(Globalization.RaskCulture.Current);
 
     /// <summary>The language to render this component's text in. Marks ambient state, as <see cref="Culture" /> does.</summary>
     protected static System.Globalization.CultureInfo UICulture => Globalization.RaskCulture.CurrentUI;

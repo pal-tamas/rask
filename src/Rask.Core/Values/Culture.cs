@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
+using System.Runtime.CompilerServices;
 
 namespace Rask.Values;
 
@@ -13,8 +14,8 @@ namespace Rask.Values;
 ///     <para>
 ///         Every culture is one of the generated members: each locale of the languages CLDR covers, and the one each of them
 ///         means by default (<c>en-US</c>, <c>hu-HU</c>). A tag is checked as it is named — <c>Culture.Hn</c> does not
-///         compile — and <see cref="Of" /> refuses one CLDR has no data for with <see cref="InvalidCulture" />. Followed daily
-///         from CLDR (<c>scripts/upstream/cldr-money.py</c>).
+///         compile — and <see cref="Of(string)" /> refuses one CLDR has no data for with <see cref="InvalidCulture" />.
+///         Followed daily from CLDR (<c>scripts/upstream/cldr-money.py</c>).
 ///     </para>
 ///     <para>
 ///         Naming one in code is also what carries its language's CLDR data into the app: the Rask source generator finds
@@ -26,11 +27,23 @@ namespace Rask.Values;
 [TypeConverter(typeof(CultureConverter))]
 public sealed partial record Culture : IParsable<Culture>
 {
+    // The culture each .NET culture a page formats with is, read once per CultureInfo: see Of(CultureInfo).
+    private static readonly ConditionalWeakTable<CultureInfo, Culture> Read = [];
+
+    // The .NET culture this one formats with, when it was read from one (Of(CultureInfo)); null for a named member.
+    private readonly CultureInfo? _info;
+
     private Culture(string tag)
     {
         Tag = tag;
         var dash = tag.IndexOf('-', StringComparison.Ordinal);
         Language = dash < 0 ? tag : tag[..dash];
+    }
+
+    private Culture(Culture named, CultureInfo info)
+        : this(named.Tag)
+    {
+        _info = info;
     }
 
     /// <summary>The BCP&#160;47 tag, as CLDR writes it: <c>"en-GB"</c>, <c>"zh-Hant"</c>, <c>"hu"</c>.</summary>
@@ -41,10 +54,11 @@ public sealed partial record Culture : IParsable<Culture>
 
     /// <summary>
     ///     The .NET culture of the tag, for what takes a <see cref="CultureInfo" />: <c>Culture.Hu.Info</c> is
-    ///     <c>CultureInfo.GetCultureInfo("hu")</c>.
+    ///     <c>CultureInfo.GetCultureInfo("hu")</c>. A component's <c>Culture</c> answers the very culture the page formats
+    ///     with — <c>en</c>'s main country's, <c>en-US</c>, and in a browser app without ICU Rask's own US English.
     /// </summary>
     /// <exception cref="CultureNotFoundException">The runtime carries no culture data (invariant globalization).</exception>
-    public CultureInfo Info => CultureInfo.GetCultureInfo(Tag);
+    public CultureInfo Info => _info ?? CultureInfo.GetCultureInfo(Tag);
 
     /// <summary>The member that names it: <c>EnGB</c> for <c>en-GB</c>, <c>BeTarask</c> for <c>be-tarask</c>.</summary>
     internal string MemberName =>
@@ -71,7 +85,30 @@ public sealed partial record Culture : IParsable<Culture>
         return tag is not null && ByTag.TryGetValue(tag.Trim(), out culture);
     }
 
-    /// <inheritdoc cref="Of" />
+    /// <summary>
+    ///     The culture <paramref name="info" /> is, carrying it as its <see cref="Info" />: the member of its name (<c>hu-HU</c>
+    ///     is <c>Culture.HuHU</c>), else of the nearest parent CLDR has (.NET's <c>zh-CN</c> is <c>zh-Hans</c>), else
+    ///     English — the invariant culture and one CLDR has no data for read as English, which is what they write.
+    /// </summary>
+    /// <param name="info">The .NET culture, as a page formats with it.</param>
+    /// <returns>The culture, read once per <paramref name="info" />.</returns>
+    internal static Culture Of(CultureInfo info) =>
+        Read.GetValue(info, static read => new Culture(Named(read), read));
+
+    private static Culture Named(CultureInfo info)
+    {
+        for (var at = info; at.Name.Length > 0; at = at.Parent)
+        {
+            if (ByTag.TryGetValue(at.Name, out var named))
+            {
+                return named;
+            }
+        }
+
+        return En;
+    }
+
+    /// <inheritdoc cref="Of(string)" />
     public static Culture Parse(string s, IFormatProvider? provider) => Of(s);
 
     /// <inheritdoc />

@@ -1,6 +1,7 @@
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Rask.Data;
+using Rask.Values;
 
 namespace Rask.SQLite.EntityFrameworkCore.Tests;
 
@@ -101,7 +102,7 @@ public sealed class SqliteSearchTextTests : IAsyncLifetime
     {
         await using var keeper = new SqliteConnection($"Data Source=rask-sqlite-loose-{Guid.NewGuid():N};Mode=Memory;Cache=Shared");
         await keeper.OpenAsync(Cancellation);
-        await using var context = new SearchContext(new DbContextOptionsBuilder<SearchContext>().UseRaskSqliteAt(keeper.ConnectionString, culture: "hu").Options);
+        await using var context = new SearchContext(new DbContextOptionsBuilder<SearchContext>().UseRaskSqliteAt(keeper.ConnectionString, culture: Culture.Hu).Options);
         await context.Database.EnsureCreatedAsync(Cancellation);
         context.Drivers.AddRange(Named("Magyarország", "m-1"), Named("Ürbő", "u-1"), Named("Zsolt", "z-1"));
         await context.SaveChangesAsync(Cancellation);
@@ -116,5 +117,5 @@ public sealed class SqliteSearchTextTests : IAsyncLifetime
     private static Driver Named(string name, string code) => new() { Name = name, Code = code, Plate = code };
 
     private SearchContext Search() =>
-        new(new DbContextOptionsBuilder<SearchContext>().UseRaskSqliteAt(_database.ConnectionString, culture: "hu").Options);
+        new(new DbContextOptionsBuilder<SearchContext>().UseRaskSqliteAt(_database.ConnectionString, culture: Culture.Hu).Options);
 }

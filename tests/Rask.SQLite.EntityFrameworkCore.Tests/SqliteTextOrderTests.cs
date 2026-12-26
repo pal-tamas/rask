@@ -2,6 +2,7 @@ using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using Rask.Data;
+using Rask.Values;
 
 namespace Rask.SQLite.EntityFrameworkCore.Tests;
 
@@ -145,7 +146,7 @@ public sealed class SqliteTextOrderTests : IAsyncLifetime
     public void A_text_key_and_a_foreign_key_to_it_are_binary()
     {
         using var context = new BadgeContext(new DbContextOptionsBuilder<BadgeContext>()
-            .UseRaskSqliteAt(_database.ConnectionString, culture: "hu").Options);
+            .UseRaskSqliteAt(_database.ConnectionString, culture: Culture.Hu).Options);
 
         var script = context.Database.GenerateCreateScript();
 
@@ -158,7 +159,7 @@ public sealed class SqliteTextOrderTests : IAsyncLifetime
     public void A_typed_id_column_is_binary_by_its_type_with_no_foreign_key()
     {
         using var context = new BadgeContext(new DbContextOptionsBuilder<BadgeContext>()
-            .UseRaskSqliteAt(_database.ConnectionString, culture: "hu").Options);
+            .UseRaskSqliteAt(_database.ConnectionString, culture: Culture.Hu).Options);
 
         var script = context.Database.GenerateCreateScript();
 
@@ -171,7 +172,7 @@ public sealed class SqliteTextOrderTests : IAsyncLifetime
     {
         await using var database = new InMemorySqlite();
         await using var context = new BadgeContext(new DbContextOptionsBuilder<BadgeContext>()
-            .UseRaskSqliteAt(database.ConnectionString, culture: "hu").Options);
+            .UseRaskSqliteAt(database.ConnectionString, culture: Culture.Hu).Options);
         await context.Database.EnsureCreatedAsync(Cancellation);
 
         context.Badges.AddRange(new Badge { Id = "kovács", Label = "a" }, new Badge { Id = "KOVÁCS", Label = "b" });
@@ -297,7 +298,7 @@ public sealed class SqliteTextOrderTests : IAsyncLifetime
     {
         await using var database = new InMemorySqlite();
         await using var context = new HungarianContext(new DbContextOptionsBuilder<HungarianContext>()
-            .UseRaskSqliteAt(database.ConnectionString, o => o.StrictTables = true, culture: "hu").Options);
+            .UseRaskSqliteAt(database.ConnectionString, o => o.StrictTables = true, culture: Culture.Hu).Options);
         await context.Database.EnsureCreatedAsync(Cancellation);
 
         context.Drivers.Add(Named("Csaba", "c-1"));
@@ -372,7 +373,7 @@ public sealed class SqliteTextOrderTests : IAsyncLifetime
     private static async Task<HungarianRacersContext> Racers(SqliteConnection keeper, params string?[] names)
     {
         var context = new HungarianRacersContext(new DbContextOptionsBuilder<HungarianRacersContext>()
-            .UseRaskSqliteAt(keeper.ConnectionString, culture: "hu").Options);
+            .UseRaskSqliteAt(keeper.ConnectionString, culture: Culture.Hu).Options);
         await context.Database.EnsureCreatedAsync(Cancellation);
         context.Racers.AddRange(names.Select(static name => new Racer { Name = name }));
         await context.SaveChangesAsync(Cancellation);
@@ -383,5 +384,5 @@ public sealed class SqliteTextOrderTests : IAsyncLifetime
     private static Driver Named(string name, string code) => new() { Name = name, Code = code, Plate = code };
 
     private HungarianContext Hungarian() =>
-        new(new DbContextOptionsBuilder<HungarianContext>().UseRaskSqliteAt(_database.ConnectionString, culture: "hu").Options);
+        new(new DbContextOptionsBuilder<HungarianContext>().UseRaskSqliteAt(_database.ConnectionString, culture: Culture.Hu).Options);
 }

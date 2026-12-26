@@ -618,7 +618,7 @@ public sealed class SqliteEnglishTextOrderTests : EnglishTextOrderParityTests
 
     private protected override DbContext NewContext() =>
         new EnglishTextOrderDbContext(new DbContextOptionsBuilder<EnglishTextOrderDbContext>()
-            .UseRaskSqliteAt($"Data Source={_path}", culture: "en").Options);
+            .UseRaskSqliteAt($"Data Source={_path}", culture: Culture.En).Options);
 
     private protected override Task Recreate(DbContext db) => db.Database.EnsureCreatedAsync(Ct);
 

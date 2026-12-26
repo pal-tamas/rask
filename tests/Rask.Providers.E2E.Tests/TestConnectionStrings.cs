@@ -42,9 +42,9 @@ internal static class TestConnectionStrings
         builder.UseRaskSqlServer(App(connectionString, culture), configure);
 
     internal static DbContextOptionsBuilder<TContext> UseRaskSqliteAt<TContext>(
-        this DbContextOptionsBuilder<TContext> builder, string connectionString, string culture = Hungarian)
+        this DbContextOptionsBuilder<TContext> builder, string connectionString, Culture? culture = null)
         where TContext : DbContext =>
-        builder.UseRaskSqlite(App(connectionString, culture));
+        builder.UseRaskSqlite(App(connectionString, (culture ?? Culture.Hu).Tag));
 
     private static IServiceProvider App(string connectionString, string culture) =>
         new ConfigurationServices(

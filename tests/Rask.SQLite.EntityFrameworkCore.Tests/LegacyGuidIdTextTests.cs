@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Rask.Data;
+using Rask.Values;
 
 namespace Rask.SQLite.EntityFrameworkCore.Tests;
 
@@ -56,7 +57,7 @@ public sealed class LegacyGuidIdTextTests : IAsyncLifetime
     private async Task<BinContext> SeededAsync()
     {
         var context = new BinContext(new DbContextOptionsBuilder<BinContext>()
-            .UseRaskSqliteAt(_database.ConnectionString, culture: "hu").Options);
+            .UseRaskSqliteAt(_database.ConnectionString, culture: Culture.Hu).Options);
         await context.Database.EnsureCreatedAsync(Cancellation);
         var table = context.Model.FindEntityType(typeof(Bin))!.GetTableName();
 #pragma warning disable EF1002 // the table name is the model's own, not input

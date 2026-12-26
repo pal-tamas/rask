@@ -1,6 +1,7 @@
 using System.Globalization;
 using Rask.Core.Globalization;
 using Rask.Core.Live;
+using Rask.Values;
 
 #pragma warning disable RASK014 // test-defined Component subclasses have no generated factories
 
@@ -159,6 +160,42 @@ public partial class CultureFlowTests : IDisposable
         Assert.Equal(Hungarian, probe.Second);
     }
 
+    [Fact]
+    [RestoreCulture]
+    public void A_components_culture_is_a_Culture_and_names_a_culture_as_everywhere_else()
+    {
+        // One concept, one name: inside a component `Culture.Hu` is Hungarian, as in Program.cs, and `Culture` is the
+        // session's — carrying the very CultureInfo the page formats with.
+        var probe = new NamedCultureProbe();
+        probe.RenderHandle = new FixedCultureHandle(Hungarian);
+
+        using (var ctx = LiveRenderContext.Begin(probe))
+        {
+            probe.ToHtml();
+        }
+
+        Assert.Equal(Culture.HuHU, probe.Seen);
+        Assert.Same(Hungarian, probe.Seen?.Info);
+        Assert.True(probe.SpeaksHungarian);
+        Assert.True(probe.ReadsAmbientStateInternal);
+    }
+
+    [Fact]
+    [RestoreCulture]
+    public void The_invariant_culture_reads_as_English_and_still_formats_as_itself()
+    {
+        var probe = new NamedCultureProbe();
+        probe.RenderHandle = new FixedCultureHandle(CultureInfo.InvariantCulture);
+
+        using (var ctx = LiveRenderContext.Begin(probe))
+        {
+            probe.ToHtml();
+        }
+
+        Assert.Equal(Culture.En, probe.Seen);
+        Assert.Same(CultureInfo.InvariantCulture, probe.Seen?.Info);
+    }
+
     // A session of an app that names its languages: what a walk reads even where the flow that enabled them is not.
     private sealed class FixedCultureHandle(CultureInfo culture) : IRenderHandle
     {
@@ -185,7 +222,21 @@ public partial class CultureFlowTests : IDisposable
 
         protected override Component Render()
         {
+            Seen = Culture.Info;
+            return Div["x"];
+        }
+    }
+
+    private sealed class NamedCultureProbe : Component
+    {
+        public Culture? Seen { get; private set; }
+
+        public bool SpeaksHungarian { get; private set; }
+
+        protected override Component Render()
+        {
             Seen = Culture;
+            SpeaksHungarian = Culture.Language == Culture.Hu.Language;
             return Div["x"];
         }
     }
@@ -214,9 +265,9 @@ public partial class CultureFlowTests : IDisposable
 
         protected override Component Render()
         {
-            First = Culture;
+            First = Culture.Info;
             between();
-            Second = Culture;
+            Second = Culture.Info;
             return Div["x"];
         }
     }
