@@ -2,6 +2,7 @@ using System.Reflection;
 using Microsoft.EntityFrameworkCore;
 using Rask.Core;
 using Rask.Core.Messaging;
+using Rask.Core.Querying;
 using Rask.Testing;
 
 #pragma warning disable RASK014 // the pages below are each a test's root, built with their crate's id
@@ -359,12 +360,17 @@ public sealed record CrateLine(int Id, RowVersion Version, string Label);
 
 /// <summary>
 ///     A crate shown through a projection carrying its version, and a button that relabels it by the version-less entry.
-///     Public, so the generator describes its query (the one aggregate it reads), as it does an app's page.
 /// </summary>
+/// <remarks>
+///     Its query is described by hand as the generator describes an app's (the one aggregate it reads; QuerySiteGeneratorTests):
+///     this assembly sees Rask.Core's internal Query overloads, so the generator here cannot tell which one a call binds to.
+/// </remarks>
 public sealed partial class ProjectedCratePage(int id, string label) : Component
 {
+    private static readonly QuerySite ReadsTheCrate = new([typeof(ShownCrate)], null);
+
     private Query<List<CrateLine>> Lines =>
-        Query(() => ShownCrate.Where(c => c.Id == id).Select(c => new CrateLine(c.Id, c.Version, c.Label)));
+        Query(ReadsTheCrate, async _ => await ShownCrate.Where(c => c.Id == id).Select(c => new CrateLine(c.Id, c.Version, c.Label)));
 
     protected override Component? Render() =>
         Lines.Data is { } lines

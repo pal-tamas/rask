@@ -56,7 +56,7 @@ public class ProjectedRowWriteAnalyzerTests
         Assert.All(diagnostics, static d =>
         {
             Assert.Equal(("RASK378", DiagnosticSeverity.Warning, "true"), (d.Id, d.Severity, d.Properties[ProjectedRowWriteAnalyzer.FixableProperty]));
-            Assert.Equal("new DriverRow(d.Id, d.Name)", Assert.Single(d.AdditionalLocations).SourceTree!.GetText().ToString(d.AdditionalLocations[0].SourceSpan));
+            Assert.Equal("new DriverRow(d.Id, d.Name)", Assert.Single(d.AdditionalLocations).SourceTree!.GetText(TestContext.Current.CancellationToken).ToString(d.AdditionalLocations[0].SourceSpan));
         });
     }
 

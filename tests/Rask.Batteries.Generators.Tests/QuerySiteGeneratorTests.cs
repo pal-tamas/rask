@@ -45,6 +45,24 @@ public class QuerySiteGeneratorTests
         Assert.DoesNotContain("typeof(global::Fleet.Company)", registration, StringComparison.Ordinal);
     }
 
+    // The one aggregate a projection's query reads is what lets the page check a write keyed by its row's Version.
+    [Fact]
+    public void A_query_projecting_to_a_row_of_the_apps_own_is_registered_as_reading_the_one_aggregate()
+    {
+        var run = Run("""
+            public sealed record DriverRow(int Id, Rask.Values.RowVersion Version, string Name);
+
+            public sealed class DriverRows : Component
+            {
+                private Query<Rask.Data.Projection<Driver, DriverRow>> Rows => Query(() => Driver.Where(d => d.Active).Select(d => new DriverRow(d.Id, d.Version, d.Name)));
+            }
+            """);
+
+        var registration = run.GeneratedSource("Fleet.DriverRows.Queries");
+
+        Assert.Matches(@"QuerySites\.Add(Shared)?\(typeof\(global::Fleet\.DriverRows\), ""Rows"", \d+, \[typeof\(global::Fleet\.Driver\)\][,)]", registration);
+    }
+
     [Fact]
     public void A_query_over_a_generated_read_face_is_registered_though_its_lambda_does_not_bind_without_it()
     {
