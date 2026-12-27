@@ -81,7 +81,14 @@ public sealed class DraftStartTests : IDisposable
 
         var made = await Trimaran.Create(new Trimaran.CreateRequest
         {
-            Name = "Triton", Motto = null, Trim = null, Insured = false, Rig = TrimaranRig.Sloop, Berths = 0, Draught = null, Flags = [],
+            Name = "Triton",
+            Motto = null,
+            Trim = null,
+            Insured = false,
+            Rig = TrimaranRig.Sloop,
+            Berths = 0,
+            Draught = null,
+            Flags = [],
         });
 
         var stored = (await database.Load<Trimaran>(made.Id, Token))!;
