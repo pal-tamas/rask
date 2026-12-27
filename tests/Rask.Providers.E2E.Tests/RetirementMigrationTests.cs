@@ -35,7 +35,7 @@ public sealed class RetiringCrate : Aggregate<Guid>
 
     public string Label { get; private set; } = "";
 
-    internal static RetiringCrate Labelled(string label) => new() { Id = Guid.NewGuid(), Label = label };
+    internal static RetiringCrate Labelled(string label) => new() { Label = label };
 }
 
 /// <summary>The release before.</summary>
