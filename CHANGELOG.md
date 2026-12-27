@@ -81,7 +81,7 @@ them until tagged releases begin.
   Rask.Generators.CodeFixes; 2026-12-27). `b.Operation(c => c.Update, forUpdate: true)` stopped compiling (CS8917,
   CS1662) once an aggregate writes its own `Update(…)`: the base's `protected void Update(object draft)` joins the method
   group, which no lambda can name. `b.Operation<GasRefundCase.UpdateRequest>(forUpdate: true)` — and
-  `b.Operation<X.DistributeRequest>(forUpdate: x => x.Parts)`, `b.Operation<X.MoveRequest>("why")` — names the one entry
+  `b.Operation<X.DistributeRequest>(forUpdate: x => x.Parts)`, `b.Operation<X.MoveRequest>(manyAggregates: "why")` — names the one entry
   its request belongs to, and the generator takes the row lock (or says the reason) exactly as for the lambda form; a type
   that is no request of the aggregate is RASK172. The quick-fix on CS8917/CS1662 in a `b.Operation(c => c.X, …)` writes
   the request form, the other arguments kept (Fix all supported).
