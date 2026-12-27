@@ -124,7 +124,7 @@ public sealed partial class ModelRegistryGenerator
             return null;
         }
 
-        if ((Made(property, value) ?? Unbound(initializer.Value, model)) is { } code)
+        if ((Made(property, value) ?? Unbound(initializer.Value, model, static (named, of) => of.GetSymbolInfo(named).Symbol as INamedTypeSymbol)) is { } code)
         {
             return new InitializerSpec(property.Name, code, NoClock, null, null);
         }
@@ -157,7 +157,7 @@ public sealed partial class ModelRegistryGenerator
             return null;
         }
 
-        return Made(property, value) ?? Fixed(inner) ?? Unbound(initializer.Value, model) ?? Listed(initializer.Value, model);
+        return Made(property, value) ?? Fixed(inner) ?? Unbound(initializer.Value, model, TypeMeant) ?? Listed(initializer.Value, model);
     }
 
     // `Amount.Zero`, `string.Empty`: a static field that is only read, or a static property that holds one value from the start.
@@ -171,6 +171,14 @@ public sealed partial class ModelRegistryGenerator
             Named(property.ContainingType) + "." + property.Name,
         _ => null,
     };
+
+    // The type a call is made on. In `Label? Label { get; } = Label.Create("A")` the name is the property's too, and the
+    // compiler, not seeing the generated Create, settles on neither: an initializer reads no instance member, so it is the type.
+    private static INamedTypeSymbol? TypeMeant(ExpressionSyntax expression, SemanticModel model) =>
+        model.GetSymbolInfo(expression).Symbol as INamedTypeSymbol ??
+        (expression is IdentifierNameSyntax name
+            ? model.LookupNamespacesAndTypes(name.SpanStart, name: name.Identifier.ValueText).OfType<INamedTypeSymbol>().FirstOrDefault()
+            : null);
 
     // `[]` or `["A", "B"]`: a list of constants, written as the line wrote it.
     private static string? Listed(ExpressionSyntax expression, SemanticModel model)
@@ -237,11 +245,11 @@ public sealed partial class ModelRegistryGenerator
 
     // `TankCapacity.Create(10000)` where Create is another generator's, which this one cannot see: the type is read, and
     // the call written as the line wrote it, its arguments constants.
-    private static string? Unbound(ExpressionSyntax expression, SemanticModel model)
+    private static string? Unbound(ExpressionSyntax expression, SemanticModel model, Func<ExpressionSyntax, SemanticModel, INamedTypeSymbol?> typeOf)
     {
         if (expression is not InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax { Name: IdentifierNameSyntax method } access } call ||
             model.GetSymbolInfo(call).Symbol is not null ||
-            model.GetSymbolInfo(access.Expression).Symbol is not INamedTypeSymbol type ||
+            typeOf(access.Expression, model) is not { } type ||
             !Reachable(type))
         {
             return null;
