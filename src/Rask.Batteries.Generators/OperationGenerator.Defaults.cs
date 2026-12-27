@@ -589,30 +589,10 @@ public sealed partial class OperationGenerator
                     .AppendLine(" }");
             }
 
-            // A new child keeps the initializer of what its row says nothing set; a stored one is written the whole row.
-            if (values.Exists(static v => v.Value.Unsaid))
-            {
-                foreach (var value in values)
-                {
-                    Members.Append("        ").Append(value.Value.Unsaid ? "if (!__row." + UnsetName(value.Value.Name) + ") { " + value.OnCreate + " }" : value.OnCreate).AppendLine();
-                }
-            }
-            else
-            {
-                Members.Append("        ").Append(fill).AppendLine("(__child, __row);");
-            }
-
+            AppendNewRow(values, fill);
             Members.AppendLine("        return __child;");
             Members.AppendLine("    }");
-            Members.AppendLine();
-            Members.Append("    private static void ").Append(fill).Append('(').Append(Fqn(type)).Append(" __child, ").Append(row.Spec).AppendLine(" __row)");
-            Members.AppendLine("    {");
-            foreach (var value in values)
-            {
-                Members.Append("        ").AppendLine(value.OnCreate);
-            }
-
-            Members.AppendLine("    }");
+            AppendFill(type, row, values, fill);
 
             var name = Camel(child.Name);
             var parameter = Identifier(name);
@@ -627,6 +607,37 @@ public sealed partial class OperationGenerator
                 "if (" + parameter + " is not null) { foreach (var __row in " + parameter + ") { " + Fresh + "." + child.Name + ".Add(" + newChild + "(__row)); } }",
                 Guarded(child.Property, prefix + "Rows",
                     "global::Rask.Data.GeneratedModelWrites.Children(" + Fresh + "." + child.Name + ", " + parameter + ", static __row => __row.Id, " + newChild + ", " + fill + ");"));
+        }
+
+        // What a row is written onto a new child with: the whole row, but what it says nothing set, which stays where the
+        // child's initializer put it. A stored child is written the whole row (AppendFill).
+        private void AppendNewRow(List<DefaultInput> values, string fill)
+        {
+            if (values.Exists(static v => v.Value.Unsaid))
+            {
+                foreach (var value in values)
+                {
+                    Members.Append("        ").Append(value.Value.Unsaid ? "if (!__row." + UnsetName(value.Value.Name) + ") { " + value.OnCreate + " }" : value.OnCreate).AppendLine();
+                }
+            }
+            else
+            {
+                Members.Append("        ").Append(fill).AppendLine("(__child, __row);");
+            }
+        }
+
+        // `private static void __Truck_Wheels_Fill(Wheel __child, WheelRow __row)`: every value of the row written onto the child.
+        private void AppendFill(INamedTypeSymbol type, GeneratedRows row, List<DefaultInput> values, string fill)
+        {
+            Members.AppendLine();
+            Members.Append("    private static void ").Append(fill).Append('(').Append(Fqn(type)).Append(" __child, ").Append(row.Spec).AppendLine(" __row)");
+            Members.AppendLine("    {");
+            foreach (var value in values)
+            {
+                Members.Append("        ").AppendLine(value.OnCreate);
+            }
+
+            Members.AppendLine("    }");
         }
 
         // `HasMany<DriverActivity> Activities` of links: `IEnumerable<ActivityId>? activityIds`, written as a set.
