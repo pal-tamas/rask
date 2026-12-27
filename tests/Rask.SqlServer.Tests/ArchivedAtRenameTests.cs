@@ -110,7 +110,7 @@ public sealed class ArchivedAtRenameTests
             {
                 b.Entity<SoftDeletedCrate>(e => { e.ToTable("crates"); e.Ignore(c => c.DeletedAt); e.Ignore(c => c.Removed); });
                 b.Entity<ArchivedCrate>(e => { e.ToTable("pallets"); e.Ignore(c => c.Archived); });
-            });
+            }).ToList();
 
         var guard = Assert.Single(operations.OfType<SqlOperation>());
         Assert.StartsWith("IF EXISTS (SELECT 1 FROM [crates] WHERE [DeletedAt] IS NOT NULL) THROW 50000, N'crates still holds rows its soft delete hid", guard.Sql, StringComparison.Ordinal);
