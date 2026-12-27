@@ -4,6 +4,12 @@ using Rask.Core.Live;
 namespace Rask.Testing;
 
 // The in-process twin of Rask.Testing.Playwright's page.Settled(): wait until nothing the page started is still out.
+[System.Diagnostics.CodeAnalysis.SuppressMessage(
+    "Design",
+    "CA1001:Types that own disposable fields should be disposable",
+    Justification = "The page's quiescence scope holds no resource: disposing it only clears its list and stops it collecting, "
+                    + "and it must collect for as long as the page lives. A disposable Rendered would ask every test for a "
+                    + "using that frees nothing.")]
 public partial class Rendered
 {
     // What every walk of this page started, from its constructor's on: the hooks still running and the reads still out.
@@ -40,9 +46,12 @@ public partial class Rendered
     /// </exception>
     public Task Settled(TimeSpan? timeout = null)
     {
-        var budget = timeout ?? Patience;
-        ArgumentOutOfRangeException.ThrowIfLessThan(budget, TimeSpan.Zero, nameof(timeout));
-        return Settling(budget);
+        if (timeout < TimeSpan.Zero)
+        {
+            throw new ArgumentOutOfRangeException(nameof(timeout), timeout, "A page cannot be waited for less than no time.");
+        }
+
+        return Settling(timeout ?? Patience);
     }
 
     private async Task Settling(TimeSpan budget)
