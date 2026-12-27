@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Composition;
 using System.Linq;
@@ -90,8 +91,13 @@ public sealed class PrivateFactoryCodeFixProvider : RaskCodeFixProvider<MethodDe
         var headerSpan = TextSpan.FromBounds(node.Modifiers[0].SpanStart, node.ReturnType.Span.End);
         var tail = (SyntaxNode?)node.ConstraintClauses.LastOrDefault() ?? node.ParameterList;
         var bodySpan = TextSpan.FromBounds(tail.Span.End, node.Span.End);
-        var fixedDocument = document.WithText(text.WithChanges(new TextChange(headerSpan, header), new TextChange(bodySpan, body)));
-        return await UsingDirectives.WithTasksAsync(document, fixedDocument, node.SpanStart, cancellationToken).ConfigureAwait(false);
+        var changes = new List<TextChange> { new(headerSpan, header), new(bodySpan, body) };
+        if (await UsingDirectives.TasksAsync(document, node.SpanStart, cancellationToken).ConfigureAwait(false) is { } tasks)
+        {
+            changes.Insert(0, tasks);
+        }
+
+        return document.WithText(text.WithChanges(changes));
     }
 
     // The node's text with each target-typed `new()` it returns given the aggregate's type: `new() { … }` → `new Supply() { … }`.

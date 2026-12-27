@@ -1,10 +1,12 @@
 using System;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Formatting;
+using Microsoft.CodeAnalysis.Text;
 
 namespace Rask.Generators.CodeFixes;
 
@@ -37,17 +39,21 @@ internal static class UsingDirectives
 
     private const string Tasks = "System.Threading.Tasks";
 
-    // The fixed document with `using System.Threading.Tasks;` added when the fix wrote a bare `Task<…>` where the file
-    // has no such using in scope — a project without implicit usings — so the fixed code builds.
-    public static async Task<Document> WithTasksAsync(Document before, Document after, int position, CancellationToken cancellationToken)
+    // The text change that adds `using System.Threading.Tasks;` after the file's last using, when the fix writes a bare
+    // `Task<…>` where the file has no such using in scope (a project without implicit usings); null when it binds already.
+    // A text change, not a rewritten root: Fix all merges each fix's changes, and the same insertion from two fixes of one
+    // file is one change, where two reformatted roots would conflict.
+    public static async Task<TextChange?> TasksAsync(Document document, int position, CancellationToken cancellationToken)
     {
-        var model = await before.GetSemanticModelAsync(cancellationToken).ConfigureAwait(false);
-        if (model is null || Binds(model, position, "Task", Tasks + ".Task")
-            || await after.GetSyntaxRootAsync(cancellationToken).ConfigureAwait(false) is not CompilationUnitSyntax unit)
+        var model = await document.GetSemanticModelAsync(cancellationToken).ConfigureAwait(false);
+        if (model is null || Binds(model, position, "Task", Tasks + ".Task") ||
+            await document.GetSyntaxRootAsync(cancellationToken).ConfigureAwait(false) is not CompilationUnitSyntax unit)
         {
-            return after;
+            return null;
         }
 
-        return after.WithSyntaxRoot(With(unit, Tasks));
+        var newline = unit.DescendantTrivia().FirstOrDefault(static t => t.IsKind(SyntaxKind.EndOfLineTrivia)).ToString();
+        var at = unit.Usings.Count > 0 ? unit.Usings[unit.Usings.Count - 1].FullSpan.End : 0;
+        return new TextChange(new TextSpan(at, 0), "using " + Tasks + ";" + (newline.Length == 0 ? "\n" : newline));
     }
 }
