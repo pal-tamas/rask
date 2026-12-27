@@ -33,6 +33,7 @@ public class ListedRequestTests
     [InlineData("await Truck.Create(new() { Axels = 3 });")]
     [InlineData("await Truck.Update(id, version, new() { Axles = 3 });")]
     [InlineData("await Truck.Update(id, t => t.Paint());")]
+    [InlineData("var lost = Missing.Of(id); await Truck.Update(id, lost, ct);")]
     [InlineData("await Truck.Create(plate, colour: 3);")]
     [InlineData("await Van.Create(\"ABC\");")]
     [InlineData("await Van.Create(1, 2);")]

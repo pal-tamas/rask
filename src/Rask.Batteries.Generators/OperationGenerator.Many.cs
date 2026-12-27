@@ -98,6 +98,8 @@ public sealed partial class OperationGenerator
         s.Append(indent).AppendLine("/// <returns>The saved aggregates, in the order of the rows, once committed.</returns>");
         s.Append(indent).Append("/// <exception cref=\"global::Rask.Data.RowsRefused{TRow}\">A row was refused, so none was saved: which, and why.</exception>").AppendLine();
         s.Append(indent).Append("[global::System.CodeDom.Compiler.GeneratedCode(\"").Append(Tool).AppendLine("\", \"1\")]");
+        // Below the one row's: a target-typed `new() { … }` converts to a list's interface as well as to the request beside it.
+        s.Append(indent).AppendLine("[global::System.Runtime.CompilerServices.OverloadResolutionPriority(-1)]");
         s.Append(indent).Append("public static ").Append(made).Append(' ').Append(name).Append("(global::System.Collections.Generic.IEnumerable<").Append(row)
             .Append("> rows, ").Append(TokenFqn).AppendLine(" cancellationToken = default) =>");
         s.Append(indent).Append("    global::Rask.Data.GeneratedDrafts.OpenMany<").Append(aggregate.FullyQualifiedName).Append(", ").Append(row).Append(">(\"")

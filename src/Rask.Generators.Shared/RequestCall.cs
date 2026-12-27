@@ -81,7 +81,10 @@ internal sealed class RequestCall
             return null;
         }
 
-        return arguments.Exists(a => IsRequest(a, request, model, cancellationToken)) || MembersFor(arguments, request) is not { } given
+        // One argument of no known type may well be the request, read from something that does not bind itself.
+        return arguments.Exists(a => IsRequest(a, request, model, cancellationToken)) ||
+               (arguments.Count == 1 && TypeOf(arguments[0], model, cancellationToken) is IErrorTypeSymbol) ||
+               MembersFor(arguments, request) is not { } given
             ? null
             : new RequestCall(aggregate, request, entry, lead, given, token);
     }

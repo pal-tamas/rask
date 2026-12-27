@@ -58,7 +58,7 @@ public class StatedStartSuppressorTests
 
     private static IEnumerable<string> Members(IEnumerable<Diagnostic> diagnostics) => diagnostics.Select(static d => d.GetMessage(System.Globalization.CultureInfo.InvariantCulture));
 
-    [DiagnosticAnalyzer(LanguageNames.CSharp)]
+#pragma warning disable RS1001, RS1029, RS1036, RS1038, RS1041, RS2008 // a test double standing in for the .NET analyzers' CA1805, under its id
     private sealed class InitializedToDefault : DiagnosticAnalyzer
     {
         private static readonly DiagnosticDescriptor Rule = new("CA1805", "t", "{0}", "Performance", DiagnosticSeverity.Warning, isEnabledByDefault: true);
@@ -85,4 +85,5 @@ public class StatedStartSuppressorTests
             }, SyntaxKind.EqualsValueClause);
         }
     }
+#pragma warning restore RS1001, RS1029, RS1036, RS1038, RS1041, RS2008
 }

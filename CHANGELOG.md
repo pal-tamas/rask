@@ -132,7 +132,7 @@ them until tagged releases begin.
   `X.Update(id, version, name, price, note: null)`. An optional parameter left out was `null` there, and silently wrote
   `null` over what the member starts at. Those overloads are gone: `Product.Create(new() { Name = "Tea", Price = 9.90m })`,
   `Product.Update(id, version, new() { … })` ([Create and Update from a draft](docs/domain.md#create-and-update-from-a-draft)).
-  - `new()` names the request beside the many form and beside `X.Update(id, x => …)` too, which it was ambiguous with. Only an
+  - `new()` names the request beside `X.Create(rows, token)` and `X.Update(id, x => …)` too, which it was ambiguous with. Only an
     aggregate that opens a second create of one parameter names it: `new Product.CreateRequest { … }`.
   - New: `X.Create(request, cancellationToken)` beside an opener that takes no token — the token now cancels the write, where
     the old overload read none — and `X.Update(x, request)` for the aggregate in hand.
