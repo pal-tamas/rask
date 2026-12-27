@@ -53,9 +53,9 @@ internal static class OverlapSoftDelete
             await using (command.ConfigureAwait(false))
             {
                 command.Transaction = db.Database.CurrentTransaction?.GetDbTransaction();
-#pragma warning disable CA2100 // Identifiers only, from the model, quoted by the provider; the key is a parameter.
+#pragma warning disable CA2100, S2077 // Identifiers only, from the model, quoted by the provider (no parameter can name a table); the key is a parameter.
                 command.CommandText = $"SELECT * FROM {sql.DelimitIdentifier(table, entity.GetSchema())} WHERE {sql.DelimitIdentifier(id.GetColumnName(store)!)} = @key";
-#pragma warning restore CA2100
+#pragma warning restore CA2100, S2077
                 command.Parameters.Add(mapping.CreateParameter(command, "@key", mapping.Converter?.ConvertToProvider(key) ?? key));
                 var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
                 await using (reader.ConfigureAwait(false))
