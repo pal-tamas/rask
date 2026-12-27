@@ -77,6 +77,14 @@ them until tagged releases begin.
   running, `ThreadPool.QueueUserWorkItem`) is an error.
 
 ### Added
+- **`await page.Settled()` waits in process until a page under test has settled** (Rask.Testing; 2026-12-27). A test that
+  changed state after the page loaded raced the page's own reads: `Shows` only re-rendered and looked again, and nothing
+  collected the work a render started. Every walk of a `Rendered` now collects its hooks still running and its query
+  reads still out (the scope a server's first response waits on), and `Settled(timeout?)` waits for them, renders what
+  they brought (publish-only, as a server's waves do), and repeats until a render starts nothing — no polling, no sleep. A
+  page that starts nothing is settled at once; past `timeout` (`page.Patience`, 5 s, when null) a `PageException` names
+  the work still out (`RefundReport (OnMount or OnUpdated)`, `RefundRows (a Query read)`), and the next `Settled` waits
+  for it first. The in-process twin of Rask.Testing.Playwright's `page.Settled()` ([docs](docs/testing.md)).
 - **The page checks what it showed: an entry called from a page's event without a version is checked against the
   version the page showed** (Rask.Core, Rask.Data, Rask.Wire; owner, 2026-12-15). `Form.Model(Model).OnSubmit(m =>
   Supply.Rename(Id, m.Name))` and `Ui.Button.OnClick(() => Supply.Close(row.Id))` need no version: the page remembers the

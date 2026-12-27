@@ -110,6 +110,26 @@ bodies of tests in such a class.
 
   Both overloads of `Render` fire `OnMount` and, once it has rendered, `OnFirstRender` and `OnRendered` — the component
   renders through the handle, so state it sets after an await reaches the markup on the next render.
+- **`await page.Settled(timeout?)`** — waits until the page has **settled**: every `OnMount`/`OnUpdated` still running
+  and every query read still out has come back, and the page has rendered what it brought — including the work of
+  what that data mounted. The in-process twin of the browser journeys' [`page.Settled()`](#journeys-one-flow-named-steps), and the
+  same waves a server's first response takes: no polling and no sleep, it waits on the work itself. A page that starts
+  no work is settled at once. Reach for it when the test changes something **after the page has loaded** — a click, a
+  `Publish`, a save — so that change does not race the page's own reads:
+
+  ```csharp
+  var page = Render(OrdersPage, services);
+  await page.Settled();                       // its reads are in
+
+  await page.Publish(new OrderShipped(id));
+  await page.Settled();                       // and what the event read again
+  Assert.Contains("Shipped", page.Html);
+  ```
+
+  It waits `timeout` in all, `page.Patience` (5 s) when null, then throws a `PageException` naming the work still out —
+  `The page did not settle within 5s: still waiting for RefundReport (OnMount or OnUpdated), RefundRows (a Query read).`
+  A later `Settled` waits for that work first. Not waited for: what an `OnRendered`/`OnFirstRender` awaits (a server
+  render does not wait for it either), the app's own timers, and a task the page starts and never hands to Rask.
 - **`.On(selector)`** — the events of the **one** element the selector matches (tag, `#id`, `.class`,
   `[attr]`, `[attr="v"]`, descendant/child combinators, `:has-text("…")`; none or several throws):
   `.Click()`, `.Input("Ada")`, `.Change("42")`, `.Submit(form?)`, `.Files(...)`, and `.Raise(domEvent, json?)`
@@ -243,6 +263,9 @@ await bell.Publish(new LoadMoved(batch, tenant, user));
 
 bell.Shows("Betöltés kész");
 ```
+
+A handler that sets off work — a child it mounts loading in `OnMount`, a query that reads again — is still out when
+`Publish` returns; `await bell.Publish(e); await bell.Settled();` waits for it.
 
 `Publish` takes the path a published event takes to an open page: every handler on the page in turn, each with its own
 failure, then **one render** — so `await page.Publish(first, second)` is one batch and one render, as two events that
@@ -781,6 +804,7 @@ rearranged.
   narrows to one row, section or form when several say the same word.
 - **`page.Shows(text)`** — asserts the text is on screen, **waiting** for work still in flight (up to
   `page.Patience`, 5 s) rather than failing on a race. `page.Shows("Saved").In("Toasts")` narrows it.
+  **`await page.Settled()`** waits for the page's own reads to be in before the next step (see section 0).
   **`page.DoesNotShow(text)`** waits for it to go if it is still there.
 - **`page.IsAt(path)`** — asserts where the app navigated to.
 

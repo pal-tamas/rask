@@ -58,13 +58,17 @@ public partial class Rendered : IRenderHandle
     private string? _parsedFrom;
 
     /// <summary>Re-renders the component (e.g. after mutating state it reads) and refreshes <see cref="Html" />.</summary>
-    public string Render()
+    public string Render() => RenderNow(publishOnly: false);
+
+    // publishOnly: a wave of Settled, which re-fires no OnRendered on a component that has rendered before — as a live
+    // session's waves and a server's first response do.
+    private string RenderNow(bool publishOnly)
     {
         lock (_renderLock)
         {
             _renderRequested = false;
             Navigate();
-            Html = Walk();
+            Html = Walk(publishOnly);
 
             // Drain renders the walk itself asked for — a lifecycle hook calling StateHasChanged
             // synchronously, which is legal and which a live session answers with one coalesced render
@@ -73,7 +77,7 @@ public partial class Rendered : IRenderHandle
             {
                 _renderRequested = false;
                 Navigate();
-                Html = Walk();
+                Html = Walk(publishOnly);
             }
 
             _renderRequested = false;
@@ -90,17 +94,20 @@ public partial class Rendered : IRenderHandle
 
     private readonly IRenderWatch? _watch = Watching?.Invoke();
 
-    private string Walk()
+    // Every walk collects what it starts — a hook still running, a query's read — into the page's one scope, which
+    // Settled waits on. Entered rather than begun: the walk never awaits, and the test's own flow carries no scope after.
+    private string Walk(bool publishOnly)
     {
+        using var collecting = QuiescenceScope.Enter(_work);
         if (_watch is null)
         {
-            return _root.RenderAsLiveRoot(_services);
+            return _root.RenderAsLiveRoot(_services, publishOnly);
         }
 
         string html;
         using (FrameSinkScope.Push(_watch.Frames()))
         {
-            html = _root.RenderAsLiveRoot(_services);
+            html = _root.RenderAsLiveRoot(_services, publishOnly);
         }
 
         _watch.Rendered(html);

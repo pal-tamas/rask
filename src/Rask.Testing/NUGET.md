@@ -70,6 +70,9 @@ it did find.
   what the page does show. Synchronous — no `await`. Use it for a component that loads in `OnMount`:
   `Render` mounts it, but the load completes on a continuation, so the result is not in the markup yet
   when `Render` returns.
+- **`await .Settled(timeout?)`** — waits until every `OnMount`/`OnUpdated` still running and every query read
+  still out is back and rendered (the work of what it mounted too) — no polling. A page that starts nothing is
+  settled at once; past `timeout` (`.Patience` when null) a `PageException` names the stalled work.
 - **`.On(selector)`** — drive one element: `.Click()`, `.Input(value)`, `.Change(value)`, `.Submit(form?)`,
   `.Files(...)`, `.Raise(domEvent, json?)`. Each dispatches and re-renders; returns the new `Html`.
 - **`.Invoke(handlerId, json?)`** — dispatch a handler by id (optionally with a JSON event payload like

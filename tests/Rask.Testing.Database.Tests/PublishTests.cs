@@ -56,6 +56,47 @@ public sealed partial class PublishShelf : Component
     }
 }
 
+/// <summary>What the door's chime waits for: the test opens it.</summary>
+public sealed class ChimeGate
+{
+    private readonly TaskCompletionSource<string> _sound = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    public Task<string> Sound => _sound.Task;
+
+    public void Open(string sound) => _sound.SetResult(sound);
+}
+
+/// <summary>A door the bell opens: what it then shows loads in its own OnMount.</summary>
+public sealed partial class PublishDoor : Component
+{
+    private bool _rang;
+
+    public void On(BellRang rang) => _rang = true;
+
+    protected override Component? Render()
+    {
+        if (_rang)
+        {
+            return PublishChime;
+        }
+
+        return P["Quiet"];
+    }
+}
+
+/// <summary>The chime the door shows once rung, its sound held by the test's gate.</summary>
+public sealed partial class PublishChime : Component
+{
+    private readonly ChimeGate _gate;
+    private string _sound = "…";
+
+    public PublishChime(ChimeGate gate) => _gate = gate;
+
+    protected override async Task OnMount() => _sound = await _gate.Sound;
+
+    protected override Component? Render() => P[$"Chime {_sound}"];
+}
+
 // page.Publish hands events to a page under test the way a live page hears them: its handlers in one batch, then one render.
 public sealed partial class PublishTests : ComponentTest
 {
@@ -127,6 +168,22 @@ public sealed partial class PublishTests : ComponentTest
         Assert.Equal([1], mine.Heard);
         Assert.Empty(theirs.Heard);
         other.Shows("Rang 0");
+    }
+
+    [Fact]
+    public async Task Settled_after_a_publish_waits_for_the_work_the_event_started()
+    {
+        var gate = new ChimeGate();
+        var page = Render(() => PublishDoor, TestServiceProvider.With(gate));
+        await page.Publish(new BellRang(1));
+
+        var settling = page.Settled();
+        var settledBeforeTheChime = settling.IsCompleted;
+        gate.Open("ding");
+        await settling;
+
+        Assert.False(settledBeforeTheChime);
+        Assert.Contains("Chime ding", page.Html, StringComparison.Ordinal);
     }
 
     [Fact]
