@@ -87,7 +87,7 @@ public sealed class RetiredColumnsTests : IDisposable
         Assert.Contains(contracting, static o => o is DropColumnOperation { Name: "label" });
         Assert.Contains(contracting, static o => o is DropTableOperation { Name: "labels" });
         Assert.Contains(contracting, static o => o is SqlOperation { Sql: var sql } && sql.Contains("CHECK (found = 0)", StringComparison.Ordinal) && sql.Contains("'boxes.note'", StringComparison.Ordinal));
-        Assert.Empty(contract.GetEntityTypes().Where(static e => e.Name.StartsWith("Rask:Retired:", StringComparison.Ordinal)));
+        Assert.DoesNotContain(contract.GetEntityTypes(), static e => e.Name.StartsWith("Rask:Retired:", StringComparison.Ordinal));
         Assert.False(pending);
     }
 
