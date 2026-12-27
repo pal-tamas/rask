@@ -92,7 +92,15 @@ public sealed class RetiredMarkerCodeFixProvider : RaskCodeFixProvider<CSharpSyn
         }
 
         changes.AddRange(BodyChanges(declaration, text, plan));
-        return changes.Count == 0 ? document : document.WithText(text.WithChanges(Merged(changes)));
+        if (changes.Count == 0)
+        {
+            return document;
+        }
+
+        var fixedDocument = document.WithText(text.WithChanges(Merged(changes)));
+        return plan.Openers.Exists(static o => o.IndexOf(" Task<", StringComparison.Ordinal) >= 0)
+            ? await UsingDirectives.WithTasksAsync(document, fixedDocument, declaration.SpanStart, cancellationToken).ConfigureAwait(false)
+            : fixedDocument;
     }
 
     // The changes in order, one that ends where the next starts made one with it (the marker taken off right before a

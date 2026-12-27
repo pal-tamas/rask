@@ -238,15 +238,7 @@ public static class ModelBuilderExtensions
 
     // Every aggregate: a save built from a stale copy is refused. A table of Rask's own plumbing whose configuration
     // ignored Version (a queue, a cache) keeps none — a convention never overrules what a configuration said.
-    private static void ApplyVersion(EntityTypeBuilder builder)
-    {
-        if (((IConventionEntityType)builder.Metadata).FindIgnoredConfigurationSource(Columns.Version) == ConfigurationSource.Explicit)
-        {
-            return;
-        }
-
-        RowVersionColumn.Map(builder);
-    }
+    private static void ApplyVersion(EntityTypeBuilder builder) => RowVersionColumn.Map(builder);
 
     // Only for an aggregate or a child that declares `public Moment? ArchivedAt { get; }`. No query filter:
     // an archived row is left out of a list by the read (ModelQuery), never by the model, so a row that points at it still

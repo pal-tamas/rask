@@ -22,7 +22,8 @@ namespace Rask.Data;
 ///     a migration adds or turns <c>NOT NULL</c>, the foreign keys from a tenant's tables to the tenant
 ///     (<c>IBelongsTo&lt;Tenant&gt;</c>), and a constraint renamed rather than dropped and added
 ///     (<see cref="ConstraintRenames" />), and a retired soft delete's <c>DeletedAt</c> renamed to the <c>ArchivedAt</c> that
-///     replaces it (<see cref="ArchivedAtRename" />).
+///     replaces it (<see cref="ArchivedAtRename" />), or its stamped rows deleted before it is dropped
+///     (<see cref="DroppedSoftDelete" />).
 /// </summary>
 /// <remarks>
 ///     <para>
@@ -133,6 +134,9 @@ internal sealed class RaskMigrationsModelDiffer(
 
         // A retired soft delete's DeletedAt becomes the ArchivedAt that replaces it: renamed, so its stamped rows stay hidden.
         operations = ArchivedAtRename.Apply(operations, source);
+
+        // One dropped, not renamed, deletes the rows it stamped first: a row deleted before the upgrade stays deleted.
+        operations = DroppedSoftDelete.Apply(operations, source, sqlGenerationHelper);
         operations = WithTenantReferences(operations, source, target);
         operations = StoreKeyRebuildOperations.Apply(
             operations,
@@ -413,7 +417,7 @@ internal sealed class RaskMigrationsModelDiffer(
                 case AlterColumnOperation { DefaultValue: EmptyObject } altered when IsJsonCollection(target, altered.Table, altered.Schema, altered.Name):
                     altered.DefaultValue = EmptyArray;
                     break;
-                case AddColumnOperation versioned when IsAggregateVersion(target, versioned.Table, versioned.Schema, versioned.Name):
+                case AddColumnOperation { DefaultValueSql: null } versioned when IsAggregateVersion(target, versioned.Table, versioned.Schema, versioned.Name):
                     versioned.DefaultValue = FirstVersion;
                     break;
             }

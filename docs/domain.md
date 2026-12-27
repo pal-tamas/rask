@@ -2439,7 +2439,11 @@ if (await Current.IsAuthorized(supply, nameof(Supply.SetOpening))) { … }   // 
   `forUpdate: s => s.Parts` the rows of that child collection — `UPDLOCK, HOLDLOCK` on SQL Server, `FOR UPDATE` on
   PostgreSQL, nothing more on SQLite, whose one writer serializes already — so a second operation on the same rows
   waits for the first to commit instead of being refused as stale. The reason is a constant, read where the entry is
-  generated ([RASK172](diagnostics.md#rask172) says so when it is not). In
+  generated ([RASK172](diagnostics.md#rask172) says so when it is not). An operation a lambda cannot name —
+  an aggregate that writes its own `Update(…)` beside the base's `Update(object)` makes `c => c.Update` a group of
+  two (CS8917, CS1662) — is named by its entry's request instead: `b.Operation<GasRefundCase.UpdateRequest>(forUpdate: true)`,
+  `b.Operation<Supply.DistributeRequest>(forUpdate: s => s.Parts)`, `b.Operation<Supply.MoveRequest>("why")`. A request
+  names exactly one entry; the quick-fix on CS8917/CS1662 writes this form. In
   a static method of your own, `await id.Load(version, forUpdate: true)` does the same: generated on a typed id that
   one aggregate alone is keyed by, it loads the aggregate whole (`NotFound` when there is none, the
   stale-version refusal as `Find(id, version)`), and refuses a lock outside a `Db.Transaction`, which would hold

@@ -12,9 +12,10 @@ public sealed class RecurringJobStateConfiguration : IEntityTypeConfiguration<Re
     {
         ArgumentNullException.ThrowIfNull(builder);
 
-        ValueObjectColumn.MapStamps(builder);
-        // Not versioned, mapped with or without ApplyRaskConventions; it declares no ArchivedAt, so it is never archived.
+        // Not versioned, mapped with or without ApplyRaskConventions — ignored before the stamps are mapped, so the
+        // Version is never mapped and then ignored; it declares no ArchivedAt, so it is never archived.
         builder.Ignore(x => x.Version);
+        ValueObjectColumn.MapStamps(builder);
         builder.HasKey(x => x.Id);
         builder.Property(x => x.Name).IsRequired().HasMaxLength(200);
         ValueObjectColumn.MapMoment(builder.Property(x => x.LastEnqueuedAt));

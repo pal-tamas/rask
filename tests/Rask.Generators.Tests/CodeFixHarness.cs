@@ -88,9 +88,9 @@ internal static class CodeFixHarness
     // Applies the fix for the first of several COMPILER errors — for an old spelling whose error number depends on how its
     // name binds where it is written (a method group inside a component, a type outside one).
     public static async Task<string> ApplyCompilerFixForAnyAsync(
-        CodeFixProvider provider, IReadOnlyCollection<string> diagnosticIds, string source)
+        CodeFixProvider provider, IReadOnlyCollection<string> diagnosticIds, string source, params string[] extraAssemblies)
     {
-        var document = CreateDocument(source);
+        var document = CreateDocument(source, extraAssemblies);
         var compilation = (await document.Project.GetCompilationAsync())!;
         var diagnostics = compilation.GetDiagnostics();
         var match = diagnostics.FirstOrDefault(d => diagnosticIds.Contains(d.Id));

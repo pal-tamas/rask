@@ -1731,6 +1731,69 @@ public class OperationGeneratorTests
     }
 
     [Fact]
+    public async Task An_Update_of_its_own_beside_the_base_s_is_locked_through_its_request_and_compiles()
+    {
+        var source = Tagged("""
+            public int Level { get; private set; }
+            public void Update(int level) => Level = level;
+            public static void Configure(EntityTypeBuilder<Tag> b) => b.Operation<Tag.UpdateRequest>(forUpdate: true);
+            """);
+
+        var run = Run(source);
+        var diagnostics = await Analyze(source, new UnreadConfigurationAnalyzer());
+
+        Assert.Empty(run.GeneratedCompileErrors());
+        Assert.Contains("Run<global::Shop.Tag>(\"Update\", null, null, static (key, token) => global::Rask.Data.GeneratedLocks.Row<global::Shop.Tag>(key, token), id!,",
+            run.GeneratedSource("Shop.Tag.Operations"), StringComparison.Ordinal);
+        Assert.DoesNotContain(diagnostics, static d => d.Id == "RASK172");
+    }
+
+    [Fact]
+    public void A_request_form_with_a_reason_in_place_and_a_child_lock_reaches_the_entry()
+    {
+        var run = Run(Tagged("""
+            private readonly System.Collections.Generic.List<Peg> _pegs = [];
+            public System.Collections.Generic.IReadOnlyCollection<Peg> Pegs => _pegs;
+            public int Level { get; private set; }
+            public void Hang(string name) => _pegs.Add(Peg.Named(name));
+            public void Bump(int level) => Level = level;
+            public static void Configure(EntityTypeBuilder<Tag> b)
+            {
+                b.Operation<Tag.HangRequest>(t => t.Pegs);
+                b.Operation<Tag.BumpRequest>("A tag is bumped with its board");
+            }
+            }
+
+            public sealed class Peg : Entity<Guid>
+            {
+                public string Name { get; private set; } = "";
+                public static Peg Named(string name) => new() { Id = Guid.NewGuid(), Name = name };
+            """));
+
+        var generated = run.GeneratedSource("Shop.Tag.Operations");
+
+        Assert.Empty(run.GeneratedCompileErrors());
+        Assert.Contains("GeneratedLocks.Children<global::Shop.Tag, global::Shop.Peg>(key, \"Pegs\", token)", generated, StringComparison.Ordinal);
+        Assert.Contains("Run<global::Shop.Tag>(\"Bump\", null, \"A tag is bumped with its board\", null, id!,", generated, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_request_that_names_no_operation_is_RASK172()
+    {
+        var source = Tagged("""
+            public int Level { get; private set; }
+            public void Bump(int level) => Level = level;
+            public sealed class Nothing { }
+            public static void Configure(EntityTypeBuilder<Tag> b) => b.Operation<Tag.Nothing>(forUpdate: true);
+            """);
+
+        var diagnostics = await Analyze(source, new UnreadConfigurationAnalyzer());
+
+        var refused = Assert.Single(diagnostics, static d => d.Id == "RASK172");
+        Assert.Contains("its request names no operation of 'Tag'", refused.GetMessage(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task A_child_collection_to_lock_given_in_place_is_not_read_as_roles()
     {
         var source = """

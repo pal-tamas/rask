@@ -23,6 +23,7 @@ namespace Rask.Batteries.Generators.Analyzers;
 public sealed class UnreadConfigurationAnalyzer : DiagnosticAnalyzer
 {
     private const string Configure = "Configure";
+    private const string OperationExtensions = "Rask.Data.OperationBuilderExtensions";
 
     private static readonly DiagnosticDescriptor Rask165 = new(
         "RASK165",
@@ -66,6 +67,12 @@ public sealed class UnreadConfigurationAnalyzer : DiagnosticAnalyzer
     {
         var call = (IInvocationOperation)context.Operation;
         var method = call.TargetMethod.ReducedFrom ?? call.TargetMethod;
+        if (IsRequestForm(method))
+        {
+            AnalyzeRequestForm(context, call);
+            return;
+        }
+
         if (Read(method) is not { } read ||
             method.Parameters.Length == 0 ||
             method.Parameters[0].Type is not INamedTypeSymbol { TypeArguments.Length: 1 } builder ||
@@ -89,6 +96,63 @@ public sealed class UnreadConfigurationAnalyzer : DiagnosticAnalyzer
         Operation,
     }
 
+    // `b.Operation<X.UpdateRequest>(forUpdate: true)`: Rask.Data's request form, an extension member, whose receiver — the
+    // aggregate's builder — is no parameter of the method.
+    private static bool IsRequestForm(IMethodSymbol method) =>
+        string.Equals(method.Name, "Operation", System.StringComparison.Ordinal) &&
+        string.Equals(Outermost(method.ContainingType).ToDisplayString(), OperationExtensions, System.StringComparison.Ordinal) &&
+        !method.Parameters.Any(static p => string.Equals(p.Name, "operation", System.StringComparison.Ordinal));
+
+    private static void AnalyzeRequestForm(OperationAnalysisContext context, IInvocationOperation call)
+    {
+        var model = context.Operation.SemanticModel;
+        if (call.Syntax is not InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax access } syntax || model is null ||
+            model.GetTypeInfo(access.Expression, context.CancellationToken).Type is not INamedTypeSymbol { TypeArguments.Length: 1 } builder ||
+            builder.TypeArguments[0] is not INamedTypeSymbol entity || !AggregateShape.IsAggregate(entity))
+        {
+            return;
+        }
+
+        var why = OutsideConfigure(syntax, entity, context);
+        if (why is null)
+        {
+            var operation = OperationGenerator.RequestOperation(syntax, entity, model, context.CancellationToken);
+            var many = OperationGenerator.RequestArguments(syntax.ArgumentList.Arguments).Many;
+            why = operation is null || !entity.GetMembers(operation).OfType<IMethodSymbol>().Any(static m => !m.IsStatic && m.DeclaredAccessibility == Accessibility.Public)
+                ? "its request names no operation of '" + entity.Name + "' — the generated request of one, like " + entity.Name + ".UpdateRequest"
+                : many is not null && model.GetConstantValue(many.Expression, context.CancellationToken) is not { HasValue: true, Value: string or null }
+                    ? "its manyAggregates reason is not a constant"
+                    : null;
+        }
+
+        if (why is not null)
+        {
+            context.ReportDiagnostic(Diagnostic.Create(Rask172, syntax.GetLocation(), entity.Name, why, "Operation"));
+        }
+    }
+
+    private static INamedTypeSymbol Outermost(INamedTypeSymbol type)
+    {
+        while (type.ContainingType is { } outer)
+        {
+            type = outer;
+        }
+
+        return type;
+    }
+
+    // Why a call is not in the entity's own static Configure, where the generators read it; null when it is.
+    private static string? OutsideConfigure(InvocationExpressionSyntax call, INamedTypeSymbol entity, OperationAnalysisContext context)
+    {
+        var declaration = call.Ancestors().OfType<MethodDeclarationSyntax>().FirstOrDefault();
+        var model = context.Operation.SemanticModel;
+        return declaration is null || model?.GetDeclaredSymbol(declaration, context.CancellationToken) is not IMethodSymbol holder ||
+               !holder.IsStatic || !string.Equals(holder.Name, Configure, System.StringComparison.Ordinal) ||
+               !SymbolEqualityComparer.Default.Equals(holder.ContainingType.OriginalDefinition, entity.OriginalDefinition)
+            ? "it is made outside that method"
+            : null;
+    }
+
     // The calls a generator reads, by the type that declares them.
     private static ReadCall? Read(IMethodSymbol method) =>
         (method.ContainingType.ToDisplayString(), method.Name, method.Parameters.Length) switch
@@ -109,13 +173,14 @@ public sealed class UnreadConfigurationAnalyzer : DiagnosticAnalyzer
             return "it is called as a static method";
         }
 
-        var declaration = call.Ancestors().OfType<MethodDeclarationSyntax>().FirstOrDefault();
-        var model = context.Operation.SemanticModel;
-        if (declaration is null || model?.GetDeclaredSymbol(declaration, context.CancellationToken) is not IMethodSymbol holder ||
-            !holder.IsStatic || !string.Equals(holder.Name, Configure, System.StringComparison.Ordinal) ||
-            !SymbolEqualityComparer.Default.Equals(holder.ContainingType.OriginalDefinition, entity.OriginalDefinition))
+        if (OutsideConfigure(call, entity, context) is { } outside)
         {
-            return "it is made outside that method";
+            return outside;
+        }
+
+        if (context.Operation.SemanticModel is not { } model)
+        {
+            return null;
         }
 
         var arguments = call.ArgumentList.Arguments;

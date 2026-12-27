@@ -20,6 +20,8 @@ public sealed partial class Caravan : Aggregate<CaravanId>
 
     public void Hitch(string load) => _wagons.Add(CaravanWagon.Of(load));
 
+    public void Rest(string leader) => Leader = leader + " resting";
+
     public async Task Supply(string widget)
     {
         await Widget.Create(widget).Save();
@@ -37,6 +39,7 @@ public sealed partial class Caravan : Aggregate<CaravanId>
         b.Operation(c => c.Supply, manyAggregates: "A caravan sets out with the widgets it is supplied");
         b.Operation(c => c.Lead, forUpdate: true);
         b.Operation(c => c.Hitch, forUpdate: c => c.Wagons);
+        b.Operation<Caravan.RestRequest>(forUpdate: true);
     }
 
     internal static Caravan Formed(string leader) => new() { Leader = leader };

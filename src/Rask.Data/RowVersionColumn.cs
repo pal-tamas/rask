@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Rask.Values;
 
@@ -11,6 +12,17 @@ internal static class RowVersionColumn
 
     /// <summary>Maps the <c>Version</c> of <paramref name="builder" />'s aggregate as the concurrency token.</summary>
     /// <param name="builder">The aggregate's builder.</param>
-    internal static void Map(EntityTypeBuilder builder) =>
+    /// <remarks>
+    ///     A configuration that keeps no version ignores it first: then it stays ignored. Mapped explicitly and ignored
+    ///     after, EF Core logs that the property "was first mapped explicitly and then ignored" on every model build.
+    /// </remarks>
+    internal static void Map(EntityTypeBuilder builder)
+    {
+        if (((IConventionEntityType)builder.Metadata).FindIgnoredConfigurationSource(Columns.Version) == ConfigurationSource.Explicit)
+        {
+            return;
+        }
+
         builder.Property<RowVersion>(Columns.Version).HasConversion(Converter).IsConcurrencyToken();
+    }
 }

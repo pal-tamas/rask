@@ -38,6 +38,7 @@ public class RetiredMarkerCodeFixTests
         Assert.Equal("""
             using System;
             using Rask.Data;
+            using System.Threading.Tasks;
             namespace Shop;
             public sealed partial class Supply : Aggregate<Guid>, IVersioned
             {
@@ -128,6 +129,7 @@ public class RetiredMarkerCodeFixTests
         Assert.Equal("""
             using System;
             using Rask.Data;
+            using System.Threading.Tasks;
             namespace Shop;
             public sealed partial class Order : Aggregate<Guid>
             {
@@ -252,6 +254,7 @@ public class RetiredMarkerCodeFixTests
         Assert.Equal(2, fixed_.Split("public new void Delete() => base.Delete();").Length - 1);
         Assert.Contains("public static Task<Supply> Create(CreateRequest r) => Create<Supply>(r);", fixed_, StringComparison.Ordinal);
         Assert.Contains("public static Task<Tag> Create(CreateRequest r) => Create<Tag>(r);", fixed_, StringComparison.Ordinal);
+        Assert.Single(fixed_.Split("using System.Threading.Tasks;").Skip(1));
         Assert.DoesNotContain("IUpdatable", fixed_, StringComparison.Ordinal);
         Assert.DoesNotContain("IDeletable", fixed_, StringComparison.Ordinal);
     }
@@ -317,6 +320,7 @@ public class RetiredMarkerCodeFixTests
         Assert.Equal("""
             using System;
             using Rask.Data;
+            using System.Threading.Tasks;
             namespace Shop;
             public sealed partial class Supply : Aggregate<Guid>
             {
@@ -377,6 +381,49 @@ public class RetiredMarkerCodeFixTests
         Assert.Contains("public new void Delete() => base.Delete();", fixed_, StringComparison.Ordinal);
         Assert.DoesNotContain("private static Supply", fixed_, StringComparison.Ordinal);
         Assert.DoesNotContain("Create(CreateRequest r)", fixed_, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task The_opener_it_writes_brings_its_Task_using_into_a_file_without_one()
+    {
+        const string source = """
+            using System;
+            using Rask.Data;
+            namespace Shop;
+            public sealed class Supply : Aggregate<Guid>, IDeletable
+            {
+                private Supply() { }
+                public string Note { get; private set; } = "";
+                private static Supply Create(string note) => new() { Note = note };
+            }
+            """;
+
+        var fixed_ = Normal(await CodeFixHarness.ApplyAnalyzersFixAllAsync(
+            [new RetiredMarkerAnalyzer(), new CrudNamesAnalyzer()], new RetiredMarkerCodeFixProvider(), "RASK351", source, "Rask.Data"));
+
+        Assert.StartsWith("using System;\nusing Rask.Data;\nusing System.Threading.Tasks;\nnamespace Shop;\n", fixed_, StringComparison.Ordinal);
+        Assert.Single(fixed_.Split("using System.Threading.Tasks;").Skip(1));
+        Assert.Contains("public static Task<Supply> Create(string note) => Create<Supply>(() => new Supply() { Note = note });", fixed_, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_Task_a_global_using_brings_in_already_is_given_no_using_of_its_own()
+    {
+        const string source = """
+            global using System.Threading.Tasks;
+            using System;
+            using Rask.Data;
+            namespace Shop;
+            public sealed class Supply : Aggregate<Guid>, IDeletable
+            {
+                public string Note { get; private set; } = "";
+            }
+            """;
+
+        var fixed_ = Normal(await Fix(source));
+
+        Assert.Single(fixed_.Split("using System.Threading.Tasks;").Skip(1));
+        Assert.Contains("public static Task<Supply> Create(CreateRequest r) => Create<Supply>(r);", fixed_, StringComparison.Ordinal);
     }
 
     [Theory]

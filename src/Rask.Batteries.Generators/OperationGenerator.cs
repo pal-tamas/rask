@@ -68,6 +68,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
     private const string EditorType = "Rask.UiAggregateEditors";
     private const string ManyAggregatesParameter = "manyAggregates";
     private const string ForUpdateParameter = "forUpdate";
+    private const string RequestSuffix = "Request";
     private const string TaskFqn = "global::System.Threading.Tasks.Task";
 
     private const string FailuresTask =
@@ -549,15 +550,25 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
                     {
                         Expression: MemberAccessExpressionSyntax { Name.Identifier.ValueText: OperationCall },
                         ArgumentList.Arguments: { Count: > 0 } arguments,
-                    } ||
-                    NamedOperation(arguments[0].Expression, model, cancellationToken) is not { } operation)
+                    })
                 {
                     continue;
                 }
 
-                var many = ManyAggregatesArgument(arguments);
-                var forUpdate = Named(arguments, ForUpdateParameter) ??
-                                (arguments.Count > 1 && arguments[1] is { NameColon: null, Expression: LambdaExpressionSyntax } ? arguments[1] : null);
+                // `b.Operation<X.UpdateRequest>(forUpdate: true)`: the entry named by its request — the one form that binds when the
+                // aggregate's own Update(…) and the base's Update(object) make `x => x.Update` a group of two.
+                var requested = RequestOperation(call, symbol, model, cancellationToken);
+                var operation = requested ?? NamedOperation(arguments[0].Expression, model, cancellationToken);
+                if (operation is null)
+                {
+                    continue;
+                }
+
+                var (many, forUpdate) = requested is null
+                    ? (ManyAggregatesArgument(arguments),
+                       Named(arguments, ForUpdateParameter) ??
+                       (arguments.Count > 1 && arguments[1] is { NameColon: null, Expression: LambdaExpressionSyntax } ? arguments[1] : null))
+                    : RequestArguments(arguments);
                 if (many is null && forUpdate is null)
                 {
                     continue;
@@ -611,6 +622,63 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
             LambdaExpressionSyntax { Body: MemberAccessExpressionSyntax member } => member.Name.Identifier.ValueText,
             _ => model.GetConstantValue(argument, cancellationToken) is { HasValue: true, Value: string name } ? name : null,
         };
+
+    // `b.Operation<X.UpdateRequest>(…)`: the operation the request names — the one public method of the aggregate that takes a
+    // request the app wrote, else the generated `{Operation}Request`'s operation, read from its name (this generator writes
+    // that type, so it is not in the compilation it reads). Null for any other call, `b.Operation<X>(x => x.M)` among them.
+    internal static string? RequestOperation(
+        InvocationExpressionSyntax call, INamedTypeSymbol? aggregate, SemanticModel model, CancellationToken cancellationToken)
+    {
+        if (call.Expression is not MemberAccessExpressionSyntax { Name: GenericNameSyntax { TypeArgumentList.Arguments: { Count: 1 } types } })
+        {
+            return null;
+        }
+
+        if (model.GetTypeInfo(types[0], cancellationToken).Type is INamedTypeSymbol { TypeKind: not TypeKind.Error } written)
+        {
+            // `b.Operation<Tag>(t => t.Bump)`: the aggregate given by hand, the lambda form.
+            if (SymbolEqualityComparer.Default.Equals(written, aggregate))
+            {
+                return null;
+            }
+
+            var takers = aggregate?.GetMembers().OfType<IMethodSymbol>()
+                .Where(m => m is { MethodKind: MethodKind.Ordinary, IsStatic: false, DeclaredAccessibility: Accessibility.Public } &&
+                            m.Parameters.Any(p => SymbolEqualityComparer.Default.Equals(p.Type, written)))
+                .Select(static m => m.Name)
+                .Distinct(StringComparer.Ordinal)
+                .ToList();
+            if (takers is { Count: 1 })
+            {
+                return takers[0];
+            }
+        }
+
+        var name = types[0] switch
+        {
+            QualifiedNameSyntax qualified => qualified.Right.Identifier.ValueText,
+            AliasQualifiedNameSyntax alias => alias.Name.Identifier.ValueText,
+            SimpleNameSyntax simple => simple.Identifier.ValueText,
+            _ => "",
+        };
+        return name.Length > RequestSuffix.Length && name.EndsWith(RequestSuffix, StringComparison.Ordinal)
+            ? name.Substring(0, name.Length - RequestSuffix.Length)
+            : null;
+    }
+
+    // The arguments of the request form: `(manyAggregates, forUpdate: bool)` or `(forUpdate: x => x.Parts, manyAggregates)`,
+    // named or in place.
+    internal static (ArgumentSyntax? Many, ArgumentSyntax? ForUpdate) RequestArguments(SeparatedSyntaxList<ArgumentSyntax> arguments)
+    {
+        ArgumentSyntax? NamedAnywhere(string name) =>
+            arguments.FirstOrDefault(a => string.Equals(a.NameColon?.Name.Identifier.ValueText, name, StringComparison.Ordinal));
+        ArgumentSyntax? At(int index) => index < arguments.Count && arguments[index].NameColon is null ? arguments[index] : null;
+
+        var childLock = At(0) is { Expression: LambdaExpressionSyntax } first ? first : null;
+        var forUpdate = NamedAnywhere(ForUpdateParameter) ?? childLock ?? (At(0) is not null ? At(1) : null);
+        var many = NamedAnywhere(ManyAggregatesParameter) ?? (childLock is null ? At(0) : At(1));
+        return (many, forUpdate);
+    }
 
     private static void Emit(SourceProductionContext context, ImmutableArray<OperatedAggregate> all)
     {

@@ -84,6 +84,40 @@ public abstract class ReadForUpdateParityTests(ProviderLeg leg) : ParityTests<Le
     }
 
     [Fact]
+    public async Task An_operation_named_by_its_request_holds_its_row_so_a_second_lock_of_it_waits()
+    {
+        RequireServer();
+        var settlement = await SettlementAsync("open");
+        var holding = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        var (waited, note) = await Configured(async () =>
+        {
+            var first = Task.Run(async () =>
+            {
+                LedgerSettlement.Pause.Value = async () =>
+                {
+                    holding.TrySetResult();
+                    await release.Task.WaitAsync(TimeSpan.FromSeconds(30), Ct);
+                };
+                await LedgerSettlement.Settle(settlement, new RowVersion(1), "settled", Ct);
+            }, Ct);
+            await holding.Task.WaitAsync(TimeSpan.FromSeconds(30), Ct);
+
+            // Without the entry's lock the row is free while the operation runs, and this read takes it at once.
+            var second = Task.Run(() => Db.Transaction(
+                async () => await LedgerSettlement.Where(s => s.Id == settlement).ForUpdate(), cancellationToken: Ct), Ct);
+            var held = await Task.WhenAny(second, Task.Delay(TimeSpan.FromMilliseconds(500), Ct)) != second;
+            release.TrySetResult();
+            await first;
+            return (held, Assert.Single(await second).Note);
+        });
+
+        Assert.True(waited);
+        Assert.Equal("settled", note);
+    }
+
+    [Fact]
     public async Task A_count_of_a_set_read_for_update_is_refused_on_every_provider()
     {
         RequireServer();
@@ -116,6 +150,15 @@ public abstract class ReadForUpdateParityTests(ProviderLeg leg) : ParityTests<Le
         using var write = Db.Use(Open);
         using var read = ReadDb.Use(() => Leg.Open<RaskReadDbContext>(o => new RaskReadDbContext(o)));
         return await facts();
+    }
+
+    private async Task<int> SettlementAsync(string note)
+    {
+        await using var db = Open();
+        var settlement = LedgerSettlement.Opened(note);
+        db.Add(settlement);
+        await db.SaveChangesAsync(Ct);
+        return settlement.Id;
     }
 
     private async Task<int> MonthAsync(string name)

@@ -28,6 +28,34 @@ public sealed class LedgerClaim : Aggregate<Guid>
         builder.LockedBy(c => c.Month, (LedgerMonth m) => m.Closed, m => $"{m.Name} is closed.", LockRead.ForUpdate);
 }
 
+/// <summary>
+///     A settlement run under its row's update lock, the operation named by its request — the form an aggregate's own
+///     Update(…) needs, which no lambda can name beside the base's.
+/// </summary>
+public sealed partial class LedgerSettlement : Aggregate<int>
+{
+    private LedgerSettlement() { } // EF materialization
+
+    public string Note { get; private set; } = "";
+
+    /// <summary>What a settlement waits on while it holds its row: the test's own, for the flow that sets it.</summary>
+    internal static AsyncLocal<Func<Task>?> Pause { get; } = new();
+
+    public async Task Settle(string note)
+    {
+        if (Pause.Value is { } pause)
+        {
+            await pause();
+        }
+
+        Note = note;
+    }
+
+    public static void Configure(EntityTypeBuilder<LedgerSettlement> b) => b.Operation<LedgerSettlement.SettleRequest>(forUpdate: true);
+
+    internal static LedgerSettlement Opened(string note) => new() { Note = note };
+}
+
 public sealed class LedgerDbContext(DbContextOptions<LedgerDbContext> options) : DbContext(options)
 {
     public const string Schema = "rask_parent_lock";
@@ -37,6 +65,7 @@ public sealed class LedgerDbContext(DbContextOptions<LedgerDbContext> options) :
         modelBuilder.HasDefaultSchema(Database.IsSqlite() ? null : Schema);
         modelBuilder.Entity<LedgerMonth>();
         modelBuilder.Entity<LedgerClaim>(LedgerClaim.Lock);
+        modelBuilder.Entity<LedgerSettlement>();
         modelBuilder.ApplyRaskConventions(this);
     }
 }

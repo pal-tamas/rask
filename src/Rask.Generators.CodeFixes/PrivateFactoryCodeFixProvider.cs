@@ -90,7 +90,8 @@ public sealed class PrivateFactoryCodeFixProvider : RaskCodeFixProvider<MethodDe
         var headerSpan = TextSpan.FromBounds(node.Modifiers[0].SpanStart, node.ReturnType.Span.End);
         var tail = (SyntaxNode?)node.ConstraintClauses.LastOrDefault() ?? node.ParameterList;
         var bodySpan = TextSpan.FromBounds(tail.Span.End, node.Span.End);
-        return document.WithText(text.WithChanges(new TextChange(headerSpan, header), new TextChange(bodySpan, body)));
+        var fixedDocument = document.WithText(text.WithChanges(new TextChange(headerSpan, header), new TextChange(bodySpan, body)));
+        return await UsingDirectives.WithTasksAsync(document, fixedDocument, node.SpanStart, cancellationToken).ConfigureAwait(false);
     }
 
     // The node's text with each target-typed `new()` it returns given the aggregate's type: `new() { … }` → `new Supply() { … }`.

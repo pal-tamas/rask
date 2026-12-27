@@ -1,4 +1,6 @@
 using System;
+using System.Threading;
+using System.Threading.Tasks;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -31,5 +33,21 @@ internal static class UsingDirectives
         }
 
         return unit.WithUsings(unit.Usings.Insert(at, directive));
+    }
+
+    private const string Tasks = "System.Threading.Tasks";
+
+    // The fixed document with `using System.Threading.Tasks;` added when the fix wrote a bare `Task<…>` where the file
+    // has no such using in scope — a project without implicit usings — so the fixed code builds.
+    public static async Task<Document> WithTasksAsync(Document before, Document after, int position, CancellationToken cancellationToken)
+    {
+        var model = await before.GetSemanticModelAsync(cancellationToken).ConfigureAwait(false);
+        if (model is null || Binds(model, position, "Task", Tasks + ".Task")
+            || await after.GetSyntaxRootAsync(cancellationToken).ConfigureAwait(false) is not CompilationUnitSyntax unit)
+        {
+            return after;
+        }
+
+        return after.WithSyntaxRoot(With(unit, Tasks));
     }
 }

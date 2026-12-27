@@ -9,10 +9,11 @@ internal sealed class StoredFileConfiguration : IEntityTypeConfiguration<StoredF
 {
     public void Configure(EntityTypeBuilder<StoredFile> entity)
     {
+        // Not versioned, mapped with or without ApplyRaskConventions — ignored before the stamps are mapped, so the
+        // Version is never mapped and then ignored; it declares no ArchivedAt, so it is never archived.
+        entity.Ignore(f => f.Version);
         ValueObjectColumn.MapStamps(entity);
 
-        // Not versioned, mapped with or without ApplyRaskConventions; it declares no ArchivedAt, so it is never archived.
-        entity.Ignore(f => f.Version);
         entity.HasKey(f => f.Id);
         entity.Property(f => f.Name).HasMaxLength(255).IsRequired();
         entity.Property(f => f.ContentType).HasMaxLength(127).IsRequired();

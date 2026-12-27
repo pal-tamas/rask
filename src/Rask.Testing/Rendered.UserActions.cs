@@ -11,7 +11,10 @@ namespace Rask.Testing;
 // would not notice. A lookup that finds nothing, or more than one thing, fails naming what it did find.
 public partial class Rendered
 {
-    /// <summary>How long <see cref="Shows(string)" /> and <see cref="DoesNotShow" /> wait for async work to land. Default 5 s.</summary>
+    /// <summary>
+    ///     How long <see cref="Shows(string)" /> and <see cref="DoesNotShow" /> wait in all — for the page to settle, then
+    ///     for the text — and the default of <see cref="Settled" />. Default 5 s.
+    /// </summary>
     public TimeSpan Patience { get; set; } = TimeSpan.FromSeconds(5);
 
     /// <summary>Types <paramref name="text" /> into a field: <c>await page.Type("Tea").Into("Name");</c></summary>
@@ -46,10 +49,14 @@ public partial class Rendered
     }
 
     /// <summary>
-    ///     Checks that the page shows <paramref name="text" />, re-rendering for up to <see cref="Patience" /> while
-    ///     async work lands: <c>page.Shows("Product saved");</c>. Narrow it with <c>.In("Products")</c>.
+    ///     Checks that the page shows <paramref name="text" />: <c>page.Shows("Product saved");</c>. It waits for the page
+    ///     to settle first (<see cref="Settled" />), then re-renders for the rest of <see cref="Patience" />. Narrow it
+    ///     with <c>.In("Products")</c>.
     /// </summary>
-    /// <exception cref="PageException">The text never appeared; the message carries what the page does show.</exception>
+    /// <exception cref="PageException">
+    ///     The text never appeared; the message carries what the page does show, and the work still out when the page
+    ///     did not settle.
+    /// </exception>
     public Showing Shows(string text)
     {
         ArgumentNullException.ThrowIfNull(text);
@@ -59,10 +66,13 @@ public partial class Rendered
     }
 
     /// <summary>
-    ///     Checks that the page's markup satisfies <paramref name="condition" />, re-rendering for up to
-    ///     <see cref="Patience" /> while async work lands: <c>page.Shows(html =&gt; html.Contains("data-state=\"done\""))</c>.
+    ///     Checks that the page's markup satisfies <paramref name="condition" />, once the page has settled and re-rendering
+    ///     for the rest of <see cref="Patience" />: <c>page.Shows(html =&gt; html.Contains("data-state=\"done\""))</c>.
     /// </summary>
-    /// <exception cref="PageException">The condition never held; the message carries the last markup.</exception>
+    /// <exception cref="PageException">
+    ///     The condition never held; the message carries the last markup, and the work still out when the page did not
+    ///     settle.
+    /// </exception>
     public void Shows(Func<string, bool> condition)
     {
         ArgumentNullException.ThrowIfNull(condition);
@@ -70,7 +80,14 @@ public partial class Rendered
             $"Expected the page's markup to satisfy the condition within {Seconds(Patience)}. It is:\n  {Html}");
     }
 
-    /// <summary>Checks that the page does not show <paramref name="text" />, waiting for it to go if it is still there.</summary>
+    /// <summary>
+    ///     Checks that the page does not show <paramref name="text" />. It waits for the page to settle first, so a read
+    ///     still out cannot bring the text in after the check; then it waits for the text to go if it is still there.
+    /// </summary>
+    /// <exception cref="PageException">
+    ///     The text was still there after <see cref="Patience" />; the message carries what the page shows, and the work
+    ///     still out when the page did not settle.
+    /// </exception>
     public void DoesNotShow(string text)
     {
         ArgumentNullException.ThrowIfNull(text);
@@ -385,9 +402,14 @@ public partial class Rendered
 
     // ---- waiting ----------------------------------------------------------------------------------------------
 
+    // Settles first, then polls for what is left of the patience. Settling first is what keeps a DoesNotShow honest: a
+    // read still out would bring the text in a moment later, and the check would have passed on the markup before it.
+    // A settle that runs out of time falls through to polling — the page may still show (or stop showing) the text —
+    // and what was still out goes into the failure message.
     private void Await(Func<HtmlNode, bool> holds, Func<string> failure)
     {
         var started = Stopwatch.GetTimestamp();
+        var unsettled = SettleWithin(Patience);
         while (true)
         {
             Render();
@@ -398,7 +420,7 @@ public partial class Rendered
 
             if (Stopwatch.GetElapsedTime(started) >= Patience)
             {
-                throw new PageException(failure());
+                throw new PageException(unsettled is null ? failure() : failure() + "\n" + unsettled);
             }
 
             // A synchronous poll on the test's own thread: the assertion API is synchronous by design, so there is
@@ -406,6 +428,22 @@ public partial class Rendered
 #pragma warning disable RS0030
             Thread.Sleep(PollInterval);
 #pragma warning restore RS0030
+        }
+    }
+
+    // Waits synchronously for the page to settle; null once it has, else what the settle said was still out. The settle
+    // runs on the thread pool: blocking the test's thread on it can then not deadlock on a synchronization context the
+    // test thread holds — Settling's own awaits never come back to it (ConfigureAwait(false)).
+    private string? SettleWithin(TimeSpan budget)
+    {
+        try
+        {
+            Task.Run(() => Settling(budget)).GetAwaiter().GetResult();
+            return null;
+        }
+        catch (PageException unsettled)
+        {
+            return unsettled.Message;
         }
     }
 

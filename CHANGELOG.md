@@ -77,6 +77,14 @@ them until tagged releases begin.
   running, `ThreadPool.QueueUserWorkItem`) is an error.
 
 ### Added
+- **An operation a lambda cannot name is named by its request** (Rask.Data, Rask.Batteries.Generators,
+  Rask.Generators.CodeFixes; 2026-12-27). `b.Operation(c => c.Update, forUpdate: true)` stopped compiling (CS8917,
+  CS1662) once an aggregate writes its own `Update(…)`: the base's `protected void Update(object draft)` joins the method
+  group, which no lambda can name. `b.Operation<GasRefundCase.UpdateRequest>(forUpdate: true)` — and
+  `b.Operation<X.DistributeRequest>(forUpdate: x => x.Parts)`, `b.Operation<X.MoveRequest>("why")` — names the one entry
+  its request belongs to, and the generator takes the row lock (or says the reason) exactly as for the lambda form; a type
+  that is no request of the aggregate is RASK172. The quick-fix on CS8917/CS1662 in a `b.Operation(c => c.X, …)` writes
+  the request form, the other arguments kept (Fix all supported).
 - **`await page.Settled()` waits in process until a page under test has settled** (Rask.Testing; 2026-12-27). A test that
   changed state after the page loaded raced the page's own reads: `Shows` only re-rendered and looked again, and nothing
   collected the work a render started. Every walk of a `Rendered` now collects its hooks still running and its query
@@ -109,6 +117,13 @@ them until tagged releases begin.
   again; the app catches nothing. On no page (a job, an API call, a test's own call) it stays a `NotFound`.
 
 ### Changed
+- **`Shows`, `DoesNotShow` and `Shows(html => …)` settle first** (Rask.Testing; owner, 2026-12-27). They waited by
+  re-rendering and looking again, so `DoesNotShow("Secret")` passed on the markup of the moment while a read still out
+  would bring "Secret" in a moment later. Each now waits for the page to settle (`page.Settled()`: the hooks still running
+  and the reads still out), then re-renders for what is left of `Patience`. A settle that runs out of time falls through
+  to that polling, so a page with work that never ends still passes on what it shows — and a check that fails then adds
+  the settle's "still waiting for …" to its message. A page whose `OnMount` never ends now spends the whole `Patience` in
+  each check before it looks.
 - **Less hand-kept TypeScript: what C# already knows is said once, in C#** (Rask.Core, Rask.Server, Rask.Wasm,
   Rask.DevTools, Rask.Cli, Rask.Ui, the site; 2026-12-26).
   - **The data channel's client is C#** (`Rask.Wasm.DataMode.DataChannelClient`, with `DataPending` for the calls
@@ -1094,6 +1109,24 @@ them until tagged releases begin.
   `ConfirmLeaveLeave` read "Elveti a módosításokat?", "Mégse" and "Elvetés" now.
 
 ### Fixed
+- **The RASK351 / RASK173 quick-fix adds `using System.Threading.Tasks;`** (Rask.Generators.CodeFixes; 2026-12-27). The
+  opener it writes returns `Task<X>`, which did not build in a project without implicit usings; the fix now adds the
+  using where the file has no `Task` in scope, once per file under Fix all.
+- **A `HasData` seed on an aggregate builds again** (Rask.Data; 2026-12-27). The `Version` every aggregate has is
+  required, so a seed that names none — an anonymous object, how a seed with private setters is written — failed model
+  validation. Such a table's `Version` gets the database default `1` and its seed rows start there, as a new row does; a
+  seed that names its `Version` keeps it, and no other table's schema changes.
+- **A dropped soft-delete stamp deletes the rows it hid first** (Rask.Data, Rask.SqlServer; 2026-12-27). Retiring
+  `ISoftDeletes` dropped `DeletedAt` from `auth_sessions`, `auth_passkeys` and any app table that declares no `ArchivedAt`,
+  and with it the only mark of a deleted row: a signed-out session signed in again, a removed passkey worked again.
+  The migration now runs `DELETE … WHERE DeletedAt IS NOT NULL` before the table's first change, so a row deleted before
+  the upgrade stays deleted. A row something still refers to stops the migration on its foreign key, before anything is
+  dropped; declare `ArchivedAt` for such a table and its rows are archived instead (unchanged).
+- **No "first mapped explicitly and then ignored" warning for Rask's own tables** (Rask.Data, Rask.Jobs, Rask.Outbox,
+  Rask.Mail, Rask.Cache, Rask.Storage, Rask.WebPush; 2026-12-27). Each battery table's configuration mapped the `Version`
+  (`ValueObjectColumn.MapStamps`) and then ignored it, so EF Core logged the warning for `Job`, `RecurringJobState`,
+  `OutboxMessage` and the rest on every model build. They ignore it first now, and a `Version` explicitly ignored is
+  never mapped after.
 - **A time picked in the browser is written with the culture's time separator** (Rask.Ui, Rask.Core; 2026-12-26). In a
   culture whose separator is not a colon (Danish, Finnish), the datetime picker's first paint said `14.30` and the
   browser's redraw `14:30`; the picker now hands the browser its `timeSeparator`.

@@ -16,9 +16,10 @@ public sealed class JobConfiguration : IEntityTypeConfiguration<Job>
     {
         ArgumentNullException.ThrowIfNull(builder);
 
-        ValueObjectColumn.MapStamps(builder);
-        // Not versioned, mapped with or without ApplyRaskConventions; it declares no ArchivedAt, so it is never archived.
+        // Not versioned, mapped with or without ApplyRaskConventions — ignored before the stamps are mapped, so the
+        // Version is never mapped and then ignored; it declares no ArchivedAt, so it is never archived.
         builder.Ignore(x => x.Version);
+        ValueObjectColumn.MapStamps(builder);
         ConfigureKey(builder);
         builder.Property(x => x.Type).IsRequired().HasMaxLength(512);
         builder.Property(x => x.Payload).IsRequired();

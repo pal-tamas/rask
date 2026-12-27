@@ -1126,6 +1126,24 @@ dotnet test --filter "FullyQualifiedName!~Rask.Site.E2E"  # skip e2e (faster inn
 dotnet test --filter FullyQualifiedName~InputTests            # one class
 ```
 
+### Coverage: leave out the generated files, not `[CompilerGenerated]`
+
+Every source Rask's generators add to an app — the entries, requests, forms, read faces — is a file named `*.g.cs`, so
+a coverage setting that leaves out generated code names those files:
+
+```xml
+<!-- coverage.runsettings (coverlet) -->
+<ExcludeByFile>**/*.g.cs</ExcludeByFile>
+<ExcludeByAttribute>GeneratedCodeAttribute,ExcludeFromCodeCoverageAttribute</ExcludeByAttribute>
+```
+
+Do **not** add `CompilerGeneratedAttribute`. The C# compiler marks the classes it writes for your own code with it: every
+lambda body (the closure class), every `async` method's body (its state machine), every iterator. An opener's build
+lambda — `public static Task<Supply> Create(SupplyNote note) => Create<Supply>(() => new Supply { Note = note });` — is
+such a body, so excluding `CompilerGenerated` drops the line that actually makes the aggregate, along with every `async`
+operation and every `Rules()` iterator, and the report shows the app as less tested than it is. Nothing in Rask can move
+that code out of the compiler's classes; the setting is the fix.
+
 ---
 
 ## 7. When to reach for E2E

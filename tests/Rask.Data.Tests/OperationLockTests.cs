@@ -54,6 +54,19 @@ public sealed class OperationLockTests : IDisposable
     }
 
     [Fact]
+    public async Task For_update_on_an_operation_named_by_its_request_reads_the_row_under_the_lock()
+    {
+        await using var database = await StartDatabaseAsync();
+        var caravan = await FormedAsync();
+        _reads.Locked.Clear();
+
+        await Caravan.Rest(caravan.Id, new RowVersion(1), "Cy", Token);
+
+        Assert.Contains("\"caravans\"", Assert.Single(_reads.Locked), StringComparison.Ordinal);
+        Assert.Equal("Cy resting", (await database.Load<Caravan>(caravan.Id, Token))!.Leader);
+    }
+
+    [Fact]
     public async Task For_update_on_a_child_collection_reads_its_rows_under_the_lock()
     {
         await using var database = await StartDatabaseAsync();

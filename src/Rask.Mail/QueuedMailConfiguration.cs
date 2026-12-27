@@ -17,9 +17,10 @@ public sealed class QueuedMailConfiguration : IEntityTypeConfiguration<QueuedMai
     {
         ArgumentNullException.ThrowIfNull(builder);
 
-        ValueObjectColumn.MapStamps(builder);
-        // Not versioned, mapped with or without ApplyRaskConventions; it declares no ArchivedAt, so it is never archived.
+        // Not versioned, mapped with or without ApplyRaskConventions — ignored before the stamps are mapped, so the
+        // Version is never mapped and then ignored; it declares no ArchivedAt, so it is never archived.
         builder.Ignore(x => x.Version);
+        ValueObjectColumn.MapStamps(builder);
         builder.HasKey(x => x.Id);
         // Made by Rask before the insert (QueuedMail.For), never by the store: a version-7 Guid, so "oldest first" stays the order
         // the rows were written in, and no identity column or sequence is left for a deploy to fight over.

@@ -181,7 +181,7 @@ public static partial class ValueObjectColumn
             StampColumn.Map(builder, Columns.UpdatedAt);
         }
 
-        // Every aggregate's Version, as a RowVersion over an int — a configuration that keeps none ignores it after this.
+        // Every aggregate's Version, as a RowVersion over an int — a configuration that keeps none ignores it BEFORE this.
         if (typeof(IAggregate).IsAssignableFrom(type))
         {
             RowVersionColumn.Map(builder);
