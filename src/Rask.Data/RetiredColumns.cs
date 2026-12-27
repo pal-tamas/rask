@@ -176,27 +176,32 @@ internal sealed class RetiredColumns(Func<IModel?> snapshot, ModelSql? sql) : IM
 
         bag.ToTable(store.Name, store.Schema, fromDataAnnotation: true);
         bag.HasAnnotation(Retirement.Annotation, types[0].Name, fromDataAnnotation: true);
-        var keyed = new List<string>();
         foreach (var column in types.SelectMany(t => RetiredColumn.Of(t, store, sql?.JsonColumnType)).DistinctBy(static c => c.Name, StringComparer.Ordinal))
         {
-            if (bag.IndexerProperty(column.IsNullable ? AsNullable(column.ClrType) : column.ClrType, column.Name, fromDataAnnotation: true) is not { } property)
+            if (bag.IndexerProperty(column.IsNullable ? AsNullable(column.ClrType) : column.ClrType, column.Name, fromDataAnnotation: true) is { } property)
+            {
+                Shape(property, column, column.IsNullable);
+            }
+        }
+
+        KeepKeys(bag, types, store);
+        KeepIndexes(modelBuilder, bag, types, store);
+    }
+
+    // The table's keys as they were, by their names too: a key of another name is dropped and made again, the whole table with it.
+    private static void KeepKeys(IConventionEntityTypeBuilder bag, List<IReadOnlyEntityType> types, StoreObjectIdentifier store)
+    {
+        foreach (var key in types.SelectMany(static t => t.GetDeclaredKeys()))
+        {
+            var columns = key.Properties.Select(p => p.GetColumnName(store) is { } column ? bag.Metadata.FindProperty(column) : null).OfType<IConventionProperty>().ToList();
+            if (columns.Count != key.Properties.Count || (key.IsPrimaryKey() && bag.Metadata.FindPrimaryKey() is not null))
             {
                 continue;
             }
 
-            Shape(property, column, column.IsNullable);
-            if (column.Property?.IsPrimaryKey() == true)
-            {
-                keyed.Add(column.Name);
-            }
+            var kept = key.IsPrimaryKey() ? bag.PrimaryKey(columns, fromDataAnnotation: true) : bag.HasKey(columns, fromDataAnnotation: true);
+            kept?.HasName(key.GetName(store), fromDataAnnotation: true);
         }
-
-        if (keyed.Count > 0)
-        {
-            bag.PrimaryKey(keyed, fromDataAnnotation: true);
-        }
-
-        KeepIndexes(modelBuilder, bag, types, store);
     }
 
     // The table's indexes as they were: the release before still looks its rows up by them, and its unique ones still
