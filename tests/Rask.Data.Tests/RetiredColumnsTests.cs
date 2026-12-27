@@ -218,6 +218,7 @@ public sealed class RetiredColumnsTests : IDisposable
         var after = DesignModel(static b => b.Entity<RetireMeter>(e =>
         {
             e.ToTable("meters");
+            e.Ignore(m => m.Cost);
             e.HasIndex(m => m.Remark).HasDatabaseName("ix_taken");
         }));
 
