@@ -29,9 +29,10 @@ public sealed class ArchivedCrate
 
 /// <summary>
 ///     The first migration on SQL Server after a soft delete became an archive, read without a server, where no snapshot
-///     retired the <c>DeletedAt</c> first: the differ UseRaskSqlServer registers adds the <c>ArchivedAt</c>, copies the
-///     stamps into it and only then drops the <c>DeletedAt</c>, so a row deleted before is archived after. The run against
-///     a server is Rask.Providers.E2E.Tests' ArchivedAtRenameMigrationTests.
+///     retired the <c>DeletedAt</c> first: a column alike but for its name EF Core renames itself; one of another type the
+///     differ UseRaskSqlServer registers adds as the <c>ArchivedAt</c>, copies the stamps into and only then drops the
+///     <c>DeletedAt</c> — either way a row deleted before is archived after. The run against a server is
+///     Rask.Providers.E2E.Tests' ArchivedAtRenameMigrationTests.
 /// </summary>
 public sealed class ArchivedAtRenameTests
 {
@@ -39,20 +40,14 @@ public sealed class ArchivedAtRenameTests
         new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["Rask:ConnectionStrings:App"] = "Server=unused;Database=unused" }).Build());
 
     [Fact]
-    public void A_nullable_DeletedAt_dropped_beside_an_ArchivedAt_added_is_copied_into_it_before_it_goes()
+    public void A_nullable_DeletedAt_and_an_ArchivedAt_alike_but_for_the_name_are_one_rename_that_keeps_the_stamps()
     {
         var operations = Differences(
             b => b.Entity<SoftDeletedCrate>(e => { e.ToTable("crates"); e.Ignore(c => c.Removed); }),
             b => b.Entity<ArchivedCrate>(e => { e.ToTable("crates"); e.Ignore(c => c.Archived); }));
 
-        Assert.Equal(3, operations.Count);
-        var added = Assert.IsType<AddColumnOperation>(operations[0]);
-        var dropped = Assert.IsType<DropColumnOperation>(operations[2]);
-        Assert.Equal(("crates", "ArchivedAt"), (added.Table, added.Name));
-        Assert.Equal(
-            "UPDATE [crates] SET [ArchivedAt] = [DeletedAt] WHERE [DeletedAt] IS NOT NULL;",
-            Assert.IsType<SqlOperation>(operations[1]).Sql);
-        Assert.Equal(("crates", "DeletedAt"), (dropped.Table, dropped.Name));
+        var renamed = Assert.IsType<RenameColumnOperation>(Assert.Single(operations));
+        Assert.Equal(("crates", "DeletedAt", "ArchivedAt"), (renamed.Table, renamed.Name, renamed.NewName));
     }
 
     [Fact]

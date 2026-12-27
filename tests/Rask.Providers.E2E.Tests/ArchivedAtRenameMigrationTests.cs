@@ -60,8 +60,9 @@ public sealed class RetiredBinContext(DbContextOptions<RetiredBinContext> option
 
 /// <summary>
 ///     The migration an app sees when its soft delete becomes an archive and no snapshot retired the <c>DeletedAt</c> first,
-///     on every provider: the <c>ArchivedAt</c> is added and the stamps copied into it before the <c>DeletedAt</c> is
-///     dropped, so a row its soft delete stamped is archived after the migration, still hidden, and one it did not is not.
+///     on every provider: EF Core renames the column alike but for its name, so a row its soft delete stamped is archived
+///     after the migration, still hidden, and one it did not is not. (With a snapshot, the <c>DeletedAt</c> is retired and
+///     copied instead — RetirementMigrationTests.)
 /// </summary>
 /// <param name="leg">The provider.</param>
 public abstract class ArchivedAtRenameMigrationTests(ProviderLeg leg) : IAsyncLifetime
@@ -89,7 +90,7 @@ public abstract class ArchivedAtRenameMigrationTests(ProviderLeg leg) : IAsyncLi
     }
 
     [Fact]
-    public async Task The_ArchivedAt_is_added_the_stamps_copied_into_it_and_only_then_the_DeletedAt_dropped()
+    public async Task The_DeletedAt_column_alike_but_for_its_name_is_renamed_to_ArchivedAt_and_nothing_else_moves()
     {
         Assert.SkipUnless(leg.Available, leg.SkipReason);
         await using var before = Before();
@@ -97,12 +98,8 @@ public abstract class ArchivedAtRenameMigrationTests(ProviderLeg leg) : IAsyncLi
 
         var operations = Differences(before, after);
 
-        Assert.Equal(3, operations.Count);
-        var added = Assert.IsType<AddColumnOperation>(operations[0]);
-        var dropped = Assert.IsType<DropColumnOperation>(operations[2]);
-        Assert.Equal(("bins", "ArchivedAt"), (added.Table, added.Name));
-        Assert.StartsWith("UPDATE ", Assert.IsType<SqlOperation>(operations[1]).Sql, StringComparison.Ordinal);
-        Assert.Equal(("bins", "DeletedAt"), (dropped.Table, dropped.Name));
+        var renamed = Assert.IsType<RenameColumnOperation>(Assert.Single(operations));
+        Assert.Equal(("bins", "DeletedAt", "ArchivedAt"), (renamed.Table, renamed.Name, renamed.NewName));
     }
 
     [Fact]
