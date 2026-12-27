@@ -250,7 +250,7 @@ public sealed class ValueObjectColumnTests : IDisposable
 
         using (TenantInFlight.Use(Acme))
         {
-            await Contact.Update(id, name: ContactName.Create("Adele"), rank: new ContactRank(0), cancellationToken: TestContext.Current.CancellationToken);
+            await Contact.Update(id, new() { Name = "Adele", Rank = new ContactRank(0) }, TestContext.Current.CancellationToken);
             var updated = await Contact.Select(c => c.Name);
             await Contact.Update(id, c => c.Rename("Adeline"), cancellationToken: TestContext.Current.CancellationToken);
 

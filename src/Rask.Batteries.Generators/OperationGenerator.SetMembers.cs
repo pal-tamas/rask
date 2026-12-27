@@ -59,7 +59,7 @@ public sealed partial class OperationGenerator
 
     // The members of a create's request that track whether they were set.
     private static List<FormField> UnsaidOf(Operation operation) =>
-        operation is { Factory: true, Synthesized: true }
+        operation is { Factory: true, Synthesized: true, Account: false }
             ? operation.Parameters.Select(static p => HeldField(p)).OfType<FormField>().Where(static f => f.Unsaid).ToList()
             : [];
 

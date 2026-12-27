@@ -84,6 +84,7 @@ Some diagnostics ship an **IDE quick-fix** (the lightbulb / `Ctrl`+`.`):
 | **RASK377** | writes the culture member for a tag: `AddRask(culture: "hu")` → `AddRask(culture: Culture.Hu)`, `c.SupportedCultures.Add("en-gb")` → `Culture.EnGB`, adding `using Rask.Values;` where it is missing (Fix all supported) |
 | **RASK378** | carries the version through a projected row: `record DriverRow(int Id, string Name)` → `record DriverRow(int Id, RowVersion Version, string Name)` and `new DriverRow(d.Id, d.Name)` → `new DriverRow(d.Id, d.Version, d.Name)`, adding `using Rask.Values;` where it is missing — offered when the query reads that one aggregate and every `new DriverRow(…)` is a projection |
 | **RASK379** | writes the entry where the save follows at once: `var x = X.New(r); await x.Save();` → `var x = await X.Create(r);`, and `db.AddRange(rows.Select(r => X.New(r))); await db.SaveChangesAsync();` → `await X.Create(rows);` on a context the method made for it alone (Fix all supported) |
+| **RASK381** | hands the entry its request: `Product.Create(ProductName.Create("Tea"), price, note: "x")` → `Product.Create(new() { Name = "Tea", Price = price.Value, Note = "x" })`, an update's id and version kept beside it, rows written in place as the request's own, a parameter left out still left out, comments kept (Fix all supported) |
 | **RASK373** | says the refusal in one line: `if (closed) throw new PeriodClosed();` → `Conflict.When(closed, Texts.Closed);`, `if (lastDay < firstDay) throw new EndsBeforeStart();` → `UnprocessableContent.When(lastDay < firstDay, () => lastDay, Texts.EndsBeforeStart);`, and deletes the class (its file too, when nothing else is left in it) once nothing uses it (Fix all: document, project, solution) |
 
 These are delivered by `Rask.Generators.CodeFixes`, packed alongside the analyzers in the
@@ -325,6 +326,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK378](#rask378) | Warning · quick-fix | A page's write keyed by a projected row is not checked against what the page showed |
 | [RASK379](#rask379) | Error · quick-fix | `X.New(…)` is gone |
 | [RASK380](#rask380) | Warning | A box is drawn unticked where the aggregate may start it ticked |
+| [RASK381](#rask381) | Error · quick-fix | An entry takes its request, not the request's members as parameters |
 
 **Retired, never recycled:** RASK005, RASK025, RASK027, RASK030, RASK032, RASK034, RASK042, RASK046, RASK047, RASK048,
 RASK049, RASK050, RASK054, RASK056, RASK057, RASK058, RASK059, RASK061, RASK062, RASK063, RASK064, RASK065, RASK066, RASK067, RASK068, RASK069, RASK070,
@@ -2233,7 +2235,10 @@ public bool Active { get; private set; } = true;
 public sealed record CreateTruck(int Axles);                                  // ⛔ RASK354: Plate is required; Active starts true
 ```
 
-**Fix:** add the member to the draft, start the property at a value, or make the stored one optional (`string?`).
+**Fix:** add the member to the draft, start the property at a value, or make the stored one optional (`string?`). A value
+that is the type's own default is one when you say it: `public bool Urgent { get; private set; } = false;`. The .NET
+analyzers call that initializer needless (CA1805); on a stored property of an aggregate or its child Rask suppresses it
+(**RASKSUP006**), as there it says something, and CA1805 still speaks everywhere else.
 
 ## RASK355
 
@@ -3851,7 +3856,8 @@ public static void Configure(EntityTypeBuilder<Supply> b)
 
 An operation named by its request — `b.Operation<Supply.CloseRequest>(forUpdate: true)` — is held to the same, and the
 request must be one of the aggregate's: the generated `{Operation}Request`, or a request of your own that one public
-method takes; any other type is RASK172 too ("its request names no operation").
+method takes; any other type is RASK172 too ("its request names no operation"). So is a request Rask does not write — an
+operation that takes something no request holds (a `Stream`), or an aggregate that is not `partial` — with the parameter named.
 
 **Fix:** write the call directly in the aggregate's own static `Configure`, the operation as a lambda (or its request)
 and the reason as a `const string` or a literal. Who may run it is its `[Authorize]` ([who may write](domain.md#who-may-write-it)).
@@ -5709,7 +5715,7 @@ public sealed partial class Supply : Aggregate<SupplyId>
     public void Spare(SupplyPart part) => Parts.Add(part);   // ✓ one child, the aggregate's own verb
 }
 
-await Supply.Update(id, version, …, parts: [new SupplyPartRow(…, Id: kept), new SupplyPartRow(…)]);   // ✓
+await Supply.Update(id, version, new() { …, Parts = [new() { …, Id = kept }, new() { … }] });   // ✓
 ```
 
 **Fix:** open `Update` with `public void Update(UpdateRequest r) => base.Update(r);` and leave the list to Rask — its
@@ -6711,3 +6717,31 @@ request holds. Not for a `bool?`, which has a state of its own for "not said", n
 initializer and set it on the request the form is given — `new Boat.CreateRequest { Insured = Defaults.Insured() }` — so
 the reader sees what is stored. There is no quick-fix: which of the two is meant is yours to say. Where no form
 is drawn over the request, silence it at the line (`#pragma warning disable RASK380`).
+
+## RASK381
+
+**An entry takes its request, not the request's members as parameters** · Error · quick-fix
+
+The overloads that listed a generated `CreateRequest`'s or `UpdateRequest`'s members as parameters are gone: an optional
+parameter left out was `null`, and wrote `null` over what the member starts at. On the request a member nothing set is
+known to be unset ([Create and Update from a draft](domain.md#create-and-update-from-a-draft)). Reported beside the
+compiler's own error (CS1501, CS1503, CS1739, …), which does not say what to write instead.
+
+```csharp
+await Product.Create(ProductName.Create("Tea"), price);                       // ✗ RASK381
+await Product.Create(new() { Name = "Tea", Price = price.Value });            // ✓ quick-fix
+
+await Supply.Create("S-1", parts: [new SupplyPartRow("Bolt", 3)]);            // ✗ RASK381
+await Supply.Create(new() { Number = "S-1", Parts = [new() { Name = "Bolt", Quantity = 3 }] });   // ✓ quick-fix
+
+await Product.Update(id, version, name, price, note: null);                   // ✗ RASK381
+await Product.Update(id, version, new() { Name = name.Value, Price = price.Value, Note = null });   // ✓ quick-fix
+```
+
+An opener or a step you wrote with parameters of its own — `Create(ProductName name) => Create<Product>(() => …)`,
+`Rename(ProductName name)` — keeps them: only the overloads Rask listed are gone.
+
+**Fix:** hand it the request (**quick-fix available**, Fix all supported). `new()` names it, except beside a second create of
+one parameter, where the quick-fix writes `new Product.CreateRequest { … }`. It is not offered where an argument does not
+say what the request is to be told — rows held in a variable, a value object of several values that was not made in place:
+write those by hand, a row as the request's own (`Supply.CreateRequest.PartsRow`).

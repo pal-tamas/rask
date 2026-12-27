@@ -41,9 +41,9 @@ public sealed class ExtendedOpenerPathsTests : IDisposable
     public async Task The_generated_Update_and_Delete_entries_run_the_extended_openers()
     {
         await using var database = await StartAsync();
-        var crew = await Crew.Create("Hopper", Token);
+        var crew = await Crew.Create(new() { Name = "Hopper" }, Token);
 
-        var renamed = await Crew.Update(crew.Id, crew.Version, "Grace Hopper", Token);
+        var renamed = await Crew.Update(crew.Id, crew.Version, new() { Name = "Grace Hopper" }, Token);
         await Crew.Delete(renamed.Id, renamed.Version, Token);
 
         Assert.Contains("update Grace Hopper", Crew.Opened);
@@ -55,7 +55,7 @@ public sealed class ExtendedOpenerPathsTests : IDisposable
     public async Task The_editors_save_runs_the_extended_Update()
     {
         await using var database = await StartAsync();
-        var crew = await Crew.Create("Lovelace", Token);
+        var crew = await Crew.Create(new() { Name = "Lovelace" }, Token);
         var page = Rendered.Visit($"{List}/{crew.Id}/edit");
 
         await page.On("#name").Change("Ada Lovelace (editor)");
@@ -69,7 +69,7 @@ public sealed class ExtendedOpenerPathsTests : IDisposable
     public async Task The_editors_Delete_runs_the_extended_Delete()
     {
         await using var database = await StartAsync();
-        var crew = await Crew.Create("Babbage (editor)", Token);
+        var crew = await Crew.Create(new() { Name = "Babbage (editor)" }, Token);
         // The editor asks before it deletes: the page's runtime answers yes.
         using var services = new ServiceCollection().AddSingleton<IJSRuntime>(new SayingYes()).BuildServiceProvider();
         var page = Rendered.Visit($"{List}/{crew.Id}/edit", services);
@@ -85,7 +85,7 @@ public sealed class ExtendedOpenerPathsTests : IDisposable
     public async Task A_row_menus_delete_runs_the_extended_Delete()
     {
         await using var database = await StartAsync();
-        var crew = await Crew.Create("Turing (row)", Token);
+        var crew = await Crew.Create(new() { Name = "Turing (row)" }, Token);
         var page = Rendered.Render(new ExtendedOpenerCrewList([(crew.Id, crew.Name)]));
 
         await page.On("tr:has-text(\"Turing (row)\") [data-rask-key=\"remove\"][role=\"menuitem\"]").Click();

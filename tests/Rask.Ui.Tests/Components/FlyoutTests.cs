@@ -130,7 +130,7 @@ public sealed class FlyoutTests : IDisposable
     public async Task An_update_opens_with_the_request_read_off_the_record_in_a_wide_flyout_and_saves_it()
     {
         await using var database = await StartAsync();
-        var ada = await Crew.Create("Ada", TestContext.Current.CancellationToken);
+        var ada = await Crew.Create(new() { Name = "Ada" }, TestContext.Current.CancellationToken);
         var page = Rendered.Visit($"{List}/{ada.Id}/update");
 
         var (shown, heading, sheet) = (page.Find("#name").Attribute("value"), page.TextOf("dialog h2"), page.Find("dialog").Attribute("class"));

@@ -19,7 +19,7 @@ public sealed class HasManyTests : IDisposable
         await using var database = await StartDatabaseAsync();
         var (id, a, b, c) = await LoadedAsync();
 
-        await Cargo.Update(id, "Aurora", [new CargoPartRow("C", 35, c), new CargoPartRow("D", 5), new CargoPartRow("A", 10, a)], Token);
+        await Cargo.Update(id, new() { Ship = "Aurora", Parts = [new() { Hold = "C", Tonnes = 35, Id = c }, new() { Hold = "D", Tonnes = 5 }, new() { Hold = "A", Tonnes = 10, Id = a }] }, Token);
 
         var stored = (await database.Load<Cargo>(id, Token))!;
         Assert.Equal([("C", 35m), ("D", 5m), ("A", 10m)], stored.Parts.Select(static p => (p.Hold, p.Tonnes)));
@@ -33,7 +33,7 @@ public sealed class HasManyTests : IDisposable
         await using var database = await StartDatabaseAsync();
         var (id, a, _, _) = await LoadedAsync();
 
-        await Assert.ThrowsAnyAsync<ArgumentException>(() => Cargo.Update(id, "Aurora", [new CargoPartRow("A", 11, a), new CargoPartRow("A", 12, a)], Token));
+        await Assert.ThrowsAnyAsync<ArgumentException>(() => Cargo.Update(id, new() { Ship = "Aurora", Parts = [new() { Hold = "A", Tonnes = 11, Id = a }, new() { Hold = "A", Tonnes = 12, Id = a }] }, Token));
 
         var stored = (await database.Load<Cargo>(id, Token))!;
         Assert.Equal([10m, 20m, 30m], stored.Parts.Select(static p => p.Tonnes));
@@ -59,9 +59,9 @@ public sealed class HasManyTests : IDisposable
         await cargo.Save(cancellationToken: Token);
         var againstTheIds = cargo.Parts.OrderByDescending(static p => p.Id.ToString(), StringComparer.Ordinal).ToList();
 
-        await Cargo.Update(cargo.Id, "Aurora", [.. againstTheIds.Select(static p => new CargoPartRow(p.Hold, p.Tonnes, p.Id))], Token);
+        await Cargo.Update(cargo.Id, new() { Ship = "Aurora", Parts = [.. againstTheIds.Select(static p => new Cargo.UpdateRequest.PartsRow { Hold = p.Hold, Tonnes = p.Tonnes, Id = p.Id })] }, Token);
         var loaded = (await database.Load<Cargo>(cargo.Id, Token))!;
-        await Cargo.Update(cargo.Id, "Aurora", [.. loaded.Parts.Reverse().Select(static p => new CargoPartRow(p.Hold, p.Tonnes, p.Id))], Token);
+        await Cargo.Update(cargo.Id, new() { Ship = "Aurora", Parts = [.. loaded.Parts.Reverse().Select(static p => new Cargo.UpdateRequest.PartsRow { Hold = p.Hold, Tonnes = p.Tonnes, Id = p.Id })] }, Token);
         var reversed = (await database.Load<Cargo>(cargo.Id, Token))!;
 
         Assert.Equal(againstTheIds.Select(static p => p.Hold), loaded.Parts.Select(static p => p.Hold));
@@ -105,7 +105,7 @@ public sealed class HasManyTests : IDisposable
         var stored = (await Barge.Find(barge.Id, Token))!;
         var b = stored.Holds.Single(h => h.Name == "B");
 
-        var saved = await Record.ExceptionAsync(() => Barge.Update(barge.Id, "Duna", [new BargeHoldRow("A", b.Id)], Token));
+        var saved = await Record.ExceptionAsync(() => Barge.Update(barge.Id, new() { Name = "Duna", Holds = [new() { Name = "A", Id = b.Id }] }, Token));
 
         Assert.Null(saved);
         var holds = await database.Context.Set<BargeHold>().AsNoTracking().ToListAsync(Token);

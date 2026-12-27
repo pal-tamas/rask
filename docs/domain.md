@@ -1562,10 +1562,10 @@ public sealed partial class Supply : Aggregate<SupplyId>
     public HasMany<SupplyPart> Parts { get; } = [];
 }
 
-await Supply.Update(id, version, …, parts: [
-    new SupplyPartRow(tank, quantity, Id: kept),   // writes that part
-    new SupplyPartRow(tank, quantity),             // no Id: a new part
-]);                                                // a part in no row: let go
+await Supply.Update(id, version, new() { …, Parts = [
+    new() { Tank = tank, Quantity = quantity, Id = kept },   // writes that part
+    new() { Tank = tank, Quantity = quantity },              // no Id: a new part
+] });                                                        // a part in no row: let go
 ```
 
 - **A row whose `Id` is a part's writes that part's members** on the tracked part, so the save writes only what changed
@@ -2230,8 +2230,8 @@ public sealed partial class Truck : Aggregate<TruckId>
     public HasMany<Wheel> Wheels { get; } = [];
 }
 
-var truck = await Truck.Create(Plate.Create("ABC-123"), 3, note: "spare", depot: depotId, wheels: [new WheelRow(Pressure: 2.4m)]);
-await Truck.Update(truck.Id, truck.Version, Plate.Create("ABC-124"), 3, wheels: [new WheelRow(2.6m, Id: wheelId)]);
+var truck = await Truck.Create(new() { Plate = "ABC-123", Axles = 3, Note = "spare", Depot = depotId, Wheels = [new() { Pressure = 2.4m }] });
+await Truck.Update(truck.Id, truck.Version, new() { Plate = "ABC-124", Axles = 3, Wheels = [new() { Pressure = 2.6m, Id = wheelId }] });
 await Truck.Delete(truck.Id, truck.Version);
 var fleet = await Truck.Create(rows);                    // IEnumerable<Truck.CreateRequest>: one of each, all in one save
 ```
@@ -2241,9 +2241,15 @@ The one-liners are `protected` members of `Aggregate<TId>` that the aggregate ma
 has no `Truck.Delete`: calling it is a compile error, and the editor and the row menu offer no Delete for it. Each
 opener **is the entry** — `Truck.Create(request)` runs as one write (its `[Authorize]`, the tenant, one
 `Db.Transaction`, `Creating()` and `Saving()`, the save, the events) and hands back the saved aggregate — and
-`Form.For(Truck.Create)`, `Form.For(Truck.Update, id)`, request binding and per-member refusals bind to it. The
-flattened call sites (`Truck.Create(Plate.Create("ABC-123"), 3, …)`, `Truck.Update(id, version, Plate.Create("ABC-124"), 3, …)`) are generated
-overloads that build the request and call the opener.
+`Form.For(Truck.Create)`, `Form.For(Truck.Update, id)`, request binding and per-member refusals bind to it.
+
+**The request is the only way in.** No overload lists its members as parameters: an optional parameter left out was
+`null`, and wrote `null` over what the member starts at. `new()` names the request for you, a member holds the raw value
+(`Plate = "ABC-123"`, `plate.Value` for a value object in hand) and the rows are the request's own. A call written the old
+way is [RASK381](diagnostics.md#rask381), whose quick-fix hands it the request (Fix all). What an update is called on stays
+beside it: `Truck.Update(id, version, request)`, `Truck.Update(id, request)`, `Truck.Update(truck, request)`. An aggregate
+that opens two creates of one parameter each — `Create(CreateRequest r)` beside `Create(FromFile r)` — names the request it
+means: `Truck.Create(new Truck.CreateRequest { … })`.
 
 `CreateRequest` and `UpdateRequest` are generated from the stored fields of every `partial` aggregate (nested types need
 `partial`) — the default drafts, named by the one-liners above. A hand-written `Create` / `Update` whose parameter is
@@ -2335,9 +2341,8 @@ parameter; a get-only computed member is ignored.
   request's children follows the same rule. A required number, day or id is refused as required while it is empty, whatever
   its initializer: set it on the request. A form draws such a member empty, although a field left alone is saved as the
   aggregate starts it: set the member on the request where the reader should see the value. A `bool` would be drawn
-  unticked, which reads as *no*, so there it is a warning ([RASK380](diagnostics.md#rask380)). The flattened
-  `Truck.Create(name, …)` and `Form.For(Truck.Create)`, which calls it, are given every value, so an optional one left out is
-  written `null` there.
+  unticked, which reads as *no*, so there it is a warning ([RASK380](diagnostics.md#rask380)).
+  `Form.For(Truck.Create)` hands the entry a request too, so a field its reader never touched keeps the aggregate's own.
 - **Never written by a draft**: the `Id` (except in a create whose key only the caller has — a `string`, or an integer
   `Configure` says is never generated — which is the draft's `Id`), the framework's columns, the `TenantId` (the tenant
   in flight's), a computed getter, a secret and a hashed value, and a member under an `[Authorize]` the principal is
@@ -3320,8 +3325,8 @@ public sealed partial class Product : Aggregate<ProductId>
 ```
 
 `Product` writes neither a `Create` nor an `Update`, so it gets both, [generated from what it
-stores](#create-and-update-from-a-draft): `Product.Create(name, price, notes)` and `Product.Update(id, version, name, price,
-notes)`. A create page binds the first:
+stores](#create-and-update-from-a-draft): `Product.Create(request)` and `Product.Update(id, version, request)`. A
+create page binds the first:
 
 ```csharp
 [Route("/products/new")]

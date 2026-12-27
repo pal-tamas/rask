@@ -91,7 +91,7 @@ public sealed class EnumValueObjectTests : IDisposable
         var pump = Pump.Pouring(PumpFuel.Diesel, spare: PumpFuel.Urea);
         await pump.Save(cancellationToken: token);
 
-        await Pump.Update(pump.Id, PumpFuelKind.Create(PumpFuel.Petrol), cancellationToken: token);
+        await Pump.Update(pump.Id, new() { Fuel = PumpFuel.Petrol }, token);
 
         var stored = await database.Load<Pump>(pump.Id, token);
         Assert.Equal(PumpFuel.Petrol, stored!.Fuel.Value);

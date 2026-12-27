@@ -64,7 +64,7 @@ public sealed class BelongsToFormTests : IDisposable
         await using var database = await StartDatabaseAsync();
         var (tugboat, anchorage) = await SaveTugboatAndAnchorageAsync("Hercules", "B-7");
 
-        var created = await Lighter.Create("Ore 1", tugboat, anchorage: anchorage, cancellationToken: Token);
+        var created = await Lighter.Create(new() { Name = "Ore 1", Tugboat = tugboat, Anchorage = anchorage }, Token);
         var stored = (await database.Load<Lighter>(created.Id, Token))!;
 
         Assert.Equal((tugboat, (int?)anchorage), (stored.Tugboat.Id, stored.Anchorage?.Id));
@@ -76,9 +76,9 @@ public sealed class BelongsToFormTests : IDisposable
         await using var database = await StartDatabaseAsync();
         var (first, anchorage) = await SaveTugboatAndAnchorageAsync("Hercules", "B-7");
         var (second, _) = await SaveTugboatAndAnchorageAsync("Atlas", "C-1");
-        var created = await Lighter.Create("Ore 1", first, anchorage: anchorage, cancellationToken: Token);
+        var created = await Lighter.Create(new() { Name = "Ore 1", Tugboat = first, Anchorage = anchorage }, Token);
 
-        await Lighter.Update(created.Id, "Ore 1", second, cancellationToken: Token);
+        await Lighter.Update(created.Id, new() { Name = "Ore 1", Tugboat = second }, Token);
         var stored = (await database.Load<Lighter>(created.Id, Token))!;
 
         Assert.Equal((second, (int?)null), (stored.Tugboat.Id, stored.Anchorage?.Id));
@@ -99,8 +99,8 @@ public sealed class BelongsToFormTests : IDisposable
 
     private static async Task<(TugboatId Tugboat, int Anchorage)> SaveTugboatAndAnchorageAsync(string name, string berth)
     {
-        var tugboat = await Tugboat.Create(name, Token);
-        var anchorage = await Anchorage.Create(berth, Token);
+        var tugboat = await Tugboat.Create(new() { Name = name }, Token);
+        var anchorage = await Anchorage.Create(new() { Berth = berth }, Token);
         return (tugboat.Id, anchorage.Id);
     }
 

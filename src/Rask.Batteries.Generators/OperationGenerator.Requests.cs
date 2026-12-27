@@ -265,15 +265,21 @@ public sealed partial class OperationGenerator
         s.AppendLine("    {");
         foreach (var operation in entries)
         {
+            if (operation is { Factory: false, Synthesized: true, Opener: not null })
+            {
+                // The one that takes the version first: what RASK261's fix writes a call of.
+                if (aggregate.Versioned)
+                {
+                    AppendVersionedRequestEntry(s, aggregate, operation);
+                }
+
+                AppendAggregateRequestEntry(s, aggregate, operation);
+            }
+
             AppendRequestEntry(s, aggregate, operation);
             if (operation.Factory)
             {
                 AppendMany(s, "        ", aggregate, operation.Name, RequestName(aggregate, operation));
-            }
-
-            if (operation is { Factory: false, Synthesized: true, Opener: not null } && aggregate.Versioned)
-            {
-                AppendVersionedRequestEntry(s, aggregate, operation);
             }
         }
 
@@ -351,9 +357,7 @@ public sealed partial class OperationGenerator
         }
 
         // A create's is tried as it is made: a member nothing set left where its initializer put it.
-        s.Append(arguments.Length > 0 ? arguments + ", " : "")
-            .Append(string.Concat(UnsaidOf(operation).Select(f => UnsetName(f.Property) + ": " + Unset(aggregate, "input", f) + ", ")))
-            .Append(UnsaidOf(operation).Count > 0 ? "cancellationToken: " : "").AppendLine("cancellationToken).ConfigureAwait(false);");
+        s.Append(arguments.Length > 0 ? arguments + ", " : "").Append(ToldUnset(aggregate, operation)).AppendLine("cancellationToken).ConfigureAwait(false);");
         s.AppendLine("        }");
         s.AppendLine("    }");
     }
@@ -409,7 +413,9 @@ public sealed partial class OperationGenerator
             ? "        /// <returns>The saved aggregate, once committed.</returns>"
             : "        /// <returns>A task that completes once the operation has committed.</returns>");
         s.Append("        [global::System.CodeDom.Compiler.GeneratedCode(\"").Append(Tool).AppendLine("\", \"1\")]");
-        s.Append("        public static async ").Append(returns).Append(' ').Append(operation.Name).Append('(');
+        var modelled = IsModelEntry(operation);
+        s.Append(modelled ? "        internal static async " : "        public static async ").Append(returns).Append(' ')
+            .Append(modelled ? RequestedName(operation) : operation.Name).Append('(');
         if (!operation.Factory)
         {
             s.Append(aggregate.IdType).Append(" id, ");

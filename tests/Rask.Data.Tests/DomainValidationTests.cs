@@ -228,7 +228,7 @@ public sealed class DomainValidationTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
 
-        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => Charter.Create("Endeavour", 2, Token));
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => Charter.Create(new() { Name = "Endeavour", Guests = 2 }, Token));
 
         Assert.Equal(Charter.Taken, Assert.Single(refused.Errors["Name"]));
         Assert.Empty(await database.Context.Set<Charter>().ToListAsync(Token));

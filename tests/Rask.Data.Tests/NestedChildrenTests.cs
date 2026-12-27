@@ -22,7 +22,7 @@ public sealed class NestedChildrenTests : IDisposable
         await cabinet.Save(cancellationToken: Token);
         var (top, middle, bottom) = (cabinet.Shelves[0].Id, cabinet.Shelves[1].Id, cabinet.Shelves[2].Id);
 
-        await Cabinet.Update(cabinet.Id, "Hall", [new CabinetShelfRow("Floor", 8, false, bottom), new CabinetShelfRow("Hat", 2, false), new CabinetShelfRow("Top", 3, false, top)], Token);
+        await Cabinet.Update(cabinet.Id, new() { Name = "Hall", Shelves = [new() { Label = "Floor", Slots = 8, Sealed = false, Id = bottom }, new() { Label = "Hat", Slots = 2, Sealed = false }, new() { Label = "Top", Slots = 3, Sealed = false, Id = top }] }, Token);
 
         var shelves = await database.Context.Set<CabinetShelf>().AsNoTracking().ToListAsync(Token);
         Assert.Equal([("Floor", 8), ("Hat", 2), ("Top", 3)], shelves.Select(static s => (s.Label, s.Slots)).Order());
@@ -37,8 +37,7 @@ public sealed class NestedChildrenTests : IDisposable
         await using var database = await StartDatabaseAsync();
         var sealedOne = await SealedAsync();
 
-        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => Cabinet.Update(
-            sealedOne.Cabinet, "Hall", [new CabinetShelfRow("Top", 4, false, sealedOne.Top), new CabinetShelfRow("Bottom", 9, true, sealedOne.Bottom)], Token));
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => Cabinet.Update(sealedOne.Cabinet, new() { Name = "Hall", Shelves = [new() { Label = "Top", Slots = 4, Sealed = false, Id = sealedOne.Top }, new() { Label = "Bottom", Slots = 9, Sealed = true, Id = sealedOne.Bottom }] }, Token));
 
         Assert.Equal(CabinetShelf.SealedStaysAsItIs, Assert.Single(refused.Errors["Shelves[1]"]));
         Assert.Equal(8, (await database.Context.Set<CabinetShelf>().AsNoTracking().SingleAsync(s => s.Id == sealedOne.Bottom, Token)).Slots);
@@ -50,8 +49,7 @@ public sealed class NestedChildrenTests : IDisposable
         await using var database = await StartDatabaseAsync();
         var sealedOne = await SealedAsync();
 
-        await Cabinet.Update(
-            sealedOne.Cabinet, "Hall", [new CabinetShelfRow("Top", 7, false, sealedOne.Top), new CabinetShelfRow("Bottom", 8, true, sealedOne.Bottom)], Token);
+        await Cabinet.Update(sealedOne.Cabinet, new() { Name = "Hall", Shelves = [new() { Label = "Top", Slots = 7, Sealed = false, Id = sealedOne.Top }, new() { Label = "Bottom", Slots = 8, Sealed = true, Id = sealedOne.Bottom }] }, Token);
 
         Assert.Equal(7, (await database.Context.Set<CabinetShelf>().AsNoTracking().SingleAsync(s => s.Id == sealedOne.Top, Token)).Slots);
     }
@@ -62,8 +60,7 @@ public sealed class NestedChildrenTests : IDisposable
         await using var database = await StartDatabaseAsync();
         var sealedOne = await SealedAsync();
 
-        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => Cabinet.Update(
-            sealedOne.Cabinet, "Hall", [new CabinetShelfRow("Top", 4, false, sealedOne.Top)], Token));
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => Cabinet.Update(sealedOne.Cabinet, new() { Name = "Hall", Shelves = [new() { Label = "Top", Slots = 4, Sealed = false, Id = sealedOne.Top }] }, Token));
 
         Assert.Equal(CabinetShelf.SealedStaysIn, Assert.Single(refused.Errors["Shelves"]));
         Assert.Equal(2, await database.Context.Set<CabinetShelf>().CountAsync(Token));
@@ -93,7 +90,11 @@ public sealed class NestedChildrenTests : IDisposable
             [new("Hat", 1, false), new("Top", 4, false, cabinet.Shelves[0].Id), new("Shoe", 2, false), new("Hat", 3, false)];
 
         var failures = await Cabinet.DryRunUpdate(cabinet.Id, "Hall", rows, Token);
-        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => Cabinet.Update(cabinet.Id, "Hall", rows, Token));
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => Cabinet.Update(cabinet.Id, new()
+        {
+            Name = "Hall",
+            Shelves = [.. rows.Select(static r => new Cabinet.UpdateRequest.ShelvesRow { Label = r.Label, Slots = r.Slots, Sealed = r.Sealed, Id = r.Id })],
+        }, Token));
 
         var failure = Assert.Single(failures);
         Assert.Equal(Cabinet.LabelTaken, failure.Message);
@@ -107,7 +108,7 @@ public sealed class NestedChildrenTests : IDisposable
     public async Task A_generated_update_request_carries_the_children_as_rows_and_saves_them_by_id()
     {
         await using var database = await StartDatabaseAsync();
-        var pantry = await Pantry.Create("Larder", [new PantryJarRow("Rice", 900), new PantryJarRow("Flour", 1000)], Token);
+        var pantry = await Pantry.Create(new() { Name = "Larder", Jars = [new() { Label = "Rice", Grams = 900 }, new() { Label = "Flour", Grams = 1000 }] }, Token);
         var rice = pantry.Jars.Single(static j => j.Label == "Rice");
 
         var request = await Pantry.UpdateRequest.Of(pantry.Id, Token);

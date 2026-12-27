@@ -78,7 +78,7 @@ public class CreateManyGeneratorTests
             IReadOnlyList<Truck> requested = await Truck.Create(new List<Truck.CreateRequest> { new() { Plate = "a" } });
             IReadOnlyList<Truck> loaded = await Truck.Create(new List<Truck.FromFile>());
             IReadOnlyList<Truck> written = await Truck.Create([new Truck.CreateRequest { Plate = "a" }]);
-            Truck flattened = await Truck.Create("a", 2);
+            Truck cancelled = await Truck.Create(new Truck.CreateRequest { Plate = "a", Axles = 2 }, CancellationToken.None);
             Func<Truck.FromFile, Task<Truck>> single = Truck.Create;
             Func<IEnumerable<Truck.FromFile>, CancellationToken, Task<IReadOnlyList<Truck>>> many = Truck.Create;
             """);

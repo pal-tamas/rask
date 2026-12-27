@@ -122,8 +122,8 @@ public sealed class ModelKeyAndValueObjectTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
 
-        var first = await GeneratedDrafts.Unsaved(() => Coupon.Create(code: "SPRING"));
-        var second = await GeneratedDrafts.Unsaved(() => Coupon.Create(code: "SUMMER"));
+        var first = await GeneratedDrafts.Unsaved(() => Coupon.Create(new() { Code = "SPRING" }));
+        var second = await GeneratedDrafts.Unsaved(() => Coupon.Create(new() { Code = "SUMMER" }));
         database.Context.AddRange(first, second);
         await database.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
@@ -137,7 +137,7 @@ public sealed class ModelKeyAndValueObjectTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
 
-        database.Context.Add(await GeneratedDrafts.Unsaved(() => Locker.Create(new LockerCode("A-12"), site: "Szeged")));
+        database.Context.Add(await GeneratedDrafts.Unsaved(() => Locker.Create(new() { Id = new LockerCode("A-12"), Site = "Szeged" })));
         await database.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal("Szeged", (await database.Load<Locker>(new LockerCode("A-12"), TestContext.Current.CancellationToken))!.Site);
@@ -161,7 +161,7 @@ public sealed class ModelKeyAndValueObjectTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
 
-        var parcel = await GeneratedDrafts.Unsaved(() => Parcel.Create("fragile", DeliveryAddress.Of("1 Main St", "Szeged"), ParcelWeight.Of(2.5m, "kg")));
+        var parcel = await GeneratedDrafts.Unsaved(() => Parcel.Create(new() { Label = "fragile", Destination = DeliveryAddress.Of("1 Main St", "Szeged"), Weight = ParcelWeight.Of(2.5m, "kg") }));
         database.Context.Add(parcel);
         await database.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
@@ -183,8 +183,8 @@ public sealed class ModelKeyAndValueObjectTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
 
-        var first = await Coupon.Create(code: "SPRING", cancellationToken: TestContext.Current.CancellationToken);
-        var second = await Coupon.Create(code: "SUMMER", cancellationToken: TestContext.Current.CancellationToken);
+        var first = await Coupon.Create(new() { Code = "SPRING" }, TestContext.Current.CancellationToken);
+        var second = await Coupon.Create(new() { Code = "SUMMER" }, TestContext.Current.CancellationToken);
 
         Assert.True(first.Id > 0);
         Assert.NotEqual(first.Id, second.Id);
@@ -196,8 +196,8 @@ public sealed class ModelKeyAndValueObjectTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
 
-        var first = await Chit.Create(1000, code: "SPRING", cancellationToken: TestContext.Current.CancellationToken);
-        var second = await Chit.Create(1001, code: "SUMMER", cancellationToken: TestContext.Current.CancellationToken);
+        var first = await Chit.Create(new() { Id = 1000, Code = "SPRING" }, TestContext.Current.CancellationToken);
+        var second = await Chit.Create(new() { Id = 1001, Code = "SUMMER" }, TestContext.Current.CancellationToken);
 
         Assert.Equal((1000, 1001), (first.Id, second.Id));
         Assert.Equal("SPRING", (await database.Load<Chit>(1000, TestContext.Current.CancellationToken))!.Code);
@@ -211,10 +211,10 @@ public sealed class ModelKeyAndValueObjectTests : IDisposable
     public async Task A_second_row_under_a_key_that_is_taken_is_refused_by_the_store_and_the_first_stays()
     {
         await using var database = await StartDatabaseAsync();
-        await Chit.Create(1000, code: "SPRING", cancellationToken: TestContext.Current.CancellationToken);
+        await Chit.Create(new() { Id = 1000, Code = "SPRING" }, TestContext.Current.CancellationToken);
 
         var refused = await Assert.ThrowsAsync<DbUpdateException>(
-            () => Chit.Create(1000, code: "SUMMER", cancellationToken: TestContext.Current.CancellationToken));
+            () => Chit.Create(new() { Id = 1000, Code = "SUMMER" }, TestContext.Current.CancellationToken));
 
         Assert.Contains("UNIQUE constraint failed: chits", refused.InnerException!.Message, StringComparison.Ordinal);
         Assert.Equal("SPRING", (await database.Load<Chit>(1000, TestContext.Current.CancellationToken))!.Code);
@@ -226,7 +226,7 @@ public sealed class ModelKeyAndValueObjectTests : IDisposable
         await using var database = await StartDatabaseAsync();
 
         var refused = await Assert.ThrowsAsync<InvalidOperationException>(
-            () => Chit.Create(0, code: "SPRING", cancellationToken: TestContext.Current.CancellationToken));
+            () => Chit.Create(new() { Id = 0, Code = "SPRING" }, TestContext.Current.CancellationToken));
 
         Assert.Contains("'Chit' was added with its Id still at the default", refused.Message, StringComparison.Ordinal);
         Assert.Contains("Create(id, …)", refused.Message, StringComparison.Ordinal);
@@ -238,7 +238,7 @@ public sealed class ModelKeyAndValueObjectTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
 
-        var created = await Locker.Create(new LockerCode("A-12"), site: "Szeged", cancellationToken: TestContext.Current.CancellationToken);
+        var created = await Locker.Create(new() { Id = new LockerCode("A-12"), Site = "Szeged" }, TestContext.Current.CancellationToken);
 
         Assert.Equal(new LockerCode("A-12"), created.Id);
         Assert.Equal("Szeged", (await database.Load<Locker>(new LockerCode("A-12"), TestContext.Current.CancellationToken))!.Site);
@@ -249,8 +249,8 @@ public sealed class ModelKeyAndValueObjectTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
 
-        var first = await Parcel.Create("first", Szeged(), Kilos(), cancellationToken: TestContext.Current.CancellationToken);
-        var second = await Parcel.Create("second", Szeged(), Kilos(), cancellationToken: TestContext.Current.CancellationToken);
+        var first = await Parcel.Create(new() { Label = "first", Destination = Szeged(), Weight = Kilos() }, TestContext.Current.CancellationToken);
+        var second = await Parcel.Create(new() { Label = "second", Destination = Szeged(), Weight = Kilos() }, TestContext.Current.CancellationToken);
 
         Assert.NotEqual(Guid.Empty, first.Id.Value);
         Assert.Equal(7, first.Id.Value.Version);
@@ -262,12 +262,10 @@ public sealed class ModelKeyAndValueObjectTests : IDisposable
     public async Task Value_objects_without_public_setters_round_trip_through_the_generated_create_and_update()
     {
         await using var database = await StartDatabaseAsync();
-        var created = await Parcel.Create("fragile", Szeged(), Kilos(), cancellationToken: TestContext.Current.CancellationToken);
+        var created = await Parcel.Create(new() { Label = "fragile", Destination = Szeged(), Weight = Kilos() }, TestContext.Current.CancellationToken);
         var stored = (await database.Load<Parcel>(created.Id, TestContext.Current.CancellationToken))!;
 
-        await Parcel.Update(
-            created.Id, created.Version, "fragile", DeliveryAddress.Of("1 Main St", "Debrecen"), ParcelWeight.Of(3m, "lb"),
-            cancellationToken: TestContext.Current.CancellationToken);
+        await Parcel.Update(created.Id, created.Version, new() { Label = "fragile", Destination = DeliveryAddress.Of("1 Main St", "Debrecen"), Weight = ParcelWeight.Of(3m, "lb") }, TestContext.Current.CancellationToken);
 
         Assert.Equal(("1 Main St", "Szeged", 2.5m, "kg"), (stored.Destination.Street, stored.Destination.City, stored.Weight.Amount, stored.Weight.Unit));
         var updated = (await database.Load<Parcel>(created.Id, TestContext.Current.CancellationToken))!;

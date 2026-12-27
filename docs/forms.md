@@ -1351,5 +1351,8 @@ Form.For(Note.Rename, id)[f => [
   to the same one. Each is then given a hidden overload that takes a mark of its own first
   (`ProductOperationForms.ArchiveMark`), and its form takes a delegate of that shape, so `Form.For(Product.Archive, id)`
   and `Form.For(Product.Restore, id)` still pick one each.
+- **A form over a mapped `Create` or `Update`** — one that takes the generated request — copies its fields into that
+  request and hands it to the entry, so `Form.For(Supply.Create)` and a page's own `Supply.Create(request)` run the same
+  write. A field its reader never touched keeps where the aggregate starts it.
 - An operation whose parameter no field holds — a row whose member is itself a list or a value object of several
   values — gets no `Form.For` ([RASK188](diagnostics.md#rask188)).

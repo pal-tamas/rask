@@ -299,7 +299,7 @@ public sealed partial class UiAggregateEditorTests : IDisposable
 
     private static async Task<int> CrewAsync(string name)
     {
-        var crew = await Crew.Create(name, TestContext.Current.CancellationToken);
+        var crew = await Crew.Create(new() { Name = name }, TestContext.Current.CancellationToken);
         return crew.Id;
     }
 }

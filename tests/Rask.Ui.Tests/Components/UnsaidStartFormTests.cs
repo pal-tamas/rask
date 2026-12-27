@@ -44,7 +44,7 @@ public sealed partial class ClubBoat : Aggregate<int>
 }
 
 /// <summary>
-///     A form over a request whose aggregate starts a member where the request cannot say it: the field is drawn empty, a
+///     A form over a request, or over the entry that takes it, whose aggregate starts a member where the request cannot say it: the field is drawn empty, a
 ///     field left alone keeps the aggregate's value, and one the reader emptied is written empty.
 /// </summary>
 [Collection(AggregateEditorCollection.Name)]
@@ -54,11 +54,13 @@ public sealed class UnsaidStartFormTests : IDisposable
 
     public void Dispose() => _store.Dispose();
 
-    [Fact]
-    public async Task A_field_left_alone_is_drawn_empty_and_a_box_ticked_and_both_are_saved_as_the_aggregate_starts_them()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_field_left_alone_is_drawn_empty_and_a_box_ticked_and_both_are_saved_as_the_aggregate_starts_them(bool overEntry)
     {
         await using var database = await StartAsync();
-        var page = Rendered.Render(new ClubBoatForm());
+        var page = Rendered.Render(overEntry ? (Component)new ClubBoatEntryForm() : new ClubBoatForm());
         var (motto, insured) = (page.Find("#motto").Attribute("value"), page.Find("#insured").Attribute("checked"));
 
         await page.On("#name").Change("Triton");
@@ -69,11 +71,13 @@ public sealed class UnsaidStartFormTests : IDisposable
         Assert.Equal([("Triton", "Onward", true)], await BoatsAsync(database));
     }
 
-    [Fact]
-    public async Task A_field_the_reader_emptied_is_tried_and_written_empty()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_field_the_reader_emptied_is_tried_and_written_empty(bool overEntry)
     {
         await using var database = await StartAsync();
-        var page = Rendered.Render(new ClubBoatForm());
+        var page = Rendered.Render(overEntry ? (Component)new ClubBoatEntryForm() : new ClubBoatForm());
 
         await page.On("#name").Change("Triton");
         await page.On("#motto").Change("Homeward");
@@ -89,6 +93,18 @@ public sealed class UnsaidStartFormTests : IDisposable
 
     private Task<TestDatabase> StartAsync() =>
         TestDatabase.Start(o => o.UseSqlite(_store.ConnectionString), cancellationToken: TestContext.Current.CancellationToken);
+
+    // The same fields over the entry itself, whose form hands it a request.
+    private sealed class ClubBoatEntryForm : Component
+    {
+        protected override Component? Render() =>
+            Form.For(ClubBoat.Create)[f => [
+                Ui.Input.Bind(() => f.Name).Label("Name").Id("name"),
+                Ui.Input.Bind(() => f.Motto).Label("Motto").Id("motto"),
+                Input.Bind(() => f.Insured).Id("insured"),
+                Ui.Button.Submit["Save"]
+            ]];
+    }
 
     private sealed class ClubBoatForm : Component
     {

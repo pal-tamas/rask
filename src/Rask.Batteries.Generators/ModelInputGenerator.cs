@@ -31,7 +31,7 @@ namespace Rask.Batteries.Generators;
 public sealed partial class ModelInputGenerator : IIncrementalGenerator
 {
     // The extensions class keeps the name it had beside the retired form model: `ProductModelExtensions`.
-    private const string ExtensionsSuffix = GeneratedModelShape.ModelSuffix + "Extensions";
+    internal const string ExtensionsSuffix = GeneratedModelShape.ModelSuffix + "Extensions";
 
     // What a read-faces-only assembly is marked with, so the generic writes refuse its aggregates.
     private const string ReadFacesOnlyMark = "Rask.Data.ReadFacesOnlyAttribute";

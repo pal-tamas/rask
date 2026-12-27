@@ -24,7 +24,7 @@ public sealed class ChildFormSyncTests : IDisposable
         await using var database = await StartDatabaseAsync();
         var schooner = await StockedAsync("Swift");
 
-        await Schooner.Update(schooner.Id, schooner.Version, "Swift", 2, hogsheads: [], cancellationToken: Token);
+        await Schooner.Update(schooner.Id, schooner.Version, new() { Name = "Swift", Masts = 2, Hogsheads = [] }, Token);
 
         Assert.Empty((await database.Load<Schooner>(schooner.Id, Token))!.Hogsheads);
     }
@@ -35,7 +35,7 @@ public sealed class ChildFormSyncTests : IDisposable
         await using var database = await StartDatabaseAsync();
         var schooner = await StockedAsync("Swift");
 
-        await Schooner.Update(schooner.Id, schooner.Version, "Swifter", 2, cancellationToken: Token);
+        await Schooner.Update(schooner.Id, schooner.Version, new() { Name = "Swifter", Masts = 2 }, Token);
 
         var after = (await database.Load<Schooner>(schooner.Id, Token))!;
         Assert.Equal("Swifter", after.Name);
@@ -54,7 +54,7 @@ public sealed class ChildFormSyncTests : IDisposable
         var theirs = await StockedAsync("Grace");
         var stolen = theirs.Hogsheads.First().Id;
 
-        await Schooner.Update(mine.Id, mine.Version, "Swift", 2, hogsheads: [new HogsheadRow(1, "forged", stolen)], cancellationToken: Token);
+        await Schooner.Update(mine.Id, mine.Version, new() { Name = "Swift", Masts = 2, Hogsheads = [new() { Litres = 1, Contents = "forged", Id = stolen }] }, Token);
 
         var updated = (await database.Load<Schooner>(mine.Id, Token))!;
         var untouched = (await database.Load<Schooner>(theirs.Id, Token))!;
@@ -64,7 +64,7 @@ public sealed class ChildFormSyncTests : IDisposable
     }
 
     private static Task<Schooner> StockedAsync(string name) =>
-        Schooner.Create(name, 2, hogsheads: [new HogsheadRow(40, "Rum"), new HogsheadRow(10, "Water")], cancellationToken: Token);
+        Schooner.Create(new() { Name = name, Masts = 2, Hogsheads = [new() { Litres = 40, Contents = "Rum" }, new() { Litres = 10, Contents = "Water" }] }, Token);
 
     private Task<TestDatabase> StartDatabaseAsync() =>
         TestDatabase.Start(o => o.UseSqlite(_sqlite.ConnectionString));

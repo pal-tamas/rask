@@ -45,21 +45,99 @@ public class DefaultWritesGeneratorTests
         }
         """;
 
+    private const string CreateTaken =
+        "public static async global::System.Threading.Tasks.Task<global::Fleet.Truck> Create(global::Fleet.Truck.CreateRequest request, global::System.Threading.CancellationToken cancellationToken)";
+
     [Fact]
-    public void The_Create_opener_gets_a_flattened_overload_of_the_stored_properties_required_first_that_calls_it()
+    public void The_Create_opener_gets_an_overload_that_takes_a_token_and_none_that_lists_the_requests_members()
     {
         var run = Run(Fleet);
 
         var generated = run.GeneratedSource("Fleet.Truck.Operations");
 
         Assert.Empty(run.GeneratedCompileErrors());
-        Assert.Contains(
-            "public static global::System.Threading.Tasks.Task<global::Fleet.Truck> Create(string plate, int axles, string? note = default, global::System.Guid? depot = default, global::System.Collections.Generic.IEnumerable<global::Fleet.WheelRow>? wheels = default, global::System.Threading.CancellationToken cancellationToken = default)",
-            generated, StringComparison.Ordinal);
-        Assert.Contains("return global::Fleet.Truck.Create(new global::Fleet.Truck.CreateRequest() {", generated, StringComparison.Ordinal);
-        Assert.DoesNotContain(" New(", generated, StringComparison.Ordinal);
+        Assert.Contains(CreateTaken, generated, StringComparison.Ordinal);
+        Assert.Contains("return await global::Fleet.Truck.Create(request).ConfigureAwait(false);", generated, StringComparison.Ordinal);
+        Assert.DoesNotContain(" Create(string plate", generated, StringComparison.Ordinal);
+        Assert.DoesNotContain("public static global::System.Threading.Tasks.Task<global::System.Collections.Generic.IReadOnlyList<global::Rask.Wire.FieldFailure>> DryRun", generated, StringComparison.Ordinal);
         Assert.DoesNotContain("shown", generated, StringComparison.Ordinal);
     }
+
+    // `new()` names no type wherever one request is asked for: past the many form, the aggregate in hand and `x => …`.
+    [Theory]
+    [InlineData("await Truck.Create(new() { Plate = \"ABC\", Axles = 3 });")]
+    [InlineData("await Truck.Create(new() { Plate = \"ABC\", Axles = 3, Note = null, Wheels = [new() { Pressure = 8, Brand = \"Bar\" }] }, ct);")]
+    [InlineData("await Truck.Create([new() { Plate = \"ABC\", Axles = 3 }, new() { Plate = \"DEF\", Axles = 2 }]);")]
+    [InlineData("await Truck.Update(id, new() { Plate = \"ABC\", Axles = 3 });")]
+    [InlineData("await Truck.Update(id, new() { Plate = \"ABC\", Axles = 3 }, ct);")]
+    [InlineData("await Truck.Update(id, version, new() { Plate = \"ABC\", Axles = 3 });")]
+    [InlineData("await Truck.Update(truck, new() { Plate = \"ABC\", Axles = 3 }, ct);")]
+    [InlineData("await Truck.Update(id, t => { });")]
+    [InlineData("await Truck.Update(id, async t => await Task.Yield());")]
+    public void An_entry_takes_a_new_request_without_naming_it(string call)
+    {
+        var run = Run(Fleet + Page(call));
+
+        Assert.Empty(run.GeneratedCompileErrors());
+    }
+
+    [Theory]
+    [InlineData("await Truck.Create(\"ABC\", 3);")]
+    [InlineData("await Truck.Create(plate: \"ABC\", axles: 3, note: null);")]
+    [InlineData("await Truck.Update(id, version, \"ABC\", 3);")]
+    [InlineData("await Truck.Update(id, \"ABC\", 3);")]
+    [InlineData("await Truck.Update(truck, \"ABC\", 3);")]
+    public void An_entry_called_with_the_members_listed_does_not_compile(string call)
+    {
+        var run = Run(Fleet + Page(call));
+
+        Assert.NotEmpty(run.GeneratedCompileErrors());
+    }
+
+    [Fact]
+    public void A_form_hands_the_entry_a_request_its_fields_are_copied_into()
+    {
+        var run = Run(Fleet);
+
+        var forms = run.GeneratedSource("Fleet.Truck.OperationForms");
+
+        Assert.Empty(run.GeneratedCompileErrors());
+        Assert.Contains("global::System.Func<global::Fleet.Truck.CreateRequest, global::System.Threading.CancellationToken, global::System.Threading.Tasks.Task<global::Fleet.Truck>> operation)", forms, StringComparison.Ordinal);
+        Assert.Contains("global::System.Func<global::System.Guid, global::Fleet.Truck.UpdateRequest, global::System.Threading.CancellationToken, global::System.Threading.Tasks.Task<global::Fleet.Truck>> operation, global::System.Guid id)", forms, StringComparison.Ordinal);
+        Assert.Contains("async (input, cancellationToken) => await operation(CreateRequested(input), cancellationToken),", forms, StringComparison.Ordinal);
+        Assert.Contains("async (input, cancellationToken) => await operation(input.Id, UpdateRequested(input), cancellationToken),", forms, StringComparison.Ordinal);
+        Assert.Contains("private static global::Fleet.Truck.UpdateRequest UpdateRequested(TruckInput input) => new() { Version = input.Version, Plate = input.Plate, __Axles = input.Axles, Note = input.Note,", forms, StringComparison.Ordinal);
+        Assert.Contains("static __row => new global::Fleet.Truck.CreateRequest.WheelsRow { __Pressure = __row.Pressure, Brand = __row.Brand, Id = __row.Id }", forms, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void An_opener_of_another_name_is_the_entry_and_what_a_form_is_made_of()
+    {
+        var run = Run(Fleet.Replace("Task<Truck> Create(CreateRequest", "Task<Truck> Launch(CreateRequest", StringComparison.Ordinal) +
+                      Page("await Truck.Launch(new() { Plate = \"ABC\", Axles = 3 }, ct); default(Rask.Core.RaskSeed_Form).For(Truck.Launch);"));
+
+        var generated = run.GeneratedSource("Fleet.Truck.Operations");
+
+        Assert.Empty(run.GeneratedCompileErrors());
+        Assert.DoesNotContain(" Create(", generated, StringComparison.Ordinal);
+    }
+
+    private static string Page(string body) => $$"""
+
+        namespace Fleet
+        {
+            using System.Threading;
+            using Rask.Values;
+
+            public static class Page
+            {
+                public static async Task Run(Guid id, RowVersion version, Truck truck, CancellationToken ct)
+                {
+                    {{body}}
+                }
+            }
+        }
+        """;
 
     [Fact]
     public void The_Create_opener_is_the_entry_of_its_request_so_no_entry_is_generated_over_it()
@@ -77,7 +155,7 @@ public class DefaultWritesGeneratorTests
     }
 
     [Fact]
-    public void The_Update_opener_gets_flattened_and_request_entries_and_its_mapping_writes_the_children_by_id()
+    public void The_Update_opener_gets_request_entries_and_its_mapping_writes_the_children_by_id()
     {
         var run = Run(Fleet);
 
@@ -85,9 +163,8 @@ public class DefaultWritesGeneratorTests
         var forms = run.GeneratedSource("Fleet.Truck.OperationForms");
 
         Assert.Empty(run.GeneratedCompileErrors());
-        Assert.Contains(
-            "public static global::System.Threading.Tasks.Task<global::Fleet.Truck> Update(global::System.Guid id, global::Rask.Values.RowVersion version, string plate, int axles, string? note = default,",
-            generated, StringComparison.Ordinal);
+        Assert.DoesNotContain(" Update(", generated, StringComparison.Ordinal);
+        Assert.Contains("Update(global::Fleet.Truck truck, global::Fleet.Truck.UpdateRequest request,", forms, StringComparison.Ordinal);
         Assert.Contains("aggregate.Update(new global::Fleet.Truck.UpdateRequest() {", generated, StringComparison.Ordinal);
         Assert.Contains("global::Rask.Data.GeneratedModelWrites.Children(__made.Wheels, wheels, static __row => __row.Id,", generated, StringComparison.Ordinal);
         Assert.Contains("Update(global::System.Guid id, global::Fleet.Truck.UpdateRequest request,", forms, StringComparison.Ordinal);
@@ -162,7 +239,7 @@ public class DefaultWritesGeneratorTests
 
         Assert.Empty(run.GeneratedCompileErrors());
         Assert.Contains(
-            "public static global::System.Threading.Tasks.Task<global::Fleet.Van> Update(global::System.Guid id, string plate, global::System.Collections.Generic.IEnumerable<global::Fleet.BenchRow>? benches = default, global::System.Threading.CancellationToken cancellationToken = default)",
+            "internal static void __DefaultUpdate(this global::Fleet.Van __made, string plate, global::System.Collections.Generic.IEnumerable<global::Fleet.BenchRow>? benches)",
             generated, StringComparison.Ordinal);
         Assert.Contains("private static global::Fleet.Bench __Van_Benches_New(global::Fleet.BenchRow __row)", generated, StringComparison.Ordinal);
         Assert.Contains("public sealed record BenchRow(int Seats, global::System.Guid? Id = default);", run.GeneratedSource("Fleet.BenchRow"), StringComparison.Ordinal);

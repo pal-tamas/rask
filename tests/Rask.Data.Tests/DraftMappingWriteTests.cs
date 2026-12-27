@@ -69,7 +69,7 @@ public sealed class DraftMappingWriteTests : IDisposable
     public async Task The_update_request_read_off_the_aggregate_merges_its_rows_by_id_through_the_opener()
     {
         await using var database = await StartDatabaseAsync();
-        var schooner = await Schooner.Create("Swift", 2, hogsheads: [new HogsheadRow(40, "Rum"), new HogsheadRow(10, "Water")], cancellationToken: Token);
+        var schooner = await Schooner.Create(new() { Name = "Swift", Masts = 2, Hogsheads = [new() { Litres = 40, Contents = "Rum" }, new() { Litres = 10, Contents = "Water" }] }, Token);
         var request = await Schooner.UpdateRequest.Of(schooner.Id, Token);
         request.Name = "Swifter";
         request.Hogsheads.Single(static h => h.Contents == "Rum").Litres = 60;
@@ -87,9 +87,9 @@ public sealed class DraftMappingWriteTests : IDisposable
     public async Task The_flattened_Update_with_no_rows_keeps_every_child()
     {
         await using var database = await StartDatabaseAsync();
-        var schooner = await Schooner.Create("Swift", 2, hogsheads: [new HogsheadRow(40, "Rum"), new HogsheadRow(10, "Water")], cancellationToken: Token);
+        var schooner = await Schooner.Create(new() { Name = "Swift", Masts = 2, Hogsheads = [new() { Litres = 40, Contents = "Rum" }, new() { Litres = 10, Contents = "Water" }] }, Token);
 
-        await Schooner.Update(schooner.Id, schooner.Version, "Swifter", 3, cancellationToken: Token);
+        await Schooner.Update(schooner.Id, schooner.Version, new() { Name = "Swifter", Masts = 3 }, Token);
 
         var stored = (await database.Load<Schooner>(schooner.Id, Token))!;
         Assert.Equal(("Swifter", 3), (stored.Name, stored.Masts));

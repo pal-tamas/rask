@@ -48,7 +48,7 @@ public sealed class CompositeFormTests : IAsyncLifetime
         var teaors = new List<int>();
         foreach (var code in new[] { "0111", "0112", "0113", "0114" })
         {
-            teaors.Add((await Teaor.Create(code, TestContext.Current.CancellationToken)).Id);
+            teaors.Add((await Teaor.Create(new() { Code = code }, TestContext.Current.CancellationToken)).Id);
         }
 
         _teaors = [.. teaors];
@@ -197,8 +197,8 @@ public sealed class CompositeFormTests : IAsyncLifetime
         {
             refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => Db.Transaction(async () =>
             {
-                await Company.Update(first.Id, "First", activityIds: [_teaors[3]], cancellationToken: TestContext.Current.CancellationToken);
-                await Company.Update(second.Id, "Second", activityIds: [99_999], cancellationToken: TestContext.Current.CancellationToken);
+                await Company.Update(first.Id, new() { Name = "First", ActivityIds = [_teaors[3]] }, TestContext.Current.CancellationToken);
+                await Company.Update(second.Id, new() { Name = "Second", ActivityIds = [99_999] }, TestContext.Current.CancellationToken);
             }, cancellationToken: TestContext.Current.CancellationToken));
         }
 
@@ -211,7 +211,7 @@ public sealed class CompositeFormTests : IAsyncLifetime
     {
         using (TenantInFlight.Use(tenant))
         {
-            return await Company.Create(name, activityIds: activityIds, cancellationToken: TestContext.Current.CancellationToken);
+            return await Company.Create(new() { Name = name, ActivityIds = [.. activityIds] }, TestContext.Current.CancellationToken);
         }
     }
 
@@ -220,7 +220,7 @@ public sealed class CompositeFormTests : IAsyncLifetime
     {
         using (TenantInFlight.Use(tenant))
         {
-            await Company.Update(id, "Acme", activityIds: activityIds, cancellationToken: TestContext.Current.CancellationToken);
+            await Company.Update(id, new() { Name = "Acme", ActivityIds = [.. activityIds] }, TestContext.Current.CancellationToken);
         }
     }
 

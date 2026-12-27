@@ -34,7 +34,7 @@ public sealed class UpdateFormFillTests : IDisposable
     public async Task The_Update_form_starts_with_the_nullable_id_and_number_the_aggregate_holds()
     {
         await using var database = await StartDatabaseAsync();
-        var terminal = await Terminal.Create("East", Token);
+        var terminal = await Terminal.Create(new() { Name = "East" }, Token);
         var dinghy = await Dinghy.Create("Tern", Token);
         await Dinghy.Update(dinghy.Id, dinghy.Version, "Tern", terminal.Id, 2, Token);
 

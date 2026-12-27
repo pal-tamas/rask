@@ -154,7 +154,7 @@ public sealed class BaseRecordValueObjectTests : IDisposable
         var token = TestContext.Current.CancellationToken;
         var entity = database.Context.Model.FindEntityType(typeof(Ladder))!;
 
-        var created = await Ladder.Create(RigRank.Create(2), RigSeats.Create(4), token);
+        var created = await Ladder.Create(new() { Rank = 2, Seats = 4 }, token);
         var made = Assert.ThrowsAny<UnprocessableContent>(() => RigRank.Create(0, "Rank"));
 
         Assert.Equal(typeof(int), entity.FindProperty(nameof(Ladder.Rank))!.GetValueConverter()!.ProviderClrType);
@@ -181,7 +181,7 @@ public sealed class BaseRecordValueObjectTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
 
-        var created = await Notebook.Create(RigNote.Create("   "), TestContext.Current.CancellationToken);
+        var created = await Notebook.Create(new() { Note = "   " }, TestContext.Current.CancellationToken);
 
         Assert.Equal("", (await database.Load<Notebook>(created.Id, TestContext.Current.CancellationToken))!.Note.Value);
     }
@@ -250,9 +250,9 @@ public sealed class BaseRecordValueObjectTests : IDisposable
         var created = Tankyard.Of("Yard");
         await created.Save(cancellationToken: token);
 
-        await Tankyard.Update(created.Id, "Yard", RigStart.Create(new DateTime(2026, 3, 1), RigQuantity.Create(50m)), token);
+        await Tankyard.Update(created.Id, new() { Name = "Yard", Start = new() { Date = new DateTime(2026, 3, 1), Quantity = 50m } }, token);
         var opened = await database.Load<Tankyard>(created.Id, token);
-        await Tankyard.Update(created.Id, "Yard", cancellationToken: token);
+        await Tankyard.Update(created.Id, new() { Name = "Yard" }, token);
         var closed = await database.Load<Tankyard>(created.Id, token);
         var row = await Tankyard.Where(t => t.Id == created.Id).First(token);
 

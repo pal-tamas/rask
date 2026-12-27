@@ -60,7 +60,7 @@ public sealed class UiAggregateEditorLockedTests : IDisposable
     public async Task A_member_whose_rule_does_not_admit_the_user_is_shown_read_only_and_the_save_keeps_it()
     {
         await using var database = await StartAsync();
-        var deckhand = await Deckhand.Create("Ishmael", 2, Token);
+        var deckhand = await Deckhand.Create(new() { Name = "Ishmael", Watch = 2 }, Token);
         using var sailor = Current.UsePrincipal(Signed("Sailor"));
         var page = Rendered.Visit($"{List}/{deckhand.Id}/edit");
 
@@ -78,7 +78,7 @@ public sealed class UiAggregateEditorLockedTests : IDisposable
     public async Task A_member_whose_rule_admits_the_user_is_edited_as_any_other()
     {
         await using var database = await StartAsync();
-        var deckhand = await Deckhand.Create("Ishmael", 2, Token);
+        var deckhand = await Deckhand.Create(new() { Name = "Ishmael", Watch = 2 }, Token);
 
         using var bosun = Current.UsePrincipal(Signed("Bosun"));
         var page = Rendered.Visit($"{List}/{deckhand.Id}/edit");
@@ -91,7 +91,7 @@ public sealed class UiAggregateEditorLockedTests : IDisposable
     public async Task An_aggregate_that_declares_no_public_Delete_has_an_editor_with_no_Delete()
     {
         await using var database = await StartAsync();
-        var deckhand = await Deckhand.Create("Ishmael", 2, Token);
+        var deckhand = await Deckhand.Create(new() { Name = "Ishmael", Watch = 2 }, Token);
 
         using var bosun = Current.UsePrincipal(Signed("Bosun"));
         var page = Rendered.Visit($"{List}/{deckhand.Id}/edit");

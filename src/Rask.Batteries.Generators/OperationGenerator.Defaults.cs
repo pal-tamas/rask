@@ -12,9 +12,8 @@ namespace Rask.Batteries.Generators;
 // The writes an aggregate opens with a draft: `public static Task<Product> Create(CreateRequest r) => Create<Product>(r);`
 // and `public void Update(UpdateRequest r) => base.Update(r);`. Each is mapped here from what the aggregate stores — one
 // value per stored property, a BelongsTo as the id it holds, children with fields of their own as a list of rows of a
-// generated `{Child}Row`, links as the list of ids they name — and the entries beside the opener are generated: the
-// flattened `X.Create(name, price)` that builds the CreateRequest and calls the opener, the same over many rows, the dry run, Form.For,
-// and `X.Update(id, version, …)` over the update. Nothing is generated for an aggregate that opens no write: there is no
+// generated `{Child}Row`, links as the list of ids they name — and the entries beside the opener are generated, each taking
+// the request: `X.Create(request, token)`, `X.Create(rows)`, `X.Update(id, version, request)`, the dry run, Form.For. Nothing is generated for an aggregate that opens no write: there is no
 // default Create any more. The update half of each input (OnUpdate) is also the app's user's, whose account entry writes
 // its own members.
 public sealed partial class OperationGenerator
@@ -288,8 +287,8 @@ public sealed partial class OperationGenerator
     private static bool Clashes(List<DefaultInput> inputs, string[] taken) =>
         inputs.Exists(i => taken.Contains(i.Value.Name, StringComparer.Ordinal));
 
-    // `private static Supply __Create0(Supply? __type, …)`: what the flattened entry, New, the dry run and the request's
-    // mapping build a new one with — made empty, keyed, and every value written but one a request says nothing set
+    // `private static Supply __Create0(Supply? __type, …)`: what the dry run and the request's mapping
+    // build a new one with — made empty, keyed, and every value written but one a request says nothing set
     // (`__unset_Note: true`), which stays where its initializer put it.
     private static void AppendDefaultCreate(StringBuilder s, string fqn, DefaultBuilder builder, List<DefaultInput> inputs, string name)
     {

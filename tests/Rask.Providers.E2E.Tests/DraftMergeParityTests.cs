@@ -56,7 +56,7 @@ public abstract class DraftMergeParityTests(ProviderLeg leg) : ParityTests<Draft
 
         await OnTheSurface(async () =>
         {
-            var xebec = await Xebec.Create("Corsair", [new PannierRow("Salt", 10), new PannierRow("Silk", 3)], Ct);
+            var xebec = await Xebec.Create(new() { Name = "Corsair", Panniers = [new() { Goods = "Salt", Weight = 10 }, new() { Goods = "Silk", Weight = 3 }] }, Ct);
             var request = await Xebec.UpdateRequest.Of(xebec.Id, Ct);
             request.Panniers.Single(static p => p.Goods == "Salt").Weight = 12;
             request.Panniers.RemoveAll(static p => p.Goods == "Silk");
@@ -77,8 +77,8 @@ public abstract class DraftMergeParityTests(ProviderLeg leg) : ParityTests<Draft
 
         await OnTheSurface(async () =>
         {
-            var xebec = await Xebec.Create("Corsair", [new PannierRow("Salt", 10), new PannierRow("Silk", 3)], Ct);
-            return await Xebec.Update(xebec.Id, xebec.Version, "Privateer", cancellationToken: Ct);
+            var xebec = await Xebec.Create(new() { Name = "Corsair", Panniers = [new() { Goods = "Salt", Weight = 10 }, new() { Goods = "Silk", Weight = 3 }] }, Ct);
+            return await Xebec.Update(xebec.Id, xebec.Version, new() { Name = "Privateer" }, Ct);
         });
 
         await using var db = Open();

@@ -541,7 +541,7 @@ public partial class TankPistols : Migration
 ## A whole list of children
 
 `base.Update(draft)` — the body of the `public void Update(UpdateRequest r) => base.Update(r);` one-liner — is the one write of a whole list of children: it takes them as
-rows of a generated `{Child}Row`, writes a row naming a child's `Id` onto that child, adds a row with none (made of the
+rows — the request's own (`Supply.UpdateRequest.PartsRow`), or in a draft of your own the generated `{Child}Row` — writes a row naming a child's `Id` onto that child, adds a row with none (made of the
 row alone — the collection sets the parent), and lets go of a child no row names
 ([children made from a form's rows](domain.md#children)). There is no public `Set` and no sync to write it by hand: a
 member holding children assigned in a method, or a child list written by hand around `base.Update(draft)`, is
@@ -558,7 +558,7 @@ public sealed partial class Supply : Aggregate<SupplyId>
     public void Spare(SupplyPart part) => Parts.Add(part);   // ✓ one child, a verb of the aggregate
 }
 
-await Supply.Update(id, version, …, parts: [new SupplyPartRow(…, Id: kept), new SupplyPartRow(…)]);   // ✓ the whole list
+await Supply.Update(id, version, new() { …, Parts = [new() { …, Id = kept }, new() { … }] });   // ✓ the whole list
 ```
 
 The generated `Update` never takes the `TenantId` — the tenant in flight's — nor a getter (`Shown => …`, a computed
@@ -587,7 +587,7 @@ public sealed partial class Brig : Aggregate<BrigId>
     public decimal Pay { get; private set; }
 }
 
-await Brig.Update(id, version, "Walrus", 99);   // a sailor: Name written, Pay kept; a purser: both written
+await Brig.Update(id, version, new() { Name = "Walrus", Pay = 99 });   // a sailor: Name written, Pay kept; a purser: both written
 ```
 
 It is the generated `Update`'s — the editor's `Form.For(Brig.Update, id)` and the entry — and asks the roles and the

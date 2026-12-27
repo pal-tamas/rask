@@ -64,7 +64,7 @@ public sealed class GeneratedModelOverrideTests : IDisposable
         await using var database = await StartDatabaseAsync();
         var created = await Ticket.Create("scanner", urgent: false, TestContext.Current.CancellationToken);
 
-        await Ticket.Update(created.Id, created.Version, created.Title, urgent: true, cancellationToken: TestContext.Current.CancellationToken);
+        await Ticket.Update(created.Id, created.Version, new() { Title = created.Title, Urgent = true }, TestContext.Current.CancellationToken);
 
         Assert.True((await database.Load<Ticket>(created.Id, TestContext.Current.CancellationToken))!.Urgent);
     }

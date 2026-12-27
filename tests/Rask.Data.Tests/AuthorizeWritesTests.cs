@@ -26,8 +26,8 @@ public sealed class AuthorizeWritesTests : IDisposable
 
         using var signedIn = Current.UsePrincipal(Signed("Sailor"));
 
-        await Assert.ThrowsAnyAsync<Forbidden>(() => Lantern.Create("Pier", 1, Token));
-        await Assert.ThrowsAnyAsync<Forbidden>(() => Lantern.Update(lantern.Id, new RowVersion(1), "Pier", 1, Token));
+        await Assert.ThrowsAnyAsync<Forbidden>(() => Lantern.Create(new() { Name = "Pier", Hours = 1 }, Token));
+        await Assert.ThrowsAnyAsync<Forbidden>(() => Lantern.Update(lantern.Id, new RowVersion(1), new() { Name = "Pier", Hours = 1 }, Token));
         await Assert.ThrowsAnyAsync<Forbidden>(() => Lantern.Polish(lantern.Id, new RowVersion(1), Token));
         await Assert.ThrowsAnyAsync<Forbidden>(() => Lantern.Delete(lantern.Id, new RowVersion(1), Token));
         Assert.Equal(("Harbour", 0), await StoredAsync(database, lantern.Id));
@@ -38,7 +38,7 @@ public sealed class AuthorizeWritesTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
         var lantern = await KeptAsync();
-        var pier = await GeneratedDrafts.Unsaved(() => Lantern.Create("Pier", 1));
+        var pier = await GeneratedDrafts.Unsaved(() => Lantern.Create(new() { Name = "Pier", Hours = 1 }));
         var applied = false;
 
         using var signedIn = Current.UsePrincipal(Signed("Sailor"));
@@ -65,7 +65,7 @@ public sealed class AuthorizeWritesTests : IDisposable
         using var signedIn = Current.UsePrincipal(Signed("Keeper"));
         await Lantern.Polish(lantern.Id, new RowVersion(1), Token);
         await Lantern.Update(lantern.Id, l => l.Light(3), version: new RowVersion(2), cancellationToken: Token);
-        var pier = await GeneratedDrafts.Unsaved(() => Lantern.Create("Pier", 1));
+        var pier = await GeneratedDrafts.Unsaved(() => Lantern.Create(new() { Name = "Pier", Hours = 1 }));
         await pier.Save(cancellationToken: Token);
         await Lantern.Delete(pier.Id, cancellationToken: Token);
 
@@ -129,16 +129,16 @@ public sealed class AuthorizeWritesTests : IDisposable
     public async Task An_authorize_on_an_interface_closes_every_write_of_an_aggregate_that_carries_it()
     {
         await using var database = await StartDatabaseAsync();
-        var green = await GeneratedDrafts.Unsaved(() => Buoy.Create("Green"));
+        var green = await GeneratedDrafts.Unsaved(() => Buoy.Create(new() { Name = "Green" }));
 
         using (Current.UsePrincipal(Signed("Sailor")))
         {
-            await Assert.ThrowsAnyAsync<Forbidden>(() => Buoy.Create("Red", Token));
+            await Assert.ThrowsAnyAsync<Forbidden>(() => Buoy.Create(new() { Name = "Red" }, Token));
             await Assert.ThrowsAnyAsync<Forbidden>(() => green.Save(cancellationToken: Token));
         }
 
         using var signedIn = Current.UsePrincipal(Signed("Harbourmaster"));
-        var buoy = await Buoy.Create("Red", Token);
+        var buoy = await Buoy.Create(new() { Name = "Red" }, Token);
 
         Assert.NotNull(await database.Load<Buoy>(buoy.Id, Token));
     }
@@ -248,7 +248,7 @@ public sealed class AuthorizeWritesTests : IDisposable
     private static async Task<Lantern> KeptAsync()
     {
         using var keeper = Current.UsePrincipal(Signed("Keeper"));
-        return await Lantern.Create("Harbour", 0, Token);
+        return await Lantern.Create(new() { Name = "Harbour", Hours = 0 }, Token);
     }
 
     private static async Task<(string Name, int Hours)> StoredAsync(TestDatabase database, Guid id)

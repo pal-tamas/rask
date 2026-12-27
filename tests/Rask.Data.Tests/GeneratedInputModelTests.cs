@@ -48,7 +48,7 @@ public sealed class GeneratedInputModelTests : IDisposable
         TestDatabase.Start(o => o.UseSqlite(_sqlite.ConnectionString), _clock);
 
     private static Task<Invoice> CreateMarch(string? note = null) =>
-        Invoice.Create(title: "March", balance: 120.5m, total: new InvoiceTotal(99m, "HUF"), views: 0, note: note, cancellationToken: Ct);
+        Invoice.Create(new() { Title = "March", Balance = 120.5m, Total = new InvoiceTotal(99m, "HUF"), Views = 0, Note = note }, Ct);
 
     // ---- create -------------------------------------------------------------------------------------
 
@@ -88,8 +88,7 @@ public sealed class GeneratedInputModelTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
 
-        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => Invoice.Create(
-            title: new string('x', 41), balance: 1m, total: new InvoiceTotal(1m, "EUR"), views: 0, cancellationToken: Ct));
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => Invoice.Create(new() { Title = new string('x', 41), Balance = 1m, Total = new InvoiceTotal(1m, "EUR"), Views = 0 }, Ct));
 
         Assert.Equal(["Title"], Assert.Single(refused.Failures).Fields);
         Assert.Equal(0, await Invoice.Count(Ct));
@@ -99,7 +98,7 @@ public sealed class GeneratedInputModelTests : IDisposable
     public async Task A_new_aggregate_saved_is_inserted_as_it_was_made()
     {
         await using var database = await StartDatabaseAsync();
-        var draft = await GeneratedDrafts.Unsaved(() => Invoice.Create(title: "Built", balance: 1m, total: new InvoiceTotal(1m, "EUR"), views: 0));
+        var draft = await GeneratedDrafts.Unsaved(() => Invoice.Create(new() { Title = "Built", Balance = 1m, Total = new InvoiceTotal(1m, "EUR"), Views = 0 }));
 
         await draft.Save(cancellationToken: Ct);
 
@@ -115,8 +114,7 @@ public sealed class GeneratedInputModelTests : IDisposable
         await using var database = await StartDatabaseAsync();
         var created = await CreateMarch();
 
-        await Invoice.Update(
-            created.Id, created.Version, title: "April", balance: 120.5m, total: new InvoiceTotal(150m, "HUF"), views: 0, cancellationToken: Ct);
+        await Invoice.Update(created.Id, created.Version, new() { Title = "April", Balance = 120.5m, Total = new InvoiceTotal(150m, "HUF"), Views = 0 }, Ct);
 
         var stored = await database.Load<Invoice>(created.Id, Ct);
         Assert.Equal("April", stored!.Title);
@@ -130,8 +128,7 @@ public sealed class GeneratedInputModelTests : IDisposable
         await using var database = await StartDatabaseAsync();
         var created = await CreateMarch(note: "net 30");
 
-        await Invoice.Update(
-            created.Id, created.Version, title: "March", balance: 120.5m, total: new InvoiceTotal(99m, "HUF"), views: 0, note: null, cancellationToken: Ct);
+        await Invoice.Update(created.Id, created.Version, new() { Title = "March", Balance = 120.5m, Total = new InvoiceTotal(99m, "HUF"), Views = 0, Note = null }, Ct);
 
         var stored = (await database.Load<Invoice>(created.Id, Ct))!;
         Assert.Null(stored.Note);
@@ -143,9 +140,9 @@ public sealed class GeneratedInputModelTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
         var created = await CreateMarch();
-        await Invoice.Update(created.Id, new RowVersion(1), title: "First", balance: 120.5m, total: new InvoiceTotal(99m, "HUF"), views: 0, cancellationToken: Ct);
+        await Invoice.Update(created.Id, new RowVersion(1), new() { Title = "First", Balance = 120.5m, Total = new InvoiceTotal(99m, "HUF"), Views = 0 }, Ct);
 
-        var stale = Invoice.Update(created.Id, new RowVersion(1), title: "Second", balance: 120.5m, total: new InvoiceTotal(99m, "HUF"), views: 0, cancellationToken: Ct);
+        var stale = Invoice.Update(created.Id, new RowVersion(1), new() { Title = "Second", Balance = 120.5m, Total = new InvoiceTotal(99m, "HUF"), Views = 0 }, Ct);
 
         await Assert.ThrowsAsync<Stale>(() => stale);
         Assert.Equal("First", (await database.Load<Invoice>(created.Id, Ct))!.Title);
@@ -171,8 +168,7 @@ public sealed class GeneratedInputModelTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
 
-        await Assert.ThrowsAnyAsync<NotFound>(() => Invoice.Update(
-            Guid.NewGuid(), new RowVersion(1), title: "March", balance: 1m, total: new InvoiceTotal(1m, "EUR"), views: 0, cancellationToken: Ct));
+        await Assert.ThrowsAnyAsync<NotFound>(() => Invoice.Update(Guid.NewGuid(), new RowVersion(1), new() { Title = "March", Balance = 1m, Total = new InvoiceTotal(1m, "EUR"), Views = 0 }, Ct));
         await Assert.ThrowsAnyAsync<NotFound>(() => Invoice.Update(Guid.NewGuid(), i => i.Viewed(), cancellationToken: Ct));
     }
 
@@ -215,7 +211,7 @@ public sealed class GeneratedInputModelTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
         var db = database.Context;
-        var created = await GeneratedDrafts.Unsaved(() => Invoice.Create(title: "March", balance: 1m, total: new InvoiceTotal(1m, "EUR"), views: 0));
+        var created = await GeneratedDrafts.Unsaved(() => Invoice.Create(new() { Title = "March", Balance = 1m, Total = new InvoiceTotal(1m, "EUR"), Views = 0 }));
         db.Add(created);
         await db.SaveChangesAsync(Ct);
 
@@ -244,7 +240,7 @@ public sealed class GeneratedInputModelTests : IDisposable
 
         // Two aggregates changed together, with no BeginTransactionAsync anywhere: one SaveChangesAsync
         // already IS one transaction, which is the whole point of `db:` not saving on its own.
-        var placed = await GeneratedDrafts.Unsaved(() => Invoice.Create(title: "Placed", balance: 1m, total: new InvoiceTotal(1m, "EUR"), views: 0));
+        var placed = await GeneratedDrafts.Unsaved(() => Invoice.Create(new() { Title = "Placed", Balance = 1m, Total = new InvoiceTotal(1m, "EUR"), Views = 0 }));
         db.Add(placed);
         await Invoice.Update(kept.Id, invoice => invoice.Viewed(), db: db, cancellationToken: Ct);
 

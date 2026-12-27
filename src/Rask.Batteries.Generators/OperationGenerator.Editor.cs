@@ -154,7 +154,7 @@ public sealed partial class OperationGenerator
         if (editor.Shared)
         {
             s.Append("                static () => ").Append(forms).Append(".For(default(global::Rask.Core.RaskSeed_Form), ")
-                .Append(aggregate.FullyQualifiedName).Append('.').Append(editor.Create).AppendLine("),");
+                .Append(aggregate.FullyQualifiedName).Append('.').Append(CreateEntry(aggregate, editor)).AppendLine("),");
             s.Append("                static id => ").Append(forms).Append(".For(default(global::Rask.Core.RaskSeed_Form), ")
                 .Append(aggregate.FullyQualifiedName).Append('.').Append(editor.Update).AppendLine(", id),");
         }

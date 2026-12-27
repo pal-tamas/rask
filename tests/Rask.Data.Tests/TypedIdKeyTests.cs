@@ -51,8 +51,8 @@ public sealed class TypedIdKeyTests : IDisposable
     public async Task An_int_typed_id_key_is_numbered_by_the_store_on_insert()
     {
         await using var database = await StartDatabaseAsync();
-        var north = await GeneratedDrafts.Unsaved(() => Terminal.Create("North"));
-        var south = await GeneratedDrafts.Unsaved(() => Terminal.Create("South"));
+        var north = await GeneratedDrafts.Unsaved(() => Terminal.Create(new() { Name = "North" }));
+        var south = await GeneratedDrafts.Unsaved(() => Terminal.Create(new() { Name = "South" }));
 
         database.Context.AddRange(north, south);
         await database.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
@@ -67,7 +67,7 @@ public sealed class TypedIdKeyTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
 
-        var terminal = await Terminal.Create("East", TestContext.Current.CancellationToken);
+        var terminal = await Terminal.Create(new() { Name = "East" }, TestContext.Current.CancellationToken);
 
         Assert.True(terminal.Id.Value > 0);
     }
@@ -88,7 +88,7 @@ public sealed class TypedIdKeyTests : IDisposable
     public async Task A_Guid_typed_id_in_a_text_column_is_written_lower_case_and_read_back()
     {
         await using var database = await StartDatabaseAsync();
-        var terminal = await GeneratedDrafts.Unsaved(() => Terminal.Create("West"));
+        var terminal = await GeneratedDrafts.Unsaved(() => Terminal.Create(new() { Name = "West" }));
         database.Context.Add(terminal);
         await database.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
         var barrel = Barrel.At(terminal.Id);
@@ -107,8 +107,8 @@ public sealed class TypedIdKeyTests : IDisposable
     public async Task A_typed_id_another_aggregate_is_keyed_by_reads_back_typed_and_joins()
     {
         await using var database = await StartDatabaseAsync();
-        var north = await GeneratedDrafts.Unsaved(() => Terminal.Create("North"));
-        var south = await GeneratedDrafts.Unsaved(() => Terminal.Create("South"));
+        var north = await GeneratedDrafts.Unsaved(() => Terminal.Create(new() { Name = "North" }));
+        var south = await GeneratedDrafts.Unsaved(() => Terminal.Create(new() { Name = "South" }));
         database.Context.AddRange(north, south);
         await database.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
         var spared = Barrel.At(north.Id);

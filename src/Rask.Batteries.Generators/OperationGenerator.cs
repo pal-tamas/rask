@@ -794,7 +794,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
     }
 
     // A factory's entries: a public opener is its own entry, so beside it only what Form.For and a form's rules ask, and the
-    // same over many rows; a synthesized Create gets the flattened entry, its dry run, and many for each opener of its request.
+    // same over many rows — for each opener of the generated request (OperationGenerator.RequestEntries.cs) as for one of its own.
     private static void AppendFactoryEntries(StringBuilder s, OperatedAggregate aggregate, Operation operation, int index)
     {
         if (operation is { Synthesized: false, Opener: not null })
@@ -809,34 +809,29 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
             return;
         }
 
-        var accessor = AccessorName(operation, index);
-        if (operation.Opener is not null && RequestReady(aggregate, operation))
-        {
-            AppendRequestedCreate(s, aggregate, operation, accessor);
-        }
-        else
-        {
-            AppendFactoryEntry(s, aggregate, operation, accessor);
-        }
-
-        AppendFactoryDryRun(s, aggregate, operation, accessor);
-        if (operation is { Synthesized: true, Account: false } && RequestReady(aggregate, operation))
+        AppendFactoryDryRun(s, aggregate, operation, AccessorName(operation, index));
+        if (RequestReady(aggregate, operation))
         {
             foreach (var opener in aggregate.Many.RequestOpeners)
             {
+                AppendCancelledCreate(s, aggregate, opener, RequestName(aggregate, operation));
                 AppendMany(s, "    ", aggregate, opener, RequestName(aggregate, operation));
             }
         }
     }
 
     // A step's entries: by id and version, on the aggregate in hand, without a version for a system actor, and its dry run.
+    // The mapped Update's take its request and are written beside it (AppendRequestMembers): here only its dry run.
     private static void AppendStepEntries(StringBuilder s, OperatedAggregate aggregate, Operation operation)
     {
-        AppendEntry(s, aggregate, operation);
-        AppendAggregateEntry(s, aggregate, operation);
-        if (operation.Unversioned)
+        if (!TakesRequest(operation))
         {
-            AppendUnversionedEntry(s, aggregate, operation);
+            AppendEntry(s, aggregate, operation);
+            AppendAggregateEntry(s, aggregate, operation);
+            if (operation.Unversioned)
+            {
+                AppendUnversionedEntry(s, aggregate, operation);
+            }
         }
 
         AppendDryRun(s, aggregate, operation);
@@ -1192,26 +1187,6 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         operation.Call.Replace("{0}", OperationsClass(aggregate) + "." + accessor + "(null" +
                                       string.Concat(operation.Parameters.Select(static p => ", " + p.Name)) + ")");
 
-    private static void AppendFactoryEntry(StringBuilder s, OperatedAggregate aggregate, Operation operation, string accessor)
-    {
-        var call = FactoryCall(aggregate, operation, accessor);
-
-        s.Append("    /// <summary>Builds a new <c>").Append(aggregate.Name).Append("</c> with <c>").Append(operation.Name)
-            .AppendLine("(…)</c> and saves it — its rules asked — in one transaction.</summary>");
-        AppendParameterDocs(s, operation);
-        s.AppendLine("    /// <param name=\"cancellationToken\">Cancels the operation.</param>");
-        s.AppendLine("    /// <returns>The saved aggregate, its id and version set, once committed: <c>Save()</c> it again after a step of its own.</returns>");
-        s.Append("    [global::System.CodeDom.Compiler.GeneratedCode(\"").Append(Tool).AppendLine("\", \"1\")]");
-        s.Append("    public static ").Append(TaskFqn).Append('<').Append(aggregate.FullyQualifiedName).Append("> ").Append(operation.Name).Append('(');
-        AppendParameters(s, operation);
-        s.AppendLine("global::System.Threading.CancellationToken cancellationToken = default) =>");
-        s.Append("        global::Rask.Data.GeneratedOperations.Build<").Append(aggregate.FullyQualifiedName)
-            .Append(">(\"").Append(operation.Name).Append("\", ").Append(RuleReference(aggregate, operation.Rule))
-            .Append(", ").Append(CodeText.LiteralOrNull(operation.ManyAggregates))
-            .Append(", () => ").Append(call).Append(GivenArgument(operation)).AppendLine(", cancellationToken);");
-        s.AppendLine();
-    }
-
     // A parameter as the entry hands it on: a kept one is the form's Change applied over what is stored.
     private static string FinalArgument(OperationParameter p)
     {
@@ -1314,7 +1289,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         s.AppendLine("    /// <param name=\"cancellationToken\">Cancels the try.</param>");
         s.AppendLine("    /// <returns>Every failure under the field it names; empty when the operation would go through.</returns>");
         AppendHidden(s);
-        s.Append("    public static ").Append(FailuresTask).Append(" DryRun").Append(operation.Name).Append('(')
+        s.Append(DryRunAccess(operation)).Append(FailuresTask).Append(" DryRun").Append(operation.Name).Append('(')
             .Append(aggregate.IdType).Append(" id, ");
         if (checks)
         {
@@ -1339,7 +1314,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         s.AppendLine("    /// <param name=\"cancellationToken\">Cancels the try.</param>");
         s.AppendLine("    /// <returns>Every failure under the field it names; empty when the factory would go through.</returns>");
         AppendHidden(s);
-        s.Append("    public static ").Append(FailuresTask).Append(" DryRun").Append(operation.Name).Append('(');
+        s.Append(DryRunAccess(operation)).Append(FailuresTask).Append(" DryRun").Append(operation.Name).Append('(');
         AppendParameters(s, operation);
         s.AppendLine("global::System.Threading.CancellationToken cancellationToken = default) =>");
         s.Append("        global::Rask.Data.GeneratedOperations.TryBuild<").Append(aggregate.FullyQualifiedName)

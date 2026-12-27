@@ -53,7 +53,7 @@ public sealed class OpenerWriteTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
 
-        var felucca = await Felucca.Create("Plain", cancellationToken: Token);
+        var felucca = await Felucca.Create(new() { Name = "Plain" }, Token);
 
         var stored = await database.Load<Felucca>(felucca.Id, Token);
         Assert.Equal(("Plain", "before"), (stored!.Name, stored.Author));

@@ -420,6 +420,19 @@ public sealed partial class OperationGenerator
         }
 
         var parameters = new List<(string Type, string Name)>();
+        if (TakesRequest(operation))
+        {
+            // The mapped Create and Update are handed the request the form's fields are copied into; its Version is the form's.
+            if (!operation.Factory)
+            {
+                parameters.Add((aggregate.IdType, "id"));
+            }
+
+            parameters.Add((RequestName(aggregate, operation), "request"));
+            parameters.Add((TokenFqn, "cancellationToken"));
+            return parameters;
+        }
+
         if (!operation.Factory)
         {
             parameters.Add((aggregate.IdType, "id"));
@@ -546,6 +559,7 @@ public sealed partial class OperationGenerator
         }
 
         s.AppendLine("}");
+        AppendModelEntries(s, aggregate, requested);
         return s.ToString();
     }
 
@@ -565,6 +579,10 @@ public sealed partial class OperationGenerator
             AppendReader(s, aggregate, operation);
             AppendShapesAndRequired(s, operation);
             AppendRules(s, aggregate, operation);
+            if (TakesRequest(operation))
+            {
+                AppendInputRequest(s, aggregate, operation);
+            }
         }
 
         // A request written alone has no form, but its members are told their shapes and which must be filled as a form's are.
@@ -603,6 +621,12 @@ public sealed partial class OperationGenerator
             if (EntryDelegate(aggregate, operation) is not { } entry)
             {
                 unformed.Add(new Unformed(aggregate.Name, operation.Name, WhyUnformed(operation), operation.Location));
+                continue;
+            }
+
+            // A request that cannot be written is RASK353's or RASK361's to say; there is nothing a form could hand over.
+            if (TakesRequest(operation) && !RequestReady(aggregate, operation))
+            {
                 continue;
             }
 
@@ -821,10 +845,13 @@ public sealed partial class OperationGenerator
         s.Append(aggregate.Accessibility).Append(" sealed class ").AppendLine(input);
         s.AppendLine("{");
         AppendInputStarts(s, aggregate, operation, input);
+        var unsaid = UnsaidInputs(aggregate, operation);
         foreach (var parameter in operation.Parameters)
         {
             var field = HeldField(parameter)!;
-            AppendProperty(s, "    ", field, "What <c>" + operation.Name + "</c> is given as <c>" + parameter.Name.TrimStart('@') + "</c>.");
+            field = field with { Unsaid = unsaid.Contains(field.Property) };
+            AppendProperty(s, "    ", field, "What <c>" + operation.Name + "</c> is given as <c>" + parameter.Name.TrimStart('@') + "</c>.", FlagOf(field, touched: false));
+            AppendSetFlag(s, "    ", field);
             if (field.Clearable)
             {
                 s.Append("    /// <summary>Whether <c>").Append(field.Property).AppendLine("</c> is to be cleared on save rather than kept: the × in its field.</summary>");
@@ -845,7 +872,7 @@ public sealed partial class OperationGenerator
         {
             if (field.Group is { } group)
             {
-                AppendNested(s, group.Model, "The fields of <c>" + field.Property + "</c>: one per member of the value object.", group.Members);
+                AppendNested(s, group.Model, "The fields of <c>" + field.Property + "</c>: one per member of the value object.", group.Members, unsaid.Contains(field.Property));
             }
             else if (field.Rows is { } rows)
             {
@@ -947,7 +974,15 @@ public sealed partial class OperationGenerator
         s.Append("            global::Rask.Core.Forms.OperationForms.Of<").Append(input).AppendLine(">(");
         s.Append("                ").Append(operation.Factory ? "null" : "id").AppendLine(",");
         AppendLoad(s, operation, input);
-        AppendSubmit(s, aggregate, operation, marked);
+        if (TakesRequest(operation))
+        {
+            AppendRequestSubmit(s, operation);
+        }
+        else
+        {
+            AppendSubmit(s, aggregate, operation, marked);
+        }
+
         s.Append("                static () => global::Rask.Data.GeneratedOperations.Admits(").Append(RuleReference(aggregate, operation.Rule)).AppendLine("));");
         s.AppendLine();
     }
@@ -1229,7 +1264,8 @@ public sealed partial class OperationGenerator
             }
         }
 
-        s.Append(arguments.Length > 0 ? arguments + ", " : "").AppendLine("cancellationToken).ConfigureAwait(false);");
+        // A create's is tried as it is made: a member nothing set left where its initializer put it.
+        s.Append(arguments.Length > 0 ? arguments + ", " : "").Append(ToldUnset(aggregate, operation)).AppendLine("cancellationToken).ConfigureAwait(false);");
         s.AppendLine("        }");
         s.AppendLine("    }");
     }

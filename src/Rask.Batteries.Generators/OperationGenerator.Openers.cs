@@ -7,10 +7,10 @@ using Rask.Generators.Shared;
 namespace Rask.Batteries.Generators;
 
 // The entries beside a public opener. The opener IS the entry — `Product.Create(request)` runs it, and Form.For binds to
-// it — so nothing of its name is generated over it; what is generated is what reaches it from elsewhere: the flattened
-// `Product.Create(name, price)` that builds the CreateRequest and calls the opener, `Product.Update(id, version, …)` over
-// the update opener, the token-taking overload a form's delegate converts to, the dry run a form's rules ask, the many form
-// (OperationGenerator.Many.cs), and the start-up declaration of the draft mappings the base Create and Update run (GeneratedDrafts).
+// it — so nothing of its name is generated over it; what is generated is what reaches it from elsewhere: the token-taking
+// overload a form's delegate converts to, the dry run a form's rules ask, the many form (OperationGenerator.Many.cs), and the
+// start-up declaration of the draft mappings the base Create and Update run (GeneratedDrafts). Over the generated request
+// there is the request and nothing else (OperationGenerator.RequestEntries.cs): no overload lists its members as parameters.
 public sealed partial class OperationGenerator
 {
     // Whether the operation's request (`Product.CreateRequest`) is generated: a partial aggregate with forms, a field for
@@ -45,6 +45,26 @@ public sealed partial class OperationGenerator
                aggregate.Operations.First(o => string.Equals(o.Name, operation.Name, StringComparison.Ordinal)).Equals(operation)
             ? null
             : "an earlier write of the name takes the request";
+    }
+
+    /// <summary>Why a written operation gets no generated request, or null when it gets one or takes it itself.</summary>
+    /// <param name="method">The operation: a public method of the aggregate.</param>
+    /// <param name="aggregate">The aggregate that declares it.</param>
+    /// <returns>The reason, and what to do instead.</returns>
+    internal static string? WhyNoRequest(IMethodSymbol method, INamedTypeSymbol aggregate)
+    {
+        var lambda = "name it by a lambda, 'b.Operation(x => x." + method.Name + ", …)'";
+        if (!IsPartial(aggregate))
+        {
+            return "the aggregate is not declared partial, so no request can be nested in it — declare it partial, or " + lambda;
+        }
+
+        var unheld = method.Parameters.FirstOrDefault(p =>
+            !string.Equals(p.Type.Name, method.Name + RequestSuffix, StringComparison.Ordinal) &&
+            HeldField(Parameter(EntryValue.Of(p), aggregate)) is null);
+        return unheld is null
+            ? null
+            : "its parameter '" + unheld.Name + "' (" + unheld.Type.ToDisplayString() + ") is no value a request holds — " + lambda + ", or take a value there";
     }
 
     // The generated requests the aggregate's base calls hand in — each must be written, or the call is RASK353 at compile time,
@@ -92,29 +112,6 @@ public sealed partial class OperationGenerator
             : "{ var aggregate = " + Self + "; " + written + saved;
         operations[index] = update with { Call = call };
         return aggregate with { Operations = new EquatableArray<Operation>(operations) };
-    }
-
-    // `Product.Create(name, price)`: the new aggregate built from the values, the CreateRequest filled from it, and the
-    // opener called with that — its `before` and its roles run as for a request from a form.
-    private static void AppendRequestedCreate(StringBuilder s, OperatedAggregate aggregate, Operation operation, string accessor)
-    {
-        var arguments = string.Concat(operation.Parameters.Select(static p => ", " + p.Name));
-        s.Append("    /// <summary>Creates a <c>").Append(aggregate.Name).Append("</c> through its opener <c>").Append(operation.Opener)
-            .AppendLine("(CreateRequest)</c>, the request made of the values given.</summary>");
-        AppendParameterDocs(s, operation);
-        s.AppendLine("    /// <param name=\"cancellationToken\">Cancels the operation.</param>");
-        s.AppendLine("    /// <returns>The saved aggregate, its id and version set, once committed.</returns>");
-        s.Append("    [global::System.CodeDom.Compiler.GeneratedCode(\"").Append(Tool).AppendLine("\", \"1\")]");
-        s.Append("    public static ").Append(TaskFqn).Append('<').Append(aggregate.FullyQualifiedName).Append("> ").Append(operation.Name).Append('(');
-        AppendParameters(s, operation);
-        s.AppendLine("global::System.Threading.CancellationToken cancellationToken = default)");
-        s.AppendLine("    {");
-        s.Append("        var aggregate = ").Append(OperationsClass(aggregate)).Append('.').Append(accessor).Append("(null").Append(arguments).AppendLine(");");
-        s.Append("        return ").Append(aggregate.FullyQualifiedName).Append('.').Append(operation.Opener).Append("(new ")
-            .Append(RequestName(aggregate, operation)).Append("() { ")
-            .Append(string.Join(", ", RequestAssignments(operation.Parameters.Select(static p => HeldField(p)!)))).AppendLine(" });");
-        s.AppendLine("    }");
-        s.AppendLine();
     }
 
     // `Product.Create(title, urgent, cancellationToken)`: the opener as the delegate a form converts its method group to —

@@ -77,6 +77,10 @@ them until tagged releases begin.
   running, `ThreadPool.QueueUserWorkItem`) is an error.
 
 ### Added
+- **`= false` on a stored member says where it starts** (Rask.Batteries.Generators; 2026-12-28). RASK354 asks a `bool` a
+  create draft leaves out for a value of its own, and the .NET analyzers refused the obvious one as needless (CA1805). On a
+  stored property of an aggregate or its child, where the initializer tells Rask something, CA1805 is suppressed now
+  (RASKSUP006); it still speaks everywhere else.
 - **RASK380: a box drawn unticked where the aggregate may start it ticked** (Rask.Batteries.Generators; 2026-12-27). A
   `bool` whose initializer the generated `CreateRequest` cannot say again (`= Defaults.Insured()`) is drawn unticked, and
   a box left alone is stored as the initializer says. It is a warning now, for a `bool` of an aggregate (or of a child's row)
@@ -122,6 +126,24 @@ them until tagged releases begin.
   again; the app catches nothing. On no page (a job, an API call, a test's own call) it stays a `NotFound`.
 
 ### Changed
+- **BREAKING: an entry of the generated request takes the request, and nothing lists its members as parameters any more**
+  (Rask.Batteries.Generators, Rask.Generators.CodeFixes; owner, 2026-12-27). For the `Create(CreateRequest r)` and
+  `Update(UpdateRequest r)` openers Rask also wrote `X.Create(name, price, note: null)` and
+  `X.Update(id, version, name, price, note: null)`. An optional parameter left out was `null` there, and silently wrote
+  `null` over what the member starts at. Those overloads are gone: `Product.Create(new() { Name = "Tea", Price = 9.90m })`,
+  `Product.Update(id, version, new() { … })` ([Create and Update from a draft](docs/domain.md#create-and-update-from-a-draft)).
+  - `new()` names the request beside the many form and beside `X.Update(id, x => …)` too, which it was ambiguous with. Only an
+    aggregate that opens a second create of one parameter names it: `new Product.CreateRequest { … }`.
+  - New: `X.Create(request, cancellationToken)` beside an opener that takes no token — the token now cancels the write, where
+    the old overload read none — and `X.Update(x, request)` for the aggregate in hand.
+  - `Form.For(X.Create)` and `Form.For(X.Update, id)` read the same and hand the entry its request, so a field of a create
+    its reader never touched keeps the aggregate's own initializer.
+  - Unchanged: an opener or a step written with parameters of its own (`Create(ProductName name)`, `Rename(ProductName name)`)
+    and its entries, drafts of the app's own, and the app's user (`User.Create(name, password, …)`).
+  - **Upgrading:** every old call is **RASK381** (error), beside the compiler's own. Its quick-fix (Fix all) writes the
+    request: positional and named arguments under their members, a value object as the value it holds, rows written in place
+    as the request's own, an update's id and version kept, a parameter left out still left out. Rows held in a variable of
+    the generated `{Child}Row` are yours to rewrite, as `X.CreateRequest.{List}Row`.
 - **BREAKING: `X.Create(rows)` makes and saves many in one call, and `X.New(…)` is gone** (Rask.Data,
   Rask.Batteries.Generators, Rask.Generators.CodeFixes; owner, 2026-12-27; Rails' `create([…])`). `X.New(…)` mapped a draft
   and saved nothing, past the opener's own `before:`, so one built with it could differ from one made with `X.Create(…)`.
@@ -1141,6 +1163,12 @@ them until tagged releases begin.
   `ConfirmLeaveLeave` read "Elveti a módosításokat?", "Mégse" and "Elvetés" now.
 
 ### Fixed
+- **A JSON body may name a request's list of rows, or a row of it, `null`** (Rask.Batteries.Generators; 2026-12-28).
+  `"Boards": null` threw a `NullReferenceException`; it is a list of none now, and a `null` row is refused for what it may
+  not be without, under its place (`Boards[0].Length`).
+- **`b.Operation<X.WeighRequest>(…)` says why the request is missing** (Rask.Batteries.Generators; 2026-12-28). Where an
+  operation takes something no request holds, or the aggregate is not partial, no request is generated and the compiler said
+  only that the type does not exist. [RASK172](docs/diagnostics.md#rask172) names the parameter and the lambda form.
 - **The release before reads the rows this one adds while both run** (Rask.Data, Rask.SqlServer,
   Rask.SQLite.EntityFrameworkCore; 2026-12-27). A required column that left the model was relaxed to `NULL`, so the rows
   the new release added held `NULL` where the release before maps a value that is never null, and its queries threw. The 3404

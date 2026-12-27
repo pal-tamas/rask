@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using System.Linq;
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Operations;
@@ -54,13 +55,50 @@ public sealed class UnreadConfigurationAnalyzer : DiagnosticAnalyzer
                      + "instead; a reason that is no constant leaves no entry at all.",
         helpLinkUri: DiagnosticHelp.Link("RASK172"));
 
-    public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = ImmutableArray.Create(Rask165, Rask172);
+    // The same id where the request the call names is one Rask does not write: the compiler says only that the type is missing.
+    private static readonly DiagnosticDescriptor Rask172Ungenerated = new(
+        "RASK172",
+        "How an operation runs is written where its generated entry cannot read it",
+        "'{0}.{1}Request' is not generated, so no 'Operation' can name '{0}.{1}' by it: {2}",
+        DiagnosticHelp.Category,
+        DiagnosticSeverity.Error,
+        isEnabledByDefault: true,
+        description: "b.Operation<Supply.MoveRequest>(…) names an operation by its generated request. An aggregate that is not "
+                     + "partial has none, and neither has an operation that takes something no request holds.",
+        helpLinkUri: DiagnosticHelp.Link("RASK172"));
+
+    public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = ImmutableArray.Create(Rask165, Rask172, Rask172Ungenerated);
 
     public override void Initialize(AnalysisContext context)
     {
         context.EnableConcurrentExecution();
         context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
         context.RegisterOperationAction(Analyze, OperationKind.Invocation);
+        context.RegisterSyntaxNodeAction(AnalyzeUngenerated, SyntaxKind.InvocationExpression);
+    }
+
+    // `b.Operation<X.WeighRequest>(forUpdate: true)` over a type that is missing: why it is, when the operation it names has none.
+    // Read off the syntax, as a call of a missing type is no operation to visit.
+    private static void AnalyzeUngenerated(SyntaxNodeAnalysisContext context)
+    {
+        if (context.Node is not InvocationExpressionSyntax
+            {
+                Expression: MemberAccessExpressionSyntax
+                {
+                    Name: GenericNameSyntax { Identifier.ValueText: "Operation", TypeArgumentList.Arguments: { Count: 1 } named },
+                },
+            } call ||
+            context.ContainingSymbol is not IMethodSymbol { Name: Configure, IsStatic: true, ContainingType: { } aggregate } ||
+            !AggregateShape.IsAggregate(aggregate) ||
+            context.SemanticModel.GetTypeInfo(named[0], context.CancellationToken).Type is not (null or IErrorTypeSymbol) ||
+            OperationGenerator.RequestOperation(call, aggregate, context.SemanticModel, context.CancellationToken) is not { } operation ||
+            aggregate.GetMembers(operation).OfType<IMethodSymbol>().FirstOrDefault(static m => !m.IsStatic && m.DeclaredAccessibility == Accessibility.Public) is not { } method ||
+            OperationGenerator.WhyNoRequest(method, aggregate) is not { } why)
+        {
+            return;
+        }
+
+        context.ReportDiagnostic(Diagnostic.Create(Rask172Ungenerated, named[0].GetLocation(), aggregate.Name, operation, why));
     }
 
     private static void Analyze(OperationAnalysisContext context)

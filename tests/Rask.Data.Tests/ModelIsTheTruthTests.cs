@@ -85,7 +85,7 @@ public sealed class ModelIsTheTruthTests : IDisposable
         var id = await SaveAsync(Harbor.Full("Szeged"));
         var emptied = HarborAddress.Of("1 Quay", null, 7, null, new HarborBerth("D1", null));
 
-        await Harbor.Update(id, name: "Szeged", address: emptied, gate: new HarborGate("G", 1), cancellationToken: TestContext.Current.CancellationToken);
+        await Harbor.Update(id, new() { Name = "Szeged", Address = emptied, Gate = new HarborGate("G", 1) }, TestContext.Current.CancellationToken);
 
         Assert.Equal("'1 Quay'|NULL|7|NULL|'D1'|NULL|NULL|NULL", await RowAsync(database, id));
         Assert.Null((await database.Load<Harbor>(id, TestContext.Current.CancellationToken))!.Spare);

@@ -271,9 +271,7 @@ public sealed class NestedOneValueValueObjectTests : IDisposable
         var id = await SaveAsync(packed);
         var label = new GondolaLabel(GondolaCode.Create("ZZ-9"), GondolaCode.Create("NEW"), new(12), null, 2);
 
-        await Gondola.Update(
-            id, label: label, crate: GondolaCrate.Of("AB-1", "ALT", 12, 8), spot: packed.Spot, route: packed.Route,
-            cancellationToken: TestContext.Current.CancellationToken);
+        await Gondola.Update(id, new() { Label = label, Crate = GondolaCrate.Of("AB-1", "ALT", 12, 8), Spot = packed.Spot, Route = packed.Route }, TestContext.Current.CancellationToken);
         var stored = (await database.Load<Gondola>(id, TestContext.Current.CancellationToken))!;
 
         // The value object is given whole: the member it leaves empty is stored empty, not kept.

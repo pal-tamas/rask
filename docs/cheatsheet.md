@@ -48,8 +48,8 @@ A vertical slice under `Features/<Plural>/` is one aggregate and the components 
 | File | What it is |
 |---|---|
 | `Product.cs` | the aggregate — `partial … : Aggregate<Guid>` with `CreatedAt` / `UpdatedAt` declared, `private set` properties, validation attributes, no constructor, and three public one-liners that open the operations: `public static Task<Product> Create(CreateRequest r) => Create<Product>(r);`, `public void Update(UpdateRequest r) => base.Update(r);`, `public new void Delete() => base.Delete();` — the mapping is generated from what it stores |
-| `NewProductPage.cs` | `[Route("/products/new")]` — `Form.For(Product.Create)` — its fields are `Create`'s parameters, its layout the page's markup, and its submit `await Product.Create(…)` |
-| `EditProductPage.cs` | `[Route("/products/{id}/edit")]` — `Form.For(Product.Update, Id)` — filled from the stored product at its version, saved through `Product.Update(id, version, …)` |
+| `NewProductPage.cs` | `[Route("/products/new")]` — `Form.For(Product.Create)` — its fields are the request's members, its layout the page's markup, and its submit `await Product.Create(request)` |
+| `EditProductPage.cs` | `[Route("/products/{id}/edit")]` — `Form.For(Product.Update, Id)` — filled from the stored product at its version, saved through `Product.Update(id, request)` |
 | `DeleteProductButton.cs` | a button per row — `Product.Delete(id, version)` behind a command |
 | `ProductsPage.cs` | `[Route("/products")]` — a `Ui.Table` with a `Ui.Pagination` under it, one page of `Product.OrderBy(…).Skip(…).Take(…)` at a time |
 
@@ -134,8 +134,8 @@ public sealed class Product : Aggregate<Guid> { public string Name { get; privat
 public sealed partial class Product : Aggregate<Guid> { // what rask new scaffolds; Version is on every aggregate
     public Moment CreatedAt { get; }
     public Moment UpdatedAt { get; }
-    public static Task<Product> Create(CreateRequest r) => Create<Product>(r);   // opens Product.Create(…)
-    public void Update(UpdateRequest r) => base.Update(r);                       // opens Product.Update(id, version, …)
+    public static Task<Product> Create(CreateRequest r) => Create<Product>(r);   // opens Product.Create(new() { … })
+    public void Update(UpdateRequest r) => base.Update(r);                       // opens Product.Update(id, version, new() { … })
     public new void Delete() => base.Delete();                                  // opens Product.Delete(id, version)
 }
 public sealed class Order : Aggregate<Guid>         // keep the row, read-only, out of lists:

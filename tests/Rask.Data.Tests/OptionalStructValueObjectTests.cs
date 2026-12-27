@@ -117,9 +117,9 @@ public sealed class OptionalStructValueObjectTests : IDisposable
         await using var database = await StartDatabaseAsync();
         var id = await SaveAsync(Offer.Titled("Ada", discount: 15, code: "A-1"));
 
-        await Offer.Update(id, "Ada", cancellationToken: TestContext.Current.CancellationToken);
+        await Offer.Update(id, new() { Title = "Ada" }, TestContext.Current.CancellationToken);
         var cleared = (await database.Load<Offer>(id, TestContext.Current.CancellationToken))!;
-        await Offer.Update(id, "Ada", discount: new OfferDiscount(40), cancellationToken: TestContext.Current.CancellationToken);
+        await Offer.Update(id, new() { Title = "Ada", Discount = new OfferDiscount(40) }, TestContext.Current.CancellationToken);
         var again = (await database.Load<Offer>(id, TestContext.Current.CancellationToken))!;
 
         Assert.Equal((null, null), (cleared.Discount, cleared.Code));
@@ -153,7 +153,7 @@ public sealed class OptionalStructValueObjectTests : IDisposable
         var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => SaveAsync(Offer.Titled("Di", code: "C-1")));
         var ada = (await Offer.First(o => o.Title == "Ada", TestContext.Current.CancellationToken)).Id;
         var fromAForm = await Assert.ThrowsAnyAsync<UnprocessableContent>(
-            () => Offer.Update(ada, "Ada", code: new OfferCode("C-1"), cancellationToken: TestContext.Current.CancellationToken));
+            () => Offer.Update(ada, new() { Title = "Ada", Code = new OfferCode("C-1") }, TestContext.Current.CancellationToken));
 
         var failure = Assert.Single(refused.Failures);
         Assert.Equal(Offer.CodeTaken, failure.Message);
