@@ -564,11 +564,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
                     continue;
                 }
 
-                var (many, forUpdate) = requested is null
-                    ? (ManyAggregatesArgument(arguments),
-                       Named(arguments, ForUpdateParameter) ??
-                       (arguments.Count > 1 && arguments[1] is { NameColon: null, Expression: LambdaExpressionSyntax } ? arguments[1] : null))
-                    : RequestArguments(arguments);
+                var (many, forUpdate) = requested is null ? LambdaArguments(arguments) : RequestArguments(arguments);
                 if (many is null && forUpdate is null)
                 {
                     continue;
@@ -664,6 +660,13 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         return name.Length > RequestSuffix.Length && name.EndsWith(RequestSuffix, StringComparison.Ordinal)
             ? name.Substring(0, name.Length - RequestSuffix.Length)
             : null;
+    }
+
+    // The arguments of the lambda form: `(x => x.M, manyAggregates, forUpdate)`, the child lock given in place second.
+    private static (ArgumentSyntax? Many, ArgumentSyntax? ForUpdate) LambdaArguments(SeparatedSyntaxList<ArgumentSyntax> arguments)
+    {
+        var childLock = arguments.Count > 1 && arguments[1] is { NameColon: null, Expression: LambdaExpressionSyntax } ? arguments[1] : null;
+        return (ManyAggregatesArgument(arguments), Named(arguments, ForUpdateParameter) ?? childLock);
     }
 
     // The arguments of the request form: `(manyAggregates, forUpdate: bool)` or `(forUpdate: x => x.Parts, manyAggregates)`,

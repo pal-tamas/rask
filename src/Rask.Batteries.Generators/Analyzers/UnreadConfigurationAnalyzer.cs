@@ -113,22 +113,28 @@ public sealed class UnreadConfigurationAnalyzer : DiagnosticAnalyzer
             return;
         }
 
-        var why = OutsideConfigure(syntax, entity, context);
-        if (why is null)
-        {
-            var operation = OperationGenerator.RequestOperation(syntax, entity, model, context.CancellationToken);
-            var many = OperationGenerator.RequestArguments(syntax.ArgumentList.Arguments).Many;
-            why = operation is null || !entity.GetMembers(operation).OfType<IMethodSymbol>().Any(static m => !m.IsStatic && m.DeclaredAccessibility == Accessibility.Public)
-                ? "its request names no operation of '" + entity.Name + "' — the generated request of one, like " + entity.Name + ".UpdateRequest"
-                : many is not null && model.GetConstantValue(many.Expression, context.CancellationToken) is not { HasValue: true, Value: string or null }
-                    ? "its manyAggregates reason is not a constant"
-                    : null;
-        }
-
-        if (why is not null)
+        if ((OutsideConfigure(syntax, entity, context) ?? UnreadRequest(syntax, entity, model, context)) is { } why)
         {
             context.ReportDiagnostic(Diagnostic.Create(Rask172, syntax.GetLocation(), entity.Name, why, "Operation"));
         }
+    }
+
+    // Why the request form, in the aggregate's Configure, is not read: a type that names no operation, a reason that is no
+    // constant; null when it is read.
+    private static string? UnreadRequest(
+        InvocationExpressionSyntax syntax, INamedTypeSymbol entity, SemanticModel model, OperationAnalysisContext context)
+    {
+        var operation = OperationGenerator.RequestOperation(syntax, entity, model, context.CancellationToken);
+        if (operation is null ||
+            !entity.GetMembers(operation).OfType<IMethodSymbol>().Any(static m => !m.IsStatic && m.DeclaredAccessibility == Accessibility.Public))
+        {
+            return "its request names no operation of '" + entity.Name + "' — the generated request of one, like " + entity.Name + ".UpdateRequest";
+        }
+
+        var many = OperationGenerator.RequestArguments(syntax.ArgumentList.Arguments).Many;
+        return many is not null && model.GetConstantValue(many.Expression, context.CancellationToken) is not { HasValue: true, Value: string or null }
+            ? "its manyAggregates reason is not a constant"
+            : null;
     }
 
     private static INamedTypeSymbol Outermost(INamedTypeSymbol type)
