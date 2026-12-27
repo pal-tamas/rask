@@ -1778,6 +1778,22 @@ public class OperationGeneratorTests
         Assert.Contains("its request names no operation of 'Tag'", refused.GetMessage(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("partial class Tag", "public void Weigh(System.IO.Stream scale) => Level = (int)scale.Length;", "its parameter 'scale' (System.IO.Stream) is no value a request holds")]
+    [InlineData("class Tag", "public void Weigh(int scale) => Level = scale;", "the aggregate is not declared partial")]
+    public async Task A_request_that_is_not_generated_is_RASK172_saying_why(string declared, string operation, string why)
+    {
+        var source = Tagged("public int Level { get; private set; }\n" + operation +
+                            "\npublic static void Configure(EntityTypeBuilder<Tag> b) => b.Operation<Tag.WeighRequest>(forUpdate: true);")
+            .Replace("partial class Tag", declared, StringComparison.Ordinal);
+
+        var diagnostics = await Analyze(source, new UnreadConfigurationAnalyzer());
+
+        var refused = Assert.Single(diagnostics, static d => d.Id == "RASK172").GetMessage(System.Globalization.CultureInfo.InvariantCulture);
+        Assert.StartsWith("'Tag.WeighRequest' is not generated, so no 'Operation' can name 'Tag.Weigh' by it: " + why, refused, StringComparison.Ordinal);
+        Assert.Contains("'b.Operation(x => x.Weigh, …)'", refused, StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task A_child_collection_to_lock_given_in_place_is_not_read_as_roles()
     {

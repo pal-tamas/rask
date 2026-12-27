@@ -133,6 +133,31 @@ public sealed class UnsaidStartTests : IDisposable
         AssertNothing(Assert.Single(stored.Boards));
     }
 
+    [Theory]
+    [InlineData("null", 0)]
+    [InlineData("[]", 0)]
+    [InlineData("[{ \"Length\": 3 }]", 1)]
+    public async Task A_list_of_rows_a_json_body_names_null_is_one_of_none(string boards, int stored)
+    {
+        await using var database = await StartDatabaseAsync();
+        var request = JsonSerializer.Deserialize<Catamaran.CreateRequest>($$"""{ "Name": "Triton", "Berths": 2, "Boards": {{boards}} }""")!;
+
+        var made = await Catamaran.Create(request);
+
+        Assert.Equal(stored, (await database.Load<Catamaran>(made.Id, Token))!.Boards.Count);
+    }
+
+    [Fact]
+    public async Task A_row_a_json_body_names_null_is_refused_for_what_it_may_not_be_without()
+    {
+        await using var database = await StartDatabaseAsync();
+        var request = JsonSerializer.Deserialize<Catamaran.CreateRequest>("""{ "Name": "Triton", "Berths": 2, "Boards": [null] }""")!;
+
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => Catamaran.Create(request));
+
+        Assert.Equal(["Boards[0].Length"], Assert.Single(refused.Failures).Fields);
+    }
+
     [Fact]
     public async Task A_row_added_to_a_create_keeps_the_childs_initializers_of_what_it_leaves_unset()
     {
