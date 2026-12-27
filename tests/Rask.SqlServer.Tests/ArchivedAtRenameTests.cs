@@ -70,7 +70,7 @@ public sealed class ArchivedAtRenameTests
         var added = Assert.IsType<AddColumnOperation>(operations[0]);
         Assert.Equal(("archived_at", "datetimeoffset", true), (added.Name, added.ColumnType, added.IsNullable));
         Assert.Equal(
-            "UPDATE [crates] SET [archived_at] = [deleted_at] WHERE [deleted_at] IS NOT NULL;",
+            "EXEC(N'UPDATE [crates] SET [archived_at] = [deleted_at] WHERE [deleted_at] IS NOT NULL;');",
             Assert.IsType<SqlOperation>(operations[1]).Sql);
         Assert.Equal("deleted_at", Assert.IsType<DropColumnOperation>(operations[2]).Name);
     }
@@ -108,7 +108,7 @@ public sealed class ArchivedAtRenameTests
             }).ToList();
 
         var guard = Assert.Single(operations.OfType<SqlOperation>());
-        Assert.StartsWith("IF EXISTS (SELECT 1 FROM [crates] WHERE [DeletedAt] IS NOT NULL) THROW 50000, N'crates still holds rows its soft delete hid", guard.Sql, StringComparison.Ordinal);
+        Assert.StartsWith("EXEC(N'IF EXISTS (SELECT 1 FROM [crates] WHERE [DeletedAt] IS NOT NULL) THROW 50000, N''crates still holds rows its soft delete hid", guard.Sql, StringComparison.Ordinal);
         Assert.True(operations.IndexOf(guard) < operations.FindIndex(static o => o is DropColumnOperation { Table: "crates", Name: "DeletedAt" }));
         Assert.Single(operations.OfType<AddColumnOperation>(), static a => (a.Table, a.Name) == ("pallets", "ArchivedAt"));
     }

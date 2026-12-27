@@ -2592,7 +2592,7 @@ itself; you write nothing.
   yourself before you apply that one (`b.Sql("UPDATE crates SET title = label WHERE title = ''")`). A soft delete's `DeletedAt` beside a new `ArchivedAt` is copied
   into it (the rows it hid are archived). The copy runs again right before the drop, for rows the old release stamped
   during the overlap.
-- **Expand and contract in one run are refused.** Applying both in one `rask db update` or start-up migration fails, and
+- **Expand and contract in one run are refused.** Applying both in one `rask db update`, start-up migration or SQL script fails, and
   says to deploy the first one on its own:
   *"This migration drops crates.note, and the migration that retired it ran in this same run. Deploy the migration that
   retired it first, on its own…"*. Two scaffolds in one release ship together, so deploy each on its own.

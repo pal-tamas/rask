@@ -1,3 +1,4 @@
+using System.Data.Common;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Migrations.Operations;
 
@@ -225,6 +226,74 @@ public abstract class OverlapMigrationTests(ProviderLeg leg) : ParityTests<Overl
 
         Assert.Equal(["after the way back", "theirs"], labels);
         Assert.Equal(["black pump", "green pump"], hints);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task As_scripts_run_one_deploy_after_the_other_the_two_migrations_do_the_same(bool idempotent)
+    {
+        RequireServer();
+        SkipUnlessScripted(idempotent);
+        var steps = await ScaffoldAsync();
+        await OverlapScripts.ForgetAsync(Now);
+        await using (var seeding = Open())
+        {
+            seeding.Add(Parcel("theirs"));
+            await seeding.SaveChangesAsync(Ct);
+        }
+
+        var expanded = await OverlapScripts.RunAsync(Now, steps, from: null, to: OverlapScripts.Expand, idempotent);
+        await using (var now = Now())
+        {
+            now.Add(OverlapParcel.Labelled("ours"));
+            await now.SaveChangesAsync(Ct);
+        }
+        await using var old = Open();
+        var read = await old.Set<OverlapParcelRow>().AsNoTracking().Select(static p => p.Label).Order().ToListAsync(Ct);
+        // An idempotent script holds every migration, and is run again whole: the ones applied are passed over.
+        var contracted = await OverlapScripts.RunAsync(Now, steps, from: idempotent ? null : OverlapScripts.Expand, to: OverlapScripts.Contract, idempotent);
+        var again = idempotent ? await OverlapScripts.RunAsync(Now, steps, from: null, to: OverlapScripts.Contract, idempotent) : null;
+        await using var after = Now();
+        var labels = await after.Set<OverlapParcel>().AsNoTracking().Select(static p => p.Label).Order().ToListAsync(Ct);
+        var gone = await Record.ExceptionAsync(() => old.Set<OverlapTagRow>().ToListAsync(Ct));
+
+        Assert.Null(expanded);
+        Assert.Equal(["", "theirs"], read);
+        Assert.Null(contracted);
+        Assert.Null(again);
+        Assert.Equal(["ours", "theirs"], labels);
+        Assert.NotNull(gone);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task One_script_of_both_migrations_is_refused_and_drops_nothing(bool idempotent)
+    {
+        RequireServer();
+        SkipUnlessScripted(idempotent);
+        var steps = await ScaffoldAsync();
+        await OverlapScripts.ForgetAsync(Now);
+        await using (var seeding = Open())
+        {
+            seeding.Add(Parcel("theirs"));
+            await seeding.SaveChangesAsync(Ct);
+        }
+
+        var refused = await OverlapScripts.RunAsync(Now, steps, from: null, to: OverlapScripts.Contract, idempotent);
+        await using var old = Open();
+        var kept = Assert.Single(await old.Set<OverlapParcelRow>().AsNoTracking().ToListAsync(Ct));
+
+        Assert.Contains("ran in this same run", Assert.IsType<DbException>(refused, exactMatch: false).Message, StringComparison.Ordinal);
+        Assert.Equal(("theirs", "kept whole"), (kept.Label, kept.Note));
+    }
+
+    // SQLite has no idempotent script: EF Core writes none for it.
+    private void SkipUnlessScripted(bool idempotent)
+    {
+        using var db = Open();
+        Assert.SkipWhen(idempotent && db.Database.IsSqlite(), "EF Core writes no idempotent script for SQLite.");
     }
 
     private protected override OverlapBeforeContext Open() => Leg.Open<OverlapBeforeContext>(static o => new OverlapBeforeContext(o));

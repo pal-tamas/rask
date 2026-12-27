@@ -31,16 +31,8 @@ internal static class Retirement
     /// <summary>A member by its path from the entity: <c>Note</c>, or <c>Price.Amount</c> inside a value object.</summary>
     /// <param name="member">A property or a complex property.</param>
     /// <returns>The path.</returns>
-    internal static string PathOf(IReadOnlyPropertyBase member)
-    {
-        var path = member.Name;
-        for (var type = member.DeclaringType as IReadOnlyComplexType; type is not null; type = type.ComplexProperty.DeclaringType as IReadOnlyComplexType)
-        {
-            path = type.ComplexProperty.Name + "." + path;
-        }
-
-        return path;
-    }
+    internal static string PathOf(IReadOnlyPropertyBase member) =>
+        member.DeclaringType is IReadOnlyComplexType held ? PathOf(held.ComplexProperty) + "." + member.Name : member.Name;
 
     /// <summary>
     ///     Why no value could stand in <paramref name="column" /> for the rows the new release adds, or null when one can: a

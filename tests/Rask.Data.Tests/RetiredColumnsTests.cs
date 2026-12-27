@@ -82,7 +82,7 @@ public sealed class RetiredColumnsTests : IDisposable
 
         Assert.DoesNotContain(expanding, static o => o is DropColumnOperation or DropTableOperation);
         Assert.Contains(expanding, static o => o is AlterColumnOperation { Name: "note", IsNullable: false, DefaultValueSql: "''" });
-        Assert.Contains(expanding, static o => o is SqlOperation { Sql: var sql } && sql.StartsWith("/* Rask: the release before reads '' in note of a row this one adds. */ CREATE TEMP TABLE", StringComparison.Ordinal));
+        Assert.Contains(expanding, static o => o is SqlOperation { Sql: var sql } && sql.StartsWith("/* Rask: the release before reads '' in note of a row this one adds. */ ", StringComparison.Ordinal));
         Assert.Contains(expanding, static o => o is SqlOperation { Sql: var sql } && sql.Contains("Its value is in title now", StringComparison.Ordinal));
         Assert.Contains(expanding, static o => o is SqlOperation { Sql: "UPDATE \"boxes\" SET \"title\" = \"label\";" });
         Assert.Contains(expanding, static o => o is SqlOperation { Sql: var sql } && sql.EndsWith("VALUES ('boxes.note');", StringComparison.Ordinal));

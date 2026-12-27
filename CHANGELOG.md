@@ -1163,6 +1163,12 @@ them until tagged releases begin.
   **Upgrading:** a migration already scaffolded by 3376–3404 relaxes such a column: add `defaultValueSql:` to its
   `AlterColumn` before you deploy it, or scaffold it again ([upgrading](docs/upgrading.md#data)). Docs:
   [What leaves the model](docs/data.md#what-leaves-the-model-kept-one-migration-dropped-by-the-next).
+- **The script of a migration that retires more than one column runs on SQL Server** (Rask.Data, Rask.SqlServer;
+  2026-12-27). A script sends a migration as one batch, which SQL Server compiles before it runs any of it: a second
+  `CREATE TABLE #rask_retired_in_this_run` was refused (error 2714), and so was the copy into a column the same migration adds
+  (207). The mark's table is made once a migration, and the statements that name such a column are compiled as they are
+  reached (`EXEC`). A script that holds both the expand and the contract migration is refused as an update is, and drops
+  nothing. **Upgrading:** in a migration already scaffolded, keep the first `CREATE TABLE #rask_retired_in_this_run` alone.
 - **A seeded aggregate that gains its `Version` scaffolds no empty `UpdateData`** (Rask.Data; 2026-12-27). The migration held
   `UpdateData(columns: new string[0], values: new object[0])` for every seeded row, up and down, which SQL Server was sent as
   `UPDATE … SET WHERE …`. Such an operation is left out.

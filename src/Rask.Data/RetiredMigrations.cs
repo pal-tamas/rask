@@ -254,9 +254,12 @@ internal static class RetiredMigrations
 
         if (!retired.IsNullable)
         {
-            return Default(retired) is { } value
-                ? $"the release before reads {value} in {retired.Name} of a row this one adds.{renamed}"
-                : renamed.Length == 0 ? null : renamed.TrimStart();
+            if (Default(retired) is { } value)
+            {
+                return $"the release before reads {value} in {retired.Name} of a row this one adds.{renamed}";
+            }
+
+            return moved is null ? null : renamed.TrimStart();
         }
 
         var why = before.PropertyMappings.Select(m => Retirement.HoldsNoOtherValue(m.Property, before.Name)).FirstOrDefault(static w => w is not null)
@@ -334,21 +337,25 @@ internal static class RetiredMigrations
 
         private bool SqlServer => string.Equals(provider, ProviderNames.SqlServer, StringComparison.Ordinal);
 
+        // Whether a mark of this migration has made the marks' table: a script is one batch a migration on SQL Server, which
+        // refuses a second CREATE TABLE of a name as it compiles the batch (2714), whatever IF stands before it.
+        private bool _marked;
+
         public SqlOperation Copy(string table, string? schema, string from, string to) => new()
         {
-            Sql = $"UPDATE {sql.DelimitIdentifier(table, schema)} SET {sql.DelimitIdentifier(to)} = {sql.DelimitIdentifier(from)};",
+            Sql = Alone($"UPDATE {sql.DelimitIdentifier(table, schema)} SET {sql.DelimitIdentifier(to)} = {sql.DelimitIdentifier(from)};"),
         };
 
         public SqlOperation Archive(string table, string? schema, string deleted, string archived, bool onlyUnarchived) => new()
         {
-            Sql = $"UPDATE {sql.DelimitIdentifier(table, schema)} SET {sql.DelimitIdentifier(archived)} = {sql.DelimitIdentifier(deleted)} "
+            Sql = Alone($"UPDATE {sql.DelimitIdentifier(table, schema)} SET {sql.DelimitIdentifier(archived)} = {sql.DelimitIdentifier(deleted)} "
                   + $"WHERE {sql.DelimitIdentifier(deleted)} IS NOT NULL"
-                  + (onlyUnarchived ? $" AND {sql.DelimitIdentifier(archived)} IS NULL;" : ";"),
+                  + (onlyUnarchived ? $" AND {sql.DelimitIdentifier(archived)} IS NULL;" : ";")),
         };
 
         public SqlOperation DeleteStamped(string table, string? schema, string column) => new()
         {
-            Sql = $"DELETE FROM {sql.DelimitIdentifier(table, schema)} WHERE {sql.DelimitIdentifier(column)} IS NOT NULL;",
+            Sql = Alone($"DELETE FROM {sql.DelimitIdentifier(table, schema)} WHERE {sql.DelimitIdentifier(column)} IS NOT NULL;"),
         };
 
         // Fails the migration while the app's table holds a row its retired soft delete hid.
@@ -360,16 +367,18 @@ internal static class RetiredMigrations
         // Marks in the connection's session that this run retired the column (or table).
         public SqlOperation Mark(string table, string? schema, string? column, string? said)
         {
-            var retired = Literal(Retired(table, schema, column));
             // A comment before a statement, on its line: a comment alone is a command some providers refuse to run.
             var comment = said is null ? "" : $"/* Rask: {said.Replace("*/", "* /", StringComparison.Ordinal).Replace("/*", "/ *", StringComparison.Ordinal)} */ ";
-            return new SqlOperation
-            {
-                Sql = comment + (SqlServer
-                    ? $"IF OBJECT_ID('tempdb..#{Marks}') IS NULL CREATE TABLE #{Marks} (retired nvarchar(400) NOT NULL); INSERT INTO #{Marks} (retired) VALUES ({retired});"
-                    : $"CREATE TEMP TABLE IF NOT EXISTS {Marks} (retired TEXT NOT NULL); INSERT INTO {Marks} (retired) VALUES ({retired});"),
-            };
+            var create = _marked ? "" : MakeMarks;
+            _marked = true;
+            return new SqlOperation { Sql = $"{comment}{create}INSERT INTO {MarksTable} (retired) VALUES ({Literal(Retired(table, schema, column))});" };
         }
+
+        private string MarksTable => SqlServer ? "#" + Marks : Marks;
+
+        private string MakeMarks => SqlServer
+            ? $"IF OBJECT_ID('tempdb..{MarksTable}') IS NULL CREATE TABLE {MarksTable} (retired nvarchar(400) NOT NULL); "
+            : $"CREATE TEMP TABLE IF NOT EXISTS {MarksTable} (retired TEXT NOT NULL); ";
 
         // Refuses to drop what this same run retired: the expand step has to be deployed first, on its own.
         public SqlOperation Guard(string table, string? schema, string? column)
@@ -395,7 +404,7 @@ internal static class RetiredMigrations
         {
             if (SqlServer)
             {
-                return new SqlOperation { Sql = $"IF EXISTS ({query}) THROW 50000, {Literal(message)}, 1;" };
+                return new SqlOperation { Sql = Alone($"IF EXISTS ({query}) THROW 50000, {Literal(message)}, 1;") };
             }
 
             if (Sqlite)
@@ -414,6 +423,11 @@ internal static class RetiredMigrations
                 : $"IF to_regclass('pg_temp.{Marks}') IS NOT NULL THEN IF EXISTS ({query}) THEN RAISE EXCEPTION {Literal(message)}; END IF; END IF;";
             return new SqlOperation { Sql = $"DO $rask$ BEGIN {check} END $rask$;" };
         }
+
+        // A statement that names a column this migration, or another of the same script, adds or drops. SQL Server compiles a
+        // batch — a migration, in a script — before it runs any of it, and refuses a column that is not there yet, or no longer
+        // (207): in an EXEC the statement is compiled as it is reached.
+        private string Alone(string statement) => SqlServer ? $"EXEC({Literal(statement)});" : statement;
 
         private static string Retired(string table, string? schema, string? column) =>
             Shown(table, schema) + (column is null ? "" : "." + column);

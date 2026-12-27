@@ -75,6 +75,24 @@ public sealed class RetirementDifferTests
     }
 
     [Fact]
+    public void Two_columns_retired_by_one_migration_are_marked_in_a_table_made_once()
+    {
+        var (operations, _) = Differences(
+            b => Box(b, "crates"),
+            b => Box(b, "crates", e => Plain(e, () =>
+            {
+                RetiredShadow(e, nameof(RetiringBox.Note), "Note");
+                RetiredShadow(e, nameof(RetiringBox.Label), "Label");
+            })));
+
+        var marks = operations.OfType<SqlOperation>().Select(static o => o.Sql).ToList();
+
+        Assert.Equal(2, marks.Count);
+        Assert.Single(marks, static m => m.Contains("CREATE TABLE #rask_retired_in_this_run", StringComparison.Ordinal));
+        Assert.All(marks, static m => Assert.Contains("INSERT INTO #rask_retired_in_this_run (retired) VALUES (N'crates.", m, StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void The_contract_step_guards_the_drop_against_the_same_run_and_is_no_pending_change()
     {
         var (operations, pending) = Differences(
@@ -104,7 +122,7 @@ public sealed class RetirementDifferTests
             }));
 
         Assert.Contains(operations, static o => o is AddColumnOperation { Name: "title" });
-        Assert.Contains(operations, static o => o is SqlOperation { Sql: "UPDATE [crates] SET [title] = [label];" });
+        Assert.Contains(operations, static o => o is SqlOperation { Sql: "EXEC(N'UPDATE [crates] SET [title] = [label];');" });
         Assert.DoesNotContain(operations, static o => o is RenameColumnOperation or DropColumnOperation);
     }
 
@@ -136,7 +154,7 @@ public sealed class RetirementDifferTests
                 RetiredShadow(e, nameof(RetiringBox.DeletedAt), "DeletedAt", type: typeof(DateTime?));
             }));
 
-        Assert.Contains(operations, static o => o is SqlOperation { Sql: "DELETE FROM [auth_sessions] WHERE [DeletedAt] IS NOT NULL;" });
+        Assert.Contains(operations, static o => o is SqlOperation { Sql: "EXEC(N'DELETE FROM [auth_sessions] WHERE [DeletedAt] IS NOT NULL;');" });
         Assert.Contains(operations, static o => o is SqlOperation { Sql: var sql } && sql.Contains("N'auth_sessions.DeletedAt'", StringComparison.Ordinal));
     }
 
@@ -151,7 +169,7 @@ public sealed class RetirementDifferTests
             }),
             b => Box(b, "crates"));
 
-        var refusal = Assert.Single(operations.OfType<SqlOperation>(), static o => o.Sql.StartsWith("IF EXISTS (SELECT 1 FROM [crates]", StringComparison.Ordinal));
+        var refusal = Assert.Single(operations.OfType<SqlOperation>(), static o => o.Sql.StartsWith("EXEC(N'IF EXISTS (SELECT 1 FROM [crates]", StringComparison.Ordinal));
         Assert.Contains("still holds rows its soft delete hid (DeletedAt set)", refusal.Sql, StringComparison.Ordinal);
         Assert.True(operations.ToList().IndexOf(refusal) < operations.ToList().FindIndex(static o => o is DropColumnOperation { Name: "DeletedAt" }));
     }
@@ -167,8 +185,8 @@ public sealed class RetirementDifferTests
             b => Box(b, "crates", e => e.Ignore(c => c.DeletedAt)));
 
         Assert.Contains(expand, static o => o is AddColumnOperation { Name: "ArchivedAt" });
-        Assert.Contains(expand, static o => o is SqlOperation { Sql: "UPDATE [crates] SET [ArchivedAt] = [DeletedAt] WHERE [DeletedAt] IS NOT NULL;" });
-        Assert.Contains(contract, static o => o is SqlOperation { Sql: "UPDATE [crates] SET [ArchivedAt] = [DeletedAt] WHERE [DeletedAt] IS NOT NULL AND [ArchivedAt] IS NULL;" });
+        Assert.Contains(expand, static o => o is SqlOperation { Sql: "EXEC(N'UPDATE [crates] SET [ArchivedAt] = [DeletedAt] WHERE [DeletedAt] IS NOT NULL;');" });
+        Assert.Contains(contract, static o => o is SqlOperation { Sql: "EXEC(N'UPDATE [crates] SET [ArchivedAt] = [DeletedAt] WHERE [DeletedAt] IS NOT NULL AND [ArchivedAt] IS NULL;');" });
         Assert.Contains(contract, static o => o is DropColumnOperation { Name: "DeletedAt" });
     }
 
