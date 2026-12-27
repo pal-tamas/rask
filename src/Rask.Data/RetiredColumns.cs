@@ -24,9 +24,9 @@ namespace Rask.Data;
 ///     </para>
 ///     <para>
 ///         The annotation holds the name of the property that mapped the column, so a property that only moved to a new
-///         column — a rename — is copied over by the migration that adds the new one (<see cref="RetiredCopies" />).
+///         column — a rename — is copied over by the migration that adds the new one (<see cref="RetiredMigrations" />).
 ///         Two migrations that expand and contract the same column in one run are refused when they are applied
-///         (<see cref="RetirementGuard" />).
+///         (<see cref="RetiredMigrations" />).
 ///     </para>
 /// </remarks>
 /// <param name="snapshot">The context's latest migration snapshot, or null when it has none.</param>
