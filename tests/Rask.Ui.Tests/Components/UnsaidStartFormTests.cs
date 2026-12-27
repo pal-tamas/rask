@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Rask.Core;
 using Rask.Data;
+using Rask.Values;
 using Rendered = Rask.Testing.Rendered;
 
 namespace Rask.UiTests.Components;
