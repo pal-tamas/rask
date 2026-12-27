@@ -114,17 +114,6 @@ public class RaskSqliteMigrationsSqlGenerator(
         base.Generate(operation, model, builder, terminate);
     }
 
-    private void KeepAddedDefaults(CreateTableOperation rebuilt, string table)
-    {
-        foreach (var column in rebuilt.Columns.Where(static c => c is { DefaultValue: null, DefaultValueSql: null, ComputedColumnSql: null }))
-        {
-            var added = _added.Find(a =>
-                string.Equals(a.Table, table, StringComparison.Ordinal) && string.Equals(a.Schema, rebuilt.Schema, StringComparison.Ordinal) &&
-                string.Equals(a.Name, column.Name, StringComparison.Ordinal));
-            (column.DefaultValue, column.DefaultValueSql) = (added?.DefaultValue, added?.DefaultValueSql);
-        }
-    }
-
     /// <inheritdoc />
     /// <remarks>
     ///     An index Rask's conventions own on a table already there (<see cref="IfMissing" />) is created
@@ -159,6 +148,17 @@ public class RaskSqliteMigrationsSqlGenerator(
         {
             builder.AppendLine(sql.StatementTerminator);
             EndStatement(builder);
+        }
+    }
+
+    private void KeepAddedDefaults(CreateTableOperation rebuilt, string table)
+    {
+        foreach (var column in rebuilt.Columns.Where(static c => c is { DefaultValue: null, DefaultValueSql: null, ComputedColumnSql: null }))
+        {
+            var added = _added.Find(a =>
+                string.Equals(a.Table, table, StringComparison.Ordinal) && string.Equals(a.Schema, rebuilt.Schema, StringComparison.Ordinal) &&
+                string.Equals(a.Name, column.Name, StringComparison.Ordinal));
+            (column.DefaultValue, column.DefaultValueSql) = (added?.DefaultValue, added?.DefaultValueSql);
         }
     }
 
