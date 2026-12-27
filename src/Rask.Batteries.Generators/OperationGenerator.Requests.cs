@@ -71,7 +71,7 @@ public sealed partial class OperationGenerator
         s.Append("    /// <summary>What <c>").Append(aggregate.Name).Append('.').Append(operation.Name)
             .Append("(…)</c> is given, a member per parameter: bind a form's fields to them and submit it with <c>")
             .Append(aggregate.Name).Append('.').Append(operation.Name).Append(operation.Factory ? "(request)" : "(id, request)").AppendLine("</c>.</summary>");
-        s.AppendLine("    /// <remarks>A number, a day, an enum or an id it may not be without starts empty, and is refused as required until it is set.</remarks>");
+        s.AppendLine("    /// <remarks>A number, a day, an enum or an id it may not be without starts empty, unless the aggregate starts it at a value, and is refused as required while it is empty.</remarks>");
         // Partial, so the app can give it rules of its own across its members beside the aggregate:
         // `public sealed partial class CreateRequest : IRules { … }`.
         s.Append("    public sealed partial class ").Append(name).Append(" : ").AppendLine(UnsetFqn);
@@ -143,12 +143,13 @@ public sealed partial class OperationGenerator
     {
         if (!field.Lifted)
         {
-            AppendProperty(s, indent, field, summary);
+            AppendProperty(s, indent, field with { Default = field.RequestDefault ?? field.Default }, summary);
             return;
         }
 
         var type = field.PropertyType.Substring(0, field.PropertyType.Length - 1);
-        s.Append(indent).Append("/// <summary>").Append(summary).AppendLine(" Empty until it is set, and refused as required while it is.</summary>");
+        s.Append(indent).Append("/// <summary>").Append(summary)
+            .AppendLine(field.Default is null ? " Empty until it is set, and refused as required while it is.</summary>" : "</summary>");
         if (field.Naming is { } naming)
         {
             s.Append(indent).AppendLine(naming);

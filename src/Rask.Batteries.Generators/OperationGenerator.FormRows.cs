@@ -56,7 +56,7 @@ public sealed partial class OperationGenerator
             if (MemberField(member.Name, member.Type, optional, kept, held, lift: true) is { } field)
             {
                 var display = DisplaySource.DisplayOf(member.Annotated) ?? DisplaySource.DisplayOf(kept);
-                fields.Add(field with
+                fields.Add(Started(field, member.Type, member.StartsFrom) with
                 {
                     Shape = StatedShape(field, member.Type, kept is null ? null : owner, (ISymbol?)kept ?? member.Annotated),
                     Naming = display is null ? null : DisplaySource.Written(display),
@@ -67,7 +67,7 @@ public sealed partial class OperationGenerator
             // A value object of several values on a row: a group of its own (`f.Parts[i].Start.Date`), filled from the
             // child's member of that name and type.
             var stored = kept is not null && Same(kept.Type, member.Type.WithNullableAnnotation(NullableAnnotation.NotAnnotated)) ? kept : null;
-            if (GroupOf(member.Name, member.Type, optional, stored, held, input, request, property + member.Name + "Fields") is not { } group)
+            if (GroupOf(member.Name, member.Type, optional, stored, held, input, request, property + member.Name + "Fields", member.StartsFrom) is not { } group)
             {
                 return null;
             }

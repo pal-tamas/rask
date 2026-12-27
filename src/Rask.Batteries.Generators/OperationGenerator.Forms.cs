@@ -75,8 +75,14 @@ public sealed partial class OperationGenerator
         /// <summary>Whether a value type is held as its nullable twin, and so refused as required when left empty.</summary>
         public bool Lifted { get; init; }
 
-        /// <summary>The C# a field nothing fills starts from: the parameter's declared default, or null for none.</summary>
+        /// <summary>
+        ///     The C# a field nothing fills starts from: the parameter's declared default, or the initializer of the member a
+        ///     create writes; null for none.
+        /// </summary>
         public string? Default { get; init; }
+
+        /// <summary>The same for the operation's request, where a group is the request's own nested type; null for as <see cref="Default" /> says.</summary>
+        public string? RequestDefault { get; init; }
 
         /// <summary>The fields of a value object of several values, or null for a field of one value.</summary>
         public FormGroup? Group { get; init; }
@@ -282,7 +288,11 @@ public sealed partial class OperationGenerator
         var fill = held is not null && Same(held.Type, value.Type)
             ? "aggregate." + held.Name
             : null;
-        return new FormField(property, Optionally(declared), null, optional, Required: !optional, Text: false, fill) { Plain = true };
+        return new FormField(property, Optionally(declared), null, optional, Required: !optional, Text: false, fill)
+        {
+            Plain = true,
+            Default = value.StartsFrom,
+        };
     }
 
     // The aggregate's property a parameter of a step keeps when its field is left empty: one of its name and type, for a
@@ -350,8 +360,14 @@ public sealed partial class OperationGenerator
             field = field with { Shape = FieldShapeHints.Annotated(parameter.Annotated, value, field.Shape) };
         }
 
-        return field is { ValueObject: null } && parameter.StartsFrom is { } start ? field with { Default = start } : field;
+        return field is null ? null : Started(field, parameterType, parameter.StartsFrom);
     }
+
+    // The field starting from `start`, the C# of what the member it writes starts at: a value object's field from its one value.
+    private static FormField Started(FormField field, ITypeSymbol type, string? start) =>
+        start is null
+            ? field
+            : field with { Default = field.ValueObject is null ? start : "(" + start + ")." + OneValueMember((INamedTypeSymbol)type) };
 
     // The one value a value object holds: the positional parameter of one declared from Text, Number, Integer, Day,
     // Moment or FileValue (its Upload), or of a one-member `record TankSize(int Value) : Value` — whose value is one a field holds as it is.

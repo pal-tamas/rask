@@ -2318,9 +2318,17 @@ parameter; a get-only computed member is ignored.
   writes a whole child list ([RASK309](diagnostics.md#rask309)). `UpdateRequest.Of(id)` reads the request off the
   stored children, so `Ui.Form.Model(Model).OnSubmit(r => Truck.Update(id, r))` edits them with nothing written by hand.
 - **Links** — a child that is only the other aggregate's key — are `IEnumerable<ActivityId>? ActivityIds`, written as a set.
-- **Null on an update** — an optional member the draft carries as `null` is written `null`: the update is the whole
-  state, as a form posts it. A member the draft does not have at all is left as it is. A required stored member a
-  create draft leaves out is [RASK354](diagnostics.md#rask354).
+- **A member the draft does not have is not written.** On an update it is left as stored. On a create it stays where the
+  property's initializer puts it — `public bool Active { get; private set; } = true;` is saved `true` — and an optional one
+  with no initializer is null. A required one with no initializer is [RASK354](diagnostics.md#rask354), a `bool` included;
+  `null!`, `default` and an empty text only quiet the compiler and count as none.
+- **A member the draft has is written, null too** — an optional member the draft carries as `null` is written `null`, over
+  an initializer as over a stored value: the draft is the whole state of what it names, as a form posts it.
+- **The generated `CreateRequest` starts where the aggregate does**: `new Truck.CreateRequest()` has `Active` true, and a
+  form over it is drawn so. It takes the initializers it can say again — a constant, an enum member, a value object's
+  `Create` or a constructor over constants, a `static readonly` value, a list of constants. Any other (`Clock.Now`,
+  `Guid.NewGuid()`) leaves the request's member empty: set it there, or set it in [`before`](#create-and-update-from-a-draft).
+  An `UpdateRequest` starts at no initializer: `UpdateRequest.Of(id)` reads what is stored.
 - **Never written by a draft**: the `Id` (except in a create whose key only the caller has — a `string`, or an integer
   `Configure` says is never generated — which is the draft's `Id`), the framework's columns, the `TenantId` (the tenant
   in flight's), a computed getter, a secret and a hashed value, and a member under an `[Authorize]` the principal is

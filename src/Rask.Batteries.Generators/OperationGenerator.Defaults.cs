@@ -21,7 +21,6 @@ public sealed partial class OperationGenerator
 {
     private const string DefaultPrefix = "__Default";
     private const string DefaultUpdateMethod = DefaultPrefix + UpdateName;
-    private const string FreshMethod = "__Fresh";
     private const string Fresh = "__made";
     private const string HasManyType = "HasMany";
 
@@ -179,25 +178,17 @@ public sealed partial class OperationGenerator
             Mapped: openers.AnyCreateRequest is not null);
     }
 
-    // The mapping of each draft of the app's own the base calls hand in, and `__Fresh` the create mappings build with.
+    // The mapping of each draft of the app's own the base calls hand in.
     private static List<DraftMapping> MappingsOf(DraftWriting writing, List<Opener> drafted)
     {
         var mappings = new List<DraftMapping>();
-        var freshWritten = false;
         foreach (var opener in drafted)
         {
             var update = opener.Update;
             var method = (update ? "__Drafted" : "__Draft") + mappings.Count.ToString(System.Globalization.CultureInfo.InvariantCulture);
-            if (AppendDraftMapping(writing.Members, writing.Symbol, opener, update ? writing.Builder.Inputs : writing.Given, method, writing.Problems) is not { } draft)
+            if (AppendDraftMapping(writing, opener, method) is { } draft)
             {
-                continue;
-            }
-
-            mappings.Add(new DraftMapping(draft, method, update));
-            if (!update && !freshWritten)
-            {
-                AppendDefaultCreate(writing.Members, writing.Fqn, writing.Builder, writing.Given, FreshMethod);
-                freshWritten = true;
+                mappings.Add(new DraftMapping(draft, method, update));
             }
         }
 
@@ -224,7 +215,7 @@ public sealed partial class OperationGenerator
             UpdateName,
             "",
             roles?.Rule,
-            new EquatableArray<OperationParameter>(inputs.Select(i => Parameter(i.Value with { Operation = UpdateName }, writing.Symbol))),
+            new EquatableArray<OperationParameter>(inputs.Select(i => Parameter(ForUpdate(i.Value), writing.Symbol))),
             Factory: false,
             roles?.ManyAggregates,
             roles?.ForUpdate,
@@ -236,6 +227,9 @@ public sealed partial class OperationGenerator
             RequestOnly: opener is null,
             Mapped: openers.AnyUpdateRequest is not null);
     }
+
+    // The value as an update takes it: read off what is stored, or left empty — never the initializer a new one starts at.
+    private static EntryValue ForUpdate(EntryValue value) => value with { Operation = UpdateName, StartsFrom = null };
 
     // Whether a written write of the name gets a request of its own: every parameter is a value a request holds.
     private static bool Claims(Operation operation, string name) =>
@@ -297,19 +291,25 @@ public sealed partial class OperationGenerator
         s.Append("    internal static ").Append(fqn).Append(' ').Append(name).Append('(').Append(fqn).Append("? __type")
             .Append(Declarations(inputs)).AppendLine(")");
         s.AppendLine("    {");
+        AppendBuilt(s, builder, inputs);
+        s.AppendLine("    }");
+    }
+
+    // The new aggregate made empty, keyed, and the inputs given written: every other member stays where its initializer put it.
+    private static void AppendBuilt(StringBuilder s, DefaultBuilder builder, IEnumerable<DefaultInput> given)
+    {
         s.Append("        var ").Append(Fresh).Append(" = ").Append(builder.Construct).AppendLine("();");
         if (builder.NewKey is { } newKey)
         {
             s.Append("        ").AppendLine(newKey);
         }
 
-        foreach (var input in inputs)
+        foreach (var input in given)
         {
             s.Append("        ").AppendLine(input.OnCreate);
         }
 
         s.Append("        return ").Append(Fresh).AppendLine(";");
-        s.AppendLine("    }");
     }
 
     // `internal static void __DefaultUpdate(this Supply __made, …)`: what the Update entry runs on the aggregate it loaded,
@@ -495,17 +495,23 @@ public sealed partial class OperationGenerator
                 Accessor(write, property.Name);
                 var name = Camel(property.Name);
                 var statement = PropertyWrites.Assignment(write, receiver, property.Name, source(name));
-                values.Add(new DefaultInput(PlainValue(property, name)!, statement, OwnGuarded(receiver, property, prefix, statement)));
+                values.Add(new DefaultInput(PlainValue(property, name), statement, OwnGuarded(receiver, property, prefix, statement)));
             }
 
             return values;
         }
 
-        private static EntryValue? PlainValue(IPropertySymbol property, string name)
+        private EntryValue PlainValue(IPropertySymbol property, string name)
         {
             var optional = property.NullableAnnotation == NullableAnnotation.Annotated ||
                            property.Type.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T;
-            return new EntryValue(name, property.Type, optional, property, "") { EntryDefault = optional ? "default" : null };
+            var start = MemberStart.Of(property, compilation, cancellationToken);
+            return new EntryValue(name, property.Type, optional, property, "")
+            {
+                EntryDefault = optional ? "default" : null,
+                Stated = start.Stated,
+                StartsFrom = start.Code,
+            };
         }
 
         // A BelongsTo is given as the id it holds: `VehicleId? vehicle`, an aggregate of it accepted as its id.
@@ -518,7 +524,11 @@ public sealed partial class OperationGenerator
                 return null;
             }
 
-            return new EntryValue(name, type, optional, member.Property, "") { EntryDefault = optional ? "default" : null };
+            return new EntryValue(name, type, optional, member.Property, "")
+            {
+                EntryDefault = optional ? "default" : null,
+                Stated = MemberStart.Of(member.Property, compilation, cancellationToken).Stated,
+            };
         }
 
         // The reference an id makes, or the value as it is.

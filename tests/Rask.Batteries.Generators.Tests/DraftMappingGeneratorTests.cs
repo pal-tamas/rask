@@ -61,7 +61,7 @@ public class DraftMappingGeneratorTests
         Assert.Empty(run.GeneratedCompileErrors());
         Assert.DoesNotContain(run.Diagnostics, static d => d.Id.StartsWith("RASK35", StringComparison.Ordinal));
         Assert.Contains("internal static global::Fleet.Truck __Draft0(global::Fleet.TruckDraft __d)", generated, StringComparison.Ordinal);
-        Assert.Contains("return __Fresh(null, plate, axles, note, depot, wheels);", generated, StringComparison.Ordinal);
+        Assert.Contains("return __made;", Method(generated, " __Draft0("), StringComparison.Ordinal);
     }
 
     [Fact]

@@ -91,12 +91,7 @@ public sealed partial class OperationGenerator
 
         var optional = held.NullableAnnotation == NullableAnnotation.Annotated ||
                        held.Type.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T;
-        // A moment's one value is its UTC instant, read through the public Utc.
-        var heldMember = Bare(held.Type) is INamedTypeSymbol named &&
-                         string.Equals(AggregateShape.DeclaredValueBaseOf(named), "Moment", System.StringComparison.Ordinal)
-            ? "Utc.UtcDateTime"
-            : "Value";
-        var valueOf = path + (optional ? "?." : ".") + heldMember;
+        var valueOf = path + (optional ? "?." : ".") + (Bare(held.Type) is INamedTypeSymbol named ? OneValueMember(named) : "Value");
         if (inner is not null && Same(held.Type, type))
         {
             return valueOf;
@@ -121,6 +116,10 @@ public sealed partial class OperationGenerator
             ? valueOf
             : null;
     }
+
+    // Where a value object's one value is read: a moment's is its UTC instant, read through the public Utc.
+    private static string OneValueMember(INamedTypeSymbol valueObject) =>
+        string.Equals(AggregateShape.DeclaredValueBaseOf(valueObject), "Moment", System.StringComparison.Ordinal) ? "Utc.UtcDateTime" : "Value";
 
     // A nullable value type's underlying type; any other type as it is.
     // `(global::Fleet.VehicleId?)aggregate.Vehicle?.Key` for an optional reference, `(…)aggregate.Tanker.Key!` for a

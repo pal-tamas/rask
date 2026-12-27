@@ -22,8 +22,11 @@ public sealed partial class OperationGenerator
         /// <summary>The C# default the entry's parameter declares (<c>default</c> for a null one), or null for none.</summary>
         public string? EntryDefault { get; init; }
 
-        /// <summary>The C# a field nothing fills starts from: a declared default that is not null, or null for none.</summary>
+        /// <summary>The C# a field nothing fills starts from: a declared default that is not null, or the stored member's initializer; null for none.</summary>
         public string? StartsFrom { get; init; }
+
+        /// <summary>Whether the stored member it is made from starts at a value of its own, so a create may leave it out.</summary>
+        public bool Stated { get; init; }
 
         /// <summary>The rows of a list of a generated row type (<c>IEnumerable&lt;SupplyPartRow&gt;</c>), or null.</summary>
         public GeneratedRows? Rows { get; init; }

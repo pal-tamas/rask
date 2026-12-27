@@ -1136,6 +1136,18 @@ them until tagged releases begin.
   `ConfirmLeaveLeave` read "Elveti a módosításokat?", "Mégse" and "Elvetés" now.
 
 ### Fixed
+- **A create keeps the initializer of a member it is not given** (Rask.Batteries.Generators; 2026-12-27). The mapping of a
+  draft of the app's own (`Create(ProductDraft d) => Create<Product>(d)`) wrote every stored member, one the draft did not
+  name as null, so `public string? Note { get; private set; } = "x"` was silently saved empty. It now writes only what the
+  draft names. The generated `CreateRequest` had the same defect: its members started empty and were written over the
+  initializers, a `bool` that starts `true` as `false`. They now start at the initializer, in the request, in its rows and in
+  `Form.For(X.Create)`, wherever generated code can say it again: a constant, an enum member, a value object's `Create` or a
+  constructor over constants, a `static readonly` value, a list of constants
+  ([the mapping rules](docs/domain.md#create-and-update-from-a-draft)). **RASK354** follows: a required member whose property
+  has an initializer may be left off the draft; one that starts at nothing is still an error, a `bool` included, and
+  `null!`, `default` and an empty text count as nothing.
+  **Upgrading:** a create that left such a member out now saves the initializer's value instead of null. A number, an enum
+  or a day with an initializer is no longer refused as required when a request leaves it unset.
 - **A save of many aggregates with children no longer takes the square of them to announce** (Rask.Data; 2026-12-27).
   Where something hears an aggregate's `XCreated`, `XUpdated` or `XDeleted`, each saved child searched every tracked row for
   its root: a save of 4,000 aggregates with two children each took 20 s, and takes half a second.

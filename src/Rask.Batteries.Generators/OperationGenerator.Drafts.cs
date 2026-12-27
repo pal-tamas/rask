@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Rask.Generators.Shared;
@@ -50,13 +49,15 @@ public sealed partial class OperationGenerator
     internal static readonly DiagnosticDescriptor Rask354 = new(
         "RASK354",
         "A create draft leaves out a required stored member",
-        "'{0}.{1}' creates a {0} from a draft that has no '{2}', which {0} may not be without — add it to the draft",
+        "'{0}.{1}' creates a {0} from a draft that has no '{2}', which {0} may not be without and gives no value of its own — "
+        + "add it to the draft, or start the property at a value",
         DiagnosticHelp.Category,
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,
-        description: "Create<X>(draft) builds the whole aggregate from the draft. A stored member that cannot be null and "
-                     + "the draft does not name would be left at its default, so the draft must carry it. An update draft "
-                     + "may leave members out: they are kept as stored.",
+        description: "Create<X>(draft) builds the whole aggregate from the draft. A stored member that cannot be null, "
+                     + "starts at no value of its own and is not on the draft would be left at the type's nothing, so the draft "
+                     + "must carry it. A property's initializer is such a value; null!, default and an empty text are not. An "
+                     + "update draft may leave members out: they are kept as stored.",
         helpLinkUri: DiagnosticHelp.Link("RASK354"));
 
     internal static readonly DiagnosticDescriptor Rask355 = new(
@@ -100,11 +101,11 @@ public sealed partial class OperationGenerator
     // ProductEdit __d)` (an update): the draft's members read into locals named as the inputs, each made what the input
     // takes, every refusal collected; then the aggregate built or written. Null, with the problems recorded, when the draft
     // does not map; else the draft's type.
-    private static string? AppendDraftMapping(
-        StringBuilder s, INamedTypeSymbol aggregate, Opener opener, List<DefaultInput> inputs, string method,
-        List<OperationProblem> problems)
+    private static string? AppendDraftMapping(DraftWriting writing, Opener opener, string method)
     {
+        var problems = writing.Problems;
         var update = opener.Update;
+        var inputs = update ? writing.Builder.Inputs : writing.Given;
         var operation = opener.Method.Name;
         if (opener.Draft is not INamedTypeSymbol draft || draft.SpecialType == SpecialType.System_Object ||
             draft.TypeKind is TypeKind.Interface or TypeKind.Error or TypeKind.Delegate)
@@ -114,10 +115,10 @@ public sealed partial class OperationGenerator
         }
 
         var found = problems.Count;
-        var locals = LocalsOf(aggregate, opener, draft, inputs, problems);
+        var locals = LocalsOf(writing.Symbol, opener, draft, inputs, problems);
         if (!update)
         {
-            foreach (var missing in inputs.Where(i => !i.Value.Optional && !locals.ContainsKey(i)))
+            foreach (var missing in inputs.Where(i => i.Value is { Optional: false, Stated: false } && !locals.ContainsKey(i)))
             {
                 problems.Add(new OperationProblem(Rask354.Id, operation, Capitalised(missing.Value.Name), SymbolLocation.From(opener.Call.GetLocation())));
             }
@@ -128,7 +129,7 @@ public sealed partial class OperationGenerator
             return null;
         }
 
-        AppendMapping(s, aggregate, draft, inputs, method, update, locals);
+        AppendMapping(writing, draft, method, update, inputs.Where(locals.ContainsKey).Select(i => (i, locals[i])).ToList());
         return draft.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
     }
 
@@ -160,28 +161,22 @@ public sealed partial class OperationGenerator
         return locals;
     }
 
-    // The mapping method itself: the draft read into locals named as the inputs, the refusals thrown at once, then built or written.
+    // The mapping method itself: the draft read into locals named as the inputs, the refusals thrown at once, then built or
+    // written — only what the draft names, so a member it leaves out keeps its initializer on a create, the stored value on an update.
     private static void AppendMapping(
-        StringBuilder s, INamedTypeSymbol aggregate, INamedTypeSymbol draft, List<DefaultInput> inputs, string method, bool update,
-        Dictionary<DefaultInput, string> locals)
+        DraftWriting writing, INamedTypeSymbol draft, string method, bool update, List<(DefaultInput Input, string Value)> given)
     {
-        var fqn = aggregate.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+        var s = writing.Members;
+        var fqn = writing.Fqn;
         var draftType = draft.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
         s.AppendLine();
         s.Append(update ? "    internal static void " : "    internal static " + fqn + " ").Append(method).Append('(')
             .Append(update ? fqn + " " + Fresh + ", " : "").Append(draftType).AppendLine(" __d)");
         s.AppendLine("    {");
         s.Append("        var __failures = new ").Append(FailureListFqn).AppendLine("();");
-        foreach (var input in inputs)
+        foreach (var (input, value) in given)
         {
-            if (locals.TryGetValue(input, out var value))
-            {
-                s.Append("        ").Append(input.Value.Declared).Append(' ').Append(Identifier(input.Value.Name)).Append(" = ").Append(value).AppendLine(";");
-            }
-            else if (!update)
-            {
-                s.Append("        ").Append(input.Value.Declared).Append(' ').Append(Identifier(input.Value.Name)).AppendLine(" = default;");
-            }
+            s.Append("        ").Append(input.Value.Declared).Append(' ').Append(Identifier(input.Value.Name)).Append(" = ").Append(value).AppendLine(";");
         }
 
         s.AppendLine("        if (__failures.Count > 0)");
@@ -191,16 +186,14 @@ public sealed partial class OperationGenerator
         s.AppendLine();
         if (update)
         {
-            // Only what the draft names is written: a member it leaves out is kept as stored.
-            foreach (var input in inputs.Where(locals.ContainsKey))
+            foreach (var (input, _) in given)
             {
                 s.Append("        ").AppendLine(input.OnUpdate);
             }
         }
         else
         {
-            s.Append("        return ").Append(FreshMethod).Append("(null")
-                .Append(string.Concat(inputs.Select(static i => ", " + Identifier(i.Value.Name)))).AppendLine(");");
+            AppendBuilt(s, writing.Builder, given.Select(static g => g.Input));
         }
 
         s.AppendLine("    }");

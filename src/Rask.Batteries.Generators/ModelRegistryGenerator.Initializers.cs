@@ -133,6 +133,69 @@ public sealed partial class ModelRegistryGenerator
             property.Name, null, NoClock, SymbolLocation.From(initializer.Value.GetLocation()), CodeText.SingleLine(initializer.Value.ToString()));
     }
 
+    /// <summary>
+    ///     The C# that makes an initializer's value again wherever it is written — a constant, a value object's
+    ///     <c>Create</c> or a constructor over constants, a static that never changes, a list of constants — or null: the
+    ///     clock, a call that may answer differently each time, anything longer.
+    /// </summary>
+    internal static string? CodeOf(IPropertySymbol property, EqualsValueClauseSyntax initializer, SemanticModel model)
+    {
+        if (model.GetOperation(initializer) is not IPropertyInitializerOperation { Value: var value })
+        {
+            return null;
+        }
+
+        var inner = Unconverted(value);
+        var constant = value.ConstantValue.HasValue ? value : inner;
+        if (constant.ConstantValue.HasValue)
+        {
+            return constant.ConstantValue.Value is { } given ? Literal(given, constant.Type) : null;
+        }
+
+        if (inner is IInvocationOperation { Arguments.IsEmpty: true } or IInvalidOperation { Syntax: InvocationExpressionSyntax { ArgumentList.Arguments.Count: 0 } })
+        {
+            return null;
+        }
+
+        return Made(property, value) ?? Fixed(inner) ?? Unbound(initializer.Value, model) ?? Listed(initializer.Value, model);
+    }
+
+    // `Amount.Zero`, `string.Empty`: a static field that is only read, or a static property that holds one value from the start.
+    private static string? Fixed(IOperation value) => value switch
+    {
+        IFieldReferenceOperation { Field: { IsStatic: true, IsReadOnly: true } field } when Reachable(field) =>
+            Named(field.ContainingType) + "." + field.Name,
+        IPropertyReferenceOperation { Property: { IsStatic: true, SetMethod: null } property }
+            when Reachable(property) &&
+                 property.ContainingType.GetMembers().OfType<IFieldSymbol>().Any(f => SymbolEqualityComparer.Default.Equals(f.AssociatedSymbol, property)) =>
+            Named(property.ContainingType) + "." + property.Name,
+        _ => null,
+    };
+
+    // `[]` or `["A", "B"]`: a list of constants, written as the line wrote it.
+    private static string? Listed(ExpressionSyntax expression, SemanticModel model)
+    {
+        if (expression is not CollectionExpressionSyntax list)
+        {
+            return null;
+        }
+
+        var written = new List<string>();
+        foreach (var element in list.Elements)
+        {
+            if (element is not ExpressionElementSyntax { Expression: var item } ||
+                model.GetConstantValue(item) is not { HasValue: true, Value: { } given } ||
+                Literal(given, model.GetTypeInfo(item).Type) is not { } literal)
+            {
+                return null;
+            }
+
+            written.Add(literal);
+        }
+
+        return "[" + string.Join(", ", written) + "]";
+    }
+
     // `new("")` or `Label.Create(0)`: a value object of C#'s nothing is the placeholder a constructor overwrites, as `""` is.
     private static bool MadeOfNothing(ExpressionSyntax expression, SemanticModel model)
     {

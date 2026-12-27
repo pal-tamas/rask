@@ -2219,15 +2219,20 @@ not map onto Truck.Wheels — a draft takes children as rows of the generated Wh
 
 **A create draft leaves out a required stored member** · Error
 
-A create must give a value for every stored member that cannot be null. A draft that names none for one would insert
-a row Rask could only refuse at run time, so the build stops on the draft type. On an update a member the draft does not
-have is left as it is.
+A create must give a value for every stored member that cannot be null, unless the member starts at one: a property's
+initializer (`public bool Active { get; private set; } = true;`) is its value when the draft leaves it out. A member with
+neither would be saved as the type's nothing — a `false` or a `0` nobody said — so the build stops at the opener. `null!`,
+`default` and an empty text (`""`, `string.Empty`) only quiet the compiler and are no value. On an update a member the draft
+does not have is left as it is.
 
 ```csharp
-public sealed record CreateTruck(int Axles);                                  // ⛔ RASK354: Plate is required
+public Plate Plate { get; private set; } = null!;
+public bool Active { get; private set; } = true;
+
+public sealed record CreateTruck(int Axles);                                  // ⛔ RASK354: Plate is required; Active starts true
 ```
 
-**Fix:** add the member to the draft, or make the stored one optional (`string?`).
+**Fix:** add the member to the draft, start the property at a value, or make the stored one optional (`string?`).
 
 ## RASK355
 

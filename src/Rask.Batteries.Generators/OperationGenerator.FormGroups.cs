@@ -28,15 +28,16 @@ public sealed partial class OperationGenerator
                      PropertyNamed(aggregate, property) is { } kept && Same(kept.Type, type)
             ? kept
             : null;
-        return GroupOf(property, parameter.Type, parameter.Optional, stored, "aggregate", input, request, property + "Fields");
+        return GroupOf(property, parameter.Type, parameter.Optional, stored, "aggregate", input, request, property + "Fields", parameter.StartsFrom);
     }
 
     /// <summary>
     ///     A value object of several values as a group of fields named <paramref name="property" />: a parameter's, or a row
-    ///     member's (<c>f.Rows[i].Start.Date</c>), filled from <paramref name="stored" /> on <paramref name="owner" />.
+    ///     member's (<c>f.Rows[i].Start.Date</c>), filled from <paramref name="stored" /> on <paramref name="owner" />,
+    ///     and where nothing fills it, from <paramref name="start" />, the C# of what the stored member starts at.
     /// </summary>
     private static FormField? GroupOf(
-        string property, ITypeSymbol declared, bool optional, IPropertySymbol? stored, string owner, string input, string request, string model)
+        string property, ITypeSymbol declared, bool optional, IPropertySymbol? stored, string owner, string input, string request, string model, string? start)
     {
         if (declared.WithNullableAnnotation(NullableAnnotation.NotAnnotated) is not INamedTypeSymbol type ||
             AggregateShape.DeclaredValueBaseOf(type) is not ("Value" or "Range" or "DateRange") ||
@@ -66,17 +67,15 @@ public sealed partial class OperationGenerator
         }
 
         var fills = members.Where(static m => m.Fill is not null).Select(static m => m.Property + " = " + m.Fill).ToList();
-        var fill = stored is null
-            ? null
-            : owner + "." + stored.Name + " is { } " + value + " ? new " + input + "." + model + " { " + string.Join(", ", fills) + " } : new()";
-        var requestFill = stored is null
-            ? null
-            : owner + "." + stored.Name + " is { } " + value + " ? new " + request + "." + model + " { " + string.Join(", ", RequestAssignments(members)) +
-              " } : new()";
+        var filled = " is { } " + value + " ? new " + input + "." + model + " { " + string.Join(", ", fills) + " } : new()";
+        var requestFilled = " is { } " + value + " ? new " + request + "." + model + " { " + string.Join(", ", RequestAssignments(members)) + " } : new()";
+        var fill = stored is null ? null : owner + "." + stored.Name + filled;
 
         return new FormField(property, model, null, optional, Required: false, Text: false, fill)
         {
-            RequestFill = requestFill,
+            RequestFill = stored is null ? null : owner + "." + stored.Name + requestFilled,
+            Default = start is null ? null : "(" + start + ")" + filled,
+            RequestDefault = start is null ? null : "(" + start + ")" + requestFilled,
             Group = new FormGroup(model, stated, new EquatableArray<FormField>(members), range),
             // A range's field is the range: `Ui.Field.Bind(() => f.Km)` draws both ends under one label.
             Shape = range ? stated + ".__Field" : null,
