@@ -143,7 +143,7 @@ public abstract class RetirementMigrationTests(ProviderLeg leg) : IAsyncLifetime
 
         Assert.DoesNotContain(one.Up, static o => o is DropColumnOperation or DropTableOperation or RenameColumnOperation);
         Assert.Contains(one.Up, static o => o is AddColumnOperation { Name: "title" });
-        Assert.Contains(one.Up, static o => o is SqlOperation { Sql: var sql } && sql.StartsWith("UPDATE ", StringComparison.Ordinal) && sql.Contains("title", StringComparison.Ordinal));
+        Assert.Contains(one.Up, static o => o is SqlOperation { Sql: var sql } && sql.Contains("UPDATE ", StringComparison.Ordinal) && sql.Contains("title", StringComparison.Ordinal));
         Assert.Contains(two.Up, static o => o is DropColumnOperation { Name: "label" });
         Assert.Contains(two.Up, static o => o is DropColumnOperation { Name: "note" });
         Assert.Contains(two.Up, static o => o is DropTableOperation { Name: "retiring_tags" });

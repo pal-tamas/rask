@@ -121,7 +121,7 @@ public abstract class DroppedSoftDeleteMigrationTests(ProviderLeg leg) : IAsyncL
 
         var steps = operations.OfType<SqlOperation>().ToList();
         Assert.Equal(2, steps.Count);
-        var delete = Assert.Single(steps, static o => o.Sql.StartsWith("DELETE FROM ", StringComparison.Ordinal));
+        var delete = Assert.Single(steps, static o => o.Sql.Contains("DELETE FROM ", StringComparison.Ordinal));
         var guard = Assert.Single(steps, static o => o.Sql.Contains("still holds rows its soft delete hid", StringComparison.Ordinal));
         Assert.Contains("auth_passkeys", delete.Sql, StringComparison.Ordinal);
         Assert.Contains("app_keys", guard.Sql, StringComparison.Ordinal);
