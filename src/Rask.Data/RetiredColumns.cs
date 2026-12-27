@@ -78,7 +78,7 @@ internal sealed class RetiredColumns(Func<IModel?> snapshot) : IModelFinalizingC
 
             if (mapped.Count == 0)
             {
-                RetireTable(modelBuilder, table.ToList(), store);
+                RetireTable(modelBuilder, [.. table.Cast<IReadOnlyEntityType>()], store);
                 continue;
             }
 
@@ -115,15 +115,15 @@ internal sealed class RetiredColumns(Func<IModel?> snapshot) : IModelFinalizingC
             }
         }
 
-        foreach (var complex in type.GetComplexProperties())
+        foreach (var complex in type.GetComplexProperties().Select(static c => c.ComplexType))
         {
-            if (complex.ComplexType.GetContainerColumnName() is { } container)
+            if (complex.GetContainerColumnName() is { } container)
             {
                 yield return container;
                 continue;
             }
 
-            foreach (var column in Columns(complex.ComplexType, store))
+            foreach (var column in Columns(complex, store))
             {
                 yield return column;
             }
@@ -167,7 +167,7 @@ internal sealed class RetiredColumns(Func<IModel?> snapshot) : IModelFinalizingC
         foreach (var (was, column) in types.SelectMany(static t => t.GetProperties())
                      .Select(p => (Property: p, Column: p.GetColumnName(store)))
                      .Where(static c => c.Column is not null)
-                     .DistinctBy(static c => c.Column))
+                     .DistinctBy(static c => c.Column, StringComparer.Ordinal))
         {
             var key = was.IsPrimaryKey();
             if (bag.IndexerProperty(key ? was.ClrType : AsNullable(was.ClrType), column!, fromDataAnnotation: true) is not { } property)

@@ -150,7 +150,7 @@ internal static class RetiredMigrations
     {
         var property = retired.PropertyMappings.Select(static m => m.Property.FindAnnotation(RetiredColumns.Annotation)?.Value as string).FirstOrDefault(static p => p is not null);
         var moved = table.Columns.FirstOrDefault(c => !IsRetired(c) && c.PropertyMappings.Any(m => string.Equals(m.Property.Name, property, StringComparison.Ordinal)));
-        if (moved is not null && operations.OfType<AddColumnOperation>().Any(a => Same(a.Table, a.Schema, table.Name, table.Schema) && a.Name == moved.Name))
+        if (moved is not null && operations.OfType<AddColumnOperation>().Any(a => Same(a.Table, a.Schema, table.Name, table.Schema) && string.Equals(a.Name, moved.Name, StringComparison.Ordinal)))
         {
             yield return steps.Copy(table.Name, table.Schema, retired.Name, moved.Name);
         }
