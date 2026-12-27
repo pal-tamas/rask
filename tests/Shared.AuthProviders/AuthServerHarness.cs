@@ -138,6 +138,34 @@ internal sealed class AuthLeg(AuthServer server, string database)
 #pragma warning restore EF1002
     }
 
+    /// <summary>
+    ///     What the release before the soft delete's retirement still does to <paramref name="entity" />'s table during a
+    ///     blue-green overlap: a <c>DeletedAt</c> column it stamps, which this release does not map.
+    /// </summary>
+    public Task AddDeletedAtAsync(DbContext db, Type entity) =>
+        RawAsync(db, IsSqlServer
+            ? $"ALTER TABLE [{Schema}].[{Table(db, entity)}] ADD [DeletedAt] datetime2 NULL"
+            : $"ALTER TABLE \"{Schema}\".\"{Table(db, entity)}\" ADD COLUMN \"DeletedAt\" timestamp NULL");
+
+    /// <summary>The old release's soft delete of every row of <paramref name="entity" />'s table.</summary>
+    public Task StampDeletedAtAsync(DbContext db, Type entity) =>
+        RawAsync(db, IsSqlServer
+            ? $"UPDATE [{Schema}].[{Table(db, entity)}] SET [DeletedAt] = SYSUTCDATETIME()"
+            : $"UPDATE \"{Schema}\".\"{Table(db, entity)}\" SET \"DeletedAt\" = now()");
+
+    /// <summary>The next release's contract step: the column dropped.</summary>
+    public Task DropDeletedAtAsync(DbContext db, Type entity) =>
+        RawAsync(db, IsSqlServer
+            ? $"ALTER TABLE [{Schema}].[{Table(db, entity)}] DROP COLUMN [DeletedAt]"
+            : $"ALTER TABLE \"{Schema}\".\"{Table(db, entity)}\" DROP COLUMN \"DeletedAt\"");
+
+    private static string Table(DbContext db, Type entity) => db.Model.FindEntityType(entity)!.GetTableName()!;
+
+    // Identifiers of the model, not a value of anybody's.
+#pragma warning disable EF1002
+    private static Task RawAsync(DbContext db, string sql) => db.Database.ExecuteSqlRawAsync(sql, Ct);
+#pragma warning restore EF1002
+
     private static (string Table, string Column) Where(DbContext db, Type entity, string property)
     {
         var type = db.Model.FindEntityType(entity)!;

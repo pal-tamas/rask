@@ -81,7 +81,7 @@ them until tagged releases begin.
   Rask.Generators.CodeFixes; 2026-12-27). `b.Operation(c => c.Update, forUpdate: true)` stopped compiling (CS8917,
   CS1662) once an aggregate writes its own `Update(…)`: the base's `protected void Update(object draft)` joins the method
   group, which no lambda can name. `b.Operation<GasRefundCase.UpdateRequest>(forUpdate: true)` — and
-  `b.Operation<X.DistributeRequest>(forUpdate: x => x.Parts)`, `b.Operation<X.MoveRequest>(manyAggregates: "why")` — names the one entry
+  `b.Operation<X.MoveRequest>(manyAggregates: "why")` — names the one entry
   its request belongs to, and the generator takes the row lock (or says the reason) exactly as for the lambda form; a type
   that is no request of the aggregate is RASK172. The quick-fix on CS8917/CS1662 in a `b.Operation(c => c.X, …)` writes
   the request form, the other arguments kept (Fix all supported).
@@ -1116,12 +1116,33 @@ them until tagged releases begin.
   required, so a seed that names none — an anonymous object, how a seed with private setters is written — failed model
   validation. Such a table's `Version` gets the database default `1` and its seed rows start there, as a new row does; a
   seed that names its `Version` keeps it, and no other table's schema changes.
-- **A dropped soft-delete stamp deletes the rows it hid first** (Rask.Data, Rask.SqlServer; 2026-12-27). Retiring
-  `ISoftDeletes` dropped `DeletedAt` from `auth_sessions`, `auth_passkeys` and any app table that declares no `ArchivedAt`,
-  and with it the only mark of a deleted row: a signed-out session signed in again, a removed passkey worked again.
-  The migration now runs `DELETE … WHERE DeletedAt IS NOT NULL` before the table's first change, so a row deleted before
-  the upgrade stays deleted. A row something still refers to stops the migration on its foreign key, before anything is
-  dropped; declare `ArchivedAt` for such a table and its rows are archived instead (unchanged).
+- **A column or table that leaves the model is dropped in two migrations, by itself** (Rask.Data, Rask.SqlServer;
+  owner, 2026-12-27). Under a blue-green deploy the new release's migration runs while the release before still serves,
+  and a migration that dropped what that release writes broke its inserts. The 3376 bump showed it: the differ dropped
+  `OutboxMessage.CreatedAt` (`NOT NULL`, no default) and `auth_sessions`/`auth_passkeys.DeletedAt` in the same release that
+  stopped writing them. Now:
+  - The first migration scaffolded after a property or entity leaves the model keeps its column or table, relaxes it to
+    `NULL`, and marks it `Rask:Retired` in the snapshot (Rask writes the annotation itself). The release that ships it
+    never reads or writes the column.
+  - The next scaffold drops it. A model whose only difference from its snapshot is such a drop has no pending change.
+  - A rename becomes add + copy, with the old column retired the same way. A `DeletedAt` beside a new `ArchivedAt` is
+    copied into it, and copied again before the drop.
+  - Applying the expand and the contract migrations in one run (`rask db update`, the start-up migration, a script) fails
+    with *"…ran in this same run. Deploy the migration that retired it first, on its own…"*. The retirement is marked in
+    the connection's session.
+  - A `DeletedAt` leaving a table with no `ArchivedAt`: on `auth_sessions`/`auth_passkeys` the stamped rows are deleted,
+    at both steps. On an app's table the migration fails while any are left (archive or delete them first); Rask deletes
+    none of an app's rows.
+  - A safety-net test diffs Rask's own tables over a released snapshot: no column the release before writes is dropped,
+    renamed or tightened.
+  Docs: [What leaves the model](docs/data.md#what-leaves-the-model-kept-one-migration-dropped-by-the-next).
+- **This release refuses a session or passkey that the release before soft-deleted during the deploy overlap**
+  (Rask.Auth; 2026-12-27). While both releases run, the old one still ends a session or removes a passkey by stamping
+  `DeletedAt`, and this release does not map that column (it is retired). So restoring a session and signing in by a
+  passkey also read the row by `SELECT *` and look for a `DeletedAt` among the columns the database answers with, in
+  the same round trip and with no database error caught. A value there refuses the session or the passkey. Once the next
+  release's drop step has removed the column (it deletes the stamped rows first), the answer has no such column and
+  nothing changes. It costs one read per session check, in this release only; the next release does not carry it.
 - **No "first mapped explicitly and then ignored" warning for Rask's own tables** (Rask.Data, Rask.Jobs, Rask.Outbox,
   Rask.Mail, Rask.Cache, Rask.Storage, Rask.WebPush; 2026-12-27). Each battery table's configuration mapped the `Version`
   (`ValueObjectColumn.MapStamps`) and then ignored it, so EF Core logged the warning for `Job`, `RecurringJobState`,
@@ -1484,10 +1505,11 @@ them until tagged releases begin.
     `Restore()` opened when the row must be kept, else the `Delete` opener (`public new void Delete() => base.Delete();`).
     RASK351 flags `ISoftDeletes`, and its quick-fix (Fix all) writes the archive — `ArchivedAt` and the two openers, public on
     a root, `internal` on a child — so no row a soft delete kept is lost by the migration pass.
-  - `x.DeletedAt` → `x.ArchivedAt`. The rename is automatic: the next migration (`rask db add`) renames the `DeletedAt`
-    column to `ArchivedAt` — `deleted_at` to `archived_at` — instead of dropping it and adding an empty one, so rows
-    already stamped are archived after it (hidden, read-only, kept). Rows that were only hidden are deleted with
-    `X.DeleteWhere(…)`. An aggregate that stops keeping rows and declares no `ArchivedAt` sees its `DeletedAt` dropped.
+  - `x.DeletedAt` → `x.ArchivedAt`. The move is automatic: the next migration (`rask db add`) adds `ArchivedAt` and
+    copies the `DeletedAt` stamps into it — `deleted_at` into `archived_at` — so rows already stamped are archived after it
+    (hidden, read-only, kept); the migration after drops the `DeletedAt`. An aggregate that stops keeping rows and declares
+    no `ArchivedAt` sees its `DeletedAt` retired and then dropped, and that migration fails while rows it hid are left:
+    delete them first with `X.DeleteWhere(…)` (see the entry on columns that leave the model).
   - `X.Delete(id)` on a soft-deleting aggregate → `X.Archive(id, version)` (`X.Restore(id, version)` brings it back).
   - `IgnoreQueryFilters()` → `WithArchived()`; a child that was soft-removed is archived by its parent instead.
 - **BREAKING: a range says it may not overlap in its type — `Exclusive<…>` replaces `b.NoOverlap(…)`** (Rask.Data,

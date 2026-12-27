@@ -440,6 +440,60 @@ public abstract class IntAccountServerTests<TDb>
         }
     }
 
+    [Fact]
+    public async Task During_the_overlap_a_session_the_old_release_soft_deleted_is_refused_and_after_the_drop_sessions_still_resume()
+    {
+        RequireServer();
+        await using var harness = await OwnedAsync<TDb>(_leg);
+        var ended = await harness.SignedInAsync(AdminEmail, AdminPassword);
+        await using (var db = harness.NewContext())
+        {
+            await _leg.AddDeletedAtAsync(db, typeof(Session));
+            await _leg.StampDeletedAtAsync(db, typeof(Session));
+        }
+
+        var refused = await harness.Sessions.ResumeAsync(SessionOf(ended), Cancel);
+        var live = await harness.SignedInAsync(AdminEmail, AdminPassword);
+        var resumed = await harness.Sessions.ResumeAsync(SessionOf(live), Cancel);
+        await using (var db = harness.NewContext())
+        {
+            await _leg.DropDeletedAtAsync(db, typeof(Session));
+        }
+        var afterDrop = await harness.Sessions.ResumeAsync(SessionOf(live), Cancel);
+
+        Assert.Null(refused);
+        Assert.NotNull(resumed);
+        Assert.NotNull(afterDrop);
+    }
+
+    [Fact]
+    public async Task During_the_overlap_a_passkey_the_old_release_soft_deleted_counts_as_removed_and_after_the_drop_as_it_is()
+    {
+        RequireServer();
+        await using var harness = await OwnedAsync<TDb>(_leg);
+        var stored = await UserAsync(harness, AdminEmail);
+        var passkey = Passkey.Register(CurrentKey.ToGuid(stored.Id), "Laptop", [1, 2, 3], [4, 5, 6], -7, 0, backedUp: false, transports: null, Moment.Now);
+        await using (var db = harness.NewContext())
+        {
+            db.Add(passkey);
+            await db.SaveChangesAsync(Cancel);
+        }
+        await using var read = harness.NewContext();
+
+        var before = await OverlapSoftDelete.IsStampedAsync<Passkey>(read, passkey.Id, Cancel);
+        await _leg.AddDeletedAtAsync(read, typeof(Passkey));
+        var unstamped = await OverlapSoftDelete.IsStampedAsync<Passkey>(read, passkey.Id, Cancel);
+        await _leg.StampDeletedAtAsync(read, typeof(Passkey));
+        var stamped = await OverlapSoftDelete.IsStampedAsync<Passkey>(read, passkey.Id, Cancel);
+        await _leg.DropDeletedAtAsync(read, typeof(Passkey));
+        var dropped = await OverlapSoftDelete.IsStampedAsync<Passkey>(read, passkey.Id, Cancel);
+
+        Assert.False(before);
+        Assert.False(unstamped);
+        Assert.True(stamped);
+        Assert.False(dropped);
+    }
+
     private void RequireServer() => Assert.SkipUnless(_leg.Available, _leg.SkipReason);
 
     private static Guid SessionOf(ClaimsPrincipal principal) => Guid.Parse(principal.FindFirstValue("sid")!);

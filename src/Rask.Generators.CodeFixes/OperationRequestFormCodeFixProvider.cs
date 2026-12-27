@@ -16,7 +16,10 @@ namespace Rask.Generators.CodeFixes;
 ///     <c>Update(…)</c> and the base's <c>Update(object)</c> — so no lambda can name it (CS8917, CS1662): this writes the
 ///     request form, <c>b.Operation&lt;GasRefundCase.UpdateRequest&gt;(forUpdate: true)</c>, which names the one entry.
 /// </summary>
-/// <remarks>Fix all does a document, a project or the solution.</remarks>
+/// <remarks>
+///     A child collection's lock (<c>forUpdate: c =&gt; c.Parts</c>) has no request form, so such a call is not offered it.
+///     Fix all does a document, a project or the solution.
+/// </remarks>
 [ExportCodeFixProvider(LanguageNames.CSharp, Name = nameof(OperationRequestFormCodeFixProvider))]
 [Shared]
 public sealed class OperationRequestFormCodeFixProvider : CodeFixProvider
@@ -59,7 +62,8 @@ public sealed class OperationRequestFormCodeFixProvider : CodeFixProvider
                 Expression: MemberAccessExpressionSyntax { Name: IdentifierNameSyntax { Identifier.ValueText: "Operation" } },
                 ArgumentList.Arguments: { Count: > 0 } arguments,
             } &&
-            arguments[0] is { NameColon: null, Expression: SimpleLambdaExpressionSyntax { Body: MemberAccessExpressionSyntax { Expression: IdentifierNameSyntax } } });
+            arguments[0] is { NameColon: null, Expression: SimpleLambdaExpressionSyntax { Body: MemberAccessExpressionSyntax { Expression: IdentifierNameSyntax } } } &&
+            !arguments.Skip(1).Any(static a => a.Expression is LambdaExpressionSyntax));
 
     // The aggregate whose builder the call is made on: `EntityTypeBuilder<GasRefundCase>`.
     private static INamedTypeSymbol? AggregateOf(SemanticModel model, InvocationExpressionSyntax call, CancellationToken cancellationToken) =>

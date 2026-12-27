@@ -1749,31 +1749,17 @@ public class OperationGeneratorTests
     }
 
     [Fact]
-    public void A_request_form_with_a_reason_in_place_and_a_child_lock_reaches_the_entry()
+    public void A_request_form_with_a_reason_in_place_reaches_the_entry()
     {
         var run = Run(Tagged("""
-            private readonly System.Collections.Generic.List<Peg> _pegs = [];
-            public System.Collections.Generic.IReadOnlyCollection<Peg> Pegs => _pegs;
             public int Level { get; private set; }
-            public void Hang(string name) => _pegs.Add(Peg.Named(name));
             public void Bump(int level) => Level = level;
-            public static void Configure(EntityTypeBuilder<Tag> b)
-            {
-                b.Operation<Tag.HangRequest>(t => t.Pegs);
-                b.Operation<Tag.BumpRequest>("A tag is bumped with its board");
-            }
-            }
-
-            public sealed class Peg : Entity<Guid>
-            {
-                public string Name { get; private set; } = "";
-                public static Peg Named(string name) => new() { Id = Guid.NewGuid(), Name = name };
+            public static void Configure(EntityTypeBuilder<Tag> b) => b.Operation<Tag.BumpRequest>("A tag is bumped with its board");
             """));
 
         var generated = run.GeneratedSource("Shop.Tag.Operations");
 
         Assert.Empty(run.GeneratedCompileErrors());
-        Assert.Contains("GeneratedLocks.Children<global::Shop.Tag, global::Shop.Peg>(key, \"Pegs\", token)", generated, StringComparison.Ordinal);
         Assert.Contains("Run<global::Shop.Tag>(\"Bump\", null, \"A tag is bumped with its board\", null, id!,", generated, StringComparison.Ordinal);
     }
 

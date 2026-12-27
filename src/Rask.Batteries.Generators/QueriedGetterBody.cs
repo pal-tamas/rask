@@ -355,6 +355,29 @@ internal sealed class QueriedGetterBody
         return member.ContainingType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) + "." + member.Name;
     }
 
+    // The type a static call is made on, as the source writes it: `ParcelDay.Create(…)` stays on ParcelDay, though the
+    // compilation this generator reads binds it to the inherited Day.Create — the value object generator's `new static
+    // Create` on ParcelDay is not in it yet, and naming Day would hand back a Day where a ParcelDay is held (CS0266).
+    private INamedTypeSymbol StaticReceiver(InvocationExpressionSyntax call, IMethodSymbol method) =>
+        call.Expression is MemberAccessExpressionSyntax on &&
+        _model.GetSymbolInfo(on.Expression, _token).Symbol is INamedTypeSymbol written &&
+        InheritsFrom(written, method.ContainingType)
+            ? written
+            : method.ContainingType;
+
+    private static bool InheritsFrom(INamedTypeSymbol type, INamedTypeSymbol declaring)
+    {
+        for (var current = type; current is not null; current = current.BaseType)
+        {
+            if (SymbolEqualityComparer.Default.Equals(current.OriginalDefinition, declaring.OriginalDefinition))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     // A method of .NET, EF Core or Rask, written as the static method it is when it extends; never one of the app.
     private string Call(InvocationExpressionSyntax call)
     {
@@ -389,7 +412,7 @@ internal sealed class QueriedGetterBody
 
         if (method.IsStatic)
         {
-            return method.ContainingType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) + "." + method.Name + generic + "(" +
+            return StaticReceiver(call, method).ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) + "." + method.Name + generic + "(" +
                    string.Join(", ", arguments) + ")";
         }
 

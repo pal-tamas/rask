@@ -177,6 +177,12 @@ internal sealed class AuthSessions<TContext, TUser, TKey>(
                 found = await FindRow(db, sessionId, cancellationToken).ConfigureAwait(false);
             }
 
+            // Ended by the release before this one, which still soft-deletes while both run (OverlapSoftDelete).
+            if (found is not null && await OverlapSoftDelete.IsStampedAsync<Session>(db, sessionId, cancellationToken).ConfigureAwait(false))
+            {
+                found = null;
+            }
+
             if (used && found is not null && found.ExpiresAt.Utc > now && now - found.LastSeenAt.Utc >= Session.TouchInterval)
             {
                 // A slide never crosses the daily expiry, and a row from before it was set is brought under it.
@@ -272,7 +278,7 @@ internal sealed class AuthSessions<TContext, TUser, TKey>(
                 .FirstOrDefaultAsync(s => s.Id == sessionId && s.ExpiresAt > now, cancellationToken)
                 .ConfigureAwait(false);
 
-            if (session is null)
+            if (session is null || await OverlapSoftDelete.IsStampedAsync<Session>(db, sessionId, cancellationToken).ConfigureAwait(false))
             {
                 return false;
             }

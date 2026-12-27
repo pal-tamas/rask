@@ -90,12 +90,33 @@ public sealed class BatteryTablesTests
         Assert.Contains(times, t => t.Table == model.FindEntityType(typeof(Job))!.GetTableName());
         Assert.Contains(times, t => t.Table == model.FindEntityType(typeof(RecurringJobState))!.GetTableName());
         Assert.DoesNotContain(operations, o => o is SqlOperation { Sql: var sql } && !sql.StartsWith(GuidsInLowerCase.Marker, StringComparison.Ordinal)
-                                               && !sql.StartsWith("DELETE FROM ", StringComparison.Ordinal));
+                                               && !sql.StartsWith("DELETE FROM ", StringComparison.Ordinal)
+                                               && !sql.StartsWith("CREATE TEMP TABLE IF NOT EXISTS rask_retired_in_this_run", StringComparison.Ordinal));
         Assert.DoesNotContain(operations, o => Touches(o, times));
     }
 
+    // The safety net over Rask's own tables: the migration an app scaffolds over a released Rask's snapshot never drops,
+    // renames or tightens a column the release before still writes — what left the model is retired first, by itself.
+    // cut-release replaces the snapshot with the release's own (BeforeTimestampsSqliteModelSnapshot until the first).
     [Fact]
-    public void The_migration_that_retires_auth_s_soft_delete_deletes_the_signed_out_sessions_and_removed_passkeys_first()
+    public void Over_a_released_snapshot_no_column_the_release_before_writes_is_dropped_renamed_or_tightened()
+    {
+        using var context = Open(o => new BeforeTimestampsContext(o));
+        var snapshot = context.GetService<IModelRuntimeInitializer>().Initialize(
+            context.GetService<IMigrationsAssembly>().ModelSnapshot!.Model, designTime: true, validationLogger: null);
+
+        var operations = context.GetService<IMigrationsModelDiffer>().GetDifferences(
+            snapshot.GetRelationalModel(), context.GetService<IDesignTimeModel>().Model.GetRelationalModel());
+
+        var created = operations.OfType<CreateTableOperation>().Select(static c => c.Name).ToHashSet(StringComparer.Ordinal);
+        Assert.DoesNotContain(operations, static o => o is DropColumnOperation);
+        Assert.DoesNotContain(operations, o => o is DropTableOperation d && !created.Contains(d.Name));
+        Assert.DoesNotContain(operations, static o => o is RenameColumnOperation r && !string.Equals(r.Name, r.NewName, StringComparison.OrdinalIgnoreCase));
+        Assert.DoesNotContain(operations, static o => o is AlterColumnOperation { IsNullable: false, OldColumn.IsNullable: true, DefaultValue: null, DefaultValueSql: null });
+    }
+
+    [Fact]
+    public void The_migration_that_retires_auth_s_soft_delete_keeps_the_column_and_deletes_the_signed_out_sessions_and_removed_passkeys()
     {
         using var context = Open(o => new BeforeTimestampsContext(o));
         var snapshot = context.GetService<IModelRuntimeInitializer>().Initialize(
@@ -106,11 +127,9 @@ public sealed class BatteryTablesTests
 
         foreach (var table in new[] { "auth_sessions", "auth_passkeys" })
         {
-            var delete = operations.FindIndex(o => o is SqlOperation { Sql: var sql } &&
-                                                   sql == $"DELETE FROM \"{table}\" WHERE \"deleted_at\" IS NOT NULL;");
-            var drop = operations.FindIndex(o => o is DropColumnOperation { Name: "deleted_at" } d && d.Table == table);
-            Assert.InRange(delete, 0, drop - 1);
-            Assert.DoesNotContain(operations.Take(delete), o => o is ITableMigrationOperation t && t.Table == table);
+            Assert.Contains(operations, o => o is SqlOperation { Sql: var sql } && sql == $"DELETE FROM \"{table}\" WHERE \"deleted_at\" IS NOT NULL;");
+            Assert.Contains(operations, o => o is SqlOperation { Sql: var sql } && sql.Contains($"VALUES ('{table}.deleted_at')", StringComparison.Ordinal));
+            Assert.DoesNotContain(operations, o => o is DropColumnOperation { Name: "deleted_at" } d && d.Table == table);
         }
     }
 

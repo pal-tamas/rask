@@ -3,6 +3,7 @@ using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Rask.Data;
+using Rask.Values;
 using Rask.Wire;
 
 namespace Rask.Auth.IntKey.Tests;
@@ -349,6 +350,55 @@ public sealed class IntAccountTests
     }
 
     private static string Hash(string password) => new PasswordHasher(iterations: 1_000).Hash(password);
+
+    [Fact]
+    public async Task During_the_overlap_a_session_or_passkey_the_old_release_soft_deleted_is_refused_and_after_the_drop_all_is_as_it_was()
+    {
+        await using var harness = await OwnedAsync();
+        var ended = await harness.SignedInAsync(Admin, Password);
+        var stored = await harness.UserAsync(Admin);
+        var passkey = Passkey.Register(CurrentKey.ToGuid(stored.Id), "Laptop", [1, 2, 3], [4, 5, 6], -7, 0, backedUp: false, transports: null, Moment.Now);
+        await using (var db = harness.NewContext())
+        {
+            db.Add(passkey);
+            await db.SaveChangesAsync(Cancel);
+            await OldRelease(db, "ALTER TABLE {0} ADD COLUMN \"DeletedAt\" TEXT NULL");
+            await OldRelease(db, "UPDATE {0} SET \"DeletedAt\" = '2026-12-27 10:00:00'");
+        }
+
+        var refused = await harness.Sessions.ResumeAsync(SessionOf(ended), Cancel);
+        var live = await harness.SignedInAsync(Admin, Password);
+        var resumed = await harness.Sessions.ResumeAsync(SessionOf(live), Cancel);
+        bool removed;
+        await using (var db = harness.NewContext())
+        {
+            removed = await OverlapSoftDelete.IsStampedAsync<Passkey>(db, passkey.Id, Cancel);
+            await OldRelease(db, "ALTER TABLE {0} DROP COLUMN \"DeletedAt\"");
+        }
+        var afterDrop = await harness.Sessions.ResumeAsync(SessionOf(live), Cancel);
+        await using var read = harness.NewContext();
+        var passkeyAfterDrop = await OverlapSoftDelete.IsStampedAsync<Passkey>(read, passkey.Id, Cancel);
+
+        Assert.Null(refused);
+        Assert.NotNull(resumed);
+        Assert.True(removed);
+        Assert.NotNull(afterDrop);
+        Assert.False(passkeyAfterDrop);
+    }
+
+    // The statement run on both of Rask.Auth's tables, as the release before the retirement of their soft delete left them.
+    private static async Task OldRelease(DbContext db, string statement)
+    {
+        foreach (var entity in new[] { typeof(Session), typeof(Passkey) })
+        {
+            var table = "\"" + db.Model.FindEntityType(entity)!.GetTableName() + "\"";
+
+            // Identifiers of the model, not a value of anybody's.
+#pragma warning disable EF1002
+            await db.Database.ExecuteSqlRawAsync(string.Format(CultureInfo.InvariantCulture, statement, table), Cancel);
+#pragma warning restore EF1002
+        }
+    }
 
     private static Guid SessionOf(ClaimsPrincipal principal) => Guid.Parse(principal.FindFirstValue("sid")!);
 }

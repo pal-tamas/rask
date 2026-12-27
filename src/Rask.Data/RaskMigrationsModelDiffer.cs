@@ -21,9 +21,9 @@ namespace Rask.Data;
 ///     EF Core's migration differ, with an empty ARRAY — not an object — as the default of a JSON collection column that
 ///     a migration adds or turns <c>NOT NULL</c>, the foreign keys from a tenant's tables to the tenant
 ///     (<c>IBelongsTo&lt;Tenant&gt;</c>), and a constraint renamed rather than dropped and added
-///     (<see cref="ConstraintRenames" />), and a retired soft delete's <c>DeletedAt</c> renamed to the <c>ArchivedAt</c> that
-///     replaces it (<see cref="ArchivedAtRename" />), or its stamped rows deleted before it is dropped
-///     (<see cref="DroppedSoftDelete" />).
+///     (<see cref="ConstraintRenames" />), and a column or table the model stopped mapping retired for one migration and
+///     dropped by the next — a retired soft delete's <c>DeletedAt</c> copied into the <c>ArchivedAt</c> that replaces it
+///     (<see cref="RetiredColumns" />, <see cref="RetiredMigrations" />).
 /// </summary>
 /// <remarks>
 ///     <para>
@@ -132,11 +132,9 @@ internal sealed class RaskMigrationsModelDiffer(
             return operations;
         }
 
-        // A retired soft delete's DeletedAt becomes the ArchivedAt that replaces it: renamed, so its stamped rows stay hidden.
-        operations = ArchivedAtRename.Apply(operations, source);
-
-        // One dropped, not renamed, deletes the rows it stamped first: a row deleted before the upgrade stays deleted.
-        operations = DroppedSoftDelete.Apply(operations, source, sqlGenerationHelper);
+        // A column or table the model stopped mapping: kept nullable for one migration, dropped by the next (RetiredColumns),
+        // with the copies, guards and soft-delete rules around both steps.
+        operations = RetiredMigrations.Apply(operations, source, target, databaseProvider.Name, sqlGenerationHelper);
         operations = WithTenantReferences(operations, source, target);
         operations = StoreKeyRebuildOperations.Apply(
             operations,
@@ -219,12 +217,30 @@ internal sealed class RaskMigrationsModelDiffer(
     ///     migration renames is a difference EF Core's differ sees already, so no renames are looked for here.
     /// </remarks>
     public override bool HasDifferences(IRelationalModel? source, IRelationalModel? target) =>
-        base.HasDifferences(source, target) ||
+        (base.HasDifferences(source, target) && !OnlyContract(source, target)) ||
         (source is not null && target is not null && IsOrderedByTime(source) != IsOrderedByTime(target) &&
          string.Equals(databaseProvider.Name, ProviderNames.SqlServer, StringComparison.Ordinal)) ||
         (target is not null && MomentsInUtc.Owed(source, target)) ||
         (target is not null && NumberedMigration.Owed(source, target)) ||
         (target is not null && IsSqlite && GuidsInLowerCase.Between(source, target, [], sqlGenerationHelper) is not null);
+
+    // Whether all that is left to migrate is the contract step of what the snapshot retired: the release running on it never
+    // reads a retired column, so that drop is the next migration's, not a change this model is missing.
+    private bool OnlyContract(IRelationalModel? source, IRelationalModel? target) =>
+        source is not null && target is not null &&
+        GetDifferences(source, target).All(o => RetiredMigrations.IsContract(o, source) || IsContractCompanion(o, source));
+
+    // What the differ drops with a retired table or column: its keys, indexes and foreign keys.
+    private static bool IsContractCompanion(MigrationOperation operation, IRelationalModel source) => operation switch
+    {
+        DropIndexOperation index when index.Table is { } table => IsRetiredTable(source, table, index.Schema),
+        DropForeignKeyOperation key => IsRetiredTable(source, key.Table, key.Schema),
+        DropPrimaryKeyOperation key => IsRetiredTable(source, key.Table, key.Schema),
+        _ => false,
+    };
+
+    private static bool IsRetiredTable(IRelationalModel source, string table, string? schema) =>
+        source.FindTable(table, schema)?.EntityTypeMappings.Any(static m => RetiredColumns.IsRetired(m.TypeBase)) == true;
 
     // The tenant references the target declares and the source did not, added; the ones it no longer declares, dropped.
     private List<MigrationOperation> WithTenantReferences(

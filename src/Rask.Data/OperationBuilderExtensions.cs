@@ -105,10 +105,12 @@ public static class OperationBuilderExtensions
     // TRequest is the operation's name: the generator reads it from the source, and nothing runs on it at run time.
 #pragma warning disable S2326
     /// <summary>The request form, for an operation a lambda cannot name.</summary>
-    /// <typeparam name="TAggregate">The aggregate the operation belongs to.</typeparam>
     /// <param name="aggregate">The aggregate's builder, in its <c>Configure</c>.</param>
-    extension<[DynamicallyAccessedMembers(DataTrimming.Entity)] TAggregate>(EntityTypeBuilder<TAggregate> aggregate)
-        where TAggregate : class, IAggregate
+    /// <remarks>
+    ///     On the non-generic builder, so a call names the request alone — <c>b.Operation&lt;X.UpdateRequest&gt;(…)</c>: an
+    ///     extension over <c>EntityTypeBuilder&lt;TAggregate&gt;</c> would need the aggregate named as a type argument too.
+    /// </remarks>
+    extension(EntityTypeBuilder aggregate)
     {
         /// <summary>
         ///     Says how one operation runs, naming it by its entry's request —
@@ -121,30 +123,10 @@ public static class OperationBuilderExtensions
         /// <param name="forUpdate">Locks the aggregate's row before the entry loads it, to the end of its transaction.</param>
         /// <returns>The same builder.</returns>
         /// <remarks>Read from the source of the aggregate's own static <c>Configure</c> by the generator that writes the entry.</remarks>
-        public EntityTypeBuilder<TAggregate> Operation<TRequest>(string? manyAggregates = null, bool forUpdate = false)
+        public EntityTypeBuilder Operation<TRequest>(string? manyAggregates = null, bool forUpdate = false)
             where TRequest : class
         {
             ArgumentNullException.ThrowIfNull(aggregate);
-            return aggregate;
-        }
-
-        /// <summary>
-        ///     Names the child rows one operation locks, the operation named by its entry's request —
-        ///     <c>b.Operation&lt;Supply.DistributeRequest&gt;(forUpdate: s =&gt; s.Parts)</c>.
-        /// </summary>
-        /// <typeparam name="TRequest">The entry's request: the generated <c>{Operation}Request</c> of the aggregate.</typeparam>
-        /// <param name="forUpdate">The child collection whose rows are locked to the end of the entry's transaction.</param>
-        /// <param name="manyAggregates">Why the operation writes more than one aggregate, a constant.</param>
-        /// <returns>The same builder.</returns>
-        /// <exception cref="ArgumentException"><paramref name="forUpdate" /> names no member.</exception>
-        public EntityTypeBuilder<TAggregate> Operation<TRequest>(
-            Expression<Func<TAggregate, IEnumerable<object>>> forUpdate, string? manyAggregates = null)
-            where TRequest : class
-        {
-            ArgumentNullException.ThrowIfNull(aggregate);
-            ArgumentNullException.ThrowIfNull(forUpdate);
-
-            RefuseNoMember(forUpdate);
             return aggregate;
         }
     }

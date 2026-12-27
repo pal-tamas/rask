@@ -62,6 +62,33 @@ public class QueriedGetterTests
     }
 
     [Fact]
+    public void A_getter_that_makes_a_value_object_through_its_own_Create_keeps_the_type_the_source_names()
+    {
+        const string source = """
+            using System;
+            using Rask.Data;
+            using Rask.Values;
+            namespace Land;
+            public sealed partial record ParcelDay(DateOnly Value) : Day(Value);
+            public sealed class Parcel : Aggregate<Guid>
+            {
+                private Parcel() { }
+                public DateOnly Start { get; private set; }
+                public ParcelDay FirstDay => ParcelDay.Create(Start);
+            }
+            """;
+
+        var run = GeneratorHarness.Run(
+            source, [new ReadModelGenerator(), new ValueObjectFactoryGenerator()], "Rask.Data", "Rask.Core", "Rask.Wire", "Microsoft.EntityFrameworkCore");
+
+        var face = run.GeneratedSource("Land_ParcelRead");
+
+        Assert.Empty(run.GeneratedCompileErrors());
+        Assert.Contains("global::Land.ParcelDay.Create(", face, StringComparison.Ordinal);
+        Assert.DoesNotContain("global::Rask.Values.Day.Create(", face, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void A_getter_no_query_can_hold_is_left_off_the_face_and_handed_to_nobody()
     {
         var run = Run(Fleet);

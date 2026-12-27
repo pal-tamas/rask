@@ -883,6 +883,12 @@ internal sealed partial class AccountService<TUser, TKey>(
                 .FirstOrDefaultAsync(p => p.CredentialId == credentialId, cancellationToken)
                 .ConfigureAwait(false);
 
+            // Removed by the release before this one, which still soft-deletes while both run (OverlapSoftDelete).
+            if (passkey is not null && await OverlapSoftDelete.IsStampedAsync<Passkey>(db, passkey.Id, cancellationToken).ConfigureAwait(false))
+            {
+                passkey = null;
+            }
+
             if (passkey is null)
             {
                 PasskeySignInRefused(logger, "no such credential");

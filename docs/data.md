@@ -2545,6 +2545,31 @@ before it starts it. A host wired by hand answers them too (`AddRask()` or `AddR
 front of its start): the command runs and the process exits with its code, before any hosted service, migration or
 the web server starts. An app with no migrations of its own (no database, or no `OwnsSchema`) has none pending.
 
+### What leaves the model: kept one migration, dropped by the next
+
+A deploy is blue-green: the new release's migrations run while the release before still serves, so a migration must
+not drop a column — or a table — that release still writes or reads. Rask splits the drop into two migrations by
+itself; you write nothing.
+
+- **The first migration after a property (or an entity) leaves the model keeps its column (or table).** It relaxes a
+  `NOT NULL` column to `NULL`, and the snapshot marks the column `Rask:Retired`. The release before goes on filling it;
+  this release never reads or writes it.
+- **The next migration you scaffold drops it.** Its snapshot already says the column is retired. Until you scaffold one,
+  the model has no pending change: a retired column waiting for its drop is not a missing migration.
+- **A property that only moved to a new column — a rename — is copied.** The migration adds the new column, copies the
+  old one into it, and retires the old one the same way. A soft delete's `DeletedAt` beside a new `ArchivedAt` is copied
+  into it (the rows it hid are archived). The copy runs again right before the drop, for rows the old release stamped
+  during the overlap.
+- **Expand and contract in one run are refused.** Applying both in one `rask db update` or start-up migration fails, and
+  says to deploy the first one on its own:
+  *"This migration drops crates.note, and the migration that retired it ran in this same run. Deploy the migration that
+  retired it first, on its own…"*. Two scaffolds in one release ship together, so deploy each on its own.
+- **A soft delete's rows.** When a `DeletedAt` leaves a table that keeps no `ArchivedAt`, the rows it hid would come back.
+  On Rask.Auth's own tables (`auth_sessions`, `auth_passkeys`) the migration deletes them, at both steps. On an app's
+  table the migration fails while any are left — *"crates still holds rows its soft delete hid (DeletedAt set)… Keep them
+  archived (declare `public Moment? ArchivedAt { get; }`) or delete them (`X.DeleteWhere(x => …)`) first"* — and Rask
+  deletes none of them.
+
 ### A running number: the migration numbers the table
 
 A [`b.Numbered(…)`](data-writes.md#a-running-number) numbering declared on a table that already has rows, or whose
