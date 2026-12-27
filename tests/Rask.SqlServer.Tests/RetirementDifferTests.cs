@@ -64,8 +64,8 @@ public sealed class RetirementDifferTests
     public void The_contract_step_guards_the_drop_against_the_same_run_and_is_no_pending_change()
     {
         var (operations, pending) = Differences(
-            b => Box(b, "crates", e => RetiredShadow(e, nameof(RetiringBox.Note), "Note")),
-            b => Box(b, "crates"));
+            b => Box(b, "crates", e => Plain(e, () => RetiredShadow(e, nameof(RetiringBox.Note), "Note"))),
+            b => Box(b, "crates", e => Plain(e, () => e.Ignore(c => c.Note))));
 
         Assert.Equal(2, operations.Count);
         Assert.Equal(
@@ -172,6 +172,14 @@ public sealed class RetirementDifferTests
 
             shape(e);
         });
+
+    // The box with no stamps, and what the test does to it.
+    private static void Plain(EntityTypeBuilder<RetiringBox> entity, Action shape)
+    {
+        entity.Ignore(c => c.DeletedAt);
+        entity.Ignore(c => c.ArchivedAt);
+        shape();
+    }
 
     // A member the model stopped mapping, put back as the convention puts it: a nullable shadow column, marked retired.
     private static void RetiredShadow(EntityTypeBuilder<RetiringBox> entity, string member, string column, string? was = null, Type? type = null)
