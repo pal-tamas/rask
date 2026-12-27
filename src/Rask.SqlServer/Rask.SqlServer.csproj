@@ -45,7 +45,7 @@
     <!-- The differ's constraint renames: Rask's pk_/fk_/uq_ names over an existing database. -->
     <Compile Include="..\Rask.Data\ConstraintRenames.cs" Link="Shared\ConstraintRenames.cs"/>
     <Compile Include="..\Rask.Data\RetiredMigrations.cs" Link="Shared\RetiredMigrations.cs"/>
-    <Compile Include="..\Rask.Data\RetiredColumns.cs" Link="Shared\RetiredColumns.cs"/>
+    <Compile Include="..\Rask.Data\Retirement.cs" Link="Shared\Retirement.cs"/>
     <Compile Include="..\Rask.Data\CaseOnlyRenames.cs" Link="Shared\CaseOnlyRenames.cs"/>
     <!-- The one-time rewrite the differ emits when the model starts storing its uniqueidentifier columns by time. -->
     <Compile Include="..\Rask.Data\GuidOrderRewrite.cs" Link="Shared\GuidOrderRewrite.cs"/>

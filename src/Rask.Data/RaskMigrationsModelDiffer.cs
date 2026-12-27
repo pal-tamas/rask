@@ -23,7 +23,7 @@ namespace Rask.Data;
 ///     (<c>IBelongsTo&lt;Tenant&gt;</c>), and a constraint renamed rather than dropped and added
 ///     (<see cref="ConstraintRenames" />), and a column or table the model stopped mapping retired for one migration and
 ///     dropped by the next — a retired soft delete's <c>DeletedAt</c> copied into the <c>ArchivedAt</c> that replaces it
-///     (<see cref="RetiredColumns" />, <see cref="RetiredMigrations" />).
+///     (<c>RetiredColumns</c>, <see cref="RetiredMigrations" />).
 /// </summary>
 /// <remarks>
 ///     <para>
@@ -240,7 +240,7 @@ internal sealed class RaskMigrationsModelDiffer(
     };
 
     private static bool IsRetiredTable(IRelationalModel source, string table, string? schema) =>
-        source.FindTable(table, schema)?.EntityTypeMappings.Any(static m => RetiredColumns.IsRetired(m.TypeBase)) == true;
+        source.FindTable(table, schema)?.EntityTypeMappings.Any(static m => Retirement.IsRetired(m.TypeBase)) == true;
 
     // The tenant references the target declares and the source did not, added; the ones it no longer declares, dropped.
     private List<MigrationOperation> WithTenantReferences(

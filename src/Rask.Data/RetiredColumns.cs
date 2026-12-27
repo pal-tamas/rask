@@ -1,5 +1,4 @@
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Microsoft.EntityFrameworkCore.Metadata.Conventions;
@@ -17,7 +16,7 @@ namespace Rask.Data;
 ///     <para>
 ///         The convention reads the context's latest migration snapshot. A column the snapshot has, that no property of
 ///         the model maps any more, and that the snapshot does not mark retired, is put back as a nullable shadow property
-///         marked <see cref="Annotation" /> — so the next migration only relaxes it to <c>NULL</c> (the old release's
+///         marked <see cref="Retirement.Annotation" /> — so the next migration only relaxes it to <c>NULL</c> (the old release's
 ///         inserts still fill it, the new release's leave it empty) and its snapshot records the retirement. A column the
 ///         snapshot marks retired is left out: the migration after drops it, and the release running on that snapshot
 ///         never reads it. A table no entity maps any more is kept the same way, as a property bag of its columns.
@@ -32,9 +31,6 @@ namespace Rask.Data;
 /// <param name="snapshot">The context's latest migration snapshot, or null when it has none.</param>
 internal sealed class RetiredColumns(Func<IModel?> snapshot) : IModelFinalizingConvention
 {
-    /// <summary>On a retired column's property (or a retired table's entity type): the property (or entity) that mapped it.</summary>
-    internal const string Annotation = "Rask:Retired";
-
     /// <summary>The name a retired table's property bag is given: this prefix and the table.</summary>
     internal const string TablePrefix = "Rask:Retired:";
 
@@ -47,9 +43,6 @@ internal sealed class RetiredColumns(Func<IModel?> snapshot) : IModelFinalizingC
 
     /// <summary>The snapshot the models built in the calling flow are retired against, over their migrations'. Test seam.</summary>
     internal static AsyncLocal<IModel?> SnapshotInFlow { get; } = new();
-
-    /// <summary>Whether <paramref name="property" /> maps a retired column.</summary>
-    internal static bool IsRetired(IReadOnlyAnnotatable property) => property.FindAnnotation(Annotation) is not null;
 
     public void ProcessModelFinalizing(IConventionModelBuilder modelBuilder, IConventionContext<IConventionModelBuilder> context)
     {
@@ -88,7 +81,7 @@ internal sealed class RetiredColumns(Func<IModel?> snapshot) : IModelFinalizingC
             var owner = mapped.Find(static e => e.BaseType is null) ?? mapped[0];
             foreach (var (property, column) in table.SelectMany(e => Columns(e, store).Select(c => (Property: Find(e, c, store), Column: c))))
             {
-                if (property is null || columns.Contains(column) || IsRetired(property) || property.IsPrimaryKey())
+                if (property is null || columns.Contains(column) || Retirement.IsRetired(property) || property.IsPrimaryKey())
                 {
                     continue;
                 }
@@ -155,14 +148,14 @@ internal sealed class RetiredColumns(Func<IModel?> snapshot) : IModelFinalizingC
     // keeps it, and the next drops it.
     private static void RetireTable(IConventionModelBuilder modelBuilder, List<IReadOnlyEntityType> types, StoreObjectIdentifier store)
     {
-        if (types.Exists(IsRetired) ||
+        if (types.Exists(Retirement.IsRetired) ||
             modelBuilder.SharedTypeEntity(TablePrefix + store.DisplayName(), typeof(Dictionary<string, object>), fromDataAnnotation: true) is not { } bag)
         {
             return;
         }
 
         bag.ToTable(store.Name, store.Schema, fromDataAnnotation: true);
-        bag.HasAnnotation(Annotation, types[0].Name, fromDataAnnotation: true);
+        bag.HasAnnotation(Retirement.Annotation, types[0].Name, fromDataAnnotation: true);
         var keyed = new List<string>();
         foreach (var (was, column) in types.SelectMany(static t => t.GetProperties())
                      .Select(p => (Property: p, Column: p.GetColumnName(store)))
@@ -204,7 +197,7 @@ internal sealed class RetiredColumns(Func<IModel?> snapshot) : IModelFinalizingC
         property.HasScale(was.GetScale(), fromDataAnnotation: true);
         property.IsUnicode(was.IsUnicode(), fromDataAnnotation: true);
         property.IsFixedLength(was.IsFixedLength(), fromDataAnnotation: true);
-        property.HasAnnotation(Annotation, was.Name, fromDataAnnotation: true);
+        property.HasAnnotation(Retirement.Annotation, was.Name, fromDataAnnotation: true);
     }
 
     private static Type AsNullable(Type type) =>

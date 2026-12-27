@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore.Storage;
 namespace Rask.Data;
 
 /// <summary>
-///     What a migration does around the columns and tables <see cref="RetiredColumns" /> retires: the expand step's copies and
+///     What a migration does around the columns and tables <c>RetiredColumns</c> retires: the expand step's copies and
 ///     marks, the contract step's guard, and the rows a retired soft delete hid.
 /// </summary>
 /// <remarks>
@@ -148,7 +148,7 @@ internal static class RetiredMigrations
     // A retired column whose property now maps another column of the table — a rename — copied into it.
     private static IEnumerable<MigrationOperation> Moved(ITable table, IColumn retired, List<MigrationOperation> operations, Steps steps)
     {
-        var property = retired.PropertyMappings.Select(static m => m.Property.FindAnnotation(RetiredColumns.Annotation)?.Value as string).FirstOrDefault(static p => p is not null);
+        var property = retired.PropertyMappings.Select(static m => m.Property.FindAnnotation(Retirement.Annotation)?.Value as string).FirstOrDefault(static p => p is not null);
         var moved = table.Columns.FirstOrDefault(c => !IsRetired(c) && c.PropertyMappings.Any(m => string.Equals(m.Property.Name, property, StringComparison.Ordinal)));
         if (moved is not null && operations.OfType<AddColumnOperation>().Any(a => Same(a.Table, a.Schema, table.Name, table.Schema) && string.Equals(a.Name, moved.Name, StringComparison.Ordinal)))
         {
@@ -195,10 +195,10 @@ internal static class RetiredMigrations
     }
 
     private static bool IsRetired(IColumn? column) =>
-        column is not null && column.PropertyMappings.Any(static m => RetiredColumns.IsRetired(m.Property));
+        column is not null && column.PropertyMappings.Any(static m => Retirement.IsRetired(m.Property));
 
     private static bool IsRetired(ITable? table) =>
-        table is not null && table.EntityTypeMappings.Any(static m => RetiredColumns.IsRetired(m.TypeBase));
+        table is not null && table.EntityTypeMappings.Any(static m => Retirement.IsRetired(m.TypeBase));
 
     private static bool Same(string table, string? schema, string otherTable, string? otherSchema) =>
         string.Equals(table, otherTable, StringComparison.Ordinal) && string.Equals(schema, otherSchema, StringComparison.Ordinal);
