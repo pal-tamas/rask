@@ -365,9 +365,7 @@ public sealed partial class OperationGenerator
 
     // The field starting from `start`, the C# of what the member it writes starts at: a value object's field from its one value.
     private static FormField Started(FormField field, ITypeSymbol type, string? start) =>
-        start is null
-            ? field
-            : field with { Default = field.ValueObject is null ? start : "(" + start + ")." + OneValueMember((INamedTypeSymbol)type) };
+        field with { Default = start is null || field.ValueObject is null ? start : "(" + start + ")." + OneValueMember((INamedTypeSymbol)type) };
 
     // The one value a value object holds: the positional parameter of one declared from Text, Number, Integer, Day,
     // Moment or FileValue (its Upload), or of a one-member `record TankSize(int Value) : Value` — whose value is one a field holds as it is.

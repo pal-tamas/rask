@@ -122,7 +122,7 @@ public sealed partial class OperationGenerator
             new OperationParameter("string", "name", null, name),
             new OperationParameter(passwordType, "password", null, password),
             .. own.Select(i => Parameter(
-                string.Equals(operation, UpdateName, StringComparison.Ordinal) ? ForUpdate(i.Value) : i.Value with { Operation = operation }, symbol)),
+                string.Equals(operation, UpdateName, StringComparison.Ordinal) ? UpdateValue(i.Value) : i.Value with { Operation = operation }, symbol)),
         ]);
 
     // What the account signs in with, as text: its [SignInName] member — a string, or a value object of one text, whose

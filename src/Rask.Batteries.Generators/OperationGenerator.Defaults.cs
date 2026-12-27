@@ -215,7 +215,7 @@ public sealed partial class OperationGenerator
             UpdateName,
             "",
             roles?.Rule,
-            new EquatableArray<OperationParameter>(inputs.Select(i => Parameter(ForUpdate(i.Value), writing.Symbol))),
+            new EquatableArray<OperationParameter>(inputs.Select(i => Parameter(UpdateValue(i.Value), writing.Symbol))),
             Factory: false,
             roles?.ManyAggregates,
             roles?.ForUpdate,
@@ -229,7 +229,7 @@ public sealed partial class OperationGenerator
     }
 
     // The value as an update takes it: read off what is stored, or left empty — never the initializer a new one starts at.
-    private static EntryValue ForUpdate(EntryValue value) => value with { Operation = UpdateName, StartsFrom = null };
+    private static EntryValue UpdateValue(EntryValue value) => value with { Operation = UpdateName, StartsFrom = null };
 
     // Whether a written write of the name gets a request of its own: every parameter is a value a request holds.
     private static bool Claims(Operation operation, string name) =>
