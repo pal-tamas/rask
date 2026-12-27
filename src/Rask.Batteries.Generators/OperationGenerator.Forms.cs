@@ -106,6 +106,9 @@ public sealed partial class OperationGenerator
         /// <summary>Whether it holds a list of plain values — the ids of links — handed on as it is.</summary>
         public bool Values { get; init; }
 
+        /// <summary>Whether what holds it tracks that it was set, as the initializer it starts at cannot be said again (EntryValue.Unsaid).</summary>
+        public bool Unsaid { get; init; }
+
         /// <summary>Whether it is a value no form field holds, carried by the request as it is (PlainFieldOf): no control, no Form.For.</summary>
         public bool Plain { get; init; }
 
@@ -143,6 +146,11 @@ public sealed partial class OperationGenerator
         if (field is not null && DisplayedBy(value, aggregate) is { } display)
         {
             field = field with { Naming = DisplaySource.Written(display) };
+        }
+
+        if (field is not null && value.Unsaid)
+        {
+            field = field with { Unsaid = true };
         }
 
         if (field is { Rows: null, Values: false } && LockedRule(value, aggregate) is { } locked)
@@ -292,6 +300,7 @@ public sealed partial class OperationGenerator
         {
             Plain = true,
             Default = value.StartsFrom,
+            Unsaid = value.Unsaid,
         };
     }
 
@@ -843,7 +852,8 @@ public sealed partial class OperationGenerator
                 AppendNested(s, rows.Model, "One row of <c>" + field.Property + "</c>: add one with <c>" + field.Property + ".Add(new())</c>.", rows.Members);
                 foreach (var (_, member) in RowGroups(operation.Name, field))
                 {
-                    AppendNested(s, member.Group!.Model, "The fields of a row's <c>" + member.Property + "</c>: one per member of the value object.", member.Group.Members);
+                    AppendNested(s, member.Group!.Model, "The fields of a row's <c>" + member.Property + "</c>: one per member of the value object.", member.Group.Members,
+                        member.Unsaid);
                 }
             }
         }
@@ -852,7 +862,8 @@ public sealed partial class OperationGenerator
         s.AppendLine();
     }
 
-    private static void AppendProperty(StringBuilder s, string indent, FormField field, string summary)
+    // The property a field is held in; one that sets `flag` too when it is told of being set (OperationGenerator.SetMembers.cs).
+    private static void AppendProperty(StringBuilder s, string indent, FormField field, string summary, string? flag = null)
     {
         s.Append(indent).Append("/// <summary>").Append(summary).AppendLine("</summary>");
         if (field.Naming is { } naming)
@@ -860,7 +871,8 @@ public sealed partial class OperationGenerator
             s.Append(indent).AppendLine(naming);
         }
 
-        s.Append(indent).Append("public ").Append(field.PropertyType).Append(' ').Append(field.Property).Append(" { get; set; }");
+        s.Append(indent).Append("public ").Append(field.PropertyType).Append(' ').Append(field.Property)
+            .Append(flag is null ? " { get; set; }" : " { get; set { field = value; " + flag + " = true; } }");
         if (field.Default is { } start)
         {
             s.Append(" = ").Append(start).Append(';');
@@ -882,15 +894,18 @@ public sealed partial class OperationGenerator
         s.AppendLine();
     }
 
-    private static void AppendNested(StringBuilder s, string model, string summary, EquatableArray<FormField> members)
+    private static void AppendNested(StringBuilder s, string model, string summary, EquatableArray<FormField> members, bool touched = false)
     {
         s.Append("    /// <summary>").Append(summary).AppendLine("</summary>");
         s.Append("    public sealed class ").AppendLine(model);
         s.AppendLine("    {");
         foreach (var member in members)
         {
-            AppendProperty(s, "        ", member, "Its <c>" + member.Property + "</c>.");
+            AppendProperty(s, "        ", member, "Its <c>" + member.Property + "</c>.", FlagOf(member, touched));
+            AppendSetFlag(s, "        ", member);
         }
+
+        AppendTouched(s, "        ", touched);
 
         s.AppendLine("    }");
         s.AppendLine();

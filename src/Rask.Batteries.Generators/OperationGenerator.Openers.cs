@@ -297,7 +297,8 @@ public sealed partial class OperationGenerator
             s.AppendLine();
             var made = string.Concat(operation.Parameters.Select(static p => ", " + Argument(p)));
             s.AppendLine(operation.Factory
-                ? "        return " + TaskFqn + ".FromResult(" + aggregate.Name + "Operations.__" + CreateName + "0(null" + made + "));"
+                ? "        return " + TaskFqn + ".FromResult(" + aggregate.Name + "Operations.__" + CreateName + "0(null" + made +
+                  string.Concat(UnsaidOf(operation).Select(f => ", " + UnsetName(f.Property) + ": " + Unset(aggregate, "request", f))) + "));"
                 : "        aggregate." + DefaultUpdateMethod + "(" + arguments + ");");
             s.AppendLine("    }");
         }

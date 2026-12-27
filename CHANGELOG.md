@@ -1136,6 +1136,16 @@ them until tagged releases begin.
   `ConfirmLeaveLeave` read "Elveti a módosításokat?", "Mégse" and "Elvetés" now.
 
 ### Fixed
+- **A create from a request keeps an initializer the request cannot start at** (Rask.Batteries.Generators; 2026-12-27). An
+  initializer generated code cannot say again — `Clock.Now`, `Guid.NewGuid()`, a computed static, any `BelongsTo` — left the
+  generated `CreateRequest`'s member empty, and an optional member, a `bool` or a text nothing set was then written `null`,
+  `false` or empty over it, silently. The request, and the rows of its children, now track whether such a member was set: one
+  nothing set keeps the aggregate's own initializer, in the save and in the rules its form asks, and one that was set is
+  written, `null`, `false` and an empty text included. A required number, day or id left unset is refused as before
+  ([the mapping rules](docs/domain.md#create-and-update-from-a-draft)). A JSON body that names a group of fields
+  (`"Size": null`) with `null` threw a `NullReferenceException`; it is now a group with nothing in it.
+  **Upgrading:** a create that left such a member unset now saves the initializer's value; set the member to `null` or `false`
+  where that is meant. A form over the request still draws it empty, a `bool` unticked.
 - **A create keeps the initializer of a member it is not given** (Rask.Batteries.Generators; 2026-12-27). The mapping of a
   draft of the app's own (`Create(ProductDraft d) => Create<Product>(d)`) wrote every stored member, one the draft did not
   name as null, so `public string? Note { get; private set; } = "x"` was silently saved empty. It now writes only what the

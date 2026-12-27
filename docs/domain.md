@@ -2326,9 +2326,17 @@ parameter; a get-only computed member is ignored.
   an initializer as over a stored value: the draft is the whole state of what it names, as a form posts it.
 - **The generated `CreateRequest` starts where the aggregate does**: `new Truck.CreateRequest()` has `Active` true, and a
   form over it is drawn so. It takes the initializers it can say again — a constant, an enum member, a value object's
-  `Create` or a constructor over constants, a `static readonly` value, a list of constants. Any other (`Clock.Now`,
-  `Guid.NewGuid()`) leaves the request's member empty: set it there, or set it in [`before`](#create-and-update-from-a-draft).
+  `Create` or a constructor over constants, a `static readonly` value, a list of constants.
   An `UpdateRequest` starts at no initializer: `UpdateRequest.Of(id)` reads what is stored.
+- **Any other initializer** — `Clock.Now`, `Guid.NewGuid()`, a computed static, a `BelongsTo` — leaves the request's member
+  empty, and **a member nothing set keeps the aggregate's own**: `new Truck.CreateRequest()` with no `OpenedOn` is saved with
+  the initializer's day. One that was set is written, `null`, `false` and an empty text too — by code, by a form's control the
+  reader emptied, by a JSON body that names it with `null` (a body that leaves it out sets nothing). A row added to a
+  request's children follows the same rule. A required number, day or id is refused as required while it is empty, whatever
+  its initializer: set it on the request. A form draws such a member empty, a `bool` unticked, although a field left alone is
+  saved as the aggregate starts it: set the member on the request where the reader should see the value. The flattened
+  `Truck.Create(name, …)` and `Form.For(Truck.Create)`, which calls it, are given every value, so an optional one left out is
+  written `null` there.
 - **Never written by a draft**: the `Id` (except in a create whose key only the caller has — a `string`, or an integer
   `Configure` says is never generated — which is the draft's `Id`), the framework's columns, the `TenantId` (the tenant
   in flight's), a computed getter, a secret and a hashed value, and a member under an `[Authorize]` the principal is

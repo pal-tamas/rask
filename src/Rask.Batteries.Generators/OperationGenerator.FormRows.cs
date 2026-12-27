@@ -60,6 +60,7 @@ public sealed partial class OperationGenerator
                 {
                     Shape = StatedShape(field, member.Type, kept is null ? null : owner, (ISymbol?)kept ?? member.Annotated),
                     Naming = display is null ? null : DisplaySource.Written(display),
+                    Unsaid = member.Unsaid,
                 });
                 continue;
             }
@@ -72,7 +73,7 @@ public sealed partial class OperationGenerator
                 return null;
             }
 
-            fields.Add(group);
+            fields.Add(group with { Unsaid = member.Unsaid });
         }
 
         var model = property + "Row";
@@ -221,7 +222,7 @@ public sealed partial class OperationGenerator
         s.AppendLine("            if (failures.Count == __before)");
         s.AppendLine("            {");
         s.Append("                __made.Add(new ").Append(rows.Spec)
-            .Append(rows.ByInitializer ? " { " + string.Join(", ", rows.Arguments) + " }" : "(" + string.Join(", ", rows.Arguments) + ")")
+            .Append(rows.ByInitializer ? " { " + string.Join(", ", rows.Arguments) + " }" : "(" + string.Join(", ", rows.Arguments) + ")" + RowUnset(rows))
             .AppendLine(");");
         s.AppendLine("            }");
         s.AppendLine("        }");

@@ -193,7 +193,7 @@ public sealed partial class OperationGenerator
         }
         else
         {
-            AppendBuilt(s, writing.Builder, given.Select(static g => g.Input));
+            AppendBuilt(s, writing.Builder, given.Select(static g => g.Input), told: false);
         }
 
         s.AppendLine("    }");

@@ -229,7 +229,7 @@ public sealed partial class OperationGenerator
     }
 
     // The value as an update takes it: read off what is stored, or left empty — never the initializer a new one starts at.
-    private static EntryValue UpdateValue(EntryValue value) => value with { Operation = UpdateName, StartsFrom = null };
+    private static EntryValue UpdateValue(EntryValue value) => value with { Operation = UpdateName, StartsFrom = null, Stated = false };
 
     // Whether a written write of the name gets a request of its own: every parameter is a value a request holds.
     private static bool Claims(Operation operation, string name) =>
@@ -284,19 +284,22 @@ public sealed partial class OperationGenerator
         inputs.Exists(i => taken.Contains(i.Value.Name, StringComparer.Ordinal));
 
     // `private static Supply __Create0(Supply? __type, …)`: what the flattened entry, New, the dry run and the request's
-    // mapping build a new one with — made empty, keyed, and every value written.
+    // mapping build a new one with — made empty, keyed, and every value written but one a request says nothing set
+    // (`__unset_Note: true`), which stays where its initializer put it.
     private static void AppendDefaultCreate(StringBuilder s, string fqn, DefaultBuilder builder, List<DefaultInput> inputs, string name)
     {
         s.AppendLine();
         s.Append("    internal static ").Append(fqn).Append(' ').Append(name).Append('(').Append(fqn).Append("? __type")
-            .Append(Declarations(inputs)).AppendLine(")");
+            .Append(Declarations(inputs)).Append(string.Concat(inputs.Where(static i => i.Value.Unsaid).Select(static i => ", bool " + UnsetName(i.Value.Name) + " = false")))
+            .AppendLine(")");
         s.AppendLine("    {");
-        AppendBuilt(s, builder, inputs);
+        AppendBuilt(s, builder, inputs, told: true);
         s.AppendLine("    }");
     }
 
-    // The new aggregate made empty, keyed, and the inputs given written: every other member stays where its initializer put it.
-    private static void AppendBuilt(StringBuilder s, DefaultBuilder builder, IEnumerable<DefaultInput> given)
+    // The new aggregate made empty, keyed, and the inputs given written: every other member stays where its initializer put
+    // it — as does one the caller is `told` nothing set.
+    private static void AppendBuilt(StringBuilder s, DefaultBuilder builder, IEnumerable<DefaultInput> given, bool told)
     {
         s.Append("        var ").Append(Fresh).Append(" = ").Append(builder.Construct).AppendLine("();");
         if (builder.NewKey is { } newKey)
@@ -306,7 +309,7 @@ public sealed partial class OperationGenerator
 
         foreach (var input in given)
         {
-            s.Append("        ").AppendLine(input.OnCreate);
+            s.Append("        ").Append(told && input.Value.Unsaid ? "if (!" + UnsetName(input.Value.Name) + ") { " + input.OnCreate + " }" : input.OnCreate).AppendLine();
         }
 
         s.Append("        return ").Append(Fresh).AppendLine(";");
@@ -586,7 +589,19 @@ public sealed partial class OperationGenerator
                     .AppendLine(" }");
             }
 
-            Members.Append("        ").Append(fill).AppendLine("(__child, __row);");
+            // A new child keeps the initializer of what its row says nothing set; a stored one is written the whole row.
+            if (values.Exists(static v => v.Value.Unsaid))
+            {
+                foreach (var value in values)
+                {
+                    Members.Append("        ").Append(value.Value.Unsaid ? "if (!__row." + UnsetName(value.Value.Name) + ") { " + value.OnCreate + " }" : value.OnCreate).AppendLine();
+                }
+            }
+            else
+            {
+                Members.Append("        ").Append(fill).AppendLine("(__child, __row);");
+            }
+
             Members.AppendLine("        return __child;");
             Members.AppendLine("    }");
             Members.AppendLine();
@@ -693,7 +708,7 @@ public sealed partial class OperationGenerator
             s.Append("[global::System.CodeDom.Compiler.GeneratedCode(\"").Append(Tool).AppendLine("\", \"1\")]");
             s.Append(child.DeclaredAccessibility == Accessibility.Public ? "public" : "internal").Append(" sealed record ").Append(name).Append('(')
                 .Append(string.Join(", ", members.Select(static m => m.Declared + " " + m.Name + (m.EntryDefault is { } d ? " = " + d : ""))))
-                .AppendLine(");");
+                .AppendLine(RowFlags(members));
             Rows.Add(new RowType(fqn, s.ToString()));
             return new GeneratedRows(fqn, members);
         }

@@ -1344,6 +1344,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         s.Append("        global::Rask.Data.GeneratedOperations.TryBuild<").Append(aggregate.FullyQualifiedName)
             .Append(">(() => ").Append(call).Append(GivenArgument(operation)).AppendLine(", cancellationToken);");
         s.AppendLine();
+        AppendToldDryRun(s, aggregate, operation, accessor);
     }
 
     private static void AppendHidden(StringBuilder s)

@@ -28,6 +28,12 @@ public sealed partial class OperationGenerator
         /// <summary>Whether the stored member it is made from starts at a value of its own, so a create may leave it out.</summary>
         public bool Stated { get; init; }
 
+        /// <summary>
+        ///     Whether a request that sets nothing leaves it where its initializer put it: the initializer is a value generated
+        ///     code cannot say again (<c>Clock.Now</c>), and an unset member is not refused as required.
+        /// </summary>
+        public bool Unsaid => Stated && StartsFrom is null && (Optional || TakenUnset(Type));
+
         /// <summary>The rows of a list of a generated row type (<c>IEnumerable&lt;SupplyPartRow&gt;</c>), or null.</summary>
         public GeneratedRows? Rows { get; init; }
 
@@ -61,6 +67,12 @@ public sealed partial class OperationGenerator
     /// <param name="Element">The C# of the id: <c>global::Fleet.ActivityId</c>.</param>
     /// <param name="Fill">The C# that reads the ids the aggregate holds, off <c>aggregate</c>.</param>
     private sealed record IdList(string Element, string Fill);
+
+    // Whether a member that may not be null is taken, rather than refused as required, while nothing has set it: a text, a
+    // bool, a value object of a text that may be empty.
+    private static bool TakenUnset(ITypeSymbol type) =>
+        type.SpecialType is SpecialType.System_String or SpecialType.System_Boolean ||
+        (type is INamedTypeSymbol named && OneValueOf(named) is { SpecialType: SpecialType.System_String } && AggregateShape.AllowsEmptyText(named));
 
     // What a member's attributes are read off as: the symbol's own type.
     private static ITypeSymbol TypeOf(ISymbol annotated) => annotated switch

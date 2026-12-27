@@ -108,6 +108,8 @@ public sealed partial class OperationGenerator
         s.Append("    private static ").Append(group.Type).Append("? ").Append(operation.Name).Append(field.Property).Append("Made(")
             .Append(input).Append('.').Append(group.Model).Append(" given, string at, ").Append(FailureListFqn).AppendLine(" failures)");
         s.AppendLine("    {");
+        // A group is null where a JSON body named it so: a group with nothing in it.
+        s.AppendLine("        given ??= new();");
         if (field.Optional)
         {
             s.Append("        if (").Append(string.Join(" && ", group.Members.Select(m => Empty(m, Held("given", m, request))))).AppendLine(")");

@@ -103,14 +103,15 @@ public sealed partial class OperationGenerator
         {
             if (field.Group is { } group)
             {
-                AppendRequestNested(s, group.Model, "The members of <c>" + field.Property + "</c>: one per member of the value object.", group.Members);
+                AppendRequestNested(s, group.Model, "The members of <c>" + field.Property + "</c>: one per member of the value object.", group.Members, field.Unsaid);
             }
             else if (field.Rows is { } rows)
             {
                 AppendRequestNested(s, rows.Model, "One row of <c>" + field.Property + "</c>: add one with <c>" + field.Property + ".Add(new())</c>.", rows.Members);
                 foreach (var (_, member) in RowGroups(operation.Name, field))
                 {
-                    AppendRequestNested(s, member.Group!.Model, "The members of a row's <c>" + member.Property + "</c>: one per member of the value object.", member.Group.Members);
+                    AppendRequestNested(s, member.Group!.Model, "The members of a row's <c>" + member.Property + "</c>: one per member of the value object.", member.Group.Members,
+                        member.Unsaid);
                 }
             }
         }
@@ -139,11 +140,13 @@ public sealed partial class OperationGenerator
     }
 
     // A member; a number or an id that may not be empty is a plain member over a nullable store, which says whether it is set.
-    private static void AppendRequestProperty(StringBuilder s, string indent, FormField field, string summary)
+    private static void AppendRequestProperty(StringBuilder s, string indent, FormField field, string summary, bool touched = false)
     {
+        var flag = FlagOf(field, touched);
         if (!field.Lifted)
         {
-            AppendProperty(s, indent, field with { Default = field.RequestDefault ?? field.Default }, summary);
+            AppendProperty(s, indent, field with { Default = field.RequestDefault ?? field.Default }, summary, flag);
+            AppendSetFlag(s, indent, field);
             return;
         }
 
@@ -156,7 +159,8 @@ public sealed partial class OperationGenerator
         }
 
         s.Append(indent).Append("public ").Append(type).Append(' ').Append(field.Property).Append(" { get => __").Append(field.Property)
-            .Append(" ?? default; set => __").Append(field.Property).AppendLine(" = value; }");
+            .Append(" ?? default; ").Append(flag is null ? "set => __" + field.Property + " = value;" : "set { __" + field.Property + " = value; " + flag + " = true; }")
+            .AppendLine(" }");
         s.AppendLine();
         s.Append(indent).Append("internal ").Append(field.PropertyType).Append(" __").Append(field.Property);
         if (field.Default is { } start)
@@ -194,16 +198,17 @@ public sealed partial class OperationGenerator
         s.AppendLine();
     }
 
-    private static void AppendRequestNested(StringBuilder s, string model, string summary, EquatableArray<FormField> members)
+    private static void AppendRequestNested(StringBuilder s, string model, string summary, EquatableArray<FormField> members, bool touched = false)
     {
         s.Append("        /// <summary>").Append(summary).AppendLine("</summary>");
         s.Append("        public sealed class ").Append(model).Append(" : ").AppendLine(UnsetFqn);
         s.AppendLine("        {");
         foreach (var member in members)
         {
-            AppendRequestProperty(s, "            ", member, "Its <c>" + member.Property + "</c>.");
+            AppendRequestProperty(s, "            ", member, "Its <c>" + member.Property + "</c>.", touched);
         }
 
+        AppendTouched(s, "            ", touched);
         AppendUnset(s, "            ", members);
         s.AppendLine("        }");
         s.AppendLine();
@@ -345,7 +350,10 @@ public sealed partial class OperationGenerator
             }
         }
 
-        s.Append(arguments.Length > 0 ? arguments + ", " : "").AppendLine("cancellationToken).ConfigureAwait(false);");
+        // A create's is tried as it is made: a member nothing set left where its initializer put it.
+        s.Append(arguments.Length > 0 ? arguments + ", " : "")
+            .Append(string.Concat(UnsaidOf(operation).Select(f => UnsetName(f.Property) + ": " + Unset(aggregate, "input", f) + ", ")))
+            .Append(UnsaidOf(operation).Count > 0 ? "cancellationToken: " : "").AppendLine("cancellationToken).ConfigureAwait(false);");
         s.AppendLine("        }");
         s.AppendLine("    }");
     }

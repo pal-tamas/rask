@@ -122,8 +122,10 @@ public class DraftStartGeneratorTests
     // What generated code cannot safely say again: the clock, a call that may answer differently each time, a computed static.
     [Theory]
     [InlineData("public DateTimeOffset At { get; private set; } = Clock.Now;", "internal global::System.DateTimeOffset? __At;")]
-    [InlineData("public Guid? Token { get; private set; } = Guid.NewGuid();", "Token { get; set; }\n")]
-    [InlineData("public Total? Sum { get; private set; } = Total.Today;", "public global::Fuel.Total? Sum { get; set; }\n")]
+    [InlineData("public Guid? Token { get; private set; } = Guid.NewGuid();", "Token { get; set { field = value; __set_Token = true; } }\n")]
+    [InlineData("public Total? Sum { get; private set; } = Total.Today;", "public global::Fuel.Total? Sum { get; set { field = value; __set_Sum = true; } }\n")]
+    [InlineData("public string Code { get; private set; } = Guid.NewGuid().ToString();", "public string Code { get; set { field = value; __set_Code = true; } } = \"\";")]
+    [InlineData("public bool Active { get; private set; } = DateTime.UtcNow.Day > 0;", "public bool Active { get; set { field = value; __set_Active = true; } }\n")]
     public void An_initializer_that_cannot_be_said_again_leaves_the_request_empty(string member, string started)
     {
         var run = Run(Fuel(member, RequestOpener));
@@ -132,6 +134,56 @@ public class DraftStartGeneratorTests
 
         Assert.Empty(run.GeneratedCompileErrors());
         Assert.Contains(started, forms.Substring(0, forms.IndexOf("partial class UpdateRequest", StringComparison.Ordinal)), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("public Guid? Token { get; private set; } = Guid.NewGuid();", "Token", "!request.__set_Token")]
+    [InlineData("public Total? Sum { get; private set; } = Total.Today;", "Sum", "!request.__set_Sum")]
+    [InlineData("public bool Active { get; private set; } = DateTime.UtcNow.Day > 0;", "Active", "!request.__set_Active")]
+    [InlineData("public Box? Size { get; private set; } = Box.Create(DateTime.UtcNow.Day, 4);", "Size", "!request.__set_Size && !request.Size.__touched")]
+    public void A_member_nothing_set_is_not_written_over_an_initializer_the_request_cannot_say(string member, string name, string unset)
+    {
+        var run = Run(Fuel(member, RequestOpener));
+
+        var create = Method(run.GeneratedSource("Fuel.Tank.Operations"), " __Create0(");
+        var drafted = Method(run.GeneratedSource("Fuel.Tank.OperationForms"), " __CreateDrafted(");
+
+        Assert.Empty(run.GeneratedCompileErrors());
+        Assert.Contains(", bool __unset_" + name + " = false)", create, StringComparison.Ordinal);
+        Assert.Contains("if (!__unset_" + name + ") { ", create, StringComparison.Ordinal);
+        Assert.Contains("__unset_" + name + ": " + unset + ")", drafted, StringComparison.Ordinal);
+    }
+
+    // One the request starts at, one that starts at nothing, and one refused as required while it is empty.
+    [Theory]
+    [InlineData("public string? Note { get; private set; } = \"x\";")]
+    [InlineData("public string? Note { get; private set; }")]
+    [InlineData("public string Code { get; private set; } = \"\";")]
+    [InlineData("public bool Active { get; private set; } = true;")]
+    [InlineData("public DateTimeOffset At { get; private set; } = Clock.Now;")]
+    [InlineData("public Label Label { get; private set; } = Label.Create(Guid.NewGuid().ToString());")]
+    public void Only_a_member_the_request_cannot_start_and_takes_unset_is_tracked(string member)
+    {
+        var run = Run(Fuel(member, RequestOpener));
+
+        var generated = run.GeneratedSource("Fuel.Tank.OperationForms") + run.GeneratedSource("Fuel.Tank.Operations");
+
+        Assert.Empty(run.GeneratedCompileErrors());
+        Assert.DoesNotContain("__set_", generated, StringComparison.Ordinal);
+        Assert.DoesNotContain("__unset_", generated, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void What_an_app_calls_says_nothing_of_the_members_nothing_set()
+    {
+        var run = Run(Fuel("public Guid? Token { get; private set; } = Guid.NewGuid();", RequestOpener));
+
+        var said = (run.GeneratedSource("Fuel.Tank.OperationForms") + run.GeneratedSource("Fuel.Tank.Operations"))
+            .Split('\n')
+            .Where(static line => line.TrimStart().StartsWith("public ", StringComparison.Ordinal) && line.Contains('('));
+
+        Assert.NotEmpty(said);
+        Assert.DoesNotContain(said, static line => line.Contains("__unset_", StringComparison.Ordinal));
     }
 
     // The text of the generated method that `name` starts, through its closing brace.
