@@ -3,6 +3,9 @@ namespace Rask.Data.Tests;
 /// <summary>What a trimaran is painted with: a value object of one text.</summary>
 public sealed partial record HullPaint(string Value) : Text(Value, MaxLength: 12);
 
+/// <summary>What a trimaran weighs: a value object of one number.</summary>
+public sealed partial record HullWeight(long Value) : Integer(Value, Min: 1);
+
 /// <summary>A trimaran's size: a value object of several values.</summary>
 public sealed partial record HullSize(int Length, int Beam) : Value;
 
@@ -34,7 +37,7 @@ public sealed partial class Trimaran : Aggregate<Guid>
 
     public HullPaint? Trim { get; private set; } = HullPaint.Create("blue");
 
-    public HullPaint Paint { get; private set; } = HullPaint.Create("white");
+    public HullWeight Weight { get; private set; } = HullWeight.Create(900);
 
     public HullSize? Size { get; private set; } = HullSize.Create(12, 8);
 

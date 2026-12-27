@@ -48,7 +48,7 @@ public sealed class DraftStartTests : IDisposable
         var stored = (await database.Load<Trimaran>(made.Id, Token))!;
         Assert.Equal((null, null, false, TrimaranRig.Sloop, 0), (stored.Motto, stored.Trim, stored.Insured, stored.Rig, stored.Berths));
         Assert.Empty(stored.Flags);
-        Assert.Equal(("white", 1.5m), (stored.Paint.Value, stored.Draught));
+        Assert.Equal((900L, 1.5m), (stored.Weight.Value, stored.Draught));
     }
 
     [Fact]
@@ -138,7 +138,7 @@ public sealed class DraftStartTests : IDisposable
     // Every member that starts somewhere, beside the name and the insurance each test gives.
     private static void AssertStarts(Trimaran stored)
     {
-        Assert.Equal(("Onward", "blue", "white", new HullSize(12, 8)), (stored.Motto, stored.Trim?.Value, stored.Paint.Value, stored.Size));
+        Assert.Equal(("Onward", "blue", 900L, HullSize.Create(12, 8)), (stored.Motto, stored.Trim?.Value, stored.Weight.Value, stored.Size));
         Assert.Equal((TrimaranRig.Ketch, 6, 1.5m, null), (stored.Rig, stored.Berths, stored.Draught, stored.Crew));
         Assert.Equal(["Q", "H"], stored.Flags);
         Assert.Empty(stored.Outriggers);
