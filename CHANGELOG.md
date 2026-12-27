@@ -77,6 +77,11 @@ them until tagged releases begin.
   running, `ThreadPool.QueueUserWorkItem`) is an error.
 
 ### Added
+- **RASK380: a box drawn unticked where the aggregate may start it ticked** (Rask.Batteries.Generators; 2026-12-27). A
+  `bool` whose initializer the generated `CreateRequest` cannot say again (`= Defaults.Insured()`) is drawn unticked, and
+  a box left alone is stored as the initializer says. It is a warning now, for a `bool` of an aggregate (or of a child's row)
+  whose opener takes the generated request: start it at a constant or a `static readonly` value, or set it on the request
+  ([RASK380](docs/diagnostics.md#rask380)).
 - **An operation a lambda cannot name is named by its request** (Rask.Data, Rask.Batteries.Generators,
   Rask.Generators.CodeFixes; 2026-12-27). `b.Operation(c => c.Update, forUpdate: true)` stopped compiling (CS8917,
   CS1662) once an aggregate writes its own `Update(…)`: the base's `protected void Update(object draft)` joins the method
@@ -1136,6 +1141,31 @@ them until tagged releases begin.
   `ConfirmLeaveLeave` read "Elveti a módosításokat?", "Mégse" and "Elvetés" now.
 
 ### Fixed
+- **The release before reads the rows this one adds while both run** (Rask.Data, Rask.SqlServer,
+  Rask.SQLite.EntityFrameworkCore; 2026-12-27). A required column that left the model was relaxed to `NULL`, so the rows
+  the new release added held `NULL` where the release before maps a value that is never null, and its queries threw. The 3404
+  bump of two apps showed it: the old outbox worker claimed a batch with one such `OutboxMessage.CreatedAt`, failed whole,
+  claim after claim, and the events would have ended as dead letters. Now:
+  - The column stays `NOT NULL` and gets a database default the release before can read: now for a moment, today for a
+    day, `0`, `false`, the empty text, a zero `Guid`, an empty list, an enum's first name where it is stored as text (the
+    snapshot keeps it from now on), or the default the column already had. The contract step drops the default with the column.
+  - Where no value is safe — a foreign key, a unique key, a discriminator, a column a check reads, one JSON value object — the
+    column is relaxed as before, and the migration opens with a comment that says `WARNING` and what to do. Every
+    other retired column's comment says what the release before reads there, the old name of a rename included.
+  - A retired table keeps its columns as they were, its indexes and its seeded rows. The migration deleted the seeds, and
+    dropped the unique indexes.
+  - A seeded row's retired column keeps its value. The migration wrote `NULL` over it.
+  - A value object's columns and a JSON document's are retired too. They were dropped at once.
+  - On SQLite, a required column the same migration adds keeps its default through the table's rebuild, so the release
+    before, which does not write an aggregate's new `Version`, can still insert.
+  A provider test runs the scaffolded migrations on all three databases under the two releases' models at once, an app's
+  tables and Rask's own (outbox, jobs, sessions, passkeys).
+  **Upgrading:** a migration already scaffolded by 3376–3404 relaxes such a column: add `defaultValueSql:` to its
+  `AlterColumn` before you deploy it, or scaffold it again ([upgrading](docs/upgrading.md#data)). Docs:
+  [What leaves the model](docs/data.md#what-leaves-the-model-kept-one-migration-dropped-by-the-next).
+- **A seeded aggregate that gains its `Version` scaffolds no empty `UpdateData`** (Rask.Data; 2026-12-27). The migration held
+  `UpdateData(columns: new string[0], values: new object[0])` for every seeded row, up and down, which SQL Server was sent as
+  `UPDATE … SET WHERE …`. Such an operation is left out.
 - **A create from a request keeps an initializer the request cannot start at** (Rask.Batteries.Generators; 2026-12-27). An
   initializer generated code cannot say again — `Clock.Now`, `Guid.NewGuid()`, a computed static, any `BelongsTo` — left the
   generated `CreateRequest`'s member empty, and an optional member, a `bool` or a text nothing set was then written `null`,
@@ -1173,9 +1203,9 @@ them until tagged releases begin.
   and a migration that dropped what that release writes broke its inserts. The 3376 bump showed it: the differ dropped
   `OutboxMessage.CreatedAt` (`NOT NULL`, no default) and `auth_sessions`/`auth_passkeys.DeletedAt` in the same release that
   stopped writing them. Now:
-  - The first migration scaffolded after a property or entity leaves the model keeps its column or table, relaxes it to
-    `NULL`, and marks it `Rask:Retired` in the snapshot (Rask writes the annotation itself). The release that ships it
-    never reads or writes the column.
+  - The first migration scaffolded after a property or entity leaves the model keeps its column or table, readable by the
+    release before (the entry above), and marks it `Rask:Retired` in the snapshot (Rask writes the annotation itself). The
+    release that ships it never reads or writes the column.
   - The next scaffold drops it. A model whose only difference from its snapshot is such a drop has no pending change.
   - A rename becomes add + copy, with the old column retired the same way. A `DeletedAt` beside a new `ArchivedAt` is
     copied into it, and copied again before the drop.

@@ -8,7 +8,7 @@ namespace Rask.UiTests.Components;
 
 using static Rask.Markup;
 
-/// <summary>A club boat whose motto and cover start where its generated request cannot: a value worked out each time.</summary>
+/// <summary>A club boat whose motto starts where its generated request cannot, a value worked out each time; its cover, a constant, where it can.</summary>
 public sealed partial class ClubBoat : Aggregate<int>
 {
     /// <summary>What an insured boat with no motto is told, under Motto.</summary>
@@ -23,7 +23,7 @@ public sealed partial class ClubBoat : Aggregate<int>
     public string? Motto { get; private set; } = Starts.Motto;
 
     /// <summary>Whether it is insured.</summary>
-    public bool Insured { get; private set; } = Starts.Insured;
+    public bool Insured { get; private set; } = true;
 
     public static Task<ClubBoat> Create(CreateRequest r) => Create<ClubBoat>(r);
 
@@ -40,8 +40,6 @@ public sealed partial class ClubBoat : Aggregate<int>
     private static class Starts
     {
         public static string Motto => "Onward";
-
-        public static bool Insured => true;
     }
 }
 
@@ -57,7 +55,7 @@ public sealed class UnsaidStartFormTests : IDisposable
     public void Dispose() => _store.Dispose();
 
     [Fact]
-    public async Task A_field_left_alone_is_drawn_empty_and_saved_as_the_aggregate_starts_it()
+    public async Task A_field_left_alone_is_drawn_empty_and_a_box_ticked_and_both_are_saved_as_the_aggregate_starts_them()
     {
         await using var database = await StartAsync();
         var page = Rendered.Render(new ClubBoatForm());
@@ -66,7 +64,8 @@ public sealed class UnsaidStartFormTests : IDisposable
         await page.On("#name").Change("Triton");
         await page.On("form").Submit();
 
-        Assert.Equal((true, (string?)null), (string.IsNullOrEmpty(motto), insured));
+        Assert.True(string.IsNullOrEmpty(motto));
+        Assert.NotNull(insured);
         Assert.Equal([("Triton", "Onward", true)], await BoatsAsync(database));
     }
 

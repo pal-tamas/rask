@@ -161,6 +161,11 @@ public sealed partial class OperationGenerator
             return null;
         }
 
+        if (openers.AnyCreateRequest is not null)
+        {
+            writing.Problems.AddRange(UntoldBoxes(writing.Given.Select(static i => i.Value)));
+        }
+
         AppendDefaultCreate(writing.Members, writing.Fqn, writing.Builder, writing.Given, "__" + CreateName + "0");
         var opener = openers.CreateRequest?.Method.Name;
         return new Operation(

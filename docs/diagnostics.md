@@ -1,4 +1,4 @@
-# Rask diagnostics (RASK001–RASK151, RASK165–RASK169, RASK171–RASK199, RASK201–RASK203, RASK205, RASK207–RASK215, RASK227–RASK230, RASK238–RASK245, RASK260–RASK269, RASK295–RASK304, RASK308–RASK309, RASK316–RASK327, RASK331–RASK336, RASK349–RASK356, RASK361–RASK365, RASK367–RASK375, RASK377–RASK379)
+# Rask diagnostics (RASK001–RASK151, RASK165–RASK169, RASK171–RASK199, RASK201–RASK203, RASK205, RASK207–RASK215, RASK227–RASK230, RASK238–RASK245, RASK260–RASK269, RASK295–RASK304, RASK308–RASK309, RASK316–RASK327, RASK331–RASK336, RASK349–RASK356, RASK361–RASK365, RASK367–RASK375, RASK377–RASK380)
 
 Every Rask diagnostic, what triggers it, and how to fix it. Errors block the build; warnings don't
 but flag a real problem; the hidden ones are informational, surfaced only as an IDE suggestion.
@@ -324,6 +324,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK377](#rask377) | Error · quick-fix | A culture written as its tag where Rask takes a `Culture` |
 | [RASK378](#rask378) | Warning · quick-fix | A page's write keyed by a projected row is not checked against what the page showed |
 | [RASK379](#rask379) | Error · quick-fix | `X.New(…)` is gone |
+| [RASK380](#rask380) | Warning | A box is drawn unticked where the aggregate may start it ticked |
 
 **Retired, never recycled:** RASK005, RASK025, RASK027, RASK030, RASK032, RASK034, RASK042, RASK046, RASK047, RASK048,
 RASK049, RASK050, RASK054, RASK056, RASK057, RASK058, RASK059, RASK061, RASK062, RASK063, RASK064, RASK065, RASK066, RASK067, RASK068, RASK069, RASK070,
@@ -6681,3 +6682,31 @@ await Obu.FindOrCreate(number, create: () => Obu.Create(number, vehicle));   // 
 **Fix:** `X.Create(…)` (**quick-fix available** where the save follows at once and the entry takes the same arguments; Fix
 all supported). A step between the two belongs in the opener's `before:`, which only you can write. `X.Create(…)` asks the
 opener's `[Authorize]`, which `New` then `Save()` did not: work with nobody signed in creates through an opener of its own.
+
+## RASK380
+
+**A box is drawn unticked where the aggregate may start it ticked** · Warning
+
+The generated `CreateRequest` starts each member where the aggregate does, when generated code can say the initializer
+again: a constant, a `static readonly` value ([the mapping rules](domain.md#create-and-update-from-a-draft)). Any other —
+a computed static, a call — leaves the request's member empty, and a member nothing set keeps the aggregate's own value. A
+text or a day drawn empty says that nothing was given; a `bool` drawn unticked says *no*. The reader who leaves the box
+alone may then store *yes*.
+
+```csharp
+public sealed partial class Boat : Aggregate<Guid>
+{
+    public bool Insured { get; private set; } = Defaults.Insured();         // ⚠ RASK380: drawn unticked, stored as Insured() says
+    public bool Racing { get; private set; } = true;                        // ✓ drawn ticked
+    public bool Covered { get; private set; } = Defaults.Covered;           // ✓ `static readonly bool Covered = true;`
+
+    public static Task<Boat> Create(CreateRequest r) => Create<Boat>(r);
+}
+```
+
+Reported for a `bool` of an aggregate whose opener takes the generated `CreateRequest`, and of a child whose rows that
+request holds. Not for a `bool?`, which has a state of its own for "not said", nor where only a draft of your own creates it.
+
+**Fix:** start it at `true`, `false` or a `static readonly` value. Where the value has to be worked out each time, drop the
+initializer and set it on the request the form is given — `new Boat.CreateRequest { Insured = Defaults.Insured() }` — so
+the reader sees what is stored. There is no quick-fix: which of the two is meant is yours to say.

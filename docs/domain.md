@@ -2333,8 +2333,9 @@ parameter; a get-only computed member is ignored.
   the initializer's day. One that was set is written, `null`, `false` and an empty text too — by code, by a form's control the
   reader emptied, by a JSON body that names it with `null` (a body that leaves it out sets nothing). A row added to a
   request's children follows the same rule. A required number, day or id is refused as required while it is empty, whatever
-  its initializer: set it on the request. A form draws such a member empty, a `bool` unticked, although a field left alone is
-  saved as the aggregate starts it: set the member on the request where the reader should see the value. The flattened
+  its initializer: set it on the request. A form draws such a member empty, although a field left alone is saved as the
+  aggregate starts it: set the member on the request where the reader should see the value. A `bool` would be drawn
+  unticked, which reads as *no*, so there it is a warning ([RASK380](diagnostics.md#rask380)). The flattened
   `Truck.Create(name, …)` and `Form.For(Truck.Create)`, which calls it, are given every value, so an optional one left out is
   written `null` there.
 - **Never written by a draft**: the `Id` (except in a create whose key only the caller has — a `string`, or an integer

@@ -94,6 +94,7 @@ public sealed partial class OperationGenerator
         "RASK354" => Rask354,
         "RASK355" => Rask355,
         "RASK356" => Rask356,
+        "RASK380" => Rask380,
         _ => Rask171,
     };
 

@@ -1,0 +1,38 @@
+using System.Collections.Generic;
+using System.Linq;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Rask.Generators.Shared;
+
+namespace Rask.Batteries.Generators;
+
+// A bool the generated CreateRequest cannot start where the aggregate does (EntryValue.Unsaid): a text or a date drawn empty
+// says nothing was given, but an unticked box says no — while a box left alone is stored as the initializer gives it.
+public sealed partial class OperationGenerator
+{
+    internal static readonly DiagnosticDescriptor Rask380 = new(
+        "RASK380",
+        "A box is drawn unticked where the aggregate may start it ticked",
+        "'{1}' starts at '{2}', which the generated {0}.CreateRequest cannot say again: a form over it draws the box unticked, "
+        + "and a box left alone is stored as '{2}' gives it — start it at true, false or a static readonly value, or drop the initializer and set the request's",
+        DiagnosticHelp.Category,
+        DiagnosticSeverity.Warning,
+        isEnabledByDefault: true,
+        description: "The generated CreateRequest starts each member where the aggregate does, when generated code can say the "
+                     + "initializer again: a constant, a static readonly value. Any other leaves the request's member empty, and a "
+                     + "member nothing set keeps the aggregate's own. For a bool, empty is unticked, which reads as no: the "
+                     + "reader who leaves the box alone may store yes.",
+        helpLinkUri: DiagnosticHelp.Link("RASK380"));
+
+    // The bools of a request, and of the rows it holds, whose box would say less than what is stored.
+    private static IEnumerable<OperationProblem> UntoldBoxes(IEnumerable<EntryValue> values) =>
+        values.SelectMany(static v => v.Rows is { } rows ? rows.Members : [v])
+            .Where(static v => v.Unsaid && v.Type.SpecialType == SpecialType.System_Boolean)
+            .Select(static v => v.Annotated)
+            .OfType<IPropertySymbol>()
+            .Select(static p => new OperationProblem(Rask380.Id, p.ContainingType.Name + "." + p.Name, InitializerOf(p), SymbolLocation.From(p)));
+
+    private static string InitializerOf(IPropertySymbol property) =>
+        property.DeclaringSyntaxReferences.Select(static r => r.GetSyntax()).OfType<PropertyDeclarationSyntax>()
+            .Select(static d => d.Initializer?.Value.ToString()).FirstOrDefault(static v => v is not null) is { } written ? CodeText.SingleLine(written) : "";
+}

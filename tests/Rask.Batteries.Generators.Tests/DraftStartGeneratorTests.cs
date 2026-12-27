@@ -13,6 +13,16 @@ public class DraftStartGeneratorTests
 
     private const string RequestOpener = "public static Task<Tank> Create(CreateRequest r) => Create<Tank>(r);\n        public void Update(UpdateRequest r) => base.Update(r);";
 
+    private const string Starts = """
+
+                public static class Starts
+                {
+                    public static readonly bool Held = true;
+                    public static bool Active => true;
+                    public static bool Asked() => true;
+                }
+        """;
+
     private static string Fuel(string members, string opener) => $$"""
         using System;
         using System.Collections.Generic;
@@ -184,6 +194,63 @@ public class DraftStartGeneratorTests
 
         Assert.NotEmpty(said);
         Assert.DoesNotContain(said, static line => line.Contains("__unset_", StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData("DateTime.UtcNow.Day > 0")]
+    [InlineData("Starts.Active")]
+    [InlineData("Starts.Asked()")]
+    public void A_bool_the_create_request_cannot_start_where_the_aggregate_does_is_RASK380(string starts)
+    {
+        var run = Run(Fuel("public bool Active { get; private set; } = " + starts + ";" + Starts, RequestOpener));
+
+        var diagnostic = Assert.Single(run.Diagnostics, static d => d.Id == "RASK380");
+
+        Assert.Equal(Microsoft.CodeAnalysis.DiagnosticSeverity.Warning, diagnostic.Severity);
+        Assert.StartsWith(
+            "'Tank.Active' starts at '" + starts + "', which the generated Tank.CreateRequest cannot say again: a form over it draws the box unticked",
+            diagnostic.GetMessage(CultureInfo.InvariantCulture),
+            StringComparison.Ordinal);
+    }
+
+    // A value the request starts at, a member drawn empty rather than unticked, and a request no opener takes.
+    [Theory]
+    [InlineData("public bool Active { get; private set; } = true;", RequestOpener)]
+    [InlineData("public bool Active { get; private set; } = !false;", RequestOpener)]
+    [InlineData("public bool Active { get; private set; }", RequestOpener)]
+    [InlineData("public bool Active { get; private set; } = Starts.Held;" + Starts, RequestOpener)]
+    [InlineData("public bool? Active { get; private set; } = Starts.Active;" + Starts, RequestOpener)]
+    [InlineData("public string? Note { get; private set; } = Guid.NewGuid().ToString();", RequestOpener)]
+    [InlineData("public bool Active { get; private set; } = Starts.Active;" + Starts, DraftOpener)]
+    public void No_other_member_is_RASK380(string member, string opener)
+    {
+        var run = Run(Fuel(member, opener));
+
+        var told = run.Diagnostics.Where(static d => d.Id == "RASK380");
+
+        Assert.Empty(run.GeneratedCompileErrors());
+        Assert.Empty(told);
+    }
+
+    [Fact]
+    public void A_bool_of_a_child_row_the_request_holds_is_RASK380_too()
+    {
+        var run = Run(Fuel(
+            "public HasMany<Valve> Valves { get; } = [];" + Starts,
+            RequestOpener).Replace(
+            "public sealed record TankDraft(string Name);",
+            """
+            public sealed partial class Valve : Entity<Guid>
+                {
+                    private Valve() { }
+                    public bool Open { get; private set; } = DateTime.UtcNow.Day > 0;
+                }
+            """,
+            StringComparison.Ordinal));
+
+        var diagnostic = Assert.Single(run.Diagnostics, static d => d.Id == "RASK380");
+
+        Assert.Contains("'Valve.Open' starts at 'DateTime.UtcNow.Day > 0'", diagnostic.GetMessage(CultureInfo.InvariantCulture), StringComparison.Ordinal);
     }
 
     // The text of the generated method that `name` starts, through its closing brace.
