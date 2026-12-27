@@ -1,4 +1,5 @@
 using Microsoft.CodeAnalysis;
+using Rask.Generators.Shared;
 
 namespace Rask.Batteries.Generators;
 
