@@ -70,7 +70,10 @@ internal sealed class RequestCall
 
         var arguments = call.ArgumentList.Arguments.ToList();
         var token = arguments.Find(static a => Named(a, TokenName)) ?? arguments.FindLast(a => a.NameColon is null && IsToken(a, model, cancellationToken));
-        arguments.Remove(token!);
+        if (token is not null)
+        {
+            arguments.Remove(token);
+        }
 
         var lead = new List<ArgumentSyntax>();
         if (string.Equals(request.Name, UpdateRequest, StringComparison.Ordinal) && !TakeLead(arguments, lead, aggregate, model, cancellationToken))

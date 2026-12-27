@@ -132,7 +132,7 @@ internal sealed class RequestValue(INamedTypeSymbol request, SemanticModel model
         }
     }
 
-    // `{ new WheelRow(8), new WheelRow(9) }` → `[new() { … }, new() { … }]`.
+    // The rows an array or a list was initialized with, as a collection expression of the request's own.
     private string? Listed(InitializerExpressionSyntax initializer, INamedTypeSymbol row)
     {
         if (Elements(initializer, initializer.Expressions, row) is not { } written)
