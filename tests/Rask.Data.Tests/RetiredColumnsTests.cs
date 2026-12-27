@@ -30,6 +30,56 @@ public sealed class RetireLabel
     public string Name { get; set; } = "";
 }
 
+/// <summary>What a gauge cost, in columns of its own.</summary>
+public sealed class RetireCost
+{
+    public decimal Amount { get; set; }
+}
+
+/// <summary>What covers a gauge, in a JSON document.</summary>
+public sealed class RetireCover
+{
+    public string Kind { get; set; } = "";
+}
+
+/// <summary>A gauge as the release before maps it: columns the database fills, a key, and one no value stands in for.</summary>
+public class RetireGauge
+{
+    public int Id { get; set; }
+
+    public int Reading { get; set; }
+
+    public int Doubled { get; set; }
+
+    public byte[] Stamp { get; set; } = [];
+
+    public string Serial { get; set; } = "";
+
+    public DateTimeOffset TakenAt { get; set; }
+
+    public string? Remark { get; set; }
+
+    public RetireCost Cost { get; set; } = new();
+
+    public RetireCover Cover { get; set; } = new();
+}
+
+/// <summary>A gauge with a hand, in the gauges' one table.</summary>
+public sealed class RetireDial : RetireGauge
+{
+    public int Hands { get; set; }
+}
+
+/// <summary>The gauge now: its remark and its cost under other columns.</summary>
+public sealed class RetireMeter
+{
+    public int Id { get; set; }
+
+    public string? Remark { get; set; }
+
+    public RetireCost Cost { get; set; } = new();
+}
+
 /// <summary>
 ///     The retirement convention and the SQLite steps around it: what the last snapshot has and the model stopped mapping is
 ///     put back, never NULL still and with a default the release before can read, and marked retired; what the snapshot marks
@@ -116,6 +166,116 @@ public sealed class RetiredColumnsTests : IDisposable
 
         Assert.Contains("CHECK constraint failed: stamped_boxes still holds rows its soft delete hid", Assert.IsType<SqliteException>(refused).Message, StringComparison.Ordinal);
     }
+
+    [Fact]
+    public void A_column_the_database_fills_stays_as_it_was_and_one_no_value_stands_in_for_takes_null()
+    {
+        RetiredColumns.SnapshotInFlow.Value = DesignModel(Gauges);
+
+        var kept = DesignModel(Meters).FindEntityType(typeof(RetireMeter))!.GetProperties()
+            .Where(static p => p.FindAnnotation("Rask:Retired") is not null).ToDictionary(static p => p.GetColumnName(), StringComparer.Ordinal);
+
+        Assert.Equal(("reading * 2", false, null), (kept["doubled"].GetComputedColumnSql(), kept["doubled"].IsNullable, kept["doubled"].GetDefaultValueSql()));
+        Assert.Equal((true, ValueGenerated.OnAddOrUpdate, null), (kept["stamp"].IsConcurrencyToken, kept["stamp"].ValueGenerated, kept["stamp"].GetDefaultValueSql()));
+        Assert.Equal((false, "strftime('%Y-%m-%d %H:%M:%f', 'now') || '+00:00'"), (kept["taken_at"].IsNullable, kept["taken_at"].GetDefaultValueSql()));
+        Assert.All(["serial", "kind", "hands", "cover", "remark"], column => Assert.Equal((true, null), (kept[column].IsNullable, kept[column].GetDefaultValueSql())));
+    }
+
+    [Fact]
+    public void A_moved_member_is_copied_by_its_path_what_cannot_be_read_is_said_and_a_computed_column_is_dropped_first()
+    {
+        var before = DesignModel(Gauges);
+        RetiredColumns.SnapshotInFlow.Value = before;
+        var expand = DesignModel(Meters);
+        RetiredColumns.SnapshotInFlow.Value = expand;
+        var contract = DesignModel(Meters);
+
+        var expanding = Differences(before, expand).Operations.OfType<SqlOperation>().Select(static o => o.Sql).ToList();
+        var dropped = Differences(expand, contract).Operations.OfType<DropColumnOperation>().Select(static d => d.Name).ToList();
+
+        Assert.Contains("UPDATE \"gauges\" SET \"comment\" = \"remark\";", expanding);
+        Assert.Contains("UPDATE \"gauges\" SET \"price\" = \"cost_amount\";", expanding);
+        Assert.Contains(expanding, static s => s.StartsWith("/* Rask: the release before reads NULL in remark of a row this one adds. Its value is in comment now", StringComparison.Ordinal));
+        Assert.Contains(expanding, static s => s.Contains("no default is safe for serial, part of a unique key", StringComparison.Ordinal));
+        Assert.Contains(expanding, static s => s.Contains("no default is safe for kind, the discriminator of its table", StringComparison.Ordinal));
+        Assert.Contains(expanding, static s => s.Contains("no default is safe for cover, of type TEXT", StringComparison.Ordinal));
+        Assert.DoesNotContain(expanding, static s => s.Contains("*/", StringComparison.Ordinal) && s.Contains("in hands", StringComparison.Ordinal));
+        Assert.Equal("doubled", dropped[0]);
+        Assert.Contains("reading", dropped);
+    }
+
+    [Fact]
+    public void A_table_kept_for_the_release_before_keeps_its_keys_and_its_indexes_but_one_whose_name_is_taken()
+    {
+        RetiredColumns.SnapshotInFlow.Value = DesignModel(static b => b.Entity<RetireLabel>(e =>
+        {
+            e.ToTable("labels");
+            e.HasAlternateKey(l => l.Name).HasName("ak_labels");
+            e.HasIndex(l => new { l.Name, l.Id }).IsUnique().IsDescending(true, false).HasFilter("id > 0").HasDatabaseName("ix_kept");
+            e.HasIndex(l => l.Id).HasDatabaseName("ix_taken");
+        }));
+
+        var after = DesignModel(static b => b.Entity<RetireMeter>(e =>
+        {
+            e.ToTable("meters");
+            e.HasIndex(m => m.Remark).HasDatabaseName("ix_taken");
+        }));
+
+        var table = after.GetEntityTypes().Single(static e => e.Name == "Rask:Retired:labels");
+        var index = Assert.Single(table.GetIndexes());
+        Assert.Equal(("ix_kept", true, "id > 0"), (index.GetDatabaseName(), index.IsUnique, index.GetFilter()));
+        Assert.Equal([true, false], index.IsDescending!);
+        Assert.Contains(table.GetKeys(), static k => k.GetName() == "ak_labels" && !k.IsPrimaryKey());
+    }
+
+    [Fact]
+    public void A_seeded_row_is_updated_in_what_the_model_still_seeds_alone_and_a_retired_table_s_seeds_are_left()
+    {
+        var before = DesignModel(static b =>
+        {
+            Before(b);
+            b.Entity<RetireBox>().HasData(new RetireBox { Id = 1, Label = "one", Note = "noted", Kind = "old" });
+            b.Entity<RetireLabel>().HasData(new RetireLabel { Id = 1, Name = "fragile" });
+        });
+        RetiredColumns.SnapshotInFlow.Value = before;
+        var expand = DesignModel(static b =>
+        {
+            After(b);
+            b.Entity<RetireBox>().HasData(new { Id = 1, Label = "one", Kind = "new" });
+        });
+
+        var up = Differences(before, expand).Operations;
+        var down = Differences(expand, before).Operations;
+
+        Assert.DoesNotContain("note", Assert.Single(up.OfType<UpdateDataOperation>()).Columns);
+        Assert.Contains("type", up.OfType<UpdateDataOperation>().Single().Columns);
+        Assert.DoesNotContain(up, static o => o is DeleteDataOperation);
+        Assert.DoesNotContain("note", Assert.Single(down.OfType<UpdateDataOperation>()).Columns);
+        Assert.DoesNotContain(down, static o => o is InsertDataOperation);
+    }
+
+    private static void Gauges(ModelBuilder builder)
+    {
+        builder.Entity<RetireGauge>(e =>
+        {
+            e.ToTable("gauges");
+            e.HasDiscriminator<string>("Kind").HasValue<RetireGauge>("gauge").HasValue<RetireDial>("dial");
+            e.Property(g => g.Doubled).HasComputedColumnSql("reading * 2", stored: true);
+            e.Property(g => g.Stamp).IsRowVersion();
+            e.HasAlternateKey(g => g.Serial);
+            e.ComplexProperty(g => g.Cost);
+            e.ComplexProperty(g => g.Cover, static c => c.ToJson("cover"));
+        });
+        builder.Entity<RetireDial>();
+    }
+
+    private static void Meters(ModelBuilder builder) =>
+        builder.Entity<RetireMeter>(e =>
+        {
+            e.ToTable("gauges");
+            e.Property(m => m.Remark).HasColumnName("comment");
+            e.ComplexProperty(m => m.Cost, static c => c.Property(p => p.Amount).HasColumnName("price"));
+        });
 
     private static void Before(ModelBuilder builder)
     {

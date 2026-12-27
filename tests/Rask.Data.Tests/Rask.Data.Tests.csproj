@@ -61,6 +61,8 @@
 
   <ItemGroup>
     <Compile Include="..\Shared.Clock\ManualClock.cs" Link="ManualClock.cs"/>
+    <!-- The two releases the provider suite runs side by side: what each retired column defaults to, asked of every provider offline. -->
+    <Compile Include="..\Rask.Providers.E2E.Tests\OverlapShapes.cs" Link="OverlapShapes.cs"/>
   </ItemGroup>
 
 </Project>
