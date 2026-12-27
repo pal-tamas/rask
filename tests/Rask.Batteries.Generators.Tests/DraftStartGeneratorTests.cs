@@ -233,6 +233,18 @@ public class DraftStartGeneratorTests
     }
 
     [Fact]
+    public void RASK380_is_silenced_at_its_line()
+    {
+        var run = Run(Fuel(
+            "\n#pragma warning disable RASK380\npublic bool Active { get; private set; } = Starts.Active;\n#pragma warning restore RASK380\n" + Starts,
+            RequestOpener));
+
+        var told = run.Diagnostics.Where(static d => d.Id == "RASK380" && !d.IsSuppressed);
+
+        Assert.Empty(told);
+    }
+
+    [Fact]
     public void A_bool_of_a_child_row_the_request_holds_is_RASK380_too()
     {
         var run = Run(Fuel(

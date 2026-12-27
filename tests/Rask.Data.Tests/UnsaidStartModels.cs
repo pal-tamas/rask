@@ -30,7 +30,9 @@ public sealed partial class Catamaran : Aggregate<Guid>
 
     public string Maker { get; private set; } = CatamaranStart.Maker;
 
+#pragma warning disable RASK380 // what a save stores for the box left alone is what these tests ask
     public bool Insured { get; private set; } = CatamaranStart.Insured;
+#pragma warning restore RASK380
 
     public Guid? Papers { get; private set; } = Guid.NewGuid();
 
@@ -55,7 +57,9 @@ public sealed class Daggerboard : Entity<Guid>
 
     public int Length { get; private set; }
 
+#pragma warning disable RASK380 // what a save stores for the box left alone is what these tests ask
     public bool Raised { get; private set; } = CatamaranStart.Insured;
+#pragma warning restore RASK380
 
     public string? Maker { get; private set; } = CatamaranStart.Maker;
 

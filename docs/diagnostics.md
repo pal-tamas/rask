@@ -6709,4 +6709,5 @@ request holds. Not for a `bool?`, which has a state of its own for "not said", n
 
 **Fix:** start it at `true`, `false` or a `static readonly` value. Where the value has to be worked out each time, drop the
 initializer and set it on the request the form is given — `new Boat.CreateRequest { Insured = Defaults.Insured() }` — so
-the reader sees what is stored. There is no quick-fix: which of the two is meant is yours to say.
+the reader sees what is stored. There is no quick-fix: which of the two is meant is yours to say. Where no form
+is drawn over the request, silence it at the line (`#pragma warning disable RASK380`).

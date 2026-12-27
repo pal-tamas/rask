@@ -132,6 +132,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
             .Select(static (aggregate, _) => aggregate!);
 
         context.RegisterSourceOutput(aggregates.Collect(), static (spc, all) => Emit(spc, all));
+        RegisterUntoldBoxes(context, aggregates);
     }
 
     // The aggregate the class declares, with its id type — or null for a class that gets no entries.
@@ -683,7 +684,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
                 context.AddSource(row.FullName.Replace("global::", "") + ".g.cs", SourceText.From(row.Source, Encoding.UTF8));
             }
 
-            foreach (var problem in aggregate.Problems)
+            foreach (var problem in aggregate.Problems.Where(static p => !IsUntoldBox(p)))
             {
                 context.ReportDiagnostic(Diagnostic.Create(ProblemDescriptor(problem.Id), problem.Location?.ToLocation(), aggregate.Name, problem.Method, problem.Clash));
             }

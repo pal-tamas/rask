@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Microsoft.CodeAnalysis.Text;
 using Rask.Generators.Shared;
 
 namespace Rask.Batteries.Generators;
@@ -23,6 +24,30 @@ public sealed partial class OperationGenerator
                      + "member nothing set keeps the aggregate's own. For a bool, empty is unticked, which reads as no: the "
                      + "reader who leaves the box alone may store yes.",
         helpLinkUri: DiagnosticHelp.Link("RASK380"));
+
+    // Said at the line itself, found again in the compilation: a location made of coordinates alone is one no
+    // `#pragma warning disable RASK380` reaches, and an app may mean what this warns of. The compilation is only asked where
+    // there is such a box.
+    private static void RegisterUntoldBoxes(IncrementalGeneratorInitializationContext context, IncrementalValuesProvider<OperatedAggregate> aggregates)
+    {
+        var boxes = aggregates.Collect()
+            .SelectMany(static (all, _) => all.Distinct().SelectMany(static a => a.Problems.Where(IsUntoldBox).Select(p => (Aggregate: a.Name, Box: p))))
+            .Combine(context.CompilationProvider);
+        context.RegisterSourceOutput(boxes, static (spc, found) =>
+        {
+            var ((aggregate, box), compilation) = found;
+            spc.ReportDiagnostic(Diagnostic.Create(Rask380, LocationOf(box.Location, compilation), aggregate, box.Method, box.Clash));
+        });
+    }
+
+    private static bool IsUntoldBox(OperationProblem problem) => string.Equals(problem.Id, Rask380.Id, System.StringComparison.Ordinal);
+
+    private static Location? LocationOf(SymbolLocation? at, Compilation compilation) =>
+        at is null
+            ? null
+            : compilation.SyntaxTrees.FirstOrDefault(t => string.Equals(t.FilePath, at.FilePath, System.StringComparison.Ordinal))
+                  ?.GetLocation(new TextSpan(at.Start, at.Length))
+              ?? at.ToLocation();
 
     // The bools of a request, and of the rows it holds, whose box would say less than what is stored.
     private static IEnumerable<OperationProblem> UntoldBoxes(IEnumerable<EntryValue> values) =>
