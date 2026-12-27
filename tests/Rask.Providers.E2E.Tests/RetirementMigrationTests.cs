@@ -28,12 +28,16 @@ public sealed class RetiringTagRow
     public string Name { get; set; } = "";
 }
 
-/// <summary>The crate now: its label kept in a column of another name, no note, no tags.</summary>
+/// <summary>
+///     The crate now: its label kept in a column of another name, no note, no tags. The label may be empty: the column it
+///     moves to is added beside the release before, which does not write it — and a SQLite table rebuilt in the same
+///     migration keeps no default for a NOT NULL column it adds.
+/// </summary>
 public sealed class RetiringCrate : Aggregate<Guid>
 {
     private RetiringCrate() { } // EF materialization
 
-    public string Label { get; private set; } = "";
+    public string? Label { get; private set; }
 
     internal static RetiringCrate Labelled(string label) => new() { Label = label };
 }
@@ -141,7 +145,7 @@ public abstract class RetirementMigrationTests(ProviderLeg leg) : IAsyncLifetime
         var pending = await PendingAsync(one.Model, two.Model);
         await RunAsync(two.Operations, two.Model);
         await using var after = StepTwo();
-        var labels = await after.Set<RetiringCrate>().AsNoTracking().Select(static c => c.Label).ToListAsync(Ct);
+        var labels = await after.Set<RetiringCrate>().AsNoTracking().Select(static c => c.Label ?? "").ToListAsync(Ct);
 
         Assert.DoesNotContain(one.Operations, static o => o is DropColumnOperation or DropTableOperation or RenameColumnOperation);
         Assert.Contains(one.Operations, static o => o is AddColumnOperation { Name: "title" });

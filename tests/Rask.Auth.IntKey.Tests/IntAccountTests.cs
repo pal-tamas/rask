@@ -394,9 +394,9 @@ public sealed class IntAccountTests
             var table = "\"" + db.Model.FindEntityType(entity)!.GetTableName() + "\"";
 
             // Identifiers of the model, not a value of anybody's.
-#pragma warning disable EF1002
+#pragma warning disable EF1002, EF1003
             await db.Database.ExecuteSqlRawAsync(string.Format(CultureInfo.InvariantCulture, statement, table), Cancel);
-#pragma warning restore EF1002
+#pragma warning restore EF1002, EF1003
         }
     }
 
