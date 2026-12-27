@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using System.Linq;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Diagnostics;
@@ -26,12 +27,9 @@ public sealed class StatedStartSuppressor : DiagnosticSuppressor
     /// <inheritdoc />
     public override void ReportSuppressions(SuppressionAnalysisContext context)
     {
-        foreach (var diagnostic in context.ReportedDiagnostics)
+        foreach (var diagnostic in context.ReportedDiagnostics.Where(d => IsStoredStart(context, d)))
         {
-            if (IsStoredStart(context, diagnostic))
-            {
-                context.ReportSuppression(Suppression.Create(Stated, diagnostic));
-            }
+            context.ReportSuppression(Suppression.Create(Stated, diagnostic));
         }
     }
 
