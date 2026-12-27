@@ -6,6 +6,8 @@ using Rendered = Rask.Testing.Rendered;
 
 namespace Rask.UiTests.Components;
 
+using static Rask.Markup;
+
 /// <summary>A club boat whose motto and cover start where its generated request cannot: a value worked out each time.</summary>
 public sealed partial class ClubBoat : Aggregate<int>
 {
@@ -59,12 +61,12 @@ public sealed class UnsaidStartFormTests : IDisposable
     {
         await using var database = await StartAsync();
         var page = Rendered.Render(new ClubBoatForm());
-        var (motto, insured) = (page.Find("#motto").Attribute("value"), page.Find("#insured").Attribute("aria-checked"));
+        var (motto, insured) = (page.Find("#motto").Attribute("value"), page.Find("#insured").Attribute("checked"));
 
         await page.On("#name").Change("Triton");
         await page.On("form").Submit();
 
-        Assert.Equal((true, "false"), (string.IsNullOrEmpty(motto), insured));
+        Assert.Equal((true, (string?)null), (string.IsNullOrEmpty(motto), insured));
         Assert.Equal([("Triton", "Onward", true)], await BoatsAsync(database));
     }
 
@@ -97,7 +99,7 @@ public sealed class UnsaidStartFormTests : IDisposable
             Ui.Form.Model(_model).OnSubmit(r => ClubBoat.Create(r))[r => [
                 Ui.Input.Bind(() => r.Name).Label("Name").Id("name"),
                 Ui.Input.Bind(() => r.Motto).Label("Motto").Id("motto"),
-                Ui.Switch.Bind(() => r.Insured).Label("Insured").Id("insured"),
+                Input.Bind(() => r.Insured).Id("insured"),
                 Ui.Button.Submit["Save"]
             ]];
     }
