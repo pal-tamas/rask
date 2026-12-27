@@ -199,10 +199,12 @@ public sealed partial class OperationGenerator
         s.Append("    private static ").Append(list).Append(rows.Spec).Append("> ").Append(operation.Name).Append(field.Property).Append("Made(")
             .Append(list).Append(input).Append('.').Append(rows.Model).Append("> given, string at, ").Append(FailureListFqn).AppendLine(" failures)");
         s.AppendLine("    {");
+        // A JSON body may name the list, or a row of it, null: a list of none, a row with nothing in it.
+        s.AppendLine("        given ??= [];");
         s.Append("        var __made = new ").Append(list).Append(rows.Spec).AppendLine(">(given.Count);");
         s.AppendLine("        for (var __i = 0; __i < given.Count; __i++)");
         s.AppendLine("        {");
-        s.AppendLine("            var __row = given[__i];");
+        s.AppendLine("            var __row = given[__i] ?? new();");
         s.AppendLine("            var __at = at + \"[\" + __i.ToString(global::System.Globalization.CultureInfo.InvariantCulture) + \"]\";");
         s.AppendLine("            var __before = failures.Count;");
         foreach (var member in rows.Members)
