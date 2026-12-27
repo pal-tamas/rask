@@ -124,8 +124,9 @@ public abstract class CreateManyParityTests(ProviderLeg leg) : ParityTests<Vouch
         Assert.Equal(0, await db.Set<Voucher>().CountAsync(Ct));
     }
 
+    // One the database refuses ends the transaction itself on SQL Server, so nothing after it could commit there.
     [Fact]
-    public async Task A_refusal_caught_inside_a_transaction_leaves_nothing_of_the_call_and_the_rest_commits()
+    public async Task A_rules_refusal_caught_inside_a_transaction_leaves_nothing_of_the_call_and_the_rest_commits()
     {
         RequireServer();
         var fare = await FareAsync();
@@ -134,7 +135,7 @@ public abstract class CreateManyParityTests(ProviderLeg leg) : ParityTests<Vouch
         {
             await Voucher.Create([new VoucherLine("V-1", fare)], Ct);
             await Assert.ThrowsAsync<RowsRefused<VoucherLine>>(
-                () => Voucher.Create([new VoucherLine("V-2", fare), new VoucherLine("V-1", fare), new VoucherLine("V-3", fare)], Ct));
+                () => Voucher.Create([new VoucherLine("V-2", fare), new VoucherLine("far-too-long-a-number", fare), new VoucherLine("V-3", fare)], Ct));
             return await Voucher.Create([new VoucherLine("V-4", fare), new VoucherLine("V-5", fare)], Ct);
         }, cancellationToken: Ct));
 
