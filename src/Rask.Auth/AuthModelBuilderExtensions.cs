@@ -131,7 +131,7 @@ public static class AuthModelBuilderExtensions
         b.PrimitiveCollection<IReadOnlyList<string>>(nameof(IAccount.Roles));
     }
 
-    private static void MapSession(EntityTypeBuilder<Session> b)
+    internal static void MapSession(EntityTypeBuilder<Session> b)
     {
         ValueObjectColumn.MapStamps(b);
         // Not plain `sessions`: an app's own Session would claim the same table.
@@ -165,7 +165,7 @@ public static class AuthModelBuilderExtensions
     /// <summary>How long an ended or expired session's row is kept, unless <c>Rask:Jobs:Prune:Session:Keep</c> says otherwise.</summary>
     internal static readonly TimeSpan SessionGrace = TimeSpan.FromDays(1);
 
-    private static void MapPasskey(EntityTypeBuilder<Passkey> b)
+    internal static void MapPasskey(EntityTypeBuilder<Passkey> b)
     {
         ValueObjectColumn.MapStamps(b);
         b.ToTable("auth_passkeys");

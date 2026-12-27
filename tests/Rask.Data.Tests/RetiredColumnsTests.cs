@@ -32,8 +32,8 @@ public sealed class RetireLabel
 
 /// <summary>
 ///     The retirement convention and the SQLite steps around it: what the last snapshot has and the model stopped mapping is
-///     put back nullable and marked retired, what the snapshot marks retired is left out, and the migrations relax, copy,
-///     mark, guard and drop it.
+///     put back, never NULL still and with a default the release before can read, and marked retired; what the snapshot marks
+///     retired is left out; and the migrations give the default, copy, mark, guard and drop it.
 /// </summary>
 public sealed class RetiredColumnsTests : IDisposable
 {
@@ -48,7 +48,7 @@ public sealed class RetiredColumnsTests : IDisposable
     }
 
     [Fact]
-    public void A_column_and_a_table_the_model_stopped_mapping_are_put_back_nullable_and_marked_retired_and_a_case_only_rename_is_not()
+    public void A_column_and_a_table_the_model_stopped_mapping_are_put_back_as_they_were_and_marked_retired_and_a_case_only_rename_is_not()
     {
         var before = DesignModel(Before);
         RetiredColumns.SnapshotInFlow.Value = before;
@@ -59,16 +59,17 @@ public sealed class RetiredColumnsTests : IDisposable
         var note = box.FindProperty("__Retired_note")!;
         var label = box.FindProperty("__Retired_label")!;
         var table = after.GetEntityTypes().Single(static e => e.Name == "Rask:Retired:labels");
-        Assert.Equal(("note", true, "Note"), (note.GetColumnName(), note.IsNullable, note.FindAnnotation("Rask:Retired")?.Value));
-        Assert.Equal(("label", true, "Label"), (label.GetColumnName(), label.IsNullable, label.FindAnnotation("Rask:Retired")?.Value));
+        Assert.Equal(("note", false, "''", "Note"), (note.GetColumnName(), note.IsNullable, note.GetDefaultValueSql(), note.FindAnnotation("Rask:Retired")?.Value));
+        Assert.Equal(("label", false, "''", "Label"), (label.GetColumnName(), label.IsNullable, label.GetDefaultValueSql(), label.FindAnnotation("Rask:Retired")?.Value));
         Assert.DoesNotContain(box.GetProperties(), static p => string.Equals(p.GetColumnName(), "Type", StringComparison.Ordinal));
         Assert.Equal("labels", table.GetTableName());
-        Assert.True(table.FindProperty("name")!.IsNullable);
+        Assert.False(table.FindProperty("name")!.IsNullable);
+        Assert.Null(table.FindProperty("name")!.GetDefaultValueSql());
         Assert.False(table.FindProperty("id")!.IsNullable);
     }
 
     [Fact]
-    public void The_expand_migration_relaxes_copies_and_marks_the_run_and_the_next_drops_behind_its_guard()
+    public void The_expand_migration_gives_a_default_says_it_copies_and_marks_the_run_and_the_next_drops_behind_its_guard()
     {
         var before = DesignModel(Before);
         RetiredColumns.SnapshotInFlow.Value = before;
@@ -80,6 +81,9 @@ public sealed class RetiredColumnsTests : IDisposable
         var (contracting, pending) = Differences(expand, contract);
 
         Assert.DoesNotContain(expanding, static o => o is DropColumnOperation or DropTableOperation);
+        Assert.Contains(expanding, static o => o is AlterColumnOperation { Name: "note", IsNullable: false, DefaultValueSql: "''" });
+        Assert.Contains(expanding, static o => o is SqlOperation { Sql: var sql } && sql.StartsWith("/* Rask: the release before reads '' in note of a row this one adds. */ CREATE TEMP TABLE", StringComparison.Ordinal));
+        Assert.Contains(expanding, static o => o is SqlOperation { Sql: var sql } && sql.Contains("Its value is in title now", StringComparison.Ordinal));
         Assert.Contains(expanding, static o => o is SqlOperation { Sql: "UPDATE \"boxes\" SET \"title\" = \"label\";" });
         Assert.Contains(expanding, static o => o is SqlOperation { Sql: var sql } && sql.EndsWith("VALUES ('boxes.note');", StringComparison.Ordinal));
         Assert.Contains(expanding, static o => o is SqlOperation { Sql: var sql } && sql.EndsWith("VALUES ('labels');", StringComparison.Ordinal));

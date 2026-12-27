@@ -21,7 +21,7 @@ namespace Rask.Data;
 ///     EF Core's migration differ, with an empty ARRAY — not an object — as the default of a JSON collection column that
 ///     a migration adds or turns <c>NOT NULL</c>, the foreign keys from a tenant's tables to the tenant
 ///     (<c>IBelongsTo&lt;Tenant&gt;</c>), and a constraint renamed rather than dropped and added
-///     (<see cref="ConstraintRenames" />), and a column or table the model stopped mapping retired for one migration and
+///     (<see cref="ConstraintRenames" />), and a column or table the model stopped mapping kept readable for one migration and
 ///     dropped by the next — a retired soft delete's <c>DeletedAt</c> copied into the <c>ArchivedAt</c> that replaces it
 ///     (<c>RetiredColumns</c>, <see cref="RetiredMigrations" />).
 /// </summary>
@@ -132,7 +132,7 @@ internal sealed class RaskMigrationsModelDiffer(
             return operations;
         }
 
-        // A column or table the model stopped mapping: kept nullable for one migration, dropped by the next (RetiredColumns),
+        // A column or table the model stopped mapping: kept readable for one migration, dropped by the next (RetiredColumns),
         // with the copies, guards and soft-delete rules around both steps.
         operations = RetiredMigrations.Apply(operations, source, target, databaseProvider.Name, sqlGenerationHelper);
         operations = WithTenantReferences(operations, source, target);
@@ -171,6 +171,10 @@ internal sealed class RaskMigrationsModelDiffer(
         operations = CaseOnlyRenames.Apply(operations, databaseProvider.Name);
 
         SetDefaults(operations, target);
+
+        // A seeded row whose table gains a column the database fills (a Version, DEFAULT 1) reads to EF Core as changed, with
+        // no column to write: an UPDATE with an empty SET, which no database takes. So does one with only retired columns left.
+        operations = [.. operations.Where(static o => o is not UpdateDataOperation { Columns.Length: 0 })];
 
         // A key or an index Rask's conventions own, on a table already there, is added only when the database lacks it.
         IfMissing.Mark(operations, target);

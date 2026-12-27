@@ -187,6 +187,17 @@ internal sealed class ModelSql
 
     private static string Quoted(string text) => text.Replace("'", "''", StringComparison.Ordinal);
 
+    /// <summary>The type a JSON document's column has where the model states none.</summary>
+    internal string? JsonColumnType => _mappings.FindMapping(typeof(JsonTypePlaceholder))?.StoreType;
+
+    /// <summary>The database's day, in UTC, as a column of a <see cref="DateOnly" /> holds it.</summary>
+    internal string Today() => Provider switch
+    {
+        ProviderNames.SqlServer => "CAST(SYSUTCDATETIME() AS date)",
+        ProviderNames.Sqlite => "date('now')",
+        _ => "CAST(now() AT TIME ZONE 'UTC' AS date)",
+    };
+
     /// <summary>
     ///     The database's clock, in UTC, as a column of <paramref name="clrType" /> stored as
     ///     <paramref name="storeType" /> holds it.

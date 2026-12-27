@@ -31,7 +31,7 @@ public sealed class RetiringLabel
 }
 
 /// <summary>
-///     The two steps of a retirement on SQL Server, read without a server: the expand step relaxes and marks what left the
+///     The two steps of a retirement on SQL Server, read without a server: the expand step defaults and marks what left the
 ///     model, copies a moved column and sees to a soft delete's rows; the contract step guards its drop against the same run.
 ///     The snapshot's retirement is written here as the convention writes it (<c>Rask:Retired</c>); the run against servers is
 ///     Rask.Providers.E2E.Tests' RetirementMigrationTests.
@@ -44,20 +44,34 @@ public sealed class RetirementDifferTests
         new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["Rask:ConnectionStrings:App"] = "Server=unused;Database=unused" }).Build());
 
     [Fact]
-    public void The_expand_step_relaxes_a_column_that_left_the_model_and_marks_it_for_the_run()
+    public void The_expand_step_gives_a_column_that_left_the_model_its_default_says_it_and_marks_it_for_the_run()
     {
         var (operations, _) = Differences(
             b => Box(b, "crates"),
-            b => Box(b, "crates", e => RetiredShadow(e, nameof(RetiringBox.Note), "Note")));
+            b => Box(b, "crates", e => Plain(e, () => RetiredShadow(e, nameof(RetiringBox.Note), "Note").IsRequired().HasDefaultValueSql("N''"))));
 
-        var relaxed = Assert.Single(operations.OfType<AlterColumnOperation>(), static a => a.Name == "Note");
+        var given = Assert.Single(operations.OfType<AlterColumnOperation>());
         var mark = Assert.Single(operations.OfType<SqlOperation>());
-        Assert.True(relaxed.IsNullable);
-        Assert.False(relaxed.OldColumn.IsNullable);
+        Assert.Equal((false, false, "N''"), (given.IsNullable, given.OldColumn.IsNullable, given.DefaultValueSql));
         Assert.Equal(
-            "IF OBJECT_ID('tempdb..#rask_retired_in_this_run') IS NULL CREATE TABLE #rask_retired_in_this_run (retired nvarchar(400) NOT NULL); "
+            "/* Rask: the release before reads N'' in Note of a row this one adds. */ "
+            + "IF OBJECT_ID('tempdb..#rask_retired_in_this_run') IS NULL CREATE TABLE #rask_retired_in_this_run (retired nvarchar(400) NOT NULL); "
             + "INSERT INTO #rask_retired_in_this_run (retired) VALUES (N'crates.Note');",
             mark.Sql);
+    }
+
+    [Fact]
+    public void A_column_left_with_no_default_is_said_to_fail_the_release_before()
+    {
+        var (operations, _) = Differences(
+            b => Box(b, "crates"),
+            b => Box(b, "crates", e => Plain(e, () => RetiredShadow(e, nameof(RetiringBox.Note), "Note"))));
+
+        Assert.True(Assert.Single(operations.OfType<AlterColumnOperation>()).IsNullable);
+        Assert.StartsWith(
+            "/* Rask: WARNING, no default is safe for Note, of type nvarchar(max): a row this release adds holds NULL there, and the release before, "
+            + "which reads it as never NULL, fails on every query that finds one.",
+            Assert.Single(operations.OfType<SqlOperation>()).Sql, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -181,15 +195,15 @@ public sealed class RetirementDifferTests
         shape();
     }
 
-    // A member the model stopped mapping, put back as the convention puts it: a nullable shadow column, marked retired.
-    private static void RetiredShadow(EntityTypeBuilder<RetiringBox> entity, string member, string column, string? was = null, Type? type = null)
+    // A member the model stopped mapping, put back as the convention puts one no value is safe in: a nullable shadow column, marked retired.
+    private static PropertyBuilder RetiredShadow(EntityTypeBuilder<RetiringBox> entity, string member, string column, string? was = null, Type? type = null)
     {
         if (string.Equals(member, column, StringComparison.Ordinal))
         {
             entity.Ignore(member);
         }
 
-        entity.Property(type ?? typeof(string), member.StartsWith("__", StringComparison.Ordinal) ? member : "__Retired_" + column)
+        return entity.Property(type ?? typeof(string), member.StartsWith("__", StringComparison.Ordinal) ? member : "__Retired_" + column)
             .HasColumnName(column)
             .IsRequired(false)
             .HasAnnotation(Retired, was ?? member);

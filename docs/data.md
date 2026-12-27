@@ -2551,13 +2551,45 @@ A deploy is blue-green: the new release's migrations run while the release befor
 not drop a column — or a table — that release still writes or reads. Rask splits the drop into two migrations by
 itself; you write nothing.
 
-- **The first migration after a property (or an entity) leaves the model keeps its column (or table).** It relaxes a
-  `NOT NULL` column to `NULL`, and the snapshot marks the column `Rask:Retired`. The release before goes on filling it;
-  this release never reads or writes it.
+- **The first migration after a property (or an entity) leaves the model keeps its column (or table)**, and the snapshot
+  marks it `Rask:Retired`. This release never reads or writes it; the release before goes on doing both.
+- **A `NOT NULL` column stays `NOT NULL` and gets a default.** This release's inserts leave the column out, and the release
+  before still reads those rows, through a property that is never null: a `NULL` there would throw *"The data is NULL"* in
+  every query that meets one. The default is a value it can read:
+
+  | The column holds | A row this release adds has |
+  |---|---|
+  | a moment (`Moment`, `DateTime`, `DateTimeOffset`) · a day | now · today, in UTC, by the database's clock |
+  | a number · a `bool` · a time | `0` · `false` · `00:00` |
+  | a text, or a value object over one | the empty text |
+  | an enum as its number · as its name | `0` · its first name¹ |
+  | a `Guid`, bytes | all zeros, none |
+  | a list — `List<string>`, a JSON document of many | an empty one |
+  | anything with a default of its own | that default |
+
+  ¹ Read off the snapshot, which keeps it from this version of Rask on. In a snapshot made by an older one the column is
+  a plain text, so the default is the empty text, which an enum's converter refuses: change it in the migration.
+
+  It is a **placeholder**: readable, not true. The migration says what each one is, in a comment before the column's mark —
+  `/* Rask: the release before reads SYSUTCDATETIME() in CreatedAt of a row this one adds. */`. Change the `defaultValueSql:`
+  there when the release before would act on it — an app's own converter that refuses an empty text, say.
+- **Where no value is safe, the migration says so.** A foreign key, a column of a unique key, a discriminator, a column a
+  check constraint reads, one JSON value object, a type Rask does not know: the column is relaxed to `NULL`, and the
+  comment reads `/* Rask: WARNING, no default is safe for depot_id, a foreign key: … */`. The release before fails on every
+  query that meets a row this release added. Keep the property for one more release, write a default of your own into the migration, or
+  have the old release stopped first ([`b.Exclusive("…")`](#moving-an-apps-int-keys-to-guid)).
+- **A table keeps everything but its foreign keys**: its columns, its rows — seeded ones too — and its indexes, so a unique
+  one still refuses what the release before adds twice. Its foreign keys go, or they would refuse this release's deletes.
 - **The next migration you scaffold drops it.** Its snapshot already says the column is retired. Until you scaffold one,
   the model has no pending change: a retired column waiting for its drop is not a missing migration.
 - **A property that only moved to a new column — a rename — is copied.** The migration adds the new column, copies the
-  old one into it, and retires the old one the same way. A soft delete's `DeletedAt` beside a new `ArchivedAt` is copied
+  old one into it, and retires the old one the same way. While both releases run, each writes its own column alone: the
+  release before reads the placeholder under the old name of a row this release adds (an empty text, `0`, now), and this
+  one reads the new column's default for a row the release before adds. Good enough for a label on a list; where either
+  release acts on the value — an amount, a status — do not rename in place: add the new property, write both for one
+  release, and drop the old one in the next. What the release before wrote during the overlap is still in the old column:
+  the migration that drops it does not copy it again, as it cannot tell it from a value cleared since, so copy it
+  yourself before you apply that one (`b.Sql("UPDATE crates SET title = label WHERE title = ''")`). A soft delete's `DeletedAt` beside a new `ArchivedAt` is copied
   into it (the rows it hid are archived). The copy runs again right before the drop, for rows the old release stamped
   during the overlap.
 - **Expand and contract in one run are refused.** Applying both in one `rask db update` or start-up migration fails, and

@@ -36,6 +36,7 @@ public class RaskSqliteMigrationsSqlGenerator(
         IModel? model = null,
         MigrationsSqlGenerationOptions options = MigrationsSqlGenerationOptions.Default)
     {
+        _added = operations.OfType<AddColumnOperation>().Where(static a => !a.IsNullable && (a.DefaultValue is not null || a.DefaultValueSql is not null)).ToList();
         var commands = base.Generate(
             NumberedMigration.Written(SqliteMoments.Written(operations, Dependencies.SqlGenerationHelper), Dependencies.CurrentContext.Context),
             model,
@@ -83,6 +84,12 @@ public class RaskSqliteMigrationsSqlGenerator(
     ///     A table the provider rebuilds is created again from EF Core's model (<c>ef_temp_lorries</c>), which does not hold
     ///     the tenant's foreign key Rask writes: it is added back here, so a rebuild never loses it. A table a migration
     ///     creates carries it already (RaskMigrationsModelDiffer), and is left as it is.
+    ///     <para>
+    ///         Nor does the model hold the default of a required column the same migration adds, which is the migration's own (an
+    ///         aggregate's <c>Version</c>, 1): the rebuild would leave the column <c>NOT NULL</c> with none, and the release
+    ///         before, still running and writing no such column, could add no row. It is kept, as SQL Server and PostgreSQL
+    ///         keep it.
+    ///     </para>
     /// </remarks>
     protected override void Generate(
         CreateTableOperation operation,
@@ -99,7 +106,23 @@ public class RaskSqliteMigrationsSqlGenerator(
             operation.ForeignKeys.Add(tenant.Reference.On(operation.Name, operation.Schema, tenant.Column));
         }
 
+        if (operation.Name.StartsWith(RebuiltPrefix, StringComparison.Ordinal))
+        {
+            KeepAddedDefaults(operation, table);
+        }
+
         base.Generate(operation, model, builder, terminate);
+    }
+
+    private void KeepAddedDefaults(CreateTableOperation rebuilt, string table)
+    {
+        foreach (var column in rebuilt.Columns.Where(static c => c is { DefaultValue: null, DefaultValueSql: null, ComputedColumnSql: null }))
+        {
+            var added = _added.Find(a =>
+                string.Equals(a.Table, table, StringComparison.Ordinal) && string.Equals(a.Schema, rebuilt.Schema, StringComparison.Ordinal) &&
+                string.Equals(a.Name, column.Name, StringComparison.Ordinal));
+            (column.DefaultValue, column.DefaultValueSql) = (added?.DefaultValue, added?.DefaultValueSql);
+        }
     }
 
     /// <inheritdoc />
@@ -138,6 +161,9 @@ public class RaskSqliteMigrationsSqlGenerator(
             EndStatement(builder);
         }
     }
+
+    // The required columns the migration being written adds with a default.
+    private List<AddColumnOperation> _added = [];
 
     // The name EF Core's SQLite provider gives the table it rebuilds into.
     private const string RebuiltPrefix = "ef_temp_";

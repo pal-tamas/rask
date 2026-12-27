@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Migrations.Operations;
 using Microsoft.EntityFrameworkCore.Storage;
@@ -14,7 +15,10 @@ namespace Rask.Data;
 ///         into it; a <c>DeletedAt</c> beside an <c>ArchivedAt</c> is copied into it (the rows it stamped are archived); a
 ///         <c>DeletedAt</c> with no <c>ArchivedAt</c> on Rask.Auth's own tables has its stamped rows deleted, and on an app's
 ///         table a guard fails the migration while any are left (Rask never deletes an app's rows). Each retirement is marked
-///         in the connection's session, so a drop of it in the same run is refused.
+///         in the connection's session, so a drop of it in the same run is refused — and the mark opens with a comment that
+///         says what the release before reads there in a row this one adds, or that it can read none (<see cref="Said" />).
+///         The seeded rows are left as they are: what the release before wrote into a retired column, or a retired table, is
+///         still its to read.
 ///     </para>
 ///     <para>
 ///         <b>Contract</b> — a column (or table) the snapshot marks retired, dropped: first refused if the migration that
@@ -53,7 +57,7 @@ internal static class RetiredMigrations
         }
 
         var steps = new Steps(provider, sql);
-        var result = operations.ToList();
+        var result = Seeds(operations, source, target);
         Contract(result, source, target, steps);
         Legacy(result, source, target, steps);
         Expand(result, source, target, steps);
@@ -72,9 +76,68 @@ internal static class RetiredMigrations
         _ => false,
     };
 
+    // The seed's operations, without what they would do to the retired: EF Core reads a retired column as a value the seed
+    // no longer gives, and would write nothing over it, and a retired table as one with no seed, and would delete its rows —
+    // both still read by the release before. The way down has nothing to put back, as nothing was taken.
+    private static List<MigrationOperation> Seeds(IReadOnlyList<MigrationOperation> operations, IRelationalModel source, IRelationalModel target)
+    {
+        var result = new List<MigrationOperation>(operations.Count);
+        foreach (var operation in operations)
+        {
+            switch (operation)
+            {
+                case DeleteDataOperation delete when IsRetired(target.FindTable(delete.Table, delete.Schema)):
+                case InsertDataOperation insert when IsRetired(source.FindTable(insert.Table, insert.Schema)):
+                    break;
+                case UpdateDataOperation update:
+                    var (was, now) = (source.FindTable(update.Table, update.Schema), target.FindTable(update.Table, update.Schema));
+                    result.Add(Without(update, column => IsRetired(was?.FindColumn(column)) || IsRetired(now?.FindColumn(column))));
+                    break;
+                default:
+                    result.Add(operation);
+                    break;
+            }
+        }
+
+        return result;
+    }
+
+    // The update without the columns, the operation itself when it writes none of them.
+    private static UpdateDataOperation Without(UpdateDataOperation update, Predicate<string> left)
+    {
+        var kept = Enumerable.Range(0, update.Columns.Length).Where(i => !left(update.Columns[i])).ToArray();
+        if (kept.Length == update.Columns.Length)
+        {
+            return update;
+        }
+
+        var rows = update.Values.GetLength(0);
+        var values = new object?[rows, kept.Length];
+        for (var row = 0; row < rows; row++)
+        {
+            for (var column = 0; column < kept.Length; column++)
+            {
+                values[row, column] = update.Values[row, kept[column]];
+            }
+        }
+
+        update.Columns = [.. kept.Select(i => update.Columns[i])];
+        update.ColumnTypes = update.ColumnTypes is { } types ? [.. kept.Select(i => types[i])] : null;
+        update.Values = values;
+        return update;
+    }
+
     // A drop of what the snapshot marks retired: guarded against the same run, its soft-deleted rows seen to, then dropped.
     private static void Contract(List<MigrationOperation> operations, IRelationalModel source, IRelationalModel target, Steps steps)
     {
+        // A computed column first: the database keeps a column another one is computed from.
+        foreach (var drop in operations.OfType<DropColumnOperation>()
+                     .Where(d => source.FindTable(d.Table, d.Schema)?.FindColumn(d.Name) is { } was && IsRetired(was) && was.ComputedColumnSql is not null).Reverse().ToList())
+        {
+            operations.Remove(drop);
+            operations.Insert(FirstOn(operations, drop.Table, drop.Schema), drop);
+        }
+
         foreach (var drop in operations.OfType<DropColumnOperation>().Where(d => IsRetired(source.FindTable(d.Table, d.Schema)?.FindColumn(d.Name))).ToList())
         {
             var at = operations.IndexOf(drop);
@@ -122,17 +185,27 @@ internal static class RetiredMigrations
             {
                 if (was is not null && !IsRetired(was))
                 {
-                    after.Add(steps.Mark(table.Name, table.Schema, column: null));
+                    after.Add(steps.Mark(table.Name, table.Schema, column: null, said: null));
                 }
 
                 continue;
             }
 
-            foreach (var column in table.Columns.Where(c => IsRetired(c) && was?.FindColumn(c.Name) is { } before && !IsRetired(before)))
+            foreach (var column in table.Columns.Where(IsRetired))
             {
-                after.AddRange(Moved(table, column, operations, steps));
+                if (was?.FindColumn(column.Name) is not { } before || IsRetired(before))
+                {
+                    continue;
+                }
+
+                var moved = Moved(table, column, operations);
+                if (moved is not null)
+                {
+                    after.Add(steps.Copy(table.Name, table.Schema, column.Name, moved));
+                }
+
                 after.AddRange(SoftDelete(table.Name, table.Schema, column.Name, target, steps, contract: false));
-                after.Add(steps.Mark(table.Name, table.Schema, column.Name));
+                after.Add(steps.Mark(table.Name, table.Schema, column.Name, Said(before, column, moved)));
             }
         }
 
@@ -145,15 +218,62 @@ internal static class RetiredMigrations
         operations.InsertRange(seeds < 0 ? operations.Count : seeds, after);
     }
 
-    // A retired column whose property now maps another column of the table — a rename — copied into it.
-    private static IEnumerable<MigrationOperation> Moved(ITable table, IColumn retired, List<MigrationOperation> operations, Steps steps)
+    // The column a retired one's member now maps — a rename — which this migration adds and copies it into; null for none.
+    private static string? Moved(ITable table, IColumn retired, List<MigrationOperation> operations)
     {
-        var property = retired.PropertyMappings.Select(static m => m.Property.FindAnnotation(Retirement.Annotation)?.Value as string).FirstOrDefault(static p => p is not null);
-        var moved = table.Columns.FirstOrDefault(c => !IsRetired(c) && c.PropertyMappings.Any(m => string.Equals(m.Property.Name, property, StringComparison.Ordinal)));
-        if (moved is not null && operations.OfType<AddColumnOperation>().Any(a => Same(a.Table, a.Schema, table.Name, table.Schema) && string.Equals(a.Name, moved.Name, StringComparison.Ordinal)))
+        var path = retired.PropertyMappings.Select(static m => m.Property.FindAnnotation(Retirement.Annotation)?.Value as string).FirstOrDefault(static p => p is not null);
+        var moved = table.Columns.FirstOrDefault(c => !IsRetired(c) && Paths(table, c).Contains(path, StringComparer.Ordinal))?.Name;
+        return moved is not null &&
+               operations.OfType<AddColumnOperation>().Any(a => Same(a.Table, a.Schema, table.Name, table.Schema) && string.Equals(a.Name, moved, StringComparison.Ordinal))
+            ? moved
+            : null;
+    }
+
+    // The members that map a column, by their paths: a JSON document's column has no property of its own, only its value object.
+    private static IEnumerable<string> Paths(ITable table, IColumn column) =>
+        column.PropertyMappings.Select(static m => Retirement.PathOf(m.Property)).Concat(
+            table.ComplexTypeMappings.Select(static m => m.TypeBase).OfType<IReadOnlyComplexType>()
+                .Where(t => string.Equals(t.GetContainerColumnName(), column.Name, StringComparison.Ordinal))
+                .Select(static t => Retirement.PathOf(t.ComplexProperty)));
+
+    /// <summary>
+    ///     What the release before reads in <paramref name="retired" /> of a row this release adds, in words for whoever reads
+    ///     the migration: the default it gets, that it gets none, and what a rename leaves apart. Null for a column that
+    ///     took NULL already, and was not renamed: that release reads a NULL there as it always did.
+    /// </summary>
+    private static string? Said(IColumn before, IColumn retired, string? moved)
+    {
+        var renamed = moved is null
+            ? ""
+            : $" Its value is in {moved} now, and each release writes its own column alone: what this one writes stays out of {retired.Name}, and what the release "
+              + $"before writes while both run stays out of {moved} — copy it over before the migration that drops {retired.Name}.";
+        if (before.IsNullable)
         {
-            yield return steps.Copy(table.Name, table.Schema, retired.Name, moved.Name);
+            return moved is null ? null : $"the release before reads NULL in {retired.Name} of a row this one adds.{renamed}";
         }
+
+        if (!retired.IsNullable)
+        {
+            return Default(retired) is { } value
+                ? $"the release before reads {value} in {retired.Name} of a row this one adds.{renamed}"
+                : renamed.Length == 0 ? null : renamed.TrimStart();
+        }
+
+        var why = before.PropertyMappings.Select(m => Retirement.HoldsNoOtherValue(m.Property, before.Name)).FirstOrDefault(static w => w is not null)
+                  ?? "of type " + before.StoreType;
+        return $"WARNING, no default is safe for {retired.Name}, {why}: a row this release adds holds NULL there, and the release before, which reads it as "
+               + "never NULL, fails on every query that finds one. Keep the member for one more release, give the column a default of your own here, or have the "
+               + $"old release stopped first (migrationBuilder.Exclusive).{renamed}";
+    }
+
+    private static string? Default(IColumn column)
+    {
+        if (column.DefaultValueSql is { } sql)
+        {
+            return sql;
+        }
+
+        return column.TryGetDefaultValue(out var value) && value is not null ? column.StoreTypeMapping.GenerateProviderValueSqlLiteral(value) : null;
     }
 
     // A soft delete's DeletedAt leaving the model: into the ArchivedAt beside it, else Rask's own rows deleted and an app's
@@ -238,14 +358,16 @@ internal static class RetiredMigrations
             + "Keep them archived (declare `public Moment? ArchivedAt { get; }`) or delete them (X.DeleteWhere(x => …)) first, then migrate again.");
 
         // Marks in the connection's session that this run retired the column (or table).
-        public SqlOperation Mark(string table, string? schema, string? column)
+        public SqlOperation Mark(string table, string? schema, string? column, string? said)
         {
             var retired = Literal(Retired(table, schema, column));
+            // A comment before a statement, on its line: a comment alone is a command some providers refuse to run.
+            var comment = said is null ? "" : $"/* Rask: {said.Replace("*/", "* /", StringComparison.Ordinal).Replace("/*", "/ *", StringComparison.Ordinal)} */ ";
             return new SqlOperation
             {
-                Sql = SqlServer
+                Sql = comment + (SqlServer
                     ? $"IF OBJECT_ID('tempdb..#{Marks}') IS NULL CREATE TABLE #{Marks} (retired nvarchar(400) NOT NULL); INSERT INTO #{Marks} (retired) VALUES ({retired});"
-                    : $"CREATE TEMP TABLE IF NOT EXISTS {Marks} (retired TEXT NOT NULL); INSERT INTO {Marks} (retired) VALUES ({retired});",
+                    : $"CREATE TEMP TABLE IF NOT EXISTS {Marks} (retired TEXT NOT NULL); INSERT INTO {Marks} (retired) VALUES ({retired});"),
             };
         }
 
