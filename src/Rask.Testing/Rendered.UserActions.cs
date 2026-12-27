@@ -438,7 +438,7 @@ public partial class Rendered
     {
         try
         {
-            Task.Run(() => Settling(budget)).GetAwaiter().GetResult();
+            Task.Run(() => Settling(budget), CancellationToken.None).GetAwaiter().GetResult();
             return null;
         }
         catch (PageException unsettled)

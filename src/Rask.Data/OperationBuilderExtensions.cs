@@ -102,6 +102,8 @@ public static class OperationBuilderExtensions
         return aggregate;
     }
 
+    // TRequest is the operation's name: the generator reads it from the source, and nothing runs on it at run time.
+#pragma warning disable S2326
     /// <summary>The request form, for an operation a lambda cannot name.</summary>
     /// <typeparam name="TAggregate">The aggregate the operation belongs to.</typeparam>
     /// <param name="aggregate">The aggregate's builder, in its <c>Configure</c>.</param>
@@ -146,6 +148,7 @@ public static class OperationBuilderExtensions
             return aggregate;
         }
     }
+#pragma warning restore S2326
 
     private static void RefuseNoMember<TAggregate>(Expression<Func<TAggregate, IEnumerable<object>>> forUpdate)
     {

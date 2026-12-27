@@ -164,9 +164,6 @@ public static class ModelRegistry
 
         AddSqlConventions(configurationBuilder);
 
-        // A HasData seed that names no Version starts its row at the first version, as a new row does.
-        configurationBuilder.Conventions.Add(static _ => new SeedVersionConvention());
-
         // A b.Prune(…) reaches the built model as a runtime annotation, and no migration's snapshot.
         configurationBuilder.Conventions.Add(static _ => new PruneConvention());
 
@@ -209,6 +206,9 @@ public static class ModelRegistry
         configurationBuilder.Conventions.Add(static services => new FilteredIndexConvention(ModelSql.For(services)));
         configurationBuilder.Conventions.Add(static services => new NoOverlapConvention(ModelSql.For(services)));
         configurationBuilder.Conventions.Add(static services => new SequenceConvention(ModelSql.For(services)));
+
+        // A HasData seed that names no Version starts its row at the first version (DEFAULT 1), as a new row does.
+        configurationBuilder.Conventions.Add(static _ => new SeedVersionConvention());
     }
 
     /// <summary>
