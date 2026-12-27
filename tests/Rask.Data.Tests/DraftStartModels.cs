@@ -47,6 +47,9 @@ public sealed partial class Trimaran : Aggregate<Guid>
 
     public int Berths { get; private set; } = 6;
 
+    /// <summary>On no draft: it starts at a <c>false</c> it says itself, which RASK354 asks for and RASKSUP006 answers CA1805 on.</summary>
+    public bool LaidUp { get; private set; } = false;
+
     public decimal? Draught { get; private set; } = 1.5m;
 
     public int? Crew { get; private set; }
