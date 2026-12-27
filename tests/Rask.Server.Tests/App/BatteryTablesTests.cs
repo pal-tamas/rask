@@ -91,7 +91,7 @@ public sealed class BatteryTablesTests
         Assert.Contains(times, t => t.Table == model.FindEntityType(typeof(RecurringJobState))!.GetTableName());
         Assert.DoesNotContain(operations, o => o is SqlOperation { Sql: var sql } && !sql.StartsWith(GuidsInLowerCase.Marker, StringComparison.Ordinal)
                                                && !sql.StartsWith("DELETE FROM ", StringComparison.Ordinal)
-                                               && !sql.StartsWith("CREATE TEMP TABLE IF NOT EXISTS rask_retired_in_this_run", StringComparison.Ordinal));
+                                               && !sql.Contains("INSERT INTO rask_retired_in_this_run", StringComparison.Ordinal));
         Assert.DoesNotContain(operations, o => Touches(o, times));
     }
 
