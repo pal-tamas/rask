@@ -57,7 +57,7 @@ public class DefaultWritesGeneratorTests
             "public static global::System.Threading.Tasks.Task<global::Fleet.Truck> Create(string plate, int axles, string? note = default, global::System.Guid? depot = default, global::System.Collections.Generic.IEnumerable<global::Fleet.WheelRow>? wheels = default, global::System.Threading.CancellationToken cancellationToken = default)",
             generated, StringComparison.Ordinal);
         Assert.Contains("return global::Fleet.Truck.Create(new global::Fleet.Truck.CreateRequest() {", generated, StringComparison.Ordinal);
-        Assert.Contains("public static global::Fleet.Truck New(string plate, int axles,", generated, StringComparison.Ordinal);
+        Assert.DoesNotContain(" New(", generated, StringComparison.Ordinal);
         Assert.DoesNotContain("shown", generated, StringComparison.Ordinal);
     }
 
@@ -213,7 +213,7 @@ public class DefaultWritesGeneratorTests
     }
 
     [Fact]
-    public void A_built_opener_is_its_own_entry_with_no_Create_beside_it_and_no_New()
+    public void A_built_opener_is_its_own_entry_with_no_Create_beside_it()
     {
         var run = Run("""
             using System;
@@ -235,7 +235,6 @@ public class DefaultWritesGeneratorTests
 
         Assert.Empty(run.GeneratedCompileErrors());
         Assert.DoesNotContain(" Create(", generated, StringComparison.Ordinal);
-        Assert.DoesNotContain(" New(", generated, StringComparison.Ordinal);
         Assert.Contains("Launch(string name, global::System.Threading.CancellationToken cancellationToken) =>", generated, StringComparison.Ordinal);
         Assert.Contains("global::Rask.Data.GeneratedDrafts.Unsaved(() => global::Fleet.Barge.Launch(name))", generated, StringComparison.Ordinal);
         Assert.Contains("Update(global::System.Guid id, string name,", generated, StringComparison.Ordinal);

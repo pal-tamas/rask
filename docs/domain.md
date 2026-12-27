@@ -2151,12 +2151,12 @@ transaction, a dry run a form asks while it is filled in, and a rule — its `[A
 
 An aggregate's writes carry the names Rails and Laravel give them. **The rule: an entry is ONE step** — the load, the
 step and the save in one call, called by the type's name — and **several steps in one save are the aggregate flow**:
-`Find` (or `New`), the steps on the aggregate in hand, then `Save()`.
+`Find`, the steps on the aggregate in hand, then `Save()`.
 
 | What | Rails | Laravel | Rask |
 |---|---|---|---|
 | make and save | `Supply.create(attrs)` | `Supply::create($attrs)` | `var s = await Supply.Create(…)` — the saved aggregate, its `Id` and `Version` set |
-| make, save later | `Supply.new(attrs)` | `new Supply($attrs)` | `var s = Supply.New(…)` — in memory; `await s.Save()` inserts it |
+| make and save many | `Supply.create([a, b])` | `Supply::createMany([$a, $b])` | `var all = await Supply.Create(rows)` — the saved aggregates, in the order of the rows; one save, one transaction |
 | read | `s = Supply.find(id)` | `$s = Supply::find($id)` | `var s = await Supply.Find(id, version)` |
 | edit, one call | `s.update(attrs)` | `$s->update($attrs)` | `await Supply.Update(id, version, …)` or `await Supply.Update(s, …)` |
 | a step, one call | `s.close!` | `$s->close()` | `await Supply.Close(id, version)` or `await Supply.Close(s)` |
@@ -2175,18 +2175,19 @@ step and the save in one call, called by the type's name — and **several steps
   `saved: d => …` hook is handed it). A step's entry returns what its method returns: a `void` step's is a `Task`, a
   step that returns its own aggregate (`T`, `Task<T>` or `ValueTask<T>`) gives a `Task<T>`, the saved one.
   `Supply.Delete(id, version)` is a `Task`.
-- **`Supply.New(…)`** exists where the `Create` opener maps a draft: it makes the same aggregate and saves nothing
-  (Rails' `new`) — the value objects' rules, the tenant and the id are there at once; `Saving()`, `Creating()` and the
-  roles of `Create` are asked when `Save()` inserts it, so a principal `Supply.Create(…)` would refuse cannot insert one
-  through `New` either.
+- **`Supply.Create(rows)`** — every create that takes a draft also takes a list of them, under the opener's own name
+  ([many at once](#many-at-once-createrows)).
 - **Several `Create`s.** An aggregate may write several public `Create(…)` openers — the form's, and a
-  loader's `Create(FuelFileRow row)` — and each gets its `Supply.Create(…)` and `Supply.New(…)`. `Form.For(Supply.Create)`
+  loader's `Create(FuelFileRow row)` — and each gets its `Supply.Create(…)`, one and many. `Form.For(Supply.Create)`
   needs no cast: the form is made over the first declared overload (a later one is told so by
-  [RASK188](diagnostics.md#rask188)), and its method group converts to that one alone. A loader builds rows with
-  `Supply.New(row)` and saves them in one `Db.Transaction`, each `Save()` asking its rules, its tenant, `Create`'s
-  roles and its events — exactly what `Supply.Create(row)` asks; a refusal of any row rolls the whole load back, and
-  the events go out once each after the commit. `db.BulkInsert(…)` is not that: it asks no `Create` roles, and its fast
-  path no `Saving()` ([what bulk insert asks](data-writes.md#what-it-asks--and-what-it-does-not)).
+  [RASK188](diagnostics.md#rask188)), and its method group converts to that one alone. A loader hands its rows over,
+  `Supply.Create(rows)`: each asks what `Supply.Create(row)` asks — its rules, its tenant, `Create`'s roles, its events —
+  a refusal of any row saves none, and the events go out once each after the commit. `db.BulkInsert(…)` is not that: it
+  asks no `Create` roles, and its fast path no `Saving()`
+  ([what bulk insert asks](data-writes.md#what-it-asks--and-what-it-does-not)).
+- **There is no `Supply.New(…)`.** An aggregate is made by its opener and by nothing else, so what the opener's `before:`
+  sets is never left out ([RASK379](diagnostics.md#rask379)). What was done between `New` and `Save()` goes into the
+  opener, and `FindOrCreate` takes `create: () => Supply.Create(…)`.
 - **`Create`** is the aggregate's own public static opener — **a public `Create` is the entry**, and the only one. It
   maps a draft, `public static Task<Supply> Create(CreateRequest r) => Create<Supply>(r);`
   ([Create and Update from a draft](#create-and-update-from-a-draft)), or builds the aggregate by hand,
@@ -2232,7 +2233,7 @@ public sealed partial class Truck : Aggregate<TruckId>
 var truck = await Truck.Create(Plate.Create("ABC-123"), 3, note: "spare", depot: depotId, wheels: [new WheelRow(Pressure: 2.4m)]);
 await Truck.Update(truck.Id, truck.Version, Plate.Create("ABC-124"), 3, wheels: [new WheelRow(2.6m, Id: wheelId)]);
 await Truck.Delete(truck.Id, truck.Version);
-var draft = Truck.New(Plate.Create("XYZ-1"), 2);        // built from the same mapping, nothing saved
+var fleet = await Truck.Create(rows);                    // IEnumerable<Truck.CreateRequest>: one of each, all in one save
 ```
 
 The one-liners are `protected` members of `Aggregate<TId>` that the aggregate makes public: `Create<TSelf>(draft)`,
@@ -2247,6 +2248,58 @@ overloads that build the request and call the opener.
 `CreateRequest` and `UpdateRequest` are generated from the stored fields of every `partial` aggregate (nested types need
 `partial`) — the default drafts, named by the one-liners above. A hand-written `Create` / `Update` whose parameter is
 not that request keeps a request of its own per entry, as before; so does a hand-written opener with other parameters.
+
+#### Many at once: `Create(rows)`
+
+Every create that is made of one draft takes many of them too, as Rails' `create([…])` does: the generated
+`CreateRequest`, and a draft of the app's own.
+
+```csharp
+public sealed partial class Invoice : Aggregate<InvoiceId>
+{
+    public sealed record FromFile(string Number, DateOnly Issued, decimal Total);
+
+    public static Task<Invoice> Create(FromFile r) => Create<Invoice>(r, before: i => i.Source = InvoiceSource.File);
+}
+
+Invoice one = await Invoice.Create(row);                   // the opener
+IReadOnlyList<Invoice> all = await Invoice.Create(rows);   // the opener for each row, in one save
+```
+
+- **The opener runs for each row**, in order and never two at a time — its draft's rules, its `[Authorize]`, its `before:`
+  or hand-built body, awaited or not — so one and many cannot differ. The rows are then saved by **one** `SaveChanges` in
+  one transaction (the `Db.Transaction` in progress, when there is one): the tenant is stamped, `Saving()` and
+  `Creating()` are asked, and each aggregate's events go out once, after the commit.
+- **What comes back** is the saved aggregates in the order of the rows, their ids and versions set. No rows save nothing,
+  open no transaction and give an empty list.
+- **One refused row refuses the call**, and nothing is saved. `RowsRefused<TRow>` says which, for a loader to say the line:
+
+  ```csharp
+  catch (RowsRefused<Invoice.FromFile> refused)
+  {
+      foreach (var row in refused.Rows) Say($"Line {row.Index + 2}: {row.Refusal.Sentence}");   // Index counts from 0; the header is line 1
+  }
+  ```
+
+  `Rows` holds **every** row that a rule asked in memory refuses — the draft's own `Rules()`, a value object, the opener,
+  `Saving()`, `Creating()` — and every row that names another of the tenant's rows that is not there. What only the
+  database refuses is met once every row has passed those: a taken `Unique` value then names every row that holds one (of
+  two rows alike, the later), any other foreign key the rows of the statement the database refused. `Failures` says the
+  same with each field under its row, `[17].Number`. Anything else an opener throws — a `Conflict`, a `NotFound`, a
+  `Forbidden` — ends the call as it ends `Create(row)`, with its own type.
+- **It is one write of the set.** One operation over many of ONE aggregate type counts as `UpdateWhere` does, `Invoice
+  (set)`, so it needs no `manyAggregates:`; a second aggregate type in the same transaction still does
+  ([one aggregate per transaction](#one-aggregate-per-transaction-manyaggregates)).
+- **The rows do not see each other while they are made**: none is stored before the last opener has built, so a `before:`
+  that reads the table (a next number, a count) finds none of the others. Let a `b.Numbered(…)` column count instead.
+  What an opener does *after* its base `Create` finds the aggregate saved, as for one.
+- **A lock an opener takes** with `Db.Lock(…)` makes its row save on its own, in the same transaction, so the lock is let
+  go before the next row's opener asks for it. A `SemaphoreSlim` held across the base `Create` would wait for itself: take
+  `Db.Lock`.
+- **The name is the opener's**: `Driver.Register(DriverDraft d)` gives `Driver.Register(rows)`. An opener with a second
+  parameter that must be given (`Create(draft, hours)`) has no many form, nor has one made of a single value
+  (`Create(string name)` — its generated request has: `Create(IEnumerable<CreateRequest>)`). An aggregate that writes its
+  own `Create` over a list of that draft keeps it: nothing is generated beside it.
 
 **The mapping rules.** A draft member counts when it is a settable or `init` property or a positional record
 parameter; a get-only computed member is ignored.
@@ -2488,16 +2541,16 @@ public sealed partial class Supplier : Aggregate<SupplierId>
 | The write | The rule it asks |
 |---|---|
 | the generated entry `X.Create(…)` and `Form.For(X.Create)` | the factory's (or `Creating()`'s), else the aggregate's |
-| an insert the app's own code makes — a job, a loader: `X.New(…)` then `Save()`, `X.Create(x)` | the aggregate's (not the factory's) |
+| the generated entry `X.Create(rows)` | the same, for each row |
+| an insert the app's own code makes: `Save()` of one it built, `X.Create(x)` | the aggregate's (not the factory's) |
 | `X.Update(id, version, …)`, `Form.For(X.Update, id)`, `X.Update(x, …)`, `X.Update(id, x => …)` | `Update`'s (or `Updating()`'s), else the aggregate's |
 | `X.Delete(id, version)`, `X.Delete(x)`, `X.Delete(id)`, `x.Delete()` then `Save()` | `Deleting()`'s, else the aggregate's |
 | a step's entry `X.Rate(id, version, …)` and its `Form.For` | the step's, else the aggregate's |
 | `Save()` of an aggregate loaded by `X.Find(id)` and changed by its own methods | the aggregate's |
 
 - **A factory's rule guards its entry.** `[Authorize(Roles = Roles.Admin)] public static Task<Fueling> Create(…)` refuses
-  anyone else `Fueling.Create(…)` and its form — what a user calls. An insert the app's own code makes
-  (a pump ingester, a job, a loader saving `Fueling.New(…)`) runs with nobody signed in and is not asked it; the
-  aggregate's own `[Authorize]`, the rule of every write, is still asked. A step's rule works the same way: its entry
+  anyone else `Fueling.Create(…)` and its form — what a user calls. A job or an ingester runs with nobody signed in, so
+  it creates through an opener of its own (`Fueling.Take(PumpRecord r)`) with no such rule; the aggregate's own `[Authorize]`, the rule of every write, is still asked. A step's rule works the same way: its entry
   asks it, a `Save()` after the step does not.
 - **Inherited.** An `[Authorize]` on a class the aggregate derives from is its default; the aggregate's own wins over
   it. An interface cannot carry ASP.NET's `[Authorize]`, so a trait's default is an `AuthorizeAttribute` of the app's
@@ -3810,7 +3863,8 @@ builder.Services.AddRaskData(o => o.OneAggregatePerTransaction = AggregatePolicy
   Rask's own tables — outbox, jobs, mail, sessions, passkeys, stored files, cache, push subscribers — are no aggregate
   of the app's and never count; an app table of the same kind is not an aggregate, so it never counts either. A
   [set write](data-writes.md#writes-over-many-rows) (`X.UpdateWhere`, `X.DeleteWhere`) counts once, as `Pairing (set)`,
-  whatever rows it touched; a batch of `X.Import` counts each row as the aggregate it is, so a batch of more than one is
+  whatever rows it touched, and so does [`X.Create(rows)`](#many-at-once-createrows), one operation over many of one
+  type; a batch of `X.Import` counts each row as the aggregate it is, so a batch of more than one is
   refused as any save of two is (the batch is going), and `X.Where(…).ForEach(…)` saves each aggregate on its own. A raw `ExecuteUpdate` and a `BulkInsert` are not saves and are not counted
   ([RASK187](diagnostics.md#rask187) points at the first). A save refused for another reason counts nothing.
 - **Nested blocks are one transaction.** The outermost counts, and a nested `Db.Transaction(…, manyAggregates: …)`

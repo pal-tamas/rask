@@ -114,7 +114,7 @@ The build writes a static entry per write — one step, loaded, run and saved in
 ```csharp
 var order = await Order.Create(OrderNumber.Create("A-1"), customer.Id);   // the saved aggregate
 var quick = await Order.Create(OrderNumber.Create("A-2"), customer.Id, Sku.Create("anvil"), Quantity.Create(1));
-var draft = Order.New(OrderNumber.Create("A-3"), customer.Id);            // in memory; draft.Save() inserts it
+var many = await Order.Create(requests);                                  // one of each Order.CreateRequest, in one save
 await Order.Update(id, version, OrderNumber.Create("A-1"), other);        // the public Update
 await Order.Ship(order, TrackingNumber.Create("1Z999"));                  // a step; takes (id, version) or the aggregate
 await Order.Delete(id, version);                                          // the Delete opener
@@ -233,7 +233,7 @@ public async Task A_shipped_order_keeps_its_customer_and_announces_the_shipment(
 | | Rails | Laravel | Rask |
 |---|---|---|---|
 | create / update / delete | `Order.create(attrs)`, `o.update(attrs)`, `o.destroy` | `Order::create($a)`, `$o->update($a)`, `$o->delete()` | `Order.Create(…)`, `Order.Update(id, version, …)`, `Order.Delete(id, version)` |
-| new, save later | `Order.new(attrs)` + `o.save` | `new Order($a)` + `$o->save()` | `Order.New(…)` + `await o.Save()` |
+| create many | `Order.create([a, b])` | `$c->orders()->createMany([$a, $b])` | `Order.Create(rows)` — one save, a refused row named |
 | validation's home | model `validates` | a FormRequest, beside the model | value objects, `Saving()`, one place for form and save |
 | uniqueness | `validates :uniqueness` — a query, racy | `unique:` rule — a query, racy | `Unique` — the index decides, no race |
 | event delivery | `after_commit` + a job (can be lost) | `ShouldDispatchAfterCommit` + queue (can be lost) | the outbox, in the save's transaction |

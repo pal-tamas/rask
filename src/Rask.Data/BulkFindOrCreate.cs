@@ -38,9 +38,10 @@ internal static class BulkFindOrCreate
             return (found, false);
         }
 
-        var made = await create().ConfigureAwait(false);
         try
         {
+            // The opener inside: it saves what it makes, so the race is lost there as well as in the save here.
+            var made = await create().ConfigureAwait(false);
             return (await GeneratedModelWrites.Save(made, cancellationToken: cancellationToken).ConfigureAwait(false), true);
         }
         catch (Exception refused) when (AmbientTransaction.Current is null && RefusedByTheMatchedIndex(refused, match))

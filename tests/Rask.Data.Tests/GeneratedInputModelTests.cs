@@ -99,7 +99,7 @@ public sealed class GeneratedInputModelTests : IDisposable
     public async Task A_new_aggregate_saved_is_inserted_as_it_was_made()
     {
         await using var database = await StartDatabaseAsync();
-        var draft = Invoice.New(title: "Built", balance: 1m, total: new InvoiceTotal(1m, "EUR"), views: 0);
+        var draft = await GeneratedDrafts.Unsaved(() => Invoice.Create(title: "Built", balance: 1m, total: new InvoiceTotal(1m, "EUR"), views: 0));
 
         await draft.Save(cancellationToken: Ct);
 
@@ -215,7 +215,7 @@ public sealed class GeneratedInputModelTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
         var db = database.Context;
-        var created = Invoice.New(title: "March", balance: 1m, total: new InvoiceTotal(1m, "EUR"), views: 0);
+        var created = await GeneratedDrafts.Unsaved(() => Invoice.Create(title: "March", balance: 1m, total: new InvoiceTotal(1m, "EUR"), views: 0));
         db.Add(created);
         await db.SaveChangesAsync(Ct);
 
@@ -244,7 +244,7 @@ public sealed class GeneratedInputModelTests : IDisposable
 
         // Two aggregates changed together, with no BeginTransactionAsync anywhere: one SaveChangesAsync
         // already IS one transaction, which is the whole point of `db:` not saving on its own.
-        var placed = Invoice.New(title: "Placed", balance: 1m, total: new InvoiceTotal(1m, "EUR"), views: 0);
+        var placed = await GeneratedDrafts.Unsaved(() => Invoice.Create(title: "Placed", balance: 1m, total: new InvoiceTotal(1m, "EUR"), views: 0));
         db.Add(placed);
         await Invoice.Update(kept.Id, invoice => invoice.Viewed(), db: db, cancellationToken: Ct);
 

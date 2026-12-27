@@ -1,5 +1,6 @@
 using System.Data.Common;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Metadata;
 using Rask.Generators.Shared;
 using Rask.Wire;
@@ -41,7 +42,7 @@ internal static class HeldRowReference
     ///     The validation failure <paramref name="failure" /> stands for, when it is a row keyed by several columns
     ///     that the database refused because a key it holds points nowhere; otherwise null.
     /// </summary>
-    internal static UnprocessableContent? Translate(Exception? failure)
+    internal static UnprocessableContent? Translate(DbContext? context, Exception? failure)
     {
         if (failure is not DbUpdateException { InnerException: DbException provider } update ||
             !ReferencedDelete.IsForeignKeyViolation(provider) ||
@@ -52,9 +53,8 @@ internal static class HeldRowReference
 
         var fields = update.Entries
             .Where(static entry => entry.State is EntityState.Added or EntityState.Modified)
-            .Select(static entry => entry.Metadata)
-            .Where(ReplacedChildren.IsKeyedByParts)
-            .Select(FieldOf)
+            .Where(static entry => ReplacedChildren.IsKeyedByParts(entry.Metadata))
+            .Select(entry => FieldOf(entry.Metadata) is { } list ? RootPlace(context, entry) + list : null)
             .Distinct(StringComparer.Ordinal)
             .ToList();
 
@@ -62,6 +62,10 @@ internal static class HeldRowReference
             ? new FieldsRefused([new FieldFailure((SentenceInFlow.Value ?? Sentence)(), [field], Source: provider.Data["ConstraintName"] as string)], failure)
             : null;
     }
+
+    // Which row of a save of many the holder is, or "": the key of several rows is MissingReference's to tell apart.
+    private static string RootPlace(DbContext? context, EntityEntry entry) =>
+        context is not null && RowPath.RootOf(context, entry) is { } root ? SavedRows.PlaceOf(context, root.Entity) : "";
 
     // The list on the holder's form: the ids of the one other part for a link, the rows for anything more.
     private static string? FieldOf(IEntityType type)

@@ -1717,8 +1717,8 @@ refused by the database's own foreign key, and Rask turns that refusal into a fi
 query is asked before the save, so a save whose rows are all there costs nothing more:
 
 ```csharp
-var fueling = Fueling.New(vehicleId, litres);   // a vehicle somebody deleted a moment ago
-await fueling.Save();                           // UnprocessableContent: Vehicle → "No such vehicle."
+await Fueling.Create(vehicleId, litres);   // a vehicle somebody deleted a moment ago
+                                           // UnprocessableContent: Vehicle → "No such vehicle."
 ```
 
 - **The sentence is the referenced aggregate's name**: "No such vehicle." — "Nincs ilyen jármű." in Hungarian, the

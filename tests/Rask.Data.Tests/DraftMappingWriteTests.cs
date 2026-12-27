@@ -38,17 +38,6 @@ public sealed class DraftMappingWriteTests : IDisposable
     }
 
     [Fact]
-    public async Task New_maps_a_draft_of_the_apps_own_and_Save_inserts_it()
-    {
-        await using var database = await StartDatabaseAsync();
-        var dhow = Dhow.New(new DhowDraft("Fresh", 2));
-
-        await dhow.Save(cancellationToken: Token);
-
-        Assert.Equal(("Fresh", 2), ((await database.Load<Dhow>(dhow.Id, Token))!.Name, dhow.Crew));
-    }
-
-    [Fact]
     public async Task An_edit_writes_a_named_row_adds_a_new_one_drops_a_missing_one_and_keeps_what_it_does_not_name()
     {
         await using var database = await StartDatabaseAsync();

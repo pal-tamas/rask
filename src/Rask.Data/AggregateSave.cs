@@ -127,7 +127,15 @@ internal static class AggregateSave
         await StageAsync(context, aggregate, cancellationToken).ConfigureAwait(false);
         await StaleWrite.SaveAsync(context, cancellationToken).ConfigureAwait(false);
 
-        // Already done by the interceptor of a context that has Rask's; this one may not.
+        RememberUnlessKnown(context, aggregate);
+    }
+
+    /// <summary>
+    ///     Remembers what <paramref name="context" /> has just saved of <paramref name="aggregate" />: done already by the
+    ///     interceptor of a context that has Rask's; the caller's own may not.
+    /// </summary>
+    internal static void RememberUnlessKnown(DbContext context, object aggregate)
+    {
         if (!AsRead.TryGetValue(aggregate, out _))
         {
             Remember(context, aggregate);
@@ -144,7 +152,7 @@ internal static class AggregateSave
 
         // What every write of it asks, before any read — an insert or a save over a stored one alike. A step's rule or
         // Create's guards the generated entry a user calls, which asked it already; a new aggregate the app's own code
-        // built and saves (a job, a loader, Supply.New(…) then Save()) is not asked Create's.
+        // built and saves is not asked Create's.
         await DemandSave(aggregate, cancellationToken).ConfigureAwait(false);
 
         var entry = context.Entry(aggregate);

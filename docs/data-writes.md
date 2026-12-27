@@ -48,9 +48,11 @@ await foreach (var fueling in Fueling.Where(f => f.Code == code))
 
 ## Writes over many rows
 
-Five writes on every aggregate type, and two on each of its unique keys (the change of many through their own method is [`ForEach`](#changing-many-aggregates-foreach), above), for when one row at a time is the wrong shape:
+Making many is the aggregate's own [`Create(rows)`](domain.md#many-at-once-createrows). Beside it, five writes on every
+aggregate type, and two on each of its unique keys (the change of many through their own method is [`ForEach`](#changing-many-aggregates-foreach), above), for when one row at a time is the wrong shape:
 
 ```csharp
+var invoices = await Invoice.Create(rows);                                               // each through its opener, in one save
 await Pairing.DeleteWhere(p => p.Pump == pumpId);                                        // one DELETE
 await Period.UpdateWhere(p => p.Id == id, s => s.SetProperty(p => p.Closed, true));      // one UPDATE
 await Fueling.Where(f => codes.Contains(f.DriverChip)).ForEach(f => f.Match(plan));     // each loaded, changed, saved
@@ -99,7 +101,8 @@ await Db.Transaction(async () =>
 > **Going: the batch.** One save is one aggregate, always — an `Import` batch that saves many aggregates in one
 > transaction is refused by the [one-save check](domain.md#aggregate-boundaries), and the batch goes in a later release
 > with `Db.Transaction` and `manyAggregates:`. Write each aggregate through its own entry, from a job or an event's
-> handler (`X.Where(…).ForEach(…)` saves each on its own); move data that is no write of the domain in a data step.
+> handler (`X.Where(…).ForEach(…)` saves each on its own), or make many of one type with
+> [`X.Create(rows)`](domain.md#many-at-once-createrows), which counts as one write of the set; move data that is no write of the domain in a data step.
 
 **`FindOrCreate` is the one-root "find it, or make it"** — Rails' `find_or_create_by`, Laravel's `firstOrCreate`: the
 one aggregate the predicate matches is handed back as it is stored, loaded whole and with nothing written, or the
@@ -139,13 +142,13 @@ var (supply, created) = await Supply.CreateOrUpdate(SupplySource.Ta, ta.Id,
     create: () => Create(ta),          // the aggregate's normal factory, all its rules
     update: s => s.TakeFromTa(ta));    // the aggregate's normal method
 
-var (obu, made) = await Obu.FindOrCreate(number, create: () => Obu.New(number, vehicle.Id));
+var (obu, made) = await Obu.FindOrCreate(number, create: () => Obu.Create(number, vehicle.Id));
 ```
 
 | Rails | Laravel | Rask |
 |---|---|---|
 | `Supply.find_or_initialize_by(source:, external_id:).tap { … }.save!` | `Supply::updateOrCreate([…], […])` | `await Supply.CreateOrUpdate(source, externalId, create: …, update: …)` |
-| `Obu.find_or_create_by(number: n)` | `Obu::firstOrCreate(['number' => $n])` | `await Obu.FindOrCreate(n, create: () => Obu.New(n, vehicle))` |
+| `Obu.find_or_create_by(number: n)` | `Obu::firstOrCreate(['number' => $n])` | `await Obu.FindOrCreate(n, create: () => Obu.Create(n, vehicle))` |
 
 `CreateOrUpdate` reads the key, then either loads that aggregate whole, runs `update` — an `Action<T>`, or a
 `Func<T, Task>` that awaits reads of its own — and saves it, or runs `create` — a factory, or an awaited one — and saves
@@ -154,6 +157,8 @@ holds. `FindOrCreate` is the same without the change: the one found is handed ba
 Both hand back the aggregate and whether it was created, so a loader counts what it added and what it updated. It is no
 SQL `MERGE` and no set write: each row goes through the aggregate's factory or its method, and its rules.
 
+- **`create` is the opener**, `() => Obu.Create(…)`: it runs whole, its roles and its `before:` included, and saves what it
+  makes; a factory that only builds one is saved here.
 - **The race to create is not an error.** Two callers that both find none both build one; the index lets the first insert
   through and refuses the second, which reads the key again and runs its `update` once on the row that won (`FindOrCreate`
   hands that row back). Only the key's own index is taken so; any other refusal surfaces. Inside a `Db.Transaction` the
@@ -294,29 +299,26 @@ The last row is [the fast path](#the-fast-path) below; the rest is what batching
 `BulkInsert` is for a seed, a migration, a copy of rows already checked: **it is not a `Create`, and it does not
 ask the domain as one does.**
 
-| Rule a `Supply.Create(…)` asks | `Supply.New(…)` + `Save()` in one `Db.Transaction`, `Supply.Import(…)` | `BulkInsert` | `BulkInsert`, `SkipChangeTracking` |
+| Rule a `Supply.Create(…)` asks | `Supply.Create(rows)` | `BulkInsert` | `BulkInsert`, `SkipChangeTracking` |
 |---|---|---|---|
-| `Create`'s `[Authorize]` (the factory's, else the aggregate's) | **not asked** (the aggregate's own `[Authorize]` is) | **not asked** | **not asked** |
+| `Create`'s `[Authorize]` (the opener's, else the aggregate's) | asked, for each row | **not asked** | **not asked** |
 | the tenant — stamped, another tenant's row refused | asked | asked | asked |
-| a value object's rules | asked as it is made, by the factory | the caller's: whatever made the row | the caller's |
+| a value object's rules, the opener's `before:` | asked as each is made, by the opener | the caller's: whatever made the row | the caller's |
 | `Saving()`, `Creating()` and the validation attributes | asked | asked | **not asked** |
 | the domain events | published after the commit | published after the commit | refused: a row carrying one throws |
 
-A loader that must hold to every rule — an import a person starts, rows from a partner — builds each row with the
-aggregate's factory and saves it through the aggregate:
+A loader that must hold to every rule — an import a person starts, rows from a partner — hands its rows to the
+aggregate's own create:
 
 ```csharp
-await Db.Transaction(async () =>
-{
-    foreach (var row in rows)
-    {
-        await Supply.New(row).Save();      // the tenant, Saving() and Creating(), the events — as Supply.Create(row); the aggregate's [Authorize]
-    }
-}, manyAggregates: "One file's supplies are loaded together");
+var supplies = await Supply.Create(rows);   // each row through Supply.Create(row): its rules, the tenant, before:, the events
 ```
 
-or `Supply.Import(rows, row => Supply.New(row))` above, which does the same a batch to a transaction. A refusal
-anywhere in the block rolls the whole load back, and its events are published once each after the commit.
+One save and one transaction for all of them, whatever their number: a refusal of any row saves none and says which rows
+(`RowsRefused<TRow>`), and the events are published once each after the commit
+([many at once](domain.md#many-at-once-createrows)). A thousand rows are one `SaveChanges` where a loop of `Create(row)`
+is a thousand transactions. For a file of hundreds of thousands, hand them over a chunk at a time (`rows.Chunk(1000)`),
+each chunk a transaction of its own: every row of a call is tracked until it is saved.
 
 ### Where the transaction sits
 

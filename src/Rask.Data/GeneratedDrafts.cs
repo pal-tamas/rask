@@ -45,7 +45,7 @@ public static class GeneratedDrafts
     }
 
     /// <summary>
-    ///     Runs an opener without saving what it builds — what a generated dry run and <c>X.New(…)</c> call: the draft mapped
+    ///     Runs an opener without saving what it builds — what a generated dry run calls: the draft mapped
     ///     (or the aggregate built) and its <c>before</c> run, with no roles asked, no transaction and nothing written.
     /// </summary>
     /// <typeparam name="TAggregate">The aggregate the opener builds.</typeparam>
@@ -60,6 +60,27 @@ public static class GeneratedDrafts
         UnsavedFlow.Value = true;
         return await opener().ConfigureAwait(false);
     }
+
+    /// <summary>
+    ///     Creates one <typeparamref name="TAggregate" /> of each row through its opener — what a generated
+    ///     <c>X.Create(rows)</c> calls — and saves them all in one save, in one <c>Db.Transaction</c>. Written by generated
+    ///     code only.
+    /// </summary>
+    /// <typeparam name="TAggregate">The aggregate the opener builds.</typeparam>
+    /// <typeparam name="TRow">What the opener is given.</typeparam>
+    /// <param name="operation">The opener's name, for the reason it gives for writing more than one aggregate.</param>
+    /// <param name="rows">What each is made of; none saves nothing.</param>
+    /// <param name="opener">Calls the opener for one row: <c>static row =&gt; Product.Create(row)</c>.</param>
+    /// <param name="cancellationToken">Cancels the call; unset, the work this call belongs to does.</param>
+    /// <returns>The saved aggregates, in the order of the rows, once committed.</returns>
+    /// <exception cref="RowsRefused{TRow}">A row was refused, so none was saved: every row a rule refused, and why.</exception>
+    public static Task<IReadOnlyList<TAggregate>> OpenMany<[DynamicallyAccessedMembers(DataTrimming.Entity)] TAggregate, TRow>(
+        string operation,
+        IEnumerable<TRow> rows,
+        Func<TRow, Task<TAggregate>> opener,
+        CancellationToken cancellationToken = default)
+        where TAggregate : class, IAggregate =>
+        ManyCreate.Run(rows, opener, Slot<TAggregate>.ManyAggregates?.Invoke(operation), cancellationToken);
 
     /// <summary>The refusal a generated mapping throws for a draft of a type it was not written for.</summary>
     /// <typeparam name="TAggregate">The aggregate.</typeparam>
@@ -81,7 +102,10 @@ public static class GeneratedDrafts
     {
         ArgumentNullException.ThrowIfNull(build);
         var cancellationToken = Ambient.Or(default);
-        if (UnsavedFlow.Value)
+
+        // One of X.Create(rows): everything a single row is asked, and the save is the set's.
+        var turn = RowTurn.Current is RowTurn<TAggregate> row && row.Takes() ? row : null;
+        if (turn is null && UnsavedFlow.Value)
         {
             // Only the opener the flag was set for: whatever it builds inside is saved as it would be.
             UnsavedFlow.Value = false;
@@ -101,6 +125,13 @@ public static class GeneratedDrafts
         var rule = OperationRules.TryGet(typeof(TAggregate), name, out var named) || OperationRules.TryGet(typeof(TAggregate), "Create", out named)
             ? named
             : null;
+        if (turn is not null)
+        {
+            WriteAuthorization.DemandNow(typeof(TAggregate), rule, name);
+            return await turn.Hold(() => GeneratedOperations.Built(name, rule, () => Built(build, before, cancellationToken), cancellationToken))
+                .ConfigureAwait(false);
+        }
+
         return await GeneratedOperations.Build(
             name,
             rule,

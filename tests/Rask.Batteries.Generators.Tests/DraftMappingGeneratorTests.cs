@@ -97,13 +97,12 @@ public class DraftMappingGeneratorTests
     }
 
     [Fact]
-    public void A_draft_mapping_opener_gets_New_and_its_mapping_is_told_at_start_up()
+    public void A_draft_openers_mapping_is_told_at_start_up()
     {
         var run = Run(Fleet(CreateOpener, GoodDraft));
 
         var generated = run.GeneratedSource("Fleet.Truck.Operations");
 
-        Assert.Contains("public static global::Fleet.Truck New(global::Fleet.TruckDraft d) =>", generated, StringComparison.Ordinal);
         Assert.Contains("global::Fleet.TruckDraft __r => global::System.Threading.Tasks.Task.FromResult(TruckOperations.__Draft0(__r)),", generated, StringComparison.Ordinal);
         Assert.DoesNotContain("Create(string plate", generated, StringComparison.Ordinal);
     }

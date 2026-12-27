@@ -107,9 +107,8 @@ internal static class DomainValidation
                 return;
             }
 
-            var at = root is null || ReferenceEquals(root.Entity, entry.Entity) ? null : root;
-            RefuseNewCodes(entry, at);
-            var path = at is null ? "" : PathOf(at, entry.Entity);
+            var path = root is null ? "" : PathOf(root, entry.Entity);
+            RefuseNewCodes(entry, path);
             Columns(entry, path);
             if (rules is null)
             {
@@ -155,8 +154,9 @@ internal static class DomainValidation
                     continue;
                 }
 
-                await Whole(root.Entity, rules, "").ConfigureAwait(false);
-                await Hook(root, rules, _rows.TryGetValue(root.Entity, out var rows) ? rows : [], "").ConfigureAwait(false);
+                var place = SavedRows.PlaceOf(context, root.Entity);
+                await Whole(root.Entity, rules, place).ConfigureAwait(false);
+                await Hook(root, rules, _rows.TryGetValue(root.Entity, out var rows) ? rows : [], place).ConfigureAwait(false);
             }
         }
 
@@ -251,11 +251,17 @@ internal static class DomainValidation
             }
         }
 
-        // Where a row sits in its aggregate's form; a deleted row holds no place, nor a root.
-        private string PlaceOf(EntityEntry entry) =>
-            entry.State == EntityState.Deleted || entry.Entity is IAggregate || RootOf(entry) is not { } root
-                ? ""
-                : PathOf(root, entry.Entity);
+        // Where a row sits in its aggregate's form; a deleted row holds no place, nor a root but in a save of many.
+        private string PlaceOf(EntityEntry entry)
+        {
+            if (entry.State == EntityState.Deleted)
+            {
+                return "";
+            }
+
+            var root = entry.Entity is IAggregate ? entry : RootOf(entry);
+            return root is null ? "" : PathOf(root, entry.Entity);
+        }
 
         // Up its foreign key; a row a save let go is a detached copy whose parent key nobody kept, so its root says.
         private EntityEntry? RootOf(EntityEntry entry) =>
@@ -263,25 +269,31 @@ internal static class DomainValidation
             (ChildWrites.RootThatLetGo(entry.Entity) is { } root ? context.Entry(root) : null);
 
         // A retired or unknown code the row writes anew, under the field of the row it is on.
-        private void RefuseNewCodes(EntityEntry entry, EntityEntry? root)
+        private void RefuseNewCodes(EntityEntry entry, string under)
         {
             if (NewCodes.Refused(entry) is not { Count: > 0 } refused)
             {
                 return;
             }
 
-            var under = root is null ? "" : PathOf(root, entry.Entity);
             Failures.AddRange(refused.Select(failure => failure with { Fields = [.. failure.Fields.Select(field => under + field)] }));
         }
 
+        // Where a row's fields are named: its place on its aggregate's form, under the aggregate's own in a save of many.
         private string PathOf(EntityEntry root, object row)
         {
+            var place = SavedRows.PlaceOf(context, root.Entity);
+            if (ReferenceEquals(root.Entity, row))
+            {
+                return place;
+            }
+
             if (!_paths.TryGetValue(root.Entity, out var paths))
             {
                 _paths[root.Entity] = paths = RowPaths.Of(root.Metadata, root.Entity);
             }
 
-            return paths.Of(row);
+            return place + paths.Of(row);
         }
 
         // What the row's bare columns refuse of the values it writes (ColumnFacets).

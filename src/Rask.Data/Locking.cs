@@ -46,6 +46,15 @@ public readonly struct Locking
 
     /// <summary>Takes it, as a <see cref="Task{TResult}" />.</summary>
     /// <remarks>Inside an operation's dry run (what a form asks while it is filled in) nothing is taken.</remarks>
-    public Task<IAsyncDisposable> AsTask() =>
-        DryRun.IsRunning ? Task.FromResult(DryRun.NoLock) : NamedLock.Take(_names ?? throw new InvalidOperationException("Start a lock with Db.Lock(name)."), _wait, Ambient.Or(_cancellationToken));
+    public Task<IAsyncDisposable> AsTask()
+    {
+        if (DryRun.IsRunning)
+        {
+            return Task.FromResult(DryRun.NoLock);
+        }
+
+        // An opener of X.Create(rows) that takes one is not held at its save with it: the next row's would wait for ever.
+        RowTurn.Current?.SavesAlone();
+        return NamedLock.Take(_names ?? throw new InvalidOperationException("Start a lock with Db.Lock(name)."), _wait, Ambient.Or(_cancellationToken));
+    }
 }

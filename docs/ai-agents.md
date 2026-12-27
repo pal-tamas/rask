@@ -205,7 +205,7 @@ a value refused under one field of a form is a rule (`Problem.At(() => Parts[i].
 
 An assistant should not re-check a rule in a page or a handler before saving. A value object's rule, the aggregate's
 `Saving()`, `Creating()`, `Updating(changed)` and `Deleting()` (and a bare column's length, digits and NOT NULL) are asked
-by **every** save — an operation's entry, `Save()`, `New(…)` then `Save()`, `Delete` — and a refusal reaches the form as an
+by **every** save — an operation's entry, `X.Create(rows)`, `Save()`, `Delete` — and a refusal reaches the form as an
 `UnprocessableContent` with each message under its field (`Deleting()`: an `InUse`). A stored row is asked only about the properties the
 save changes, so old data that a rule tightened since still saves for its other fields. See
 [what every save asks](domain.md#what-every-save-asks).

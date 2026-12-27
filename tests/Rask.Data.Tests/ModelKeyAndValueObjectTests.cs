@@ -122,8 +122,8 @@ public sealed class ModelKeyAndValueObjectTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
 
-        var first = Coupon.New(code: "SPRING");
-        var second = Coupon.New(code: "SUMMER");
+        var first = await GeneratedDrafts.Unsaved(() => Coupon.Create(code: "SPRING"));
+        var second = await GeneratedDrafts.Unsaved(() => Coupon.Create(code: "SUMMER"));
         database.Context.AddRange(first, second);
         await database.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
@@ -137,7 +137,7 @@ public sealed class ModelKeyAndValueObjectTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
 
-        database.Context.Add(Locker.New(new LockerCode("A-12"), site: "Szeged"));
+        database.Context.Add(await GeneratedDrafts.Unsaved(() => Locker.Create(new LockerCode("A-12"), site: "Szeged")));
         await database.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal("Szeged", (await database.Load<Locker>(new LockerCode("A-12"), TestContext.Current.CancellationToken))!.Site);
@@ -161,7 +161,7 @@ public sealed class ModelKeyAndValueObjectTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
 
-        var parcel = Parcel.New("fragile", DeliveryAddress.Of("1 Main St", "Szeged"), ParcelWeight.Of(2.5m, "kg"));
+        var parcel = await GeneratedDrafts.Unsaved(() => Parcel.Create("fragile", DeliveryAddress.Of("1 Main St", "Szeged"), ParcelWeight.Of(2.5m, "kg")));
         database.Context.Add(parcel);
         await database.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
 

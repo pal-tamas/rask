@@ -9,8 +9,8 @@ namespace Rask.Batteries.Generators;
 // The entries beside a public opener. The opener IS the entry — `Product.Create(request)` runs it, and Form.For binds to
 // it — so nothing of its name is generated over it; what is generated is what reaches it from elsewhere: the flattened
 // `Product.Create(name, price)` that builds the CreateRequest and calls the opener, `Product.Update(id, version, …)` over
-// the update opener, the token-taking overload a form's delegate converts to, the dry run a form's rules ask, and the
-// start-up declaration of the draft mappings the base Create and Update run (GeneratedDrafts).
+// the update opener, the token-taking overload a form's delegate converts to, the dry run a form's rules ask, the many form
+// (OperationGenerator.Many.cs), and the start-up declaration of the draft mappings the base Create and Update run (GeneratedDrafts).
 public sealed partial class OperationGenerator
 {
     // Whether the operation's request (`Product.CreateRequest`) is generated: a partial aggregate with forms, a field for
@@ -151,20 +151,6 @@ public sealed partial class OperationGenerator
             .Append(">(() => global::Rask.Data.GeneratedDrafts.Unsaved(() => ").Append(aggregate.FullyQualifiedName).Append('.').Append(operation.Name)
             .Append('(').Append(string.Join(", ", operation.Parameters.Select(static p => p.Name))).Append("))")
             .Append(GivenArgument(operation)).AppendLine(", cancellationToken);");
-        s.AppendLine();
-    }
-
-    // `Product.New(draft)`: the draft mapped and nothing saved — Rails' `new` beside `create`; Save() inserts it.
-    private static void AppendMappedNew(StringBuilder s, OperatedAggregate aggregate, Operation operation, string mapping)
-    {
-        var parameter = operation.Parameters[0];
-        s.Append("    /// <summary>Builds a new <c>").Append(aggregate.Name)
-            .AppendLine("</c> from the draft and saves nothing: <c>Save()</c> inserts it — its roles and rules asked then.</summary>");
-        AppendParameterDocs(s, operation);
-        s.AppendLine("    /// <returns>The new aggregate, not yet stored.</returns>");
-        s.Append("    [global::System.CodeDom.Compiler.GeneratedCode(\"").Append(Tool).AppendLine("\", \"1\")]");
-        s.Append("    public static ").Append(aggregate.FullyQualifiedName).Append(" New(").Append(parameter.Type).Append(' ').Append(parameter.Name).AppendLine(") =>");
-        s.Append("        ").Append(OperationsClass(aggregate)).Append('.').Append(mapping).Append('(').Append(parameter.Name).AppendLine(");");
         s.AppendLine();
     }
 

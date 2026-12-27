@@ -22,12 +22,12 @@ richer than a create, an update or a delete is EF Core exactly as you know it.
   **Every read is untracked and opens and disposes its own context**, which is what makes them safe on a
   page that lives as long as a browser's socket. `AsQueryable()` is a standard `IQueryable<T>` that opens a
   context per execution: hand it to a data grid and it sorts and pages in the database.
-- **`Create`, `Update` and `Delete` opened by one-liners**: `public static Task<Product> Create(CreateRequest r) => Create<Product>(r);`, `public void Update(UpdateRequest r) => base.Update(r);` and `public new void Delete() => base.Delete();` give `Product.Create(…)` (and `Product.New(…)`),
+- **`Create`, `Update` and `Delete` opened by one-liners**: `public static Task<Product> Create(CreateRequest r) => Create<Product>(r);`, `public void Update(UpdateRequest r) => base.Update(r);` and `public new void Delete() => base.Delete();` give `Product.Create(…)` (and `Product.Create(rows)`, one of each in one save),
   one parameter per stored property, `Product.Update(id, version, …)` and `Product.Delete(id, version)`; the mapping is generated at compile time, and an aggregate without an opener has no such entry.
   A form is over an entry — `Form.For(Product.Create)`, `Form.For(Product.Update, id)` — its fields the entry's
   parameters, the edit form filled from the stored aggregate, every rule the aggregate's asked as a field is left.
 - **Writes off the type**: `Product.Create(…)`, `Product.Update(id, version, …)`, `Product.Update(id, p => …)`, each
-  operation's entry by its name, `Product.New(…)` then `product.Save()`, and `Product.Delete(id, version)`, which removes
+  operation's entry by its name, and `Product.Delete(id, version)`, which removes
   the row once the aggregate opens `Delete`; without the opener there is no delete at all (an `ArchivedAt` with an opened `Archive()` / `Restore()` gives `Product.Archive(id, version)` / `Restore` instead, for an administrator, and an archived row is read-only). The
   id is never a form's field; a stale `Version` is refused (each entry also has an unchecked overload without one, for jobs and event handlers). Each takes an optional `DbContext` to join a
   caller's transaction.

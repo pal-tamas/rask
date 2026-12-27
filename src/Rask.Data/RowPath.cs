@@ -21,14 +21,14 @@ internal static class RowPath
     private const int Deepest = 4;
 
     /// <summary>
-    ///     The path to <paramref name="row" />; <c>""</c> when no tracked aggregate holds it, so its fields keep their own
+    ///     The path to <paramref name="row" />, under its row in a save of many (<see cref="SavedRows" />); <c>""</c> when no tracked aggregate holds it, so its fields keep their own
     ///     names.
     /// </summary>
     internal static string Of(DbContext context, EntityEntry row)
     {
         if (row.Entity is IAggregate)
         {
-            return "";
+            return SavedRows.PlaceOf(context, row.Entity);
         }
 
         var tracker = context.ChangeTracker;
@@ -37,7 +37,7 @@ internal static class RowPath
 
         try
         {
-            return Walk(tracker, row);
+            return Walk(context, row);
         }
         finally
         {
@@ -81,8 +81,9 @@ internal static class RowPath
         }
     }
 
-    private static string Walk(ChangeTracker tracker, EntityEntry row)
+    private static string Walk(DbContext context, EntityEntry row)
     {
+        var tracker = context.ChangeTracker;
         var segments = new List<string>();
         var current = row;
 
@@ -91,7 +92,7 @@ internal static class RowPath
             if (current.Entity is IAggregate)
             {
                 segments.Reverse();
-                return string.Concat(segments);
+                return SavedRows.PlaceOf(context, current.Entity) + string.Concat(segments);
             }
 
             if (Holder(tracker, current) is not var (holder, segment))

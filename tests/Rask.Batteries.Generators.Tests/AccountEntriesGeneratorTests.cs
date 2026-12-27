@@ -71,7 +71,6 @@ public class AccountEntriesGeneratorTests
 
         Assert.DoesNotContain("GeneratedOperations.Build<global::Shop.User>", generated, StringComparison.Ordinal);
         Assert.DoesNotContain("GeneratedOperations.Remove<global::Shop.User>", generated, StringComparison.Ordinal);
-        Assert.DoesNotContain(" New(", generated, StringComparison.Ordinal);
     }
 
     [Fact]

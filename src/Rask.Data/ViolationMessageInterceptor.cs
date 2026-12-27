@@ -37,7 +37,7 @@ internal sealed class ViolationMessageInterceptor : SaveChangesInterceptor, IDbC
         Exception? said = UniqueViolation.Translate(context, failure);
         said ??= NoOverlapViolation.Translate(context, failure);
         said ??= ReferencedDelete.Translate(context, failure);
-        said ??= HeldRowReference.Translate(failure);
+        said ??= HeldRowReference.Translate(context, failure);
         said ??= MissingReference.Translate(context, failure);
         return said;
     }

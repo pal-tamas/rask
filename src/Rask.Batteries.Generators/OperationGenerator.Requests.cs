@@ -260,6 +260,11 @@ public sealed partial class OperationGenerator
         foreach (var operation in entries)
         {
             AppendRequestEntry(s, aggregate, operation);
+            if (operation.Factory)
+            {
+                AppendMany(s, "        ", aggregate, operation.Name, RequestName(aggregate, operation));
+            }
+
             if (operation is { Factory: false, Synthesized: true, Opener: not null } && aggregate.Versioned)
             {
                 AppendVersionedRequestEntry(s, aggregate, operation);

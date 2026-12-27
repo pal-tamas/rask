@@ -72,17 +72,6 @@ public sealed class DefaultWriteTests : IDisposable
     }
 
     [Fact]
-    public async Task New_runs_the_generated_Create_and_Save_inserts_it()
-    {
-        await using var database = await StartDatabaseAsync();
-
-        var schooner = Schooner.New("Swift", 1);
-        await schooner.Save(cancellationToken: Token);
-
-        Assert.Equal("Swift", (await database.Load<Schooner>(schooner.Id, Token))!.Name);
-    }
-
-    [Fact]
     public async Task The_generated_Update_keeps_a_member_under_its_own_Authorize_for_whom_its_rule_does_not_admit_and_writes_the_rest()
     {
         await using var database = await StartDatabaseAsync();

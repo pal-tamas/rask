@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Rask.Generators.Shared;
@@ -86,6 +87,13 @@ internal static class OpenerShape
         string.Equals(type.Name, name, StringComparison.Ordinal) &&
         (type.TypeKind == TypeKind.Error || SymbolEqualityComparer.Default.Equals(type.ContainingType, aggregate));
 
+    // The default request the generator writes: missing yet, or there by the app's half of it (`partial class CreateRequest :
+    // IRules`) — not a request the app wrote itself under that name, which is a draft of its own.
+    private static bool IsGeneratedRequest(ITypeSymbol type, INamedTypeSymbol aggregate, string name) =>
+        IsDefaultRequest(type, aggregate, name) &&
+        (type.TypeKind == TypeKind.Error ||
+         type.DeclaringSyntaxReferences.Any(static r => r.GetSyntax() is ClassDeclarationSyntax half && half.Modifiers.Any(SyntaxKind.PartialKeyword)));
+
     // The base Create: `Create<X>(…)`, `base.Create(…)`, or `Create(() => …)` unqualified — resolved, or while a draft's type
     // is still missing only a candidate, to Rask.Data.Aggregate<TId>'s; one of the aggregate's own overloads is no base call.
     // With no model the syntax decides: a type argument, `base.`, or a build handed in.
@@ -124,16 +132,18 @@ internal static class OpenerShape
     private static Opener Classify(
         IMethodSymbol method, INamedTypeSymbol aggregate, InvocationExpressionSyntax call, SemanticModel? model, string request, CancellationToken cancellationToken)
     {
+        // Built by hand from the generated request — `Create(CreateRequest r) => Create<X>(() => …)` — it is still that request's opener.
+        var requested = method.Parameters.Length > 0 && IsGeneratedRequest(method.Parameters[0].Type, aggregate, request);
         var first = call.ArgumentList.Arguments[0].Expression;
         if (first is LambdaExpressionSyntax or AnonymousMethodExpressionSyntax)
         {
-            return new Opener(method, OpenerKind.Build, null, false, call);
+            return new Opener(method, OpenerKind.Build, null, requested, call);
         }
 
         var type = model?.GetTypeInfo(first, cancellationToken).Type;
         if (type is INamedTypeSymbol { TypeKind: TypeKind.Delegate })
         {
-            return new Opener(method, OpenerKind.Build, null, false, call);
+            return new Opener(method, OpenerKind.Build, null, requested, call);
         }
 
         return new Opener(method, OpenerKind.Draft, type, IsDefaultRequest(type, aggregate, request), call);

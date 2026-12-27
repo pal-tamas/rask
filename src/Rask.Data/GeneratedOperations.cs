@@ -277,12 +277,21 @@ public static class GeneratedOperations
         return await InTransaction(manyAggregates, async () =>
         {
             await Asked(given, cancellationToken).ConfigureAwait(false);
-            var aggregate = await build().ConfigureAwait(false);
-            await WriteAuthorization.Demand(typeof(TAggregate), rule, aggregate, operation, cancellationToken).ConfigureAwait(false);
+            var aggregate = await Built(operation, rule, build, cancellationToken).ConfigureAwait(false);
             WriteAuthorization.Admit(aggregate);
             await GeneratedModelWrites.Save(aggregate, cancellationToken: cancellationToken).ConfigureAwait(false);
             return aggregate;
         }, cancellationToken).ConfigureAwait(false);
+    }
+
+    // What a factory builds, its policy asked of it; the caller has asked its roles.
+    internal static async Task<TAggregate> Built<TAggregate>(
+        string operation, IAuthorizeData[]? rule, Func<Task<TAggregate>> build, CancellationToken cancellationToken)
+        where TAggregate : class, IAggregate
+    {
+        var aggregate = await build().ConfigureAwait(false);
+        await WriteAuthorization.Demand(typeof(TAggregate), rule, aggregate, operation, cancellationToken).ConfigureAwait(false);
+        return aggregate;
     }
 
     // The ids the operation is handed, asked in its own flow — so its save, later in that flow, does not ask them again.
@@ -298,7 +307,7 @@ public static class GeneratedOperations
     }
 
     // The operation's one transaction, stating the reason its Configure gave for a second aggregate.
-    private static Task<T> InTransaction<T>(string? manyAggregates, Func<Task<T>> work, CancellationToken cancellationToken) =>
+    internal static Task<T> InTransaction<T>(string? manyAggregates, Func<Task<T>> work, CancellationToken cancellationToken) =>
         manyAggregates is null
             ? Db.Transaction(work, cancellationToken: cancellationToken)
             : Db.Transaction(work, manyAggregates, cancellationToken: cancellationToken);

@@ -117,6 +117,33 @@ them until tagged releases begin.
   again; the app catches nothing. On no page (a job, an API call, a test's own call) it stays a `NotFound`.
 
 ### Changed
+- **BREAKING: `X.Create(rows)` makes and saves many in one call, and `X.New(…)` is gone** (Rask.Data,
+  Rask.Batteries.Generators, Rask.Generators.CodeFixes; owner, 2026-12-27; Rails' `create([…])`). `X.New(…)` mapped a draft
+  and saved nothing, past the opener's own `before:`, so one built with it could differ from one made with `X.Create(…)`.
+  An aggregate is made by its opener and nothing else now, and every create made of one draft — the generated
+  `CreateRequest`, or a draft of the app's own (`Create(FromFile r)`) — also takes a list of them, under the opener's name:
+  `IReadOnlyList<Invoice> all = await Invoice.Create(rows);`
+  ([many at once](docs/domain.md#many-at-once-createrows)).
+  - The opener runs for each row in order, awaited or not, its roles, its draft's rules and its `before:` (or hand-built
+    body) included; the rows are then saved by ONE `SaveChanges` in one transaction (the `Db.Transaction` in progress when
+    there is one), the tenant, `Saving()`, `Creating()` and the events asked and raised per row, the events published after
+    the commit. The aggregates come back in the order of the rows, ids set; no rows save nothing. 1,000 rows with two
+    children each take about 0.13 s where 1,000 single creates take 0.3 s on in-memory SQLite — and one round of statements
+    instead of a thousand transactions on a server.
+  - A refused row saves none, and the new `RowsRefused<TRow>` (an `UnprocessableContent`) says which: `Rows` holds a
+    `RefusedRow<TRow>` — `Index`, `Row`, `Refusal` — for every row the in-memory rules refuse, and `Failures` names each
+    field under its row, `[17].Number`. A taken `Unique` value names every row that holds one.
+  - It counts as one write of the set (`Invoice (set)`), as `UpdateWhere` does, so it needs no `manyAggregates:`.
+  - `FindOrCreate` and `CreateOrUpdate` take the opener, `create: () => Obu.Create(…)`: a race it loses inside its own save
+    is handed the row that won, as one lost in theirs.
+  - An opener that builds by hand from the generated request — `Create(CreateRequest r) => Create<X>(() => …)` — compiles
+    now, and is the entry of that request.
+  - **Upgrading:** `X.New(…)` is **RASK379** (error). Its quick-fix (Fix all) writes `var x = await X.Create(r);` for
+    `var x = X.New(r); await x.Save();`, and `await X.Create(rows);` for `db.AddRange(rows.Select(r => X.New(r)))` with its
+    `SaveChangesAsync` on a context made for that alone. By hand: a step between `New` and `Save` goes into the opener's
+    `before:`; `create: () => X.New(…)` becomes `create: () => X.Create(…)`; a loop of `New` + `Save` in a `Db.Transaction`
+    becomes `X.Create(rows)`. `X.Create` asks the opener's `[Authorize]`, which `New` + `Save()` did not: a job or an
+    ingester with nobody signed in creates through an opener of its own.
 - **`Shows`, `DoesNotShow` and `Shows(html => …)` settle first** (Rask.Testing; owner, 2026-12-27). They waited by
   re-rendering and looking again, so `DoesNotShow("Secret")` passed on the markup of the moment while a read still out
   would bring "Secret" in a moment later. Each now waits for the page to settle (`page.Settled()`: the hooks still running
@@ -1109,6 +1136,9 @@ them until tagged releases begin.
   `ConfirmLeaveLeave` read "Elveti a módosításokat?", "Mégse" and "Elvetés" now.
 
 ### Fixed
+- **A save of many aggregates with children no longer takes the square of them to announce** (Rask.Data; 2026-12-27).
+  Where something hears an aggregate's `XCreated`, `XUpdated` or `XDeleted`, each saved child searched every tracked row for
+  its root: a save of 4,000 aggregates with two children each took 20 s, and takes half a second.
 - **The RASK351 / RASK173 quick-fix adds `using System.Threading.Tasks;`** (Rask.Generators.CodeFixes; 2026-12-27). The
   opener it writes returns `Task<X>`, which did not build in a project without implicit usings; the fix now adds the
   using where the file has no `Task` in scope, once per file under Fix all.

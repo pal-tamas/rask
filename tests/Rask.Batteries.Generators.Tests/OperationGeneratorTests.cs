@@ -200,7 +200,6 @@ public class OperationGeneratorTests
         Assert.Contains("public static global::System.Threading.Tasks.Task Update(global::System.Guid id, global::Rask.Values.RowVersion version, string note, global::System.Threading.CancellationToken cancellationToken = default) =>", generated, StringComparison.Ordinal);
         Assert.Contains("public static global::System.Threading.Tasks.Task Delete(global::System.Guid id, global::Rask.Values.RowVersion version, global::System.Threading.CancellationToken cancellationToken = default) =>", generated, StringComparison.Ordinal);
         Assert.Contains("public static global::System.Threading.Tasks.Task Distribute(global::System.Guid id, global::Rask.Values.RowVersion version, int parts,", generated, StringComparison.Ordinal);
-        Assert.DoesNotContain(" New(", generated, StringComparison.Ordinal);
         Assert.Contains("public static global::System.Threading.Tasks.Task Update(global::Shop.Supply supply, string note, global::System.Threading.CancellationToken cancellationToken = default) =>", generated, StringComparison.Ordinal);
         Assert.Contains("public static global::System.Threading.Tasks.Task Delete(global::Shop.Supply supply, global::System.Threading.CancellationToken cancellationToken = default) =>", generated, StringComparison.Ordinal);
     }
@@ -245,7 +244,7 @@ public class OperationGeneratorTests
     }
 
     [Fact]
-    public void Several_Create_openers_are_each_an_entry_with_a_token_overload_and_no_New()
+    public void Several_Create_openers_are_each_an_entry_with_a_token_overload()
     {
         var run = Run("""
             using System;

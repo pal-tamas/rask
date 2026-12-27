@@ -784,3 +784,8 @@ static Rask.Data.ViolationMessageBuilderExtensions.Refused<TEntity>(this Microso
 Rask.Data.OperationBuilderExtensions.extension(Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder!)
 Rask.Data.OperationBuilderExtensions.extension(Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder!).Operation<TRequest>(string? manyAggregates = null, bool forUpdate = false) -> Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder!
 static Rask.Data.OperationBuilderExtensions.Operation<TRequest>(this Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder! aggregate, string? manyAggregates = null, bool forUpdate = false) -> Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder!
+static Rask.Data.GeneratedDrafts.OpenMany<TAggregate, TRow>(string! operation, System.Collections.Generic.IEnumerable<TRow>! rows, System.Func<TRow, System.Threading.Tasks.Task<TAggregate!>!>! opener, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<TAggregate!>!>!
+Rask.Data.RowsRefused<TRow>
+Rask.Data.RowsRefused<TRow>.Rows.get -> System.Collections.Generic.IReadOnlyList<Rask.Data.RefusedRow<TRow>!>!
+override Rask.Data.RowsRefused<TRow>.Sentence.get -> string!
+override Rask.Data.RowsRefused<TRow>.Message.get -> string!

@@ -83,9 +83,17 @@ internal static class UniqueViolation
         if (context is null ||
             failure is not DbUpdateException { InnerException: DbException provider } update ||
             !IsUniqueViolation(provider) ||
-            Violated(provider, Candidates(context)) is not { } index ||
-            UniqueNaming.HolderOf(index) is null ||
-            LaterOfTheSave(context, index).Count > 0)
+            Violated(provider, Candidates(context)) is not { } index)
+        {
+            return violation;
+        }
+
+        if (SavedRows.Of(context) is not null && await EveryRowAsync(context, index, cancellationToken).ConfigureAwait(false) is { Count: > 0 } every)
+        {
+            return new FieldsRefused(every, failure);
+        }
+
+        if (UniqueNaming.HolderOf(index) is null || LaterOfTheSave(context, index).Count > 0)
         {
             return violation;
         }
@@ -118,6 +126,50 @@ internal static class UniqueViolation
         }
 
         return new FieldsRefused(named, failure);
+    }
+
+    // Every row of a save of many whose values for the index an earlier row or a stored one holds, asked as a dry run asks
+    // it: the database stopped at the first, and a batch of rows it refused does not say which. Empty when it cannot be asked.
+    private static async Task<List<FieldFailure>> EveryRowAsync(DbContext context, IIndex index, CancellationToken cancellationToken)
+    {
+        if (IndexProperties.Scalars<IProperty>(index.Properties) is not { } properties || properties.Any(static p => p.DeclaringType is IComplexType))
+        {
+            return [];
+        }
+
+        using var principals = TrackedPrincipals.During(context);
+        var places = new RowPlaces(context);
+        var rows = context.ChangeTracker.Entries()
+            .Where(entry => entry.State is EntityState.Added or EntityState.Modified && index.DeclaringEntityType.IsAssignableFrom(entry.Metadata))
+            .Select(entry => (entry, new List<IIndex> { index }))
+            .ToList();
+        try
+        {
+            if (!AmbientTransaction.HasEnded)
+            {
+                return await AskedAsync(context).ConfigureAwait(false);
+            }
+
+            // No transaction is left to ask in: on a connection of its own, as the row it clashed with is read (UniqueHolders).
+            using var left = AmbientTransaction.LeaveIfEnded();
+            if (NoOverlapViolation.Fresh(context) is not { } fresh)
+            {
+                return [];
+            }
+
+            await using (fresh.ConfigureAwait(false))
+            {
+                return await AskedAsync(fresh).ConfigureAwait(false);
+            }
+        }
+        catch (Exception lookup) when (lookup is DbException or InvalidOperationException)
+        {
+            // What the database said is still true: the lookup only adds the rows.
+            return [];
+        }
+
+        Task<List<FieldFailure>> AskedAsync(DbContext store) =>
+            UniqueRulesOfSave.FailuresAsync(store, rows, static (row, name) => row.Property(name).CurrentValue, places.Of, cancellationToken);
     }
 
     // A changed row's own key, so it is not its own holder; a new row has none stored.

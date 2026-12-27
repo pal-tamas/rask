@@ -9,7 +9,7 @@ namespace Rask.Data;
 ///     generated beside its entries (<see cref="OperationRules" />), asked by every write — the entries, and the writes
 ///     that are no entry: <c>Save()</c>, <c>X.Create(x)</c>, <c>X.Update(id, x =&gt; …)</c>, <c>X.Delete(id)</c>.
 ///     A step's rule and Create's guard their generated entry only: a save, and an insert the app's own code makes (a
-///     job, a loader, <c>X.New(…)</c> then <c>Save()</c>, <c>X.Create(x)</c>), ask the aggregate's own.
+///     job, a loader: <c>x.Save()</c>, <c>X.Create(x)</c>), ask the aggregate's own.
 /// </summary>
 /// <remarks>
 ///     <para>

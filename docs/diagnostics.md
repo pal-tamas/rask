@@ -1,4 +1,4 @@
-# Rask diagnostics (RASK001–RASK151, RASK165–RASK169, RASK171–RASK199, RASK201–RASK203, RASK205, RASK207–RASK215, RASK227–RASK230, RASK238–RASK245, RASK260–RASK269, RASK295–RASK304, RASK308–RASK309, RASK316–RASK327, RASK331–RASK336, RASK349–RASK356, RASK361–RASK365, RASK367–RASK375, RASK377–RASK378)
+# Rask diagnostics (RASK001–RASK151, RASK165–RASK169, RASK171–RASK199, RASK201–RASK203, RASK205, RASK207–RASK215, RASK227–RASK230, RASK238–RASK245, RASK260–RASK269, RASK295–RASK304, RASK308–RASK309, RASK316–RASK327, RASK331–RASK336, RASK349–RASK356, RASK361–RASK365, RASK367–RASK375, RASK377–RASK379)
 
 Every Rask diagnostic, what triggers it, and how to fix it. Errors block the build; warnings don't
 but flag a real problem; the hidden ones are informational, surfaced only as an IDE suggestion.
@@ -83,6 +83,7 @@ Some diagnostics ship an **IDE quick-fix** (the lightbulb / `Ctrl`+`.`):
 | **RASK372** | rewrites `builder.Services.AddRask(…)` as `builder.AddRask(…)`, every argument kept |
 | **RASK377** | writes the culture member for a tag: `AddRask(culture: "hu")` → `AddRask(culture: Culture.Hu)`, `c.SupportedCultures.Add("en-gb")` → `Culture.EnGB`, adding `using Rask.Values;` where it is missing (Fix all supported) |
 | **RASK378** | carries the version through a projected row: `record DriverRow(int Id, string Name)` → `record DriverRow(int Id, RowVersion Version, string Name)` and `new DriverRow(d.Id, d.Name)` → `new DriverRow(d.Id, d.Version, d.Name)`, adding `using Rask.Values;` where it is missing — offered when the query reads that one aggregate and every `new DriverRow(…)` is a projection |
+| **RASK379** | writes the entry where the save follows at once: `var x = X.New(r); await x.Save();` → `var x = await X.Create(r);`, and `db.AddRange(rows.Select(r => X.New(r))); await db.SaveChangesAsync();` → `await X.Create(rows);` on a context the method made for it alone (Fix all supported) |
 | **RASK373** | says the refusal in one line: `if (closed) throw new PeriodClosed();` → `Conflict.When(closed, Texts.Closed);`, `if (lastDay < firstDay) throw new EndsBeforeStart();` → `UnprocessableContent.When(lastDay < firstDay, () => lastDay, Texts.EndsBeforeStart);`, and deletes the class (its file too, when nothing else is left in it) once nothing uses it (Fix all: document, project, solution) |
 
 These are delivered by `Rask.Generators.CodeFixes`, packed alongside the analyzers in the
@@ -322,6 +323,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK375](#rask375) | Error · quick-fix | An aggregate keeps a tenant key but belongs to no tenant |
 | [RASK377](#rask377) | Error · quick-fix | A culture written as its tag where Rask takes a `Culture` |
 | [RASK378](#rask378) | Warning · quick-fix | A page's write keyed by a projected row is not checked against what the page showed |
+| [RASK379](#rask379) | Error · quick-fix | `X.New(…)` is gone |
 
 **Retired, never recycled:** RASK005, RASK025, RASK027, RASK030, RASK032, RASK034, RASK042, RASK046, RASK047, RASK048,
 RASK049, RASK050, RASK054, RASK056, RASK057, RASK058, RASK059, RASK061, RASK062, RASK063, RASK064, RASK065, RASK066, RASK067, RASK068, RASK069, RASK070,
@@ -4874,7 +4876,7 @@ suggestion by default; an error under `<RaskStrict>`. No quick-fix: a data step 
 
 `[Authorize]` on a method of an aggregate is asked by the write of that name: a step's entry, a factory's, `Create` (its
 generated entry — `X.Create(…)`, `Form.For(X.Create)` — or `[Authorize]` on `Creating()`; an insert the app's own code
-makes, `X.New(…)` then `Save()` or `X.Create(x)`, asks the aggregate's own rule instead), `Update`
+makes, `Save()` of one it built or `X.Create(x)`, asks the aggregate's own rule instead), `Update`
 (`X.Update(id, version, …)` and `X.Update(id, x => …)`, or on `Updating()`) or `Delete` (an aggregate with the `Delete` opener — `X.Delete(id, version)`, `X.Delete(id)`, `x.Delete()` then `Save()` — on `Deleting()`). On
 anything else the rule is asked by nothing, and the write it was meant to close stays open to everyone — so the build
 stops:
@@ -6643,3 +6645,34 @@ Driver.Retire(row.Id, row.Version)                          // ✓ the call give
 positionally, when its query reads that one aggregate and every `new DriverRow(…)` in the solution is one of the
 projections: it adds `RowVersion Version` after the record's `Id`, `d.Version` to each projection, and `using
 Rask.Values;` where the file cannot name `RowVersion` yet), or give the version in the call.
+
+## RASK379
+
+**`X.New(…)` is gone: `X.Create(…)` makes one, `X.Create(rows)` many** · Error · quick-fix
+
+`X.New(…)` mapped a draft onto a new aggregate and saved nothing — without running the opener, so what its `before:` sets
+was left out, and one built with it could differ from one made with `X.Create(…)`. Every aggregate is made by its opener
+now; a list of rows is made and saved in one save ([many at once](domain.md#many-at-once-createrows)). Reported beside the
+compiler's CS0117 wherever `New` is asked of an aggregate that declares none itself.
+
+```csharp
+var supply = Supply.New(row);                              // ✗ RASK379
+await supply.Save();
+var supply = await Supply.Create(row);                     // ✓ quick-fix
+
+db.AddRange(rows.Select(r => Supply.New(r)));              // ✗ RASK379
+await db.SaveChangesAsync();
+await Supply.Create(rows);                                 // ✓ quick-fix, for a context made for this alone
+
+var supply = Supply.New(row);                              // ✗ RASK379
+supply.Mark(file);
+await supply.Save();
+public static Task<Supply> Create(SupplyRow r) => Create<Supply>(r, before: s => s.Mark(r.File));   // ✓ the step, in the opener
+
+await Obu.FindOrCreate(number, create: () => Obu.New(number, vehicle));      // ✗ RASK379
+await Obu.FindOrCreate(number, create: () => Obu.Create(number, vehicle));   // ✓
+```
+
+**Fix:** `X.Create(…)` (**quick-fix available** where the save follows at once and the entry takes the same arguments; Fix
+all supported). A step between the two belongs in the opener's `before:`, which only you can write. `X.Create(…)` asks the
+opener's `[Authorize]`, which `New` then `Save()` did not: work with nobody signed in creates through an opener of its own.

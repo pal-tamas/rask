@@ -85,6 +85,8 @@ internal sealed class LifecycleInterceptor : SaveChangesInterceptor
     // Each aggregate the save writes, with the child collections it changes, in the order the tracker lists them.
     private static Dictionary<object, (EntityEntry Root, HashSet<string> Children)>? Touched(DbContext context)
     {
+        // Each child is walked up to its root: by the index, or a save of N children searches the tracked rows N times.
+        using var principals = TrackedPrincipals.During(context);
         Dictionary<object, (EntityEntry Root, HashSet<string> Children)>? touched = null;
         foreach (var entry in context.ChangeTracker.Entries())
         {

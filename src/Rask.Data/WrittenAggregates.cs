@@ -38,18 +38,31 @@ internal sealed class WrittenAggregates
     /// </summary>
     internal void Stage(DbContext context)
     {
+        // A save of many made of rows is one write of the set, whatever it holds.
+        var set = SavedRows.Of(context);
+        using IDisposable? principals = set is null ? null : TrackedPrincipals.During(context);
         List<Staged> staged =
         [
             .. context.ChangeTracker.Entries()
                 .Where(e => e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted &&
                             !ReferenceClearing.Cleared(context, e.Entity))
-                .Select(e => HasTemporaryKey(e) ? new Staged(null, e) : new Staged(RootsOf(context, e, 0), null)),
+                .Select(e => StagedOf(context, set, e)),
         ];
 
         if (staged.Count > 0)
         {
             _pending[context] = staged;
         }
+    }
+
+    private static Staged StagedOf(DbContext context, SavedRows? set, EntityEntry entry)
+    {
+        if (set?.Holds(context, entry) == true)
+        {
+            return new Staged([set.Set], null);
+        }
+
+        return HasTemporaryKey(entry) ? new Staged(null, entry) : new Staged(RootsOf(context, entry, 0), null);
     }
 
     /// <summary>

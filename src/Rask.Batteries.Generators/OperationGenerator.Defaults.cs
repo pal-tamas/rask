@@ -13,7 +13,7 @@ namespace Rask.Batteries.Generators;
 // and `public void Update(UpdateRequest r) => base.Update(r);`. Each is mapped here from what the aggregate stores — one
 // value per stored property, a BelongsTo as the id it holds, children with fields of their own as a list of rows of a
 // generated `{Child}Row`, links as the list of ids they name — and the entries beside the opener are generated: the
-// flattened `X.Create(name, price)` that builds the CreateRequest and calls the opener, `X.New(…)`, the dry run, Form.For,
+// flattened `X.Create(name, price)` that builds the CreateRequest and calls the opener, the same over many rows, the dry run, Form.For,
 // and `X.Update(id, version, …)` over the update. Nothing is generated for an aggregate that opens no write: there is no
 // default Create any more. The update half of each input (OnUpdate) is also the app's user's, whose account entry writes
 // its own members.

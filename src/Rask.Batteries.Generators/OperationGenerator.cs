@@ -202,6 +202,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
             Partial = IsPartial(symbol),
             TakenNames = TakenRequestNames(symbol),
             Mappings = defaults?.Mappings ?? new EquatableArray<DraftMapping>([]),
+            Many = new ManyShape(RequestOpenersOf(openers), OwnManyOf(symbol)),
             Reasons = new EquatableArray<NamedReason>(ManyAggregatesOf(openers, roles)),
             Requests = new EquatableArray<Operation>(new[] { defaults?.Create, defaults?.Update }.Where(static o => o is { RequestOnly: true }).OfType<Operation>().ToList()),
         });
@@ -249,21 +250,6 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         {
             operations.Insert(0, create);
         }
-
-        if (defaults is null || defaults.Mappings.Count == 0)
-        {
-            return;
-        }
-
-        // An opener of a draft of the app's own builds unsaved through its mapping too: `X.New(draft)`.
-        for (var i = 0; i < operations.Count; i++)
-        {
-            if (operations[i] is { Factory: true, Opener: not null, Synthesized: false, Parameters.Count: 1 } opener &&
-                defaults.Mappings.FirstOrDefault(m => !m.Update && string.Equals(m.Draft, opener.Parameters[0].Type.TrimEnd('?'), StringComparison.Ordinal)) is { } mapping)
-            {
-                operations[i] = opener with { Mapping = mapping.Method };
-            }
-        }
     }
 
     // Declared `partial` and not generic: a type can be nested in it by another part.
@@ -303,7 +289,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
                 continue;
             }
 
-            if (OperationOf(method, symbol, roles, problems) is { } operation)
+            if (OperationOf(method, symbol, roles, problems, openers) is { } operation)
             {
                 operations.Add(operation);
             }
@@ -317,7 +303,8 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         IMethodSymbol method,
         INamedTypeSymbol symbol,
         DeclaredRoles roles,
-        List<OperationProblem> problems)
+        List<OperationProblem> problems,
+        OpenerSet openers)
     {
         var location = SymbolLocation.From(method);
         var factory = method.IsStatic;
@@ -347,7 +334,8 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
             location,
             factory ? method.ReturnType.ToDisplayString(TypeFormat) : null,
             ReturnsSelf: !factory && HandsBackSelf(method, symbol),
-            Opener: factory ? method.Name : null);
+            Opener: factory ? method.Name : null,
+            Row: factory ? RowOf(method, openers) : null);
     }
 
     // An aggregate that can be deleted is deleted through an entry of its own, its roles named by nameof(Delete) —
@@ -804,17 +792,17 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         return s.ToString().TrimEnd();
     }
 
-    // A factory's entries: a public opener is its own entry, so beside it only what Form.For, a form's rules and New ask; a
-    // synthesized Create gets the flattened entry, its dry run and New.
+    // A factory's entries: a public opener is its own entry, so beside it only what Form.For and a form's rules ask, and the
+    // same over many rows; a synthesized Create gets the flattened entry, its dry run, and many for each opener of its request.
     private static void AppendFactoryEntries(StringBuilder s, OperatedAggregate aggregate, Operation operation, int index)
     {
         if (operation is { Synthesized: false, Opener: not null })
         {
             AppendOpenerEntry(s, aggregate, operation);
             AppendOpenerDryRun(s, aggregate, operation);
-            if (operation.Mapping is { } mapping)
+            if (operation.Row is { } row)
             {
-                AppendMappedNew(s, aggregate, operation, mapping);
+                AppendMany(s, "    ", aggregate, operation.Name, row);
             }
 
             return;
@@ -831,9 +819,12 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         }
 
         AppendFactoryDryRun(s, aggregate, operation, accessor);
-        if (string.Equals(operation.Name, CreateName, StringComparison.Ordinal))
+        if (operation is { Synthesized: true, Account: false } && RequestReady(aggregate, operation))
         {
-            AppendNew(s, aggregate, operation, accessor);
+            foreach (var opener in aggregate.Many.RequestOpeners)
+            {
+                AppendMany(s, "    ", aggregate, opener, RequestName(aggregate, operation));
+            }
         }
     }
 
@@ -1046,22 +1037,6 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
             .Append(rule).Append(", id!, ").Append(given)
             .Append(", static ").Append(Self).Append(" => { ").Append(Self).Append('.').Append(name)
             .Append("(); return ").Append(TaskFqn).AppendLine(".CompletedTask; }, cancellationToken);");
-
-    // `Supply.New(…)`: the private Create run and nothing saved — Rails' `new` beside `create`; Save() inserts it.
-    private static void AppendNew(StringBuilder s, OperatedAggregate aggregate, Operation operation, string accessor)
-    {
-        s.Append("    /// <summary>Builds a new <c>").Append(aggregate.Name)
-            .AppendLine("</c> with <c>Create(…)</c> and saves nothing: its steps run on it in memory, and <c>Save()</c> inserts it — its roles and rules asked then.</summary>");
-        AppendParameterDocs(s, operation);
-        s.AppendLine("    /// <returns>The new aggregate, not yet stored.</returns>");
-        s.Append("    [global::System.CodeDom.Compiler.GeneratedCode(\"").Append(Tool).AppendLine("\", \"1\")]");
-        s.Append("    public static ").Append(operation.ReturnType).Append(" New(")
-            .Append(string.Join(", ", operation.Parameters.Select(static p => p.Type + " " + p.Name + (p.Default is { } value ? " = " + value : "")))).Append(") =>");
-        s.AppendLine();
-        s.Append("        ").Append(OperationsClass(aggregate)).Append('.').Append(accessor).Append("(null")
-            .Append(string.Concat(operation.Parameters.Select(static p => ", " + p.Name))).AppendLine(");");
-        s.AppendLine();
-    }
 
     // What the aggregate-taking overload names the aggregate: `supply`, unless a parameter of the step already is.
     private static string AggregateParameter(OperatedAggregate aggregate, Operation? operation)
@@ -1446,6 +1421,9 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         /// <summary>The mappings of the drafts of the app's own types its openers take.</summary>
         public EquatableArray<DraftMapping> Mappings { get; init; } = new([]);
 
+        /// <summary>What decides which creates take many rows (<c>X.Create(rows)</c>).</summary>
+        public ManyShape Many { get; init; } = new(new([]), new([]));
+
         /// <summary>The reason each create opener gives for writing more than one aggregate, by its name.</summary>
         public EquatableArray<NamedReason> Reasons { get; init; } = new([]);
 
@@ -1483,7 +1461,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         bool ReturnsSelf = false,
         bool Account = false,
         string? Opener = null,
-        string? Mapping = null,
+        string? Row = null,
         bool RequestOnly = false,
         bool Mapped = false);
 

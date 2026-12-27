@@ -16,10 +16,15 @@ internal sealed class RowPlaces(DbContext context)
     /// <summary>The form's order of two places: the root first, a child by its place — <c>Parts[10]</c> after <c>Parts[9]</c>.</summary>
     internal static IComparer<string> Order { get; } = new PlaceOrder();
 
-    /// <summary>The place of <paramref name="row" />; <c>""</c> for a root, or a row no tracked aggregate holds.</summary>
+    /// <summary>The place of <paramref name="row" />; <c>""</c> for a root, or a row no tracked aggregate holds — each under its row in a save of many.</summary>
     internal string Of(EntityEntry row)
     {
-        if (row.Entity is IAggregate || AuditingInterceptor.RootOf(context, row) is not { } root)
+        if (row.Entity is IAggregate)
+        {
+            return SavedRows.PlaceOf(context, row.Entity);
+        }
+
+        if (AuditingInterceptor.RootOf(context, row) is not { } root)
         {
             return "";
         }
@@ -29,7 +34,7 @@ internal sealed class RowPlaces(DbContext context)
             _roots[root.Entity] = paths = RowPaths.Of(root.Metadata, root.Entity);
         }
 
-        return paths.Of(row.Entity);
+        return SavedRows.PlaceOf(context, root.Entity) + paths.Of(row.Entity);
     }
 
     // Character by character, a run of digits as the number it is.

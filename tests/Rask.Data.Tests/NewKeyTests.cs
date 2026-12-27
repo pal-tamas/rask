@@ -37,12 +37,12 @@ public sealed class NewKeyTests : IDisposable
     public void Dispose() => _sqlite.Dispose();
 
     [Fact]
-    public void A_new_aggregate_and_its_new_child_hold_a_version_7_key_before_the_save()
+    public async Task A_new_aggregate_and_its_new_child_hold_a_version_7_key_before_the_save()
     {
         var ledger = KeyedLedger.Named("gate");
 
         var mark = ledger.Mark("one");
-        var parcel = Parcel.New("fragile", DeliveryAddress.Of("1 Main St", "Szeged"), ParcelWeight.Of(2.5m, "kg"));
+        var parcel = await GeneratedDrafts.Unsaved(() => Parcel.Create("fragile", DeliveryAddress.Of("1 Main St", "Szeged"), ParcelWeight.Of(2.5m, "kg")));
 
         Assert.Equal(7, ledger.Id.Version);
         Assert.Equal(7, mark.Id.Version);
@@ -56,7 +56,7 @@ public sealed class NewKeyTests : IDisposable
         await using var database = await TestDatabase.Start(o => o.UseSqlite(_sqlite.ConnectionString), cancellationToken: TestContext.Current.CancellationToken);
         var ledger = KeyedLedger.Named("gate");
         var mark = ledger.Mark("one");
-        var parcel = Parcel.New("fragile", DeliveryAddress.Of("1 Main St", "Szeged"), ParcelWeight.Of(2.5m, "kg"));
+        var parcel = await GeneratedDrafts.Unsaved(() => Parcel.Create("fragile", DeliveryAddress.Of("1 Main St", "Szeged"), ParcelWeight.Of(2.5m, "kg")));
         database.Context.AddRange(ledger, parcel);
         await database.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
         database.Context.ChangeTracker.Clear();

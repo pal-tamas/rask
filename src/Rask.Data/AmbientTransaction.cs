@@ -69,6 +69,12 @@ internal sealed class AmbientTransaction
     /// </summary>
     internal static AmbientTransaction? Current => Open.Value is { _ended: false } open ? open : null;
 
+    /// <summary>
+    ///     Whether the database has ended the transaction in progress on a refused statement (SQL Server under
+    ///     <c>XACT_ABORT ON</c>): nothing more can run in it, though the block has yet to hear of it.
+    /// </summary>
+    internal static bool HasEnded => Current is { _transaction.Connection: null };
+
     /// <summary>The ambient transaction <paramref name="context" /> joined, or <see langword="null" />.</summary>
     internal static AmbientTransaction? Of(DbContext? context) =>
         context is not null && Current is { } current &&
@@ -118,7 +124,7 @@ internal sealed class AmbientTransaction
     ///     sentence names) runs on a connection of its own instead of failing to enlist. <see langword="null" /> while the
     ///     transaction is alive, or when there is none.
     /// </summary>
-    internal static IDisposable? LeaveIfEnded() => Current is { _transaction.Connection: null } ? new Left(Open.Value) : null;
+    internal static IDisposable? LeaveIfEnded() => HasEnded ? new Left(Open.Value) : null;
 
     private static bool DeferUntilCommit(Func<Task> work)
     {

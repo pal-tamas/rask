@@ -3,8 +3,8 @@ using Microsoft.EntityFrameworkCore;
 namespace Rask.Data.Tests;
 
 // The create openers run as entries: the draft mapped (or the aggregate built), the before run on it, saved in one
-// transaction and handed back saved; the flattened Create builds the request and goes through the opener; New maps and
-// saves nothing; a refusal saves nothing.
+// transaction and handed back saved; the flattened Create builds the request and goes through the opener; a refusal
+// saves nothing.
 public sealed class OpenerWriteTests : IDisposable
 {
     private readonly InMemorySqlite _sqlite = new();
@@ -69,19 +69,6 @@ public sealed class OpenerWriteTests : IDisposable
 
         Assert.Contains(refused.Failures, static f => f.Fields.Contains("Name"));
         Assert.Empty(await database.Context.Set<Felucca>().ToListAsync(Token));
-    }
-
-    [Fact]
-    public async Task New_maps_the_request_and_saves_nothing_until_Save()
-    {
-        await using var database = await StartDatabaseAsync();
-        var felucca = Felucca.New("Fresh");
-
-        var before = await database.Context.Set<Felucca>().CountAsync(Token);
-        await felucca.Save(cancellationToken: Token);
-
-        Assert.Equal(0, before);
-        Assert.Equal("Fresh", (await database.Load<Felucca>(felucca.Id, Token))!.Name);
     }
 
     [Fact]
