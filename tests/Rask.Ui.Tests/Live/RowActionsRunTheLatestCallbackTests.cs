@@ -1,5 +1,6 @@
 using Rask.Core;
 using Rask.Core.Routing;
+using Rask.TestSupport;
 using Rendered = Rask.Testing.Rendered;
 
 #pragma warning disable RASK014 // the test owns the page it renders; there is no parent to build it
@@ -84,6 +85,26 @@ public sealed partial class RowActionsRunTheLatestCallbackTests
         await page.On("#name").Click();
 
         Assert.Equal(["town"], sorted);
+    }
+
+    // The wrap around a kit button's callback is one lambda for all of them: what it runs is which callback it is.
+    [Fact]
+    public async Task A_press_on_a_button_never_runs_another_action_drawn_under_its_key_meanwhile()
+    {
+        var archive = false;
+        var ran = new List<string>();
+        using var page = new OlderPage(new StubComponent(() => Div[
+            archive
+                ? Ui.Button.Key("action").OnClick(() => ran.Add("archived"))["Archive"]
+                : Ui.Button.Key("action").OnClick(() => ran.Add("deleted"))["Delete"]
+        ]));
+
+        archive = true;
+        page.Rerender();
+        var heard = await page.PressedAsync(page.Id("click"));
+
+        Assert.False(heard);
+        Assert.Empty(ran);
     }
 
     [Fact]
