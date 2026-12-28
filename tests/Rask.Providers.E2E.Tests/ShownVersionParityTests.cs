@@ -120,14 +120,14 @@ public abstract class ShownVersionParityTests(ProviderLeg leg) : ParityTests<Sho
             var id = await Made("A");
             var editor = new CrateEditor(id);
             var page = Rendered.Render(editor);
-            await Until(page, () => editor.Label == "A");
+            await Until(page, "A");
             await ShownCrate.Relabel(id, "elsewhere", Ct);
 
             await page.Click("Save");
             var kept = editor.Label;
             var toast = LastToast(toasts);
             await toast.Action!.Run.Invoke();
-            await Until(page, () => editor.Label == "elsewhere");
+            await Until(page, "elsewhere");
             await page.Click("Save");
             return (kept, toast.Message, editor.Label, (await ShownCrate.Find(id, Ct)).Label);
         });
@@ -469,7 +469,7 @@ public abstract class ShownVersionParityTests(ProviderLeg leg) : ParityTests<Sho
             await ShownCrate.Delete(id, Ct);
 
             await page.Click(nameof(InTransaction.Delete));
-            await Until(page, () => !page.Html.Contains(">A<", StringComparison.Ordinal));
+            await Until(page, static html => !html.Contains(">A<", StringComparison.Ordinal));
 
             return (crates.ReadsWhileOpen, await Labels(other), page.Html);
         });
@@ -557,9 +557,8 @@ public abstract class ShownVersionParityTests(ProviderLeg leg) : ParityTests<Sho
 
     private static async Task<Rendered> Held(int id)
     {
-        var holder = new CrateHolder(id);
-        var page = Rendered.Render(holder);
-        await Until(page, () => holder.Crate is not null);
+        var page = Rendered.Render(new CrateHolder(id));
+        await Until(page, "Delete");
         return page;
     }
 
@@ -571,16 +570,16 @@ public abstract class ShownVersionParityTests(ProviderLeg leg) : ParityTests<Sho
     }
 
     private static Task Until(Rendered page, string label) =>
-        Until(page, () => page.Html.Contains(">" + label + "<", StringComparison.Ordinal));
+        Until(page, html => html.Contains(">" + label + "<", StringComparison.Ordinal));
 
-    // Renders the page until its reads have landed, as a live session renders once a read does.
-    private static async Task Until(Rendered page, Func<bool> shown)
+    // Renders the page until its reads have landed, as a live session renders once a read does. Asked of the markup alone: a
+    // component's field may be set right after the render, and the page would be handed over still saying "loading".
+    private static async Task Until(Rendered page, Func<string, bool> shown)
     {
         var deadline = DateTimeOffset.UtcNow + Patience;
         while (true)
         {
-            page.Render();
-            if (shown())
+            if (shown(page.Render()))
             {
                 return;
             }
@@ -623,7 +622,7 @@ public abstract class ShownVersionParityTests(ProviderLeg leg) : ParityTests<Sho
 
         protected override async Task OnMount() => Label = (await ShownCrate.Find(id)).Label;
 
-        protected override Component? Render() => Button.OnClick(() => ShownCrate.Relabel(id, Label + "!"))["Save"];
+        protected override Component? Render() => Div[P[Label], Button.OnClick(() => ShownCrate.Relabel(id, Label + "!"))["Save"]];
     }
 
     /// <summary>A page that loads its crate by hand and deletes the one it holds.</summary>
