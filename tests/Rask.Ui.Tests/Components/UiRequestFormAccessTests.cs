@@ -15,7 +15,7 @@ using static Rask.Markup;
 [AttributeUsage(AttributeTargets.Property)]
 public sealed class BosunsOnlyAttribute : AuthorizeAttribute;
 
-/// <summary>A deckhand whose watch only a bosun sets: anyone else sees it in the editor, and cannot change it.</summary>
+/// <summary>A deckhand whose watch only a bosun sets: anyone else sees it in the form, and cannot change it.</summary>
 [DisplayName("Deckhand")]
 public sealed partial class Deckhand : Aggregate<int>
 {
@@ -30,25 +30,45 @@ public sealed partial class Deckhand : Aggregate<int>
 
     public static Task<Deckhand> Create(CreateRequest r) => Create<Deckhand>(r);
     public void Update(UpdateRequest r) => base.Update(r);
+
+    /// <summary>A step only a bosun takes.</summary>
+    [Authorize(Roles = "Bosun")]
+    public void Post(int watch) => Watch = watch;
 }
 
-/// <summary>The deckhands' list, its editor drawing both fields.</summary>
-[Route("/ui-aggregate-editor/deckhands")]
-public sealed partial class AggregateEditorDeckhandsPage : Component
+/// <summary>A deckhand's forms: the update, which shows a member not everybody writes, and a step not everybody takes.</summary>
+[Route("/ui-request-form/deckhands/{Id}")]
+public sealed partial class DeckhandFormsPage : Component
 {
+    /// <summary>The deckhand's id.</summary>
+    public int Id { get; set; }
+
+    private Query<Deckhand.UpdateRequest> Update => Query(() => Deckhand.UpdateRequest.Of(Id));
+
+    private Query<Deckhand.PostRequest> Post => Query(() => Deckhand.PostRequest.Of(Id));
+
     /// <inheritdoc />
     protected override Component? Render() =>
-        Main[Deckhand.Editor()[f => [Input.Bind(() => f.Name).Id("name"), Input.Bind(() => f.Watch).Id("watch")]]];
+        Main[
+            Ui.Form.Model(Update).Id("update").OnSubmit(r => Deckhand.Update(Id, r))[r => [
+                Input.Bind(() => r.Name).Id("name"),
+                Input.Bind(() => r.Watch).Id("watch")
+            ]],
+            Ui.Form.Model(Post).Id("post").OnSubmit(r => Deckhand.Post(Id, r))[r => [
+                Input.Bind(() => r.Watch).Id("posted"),
+                Ui.Button.Submit["Post"]
+            ]]
+        ];
 }
 
 /// <summary>
-///     A member of the generated <c>Update</c> under its own <c>[Authorize]</c>: the editor shows it read-only to whoever
-///     its rule does not admit, and the save keeps what is stored.
+///     Who may write what a request's form shows: a member under its own <c>[Authorize]</c> is read-only to whoever its rule
+///     does not admit, and the form of an entry whose rule does not admit them is drawn with every control disabled.
 /// </summary>
 [Collection(AggregateEditorCollection.Name)]
-public sealed class UiAggregateEditorLockedTests : IDisposable
+public sealed class UiRequestFormAccessTests : IDisposable
 {
-    private const string List = "/ui-aggregate-editor/deckhands";
+    private const string Page = "/ui-request-form/deckhands";
 
     private readonly InMemorySqlite _store = new();
 
@@ -62,11 +82,11 @@ public sealed class UiAggregateEditorLockedTests : IDisposable
         await using var database = await StartAsync();
         var deckhand = await Deckhand.Create(new() { Name = "Ishmael", Watch = 2 }, Token);
         using var sailor = Current.UsePrincipal(Signed("Sailor"));
-        var page = Rendered.Visit($"{List}/{deckhand.Id}/edit");
+        var page = Rendered.Visit($"{Page}/{deckhand.Id}");
 
         var (watchLocked, nameLocked) = (page.Exists("input#watch[readonly]"), page.Exists("input#name[readonly]"));
         await page.On("#name").Change("Queequeg");
-        await page.On("form").Submit();
+        await page.On("#update").Submit();
 
         Assert.True(watchLocked);
         Assert.False(nameLocked);
@@ -81,23 +101,42 @@ public sealed class UiAggregateEditorLockedTests : IDisposable
         var deckhand = await Deckhand.Create(new() { Name = "Ishmael", Watch = 2 }, Token);
 
         using var bosun = Current.UsePrincipal(Signed("Bosun"));
-        var page = Rendered.Visit($"{List}/{deckhand.Id}/edit");
+        var page = Rendered.Visit($"{Page}/{deckhand.Id}");
 
         Assert.False(page.Exists("input#watch[readonly]"));
         Assert.Equal("2", page.Find("#watch").Attribute("value"));
     }
 
     [Fact]
-    public async Task An_aggregate_that_declares_no_public_Delete_has_an_editor_with_no_Delete()
+    public async Task The_form_of_an_entry_that_does_not_admit_the_user_is_disabled_and_a_submit_sent_all_the_same_changes_nothing()
     {
         await using var database = await StartAsync();
         var deckhand = await Deckhand.Create(new() { Name = "Ishmael", Watch = 2 }, Token);
+        using var sailor = Current.UsePrincipal(Signed("Sailor"));
+        var page = Rendered.Visit($"{Page}/{deckhand.Id}");
 
+        var (post, update) = (page.Exists("#post fieldset[disabled] #posted"), page.Exists("#update fieldset"));
+        await page.On("#post").Submit();
+
+        Assert.True(post);
+        Assert.False(update);
+        Assert.Equal("2", page.Find("#posted").Attribute("value"));
+        Assert.Equal(2, (await database.Context.Set<Deckhand>().AsNoTracking().SingleAsync(Token)).Watch);
+    }
+
+    [Fact]
+    public async Task The_form_of_an_entry_that_admits_the_user_is_filled_in_as_any_other()
+    {
+        await using var database = await StartAsync();
+        var deckhand = await Deckhand.Create(new() { Name = "Ishmael", Watch = 2 }, Token);
         using var bosun = Current.UsePrincipal(Signed("Bosun"));
-        var page = Rendered.Visit($"{List}/{deckhand.Id}/edit");
+        var page = Rendered.Visit($"{Page}/{deckhand.Id}");
 
-        Assert.True(page.Exists("#name"));
-        Assert.False(page.Exists("#editor-delete"));
+        await page.On("#posted").Change("4");
+        await page.On("#post").Submit();
+
+        Assert.False(page.Exists("fieldset"));
+        Assert.Equal(4, (await database.Context.Set<Deckhand>().AsNoTracking().SingleAsync(Token)).Watch);
     }
 
     private static ClaimsPrincipal Signed(string role) =>

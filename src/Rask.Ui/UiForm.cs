@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using Rask.Core.Forms;
 using Rask.Core.Globalization;
 using Rask.Core.Messaging;
 using Rask.Wire;
@@ -24,7 +25,9 @@ public sealed partial class UiForm<[DynamicallyAccessedMembers(DynamicallyAccess
     private Func<T, Task>? _submit;
     private Func<T, Component?>? _body;
     private bool _asksBeforeLeaving = true;
-    private string? _class;
+    private string? _question;
+    private Func<T, Task>? _invalid;
+    private FormLook _look = new();
 
     internal UiForm()
     {
@@ -75,34 +78,115 @@ public sealed partial class UiForm<[DynamicallyAccessedMembers(DynamicallyAccess
     /// <returns>The same form.</returns>
     public UiForm<T> ConfirmLeave(bool asks)
     {
-        _asksBeforeLeaving = asks;
+        (_asksBeforeLeaving, _question) = (asks, null);
         return this;
     }
 
-    /// <summary>Classes for the call site, on the <c>&lt;form&gt;</c>: <c>.Class("grid gap-4 sm:grid-cols-2")</c>.</summary>
-    /// <param name="class">The classes; null for none.</param>
+    /// <summary>The question the form asks before it is left, in the page's own words: <c>.ConfirmLeave("Leave without saving the order?")</c>.</summary>
+    /// <param name="message">The question; null asks the framework's own.</param>
     /// <returns>The same form.</returns>
-    public UiForm<T> Class(string? @class)
+    public UiForm<T> ConfirmLeave(string? message)
     {
-        _class = @class;
+        (_asksBeforeLeaving, _question) = (true, message);
         return this;
     }
 
-    internal void Over(T? model, Query<T>? query) => (_model, _query, _asksBeforeLeaving, _class) = (model, query, true, null);
+    /// <summary>The <c>&lt;form&gt;</c>'s <c>id</c>.</summary>
+    /// <param name="id">The id; null for none.</param>
+    /// <returns>The same form.</returns>
+    public UiForm<T> Id(string? id)
+    {
+        _look.Id = id;
+        return this;
+    }
+
+    /// <summary>The <c>&lt;form&gt;</c>'s own classes: <c>.Class("grid gap-4", wide ? "w-full" : null)</c>, null and blank parts left out.</summary>
+    /// <param name="parts">The class names, in order.</param>
+    /// <returns>The same form.</returns>
+    public UiForm<T> Class(params ReadOnlySpan<string?> parts)
+    {
+        _look.Class = BuilderRuntime.JoinClasses(parts);
+        return this;
+    }
+
+    /// <summary>The <c>&lt;form&gt;</c>'s inline <c>style</c>.</summary>
+    /// <param name="style">The declarations; null for none.</param>
+    /// <returns>The same form.</returns>
+    public UiForm<T> Style(string? style)
+    {
+        _look.Style = style;
+        return this;
+    }
+
+    /// <summary>Sets one <c>data-{name}</c> attribute on the <c>&lt;form&gt;</c>; a null value renders it bare.</summary>
+    /// <param name="name">The part after <c>data-</c>.</param>
+    /// <param name="value">The value, or null for a bare attribute.</param>
+    /// <returns>The same form.</returns>
+    public UiForm<T> Data(string name, string? value)
+    {
+        _look.SetData(name, value);
+        return this;
+    }
+
+    /// <summary>Sets several <c>data-*</c> attributes on the <c>&lt;form&gt;</c> at once; an empty list sets none.</summary>
+    /// <param name="pairs">Name/value pairs, each name the part after <c>data-</c>.</param>
+    /// <returns>The same form.</returns>
+    public UiForm<T> Data(params ReadOnlySpan<(string Name, string? Value)> pairs)
+    {
+        _look.SetData(pairs);
+        return this;
+    }
+
+    /// <summary>Sets one attribute on the <c>&lt;form&gt;</c> verbatim — the escape hatch; a null value renders it bare.</summary>
+    /// <param name="name">The attribute name.</param>
+    /// <param name="value">The value, or null for a bare attribute.</param>
+    /// <returns>The same form.</returns>
+    public UiForm<T> Attributes(string name, string? value)
+    {
+        _look.SetAttributes(name, value);
+        return this;
+    }
+
+    /// <summary>Sets several attributes on the <c>&lt;form&gt;</c> verbatim at once; an empty list sets none.</summary>
+    /// <param name="pairs">Name/value pairs.</param>
+    /// <returns>The same form.</returns>
+    public UiForm<T> Attributes(params ReadOnlySpan<(string Name, string? Value)> pairs)
+    {
+        _look.SetAttributes(pairs);
+        return this;
+    }
+
+    /// <summary>
+    ///     Runs on a submit the form's own validation refuses, before <see cref="OnSubmit(Func{T, Task})" /> is tried:
+    ///     <c>.OnInvalidSubmit(r =&gt; …)</c>.
+    /// </summary>
+    /// <param name="invalid">What follows a refused submit, handed the model as it was submitted.</param>
+    /// <returns>The same form.</returns>
+    public UiForm<T> OnInvalidSubmit(Func<T, Task> invalid)
+    {
+        ArgumentNullException.ThrowIfNull(invalid);
+        _invalid = invalid;
+        return this;
+    }
+
+    internal void Over(T? model, Query<T>? query) =>
+        (_model, _query, _asksBeforeLeaving, _question, _invalid, _look) = (model, query, true, null, null, new FormLook());
 
     /// <inheritdoc />
     protected override Component? Render()
     {
-        var question = _asksBeforeLeaving ? RaskStrings.Get(RaskString.ConfirmLeaveQuestion, "Leave without saving?") : null;
+        _look.ConfirmLeave = _asksBeforeLeaving
+            ? _question ?? RaskStrings.Get(RaskString.ConfirmLeaveQuestion, "Leave without saving?")
+            : null;
         if (_query is { } query)
         {
             var over = Form.Model(query)
-                .ConfirmLeave(question)
+                .Looking(_look)
                 .Loading(Skeleton())
-                .Class(_class)
                 .Failed(static e => Failed(e))
                 .ChangedMeanwhile(static reload => Meanwhile(reload));
-            return (_submit is { } submit ? over.OnSubmit(submit) : over)[r => [_body?.Invoke(r)]];
+            over = _submit is { } submit ? over.OnSubmit(submit) : over;
+            return (_invalid is { } refused ? over.OnInvalidSubmit(refused) : over)[r => [_body?.Invoke(r)]];
         }
 
         if (_model is not { } model)
@@ -110,11 +194,10 @@ public sealed partial class UiForm<[DynamicallyAccessedMembers(DynamicallyAccess
             return null;
         }
 
-        var form = Form.Model(model);
-        var submitted = _submit is { } held ? form.OnSubmit(held) : form;
-        var guarded = question is not null ? submitted.ConfirmLeave(question) : submitted;
-        var classed = _class is { } given ? guarded.Class(given) : guarded;
-        return classed[_ => [_body?.Invoke(model)]];
+        var form = _look.Applied(Form.Model(model));
+        form = _submit is { } held ? form.OnSubmit(held) : form;
+        form = _invalid is { } invalid ? form.OnInvalidSubmit(invalid) : form;
+        return form[_ => [_body?.Invoke(model)]];
     }
 
     // A record that is gone is no error: said as an aggregate's editor says it, or in the app's own refusal's words. What

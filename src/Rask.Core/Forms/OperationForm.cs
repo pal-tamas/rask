@@ -40,7 +40,7 @@ public sealed partial class OperationForm<[DynamicallyAccessedMembers(Dynamicall
     private Func<TInput, Task>? _invalid;
     private Action<TInput>? _starting;
     private string? _savedMessage;
-    private OperationFormLook _look = new();
+    private FormLook _look = new();
     private Component? _missing;
     private IOperationFormHost? _host;
     private TInput? _input;
@@ -221,7 +221,7 @@ public sealed partial class OperationForm<[DynamicallyAccessedMembers(Dynamicall
         _savedMessage = null;
         _missing = null;
         ((IOperationFormGone)this).Gone = null;
-        _look = new OperationFormLook();
+        _look = new FormLook();
     }
 
     /// <summary>

@@ -121,6 +121,49 @@ public sealed class UiQueryFormTests
         Assert.Contains("grid gap-4", held.Find("form").Attribute("class"), StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task It_takes_the_steps_of_a_plain_form_over_a_query_and_over_a_model(bool overAQuery)
+    {
+        var form = new SteppedForm(overAQuery);
+        var page = Rendered.Render(form);
+
+        var drawn = page.Find("form");
+        await page.On("form").Submit();
+
+        Assert.Equal(["note", "grid gap-4", "max-width: 40rem", "note", "off", "Leave the note?"],
+            [drawn.Attribute("id"), drawn.Attribute("class"), drawn.Attribute("style"), drawn.Attribute("data-kind"), drawn.Attribute("autocomplete"),
+                drawn.Attribute("data-rask-confirm-leave")]);
+        Assert.Equal((0, 1), (form.Submits, form.Refused));
+    }
+
+    private sealed class SteppedForm(bool overAQuery) : Component
+    {
+        private readonly Note _held = new();
+
+        internal int Submits { get; private set; }
+
+        internal int Refused { get; private set; }
+
+        private Query<Note> Read => Query(() => Task.FromResult(new Note()));
+
+        protected override Component? Render() =>
+            (overAQuery ? Ui.Form.Model(Read) : Ui.Form.Model(_held))
+                .Id("note").Class("grid", null, "gap-4").Style("max-width: 40rem").Data("kind", "note").Attributes("autocomplete", "off")
+                .ConfirmLeave("Leave the note?")
+                .OnSubmit(() =>
+                {
+                    Submits++;
+                    return Task.CompletedTask;
+                })
+                .OnInvalidSubmit(_ =>
+                {
+                    Refused++;
+                    return Task.CompletedTask;
+                })[n => [Ui.Input.Bind(() => n.Text).Label("Text").Validate(static _ => ["Never."])]];
+    }
+
     private sealed class Closed : Conflict
     {
         public override string Sentence => "This note is closed.";

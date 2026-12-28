@@ -79,6 +79,7 @@ public sealed partial class OperationGenerator
             .Append("(…)</c> is given, a member per parameter: bind a form's fields to them and submit it with <c>")
             .Append(aggregate.Name).Append('.').Append(operation.Name).Append(operation.Factory ? "(request)" : "(id, request)").AppendLine("</c>.</summary>");
         s.AppendLine("    /// <remarks>A number, a day, an enum or an id it may not be without starts empty, unless the aggregate starts it at a value, and is refused as required while it is empty.</remarks>");
+        s.Append("    [global::Rask.Core.Forms.FormOver(typeof(").Append(aggregate.FullyQualifiedName).AppendLine("))]");
         // Partial, so the app can give it rules of its own across its members beside the aggregate:
         // `public sealed partial class CreateRequest : IRules { … }`.
         s.Append("    public sealed partial class ").Append(name).Append(" : ").Append(UnsetFqn)
@@ -539,6 +540,13 @@ public sealed partial class OperationGenerator
             s.Append("        ").Append(ValidationFqn).Append(".RegisterHiddenFields(typeof(").Append(request).Append("), static property => property switch { ")
                 .Append(string.Join(", ", gated.Select(f => SymbolDisplay.FormatLiteral(f.Property, quote: true) + " => " + ShutCall(aggregate, f))))
                 .AppendLine(", _ => false });");
+        }
+
+        AppendReadOnlyRegistration(s, aggregate, operation, request);
+        if (operation is { RequestOnly: false, Rule.Grants.Count: > 0 })
+        {
+            s.Append("        ").Append(ValidationFqn).Append(".RegisterAdmission(typeof(").Append(request).Append("), static () => global::Rask.Data.GeneratedOperations.Admits(")
+                .Append(RuleReference(aggregate, operation.Rule)).AppendLine("));");
         }
 
         s.Append("        ").Append(ValidationFqn).Append(".RegisterStoreRules(typeof(").Append(request).Append("), static _ => new ")

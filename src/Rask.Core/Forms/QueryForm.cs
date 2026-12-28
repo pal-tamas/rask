@@ -33,8 +33,8 @@ public sealed partial class QueryForm<[DynamicallyAccessedMembers(DynamicallyAcc
     private Query<T>? _query;
     private Func<T, Task>? _submit;
     private Func<T, IEnumerable<Component?>> _body = static _ => [];
-    private string? _confirmLeave;
-    private string? _class;
+    private Func<T, Task>? _invalid;
+    private FormLook _look = new();
     private Component? _loading;
     private Func<Exception, Component?>? _failed;
     private Func<Action, Component?> _changed = DefaultChanged;
@@ -144,7 +144,7 @@ public sealed partial class QueryForm<[DynamicallyAccessedMembers(DynamicallyAcc
             form.Key = key;
         }
 
-        (form._query, form._class, form._confirmLeave) = (query, null, null);
+        (form._query, form._invalid, form._look) = (query, null, new FormLook());
         return form;
     }
 
@@ -153,7 +153,7 @@ public sealed partial class QueryForm<[DynamicallyAccessedMembers(DynamicallyAcc
     /// <returns>The same form.</returns>
     public QueryForm<T> ConfirmLeave(string? message)
     {
-        _confirmLeave = message;
+        _look.ConfirmLeave = message;
         return this;
     }
 
@@ -161,12 +161,88 @@ public sealed partial class QueryForm<[DynamicallyAccessedMembers(DynamicallyAcc
     /// <returns>The same form.</returns>
     public QueryForm<T> ConfirmLeave() => ConfirmLeave(BuilderRuntime.LeaveQuestion);
 
-    /// <summary>The <c>&lt;form&gt;</c>'s own classes, as a hand form's <c>.Class("…")</c> gives them.</summary>
-    /// <param name="class">The classes; null for none.</param>
+    /// <summary>The <c>&lt;form&gt;</c>'s <c>id</c>.</summary>
+    /// <param name="id">The id; null for none.</param>
     /// <returns>The same form.</returns>
-    public QueryForm<T> Class(string? @class)
+    public QueryForm<T> Id(string? id)
     {
-        _class = @class;
+        _look.Id = id;
+        return this;
+    }
+
+    /// <summary>The <c>&lt;form&gt;</c>'s own classes: <c>.Class("grid gap-4", wide ? "w-full" : null)</c>, null and blank parts left out.</summary>
+    /// <param name="parts">The class names, in order.</param>
+    /// <returns>The same form.</returns>
+    public QueryForm<T> Class(params ReadOnlySpan<string?> parts)
+    {
+        _look.Class = BuilderRuntime.JoinClasses(parts);
+        return this;
+    }
+
+    /// <summary>The <c>&lt;form&gt;</c>'s inline <c>style</c>.</summary>
+    /// <param name="style">The declarations; null for none.</param>
+    /// <returns>The same form.</returns>
+    public QueryForm<T> Style(string? style)
+    {
+        _look.Style = style;
+        return this;
+    }
+
+    /// <summary>Sets one <c>data-{name}</c> attribute on the <c>&lt;form&gt;</c>; a null value renders it bare.</summary>
+    /// <param name="name">The part after <c>data-</c>.</param>
+    /// <param name="value">The value, or null for a bare attribute.</param>
+    /// <returns>The same form.</returns>
+    public QueryForm<T> Data(string name, string? value)
+    {
+        _look.SetData(name, value);
+        return this;
+    }
+
+    /// <summary>Sets several <c>data-*</c> attributes on the <c>&lt;form&gt;</c> at once; an empty list sets none.</summary>
+    /// <param name="pairs">Name/value pairs, each name the part after <c>data-</c>.</param>
+    /// <returns>The same form.</returns>
+    public QueryForm<T> Data(params ReadOnlySpan<(string Name, string? Value)> pairs)
+    {
+        _look.SetData(pairs);
+        return this;
+    }
+
+    /// <summary>Sets one attribute on the <c>&lt;form&gt;</c> verbatim — the escape hatch; a null value renders it bare.</summary>
+    /// <param name="name">The attribute name.</param>
+    /// <param name="value">The value, or null for a bare attribute.</param>
+    /// <returns>The same form.</returns>
+    public QueryForm<T> Attributes(string name, string? value)
+    {
+        _look.SetAttributes(name, value);
+        return this;
+    }
+
+    /// <summary>Sets several attributes on the <c>&lt;form&gt;</c> verbatim at once; an empty list sets none.</summary>
+    /// <param name="pairs">Name/value pairs.</param>
+    /// <returns>The same form.</returns>
+    public QueryForm<T> Attributes(params ReadOnlySpan<(string Name, string? Value)> pairs)
+    {
+        _look.SetAttributes(pairs);
+        return this;
+    }
+
+    /// <summary>
+    ///     Runs on a submit the form's own validation refuses, before <see cref="OnSubmit(Func{T, Task})" /> is tried:
+    ///     <c>.OnInvalidSubmit(r =&gt; …)</c>.
+    /// </summary>
+    /// <param name="invalid">What follows a refused submit, handed the model as it was submitted.</param>
+    /// <returns>The same form.</returns>
+    public QueryForm<T> OnInvalidSubmit(Func<T, Task> invalid)
+    {
+        ArgumentNullException.ThrowIfNull(invalid);
+        _invalid = invalid;
+        return this;
+    }
+
+    // The kit's form hands its own steps on as they are.
+    internal QueryForm<T> Looking(FormLook look)
+    {
+        _look = look;
         return this;
     }
 
@@ -188,15 +264,12 @@ public sealed partial class QueryForm<[DynamicallyAccessedMembers(DynamicallyAcc
             form = form.OnSubmit(r => Submitted(submit, r, fields));
         }
 
-        if (_confirmLeave is not null)
+        if (_invalid is { } invalid)
         {
-            form = form.ConfirmLeave(_confirmLeave);
+            form = form.OnInvalidSubmit(invalid);
         }
 
-        if (_class is not null)
-        {
-            form = form.Class(_class);
-        }
+        form = _look.Applied(form);
 
         // Built in the form's own walk, as its children are, so what they hold lives as long as the form does.
         return form[_ => changed ? [_changed(Reload), .. _body(copy)] : _body(copy)];

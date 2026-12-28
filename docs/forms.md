@@ -101,8 +101,8 @@ Select.Bind(() => _m.Country).Live()                         // as soon as it is
 | *(none)* | `wire:model` | with the next action |
 | `.Live()` | `wire:model.live` | as the reader types, 150 ms after the last key; at once for a checkbox, a radio, a select, a range |
 | `.Debounce(300.Milliseconds)` | `wire:model.live.debounce.300ms` | as the reader types, after that pause. Implies `.Live()`; `TimeSpan.Zero` sends every keystroke |
-| `.Blur()` | `wire:model.live.blur` (`.blur` before v4) | on leaving the field — the default in a `Form.For` |
-| `.Defer()` | `wire:model.defer` (v2) | with the next action, in a `Form.For` too |
+| `.Blur()` | `wire:model.live.blur` (`.blur` before v4) | on leaving the field — the default in a form over an entry's request |
+| `.Defer()` | `wire:model.defer` (v2) | with the next action, in a form over a request too |
 
 **Say `.Live()` on a control you read while the reader is still in the form**: a greeting that echoes a
 name, a character count, a total, a select that fills a second select, a checkbox that shows a section, a

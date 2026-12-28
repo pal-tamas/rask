@@ -21010,6 +21010,7 @@ Rask.Values.ChangeKind.Set = 2 -> Rask.Values.ChangeKind
 static Rask.Values.Change<T>.Clear.get -> Rask.Values.Change<T>
 static Rask.Values.Change<T>.Keep.get -> Rask.Values.Change<T>
 static Rask.Values.Change<T>.Set(T value) -> Rask.Values.Change<T>
+static Rask.Core.Forms.RaskValidation.RegisterAdmission(System.Type! modelType, System.Func<bool>! admits) -> void
 static Rask.Core.Forms.RaskValidation.RegisterClearing(System.Type! modelType, System.Func<string!, string?>! clearedBy) -> void
 Rask.Core.Globalization.RaskString.ChangeClear = 280 -> Rask.Core.Globalization.RaskString
 ~override Rask.Values.Change<T>.Equals(object obj) -> bool
@@ -21321,7 +21322,14 @@ Rask.Core.Forms.QueryForm<T>.OnSubmit(System.Func<T!, System.Threading.Tasks.Tas
 Rask.Core.Forms.QueryForm<T>.OnSubmit(System.Func<System.Threading.Tasks.Task!>! submit) -> Rask.Core.Forms.QueryForm<T!>!
 Rask.Core.Forms.QueryForm<T>.Loading(Rask.Core.Component? loading) -> Rask.Core.Forms.QueryForm<T!>!
 Rask.Core.Forms.QueryForm<T>.Failed(System.Func<System.Exception!, Rask.Core.Component?>! failed) -> Rask.Core.Forms.QueryForm<T!>!
-Rask.Core.Forms.QueryForm<T>.Class(string? class) -> Rask.Core.Forms.QueryForm<T!>!
+Rask.Core.Forms.QueryForm<T>.Id(string? id) -> Rask.Core.Forms.QueryForm<T!>!
+Rask.Core.Forms.QueryForm<T>.Class(params System.ReadOnlySpan<string?> parts) -> Rask.Core.Forms.QueryForm<T!>!
+Rask.Core.Forms.QueryForm<T>.Style(string? style) -> Rask.Core.Forms.QueryForm<T!>!
+Rask.Core.Forms.QueryForm<T>.Data(string! name, string? value) -> Rask.Core.Forms.QueryForm<T!>!
+Rask.Core.Forms.QueryForm<T>.Data(params System.ReadOnlySpan<(string! Name, string? Value)> pairs) -> Rask.Core.Forms.QueryForm<T!>!
+Rask.Core.Forms.QueryForm<T>.Attributes(string! name, string? value) -> Rask.Core.Forms.QueryForm<T!>!
+Rask.Core.Forms.QueryForm<T>.Attributes(params System.ReadOnlySpan<(string! Name, string? Value)> pairs) -> Rask.Core.Forms.QueryForm<T!>!
+Rask.Core.Forms.QueryForm<T>.OnInvalidSubmit(System.Func<T!, System.Threading.Tasks.Task!>! invalid) -> Rask.Core.Forms.QueryForm<T!>!
 Rask.Core.Forms.QueryForm<T>.ConfirmLeave() -> Rask.Core.Forms.QueryForm<T!>!
 Rask.Core.Forms.QueryForm<T>.ConfirmLeave(string? message) -> Rask.Core.Forms.QueryForm<T!>!
 Rask.Core.Forms.QueryForm<T>.ChangedMeanwhile(System.Func<System.Action!, Rask.Core.Component?>! changed) -> Rask.Core.Forms.QueryForm<T!>!

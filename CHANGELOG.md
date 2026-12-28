@@ -135,6 +135,13 @@ them until tagged releases begin.
   again; the app catches nothing. On no page (a job, an API call, a test's own call) it stays a `NotFound`.
 
 ### Changed
+- **A form over an entry's request asks as each field is left, and knows who may fill it in** (Rask.Core, Rask.Ui,
+  Rask.Batteries.Generators; 2026-12-28). A field typed into in `Form.Model(request)` or `Ui.Form.Model(…)` over a generated
+  request commits as it is left, so what the entry would refuse is told there; `.Defer()` waits for the next action, and a form
+  over a model of the page's own waits as before. A member under an `[Authorize]` of its own is read-only to whom it does not
+  admit, and the form of an entry that does not admit the reader has every control disabled. `Form.Model(query)` and `Ui.Form`
+  take `.Id`, `.Style`, `.Data`, `.Attributes`, `.OnInvalidSubmit` and several `.Class` parts, and `Ui.Form` a question of the
+  page's own: `.ConfirmLeave("…")`.
 - **BREAKING: an entry of the generated request takes the request, and nothing lists its members as parameters any more**
   (Rask.Batteries.Generators, Rask.Generators.CodeFixes; owner, 2026-12-27). For the `Create(CreateRequest r)` and
   `Update(UpdateRequest r)` openers Rask also wrote `X.Create(name, price, note: null)` and

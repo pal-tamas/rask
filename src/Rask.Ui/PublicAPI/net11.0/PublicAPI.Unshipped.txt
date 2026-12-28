@@ -9416,7 +9416,15 @@ Rask.UiDialog.Wide.set -> void
 static RaskBuilderSettersRask_Ui.Wide(this Rask.UiDialog! __b) -> Rask.UiDialog!
 static RaskBuilderSettersRask_Ui.Wide(this Rask.UiDialog! __b, bool? value) -> Rask.UiDialog!
 Rask.UiForm<T>
-Rask.UiForm<T>.Class(string? class) -> Rask.UiForm<T!>!
+Rask.UiForm<T>.Id(string? id) -> Rask.UiForm<T!>!
+Rask.UiForm<T>.Class(params System.ReadOnlySpan<string?> parts) -> Rask.UiForm<T!>!
+Rask.UiForm<T>.Style(string? style) -> Rask.UiForm<T!>!
+Rask.UiForm<T>.Data(string! name, string? value) -> Rask.UiForm<T!>!
+Rask.UiForm<T>.Data(params System.ReadOnlySpan<(string! Name, string? Value)> pairs) -> Rask.UiForm<T!>!
+Rask.UiForm<T>.Attributes(string! name, string? value) -> Rask.UiForm<T!>!
+Rask.UiForm<T>.Attributes(params System.ReadOnlySpan<(string! Name, string? Value)> pairs) -> Rask.UiForm<T!>!
+Rask.UiForm<T>.OnInvalidSubmit(System.Func<T!, System.Threading.Tasks.Task!>! invalid) -> Rask.UiForm<T!>!
+Rask.UiForm<T>.ConfirmLeave(string? message) -> Rask.UiForm<T!>!
 Rask.UiForm<T>.ConfirmLeave(bool asks) -> Rask.UiForm<T!>!
 Rask.UiForm<T>.OnSubmit(System.Func<T!, System.Threading.Tasks.Task!>! submit) -> Rask.UiForm<T!>!
 Rask.UiForm<T>.OnSubmit(System.Func<System.Threading.Tasks.Task!>! submit) -> Rask.UiForm<T!>!
