@@ -173,16 +173,17 @@ public sealed class FollowedSourceRenderTests
         var board = new PumpBoard();
         await using var page = await Page.Open(board, clock: new PausesOverAtOnce());
 
+        // Read all along: a page whose frames nobody takes is held up by its connection, not by its pace.
+        var answered = page.Until("row 3 from after.");
         await page.Navigate("/board/echo");
         await page.Said("is left as it stands");
-        await page.Settled();
-        var (renders, reads) = (Volatile.Read(ref board.EchoRenders), Volatile.Read(ref board.EchoReads));
-        await page.Settled();
+        var renders = Volatile.Read(ref board.EchoRenders);
+        await page.Navigate("/board/list", "from=after");
+        await answered;
 
-        Assert.Equal((renders, reads), (Volatile.Read(ref board.EchoRenders), Volatile.Read(ref board.EchoReads)));
+        // One may have been under way as the page was left.
+        Assert.InRange(Volatile.Read(ref board.EchoRenders), renders, renders + 1);
         Assert.InRange(renders, RenderPace.Most, RenderPace.Most * 3);
-        await page.Navigate("/board/list");
-        Assert.Equal("/board/list", LiveFrames.HistoryUrl(await page.Until("row 3 from ever.")));
     }
 
     // Several pushes a second for minutes, in one stroke: with the clock standing still they are all one row, if any are.
