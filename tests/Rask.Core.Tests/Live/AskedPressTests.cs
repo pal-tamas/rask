@@ -116,6 +116,104 @@ public partial class AskedPressTests
         toasts.Shown(Changed).Never();
     }
 
+    // Anything that names no handler of the page asks about nothing: the yes after it runs nothing, and is told.
+    [Theory]
+    [InlineData("{\"asks\":1}")]
+    [InlineData("{\"asks\":1,\"v\":null}")]
+    [InlineData("{\"asks\":1,\"v\":\"0\"}")]
+    [InlineData("{\"asks\":1,\"v\":0}", "h99")]
+    public async Task A_question_about_no_handler_of_the_page_is_no_question(string asks, string? id = null)
+    {
+        using var toasts = Toast.Fake();
+        var list = new List(Rows.Keyed);
+
+        await list.SendRaw(id ?? list.IdOf("Ada"), asks);
+        var ran = await list.Yes("Ada");
+
+        Assert.False(ran);
+        Assert.Empty(list.Deleted);
+        toasts.Shown(Changed).Once();
+    }
+
+    // A question is a whole number: anything else is no part of the protocol, and the press is a press.
+    [Theory]
+    [InlineData("\"1\"")]
+    [InlineData("1.5")]
+    public async Task A_press_whose_question_is_no_number_is_a_press(string question)
+    {
+        var list = new List(Rows.Keyed);
+        list.Ask("Ada");
+
+        var ran = await list.SendRaw(list.IdOf("Ada"), $"{{\"type\":\"click\",\"asked\":{question}}}");
+
+        Assert.True(ran);
+        Assert.Equal(["Ada@1"], list.Deleted);
+    }
+
+    [Fact]
+    public async Task A_yes_with_no_question_asked_before_it_runs_nothing()
+    {
+        var list = new List(Rows.Keyed);
+
+        var ran = await list.Yes("Ada");
+
+        Assert.False(ran);
+        Assert.Empty(list.Deleted);
+    }
+
+    // The question was about a page the browser had drawn before the last one the host sent.
+    [Fact]
+    public async Task A_question_asked_on_the_page_before_is_about_the_row_that_page_had()
+    {
+        var list = new List(Rows.Keyed);
+        var asked = list.Asks("Ada");
+
+        list.Read(new("Ada", 2), new("Grace", 1));
+        await list.SendRaw(asked.Id, asked.Payload);
+        await list.Yes("Ada");
+
+        Assert.Equal(["Ada@1"], list.Deleted);
+    }
+
+    [Fact]
+    public async Task A_yes_over_a_component_that_has_left_the_page_runs_nothing()
+    {
+        using var toasts = Toast.Fake();
+        var ran = new List<string>();
+        var card = new AskedCard(ran);
+        var shown = true;
+        var page = new StubComponent(() => Div[shown ? card : null]);
+        var id = Regex.Match(Draw(), "data-rask-on-click=\"([^\"]+)\"", RegexOptions.None, TimeSpan.FromSeconds(1)).Groups[1].Value;
+        await Send("{\"type\":\"asks\",\"asks\":1,\"v\":0}");
+
+        shown = false;
+        Draw();
+        var heard = await Send("{\"type\":\"click\",\"asked\":1,\"v\":0}");
+
+        Assert.False(heard);
+        Assert.Empty(ran);
+        toasts.Shown(Changed).Once();
+
+        string Draw()
+        {
+            var html = page.RenderAsLiveRoot();
+            page.HandlersSent();
+            return html;
+        }
+
+        async Task<bool> Send(string json)
+        {
+            using var payload = JsonDocument.Parse(json);
+            return await page.TryInvokeHandlerAsync(id, payload.RootElement);
+        }
+    }
+
+    // A card of its own with a delete of its own.
+    private sealed partial class AskedCard(List<string> ran) : Component
+    {
+        protected override Component? Render() => Button.OnClick(() => ran.Add("deleted"))["Delete"];
+    }
+
     // The page a browser holds, its rows, and the presses and questions it sends about them.
     private sealed class List
     {
@@ -153,6 +251,9 @@ public partial class AskedPressTests
         // The question is about the page it was asked on, and is sent as that page stands.
         internal bool Ask(string name) => Send(name, "\"type\":\"asks\",\"asks\":1").GetAwaiter().GetResult();
 
+        // The question as this page would send it, to be sent later.
+        internal (string Id, string Payload) Asks(string name) => (IdOf(name), $"{{\"type\":\"asks\",\"asks\":1,\"v\":{_version}}}");
+
         internal Task<bool> Yes(string name, int question = 1) => Send(name, $"\"type\":\"click\",\"asked\":{question}");
 
         private void Delete(Person person) => Deleted.Add($"{person.Name}@{person.Version}");
@@ -166,9 +267,16 @@ public partial class AskedPressTests
 
         private async Task<bool> Send(string name, string what)
         {
-            var id = Regex.Match(
+            return await SendRaw(IdOf(name), $"{{{what},\"v\":{_version}}}");
+        }
+
+        internal string IdOf(string name) =>
+            Regex.Match(
                 _html, $"<button class=\"{name}\" data-rask-on-click=\"([^\"]+)\"", RegexOptions.None, TimeSpan.FromSeconds(1)).Groups[1].Value;
-            using var payload = JsonDocument.Parse($"{{{what},\"v\":{_version}}}");
+
+        internal async Task<bool> SendRaw(string id, string json)
+        {
+            using var payload = JsonDocument.Parse(json);
             return await _page.TryInvokeHandlerAsync(id, payload.RootElement);
         }
     }

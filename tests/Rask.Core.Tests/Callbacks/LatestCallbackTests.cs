@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using Rask.Core.Live;
 
 #pragma warning disable RASK014 // the test owns the root it re-renders; there is no parent to build it
 
@@ -176,6 +177,92 @@ public partial class LatestCallbackTests : ComponentTest
         Assert.Empty(ran);
     }
 
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task A_callback_of_two_arguments_is_the_latest(bool keyed, bool asynchronous)
+    {
+        var row = new Row(1, 1);
+        var moved = new List<(int Version, int From, string To)>();
+        var view = new StubComponent(() =>
+        {
+            var shown = row;
+            var move = asynchronous
+                ? LatestMove.OnMove(async (from, to) =>
+                {
+                    await Task.Yield();
+                    moved.Add((shown.Version, from, to));
+                })
+                : LatestMove.OnMove((from, to) => moved.Add((shown.Version, from, to)));
+            return Div[keyed ? move.Key(shown.Id) : move];
+        });
+        Ship(view);
+        Ship(view);
+
+        row = new Row(1, 3);
+        await Press(view, Ship(view));
+
+        Assert.Equal([(3, 7, "b")], moved);
+    }
+
+    [Fact]
+    public void A_callback_of_one_argument_or_two_that_goes_draws_the_component_again()
+    {
+        var wired = true;
+        var view = new StubComponent(() => Div[
+            wired ? LatestMove.OnMove((_, _) => { }) : LatestMove,
+            wired ? LatestPick.OnPick(_ => { }) : LatestPick
+        ]);
+        var with = Ship(view);
+        wired = false;
+
+        var gone = Ship(view);
+
+        Assert.Equal(2, Regex.Count(with, "<button", RegexOptions.None, TimeSpan.FromSeconds(1)));
+        Assert.DoesNotContain("<button", gone, StringComparison.Ordinal);
+    }
+
+    // As a session draws it: a component nothing changed is served from its last frame, and its handlers are named again
+    // from that.
+    [Fact]
+    public async Task A_component_served_from_its_last_frame_runs_the_latest_callback()
+    {
+        using var cache = new SessionRenderCache();
+        var row = new Row(1, 1);
+        var pressed = new List<int>();
+        var view = new StubComponent(() =>
+        {
+            var shown = row;
+            return Div[LatestPress.OnPress(() => pressed.Add(shown.Version))];
+        });
+        Send(cache, view);
+        Send(cache, view);
+        var drawn = LatestPress.Drawn;
+
+        row = new Row(1, 2);
+        await Press(view, Send(cache, view));
+        row = new Row(1, 3);
+        await Press(view, Send(cache, view));
+
+        Assert.Equal([2, 3], pressed);
+        Assert.Equal(drawn, LatestPress.Drawn);
+    }
+
+    private static string Send(SessionRenderCache cache, Component view)
+    {
+        string html;
+        using (FrameSinkScope.Push(cache.PrepareCurrentBuffer()))
+        {
+            html = view.RenderAsLiveRoot();
+        }
+
+        cache.TryComputeDiff([], out _, html);
+        view.HandlersSent();
+        return html;
+    }
+
     private static string Ship(Component view)
     {
         var html = view.RenderAsLiveRoot();
@@ -231,7 +318,19 @@ internal sealed partial class LatestPick : Component
     protected override Component? Render()
     {
         var pick = OnPick;
-        return Button.OnClick(() => pick.Invoke(7))["pick"];
+        return pick.HasValue ? Button.OnClick(() => pick.Invoke(7))["pick"] : Span["nothing to pick"];
+    }
+}
+
+/// <summary>A button whose callback takes where it was and where it goes.</summary>
+internal sealed partial class LatestMove : Component
+{
+    public Callback<int, string> OnMove { get; set; }
+
+    protected override Component? Render()
+    {
+        var move = OnMove;
+        return move.HasValue ? Button.OnClick(() => move.Invoke(7, "b"))["move"] : Span["nowhere to move"];
     }
 }
 
