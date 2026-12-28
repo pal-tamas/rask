@@ -75,7 +75,8 @@ public sealed class GeneratedRequest<[DynamicallyAccessedMembers(DataTrimming.En
     {
         // Inside a transaction of the caller's a try that was refused as it wrote is part of it: it is not made again there.
         var alone = AmbientTransaction.Current is null;
-        for (var resubmits = 0; ; resubmits++)
+        var resubmits = 0;
+        while (true)
         {
             var saved = new TAggregate?[1];
             _admitted = null;
@@ -102,6 +103,7 @@ public sealed class GeneratedRequest<[DynamicallyAccessedMembers(DataTrimming.En
                 // A refusal the step itself explains on the aggregate as it now stands would only be met again.
                 if (alone && resubmits < MostResubmits && stale.InnerException is not Stale && IsAsRead(stored))
                 {
+                    resubmits++;
                     continue;
                 }
 
