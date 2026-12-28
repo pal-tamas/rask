@@ -268,7 +268,7 @@ public sealed partial class RefusedTextPage(RefusedTextShown shown) : Component
         {
             _saves++;
             return Task.CompletedTask;
-        })[f => Fields(() => f.Litres, () => f.Spare, () => f.Hold, () => f.Fee, () => f.Crew, () => f.Code)],
+        })[f => [Fields(() => f.Litres, () => f.Spare, () => f.Hold, () => f.Fee, () => f.Crew, () => f.Code)]],
     };
 
     private static Component Fields<TLitres, TFee, TCrew, TCode>(
