@@ -115,6 +115,40 @@ public class RequestGeneratorTests
     }
 
     [Fact]
+    public void A_requests_form_is_told_whose_it_is_who_may_run_its_entry_and_which_members_the_reader_may_not_write()
+    {
+        var run = RunWithForms("""
+            using System;
+            using System.Threading.Tasks;
+            using Microsoft.AspNetCore.Authorization;
+            using Rask.Data;
+
+            namespace Shop
+            {
+                [AttributeUsage(AttributeTargets.Property)]
+                public sealed class BosunsOnlyAttribute : AuthorizeAttribute;
+
+                public sealed partial class Hand : Aggregate<int>
+                {
+                    public string Name { get; private set; } = "";
+                    [BosunsOnly(Roles = "Bosun")] public int Watch { get; private set; }
+                    public static Task<Hand> Create(CreateRequest r) => Create<Hand>(r);
+                    public void Update(UpdateRequest r) => base.Update(r);
+                    [Authorize(Roles = "Bosun")] public void Post(int watch) => Watch = watch;
+                }
+            }
+            """);
+
+        var forms = run.GeneratedSource("Shop.Hand.OperationForms");
+
+        Assert.Empty(run.GeneratedCompileErrors());
+        Assert.Contains("[global::Rask.Core.Forms.FormOver(typeof(global::Shop.Hand))]\n    public sealed partial class UpdateRequest", forms.ReplaceLineEndings("\n"), StringComparison.Ordinal);
+        Assert.Contains("RegisterReadOnlyFields(typeof(global::Shop.Hand.UpdateRequest), static property => property switch { \"Watch\" => !global::Rask.Data.GeneratedOperations.Admits(HandOperations.", forms, StringComparison.Ordinal);
+        Assert.Contains("RegisterAdmission(typeof(global::Shop.Hand.PostRequest), static () => global::Rask.Data.GeneratedOperations.Admits(HandOperations.__Rule", forms, StringComparison.Ordinal);
+        Assert.DoesNotContain("RegisterAdmission(typeof(global::Shop.Hand.UpdateRequest)", forms, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void An_aggregate_not_declared_partial_gets_no_request()
     {
         var run = RunWithForms(Galleon.Replace("sealed partial class Galleon", "sealed class Galleon", StringComparison.Ordinal)

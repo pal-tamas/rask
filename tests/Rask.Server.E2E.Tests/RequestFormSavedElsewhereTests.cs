@@ -20,7 +20,7 @@ namespace Rask.Server.E2E.Tests;
 ///     typing, nor saved over unseen, and the reader's second press goes through.
 /// </summary>
 /// <remarks>
-///     A field says what was typed with the next action, so while somebody types the server knows of no change: only a
+///     A field says what was typed as it is left, so while somebody types in it the server knows of no change: only a
 ///     browser shows what a re-read does to them then. What an entry saves and refuses is <c>RequestSavedElsewhereTests</c>'
 ///     and, over every database, <c>StaleFormParityTests</c>'.
 /// </remarks>
@@ -68,6 +68,35 @@ public sealed class RequestFormSavedElsewhereTests(PlaywrightFixture playwright)
         });
 
         await session.StepAsync("the first press is refused and keeps both, the second saves", () => PressTwiceAsync(mine, tug.Id));
+    }
+
+    [Fact]
+    public async Task A_refused_name_is_told_as_the_field_is_left_and_the_focus_stays_where_the_reader_went()
+    {
+        var tug = await Moored();
+        await using var session = await OpenAsync<TugPage>(tug.Id);
+        var page = session.Page;
+
+        await session.StepAsync("a name of more than its 40 characters, tabbed out of", async () =>
+        {
+            await page.Locator("#name").EvaluateAsync("name => name.removeAttribute('maxlength')");
+            await page.Locator("#name").FillAsync(new string('x', 41));
+            await page.Keyboard.PressAsync("Tab");
+
+            await Expect(page.Locator("#name-error")).Not.ToBeEmptyAsync();
+            await Expect(page.Locator("#save")).ToBeFocusedAsync();
+            Assert.Equal("Stored", (await Tug.Find(tug.Id, Token)).Name);
+        });
+
+        await session.StepAsync("the corrected name loses its message and one press saves it", async () =>
+        {
+            await page.Locator("#name").FillAsync("Mine");
+            await page.ClickAsync("#save");
+
+            await Expect(page.Locator("#saves")).ToHaveTextAsync("1");
+            await Expect(page.Locator("#name-error")).ToBeEmptyAsync();
+            Assert.Equal("Mine", (await Tug.Find(tug.Id, Token)).Name);
+        });
     }
 
     [Fact]

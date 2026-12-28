@@ -768,15 +768,7 @@ public sealed partial class OperationGenerator
                     .AppendLine(", _ => false });");
             }
 
-            var locked = operation.Parameters.Select(static p => HeldField(p)!).Where(static f => f.Locked is not null).ToList();
-            if (locked.Count > 0)
-            {
-                s.Append("        ").Append(ValidationFqn).Append(".RegisterReadOnlyFields(typeof(").Append(input).Append("), static property => property switch { ")
-                    .Append(string.Join(", ", locked.Select(f => SymbolDisplay.FormatLiteral(f.Property, quote: true) + " => !global::Rask.Data.GeneratedOperations.Admits(" +
-                                                                 OperationsClass(aggregate) + "." + f.Locked + ")")))
-                    .AppendLine(", _ => false });");
-            }
-
+            AppendReadOnlyRegistration(s, aggregate, operation, input);
             s.Append("        ").Append(ValidationFqn).Append(".RegisterStoreRules(typeof(").Append(input).Append("), static _ => new ")
                 .Append(SharesInput(aggregate, operation) ? "Input" : operation.Name).AppendLine("Rules());");
             var clearable = operation.Parameters.Select(static p => HeldField(p)!).Where(static f => f.Clearable).ToList();
@@ -795,6 +787,19 @@ public sealed partial class OperationGenerator
 
         s.AppendLine("    }");
         s.AppendLine();
+    }
+
+    // The members under an [Authorize] of their own: shown read-only to whom it does not admit, whose save keeps what is stored.
+    private static void AppendReadOnlyRegistration(StringBuilder s, OperatedAggregate aggregate, Operation operation, string model)
+    {
+        var locked = operation.Parameters.Select(static p => HeldField(p)!).Where(static f => f.Locked is not null).ToList();
+        if (locked.Count > 0)
+        {
+            s.Append("        ").Append(ValidationFqn).Append(".RegisterReadOnlyFields(typeof(").Append(model).Append("), static property => property switch { ")
+                .Append(string.Join(", ", locked.Select(f => SymbolDisplay.FormatLiteral(f.Property, quote: true) + " => !global::Rask.Data.GeneratedOperations.Admits(" +
+                                                             OperationsClass(aggregate) + "." + f.Locked + ")")))
+                .AppendLine(", _ => false });");
+        }
     }
 
     // A value object of several values that may be absent: nothing in its group is required until one is filled.

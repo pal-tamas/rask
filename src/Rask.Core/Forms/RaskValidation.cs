@@ -22,6 +22,7 @@ public static class RaskValidation
     private static readonly ConcurrentDictionary<Type, Func<string, string?>> Clearing = new();
     private static readonly ConcurrentDictionary<Type, Func<string, bool>> Hidden = new();
     private static readonly ConcurrentDictionary<Type, Func<string, bool>> Locked = new();
+    private static readonly ConcurrentDictionary<Type, Func<bool>> Admissions = new();
 
     /// <summary>
     ///     Registers the rules the properties of one model type carry in their own types — a value object's
@@ -320,6 +321,26 @@ public static class RaskValidation
         ArgumentNullException.ThrowIfNull(isReadOnly);
         Locked[modelType] = isReadOnly;
     }
+
+    /// <summary>
+    ///     Registers, for an entry's request, who may run the entry: a form over the request is drawn with every control
+    ///     disabled, the submit among them, for a user the entry's <c>[Authorize]</c> does not admit. Called by generated
+    ///     code, from a <c>[ModuleInitializer]</c>.
+    /// </summary>
+    /// <param name="modelType">The request's type.</param>
+    /// <param name="admits">
+    ///     Whether the work in flight may run the entry. Asked on every render — who is signed in changes — so it answers
+    ///     quickly and may be asked from any thread.
+    /// </param>
+    public static void RegisterAdmission(Type modelType, Func<bool> admits)
+    {
+        ArgumentNullException.ThrowIfNull(modelType);
+        ArgumentNullException.ThrowIfNull(admits);
+        Admissions[modelType] = admits;
+    }
+
+    // Whether a form over the model may be filled in by the work in flight (RegisterAdmission): anyone, where nothing says who.
+    internal static bool Admits(Type modelType) => !Admissions.TryGetValue(modelType, out var admits) || admits();
 
     // Whether the field a control is bound to is read-only for the work in flight (RegisterReadOnlyFields).
     internal static bool IsReadOnly(ExpressionAccessor.Accessor bound) =>

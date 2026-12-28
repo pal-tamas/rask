@@ -21010,6 +21010,7 @@ Rask.Values.ChangeKind.Set = 2 -> Rask.Values.ChangeKind
 static Rask.Values.Change<T>.Clear.get -> Rask.Values.Change<T>
 static Rask.Values.Change<T>.Keep.get -> Rask.Values.Change<T>
 static Rask.Values.Change<T>.Set(T value) -> Rask.Values.Change<T>
+static Rask.Core.Forms.RaskValidation.RegisterAdmission(System.Type! modelType, System.Func<bool>! admits) -> void
 static Rask.Core.Forms.RaskValidation.RegisterClearing(System.Type! modelType, System.Func<string!, string?>! clearedBy) -> void
 Rask.Core.Globalization.RaskString.ChangeClear = 280 -> Rask.Core.Globalization.RaskString
 ~override Rask.Values.Change<T>.Equals(object obj) -> bool

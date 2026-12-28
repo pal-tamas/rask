@@ -30,6 +30,10 @@ public sealed partial class Deckhand : Aggregate<int>
 
     public static Task<Deckhand> Create(CreateRequest r) => Create<Deckhand>(r);
     public void Update(UpdateRequest r) => base.Update(r);
+
+    /// <summary>A step only a bosun takes.</summary>
+    [Authorize(Roles = "Bosun")]
+    public void Post(int watch) => Watch = watch;
 }
 
 /// <summary>The deckhands' list, its editor drawing both fields.</summary>
