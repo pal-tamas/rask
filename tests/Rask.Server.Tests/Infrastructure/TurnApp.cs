@@ -25,7 +25,7 @@ public sealed partial class TurnApp(TurnBoard board) : Component
             P.Id("pair")[$"left {_left} right {_right}."],
             P.Id("asked")[$"asked {_asked}."],
             Button.Id("both").OnClick(BothAsync)["both"],
-            Button.Id("block").OnClick(BlockAsync)["block"],
+            Button.Id("block").OnClick(BlockAsync)["block"]
         ];
     }
 
