@@ -24,6 +24,7 @@ namespace Rask.Server.E2E.Tests;
 ///     browser shows what a re-read does to them then. What an entry saves and refuses is <c>RequestSavedElsewhereTests</c>'
 ///     and, over every database, <c>StaleFormParityTests</c>'.
 /// </remarks>
+[Collection(OneDatabaseCollection.Name)]
 public sealed class RequestFormSavedElsewhereTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>, IAsyncLifetime
 {
     private const string ToastDialog = "[data-ui-toast] [data-ui-toast-dialog]";

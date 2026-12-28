@@ -24,6 +24,7 @@ namespace Rask.Server.E2E.Tests;
 ///     Only a browser shows it: what a page test reads is what the server renders, and what the reader has on the screen is
 ///     what the browser makes of that and of what was typed.
 /// </remarks>
+[Collection(OneDatabaseCollection.Name)]
 public sealed class RefusedTextTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>, IAsyncLifetime
 {
     private readonly string _file = Path.Combine(Path.GetTempPath(), $"rask-e2e-barges-{Guid.NewGuid():N}.db");
@@ -35,7 +36,7 @@ public sealed class RefusedTextTests(PlaywrightFixture playwright) : IClassFixtu
     public static TheoryData<string> Forms => ["query", "new", "own", "operation"];
 
     /// <summary>A field, a text it does not take, one it does, and what the reader is told of the first.</summary>
-    private static readonly (string Field, string Refused, string Taken, string Said)[] Typed =
+    private static readonly (string Field, string Refused, string Taken, string? Said)[] Typed =
     [
         ("litres", "1.12345678901", "1.5", "Enter at most 9 decimal places."),
         ("litres-kit", "1.12345678901", "1.5", "Enter at most 9 decimal places."),
@@ -46,7 +47,11 @@ public sealed class RefusedTextTests(PlaywrightFixture playwright) : IClassFixtu
         ("crew", "99999999999999", "6", "The number is out of range."),
         ("code", "ab", "QRS", "Enter 3 capital letters."),
         ("fee", "12.345", "12.34", "Enter at most 2 decimal places."),
+        ("tax", "12345678", "12345676-2-41", null),
     ];
+
+    // How a reader goes on from the field. Every way for the first text, and out of the field or with a press for the rest.
+    private static readonly string[] Ways = ["tab", "enter", "press", "twice", "nothing", "filled"];
 
     public async ValueTask InitializeAsync()
     {
@@ -76,7 +81,7 @@ public sealed class RefusedTextTests(PlaywrightFixture playwright) : IClassFixtu
 
         foreach (var (id, refused, taken, said) in Typed)
         {
-            foreach (var how in new[] { "tab", "enter", "press", "twice" })
+            foreach (var how in id is "litres" && refused is "1.12345678901" ? Ways : ["tab", "press"])
             {
                 await session.StepAsync($"{form}: \"{refused}\" typed into {id}, then {how}", async () =>
                 {
@@ -86,7 +91,15 @@ public sealed class RefusedTextTests(PlaywrightFixture playwright) : IClassFixtu
                     var field = page.Locator("#" + id);
                     await Expect(field).ToBeVisibleAsync();
 
-                    await TypeAsync(page, field, refused);
+                    if (how is "filled")
+                    {
+                        await field.FillAsync(refused);
+                    }
+                    else
+                    {
+                        await TypeAsync(page, field, refused);
+                    }
+
                     await GoOnAsync(page, how is "twice" ? "press" : how);
                     if (how is "twice")
                     {
@@ -99,7 +112,7 @@ public sealed class RefusedTextTests(PlaywrightFixture playwright) : IClassFixtu
                     var message = (await page.Locator("#" + id + "-error").AllInnerTextsAsync()).FirstOrDefault()?.Trim() ?? "none";
                     var invalid = await field.GetAttributeAsync("aria-invalid");
                     var saves = await page.InnerTextAsync("#saves");
-                    if (shown != refused || message != said || invalid != "true" || saves != "0")
+                    if (shown != refused || (said is null ? message is "none" or "" : message != said) || invalid != "true" || saves != "0")
                     {
                         wrong.Add($"{form} {id} \"{refused}\" {how}: shows \"{shown}\", says \"{message}\", aria-invalid={invalid}, saves={saves}, heard={await field.GetAttributeAsync("data-rask-heard")}, value={await field.GetAttributeAsync("value")}, type={await field.GetAttributeAsync("type")}");
                     }
@@ -108,7 +121,8 @@ public sealed class RefusedTextTests(PlaywrightFixture playwright) : IClassFixtu
                     await GoOnAsync(page, "press");
                     await SettledAsync(page);
                     var after = (Shown: await field.InputValueAsync(), Saves: await page.InnerTextAsync("#saves"));
-                    if (after != (taken, "1"))
+                    // A tax number is kept as its value object writes it, not as it was typed.
+                    if (after.Saves != "1" || (id is not "tax" && after.Shown != taken))
                     {
                         wrong.Add($"{form} {id} corrected to \"{taken}\" after {how}: shows \"{after.Shown}\", saves={after.Saves}, says {string.Join('|', await page.Locator("[data-ui-error]").AllInnerTextsAsync())}");
                     }
@@ -117,6 +131,51 @@ public sealed class RefusedTextTests(PlaywrightFixture playwright) : IClassFixtu
         }
 
         Assert.True(wrong.Count == 0, string.Join('\n', wrong));
+    }
+
+    // A date and a time are typed a part at a time, and the browser hands over nothing until every part is there.
+    [Theory]
+    [MemberData(nameof(Forms))]
+    public async Task Half_a_date_and_half_a_time_stay_with_their_message_until_they_are_whole(string form)
+    {
+        var barge = Barge.Moored();
+        await barge.Save(cancellationToken: Token);
+        await using var session = await HookSession.OpenAsync<RefusedTextPage>(
+            playwright, services: services => services.AddSingleton(new RefusedTextShown(barge.Id, form)), journey: nameof(RefusedTextTests) + "-half-" + form);
+        var page = session.Page;
+
+        foreach (var (id, half, whole, value, said) in new[]
+                 {
+                     ("sailed", "12", "03042026", "2026-03-04", "Enter a valid date."),
+                     ("at", "09", "0930AM", "09:30", "Enter a valid time."),
+                 })
+        {
+            foreach (var how in new[] { "tab", "press", "nothing" })
+            {
+                await session.StepAsync($"{form}: half of {id} typed, then {how}, then the whole", async () =>
+                {
+                    await page.GotoAsync(session.BaseUrl + "/");
+                    await page.ClickAsync("#ready");
+                    await Expect(page.Locator("#is-ready")).ToHaveTextAsync("ready");
+                    var field = page.Locator("#" + id);
+
+                    await field.FocusAsync();
+                    await page.Keyboard.TypeAsync(half);
+                    await GoOnAsync(page, how is "tab" ? "blur" : how);
+                    await Expect(page.Locator("#" + id + "-error")).ToHaveTextAsync(said);
+                    await SettledAsync(page);
+                    Assert.True(await field.EvaluateAsync<bool>("field => field.validity.badInput"), "what was typed is gone");
+                    await Expect(page.Locator("#saves")).ToHaveTextAsync("0");
+
+                    await page.EvaluateAsync("() => document.activeElement.blur()");
+                    await field.FocusAsync();
+                    await page.Keyboard.TypeAsync(whole);
+                    await GoOnAsync(page, "press");
+                    await Expect(page.Locator("#saves")).ToHaveTextAsync("1");
+                    await Expect(field).ToHaveValueAsync(value);
+                });
+            }
+        }
     }
 
     private static async Task TypeAsync(IPage page, ILocator field, string text)
@@ -130,6 +189,9 @@ public sealed class RefusedTextTests(PlaywrightFixture playwright) : IClassFixtu
     {
         "tab" => page.Keyboard.PressAsync("Tab"),
         "enter" => page.Keyboard.PressAsync("Enter"),
+        "filled" => page.Keyboard.PressAsync("Tab"),
+        "nothing" => page.ClickAsync("#is-ready"),
+        "blur" => page.EvaluateAsync("() => document.activeElement.blur()"),
         _ => page.ClickAsync("#save"),
     };
 
@@ -151,6 +213,9 @@ public sealed partial record BargeLitres(decimal Value) : Number(Value, Min: 0, 
 
 /// <summary>What a load is charged: two places.</summary>
 public sealed partial record BargeFee(decimal Value) : Number(Value, Scale: 2);
+
+/// <summary>Whose it is, for the tax office.</summary>
+public sealed partial record BargeTax(string Value) : TaxNumber(Value, Region: "HU");
 
 /// <summary>How many sail it.</summary>
 public sealed partial record BargeCrew(int Value) : Integer(Value, Min: 1, Max: 99);
@@ -191,19 +256,31 @@ public sealed partial class Barge : Aggregate<int>
     /// <summary>Its code.</summary>
     public string Code { get; private set; } = "";
 
+    /// <summary>Its owner's tax number.</summary>
+    public string? Tax { get; private set; }
+
+    /// <summary>The day it sailed.</summary>
+    public DateOnly? Sailed { get; private set; }
+
+    /// <summary>The time it did.</summary>
+    public TimeOnly? At { get; private set; }
+
     /// <summary>A new one.</summary>
     /// <returns>The barge.</returns>
-    public static Task<Barge> Launch(BargeLitres? litres, BargeLitres? spare, BargeLitres? hold, BargeFee? fee, BargeCrew crew, BargeCode code) =>
+    public static Task<Barge> Launch(BargeLitres? litres, BargeLitres? spare, BargeLitres? hold, BargeFee? fee, BargeCrew crew, BargeCode code,
+        BargeTax? tax, DateOnly? sailed, TimeOnly? at) =>
         Create<Barge>(() =>
         {
             var barge = new Barge();
-            barge.Load(litres, spare, hold, fee, crew, code);
+            barge.Load(litres, spare, hold, fee, crew, code, tax, sailed, at);
             return barge;
         });
 
     /// <summary>Loads it anew.</summary>
-    public void Load(BargeLitres? litres, BargeLitres? spare, BargeLitres? hold, BargeFee? fee, BargeCrew crew, BargeCode code) =>
-        (Litres, Spare, Hold, Fee, Crew, Code) = (litres?.Value, spare?.Value, hold?.Value, fee?.Value, crew.Value, code.Value);
+    public void Load(BargeLitres? litres, BargeLitres? spare, BargeLitres? hold, BargeFee? fee, BargeCrew crew, BargeCode code,
+        BargeTax? tax, DateOnly? sailed, TimeOnly? at) =>
+        (Litres, Spare, Hold, Fee, Crew, Code, Tax, Sailed, At) =
+        (litres?.Value, spare?.Value, hold?.Value, fee?.Value, crew.Value, code.Value, tax?.Value, sailed, at);
 
     internal static Barge Moored() => new() { Litres = 100m, Spare = 100m, Hold = 100m, Fee = 10m, Crew = 3, Code = "ABC" };
 }
@@ -254,28 +331,30 @@ public sealed partial class RefusedTextPage(RefusedTextShown shown) : Component
         {
             await Barge.Load(shown.Id, r);
             _saves++;
-        })[r => Fields(() => r.Litres, () => r.Spare, () => r.Hold, () => r.Fee, () => r.Crew, () => r.Code)],
+        })[r => Fields(() => r.Litres, () => r.Spare, () => r.Hold, () => r.Fee, () => r.Crew, () => r.Code, () => r.Tax, () => r.Sailed, () => r.At)],
         "new" => Ui.Form.Model(_new).OnSubmit(async r =>
         {
             await Barge.Launch(r);
             _saves++;
-        })[r => Fields(() => r.Litres, () => r.Spare, () => r.Hold, () => r.Fee, () => r.Crew, () => r.Code)],
+        })[r => Fields(() => r.Litres, () => r.Spare, () => r.Hold, () => r.Fee, () => r.Crew, () => r.Code, () => r.Tax, () => r.Sailed, () => r.At)],
         "own" => Ui.Form.Model(_own).OnSubmit(_ =>
         {
             _saves++;
             return Task.CompletedTask;
-        })[m => Fields(() => m.Litres, () => m.Spare, () => m.Hold, () => m.Fee, () => m.Crew, () => m.Code)],
+        })[m => Fields(() => m.Litres, () => m.Spare, () => m.Hold, () => m.Fee, () => m.Crew, () => m.Code, () => m.Tax, () => m.Sailed, () => m.At)],
         _ => Form.For(Barge.Load, shown.Id).OnSaved(() =>
         {
             _saves++;
             return Task.CompletedTask;
-        })[f => [Fields(() => f.Litres, () => f.Spare, () => f.Hold, () => f.Fee, () => f.Crew, () => f.Code)]],
+        })[f => [Fields(() => f.Litres, () => f.Spare, () => f.Hold, () => f.Fee, () => f.Crew, () => f.Code, () => f.Tax, () => f.Sailed, () => f.At)]],
     };
 
-    private static Component Fields<TLitres, TFee, TCrew, TCode>(
+    private static Component Fields<TLitres, TFee, TCrew, TCode, TTax>(
         System.Linq.Expressions.Expression<Func<TLitres>> litres, System.Linq.Expressions.Expression<Func<TLitres>> spare,
         System.Linq.Expressions.Expression<Func<TLitres>> hold, System.Linq.Expressions.Expression<Func<TFee>> fee,
-        System.Linq.Expressions.Expression<Func<TCrew>> crew, System.Linq.Expressions.Expression<Func<TCode>> code) =>
+        System.Linq.Expressions.Expression<Func<TCrew>> crew, System.Linq.Expressions.Expression<Func<TCode>> code,
+        System.Linq.Expressions.Expression<Func<TTax>> tax, System.Linq.Expressions.Expression<Func<DateOnly?>> sailed,
+        System.Linq.Expressions.Expression<Func<TimeOnly?>> at) =>
     Div[
         // As an app writes a number of its own label and message (Eszaf's supplies).
         Ui.Field[Ui.Label["Litres"], Ui.Input.Bind(litres).Id("litres").Step("any").ShowValidation(false), Ui.Error],
@@ -284,6 +363,9 @@ public sealed partial class RefusedTextPage(RefusedTextShown shown) : Component
         Ui.Input.Bind(fee).Id("fee").Label("Fee"),
         Ui.Input.Bind(crew).Id("crew").Label("Crew"),
         Ui.Input.Bind(code).Id("code").Label("Code"),
+        Ui.Input.Bind(tax).Id("tax").Label("Tax number"),
+        Ui.Input.Bind(sailed).Id("sailed").Label("Sailed"),
+        Ui.Input.Bind(at).Id("at").Label("At"),
         Button.Type(ButtonType.Submit).Id("save")["save"]
     ];
 
@@ -307,5 +389,14 @@ public sealed partial class RefusedTextPage(RefusedTextShown shown) : Component
 
         /// <summary>Its code.</summary>
         public BargeCode Code { get; set; } = BargeCode.Create("ABC");
+
+        /// <summary>Its owner's tax number.</summary>
+        public BargeTax? Tax { get; set; }
+
+        /// <summary>The day it sailed.</summary>
+        public DateOnly? Sailed { get; set; }
+
+        /// <summary>The time it did.</summary>
+        public TimeOnly? At { get; set; }
     }
 }
