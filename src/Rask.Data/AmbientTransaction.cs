@@ -31,10 +31,13 @@ internal sealed class AmbientTransaction
     private readonly List<Func<Task>> _afterCommit = [];
     private readonly List<Func<Task>> _onRollback = [];
     private readonly List<AdmittedContext> _admitted = [];
+    private readonly List<Action<bool>> _onceOver;
     private bool _ended;
 
-    private AmbientTransaction(DbContext owner, DbTransaction transaction, IsolationLevel? isolation, string? manyAggregates)
+    private AmbientTransaction(
+        DbContext owner, DbTransaction transaction, IsolationLevel? isolation, string? manyAggregates, List<Action<bool>> onceOver)
     {
+        _onceOver = onceOver;
         _connection = owner.Database.GetDbConnection();
         _connectionString = owner.Database.GetConnectionString();
         _transaction = transaction;
@@ -92,13 +95,19 @@ internal sealed class AmbientTransaction
     {
         LiveEvents.DeferUntilCommit = DeferUntilCommit;
         SpawnedWork.Leave = Leave;
+        SpawnedWork.InProgress = static () => Current is not null;
+        SpawnedWork.Keep = Keep;
     }
 
-    /// <summary>Makes <paramref name="transaction" /> the one every context in this flow joins, until disposed.</summary>
+    /// <summary>
+    ///     Makes <paramref name="transaction" /> the one every context in this flow joins, until disposed. What waits for its
+    ///     end, however it ends, is kept in <paramref name="onceOver" />, for whoever opened it to run.
+    /// </summary>
     internal static Scope Enter(
-        DbContext owner, IDbContextTransaction transaction, IsolationLevel? isolation, string? manyAggregates = null)
+        DbContext owner, IDbContextTransaction transaction, IsolationLevel? isolation, string? manyAggregates = null,
+        List<Action<bool>>? onceOver = null)
     {
-        var entered = new AmbientTransaction(owner, transaction.GetDbTransaction(), isolation, manyAggregates);
+        var entered = new AmbientTransaction(owner, transaction.GetDbTransaction(), isolation, manyAggregates, onceOver ?? []);
 
         // A test's Db.Record() hears of the transaction once it commits, with what it wrote.
         if (TransactionRecording.Current is { } recording)
@@ -125,6 +134,29 @@ internal sealed class AmbientTransaction
     ///     transaction is alive, or when there is none.
     /// </summary>
     internal static IDisposable? LeaveIfEnded() => HasEnded ? new Left(Open.Value) : null;
+
+    private static bool Keep(Action<bool> work)
+    {
+        if (Current is not { } open)
+        {
+            return false;
+        }
+
+        open._onceOver.Add(work);
+        return true;
+    }
+
+    /// <summary>Runs what waited for a transaction's end, now that it has: the last first, so what it takes back is taken back in order.</summary>
+    internal static void Over(List<Action<bool>> onceOver, bool committed)
+    {
+        Action<bool>[] waited = [.. onceOver];
+        onceOver.Clear();
+        Array.Reverse(waited);
+        foreach (var work in waited)
+        {
+            work(committed);
+        }
+    }
 
     private static bool DeferUntilCommit(Func<Task> work)
     {

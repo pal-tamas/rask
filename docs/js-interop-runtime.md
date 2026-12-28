@@ -337,7 +337,8 @@ now:
   waiting on it stops waiting, and the person is told in a toast: *This changed meanwhile.* (Hungarian:
   *Közben megváltozott.*; the `HandlerChangedMeanwhile` string, [localization](localization.md)). The second click
   of a double click on a row that the first click removed does nothing but say so. An event the browser raised by
-  itself — a toast's time running out — runs nothing just the same, and says nothing.
+  itself — a toast's time running out — runs nothing just the same, and says nothing; so does a press on a close
+  control (`data-rask-dismiss`) whose toast or panel has left by then, as it is closed.
 
 "The same handler" is the same lambda or method of the same component, rendered for **the same keyed item**: the
 `Key` of the nearest keyed element, fragment or provider around it (and the keys around that one). A press on row

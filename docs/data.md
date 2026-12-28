@@ -2118,7 +2118,14 @@ that shows 5 is refused. Nothing is copied as the page renders; the rows are sea
   list. Nothing reaches the app to catch: no `try`/`catch` around the entry. On no page it stays the `NotFound` (404)
   it always was.
 - **The page's own save** is remembered (the last 256 per page) until it shows that version or a later one: a second
-  click before the list has read the first save again is not refused.
+  click before the list has read the first save again is not refused. One rolled back with its transaction is forgotten.
+- **Inside a `Db.Transaction` of yours** a refusal refuses there, and what it does to the page — the queries read again,
+  the next press's version — waits until the outermost transaction has ended: rolled back by the refusal, or committed
+  because your code caught it. A read beside an open transaction would wait for the rows it has locked. A delete is judged by
+  a read inside the transaction, so a version that moved alone still deletes on the first press; the write itself is tried
+  once, not again. A save landing between that read and the write is therefore told even when nothing shown changed, and
+  the reader's next press deletes. An entry called with a request read by the page behaves the same. To have it tried
+  again unseen, call the entry outside a transaction.
 - **A version the call gives wins**: `Supply.Close(id, version)` is checked against that one, as it always was.
 - **A projected row with no `Version`** shows no version, so a write keyed by it is unchecked: the compiler says so
   ([RASK378](diagnostics.md#rask378), with a quick-fix that carries `Version` in the projection). So does a projection

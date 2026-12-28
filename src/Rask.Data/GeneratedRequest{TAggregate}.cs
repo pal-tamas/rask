@@ -112,7 +112,7 @@ public sealed class GeneratedRequest<[DynamicallyAccessedMembers(DataTrimming.En
                     throw;
                 }
 
-                MoveOn(key, stored, alone);
+                SpawnedWork.OnceOver(_ => MoveOn(key, stored, alone));
                 page.Refused(typeof(TAggregate), key, VersionOf(stored));
                 throw ChangedMeanwhile.Reread(stale);
             }
@@ -163,7 +163,16 @@ public sealed class GeneratedRequest<[DynamicallyAccessedMembers(DataTrimming.En
         }
         else
         {
+            var before = RequestReading.Of(_request);
             RequestReading.Forget(_request);
+            SpawnedWork.OnceOver(over =>
+            {
+                // Rolled back with the transaction it was saved in: the request is what it was before the save.
+                if (!over && before is not null)
+                {
+                    RequestReading.Remember(_request, before);
+                }
+            });
         }
     }
 }

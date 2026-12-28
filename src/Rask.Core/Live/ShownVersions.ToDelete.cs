@@ -155,11 +155,11 @@ internal sealed partial class ShownVersions
         var shown = StoredFields.OfRow(drawn.Row, drawn.Whole);
         return new ShownPlace(drawn.Version, async (_, version) =>
         {
-            await ReadAgain(query, () => Now()?.Version >= version).ConfigureAwait(false);
-            return Now() is { } now && now.Version >= version && StoredFields.OfRow(now.Row, now.Whole).ShowsAs(shown);
+            var held = await ReadAgain(query, data => Row(data)?.Version >= version).ConfigureAwait(false);
+            return Row(held) is { } now && now.Version >= version && StoredFields.OfRow(now.Row, now.Whole).ShowsAs(shown);
         });
 
-        ShownScan.ShownRow? Now() => ShownScan.FindRow(query.Held, aggregate, face, key, projected);
+        ShownScan.ShownRow? Row(object? data) => ShownScan.FindRow(data, aggregate, face, key, projected);
     }
 
     /// <summary>
@@ -178,8 +178,8 @@ internal sealed partial class ShownVersions
         RequestReading? stored = null;
         return new ShownPlace(reading.Version, async (_, version) =>
         {
-            await ReadAgain(query, () => Now()?.Version >= version).ConfigureAwait(false);
-            stored = Now() is { } now && now.Version >= version ? now : null;
+            var held = await ReadAgain(query, data => Read(data)?.Version >= version).ConfigureAwait(false);
+            stored = Read(held) is { } now && now.Version >= version ? now : null;
             return stored is not null && stored.Fields.ShowsAs(reading.Fields) && reading.Fields.GivesAs(StoredFields.Of(form)!);
         })
         {
@@ -193,19 +193,28 @@ internal sealed partial class ShownVersions
             },
         };
 
-        RequestReading? Now() => query.Held is { } held ? RequestReading.Of(held) : null;
+        static RequestReading? Read(object? data) => data is null ? null : RequestReading.Of(data);
     }
 
     private static ShownNote? NoteIn(IReadOnlyList<ShownNote>? notes, Type aggregate, object key) =>
         notes?.Where(note => note.Is(aggregate, key)).Select(static note => (ShownNote?)note).LastOrDefault();
 
-    // A read already on its way may have begun before the save it is asked about: it is waited for, and read once more.
-    private static async Task ReadAgain(ILiveQuery query, Func<bool> isCurrent)
+    // What the query reads now. A read already on its way may have begun before the save it is asked about: it is waited
+    // for, and read once more. Inside a transaction of the app's own it is read as part of that, and the page is left as
+    // it is: a read beside it would wait for the rows it locked.
+    private static async Task<object?> ReadAgain(ILiveQuery query, Func<object?, bool> isCurrent)
     {
+        if (SpawnedWork.InProgress?.Invoke() == true)
+        {
+            return await query.ReadHere().ConfigureAwait(false);
+        }
+
         await query.Reload().ConfigureAwait(false);
-        if (!isCurrent())
+        if (!isCurrent(query.Held))
         {
             await query.Reload().ConfigureAwait(false);
         }
+
+        return query.Held;
     }
 }

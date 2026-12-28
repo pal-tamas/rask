@@ -145,20 +145,22 @@ public sealed class ShownWritesTests : IDisposable
         Assert.Null(await Galleon.FindOrDefault(id, Token));
     }
 
-    [Fact]
-    public async Task A_delete_in_a_transaction_of_the_page_is_not_made_again_there_and_tells_the_reader()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_delete_in_a_transaction_of_the_page_goes_when_nothing_shown_changed_and_tells_the_reader_when_something_did(bool stillShows)
     {
         await using var database = await StartDatabaseAsync();
         using var signedIn = Current.UsePrincipal(Quartermaster());
         var id = await Made();
-        var page = ShownPage.Showing(id, new RowVersion(1), stillShows: static _ => true);
+        var page = ShownPage.Showing(id, new RowVersion(1), _ => stillShows);
         await Galleon.Arm(id, 9, Token);
 
-        var refused = await Assert.ThrowsAsync<Stale>(() => OnPage(page, () => Db.Transaction(() => Galleon.Delete(id, Token))));
+        var refused = await Record.ExceptionAsync(() => OnPage(page, () => Db.Transaction(() => Galleon.Delete(id, Token))));
 
-        Assert.True(refused.Reread);
-        Assert.Equal(1, page.Tellings);
-        Assert.NotNull(await Galleon.FindOrDefault(id, Token));
+        Assert.Equal(stillShows ? null : true, (refused as Stale)?.Reread);
+        Assert.Equal(stillShows ? 0 : 1, page.Tellings);
+        Assert.Equal(stillShows, await Galleon.FindOrDefault(id, Token) is null);
     }
 
     [Fact]

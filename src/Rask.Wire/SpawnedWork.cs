@@ -27,6 +27,30 @@ internal static class SpawnedWork
     internal static Func<IDisposable?>? Leave { get; set; }
 
     /// <summary>
+    ///     Keeps the given work until the unit of work in progress — the outermost one — has ended, and then runs it, told
+    ///     whether it was committed; false, keeping nothing, when there is none. Set by Rask.Data.
+    /// </summary>
+    internal static Func<Action<bool>, bool>? Keep { get; set; }
+
+    /// <summary>Whether the flow is in a unit of work. Set by Rask.Data.</summary>
+    internal static Func<bool>? InProgress { get; set; }
+
+    /// <summary>
+    ///     Runs <paramref name="work" /> once the unit of work in progress has ended, committed or rolled back — at once when
+    ///     there is none. What a refusal does to a page is such work: it reads the page's rows again beside the transaction,
+    ///     and a read there waits for the rows the transaction locked — on SQLite in memory it held the very thread that
+    ///     was to roll it back (TA, 2026-12-28).
+    /// </summary>
+    /// <param name="work">What to run; true when the unit of work was committed, or there was none.</param>
+    internal static void OnceOver(Action<bool> work)
+    {
+        if (Keep?.Invoke(work) != true)
+        {
+            work(true);
+        }
+    }
+
+    /// <summary>
     ///     Who the work in flight is done for — the explicit tenant scope (<c>Tenant.Use</c>, <c>Tenant.Across</c>,
     ///     <c>Tenant.None</c>), <c>Current.UseUser</c> and <c>Current.UsePrincipal</c> — as an opaque value
     ///     <see cref="ActAs" /> puts back; null when none is open. Set by Rask.Data.

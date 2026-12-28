@@ -215,6 +215,29 @@ public sealed class RequestSavedElsewhereTests : IDisposable
         Assert.Equal([(id, (RowVersion?)null), (id, null)], page.Refusals);
     }
 
+    [Fact]
+    public async Task A_refusal_caught_inside_the_apps_transaction_moves_the_request_on_only_once_the_rest_is_committed()
+    {
+        await using var database = await StartDatabaseAsync();
+        var schooner = await Schooner.Create(new Schooner.CreateRequest { Name = "Bluenose", Masts = 2 });
+        var page = ShownPage.Showing();
+        var request = await Schooner.UpdateRequest.Of(schooner.Id, Token);
+        await Renamed(schooner.Id, "Bowdoin");
+        request.Name = "Mine";
+        RowVersion? inside = null;
+
+        await OnPage(page, () => Db.Transaction(async () =>
+        {
+            await Assert.ThrowsAsync<Stale>(() => Schooner.Update(schooner.Id, request, Token));
+            inside = request.Version;
+        }));
+        var after = request.Version;
+        await OnPage(page, () => Schooner.Update(schooner.Id, request, Token));
+
+        Assert.Equal((new RowVersion(1), new RowVersion(2)), (inside, after));
+        Assert.Equal("Mine", (await database.Load<Schooner>(schooner.Id, Token))!.Name);
+    }
+
     private static async Task Renamed(Guid id, string name)
     {
         var request = await Schooner.UpdateRequest.Of(id, Token);

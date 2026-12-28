@@ -22,6 +22,12 @@ internal interface ILiveQuery
     Task Reload();
 
     /// <summary>
+    ///     What its read brings now, read in the caller's flow — inside the transaction in progress there — and handed to
+    ///     the caller alone: nothing the page shows or knows changes. Null when the read failed.
+    /// </summary>
+    Task<object?> ReadHere() => Task.FromResult(Held);
+
+    /// <summary>
     ///     An event it reads again on (<c>.On&lt;E&gt;()</c>) reached its session at <paramref name="at" />: it reads again
     ///     unless what it holds was read since — a result its tenant's sessions share, outdated when the event was published,
     ///     is read once for them all.

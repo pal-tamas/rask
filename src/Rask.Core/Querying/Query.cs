@@ -216,6 +216,23 @@ public sealed class Query<T> : IQueryState, ILiveQuery
 
     object? ILiveQuery.Held => _cell.HasData ? _cell.Data : null;
 
+    [System.Diagnostics.CodeAnalysis.SuppressMessage(
+        "Design",
+        "CA1031:Do not catch general exception types",
+        Justification = "Asked only whether the page would still show the same: a read that fails cannot say so.")]
+    async Task<object?> ILiveQuery.ReadHere()
+    {
+        using var page = PageReads.None();
+        try
+        {
+            return await _read(_owner.LifetimeTokenInternal).ConfigureAwait(false);
+        }
+        catch (Exception)
+        {
+            return null;
+        }
+    }
+
     IReadOnlyList<ShownNote>? ILiveQuery.Notes => _notes;
 
     IReadOnlyList<Type>? ILiveQuery.Reads => _site.Reads;

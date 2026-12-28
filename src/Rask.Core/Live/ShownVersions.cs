@@ -80,21 +80,53 @@ internal sealed partial class ShownVersions
         return WithOwnWrites(aggregate, key, found?.Version);
     }
 
-    /// <summary>The page's own write committed the aggregate at <paramref name="version" />.</summary>
+    /// <summary>
+    ///     The page's own write saved the aggregate at <paramref name="version" />: known at once, for the writes after it in
+    ///     one transaction, and known no more when that transaction rolls back.
+    /// </summary>
     internal void Saved(Type aggregate, object key, RowVersion version)
+    {
+        (RowVersion Version, StoredFields? Told)? before;
+        lock (_gate)
+        {
+            before = _own.TryGetValue((aggregate, key), out var known) ? known : null;
+            Own(aggregate, key, version);
+        }
+
+        SpawnedWork.OnceOver(committed =>
+        {
+            if (!committed)
+            {
+                TakeBack(aggregate, key, before);
+            }
+        });
+    }
+
+    private void TakeBack(Type aggregate, object key, (RowVersion Version, StoredFields? Told)? before)
     {
         lock (_gate)
         {
-            Own(aggregate, key, version);
+            if (before is { } known)
+            {
+                Own(aggregate, key, known.Version, known.Told);
+            }
+            else
+            {
+                _own.Remove((aggregate, key));
+            }
         }
     }
 
     /// <summary>
     ///     A write checked against what the page showed was refused: every query of the page reading the aggregate reads it
     ///     again, its next try is checked against <paramref name="current" />, and the components that loaded it by hand
-    ///     are kept for the reader's reload.
+    ///     are kept for the reader's reload. Refused inside a transaction of the app's own, all of it waits for that
+    ///     transaction's end (<see cref="SpawnedWork.OnceOver" />).
     /// </summary>
-    internal void Refused(Component on, Type aggregate, object key, RowVersion? current, StoredFields? told = null)
+    internal void Refused(Component on, Type aggregate, object key, RowVersion? current, StoredFields? told = null) =>
+        SpawnedWork.OnceOver(_ => RefusedNow(on, aggregate, key, current, told));
+
+    private void RefusedNow(Component on, Type aggregate, object key, RowVersion? current, StoredFields? told)
     {
         var handle = PageOf(on);
         List<Component> loaded = [];

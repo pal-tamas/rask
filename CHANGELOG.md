@@ -1141,6 +1141,14 @@ them until tagged releases begin.
   `ConfirmLeaveLeave` read "Elveti a módosításokat?", "Mégse" and "Elvetés" now.
 
 ### Fixed
+- **A stale delete or save refused inside your own `Db.Transaction` no longer hangs** (Rask.Core, Rask.Data; 2026-12-28, found
+  in TA). The refusal read the page's queries again at once, beside the transaction still open, and that read waited for the
+  rows the transaction had locked: on SQLite in memory it held the very thread that was to roll back, and the press never
+  ended; on every database the page read before anything was decided. What a refusal does to the page
+  waits now until the outermost transaction has ended, committed or rolled back, and a refusal your code catches still
+  reads the page again after the commit. A save rolled back with its transaction is no longer taken for what is stored (the
+  page's next save was refused for nothing), and a delete inside a transaction goes on the first press when only the
+  version moved, as it does outside one ([inside a transaction](docs/data.md#the-page-checks-what-it-showed)).
 - **A callback is always the latest one** (Rask.Core, Rask.Generators; 2026-12-28, found in Eszaf). A component whose only
   changed input is a callback is not drawn again, and what it had drawn went on running the callback of the render it was
   drawn in: `Ui.RowActions.Remove(() => Delete(row))` deleted the row as the page had read it some renders ago, at its old
@@ -1166,7 +1174,8 @@ them until tagged releases begin.
   reader is told.
 - **A press that ran nothing says so in a live session** (Rask.Core; 2026-12-28). *This changed meanwhile.*, the toast of a
   press whose row or button was gone by the time it arrived, was never drawn on a running app: the press is refused before
-  the session's services are at hand, and the toast found none. It is shown now, in the reader's language.
+  the session's services are at hand, and the toast found none. It is shown now, in the reader's language — but not for a
+  close pressed on a toast that has left by then: it is closed.
 - **Two pillboxes on one form keep their own rows** (Rask.Ui; 2026-12-28, found in Eszaf). The options `.Choices(…)` made
   were instances the page handed to the next picker's rows as it drew again, while a `Ui.Pillbox` nothing had changed went
   on showing them: in two keyed fields of a form the second drew the first one's rows, or — with ids of two types — the form

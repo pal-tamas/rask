@@ -18,6 +18,11 @@ namespace Rask.Data;
 ///         (<see cref="StaleExplanation" />) says its own sentence instead, and a row already deleted says that.
 ///     </para>
 ///     <para>
+///         Inside the app's own <c>Db.Transaction</c> the delete is tried once, judged before it by a read inside that
+///         transaction: a save landing between the two is told. What a refusal does to the page waits for the end of that
+///         transaction (<see cref="SpawnedWork.OnceOver" />).
+///     </para>
+///     <para>
 ///         A version the caller gave is strict at every press, and outside a page — a job, a request, a test's own call —
 ///         there is no reader to tell.
 ///     </para>
@@ -47,8 +52,15 @@ internal static class ShownDeletes
         var shown = given is null ? page.ShownToDelete(typeof(TAggregate), ReadModelRegistry.ReadTypeOf(typeof(TAggregate)), key, held) : null;
         var at = given ?? shown?.Version ?? held;
 
-        // Inside a transaction of the caller's a try that was refused is part of it: it is not made again there.
-        var tries = AmbientTransaction.Current is null ? MostTries : 0;
+        // Inside a transaction of the caller's a try that was refused is part of it: it is not made again there. So what is
+        // shown is judged before the only one.
+        var alone = AmbientTransaction.Current is null;
+        var tries = alone ? MostTries : 0;
+        if (!alone && shown is not null)
+        {
+            at = await Judged<TAggregate>(key, shown, at, cancellationToken).ConfigureAwait(false);
+        }
+
         while (true)
         {
             try
@@ -71,6 +83,21 @@ internal static class ShownDeletes
                 throw DeletedAlready<TAggregate>(page, key, missing);
             }
         }
+    }
+
+    // The version stored now, read inside the caller's transaction, when nothing shown has changed since; else the one shown,
+    // which the delete is then refused at.
+    private static async Task<RowVersion?> Judged<[DynamicallyAccessedMembers(DataTrimming.Entity)] TAggregate>(
+        object key, IShownAggregate shown, RowVersion? at, CancellationToken cancellationToken)
+        where TAggregate : class, IAggregate
+    {
+        if (await GeneratedModelWrites.FindUnnoted<TAggregate>(key, cancellationToken).ConfigureAwait(false) is not { } stored)
+        {
+            return at;
+        }
+
+        var version = ((IStoredAggregate)stored).Version;
+        return version != at && await shown.StillShows(stored, version).ConfigureAwait(false) ? version : at;
     }
 
     // The version to try again at when nothing shown has changed, and what the reader is told when something has.

@@ -26,10 +26,13 @@ internal sealed class ShownToDelete(
     /// <inheritdoc />
     public void Told(object stored, RowVersion version)
     {
-        foreach (var place in places)
+        SpawnedWork.OnceOver(_ =>
         {
-            place.MovesOn?.Invoke();
-        }
+            foreach (var place in places)
+            {
+                place.MovesOn?.Invoke();
+            }
+        });
 
         page.Refused(on, aggregate, key, version, StoredFields.OfRow(stored, whole: true));
     }
