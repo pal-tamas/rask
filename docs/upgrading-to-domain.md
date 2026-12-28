@@ -1,6 +1,6 @@
 # Upgrading an app to the domain way
 
-> **The target:** [domain modelling](domain.md) · [a form over an operation](forms.md#a-form-over-an-operation) ·
+> **The target:** [domain modelling](domain.md) · [an entry's request and its form](forms.md#an-entrys-request-and-uiformmodel) ·
 > [testing the domain](testing.md#testing-the-domain) · [writing many rows](data-writes.md).
 
 An app written before Rask.Data had aggregates reads and writes the database through an injected
@@ -237,7 +237,7 @@ the entry without a version — the aggregate as it now stands.
 ## 6. Forms over the operations
 
 The hand-written form class, the copy into it, the copy out of it, the `.Validate(…)` on each field and the
-`Outcome` mapped to a toast all go: the form is the operation's.
+`Outcome` mapped to a toast all go: the form fills in the operation's request.
 
 ```csharp
 // Before
@@ -253,20 +253,22 @@ Form.Model(_form).OnSubmit(async f =>
 ]
 
 // After
-Form.For(Supplier.Rename, Id)[f => [
-    Ui.Field.Bind(() => f.Name).Label("Name"),          // maxlength, required and KeepsItsName, from the domain
-    Ui.Button.Primary.Submit["Save"],
+private Query<Supplier.RenameRequest> Model => Query(() => Supplier.RenameRequest.Of(Id));
+
+Ui.Form.Model(Model).OnSubmit(r => Supplier.Rename(Id, r))[r => [
+    Ui.Field.Bind(() => r.Name).Label("Name"),          // maxlength, required and KeepsItsName, from the domain
+    Ui.Button.Submit["Save"],
 ]]
 ```
 
-- The fields are the operation's parameters, filled from the aggregate, checked by its rules as they are typed (the
-  operation's dry run), and saved through the entry at the version the form was read at.
+- The request's members are the operation's parameters, filled from the aggregate, checked by its rules as each field is left
+  (the operation's dry run), and saved through the entry at the version the request was read at.
 - A list parameter is an editable list of rows, a value object of several values a group of fields, a `Change<T>` a
   field that keeps the stored value when left empty, an `Attachment` a file picker
-  ([a form over an operation](forms.md#a-form-over-an-operation)).
-- A list's create and edit pages move into the aggregate's editor over the list,
-  [`Supplier.Editor(…)[f => …]`](ui-kit.md#the-editor-over-its-list) at `/suppliers/new` and `/suppliers/{id}/edit`,
-  its Delete asking `Deleting()` first.
+  ([what a request's members are](forms.md#what-a-requests-members-are)).
+- A list's create and edit are [pages over the list](forms.md#an-entrys-form-in-a-flyout), `[Route("/suppliers/create"),
+  Over<SuppliersPage>]` and `[Route("/suppliers/{Id}/update"), Over<SuppliersPage>]`; a delete is the row menu's
+  `Ui.RowActions.Remove(() => Supplier.Delete(s.Id))`.
 - `Test.FormShows(…)` is the one line per feature that proves the form says what the domain says
   ([`Test.FormShows`](testing.md#the-form-says-what-the-domain-says-testformshows)).
 

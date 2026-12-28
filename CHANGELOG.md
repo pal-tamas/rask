@@ -136,6 +136,25 @@ them until tagged releases begin.
 
 ### Changed
 - **`Form.Model(query)` and `Ui.Form` take every step of a plain form** (Rask.Core, Rask.Ui; 2026-12-28): `.Id`, `.Style`,
+- **BREAKING: one way to a form — `Form.For`, `X.Editor(…)` and the generated `XInput` are gone** (Rask.Core, Rask.Ui,
+  Rask.Batteries.Generators, Rask.Generators; 2026-12-28). A form is over its entry's request, and its submit is the call that
+  saves it: `Ui.Form.Model(Model).OnSubmit(r => X.Create(r))[r => …]` over `X.CreateRequest Model = new();`, or over
+  `Query(() => X.UpdateRequest.Of(Id))`. A create and an edit are pages over their list, `[Route("/xs/create"), Over<XsPage>]`.
+  Removed: `Form.For(…)`, `OperationForm<T>`, `UiAggregateEditor`, `RouteUrl.New()` / `.Edit(id)` with the `/new` and
+  `/{id}/edit` addresses, `XInput` / `XCreateInput` / `XStepInput`, RASK188 and RASK266, and `RaskString.EditorNew`,
+  `EditorEdit`, `EditorDelete`, `EditorDeleteQuestion`, `EditorDeleteHeading`, `EditorSaved`, `EditorDeleted`.
+  **RASK337** (error) says at each old call what to write, and its quick-fix rewrites a `Form.For`. RASK138 is about a main edit
+  named `Change` alone. **Upgrading:** the table in [upgrading](docs/upgrading.md#data); an aggregate a form saves must be `partial`.
+- **BREAKING: `User.Create` and `User.Update` take their request** (Rask.Auth, Rask.Batteries.Generators; 2026-12-28):
+  `User.Create(new() { Name = …, Password = …, FullName = … })`, `User.Update(id, new() { FullName = … })`. What an update does
+  not say stays, a blank password too; the versions with parameters are RASK381, quick-fix included. Roles are no member of
+  either: `GrantRole` stays a step of its own.
+- **A password or a secret in a request goes in and never comes out** (Rask.Batteries.Generators; 2026-12-28). It was never
+  read into a request nor drawn; now the request written as JSON leaves it out too, and one typed and taken out again keeps the
+  stored value.
+- **The page of a record that is not there answers 404** (Rask.Core, Rask.Server; 2026-12-28). A page whose form is over a query
+  that found no record answered 200 with "It is not there any more."; it answers 404 now, and says the same to the reader. A page
+  of a list drawn under it is unchanged.
   `.Data`, `.Attributes`, `.OnInvalidSubmit` and several `.Class` parts, and `Ui.Form` a question of the page's own:
   `.ConfirmLeave("…")`.
 - **A form over an entry's request asks as each field is left, and knows who may fill it in** (Rask.Core,

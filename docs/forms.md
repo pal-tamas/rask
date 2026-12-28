@@ -9,13 +9,12 @@ is the form: the submit is the call, visible where it is written, and the entry'
 they name ([an entry's request and `Ui.Form.Model`](#an-entrys-request-and-uiformmodel), [in a flyout over its
 list](#an-entrys-form-in-a-flyout)).
 
-**The older way, still here:** `Form.For(Supply.Update, id)` is a form over an aggregate's own method:
-its fields are the method's parameters, each value object's rule is shown under its field and the method's own refusal (a
-`Conflict` it throws) at the top, as it is typed, and the submit runs the operation's entry — one aggregate, one transaction
-([a form over an operation](#a-form-over-an-operation), [domain modelling](domain.md)). The rules live in the domain,
-so the form repeats none of them.
+**There is one form.** A create, an edit and a step of an aggregate are all `Form.Model(request)` (in the kit's look
+`Ui.Form.Model(…)`) over the entry's request; a search box, a sign-up or any form that is no entry's is the same
+`Form.Model` over a model of your own. The rules live in the domain — each value object's, the aggregate's own, a unique
+name the store finds taken — so the form repeats none of them ([domain modelling](domain.md)).
 
-This guide builds up in layers: binding → forms → the form over an operation → inline validation for a form that
+This guide builds up in layers: binding → forms → the form over an entry's request → inline validation for a form that
 writes nothing (a search box, a filter) → nested models → radio/checkbox groups.
 
 For the analyzer IDs referenced here (`RASK001`, `RASK022`, …) see [diagnostics.md](diagnostics.md).
@@ -144,10 +143,10 @@ filter. A control you only read in the submit handler needs nothing.
   waits for the answers.
 - **`AfterBind`** runs when the value is written — with the action for a control that waits.
 
-**In a form over an entry's request, and over an operation, the default is `.Blur()`.** A field typed into under
-[`Form.Model(request)` or `Ui.Form.Model(…)`](#an-entrys-request-and-uiformmodel) and [`Form.For(Note.Rename, id)`](#a-form-over-an-operation) — `Ui.Field`, `Ui.Input`, `Ui.Textarea`, `Ui.Phone`,
-`Ui.Composer`, Core's `Input` and `Textarea`, in an aggregate's editor or not — that names no step commits as the
-reader leaves it, so the operation's dry run tells what the save would refuse right then, not with the next click.
+**In a form over an entry's request the default is `.Blur()`.** A field typed into under
+[`Form.Model(request)` or `Ui.Form.Model(…)`](#an-entrys-request-and-uiformmodel) — `Ui.Field`, `Ui.Input`, `Ui.Textarea`,
+`Ui.Phone`, `Ui.Composer`, Core's `Input` and `Textarea` — that names no step commits as the reader leaves it, so the
+entry's dry run tells what the save would refuse right then, not with the next click.
 A step it does name wins: `.Live()` and `.Debounce(…)` as above, and `.Defer()` — Livewire's old
 `wire:model.defer` — to wait for the next action all the same (a field asked of the database, say). A form over a
 model of your own keeps waiting; a control that is chosen rather than typed into waits in both. A field left by pressing
@@ -155,9 +154,9 @@ the mouse on something says nothing while the button is held: its value goes wit
 drawn under it never moves what is being pressed.
 
 ```csharp
-Form.For(Note.Rename, id)[f => [
-    Ui.Field.Bind(() => f.Title),               // commits as it is left: Rename's rules show then
-    Ui.Field.Bind(() => f.Slug).Defer(),        // waits for the next action, as in a hand form
+Ui.Form.Model(Model).OnSubmit(r => Note.Rename(Id, r))[r => [
+    Ui.Field.Bind(() => r.Title),               // commits as it is left: Rename's rules show then
+    Ui.Field.Bind(() => r.Slug).Defer(),        // waits for the next action, as in a form over your own model
 ]]
 ```
 
@@ -801,29 +800,20 @@ Form.Model(_model).OnSubmit(m => _submission = "Saved").Context(_ctx)[
 
 ### Binding a data model
 
-The form that changes an aggregate is the [form over its entry](#a-form-over-an-operation). An aggregate with no
+The form that changes an aggregate is over [its entry's request](#an-entrys-request-and-uiformmodel). An aggregate with no
 steps of its own — a category, a setting — writes no factory body and no `Update` body either: it opens both with a one-liner
-([mapped from what it stores](domain.md#create-and-update-from-a-draft)), and its forms are those entries':
+([mapped from what it stores](domain.md#create-and-update-from-a-draft)), and its forms hand over those entries' requests:
 
 ```csharp
-Form.For(Category.Create)[f => [
-    Ui.Field.Bind(() => f.Name),
-    Ui.Button.Primary.Submit["Create"],
-]]
+Category.CreateRequest Model = new();
 
-Form.For(Category.Update, id)[f => [
-    Ui.Field.Bind(() => f.Name),
-    Ui.Button.Primary.Submit["Save"],
+Ui.Form.Model(Model).OnSubmit(r => Category.Create(r))[r => [
+    Ui.Field.Bind(() => r.Name),
+    Ui.Button.Submit["Create"],
 ]]
 ```
 
-The fields are the entry's parameters, its value objects' rules and unique indexes asked as each field is committed
-with nothing declared here, and the entry asks them again on the server before anything is written. The edit form is
-filled from the stored category and carries the `Version` it was read at, so `Update` refuses a save that lost a race
-rather than overwriting the other one: the reader is told and keeps what they typed, unless nothing the form shows
-changed ([what a form does then](#a-form-over-an-operation)). See
-[forms over an aggregate's entries](domain.md#forms-over-an-aggregates-entries). `Form.Model(…)` is for a model you
-write yourself — a sign-up, a search, a command that is no aggregate's entry.
+A model you write yourself is for a form that is no aggregate's entry: a sign-up, a search, a command of your own.
 
 **A plain form is checked too.** A submit that calls an entry without a version — `Form.Model(Model).OnSubmit(t =>
 Trailer.Update(Id, t.Name, t.Plate))` over fields the page loaded in `OnMount`, or over a query's row — is checked against
@@ -833,8 +823,8 @@ word ([the page checks what it showed](data.md#the-page-checks-what-it-showed)).
 
 ### An edit page that reads its record
 
-`Form.For(Trailer.Update, Id)` reads an aggregate's record itself, and draws `.Missing(…)` for an id no row has
-([a form over an operation](#a-form-over-an-operation)). A form over a model of your own leaves the read to the
+An aggregate's edit form is over a query, `Form.Model(Query(() => Trailer.UpdateRequest.Of(Id)))`, which reads the record
+itself ([a form over a query](#a-form-over-a-query)). A form over a model of your own leaves the read to the
 **page**: in `OnUpdated` (it runs again when the route's id changes) or in `OnMount`, drawing the form only once the
 record is there:
 
@@ -1097,8 +1087,8 @@ Ui.Form.Model(Model).OnSubmit(r => Company.Create(r))[r => [
   `.OnSubmit(r => …)` hands it over; `.OnSubmit(Save)` takes a `Command` of the page instead. Over a request the page
   holds (`Company.CreateRequest Model = new();`) or over a query that reads one — the same shape for a create and an
   update ([in a flyout](#an-entrys-form-in-a-flyout)).
-- **An aggregate not declared `partial` gets no requests** — C# nests a type only in a partial class — and keeps
-  `Form.For`.
+- **An aggregate not declared `partial` gets no requests** — C# nests a type only in a partial class — and so no form over
+  one: make it `partial`.
 
 ### A request whose record was saved meanwhile
 
@@ -1125,13 +1115,14 @@ request is saved over whatever is stored, or checked against [what the page show
 
 ### What a request is checked for
 
-Exactly what a `Form.For` over the same entry checks — the request's members are the fields that form's model has, and
-the form asks the same rules, at the same moments:
+What its entry would refuse, told before the save is tried, with nothing written on the form:
 
 - **As each field is left, and once more on submit**, the entry is tried on what the request holds (its dry run): each
   value object made through its rules (a `Text`'s length, a `Number`'s range and scale, an `Email`'s format, a
   `DateRange` whose end comes before its start — under the second — and a `Rules()` of its own), each required
-  parameter, and the aggregate's own rules. An update's request is tried on the stored aggregate it was read off with `Of`.
+  parameter, a `Conflict` the entry throws (at the top), `Saving()`, and what only the store refuses — a name a unique value
+  finds taken, an id that names no row of the tenant's — asked as queries, [nothing written](domain.md#an-operation-run-as-one-write).
+  An update's request is tried on the stored aggregate it was read off with `Of`.
 - **Who may.** For a user the entry's `[Authorize]` does not admit the form is drawn with every control disabled, the
   submit among them; a member under an `[Authorize]` of its own is read-only to whom that one does not admit, and a save
   keeps what is stored of it.
@@ -1160,8 +1151,99 @@ public sealed partial class Company
 - **On the server the entry decides**: whatever the form asked, `Company.Create(request)` makes each member into the
   entry's argument through the same rules and refuses what they refuse, under the member's name.
 
-A value object is held by its value, as on `Form.For` (`string? Name` for a `CompanyName name`): what was typed stays
+A value object is held by its value (`string? Name` for a `CompanyName name`): what was typed stays
 in the field however wrong, and the entry makes the value object once it is right.
+
+### What a request's members are
+
+A step of the aggregate's own has a request as `Create` and `Update` do, and its form reads the same:
+
+```csharp
+public sealed partial record NoteTitle(string Value) : Text(Value, MaxLength: 120);
+
+public sealed partial class Note : Aggregate<Guid>
+{
+    public string Title { get; private set; } = "";
+
+    public void Rename(NoteTitle title) => Title = title.Value;   // empty or too long never gets here: the value object says so
+}
+
+private Query<Note.RenameRequest> Model => Query(() => Note.RenameRequest.Of(Id));
+
+Ui.Form.Model(Model).OnSubmit(r => Note.Rename(Id, r))[r => [
+    Ui.Field.Bind(() => r.Title).Label("New title"),
+    Ui.Button.Submit["Rename"],
+]]
+```
+
+- **Where a member starts.** `Of(id)` fills it from the aggregate's property of its name and type — or of that name holding
+  the same value one side of a value object of one value: a `decimal? totalSum` from `Amount? TotalSum`, an `Amount? paid`
+  from `decimal? Paid`. A `new()` request's member starts at the parameter's declared default (`int count = 3` shows 3),
+  a mapped `Create`'s where the aggregate starts it, else empty.
+- **A starting value of the page's own** is set where the request is made: `Tank.CreateRequest Model = new() { Pistols = [new()] };`,
+  or in the query, `Query(async () => { var r = await Tank.UpdateRequest.Of(Id); if (r.Pistols.Count == 0) r.Pistols.Add(new()); return r; })`.
+  It is no edit of the reader's: an untouched form asks nothing on leaving (`.ConfirmLeave(…)`).
+- **A member's type tells its field**, as a model property's does: a day alone is a `DateOnly` or a `Day` value
+  object, drawn by `Ui.Field.Bind` as a `Ui.DatePicker`; a `Moment` or a `DateTime` is a day and a time. The display
+  attributes of the parameter — else of the property it writes — (`[Display]`, `[Editable]`, `[UIHint]`) tell the field
+  what a model property's do.
+- **Keep, clear or set: `Change<T>`.** A parameter that may leave its value alone is a `Change<T>` (`Rask.Values`):
+  `public void Change(Change<Secret> password, Change<Nickname?> nick) => (Password, Nick) = (password.Applied(Password)!, nick.Applied(Nick));`.
+  Its field starts **empty**, and an empty field always **keeps** the value. A value typed in is `Change<T>.Set(…)`, made
+  through the value object's `Create`. Over a value that may be absent (`Change<Nickname?>`), `Ui.Field.Bind(() => r.Nick)` also
+  draws a "Clear" ("Törlés") beside the control; ticked, the entry is handed `Change<T>.Clear`. From code,
+  `Change<T>.Keep` is the default. On a model of your own, a `Change<T>` of a value object of several values shows the
+  stored value instead — `Change<Opening?>.Kept(part.Start)` — and its members bind through `.Value`
+  ([rules in a value object](forms-validation.md#rules-in-a-value-object)).
+- **A secret is never shown and never written out.** A password or a `Secret` a step or a user's request takes is never read
+  into the request by `Of(id)`, never drawn into the page, and left out of any JSON the request is written as (it is read from
+  one). Left blank — or typed and taken out again — an update keeps the stored one.
+- **Rows: a list member.** The `Update` opener's mapping takes its [children as rows](domain.md#children) — the one write of a
+  whole list — and its request holds them as an editable list: `r.Parts`, a row per child the aggregate holds (its `Id` among
+  them, so the `Update` matches it), each row's fields the child's values. Write the rows with the kit's table, a row added
+  with `r.Parts.Add(new())` and taken away with `r.Parts.Remove(row)`:
+
+  ```csharp
+  public sealed partial class Supply : Aggregate<SupplyId>
+  {
+      public static Task<Supply> Create(CreateRequest r) => Create<Supply>(r);
+      public void Update(UpdateRequest r) => base.Update(r);
+
+      public HasMany<SupplyPart> Parts { get; } = [];
+  }
+
+  Ui.Form.Model(Model).OnSubmit(r => Supply.Update(Id, r))[r => [
+      Ui.Table[
+          Ui.TableColumns[Ui.TableColumn["Quantity"], Ui.TableColumn.End[""]],
+          Ui.TableRows[r.Parts.Select((row, i) => Ui.TableRow.Key(i)[
+              Ui.TableCell[Ui.Input.Bind(() => row.Quantity), Ui.Error.For(() => row.Quantity)],
+              Ui.TableCell.End[Ui.Button.Ghost.Sm.OnClick(() => r.Parts.Remove(row))["Remove"]]
+          ])]
+      ],
+      Ui.Button.OnClick(() => r.Parts.Add(new()))["Add a part"],
+      Ui.Button.Submit["Save"],
+  ]]
+  ```
+
+  A member is held as a field is: a one-value value object as its value, made through its `Create`; a number, a day,
+  an enum or an id held empty until one is typed, and refused as required when left so; a `bool` as it is. Each row
+  is made into its spec, and every refusal is shown under that row — what a value object says, what the child's own rules say as the dry run saves it — as
+  `Parts[1].Quantity`, the row's place. The child's value objects tell the row's controls (`maxlength`, `min`). A spec is built through a public
+  constructor naming every member (a positional record), else a public parameterless one and setters.
+- **A value object of several values** — `Range`, `record Opening(DateOnly? Date, decimal? Quantity) : Value` — is a
+  group of fields, one per member: `Ui.Field.Bind(() => r.Opening.Date)`. It is made through its `Create`, so its
+  `Rules()` refuse under `Opening.Quantity` as the field is left, a member it may not lack is required under its own
+  name, and a nullable one (`Opening? opening`) left wholly empty is handed over as null, nothing in it required until
+  one is filled. A range is one field: `Ui.Field.Bind(() => r.Km)` draws both ends under one
+  label, each told the range's kind and bounds.
+- **A field is named by its whole path.** A control bound to a member of a value object or a row posts under the
+  path its refusals are told by — `Ui.Input.Bind(() => r.Opening.Quantity)` is `name="Opening.Quantity"`, a row's
+  `name="Parts[0].Start.Quantity"` — never the last member alone, so it does not clash with a `Quantity` beside it. Its
+  id is drawn from the path as written, indexes left out (`f-opening-quantity`), so a row's field keeps its id as the
+  rows before it are removed; two that derive one id are numbered (`f-start-quantity-2`).
+- **What no field holds** — a value the entry takes that is no value object, a row whose member is itself a list — is held by
+  the request as it is when it can be, for your own code to fill; an entry with a parameter that cannot be held at all has no
+  request ([RASK383](diagnostics.md#rask383) names it where one is written).
 
 ### An entry's form in a flyout
 
@@ -1262,165 +1344,3 @@ Nothing is said of the form's own save, whose result is taken in as the query re
 Another record — the query asks for another id — is taken as it is read. Without `.ChangedMeanwhile(…)` it says "Someone changed this meanwhile." with a Reload button, in the visitor's language.
 A submit any form over a model takes inside a page over its list (`[Over<CompaniesPage>]`) goes back to the list —
 `Form.Model(m)` as much as `Form.Model(query)`.
-
-## A form over an operation
-
-An operation of an aggregate ([an operation, run as one write](domain.md#an-operation-run-as-one-write)) is a
-form of its own, its fields its parameters — no model class to write, no rule to repeat. The CRUD pair reads as Rails
-and Laravel name it ([CRUD names](domain.md#crud-names-create-update-delete)): `Form.For(Note.Create)` over the private
-factory, `Form.For(Note.Update, id)` over the main edit of an aggregate with a public `Update`, and any other step by its own
-name:
-
-```csharp
-public sealed partial record NoteTitle(string Value) : Text(Value, MaxLength: 120);
-
-public sealed class Note : Aggregate<Guid>
-{
-    public string Title { get; private set; } = "";
-
-    public void Rename(NoteTitle title) => Title = title.Value;   // empty or too long never gets here: the value object says so
-}
-
-Form.For(Note.Rename, id)[f => [
-    Ui.Field.Bind(() => f.Title).Label("New title"),
-    Ui.Button.Primary.Submit["Rename"],
-]]
-```
-
-- **The fields are the parameters**, each named as the parameter, capitalised — `title` is `f.Title` — and filled from
-  the aggregate's property of that name and type when it has one — or of that name holding the same value one side
-  of a value object of one value: a `decimal? totalSum` is filled from `Amount? TotalSum` (`TotalSum?.Value`, empty for
-  none), an `Amount? paid` from `decimal? Paid`. A value object of one value (`DriverName(string
-  Value) : Text(…)`) is its value on the form, with its rules told to the control (`maxlength`, `min`, …) and made
-  through `Create` on submit, every refusal under its field at once; a nullable one through `CreateOptional`. A text or a
-  bool is taken as it is; a number, a day, an enum or an id is held empty until one is typed — never a `0` nobody
-  chose — and refused as required when left so. An operation's form still starts from what the aggregate holds; only
-  a factory's, or a parameter the aggregate has nothing alike for, starts from the parameter's declared default
-  (`int count = 3` shows 3) — or empty, when it declares none or a null one.
-- **A parameter's type tells its field**, as a model property's does: a day alone is a `DateOnly` or a `Day` value
-  object, drawn by `Ui.Field.Bind` as a `Ui.DatePicker`; a `Moment` or a `DateTime` is a day and a time. Its display
-  attributes (`[Display]`, `[Editable]`, `[UIHint]`) tell the field what a model property's do.
-- **The domain's rules are the form's.** As each field is committed — a field typed into commits as it is left
-  here, unless it says `.Live()`, `.Debounce(…)` or `.Defer()` ([bind timing](#bind-timing)) — the operation is tried
-  (`Note.DryRunRename(…)`, [nothing written](domain.md#an-operation-run-as-one-write)) and what it would be refused for —
-  a `Conflict` the step throws (at the top), a bare column's limit, `Saving()`, and what only the store refuses: a name a unique value finds taken, an
-  id that names no row of the tenant's (the reference check) — is shown under its field before the save is tried. Those
-  are asked as queries of the columns the operation changes, never by writing. The submit calls the
-  entry `Note.Rename(id, version, title)` at the version the form was read at, so a save somebody made meanwhile is
-  never overwritten unseen (below).
-- **Keep, clear or set: `Change<T>`.** A parameter that may leave its value alone is a `Change<T>` (`Rask.Values`):
-  `public void Change(Change<Secret> password, Change<Nickname?> nick) => (Password, Nick) = (password.Applied(Password)!, nick.Applied(Nick));`.
-  Its field starts **empty**, and an empty field always **keeps** the value — the password case: nothing typed, the
-  stored password stays, and it is never read into the form. A value typed in is `Change<T>.Set(…)`, made through the
-  value object's `Create`. Over a value that may be absent (`Change<Nickname?>`), `Ui.Field.Bind(() => f.Nick)` also
-  draws a "Clear" ("Törlés") beside the control; ticked, the operation is handed `Change<T>.Clear`. From code,
-  `Change<T>.Keep` is the default. A password value object (`Password` base) is never read into any form field.
-  On a model of your own, a `Change<T>` of a value object of several values shows the stored value instead —
-  `Change<Opening?>.Kept(part.Start)` — and its members bind through `.Value`
-  ([rules in a value object](forms-validation.md#rules-in-a-value-object)).
-- **Who may.** A principal the roles of the operation's `[Authorize]` do not admit sees the form with every
-  control disabled, the submit among them.
-- **A factory** is a form too, empty to start: `Form.For(Note.Write)[…]` saves through `await Note.Write(…)`.
-- **A starting model: `.Starting(m => …)`.** `Form.For(Tank.Create).Starting(m => m.Pistols = [new()])` opens a new
-  tank's form with one pistol row ready. It is set on the model as it is read, before the form is first drawn, so it is
-  no edit of the reader's: an untouched form asks nothing on leaving (`.ConfirmLeave(…)`) and carries no changed mark.
-  It runs on every read — the first, one for another id, and the one after a save, so a factory's form starts again
-  with it. An operation's form runs it **over what the stored aggregate holds**, so there it adds rather than replaces:
-  `Form.For(Tank.Change, id).Starting(m => { if (m.Pistols.Count == 0) m.Pistols.Add(new()); })`. In a test the
-  same lambda is [`Test.FormShows`](testing.md#the-form-says-what-the-domain-says-testformshows)' `given`:
-  `Test.FormShows<TankCreateInput>(m => m.Pistols[0].Number, 0, given: m => m.Pistols = [new()], …)`.
-- `.Missing(component)` is drawn for an id no row has, `.OnSaved(async () => …)` runs after a save — closing a dialog,
-  say. A form handed another id reads that aggregate afresh.
-- **Every step a hand form takes.** The `<form>` it draws takes what `Form.Model(m)` does — `.Id(…)`, `.Class(…)`,
-  `.Style(…)`, `.Data(…)`, `.Attributes(…)`, `.ConfirmLeave("Leave without saving?")` and
-  `.OnInvalidSubmit(m => …)` — so moving a hand form to `Form.For` loses none of them. `.Saved("Company saved.")` is
-  what the form toasts once it saves; inside an aggregate's editor the editor toasts "Driver saved." unless `saved:`,
-  handed the saved aggregate, says the app's own ([the editor over its list](ui-kit.md#the-editor-over-its-list)).
-- **One model for a create and an update that take the same fields.** The factory `Create` (or an aggregate's only
-  factory) and `Update` that take the same fields — names, types, value objects, groups and rows alike — fill one
-  model, `DriverInput`, in place of `DriverCreateInput` and `DriverUpdateInput`: `Form.For(Driver.Create)` and
-  `Form.For(Driver.Update, id)` are both `OperationForm<DriverInput>`, each checked by its own rules, and
-  `Driver.Editor(…)[f => …]` writes the fields once. `new DriverInput()` is a record not yet saved (what
-  `Test.FormShows<DriverInput>` fills), `await DriverInput.Of(id)` a stored one.
-- **Rows: a list parameter.** The `Update` opener's mapping (`base.Update(draft)`) takes its
-  [children as rows](domain.md#children) — the one write of a whole list — and its form holds them as an editable list:
-  `f.Parts`, a row per child the aggregate holds (read off the child, its `Id` among them, so the `Update` matches it),
-  each row's fields the child's values. Write the rows with the kit's table, a row added with `f.Parts.Add(new())` and
-  taken away with `f.Parts.Remove(row)`:
-
-  ```csharp
-  public sealed partial class Supply : Aggregate<SupplyId>
-  {
-      public static Task<Supply> Create(CreateRequest r) => Create<Supply>(r);
-      public void Update(UpdateRequest r) => base.Update(r);
-
-      public HasMany<SupplyPart> Parts { get; } = [];
-  }
-
-  Form.For(Supply.Update, id)[f => [
-      Ui.Table[
-          Ui.TableColumns[Ui.TableColumn["Quantity"], Ui.TableColumn.End[""]],
-          Ui.TableRows[f.Parts.Select((row, i) => Ui.TableRow.Key(i)[
-              Ui.TableCell[Ui.Input.Bind(() => row.Quantity), Ui.Error.For(() => row.Quantity)],
-              Ui.TableCell.End[Ui.Button.Ghost.Sm.OnClick(() => f.Parts.Remove(row))["Remove"]]
-          ])]
-      ],
-      Ui.Button.OnClick(() => f.Parts.Add(new()))["Add a part"],
-      Ui.Button.Primary.Submit["Save"],
-  ]]
-  ```
-
-  A member is held as a field is: a one-value value object as its value, made through its `Create`; a number, a day,
-  an enum or an id held empty until one is typed, and refused as required when left so; a `bool` as it is. Each row
-  is made into its spec, and every refusal is shown under that row — what a value object says, what the child's own rules say as the dry run saves it — as
-  `Parts[1].Quantity`, the row's place. The child's value objects tell the row's controls (`maxlength`, `min`). A spec is built through a public
-  constructor naming every member (a positional record), else a public parameterless one and setters.
-- **A value object of several values** — `Range`, `record Opening(DateOnly? Date, decimal? Quantity) : Value` — is a
-  group of fields, one per member: `Ui.Field.Bind(() => f.Opening.Date)`. It is made through its `Create`, so its
-  `Rules()` refuse under `Opening.Quantity` as the field is left, a member it may not lack is required under its own
-  name, and a nullable one (`Opening? opening`) left wholly empty is handed over as null, nothing in it required until
-  one is filled. A range is one field: `Ui.Field.Bind(() => f.Km)` draws both ends under one
-  label, each told the range's kind and bounds.
-- **A field is named by its whole path.** A control bound to a member of a value object or a row posts under the
-  path its refusals are told by — `Ui.Input.Bind(() => f.Opening.Quantity)` is `name="Opening.Quantity"`, a row's
-  `name="Parts[0].Start.Quantity"` — never the last member alone, so it does not clash with a `Quantity` beside it. Its
-  id is drawn from the path as written, indexes left out (`f-opening-quantity`), so a row's field keeps its id as the
-  rows before it are removed; two that derive one id are numbered (`f-start-quantity-2`).
-- **Any number of parameters.** An entry past the sixteen a `Func` holds — an operation of fifteen parameters, with its
-  id, version and token — is taken as a delegate the form declares for it (`SupplyOperationForms.ChangeEntry`), which
-  `Supply.Update` converts to as it does to a `Func`: `Form.For(Supply.Update, id)` reads the same. Grouping what
-  belongs together into value objects still reads better.
-- **A saved form reads the aggregate afresh**, so its next submit is at the version the save left and a row it added
-  is matched by the id it was given, not added twice. A factory's form starts empty again.
-- **A save made meanwhile is answered by what the form showed.** The entry is refused as [stale](data.md#optimistic-concurrency)
-  when the aggregate moved on since the form was filled, and the form reads its fields again:
-  - **None of them changed** — a job wrote a column or a child row the form never showed: it is submitted once more, at the
-    version stored now, and the reader hears nothing. A row that has moved on again at each of three more tries is told as below.
-  - **One of them changed**: nothing is saved, everything typed stays, and a toast says *Someone changed this meanwhile. We
-    reloaded it — review it and try again.*, with a **Reload** that shows what is stored in place of what was typed. The
-    page's queries read the record again, and the next press is checked against the version stored now: it saves, over
-    what the reader has been told of.
-  - **The row is gone**: *Someone deleted this meanwhile.* Nothing is tried again.
-
-  Every field of the operation is compared, drawn or not — each saves — with what was read off the record, never with what
-  was typed or what `.Starting(…)` set; a list of rows by its rows in their order. A member the form cannot read back (a secret, a file, a parameter the
-  aggregate holds nothing alike for) counts as changed once the reader or `.Starting(…)` has given it a value, and so does a
-  value whose type has no equality of its own. A delete pressed beside the form is judged the same way
-  ([a delete tells once](data.md#the-page-checks-what-it-showed)).
-
-  A form of your own over a request (`Form.Model(query).OnSubmit(r => Company.Update(Id, r))`) answers the same way, in the
-  entry its handler calls ([a request whose record was saved meanwhile](#a-request-whose-record-was-saved-meanwhile)).
-- **The model, read as the form reads it: `await SupplyUpdateInput.Of(id)`.** The fields filled from the stored
-  aggregate at its version, through the same read `Form.For(Supply.Update, id)` makes — what a test hands
-  [`Test.FormShows(…)`](testing.md#the-form-says-what-the-domain-says-testformshows). It throws when nothing is stored
-  under the id; a factory's input has none, as its form starts empty.
-- **Two operations of one signature each get their form.** `Form.For` picks the form by the delegate the method
-  group converts to, and `Product.Archive` and `Product.Restore` — each taking only the id and version — would convert
-  to the same one. Each is then given a hidden overload that takes a mark of its own first
-  (`ProductOperationForms.ArchiveMark`), and its form takes a delegate of that shape, so `Form.For(Product.Archive, id)`
-  and `Form.For(Product.Restore, id)` still pick one each.
-- **A form over a mapped `Create` or `Update`** — one that takes the generated request — copies its fields into that
-  request and hands it to the entry, so `Form.For(Supply.Create)` and a page's own `Supply.Create(request)` run the same
-  write. A field its reader never touched keeps where the aggregate starts it.
-- An operation whose parameter no field holds — a row whose member is itself a list or a value object of several
-  values — gets no `Form.For` ([RASK188](diagnostics.md#rask188)).

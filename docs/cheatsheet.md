@@ -48,12 +48,12 @@ A vertical slice under `Features/<Plural>/` is one aggregate and the components 
 | File | What it is |
 |---|---|
 | `Product.cs` | the aggregate — `partial … : Aggregate<Guid>` with `CreatedAt` / `UpdatedAt` declared, `private set` properties, validation attributes, no constructor, and three public one-liners that open the operations: `public static Task<Product> Create(CreateRequest r) => Create<Product>(r);`, `public void Update(UpdateRequest r) => base.Update(r);`, `public new void Delete() => base.Delete();` — the mapping is generated from what it stores |
-| `NewProductPage.cs` | `[Route("/products/new")]` — `Form.For(Product.Create)` — its fields are the request's members, its layout the page's markup, and its submit `await Product.Create(request)` |
-| `EditProductPage.cs` | `[Route("/products/{id}/edit")]` — `Form.For(Product.Update, Id)` — filled from the stored product at its version, saved through `Product.Update(id, request)` |
+| `ProductCreate.cs` | `[Route("/products/create"), Over<ProductsPage>]` — `Ui.Dialog.Flyout()[Ui.Form.Model(Model).OnSubmit(r => Product.Create(r))[r => [ … ]]]` over `Product.CreateRequest Model = new();` — its fields are the request's members, its layout the page's markup |
+| `ProductUpdate.cs` | `[Route("/products/{Id}/update"), Over<ProductsPage>]` — the same over `Query(() => Product.UpdateRequest.Of(Id))` — filled from the stored product at its version, saved through `Product.Update(Id, r)` |
 | `DeleteProductButton.cs` | a button per row — `Product.Delete(id, version)` behind a command |
 | `ProductsPage.cs` | `[Route("/products")]` — a `Ui.Table` with a `Ui.Pagination` under it, one page of `Product.OrderBy(…).Skip(…).Take(…)` at a time |
 
-Nothing else is written: the build generates the mapping behind the openers, the entries `Product.Create(…)` / `Product.Update(…)` and their forms, the queries off the type (`Product.Where(…)`,
+Nothing else is written: the build generates the mapping behind the openers, the entries `Product.Create(…)` / `Product.Update(…)` and their requests, the queries off the type (`Product.Where(…)`,
 rows of `ProductRead`), `Product.Find(id)` + `product.Save()`, and the writes, `RaskDbContext` maps the aggregate, and a save reads every open query that
 reads `Product` again by itself. Then `rask db add AddProducts` — the app applies it when it starts.
 [Chapter 2](tutorial/02-first-feature.md) writes all of it out.
@@ -183,7 +183,7 @@ public sealed class KeepsItsPrice : Conflict { public override string Sentence =
 var products = await Product.Where(p => p.Price > 0).OrderBy(p => p.Name);
 Product product = await Product.Create(name, price);      // the public Create opener, saved and handed back
 await Product.Reprice(id, version, price);                // Find(id, version) → Reprice → Save()
-Form.For(Product.Reprice, id)[f => [Ui.Field.Bind(() => f.Price), Ui.Button.Primary.Submit["Save"]]]
+Ui.Form.Model(Reprice).OnSubmit(r => Product.Reprice(id, r))[r => [Ui.Field.Bind(() => r.Price), Ui.Button.Submit["Save"]]]   // Query<Product.RepriceRequest> Reprice => Query(() => Product.RepriceRequest.Of(id));
 await Product.Delete(id, version);                        // its Deleting() asked
 var page     = await Product.OrderBy(p => p.Name).Skip(20).Take(20);  // a table's page, in SQL
 

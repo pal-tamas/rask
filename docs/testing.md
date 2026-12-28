@@ -564,16 +564,16 @@ refuses, this one that the form shows it:
 ```csharp
 [Fact]
 public Task A_part_of_no_litres_is_refused_on_the_form() =>
-    Test.FormShows<SupplyRegisterInput>(m => m.Parts[0].Quantity, 0m, Litres.TooLittle);
+    Test.FormShows<Supply.RegisterRequest>(m => m.Parts[0].Quantity, 0m, Litres.TooLittle);
 
 [Fact]
 public Task The_km_end_comes_after_its_start_on_the_form() =>
-    Test.FormShows<DeliveryNoteCreateInput>(m => m.Km.End, value: 5, given: m => m.Km.Start = 10, KmRange.EndNotPastStart);
+    Test.FormShows<DeliveryNote.CreateRequest>(m => m.Km.End, value: 5, given: m => m.Km.Start = 10, KmRange.EndNotPastStart);
 ```
 
 - **A real form.** The model is put in a `Form.Model(model)`, so the rules asked are the ones the page asks: the
-  attributes, the validators found for the model, and the store's rules — on an operation's form
-  ([`Form.For`](forms.md#a-form-over-an-operation)) that is the operation's dry run, its `Saving()` among
+  attributes, the validators found for the model, and the store's rules — on a form over
+  [an entry's request](forms.md#an-entrys-request-and-uiformmodel) that is the entry's dry run, its `Saving()` among
   it, so it needs the test's database (`TestDatabase.Start`).
 - **The value is put in, then the field is left** — its rules asked as a control's commit asks them — and, when that
   showed nothing of the kind, the form is **submitted**, so a rule over several fields counts too.
@@ -593,11 +593,10 @@ public Task The_km_end_comes_after_its_start_on_the_form() =>
   A member of one of several values is typed into the form's draft of it, so a rule about the member is said under it
   and one about the whole under the property; `null` empties the field (a property that may not be empty says it is
   required).
-- A model given as it is goes first: `Test.FormShows(model, m => m.Name, "", Texts.NameNeeded)`. For an operation's
-  form, start it the way the page does — `await SupplyUpdateInput.Of(id)` reads it from the stored aggregate, at its
-  version, every field filled as `Form.For(Supply.Update, id)` fills it (and throws when nothing is stored under the
-  id) — so a rule that reads what is stored is asked against it, and only the field under test changes. A
-  hand-built `new SupplyUpdateInput(id, version)` starts every field empty.
+- A model given as it is goes first: `Test.FormShows(model, m => m.Name, "", Texts.NameNeeded)`. For an update's or a
+  step's form, start it the way the page does — `await Supply.UpdateRequest.Of(id)` reads it from the stored aggregate, at its
+  version (and throws `NotFound` when nothing is stored under the id) — so a rule that reads what is stored is asked
+  against it, and only the field under test changes. A `new Supply.UpdateRequest()` starts every field empty.
 - The message not shown fails the test with a `FormAssertionException` that says what the field showed instead, what
   the top of the form showed, and why the store's rules could not be asked when they threw.
 

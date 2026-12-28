@@ -982,8 +982,8 @@ next request. An administrator can still act in it, read-only —
 
 `IAuth.Register` signs the new account in, which is right for somebody signing up and wrong for an administrator
 adding a colleague. An admin page creates, changes and removes accounts with the user's own **account entries** — the
-build generates them onto the `User` that says `IUser`, as it generates every aggregate's entries, with the app's own
-columns as further parameters:
+build generates them onto the `User` that says `IUser`, as it generates every aggregate's entries, each with
+a request that holds the name, the password and the app's own columns:
 
 ```csharp
 // Before: the app called Rask.Auth by hand — three calls, three results to check, and no field to show them under.
@@ -995,51 +995,59 @@ if (result.Succeeded && UserId is { } changed)
     await Accounts.SetPassword(changed.Value, Password);
 }
 
-// After: an entry like any other — its [Authorize] asked, refusals typed and under the parameter they are about.
-private Task Save() => UserId is { } id
-    ? User.Update(id, Version, Name, Password, FullName)   // blank Password keeps it; a save since Version is refused
-    : User.Create(Name, Password, FullName);
+// After: an entry like any other — its [Authorize] asked, refusals typed and under the member they are about.
+User user = await User.Create(new() { Name = "kovacs", Password = password, FullName = "Kovács Anna" });
+await User.Update(id, new() { FullName = "Kovács Anna Mária" });   // what is not said stays: the name, the password, …
 
-private Task Remove() => User.Delete(UserId!.Value);       // with their sessions and passkeys
+await User.Delete(id);                                             // with their sessions and passkeys
 ```
 
 | Entry | What it does |
 |---|---|
-| `User.Create(name, password, …own)` | an account in the tenant in flight, holding `Role.User`, its own columns set before the one save; hands back the saved `User` |
-| `User.Update(id, version, name, password, …own)` | one transaction: the own columns at the version read (refused as `Stale` when it moved), then the name when it changed, then the password unless it is `null` or blank. Without `version` it changes the user as it now stands |
+| `User.Create(request)` | an account in the tenant in flight, holding `Role.User`, its own columns set before the one save; hands back the saved `User` |
+| `User.Update(id, request)` | one transaction: the own columns the request says, then the name when it changed, then the password unless it is `null` or blank. A request read with `User.UpdateRequest.Of(id)` is [refused](forms.md#a-request-whose-record-was-saved-meanwhile) when something it holds was saved since; one with no `Version` changes the user as it now stands. Hands back the saved `User` |
 | `User.Delete(id)` | the account, its sessions and its passkeys, in one transaction |
 
-- **Refusals are typed, under the parameter they are about**, as every entry's are — so a form shows each under its
+- **Refusals are typed, under the member they are about**, as every entry's are — so a form shows each under its
   field: a name another account holds or that is no name (or no address) an `UnprocessableContent` under `Name`, a
   password too short (`MinimumPasswordLength`) or too long for bcrypt one under `Password`, an account it may not reach
   a `NotFound`, a write the rules refuse a `Forbidden`. The sentences are the strings catalog's
   (`RaskString.AccountNameTaken`, `AccountPasswordTooShort`, … — Hungarian built in).
 - **Who may is the user's `[Authorize]`** — on the class, or on `Creating()` / `Updating()` / `Deleting()` — asked
   first, as for any aggregate; on top of it the account must be managed by an administrator (below).
-- **The sign-in name and the tenant are no parameters of their own.** `name` is the address, or the property marked
-  `[SignInName]`; the tenant is the one in flight. Every other stored member of `User` is a parameter, in the order and
-  with the defaults the [draft mapping](domain.md#create-and-update-from-a-draft) gives them. A user that writes its own
+- **What the request holds.** `Name` — the address, or what the property marked `[SignInName]` holds, labelled as its
+  `[Display]` — `Password`, and every other stored member of `User`, with the defaults the
+  [draft mapping](domain.md#create-and-update-from-a-draft) gives them; the tenant is the one in flight. A user that writes its own
   `Create` or `Update` keeps it and gets no account entry of that name; one with a member named `name`, `password`,
   `id` or `version` gets no Create or Update (rename the member).
-- **The users page gets the editor every aggregate gets.** `User.Editor(saved: …, deleted: …)[f => …]` over the list
-  opens at `/users/new` and `/users/{id}/edit` (routing.md), its fields one shared model, `UserInput`: `Name` (what it
-  signs in with, labelled as the `[SignInName]` member's `[Display]`, started from it on an edit), `Password` (empty on
-  an edit; left empty, the password stays) and each own member. It saves through `User.Create` / `User.Update` and
-  deletes through `User.Delete`, so each refusal shows under its field. A user somebody changed since the page showed them
-  is [told once](data.md#the-page-checks-what-it-showed) before the next press deletes them, and one deleted already is
-  said to be, on a page. `Form.For(User.Create)` and
-  `Form.For(User.Update, id)` are there too.
+- **A password goes in and never comes out.** `User.UpdateRequest.Of(id)` leaves `Password` empty, a page never holds what
+  was typed in it, and the request written as JSON has none (it is read from one). Left out or blank on an update, the
+  password stays.
+- **The users page is written as every other**: a list, and its two forms as [pages over it](forms.md#an-entrys-form-in-a-flyout).
 
   ```csharp
-  User.Editor(saved: _ => Toast.Success("Saved."))[f => Div[
-      Ui.Input.Bind(() => f.Name).Label("Username"),
-      Ui.Input.Bind(() => f.Password).Type(InputType.Password).Label("Password")
-  ]]
+  [Route("/users/{Id}/update"), Over<UsersPage>]
+  public sealed partial class UserUpdate : Component
+  {
+      public UserId Id { get; set; }
+
+      private Query<User.UpdateRequest> Model => Query(() => User.UpdateRequest.Of(Id));
+
+      protected override Component? Render() =>
+          Ui.Dialog.Flyout()[
+              Ui.Form.Model(Model).OnSubmit(r => User.Update(Id, r))[r => [
+                  Ui.Field.Bind(() => r.Name).Label("Username"),
+                  Ui.Field.Bind(() => r.Password).Label("New password").Description("Left empty, the password stays."),
+                  Ui.Field.Bind(() => r.FullName).Label("Full name"),
+                  Ui.Button.Submit["Save"]
+              ]]
+          ];
+  }
   ```
 - **Inside `Tenant.None()`** `User.Create` makes an account of no tenant — an administrator; grant it the role with
   `GrantRole`.
-- **Roles are not a parameter.** `User.Update(id, u => u.GrantRole(Role.Admin))` and `RevokeRole` change them, as
-  before.
+- **Roles are no member of the request**, and a `roles` in a JSON body does nothing: `User.Update(id, u =>
+  u.GrantRole(Role.Admin))` and `RevokeRole` change them, a step you decide on by itself.
 
 `Accounts` — the static — and the injectable `IAccounts` remain for code outside an entry (a hosted service injects
 `IAccounts`); the entries run through them, so the rules below hold for both:

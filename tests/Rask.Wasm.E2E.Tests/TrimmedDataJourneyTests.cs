@@ -7,7 +7,8 @@ namespace Rask.Wasm.E2E.Tests;
 /// <summary>
 ///     Rask.Data in a TRIMMED browser publish (the fixture is published trimmed, full mode, EF Core rooted, no trim
 ///     warning of Rask.Data's own suppressed): an aggregate is written through its generated <c>Note.Create</c> into
-///     SQLite in the tab, read back through a query, and a blank title is refused with the domain's own message. The
+///     SQLite in the tab, read back through a query, changed through the request read off it
+///     (<c>Note.RetitleRequest.Of</c>), and a blank title is refused with the domain's own message. The
 ///     unit-level <c>TrimmingContractTests</c> prove the annotations; only a browser proves the trimmed bundle runs.
 /// </summary>
 public sealed class TrimmedDataJourneyTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
@@ -56,6 +57,22 @@ public sealed class TrimmedDataJourneyTests(PlaywrightFixture playwright) : ICla
             await page.ClickAsync("#add-note");
             await Expect(page.Locator("#f-title-error")).ToContainTextAsync("A note needs a title.", new() { Timeout = 30_000 });
             await Expect(notes).ToHaveCountAsync(1, Count);
+        });
+
+        await journey.StepAsync("an edit's form starts from the stored note, tells a blank title as the field is left, and saves the new one", async () =>
+        {
+            var title = page.Locator("#retitle");
+            await Expect(title).ToHaveValueAsync("Trimmed and saved", new() { Timeout = 30_000 });
+            await title.ClickAsync();
+            await page.Keyboard.PressAsync("ControlOrMeta+A");
+            await page.Keyboard.PressAsync("Delete");
+            await page.Keyboard.PressAsync("Tab");
+            await Expect(page.Locator("#retitle-error")).ToContainTextAsync("A note needs a title.", new() { Timeout = 30_000 });
+            await Expect(notes.First).ToHaveTextAsync("Trimmed and saved");
+            await title.ClickAsync();
+            await page.Keyboard.TypeAsync("Renamed in the tab");
+            await page.ClickAsync("#retitle-note");
+            await Expect(notes.First).ToHaveTextAsync("Renamed in the tab", new() { Timeout = 30_000 });
         });
     }
 }

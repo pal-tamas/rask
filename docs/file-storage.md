@@ -226,7 +226,7 @@ one it finds, and lets go of each one the row held when it was read and holds no
 place — `Pistols[1].Photo`, `Filed[2]`.
 
 **In a form.** An operation that takes a file value object or an `Attachment` gets a form field for it:
-`Form.For(Vehicle.Attach, id)` holds an `Upload` there, and `Ui.Field.Bind(() => f.Scan)` draws
+`Vehicle.AttachRequest` holds an `Upload` there, and `Ui.Field.Bind(() => r.Scan)` draws
 [Flux's file upload](ui-kit.md) — the dropzone while it is empty, the file and its remove button once one is picked. Over a
 file value object the field is told its rules: `accept` is its `Types`, and a file over its `MaxSize` or of another type
 is refused before it is read, in the value object's words. The file is read into memory as it is picked (up to the value

@@ -482,7 +482,7 @@ Read **[the doctrine](one-person-framework.md)** for the why. Reference guides f
 
 - **Model the business** → [domain modelling](domain.md) — aggregates, one-line value objects that carry their
   rules, typed ids, operations as the aggregate's methods, one aggregate per transaction, no service layer.
-- **Build a form** → [forms](forms.md) — `Form.For(Product.Reprice, id)` over an operation, `Ui.Field.Bind(() => f.Price)`.
+- **Build a form** → [forms](forms.md) — `Ui.Form.Model(Model).OnSubmit(r => Product.Create(r))` over an entry's request, `Ui.Field.Bind(() => r.Price)`.
 - **Add more routes / layouts** → [routing](routing.md) — nested layouts, route/query params, `Go`.
 - **Query and store it** → [Rask.Data — storage](data.md) — the read face, mapping rules, indexes, migrations, the
   same model on SQLite, SQL Server and PostgreSQL.

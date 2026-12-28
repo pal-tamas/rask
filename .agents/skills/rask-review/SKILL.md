@@ -86,10 +86,10 @@ a job or event handler that writes, or a doc/template/site snippet that shows an
   PostgreSQL (RASK177; raw SQL RASK209 and a new migration's `Sql(…)` RASK213, errors under strict). A raw `ExecuteUpdate/Delete` over aggregate rows is `UpdateWhere`/`DeleteWhere`
   (RASK187); an `X.Update(id, x => x.M(…))` is the generated entry (RASK186); no `IDbContextFactory`
   in a page, job or handler around an aggregate's own writes (RASK133).
-- **The form is the operation's.** A form that saves an aggregate is `Form.For(X.Operation, id)` (rows
-  for a list parameter, a field group for a several-value VO, `Change<T>` for keep/clear/set); a hand
-  model class that copies the aggregate's fields plus a hand `.Validate(...)` repeating its rules is a
-  finding. `X.Editor(saved: …)[f => …]` (at `/x/new`, `/x/{id}/edit`) for create/edit/delete over a list.
+- **A form is over the entry's request.** A form that saves an aggregate is `Ui.Form.Model(request).OnSubmit(r => X.Create(r))`,
+  over a query of `X.UpdateRequest.Of(Id)` for an update (rows for a list parameter, a field group for a several-value VO,
+  `Change<T>` for keep/clear/set); a hand model class that copies the aggregate's fields plus a hand `.Validate(...)`
+  repeating its rules is a finding. Create and edit are pages over the list (`[Route("/x/create"), Over<XPage>]`).
 - **Tested on SQLite in memory.** Each new rule or operation has a test on `TestDatabase.Start()`
   (a database per test, parallel-safe), refusals asserted at their field path
   (`Test.Refuses(...).At("Parts[1].Quantity")` / `.Only(...)`), form parity with `Test.FormShows`,

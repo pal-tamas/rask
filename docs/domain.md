@@ -1,7 +1,7 @@
 # Domain modelling — aggregates, entities and value objects
 
 > **All on one page:** [an aggregate, all in one](aggregate.md) — one aggregate whole, then the five principles.
-> **In practice:** [Tutorial Ch 2](tutorial/02-first-feature.md) · [forms over an operation](forms.md#a-form-over-an-operation) · [testing the domain](testing.md#testing-the-domain) · [cheat sheet](cheatsheet.md).
+> **In practice:** [Tutorial Ch 2](tutorial/02-first-feature.md) · [forms](forms.md#an-entrys-request-and-uiformmodel) · [testing the domain](testing.md#testing-the-domain) · [cheat sheet](cheatsheet.md).
 > **The rest of Rask.Data:** [storage — queries, conventions and the database](data.md) · [writing many rows](data-writes.md).
 > **An app written before this?** [Upgrading to the domain way](upgrading-to-domain.md), step by step.
 
@@ -26,8 +26,9 @@ the save, the transaction, the check that a field is valid — is Rask's. There 
   ([refusing an operation](#refusing-an-operation-a-conflict-of-its-own)). One that says nothing but its sentence
   needs no class: `Conflict.When(cond, sentence)`, or `UnprocessableContent.When(cond, () => field, sentence)` under a
   field ([refusing in one line](#refusing-in-one-line-conflictwhen-and-unprocessablecontentwhen)).
-- **The form is the operation's.** `Form.For(Supply.Update, id)` is a form whose fields are the method's
-  parameters, checked by the method's own rules as they are typed ([a form over an operation](forms.md#a-form-over-an-operation)).
+- **A form fills in the operation's request.** `Supply.UpdateRequest` has a member per parameter, checked by the method's own
+  rules as each field is left, and the form's submit is the call `Supply.Update(id, request)`
+  ([an entry's request](forms.md#an-entrys-request-and-uiformmodel)).
 - **No SQL and no provider API.** The app names what it means — a bare `OrderBy`, `Db.Lock`, `.Covering(…)` — and
   Rask writes it for SQLite, SQL Server and PostgreSQL alike ([provider neutrality](data.md#code-written-for-one-database)).
 - **Tests run on SQLite in memory**, a database per test, in parallel — `TestDatabase.Start<T>()`,
@@ -81,13 +82,15 @@ await Product.Reprice(product, UnitPrice.Create(12.50m));                       
 var cheap = await Product.Where(p => p.Price.Value < 10).OrderBy(p => p.Name);            // the read face, in SQL
 ```
 
-A page binds a form to the operation itself — its fields are the parameters, checked by `UnitPrice`'s rule and by
-the `KeepsItsPrice` `Reprice` throws as they are typed, and saved through the entry:
+A page binds a form to the operation's request — a member per parameter, checked by `UnitPrice`'s rule and by
+the `KeepsItsPrice` `Reprice` throws as each field is left — and its submit calls the entry:
 
 ```csharp
-Form.For(Product.Reprice, id)[f => [
-    Ui.Field.Bind(() => f.Price).Label("Price"),
-    Ui.Button.Primary.Submit["Save"],
+private Query<Product.RepriceRequest> Model => Query(() => Product.RepriceRequest.Of(Id));
+
+Ui.Form.Model(Model).OnSubmit(r => Product.Reprice(Id, r))[r => [
+    Ui.Field.Bind(() => r.Price).Label("Price"),
+    Ui.Button.Submit["Save"],
 ]]
 ```
 
@@ -1406,8 +1409,8 @@ the move.
 field is the vehicle's key type, under the reference's name, and a picker binds it with nothing in between:
 
 ```csharp
-Form.For(Fueling.Update, id)[f => [
-    Ui.Select.Bind(() => f.Vehicle).Choices(Vehicle.Choices(v => v.Plate)),
+Ui.Form.Model(Model).OnSubmit(r => Fueling.Update(Id, r))[r => [
+    Ui.Select.Bind(() => r.Vehicle).Choices(Vehicle.Choices(v => v.Plate)),
     Ui.Button.Submit["Save"],
 ]]
 ```
@@ -1548,7 +1551,7 @@ Each part's place is then stored in a `Position` column Rask adds to the child's
 property written on every save — so declaring it on children already stored is a migration), and the parts load back in
 the order the aggregate last gave them. A child that declares a `Position` of its own keeps it. Nor is the key an order: a
 version-7 id is time-ordered only to the millisecond and random below it, so two children made in one save sort either
-way by it. A form's row list (`Form.For(Supply.Update, id)`) reads the children in the order they loaded, so a list
+way by it. A form's row list (`Supply.UpdateRequest.Of(id)`) reads the children in the order they loaded, so a list
 people edit by place — and expect back as they left it — is one to declare `InOrder`.
 
 **Children made from a form's rows: `base.Update(draft)`, and only it.** When the children are whatever a list of
@@ -1651,8 +1654,8 @@ await Order.Update(id, o => o.Lines.First().SetQuantity(5));
 
 **`base.Update(draft)` takes them as rows, and writes them by `Id`.** An `Order` that opens `Update` with the one-liner
 gets an `Update` ([Create and Update from a draft](#create-and-update-from-a-draft)) taking `IEnumerable<OrderLineRow>? lines`,
-each row carrying the child's `Id` so the save knows which stored line it is; its form is `Form.For(Order.Update, id)`,
-a row per line (`f.Lines[i].Quantity`):
+each row carrying the child's `Id` so the save knows which stored line it is; a form over `Order.UpdateRequest`
+has a row per line (`r.Lines[i].Quantity`):
 
 ```csharp
 await Order.Update(order.Id, order.Version, "2026-001", lines: [
@@ -1845,9 +1848,9 @@ name no rule makes singular keeps the collection's own (`staffIds`). On the form
 filled from the links the aggregate holds:
 
 ```csharp
-Form.For(Company.Update, id)[f => [
-    Ui.Input.Bind(() => f.Name).Label("Name"),
-    Ui.Pillbox.Bind(() => f.ActivityIds).Choices(Teaor.Choices(t => t.Name)).Label("Activities"),
+Ui.Form.Model(Model).OnSubmit(r => Company.Update(Id, r))[r => [
+    Ui.Input.Bind(() => r.Name).Label("Name"),
+    Ui.Pillbox.Bind(() => r.ActivityIds).Choices(Teaor.Choices(t => t.Name)).Label("Activities"),
     Ui.Button.Submit["Save"],
 ]]
 
@@ -1862,7 +1865,7 @@ Laravel's `$company->teaors()->sync($ids)` and Rails' `company.teaor_ids = ids`.
 ([RASK309](diagnostics.md#rask309)): the aggregate changes it one line at a time, through its own verbs:
 
 ```csharp
-public sealed class Report : Aggregate<int>
+public sealed partial class Report : Aggregate<int>
 {
     public HasMany<ReportLine> Lines { get; } = [];
 
@@ -1881,7 +1884,7 @@ public sealed partial class ReportLine : Entity<(Report, int ColumnId)>
 }
 ```
 
-`Form.For(Report.Show, id)` is a form over one verb; the save inserts the new key, and `Hide` deletes the dropped one.
+`Report.ShowRequest` is the form's request for one verb; the save inserts the new key, and `Hide` deletes the dropped one.
 The holder's part is never on the form: the save fills it. Inside `Db.Transaction` either entry joins the transaction
 with everything else, so several aggregates saved together are one transaction. A per-tenant holder keeps its rows to
 its tenant through itself — the rows carry no `TenantId`.
@@ -1892,8 +1895,8 @@ no such activity, the foreign key the table declares — is a field error saying
 save, every aggregate in it, is rolled back, in the reader's language — the kit carries Hungarian — and an app's own
 catalog overrides it ([Localization](localization.md)).
 
-**What a form cannot carry** is a row that holds rows of its own (a `ReportColumn` holding `Totals`): no `Form.For` is
-made for such an entry ([RASK188](diagnostics.md#rask188)); fill those through a method of the aggregate.
+**What a form cannot carry** is a row that holds rows of its own (a `ReportColumn` holding `Totals`): no request is
+made for such an entry ([RASK383](diagnostics.md#rask383)); fill those through a method of the aggregate.
 
 ### Collections of values
 
@@ -2174,16 +2177,14 @@ step and the save in one call, called by the type's name — and **several steps
   remembered, so a step of its own and `Save()` write only what changed — `var s = await Supply.Create(…);
   s.Close(); await s.Save();` — and `Supply.Close(s)` works on it as well.
 - **`Supply.Update(id, version, …)` hands back the saved aggregate too** — its state after the save, the new
-  `Version` included — so `var saved = await Supply.Update(id, version, …)` needs no second read (the editor dialog's
-  `saved: d => …` hook is handed it). A step's entry returns what its method returns: a `void` step's is a `Task`, a
+  `Version` included — so `var saved = await Supply.Update(id, version, …)` needs no second read (what a toast after it says). A step's entry returns what its method returns: a `void` step's is a `Task`, a
   step that returns its own aggregate (`T`, `Task<T>` or `ValueTask<T>`) gives a `Task<T>`, the saved one.
   `Supply.Delete(id, version)` is a `Task`.
 - **`Supply.Create(rows)`** — every create that takes a draft also takes a list of them, under the opener's own name
   ([many at once](#many-at-once-createrows)).
 - **Several `Create`s.** An aggregate may write several public `Create(…)` openers — the form's, and a
-  loader's `Create(FuelFileRow row)` — and each gets its `Supply.Create(…)`, one and many. `Form.For(Supply.Create)`
-  needs no cast: the form is made over the first declared overload (a later one is told so by
-  [RASK188](diagnostics.md#rask188)), and its method group converts to that one alone. A loader hands its rows over,
+  loader's `Create(FuelFileRow row)` — and each gets its `Supply.Create(…)`, one and many. `Supply.CreateRequest`
+  is made over the first declared overload. A loader hands its rows over,
   `Supply.Create(rows)`: each asks what `Supply.Create(row)` asks — its rules, its tenant, `Create`'s roles, its events —
   a refusal of any row saves none, and the events go out once each after the commit. `db.BulkInsert(…)` is not that: it
   asks no `Create` roles, and its fast path no `Saving()`
@@ -2208,10 +2209,9 @@ step and the save in one call, called by the type's name — and **several steps
   `supply.Update(…)` (the aggregate's own method, on an instance) never meet: called by the type, the entry; on an
   instance, the method — which changes the aggregate in hand and saves nothing until `Save()`. From inside the
   aggregate a bare `Update(…)` is always the method.
-- **A form names them too:** `Form.For(Supply.Create)` and `Form.For(Supply.Update, id)`. A factory a form takes under
-  another name (`Register`, `For`, `New`) and a main edit named `Change` are
+- **A form names them too:** `Supply.CreateRequest`, `Supply.UpdateRequest`. A main edit named `Change` is
   [RASK138](diagnostics.md#rask138) — a suggestion, an error under `<RaskStrict>` — whose quick-fix renames the method,
-  its entries and every call (Fix all).
+  its entries, its request and every call (Fix all).
 
 ### Create and Update from a draft
 
@@ -2241,10 +2241,10 @@ var fleet = await Truck.Create(rows);                    // IEnumerable<Truck.Cr
 
 The one-liners are `protected` members of `Aggregate<TId>` that the aggregate makes public: `Create<TSelf>(draft)`,
 `Update(draft)` and `Delete()`. **Nothing opens by itself** — an aggregate that writes no `Create` opener has no `Truck.Create`, one without the `Update` opener has no `Truck.Update`, one without the `Delete` opener
-has no `Truck.Delete`: calling it is a compile error, and the editor and the row menu offer no Delete for it. Each
+has no `Truck.Delete`: calling it is a compile error. Each
 opener **is the entry** — `Truck.Create(request)` runs as one write (its `[Authorize]`, the tenant, one
 `Db.Transaction`, `Creating()` and `Saving()`, the save, the events) and hands back the saved aggregate — and
-`Form.For(Truck.Create)`, `Form.For(Truck.Update, id)`, request binding and per-member refusals bind to it.
+a form over its request, request binding and per-member refusals bind to it.
 
 **The request is the only way in.** No overload lists its members as parameters: an optional parameter left out was
 `null`, and wrote `null` over what the member starts at. `new()` names the request for you, a member holds the raw value
@@ -2367,7 +2367,6 @@ parameter; a get-only computed member is ignored.
   its initializer: set it on the request. A form draws such a member empty, although a field left alone is saved as the
   aggregate starts it: set the member on the request where the reader should see the value. A `bool` would be drawn
   unticked, which reads as *no*, so there it is a warning ([RASK380](diagnostics.md#rask380)).
-  `Form.For(Truck.Create)` hands the entry a request too, so a field its reader never touched keeps the aggregate's own.
 - **Never written by a draft**: the `Id` (except in a create whose key only the caller has — a `string`, or an integer
   `Configure` says is never generated — which is the draft's `Id`), the framework's columns, the `TenantId` (the tenant
   in flight's), a computed getter, a secret and a hashed value, and a member under an `[Authorize]` the principal is
@@ -2409,7 +2408,7 @@ public static Task<DeliveryNote> Create(DeliveryNoteDraft d, int hours) => Creat
 });
 ```
 
-Call sites stay `await DeliveryNote.Create(draft, hours)` and `Form.For(DeliveryNote.Create)`. Every overload runs as the
+Call sites stay `await DeliveryNote.Create(draft, hours)`. Every overload runs as the
 entry and returns the saved aggregate; **a public `Create` is the entry**, and a `private static` factory is no entry any
 more ([RASK351](diagnostics.md#rask351) — its fix makes it the opener).
 
@@ -2496,8 +2495,7 @@ if (await Current.IsAuthorized(supply, nameof(Supply.SetOpening))) { … }   // 
   deleted in one `Db.Transaction`, its `Deleting()` asked by the delete; a hidden
   `Supply.DryRunDelete(id, version)` tries it with nothing deleted, and `Authorize(supply, "Delete")[…]` shows the
   button only to someone it would let through. Called with
-  no version, or with a `db:`, `Supply.Delete(id)` is still the generated write's. The Delete of
-  [`Supply.Editor(…)`](ui-kit.md#the-editor-over-its-list) is built on the three.
+  no version, or with a `db:`, `Supply.Delete(id)` is still the generated write's.
 - **`Authorize(supply, nameof(Supply.SetOpening))[…]`** draws what is inside only for someone the entry would let
   through, and `await Current.IsAuthorized(supply, nameof(Supply.SetOpening))` answers the same in code — the same rule,
   asked the same way, so hiding and refusing never disagree ([who may write it](#who-may-write-it)).
@@ -2588,12 +2586,12 @@ public sealed partial class Supplier : Aggregate<SupplierId>
 
 | The write | The rule it asks |
 |---|---|
-| the generated entry `X.Create(…)` and `Form.For(X.Create)` | the factory's (or `Creating()`'s), else the aggregate's |
+| the generated entry `X.Create(…)` and a form over its request | the factory's (or `Creating()`'s), else the aggregate's |
 | the generated entry `X.Create(rows)` | the same, for each row |
 | an insert the app's own code makes: `Save()` of one it built, `X.Create(x)` | the aggregate's (not the factory's) |
-| `X.Update(id, version, …)`, `Form.For(X.Update, id)`, `X.Update(x, …)`, `X.Update(id, x => …)` | `Update`'s (or `Updating()`'s), else the aggregate's |
+| `X.Update(id, version, …)`, `X.Update(id, request)`, `X.Update(x, …)`, `X.Update(id, x => …)` | `Update`'s (or `Updating()`'s), else the aggregate's |
 | `X.Delete(id, version)`, `X.Delete(x)`, `X.Delete(id)`, `x.Delete()` then `Save()` | `Deleting()`'s, else the aggregate's |
-| a step's entry `X.Rate(id, version, …)` and its `Form.For` | the step's, else the aggregate's |
+| a step's entry `X.Rate(id, version, …)` and a form over its request | the step's, else the aggregate's |
 | `Save()` of an aggregate loaded by `X.Find(id)` and changed by its own methods | the aggregate's |
 
 - **A factory's rule guards its entry.** `[Authorize(Roles = Roles.Admin)] public static Task<Fueling> Create(…)` refuses
@@ -2724,7 +2722,7 @@ public void SetDays(DateOnly firstDay, DateOnly lastDay)
 ```
 
 - **The field is named as `Problem.At` names one.** A parameter or a local is capitalised (`() => lastDay` is
-  `LastDay`, the field a [form over the operation](forms.md#a-form-over-an-operation) shows it under), a member keeps its
+  `LastDay`, the field a [form over the operation](forms.md#an-entrys-request-and-uiformmodel) shows it under), a member keeps its
   name (`() => LastDay`), a row of a list is its path, positions evaluated (`() => parts[i].Quantity` is
   `Parts[2].Quantity`).
 - **A `null` check narrows** as the `throw` did: both are `[DoesNotReturnIf(true)]`, so after
@@ -2782,7 +2780,7 @@ writes what changed since — it never reads the row again.
   transaction — a rollback leaves the row and its children, and its events go out after the commit. The static
   `QueuedFile.Delete(id)` stays, and loads the row first.
 - **Only to show it? Do not `Find` it.** A list, a detail page or a check reads the
-  [read face](data.md#reading-the-read-face) (`Order.Where(…)`); an edit form is `Form.For(Order.Update, id)`, which reads it itself. `Find` is for changing
+  [read face](data.md#reading-the-read-face) (`Order.Where(…)`); an edit form is over `Order.UpdateRequest.Of(id)`, which reads it itself. `Find` is for changing
   the aggregate through its own methods.
 
 `Order.Update(id, o => o.Ship("1Z999"))` does the same in one call when there is nothing to show in between.
@@ -3060,7 +3058,7 @@ await Order.Pay(order.Id, version);                                     // load 
 await Order.Ship(order.Id, version, TrackingNumber.Create("1Z999"));    // a stale version is refused
 ```
 
-A page binds each step to a form or a button — `Form.For(Order.Ship, id)` asks for the tracking number and shows
+A page binds each step to a form or a button — a form over `Order.ShipRequest` asks for the tracking number and shows
 *A Placed order cannot ship.* at its top before anything is saved — and when a page shows the order between loading
 and changing it, the same rules run through [`Find` and `Save`](#find-change-save).
 
@@ -3071,8 +3069,8 @@ and changing it, the same rules run through [`Find` and `Save`](#find-change-sav
 - **A factory of its own and no `Update` opener mean nothing is mapped.** A [mapped `Create` or
   `Update`](#create-and-update-from-a-draft) sets each stored property directly, which is right for a category and
   wrong here: it could set `Status` without going through `Ship`. Writing `Place` instead of the `Create` opener, and
-  leaving the `Update` opener out, means there is no `Update`. The forms of an aggregate like this are its operations'
-  ([a form over an operation](forms.md#a-form-over-an-operation)).
+  leaving the `Update` opener out, means there is no `Update`. The forms of an aggregate like this are over its operations'
+  requests ([an entry's request](forms.md#an-entrys-request-and-uiformmodel)).
 - **No `Delete` opener means no `Delete`.** `Order.Delete(id)` is then a compile error. Retiring an order is `Cancel`,
   which keeps the row, its history and everything that refers to it.
 
@@ -3327,12 +3325,10 @@ it, a member per parameter, and an overload that takes it: `Company.CreateReques
 rest left empty, the version along, so a save made since of anything it holds is
 [refused](forms.md#a-request-whose-record-was-saved-meanwhile) — and the entry refuses it exactly as it refuses its parameters, each refusal under
 the member it names. A required number or id is a plain member held empty until set, and refused as required while
-it is. That is what `Ui.Form.Model(…)` binds ([an entry's request and `Ui.Form.Model`](forms.md#an-entrys-request-and-uiformmodel)); the
-`Form.For` below is the older way.
+it is. That is what `Ui.Form.Model(…)` binds ([an entry's request and `Ui.Form.Model`](forms.md#an-entrys-request-and-uiformmodel)).
 
-A form writes through an entry, and its fields are that entry's parameters: `Form.For(Product.Create)` is a form whose
-fields are what `Create` takes, `Form.For(Product.Update, id)` one whose fields are what `Update` takes, filled from the
-stored product. The layout is the page's own markup — which fields, in what order, under which labels — and two forms
+A form writes through an entry, and its fields are the members of that entry's request: what `Create` takes, empty; what
+`Update` takes, filled from the stored product. The layout is the page's own markup — which fields, in what order, under which labels — and two forms
 that ask for different things are two entries: a second `Create` overload, a step of their own.
 
 ```csharp
@@ -3356,47 +3352,55 @@ stores](#create-and-update-from-a-draft): `Product.Create(request)` and `Product
 create page binds the first:
 
 ```csharp
-[Route("/products/new")]
-public sealed partial class NewProductPage : Component
+[Route("/products/create"), Over<ProductsPage>]
+public sealed partial class ProductCreate : Component
 {
+    private readonly Product.CreateRequest Model = new();
+
     protected override Component Render() =>
-        Form.For(Product.Create).OnSaved(GoBack)[f => [
-            Ui.Input.Bind(() => f.Name).Label("Name"),
-            Ui.Input.Bind(() => f.Price).Label("Price"),
-            Ui.Textarea.Bind(() => f.Notes).Label("Notes"),
-            Ui.Button.Submit.Disabled(f.Submitting)["Create"],
-        ]];
+        Ui.Dialog.Flyout()[
+            Ui.Form.Model(Model).OnSubmit(r => Product.Create(r))[r => [
+                Ui.Input.Bind(() => r.Name).Label("Name"),
+                Ui.Input.Bind(() => r.Price).Label("Price"),
+                Ui.Textarea.Bind(() => r.Notes).Label("Notes"),
+                Ui.Button.Submit["Create"],
+            ]]
+        ];
 }
 ```
 
 An edit page binds the second, with the route's id — the fields start from the stored product, each read off the
-property of its name, and the version it was read at rides along, so a save since is refused at the form's top:
+property of its name, and the version it was read at rides along, so a save since of anything the form holds is refused:
 
 ```csharp
-[Route("/products/{id}/edit")]
-public sealed partial class EditProductPage : Component
+[Route("/products/{Id}/update"), Over<ProductsPage>]
+public sealed partial class ProductUpdate : Component
 {
     public ProductId Id { get; set; }
 
+    private Query<Product.UpdateRequest> Model => Query(() => Product.UpdateRequest.Of(Id));
+
     protected override Component Render() =>
-        Form.For(Product.Update, Id).OnSaved(GoBack)[f => [
-            Ui.Input.Bind(() => f.Name).Label("Name"),
-            Ui.Input.Bind(() => f.Price).Label("Price"),
-            Ui.Textarea.Bind(() => f.Notes).Label("Notes"),
-            Ui.Button.Submit["Save"],
-        ]];
+        Ui.Dialog.Flyout()[
+            Ui.Form.Model(Model).OnSubmit(r => Product.Update(Id, r))[r => [
+                Ui.Input.Bind(() => r.Name).Label("Name"),
+                Ui.Input.Bind(() => r.Price).Label("Price"),
+                Ui.Textarea.Bind(() => r.Notes).Label("Notes"),
+                Ui.Button.Submit["Save"],
+            ]]
+        ];
 }
 ```
 
-- **The fields are generated, the layout is not.** The form's state — one field per parameter, a value object of one
-  value held as that value, one of several values as a group (`f.Address.City`; Rask's `Money` and `Pricing` are one field each), a list of rows as rows
-  (`f.Wheels[i].Pressure`, `f.Wheels.Add(new())`), a `BelongsTo` as the id a select picks — is an internal type Rask
-  writes beside the entry; what the page shows is markup the page writes.
+- **The fields are generated, the layout is not.** The request — one member per parameter, a value object of one
+  value held as that value, one of several values as a group (`r.Address.City`; Rask's `Money` and `Pricing` are one field each), a list of rows as rows
+  (`r.Wheels[i].Pressure`, `r.Wheels.Add(new())`), a `BelongsTo` as the id a select picks — is a type Rask
+  nests in the aggregate; what the page shows is markup the page writes.
 - **Different forms, different entries.** A short "quick add" and a full create are two public `Create(…)`
   openers, each with its form ([several `Create`s](#crud-names-create-update-delete)); a form that edits one part is
-  a step of its own (`Rename(…)`, `Reprice(…)`), whose form is `Form.For(Product.Reprice, id)`.
+  a step of its own (`Rename(…)`, `Reprice(…)`), whose form is over `Product.RepriceRequest`.
 - **What the form must not carry is a parameter, or a step before the save.** The signed-in user, a parent from the
-  route: `Create(ProjectId project, string title)` takes it as a parameter the page fills (`f.Project = ProjectId`),
+  route: `Create(ProjectId project, string title)` takes it as a parameter the page fills (`Model.Project = ProjectId`),
   never a field the reader edits; or the page calls a step on the aggregate in hand.
 - **Every rule is the aggregate's.** As a field is committed, its value object's rules and the entry's dry run — the
   bare columns' limits, `Saving()`, `Unique`, the same-tenant reference check — are asked, each refusal under its field; on submit the
@@ -3418,8 +3422,8 @@ public sealed partial class Destination : Aggregate<DestinationId>
     public DestinationName Name { get; private set; }   // one index over (Name, TenantId)
 }
 
-Form.For(Destination.Create)[f => [
-    Ui.Input.Bind(() => f.Name),              // both rules, no step
+Ui.Form.Model(Model).OnSubmit(r => Destination.Create(r))[r => [
+    Ui.Input.Bind(() => r.Name),              // both rules, no step
     Ui.Button.Submit["Save"],
 ]]
 ```
@@ -3434,7 +3438,7 @@ object an aggregate holds is never asked — the build says so ([RASK132](diagno
 look like a rule that passed.
 
 **A value object of several values is a group.** `Range`, or `record Opening(DateOnly? Date, decimal? Quantity) : Value`
-with its own `Rules()`, is one field per member — `f.Opening.Date`, `f.Opening.Quantity` — made through its `Create`
+with its own `Rules()`, is one field per member — `r.Opening.Date`, `r.Opening.Quantity` — made through its `Create`
 with what the group holds, each `Problem` under the member it names: `Problem.At(Quantity, "Both or neither.")` is
 under `Opening.Quantity` as the field is left, not only on save. A member it may not lack is required under its own
 path; a nullable one (`Opening? opening`) left wholly empty is handed over as `null`, nothing in it required until one
@@ -3514,12 +3518,12 @@ make nothing now ([RASK207](diagnostics.md#rask207), whose quick-fix takes the t
 | Before | After |
 |---|---|
 | `class Product : Aggregate<ProductId>, IHasForm` | `partial class Product : Aggregate<ProductId>` with `public static Task<Product> Create(CreateRequest r) => Create<Product>(r);` and `public void Update(UpdateRequest r) => base.Update(r);` — a Create and an Update mapped from what it stores |
-| `private readonly ProductModel _p = new(); Form.Model(_p).OnSubmit(p => Product.Create(p))` | `Form.For(Product.Create)` |
-| `_p = await Product.Model(id); Form.Model(_p).OnSubmit(p => Product.Update(id, p))` | `Form.For(Product.Update, id)` |
+| `private readonly ProductModel _p = new(); Form.Model(_p).OnSubmit(p => Product.Create(p))` | `private readonly Product.CreateRequest _p = new(); Form.Model(_p).OnSubmit(r => Product.Create(r))` |
+| `_p = await Product.Model(id); Form.Model(_p).OnSubmit(p => Product.Update(id, p))` | `Query<Product.UpdateRequest> Model => Query(() => Product.UpdateRequest.Of(Id)); Form.Model(Model).OnSubmit(r => Product.Update(Id, r))` |
 | `Product.Create(model, p => p.AssignTo(user))` | a parameter of a written `Create(…, UserId owner)`, or a step before `Save()` |
 | `partial class ProductModel { public bool Notify { get; set; } }` | a parameter of a written `Create(…, bool notify)` / `Update(…)` |
 | a command carrying `ProductModel` | a command carrying what the entry takes, its handler calling the entry |
-| `Test.FormShows(new ProductModel { … })` | `Test.FormShows(new ProductCreateInput { … })` or the entry itself |
+| `Test.FormShows(new ProductModel { … })` | `Test.FormShows(new Product.CreateRequest { … })` or the entry itself |
 
 ## What a table carries
 
@@ -3593,7 +3597,7 @@ await Order.Delete(id, version);          // checked
 await Order.Delete(id);                   // unchecked
 ```
 
-`Form.For(Order.Update, id)` carries the version, so a form is always checked. The one without a version is for a job
+A request read with `Order.UpdateRequest.Of(id)` carries the version, so a form is always checked. The one without a version is for a job
 or an event handler, which read no version. A direct call without a version is unchecked: say so in the code that
 makes it, since nothing refuses it when someone else saved first.
 
@@ -3636,7 +3640,7 @@ quick-fix removes it).
 | `IHasTimestamps`, `IHasCreatedAt`, `IHasUpdatedAt` | `public Moment CreatedAt { get; }`, `public Moment UpdatedAt { get; }` |
 | `IInfrastructure` | nothing: Rask knows its own plumbing, and an app's plumbing table is not an aggregate |
 | `IBroadcasts` | nothing: every save is announced |
-| `IHasForm`, `IHasCreateForm`, `IHasUpdateForm` | the `Update` opener and `Form.For(X.Create)` — [above](#moving-off-ihasform) |
+| `IHasForm`, `IHasCreateForm`, `IHasUpdateForm` | the `Create` and `Update` openers and their requests — [above](#moving-off-ihasform) |
 
 [RASK365](diagnostics.md#rask365) is an error on `IVersioned`, `IHasTimestamps`, `IHasCreatedAt`, `IHasUpdatedAt` and `IInfrastructure`, and its
 quick-fix (Fix all) removes the marker and declares the stamps it asked for. A stamp declared with a setter is an Info,

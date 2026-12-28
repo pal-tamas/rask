@@ -54,7 +54,7 @@ There are three doors on the aggregate type, one per need:
 |---|---|---|
 | show one, many, or joined | `Product.Where(…)`, `Product.OrderBy(…)`, … | rows of `ProductRead` — the read face |
 | change one | `Product.Find(id)` → its methods → `product.Save()` | the aggregate itself |
-| fill an edit form | `Form.For(Product.Update, id)` | the fields `Update` takes, read off the stored product |
+| fill an edit form | `Product.UpdateRequest.Of(id)` | the fields `Update` takes, read off the stored product |
 
 **Why two types.** `Product.Where(…)` answers rows of the read face, `ProductRead`, while `Product.Find(id)` answers the
 aggregate, `Product` — because reading and writing are two jobs. A read only shows, so it gets plain rows: no behaviour,
@@ -1618,9 +1618,9 @@ Only an optional member can be gated — a value, a value object, or a reference
 the id a `BelongsTo` holds, to an aggregate or to a child of one). Whether a gate is open is the app's to say, once, per kind of gate; a save
 that writes a gated member with no rule for its kind is refused rather than guessed at.
 
-The generated forms leave it out too. While the gate is shut, `Ui.Field.Bind(() => m.Card)` draws nothing — on a
-`Form.For` over an entry whose parameter writes the gated member (the generated `Driver.Create`/`Driver.Update`, or
-`Describe(name, card)`, matched by name) — and the operation's form does not read
+The generated forms leave it out too. While the gate is shut, `Ui.Field.Bind(() => m.Card)` draws nothing — on
+the request of an entry whose parameter writes the gated member (the generated `Driver.Create`/`Driver.Update`, or
+`Describe(name, card)`, matched by name) — and the entry does not read
 what the field holds: a `Change<T>` parameter is kept, any other is given `null`, and the save keeps what is stored
 either way. A form asks as it renders (`GeneratedGates.IsShut`), so a gate that opens for the signed-in tenant shows
 the field on the next render. A read face hands back no gated member while its gate is shut — `Driver.Where(…)`
@@ -2037,8 +2037,8 @@ loaded row's version is whatever the database holds now, which would make every 
   hands back the saved aggregate (its new `Version` included);
 - `Find(id, version)` refuses an aggregate that has moved on before anything is changed, and `Save()` compares the
   version `Find` read;
-- `Form.For(Supply.Update, id)` submits at the version the form was read at — and once more by itself when a save made
-  since changed nothing the form shows ([a save made meanwhile](forms.md#a-form-over-an-operation)) — and `Update(id, p => …)` and `Delete(id)`
+- `Supply.Update(id, request)` saves at the version the request was read at — and once more by itself when a save made
+  since changed nothing the request holds ([a save made meanwhile](forms.md#a-request-whose-record-was-saved-meanwhile)) — and `Update(id, p => …)` and `Delete(id)`
   take a `version:`.
 
 A save that lost the race writes nothing and is a `Stale` (a `Conflict`, 409) about the whole form — *Someone else
@@ -2063,9 +2063,8 @@ answers with what that says:
 
 Nothing is written in any case. It covers every versioned entry — `Supply.Close(id, version, …)`,
 `Supply.Update(id, version, …)`, `Supply.Delete(id, version)`, the aggregate-taking `Supply.Close(supply, …)` and
-`Supply.Delete(supply)` (on a page, [told once](#the-page-checks-what-it-showed)), a `Form.For(…)` saving through them, the model writes `Update(id, model)` /
-`Update(id, p => …, version:)` / `Delete(id, version:)` that save on a context of their own — and the editor's
-Delete, which first tries the record as it is stored now and says it is gone rather than closing as if it had deleted it.
+`Supply.Delete(supply)` (on a page, [told once](#the-page-checks-what-it-showed)), a form saving through them, the model writes `Update(id, model)` /
+`Update(id, p => …, version:)` / `Delete(id, version:)` that save on a context of their own.
 An entry without a version is untouched: it runs on the row as it stands anyway. A versioned entry over an id no row
 has any more is a `NotFound` saying *Someone else deleted this in the meantime.* Code that holds the aggregate itself
 (`Find(id, version)`, change, `Save()`) keeps the plain concurrency refusal: Rask does not know which step it ran.
@@ -2109,7 +2108,7 @@ that shows 5 is refused. Nothing is copied as the page renders; the rows are sea
   above with the same **Reload**, and the next press deletes it (a `.Confirm(…)` asks again, as the record is not the one
   they said yes to). What the page shows is what it showed as a `.Confirm(…)` asked, when the press is its yes: a list
   that read the change while the dialog was open does not make it seen. It holds for `Supply.Delete(id)`, `Supply.Delete(supply)`, a row menu's `Remove`, the buttons of
-  `Ui.FormButtons`, an [aggregate's editor](ui-kit.md#the-editor-over-its-list) and `User.Delete(id)`. A form is asked before the list behind it,
+  `Ui.FormButtons` and `User.Delete(id)`. A form is asked before the list behind it,
   which may have read the change already; a whole aggregate or read face is compared by its public properties but
   `Version` and `UpdatedAt`, a row of your own by all it projects. `Supply.Delete(id, version)` stays strict at every press.
 - **Someone deleted it meanwhile**: the page says so itself — a delete *Someone deleted this in the meantime.*

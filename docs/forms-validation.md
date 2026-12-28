@@ -2,7 +2,7 @@
 
 **A rule that decides what may be saved lives in the domain**, and a form that writes asks it there: a value object's
 own rule, the aggregate's `Saving()` and a unique index are shown under their field by
-[`Form.For(Aggregate.Operation, id)`](forms.md#a-form-over-an-operation) with nothing written on the form
+[a form over the entry's request](forms.md#an-entrys-request-and-uiformmodel) with nothing written on the form
 ([rules in a value object](#rules-in-a-value-object), [domain modelling](domain.md)); an operation's own refusal (a `Conflict` it throws) is shown above the form. This page is also how a form
 that writes nothing — a search box, a filter, a sign-in — says its rules: `.Validate(…)` on an input, or on the form
 for a rule that spans fields, and `Rules()` on a model of its own. There are no validation attributes and no
@@ -104,7 +104,7 @@ A field's simple rules — required, length, format — belong to the value, not
 value object from one of Rask's [base records](domain.md#declared-from-a-base-record) (`Rask.Values`, in the `Rask` package, so
 a browser app has them too) and its constructor
 checks them — `public sealed partial record DestinationName(string Value) : Text(Value, MinLength: 2, MaxLength: 255);`
-— and a form over the aggregate's entry (`Form.For(Destination.Create)`) asks the same rules
+— and a form over the aggregate's entry (`Destination.CreateRequest`) asks the same rules
 [by itself](domain.md#what-a-form-over-an-entry-asks-by-itself), with nothing written on the field.
 
 **A form over a model of your own holds the value object itself.** Give the model's property the value object's
@@ -129,7 +129,7 @@ Form.Model(_form).OnSubmit(Save)[
 ]
 ```
 
-It is a field of [`Form.For`](forms.md#a-form-over-an-operation), on a model you wrote:
+It behaves as a field of [an entry's request](forms.md#an-entrys-request-and-uiformmodel) does, on a model you wrote:
 
 - **The control holds the value the value object holds** — the text, the number, the day — and is drawn from its
   rules: `maxlength`, `min`, `max`, `step`, a number input for a number and a date input for a day, *required* for a
@@ -289,7 +289,7 @@ This belongs to the form and the bound field, so a plain `Input`, `Select` or `T
 as `Ui.Input` does.
 
 **A [form over an aggregate's entry](domain.md#what-a-form-over-an-entry-asks-by-itself) asks them by itself.**
-`Form.For(Delivery.Create)` holds each parameter as a field, and a value object of one value is required when the
+`Delivery.CreateRequest` holds each parameter as a member, and a value object of one value is required when the
 parameter cannot be null; a number, a day, an enum
 or an id the parameter cannot be null for is held empty until one is typed and refused as required when left so,
 in the framework's one sentence — *This field is required.*, in the reader's language.
@@ -561,8 +561,8 @@ The save can still be refused — someone else took the name in between — and 
 If the store cannot be asked, the form says nothing and the save decides; the failed check is logged as a
 warning.
 
-**Rask.Data registers them for every [form over an aggregate's entry](forms.md#a-form-over-an-operation)**:
-`Form.For(Destination.Create)` asks the entry's dry run as each field is committed and on submit, so every
+**Rask.Data registers them for every [form over an aggregate's entry](forms.md#an-entrys-request-and-uiformmodel)**:
+a form over `Destination.CreateRequest` asks the entry's dry run as each field is committed and on submit, so every
 unique value it holds is asked this way — for the rows the index covers
 (the current tenant's for a `Unique<Tenant>` one), and an edit form's dry run runs over the row it was filled from, so
 it never collides with itself. A tenant's aggregate also asks, as an id's field is left, whether the id names a row
@@ -571,7 +571,7 @@ of the tenant in flight — the save's
 A model written by hand is not asked about; its save still is. See
 [what a form over an entry asks by itself](domain.md#what-a-form-over-an-entry-asks-by-itself).
 
-A store announces its rules for a model with `RaskValidation.RegisterStoreRules(typeof(DestinationCreateInput),
+A store announces its rules for a model with `RaskValidation.RegisterStoreRules(typeof(Destination.CreateRequest),
 services => rules)`, where `rules` is an `IStoreRules`: one method, given the model and the path of the
 committed field (`null` on submit), handing back `FieldFailure`s. A model no store registered is not
 asked about, and its form awaits nothing extra.

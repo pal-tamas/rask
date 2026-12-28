@@ -712,7 +712,7 @@ The delete asks in the layout's [`Ui.Confirm`](https://rask.sh/ui/confirm/) and 
 none. `Ui.FormButtons.Back(listUrl).Remove(delete, heading, question)` is a form's footer as Flux draws
 one: Delete at the start (asking first), then Cancel — a link back to the list, so `.ConfirmLeave()` asks before it
 drops what was typed — and Save, the form's submit; `.Save("Create")` and `.Cancel("Back")` name them. Cancel returns to
-the list **as the reader left it** — its filters, sort and page, never an editor's `/new` or `/7/edit` — once the session has
+the list **as the reader left it** — its filters, sort and page — once the session has
 shown it (a `Ui.Table` keeps its sort or page in the address), as a breadcrumb written with `.AsLeft()` does;
 `Back(Routes.SuppliersPage())` names only the list. In a dialog the app draws itself over the list, whose key the kit
 does not know, Cancel is the list as given: a way back never leads to where the reader stands. Their words come from the `RaskStrings` catalog (`FormButtons*`,
@@ -720,7 +720,7 @@ does not know, Cancel is the list as given: a way back never leads to where the 
 
 **The app's own way back to a list is `.AsLeft()`** on the list's route (`UiListRoutes`): Rask notes every address a
 session moves to, so `Routes.SuppliersPage().AsLeft()` is the list as this reader last saw it — its filters, sort, page
-and search, never an editor's address — and the route as given when the session has not shown it. A save on a
+and search, never a form's address — and the route as given when the session has not shown it. A save on a
 page of its own, a "Cancel" the page draws itself, and an old form address sending the reader on write it, with no
 list-address service of the app's own:
 
@@ -732,10 +732,9 @@ _lists.Back(Routes.SuppliersPage()).Go().Replacing();
 // After: Rask remembers it.
 Ui.Button.Ghost.Href(Routes.LandParcelsPage().AsLeft())["Mégse"]
 Routes.SuppliersPage().AsLeft().Go().Replacing();
-Routes.DriversPage().AsLeft().Edit(id).Go().Replacing();           // an old form address, on to the editor
 ```
 
-`Ui.FormButtons`' Cancel and a closing [`Driver.Editor(…)`](#the-editor-over-its-list) go there by themselves.
+`Ui.FormButtons`' Cancel and a page over its list (`[Over<DriversPage>]`) go there by themselves.
 
 ```csharp
 // Before: each app kept a FormButtons, a RowActions and a ListTable of its own.
@@ -917,77 +916,6 @@ itself, and closing it — the cross, Escape, a press outside, a submit the entr
 
 `Ui.Dialog.Flyout().Wide()` — the whole width on a phone, up to 84rem from md — is for a form with rows of fields
 (not Flux's, whose flyout is narrow: the owner's, 2026-12-07). Unset, a flyout keeps Flux's width.
-
-### The editor over its list
-
-**A list's record is added or changed in a dialog over the list, at the list's own addresses** (not Flux's: an
-addition the owner approved, 2026-12-07, R6a, made of `Ui.Dialog`). The editor is the aggregate's own, generated as
-its entries are: `Driver.Editor(saved: d => …, deleted: () => …)[f => …]`. The page that draws it answers
-`/drivers/new` for a record not yet saved and `/drivers/{id}/edit` for a stored one — the routes generator adds both
-beside the page's own route — and `Routes.DriversPage().New()` and `.Edit(driver.Id)` write them, the page's query
-kept. A link, a reload and Back open and close it, and the list keeps its search, sort, page and its own state behind
-it. Open it from a link — a row's Edit, a New button — never a row's double-click.
-
-```csharp
-// Before (Ui.EditorDialog, now deleted): a query key, the heading and the two forms by hand, the dialog toasting itself.
-// [QueryParam] public string? Edit { get; set; }
-// Ui.Button.Primary.Href(route.With("edit", UiEditorDialog.New))["New driver"]
-// Ui.RowActions.Edit(route.With("edit", driver.Id.ToString(CultureInfo.InvariantCulture)))
-// Ui.EditorDialog.In("edit").Heading(Edit == UiEditorDialog.New ? "New driver" : "Edit driver").Flyout()[
-//     Edit == UiEditorDialog.New
-//         ? Form.For(Driver.Create)[f => [Ui.Field.Bind(() => f.Name), Ui.FormButtons.Back(Routes.DriversPage())]]
-//         : Form.For(Driver.Update, DriverId.Parse(Edit!))[f => [Ui.Field.Bind(() => f.Name), Ui.FormButtons.Back(Routes.DriversPage())]]
-// ].Delete(Driver.Delete)
-
-// After: the fields once, over the model Create and Update share (DriverInput); the address picks the form.
-Ui.Button.Primary.Href(Routes.DriversPage().New())["New driver"]
-Ui.RowActions.Edit(Routes.DriversPage().Edit(driver.Id))
-Driver.Editor(saved: d => Toast.Success($"{d.Name} saved.")).Flyout()[f => [
-    Ui.Field.Bind(() => f.Name).Label("Name"),
-    Ui.FormButtons.Back(Routes.DriversPage())
-]]
-```
-
-**One model, when the two take the same fields.** The `Create` (the aggregate's factory, or its public `Create` opener) and `Update` (the public `Update` opener, or its own method named `Update`) that take the same fields fill
-one model, `DriverInput` — in place of `DriverCreateInput` and `DriverUpdateInput` — and the editor draws its fields
-at both addresses: `Form.For(Driver.Create)` at `/new`, `Form.For(Driver.Update, id)` at `/{id}/edit`, each checked by
-its own rules. An aggregate whose two take different fields writes both forms; the editor still gives the addresses,
-the heading, the Delete and the closing:
-
-```csharp
-Order.Editor(saved: o => Toast.Success("Saved."))
-    .New(Form.For(Order.Create)[f => [ … ]])
-    .Edit(id => [Form.For(Order.Update, id)[f => [ … ]], Form.For(Order.Ship, id)[f => [ … ]]])
-```
-
-**The heading is the aggregate's name** — "New driver" and "Edit driver" (`RaskString.EditorNew`, `EditorEdit`; "Új
-sofőr" and "Sofőr módosítása" in Hungarian), its `[DisplayName("Sofőr")]` where it has one, else its type name in
-words — and `.Heading("…")` says another. `.Flyout()` opens a form with rows of its own as a sheet from the right, as
-wide as the screen allows (84rem at most); `.ConfirmLeave("…")` asks before the cross or Escape leaves it changed and
-unsaved (a form's Cancel discards without asking); `.Starting(m => …)` sets what a form starts with.
-
-**Saved and deleted say so in a toast.** A save closes the editor and toasts "Driver saved." ("Sofőr sikeresen
-mentve.", `RaskString.EditorSaved`); a delete closes it and toasts "Driver deleted." ("Sofőr sikeresen törölve.",
-`EditorDeleted`) — the aggregate's name as the heading says it. An app that hands `saved:` (the saved aggregate) or
-`deleted:` says its own in their place, and the default toast is not raised. A stored record of an aggregate that can be deleted
-has a Delete button when its roles admit the reader (the roles of its delete's `[Authorize]`,
-[who may write it](domain.md#who-may-write-it)). Pressed, it first tries the delete on the record as it is stored now
-(its `Deleting()`, or "Someone else deleted this in the meantime." for one deleted since the editor opened) and
-shows what that refuses in place of asking; otherwise it asks in the page's `Ui.Confirm`, headed "Delete driver"
-("Sofőr törlése", `EditorDeleteHeading`): "Delete it? This cannot be undone.", then deletes and closes. When somebody changed a field the form shows, nothing is
-deleted: the reader is told *Someone changed this meanwhile. We reloaded it — review it and try again.* in a toast with a
-**Reload**, the editor stays open, and the next press asks again and deletes
-([a delete tells once](data.md#the-page-checks-what-it-showed)). A save that changed nothing the form shows is not
-mentioned. Any other delete refused after the question shows its refusal in the editor
-([a stale save says why](data.md#a-stale-save-says-why-when-the-step-itself-would-refuse)).
-
-**Closing goes back to the list in the editor's place.** The cross, Escape, a press outside, a save and a delete go
-to the list's address with the query the editor's address kept, replacing the editor's history entry; Back closes it
-the same way. An id no record has, or one the aggregate's id cannot read (`/drivers/seven/edit`), is the app's 404.
-Draw `Driver.Editor(…)` in the list page's own code — not in a component it draws — since that is where the routes
-generator looks for it; anywhere else the build stops with [RASK266](diagnostics.md#rask266). An old form address keeps
-working when its page sends the reader on: `Routes.DriversPage().AsLeft().Edit(id).Go().Replacing()` in its
-`OnMount`.
 
 ## A day and a time
 

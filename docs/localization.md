@@ -1073,18 +1073,11 @@ they say when you set nothing.
 | `ChangedMeanwhileReread` | Validation — a write from a page over an aggregate somebody saved since the page showed it; the page has read it again ([the page checks what it showed](data.md#the-page-checks-what-it-showed); Rask.Data) | `Someone changed this meanwhile. We reloaded it — review it and try again.` |
 | `DeletedAlready` | Validation — a delete from a page whose record somebody deleted already; the page has read it again ([the page checks what it showed](data.md#the-page-checks-what-it-showed); Rask.Data) | `Someone deleted this in the meantime.` |
 | `DeletedMeanwhile` | Validation — a change from a page whose record somebody deleted meanwhile; the page has read it again (Rask.Data) | `Someone deleted this meanwhile.` |
-| `ValidationDeletedSince` | Validation — a write over a row somebody else deleted since it was read, about the whole form (a versioned entry, an editor's Delete; Rask.Data) | `Someone else deleted this in the meantime.` |
-| `EditorNew` | Editor: the heading of an aggregate's editor over a record not yet saved (`Driver.Editor(…)`), `{0}` the aggregate's name, lowered | `New {0}` |
-| `EditorEdit` | Editor: the heading of an aggregate's editor over a stored record (`Driver.Editor(…)`), `{0}` the aggregate's name, lowered | `Edit {0}` |
-| `EditorNotFound` | Editor, form: what an aggregate's editor (`Driver.Editor(…)`) and `Ui.Form` over a query show for a record that is gone | `It is not there any more.` |
-| `EditorDelete` | Editor: the label of an aggregate's editor's delete button (`Driver.Editor(…)`) | `Delete` |
-| `EditorDeleteQuestion` | Editor: what an aggregate's editor asks before it deletes its record (`Driver.Editor(…)`) | `Delete it? This cannot be undone.` |
-| `EditorDeleteHeading` | Editor: the heading of the question an aggregate's editor asks before it deletes its record, `{0}` the aggregate's name, lowered | `Delete {0}` |
+| `ValidationDeletedSince` | Validation — a write over a row somebody else deleted since it was read, about the whole form (a versioned entry; Rask.Data) | `Someone else deleted this in the meantime.` |
+| `EditorNotFound` | Form: what `Ui.Form` over a query shows for a record that is gone | `It is not there any more.` |
 | `ValidationOverlaps` | Validation — a range saying `Exclusive` that overlaps another row's (Rask.Data), when the row it met cannot be named (two saves at once, an `ExecuteUpdate`); shown under the range's field | `This period overlaps another one.` |
 | `ValidationOverlapsWith` | Validation — the same, naming the row it overlaps (asked by a dry run, or looked up once the database refused the save): `{0}` the row's title (`[Title]`, else its `Name`, else its type's name — a child's root's), `{1}` its period | `This period overlaps {0}, {1}.` |
 | `RangeOpenEnded` | Format — a range with no end (`Format.Value`), `{0}` its start | `{0} – open-ended` |
-| `EditorSaved` | Editor: the toast once an aggregate's editor saved its record and the app handed no `saved:`, `{0}` the aggregate's name, lowered | `{0} saved.` |
-| `EditorDeleted` | Editor: the toast once an aggregate's editor deleted its record and the app handed no `deleted:`, `{0}` the aggregate's name, lowered | `{0} deleted.` |
 | `ChangeClear` | Change: the Clear beside a field whose value may be taken away rather than kept (`Change<T>`, `Ui.Field.Bind`) | `Clear` |
 | `ClearedOnSave` | The note under a field whose stored value its × was clicked to take away (`Secret`, `Attachment`, `Change<T?>`) | `Cleared on save` |
 | `ClearUndo` | Beside `ClearedOnSave`: puts the stored value back | `Undo` |

@@ -36,7 +36,8 @@ public sealed partial class DataPage(NotesReady ready) : Component
                 Ui.Button.Id("add-note").Type(Ui.ButtonType.Submit)["Add note"]
             ]],
             P.Id("note-count")[$"notes={notes.Data?.Count.ToString() ?? "loading"}"],
-            Ul.Id("notes")[(notes.Data ?? []).Select(n => Li.Key(n.Id)[n.Title])]
+            Ul.Id("notes")[(notes.Data ?? []).Select(n => Li.Key(n.Id)[n.Title])],
+            notes.Data is [{ } first, ..] ? NoteRetitle.Key(first.Id).NoteId(first.Id) : null
         ];
     }
 
@@ -45,6 +46,20 @@ public sealed partial class DataPage(NotesReady ready) : Component
         await Note.Create(note).ConfigureAwait(false);
         _note = new();
     }
+}
+
+/// <summary>A stored note's title, changed: the edit's request read off the note and saved back, compared with what is stored.</summary>
+public sealed partial class NoteRetitle : Component
+{
+    public required Guid NoteId { get; set; }
+
+    private Query<Note.RetitleRequest> Model => Query(() => Note.RetitleRequest.Of(NoteId));
+
+    protected override Component? Render() =>
+        Ui.Form.Model(Model).OnSubmit(r => Note.Retitle(NoteId, r))[r => [
+            Ui.Field[Ui.Label["New title"], Ui.Input.Bind(() => r.Title).Id("retitle"), Ui.Error],
+            Ui.Button.Id("retitle-note").Submit["Retitle"]
+        ]];
 }
 
 public sealed partial class Note : Aggregate<Guid>

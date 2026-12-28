@@ -1,6 +1,6 @@
 # An aggregate, all in one
 
-> **The long form:** [domain modelling](domain.md) · [storage and the read face](data.md) · [forms over an entry](forms.md#a-form-over-an-operation) · [outbox](outbox.md) · [testing the domain](testing.md#testing-the-domain).
+> **The long form:** [domain modelling](domain.md) · [storage and the read face](data.md) · [forms over an entry](forms.md#an-entrys-request-and-uiformmodel) · [outbox](outbox.md) · [testing the domain](testing.md#testing-the-domain).
 
 One aggregate, written the way a Rask app writes every aggregate: its state, its rules, its behaviour, the form
 over it, its events, its reads and its test. Every line below is the current API; each part links to the chapter
@@ -127,17 +127,22 @@ await found.Save();
 
 ## The form
 
-The form is the entry's: its fields are the parameters, checked by the same rules as they are typed. The layout is
-the page's ([forms over an entry](domain.md#forms-over-an-aggregates-entries)):
+The form fills in the entry's request — a member per parameter, checked by the same rules as each field is left — and its
+submit hands it over. The layout is the page's ([forms over an entry](domain.md#forms-over-an-aggregates-entries)):
 
 ```csharp
-Form.For(Order.Create)[f => [
-    Ui.Field.Bind(() => f.Number).Label("Number"),
-    Ui.Select.Bind(() => f.Customer).Choices(Customer.Choices(c => c.Name)),
-    Ui.Button.Primary.Submit["Create"],
+Order.CreateRequest Model = new();
+
+Ui.Form.Model(Model).OnSubmit(r => Order.Create(r))[r => [
+    Ui.Field.Bind(() => r.Number).Label("Number"),
+    Ui.Select.Bind(() => r.Customer).Choices(Customer.Choices(c => c.Name)),
+    Ui.Button.Submit["Create"],
 ]]
 
-Form.For(Order.Update, id)[f => [ /* the same fields, filled from the stored order */ ]]
+// An edit: the same fields, over a query that reads them off the stored order.
+Query<Order.UpdateRequest> Stored => Query(() => Order.UpdateRequest.Of(Id));
+
+Ui.Form.Model(Stored).OnSubmit(r => Order.Update(Id, r))[r => [ … ]]
 ```
 
 ## Events

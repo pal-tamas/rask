@@ -30,7 +30,7 @@ Some diagnostics ship an **IDE quick-fix** (the lightbulb / `Ctrl`+`.`):
 | **RASK130** | declares a value object from the property's attributes (`[StringLength(200)]` → `public sealed partial record SupplierName(string Value) : Text(Value, MaxLength: 200);`), types the property as it, and takes off the attributes its base arguments now say |
 | **RASK131** | rewrites `[DisplayName("X")]` as `[Display(Name = "X")]`, adding `using System.ComponentModel.DataAnnotations;` where it is missing |
 | **RASK133** | calls the factory's generated entry: `await using var db = …; db.Add(Product.Place(n)); await db.SaveChangesAsync(t);` → `await Product.Place(n, cancellationToken: t);` |
-| **RASK138** | renames a form's write to its CRUD name — a factory to `Create`, a `Change` to `Update` — with its generated entries, `DryRun…`, `May…`, the form's input and every call, `Form.For(X.Register)` → `Form.For(X.Create)` included (Fix all supported) |
+| **RASK138** | renames a main edit named `Change` to `Update`, with its generated entries, `DryRun…`, `May…`, its request and every call (Fix all supported) |
 | **RASK169** | moves a column's size from `Configure` into the value object — `b.Property(x => x.Driver).HasMaxLength(100)` over `DriverName(string Value) : Text(Value)` → `Text(Value, MaxLength: 100)`, `HasPrecision(18, 4)` → `Number(Value, Precision: 18, Scale: 4)`, a constant kept as the call wrote it — and deletes the call (Fix all supported) |
 | **RASK173** | makes a public static method that returns the aggregate an opener: its body goes through the base `Create<X>(…)`, the return type becomes `Task<X>`, with `using System.Threading.Tasks;` where the file has none in scope (Fix all supported) |
 | **RASK140** | reads Rask's `Clock` instead of the machine's: `DateTime.Now` and `DateTime.UtcNow` → `Clock.Now.UtcDateTime` (time is always UTC), `DateTime.Today` → `Clock.Today.ToDateTime(TimeOnly.MinValue)`, `x.ToLocalTime()` → `TimeZoneInfo.ConvertTimeFromUtc(x, Clock.Zone)` |
@@ -225,7 +225,6 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK185](#rask185) | Info | An aggregate is loaded outside the transaction that changes it |
 | [RASK186](#rask186) | Info | An update runs an operation that has a generated entry |
 | [RASK187](#rask187) | Info | A raw ExecuteUpdate or ExecuteDelete writes an aggregate's rows |
-| [RASK188](#rask188) | Info | An operation gets no Form.For, as one of its parameters is no field a form holds |
 | [RASK191](#rask191) | Error | An event handler cannot be registered |
 | [RASK192](#rask192) | Info | The configuration says what Rask's conventions already say |
 | [RASK193](#rask193) | Info (Error under `<RaskStrict>`) | A child list exposed by hand |
@@ -266,7 +265,6 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK263](#rask263) | Error · quick-fix | An `On` only reloads a query |
 | [RASK264](#rask264) | Error | A query or command reads a local |
 | [RASK265](#rask265) | Error | A query listens for what is not an event |
-| [RASK266](#rask266) | Error | An aggregate's editor drawn outside its list page's own code |
 | [RASK267](#rask267) | Error | A row whose `TenantId` is required is written inside `Tenant.None()` |
 | [RASK268](#rask268) | Error | A page over a list has an address outside the list's |
 | [RASK269](#rask269) | Error · quick-fix | Another aggregate's or its child's typed id stored by hand |
@@ -300,6 +298,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK334](#rask334) | Info | A frozen call takes a value that cannot travel (Error under `wasm`, `auto`) |
 | [RASK335](#rask335) | Info | A frozen call takes a delegate (Error under `wasm`, `auto`) |
 | [RASK336](#rask336) | Error · quick-fix | A component field cannot move with the page (under `auto` only) |
+| [RASK337](#rask337) | Error · quick-fix | A form is over its entry's request |
 | [RASK349](#rask349) | Error · quick-fix | Rask.Cqrs is retired |
 | [RASK350](#rask350) | Warning | An `[OffThread]` method is taken as a delegate |
 | [RASK351](#rask351) | Error · quick-fix | A retired `IUpdatable` / `IDeletable` / `ISoftDeletes` marker, or a private factory |
@@ -2080,7 +2079,7 @@ too — by an interceptor the build writes. An interceptor cannot be written for
 generic component, a call through `base`, a method whose signature names a private type, or a call inside an
 expression tree; such a call would run the method unchecked, and this warning names it.
 
-A type another source generator makes — a Rask.Data read face (`CompanyRead`), a form's generated input (`ProductCreateInput`), a strongly-typed
+A type another source generator makes — a Rask.Data read face (`CompanyRead`), an entry's request (`Product.CreateRequest`), a strongly-typed
 id — is named exactly as the method's own file names it. One case cannot be: a nullable parameter of a non-Rask
 generated type (`CompanyId?`), which generated code cannot tell from a nullable struct; that call is reported here.
 
@@ -2517,9 +2516,8 @@ Card.Note("x").Title("Q3")      →  Card.Title("Q3").Body("").Note("x")
 
 The fix is not offered when a missing step is overloaded or generic, where a placeholder would be
 ambiguous. A form control's bare entry (`Input`, owing `Bind` *or* `Value`) is not reported: its openings are
-alternatives, not a list of steps to take. Nor is a call to an opening written onto the seed that does not bind —
-`Form.For(Supply.Weigh, id)` for an operation no form is generated for ([RASK188](#rask188)): the compiler's error
-on the call, and the generator's diagnostic that says why, are the ones that explain it.
+alternatives, not a list of steps to take. Nor is a call to an opening written onto the seed that does not bind: the compiler's error
+on the call is the one that explains it.
 
 ## RASK096
 
@@ -3968,22 +3966,17 @@ always gets its entry `X.Update(id, version, …)` now; there is no marker to fo
 
 ## RASK138
 
-**A form's write is not named `Create` or `Update`** · Info (Error under `<RaskStrict>`)
+**A main edit is not named `Update`** · Info (Error under `<RaskStrict>`)
 
-An aggregate's writes carry the CRUD names Rails and Laravel use: the factory a form fills is `Create`, the main edit
-`Update`, the removal `Delete`. A factory a `Form.For` takes under another name, and a main edit named `Change`, are
-reported.
+An aggregate's writes carry the CRUD names Rails and Laravel use: `Create`, the main edit `Update`, the removal `Delete`. A
+main edit named `Change` is reported.
 
 ```csharp
-public static Task<Supply> Register(CompanyId company, SupplyDetails details) => Create<Supply>(() => …);
-Form.For(Supply.Register)                              // ℹ RASK138: name it Create
 public void Change(SupplyDetails details) => …;        // ℹ RASK138: name it Update
 ```
 
-**Fix:** the quick-fix renames the method, its generated entries (`Supply.Register`, `DryRunRegister`,
-`MayRegister`), the form's input (`SupplyRegisterInput`) and every call — `Form.For(Supply.Register)` becomes
-`Form.For(Supply.Create)`; a `Change` becomes `Update`. Fix all renames every
-aggregate at once.
+**Fix:** the quick-fix renames the method, its generated entries (`Supply.Change`, `DryRunChange`, `MayChange`), its request
+(`Supply.ChangeRequest`) and every call. Fix all renames every aggregate at once.
 
 ## RASK139
 
@@ -4275,24 +4268,6 @@ The rewrite runs on a context of the aggregate's own, not the one the raw call n
 that context joins the block's transaction, so `await Pairing.DeleteWhere(…)` followed by `db.AddRange(…)` and
 `db.SaveChangesAsync()` commits once or not at all, at the block's isolation. A suggestion by default; a warning under
 `<RaskStrict>`.
-
-## RASK188
-
-**An operation gets no Form.For, as one of its parameters is no field a form holds** · Info
-
-`Form.For(Supply.Change, id)` is a form whose fields are the [operation](domain.md#an-operation-run-as-one-write)'s
-parameters: a value (text, number, day, bool, enum, id, country, currency, code), a value object of one value — declared from `Text`, `Number`,
-`Integer`, `Day`, `Moment`, or a one-member `record TankSize(int Value) : Value` — a value object of several values, or a
-list of rows. An operation that takes anything else gets no form, and this names the parameter that keeps it from one
-rather than leaving the form silently missing. How many parameters it takes never does: an entry past the sixteen a
-`Func` holds is given as a delegate the form declares (`ChangeEntry`), which its method group converts to just the same.
-
-```csharp
-public void Weigh(Stream scale) { … }          // ℹ RASK188: 'scale' (System.IO.Stream) is no field a form holds
-public void Resize(TankSize size) { … }        // ✓ a field held as its int, made through TankSize.Create
-```
-
-**Fix:** take a value object of what the parameter means, or a value; the operation's entry is generated either way.
 
 ## RASK191
 
@@ -4727,8 +4702,8 @@ aggregate.
 
 `IHasForm`, `IHasCreateForm` and `IHasUpdateForm` made a form model of every property an aggregate stored —
 `ProductModel`, `Product.Create(model)`, `Product.Update(id, model)`, `Product.Model(id)`, `product.ToModel()`. None of
-that is generated any more: a form's fields are an entry's parameters and its layout is the page's markup —
-`Form.For(Product.Create)`, `Form.For(Product.Update, id)` ([forms over an aggregate's entries](domain.md#forms-over-an-aggregates-entries)) —
+that is generated any more: a form fills in an entry's request and its layout is the page's markup —
+over `Product.CreateRequest`, or `Product.UpdateRequest.Of(id)` ([forms over an aggregate's entries](domain.md#forms-over-an-aggregates-entries)) —
 and an aggregate opens `Create` and `Update` with one-liners that
 [map from what it stores](domain.md#create-and-update-from-a-draft).
 
@@ -4889,7 +4864,7 @@ suggestion by default; an error under `<RaskStrict>`. No quick-fix: a data step 
 **A rule is given to a write the aggregate does not have, so nothing asks it** · Error
 
 `[Authorize]` on a method of an aggregate is asked by the write of that name: a step's entry, a factory's, `Create` (its
-generated entry — `X.Create(…)`, `Form.For(X.Create)` — or `[Authorize]` on `Creating()`; an insert the app's own code
+generated entry — `X.Create(…)` — or `[Authorize]` on `Creating()`; an insert the app's own code
 makes, `Save()` of one it built or `X.Create(x)`, asks the aggregate's own rule instead), `Update`
 (`X.Update(id, version, …)` and `X.Update(id, x => …)`, or on `Updating()`) or `Delete` (an aggregate with the `Delete` opener — `X.Delete(id, version)`, `X.Delete(id)`, `x.Delete()` then `Save()` — on `Deleting()`). On
 anything else the rule is asked by nothing, and the write it was meant to close stays open to everyone — so the build
@@ -5326,34 +5301,6 @@ Query<List<PumpStatus>> Statuses => Query(() => board.Statuses()).On<PumpStatus>
 ```
 
 **Fix:** name the event that says the data changed — `PumpBoardChanged : IEvent`.
-
-## RASK266
-
-**An aggregate's editor drawn outside its list page's own code** · Error
-
-`Driver.Editor(…)` opens at the list's `/drivers/new` and `/drivers/{id}/edit`. The routes generator registers those
-addresses for the `[Route]` page whose own declaration calls `X.Editor(…)` — it reads the page's code, not what the page
-draws — so a call in another component, even one the list page renders, gives no page those addresses, and the editor
-never opens.
-
-```csharp
-public sealed partial class DriverEditor : Component
-{
-    protected override Component? Render() => Driver.Editor()[f => [Ui.Field.Bind(() => f.Name)]];   // ⛔ RASK266
-}
-```
-
-**Fix:** call it in the list page's own `Render` (or a member of the page):
-
-```csharp
-[Route("/drivers")]
-public sealed partial class DriversPage : Component
-{
-    protected override Component? Render() => [/* the list */, Driver.Editor()[f => [Ui.Field.Bind(() => f.Name)]]];   // ✓
-}
-```
-
-See [the editor over its list](ui-kit.md#the-editor-over-its-list).
 
 ## RASK267
 
@@ -6189,6 +6136,38 @@ parameters that is not `readonly` gets a **quick-fix** making it `readonly`, off
 the constructors assign it (not in a lambda there either), and not for a `volatile` or `required` field or a declaration
 of several fields.
 
+## RASK337
+
+**A form is over its entry's request** · Error · quick-fix
+
+`Form.For(Driver.Create)` and `Form.For(Driver.Update, id)` hid the request they saved, and `Driver.Editor(…)` hid the two
+pages it opened. They are gone, and this says what is written in their place beside the compiler's own error, which only says
+that `For` or `Editor` does not exist.
+
+```csharp
+Form.For(Driver.Create)[f => [Ui.Field.Bind(() => f.Name)]]                    // ⛔ RASK337
+
+private readonly Driver.CreateRequest Model = new();                           // ✓
+Ui.Form.Model(Model).OnSubmit(r => Driver.Create(r))[f => [Ui.Field.Bind(() => f.Name)]]
+
+private Query<Driver.UpdateRequest> Model => Query(() => Driver.UpdateRequest.Of(Id));   // ✓ an update, or a step
+Ui.Form.Model(Model).OnSubmit(r => Driver.Update(Id, r))[f => [Ui.Field.Bind(() => f.Name)]]
+```
+
+**Fix:** the quick-fix writes the request the form is over and the submit that hands it to the entry, where the page can
+hold it: a `Form.For` in a component's own member, over an id that is a member too. Where it cannot — an id handed to a
+method, a `.Starting(…)` — the message shows what to write. An editor's two forms are pages over the list, which are yours to
+name:
+
+```csharp
+[Route("/drivers/create"), Over<DriversPage>]        // was /drivers/new
+[Route("/drivers/{Id}/update"), Over<DriversPage>]   // was /drivers/{id}/edit
+```
+
+An aggregate that is not `partial` has no request: make it `partial`. See
+[an entry's form in a flyout](forms.md#an-entrys-form-in-a-flyout) and
+[what each part became](upgrading.md#data).
+
 ## RASK350
 
 **An `[OffThread]` method is taken as a delegate** · Warning
@@ -6751,6 +6730,9 @@ one parameter, where the quick-fix writes `new Product.CreateRequest { … }`. I
 say what the request is to be told — rows held in a variable: write those as the request's own
 (`Supply.CreateRequest.PartsRow`).
 
+The app's user is asked the same: `User.Create(name, password, fullName)` → `User.Create(new() { Name = name, Password = password,
+FullName = fullName })`, and `User.Update(id, version, …)` → `User.Update(id, new() { Version = version, … })`.
+
 The generated row a draft of your own takes, `StampRow`, lost its parameters for the same reason and is reported under the
 same id: `new StampRow("paid")` → `new StampRow { Text = "paid" }`.
 
@@ -6805,6 +6787,6 @@ await Shop.Create("Tea", logo);                    // ✓ the entry itself is ge
 ```
 
 No request made of the stored members stands in for it: no entry would take that one. `b.Operation<Shop.CreateRequest>(…)` is
-told the same by [RASK172](#rask172), and that there is no `Form.For` by [RASK188](#rask188).
+told the same by [RASK172](#rask172).
 
 **Fix:** call the entry with its parameters, or take a value object of what the parameter means.
