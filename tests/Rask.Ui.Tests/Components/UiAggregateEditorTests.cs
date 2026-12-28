@@ -412,12 +412,14 @@ public sealed partial class CrewRowMenuPage(int id) : Component
 
     /// <inheritdoc />
     protected override Component? Render() =>
-        Member.Data is { } member
-            ? Ui.Table[Ui.TableRows[Ui.TableRow.Key(member.Id)[
-                Ui.TableCell[member.Name],
-                Ui.RowActions.Remove(() => Crew.Delete(member.Id), "Delete crew member")
-            ]]]
-            : P["Nobody"];
+        Ui.Table[Ui.TableRows[
+            Member.Data is { } member
+                ? Ui.TableRow.Key(member.Id)[
+                    Ui.TableCell[member.Name],
+                    Ui.RowActions.Remove(() => Crew.Delete(member.Id), "Delete crew member")
+                ]
+                : null
+        ]];
 }
 
 /// <summary>A page that draws no editor: no <c>/new</c> under it.</summary>
