@@ -269,6 +269,65 @@ public sealed partial class UiAggregateEditorTests : IDisposable
     }
 
     [Fact]
+    public async Task A_Delete_of_a_record_somebody_renamed_meanwhile_is_refused_once_with_the_editor_open_and_the_second_press_deletes_it()
+    {
+        await using var database = await StartAsync();
+        using var toasts = Toast.Fake();
+        using var services = SayingYes.Services();
+        var ada = await CrewAsync("Ada");
+        var page = Rendered.Visit($"{List}/{ada}/edit", services);
+        await RenamedElsewhereAsync(ada, "Grace");
+
+        await page.On("#editor-delete").Click();
+        var (stored, open, said) = (await NamesAsync(database), page.Exists("#name"), AggregateEditorCrewPage.Said);
+        await page.On("#editor-delete").Click();
+
+        Assert.Equal(["Grace"], stored);
+        Assert.Equal((true, null), (open, said));
+        toasts.Shown("Someone changed this meanwhile. We reloaded it — review it and try again.").Once();
+        Assert.Equal("deleted", AggregateEditorCrewPage.Said);
+        Assert.Empty(await NamesAsync(database));
+    }
+
+    [Fact]
+    public async Task A_Delete_of_a_record_whose_fields_stand_as_the_editor_shows_them_deletes_it_on_the_first_press()
+    {
+        await using var database = await StartAsync();
+        using var toasts = Toast.Fake();
+        using var services = SayingYes.Services();
+        var ada = await CrewAsync("Ada");
+        var page = Rendered.Visit($"{List}/{ada}/edit", services);
+        await RenamedElsewhereAsync(ada, "Grace");
+        await RenamedElsewhereAsync(ada, "Ada");
+
+        await page.On("#editor-delete").Click();
+
+        Assert.Equal("deleted", AggregateEditorCrewPage.Said);
+        Assert.Empty(await NamesAsync(database));
+        toasts.Shown("Someone changed this meanwhile. We reloaded it — review it and try again.").Never();
+    }
+
+    [Fact]
+    public async Task A_row_menus_delete_of_a_record_somebody_renamed_meanwhile_is_refused_once_and_the_second_press_deletes_it()
+    {
+        await using var database = await StartAsync();
+        using var toasts = Toast.Fake();
+        var ada = await CrewAsync("Ada");
+        var page = Rendered.Render(new CrewRowMenuPage(ada));
+        await page.Settled();
+        await RenamedElsewhereAsync(ada, "Grace");
+
+        await page.On("[data-rask-key=\"remove\"][role=\"menuitem\"]").Click();
+        var stored = await NamesAsync(database);
+        await page.Settled();
+        await page.On("[data-rask-key=\"remove\"][role=\"menuitem\"]").Click();
+
+        Assert.Equal(["Grace"], stored);
+        Assert.Empty(await NamesAsync(database));
+        toasts.Shown("Someone changed this meanwhile. We reloaded it — review it and try again.").Once();
+    }
+
+    [Fact]
     public async Task An_id_no_record_has_draws_no_form()
     {
         await using var database = await StartAsync();
@@ -344,6 +403,21 @@ public sealed partial class UiAggregateEditorTests : IDisposable
         var crew = await Crew.Create(name, TestContext.Current.CancellationToken);
         return crew.Id;
     }
+}
+
+/// <summary>One crew member as a list shows it, with the row menu whose delete asks first.</summary>
+public sealed partial class CrewRowMenuPage(int id) : Component
+{
+    private Query<Crew?> Member => Query(() => Crew.FindOrDefault(id));
+
+    /// <inheritdoc />
+    protected override Component? Render() =>
+        Member.Data is { } member
+            ? Ui.Table[Ui.TableRows[Ui.TableRow.Key(member.Id)[
+                Ui.TableCell[member.Name],
+                Ui.RowActions.Remove(() => Crew.Delete(member.Id), "Delete crew member")
+            ]]]
+            : P["Nobody"];
 }
 
 /// <summary>A page that draws no editor: no <c>/new</c> under it.</summary>

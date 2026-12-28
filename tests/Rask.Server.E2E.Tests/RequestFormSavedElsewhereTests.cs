@@ -238,7 +238,7 @@ public sealed class RequestFormSavedElsewhereTests(PlaywrightFixture playwright)
 /// <summary>A tug's name.</summary>
 public sealed partial record TugName(string Value) : Text(Value, MaxLength: 40);
 
-/// <summary>A tug two people rename, and a job counts the tows of.</summary>
+/// <summary>A tug two people rename or scrap, and a job counts the tows of.</summary>
 public sealed partial class Tug : Aggregate<int>
 {
     private Tug() { } // EF materialization
@@ -255,6 +255,9 @@ public sealed partial class Tug : Aggregate<int>
 
     /// <summary>Counts a tow.</summary>
     public void Tow() => Tows++;
+
+    /// <summary>Scraps it.</summary>
+    public new void Delete() => base.Delete();
 
     internal static Tug Named(string name) => new() { Name = name };
 }

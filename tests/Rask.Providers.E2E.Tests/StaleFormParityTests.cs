@@ -244,6 +244,99 @@ public abstract class StaleFormParityTests(ProviderLeg leg) : ParityTests<FormPa
     }
 
     [Fact]
+    public async Task A_delete_beside_the_form_of_a_pallet_only_a_job_wrote_meanwhile_deletes_it_on_the_first_press()
+    {
+        RequireServer();
+        using var toasts = Toast.Fake();
+
+        var stored = await OnTheSurface(async () =>
+        {
+            var id = await Made();
+            var page = await Opened(id);
+            await FormPallet.Sweep(id, Ct);
+            await FormPallet.Scan(id, Ct);
+
+            await page.On("#label").Change("Mine");
+            await page.Click("Delete");
+
+            return await FormPallet.FindOrDefault(id, Ct);
+        });
+
+        Assert.Null(stored);
+        toasts.Shown(ShownWrites.Message).Never();
+    }
+
+    [Fact]
+    public async Task A_save_after_a_refused_delete_is_not_told_the_same_change_again()
+    {
+        RequireServer();
+        using var toasts = Toast.Fake();
+
+        var stored = await OnTheSurface(async () =>
+        {
+            var id = await Made();
+            var page = await Opened(id);
+            await Changed(id, label: "Theirs", layer: "Bottom");
+            await page.On("#label").Change("Mine");
+            await page.Click("Delete");
+
+            await page.On("form").Submit();
+
+            return await FormPallet.Find(id, Ct);
+        });
+
+        Assert.Equal("Mine", stored.Label);
+        toasts.Shown(ShownWrites.Message).Once();
+    }
+
+    [Fact]
+    public async Task A_delete_beside_a_request_of_a_pallet_only_a_job_wrote_meanwhile_deletes_it_on_the_first_press()
+    {
+        RequireServer();
+        using var toasts = Toast.Fake();
+
+        var stored = await OnTheSurface(async () =>
+        {
+            var id = await Made();
+            var page = await Opened(new PalletRequestPage(id));
+            await FormPallet.Sweep(id, Ct);
+            await FormPallet.Scan(id, Ct);
+
+            await page.On("#label").Change("Mine");
+            await page.Click("Delete");
+
+            return await FormPallet.FindOrDefault(id, Ct);
+        });
+
+        Assert.Null(stored);
+        toasts.Shown(ShownWrites.Message).Never();
+    }
+
+    [Fact]
+    public async Task A_delete_beside_a_request_of_a_pallet_somebody_changed_meanwhile_is_refused_once_and_then_deletes_it()
+    {
+        RequireServer();
+        using var toasts = Toast.Fake();
+
+        var (afterTheFirst, afterTheSecond) = await OnTheSurface(async () =>
+        {
+            var id = await Made();
+            var page = await Opened(new PalletRequestPage(id));
+            await Changed(id, label: "Theirs", layer: "Bottom");
+
+            await page.Click("Delete");
+            var first = (await FormPallet.FindOrDefault(id, Ct))?.Label;
+            await page.Click("Delete");
+
+            return (first, await FormPallet.FindOrDefault(id, Ct));
+        });
+
+        Assert.Equal("Theirs", afterTheFirst);
+        Assert.Null(afterTheSecond);
+        toasts.Shown(ShownWrites.Message).Once();
+    }
+
+    [Fact]
     public async Task A_request_is_saved_on_the_first_press_when_only_what_it_never_holds_was_written_meanwhile()
     {
         RequireServer();
@@ -450,7 +543,11 @@ public abstract class StaleFormParityTests(ProviderLeg leg) : ParityTests<FormPa
         internal int Saves { get; private set; }
 
         protected override Component? Render() =>
-            Form.Model(Model).OnSubmit(Save)[r => [Input.Bind(() => r.Label).Id("label"), Button["Save"]]];
+            Form.Model(Model).OnSubmit(Save)[r => [
+                Input.Bind(() => r.Label).Id("label"),
+                Button["Save"],
+                Button.Type(ButtonType.Button).OnClick(() => FormPallet.Delete(id))["Delete"],
+            ]];
 
         private async Task Save(FormPallet.ChangeRequest request)
         {

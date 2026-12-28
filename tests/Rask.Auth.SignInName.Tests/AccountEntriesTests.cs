@@ -1,7 +1,11 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Rask.Core;
 using Rask.Data;
+using Rask.Testing;
 using Rask.Wire;
+
+#pragma warning disable RASK014 // the page below is a test's root, built with its user's id
 
 namespace Rask.Auth.SignInName.Tests;
 
@@ -113,6 +117,72 @@ public sealed class AccountEntriesTests
     }
 
     [Fact]
+    public async Task A_users_page_whose_user_somebody_changed_meanwhile_is_told_once_and_the_second_press_deletes_them()
+    {
+        await using var harness = await AdministeredAsync();
+        using var toasts = Toast.Fake();
+        var kovacs = await AsAdminAsync(harness, Acme, () => User.Create("kovacs", Password, "Kovács Anna", Cancel));
+
+        var (afterTheFirst, afterTheSecond) = await AsAdminAsync(harness, Acme, async () =>
+        {
+            var page = await UserPageAsync(harness, kovacs.Id);
+            await User.Update(kovacs.Id, "kovacs", null, "Kovács Anna Mária", Cancel);
+
+            await page.Click("Delete");
+            var first = (await User.FindOrDefault(kovacs.Id, Cancel))?.FullName;
+            await page.Click("Delete");
+
+            return (first, await User.FindOrDefault(kovacs.Id, Cancel));
+        });
+
+        Assert.Equal("Kovács Anna Mária", afterTheFirst);
+        Assert.Null(afterTheSecond);
+        toasts.Shown("Someone changed this meanwhile. We reloaded it — review it and try again.").Once();
+    }
+
+    [Fact]
+    public async Task A_users_page_whose_user_stands_as_it_shows_them_deletes_them_on_the_first_press()
+    {
+        await using var harness = await AdministeredAsync();
+        using var toasts = Toast.Fake();
+        var kovacs = await AsAdminAsync(harness, Acme, () => User.Create("kovacs", Password, "Kovács Anna", Cancel));
+
+        var stored = await AsAdminAsync(harness, Acme, async () =>
+        {
+            var page = await UserPageAsync(harness, kovacs.Id);
+            await User.Update(kovacs.Id, "kovacs", null, "Changed", Cancel);
+            await User.Update(kovacs.Id, "kovacs", null, "Kovács Anna", Cancel);
+
+            await page.Click("Delete");
+
+            return await User.FindOrDefault(kovacs.Id, Cancel);
+        });
+
+        Assert.Null(stored);
+        toasts.Shown("Someone changed this meanwhile. We reloaded it — review it and try again.").Never();
+    }
+
+    [Fact]
+    public async Task A_users_page_whose_user_somebody_deleted_already_says_so_and_names_no_id()
+    {
+        await using var harness = await AdministeredAsync();
+        using var toasts = Toast.Fake();
+        var kovacs = await AsAdminAsync(harness, Acme, () => User.Create("kovacs", Password, cancellationToken: Cancel));
+
+        await AsAdminAsync(harness, Acme, async () =>
+        {
+            var page = await UserPageAsync(harness, kovacs.Id);
+            await User.Delete(kovacs.Id, Cancel);
+
+            await page.Click("Delete");
+
+            return true;
+        });
+
+        toasts.Shown("Someone deleted this in the meantime.").Once();
+    }
+
+    [Fact]
     public async Task A_signed_in_user_who_is_not_an_administrator_is_forbidden_to_create_one()
     {
         await using var harness = await AdministeredAsync();
@@ -160,10 +230,28 @@ public sealed class AccountEntriesTests
         }
     }
 
+    private static async Task<Rendered> UserPageAsync(NameHarness harness, string id)
+    {
+        var page = Rendered.Render(new UserPage(id), harness.Services);
+        await page.Settled();
+        return page;
+    }
+
     private static async Task<int> AccountCountAsync(NameHarness harness)
     {
         using var across = TenantInFlight.Across();
         await using var db = harness.NewContext();
         return await db.Set<User>().CountAsync(Cancel);
+    }
+
+    /// <summary>One user as an administrator's page shows them, with a Delete.</summary>
+    private sealed class UserPage(string id) : Component
+    {
+        private string? _name;
+
+        protected override async Task OnMount() => _name = (await User.Find(id)).FullName;
+
+        protected override Component? Render() =>
+            Markup.Div[Markup.P[_name ?? "no name"], Markup.Button.OnClick(() => User.Delete(id))["Delete"]];
     }
 }

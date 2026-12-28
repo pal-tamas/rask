@@ -74,6 +74,19 @@ public sealed partial class SettledTests
         Assert.Contains(Refunds, page.Html, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task A_settle_out_of_time_with_one_render_owed_says_it_ran_out_of_time()
+    {
+        var asking = new Asking();
+        var page = Rendered.Render(() => asking);
+        asking.Ask();
+
+        var failure = await Assert.ThrowsAsync<PageException>(() => page.Settled(TimeSpan.Zero));
+
+        Assert.Contains("a render was still owed", failure.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain("every time it renders", failure.Message, StringComparison.Ordinal);
+    }
+
     // Its rows come from a read the test holds; once they are in, a detail that loads on its own mounts beside them.
     private sealed partial class Report : Component
     {
@@ -100,6 +113,13 @@ public sealed partial class SettledTests
         }
 
         protected override Component? Render() => P[_text];
+    }
+
+    private sealed partial class Asking : Component
+    {
+        public void Ask() => StateHasChanged();
+
+        protected override Component? Render() => P["Asked once"];
     }
 
     private sealed partial class Forever : Component
