@@ -66,7 +66,7 @@ public sealed class DeleteSavedElsewhereTests(PlaywrightFixture playwright) : IC
 
             await ConfirmAsync(mine);
             await Expect(mine.Locator(ToastDialog)).ToContainTextAsync(Refused);
-            await Expect(mine.GetByRole(AriaRole.Button, new() { Name = "Reload", Exact = true })).ToBeVisibleAsync();
+            await Expect(mine.GetByRole(Microsoft.Playwright.AriaRole.Button, new() { Name = "Reload", Exact = true })).ToBeVisibleAsync();
             Assert.Equal("Theirs", (await Tug.Find(tug.Id, Token)).Name);
         });
 
