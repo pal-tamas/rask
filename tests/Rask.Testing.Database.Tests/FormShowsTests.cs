@@ -63,7 +63,7 @@ public sealed class FormShowsTests
 
         var read = Memo.AmendRequest.Of(id, Ct);
 
-        await Assert.ThrowsAnyAsync<Rask.Wire.NotFound>(() => read);
+        await Assert.ThrowsAnyAsync<NotFound>(() => read);
     }
 
     // A memo written through its generated entry, as the app writes one.
