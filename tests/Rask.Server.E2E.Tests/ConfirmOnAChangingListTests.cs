@@ -30,6 +30,15 @@ public sealed class ConfirmOnAChangingListTests(PlaywrightFixture playwright) : 
             playwright, journey: nameof(ConfirmOnAChangingListTests));
         var page = session.Page;
 
+        await session.StepAsync("the row saved again while asked: the yes is about the row as it was asked about", async () =>
+        {
+            await AskAsync(session, "keyed");
+            await ChangeAsync(session, "saved");
+            await page.ClickAsync(Yes);
+
+            await Expect(page.Locator("#deleted")).ToHaveTextAsync("deleted: Ada@1");
+        });
+
         foreach (var list in new[] { "plain", "keyed", "lone" })
         {
             await session.StepAsync($"the {list} list's row gone while asked: nothing is deleted and the reader is told once", async () =>
@@ -43,15 +52,6 @@ public sealed class ConfirmOnAChangingListTests(PlaywrightFixture playwright) : 
                 await Expect(page.Locator("#deleted")).ToHaveTextAsync("deleted:");
             });
         }
-
-        await session.StepAsync("the row saved again while asked: the yes is about the row as it was asked about", async () =>
-        {
-            await AskAsync(session, "keyed");
-            await ChangeAsync(session, "saved");
-            await page.ClickAsync(Yes);
-
-            await Expect(page.Locator("#deleted")).ToHaveTextAsync("deleted: Ada@1");
-        });
 
         await session.StepAsync("nothing of the row changed: the yes deletes it", async () =>
         {

@@ -97,6 +97,38 @@ public sealed class DeleteSavedElsewhereTests(PlaywrightFixture playwright) : IC
         });
     }
 
+    [Fact]
+    public async Task A_delete_by_id_confirmed_over_a_list_drawn_again_while_it_was_asked_is_told_once_and_the_second_deletes()
+    {
+        var tug = await Moored();
+        await using var session = await HookSession.OpenAsync<ListedTugPage>(
+            playwright, services: services => services.AddSingleton(new TugShown(tug.Id)), journey: nameof(DeleteSavedElsewhereTests) + ".List");
+        var page = session.Page;
+        await Expect(page.Locator("#name")).ToHaveTextAsync("Stored");
+
+        await session.StepAsync("renamed and drawn behind the open question, and the first Yes is refused with the new name kept", async () =>
+        {
+            await page.ClickAsync("#delete");
+            await Expect(page.Locator(Dialog)).ToBeVisibleAsync();
+            var request = await Tug.RenameRequest.Of(tug.Id, cancellationToken: Token);
+            request.Name = "Theirs";
+            await Tug.Rename(tug.Id, request, cancellationToken: Token);
+            await Expect(page.Locator("#name")).ToHaveTextAsync("Theirs");
+            await page.ClickAsync(Yes);
+
+            await Expect(page.Locator(ToastDialog)).ToContainTextAsync(Refused);
+            Assert.Equal("Theirs", (await Tug.Find(tug.Id, Token)).Name);
+        });
+
+        await session.StepAsync("the second press asks about the row as it is, and its Yes deletes", async () =>
+        {
+            await ConfirmAsync(page);
+
+            await Expect(page.Locator("#name")).ToHaveCountAsync(0);
+            Assert.Null(await Tug.FindOrDefault(tug.Id, Token));
+        });
+    }
+
     private static async Task ConfirmAsync(IPage page)
     {
         await page.ClickAsync("#delete");
@@ -170,4 +202,25 @@ public sealed partial class DeletedTugPage(TugShown shown) : Component
         await Tug.Delete(shown.Id);
         _deleted = true;
     }
+}
+
+/// <summary>A list of one tug, read again with every save, whose Delete names it by its id alone.</summary>
+public sealed partial class ListedTugPage(TugShown shown) : Component
+{
+    private Query<Tug?> Shown => Query(() => Tug.FindOrDefault(shown.Id));
+
+    protected override Component? HeadAssets => Markup.Title["deleted off a list"];
+
+    protected override string? HtmlLang => "en";
+
+    protected override Component? Render() => Div[
+        Shown.Data is { } tug
+            ? Ul[Li.Key(tug.Id)[
+                Span.Id("name")[tug.Name],
+                Button.Id("delete").OnClick(() => Tug.Delete(shown.Id)).Confirm("Delete the tug?")["Delete"]
+            ]]
+            : null,
+        Ui.Confirm,
+        Ui.Toast
+    ];
 }
