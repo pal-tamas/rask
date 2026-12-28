@@ -58,8 +58,9 @@ public sealed class UiSelectAsksWithoutEndTests
 
         await page.Settled();
 
-        // Asked as they mount, and again in each of the renders the select still takes for a page reading in steps.
-        Assert.InRange(asked.All.Length, 2, 2 * (MostInARow + 1));
+        // Each is asked as it mounts and at each step the select still takes for a page reading in steps, and at most once
+        // more a step, for what the other's answer handed it while its own was out.
+        Assert.InRange(asked.All.Length, 2, 2 * 2 * (MostInARow + 1));
         var warnings = said.Where(static e => e.Category == "Rask.Ui").ToArray();
         Assert.All(warnings, static e => Assert.Equal(RaskLogLevel.Warning, e.Level));
         Assert.Single(warnings, static e => e.Message.Contains("select of order.DriverId", StringComparison.Ordinal));

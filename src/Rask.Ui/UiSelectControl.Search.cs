@@ -56,29 +56,43 @@ public abstract partial class UiSelectControl<T>
     // the database for each select in every render, without end (TA, 2026-12-17).
     private const int MostInARow = 5;
 
-    // How deep in its row the render was that last handed over another search, and how many have in a row.
+    // How deep in its row the render was that last handed over another search, and how many deeper ones have in a row.
     private int _askedAfter;
     private int _inARow;
 
-    // Whether another search is asked at once. No: the select keeps the last answer until a render its reader or an event
-    // asked for hands it another search, which is asked like the first.
+    // How many questions are out, and whether another search was handed over meanwhile and is asked once they are back.
+    private int _out;
+    private bool _askAgain;
+
+    // Whether another search is asked at once. Not while a question is out and this render is no deeper than the one that
+    // asked it: it was made for another control's answer, and two that asked at each such render would double the renders
+    // at every step. And not past MostInARow: the select keeps the last answer until a render from outside the row — its
+    // reader's, an event's, a timer's — hands it another search, which is asked like the first.
     private bool MayAskAgain()
     {
         var renders = RenderHandle?.RendersInARow ?? 0;
-        _inARow = renders > _askedAfter ? _inARow + 1 : 0;
-        _askedAfter = renders;
-        if (_inARow <= MostInARow)
+        if (renders == 0)
         {
+            (_askedAfter, _inARow, _askAgain) = (0, 0, false);
             return true;
         }
 
-        if (_inARow == MostInARow + 1)
+        if (renders <= _askedAfter)
         {
-            var page = LiveRenderContext.RenderOwner(out _)?.GetType().Name ?? "The page";
-            RaskDiagnostics.Report(RaskLogLevel.Warning, "Rask.Ui", UiAskedSearch.AskedWithoutEnd(page, Bound is { } bound ? UiAskedSearch.Written(bound) : Key?.ToString(), Choosing?.Differs));
+            _askAgain = _out > 0;
+            return !_askAgain && _inARow <= MostInARow;
         }
 
-        return false;
+        _askedAfter = renders;
+        _askAgain = false;
+        if (++_inARow == MostInARow + 1)
+        {
+            var page = LiveRenderContext.RenderOwner(out _)?.GetType().Name ?? nameof(Component);
+            var select = Bound is { } bound ? UiAskedSearch.Written(bound) : Key?.ToString();
+            RaskDiagnostics.Report(RaskLogLevel.Warning, "Rask.Ui", UiAskedSearch.AskedWithoutEnd(page, select, Choosing?.Differs));
+        }
+
+        return _inARow <= MostInARow;
     }
 
     // A hook runs inside the walk, and a search answered at once (a SQLite read) builds its rows there too: filed under
@@ -97,16 +111,33 @@ public abstract partial class UiSelectControl<T>
             return;
         }
 
-        // Resumed on the component's own context (docs/code-analysis.md): what follows writes the select's rows.
-        var answer = search.Invoke(typed.Trim()) is { } pending ? await pending : null;
-        if (asked != _asked)
+        _out++;
+        IEnumerable<Component?>? answer;
+        try
         {
-            return;
+            // Resumed on the component's own context (docs/code-analysis.md): what follows writes the select's rows.
+            answer = search.Invoke(typed.Trim()) is { } pending ? await pending : null;
+        }
+        finally
+        {
+            _out--;
         }
 
-        _found = [.. (answer ?? []).Select(AsRow)];
-        _answers++;
-        FirstPage(asked, typed, _found.Length, answer);
+        if (asked == _asked)
+        {
+            _found = [.. (answer ?? []).Select(AsRow)];
+            _answers++;
+            FirstPage(asked, typed, _found.Length, answer);
+        }
+
+        if (_askAgain && _out == 0)
+        {
+            _askAgain = false;
+            if (!UiAskedSearch.Same(Asked, _askedOf) && _inARow <= MostInARow)
+            {
+                await AnswerAsync(_question);
+            }
+        }
     }
 
     // Takes the question's place in line, at once: whatever is awaited before the answer is asked for, a later
