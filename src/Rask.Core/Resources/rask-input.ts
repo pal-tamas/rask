@@ -13,6 +13,7 @@ import { inRoot, send } from "./rask-host.js";
 import {
     raskChangeFrameValue,
     raskChangeFrameValues,
+    raskHoldUnsent,
     raskNoteDirtyField,
     raskNotePendingFormState,
 } from "./rask-morph.js";
@@ -158,6 +159,7 @@ export function remember(el: ValueElement): void {
     raskNoteDirtyField(el);
     if (!unsent.delete(el)) raskNotePendingFormState(el);
     unsent.add(el);
+    raskHoldUnsent(el, true);
 }
 
 /** The frame a control's `change` travels as. Both hosts send this one, and so does a control that waited. */
@@ -189,6 +191,7 @@ function commitUnsent(): void {
     if (unsent.size === 0) return;
     const waiting = Array.from(unsent);
     unsent.clear();
+    waiting.forEach(function (el) { raskHoldUnsent(el, false); });
     waiting.forEach(commit);
 }
 

@@ -115,6 +115,61 @@ public class ProjectedRowWriteAnalyzerTests
     }
 
     [Fact]
+    public async Task A_rows_id_handed_through_methods_of_the_page_to_a_version_less_write_is_RASK378_where_it_is_handed()
+    {
+        var diagnostics = await Analyze("""
+                public sealed record DriverRow(int Id, string Name);
+
+                public sealed class Drivers : Component
+                {
+                    private Query<Rask.Data.Projection<Driver, DriverRow>> Rows => Query(() => Driver.Where(d => d.Active).Select(d => new DriverRow(d.Id, d.Name)));
+
+                    protected override Component? Render() => this;
+
+                    private Task Press(DriverRow row) => Remove(row.Id);
+
+                    private Task Confirmed(DriverRow row) => Asked("Sure?", row.Id);
+
+                    private Task Asked(string question, int id) => Remove(id);
+
+                    private Task Remove(int id) => Driver.Delete(id);
+                }
+            """);
+
+        Assert.Equal(
+            ["'Asked(\"Sure?\", row.Id)' is keyed by a row of 'DriverRow'", "'Remove(row.Id)' is keyed by a row of 'DriverRow'"],
+            diagnostics.Select(static d => d.GetMessage().Split(" that ")[0]).Order(StringComparer.Ordinal));
+        Assert.All(diagnostics, static d => Assert.Equal(("RASK378", "row.Id", true), (d.Id, d.Flagged(), d.Properties.ContainsKey(ProjectedRowWriteAnalyzer.FixableProperty))));
+    }
+
+    [Fact]
+    public async Task A_rows_id_handed_to_a_method_that_writes_by_no_id_or_at_a_version_is_no_RASK378()
+    {
+        var diagnostics = await Analyze("""
+                public sealed record DriverRow(int Id, string Name);
+
+                public sealed class Drivers : Component
+                {
+                    private int _open;
+
+                    private Query<Rask.Data.Projection<Driver, DriverRow>> Rows => Query(() => Driver.Where(d => d.Active).Select(d => new DriverRow(d.Id, d.Name)));
+
+                    protected override Component? Render() => this;
+
+                    private void Press(DriverRow row) => Open(row.Id);
+
+                    private void Open(int id) => _open = id;
+
+                    private Task Pressed(DriverRow row, RowVersion version) => Remove(row.Id, version);
+
+                    private Task Remove(int id, RowVersion version) => Driver.Delete(id, version);
+                }
+            """);
+
+        Assert.Empty(diagnostics);
+    }
+
+    [Fact]
     public async Task A_row_built_outside_any_query_is_no_RASK378()
     {
         var diagnostics = await Analyze("""

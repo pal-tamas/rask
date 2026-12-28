@@ -143,6 +143,56 @@ public sealed class RequestSavedElsewhereTests : IDisposable
         Assert.Equal(("Bluenose", 250), (stored.Name, Assert.Single(stored.Hogsheads).Litres));
     }
 
+    // Written in the page's call, so read off nothing: what is judged is the version the page showed, whichever member moved.
+    [Fact]
+    public async Task One_member_written_on_a_page_over_somebody_elses_save_of_another_is_told_once_and_then_keeps_theirs()
+    {
+        await using var database = await StartDatabaseAsync();
+        var schooner = await Schooner.Create(new() { Name = "Bluenose", Masts = 2 });
+        var page = ShownPage.Showing(schooner.Id, schooner.Version);
+        await Schooner.Update(schooner.Id, new() { Motto = "Onward" }, Token);
+
+        var refused = await Assert.ThrowsAsync<Stale>(() => OnPage(page, () => Schooner.Update(schooner.Id, new() { Name = "Mine" }, Token)));
+        var kept = (await database.Load<Schooner>(schooner.Id, Token))!;
+        var (_, told) = Assert.Single(page.Refusals);
+        var again = ShownPage.Showing(schooner.Id, told!.Value);
+        await OnPage(again, () => Schooner.Update(schooner.Id, new() { Name = "Mine" }, Token));
+
+        var stored = (await database.Load<Schooner>(schooner.Id, Token))!;
+        Assert.Equal((true, ShownWrites.Message, "Bluenose"), (refused.Reread, refused.Sentence, kept.Name));
+        Assert.Equal(("Mine", "Onward", 2, new RowVersion(3)), (stored.Name, stored.Motto, stored.Masts, stored.Version));
+    }
+
+    [Fact]
+    public async Task A_list_written_on_a_page_removes_no_row_somebody_else_added_since()
+    {
+        await using var database = await StartDatabaseAsync();
+        var schooner = await Schooner.Create(new() { Name = "Bluenose", Masts = 2, Hogsheads = [new() { Litres = 100 }] });
+        var page = ShownPage.Showing(schooner.Id, schooner.Version);
+        var row = Assert.Single(schooner.Hogsheads).Id;
+        await Schooner.Update(schooner.Id, new() { Hogsheads = [new() { Id = row }, new() { Litres = 250 }] }, Token);
+
+        await Assert.ThrowsAsync<Stale>(() => OnPage(page, () => Schooner.Update(schooner.Id, new() { Hogsheads = [new() { Id = row, Litres = 90 }] }, Token)));
+
+        Assert.Equal([100, 250], (await database.Load<Schooner>(schooner.Id, Token))!.Hogsheads.Select(static h => h.Litres).Order());
+    }
+
+    // The aggregate in hand gives its version, so a save since is refused whatever it changed. With neither a page nor a version,
+    // only what is written is: theirs, saved since the caller last looked, stays.
+    [Fact]
+    public async Task One_member_written_off_any_page_leaves_what_somebody_else_saved_and_the_aggregate_in_hand_is_refused()
+    {
+        await using var database = await StartDatabaseAsync();
+        var schooner = await Schooner.Create(new() { Name = "Bluenose", Masts = 2 });
+        await Schooner.Update(schooner.Id, new() { Motto = "Onward" }, Token);
+
+        await Assert.ThrowsAsync<Stale>(() => Schooner.Update(schooner, new() { Name = "Mine" }, Token));
+        await Schooner.Update(schooner.Id, new() { Name = "Mine" }, Token);
+
+        var stored = (await database.Load<Schooner>(schooner.Id, Token))!;
+        Assert.Equal(("Mine", "Onward", 2), (stored.Name, stored.Motto, stored.Masts));
+    }
+
     [Fact]
     public async Task A_page_that_saved_a_request_saves_it_again_but_never_adds_its_new_row_twice()
     {

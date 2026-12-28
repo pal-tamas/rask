@@ -32,9 +32,10 @@ public sealed class UiQueryFormTests
         form.Stored = "Theirs";
         await page.On("#reread").Click();
         var said = page.Render();
+        var spaced = page.Find("[data-ui-callout]").Attribute("class");
         await page.Click("Reload");
 
-        Assert.Contains(" data-ui-callout", said, StringComparison.Ordinal);
+        Assert.Contains("mb-6", spaced, StringComparison.Ordinal);
         Assert.Contains("Someone changed this meanwhile.", said, StringComparison.Ordinal);
         Assert.Equal("Theirs", page.Find("#text").Attribute("value"));
     }

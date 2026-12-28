@@ -163,11 +163,36 @@ function _raskPendingValues() {
     return window.__raskPendingValues || (window.__raskPendingValues = new WeakMap());
 }
 
+// WHAT THE READER HAS ENTERED AND THE PAGE HAS NOT HEARD IS NOT A RENDER'S TO TAKE BACK, whatever the render carries. A
+// control that waits (rask-input.ts, `remember`) is held from the first key or pick until its value goes: a page that
+// put another object behind the field meanwhile — a push, a timer, a handler that finished later — draws that object's
+// value into the attribute, and the reader's stays on screen and goes with the next action, to the object the page has
+// by then. An action's own answer always comes after the value went, so a page that clears or sets the field still does.
+const _raskUnsent = new WeakSet<Element>();
+
+export function raskHoldUnsent(el: Element, holds: boolean): void {
+    const parts: Element[] = [el];
+    if (el.tagName === "SELECT") {
+        const options = (el as HTMLSelectElement).options;
+        for (let i = 0; options && i < options.length; i++) parts.push(options[i]);
+    } else if (el.tagName === "INPUT" && (el as HTMLInputElement).type === "radio") {
+        parts.push(...raskRadioGroup(el as HTMLInputElement));
+    }
+    for (const part of parts) {
+        if (holds) _raskUnsent.add(part); else _raskUnsent.delete(part);
+    }
+}
+
+export function raskIsUnsent(el: Element | null): boolean {
+    return !!el && _raskUnsent.has(el);
+}
+
 export function raskNotePendingValue(el: Element | null, supersededValue: string): void {
     if (el) _raskPendingValues().set(el, supersededValue);
 }
 
 export function raskShouldSuppressValue(el: Element | null, incoming: string): boolean {
+    if (raskIsUnsent(el)) return true;
     const map = _raskPendingValues();
     if (!el || !map.has(el)) return false;
     if (map.get(el) === incoming) return true;   // lagging frame carrying the stale value
@@ -231,6 +256,7 @@ export function raskNotePendingChecked(el: Element | null, supersededChecked: bo
 }
 
 export function raskShouldSuppressChecked(el: Element | null, incoming: boolean): boolean {
+    if (raskIsUnsent(el)) return true;
     const map = _raskPendingChecked();
     if (!el || !map.has(el)) return false;
     if (map.get(el) === !!incoming) return true;   // lagging frame carrying the stale checked
@@ -257,6 +283,7 @@ function raskNotePendingSelected(el: Element | null, supersededSelected: boolean
 }
 
 export function raskShouldSuppressSelected(el: Element | null, incoming: boolean): boolean {
+    if (raskIsUnsent(el)) return true;
     const map = _raskPendingSelected();
     if (!el || !map.has(el)) return false;
     if (map.get(el) === !!incoming) return true;   // lagging frame carrying the stale selection
@@ -272,6 +299,7 @@ export function raskShouldSuppressSelected(el: Element | null, incoming: boolean
 // raskNotePendingSelected recorded on dispatch. If even one guarded option differs, the frame knows
 // something the user's pick didn't, so it is authoritative: release the whole group and apply.
 export function raskShouldSuppressSelectGroup(select: HTMLSelectElement, desired: boolean[]): boolean {
+    if (raskIsUnsent(select)) return true;
     const map = _raskPendingSelected();
     const options = select.options;
     let guarded = 0, stale = 0;
@@ -671,7 +699,7 @@ function morphNode(fromNode: Node, toNode: Node): void {
             const untold = (catchingUp || document.activeElement === from) && newVal === valueBefore;
             // A secret has no echo to tell a lagging frame by: a value the server did not just change is not a clear.
             const stale = newVal !== null
-                && (from.hasAttribute("data-rask-secret") ? newVal === valueBefore : raskShouldSuppressValue(from, newVal));
+                && (from.hasAttribute("data-rask-secret") ? newVal === valueBefore || raskIsUnsent(from) : raskShouldSuppressValue(from, newVal));
             if (newVal !== null && !stale && !untold && fromField.value !== newVal) {
                 fromField.value = newVal;
             }

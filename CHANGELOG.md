@@ -155,8 +155,10 @@ them until tagged releases begin.
   `Update` you write with parameters of its own is unchanged ([the rules](docs/domain.md#create-and-update-from-a-draft)).
   **Upgrading:** where an update left a member out to clear it, set it: `Note = null`, `Parts = []`.
 - **BREAKING: a create written in the call must say what the aggregate may not be without** (Rask.Batteries.Generators; owner,
-  2026-12-28). `Product.Create(new() { Name = "Tea" })` with no `Price` is **RASK382** (error), as the missing parameter was. A
-  request held first (`Product.CreateRequest Model = new();`) is not asked: a form fills it in.
+  2026-12-28). `Product.Create(new() { Name = "Tea" })` with no `Price` is **RASK382** (error), as the missing parameter was. The
+  request of a step or an opener you wrote with parameters (`Supply.Distribute(id, new Supply.DistributeRequest { … })`) is asked
+  the same: a member may be left out exactly where its parameter has a default, so a nullable one with none is written
+  (`Note = null`). A request held first (`Product.CreateRequest Model = new();`) or read off JSON is not asked.
 - **BREAKING: the generated `{Child}Row` a draft takes has members, no parameters** (Rask.Batteries.Generators,
   Rask.Generators.CodeFixes; owner, 2026-12-28). `new StampRow("paid")` is `new StampRow { Text = "paid" }`: a member left out
   keeps where the child starts it, or what the stored child the row names holds, where a left-out parameter wrote `null`.

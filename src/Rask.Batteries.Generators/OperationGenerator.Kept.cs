@@ -36,7 +36,7 @@ public sealed partial class OperationGenerator
 
     // `, __unset_Scan: !request.__set_Scan`: the members the write is told to leave as stored.
     private static string ToldUnfilled(Operation operation, System.Func<FormField, string> unset) =>
-        string.Concat(operation.Parameters.Select(static p => HeldField(p)!).Where(Unfilled).Select(f => ", " + UnsetName(f.Property) + ": " + unset(f)));
+        string.Concat(operation.Parameters.Select(static p => HeldField(p)).OfType<FormField>().Where(Unfilled).Select(f => ", " + UnsetName(f.Property) + ": " + unset(f)));
 
     // What the reader makes of a member the request keeps but cannot hold: nothing while it is unset, never a refusal.
     private static string UnlessUnfilled(Operation operation, FormField field, string made, bool request)
@@ -117,7 +117,7 @@ public sealed partial class OperationGenerator
         }
     }
 
-    private static IEnumerable<FormField> KeptOf(FormRows rows) => rows.Members.Where(static m => !IsRowId(m) && !Unfilled(m));
+    private static IEnumerable<FormField> KeptOf(FormRows rows) => rows.Members.Where(static m => !IsRowId(m));
 
     // `if (!request.__set_Note) { __kept.Note = aggregate.Note; }`
     private static void AppendKeptMember(StringBuilder s, string indent, string owner, FormField field)

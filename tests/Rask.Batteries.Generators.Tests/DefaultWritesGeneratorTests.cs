@@ -76,7 +76,11 @@ public class DefaultWritesGeneratorTests
     [InlineData("await Truck.Update(id, async t => await Task.Yield());")]
     public void An_entry_takes_a_new_request_without_naming_it(string call)
     {
-        var run = Run(Fleet + Page(call));
+        // The model's writes too: `x => …` is theirs, beside the request's.
+        var run = GeneratorHarness.Run(
+            Fleet + Page(call),
+            [new OperationGenerator(), new ModelInputGenerator(), new BelongsToGenerator(), new ValueObjectFactoryGenerator()],
+            "Rask.Data", "Rask.Wire", "Rask.Core", "Microsoft.EntityFrameworkCore", "Microsoft.EntityFrameworkCore.Relational");
 
         Assert.Empty(run.GeneratedCompileErrors());
     }
@@ -319,7 +323,6 @@ public class DefaultWritesGeneratorTests
                 public sealed class Scan : Entity<Guid>
                 {
                     private Scan() { }
-                    public Attachment File { get; private set; } = null!;
                     public Box? Frame { get; private set; }
                     public int Page { get; private set; }
                 }

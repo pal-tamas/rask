@@ -156,7 +156,8 @@ public sealed partial class OperationGenerator
             field = field with { Unsaid = true };
         }
 
-        if (field is { Rows: null, Values: false } && value.Needed)
+        // The mapping keeps or starts a list nothing was said of; a parameter that takes one says itself whether it may be left out.
+        if (field is not null && value.Needed && (field is { Rows: null, Values: false } || value.Defaulted is not null))
         {
             field = field with { Needed = true };
         }
@@ -380,7 +381,7 @@ public sealed partial class OperationGenerator
             field = field with { Shape = FieldShapeHints.Annotated(parameter.Annotated, value, field.Shape) };
         }
 
-        return field is null ? null : Started(field, parameterType, parameter.StartsFrom);
+        return field is null ? null : Started(field, parameterType, parameter.StartsFrom) with { RequestDefault = BlankOf(field, parameter) };
     }
 
     // The field starting from `start`, the C# of what the member it writes starts at: a value object's field from its one value.
@@ -926,8 +927,9 @@ public sealed partial class OperationGenerator
             s.Append(indent).AppendLine("[global::System.Diagnostics.CodeAnalysis.AllowNull]");
         }
 
+        var told = flag is null ? "" : " " + flag + " = true;";
         s.Append(indent).Append("public ").Append(field.PropertyType).Append(' ').Append(field.Property)
-            .Append(flag is null && !grouped ? " { get; set; }" : " { get; set { field = " + given + ";" + (flag is null ? "" : " " + flag + " = true;") + " } }");
+            .Append(flag is null && !grouped ? " { get; set; }" : " { get; set { field = " + given + ";" + told + " } }");
         if (field.Default is { } start)
         {
             s.Append(" = ").Append(start).Append(';');

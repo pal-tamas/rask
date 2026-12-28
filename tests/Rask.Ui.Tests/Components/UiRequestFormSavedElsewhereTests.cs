@@ -35,12 +35,12 @@ public sealed class UiRequestFormSavedElsewhereTests : IDisposable
     {
         await using var database = await StartAsync();
         using var toasts = Toast.Fake();
-        var ada = await Crew.Create("Ada", Token);
+        var ada = await Crew.Create(new() { Name = "Ada" }, Token);
         var form = new CrewRequestPage(ada.Id);
         var page = await OpenedAsync(form);
         await page.On("#name").Change("Ada Lovelace");
-        await Crew.Update(ada.Id, "Grace", Token);
-        await Crew.Update(ada.Id, "Ada", Token);
+        await Crew.Update(ada.Id, new() { Name = "Grace" }, Token);
+        await Crew.Update(ada.Id, new() { Name = "Ada" }, Token);
 
         await page.On("form").Submit();
 
@@ -55,11 +55,11 @@ public sealed class UiRequestFormSavedElsewhereTests : IDisposable
     {
         await using var database = await StartAsync();
         using var toasts = Toast.Fake();
-        var ada = await Crew.Create("Ada", Token);
+        var ada = await Crew.Create(new() { Name = "Ada" }, Token);
         var form = new CrewRequestPage(ada.Id);
         var page = await OpenedAsync(form);
         await page.On("#name").Change("Ada Lovelace");
-        await Crew.Update(ada.Id, "Grace", Token);
+        await Crew.Update(ada.Id, new() { Name = "Grace" }, Token);
 
         await page.On("form").Submit();
         var (stored, typed, saves) = ((await Crew.Find(ada.Id, Token)).Name, page.Find("#name").Attribute("value"), form.Saves);
@@ -76,13 +76,13 @@ public sealed class UiRequestFormSavedElsewhereTests : IDisposable
     {
         await using var database = await StartAsync();
         using var toasts = Toast.Fake();
-        var ada = await Crew.Create("Ada", Token);
+        var ada = await Crew.Create(new() { Name = "Ada" }, Token);
         var page = await OpenedAsync(new CrewRequestPage(ada.Id));
         await page.On("#name").Change("Ada Lovelace");
-        await Crew.Update(ada.Id, "Grace", Token);
+        await Crew.Update(ada.Id, new() { Name = "Grace" }, Token);
         await page.On("form").Submit();
 
-        await Crew.Update(ada.Id, "Joan", Token);
+        await Crew.Update(ada.Id, new() { Name = "Joan" }, Token);
         await page.On("form").Submit();
 
         Assert.Equal("Joan", (await Crew.Find(ada.Id, Token)).Name);
@@ -94,10 +94,10 @@ public sealed class UiRequestFormSavedElsewhereTests : IDisposable
     {
         await using var database = await StartAsync();
         using var toasts = Toast.Fake();
-        var ada = await Crew.Create("Ada", Token);
+        var ada = await Crew.Create(new() { Name = "Ada" }, Token);
         var page = await OpenedAsync(new CrewRequestPage(ada.Id));
         await page.On("#name").Change("Ada Lovelace");
-        await Crew.Update(ada.Id, "Grace", Token);
+        await Crew.Update(ada.Id, new() { Name = "Grace" }, Token);
         await page.On("form").Submit();
         await ReadAgainAsync(page, "2");
 
@@ -112,7 +112,7 @@ public sealed class UiRequestFormSavedElsewhereTests : IDisposable
     {
         await using var database = await StartAsync();
         using var toasts = Toast.Fake();
-        var ada = await Crew.Create("Ada", Token);
+        var ada = await Crew.Create(new() { Name = "Ada" }, Token);
         var form = new CrewRequestPage(ada.Id);
         var page = await OpenedAsync(form);
         await page.On("#name").Change("Ada Lovelace");
@@ -130,7 +130,7 @@ public sealed class UiRequestFormSavedElsewhereTests : IDisposable
     {
         await using var database = await StartAsync();
         using var toasts = Toast.Fake();
-        var ada = await Crew.Create("Ada", Token);
+        var ada = await Crew.Create(new() { Name = "Ada" }, Token);
         var form = new CrewRequestPage(ada.Id);
         var page = await OpenedAsync(form);
         await page.On("#name").Change("Ada Lovelace");
@@ -153,7 +153,7 @@ public sealed class UiRequestFormSavedElsewhereTests : IDisposable
     {
         await using var database = await StartAsync();
         using var toasts = Toast.Fake();
-        var ada = await Crew.Create("Ada", Token);
+        var ada = await Crew.Create(new() { Name = "Ada" }, Token);
         var request = await Crew.UpdateRequest.Of(ada.Id, Token);
         var form = new CrewHeldRequestPage(ada.Id, request);
         var page = Rendered.Render(form);
@@ -171,11 +171,11 @@ public sealed class UiRequestFormSavedElsewhereTests : IDisposable
     public async Task What_the_form_never_shows_written_meanwhile_draws_no_notice_over_what_was_typed()
     {
         await using var database = await StartAsync();
-        var ada = await Crew.Create("Ada", Token);
+        var ada = await Crew.Create(new() { Name = "Ada" }, Token);
         var page = await OpenedAsync(new CrewRequestPage(ada.Id));
         await page.On("#name").Change("Ada Lovelace");
-        await Crew.Update(ada.Id, "Grace", Token);
-        await Crew.Update(ada.Id, "Ada", Token);
+        await Crew.Update(ada.Id, new() { Name = "Grace" }, Token);
+        await Crew.Update(ada.Id, new() { Name = "Ada" }, Token);
 
         await ReadAgainAsync(page, "3");
 
@@ -187,8 +187,8 @@ public sealed class UiRequestFormSavedElsewhereTests : IDisposable
     public async Task Another_record_is_taken_as_it_is_read_and_is_no_change_made_meanwhile()
     {
         await using var database = await StartAsync();
-        var ada = await Crew.Create("Ada", Token);
-        var grace = await Crew.Create("Grace", Token);
+        var ada = await Crew.Create(new() { Name = "Ada" }, Token);
+        var grace = await Crew.Create(new() { Name = "Grace" }, Token);
         var form = new CrewRequestPage(ada.Id) { Next = grace.Id };
         var page = await OpenedAsync(form);
         await page.On("#name").Change("Ada Lovelace");
@@ -197,6 +197,26 @@ public sealed class UiRequestFormSavedElsewhereTests : IDisposable
         await UntilAsync(page, () => page.Find("#name").Attribute("value") == "Grace");
 
         Assert.DoesNotContain(Meanwhile, page.Html, StringComparison.Ordinal);
+    }
+
+    // No form: a request written in the press itself, judged by the row the page's query drew.
+    [Fact]
+    public async Task A_name_written_by_a_press_over_somebody_elses_is_told_once_read_again_and_saved_by_the_next_press()
+    {
+        await using var database = await StartAsync();
+        using var toasts = Toast.Fake();
+        var ada = await Crew.Create(new() { Name = "Ada" }, Token);
+        var page = Rendered.Render(new CrewRenamePage(ada.Id));
+        await UntilAsync(page, () => page.TextOf("#shown") == "Ada");
+        await Crew.Update(ada.Id, new() { Name = "Grace" }, Token);
+
+        await page.On("#rename").Click();
+        var stored = (await Crew.Find(ada.Id, Token)).Name;
+        await UntilAsync(page, () => page.TextOf("#shown") == "Grace");
+        await page.On("#rename").Click();
+
+        Assert.Equal(("Grace", "Mine"), (stored, (await Crew.Find(ada.Id, Token)).Name));
+        toasts.Shown(Refused).Once();
     }
 
     private Task<TestDatabase> StartAsync() => TestDatabase.Start(o => o.UseSqlite(_store.ConnectionString), cancellationToken: Token);
@@ -238,6 +258,19 @@ public sealed class UiRequestFormSavedElsewhereTests : IDisposable
                 Saves++;
             })[r => [Input.Bind(() => r.Name).Id("name"), Button["Save"]]];
     }
+}
+
+internal sealed partial class CrewRenamePage(int id) : Component
+{
+    private Query<Crew> Shown => Query(new QuerySite([typeof(Crew)], static page => [((CrewRenamePage)page).Id]), ct => Crew.Find(Id, ct));
+
+    private int Id { get; } = id;
+
+    protected override Component? Render() =>
+    [
+        P.Id("shown")[Shown.Data?.Name],
+        Button.Id("rename").Type(ButtonType.Button).OnClick(() => Crew.Update(Id, new() { Name = "Mine" }))["Rename"],
+    ];
 }
 
 // Its query says itself what it reads and by which id, as the generator says it for an app's: these tests see Core's internal

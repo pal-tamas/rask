@@ -9,13 +9,13 @@ using Rask.Generators.Shared;
 namespace Rask.Batteries.Generators.Analyzers;
 
 /// <summary>
-///     RASK382 — a request written in the create call itself, <c>Product.Create(new() { Name = "Tea" })</c>, that leaves out a
-///     member the aggregate may not be without and starts at no value: it would be refused as required when it runs, or saved
-///     as a text or a <c>false</c> nobody said.
+///     RASK382 — a request written in the call itself, <c>Product.Create(new() { Name = "Tea" })</c>, that leaves out what the
+///     entry may not be called without: a member the aggregate starts at no value, or a parameter of a written step or opener
+///     that has no default. It would be refused as required when it runs, or taken as a text, a <c>false</c> or a null nobody said.
 /// </summary>
 /// <remarks>
 ///     Only what is written in the call is asked: a request a page holds (<c>CreateRequest Model = new();</c>) is filled in
-///     later, and an update keeps what its request leaves out. Which members those are, the generated request says itself.
+///     later, and the mapped update keeps what its request leaves out. Which members those are, the generated request says itself.
 /// </remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class LeftOutMemberAnalyzer : DiagnosticAnalyzer
@@ -24,15 +24,16 @@ public sealed class LeftOutMemberAnalyzer : DiagnosticAnalyzer
 
     private static readonly DiagnosticDescriptor Rask382 = new(
         Id,
-        "A create leaves out a member the aggregate may not be without",
-        "This {0} leaves out {1}, which may not be left out and starts at no value — set it, or start the property at a value",
+        "A request leaves out a member its entry may not be called without",
+        "This {0} leaves out {1}, which may not be left out — set it, or start the property at a value (a step's parameter: give it a default)",
         DiagnosticHelp.Category,
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,
-        description: "A request handed to a create as it is written must set every member that may not be null and that the "
+        description: "A request written in the call of a create must set every member that may not be null and that the "
                      + "aggregate starts at no value of its own: a property's initializer is such a value; null!, default and "
-                     + "an empty text are not, as for a draft (RASK354). A request held in a variable or a page's member is "
-                     + "filled in later and is not asked.",
+                     + "an empty text are not, as for a draft (RASK354). One written in the call of a step or an opener with "
+                     + "parameters of its own must set every member whose parameter has no default, a nullable one included. A "
+                     + "request held in a variable or a page's member is filled in later and is not asked.",
         helpLinkUri: DiagnosticHelp.Link(Id));
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = ImmutableArray.Create(Rask382);
@@ -47,7 +48,7 @@ public sealed class LeftOutMemberAnalyzer : DiagnosticAnalyzer
     private static void Analyze(OperationAnalysisContext context)
     {
         var made = (IObjectCreationOperation)context.Operation;
-        if (made.Type is not INamedTypeSymbol type || NeededBy(type) is not { } needed || !IsWrittenInCreate(made))
+        if (made.Type is not INamedTypeSymbol type || NeededBy(type) is not { } needed || !IsWrittenInCall(made))
         {
             return;
         }
@@ -61,7 +62,7 @@ public sealed class LeftOutMemberAnalyzer : DiagnosticAnalyzer
         }
     }
 
-    // What the generated request, or a row of it, says a create may not leave out.
+    // What the generated request, or a row of it, says may not be left out.
     private static string? NeededBy(INamedTypeSymbol type) =>
         type.ContainingType is null
             ? null
@@ -76,7 +77,7 @@ public sealed class LeftOutMemberAnalyzer : DiagnosticAnalyzer
 
     // Whether the creation is an argument of an aggregate's static method as it stands, or within one that is: a list's
     // element, a row a member of the request is set to.
-    private static bool IsWrittenInCreate(IOperation made)
+    private static bool IsWrittenInCall(IOperation made)
     {
         for (var parent = made.Parent; parent is not null; parent = parent.Parent)
         {

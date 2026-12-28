@@ -20,7 +20,7 @@ namespace Rask.Batteries.Generators;
 // fields of Form.For hold them, whose readers the overload shares.
 public sealed partial class OperationGenerator
 {
-    /// <summary>The request's const that names what a create may not leave out, which RASK382 reads.</summary>
+    /// <summary>The request's const that names what its entry may not be called without, which RASK382 reads.</summary>
     internal const string NeededName = "__Needed";
 
     private const string UnsetFqn = "global::Rask.Core.Forms.IUnsetMembers";
@@ -37,10 +37,12 @@ public sealed partial class OperationGenerator
 
     // A request's members as an object initializer fills them from what the aggregate holds.
     private static IEnumerable<string> RequestAssignments(IEnumerable<FormField> fields) =>
-        fields.Where(static f => !Unfilled(f))
-            .SelectMany(static f => f is { Lifted: true, Unsaid: true }
-                ? new[] { "__" + f.Property + " = " + (f.RequestFill ?? f.Fill), SetName(f.Property) + " = true" }
-                : [(f.Lifted ? "__" : "") + f.Property + " = " + (f.RequestFill ?? f.Fill)]);
+        fields.Where(static f => !Unfilled(f)).SelectMany(static f =>
+        {
+            // A plain member's setter says it was set; the store behind a lifted one says nothing.
+            var filled = (f.Lifted ? "__" : "") + f.Property + " = " + (f.RequestFill ?? f.Fill);
+            return f is { Lifted: true, Unsaid: true } ? new[] { filled, SetName(f.Property) + " = true" } : [filled];
+        });
 
     // The operations a request is made for: those with a form, on an aggregate declared partial that names no member alike.
     private static List<Operation> Requested(OperatedAggregate aggregate, List<(Operation Operation, bool Marked)> formed) =>
@@ -159,8 +161,9 @@ public sealed partial class OperationGenerator
         }
 
         var type = field.PropertyType.Substring(0, field.PropertyType.Length - 1);
+        var start = field.RequestDefault ?? field.Default;
         s.Append(indent).Append("/// <summary>").Append(summary)
-            .AppendLine(field.Default is null ? " Empty until it is set, and refused as required while it is.</summary>" : "</summary>");
+            .AppendLine(start is null ? " Empty until it is set, and refused as required while it is.</summary>" : "</summary>");
         if (field.Naming is { } naming)
         {
             s.Append(indent).AppendLine(naming);
@@ -171,7 +174,7 @@ public sealed partial class OperationGenerator
             .AppendLine(" }");
         s.AppendLine();
         s.Append(indent).Append("internal ").Append(field.PropertyType).Append(" __").Append(field.Property);
-        if (field.Default is { } start)
+        if (start is not null)
         {
             s.Append(" = ").Append(start);
         }
@@ -207,11 +210,11 @@ public sealed partial class OperationGenerator
         s.AppendLine();
     }
 
-    // `public const string __Needed = "Name,Price";`: the members a create may not leave out, as they start at nothing — what
-    // RASK382 reads, from another assembly too.
+    // `public const string __Needed = "Name,Price";`: the members the entry may not be called without — those a create starts at
+    // nothing, and the parameters of a written step or opener that have no default — which RASK382 reads, from another assembly too.
     private static void AppendNeeded(StringBuilder s, string indent, Operation operation, IEnumerable<FormField> fields)
     {
-        var needed = operation.Factory ? fields.Where(static f => f.Needed).Select(static f => f.Property).ToList() : [];
+        var needed = KeepsUnset(operation) ? [] : fields.Where(static f => f.Needed).Select(static f => f.Property).ToList();
         if (needed.Count > 0)
         {
             s.Append(indent).AppendLine(HiddenFqn);

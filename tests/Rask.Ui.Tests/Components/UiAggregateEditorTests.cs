@@ -393,7 +393,7 @@ public sealed partial class UiAggregateEditorTests : IDisposable
     private Task<TestDatabase> StartAsync() =>
         TestDatabase.Start(o => o.UseSqlite(_store.ConnectionString), cancellationToken: TestContext.Current.CancellationToken);
 
-    private static Task RenamedElsewhereAsync(int id, string name) => Crew.Update(id, name, TestContext.Current.CancellationToken);
+    private static Task RenamedElsewhereAsync(int id, string name) => Crew.Update(id, new() { Name = name }, TestContext.Current.CancellationToken);
 
     private static Task<List<string>> NamesAsync(TestDatabase database) =>
         database.Context.Set<Crew>().AsNoTracking().Select(c => c.Name).ToListAsync(TestContext.Current.CancellationToken);

@@ -103,8 +103,9 @@ public sealed partial class UiForm<[DynamicallyAccessedMembers(DynamicallyAccess
         return guarded[_ => [_body?.Invoke(model)]];
     }
 
+    // It stands above the page's own fields, at the distance the kit keeps between the parts of a form (space-y-6).
     private static UiCallout Meanwhile(Action reload) =>
-        Ui.Callout.Warning.Heading(RaskStrings.Get(RaskString.FormChangedMeanwhile, "Someone changed this meanwhile."))
+        Ui.Callout.Warning.Class("mb-6").Heading(RaskStrings.Get(RaskString.FormChangedMeanwhile, "Someone changed this meanwhile."))
             .Actions(Ui.Button.Sm.OnClick(() => reload())[RaskStrings.Get(RaskString.FormReload, "Reload")]);
 
     // Rows of skeleton where the fields will stand, while the query reads.

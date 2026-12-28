@@ -15,14 +15,15 @@ namespace Rask.Server.E2E.Tests;
 ///     reader types, chooses or leaves, and everything they entered goes ahead of the next action.
 /// </summary>
 /// <remarks>
-///     Six journeys, each over a host of its own: (1) the form of plain Core controls — typing, Enter, a refused
+///     Eight journeys, each over a host of its own: (1) the form of plain Core controls — typing, Enter, a refused
 ///     submit, a live field, the leave guard, a tick, a pick and a date, a live select; (2) the same form drawn with
 ///     the kit's controls, which only forward to Core's — the typing steps of the first; (3) the Core form with every
 ///     render sent whole — a render from the server over typed text, and over a tick, a pick and a date; (4) the kit
 ///     form with every render sent whole — a render over typed text; (5) the form reported from downstream, every
 ///     render sent whole — filled in without a pause, and a reply landing mid-number; (6) the kit's chosen controls —
 ///     a checkbox and a switch, a group and two listboxes, presses ahead of the page, live picks, a refused Save,
-///     the leave guard.
+///     the leave guard; (7, 8) a field and a select in no form, whose page puts another object behind them while the reader
+///     is in them, with diffs and with every render sent whole.
 ///     Every step that needs an untouched form loads the page again, on the same host. "Nothing was sent" is counted
 ///     on the socket itself. The session fails any journey whose page raised an error nothing caught.
 /// </remarks>
@@ -125,6 +126,50 @@ public sealed class DeferredBindTests(PlaywrightFixture playwright) : IClassFixt
         AcceptLeaving(session);
 
         await RenderOverTypedTextStepAsync(session);
+    }
+
+    // No form, so no working copy: the page itself holds the object, and a re-read or a push replaces it with one that says
+    // something else. The reader's is on screen all along and goes with the next action, to the object the page has by then.
+    [Theory]
+    [InlineData(LiveDiffMode.Auto, "diffs")]
+    [InlineData(LiveDiffMode.DisabledFull, "whole")]
+    public async Task What_is_entered_in_no_form_survives_the_page_putting_another_object_behind_the_fields(LiveDiffMode mode, string sent)
+    {
+        await using var session = await HookSession.OpenAsync<ReplacedModelPage>(
+            playwright, live: o => o.DiffMode = mode, journey: nameof(DeferredBindTests) + "-replaced-" + sent);
+        AcceptLeaving(session);
+        var page = session.Page;
+
+        await session.StepAsync("a text typed and left and a pick are kept over the new object's and reach it with the next press", async () =>
+        {
+            await Ready(page);
+            await page.ClickAsync("#replace-later");
+            await Expect(page.Locator("#waits")).ToHaveTextAsync("waiting");
+            await page.Locator("#name").FillAsync("Ada");
+            await page.Locator("#plan").SelectOptionAsync("team");
+            await page.Locator("#say").FocusAsync();
+            ReplacedModelPage.Replace();
+            await Expect(page.Locator("#holds")).ToHaveTextAsync("Theirs|pro");
+
+            await Expect(page.Locator("#name")).ToHaveValueAsync("Ada");
+            await Expect(page.Locator("#plan")).ToHaveValueAsync("team");
+            await page.ClickAsync("#say");
+            await Expect(page.Locator("#said")).ToHaveTextAsync("Ada|team");
+        });
+        await session.StepAsync("a text still being typed goes on where it was", async () =>
+        {
+            await FreshAsync(session);
+            await page.ClickAsync("#replace-later");
+            await Expect(page.Locator("#waits")).ToHaveTextAsync("waiting");
+            await page.Locator("#name").FillAsync("Ada");
+            ReplacedModelPage.Replace();
+            await Expect(page.Locator("#holds")).ToHaveTextAsync("Theirs|pro");
+            await page.Locator("#name").PressSequentiallyAsync(" L");
+            await page.ClickAsync("#say");
+
+            await Expect(page.Locator("#said")).ToHaveTextAsync("Ada L|pro");
+            await Expect(page.Locator("#name")).ToHaveValueAsync("Ada L");
+        });
     }
 
     // The form two apps downstream lost values in: a text field, a multiple listbox over a list, two numbers,
@@ -545,6 +590,44 @@ public sealed partial class DeferredCorePage : Component
     }
 
     private void Save(Profile profile) => _saved = $"{profile.Name}|{profile.Notes}|{profile.Age}";
+}
+
+/// <summary>Two fields in no form over an object the page replaces, with another that says something else, when the test says so.</summary>
+public sealed partial class ReplacedModelPage : Component
+{
+    private static TaskCompletionSource _replace = new();
+    private Profile _profile = new() { Name = "First" };
+    private string _said = "";
+    private bool _waits;
+    private bool _ready;
+
+    internal static void Replace() => _replace.SetResult();
+
+    protected override Component? HeadAssets => Markup.Title["deferred bind, another object"];
+
+    protected override string? HtmlLang => "en";
+
+    protected override Component? Render() =>
+    [
+        P.Id("holds")[$"{_profile.Name}|{_profile.Plan}"],
+        P.Id("said")[_said],
+        P.Id("waits")[_waits ? "waiting" : ""],
+        P.Id("is-ready")[_ready ? "ready" : "loading"],
+        Button.Id("ready").OnClick(() => _ready = true)["ready"],
+        Button.Id("replace-later").OnClick(ReplaceLater)["replace later"],
+        Input.Bind(() => _profile.Name).Id("name"),
+        Select.Bind(() => _profile.Plan).Id("plan")[Option.Value("free")["Free"], Option.Value("pro")["Pro"], Option.Value("team")["Team"]],
+        Button.Id("say").OnClick(() => _said = $"{_profile.Name}|{_profile.Plan}")["say"]
+    ];
+
+    // Answers at once, and replaces the object once the test says so: a render nothing the reader did asked for.
+    private async Task ReplaceLater()
+    {
+        _replace = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        _waits = true;
+        await _replace.Task;
+        _profile = new Profile { Name = "Theirs", Plan = "pro" };
+    }
 }
 
 /// <summary>The same form drawn with the kit's controls, which forward every timing step to Core's.</summary>

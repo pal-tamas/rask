@@ -39,42 +39,12 @@ public sealed partial class OperationGenerator
 
     private static FormField? RowsFieldOf(EntryValue parameter, INamedTypeSymbol aggregate, string input, string request)
     {
-        if (RowsOf(parameter) is not { } members)
-        {
-            return null;
-        }
-
         var property = Capitalised(parameter.Name);
         var child = ChildrenOf(aggregate, property);
         var held = "__" + property + "Child";
-        var owner = child?.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
-        var fields = new List<FormField>();
-        foreach (var member in members.Properties)
+        if (RowsOf(parameter) is not { } members || RowFieldsOf(members, child, property, held, input, request) is not { } fields)
         {
-            var kept = child is null ? null : PropertyNamed(child, member.Name);
-            var optional = member.Optional;
-            if (MemberField(member.Name, member.Type, optional, kept, held, lift: true) is { } field)
-            {
-                var display = DisplaySource.DisplayOf(member.Annotated) ?? DisplaySource.DisplayOf(kept);
-                fields.Add(Started(field, member.Type, member.StartsFrom) with
-                {
-                    Shape = StatedShape(field, member.Type, kept is null ? null : owner, (ISymbol?)kept ?? member.Annotated),
-                    Naming = display is null ? null : DisplaySource.Written(display),
-                    Unsaid = member.Unsaid,
-                    Needed = member.Needed,
-                });
-                continue;
-            }
-
-            // A value object of several values on a row: a group of its own (`f.Parts[i].Start.Date`), filled from the
-            // child's member of that name and type.
-            var stored = kept is not null && Same(kept.Type, member.Type.WithNullableAnnotation(NullableAnnotation.NotAnnotated)) ? kept : null;
-            if (GroupOf(member.Name, member.Type, optional, stored, held, input, request, property + member.Name + "Fields", member.StartsFrom) is not { } group)
-            {
-                return null;
-            }
-
-            fields.Add(group with { Unsaid = member.Unsaid, Needed = member.Needed });
+            return null;
         }
 
         var model = property + "Row";
@@ -100,6 +70,43 @@ public sealed partial class OperationGenerator
                 new EquatableArray<string>(members.Arguments),
                 members.ByInitializer),
         };
+    }
+
+    // The fields of one row, each filled from the child's member of its name; null when one of them is no field a form holds.
+    private static List<FormField>? RowFieldsOf(SpecShape members, INamedTypeSymbol? child, string property, string held, string input, string request)
+    {
+        var owner = child?.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+        var fields = new List<FormField>();
+        foreach (var member in members.Properties)
+        {
+            var kept = child is null ? null : PropertyNamed(child, member.Name);
+            var optional = member.Optional;
+            if (MemberField(member.Name, member.Type, optional, kept, held, lift: true) is { } field)
+            {
+                var display = DisplaySource.DisplayOf(member.Annotated) ?? DisplaySource.DisplayOf(kept);
+                fields.Add(Started(field, member.Type, member.StartsFrom) with
+                {
+                    Shape = StatedShape(field, member.Type, kept is null ? null : owner, (ISymbol?)kept ?? member.Annotated),
+                    Naming = display is null ? null : DisplaySource.Written(display),
+                    Unsaid = member.Unsaid,
+                    Needed = member.Needed,
+                    RequestDefault = BlankOf(field, member),
+                });
+                continue;
+            }
+
+            // A value object of several values on a row: a group of its own (`f.Parts[i].Start.Date`), filled from the
+            // child's member of that name and type.
+            var stored = kept is not null && Same(kept.Type, member.Type.WithNullableAnnotation(NullableAnnotation.NotAnnotated)) ? kept : null;
+            if (GroupOf(member.Name, member.Type, optional, stored, held, input, request, property + member.Name + "Fields", member.StartsFrom) is not { } group)
+            {
+                return null;
+            }
+
+            fields.Add(group with { Unsaid = member.Unsaid, Needed = member.Needed });
+        }
+
+        return fields;
     }
 
     // The row type of a list: `IReadOnlyList<SupplyPartSpec>` holds `SupplyPartSpec` — a type of members of its own, not a
@@ -165,9 +172,11 @@ public sealed partial class OperationGenerator
             .FirstOrDefault(c => c.Parameters.All(p => properties.Exists(m => string.Equals(m.Name, p.Name, StringComparison.OrdinalIgnoreCase) && Same(m.Type, p.Type))));
         if (constructor is not null)
         {
-            var named = constructor.Parameters.Select(p => properties.First(m => string.Equals(m.Name, p.Name, StringComparison.OrdinalIgnoreCase))).ToList();
+            var named = constructor.Parameters
+                .Select(p => EntryValue.Of(properties.First(m => string.Equals(m.Name, p.Name, StringComparison.OrdinalIgnoreCase)), operation).DefaultedAs(p))
+                .ToList();
             var arguments = constructor.Parameters.Select(p => Identifier(p.Name) + ": __m_" + properties.First(m => string.Equals(m.Name, p.Name, StringComparison.OrdinalIgnoreCase)).Name).ToList();
-            return new SpecShape(Display(spec), named.ConvertAll(m => EntryValue.Of(m, operation)), arguments, ByInitializer: false);
+            return new SpecShape(Display(spec), named, arguments, ByInitializer: false);
         }
 
         if (spec.InstanceConstructors.Any(static c => c.Parameters.Length == 0 && c.DeclaredAccessibility == Accessibility.Public) &&
@@ -221,19 +230,13 @@ public sealed partial class OperationGenerator
                 made += "!";
             }
 
-            // A file a stored child's row leaves out is kept by the write, not refused.
-            if (KeepsUnset(operation) && Unfilled(member) && !IsRowId(member))
-            {
-                made = "__row.Id is not null && " + (request ? "!__row." + SetName(member.Property) : "__row." + member.Property + " is null") + " ? default! : " + made;
-            }
-
             s.Append("            var __m_").Append(member.Property).Append(" = ").Append(made).AppendLine(";");
         }
 
         s.AppendLine("            if (failures.Count == __before)");
         s.AppendLine("            {");
         s.Append("                __made.Add(new ").Append(rows.Spec)
-            .Append(rows.ByInitializer ? " { " + string.Join(", ", rows.Arguments) + RowUnset(operation, rows, request) + " }" : "(" + string.Join(", ", rows.Arguments) + ")")
+            .Append(rows.ByInitializer ? " { " + string.Join(", ", rows.Arguments) + RowUnset(rows) + " }" : "(" + string.Join(", ", rows.Arguments) + ")")
             .AppendLine(");");
         s.AppendLine("            }");
         s.AppendLine("        }");

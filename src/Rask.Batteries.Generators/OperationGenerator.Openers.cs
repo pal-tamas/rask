@@ -61,7 +61,7 @@ public sealed partial class OperationGenerator
 
         var unheld = method.Parameters.FirstOrDefault(p =>
             !string.Equals(p.Type.Name, method.Name + RequestSuffix, StringComparison.Ordinal) &&
-            HeldField(Parameter(EntryValue.Of(p), aggregate)) is null);
+            Parameter(EntryValue.Of(p), aggregate).Field is null);
         return unheld is null
             ? null
             : "its parameter '" + unheld.Name + "' (" + unheld.Type.ToDisplayString() + ") is no value a request holds";

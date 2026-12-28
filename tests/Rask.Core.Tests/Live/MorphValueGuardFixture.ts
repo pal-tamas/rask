@@ -25,7 +25,7 @@
 // in that string still existed, and it stops working the moment a module has real `export`s.
 
 import {report} from "../../Rask.TestSupport/ScriptFixtures/fixture.js";
-import {morph, raskNotePendingValue} from "../../../src/Rask.Core/Resources/rask-morph.js";
+import {morph, raskHoldUnsent, raskNotePendingValue} from "../../../src/Rask.Core/Resources/rask-morph.js";
 import {asDom, installStubGlobals, type StubControl} from "./stub-dom.js";
 
 function makeInput(attrs: Record<string, string>): StubControl {
@@ -104,7 +104,23 @@ intInput.value = "";                                            // user cleared
 morph(asDom(intInput), asDom(makeInput({"data-rask-on-change": "h99", "value": "0"})));
 const afterCorrection = intInput.value;
 
+// ---- Scenario 3: what the page has not heard is not a render's to take back, news or not ----
+// The page put another object behind the field while the reader's text waits for the next action.
+const waiting = makeInput({"data-rask-on-change": "h7", "data-rask-bind-on": "action", "value": "First"});
+raskNotePendingValue(asDom(waiting), "First");
+raskHoldUnsent(asDom(waiting), true);
+waiting.value = "Typed";
+morph(asDom(waiting), asDom(makeInput({"data-rask-on-change": "h7", "data-rask-bind-on": "action", "value": "Theirs"})));
+const [whileUnsent, renderedMeanwhile] = [waiting.value, waiting.getAttribute("value")];
+// Its value went with an action, whose answer clears the field.
+raskHoldUnsent(asDom(waiting), false);
+morph(asDom(waiting), asDom(makeInput({"data-rask-on-change": "h7", "data-rask-bind-on": "action", "value": ""})));
+const onceSent = waiting.value;
+
 report({
+    whileUnsent,       // "Typed"  — the reader's
+    renderedMeanwhile, // "Theirs" — the attribute is the page's all the same
+    onceSent,          // ""       — the answer to the action it went with
     afterStale,       // COMMITTED — stale render suppressed
     afterEcho,        // COMMITTED — echo applied, guard released
     afterLater,       // LATER     — later server value wins

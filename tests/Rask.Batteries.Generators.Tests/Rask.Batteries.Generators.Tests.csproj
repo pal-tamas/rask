@@ -54,6 +54,8 @@
     <ProjectReference Include="..\..\src\Rask.Core\Rask.Core.csproj"/>
     <ProjectReference Include="..\..\src\Rask.Jobs\Rask.Jobs.csproj"/>
     <ProjectReference Include="..\..\src\Rask.Outbox\Rask.Outbox.csproj"/>
+    <!-- Attachment, which a stored member of a generated snippet may be. -->
+    <ProjectReference Include="..\..\src\Rask.Storage\Rask.Storage.csproj"/>
     <!-- The accounts battery, whose types a generated snippet may name. -->
     <ProjectReference Include="..\..\src\Rask.Auth\Rask.Auth.csproj"/>
     <!-- The three providers and their drivers, whose APIs RASK177 reports in app code (ProviderSpecificCodeAnalyzerTests). -->

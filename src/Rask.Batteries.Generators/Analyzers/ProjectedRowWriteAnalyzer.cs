@@ -21,7 +21,8 @@ namespace Rask.Batteries.Generators.Analyzers;
 ///     <para>
 ///         Reported at the key of the write, for every write of the component keyed by <c>x.Id</c> of a row one of its
 ///         queries projects — a <c>new Row(…)</c> or <c>new Row { … }</c> in a <c>Select</c> inside a <c>Query(…)</c>
-///         lambda — when the call gives no version itself. A row whose query reads more than one aggregate is reported
+///         lambda — when the call gives no version itself, and at the <c>row.Id</c> handed to a method of the component that
+///         keys such a write by it (<c>Remove(row.Id)</c>). A row whose query reads more than one aggregate is reported
 ///         even with a <c>Version</c>: whose version it holds cannot be told, so the page checks nothing — the call gives
 ///         the version itself (<c>Supply.Close(row.Id, row.Version)</c>).
 ///     </para>
@@ -78,6 +79,7 @@ public sealed class ProjectedRowWriteAnalyzer : DiagnosticAnalyzer
 
                 var projections = new ConcurrentDictionary<INamedTypeSymbol, ConcurrentBag<Projection>>(SymbolEqualityComparer.Default);
                 var writes = new ConcurrentBag<Write>();
+                var handed = new HandedKeys(component);
                 symbolStart.RegisterOperationAction(c =>
                 {
                     if (!SymbolEqualityComparer.Default.Equals(c.ContainingSymbol.ContainingType, component))
@@ -90,15 +92,23 @@ public sealed class ProjectedRowWriteAnalyzer : DiagnosticAnalyzer
                     {
                         Projected(call, compilation, rowVersion, projections);
                     }
-                    else if (Keyed(call, rowVersion) is { } write)
+                    else if (KeyOf(call, rowVersion) is not { } key)
                     {
-                        writes.Add(write);
+                        handed.Pass(call);
+                    }
+                    else if (RowOf(key) is { } row)
+                    {
+                        writes.Add(new Write(call, key, row));
+                    }
+                    else
+                    {
+                        handed.Write(key);
                     }
                 }, OperationKind.Invocation);
 
                 symbolStart.RegisterSymbolEndAction(end =>
                 {
-                    foreach (var (write, made) in writes.Where(w => projections.ContainsKey(w.Row)).Select(w => (w, projections[w.Row])))
+                    foreach (var (write, made) in writes.Concat(handed.Writes()).Where(w => projections.ContainsKey(w.Row)).Select(w => (w, projections[w.Row])))
                     {
                         Report(end, write, made);
                     }
@@ -173,8 +183,8 @@ public sealed class ProjectedRowWriteAnalyzer : DiagnosticAnalyzer
         selector.Symbol.Parameters.FirstOrDefault()?.Type is INamedTypeSymbol source &&
         IsVersion(Property(source, "Version")?.Type, rowVersion);
 
-    // `Supply.Close(row.Id)`: a static write of an aggregate keyed by the Id of a row of the app's own, with no version given.
-    private static Write? Keyed(IInvocationOperation call, INamedTypeSymbol rowVersion)
+    // What `Supply.Close(row.Id)` is keyed by: the first argument of a static write of an aggregate, with no version given.
+    private static IOperation? KeyOf(IInvocationOperation call, INamedTypeSymbol rowVersion)
     {
         var method = call.TargetMethod;
         if (!method.IsStatic || method.Name.StartsWith("Create", StringComparison.Ordinal) ||
@@ -190,16 +200,12 @@ public sealed class ProjectedRowWriteAnalyzer : DiagnosticAnalyzer
             return null;
         }
 
-        if (call.Arguments.Where(static a => a.ArgumentKind == ArgumentKind.Explicit).OrderBy(static a => a.Syntax.SpanStart).FirstOrDefault()
-            is not { Value: var key })
-        {
-            return null;
-        }
-
-        return QueryCalls.Unwrap(key) is IPropertyReferenceOperation { Property.Name: "Id", Instance.Type: INamedTypeSymbol row }
-            ? new Write(call, key, row.OriginalDefinition)
-            : null;
+        return call.Arguments.Where(static a => a.ArgumentKind == ArgumentKind.Explicit).OrderBy(static a => a.Syntax.SpanStart).FirstOrDefault()?.Value;
     }
+
+    // The type of the row whose Id `key` is.
+    private static INamedTypeSymbol? RowOf(IOperation key) =>
+        QueryCalls.Unwrap(key) is IPropertyReferenceOperation { Property.Name: "Id", Instance.Type: INamedTypeSymbol row } ? row.OriginalDefinition : null;
 
     // The Select lambda `creation` is the body of: `s => new Row(…)`, handed to a `Select`.
     private static IAnonymousFunctionOperation? Selector(IOperation creation)
@@ -253,4 +259,66 @@ public sealed class ProjectedRowWriteAnalyzer : DiagnosticAnalyzer
     private sealed record Projection(Location Location, bool HasVersion, bool ReadsOne, bool Fixable);
 
     private sealed record Write(IInvocationOperation Call, IOperation Key, INamedTypeSymbol Row);
+
+    // A key handed on through the component's own methods: `OnClick(() => Remove(row.Id))` and `Remove(int id) => Supply.Delete(id)`.
+    private sealed class HandedKeys(INamedTypeSymbol component)
+    {
+        private readonly ConcurrentBag<IParameterSymbol> _written = new();
+        private readonly ConcurrentBag<(IParameterSymbol From, IParameterSymbol To)> _passed = new();
+        private readonly ConcurrentBag<(IParameterSymbol To, Write Write)> _rows = new();
+
+        // A write keyed by a parameter of the method it stands in.
+        public void Write(IOperation key)
+        {
+            if (ParameterOf(key) is { } parameter)
+            {
+                _written.Add(parameter);
+            }
+        }
+
+        // A call of a method of the component's: which of its parameters is given a row's Id, or a parameter handed on.
+        public void Pass(IInvocationOperation call)
+        {
+            if (!SymbolEqualityComparer.Default.Equals(call.TargetMethod.ContainingType, component))
+            {
+                return;
+            }
+
+            foreach (var argument in call.Arguments)
+            {
+                if (argument.Parameter?.OriginalDefinition is not { } to)
+                {
+                    continue;
+                }
+
+                if (RowOf(argument.Value) is { } row)
+                {
+                    _rows.Add((to, new Write(call, argument.Value, row)));
+                }
+                else if (ParameterOf(argument.Value) is { } from)
+                {
+                    _passed.Add((from, to));
+                }
+            }
+        }
+
+        // The calls that hand a row's Id to a parameter a write is keyed by, however many methods on.
+        public IEnumerable<Write> Writes()
+        {
+            var written = new HashSet<IParameterSymbol>(_written, SymbolEqualityComparer.Default);
+            for (var grew = true; grew;)
+            {
+                // Each round takes the keys one method further back.
+                grew = false;
+                foreach (var (from, to) in _passed)
+                {
+                    grew |= written.Contains(to) && written.Add(from);
+                }
+            }
+
+            return _rows.Where(r => written.Contains(r.To)).Select(static r => r.Write);
+        }
+
+        private static IParameterSymbol? ParameterOf(IOperation key) => (QueryCalls.Unwrap(key) as IParameterReferenceOperation)?.Parameter.OriginalDefinition;
+    }
 }

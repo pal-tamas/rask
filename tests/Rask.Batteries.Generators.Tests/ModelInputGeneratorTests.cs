@@ -47,7 +47,7 @@ public class ModelInputGeneratorTests
         var unresolved = run.Compilation.AddSyntaxTrees(documented).GetDiagnostics(TestContext.Current.CancellationToken)
             .Where(d => d.Id == "CS1574" && d.Location.SourceTree == documented);
 
-        Assert.Contains("public static class ChipModelExtensions", source, StringComparison.Ordinal);
+        Assert.Contains("public static partial class ChipModelExtensions", source, StringComparison.Ordinal);
         Assert.DoesNotContain("<see cref=\"global::Shop.ChipModel\" />", source, StringComparison.Ordinal);
         Assert.Empty(unresolved);
     }
@@ -98,7 +98,7 @@ public class ModelInputGeneratorTests
 
         var source = run.GeneratedSource("NoteModel");
         Assert.DoesNotContain("class NoteModel\n", source, StringComparison.Ordinal);
-        Assert.Contains("internal static class NoteModelExtensions", source, StringComparison.Ordinal);
+        Assert.Contains("internal static partial class NoteModelExtensions", source, StringComparison.Ordinal);
     }
 
     [Theory]
@@ -316,7 +316,7 @@ public class ModelInputGeneratorTests
         var source = run.GeneratedSource("Shop.PasskeyModel");
 
         // No model type, and nothing that takes one.
-        Assert.DoesNotContain("partial class PasskeyModel", source, StringComparison.Ordinal);
+        Assert.DoesNotContain("partial class PasskeyModel\n", source.ReplaceLineEndings("\n"), StringComparison.Ordinal);
         Assert.DoesNotContain(" Model(", source, StringComparison.Ordinal);
         Assert.DoesNotContain("ToModel()", source, StringComparison.Ordinal);
         Assert.DoesNotContain("__Apply", source, StringComparison.Ordinal);

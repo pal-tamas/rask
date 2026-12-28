@@ -43,5 +43,14 @@ public sealed class MorphValueGuardTests
         Assert.Equal("0", root.GetProperty("afterCorrection").GetString());
     }
 
+    [Fact]
+    public void What_waits_for_the_next_action_is_kept_over_a_render_that_carries_another_value_until_it_was_sent()
+    {
+        var root = ScriptFixture.Run("MorphValueGuardFixture");
 
+        var (whileUnsent, rendered, onceSent) =
+            (root.GetProperty("whileUnsent").GetString(), root.GetProperty("renderedMeanwhile").GetString(), root.GetProperty("onceSent").GetString());
+
+        Assert.Equal(("Typed", "Theirs", ""), (whileUnsent, rendered, onceSent));
+    }
 }

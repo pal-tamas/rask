@@ -327,7 +327,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK379](#rask379) | Error · quick-fix | `X.New(…)` is gone |
 | [RASK380](#rask380) | Warning | A box is drawn unticked where the aggregate may start it ticked |
 | [RASK381](#rask381) | Error · quick-fix | An entry takes its request, not the request's members as parameters |
-| [RASK382](#rask382) | Error | A create leaves out a member the aggregate may not be without |
+| [RASK382](#rask382) | Error | A request leaves out a member its entry may not be called without |
 
 **Retired, never recycled:** RASK005, RASK025, RASK027, RASK030, RASK032, RASK034, RASK042, RASK046, RASK047, RASK048,
 RASK049, RASK050, RASK054, RASK056, RASK057, RASK058, RASK059, RASK061, RASK062, RASK063, RASK064, RASK065, RASK066, RASK067, RASK068, RASK069, RASK070,
@@ -6637,7 +6637,8 @@ the version the page showed ([data.md](data.md#the-page-checks-what-it-showed)).
 own (`.Select(d => new DriverRow(d.Id, d.Name))`) shows no version, so the write is not checked at all: a reader saving
 over a change they never saw is not refused. Reported at the key, for every write of the component keyed by `x.Id` of a
 row one of its queries projects (`new Row(…)` or `new Row { … }` in a `Select` inside `Query(…)`), when the call gives no
-version itself.
+version itself — and at the `row.Id` handed to a method of the same component that keys such a write by it
+(`Remove(row.Id)`, with `Task Remove(int id) => Driver.Delete(id)`).
 
 A projection whose query reads **more than one aggregate** is reported even with a `Version`: which aggregate's version
 it holds cannot be told, so the page checks nothing. Give the version in the call there.
@@ -6752,16 +6753,24 @@ same id: `new StampRow("paid")` → `new StampRow { Text = "paid" }`.
 
 ## RASK382
 
-**A create leaves out a member the aggregate may not be without** · Error
+**A request leaves out a member its entry may not be called without** · Error
 
-A request written in the create call itself must set every member that may not be null and that the aggregate starts at no
-value of its own. Left out, a number or a value object would be refused as required when the call runs, and a text or a
-`bool` saved as an empty text or a `false` nobody said. What counts as a value is what [RASK354](#rask354) asks of a draft:
-an initializer does; `null!`, `default` and an empty text do not.
+A request written in the call itself must set every member the entry cannot do without. Left out, a number or a value object
+would be refused as required when the call runs, and a text, a `bool` or a null taken as one nobody said.
+
+- **A create of the generated `CreateRequest`**: every member that may not be null and that the aggregate starts at no value
+  of its own. What counts as a value is what [RASK354](#rask354) asks of a draft: an initializer does; `null!`, `default` and an
+  empty text do not.
+- **A step or an opener written with parameters of its own**: every member whose parameter has no default, a nullable one
+  included — exactly what the call with parameters asks for.
 
 ```csharp
 await Truck.Create(new() { Plate = "ABC-123" });                       // ✗ RASK382: leaves out 'Axles'
 await Truck.Create(new() { Plate = "ABC-123", Axles = 3 });            // ✓
+
+// public void Board(int riders, string? driver, string? route = null)
+await Truck.Board(id, new Truck.BoardRequest { Riders = 2 });                  // ✗ RASK382: leaves out 'Driver'
+await Truck.Board(id, new Truck.BoardRequest { Riders = 2, Driver = null });   // ✓ 'Route' has a default
 
 Truck.CreateRequest Model = new();                                     // ✓ held: a form fills it in
 await Truck.Update(id, new() { Note = "washed" });                     // ✓ an update keeps what it does not say
@@ -6769,4 +6778,8 @@ await Truck.Update(id, new() { Note = "washed" });                     // ✓ an
 
 A row written in the call is asked too (`Wheels = [new() { Brand = "Bar" }]` leaves out `Pressure`).
 
-**Fix:** set the member, start the property at a value, or make the stored one optional.
+**A request held in a variable, a page's member or one read off JSON is not asked**: nothing in the code says what it will
+hold by the time the entry runs. What it lacks then is refused as required under its name; a text, a `bool` or a nullable
+nothing set is taken as empty, `false` or null.
+
+**Fix:** set the member, start the property at a value or make the stored one optional — or give the step's parameter a default.

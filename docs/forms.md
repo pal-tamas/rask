@@ -128,7 +128,10 @@ filter. A control you only read in the submit handler needs nothing.
   waiting for the reader.
 - **A render the server starts** — a timer, a push, a handler that finishes later — cannot ask the browser
   first. It sees the model as of the last action, and it does not take back what the reader has entered
-  since: the text stays in the field, the box stays ticked, and both still travel with the next action.
+  since: the text stays in the field, the box stays ticked, and both still travel with the next action — also when that
+  render puts another object behind the field (a re-read, a push), which then takes them. A field in no form is not told of
+  what was stored meanwhile: over a record somebody else may save, use [`Form.Model(query)`](#a-request-whose-record-was-saved-meanwhile),
+  which keeps a working copy and says so.
 - **Validation follows the value.** A field that waits shows no message while it is typed into or left;
   its rules run when its value arrives, and all of them on submit. `.Live()`, `.Debounce(…)` and `.Blur()`
   fields validate when they write.

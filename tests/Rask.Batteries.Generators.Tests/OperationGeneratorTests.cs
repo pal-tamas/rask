@@ -1795,7 +1795,7 @@ public class OperationGeneratorTests
                             "\npublic static void Configure(EntityTypeBuilder<Tag> b) => b.Operation<Tag.WeighRequest>(forUpdate: true);")
             .Replace("partial class Tag", declared, StringComparison.Ordinal);
 
-        var diagnostics = await Analyze(source, new UnreadConfigurationAnalyzer());
+        var diagnostics = await Analyze(source, new UnreadConfigurationAnalyzer(), missing: "WeighRequest");
 
         var refused = Assert.Single(diagnostics, static d => d.Id == "RASK172").GetMessage(System.Globalization.CultureInfo.InvariantCulture);
         Assert.Contains("'Tag.WeighRequest' is not generated, as " + why + " — write it directly in the static Configure of 'Tag', the operation as a lambda", refused, StringComparison.Ordinal);
@@ -1856,11 +1856,12 @@ public class OperationGeneratorTests
         """;
 
     // The analyzer runs over the snippet AND the entries the generator writes for it, as a build does.
-    private static async Task<IReadOnlyList<Diagnostic>> Analyze(string source, DiagnosticAnalyzer analyzer)
+    // `missing` names the one type the snippet is to lack: what the analyzer explains beside the compiler's own error.
+    private static async Task<IReadOnlyList<Diagnostic>> Analyze(string source, DiagnosticAnalyzer analyzer, string? missing = null)
     {
         var run = Run(source);
 
-        Assert.Empty(run.GeneratedCompileErrors());
+        Assert.All(run.GeneratedCompileErrors(), d => Assert.Contains($"'{missing}' does not exist", d.GetMessage(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal));
         var generated = run.RunResult.Results
             .SelectMany(static r => r.GeneratedSources)
             .Select(static g => CSharpSyntaxTree.ParseText(g.SourceText, new CSharpParseOptions(LanguageVersion.Latest), path: g.HintName));

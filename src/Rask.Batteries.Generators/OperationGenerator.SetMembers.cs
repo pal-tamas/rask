@@ -66,10 +66,8 @@ public sealed partial class OperationGenerator
             : [];
 
     // `, __set_Maker = __row.__set_Maker`: what a generated row is told, once every member is written, of one nothing set.
-    private static string RowUnset(Operation operation, FormRows rows, bool request) =>
-        string.Concat(rows.Members
-            .Where(m => m.Unsaid || (KeepsUnset(operation) && Unfilled(m) && !IsRowId(m)))
-            .Select(m => ", " + SetName(m.Property) + " = " + (m.Unsaid || request ? "!(" + Unset("__row", m) + ")" : "__row." + m.Property + " is not null")));
+    private static string RowUnset(FormRows rows) =>
+        string.Concat(rows.Members.Where(static m => m.Unsaid).Select(static m => ", " + SetName(m.Property) + " = !(" + Unset("__row", m) + ")"));
 
     // `DryRunCreate(…, __unset_Note, …)`: the dry run a request's rules ask, which leaves what nothing set where it starts —
     // as the save of the request does. Only for a create that has such a member.

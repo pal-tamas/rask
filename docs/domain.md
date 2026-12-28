@@ -2343,11 +2343,14 @@ parameter; a get-only computed member is ignored.
   `Wheels = [new() { Id = wheelId, Pressure = 2.6m }]` leaves its `Brand`. The opener is handed the request with what is kept
   already in it, so a check in it reads `r.Axles` as it will be saved; the caller's request is not changed.
   A JSON body works the same: a member it leaves out is kept, one it names with `null` is cleared.
-  `UpdateRequest.Of(id)` and a form set every member. This is the generated `Update`'s: an `Update` you write with
+  `UpdateRequest.Of(id)` and a form set every member. One written in a page's call was not read off anything, so like any call
+  with no version it is checked against [what the page showed](data.md#the-page-checks-what-it-showed): somebody's save since is
+  told once, whichever member it changed, and nothing is written over. This is the generated `Update`'s: an `Update` you write with
   parameters of its own is handed what its request holds, nothing kept.
 - **A create says all it must.** A request written in the call itself, `Truck.Create(new() { Plate = "ABC-123" })`, that
   leaves out a member which may not be null and starts at no value is a compile error
-  ([RASK382](diagnostics.md#rask382)). `Truck.CreateRequest Model = new();`, which a form fills in, is not.
+  ([RASK382](diagnostics.md#rask382)). So is the request of a step or an opener with parameters of its own that leaves out one
+  whose parameter has no default. `Truck.CreateRequest Model = new();`, which a form fills in, is not.
 - **Any other initializer** — `Clock.Now`, `Guid.NewGuid()`, a computed static, a `BelongsTo` — leaves the request's member
   empty, and **a member nothing set keeps the aggregate's own**: `new Truck.CreateRequest()` with no `OpenedOn` is saved with
   the initializer's day. One that was set is written, `null`, `false` and an empty text too — by code, by a form's control the

@@ -221,8 +221,10 @@ internal sealed class RequestCall
 
     // `X.Create(new() { … })` with a mistake inside it is a call of the new kind: the compiler says what is wrong with it.
     private static bool IsRequest(ArgumentSyntax argument, INamedTypeSymbol request, SemanticModel model, CancellationToken cancellationToken) =>
-        argument.Expression is ImplicitObjectCreationExpressionSyntax { ArgumentList.Arguments.Count: 0 } ||
-        SymbolEqualityComparer.Default.Equals(TypeOf(argument, model, cancellationToken), request);
+        argument.Expression is ImplicitObjectCreationExpressionSyntax { ArgumentList.Arguments: var given }
+            // `new("ABC")` was a parameter's value object, though the compiler, finding no such overload, takes it for the request.
+            ? given.Count == 0
+            : SymbolEqualityComparer.Default.Equals(TypeOf(argument, model, cancellationToken), request);
 
     private static bool IsToken(ArgumentSyntax argument, SemanticModel model, CancellationToken cancellationToken) =>
         TypeOf(argument, model, cancellationToken) is { Name: "CancellationToken", ContainingNamespace.Name: "Threading" };

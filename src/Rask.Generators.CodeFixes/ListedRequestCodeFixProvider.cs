@@ -96,18 +96,6 @@ public sealed class ListedRequestCodeFixProvider : CodeFixProvider
         _ => null,
     };
 
-    // `new StampRow("paid", note)` → `new StampRow { Text = "paid", Note = note }`, each value as it was given: the row holds the same.
-    private static ExpressionSyntax? RowRewritten(BaseObjectCreationExpressionSyntax made, SemanticModel model, CancellationToken cancellationToken)
-    {
-        if (RequestCall.RowOf(made, model, cancellationToken) is not var (_, given))
-        {
-            return null;
-        }
-
-        var created = made is ObjectCreationExpressionSyntax { Type: var type } ? "new " + type : "new()";
-        return SyntaxFactory.ParseExpression(RequestValue.Creation(created, given.Select(static g => g.Member.Name + " = " + g.Argument.Expression)));
-    }
-
     // The call handed its request, or null for any other call and for one with an argument the request cannot be told.
     private static ExpressionSyntax? Rewritten(InvocationExpressionSyntax call, SemanticModel model, CancellationToken cancellationToken)
     {
@@ -121,6 +109,18 @@ public sealed class ListedRequestCodeFixProvider : CodeFixProvider
         var written = Written(call, listed, assignments, "new()");
         var named = Written(call, listed, assignments, "new " + listed.Request.ToMinimalDisplayString(model, call.SpanStart));
         return !Binds(call, written, model) && Binds(call, named, model) ? named : written;
+    }
+
+    // `new StampRow("paid", note)` → `new StampRow { Text = "paid", Note = note }`, each value as it was given: the row holds the same.
+    private static ExpressionSyntax? RowRewritten(BaseObjectCreationExpressionSyntax made, SemanticModel model, CancellationToken cancellationToken)
+    {
+        if (RequestCall.RowOf(made, model, cancellationToken) is not var (_, given))
+        {
+            return null;
+        }
+
+        var created = made is ObjectCreationExpressionSyntax { Type: var type } ? "new " + type : "new()";
+        return SyntaxFactory.ParseExpression(RequestValue.Creation(created, given.Select(static g => g.Member.Name + " = " + g.Argument.Expression)));
     }
 
     private static bool Binds(InvocationExpressionSyntax call, ExpressionSyntax written, SemanticModel model) =>
@@ -209,13 +209,22 @@ public sealed class ListedRequestCodeFixProvider : CodeFixProvider
             var lines = list.CloseParenToken.LeadingTrivia.Any(IsLineEnd);
             var set = listed.Given.Select(static g => g.Argument).ToList();
             var places = set.ToDictionary(static a => a, static _ => (Before: new List<string>(), After: new List<string>()));
+            var opening = list.OpenParenToken.TrailingTrivia;
             for (var i = 0; i < all.Count; i += 2)
             {
                 var argument = (ArgumentSyntax)all[i].AsNode()!;
-                var opening = i == 0 ? list.OpenParenToken.TrailingTrivia : default;
-                var closing = i + 1 < all.Count ? all[i + 1].AsToken().GetAllTrivia() : list.CloseParenToken.LeadingTrivia;
                 var ahead = opening.Concat(argument.GetLeadingTrivia()).ToList();
-                var behind = argument.GetTrailingTrivia().Concat(closing).ToList();
+                var separator = i + 1 < all.Count ? all[i + 1].AsToken() : list.CloseParenToken;
+                var behind = argument.GetTrailingTrivia().Concat(separator.LeadingTrivia).ToList();
+
+                // Past the comma, what runs to the line's end is still this argument's; before another on that line it is the next one's.
+                opening = i + 1 < all.Count ? separator.TrailingTrivia : default;
+                if (opening.Any(IsLineEnd))
+                {
+                    behind.AddRange(opening);
+                    opening = default;
+                }
+
                 lines |= ahead.Exists(IsLineEnd) || behind.Exists(IsLineEnd);
                 if (places.TryGetValue(argument, out var place))
                 {

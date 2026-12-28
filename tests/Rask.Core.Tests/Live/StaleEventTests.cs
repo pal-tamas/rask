@@ -709,6 +709,47 @@ public partial class StaleEventTests
         Assert.Equal("Ada", draft.Name);
     }
 
+    // A field in no form, whose page put another object behind it while the reader typed (a re-read, a push). The browser
+    // had that page by the time the text went: it is the new object's, and the old one hears nothing.
+    [Fact]
+    public async Task What_is_typed_into_a_bound_field_in_no_form_goes_to_the_object_the_page_holds_by_then()
+    {
+        var first = new Draft { Name = "First" };
+        var second = new Draft { Name = "Second" };
+        var draft = first;
+        var view = new StubComponent(() => Div[Input.Bind(() => draft.Name).Class("name")]);
+        Ship(view);
+        draft = second;
+        var id = IdOn(Ship(view), "name", "change");
+
+        var ran = await Send(view, id, version: 1, "change", "Ada");
+
+        Assert.True(ran);
+        Assert.Equal(("First", "Ada"), (first.Name, second.Name));
+    }
+
+    // The same text already on its way as the page changed objects. Whether the new one is the same record cannot be told, even
+    // when it says the same (a neighbour's empty row does too): it is written into neither, and the reader is told.
+    [Theory]
+    [InlineData("First")]
+    [InlineData("Second")]
+    public async Task What_was_sent_as_the_page_put_another_object_behind_the_field_is_written_nowhere_and_told(string holds)
+    {
+        using var toasts = Toast.Fake();
+        var first = new Draft { Name = "First" };
+        var second = new Draft { Name = holds };
+        var draft = first;
+        var view = new StubComponent(() => Div[Input.Bind(() => draft.Name).Class("name")]);
+        var id = IdOn(Ship(view), "name", "change");
+        draft = second;
+        Ship(view);
+
+        var ran = await Send(view, id, version: 0, "change", "Ada");
+
+        Assert.Equal((false, "First", holds), (ran, first.Name, second.Name));
+        toasts.Shown("This changed meanwhile.").Once();
+    }
+
     // A field left while the handler before it was still out (#1350): that handler's answer rendered the page three
     // times over before the field's change was taken, and the field's handler — a new closure over the same field at
     // every walk — was the one the reader left all along. It is the same handler made again however many pages were
