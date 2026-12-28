@@ -42,7 +42,7 @@ public sealed class UiRequestFormMoneyTests : IDisposable
         var tip = Rendered.Render(() => Ui.Form.Model(request)[r => [Ui.Input.Bind(() => r.Tip).Label("Tip")]]);
 
         Assert.False(share.Exists("select"));
-        Assert.Contains("€", share.TextOf("form"), StringComparison.Ordinal);
+        Assert.Contains("EUR", share.TextOf("form"), StringComparison.Ordinal);
         Assert.True(tip.Exists("select"));
     }
 }
