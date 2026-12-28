@@ -1,6 +1,7 @@
 using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using Rask.Core;
+using Rask.Core.Querying;
 using Rask.Data;
 using Rendered = Rask.Testing.Rendered;
 
@@ -239,12 +240,14 @@ public sealed class UiRequestFormSavedElsewhereTests : IDisposable
     }
 }
 
-// Beside the tests, not in them: a query follows the values its lambda reads only in a component generated code can name.
+// Its query says itself what it reads and by which id, as the generator says it for an app's: these tests see Core's internal
+// overload of Query, so a lambda over a request the build generates is not known for one here (QuerySiteGeneratorTests has it).
 internal sealed partial class CrewRequestPage(int id) : Component
 {
     private int _id = id;
 
-    private Query<Crew.UpdateRequest> Model => Query(() => Crew.UpdateRequest.Of(_id));
+    private Query<Crew.UpdateRequest> Model => Query(
+        new QuerySite([typeof(Crew)], static page => [((CrewRequestPage)page)._id]), ct => Crew.UpdateRequest.Of(_id, ct));
 
     internal int Next { get; init; }
 
@@ -255,7 +258,6 @@ internal sealed partial class CrewRequestPage(int id) : Component
     protected override Component? Render() =>
     [
         P.Id("version")[Model.Data?.Version?.Value.ToString(CultureInfo.InvariantCulture)],
-        P.Id("asked")[string.Create(CultureInfo.InvariantCulture, $"{_id} {(Model.IsPlaceholderData ? "on its way" : "read")} {Model.Data?.Name} {System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(Model.Question)} {QuerySites.Find(typeof(CrewRequestPage), "Model", 0).HasKey}")],
         Button.Id("reread").Type(ButtonType.Button).OnClick(() => Model.Reload())["Read again"],
         Button.Id("next").Type(ButtonType.Button).OnClick(() => _id = Next)["Next"],
         Ui.Form.Model(Model).OnSubmit(Save)[r => [Input.Bind(() => r.Name).Id("name"), Button["Save"]]],
