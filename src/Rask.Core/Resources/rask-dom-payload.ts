@@ -54,6 +54,12 @@ export function raskTargetState(el: EventTarget | null, kind: number): EventPayl
     return raskRead(el, kind === 1 ? domTargetScroll : domTargetMedia);
 }
 
+// Whether a press on `el` closes something (data-rask-dismiss). Pressed once more on what has closed by then — a toast the
+// next answer took away — it missed nothing, and the host says nothing (Component.Missed).
+function closes(el: EventTarget | null): boolean {
+    return el instanceof Element && !!el.closest("[data-rask-on-click]")?.hasAttribute("data-rask-dismiss");
+}
+
 /** The payload for event `type`, from its MDN interface's fields and, where the table says so, its target. */
 export function raskDomPayload(e: Event, type: string): EventPayload {
     var row = raskDomRows.get(type);
@@ -61,6 +67,7 @@ export function raskDomPayload(e: Event, type: string): EventPayload {
     var payload = raskRead(e, domInterfaces[row[1]] ?? []);
     var target = raskTargetState(e.target, row[4]);
     if (target) { payload.target = target; }
+    if (type === "click" && closes(e.target)) { payload.closes = true; }
     return payload;
 }
 

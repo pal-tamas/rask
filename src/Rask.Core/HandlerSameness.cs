@@ -250,7 +250,7 @@ internal static class HandlerSameness
         // model it is bound to.
         if (first is EditContext form)
         {
-            return ReferenceEquals(form.Model, ((EditContext)second).Model);
+            return Equals(form.Model, ((EditContext)second).Model);
         }
 
         if (depth >= MaxDepth || !ComparedByParts(first.GetType()))

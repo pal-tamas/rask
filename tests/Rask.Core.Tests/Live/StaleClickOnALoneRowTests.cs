@@ -207,6 +207,39 @@ public partial class StaleClickOnALoneRowTests
         toasts.Shown("This changed meanwhile.").Never();
     }
 
+    // A close (data-rask-dismiss) pressed on the page before its toast left: what it closes is closed. A close that ran
+    // nothing on what is still there is told as any press is.
+    [Theory]
+    [InlineData(false, 0)]
+    [InlineData(true, 1)]
+    public async Task A_close_pressed_on_what_has_left_says_nothing(bool stays, int told)
+    {
+        using var toasts = Toast.Fake();
+        var said = "Saved 1.";
+        var first = Card();
+        var second = stays ? first : Card();
+        var shown = first;
+        var page = new StubComponent(() => [Div[shown]]);
+        using var cache = new SessionRenderCache();
+        Render(cache, page);
+        (shown, said) = (second, "Saved 2.");
+        page.StateHasChanged();
+        shown.StateHasChanged();
+        Render(cache, page);
+
+        var ran = await page.TryInvokeHandlerAsync(
+            "h0", JsonDocument.Parse("""{"id":"h0","type":"click","v":0,"closes":true}""").RootElement);
+
+        Assert.False(ran);
+        Assert.Equal(told, toasts.Shown("This changed meanwhile.").Count);
+
+        StubComponent Card() => new(() =>
+        {
+            var text = said;
+            return Button.OnClick(() => _ = text)["Close"];
+        });
+    }
+
     private static JsonElement Click(string id) =>
         JsonDocument.Parse($$"""{"id":"{{id}}","type":"click","v":0}""").RootElement;
 

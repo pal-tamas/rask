@@ -319,11 +319,12 @@ public abstract partial class Component
     }
 
     // Counted always, told to the person, and said in Development: a click that ran nothing is otherwise invisible.
-    // An event the browser raised by itself (a toast's time running out) is nobody's press, and tells nobody.
+    // An event the browser raised by itself (a toast's time running out) is nobody's press, and tells nobody — nor does a
+    // press that closes something (data-rask-dismiss) that has left the page by then: it is closed.
     private bool Missed(Component? component, int slot, int sent, HandlerState? root, JsonElement payload)
     {
         StaleEvents.CountMissed();
-        if (!IsUnasked(payload))
+        if (!IsUnasked(payload) && !(component is null && Closes(payload)))
         {
             // Before any handler runs, so nothing of the dispatch is ambient yet: said in the session's own toasts, in
             // its reader's language.
@@ -346,6 +347,10 @@ public abstract partial class Component
 
         return false;
     }
+
+    private static bool Closes(JsonElement payload) =>
+        payload.ValueKind == JsonValueKind.Object
+        && payload.TryGetProperty("closes", out var mark) && mark.ValueKind == JsonValueKind.True;
 
     // An unmounted component's ids name nothing any more, and the root must not keep it alive through them.
     private void ForgetHandlerSlots()
