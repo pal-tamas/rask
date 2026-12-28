@@ -363,7 +363,7 @@ public sealed class AccountEntriesTests
             Markup.Form.Model(Model).OnSubmit(Save)[r =>
             [
                 Markup.Input.Bind(() => r.Name).Id("name"),
-                Markup.Input.Type(InputType.Text).Bind(() => r.Password).Id("password"),
+                Markup.Input.Bind(() => r.Password).Type(InputType.Text).Id("password"),
                 Markup.P[_saved ? "saved" : "open"],
             ]];
 
