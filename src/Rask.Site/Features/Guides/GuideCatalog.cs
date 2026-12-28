@@ -308,7 +308,7 @@ public static class GuideCatalog
         new("forms", "Forms & validation", "A form over an entry's request, two-way binding, Form.Model(m).", "Frontend")
         {
             SearchTitle = "Forms over domain operations and binding in C#",
-            Description = "Bind a form to an aggregate's write through its request: the fields are the entry's parameters, checked by their value objects as each is left. Two-way binding too.",
+            Description = "Bind a form to an aggregate's write through its request: the fields are the entry's parameters, checked by their value objects as each is left. Two-way binding.",
         },
         new("forms-validation", "Forms — validation", "Inline Validate rules, sync or async, and a model's own Rules().", "Frontend")
         {
