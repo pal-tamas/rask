@@ -2,3 +2,4 @@ Scenario,BytesPerOperation
 LiveUpdate20Rows,2496
 TypedIdReadOverPlainRead,0
 TenantGuardRowOverUnguarded,0
+RowCallbacks20Rows,1
