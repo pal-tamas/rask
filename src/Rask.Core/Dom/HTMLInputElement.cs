@@ -348,6 +348,11 @@ public sealed partial class HTMLInputElement<T> : HTMLInputElement, IFormControl
             AppendAttr(sb, "checked", null);
         }
 
+        WriteStep(sb, acc, resolvedType);
+    }
+
+    private void WriteStep(StringBuilder sb, ExpressionAccessor.Accessor? acc, string? resolvedType)
+    {
         // An explicit Step always wins. Otherwise a fractional bound type needs step="any": HTML defaults
         // to step="1", so the browser's own constraint validation rejects 42.50 and never fires submit —
         // silently, with no validation message and nothing thrown. Same hazard on a range input.
@@ -357,6 +362,14 @@ public sealed partial class HTMLInputElement<T> : HTMLInputElement, IFormControl
         if (step is not null)
         {
             AppendAttr(sb, "step", step);
+
+            // The field's own rule, which the page checks with its own sentence: as a pattern of the framework's, a mismatch
+            // is let through to it (rask-input.ts). A browser counts the steps from the value rendered, and after a refusal
+            // that is the text refused: from 12.345 by hundredths, it calls the corrected 12.34 invalid.
+            if (Step is null && shapedStep is not null)
+            {
+                AppendAttr(sb, "data-rask-step", null);
+            }
         }
     }
 

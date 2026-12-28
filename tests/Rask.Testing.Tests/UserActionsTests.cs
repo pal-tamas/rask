@@ -35,6 +35,50 @@ public sealed partial class UserActionsTests
         ];
     }
 
+    /// <summary>A form a fieldset disables, a field and a button disabled by themselves, and one that is usable beside them.</summary>
+    private sealed partial class Locked : Component
+    {
+        private readonly Product _product = new();
+        private string _done = "nothing";
+
+        protected override Component? Render() =>
+        [
+            Form.Model(_product).OnSubmit(_ => _done = "saved")[
+                Fieldset.Disabled(true)[
+                    Input.Bind(() => _product.Name).AriaLabel("Name").Live(),
+                    Input.Bind(() => _product.InStock).Type(InputType.Checkbox).AriaLabel("In stock").Live(),
+                    Select.Bind(() => _product.Colour).AriaLabel("Shade").Live()[Option.Value("red")["Red"]],
+                    Button.Type(ButtonType.Submit)["Save"]
+                ]
+            ],
+            Input.Bind(() => _product.Colour).AriaLabel("Colour").Live(),
+            Input.Bind(() => _product.Name).AriaLabel("Note").Disabled(true).Live(),
+            Input.Bind(() => _product.Name).AriaLabel("Kept").ReadOnly(true).Live(),
+            Button.Disabled(true).OnClick(() => _done = "deleted")["Delete"],
+            P[$"done={_done} colour={_product.Colour}"]
+        ];
+    }
+
+    [Fact]
+    public async Task What_a_reader_cannot_use_fails_the_test_that_uses_it_and_says_why()
+    {
+        var page = Rendered.Render(new Locked());
+
+        var typed = await Assert.ThrowsAsync<PageException>(() => page.Type("Tea").Into("Name"));
+        var ticked = await Assert.ThrowsAsync<PageException>(() => page.Check("In stock"));
+        var picked = await Assert.ThrowsAsync<PageException>(() => page.Pick("Red").From("Shade"));
+        var submitted = await Assert.ThrowsAsync<PageException>(async () => await page.Click("Save"));
+        var alone = await Assert.ThrowsAsync<PageException>(() => page.Type("Tea").Into("Note"));
+        var kept = await Assert.ThrowsAsync<PageException>(() => page.Type("Tea").Into("Kept"));
+        var pressed = await Assert.ThrowsAsync<PageException>(async () => await page.Click("Delete"));
+        await page.Type("green").Into("Colour");
+
+        Assert.All([typed, ticked, picked, submitted], static e => Assert.Contains("is in a disabled fieldset", e.Message, StringComparison.Ordinal));
+        Assert.All([alone, pressed], static e => Assert.Contains("is disabled, so a reader cannot use it.", e.Message, StringComparison.Ordinal));
+        Assert.Contains("is read-only", kept.Message, StringComparison.Ordinal);
+        page.Shows("done=nothing colour=green");
+    }
+
     private sealed partial class Loader : Component
     {
         private string _state = "Loading…";

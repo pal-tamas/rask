@@ -257,8 +257,31 @@ public partial class Rendered
         }
     }
 
+    // A reader can do nothing to a control drawn disabled, and the page refuses what is sent for one all the same: a test
+    // that went on would read its own text back as lost, or a save as made. What the control is in says why it is disabled.
+    private static void MustTake(HtmlNode control, string what)
+    {
+        if (control.Attributes.ContainsKey("disabled"))
+        {
+            throw new PageException($"{what} is disabled, so a reader cannot use it.");
+        }
+
+        if (Ancestors(control).Any(static around => string.Equals(around.Tag, "fieldset", StringComparison.Ordinal) && around.Attributes.ContainsKey("disabled")))
+        {
+            throw new PageException(
+                $"{what} is in a disabled fieldset, so a reader cannot use it. A form over an entry's request is drawn disabled for a "
+                + "user the entry's [Authorize] does not admit: sign the test in as one it does.");
+        }
+    }
+
     private async Task Enter(HtmlNode field, string text, string label)
     {
+        MustTake(field, $"The field \"{label}\"");
+        if (field.Attributes.ContainsKey("readonly"))
+        {
+            throw new PageException($"The field \"{label}\" is read-only, so a reader cannot type into it.");
+        }
+
         if (WaitsForAction(field))
         {
             Keep(label, Payload(text));
@@ -280,6 +303,7 @@ public partial class Rendered
     private async Task Choose(string label, string option)
     {
         var select = Field(label);
+        MustTake(select, $"The select \"{label}\"");
         var options = select.DescendantsAndSelf().Where(n => string.Equals(n.Tag, "option", StringComparison.Ordinal)).ToList();
         var chosen = options.FirstOrDefault(o => Same(o.TextContent, option))
             ?? throw new PageException(
@@ -312,6 +336,7 @@ public partial class Rendered
             throw new PageException($"\"{label}\" is a {FieldName(box)}, not a checkbox.");
         }
 
+        MustTake(box, $"The checkbox \"{label}\"");
         if (WaitsForAction(box))
         {
             Keep(label, Payload(on ? "true" : "false"));
@@ -329,6 +354,11 @@ public partial class Rendered
     {
         await SendWhatWaits().ConfigureAwait(false);
         var target = Target(text, region);
+        if (!string.Equals(target.Tag, "a", StringComparison.Ordinal))
+        {
+            MustTake(target, $"\"{text}\"");
+        }
+
         if (await Raise(target, "click", null).ConfigureAwait(false))
         {
             return;

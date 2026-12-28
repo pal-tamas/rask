@@ -83,8 +83,41 @@ public abstract partial class Component
         return true;
     }
 
-    /// <summary>Fills <paramref name="parents" /> with this tree as it was last rendered, child to parent.</summary>
+    /// <summary>
+    ///     Fills <paramref name="parents" /> with the tree rendered from this root as its last finished walk left it, child to
+    ///     parent. Asked from any thread, a walk under way included.
+    /// </summary>
+    /// <remarks>
+    ///     Only a walk writes the child maps, and it says when it begins and when it has ended, under the same lock. While one
+    ///     runs — a handler that awaits is drawn again meanwhile, on another thread — the answer is the map that walk made of
+    ///     the tree before it touched it, and between two walks the tree itself, which none can begin to rewrite before this
+    ///     returns. Nobody waits for a walk: only for the few microseconds the map takes.
+    /// </remarks>
     internal void MapParents(Dictionary<Component, Component> parents)
+    {
+        // Never walked as a root: nothing rewrites it.
+        if (_live?.ParentMap is not { } before)
+        {
+            MapChildren(parents);
+            return;
+        }
+
+        lock (before)
+        {
+            if (!_live.IsWalked)
+            {
+                MapChildren(parents);
+                return;
+            }
+
+            foreach (var (child, parent) in before)
+            {
+                parents.TryAdd(child, parent);
+            }
+        }
+    }
+
+    private void MapChildren(Dictionary<Component, Component> parents)
     {
         if (_live?.Children is null)
         {
@@ -102,7 +135,7 @@ public abstract partial class Component
     {
         if (parents.TryAdd(this, parent))
         {
-            MapParents(parents);
+            MapChildren(parents);
         }
     }
 }

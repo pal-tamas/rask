@@ -1205,6 +1205,22 @@ them until tagged releases begin.
   on `Rask.Ui` names the page, the bound member and what differs. The 250 ms pause of a page that asks for its own renders
   without end now holds for one that loops through its hooks, which it never did, and after 240 such renders with nothing
   outside asking for one the page is left as it stands until something does; one a timer or events draw never is ([lifecycle](docs/lifecycle.md#following-a-plain-net-event)).
+- **A number corrected after its field refused it can be saved** (Rask.Core; 2026-12-28). A browser counts a number's steps
+  from the value rendered, and after a refusal that is the text refused: from 12.345 by hundredths it called the corrected
+  12.34 invalid and kept the submit to itself. The step of a value object's `Scale` is the page's to check now, as its
+  `Pattern` is; a `.Step(…)` of your own stays the browser's.
+- **A page test that uses a control its reader cannot use fails, and says why** (Rask.Testing; Eszaf, 2026-12-28).
+  `page.Type(…).Into(…)`, `Pick`, `Check` and `Click` on a control that is disabled, or in a disabled fieldset, went on as if
+  nothing were wrong: the text was refused by the page and read back as lost, and a disabled Save submitted its form.
+  A form drawn disabled for a user its entry does not admit says so: sign the test in as one it does. `page.On("…")` raises
+  what it is told, as before.
+- **A write from a handler is checked against the page its reader has, also while that page is being drawn again** (Rask.Core;
+  Eszaf, 2026-12-28). A handler past its budget (150 ms by default) is repainted while it runs, and its write read the page's
+  component tree beside that render. It failed with "Collection was modified" — its work before the write done and the write
+  not, an uploaded file stored and never put on its invoice — or met a half-drawn page and was checked against the newer row
+  of the list behind its dialog, so a colleague's save could be overwritten unseen. A write and a delete are answered now by
+  the page as it stood before the render; a batch of published events, which read the tree the same way and could lose an
+  event (TA, 2026-12-23), waits for it.
 - **A request's form shows a member the reader may not write as read-only, and money of one currency in that currency**
   (Rask.Batteries.Generators; 2026-12-28). Only a `Form.For` was told of a member's own `[Authorize]` and of
   `builder.Money(x => x.Total, Currency.EUR)`: over `X.UpdateRequest` the member could be typed into, and the save then kept

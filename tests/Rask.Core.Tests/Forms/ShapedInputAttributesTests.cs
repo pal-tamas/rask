@@ -88,7 +88,7 @@ public partial class ShapedInputAttributesTests
         Assert.Contains("type=\"number\"", html, StringComparison.Ordinal);
         Assert.Contains("min=\"1\"", html, StringComparison.Ordinal);
         Assert.Contains("max=\"999.5\"", html, StringComparison.Ordinal);
-        Assert.Contains("step=\"0.01\"", html, StringComparison.Ordinal);
+        Assert.Contains("step=\"0.01\" data-rask-step", html, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -112,6 +112,7 @@ public partial class ShapedInputAttributesTests
 
         Assert.Contains("min=\"5\"", html, StringComparison.Ordinal);
         Assert.Contains("step=\"0.5\"", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("data-rask-step", html, StringComparison.Ordinal);
         Assert.Contains("max=\"999.5\"", html, StringComparison.Ordinal);
     }
 

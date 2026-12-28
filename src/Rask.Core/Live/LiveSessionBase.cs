@@ -710,16 +710,31 @@ internal abstract class LiveSessionBase : IRenderHandle, ILiveJsHost, ILiveEvent
     ///     Whether the handler <paramref name="id" /> names may run ahead of the render its batch owes — see
     ///     <see cref="Component.HandlerOutlivesRender(string, System.Text.Json.JsonElement, Dictionary{Component, Component})" />. When it may not, the host renders first.
     /// </summary>
-    internal bool HandlerOutlivesRender(string id, System.Text.Json.JsonElement sent) =>
-        View.HandlerOutlivesRender(id, sent, Parents());
+    internal bool HandlerOutlivesRender(string id, System.Text.Json.JsonElement sent)
+    {
+        lock (_treeGate)
+        {
+            return View.HandlerOutlivesRender(id, sent, Parents());
+        }
+    }
 
     /// <summary>
     ///     Whether <paramref name="listener" /> is sure to be on the page after the render the batch of published events
     ///     in progress owes — see <see cref="Component.StaysThroughRender" />. When it may not be, the batch ends and
     ///     the render decides.
     /// </summary>
-    internal bool ListenerStaysThroughRender(Component listener) => View.StaysThroughRender(listener, Parents());
+    internal bool ListenerStaysThroughRender(Component listener)
+    {
+        lock (_treeGate)
+        {
+            return View.StaysThroughRender(listener, Parents());
+        }
+    }
 
+    // Asked, and its answer read, holding the tree (_treeGate): a repaint on another thread drops this map as it begins
+    // (RenderOwedIsThisWalk). It is asked what will stand after the render the batch owes, and a walk under way is that
+    // render — so unlike a write, which asks what its reader has before them (Component.MapParents), it waits for the walk
+    // and is answered by the page it made, whose dirty marks it reads as well.
     private Dictionary<Component, Component> Parents()
     {
         _parents ??= new Dictionary<Component, Component>(ReferenceEqualityComparer.Instance);
@@ -892,12 +907,12 @@ internal abstract class LiveSessionBase : IRenderHandle, ILiveJsHost, ILiveEvent
         }
     }
 
-    // Who holds the tree: a render walk, or the teardown (DisposeTree). A render rotates and refills every component's
-    // child maps as it goes, and the teardown copies and walks those same maps; on a host with more than one thread —
-    // a published event's render, a host's Dispose on another — the two would overlap, the copy would meet a map
-    // mid-write ("Destination array is not long enough"), and a child mounted after the copy would never be torn
-    // down. A plain lock, never held across an await: the walk and the teardown are both synchronous, and in a
-    // browser's single thread it is never contended.
+    // Who holds the tree: a render walk, the teardown (DisposeTree), or a batch of events asking about it (Parents). A
+    // render rotates and refills every component's child maps as it goes, and the others walk those same maps; on a host
+    // with more than one thread — a published event's render, a host's Dispose on another — they would overlap: the
+    // teardown's copy would meet a map mid-write ("Destination array is not long enough"), a child mounted after the copy
+    // would never be torn down, and a batch would read a map being cleared. A plain lock, never held across an await: all
+    // of them are synchronous, and in a browser's single thread it is never contended.
     private readonly Lock _treeGate = new();
     private bool _treeTornDown;
 

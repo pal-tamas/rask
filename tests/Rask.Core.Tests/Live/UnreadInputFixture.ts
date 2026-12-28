@@ -209,6 +209,16 @@ const leftToTheBrowser = [refuse(stepped), refuse(controlled), refuse(ranged)];
 elapse(0);
 const leftToTheBrowserSubmits = form.submits;
 
+// A step the framework wrote from the field's own rule (data-rask-step) goes too: a browser counts from the value
+// rendered, so after a refused 12.345 it calls the corrected 12.34 a mismatch, and the page alone can tell.
+fresh();
+form = new StubForm();
+const fee = form.add(field("number", {"data-rask-on-change": "fee", "data-rask-bind-on": "action", step: "0.01", "data-rask-step": ""}));
+type(fee, "12.34", {valid: false, stepMismatch: true});
+const ownStepCalledOff = refuse(fee);
+elapse(0);
+const ownStepSubmitted = taken();
+
 // A pattern the framework wrote from the field's own rule (data-rask-pattern): the page has the sentence, so the
 // bubble is called off and the submit goes with the text. The author's own pattern stays the browser's.
 fresh();
@@ -260,6 +270,8 @@ report({
     besideRequiredSubmits,
     leftToTheBrowser,
     leftToTheBrowserSubmits,
+    ownStepCalledOff,
+    ownStepSubmitted,
     ownPatternCalledOff,
     ownPatternSubmitted,
     authorPatternCalledOff,

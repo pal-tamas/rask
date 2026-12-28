@@ -21,6 +21,7 @@ namespace Rask.Server.E2E.Tests;
 ///     What is judged changed is <c>StaleFormParityTests</c>' and <c>ShownVersionParityTests</c>', over every database. Only a
 ///     browser has the dialog that asks, twice, over a page the refusal drew again.
 /// </remarks>
+[Collection(OneDatabaseCollection.Name)]
 public sealed class DeleteSavedElsewhereTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>, IAsyncLifetime
 {
     private const string ToastDialog = "[data-ui-toast] [data-ui-toast-dialog]";

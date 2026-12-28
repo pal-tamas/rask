@@ -63,17 +63,40 @@ public abstract partial class Component
         // after warmup.
         Live.AlivePrev ??= new HashSet<Component>(ReferenceEqualityComparer.Instance);
         Live.AliveNow ??= new HashSet<Component>(ReferenceEqualityComparer.Instance);
-        Live.ParentMap ??= new Dictionary<Component, Component>(ReferenceEqualityComparer.Instance);
+        var before = Live.ParentMap ??= new Dictionary<Component, Component>(ReferenceEqualityComparer.Instance);
         Live.AlivePrev.Clear();
         Live.AliveNow.Clear();
-        Live.ParentMap.Clear();
 
         // Snapshot the alive set AND parent map BEFORE we touch _children. Walking via
         // every component's _children gives us the same view the previous successful render
         // produced. The parent map is needed in the dispose pass to suppress double-dispose
-        // of descendants in a torn-down subtree.
-        CollectAliveWithParents(this, Live.AlivePrev, Live.ParentMap);
+        // of descendants in a torn-down subtree. From here to the end of the walk the child maps are being
+        // rewritten, and a handler still running on another thread that asks where its component stands reads
+        // this map (MapParents): the page as its reader has it.
+        lock (before)
+        {
+            before.Clear();
+            CollectAliveWithParents(this, Live.AlivePrev, before);
+            Live.IsWalked = true;
+        }
 
+        try
+        {
+            return WalkTree(ctx, previousEditContexts, publishOnly, sink, out walkAgain);
+        }
+        finally
+        {
+            lock (before)
+            {
+                Live.IsWalked = false;
+            }
+        }
+    }
+
+    private string? WalkTree(
+        LiveRenderContext ctx, Dictionary<LiveRenderContext.ObjectKey, EditContext> previousEditContexts, bool publishOnly,
+        RenderedHtmlBuffers? sink, out bool walkAgain)
+    {
         // RenderAsLiveRoot is the explicit "render now" entry point — called for the initial
         // GET, WS reconnect recovery render, hot reload, and from tests. Force the root to
         // re-execute Render() this frame; descendants still skip on their own diff. Without
@@ -84,8 +107,8 @@ public abstract partial class Component
 
         var html = SerializePage(sink);
         walkAgain = ctx.SettleRouteTitle();
-        NotifyTreeRendered(publishOnly, Live.AliveNow, Live.AlivePrev);
-        DisposeDeparted(Live.AlivePrev, Live.AliveNow, Live.ParentMap);
+        NotifyTreeRendered(publishOnly, Live.AliveNow!, Live.AlivePrev!);
+        DisposeDeparted(Live.AlivePrev!, Live.AliveNow!, Live.ParentMap!);
 
         // Swap: the dict we wrote into this frame becomes next frame's `previous`, and
         // the now-stale previous becomes the pool that next frame will Clear and reuse.
@@ -278,7 +301,7 @@ public abstract partial class Component
 
             foreach (var child in c._live.Children.Values)
             {
-                parents[child] = c;
+                parents.TryAdd(child, c);
                 Visit(child, seen, parents);
             }
         }
