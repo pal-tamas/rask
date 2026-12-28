@@ -110,12 +110,12 @@ internal sealed class SharedResult
     /// <param name="cancellationToken">Stops this query waiting; the read goes on while another waits for it.</param>
     internal async Task<(object? Value, DateTimeOffset ReadSince)> Get(Func<CancellationToken, Task<object?>> read, bool again, CancellationToken cancellationToken)
     {
-        if (Kept(again) is { } kept)
+        var (kept, joined, starts) = KeptOrJoined(again);
+        if (joined is not { } reading)
         {
             return kept;
         }
 
-        var (reading, starts) = Join();
         if (starts)
         {
             _ = Run(reading, read);
@@ -132,20 +132,18 @@ internal sealed class SharedResult
         }
     }
 
-    // What is kept, when it is up to date and no new read is asked for.
-    private (object? Value, DateTimeOffset ReadSince)? Kept(bool again)
+    // What is kept, when it is up to date and no new read is asked for; else the read on its way that has not missed a save, or
+    // a new one this query starts, and either way it waits for it. Asked in one step: between two, another query's read could
+    // start and land, and this one would read again what is up to date.
+    private ((object? Value, DateTimeOffset ReadSince) Kept, SharedRead? Joined, bool Starts) KeptOrJoined(bool again)
     {
         lock (_gate)
         {
-            return !again && _hasValue && !_stale ? (_value, _readSince) : null;
-        }
-    }
+            if (!again && _hasValue && !_stale)
+            {
+                return ((_value, _readSince), null, false);
+            }
 
-    // The read on its way that has not missed a save, or a new one this query starts; either way it waits for it.
-    private (SharedRead Reading, bool Starts) Join()
-    {
-        lock (_gate)
-        {
             var starts = _reading is not { Outdated: false, IsCancelled: false };
             if (starts)
             {
@@ -154,7 +152,7 @@ internal sealed class SharedResult
 
             var reading = _reading!;
             reading.Waiters++;
-            return (reading, starts);
+            return (default, reading, starts);
         }
     }
 
