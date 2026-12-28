@@ -63,13 +63,13 @@ public sealed partial class RowActionsRunTheLatestCallbackTests : IDisposable
     [Fact]
     public void A_delete_no_longer_offered_leaves_the_row_menu()
     {
-        var may = true;
+        Action? delete = () => { };
         var page = Rendered.Render(() => Ui.Table[Ui.TableRows[Ui.TableRow.Key(1)[
-            Ui.RowActions.Edit(new RouteUrl("/suppliers/1/edit")).Remove(may ? () => { } : (Action?)null)
+            Ui.RowActions.Edit(new RouteUrl("/suppliers/1/edit")).Remove(delete)
         ]]]);
         var offered = page.Exists("[data-rask-key=\"remove\"]");
 
-        may = false;
+        delete = null;
         page.Render();
 
         Assert.True(offered);
