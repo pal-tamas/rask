@@ -11,7 +11,7 @@ using static Rask.Markup;
 ///     A press runs the callback of the page's last render, whatever drew the control: a component whose only changed
 ///     input is a callback is not drawn again, and what it drew runs the new callback all the same.
 /// </summary>
-public partial class LatestCallbackTests
+public partial class LatestCallbackTests : ComponentTest
 {
     // A row read anew by every render: another object, at another version.
     private sealed class Row(int id, int version)
