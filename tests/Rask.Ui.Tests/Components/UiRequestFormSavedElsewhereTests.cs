@@ -255,7 +255,7 @@ internal sealed partial class CrewRequestPage(int id) : Component
     protected override Component? Render() =>
     [
         P.Id("version")[Model.Data?.Version?.Value.ToString(CultureInfo.InvariantCulture)],
-        P.Id("asked")[string.Create(CultureInfo.InvariantCulture, $"{_id} {(Model.IsPlaceholderData ? "on its way" : "read")}")],
+        P.Id("asked")[string.Create(CultureInfo.InvariantCulture, $"{_id} {(Model.IsPlaceholderData ? "on its way" : "read")} {Model.Data?.Name} {System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(Model.Question)} {QuerySites.Find(typeof(CrewRequestPage), "Model", 0).HasKey}")],
         Button.Id("reread").Type(ButtonType.Button).OnClick(() => Model.Reload())["Read again"],
         Button.Id("next").Type(ButtonType.Button).OnClick(() => _id = Next)["Next"],
         Ui.Form.Model(Model).OnSubmit(Save)[r => [Input.Bind(() => r.Name).Id("name"), Button["Save"]]],
