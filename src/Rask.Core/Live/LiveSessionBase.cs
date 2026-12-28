@@ -185,6 +185,7 @@ internal abstract class LiveSessionBase : IRenderHandle, ILiveJsHost, ILiveEvent
         _who = SpawnedWork.Who?.Invoke();
         _clock = services.GetService<TimeProvider>() ?? TimeProvider.System;
         _pace = new RenderPace(_clock, services);
+        _turn = new PageTurn(services);
 
         // Only when an app actually configured cultures — otherwise this costs nothing and the whole
         // subsystem stays inert (see RaskCulture.IsEnabled).
@@ -674,7 +675,7 @@ internal abstract class LiveSessionBase : IRenderHandle, ILiveJsHost, ILiveEvent
     }
 
     // A walk's, a handler's or a hook's between two awaits, or a form's check: one at a time (PageTurn).
-    private readonly PageTurn _turn = new();
+    private readonly PageTurn _turn;
 
     PageTurn? IRenderHandle.Turn => _turn;
 

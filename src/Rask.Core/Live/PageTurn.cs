@@ -21,7 +21,8 @@ namespace Rask.Core.Live;
 ///         is never stuck for good.
 ///     </para>
 /// </remarks>
-internal sealed class PageTurn
+/// <param name="services">The session's services, whose host's log a report goes to; null for the flow's or the process's.</param>
+internal sealed class PageTurn(IServiceProvider? services = null)
 {
     /// <summary>How long a turn is waited for before whoever waits goes on without it.</summary>
     internal static readonly TimeSpan DefaultPatience = TimeSpan.FromSeconds(2);
@@ -107,6 +108,7 @@ internal sealed class PageTurn
             + $"{(waiting ? ", and its thread is itself waiting" : string.Empty)}: {who} went on without its turn, and may draw or read "
             + "what is half changed. Code that blocks on a task (.Result, .Wait(), GetAwaiter().GetResult()) keeps the page from the very "
             + "work it waits for — await it; long work without an await belongs in Task.Run or a job.";
+        using var host = Ambient.Enter(services ?? Ambient.Services);
         RaskDiagnostics.Report(RaskLogLevel.Error, "Rask.Live", said);
         return new Overdue(said, waiting, stint);
     }

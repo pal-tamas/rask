@@ -51,6 +51,9 @@ public sealed class PageTurnSessionTests
             var capture = RaskDiagnostics.Capture(heard.Enqueue);
             var host = RaskTestHost.Create<TurnApp>(
                 configureServices: services => services.AddSingleton(board), diffMode: LiveDiffMode.DisabledFull);
+
+            // The host's own log as well: a stretch of a handler may come back in a flow that carries no capture.
+            Assert.True(RaskDiagnostics.UseForHost(host.Services, heard.Enqueue));
             var html = await host.Http.GetStringAsync("/");
             var session = MarkupAssert.SessionId(html);
             var ws = await host.WebSockets.ConnectAsync(host.WebSocketUri, CancellationToken.None);
