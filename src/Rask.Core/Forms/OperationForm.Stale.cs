@@ -23,7 +23,8 @@ public sealed partial class OperationForm<TInput>
 
     private async Task<object?> Submitted(TInput input)
     {
-        for (var resubmits = 0; ; resubmits++)
+        var resubmits = 0;
+        while (true)
         {
             try
             {
@@ -37,6 +38,7 @@ public sealed partial class OperationForm<TInput>
                 }
 
                 await CatchUp(form, filled, stale, mayResubmit: resubmits < MostResubmits).ConfigureAwait(false);
+                resubmits++;
             }
         }
     }
