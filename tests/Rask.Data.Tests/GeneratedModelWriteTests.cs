@@ -173,7 +173,7 @@ public sealed class GeneratedModelWriteTests : IDisposable
 
         var missing = await Assert.ThrowsAsync<RowMissing>(() => Widget.Find(id, version: new RowVersion(1), TestContext.Current.CancellationToken));
 
-        Assert.Equal($"No such widget: {id}.", missing.Message);
+        Assert.Equal(("No such widget.", $"No such widget: {id}."), (missing.Sentence, missing.Message));
         Assert.Equal("Widget", missing.Subject);
         Assert.Equal(id, missing.Key);
     }
@@ -187,7 +187,7 @@ public sealed class GeneratedModelWriteTests : IDisposable
         var missing = await Assert.ThrowsAsync<RowMissing>(() => Widget.Find(id, TestContext.Current.CancellationToken));
         var maybe = await Widget.FindOrDefault(id, TestContext.Current.CancellationToken);
 
-        Assert.Equal($"No such widget: {id}.", missing.Message);
+        Assert.Equal(("No such widget.", $"No such widget: {id}."), (missing.Sentence, missing.Message));
         Assert.Equal(id, missing.Key);
         Assert.Null(maybe);
     }

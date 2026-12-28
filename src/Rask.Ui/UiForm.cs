@@ -1,5 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using Rask.Core.Globalization;
+using Rask.Core.Messaging;
+using Rask.Wire;
 
 namespace Rask;
 
@@ -22,6 +24,7 @@ public sealed partial class UiForm<[DynamicallyAccessedMembers(DynamicallyAccess
     private Func<T, Task>? _submit;
     private Func<T, Component?>? _body;
     private bool _asksBeforeLeaving = true;
+    private string? _class;
 
     internal UiForm()
     {
@@ -76,7 +79,16 @@ public sealed partial class UiForm<[DynamicallyAccessedMembers(DynamicallyAccess
         return this;
     }
 
-    internal void Over(T? model, Query<T>? query) => (_model, _query, _asksBeforeLeaving) = (model, query, true);
+    /// <summary>Classes for the call site, on the <c>&lt;form&gt;</c>: <c>.Class("grid gap-4 sm:grid-cols-2")</c>.</summary>
+    /// <param name="class">The classes; null for none.</param>
+    /// <returns>The same form.</returns>
+    public UiForm<T> Class(string? @class)
+    {
+        _class = @class;
+        return this;
+    }
+
+    internal void Over(T? model, Query<T>? query) => (_model, _query, _asksBeforeLeaving, _class) = (model, query, true, null);
 
     /// <inheritdoc />
     protected override Component? Render()
@@ -87,7 +99,8 @@ public sealed partial class UiForm<[DynamicallyAccessedMembers(DynamicallyAccess
             var over = Form.Model(query)
                 .ConfirmLeave(question)
                 .Loading(Skeleton())
-                .Failed(static e => Ui.Callout.Danger.Heading(e.Message))
+                .Class(_class)
+                .Failed(static e => Failed(e))
                 .ChangedMeanwhile(static reload => Meanwhile(reload));
             return (_submit is { } submit ? over.OnSubmit(submit) : over)[r => [_body?.Invoke(r)]];
         }
@@ -100,7 +113,21 @@ public sealed partial class UiForm<[DynamicallyAccessedMembers(DynamicallyAccess
         var form = Form.Model(model);
         var submitted = _submit is { } held ? form.OnSubmit(held) : form;
         var guarded = question is not null ? submitted.ConfirmLeave(question) : submitted;
-        return guarded[_ => [_body?.Invoke(model)]];
+        var classed = _class is { } given ? guarded.Class(given) : guarded;
+        return classed[_ => [_body?.Invoke(model)]];
+    }
+
+    // A record that is gone is no error: said as an aggregate's editor says it, or in the app's own refusal's words. What
+    // went wrong says that it was recorded, never the exception's own text.
+    private static UiCallout Failed(Exception thrown)
+    {
+        if (Refusal.Of<NotFound>(thrown) is { } missing)
+        {
+            return Ui.Callout.Warning.Role("alert").Heading(
+                missing is RowMissing ? RaskStrings.Get(RaskString.EditorNotFound, "It is not there any more.") : missing.Sentence);
+        }
+
+        return Ui.Callout.Danger.Role("alert").Heading(Refusal.Told(thrown, "a form's query"));
     }
 
     // It stands above the page's own fields, at the distance the kit keeps between the parts of a form (space-y-6).

@@ -50,7 +50,7 @@ public sealed class ModelSentenceCultureTests
 
         var missing = await Assert.ThrowsAnyAsync<NotFound>(() => Company.Find(Guid.Empty, cancellationToken: Ct));
 
-        Assert.StartsWith("Nincs ilyen company", missing.Message, StringComparison.Ordinal);
+        Assert.Equal("Nincs ilyen company.", missing.Sentence);
     }
 
     [Fact]
@@ -60,7 +60,20 @@ public sealed class ModelSentenceCultureTests
 
         var missing = await Assert.ThrowsAnyAsync<NotFound>(() => Company.Find(Guid.Empty, cancellationToken: Ct));
 
-        Assert.StartsWith("No such company", missing.Message, StringComparison.Ordinal);
+        Assert.Equal("No such company.", missing.Sentence);
+    }
+
+    // The class's own name, in the reader's words, and its key for the log alone.
+    [Theory]
+    [InlineData("hu", "Nincs ilyen bak.", "Nincs ilyen bak: 00000000-0000-0000-0000-000000000000.")]
+    [InlineData("en", "No such bak.", "No such bak: 00000000-0000-0000-0000-000000000000.")]
+    public async Task A_row_that_is_not_there_is_called_what_its_class_is_displayed_as(string language, string sentence, string logged)
+    {
+        await using var database = await TestDatabase.Start<PumpsContext>(services: Speaking(Culture.Of(language)), cancellationToken: Ct);
+
+        var missing = await Assert.ThrowsAnyAsync<NotFound>(() => Bollard.Find(Guid.Empty, cancellationToken: Ct));
+
+        Assert.Equal((sentence, logged), (missing.Sentence, missing.Message));
     }
 
     private static async Task<string> TakenTwiceAsync()

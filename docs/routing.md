@@ -756,7 +756,7 @@ paths, so it stays `200`.
 for it: the `await Product.Find(Id)` it loads with throws `NotFound` (so does `First()` over nothing), and
 Rask draws the same not-found page in the page's place, inside its layouts, and answers the first request **404** — a
 live navigation shows it too. Once per address: if the not-found page itself finds nothing, or the app has no
-not-found page (its own catch-all), the error page says the exception's sentence ("No such product: 9999."), still
+not-found page (its own catch-all), the error page says the exception's sentence ("No such product."), still
 with a 404. A page that wants to show "maybe" reads `FindOrDefault(Id)` / `FirstOrDefault()` and draws its own empty
 state. An `ErrorBoundary` the app wrote around the content takes it as any exception, as asked. See
 [not there](lifecycle.md#not-there-notfound).

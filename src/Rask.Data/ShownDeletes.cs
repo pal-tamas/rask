@@ -85,6 +85,30 @@ internal static class ShownDeletes
         }
     }
 
+    /// <summary>
+    ///     What a try of the delete loads. A row that is gone, which the page of the event showed, says what the delete itself
+    ///     would, <see cref="RaskString.DeletedAlready" /> — and nothing is told to the page, as nothing was done.
+    /// </summary>
+    /// <param name="page">The page whose event asked, or null.</param>
+    /// <param name="key">The id of the aggregate.</param>
+    /// <param name="version">The version the caller read, or null.</param>
+    /// <param name="find">Loads the aggregate, refusing one that is not there.</param>
+    internal static async Task<TAggregate> Found<[DynamicallyAccessedMembers(DataTrimming.Entity)] TAggregate>(
+        IPageVersions? page, object key, RowVersion? version, Func<Task<TAggregate>> find)
+        where TAggregate : class, IAggregate
+    {
+        // Asked before the first await, where the flow is still the event's.
+        var shown = page?.ShownToDelete(typeof(TAggregate), ReadModelRegistry.ReadTypeOf(typeof(TAggregate)), key, version) is not null;
+        try
+        {
+            return await find().ConfigureAwait(false);
+        }
+        catch (NotFound missing) when (shown)
+        {
+            throw Already(key, missing);
+        }
+    }
+
     // The version stored now, read inside the caller's transaction, when nothing shown has changed since; else the one shown,
     // which the delete is then refused at.
     private static async Task<RowVersion?> Judged<[DynamicallyAccessedMembers(DataTrimming.Entity)] TAggregate>(
@@ -125,6 +149,9 @@ internal static class ShownDeletes
     private static RowMissing DeletedAlready<TAggregate>(IPageVersions page, object key, Exception cause)
     {
         page.Refused(typeof(TAggregate), key, current: null);
-        return new RowMissing(RaskStrings.Get(RaskString.DeletedAlready, ShownWrites.DeletedAlreadyMessage), cause) { Reread = true, Key = key };
+        return Already(key, cause);
     }
+
+    private static RowMissing Already(object key, Exception cause) =>
+        new(RaskStrings.Get(RaskString.DeletedAlready, ShownWrites.DeletedAlreadyMessage), cause) { Reread = true, Key = key };
 }

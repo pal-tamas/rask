@@ -85,9 +85,9 @@ internal static class OffThreadAnswer
                     break;
             }
 
-            // A refusal's Message is its Sentence, for the person; Rask's [Authorize] refusal and any other exception say
-            // theirs for the log.
-            w.WriteString("m", thrown.Message);
+            // A refusal's Message is its Sentence, for the person, but a missing row's, whose message names its key for the log.
+            // Rask's [Authorize] refusal and any other exception say theirs for the log.
+            w.WriteString("m", thrown is NotFound missing ? missing.Sentence : thrown.Message);
         }, shape: null);
 
         return OffThreadFrame.Compose(header, []);

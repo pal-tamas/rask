@@ -1,5 +1,6 @@
 using Rask.Core;
 using Rask.Testing;
+using Rask.Wire;
 
 namespace Rask.UiTests.Components;
 
@@ -40,6 +41,70 @@ public sealed class UiQueryFormTests
         Assert.Equal("Theirs", page.Find("#text").Attribute("value"));
     }
 
+    // TA, 2026-12-28: "Nincs ilyen company: <guid>." in a red callout. A record that is gone is no error, and its key is the log's.
+    [Theory]
+    [InlineData("en", "It is not there any more.")]
+    [InlineData("hu", "Ez már nem létezik.")]
+    public void A_record_that_is_gone_is_said_so_in_a_warning(string language, string sentence)
+    {
+        var gone = new RowMissing("No such company.") { Logged = "No such company: 7f3a." };
+
+        var (said, html) = Failing(language, gone);
+
+        Assert.Equal(sentence, said);
+        Assert.Contains("role=\"alert\"", html, StringComparison.Ordinal);
+        Assert.Contains("yellow", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("7f3a", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_refusal_of_the_apps_own_says_its_sentence()
+    {
+        var (said, _) = Failing("en", new Closed());
+
+        Assert.Equal("This note is closed.", said);
+    }
+
+    [Theory]
+    [InlineData("en", "The problem has been recorded.")]
+    [InlineData("hu", "A hibát rögzítettük.")]
+    public void What_went_wrong_is_said_to_be_recorded_and_never_in_the_exceptions_words(string language, string start)
+    {
+        var (said, html) = Failing(language, new KeyNotFoundException("Server=db1;Password=secret"));
+
+        Assert.StartsWith(start, said, StringComparison.Ordinal);
+        Assert.DoesNotContain("secret", html, StringComparison.Ordinal);
+    }
+
+    // What the form shows a reader of `language` whose query ended in `thrown`.
+    private static (string Said, string Html) Failing(string language, Exception thrown)
+    {
+        var said = "";
+        var html = KitCulture.In(language, () =>
+        {
+            var page = Rendered.Render(new NoteForm(Task.FromException<Note>(thrown)));
+            said = page.TextOf("[data-ui-callout]");
+            return page.Html;
+        });
+        return (said, html);
+    }
+
+    [Fact]
+    public void Its_classes_are_the_forms_over_a_query_and_over_a_model()
+    {
+        var over = Rendered.Render(new NoteForm(null));
+        var note = new Note();
+        var held = Rendered.Render(() => Ui.Form.Model(note).Class("grid gap-4")[n => [Ui.Input.Bind(() => n.Text).Label("Text")]]);
+
+        Assert.Contains("max-w-md", over.Find("form").Attribute("class"), StringComparison.Ordinal);
+        Assert.Contains("grid gap-4", held.Find("form").Attribute("class"), StringComparison.Ordinal);
+    }
+
+    private sealed class Closed : Conflict
+    {
+        public override string Sentence => "This note is closed.";
+    }
+
     private sealed class Note
     {
         public string? Text { get; set; }
@@ -56,7 +121,7 @@ public sealed class UiQueryFormTests
         protected override Component? Render() =>
         [
             Button.Id("reread").OnClick(() => Read.Reload())["Re-read"],
-            Ui.Form.Model(Read).OnSubmit(n =>
+            Ui.Form.Model(Read).Class("max-w-md").OnSubmit(n =>
             {
                 Submitted = n;
                 return Task.CompletedTask;

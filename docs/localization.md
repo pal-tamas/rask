@@ -1068,7 +1068,7 @@ they say when you set nothing.
 | `ValidationValueTaken` | Validation — a unique value property other than `Name`; `{0}` the member's `[Display(Name)]`, `{1}` the type's, lowered (Rask.Data) | `A {1} with this {0} already exists.` |
 | `ValidationTakenByAnother` | Validation — a unique `BelongsTo`; `{0}` the referenced row's name, `{1}` the aggregate holding the reference (Rask.Data) | `The {0} already belongs to another {1}.` |
 | `ValidationInUseBy` | Validation — a delete the database refuses with no sentence written; `{0}` the deleted type's name, `{1}` the referring row's aggregate's (Rask.Data) | `The {0} cannot be deleted: a {1} refers to it. Delete or change that {1} first.` |
-| `NoSuchKey` | Not found — what `Find(id)` throws (`NotFound`; the sentence lives in Rask's core, Hungarian included) for a key no row has, `{0}` the aggregate's name, `{1}` the key (Rask.Data) | `No such {0}: {1}.` |
+| `NoSuchKey` | Not found — what the log says of a key no row has (`Find(id)`'s `NotFound`, its `Message`; Hungarian included), `{0}` the aggregate's name, `{1}` the key; a reader is told `ValidationNoSuch`, with no key (Rask.Data) | `No such {0}: {1}.` |
 | `ValidationChangedSince` | Validation — a save over an aggregate somebody else saved since it was read, about the whole form (`Find(id, version)`, `Update`, `Save()`; Rask.Data) | `Someone else changed this in the meantime. Reload it and try again.` |
 | `ChangedMeanwhileReread` | Validation — a write from a page over an aggregate somebody saved since the page showed it; the page has read it again ([the page checks what it showed](data.md#the-page-checks-what-it-showed); Rask.Data) | `Someone changed this meanwhile. We reloaded it — review it and try again.` |
 | `DeletedAlready` | Validation — a delete from a page whose record somebody deleted already; the page has read it again ([the page checks what it showed](data.md#the-page-checks-what-it-showed); Rask.Data) | `Someone deleted this in the meantime.` |
@@ -1076,7 +1076,7 @@ they say when you set nothing.
 | `ValidationDeletedSince` | Validation — a write over a row somebody else deleted since it was read, about the whole form (a versioned entry, an editor's Delete; Rask.Data) | `Someone else deleted this in the meantime.` |
 | `EditorNew` | Editor: the heading of an aggregate's editor over a record not yet saved (`Driver.Editor(…)`), `{0}` the aggregate's name, lowered | `New {0}` |
 | `EditorEdit` | Editor: the heading of an aggregate's editor over a stored record (`Driver.Editor(…)`), `{0}` the aggregate's name, lowered | `Edit {0}` |
-| `EditorNotFound` | Editor: what an aggregate's editor shows for a record deleted since it was opened (`Driver.Editor(…)`) | `It is not there any more.` |
+| `EditorNotFound` | Editor, form: what an aggregate's editor (`Driver.Editor(…)`) and `Ui.Form` over a query show for a record that is gone | `It is not there any more.` |
 | `EditorDelete` | Editor: the label of an aggregate's editor's delete button (`Driver.Editor(…)`) | `Delete` |
 | `EditorDeleteQuestion` | Editor: what an aggregate's editor asks before it deletes its record (`Driver.Editor(…)`) | `Delete it? This cannot be undone.` |
 | `EditorDeleteHeading` | Editor: the heading of the question an aggregate's editor asks before it deletes its record, `{0}` the aggregate's name, lowered | `Delete {0}` |

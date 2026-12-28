@@ -34,6 +34,7 @@ public sealed partial class QueryForm<[DynamicallyAccessedMembers(DynamicallyAcc
     private Func<T, Task>? _submit;
     private Func<T, IEnumerable<Component?>> _body = static _ => [];
     private string? _confirmLeave;
+    private string? _class;
     private Component? _loading;
     private Func<Exception, Component?>? _failed;
     private Func<Action, Component?> _changed = DefaultChanged;
@@ -99,7 +100,10 @@ public sealed partial class QueryForm<[DynamicallyAccessedMembers(DynamicallyAcc
         return this;
     }
 
-    /// <summary>What stands in for the form when the query failed: <c>.Failed(e =&gt; P[e.Message])</c>. Nothing by default.</summary>
+    /// <summary>
+    ///     What stands in for the form when the query failed: <c>.Failed(e =&gt; P[e is NotFound gone ? gone.Sentence : "It could
+    ///     not be read."])</c>. Nothing by default. An exception's message is written for the log, never for the reader.
+    /// </summary>
     /// <param name="failed">The stand-in, given what the query threw.</param>
     /// <returns>The same form.</returns>
     public QueryForm<T> Failed(Func<Exception, Component?> failed)
@@ -140,7 +144,7 @@ public sealed partial class QueryForm<[DynamicallyAccessedMembers(DynamicallyAcc
             form.Key = key;
         }
 
-        form._query = query;
+        (form._query, form._class) = (query, null);
         return form;
     }
 
@@ -150,6 +154,15 @@ public sealed partial class QueryForm<[DynamicallyAccessedMembers(DynamicallyAcc
     public QueryForm<T> ConfirmLeave(string? message)
     {
         _confirmLeave = message;
+        return this;
+    }
+
+    /// <summary>The <c>&lt;form&gt;</c>'s own classes, as a hand form's <c>.Class("…")</c> gives them.</summary>
+    /// <param name="class">The classes; null for none.</param>
+    /// <returns>The same form.</returns>
+    public QueryForm<T> Class(string? @class)
+    {
+        _class = @class;
         return this;
     }
 
@@ -174,6 +187,11 @@ public sealed partial class QueryForm<[DynamicallyAccessedMembers(DynamicallyAcc
         if (_confirmLeave is not null)
         {
             form = form.ConfirmLeave(_confirmLeave);
+        }
+
+        if (_class is not null)
+        {
+            form = form.Class(_class);
         }
 
         // Built in the form's own walk, as its children are, so what they hold lives as long as the form does.

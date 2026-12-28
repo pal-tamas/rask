@@ -61,7 +61,7 @@ internal static class ErrorReference
         {
             RaskDiagnostics.Report(
                 RaskLogLevel.Information, Category,
-                $"A refusal reached {reached}: {Messaging.Refusal.Sentence(refusal)}");
+                $"A refusal reached {reached}: {Messaging.Refusal.Of<RowMissing>(thrown)?.Message ?? Messaging.Refusal.Sentence(refusal)}");
         }
     }
 

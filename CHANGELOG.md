@@ -77,6 +77,13 @@ them until tagged releases begin.
   running, `ThreadPool.QueueUserWorkItem`) is an error.
 
 ### Added
+- **A quick-fix reads the value of a value object put where its value is taken** (Rask.Generators.CodeFixes; owner, 2026-12-28).
+  `new() { Name = name }` is the compiler's CS0029; "Take the value it holds" writes `name.Value`, `name?.Value` for an optional
+  one, `paidAt.Utc.UtcDateTime` for a moment, on a request's member, a row, a list's item and an argument alike (Fix all). It is
+  not offered for a `Password` or a `Secret`. There is no conversion, on purpose
+  ([why](docs/domain.md#value-objects)). RASK381's quick-fix writes a moment in hand the same way, where it wrote a `.Value`
+  a moment does not have.
+- **`Ui.Form` and `Form.Model(query)` take `.Class("…")`** (Rask.Ui, Rask.Core), as `Form.Model(m)` does: the `<form>`'s own classes.
 - **A value object of several values is set as it is on a request** (Rask.Batteries.Generators; 2026-12-28): `new() { Address =
   address }`, through a conversion on the request's group; a null one empties the group.
 - **`= false` on a stored member says where it starts** (Rask.Batteries.Generators; 2026-12-28). RASK354 asks a `bool` a
@@ -1184,6 +1191,16 @@ them until tagged releases begin.
   `ConfirmLeaveLeave` read "Elveti a módosításokat?", "Mégse" and "Elvetés" now.
 
 ### Fixed
+- **A record that is gone is said in the reader's words, its key only in the log** (Rask.Data, Rask.Ui, Rask.Core).
+  - `Find(id)`'s `NotFound` named the aggregate by its class and its key: "Nincs ilyen company: 7f3a….". It says the class's
+    `[DisplayName]`, "Nincs ilyen cég.", and the key stands in its `Message` alone, which the log writes.
+  - `Ui.Form.Model(query)` over such a record says `EditorNotFound` ("Ez már nem létezik.") in a warning, as an aggregate's editor
+    does. A refusal of the app's own says its sentence, and anything else that the problem was recorded, with the reference its log
+    line carries: never an exception's message.
+  - `X.DryRunDelete(id)` of a record the page shows and somebody deleted says what `X.Delete(id)` says, "Ezt közben valaki már
+    törölte.".
+- **Two pages that ask for a tenant's outdated result at once read it once** (Rask.Core). One could be passed by the other's whole
+  read between asking whether the result is kept and joining the read on its way, and read again what was up to date.
 - **A hand-written `Create`, `Update` or step that takes a `Country`, a `Currency`, a `Culture` or a code gets its request**
   (Rask.Batteries.Generators). `Create(string name, Country country, Currency currency)` got a `Shop.CreateRequest` of every stored
   member and no `Shop.Create(request)` that takes it, so the page was told of a missing argument (CS7036) and nothing else. They are

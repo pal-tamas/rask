@@ -42,6 +42,14 @@ internal static class Refusal
     internal static string Sentence(IEnumerable<FieldFailure> failures) =>
         string.Join(' ', failures.Select(failure => failure.Message).Distinct(StringComparer.Ordinal));
 
+    /// <summary>
+    ///     What a reader is told of <paramref name="thrown" /> where something could not be drawn: a refusal's own sentence, and of
+    ///     anything else that it was recorded, with the reference its log line carries — never an exception's message.
+    /// </summary>
+    internal static string Told(Exception thrown, string reached) =>
+        RefusalSentences.Of(thrown)
+        ?? (Find(thrown) is { } failures ? Sentence(failures) : Diagnostics.ErrorReference.Sentence(thrown, reached));
+
     /// <summary>What each failure came from, for the log: the rule or index it names, else its fields.</summary>
     internal static string Sources(IEnumerable<FieldFailure> failures) =>
         string.Join(", ", failures.Select(failure => failure.Source ?? string.Join('+', failure.Fields ?? [])));

@@ -23,5 +23,11 @@ internal sealed class RowMissing : NotFound
     /// </summary>
     internal bool Reread { get; init; }
 
+    /// <summary>What the log says, the key with it, where the sentence is a reader's and names none; null for the sentence.</summary>
+    internal string? Logged { get; init; }
+
     public override string Sentence => _sentence;
+
+    /// <summary>For the log: <see cref="Logged" />, else the sentence.</summary>
+    public override string Message => Logged ?? _sentence;
 }

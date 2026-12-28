@@ -84,7 +84,7 @@ await foreach (var p in Product.AsAsyncEnumerable()) { }
 
 **One row by its id** is `Product.Single(id)` and `Product.SingleOrDefault(id)` — on the read face of every aggregate,
 and of every child keyed by an `Id`, taking that type's own id (`DriverId`, not `DriverId?`). `Single(id)` throws
-`NotFound` naming the id as `Find(id)` does ("No such product: 42."), `SingleOrDefault(id)` answers null; both read
+`NotFound` as `Find(id)` does ("No such product.", the id in the log), `SingleOrDefault(id)` answers null; both read
 through the tenant in flight and without archived rows, so another tenant's id is no row. `Find(id)` stays the load of the
 aggregate for a change. A filter by the id written out — `Product.Where(p => p.Id == id).First()`,
 `(await Product.Where(p => p.Id == id)).SingleOrDefault()` — is [RASK299](diagnostics.md#rask299), whose Fix all

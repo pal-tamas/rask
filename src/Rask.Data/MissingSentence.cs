@@ -38,23 +38,24 @@ internal static class MissingSentence
     internal static Func<string, string> Say { get; } =
         static name => Rask.Core.Globalization.RaskStrings.InAppLanguage(Rask.Core.Globalization.RaskString.ValidationNoSuch, Message, name);
 
-    /// <summary>The sentence for a name and a key no row has, in the app's language.</summary>
+    /// <summary>What the log says of a name and a key no row has, in the app's language.</summary>
     internal static Func<string, object, string> SayKey { get; } =
         static (name, key) => Rask.Core.Globalization.RaskStrings.InAppLanguage(Rask.Core.Globalization.RaskString.NoSuchKey, KeyMessage, name, key);
 
     /// <summary>
     ///     What <c>Find(id)</c> throws for an id no row of <paramref name="aggregate" /> has, and <c>First()</c> for a
-    ///     query that matched none (<paramref name="key" /> null): "No such order: 42.", "No such order."
+    ///     query that matched none (<paramref name="key" /> null): "No such order." — "Nincs ilyen rendelés." where the class says
+    ///     <c>[DisplayName("Rendelés")]</c>. The key is the log's: "No such order: 42."
     /// </summary>
     internal static NotFound NotFound(Type aggregate, object? key)
     {
         // A query over the read face (WidgetRead) is about the aggregate it reads (Widget).
-        var subject = aggregate.Name is { } read && read.Length > ReadSuffix.Length && read.EndsWith(ReadSuffix, StringComparison.Ordinal)
-            ? read[..^ReadSuffix.Length]
-            : aggregate.Name;
-        var name = Lowered(Words(subject));
-        var sentence = key is null ? Say(name) : SayKey(name, key);
-        return new RowMissing(sentence) { Subject = subject, Key = key };
+        var read = ReadModelRegistry.MappingOf(aggregate)?.WriteType ?? aggregate;
+        var subject = read.Name.Length > ReadSuffix.Length && read.Name.EndsWith(ReadSuffix, StringComparison.Ordinal)
+            ? read.Name[..^ReadSuffix.Length]
+            : read.Name;
+        var name = Lowered(DisplayNames.Named(read) ?? Words(subject));
+        return new RowMissing(Say(name)) { Subject = subject, Key = key, Logged = key is null ? null : SayKey(name, key) };
     }
 
     /// <summary>What a reference over <paramref name="key" /> says when its row is not there.</summary>

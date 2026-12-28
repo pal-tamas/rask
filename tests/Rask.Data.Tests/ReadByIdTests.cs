@@ -58,7 +58,7 @@ public sealed class ReadByIdTests : IDisposable
         {
             var refused = await Assert.ThrowsAnyAsync<NotFound>(() => RefDepot.Single(theirs, Token));
 
-            Assert.Equal($"No such ref depot: {theirs}.", refused.Message);
+            Assert.Equal(("No such ref depot.", $"No such ref depot: {theirs}."), (refused.Sentence, refused.Message));
         }
     }
 

@@ -1239,7 +1239,8 @@ public sealed partial class CompaniesPage : Component
 `Form.Model(query)` — with no kit — is the same working copy: the query's first answer is the form's model, and a re-read
 never writes over it. When the re-read holds something else,
 `.ChangedMeanwhile(reload => …)` is drawn above the fields. Until the query answers it draws `.Loading(…)`, and a read
-that failed draws `.Failed(e => …)` — nothing unless given:
+that failed draws `.Failed(e => …)` — nothing unless given, and never the exception's `Message`, which is the log's. `.Class("…")`
+is the `<form>`'s own. (`Ui.Form.Model(query)` says that a record is gone, a refusal's sentence, or that the problem was recorded.)
 
 ```csharp
 private Query<Company.UpdateRequest> Model => Query(() => Company.UpdateRequest.Of(Id));

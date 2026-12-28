@@ -536,9 +536,10 @@ public static class GeneratedOperations
         ArgumentNullException.ThrowIfNull(key);
         ArgumentNullException.ThrowIfNull(delete);
         cancellationToken = Ambient.Or(cancellationToken);
+        var page = PageVersions.Page;
         return DryRun.OfDelete(async () =>
         {
-            var aggregate = await Found<TAggregate>(key, version, cancellationToken).ConfigureAwait(false);
+            var aggregate = await ShownDeletes.Found(page, key, version, () => Found<TAggregate>(key, version, cancellationToken)).ConfigureAwait(false);
             delete(aggregate);
             return aggregate;
         }, cancellationToken);
@@ -559,7 +560,9 @@ public static class GeneratedOperations
         where TAggregate : class, IAggregate
     {
         ArgumentNullException.ThrowIfNull(key);
-        return StaleExplanation.Deletion<TAggregate>(key, Ambient.Or(cancellationToken));
+        cancellationToken = Ambient.Or(cancellationToken);
+        var page = PageVersions.Page;
+        return DryRun.OfDelete(() => ShownDeletes.Found(page, key, version: null, () => Stored<TAggregate>(key, cancellationToken)), cancellationToken);
     }
 
     /// <summary>

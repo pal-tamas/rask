@@ -103,6 +103,67 @@ public sealed class ShownWritesTests : IDisposable
         Assert.Equal([(id, (RowVersion?)null)], page.Refusals);
     }
 
+    // TA, 2026-12-28: the row menu's try said "Nincs ilyen …" and its delete "Ezt közben valaki már törölte." of one row.
+    [Theory]
+    [InlineData("en", "Someone deleted this in the meantime.")]
+    [InlineData("hu", "Ezt közben valaki már törölte.")]
+    public async Task A_try_of_the_delete_says_of_a_shown_galleon_that_is_gone_what_the_delete_says(string language, string sentence)
+    {
+        await using var database = await StartDatabaseAsync();
+        using var signedIn = Current.UsePrincipal(Quartermaster());
+        using var reader = Reading(language);
+        var id = await Made();
+        var page = ShownPage.Showing(id, new RowVersion(1));
+        await Galleon.Delete(id, Token);
+
+        var tried = await Tries(page, id);
+        var toldByATry = page.Refusals.Count;
+        var deleted = await Assert.ThrowsAsync<RowMissing>(() => OnPage(page, () => Galleon.Delete(id, Token)));
+
+        Assert.All(tried, said => Assert.Equal(sentence, said));
+        Assert.Equal((sentence, 0), (deleted.Sentence, toldByATry));
+    }
+
+    [Fact]
+    public async Task A_try_of_the_delete_of_an_id_the_page_never_showed_says_there_is_no_such_galleon()
+    {
+        await using var database = await StartDatabaseAsync();
+
+        IReadOnlyList<Rask.Wire.FieldFailure> onPage = [];
+        await OnPage(ShownPage.Showing(), async () => onPage = await Galleon.DryRunDelete(Guid.NewGuid(), Token));
+        var offPage = await Galleon.DryRunDelete(Guid.NewGuid(), Token);
+
+        Assert.Equal(["No such galleon.", "No such galleon."], onPage.Concat(offPage).Select(static f => f.Message));
+    }
+
+    // A reader of `language`, in an app that names its languages.
+    private static Reader Reading(string language) => new(language);
+
+    private sealed class Reader : IDisposable
+    {
+        private readonly System.Globalization.CultureInfo _before = System.Globalization.CultureInfo.CurrentUICulture;
+        private readonly IDisposable _cultures = Rask.Core.Globalization.RaskCulture.UseInFlow(true);
+
+        public Reader(string language) => System.Globalization.CultureInfo.CurrentUICulture = System.Globalization.CultureInfo.GetCultureInfo(language);
+
+        public void Dispose()
+        {
+            System.Globalization.CultureInfo.CurrentUICulture = _before;
+            _cultures.Dispose();
+        }
+    }
+
+    // Each way a delete is tried: as it stands, at a version, and as an editor's Delete asks.
+    private static async Task<List<string>> Tries(ShownPage page, Guid id)
+    {
+        var said = new List<string>();
+        await OnPage(page, async () => said.AddRange((await Galleon.DryRunDelete(id, Token)).Select(static f => f.Message)));
+        await OnPage(page, async () => said.AddRange((await Galleon.DryRunDelete(id, new RowVersion(1), Token)).Select(static f => f.Message)));
+        await OnPage(page, async () => said.AddRange((await GeneratedOperations.TryRemoveAsStored<Galleon>(id, Token)).Select(static f => f.Message)));
+        Assert.Equal(3, said.Count);
+        return said;
+    }
+
     [Theory]
     [InlineData("delete")]
     [InlineData("model delete")]

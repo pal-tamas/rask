@@ -13,18 +13,21 @@ namespace Rask.Data;
 internal static class DisplayNames
 {
     /// <summary>The name of <paramref name="type" />, as written: "Tartály", "Vehicle category".</summary>
-    internal static string Of(Type type)
+    internal static string Of(Type type) => Named(type) ?? Words(type.Name);
+
+    /// <summary>The name of <paramref name="member" />, as written: "Név", "Tax number".</summary>
+    internal static string Of(MemberInfo member) => Named(member) ?? Words(member.Name);
+
+    /// <summary>The name <paramref name="type" />'s <c>[DisplayName]</c> or <c>[Display(Name = …)]</c> gives it, or null.</summary>
+    internal static string? Named(Type type)
     {
         if (type.GetCustomAttribute<DisplayNameAttribute>(inherit: true)?.DisplayName is { Length: > 0 } named)
         {
             return named;
         }
 
-        return type.GetCustomAttribute<DisplayAttribute>(inherit: true)?.GetName() is { Length: > 0 } displayed ? displayed : Words(type.Name);
+        return type.GetCustomAttribute<DisplayAttribute>(inherit: true)?.GetName() is { Length: > 0 } displayed ? displayed : null;
     }
-
-    /// <summary>The name of <paramref name="member" />, as written: "Név", "Tax number".</summary>
-    internal static string Of(MemberInfo member) => Named(member) ?? Words(member.Name);
 
     /// <summary>
     ///     The name <paramref name="member" />'s <c>[Display(Name = …)]</c> gives it — through its <c>ResourceType</c> when it
