@@ -347,16 +347,16 @@ public partial class UiSelectAskedSearchTests
         Assert.Equal(["Glock", "Carrier Glock", "Carrier Beretta", "Carrier Walther"], rows);
     }
 
-    // The same in the rows of a form over an operation: a select in each table row, the options keyed by the same ids.
+    // The same in the rows of a form over a request: a select in each table row, the options keyed by the same ids.
     [Fact]
-    public async Task Selects_in_the_rows_of_an_operation_form_may_key_their_options_alike()
+    public async Task Selects_in_the_rows_of_a_request_form_may_key_their_options_alike()
     {
         var reports = new List<RaskDiagnosticEvent>();
         RaskDiagnostics.ResetReportOnceForTests();
         using var capture = RaskDiagnostics.Capture(reports.Add);
         try
         {
-            var page = Rendered.Visit("/ui-operation-form/fuel-rows");
+            var page = Rendered.Visit("/ui-request-form/fuel-rows");
 
             await HeldList.PickIn(page, "#fuel-0", "Diesel");
             await HeldList.PickIn(page, "#fuel-1", "Diesel");
