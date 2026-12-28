@@ -51,7 +51,18 @@ rows.Add(row)`), the component whose `Render` set it. A static method, or a dele
 outside any render, returns unchanged and does **not** trigger a re-render.
 
 Auto-wrapped callbacks are excluded from the `propsChanged` diff — changing only the
-lambda identity between renders does not refire `OnUpdated`.
+lambda identity between renders does not refire `OnUpdated`, and does not draw the child again.
+
+**A press runs the callback of the last render.** A child whose only changed input is a callback keeps what it
+drew, and what it drew runs the new callback all the same: `Ui.RowActions.Remove(() => Delete(row))` deletes the
+row as the page read it last, though the menu was drawn when the row was at an earlier version. It holds however the
+child hands the callback on — to an element (`Button.OnClick(OnRate)`), to another component, or by invoking it —
+and it costs no redraw. A callback that comes or goes (`.Remove(may ? Delete : null)`) does draw the child again,
+because whether there is one can change what is drawn.
+
+A **function a component draws with** — an `Fn<…>` such as `Ui.Pagination`'s `Href`, a template — answers during the
+render, so only drawing shows a new answer: a component handed one is drawn with its parent, as one handed children
+is. A callback declared nullable (`Callback<int>?`) is treated the same way; declare it bare to keep the redraw off.
 
 **A callback runs for the component that wrote it.** The lambda is the parent's code, so the calls it
 makes that pass no token — `await Product.Where(…)`, `Cache.Remember(…)` — and the parent's own

@@ -39,6 +39,11 @@ public abstract partial class Component
         // passed down into a wrapper would consume a slot on the component it was passed FROM, and so
         // shift that component's own ids from outside its own render.
         var slotComponent = owner;
+
+        // A callback a component was handed runs whatever its parent handed it last: the slot, and the dispatch, take
+        // that one, so a press is judged by the row it is over now (LatestHandler).
+        var written = handler;
+        handler = LatestHandler.Now(handler);
         var dispatchOwner = DelegateOwner.Resolve(handler) is { } target ? target : owner;
 
         // `this` is always the render root — LiveRenderContext.RegisterHandler dispatches to _root — so
@@ -76,7 +81,25 @@ public abstract partial class Component
         var id = slot.Id ??= MintSlotId(rootState, slotComponent, index);
         Settle(ref slot, handler, item, rootState);
         map[id] = (dispatchOwner, handler);
+        if (slotState.Followed is not null || !ReferenceEquals(written, handler))
+        {
+            Follow(slotState, index, ReferenceEquals(written, handler) ? null : written);
+        }
+
         return id;
+    }
+
+    // Notes that the slot holds whatever `latest` runs, for a replay of this component's snapshot to read again.
+    private static void Follow(HandlerState slotState, int index, Delegate? latest)
+    {
+        var followed = slotState.Followed ?? [];
+        if (index >= followed.Length)
+        {
+            Array.Resize(ref followed, Math.Max(index + 1, followed.Length * 2));
+        }
+
+        followed[index] = latest;
+        slotState.Followed = followed;
     }
 
     private static void BeginSlotRun(Component slotComponent, HandlerState slotState, HandlerState rootState)
@@ -899,6 +922,12 @@ public abstract partial class Component
         ///     only when a second handler appears. An entry with no id is a slot never yet reached.
         /// </summary>
         public HandlerSlot[]? Rest;
+
+        /// <summary>
+        ///     By slot, the delegate that runs the latest callback the component was handed (<see cref="LatestHandler" />),
+        ///     for a slot that holds what it runs; null for a component none of whose slots does.
+        /// </summary>
+        public Delegate?[]? Followed;
     }
 
     /// <summary>One of a component's handler slots: its id, and what it has held.</summary>

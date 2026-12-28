@@ -20,6 +20,7 @@ public abstract partial class Component
         var cached = _live?.Cached;
         // Inside a disabled fieldset, walked: its controls refuse their handlers (#1273), which a snapshot may not.
         if (cached is null || Live.PropsDirty || Live.StateDirty || BypassRenderCache || _readsAmbientState
+            || WritesItsOwnHandlers
             || (liveCtx is not null && DisabledWalk.InDisabledFieldset(liveCtx)))
         {
             return false;
@@ -78,6 +79,10 @@ public abstract partial class Component
         return true;
     }
 
+    // An element drawn by a render of its own (a sortable column's heading) puts its events on what it draws as it is
+    // walked, off its own properties: a snapshot would hold the handlers of the walk it was taken in.
+    private bool WritesItsOwnHandlers => this is Element && HasCallbackAssignedInternal();
+
     // Phase B clean-subtree frame capture. Called right after a user component's subtree was walked
     // and serialized into <paramref name="frames" /> (starting at <paramref name="frameStart" />). When
     // the subtree is safe to replay from frames alone, snapshot its frame span and RELEASE the cached
@@ -126,6 +131,7 @@ public abstract partial class Component
             || BypassRenderCache
             || _readsAmbientState
             || CachedHeadInternal is not null
+            || WritesItsOwnHandlers
             || (liveCtx is not null && DisabledWalk.InDisabledFieldset(liveCtx)) // refused handlers (#1273) outlive no fieldset
             || count <= 0)
         {
@@ -262,7 +268,7 @@ public abstract partial class Component
                 return null;
             }
 
-            run[i] = entry;
+            run[i] = (entry.Owner, state.Followed is { } followed && i < followed.Length && followed[i] is { } latest ? latest : entry.Handler);
         }
 
         return run;
@@ -285,9 +291,19 @@ public abstract partial class Component
         var map = root.Live.Handlers ??= new Dictionary<string, (Component, Delegate)>(StringComparer.Ordinal);
         for (var i = 0; i < run.Length; i++)
         {
+            var entry = run[i];
+            if (entry.Handler.Target is LatestHandler)
+            {
+                // The callback its parent handed over since: the slot takes it as a walk would have.
+                var now = LatestHandler.Now(entry.Handler);
+                entry = (DelegateOwner.Resolve(now) ?? this, now);
+                ref var slot = ref SlotAt(state, i);
+                Settle(ref slot, now, slot.Item, root._live!.HandlerState!);
+            }
+
             // Non-null by construction: CaptureHandlerRun refuses a run whose slots weren't all issued,
             // and a slot id is never surrendered once minted.
-            map[IssuedSlotId(state, i)!] = run[i];
+            map[IssuedSlotId(state, i)!] = entry;
         }
     }
 
