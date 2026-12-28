@@ -29,8 +29,9 @@ public interface IRenderHandle
     internal int RendersInARow => 0;
 
     /// <summary>Told that the render being requested is asked for by a hook of a render <paramref name="depth" /> in its row.</summary>
+    /// <param name="by">The component whose hook asks.</param>
     /// <param name="depth">What <see cref="RendersInARow" /> was as that render started the hook.</param>
-    internal void AskedAfter(int depth)
+    internal void AskedAfter(Component by, int depth)
     {
     }
 

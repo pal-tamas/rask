@@ -1014,19 +1014,8 @@ internal sealed partial class LiveSession : LiveSessionBase, IAsyncDisposable
         // The served render is this session's first walk, and the one a devtools panel opened before any interaction has
         // to show — it reaches the page through the GET rather than through RenderTreeToHtml, which says so for the rest.
         RaskDevToolsHook.Active?.WalkStarted(this, publishOnly);
-        PageIsWalked(begins: true);
-        try
-        {
-            return WalkRoot(publishOnly);
-        }
-        finally
-        {
-            PageIsWalked(begins: false);
-        }
-    }
+        PageIsWalked();
 
-    private string WalkRoot(bool publishOnly)
-    {
         if (DiffMode == LiveDiffMode.DisabledFull)
         {
             return View.RenderAsLiveRoot(Services, publishOnly);

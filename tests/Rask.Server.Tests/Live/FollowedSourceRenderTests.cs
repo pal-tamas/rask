@@ -180,9 +180,27 @@ public sealed class FollowedSourceRenderTests
         await page.Settled();
 
         Assert.Equal((renders, reads), (Volatile.Read(ref board.EchoRenders), Volatile.Read(ref board.EchoReads)));
-        Assert.InRange(renders, RenderPace.Most, RenderPace.Most * 2);
+        Assert.InRange(renders, RenderPace.Most, RenderPace.Most * 3);
         await page.Navigate("/board/list");
         Assert.Equal("/board/list", LiveFrames.HistoryUrl(await page.Until("row 3 from ever.")));
+    }
+
+    // Several pushes a second for minutes, in one stroke: with the clock standing still they are all one row, if any are.
+    [Fact]
+    public async Task A_page_that_pushes_draw_and_that_reads_for_each_of_them_is_never_stopped()
+    {
+        var board = new PumpBoard();
+        await using var page = await Page.Open(board, clock: new PausesOverAtOnce());
+        await page.Navigate("/board/ticks");
+        await page.Until("read 0.");
+
+        for (var push = 1; push <= RenderPace.Most * 2; push++)
+        {
+            board.Burst(push, threads: 1);
+            await page.Until($"read {push}.");
+        }
+
+        Assert.DoesNotContain(page.Heard, static e => e.Message.Contains("is left as it stands", StringComparison.Ordinal));
     }
 
     // A dispatch, or a render asked for, renders at most this often before it lets the session go.

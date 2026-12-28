@@ -165,12 +165,12 @@ public sealed partial class FollowedSourceDirtyMarkTests
     }
 
     [Fact]
-    public void Renders_each_asked_for_by_a_hook_of_the_one_before_are_slowed_however_long_after_it_they_are_asked()
+    public void Renders_each_asked_for_by_a_hook_of_the_one_before_are_slowed_though_every_answer_takes_half_a_second()
     {
         var clock = new ManualClock();
         var pace = new RenderPace(clock);
 
-        var turns = Loop(pace, RenderPace.Streak, () => clock.Advance(RenderPace.Settles));
+        var turns = Loop(pace, RenderPace.Streak, () => clock.Advance(RenderPace.Within / RenderPace.Streak));
 
         Assert.All(turns[..^1], static turn => Assert.Equal(RenderPace.Turn.Now, turn));
         Assert.Equal(RenderPace.Turn.AfterAPause, turns[^1]);
@@ -183,7 +183,7 @@ public sealed partial class FollowedSourceDirtyMarkTests
     [Fact]
     public void A_hook_that_asks_for_render_after_render_from_its_mount_is_no_row()
     {
-        var pace = new RenderPace();
+        var pace = new RenderPace(new ManualClock());
         Walk(pace);
         var mountedIn = pace.Depth;
 
@@ -198,39 +198,89 @@ public sealed partial class FollowedSourceDirtyMarkTests
     }
 
     [Fact]
-    public void A_row_ends_once_a_hook_comes_back_after_the_page_has_settled()
+    public void A_countdown_whose_hook_asks_for_its_next_second_is_never_slowed_and_never_stopped()
     {
         var clock = new ManualClock();
         var pace = new RenderPace(clock);
 
-        var turns = Loop(pace, RenderPace.Streak * 3, () => clock.Advance(RenderPace.Settles + TimeSpan.FromMilliseconds(1)));
+        var turns = Loop(pace, RenderPace.Most * 2, () => clock.Advance(TimeSpan.FromSeconds(1)));
 
         Assert.All(turns, static turn => Assert.Equal(RenderPace.Turn.Now, turn));
     }
 
     [Fact]
-    public void A_render_from_outside_made_while_a_row_goes_on_does_not_end_it()
+    public void A_render_from_outside_made_while_a_row_goes_on_waits_with_it_and_does_not_end_it()
     {
-        var pace = new RenderPace();
-        Loop(pace, RenderPace.Streak - 1, static () => { });
-
+        var pace = new RenderPace(new ManualClock());
+        Loop(pace, RenderPace.Streak, static () => { });
+        LetThrough(pace);
         Walk(pace);
 
-        Assert.Equal(RenderPace.Streak - 1, pace.Depth);
-        pace.AskedAfter(pace.Depth);
+        Walk(pace);
+        pace.AskedFromOutside();
+
         Assert.Equal(RenderPace.Turn.AfterAPause, pace.Ask(null));
     }
 
+    // Several pushes a second for minutes, each handing a child something it reads: two renders a push.
     [Fact]
-    public void A_row_that_goes_on_is_stopped_and_said_once_and_goes_on_after_an_event()
+    public void A_page_a_timer_or_events_draw_and_that_reads_for_each_is_never_slowed_and_never_stopped()
     {
-        var pace = new RenderPace();
+        var clock = new ManualClock();
+        var pace = new RenderPace(clock);
+        List<RenderPace.Turn> turns = [];
+
+        for (var push = 1; push <= RenderPace.Most * 5; push++)
+        {
+            pace.AskedFromOutside();
+            turns.Add(pace.Ask(null));
+            Walk(pace);
+            clock.Advance(TimeSpan.FromMilliseconds(20));
+            pace.AskedAfter(pace.Depth);
+            turns.Add(pace.Ask(null));
+            Walk(pace);
+            clock.Advance(TimeSpan.FromMilliseconds(180));
+        }
+
+        Assert.All(turns, static turn => Assert.Equal(RenderPace.Turn.Now, turn));
+    }
+
+    // The worst a busy page does: every render shows a read that came back and a push at once, so none begins at zero.
+    [Fact]
+    public void A_page_whose_every_render_shows_both_a_read_and_a_push_is_slowed_and_never_stopped()
+    {
+        var pace = new RenderPace(new ManualClock());
+        var reported = Reported(() =>
+        {
+            Walk(pace);
+            for (var push = 1; push <= RenderPace.Most * 5; push++)
+            {
+                pace.AskedAfter(pace.Depth);
+                pace.AskedFromOutside();
+                var turn = pace.Ask(null);
+                Assert.NotEqual(RenderPace.Turn.Taken, turn);
+                if (turn == RenderPace.Turn.AfterAPause)
+                {
+                    LetThrough(pace);
+                }
+
+                Walk(pace);
+            }
+        });
+
+        Assert.DoesNotContain(reported, static e => e.Message.Contains("is left as it stands", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void A_row_that_goes_on_is_stopped_and_said_once_and_goes_on_once_something_outside_asks()
+    {
+        var pace = new RenderPace(new ManualClock());
         RenderPace.Turn[] stopped = [];
         var reported = Reported(() =>
         {
-            Loop(pace, RenderPace.Most - 1, static () => { });
-            pace.PauseOver();
-            pace.Ask(null);
+            // Counted from the last render before the streak.
+            Loop(pace, RenderPace.Most + RenderPace.Streak - 2, static () => { });
+            LetThrough(pace);
             Walk(pace);
             pace.AskedAfter(pace.Depth);
             stopped = [pace.Ask("s1"), pace.Ask("s1"), pace.Next("s1", chained: true)];
@@ -238,10 +288,15 @@ public sealed partial class FollowedSourceDirtyMarkTests
 
         Assert.All(stopped, static turn => Assert.Equal(RenderPace.Turn.Taken, turn));
         Assert.Single(reported, static e => e.Message.Contains("is left as it stands", StringComparison.Ordinal));
-        pace.EventCame();
-        Walk(pace);
-        pace.AskedAfter(pace.Depth);
+        pace.AskedFromOutside();
         Assert.Equal(RenderPace.Turn.AfterAPause, pace.Ask(null));
+    }
+
+    // The pause is over, and the render it was for is made.
+    private static void LetThrough(RenderPace pace)
+    {
+        pace.PauseOver();
+        pace.Ask(null);
     }
 
     // Renders so many times, each asked for by a hook the one before started, and says what each request was told.
@@ -261,8 +316,7 @@ public sealed partial class FollowedSourceDirtyMarkTests
 
             if (turns[render] == RenderPace.Turn.AfterAPause)
             {
-                pace.PauseOver();
-                pace.Ask(null);
+                LetThrough(pace);
             }
 
             Walk(pace);
@@ -271,11 +325,7 @@ public sealed partial class FollowedSourceDirtyMarkTests
         return turns;
     }
 
-    private static void Walk(RenderPace pace)
-    {
-        pace.WalkStarts();
-        pace.WalkEnded();
-    }
+    private static void Walk(RenderPace pace) => pace.WalkStarts();
 
     private sealed class ManualClock : TimeProvider
     {

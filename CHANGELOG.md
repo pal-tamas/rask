@@ -1203,8 +1203,8 @@ them until tagged releases begin.
   compared by what they ask. A filter that does ask something else in every render (`x.At < Clock.Now`) is asked at most
   five times more in a row: the select then keeps its answer until its reader or an event changes the page, and a warning
   on `Rask.Ui` names the page, the bound member and what differs. The 250 ms pause of a page that asks for its own renders
-  without end now holds for one that loops through its hooks, which it never did, and after 240 such renders with no event
-  from outside the page is left as it stands until one comes ([lifecycle](docs/lifecycle.md#following-a-plain-net-event)).
+  without end now holds for one that loops through its hooks, which it never did, and after 240 such renders with nothing
+  outside asking for one the page is left as it stands until something does; one a timer or events draw never is ([lifecycle](docs/lifecycle.md#following-a-plain-net-event)).
 - **A request's form shows a member the reader may not write as read-only, and money of one currency in that currency**
   (Rask.Batteries.Generators; 2026-12-28). Only a `Form.For` was told of a member's own `[Authorize]` and of
   `builder.Money(x => x.Total, Currency.EUR)`: over `X.UpdateRequest` the member could be typed into, and the save then kept

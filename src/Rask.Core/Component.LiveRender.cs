@@ -413,7 +413,10 @@ public abstract partial class Component
     /// <param name="e">The event's argument; unused.</param>
     public void StateHasChanged(object? sender, EventArgs e) => StateHasChanged();
 
-    public void StateHasChanged()
+    public void StateHasChanged() => AskForRender(hookOf: null);
+
+    // hookOf: how many renders in its row the one was that started the hook asking; null when no hook of a render asks.
+    private void AskForRender(int? hookOf)
     {
         if (Live.IsUnmounted)
         {
@@ -429,7 +432,15 @@ public abstract partial class Component
             return;
         }
 
-        handle.Asked(this);
+        if (hookOf is { } depth)
+        {
+            handle.AskedAfter(this, depth);
+        }
+        else
+        {
+            handle.Asked(this);
+        }
+
         _ = handle.RequestRender();
     }
 
@@ -438,15 +449,7 @@ public abstract partial class Component
     ///     its row: the render it asks for is one deeper, which is how a page that loops through its hooks is told from
     ///     one that is busy (<see cref="RenderPace" />).
     /// </summary>
-    internal void StateHasChangedAfter(int depth)
-    {
-        if (!Live.IsUnmounted)
-        {
-            RenderHandle?.AskedAfter(depth);
-        }
-
-        StateHasChanged();
-    }
+    internal void StateHasChangedAfter(int depth) => AskForRender(depth);
 
     /// <summary>Whether this component is ever served from the render it has, rather than drawn at every walk.</summary>
     internal bool MayKeepItsRenderInternal => !BypassRenderCache;

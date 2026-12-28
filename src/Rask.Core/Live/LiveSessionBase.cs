@@ -553,7 +553,7 @@ internal abstract class LiveSessionBase : IRenderHandle, ILiveJsHost, ILiveEvent
             {
                 // Where the scope starts: the quiet that ends a row of renders is measured up to here (RenderPace).
                 _pace.Began();
-                _pace.EventCame();
+                _pace.AskedFromOutside();
                 return;
             }
 
@@ -568,7 +568,7 @@ internal abstract class LiveSessionBase : IRenderHandle, ILiveJsHost, ILiveEvent
 
     /// <summary>
     ///     Enters the scope for a render the page was asked for, not for an event: as <see cref="InHandlerScope" />, but the
-    ///     row of renders it may belong to goes on (<see cref="RenderPace.EventCame" />).
+    ///     row of renders it may belong to goes on (<see cref="RenderPace.AskedFromOutside" />).
     /// </summary>
     protected void EnterRequestedRender()
     {
@@ -595,18 +595,8 @@ internal abstract class LiveSessionBase : IRenderHandle, ILiveJsHost, ILiveEvent
         }
     }
 
-    /// <summary>A walk of the page this session makes itself begins, or has ended: what a row of renders is counted in.</summary>
-    protected void PageIsWalked(bool begins)
-    {
-        if (begins)
-        {
-            _pace.WalkStarts();
-        }
-        else
-        {
-            _pace.WalkEnded();
-        }
-    }
+    /// <summary>A walk of the page begins: what a row of renders is counted in.</summary>
+    protected void PageIsWalked() => _pace.WalkStarts();
 
     // Every render is the session's, never the work that asked for it: a StateHasChanged said inside a Db.Transaction
     // must not render, and read, on that transaction's connection (SpawnedWork).
@@ -669,10 +659,15 @@ internal abstract class LiveSessionBase : IRenderHandle, ILiveJsHost, ILiveEvent
 
     void IRenderHandle.Asked(Component by)
     {
-        // Asked for by the walk itself — from a Render, or a hook before its first await: a render of that walk's making.
+        // Asked for by the walk itself — from a Render, or a hook before its first await —, it is a render of that walk's
+        // making; anything else is from outside the page's own renders.
         if (LiveRenderContext.CurrentSync is not null)
         {
             _pace.AskedAfter(_pace.Depth);
+        }
+        else
+        {
+            _pace.AskedFromOutside();
         }
 
         _pace.Asked(by);
@@ -680,7 +675,11 @@ internal abstract class LiveSessionBase : IRenderHandle, ILiveJsHost, ILiveEvent
 
     int IRenderHandle.RendersInARow => _pace.Depth;
 
-    void IRenderHandle.AskedAfter(int depth) => _pace.AskedAfter(depth);
+    void IRenderHandle.AskedAfter(Component by, int depth)
+    {
+        _pace.AskedAfter(depth);
+        _pace.Asked(by);
+    }
 
     /// <summary>
     ///     Set while a batch of events is being handled and one of them has changed the page without rendering it:
@@ -918,7 +917,7 @@ internal abstract class LiveSessionBase : IRenderHandle, ILiveJsHost, ILiveEvent
 
     private ReadOnlyMemory<char> WalkTree(bool publishOnly, out FrameWriter? frameWriter)
     {
-        PageIsWalked(begins: true);
+        PageIsWalked();
         OnBeforeRenderWalk();
         RenderOwedIsThisWalk();
         RaskDevToolsHook.Active?.WalkStarted(this, publishOnly);
@@ -944,8 +943,6 @@ internal abstract class LiveSessionBase : IRenderHandle, ILiveJsHost, ILiveEvent
             {
                 popper.Dispose();
             }
-
-            PageIsWalked(begins: false);
         }
     }
 

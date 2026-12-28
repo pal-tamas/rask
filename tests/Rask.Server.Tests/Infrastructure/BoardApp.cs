@@ -267,3 +267,41 @@ public sealed partial class BoardEcho(PumpBoard board) : Component
 
     protected override Component? Render() => P["read"];
 }
+
+/// <summary>A live page: drawn by every push of a source it follows, each of which its child reads.</summary>
+[Route("ticks")]
+[ParentRoute(typeof(BoardLayout))]
+public sealed partial class BoardTicksPage(PumpBoard board) : Component
+{
+    protected override Task OnMount()
+    {
+        board.Changed += StateHasChanged;
+        return Task.CompletedTask;
+    }
+
+    protected override Task OnUnmount()
+    {
+        board.Changed -= StateHasChanged;
+        return Task.CompletedTask;
+    }
+
+    protected override Component? Render() => BoardTick.Key("tick").Value(board.Value);
+}
+
+/// <summary>Reads each push it is handed, and shows it once read.</summary>
+public sealed partial class BoardTick : Component
+{
+    private int _read;
+
+    /// <summary>The push.</summary>
+    public int? Value { get; set; }
+
+    protected override async Task OnUpdated()
+    {
+        var value = Value ?? 0;
+        await Task.Yield();
+        _read = value;
+    }
+
+    protected override Component? Render() => P.Id("tick")[$"read {_read}."];
+}
