@@ -1224,7 +1224,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         s.Append(aggregate.IdType).Append(" id, ");
         if (aggregate.Versioned)
         {
-            s.Append("global::Rask.Values.RowVersion").Append(tried ? "?" : "").Append(" version, ");
+            s.Append("global::Rask.Values.RowVersion? version, ");
         }
 
         foreach (var parameter in operation.Parameters)
