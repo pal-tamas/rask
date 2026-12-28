@@ -71,15 +71,7 @@ internal static class AggregateSave
         }
 
         var model = context.Model;
-        foreach (var remembered in read.Values)
-        {
-            if (!ReferenceEquals(remembered.StructuralType.Model, model))
-            {
-                return null;
-            }
-        }
-
-        return read;
+        return read.Values.Any(remembered => !ReferenceEquals(remembered.StructuralType.Model, model)) ? null : read;
     }
 
     /// <summary>Puts back what <see cref="ReadOf" /> gave, after a <c>Db.Transaction</c> attempt rolled back (AttemptUndo).</summary>
