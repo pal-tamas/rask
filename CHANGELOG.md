@@ -1196,6 +1196,13 @@ them until tagged releases begin.
   `ConfirmLeaveLeave` read "Elveti a módosításokat?", "Mégse" and "Elvetés" now.
 
 ### Fixed
+- **A write from a handler is checked against the page its reader has, also while that page is being drawn again** (Rask.Core;
+  Eszaf, 2026-12-28). A handler past its budget (150 ms by default) is repainted while it runs, and its write read the page's
+  component tree beside that render. It failed with "Collection was modified" — its work before the write done and the write
+  not, an uploaded file stored and never put on its invoice — or met a half-drawn page and was checked against the newer row
+  of the list behind its dialog, so a colleague's save could be overwritten unseen. A write and a delete are answered now by
+  the page as it stood before the render; a batch of published events, which read the tree the same way and could lose an
+  event (TA, 2026-12-23), waits for it.
 - **A request's form shows a member the reader may not write as read-only, and money of one currency in that currency**
   (Rask.Batteries.Generators; 2026-12-28). Only a `Form.For` was told of a member's own `[Authorize]` and of
   `builder.Money(x => x.Total, Currency.EUR)`: over `X.UpdateRequest` the member could be typed into, and the save then kept
