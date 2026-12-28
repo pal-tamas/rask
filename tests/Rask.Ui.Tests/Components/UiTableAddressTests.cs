@@ -131,7 +131,7 @@ public sealed partial class AddressedCountriesPage : Component
 public sealed partial class AddressedCountryCreate : Component
 {
     /// <inheritdoc />
-    protected override Component? Render() => Ui.Dialog[P["Form"]];
+    protected override Component? Render() => Ui.Dialog.Key("create")[P["Form"]];
 }
 
 /// <summary>What the suppliers page lists: a test's own rows, put back before each test.</summary>

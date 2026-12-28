@@ -28,7 +28,7 @@ public sealed partial class FormButtonsSuppliersPage : Component
 public sealed partial class FormButtonsSupplierCreate : Component
 {
     /// <inheritdoc />
-    protected override Component? Render() => Ui.Dialog[Ui.FormButtons.Back(Routes.FormButtonsSuppliersPage())];
+    protected override Component? Render() => Ui.Dialog.Key("create")[Ui.FormButtons.Back(Routes.FormButtonsSuppliersPage())];
 }
 
 /// <summary>One supplier's form: its buttons lead back to the list.</summary>
