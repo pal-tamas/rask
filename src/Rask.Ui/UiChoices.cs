@@ -77,7 +77,7 @@ internal static class UiChoices
         changed = before is null || before.MayBeEmpty != mayBeEmpty
             || before.Said is not Listed<T> last || !Same(last.Lead, lead) || !Same(last.Sorted, sorted);
 
-        return new UiChosen(new Listed<T>(lead, sorted), [.. Pinned(lead, pills), .. Options(sorted, pills)], null, mayBeEmpty);
+        return changed ? new UiChosen(new Listed<T>(lead, sorted), Drawing(lead, sorted, pills), null, mayBeEmpty) : before!;
     }
 
     /// <summary>
@@ -105,12 +105,15 @@ internal static class UiChoices
 
         // The same search as the last render's while nothing it closes over has changed: a select asks a search it has
         // not asked yet again, and this one would be new every render.
-        var asking = !changed && before!.Find is { } same
-            ? same
-            : new Fn<string, Task<IEnumerable<Component?>>>(async typed =>
-                [.. Pinned(lead, pills), .. Options(Sorted(await find(typed) ?? [], order), pills)]);
+        if (!changed)
+        {
+            return before!;
+        }
 
-        return new UiChosen(new Search<T>(find, shown, lead), [.. Pinned(lead, pills), .. Options(shown, pills)], asking, mayBeEmpty);
+        var asking = new Fn<string, Task<IEnumerable<Component?>>>(async typed =>
+            [.. Pinned(lead, pills), .. Options(Sorted(await find(typed) ?? [], order), pills)]);
+
+        return new UiChosen(new Search<T>(find, shown, lead), Drawing(lead, shown, pills), asking, mayBeEmpty);
     }
 
     /// <summary>
@@ -141,10 +144,9 @@ internal static class UiChoices
         var shown = Sorted(held, TextOrder.App);
         changed = before is null || before.MayBeEmpty != mayBeEmpty
             || before.Said is not Pages<T> last || !last.Find.Equals(find) || !Same(last.Held, shown) || !Same(last.Lead, lead);
-        Component?[] rows = [.. Pinned(lead, pills), .. Options(shown, pills)];
-        if (!changed && before!.Find is { } same && before.Next is { } next)
+        if (!changed)
         {
-            return new UiChosen(new Pages<T>(find, shown, lead), rows, same, mayBeEmpty, next);
+            return before!;
         }
 
         var pinned = lead.Length;
@@ -161,7 +163,7 @@ internal static class UiChoices
             return UiPageAnswer.Of([.. Pinned(lead, pills), .. Options([.. answered], pills)], answered, 0);
         });
 
-        return new UiChosen(new Pages<T>(find, shown, lead), rows, firstPage, mayBeEmpty, page);
+        return new UiChosen(new Pages<T>(find, shown, lead), Drawing(lead, shown, pills), firstPage, mayBeEmpty, page);
     }
 
     /// <summary>The paging search <paramref name="before" /> asked; null when it asked none.</summary>
@@ -189,6 +191,9 @@ internal static class UiChoices
 
         return option.SelectedLabel(choice.Name)[Span[choice.Name], Span.Class(PillDetail)[detail]];
     }
+
+    private static Func<Component?[]> Drawing<T>(Ui.Choice<T>[] lead, Ui.Choice<T>[] sorted, bool pills) =>
+        () => [.. Pinned(lead, pills), .. Options(sorted, pills)];
 
     private static Component?[] Options<T>(Ui.Choice<T>[] sorted, bool pills) => [.. sorted.Select(choice => Option(choice, pills))];
 
