@@ -41,8 +41,8 @@ internal static class ChangedMeanwhile
     ///     Says a press arrived for something gone or replaced, so nothing ran — Rask's own sentence
     ///     (<see cref="RaskString.HandlerChangedMeanwhile" />), in Hungarian from Core itself.
     /// </summary>
-    internal static void Say() =>
-        Toast.TryShow(ToastLevel.Warning, RaskStrings.Get(RaskString.HandlerChangedMeanwhile, English));
+    internal static void Say(IServiceProvider? services = null) =>
+        Toast.TryShow(ToastLevel.Warning, RaskStrings.Get(RaskString.HandlerChangedMeanwhile, English), services);
 
     /// <summary>Says it in a toast with the reload, when <paramref name="thrown" /> is such a refusal and something loaded by hand is stale.</summary>
     /// <param name="on">The component the handler or the form belongs to, when no dispatch says whose handler runs.</param>

@@ -64,23 +64,20 @@ public abstract partial class Component
         }
 
         var siblings = new List<Delegate>();
-        var ofItem = 0;
         var issued = Math.Min(1 + (state.Rest?.Length ?? 0), MaxSlotsSearched);
         for (var i = 0; i < issued; i++)
         {
             ref var beside = ref i == 0 ? ref state.Slot0 : ref state.Rest![i - 1];
-            var besideItem = beside.Item;
-            if ((seen >= beside.Since ? beside.Handler : HeldAt(ref beside, seen, root, out besideItem)) is { } held
+            if ((seen >= beside.Since ? beside.Handler : HeldAt(ref beside, seen, root, out _)) is { } held
                 && HandlerSameness.FromOneLambda(about, held))
             {
                 siblings.Add(held);
-                ofItem += besideItem.Same(item) ? 1 : 0;
             }
         }
 
         var ago = Math.Max(0, WholeNumber(payload, AgoName) ?? 0);
         var asked = Stopwatch.GetTimestamp() - (long)(ago * (Stopwatch.Frequency / 1000d));
-        return new Question(0, at.Component, about, item, siblings, ofItem, ShownThen.On(this, asked));
+        return new Question(0, at.Component, about, item, siblings, ShownThen.On(this, asked));
     }
 
     // The handler a press names by the question it answers: null when it names none.
@@ -113,8 +110,8 @@ public abstract partial class Component
             return false;
         }
 
-        // The key says which row it is, and the row has one such handler: it is that one, whatever its row holds by now.
-        return (item.IsKeyed && now.Count == 1 && question.OfItem == 1)
+        // The key says which row it is: with a handler of that lambda still there, it is the button that was pressed.
+        return (item.IsKeyed && now.Count > 0)
                || HandlerSameness.Pick(about, question.Siblings, now.ConvertAll(static found => found.Handler), item.IsKeyed) >= 0;
     }
 
@@ -128,8 +125,7 @@ public abstract partial class Component
     /// <param name="About">The handler.</param>
     /// <param name="Item">The keyed item it was rendered for.</param>
     /// <param name="Siblings">Every handler its lambda made on that page, itself included.</param>
-    /// <param name="OfItem">How many of them were rendered for the same item.</param>
     /// <param name="Shown">What the page showed.</param>
     private sealed record Question(
-        int Number, Component In, Delegate About, HandlerItem Item, List<Delegate> Siblings, int OfItem, ShownThen? Shown);
+        int Number, Component In, Delegate About, HandlerItem Item, List<Delegate> Siblings, ShownThen? Shown);
 }

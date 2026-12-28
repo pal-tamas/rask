@@ -24,6 +24,7 @@ public partial class AskedPressTests
         Keyed,
         Plain,
         Asynchronous,
+        Twice,
     }
 
     [Theory]
@@ -75,6 +76,19 @@ public partial class AskedPressTests
         Assert.Equal(["Ada@1"], list.Deleted);
     }
 
+    // The same people twice on one page: one key names a row in each list.
+    [Fact]
+    public async Task A_yes_over_a_row_drawn_in_two_lists_acts_on_the_row_as_it_was_asked_about()
+    {
+        var list = new List(Rows.Twice);
+        list.Ask("Ada");
+
+        list.Read(new("Ada", 2), new("Grace", 1));
+        await list.Yes("Ada");
+
+        Assert.Equal(["Ada@1"], list.Deleted);
+    }
+
     [Fact]
     public async Task A_yes_to_a_question_the_host_does_not_know_runs_nothing_and_says_so()
     {
@@ -112,20 +126,23 @@ public partial class AskedPressTests
 
         internal List(Rows rows)
         {
-            _page = new StubComponent(() => Ul[_people.Select(person => rows switch
+            _page = new StubComponent(() => Div[Drawn(rows), rows == Rows.Twice ? Drawn(rows) : null]);
+            Draw();
+        }
+
+        internal List<string> Deleted { get; } = [];
+
+        private Component Drawn(Rows rows) =>
+            Ul[_people.Select(person => rows switch
             {
-                Rows.Keyed => Li.Key(person.Name)[Button.Class(person.Name).OnClick(() => Delete(person))["Delete"]],
+                Rows.Keyed or Rows.Twice => Li.Key(person.Name)[Button.Class(person.Name).OnClick(() => Delete(person))["Delete"]],
                 Rows.Plain => Li[Button.Class(person.Name).OnClick(() => Delete(person))["Delete"]],
                 _ => Li[Button.Class(person.Name).OnClick(async () =>
                 {
                     await Task.Yield();
                     Delete(person);
                 })["Delete"]],
-            })]);
-            Draw();
-        }
-
-        internal List<string> Deleted { get; } = [];
+            })];
 
         internal void Read(params Person[] people)
         {

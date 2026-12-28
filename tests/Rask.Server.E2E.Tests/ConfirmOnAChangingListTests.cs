@@ -119,7 +119,9 @@ public sealed partial class ConfirmChangingListPage : Component
     protected override Component? Render() => Div[
         P.Id("beats")[$"beats={_beats}"],
         P.Id("deleted")["deleted:" + string.Concat(_deleted.Select(name => " " + name))],
+#pragma warning disable RASK022 // a list whose rows only their place tells apart is the case under test
         Ul.Id("plain")[_people.Select(person => Li[person.Name, Delete(person)])],
+#pragma warning restore RASK022
         Ul.Id("keyed")[_people.Select(person => Li.Key(person.Id)[person.Name, Delete(person)])],
         Ul.Id("lone")[_people.Take(1).Select(person => Li.Key(person.Id)[person.Name, Delete(person)])],
         Ui.Confirm,

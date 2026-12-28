@@ -1164,6 +1164,9 @@ them until tagged releases begin.
   its state machine, which was not looked into: `async () => await Delete(row)` read nothing, so the deletes of two rows were
   one handler, and a press on a row of an unkeyed list that had just left ran the next row's. It runs nothing now, and the
   reader is told.
+- **A press that ran nothing says so in a live session** (Rask.Core; 2026-12-28). *This changed meanwhile.*, the toast of a
+  press whose row or button was gone by the time it arrived, was never drawn on a running app: the press is refused before
+  the session's services are at hand, and the toast found none. It is shown now, in the reader's language.
 - **Two pillboxes on one form keep their own rows** (Rask.Ui; 2026-12-28, found in Eszaf). The options `.Choices(…)` made
   were instances the page handed to the next picker's rows as it drew again, while a `Ui.Pillbox` nothing had changed went
   on showing them: in two keyed fields of a form the second drew the first one's rows, or — with ids of two types — the form
