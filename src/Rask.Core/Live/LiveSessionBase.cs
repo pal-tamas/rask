@@ -553,6 +553,7 @@ internal abstract class LiveSessionBase : IRenderHandle, ILiveJsHost, ILiveEvent
             {
                 // Where the scope starts: the quiet that ends a row of renders is measured up to here (RenderPace).
                 _pace.Began();
+                _pace.EventCame();
                 return;
             }
 
@@ -564,6 +565,48 @@ internal abstract class LiveSessionBase : IRenderHandle, ILiveJsHost, ILiveEvent
 
     // Volatile for the handoff described at _pendingRenderInScope.
     private volatile bool _inHandlerScope;
+
+    /// <summary>
+    ///     Enters the scope for a render the page was asked for, not for an event: as <see cref="InHandlerScope" />, but the
+    ///     row of renders it may belong to goes on (<see cref="RenderPace.EventCame" />).
+    /// </summary>
+    protected void EnterRequestedRender()
+    {
+        _inHandlerScope = true;
+        _pace.Began();
+    }
+
+    /// <summary>
+    ///     Whether a render asked for outside any scope is not to be made now: the page has been asking for its own renders
+    ///     without end, so this one is folded into the render that waits out the pause, or — once the page is left as it
+    ///     stands — waits for an event. Asked by a host before it takes its lock.
+    /// </summary>
+    protected bool RenderIsHeldBack()
+    {
+        switch (_pace.Ask(DevToolsSessionId))
+        {
+            case RenderPace.Turn.Now:
+                return false;
+            case RenderPace.Turn.AfterAPause:
+                _ = RenderAfterAPauseAsync();
+                return true;
+            default:
+                return true;
+        }
+    }
+
+    /// <summary>A walk of the page this session makes itself begins, or has ended: what a row of renders is counted in.</summary>
+    protected void PageIsWalked(bool begins)
+    {
+        if (begins)
+        {
+            _pace.WalkStarts();
+        }
+        else
+        {
+            _pace.WalkEnded();
+        }
+    }
 
     // Every render is the session's, never the work that asked for it: a StateHasChanged said inside a Db.Transaction
     // must not render, and read, on that transaction's connection (SpawnedWork).
@@ -624,7 +667,20 @@ internal abstract class LiveSessionBase : IRenderHandle, ILiveJsHost, ILiveEvent
         await RequestPublishRender().ConfigureAwait(false);
     }
 
-    void IRenderHandle.Asked(Component by) => _pace.Asked(by);
+    void IRenderHandle.Asked(Component by)
+    {
+        // Asked for by the walk itself — from a Render, or a hook before its first await: a render of that walk's making.
+        if (LiveRenderContext.CurrentSync is not null)
+        {
+            _pace.AskedAfter(_pace.Depth);
+        }
+
+        _pace.Asked(by);
+    }
+
+    int IRenderHandle.RendersInARow => _pace.Depth;
+
+    void IRenderHandle.AskedAfter(int depth) => _pace.AskedAfter(depth);
 
     /// <summary>
     ///     Set while a batch of events is being handled and one of them has changed the page without rendering it:
@@ -862,6 +918,7 @@ internal abstract class LiveSessionBase : IRenderHandle, ILiveJsHost, ILiveEvent
 
     private ReadOnlyMemory<char> WalkTree(bool publishOnly, out FrameWriter? frameWriter)
     {
+        PageIsWalked(begins: true);
         OnBeforeRenderWalk();
         RenderOwedIsThisWalk();
         RaskDevToolsHook.Active?.WalkStarted(this, publishOnly);
@@ -887,6 +944,8 @@ internal abstract class LiveSessionBase : IRenderHandle, ILiveJsHost, ILiveEvent
             {
                 popper.Dispose();
             }
+
+            PageIsWalked(begins: false);
         }
     }
 

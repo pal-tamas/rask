@@ -433,6 +433,21 @@ public abstract partial class Component
         _ = handle.RequestRender();
     }
 
+    /// <summary>
+    ///     <see cref="StateHasChanged()" /> for a hook of this component's, started by a render <paramref name="depth" /> in
+    ///     its row: the render it asks for is one deeper, which is how a page that loops through its hooks is told from
+    ///     one that is busy (<see cref="RenderPace" />).
+    /// </summary>
+    internal void StateHasChangedAfter(int depth)
+    {
+        if (!Live.IsUnmounted)
+        {
+            RenderHandle?.AskedAfter(depth);
+        }
+
+        StateHasChanged();
+    }
+
     /// <summary>Whether this component is ever served from the render it has, rather than drawn at every walk.</summary>
     internal bool MayKeepItsRenderInternal => !BypassRenderCache;
 

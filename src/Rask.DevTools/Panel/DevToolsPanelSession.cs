@@ -162,13 +162,13 @@ internal sealed class DevToolsPanelSession : LiveSessionBase
 
         // Inside a build already: fold into it rather than queue behind the lock this caller's own render holds — unless
         // that build ended in between, when this renders itself.
-        if (InHandlerScope && LeaveRenderToTheScope())
+        if ((InHandlerScope && LeaveRenderToTheScope()) || RenderIsHeldBack())
         {
             return;
         }
 
         await _lock.WaitAsync().ConfigureAwait(false);
-        InHandlerScope = true;
+        EnterRequestedRender();
         try
         {
             await BuildCoalescingAsync(publishOnly).ConfigureAwait(false);

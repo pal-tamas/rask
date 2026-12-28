@@ -64,6 +64,12 @@ internal sealed class LifecycleSyncContext : SynchronizationContext, ICancelling
     internal bool IsLoad { get; init; }
 
     /// <summary>
+    ///     How many renders in a row the walk that started the hook was (<see cref="IRenderHandle.RendersInARow" />): the
+    ///     one the hook asks for is one more. Two bytes in the context's padding.
+    /// </summary>
+    internal ushort Depth { get; init; }
+
+    /// <summary>
     ///     Whether the walk that started the hook has yet to hold the hook's part of its event: until it has
     ///     (<see cref="Held" />), what comes back through this context waits. A bool in the context's padding: the
     ///     context is no bigger for it.
@@ -99,7 +105,7 @@ internal sealed class LifecycleSyncContext : SynchronizationContext, ICancelling
     // along the await chains we care about. A fresh copy with PostFired=false is safe —
     // but it must carry the same pass, or a copy would lose the gate exactly as Post used to.
     public override SynchronizationContext CreateCopy() =>
-        new LifecycleSyncContext(_component, _quiescence) { IsLoad = IsLoad };
+        new LifecycleSyncContext(_component, _quiescence) { IsLoad = IsLoad, Depth = Depth };
 
     public override void Post(SendOrPostCallback d, object? state)
     {
@@ -241,7 +247,7 @@ internal sealed class LifecycleSyncContext : SynchronizationContext, ICancelling
             try { d(state); }
             finally { SetSynchronizationContext(prev); }
 
-            _component.StateHasChanged();
+            _component.StateHasChangedAfter(Depth);
         }
         finally
         {

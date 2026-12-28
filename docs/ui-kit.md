@@ -1891,7 +1891,11 @@ read — and an id of another tenant's row, or of none, names nothing. A source 
 `Company.Choices(…)` is) is the same search to the select, not asked again for nothing; one that asks something else —
 `Tank.Where(t => ids.Contains(t.Id)).Choices(t => t.Id, t => t.Name)` once the page has read `ids` after the select first
 drew — is asked again for its first page, without anything typed. The source says which it is by its `Question`: the
-query and every value its lambdas close over, as they are when it is built.
+query and every value its lambdas close over, as they are when it is built — an `Expression<Func<…>>` among them by
+what it asks, so a filter a method hands out in every render is the same one. A filter that reads the clock itself
+(`x.At < Clock.Now`) asks something else in every render, the answer's own included: after five such renders in a row the
+select keeps the answer it has until its reader or an event changes the page, and a warning on `Rask.Ui` names the page,
+the bound member and `Clock.Now`. Keep the moment in a field instead.
 
 ```csharp
 // Before: each app's ChoicePages / PagedChoices, and the held row read by the page.

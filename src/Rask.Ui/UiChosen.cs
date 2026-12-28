@@ -20,6 +20,9 @@ internal sealed record UiChosen(
 {
     private Component?[]? _rows;
 
+    /// <summary>What the search asks otherwise than the one before it; null for the first, and where it cannot be said.</summary>
+    internal string? Differs { get; init; }
+
     /// <summary>The options drawn before the first answer: made once, by the first that draws them.</summary>
     /// <remarks>
     ///     Outside the walk, so they are this control's alone. Filed under the page by position, they were the instances

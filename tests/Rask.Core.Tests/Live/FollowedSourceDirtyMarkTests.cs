@@ -164,6 +164,119 @@ public sealed partial class FollowedSourceDirtyMarkTests
         Assert.Equal(RenderPace.Turn.Now, afterTheQuiet);
     }
 
+    [Fact]
+    public void Renders_each_asked_for_by_a_hook_of_the_one_before_are_slowed_however_long_after_it_they_are_asked()
+    {
+        var clock = new ManualClock();
+        var pace = new RenderPace(clock);
+
+        var turns = Loop(pace, RenderPace.Streak, () => clock.Advance(RenderPace.Settles));
+
+        Assert.All(turns[..^1], static turn => Assert.Equal(RenderPace.Turn.Now, turn));
+        Assert.Equal(RenderPace.Turn.AfterAPause, turns[^1]);
+        Assert.Equal(RenderPace.Turn.Taken, pace.Ask(null));
+        pace.PauseOver();
+        Assert.Equal(RenderPace.Turn.Now, pace.Ask(null));
+        Assert.Equal(RenderPace.Turn.AfterAPause, pace.Ask(null));
+    }
+
+    [Fact]
+    public void A_hook_that_asks_for_render_after_render_from_its_mount_is_no_row()
+    {
+        var pace = new RenderPace();
+        Walk(pace);
+        var mountedIn = pace.Depth;
+
+        for (var tick = 1; tick <= RenderPace.Most * 2; tick++)
+        {
+            pace.AskedAfter(mountedIn);
+            Assert.Equal(RenderPace.Turn.Now, pace.Ask(null));
+            Walk(pace);
+        }
+
+        Assert.Equal(1, pace.Depth);
+    }
+
+    [Fact]
+    public void A_row_ends_once_a_hook_comes_back_after_the_page_has_settled()
+    {
+        var clock = new ManualClock();
+        var pace = new RenderPace(clock);
+
+        var turns = Loop(pace, RenderPace.Streak * 3, () => clock.Advance(RenderPace.Settles + TimeSpan.FromMilliseconds(1)));
+
+        Assert.All(turns, static turn => Assert.Equal(RenderPace.Turn.Now, turn));
+    }
+
+    [Fact]
+    public void A_render_from_outside_made_while_a_row_goes_on_does_not_end_it()
+    {
+        var pace = new RenderPace();
+        Loop(pace, RenderPace.Streak - 1, static () => { });
+
+        Walk(pace);
+
+        Assert.Equal(RenderPace.Streak - 1, pace.Depth);
+        pace.AskedAfter(pace.Depth);
+        Assert.Equal(RenderPace.Turn.AfterAPause, pace.Ask(null));
+    }
+
+    [Fact]
+    public void A_row_that_goes_on_is_stopped_and_said_once_and_goes_on_after_an_event()
+    {
+        var pace = new RenderPace();
+        RenderPace.Turn[] stopped = [];
+        var reported = Reported(() =>
+        {
+            Loop(pace, RenderPace.Most - 1, static () => { });
+            pace.PauseOver();
+            pace.Ask(null);
+            Walk(pace);
+            pace.AskedAfter(pace.Depth);
+            stopped = [pace.Ask("s1"), pace.Ask("s1"), pace.Next("s1", chained: true)];
+        });
+
+        Assert.All(stopped, static turn => Assert.Equal(RenderPace.Turn.Taken, turn));
+        Assert.Single(reported, static e => e.Message.Contains("is left as it stands", StringComparison.Ordinal));
+        pace.EventCame();
+        Walk(pace);
+        pace.AskedAfter(pace.Depth);
+        Assert.Equal(RenderPace.Turn.AfterAPause, pace.Ask(null));
+    }
+
+    // Renders so many times, each asked for by a hook the one before started, and says what each request was told.
+    private static RenderPace.Turn[] Loop(RenderPace pace, int renders, Action beforeAsking)
+    {
+        Walk(pace);
+        var turns = new RenderPace.Turn[renders];
+        for (var render = 0; render < renders; render++)
+        {
+            beforeAsking();
+            pace.AskedAfter(pace.Depth);
+            turns[render] = pace.Ask(null);
+            if (render == renders - 1)
+            {
+                break;
+            }
+
+            if (turns[render] == RenderPace.Turn.AfterAPause)
+            {
+                pace.PauseOver();
+                pace.Ask(null);
+            }
+
+            Walk(pace);
+        }
+
+        return turns;
+    }
+
+    private static void Walk(RenderPace pace)
+    {
+        pace.WalkStarts();
+        pace.WalkEnded();
+    }
+
     private sealed class ManualClock : TimeProvider
     {
         private long _now = 1;

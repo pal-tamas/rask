@@ -22,6 +22,18 @@ public interface IRenderHandle
     {
     }
 
+    /// <summary>
+    ///     How many renders in a row, each asked for by a hook of the one before it, the page's last render was: zero for
+    ///     one an event or the reader asked for (<see cref="RenderPace.Depth" />).
+    /// </summary>
+    internal int RendersInARow => 0;
+
+    /// <summary>Told that the render being requested is asked for by a hook of a render <paramref name="depth" /> in its row.</summary>
+    /// <param name="depth">What <see cref="RendersInARow" /> was as that render started the hook.</param>
+    internal void AskedAfter(int depth)
+    {
+    }
+
     internal Task RenderInScopeAsync() => Task.CompletedTask;
 
     /// <summary>

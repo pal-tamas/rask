@@ -98,6 +98,19 @@ public partial class Rendered : IRenderHandle
     // Settled waits on. Entered rather than begun: the walk never awaits, and the test's own flow carries no scope after.
     private string Walk(bool publishOnly)
     {
+        _pace.WalkStarts();
+        try
+        {
+            return WalkRoot(publishOnly);
+        }
+        finally
+        {
+            _pace.WalkEnded();
+        }
+    }
+
+    private string WalkRoot(bool publishOnly)
+    {
         using var collecting = QuiescenceScope.Enter(_work);
         if (_watch is null)
         {
@@ -114,6 +127,20 @@ public partial class Rendered : IRenderHandle
 
         return html;
     }
+
+    // How many renders in a row the page has asked for itself, counted as a live session counts them: a control that
+    // stops asking after so many (a select handed another question by every render) stops here too.
+    private readonly RenderPace _pace = new(new StoppedClock());
+
+    // A page under test has no quiet that ends a row: only a render the test asks for does, however slow the machine is.
+    private sealed class StoppedClock : TimeProvider
+    {
+        public override long GetTimestamp() => 1;
+    }
+
+    int IRenderHandle.RendersInARow => _pace.Depth;
+
+    void IRenderHandle.AskedAfter(int depth) => _pace.AskedAfter(depth);
 
     private static readonly TimeSpan PollInterval = TimeSpan.FromMilliseconds(5);
 

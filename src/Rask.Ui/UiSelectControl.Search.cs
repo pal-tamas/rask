@@ -1,3 +1,4 @@
+using Rask.Core.Diagnostics;
 using Rask.Core.Live;
 
 namespace Rask;
@@ -47,7 +48,38 @@ public abstract partial class UiSelectControl<T>
     // something was typed (TA, 2026-11-10). The same search (a method, a lambda over nothing that changed) is not
     // asked again.
     protected override Task OnUpdated() =>
-        Asks && !UiAskedSearch.Same(Asked, _askedOf) ? AnswerOutsideTheWalk(_question) : Task.CompletedTask;
+        Asks && !UiAskedSearch.Same(Asked, _askedOf) && MayAskAgain() ? AnswerOutsideTheWalk(_question) : Task.CompletedTask;
+
+    // How often another search is asked in renders each made for an answer to the one before. A page that reads in steps —
+    // ids, then what they name — hands over another search a few times on its way; one that does it in every render (a
+    // filter by the time it is, a lambda over a render's own list) would have its answer ask the next question, a read of
+    // the database for each select in every render, without end (TA, 2026-12-17).
+    private const int MostInARow = 5;
+
+    // How deep in its row the render was that last handed over another search, and how many have in a row.
+    private int _askedAfter;
+    private int _inARow;
+
+    // Whether another search is asked at once. No: the select keeps the last answer until a render its reader or an event
+    // asked for hands it another search, which is asked like the first.
+    private bool MayAskAgain()
+    {
+        var renders = RenderHandle?.RendersInARow ?? 0;
+        _inARow = renders > _askedAfter ? _inARow + 1 : 0;
+        _askedAfter = renders;
+        if (_inARow <= MostInARow)
+        {
+            return true;
+        }
+
+        if (_inARow == MostInARow + 1)
+        {
+            var page = LiveRenderContext.RenderOwner(out _)?.GetType().Name ?? "The page";
+            RaskDiagnostics.Report(RaskLogLevel.Warning, "Rask.Ui", UiAskedSearch.AskedWithoutEnd(page, Bound is { } bound ? UiAskedSearch.Written(bound) : Key?.ToString(), Choosing?.Differs));
+        }
+
+        return false;
+    }
 
     // A hook runs inside the walk, and a search answered at once (a SQLite read) builds its rows there too: filed under
     // the walk's parent by position, they were the instances its next render handed to another select's options, and

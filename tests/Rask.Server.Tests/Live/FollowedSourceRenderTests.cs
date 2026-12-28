@@ -145,6 +145,58 @@ public sealed class FollowedSourceRenderTests
     }
 
     [Fact]
+    public async Task A_page_whose_children_read_again_for_every_render_is_slowed_and_named_and_the_session_still_answers()
+    {
+        var board = new PumpBoard();
+        await using var page = await Page.Open(board);
+
+        await page.Navigate("/board/echo");
+        var warning = await page.Said(nameof(BoardEcho));
+        var rendersWhenNamed = Volatile.Read(ref board.EchoRenders);
+        var started = TimeProvider.System.GetTimestamp();
+        await Rask.TestSupport.WaitFor.True(
+            () => Volatile.Read(ref board.EchoRenders) >= rendersWhenNamed + 3 + RendersARequestMayMake, "renders from more than one more request");
+        var moreTook = TimeProvider.System.GetElapsedTime(started);
+        await page.Navigate("/board/list");
+        var answered = await page.Until("row 3 from ever.");
+
+        Assert.Equal(RaskLogLevel.Warning, warning.Level);
+        Assert.InRange(rendersWhenNamed, 1, 64);
+        Assert.True(moreTook >= RenderPace.Pause, $"further renders took {moreTook}, which is not slowed to one every {RenderPace.Pause}.");
+        Assert.Equal("/board/list", LiveFrames.HistoryUrl(answered));
+    }
+
+    // The pauses are over at once and the clock stands still, so the row is one however slow the machine is.
+    [Fact]
+    public async Task A_page_that_goes_on_asking_for_its_own_renders_is_left_as_it_stands_and_answers_its_reader()
+    {
+        var board = new PumpBoard();
+        await using var page = await Page.Open(board, clock: new PausesOverAtOnce());
+
+        await page.Navigate("/board/echo");
+        await page.Said("is left as it stands");
+        await page.Settled();
+        var (renders, reads) = (Volatile.Read(ref board.EchoRenders), Volatile.Read(ref board.EchoReads));
+        await page.Settled();
+
+        Assert.Equal((renders, reads), (Volatile.Read(ref board.EchoRenders), Volatile.Read(ref board.EchoReads)));
+        Assert.InRange(renders, RenderPace.Most, RenderPace.Most * 2);
+        await page.Navigate("/board/list");
+        Assert.Equal("/board/list", LiveFrames.HistoryUrl(await page.Until("row 3 from ever.")));
+    }
+
+    // A dispatch, or a render asked for, renders at most this often before it lets the session go.
+    private const int RendersARequestMayMake = 3;
+
+    private sealed class PausesOverAtOnce : TimeProvider
+    {
+        public override long GetTimestamp() => 1;
+
+        public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period) =>
+            base.CreateTimer(callback, state, dueTime == RenderPace.Pause ? TimeSpan.Zero : dueTime, period);
+    }
+
+    [Fact]
     public async Task Bursts_from_many_threads_while_filters_dispatch_lose_nothing_and_throw_nothing()
     {
         var board = new PumpBoard();
@@ -187,7 +239,7 @@ public sealed class FollowedSourceRenderTests
         /// <summary>Everything the framework reported while this page was open.</summary>
         public RaskDiagnosticEvent[] Heard => [.. _heard];
 
-        public static async Task<Page> Open(PumpBoard board, Action<RaskServerOptions>? configure = null)
+        public static async Task<Page> Open(PumpBoard board, Action<RaskServerOptions>? configure = null, TimeProvider? clock = null)
         {
             // Before the host's work starts: its requests and its socket carry this flow's capture.
             var heard = new ConcurrentQueue<RaskDiagnosticEvent>();
@@ -195,7 +247,7 @@ public sealed class FollowedSourceRenderTests
 
             // Whole pages, so a frame says everything the reader sees.
             var host = RaskTestHost.Create<BoardApp>(
-                configureServices: services => services.AddSingleton(board),
+                configureServices: services => services.AddSingleton(board).AddSingleton(clock ?? TimeProvider.System),
                 configureServer: configure,
                 diffMode: LiveDiffMode.DisabledFull);
             var html = await host.Http.GetStringAsync("/board/list");

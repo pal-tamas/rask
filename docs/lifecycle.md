@@ -761,6 +761,13 @@ for a component handler (above) when the reaction reads data or needs the user. 
   each further one waits 250 ms, and a warning on `Rask.Live` names the component types that asked. The page stays
   current and the reader's events are answered in between. The row ends after a second with no render; the time a
   slow render takes does not count toward that second, and the session's `TimeProvider` keeps the time.
+- **A page that loops through its hooks is slowed too, and then stopped.** A child whose `OnUpdated` reads again
+  whenever it is handed something new loops when every render hands it something new: the read's answer draws the
+  page, and the page hands it another. Such renders are counted by what asked for them — a render a hook of another
+  render asked for within half a second is the next in its row; an event's, a timer's, or one a hook left running
+  since its mount asks for is not. After ten the same 250 ms and warning apply, and after 240 with no event from
+  outside the page is left as it stands, said once on `Rask.Live`: it is drawn again when its reader does something,
+  a published event reaches it, or anything else asks for a render once it has been quiet for half a second.
 
 Subscribe on mount and unsubscribe on unmount, mutate the state **before** the call, and do not call
 `StateHasChanged()` from `Render()` itself.

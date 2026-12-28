@@ -142,7 +142,8 @@ internal sealed class WasmLiveSession : LiveSessionBase
 
     // Takes the session for one piece of work. False when it was disposed, before this or while this waited its
     // turn behind a handler: there is no page left to work on.
-    private async ValueTask<bool> EnterAsync()
+    // requested: for a render the page was asked for rather than an event.
+    private async ValueTask<bool> EnterAsync(bool requested = false)
     {
         if (_disposed)
         {
@@ -156,7 +157,15 @@ internal sealed class WasmLiveSession : LiveSessionBase
             return false;
         }
 
-        InHandlerScope = true;
+        if (requested)
+        {
+            EnterRequestedRender();
+        }
+        else
+        {
+            InHandlerScope = true;
+        }
+
         return true;
     }
 
@@ -229,7 +238,7 @@ internal sealed class WasmLiveSession : LiveSessionBase
 
     protected override async Task RequestRenderInternalAsync(bool publishOnly)
     {
-        if (LeftToTheDispatch())
+        if (LeftToTheDispatch() || RenderIsHeldBack())
         {
             return;
         }
@@ -237,7 +246,7 @@ internal sealed class WasmLiveSession : LiveSessionBase
         // The app's services made ambient for exactly this work, as the server session does — how a Rask.Data
         // read or save inside it finds the app's context.
         using var work = EnterWorkScope();
-        if (!await EnterAsync().ConfigureAwait(false))
+        if (!await EnterAsync(requested: true).ConfigureAwait(false))
         {
             return;
         }

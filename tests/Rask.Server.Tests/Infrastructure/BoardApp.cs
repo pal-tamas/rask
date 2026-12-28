@@ -46,6 +46,12 @@ public sealed class PumpBoard
     /// <summary>How many times the page that asks for a render from every render has rendered.</summary>
     public int RunawayRenders;
 
+    /// <summary>How many times the page whose children read again for every render has rendered.</summary>
+    public int EchoRenders;
+
+    /// <summary>How many reads its children have made.</summary>
+    public int EchoReads;
+
     /// <summary>Run by the filter's handler before it navigates.</summary>
     public Action? InHandler { get; set; }
 
@@ -228,4 +234,36 @@ public sealed partial class BoardRunawayPage(PumpBoard board) : Component
         StateHasChanged();
         return P.Id("runaway")[$"runaway {renders}."];
     }
+}
+
+/// <summary>
+///     A page that hands each of its two children something new in every render, and is drawn whenever one of them is: TA's
+///     fueling editor, whose two selects were handed another filter by every render their own answers made.
+/// </summary>
+[Route("echo")]
+[ParentRoute(typeof(BoardLayout))]
+public sealed partial class BoardEchoPage(PumpBoard board) : Component
+{
+    protected override bool BypassRenderCache => true;
+
+    protected override Component? Render()
+    {
+        var renders = Interlocked.Increment(ref board.EchoRenders);
+        return [P.Id("echo")[$"echo {renders}."], BoardEcho.Key("driver").Asked(new object()), BoardEcho.Key("vehicle").Asked(new object())];
+    }
+}
+
+/// <summary>Reads again whenever it is handed something new, and is drawn once its read is back.</summary>
+public sealed partial class BoardEcho(PumpBoard board) : Component
+{
+    /// <summary>What it reads by.</summary>
+    public object? Asked { get; set; }
+
+    protected override async Task OnUpdated()
+    {
+        Interlocked.Increment(ref board.EchoReads);
+        await Task.Yield();
+    }
+
+    protected override Component? Render() => P["read"];
 }
