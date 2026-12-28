@@ -19,6 +19,10 @@ public sealed class SharedQueryTests
 
     private static readonly AsyncLocal<object?> Database = new();
 
+    // Rask.Data's module initializer sets the same process-wide hooks. A test beside these that first touches Rask.Data ran it
+    // while a read here was on its way, and the pages stopped sharing. A module initializer runs once: here, before a hook is set.
+    static SharedQueryTests() => RuntimeHelpers.RunModuleConstructor(typeof(Rask.Data.Db).Module.ModuleHandle);
+
     public SharedQueryTests()
     {
         SharedQueries.Tenant = static () => Tenant.Value;
