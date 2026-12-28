@@ -215,6 +215,15 @@ of the page now that is the same as it, or nothing. The kept page is let go once
 from a later page arrives. See `tests/Rask.Server.Tests/WebSockets/CaughtUpTests.cs`,
 `StaleClickFromAKeptPageTests` and `ConfirmOnLivePageTests` (E2E).
 
+**What a yes is about.** The page of the yes is not the page of the question: the button may be over another row by
+then, or over the same row saved since. So the client tells the host which handler of which page it asked about — an
+event of its own, `{"type":"asks","id":"h3","asks":N,"ago":ms,"v":V}` — as the first page is drawn under the question, at
+once before a blocking `confirm()`, at the latest with the yes. `Component.AskedPress.cs` keeps that handler, the keyed
+item it was rendered for, and the rows the page's queries had drawn (`ShownThen`; a query keeps the rows it drew before
+its last ones for this). The press carries `asked: N` and runs the kept handler while the page still has one the same
+lambda made for the same item, and nothing — told — once it has none. An entry it calls with no version is judged by
+the kept rows. See `AskedPressTests` and `ConfirmOnAChangingListTests` (E2E).
+
 **Events across a reconnect.** The ack is also what tells the client an event arrived. Every
 frame carrying a seq that no ack has answered is kept (`Rask.Core/Resources/rask-resend.ts`, at most 64) and sent
 first on the next connection, in order, over either transport — so a click sent into a socket as

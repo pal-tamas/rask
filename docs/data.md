@@ -2107,7 +2107,8 @@ that shows 5 is refused. Nothing is copied as the page renders; the rows are sea
   fields of a form open over it, the row, the aggregate its code loaded — and compares. Nothing shown changed: it is
   deleted on the first press, with nothing said. Something did: nothing is deleted, the reader is told in the sentence
   above with the same **Reload**, and the next press deletes it (a `.Confirm(…)` asks again, as the record is not the one
-  they said yes to). It holds for `Supply.Delete(id)`, `Supply.Delete(supply)`, a row menu's `Remove`, the buttons of
+  they said yes to). What the page shows is what it showed as a `.Confirm(…)` asked, when the press is its yes: a list
+  that read the change while the dialog was open does not make it seen. It holds for `Supply.Delete(id)`, `Supply.Delete(supply)`, a row menu's `Remove`, the buttons of
   `Ui.FormButtons`, an [aggregate's editor](ui-kit.md#the-editor-over-its-list) and `User.Delete(id)`. A form is asked before the list behind it,
   which may have read the change already; a whole aggregate or read face is compared by its public properties but
   `Version` and `UpdatedAt`, a row of your own by all it projects. `Supply.Delete(id, version)` stays strict at every press.

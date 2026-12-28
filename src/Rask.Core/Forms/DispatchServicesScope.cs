@@ -19,15 +19,16 @@ internal static class DispatchServicesScope
     /// <summary>
     ///     Pushes the services of a handler <paramref name="owner" /> registered, under the page rooted at
     ///     <paramref name="root" />: the one frame per dispatch carries both, so the page's versions cost no allocation more.
+    ///     <paramref name="then" /> is what the page showed as it asked the question the handler answers, when it answers one.
     /// </summary>
-    internal static Frame Push(IServiceProvider? services, Component? owner, Component? root)
+    internal static Frame Push(IServiceProvider? services, Component? owner, Component? root, ShownThen? then = null)
     {
         if (owner is not null)
         {
             PageReads.Register();
         }
 
-        var frame = new Frame(_current.Value, services, owner, root);
+        var frame = new Frame(_current.Value, services, owner, root, then);
         _current.Value = frame;
         return frame;
     }
@@ -40,12 +41,13 @@ internal static class DispatchServicesScope
         // Loads the handler made by hand, noted for the page once it ends: entries it calls meanwhile check what was shown.
         private List<(Component Owner, ShownNote Note)>? _staged;
 
-        internal Frame(Frame? previous, IServiceProvider? services, Component? owner, Component? root)
+        internal Frame(Frame? previous, IServiceProvider? services, Component? owner, Component? root, ShownThen? then)
         {
             _previous = previous;
             Services = services;
             Owner = owner;
             Root = root;
+            Then = then;
         }
 
         internal IServiceProvider? Services { get; }
@@ -53,6 +55,8 @@ internal static class DispatchServicesScope
         internal Component? Owner { get; }
 
         internal Component? Root { get; }
+
+        internal ShownThen? Then { get; }
 
         internal bool Open { get; private set; } = true;
 

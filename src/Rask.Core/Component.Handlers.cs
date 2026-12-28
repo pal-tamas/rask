@@ -247,9 +247,16 @@ public abstract partial class Component
     // directly. Anything the devtools need lives in ObserveHandlerAsync, which only an attached probe reaches.
     internal ValueTask<bool> TryInvokeHandlerAsync(
         string id, JsonElement payload, IServiceProvider? services, CancellationToken dispatchToken = default)
-        => RaskDevToolsHook.Active is { } devTools
+    {
+        if (HeardAsAQuestion(id, payload))
+        {
+            return ValueTask.FromResult(false);
+        }
+
+        return RaskDevToolsHook.Active is { } devTools
             ? ObserveHandlerAsync(devTools, id, payload, services, dispatchToken)
             : TryInvokeHandlerCoreAsync(id, payload, services, dispatchToken);
+    }
 
     // The devtools' view of one dispatch: which component owned the handler, how long it ran, and whether it threw.
     //
@@ -309,7 +316,7 @@ public abstract partial class Component
         RenderHandle?.HeardValues?.Hear(id, payload);
 
         // The frame also says whose handler runs on which page: an entry it calls with no version checks what was shown.
-        using var __dispatchScope = DispatchServicesScope.Push(services, owner, this);
+        using var __dispatchScope = DispatchServicesScope.Push(services, owner, this, ShownWhenAsked(payload));
         using var __owner = EventServices.Dispatching(services, owner); // what it resolves is its component's
 
         // A handler runs outside any render walk, so there is no LiveRenderContext to read the culture
@@ -889,6 +896,9 @@ public abstract partial class Component
 
         /// <summary>The <see cref="Version" /> of the page in <see cref="Kept" />.</summary>
         public int KeptVersion;
+
+        /// <summary>The last question a <c>.Confirm(…)</c> asked, and the handler it was about (Component.AskedPress.cs).</summary>
+        public Question? Question;
 
         // ---- a component that renders handlers ----
 

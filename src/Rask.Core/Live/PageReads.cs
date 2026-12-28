@@ -56,7 +56,7 @@ internal sealed class PageReads : IPageVersions
             return null;
         }
 
-        var shown = ShownVersions.Of(_component).Shown(_component, _handler.Root, aggregate, face, key);
+        var shown = ShownVersions.Of(_component).Shown(_component, _handler.Root, aggregate, face, key, _handler.Then);
         if (shown is null)
         {
             ReportUnchecked(aggregate, key);
@@ -73,7 +73,7 @@ internal sealed class PageReads : IPageVersions
             return null;
         }
 
-        var shown = ShownVersions.Of(_component).ToDelete(_component, _handler.Root, aggregate, face, key, held);
+        var shown = ShownVersions.Of(_component).ToDelete(_component, _handler.Root, aggregate, face, key, held, _handler.Then);
         if (shown is null)
         {
             ReportUnchecked(aggregate, key);

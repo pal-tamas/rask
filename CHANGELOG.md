@@ -1141,6 +1141,36 @@ them until tagged releases begin.
   `ConfirmLeaveLeave` read "Elveti a módosításokat?", "Mégse" and "Elvetés" now.
 
 ### Fixed
+- **A callback is always the latest one** (Rask.Core, Rask.Generators; 2026-12-28, found in Eszaf). A component whose only
+  changed input is a callback is not drawn again, and what it had drawn went on running the callback of the render it was
+  drawn in: `Ui.RowActions.Remove(() => Delete(row))` deleted the row as the page had read it some renders ago, at its old
+  version. It held for every component, the kit's and an app's, that hands its `Callback` on by value
+  (`Button.OnClick(OnPress)`, a child's step). Such a component now holds one delegate, and each render of its parent swaps
+  what that delegate runs: the press acts on the row as it was read last, and nothing is drawn for it. A callback that comes
+  or goes draws the component again (`Ui.RowActions.Remove(may ? Delete : null)` kept its delete). A component handed a
+  function it draws with — an `Fn` as `Ui.Pagination.Href`, a template as `Trigger.Fullscreen`'s — is drawn with its
+  parent, as one handed children is: a pager's links kept the filter of an earlier render
+  ([callbacks](docs/composition-callbacks-context.md#callbacks-child--parent)).
+- **A `.Confirm` yes acts on what the question was asked about, or on nothing** (Rask.Core, Rask.Server, Rask.Wasm, Rask.Ui;
+  2026-12-28). The yes pressed the button again on the page as it was by then, so on a list drawn again meanwhile it ran
+  over the row as it was now, a colleague's save the reader never saw included; over a row that had left it did nothing and
+  said nothing. The host is now told what the question is about, and the press runs that handler over the row as it was
+  asked about — with the version the reader saw, so a save since is refused and told once — or, when the page has it no
+  more, nothing, and says *This changed meanwhile.* An entry called with no version is judged by the rows the page showed as
+  it asked. Opening, typing and closing the dialog still send nothing while the page stays as it was
+  ([asking before an action](docs/forms.md#asking-before-an-action)).
+- **A late press never runs another row's asynchronous handler, nor another action under the same key** (Rask.Core;
+  2026-12-28). Whether two handlers are one is judged by the values their lambda reads, and an `async` lambda reads them in
+  its state machine, which was not looked into: `async () => await Delete(row)` read nothing, so the deletes of two rows were
+  one handler, and a press on a row of an unkeyed list that had just left ran the next row's. A kit button's callback was
+  told apart by its wrap alone, the same for every callback: a press on *Delete* that arrived after *Archive* was drawn under
+  its key could run *Archive*. Both run nothing now, and the reader is told.
+- **Two pillboxes on one form keep their own rows** (Rask.Ui; 2026-12-28, found in Eszaf). The options `.Choices(…)` made
+  were instances the page handed to the next picker's rows as it drew again, while a `Ui.Pillbox` nothing had changed went
+  on showing them: in two keyed fields of a form the second drew the first one's rows, or — with ids of two types — the form
+  threw *"Ui.SelectOption … holds CountryId, and its Ui.Select holds CurrencyId"* from its second render on, in a live session
+  as in a test. A list before it that grew did the same without any key. The options are the picker's own now, and are made
+  again only when the rows changed.
 - **A form started by its page no longer writes over a colleague's save unseen** (Rask.Core; 2026-12-28, a regression of the
   same day found in TA). A form refused as stale is submitted once more by itself when nothing its reader saw has changed.
   What `.Starting(…)` sets counted as read: a member the form cannot read off the record — a step's parameter named unlike

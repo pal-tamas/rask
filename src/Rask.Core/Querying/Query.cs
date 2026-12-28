@@ -46,6 +46,9 @@ public sealed class Query<T> : IQueryState, ILiveQuery
     // what the page showed, for an entry its event calls with no version (ShownVersions). One reference per change.
     private object? _shown;
     private long _shownAt;
+
+    // The rows drawn before those: what a question asked over them is judged by once the page has drawn others.
+    private object? _shownBefore;
     private ShownNote[]? _notes;
     private List<ShownNote>? _reading;
 
@@ -209,6 +212,8 @@ public sealed class Query<T> : IQueryState, ILiveQuery
 
     long ILiveQuery.ShownAt => _shownAt;
 
+    object? ILiveQuery.ShownBefore => _shownBefore;
+
     object? ILiveQuery.Held => _cell.HasData ? _cell.Data : null;
 
     IReadOnlyList<ShownNote>? ILiveQuery.Notes => _notes;
@@ -229,6 +234,7 @@ public sealed class Query<T> : IQueryState, ILiveQuery
     {
         if (!ReferenceEquals(data, _shown) && LiveRenderContext.CurrentSync is not null)
         {
+            _shownBefore = _shown;
             _shown = data;
             _shownAt = System.Diagnostics.Stopwatch.GetTimestamp();
         }

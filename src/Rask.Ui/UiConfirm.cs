@@ -22,8 +22,10 @@ namespace Rask;
 ///     for an exact match, case and all.
 ///     </para>
 ///     <para>
-///     All of it happens in the browser: opening, typing and closing send the server nothing. Without this element
-///     <c>.Confirm</c> asks with <c>window.confirm</c> and <c>window.prompt</c>.
+///     All of it happens in the browser: opening, typing and closing send the server nothing while the page stays as it
+///     was. The page may be drawn again under the question; Yes acts on what the question was asked about, as it was
+///     then, or runs nothing and says so. Without this element <c>.Confirm</c> asks with <c>window.confirm</c> and
+///     <c>window.prompt</c>.
 ///     </para>
 /// </remarks>
 public sealed partial class UiConfirm : Component

@@ -114,6 +114,35 @@ public sealed class ConfirmClientTests
     }
 
     [Fact]
+    public void The_host_is_told_what_the_browsers_dialog_asks_about_before_it_asks_and_answers_for_a_button_that_left()
+    {
+        var root = Run();
+
+        var told = root.GetProperty("toldBeforeAsking").GetInt32();
+        var sent = root.GetProperty("nativeSent").EnumerateArray().Select(e => e.GetString()!).ToArray();
+        var pressed = root.GetProperty("pressedAfterItLeft").GetInt32();
+
+        Assert.Equal(1, told);
+        Assert.Equal(["asks", "click"], sent.Select(frame => frame.Split(':')[0]));
+        Assert.Equal(sent[0]["asks".Length..], sent[1]["click".Length..]);
+        Assert.Equal(0, pressed);
+    }
+
+    [Fact]
+    public void In_the_kits_dialog_the_host_is_told_only_once_the_page_is_drawn_under_the_question()
+    {
+        var root = Run();
+
+        var quiet = root.GetProperty("sentWhileQuiet").GetInt32();
+        var drawn = root.GetProperty("sentOnceDrawn").EnumerateArray().Select(e => e.GetString()).ToArray();
+        var afterNo = root.GetProperty("sentAfterNo").GetInt32();
+
+        Assert.Equal(0, quiet);
+        Assert.Equal(["asks"], drawn);
+        Assert.Equal(0, afterNo);
+    }
+
+    [Fact]
     public void A_page_without_the_kits_dialog_asks_in_the_browser()
     {
         var root = Run();

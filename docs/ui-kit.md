@@ -1529,7 +1529,8 @@ button that says no and a danger button that says yes.
 `Ui.Confirm` is where an action's [`.Confirm("…")`](forms.md#asking-before-an-action) asks, in place of `confirm`
 and `prompt`: a short heading, the call site's question beneath it, and with `expect:` a field that holds Yes back
 until the answer is typed exactly. No, the close button, Escape and a press outside call the action off; Yes lets
-the very press or submit go. Opening, typing and closing send nothing. Every example, live, with its steps:
+the very press or submit go, over [what it was asked about](forms.md#asking-before-an-action). Opening, typing and
+closing send nothing while the page stays as it was. Every example, live, with its steps:
 **[rask.sh/ui/confirm](https://rask.sh/ui/confirm/)**.
 
 ```csharp

@@ -70,7 +70,7 @@ import { answered, awaiting, BUSY_MARK, holdsUnsaved, tell, unasked } from "../.
 import { raskDomPayload } from "../../Rask.Core/Resources/rask-dom-payload.js";
 import { handlerClick, inAppUrl, navLinkClick } from "../../Rask.Core/Resources/rask-clicks.js";
 import { addressShown, onlyFragmentMoved, writeEntry } from "../../Rask.Core/Resources/rask-fragment.js";
-import { pagesCaughtUpBy, submitConfirmed } from "../../Rask.Core/Resources/rask-confirm.js";
+import { namesItsQuestion, pagesCaughtUpBy, submitConfirmed } from "../../Rask.Core/Resources/rask-confirm.js";
 import { connectionIs } from "../../Rask.Core/Resources/rask-offline.js";
 import { busy, busyUntil, busyWhile } from "../../Rask.Core/Resources/rask-busy.js";
 import {
@@ -1892,7 +1892,7 @@ import {
         const t = handlerClick(e);
         if (!t) return;
         // The click's PointerEvent, in MDN's fields (rask-dom-payload.ts).
-        const payload = raskDomPayload(e, "click");
+        const payload = namesItsQuestion(raskDomPayload(e, "click"));
         payload.id = t.getAttribute("data-rask-on-click");
         payload.type = "click";
         tell(t, "click", () => send(payload));

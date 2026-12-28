@@ -599,11 +599,21 @@ Ui.MenuItem.Icon(Ui.IconName.ArrowRightStartOnRectangle).OnClick(() => User.Sign
 
 Every way of asking, live, with the dialog's steps: [Confirm on the UI tab](https://rask.sh/ui/confirm/).
 
-The question is asked in the browser, before anything leaves it, so it costs no round trip. Cancelled, **nothing
-is sent**: not the click or the submit, and not the fields still waiting to go with it — a bound field that
+The question is asked in the browser, so it costs no round trip. Cancelled, **the action is not sent**: not the
+click or the submit, and not the fields still waiting to go with it — a bound field that
 waits for the next action keeps waiting. Both hosts ask the same way. The element carries the question as
 `data-rask-confirm` (and the expected answer as `data-rask-confirm-expect`), so it is in the page's own words
 and in its language. Do not put a secret in `expect:` — it is in the page.
+
+**A yes acts on what the question was asked about.** The page may be drawn again while the reader decides, so the press
+a yes makes never takes whatever stands there by then:
+
+- the row left, or another took its place: nothing runs, and the reader is told *This changed meanwhile.*
+- the row was read again with other values: the handler runs over the row **as it was asked about**, so
+  `Supply.Delete(row.Id, row.Version)` goes with the version the reader saw. A save made since is refused and told once,
+  as [every stale write is](data.md#the-page-checks-what-it-showed), and the next press asks about the row as it is now.
+  An entry called with no version, `Supply.Delete(row.Id)`, is judged the same way: by what the page showed when it asked.
+- nothing of it changed: it runs, however often the page was drawn.
 
 #### Ask for a confirmation in a dialog of your own
 
@@ -620,12 +630,13 @@ Ui.Confirm.Heading("Megerősítés").No("Nem").Yes("Igen")   // "Confirm", "No" 
 
 The call sites do not change. No, the close button, Escape and a press outside call the action off; only Yes
 lets it go — the same press, or the same submit by the same button, and a form is held only then. The page may
-render while the reader is asked, as often as it likes — a board told of every change: yes presses the same
-button as the page stands then (the element pressed, or the one drawn under its `Key` in its place), and a button
-that is gone, or another action drawn in its place, runs nothing. With
+render while the reader is asked, as often as it likes — a board told of every change: yes acts on
+[what it was asked about](#asking-before-an-action), and a button that is gone, or another action drawn in its place,
+runs nothing and says so. With
 `expect:` the dialog shows a field, and Yes waits until the answer is typed exactly, case and all; Enter in the
 field is Yes once it matches. It all happens in the browser: opening the dialog, typing in it and closing it
-send the server nothing, and focus goes back to the control that was pressed. A question can bring its own title,
+send the server nothing while the page under it stays as it was — once it is drawn anew, one small frame says what the
+question is about — and focus goes back to the control that was pressed. A question can bring its own title,
 which replaces the layout's for that question alone:
 
 ```csharp

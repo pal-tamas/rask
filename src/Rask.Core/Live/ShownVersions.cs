@@ -66,16 +66,17 @@ internal sealed partial class ShownVersions
 
     /// <summary>
     ///     The version of the aggregate keyed <paramref name="key" /> the page showed, asked by a handler of
-    ///     <paramref name="owner" /> on the page rooted at <paramref name="root" />; null when it never showed it.
+    ///     <paramref name="owner" /> on the page rooted at <paramref name="root" /> — <paramref name="then" />, when the
+    ///     handler answers a question asked over it — and null when it never showed it.
     /// </summary>
-    internal RowVersion? Shown(Component owner, Component? root, Type aggregate, Type? face, object key)
+    internal RowVersion? Shown(Component owner, Component? root, Type aggregate, Type? face, object key, ShownThen? then = null)
     {
         var handle = PageOf(owner);
         var queries = LiveQueries.Reading([aggregate]).Where(q => ReferenceEquals(PageOf(q.Owner), handle)).ToList();
         var parents = new Dictionary<Component, Component>(ReferenceEqualityComparer.Instance);
         root?.MapParents(parents);
 
-        var found = FromOwnerUp(owner, parents, queries, aggregate, face, key) ?? Latest(queries, null, aggregate, face, key);
+        var found = FromOwnerUp(owner, parents, queries, aggregate, face, key, then) ?? Latest(queries, null, aggregate, face, key, then);
         return WithOwnWrites(aggregate, key, found?.Version);
     }
 
@@ -141,11 +142,11 @@ internal sealed partial class ShownVersions
     // The handler's component, then each ancestor: the first that shows the aggregate answers, its latest read.
     private ShownNote? FromOwnerUp(
         Component owner, Dictionary<Component, Component> parents, List<ILiveQuery> queries, Type aggregate, Type? face,
-        object key)
+        object key, ShownThen? then)
     {
         for (Component? at = owner; at is not null; at = parents.GetValueOrDefault(at))
         {
-            if (Latest(queries, at, aggregate, face, key) is { } found)
+            if (Latest(queries, at, aggregate, face, key, then) is { } found)
             {
                 return found;
             }
@@ -156,7 +157,7 @@ internal sealed partial class ShownVersions
 
     // The latest the page — or only `of`, when given — shows of the aggregate: in its queries' rows, the loads their reads
     // made, and the loads its components made by hand.
-    private ShownNote? Latest(List<ILiveQuery> queries, Component? of, Type aggregate, Type? face, object key)
+    private ShownNote? Latest(List<ILiveQuery> queries, Component? of, Type aggregate, Type? face, object key, ShownThen? then)
     {
         ShownNote? latest = null;
         foreach (var query in queries)
@@ -167,31 +168,21 @@ internal sealed partial class ShownVersions
             }
 
             var projected = query.Reads is [var only] && only == aggregate;
-            if (ShownScan.Find(query.Shown, aggregate, face, key, projected) is { } version)
+            var drawn = then?.Of(query) ?? ShownThen.Drawn.By(query);
+            if (ShownScan.Find(drawn.Shown, aggregate, face, key, projected) is { } version)
             {
-                latest = Later(latest, new ShownNote(aggregate, key, version, query.ShownAt));
+                latest = Later(latest, new ShownNote(aggregate, key, version, drawn.At));
             }
 
-            foreach (var note in query.Notes ?? [])
+            foreach (var note in drawn.Notes ?? [])
             {
                 latest = note.Is(aggregate, key) ? Later(latest, note) : latest;
             }
         }
 
-        lock (_gate)
+        foreach (var (component, note) in NotesOf(aggregate, key, then))
         {
-            foreach (var (component, notes) in _notes)
-            {
-                if (of is not null && !ReferenceEquals(component, of))
-                {
-                    continue;
-                }
-
-                foreach (var note in notes)
-                {
-                    latest = note.Is(aggregate, key) ? Later(latest, note) : latest;
-                }
-            }
+            latest = of is null || ReferenceEquals(component, of) ? Later(latest, note) : latest;
         }
 
         return latest;

@@ -43,6 +43,9 @@ internal interface ILiveQuery
     /// <summary>When <see cref="Shown" /> arrived (<see cref="System.Diagnostics.Stopwatch.GetTimestamp" />).</summary>
     long ShownAt { get; }
 
+    /// <summary>What was drawn from it before <see cref="Shown" />; null when that is the first.</summary>
+    object? ShownBefore => null;
+
     /// <summary>The aggregates its last read loaded by hand — <c>UpdateRequest.Of(id)</c> in the lambda — at their versions.</summary>
     IReadOnlyList<Live.ShownNote>? Notes { get; }
 

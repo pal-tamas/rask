@@ -12,17 +12,19 @@ internal sealed partial class ShownVersions
     ///     What the page rooted at <paramref name="root" /> shows of the aggregate keyed <paramref name="key" /> to the reader
     ///     whose press <paramref name="owner" /> handles; null when it never showed it and none was handed over —
     ///     <paramref name="held" /> is the version of the aggregate the delete was handed, which the page may never have shown.
+    ///     A press that answers a question is judged by <paramref name="then" />, what the page showed as it was asked.
     /// </summary>
-    internal ShownToDelete? ToDelete(Component owner, Component? root, Type aggregate, Type? face, object key, RowVersion? held)
+    internal ShownToDelete? ToDelete(
+        Component owner, Component? root, Type aggregate, Type? face, object key, RowVersion? held, ShownThen? then = null)
     {
         var parents = new Dictionary<Component, Component>(ReferenceEqualityComparer.Instance);
         root?.MapParents(parents);
 
         var places = parents.Keys.OfType<IShownForm>().Select(form => form.Over(aggregate, key)).OfType<ShownPlace>().ToList();
-        var nearest = Nearest(owner, parents, aggregate, face, key);
+        var nearest = Nearest(owner, parents, aggregate, face, key, then);
         if (held is { } given && (nearest is null || given < nearest.Version))
         {
-            nearest = Loaded(aggregate, key, given) ?? ShownPlace.Of(given, read: null);
+            nearest = Loaded(aggregate, key, given, then) ?? ShownPlace.Of(given, read: null);
         }
 
         if (nearest is not null)
@@ -57,7 +59,8 @@ internal sealed partial class ShownVersions
 
     // The place whose component is the fewest steps up from the button, one on the way before one beside it, and of
     // several there the latest read. A component no longer drawn is on no way and comes last.
-    private ShownPlace? Nearest(Component owner, Dictionary<Component, Component> parents, Type aggregate, Type? face, object key)
+    private ShownPlace? Nearest(
+        Component owner, Dictionary<Component, Component> parents, Type aggregate, Type? face, object key, ShownThen? then)
     {
         var way = new Dictionary<Component, int>(ReferenceEqualityComparer.Instance);
         Component? at = owner;
@@ -66,7 +69,7 @@ internal sealed partial class ShownVersions
             at = parents.GetValueOrDefault(at);
         }
 
-        return Places(owner, aggregate, face, key)
+        return Places(owner, aggregate, face, key, then)
             .OrderBy(found => StepsUp(found.Component, way, parents))
             .ThenBy(found => way.ContainsKey(found.Component) ? 0 : 1)
             .ThenByDescending(static found => found.At)
@@ -87,19 +90,21 @@ internal sealed partial class ShownVersions
         return int.MaxValue;
     }
 
-    private List<(Component Component, long At, ShownPlace Place)> Places(Component owner, Type aggregate, Type? face, object key)
+    private List<(Component Component, long At, ShownPlace Place)> Places(
+        Component owner, Type aggregate, Type? face, object key, ShownThen? then)
     {
         List<(Component, long, ShownPlace)> places = [];
         var handle = PageOf(owner);
         foreach (var query in LiveQueries.Reading([aggregate]).Where(q => ReferenceEquals(PageOf(q.Owner), handle)))
         {
-            if (In(query, aggregate, face, key) is { } place)
+            var drawn = then?.Of(query) ?? ShownThen.Drawn.By(query);
+            if (In(query, drawn, aggregate, face, key) is { } place)
             {
-                places.Add((query.Owner, query.ShownAt, place));
+                places.Add((query.Owner, drawn.At, place));
             }
         }
 
-        foreach (var (component, note) in NotesOf(aggregate, key))
+        foreach (var (component, note) in NotesOf(aggregate, key, then))
         {
             // A form's own load is what it was filled with, before the reader typed: the form answers for it.
             if (component is not IShownForm form || form.Over(aggregate, key) is null)
@@ -111,17 +116,21 @@ internal sealed partial class ShownVersions
         return places;
     }
 
-    private ShownPlace? Loaded(Type aggregate, object key, RowVersion version) =>
-        NotesOf(aggregate, key).Where(found => found.Note.Version == version).Select(static found => ShownPlace.Of(found.Note.Version, found.Note.Read)).FirstOrDefault();
+    private ShownPlace? Loaded(Type aggregate, object key, RowVersion version, ShownThen? then) =>
+        NotesOf(aggregate, key, then).Where(found => found.Note.Version == version).Select(static found => ShownPlace.Of(found.Note.Version, found.Note.Read)).FirstOrDefault();
 
-    private List<(Component Component, ShownNote Note)> NotesOf(Type aggregate, object key)
+    private List<(Component Component, ShownNote Note)> NotesOf(Type aggregate, object key, ShownThen? then) =>
+        then?.NotesOf(aggregate, key) ?? AllNotes().FindAll(found => found.Note.Is(aggregate, key));
+
+    /// <summary>Every load the page's components made by hand, as they hold it now.</summary>
+    internal List<(Component Component, ShownNote Note)> AllNotes()
     {
         List<(Component, ShownNote)> found = [];
         lock (_gate)
         {
             foreach (var (component, notes) in _notes)
             {
-                found.AddRange(notes.Where(note => note.Is(aggregate, key)).Select(note => (component, note)));
+                found.AddRange(notes.Select(note => (component, note)));
             }
         }
 
@@ -129,18 +138,18 @@ internal sealed partial class ShownVersions
     }
 
     // What a query shows of it, read again to be compared: the request it drew, the row it drew, or what its lambda loaded.
-    private static ShownPlace? In(ILiveQuery query, Type aggregate, Type? face, object key)
+    private static ShownPlace? In(ILiveQuery query, ShownThen.Drawn then, Type aggregate, Type? face, object key)
     {
-        if (OfRequest(query, query.Shown, aggregate, key) is { } request)
+        if (OfRequest(query, then.Shown, aggregate, key) is { } request)
         {
             return request;
         }
 
         // A request is typed into, so what it holds now is not what was shown of the aggregate: what it was loaded from is.
         var projected = query.Reads is [var only] && only == aggregate;
-        if (query.Shown is IStoredFields || ShownScan.FindRow(query.Shown, aggregate, face, key, projected) is not { } drawn)
+        if (then.Shown is IStoredFields || ShownScan.FindRow(then.Shown, aggregate, face, key, projected) is not { } drawn)
         {
-            return NoteIn(query, aggregate, key) is { } loaded ? ShownPlace.Of(loaded.Version, loaded.Read) : null;
+            return NoteIn(then.Notes, aggregate, key) is { } loaded ? ShownPlace.Of(loaded.Version, loaded.Read) : null;
         }
 
         var shown = StoredFields.OfRow(drawn.Row, drawn.Whole);
@@ -161,7 +170,7 @@ internal sealed partial class ShownVersions
     internal static ShownPlace? OfRequest(ILiveQuery query, object? request, Type aggregate, object key)
     {
         if (request is not IStoredFields form || RequestReading.Of(request) is not { } reading || !Equals(reading.Key, key)
-            || NoteIn(query, aggregate, key) is null)
+            || NoteIn(query.Notes, aggregate, key) is null)
         {
             return null;
         }
@@ -187,8 +196,8 @@ internal sealed partial class ShownVersions
         RequestReading? Now() => query.Held is { } held ? RequestReading.Of(held) : null;
     }
 
-    private static ShownNote? NoteIn(ILiveQuery query, Type aggregate, object key) =>
-        query.Notes?.Where(note => note.Is(aggregate, key)).Select(static note => (ShownNote?)note).LastOrDefault();
+    private static ShownNote? NoteIn(IReadOnlyList<ShownNote>? notes, Type aggregate, object key) =>
+        notes?.Where(note => note.Is(aggregate, key)).Select(static note => (ShownNote?)note).LastOrDefault();
 
     // A read already on its way may have begun before the save it is asked about: it is waited for, and read once more.
     private static async Task ReadAgain(ILiveQuery query, Func<bool> isCurrent)
