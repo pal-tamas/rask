@@ -283,7 +283,7 @@ public sealed partial class RefusedTextPage(RefusedTextShown shown) : Component
         Ui.Input.Bind(fee).Id("fee").Label("Fee"),
         Ui.Input.Bind(crew).Id("crew").Label("Crew"),
         Ui.Input.Bind(code).Id("code").Label("Code"),
-        Button.Type(ButtonType.Submit).Id("save")["save"],
+        Button.Type(ButtonType.Submit).Id("save")["save"]
     ];
 
     /// <summary>A model of the page's own: the value objects as they are.</summary>
