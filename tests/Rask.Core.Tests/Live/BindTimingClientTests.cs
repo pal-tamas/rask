@@ -174,4 +174,42 @@ public sealed class BindTimingClientTests
         Assert.False(ownedByHost);
         Assert.Empty(afterNativeChange);
     }
+
+    [Fact]
+    public void A_field_left_by_a_press_says_nothing_while_the_button_is_held_and_goes_once_ahead_of_the_click()
+    {
+        var root = Run();
+
+        var whileHeld = Sent(root, "whileHeld");
+        var withTheClick = Sent(root, "withTheClick");
+
+        Assert.False(root.GetProperty("hostSendsWhileHeld").GetBoolean());
+        Assert.Empty(whileHeld);
+        Assert.Equal(["change:A"], withTheClick);
+    }
+
+    [Fact]
+    public void A_field_left_by_a_press_on_nothing_is_sent_once_as_the_button_comes_up()
+    {
+        var root = Run();
+
+        var asReleased = Sent(root, "asReleased");
+        var afterRelease = Sent(root, "afterRelease");
+        var once = Sent(root, "afterReleaseOnce");
+
+        Assert.Empty(asReleased);
+        Assert.Equal(["change:A"], afterRelease);
+        Assert.Equal(["change:A"], once);
+    }
+
+    [Fact]
+    public void A_value_the_presses_own_handler_was_sent_after_is_not_sent_again_as_the_field_is_left()
+    {
+        var root = Run();
+
+        var sent = Sent(root, "sentByThePress");
+
+        Assert.False(root.GetProperty("heardByThePress").GetBoolean());
+        Assert.Equal(["change:A"], sent);
+    }
 }

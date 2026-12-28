@@ -135,13 +135,14 @@ them until tagged releases begin.
   again; the app catches nothing. On no page (a job, an API call, a test's own call) it stays a `NotFound`.
 
 ### Changed
-- **A form over an entry's request asks as each field is left, and knows who may fill it in** (Rask.Core, Rask.Ui,
+- **`Form.Model(query)` and `Ui.Form` take every step of a plain form** (Rask.Core, Rask.Ui; 2026-12-28): `.Id`, `.Style`,
+  `.Data`, `.Attributes`, `.OnInvalidSubmit` and several `.Class` parts, and `Ui.Form` a question of the page's own:
+  `.ConfirmLeave("…")`.
+- **A form over an entry's request asks as each field is left, and knows who may fill it in** (Rask.Core,
   Rask.Batteries.Generators; 2026-12-28). A field typed into in `Form.Model(request)` or `Ui.Form.Model(…)` over a generated
   request commits as it is left, so what the entry would refuse is told there; `.Defer()` waits for the next action, and a form
-  over a model of the page's own waits as before. A member under an `[Authorize]` of its own is read-only to whom it does not
-  admit, and the form of an entry that does not admit the reader has every control disabled. `Form.Model(query)` and `Ui.Form`
-  take `.Id`, `.Style`, `.Data`, `.Attributes`, `.OnInvalidSubmit` and several `.Class` parts, and `Ui.Form` a question of the
-  page's own: `.ConfirmLeave("…")`.
+  over a model of the page's own waits as before. The form of an entry whose `[Authorize]` does not admit the reader is drawn
+  with every control disabled.
 - **BREAKING: an entry of the generated request takes the request, and nothing lists its members as parameters any more**
   (Rask.Batteries.Generators, Rask.Generators.CodeFixes; owner, 2026-12-27). For the `Create(CreateRequest r)` and
   `Update(UpdateRequest r)` openers Rask also wrote `X.Create(name, price, note: null)` and
@@ -1198,6 +1199,13 @@ them until tagged releases begin.
   `ConfirmLeaveLeave` read "Elveti a módosításokat?", "Mégse" and "Elvetés" now.
 
 ### Fixed
+- **A request's form shows a member the reader may not write as read-only, and money of one currency in that currency**
+  (Rask.Batteries.Generators; 2026-12-28). Only a `Form.For` was told of a member's own `[Authorize]` and of
+  `builder.Money(x => x.Total, Currency.EUR)`: over `X.UpdateRequest` the member could be typed into, and the save then kept
+  the stored value without a word, and the money offered every currency.
+- **A press on a button under the field it leaves is no longer lost** (Rask.Core; 2026-12-28). A field bound with `.Blur()`
+  was sent as the mouse went down; a refusal drawn before it came up moved the button from under the pointer, and the browser
+  made no click. The value goes with the click now, in one message, and a submit asks the rules once.
 - **`Form.Model(m).ConfirmLeave()` asks on a live page** (Rask.Core; TA, 2026-12-28). Given no words the question was set past the
   chain, so a live render took it for one left over and dropped it: the form asked nothing, and what was typed was lost.
   `.ConfirmLeave("…")` always asked. A form over a query and `Form.For` take `.ConfirmLeave()` too, and `Ui.Form` asks unless told

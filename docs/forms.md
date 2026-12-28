@@ -144,13 +144,15 @@ filter. A control you only read in the submit handler needs nothing.
   waits for the answers.
 - **`AfterBind`** runs when the value is written — with the action for a control that waits.
 
-**In a form over an operation the default is `.Blur()`.** A field typed into under
-[`Form.For(Note.Rename, id)`](#a-form-over-an-operation) — `Ui.Field`, `Ui.Input`, `Ui.Textarea`, `Ui.Phone`,
+**In a form over an entry's request, and over an operation, the default is `.Blur()`.** A field typed into under
+[`Form.Model(request)` or `Ui.Form.Model(…)`](#an-entrys-request-and-uiformmodel) and [`Form.For(Note.Rename, id)`](#a-form-over-an-operation) — `Ui.Field`, `Ui.Input`, `Ui.Textarea`, `Ui.Phone`,
 `Ui.Composer`, Core's `Input` and `Textarea`, in an aggregate's editor or not — that names no step commits as the
 reader leaves it, so the operation's dry run tells what the save would refuse right then, not with the next click.
 A step it does name wins: `.Live()` and `.Debounce(…)` as above, and `.Defer()` — Livewire's old
-`wire:model.defer` — to wait for the next action all the same (a field asked of the database, say). A hand form,
-`Form.Model(m)`, keeps waiting; a control that is chosen rather than typed into waits in both.
+`wire:model.defer` — to wait for the next action all the same (a field asked of the database, say). A form over a
+model of your own keeps waiting; a control that is chosen rather than typed into waits in both. A field left by pressing
+the mouse on something says nothing while the button is held: its value goes with the click, in one message, so a refusal
+drawn under it never moves what is being pressed.
 
 ```csharp
 Form.For(Note.Rename, id)[f => [
@@ -1130,6 +1132,9 @@ the form asks the same rules, at the same moments:
   value object made through its rules (a `Text`'s length, a `Number`'s range and scale, an `Email`'s format, a
   `DateRange` whose end comes before its start — under the second — and a `Rules()` of its own), each required
   parameter, and the aggregate's own rules. An update's request is tried on the stored aggregate it was read off with `Of`.
+- **Who may.** For a user the entry's `[Authorize]` does not admit the form is drawn with every control disabled, the
+  submit among them; a member under an `[Authorize]` of its own is read-only to whom that one does not admit, and a save
+  keeps what is stored of it.
 - **Its controls are told the same rules** up front: `maxlength`, `min`/`max`/`step`, `type="email"`/`tel`/`url`,
   `autocomplete`, the required mark — and a required number or id starts empty.
 - **Rules written for the request itself** — the request is `partial`, so it can implement `IRules` — run as a field
