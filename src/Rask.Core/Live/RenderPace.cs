@@ -213,11 +213,12 @@ internal sealed class RenderPace(TimeProvider clock)
         return Turn.AfterAPause;
     }
 
-    // Whether the row has gone on so long that the page is left as it stands. Said once, until an event comes.
+    // Whether the row has gone on so long that the page is left as it stands. Once it is, it stays so until something
+    // outside asks (AskedFromOutside), and is said once.
     private bool Stops(int renders, string? sessionId, out string? report)
     {
         report = null;
-        if (renders - _from < Most)
+        if (!_stopped && renders - _from < Most)
         {
             return false;
         }
