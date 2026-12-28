@@ -163,42 +163,42 @@ public sealed class QuayDomainContext(DbContextOptions<QuayDomainContext> option
 /// </summary>
 public sealed partial class BerthEveryKeyFormApp : Component
 {
+    private readonly Berth.CreateRequest _model = new();
     private int _saves;
 
     protected override Component? Render() =>
-        Form.For(Berth.Create).OnSaved(Saved)[f =>
-        [
+        Form.Model(_model).OnSubmit(Save)[
             Markup.P[$"saves={_saves}"],
-            Input.Bind(() => f.Name).Debounce(TimeSpan.Zero).Id("name"),
-            Validation.Message.Template(messages => Markup.P.Class("name-error")[string.Join(" + ", messages)]).For(() => f.Name),
-            Button["save"],
-        ]];
+            Input.Bind(() => _model.Name).Debounce(TimeSpan.Zero).Id("name"),
+            Validation.Message.Template(messages => Markup.P.Class("name-error")[string.Join(" + ", messages)]).For(() => _model.Name),
+            Button["save"]
+        ];
 
-    private Task Saved()
+    private async Task Save(Berth.CreateRequest request)
     {
+        await Berth.Create(request);
         _saves++;
-        return Task.CompletedTask;
     }
 }
 
-/// <summary>A form over the aggregate's GENERATED Create: a bound field, no rule written, nothing but the save.</summary>
+/// <summary>A form over the aggregate's GENERATED CreateRequest: a bound field, no rule written, nothing but the save.</summary>
 public sealed partial class BerthFormApp : Component
 {
+    private readonly Berth.CreateRequest _model = new();
     private int _saves;
 
     protected override Component? Render() =>
-        Form.For(Berth.Create).OnSaved(Saved)[f =>
-        [
+        Form.Model(_model).OnSubmit(Save)[
             Markup.P[$"saves={_saves}"],
-            Input.Bind(() => f.Name).Id("name"),
-            Validation.Message.Template(messages => Markup.P.Class("name-error")[string.Join(" + ", messages)]).For(() => f.Name),
-            Button["save"],
-        ]];
+            Input.Bind(() => _model.Name).Id("name"),
+            Validation.Message.Template(messages => Markup.P.Class("name-error")[string.Join(" + ", messages)]).For(() => _model.Name),
+            Button["save"]
+        ];
 
-    private Task Saved()
+    private async Task Save(Berth.CreateRequest request)
     {
+        await Berth.Create(request);
         _saves++;
-        return Task.CompletedTask;
     }
 }
 
@@ -223,50 +223,53 @@ public sealed partial class BerthDraftFormApp : Component
 /// <summary>A create form that starts blank: a weight nobody has typed yet, and nothing validating it.</summary>
 public sealed partial class TrailerFormApp : Component
 {
+    private readonly Trailer.CreateRequest _model = new() { Plate = "ABC-123" };
     private int _saves;
 
     protected override Component? Render() =>
-        Form.For(Trailer.Create).Starting(m => m.Plate = "ABC-123").OnSaved(Saved)[f =>
-        [
+        Form.Model(_model).OnSubmit(Save)[
             Markup.P[$"saves={_saves}"],
-            Input.Bind(() => f.Weight).Id("weight"),
-            Validation.Message.Template(messages => Markup.P.Class("weight-error")[string.Join(" + ", messages)]).For(() => f.Weight),
-            Input.Bind(() => f.Axles).Id("axles"),
-            Validation.Message.Template(messages => Markup.P.Class("axles-error")[string.Join(" + ", messages)]).For(() => f.Axles),
-            Button["save"],
-        ]];
+            Input.Bind(() => _model.Weight).Id("weight"),
+            Validation.Message.Template(messages => Markup.P.Class("weight-error")[string.Join(" + ", messages)]).For(() => _model.Weight),
+            Input.Bind(() => _model.Axles).Id("axles"),
+            Validation.Message.Template(messages => Markup.P.Class("axles-error")[string.Join(" + ", messages)]).For(() => _model.Axles),
+            Button["save"]
+        ];
 
-    private Task Saved()
+    private async Task Save(Trailer.CreateRequest request)
     {
+        await Trailer.Create(request);
         _saves++;
-        return Task.CompletedTask;
     }
 }
 
 /// <summary>The same form with a rule of its own written on the field.</summary>
 public sealed partial class BerthWrittenRuleFormApp : Component
 {
+    private readonly Berth.CreateRequest _model = new();
+
     public const string NoDigits = "A berth's name has no digits.";
 
     protected override Component? Render() =>
-        Form.For(Berth.Create)[f =>
-        [
-            Input.Bind(() => f.Name).Validate(name => name is not null && name.Any(char.IsDigit) ? [NoDigits] : []).Id("name"),
-            Validation.Message.Template(messages => Markup.P.Class("name-error")[string.Join(" + ", messages)]).For(() => f.Name),
-            Button["save"],
-        ]];
+        Form.Model(_model).OnSubmit(_ => Task.CompletedTask)[
+            Input.Bind(() => _model.Name).Validate(name => name is not null && name.Any(char.IsDigit) ? [NoDigits] : []).Id("name"),
+            Validation.Message.Template(messages => Markup.P.Class("name-error")[string.Join(" + ", messages)]).For(() => _model.Name),
+            Button["save"]
+        ];
 }
 
-/// <summary>An edit form: the generated Update's form, filled from the row it will save over.</summary>
+/// <summary>An edit form: over the generated UpdateRequest, read off the row it will save over.</summary>
 public sealed partial class BerthEditFormApp : Component
 {
     public const int Edited = 1;
 
+    private Query<Berth.UpdateRequest> Model => Query(() => Berth.UpdateRequest.Of(Edited));
+
     protected override Component? Render() =>
-        Form.For(Berth.Update, Edited).Missing(Markup.P["no such berth"])[f =>
+        Form.Model(Model).OnSubmit(r => Berth.Update(Edited, r)).Failed(_ => Markup.P["no such berth"])[r =>
         [
-            Input.Bind(() => f.Name).Id("name"),
-            Validation.Message.Template(messages => Markup.P.Class("name-error")[string.Join(" + ", messages)]).For(() => f.Name),
+            Input.Bind(() => r.Name).Id("name"),
+            Validation.Message.Template(messages => Markup.P.Class("name-error")[string.Join(" + ", messages)]).For(() => r.Name),
             Button["save"],
         ]];
 }
@@ -313,7 +316,7 @@ public sealed partial class FormAutomaticRulesTests : IDisposable
         var breaksTheValueObjects = await CommitAsync(ws, breaksBoth, "name", "A");
         var fine = await CommitAsync(ws, breaksTheValueObjects, "name", "Pier seven");
 
-        // Over an operation the step written on the field is the form's own, asked before the operation is tried.
+        // The step written on the field is the form's own, asked before the entry is tried.
         Assert.Equal(Shown(BerthWrittenRuleFormApp.NoDigits), NameError().Match(breaksBoth).Groups[1].Value);
         Assert.Equal(Shown(BerthName.TooShort), NameError().Match(breaksTheValueObjects).Groups[1].Value);
         Assert.DoesNotContain("name-error", fine, StringComparison.Ordinal);

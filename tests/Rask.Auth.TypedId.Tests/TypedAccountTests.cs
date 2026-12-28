@@ -80,7 +80,7 @@ public sealed class TypedAccountTests
         await using var harness = await OwnedAsync("admin@rask.test");
         await harness.AddTenantAsync("Acme");
 
-        var made = await AsAdminAsync(harness, tenant: null, () => User.Create("second@rask.test", Password, Cancel));
+        var made = await AsAdminAsync(harness, tenant: null, () => User.Create(new() { Name = "second@rask.test", Password = Password }, Cancel));
 
         var stored = await harness.UserAsync("second@rask.test");
         Assert.Equal(made.Id, stored.Id);
@@ -94,8 +94,8 @@ public sealed class TypedAccountTests
         await using var harness = await OwnedAsync("admin@rask.test");
         var acme = await harness.AddTenantAsync("Acme");
         var globex = await harness.AddTenantAsync("Globex");
-        await AsAdminAsync(harness, acme, () => User.Create("kovacs@rask.test", Password, Cancel));
-        await AsAdminAsync(harness, globex, () => User.Create("nagy@rask.test", Password, Cancel));
+        await AsAdminAsync(harness, acme, () => User.Create(new() { Name = "kovacs@rask.test", Password = Password }, Cancel));
+        await AsAdminAsync(harness, globex, () => User.Create(new() { Name = "nagy@rask.test", Password = Password }, Cancel));
         var admin = (await harness.UserAsync("admin@rask.test")).Id;
         using var read = harness.BindReadFaces();
 

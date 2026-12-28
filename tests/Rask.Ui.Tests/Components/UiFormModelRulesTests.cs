@@ -11,7 +11,7 @@ using static Rask.Markup;
 ///     <c>IRules</c> on an entry's generated request given rules of its own (<c>Crew.CreateRequest</c>). Each problem lands under the bound member, as a field
 ///     is committed and on submit (commit is covered over Core's Form.Model in ModelRulesFormTests); a refused request is never stored, and the entry's own overload refuses it too.
 /// </summary>
-[Collection(AggregateEditorCollection.Name)]
+[Collection(CrewCollection.Name)]
 public sealed class UiFormModelRulesTests : IDisposable
 {
     private const string Create = "/ui-flyout/crew/create";

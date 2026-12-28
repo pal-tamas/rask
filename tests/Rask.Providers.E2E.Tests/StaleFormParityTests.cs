@@ -114,9 +114,8 @@ public sealed class FormPalletDbContext(DbContextOptions<FormPalletDbContext> op
 }
 
 /// <summary>
-///     A generated form (<c>Form.For(X.Change, id)</c>), and a form of the page's own over the entry's request
-///     (<c>Form.Model(query).OnSubmit(r =&gt; X.Change(id, r))</c>), submitted after its aggregate was saved elsewhere, on every
-///     provider: saved at once when nothing it shows changed, refused once — nothing overwritten, nothing typed lost —
+///     A form over an entry's request (<c>Form.Model(query).OnSubmit(r =&gt; X.Change(id, r))</c>), submitted after its
+///     aggregate was saved elsewhere, on every provider: saved at once when nothing it shows changed, refused once — nothing overwritten, nothing typed lost —
 ///     when something did.
 /// </summary>
 public abstract class StaleFormParityTests(ProviderLeg leg) : ParityTests<FormPalletDbContext>(leg)
@@ -124,104 +123,6 @@ public abstract class StaleFormParityTests(ProviderLeg leg) : ParityTests<FormPa
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(10);
 
     private protected override FormPalletDbContext Open() => Leg.Open<FormPalletDbContext>(o => new FormPalletDbContext(o));
-
-    [Fact]
-    public async Task A_form_is_saved_on_the_first_press_when_only_what_it_never_shows_was_written_meanwhile()
-    {
-        RequireServer();
-        using var toasts = Toast.Fake();
-
-        var stored = await OnTheSurface(async () =>
-        {
-            var id = await Made();
-            var page = await Opened(id);
-            await FormPallet.Sweep(id, Ct);
-            await FormPallet.Scan(id, Ct);
-
-            await page.On("#label").Change("Mine");
-            await page.On("form").Submit();
-
-            return await FormPallet.Find(id, Ct);
-        });
-
-        Assert.Equal(("Mine", 10, 1, 4), (stored.Label, stored.Weight, stored.Sweeps, stored.Version.Value));
-        Assert.Equal(("Bottom", 1), (Assert.Single(stored.Layers).Label, stored.Layers[0].Scans));
-        toasts.Shown(ShownWrites.Message).Never();
-        toasts.Shown(StaleWrite.Message).Never();
-        toasts.Shown("Pallet saved.").Once();
-    }
-
-    [Fact]
-    public async Task What_somebody_else_saved_in_a_field_the_form_shows_is_not_overwritten_by_the_first_press_and_is_by_the_second()
-    {
-        RequireServer();
-        using var toasts = Toast.Fake();
-
-        var (afterTheFirst, typed, afterTheSecond) = await OnTheSurface(async () =>
-        {
-            var id = await Made();
-            var page = await Opened(id);
-            await Changed(id, label: "Theirs", layer: "Bottom");
-
-            await page.On("#label").Change("Mine");
-            await page.On("form").Submit();
-            var first = (await FormPallet.Find(id, Ct)).Label;
-            var kept = page.Find("#label").Attribute("value");
-            toasts.Shown("Pallet saved.").Never();
-            await page.On("form").Submit();
-
-            return (first, kept, (await FormPallet.Find(id, Ct)).Label);
-        });
-
-        Assert.Equal(("Theirs", "Mine", "Mine"), (afterTheFirst, typed, afterTheSecond));
-        toasts.Shown(ShownWrites.Message).Once();
-        toasts.Shown("Pallet saved.").Once();
-    }
-
-    [Fact]
-    public async Task A_row_somebody_else_changed_is_not_overwritten_by_a_press_that_changed_another_field()
-    {
-        RequireServer();
-        using var toasts = Toast.Fake();
-
-        var stored = await OnTheSurface(async () =>
-        {
-            var id = await Made();
-            var page = await Opened(id);
-            await Changed(id, label: "A", layer: "Theirs");
-
-            await page.On("#label").Change("Mine");
-            await page.On("form").Submit();
-
-            return await FormPallet.Find(id, Ct);
-        });
-
-        Assert.Equal(("A", "Theirs"), (stored.Label, Assert.Single(stored.Layers).Label));
-        toasts.Shown(ShownWrites.Message).Once();
-    }
-
-    [Fact]
-    public async Task A_pallet_somebody_else_handed_over_is_not_handed_back_unsaid_by_a_form_started_with_who_gets_it()
-    {
-        RequireServer();
-        using var toasts = Toast.Fake();
-
-        var (afterTheFirst, afterTheSecond) = await OnTheSurface(async () =>
-        {
-            var id = await Made();
-            var page = await Opened(new HandOverPage(id));
-            await FormPallet.HandOver(id, "them", Ct);
-
-            await page.On("form").Submit();
-            var first = (await FormPallet.Find(id, Ct)).Holder;
-            await page.On("form").Submit();
-
-            return (first, (await FormPallet.Find(id, Ct)).Holder);
-        });
-
-        Assert.Equal(("them", "us"), (afterTheFirst, afterTheSecond));
-        toasts.Shown(ShownWrites.Message).Once();
-    }
 
     [Fact]
     public async Task A_pallet_somebody_else_handed_over_is_not_handed_back_unsaid_by_a_request_the_page_set_who_gets_it_on()
@@ -246,10 +147,8 @@ public abstract class StaleFormParityTests(ProviderLeg leg) : ParityTests<FormPa
         toasts.Shown(ShownWrites.Message).Once();
     }
 
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task A_pallet_somebody_else_handed_over_is_not_deleted_unsaid_beside_a_form_that_shows_another_holder(bool request)
+    [Fact]
+    public async Task A_pallet_somebody_else_handed_over_is_not_deleted_unsaid_beside_a_form_that_shows_another_holder()
     {
         RequireServer();
         using var toasts = Toast.Fake();
@@ -257,7 +156,7 @@ public abstract class StaleFormParityTests(ProviderLeg leg) : ParityTests<FormPa
         var (afterTheFirst, afterTheSecond) = await OnTheSurface(async () =>
         {
             var id = await Made();
-            var page = await Opened(request ? new HandOverRequestPage(id) : new HandOverPage(id));
+            var page = await Opened(new HandOverRequestPage(id));
             await FormPallet.HandOver(id, "them", Ct);
 
             await page.Click("Delete");
@@ -270,77 +169,6 @@ public abstract class StaleFormParityTests(ProviderLeg leg) : ParityTests<FormPa
         Assert.Equal("them", afterTheFirst);
         Assert.Null(afterTheSecond);
         toasts.Shown(ShownWrites.Message).Once();
-    }
-
-    [Fact]
-    public async Task A_form_whose_row_was_deleted_meanwhile_says_so_at_every_press_and_saves_nothing()
-    {
-        RequireServer();
-        using var toasts = Toast.Fake();
-
-        var stored = await OnTheSurface(async () =>
-        {
-            var id = await Made();
-            var page = await Opened(id);
-            await FormPallet.Delete(id, Ct);
-
-            await page.On("#label").Change("Mine");
-            await page.On("form").Submit();
-            await page.On("form").Submit();
-
-            return await FormPallet.FindOrDefault(id, Ct);
-        });
-
-        Assert.Null(stored);
-        Assert.Equal(2, toasts.Shown(ShownWrites.DeletedMeanwhileMessage).Count);
-        toasts.Shown("Pallet saved.").Never();
-    }
-
-    [Fact]
-    public async Task A_delete_beside_the_form_of_a_pallet_somebody_changed_meanwhile_is_refused_once_and_then_deletes_it()
-    {
-        RequireServer();
-        using var toasts = Toast.Fake();
-
-        var (afterTheFirst, afterTheSecond) = await OnTheSurface(async () =>
-        {
-            var id = await Made();
-            var page = await Opened(id);
-            await Changed(id, label: "Theirs", layer: "Bottom");
-
-            await page.Click("Delete");
-            var first = (await FormPallet.FindOrDefault(id, Ct))?.Label;
-            await page.Click("Delete");
-
-            return (first, await FormPallet.FindOrDefault(id, Ct));
-        });
-
-        Assert.Equal("Theirs", afterTheFirst);
-        Assert.Null(afterTheSecond);
-        toasts.Shown(ShownWrites.Message).Once();
-    }
-
-    [Fact]
-    public async Task A_delete_beside_the_form_of_a_pallet_only_a_job_wrote_meanwhile_deletes_it_on_the_first_press()
-    {
-        RequireServer();
-        using var toasts = Toast.Fake();
-
-        var stored = await OnTheSurface(async () =>
-        {
-            var id = await Made();
-            var page = await Opened(id);
-            await FormPallet.Sweep(id, Ct);
-            await FormPallet.Scan(id, Ct);
-
-            await page.On("#label").Change("Mine");
-            await page.Click("Delete");
-
-            return await FormPallet.FindOrDefault(id, Ct);
-        });
-
-        Assert.Null(stored);
-        toasts.Shown(ShownWrites.Message).Never();
     }
 
     [Fact]
@@ -608,7 +436,7 @@ public abstract class StaleFormParityTests(ProviderLeg leg) : ParityTests<FormPa
         await FormPallet.Change(id, label, pallet.Weight, [new FormPalletLayerSpec(pallet.Layers[0].Id, layer)], Ct);
     }
 
-    private static Task<Rendered> Opened(int id) => Opened(new PalletPage(id));
+    private static Task<Rendered> Opened(int id) => Opened(new PalletRequestPage(id));
 
     // The form once it has read its pallet, as a live session draws it once the read lands.
     private protected static async Task<Rendered> Opened(Component form)
@@ -625,28 +453,7 @@ public abstract class StaleFormParityTests(ProviderLeg leg) : ParityTests<FormPa
         return page;
     }
 
-    private sealed class PalletPage(int id) : Component
-    {
-        protected override Component? Render() =>
-            Form.For(FormPallet.Change, id).Saved("Pallet saved.")[f => [
-                Input.Bind(() => f.Label).Id("label"),
-                Button["Save"],
-                Button.Type(ButtonType.Button).OnClick(() => FormPallet.Delete(id))["Delete"],
-            ]];
-    }
-
-    // A form whose one field is started by the page, as it cannot be read off the pallet.
-    private sealed class HandOverPage(int id) : Component
-    {
-        protected override Component? Render() =>
-            Form.For(FormPallet.HandOver, id).Starting(f => f.To = "us")[f => [
-                Input.Bind(() => f.To).Id("label"),
-                Button["Save"],
-                Button.Type(ButtonType.Button).OnClick(() => FormPallet.Delete(id))["Delete"],
-            ]];
-    }
-
-    // The same over the step's request, set by the page once it is read.
+    // A form whose one field is started by the page, as it cannot be read off the pallet: set on the request once it is read.
     private sealed class HandOverRequestPage(int id) : Component
     {
         private Query<FormPallet.HandOverRequest> Model => Query(() => Started());
@@ -671,9 +478,11 @@ public abstract class StaleFormParityTests(ProviderLeg leg) : ParityTests<FormPa
     {
         private Query<FormPallet?> Listed => Query(() => FormPallet.FindOrDefault(id));
 
+        private Query<FormPallet.ChangeRequest> Model => Query(() => FormPallet.ChangeRequest.Of(id));
+
         protected override Component? Render() => Div[
             P.Id("listed")[Listed.Data?.Label ?? "none"],
-            Form.For(FormPallet.Change, id)[f => [Input.Bind(() => f.Label).Id("label"), Button["Save"]]],
+            Form.Model(Model).OnSubmit(r => FormPallet.Change(id, r))[r => [Input.Bind(() => r.Label).Id("label"), Button["Save"]]],
             Button.Type(ButtonType.Button).OnClick(() => FormPallet.Delete(id))["Delete"]
         ];
     }

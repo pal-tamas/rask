@@ -68,12 +68,11 @@ public class CreateManyGeneratorTests
     }
 
     [Fact]
-    public void The_request_and_a_draft_side_by_side_each_take_many_of_their_own_and_a_form_takes_the_single_one()
+    public void The_request_and_a_draft_side_by_side_each_take_many_of_their_own()
     {
         var run = Run("""
             public static Task<Truck> Create(CreateRequest r) => Create<Truck>(r);
             public static Task<Truck> Create(FromFile r) => Create<Truck>(r);
-            public static object Open(Rask.Core.RaskSeed_Form form) => form.For(Truck.Create);
             """, """
             IReadOnlyList<Truck> requested = await Truck.Create(new List<Truck.CreateRequest> { new() { Plate = "a" } });
             IReadOnlyList<Truck> loaded = await Truck.Create(new List<Truck.FromFile>());

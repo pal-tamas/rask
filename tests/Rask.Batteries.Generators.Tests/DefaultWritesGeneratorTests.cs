@@ -99,26 +99,10 @@ public class DefaultWritesGeneratorTests
     }
 
     [Fact]
-    public void A_form_hands_the_entry_a_request_its_fields_are_copied_into()
-    {
-        var run = Run(Fleet);
-
-        var forms = run.GeneratedSource("Fleet.Truck.OperationForms");
-
-        Assert.Empty(run.GeneratedCompileErrors());
-        Assert.Contains("global::System.Func<global::Fleet.Truck.CreateRequest, global::System.Threading.CancellationToken, global::System.Threading.Tasks.Task<global::Fleet.Truck>> operation)", forms, StringComparison.Ordinal);
-        Assert.Contains("global::System.Func<global::System.Guid, global::Fleet.Truck.UpdateRequest, global::System.Threading.CancellationToken, global::System.Threading.Tasks.Task<global::Fleet.Truck>> operation, global::System.Guid id)", forms, StringComparison.Ordinal);
-        Assert.Contains("async (input, cancellationToken) => await operation(CreateRequested(input), cancellationToken),", forms, StringComparison.Ordinal);
-        Assert.Contains("async (input, cancellationToken) => await operation(input.Id, UpdateRequested(input), cancellationToken),", forms, StringComparison.Ordinal);
-        Assert.Contains("private static global::Fleet.Truck.UpdateRequest UpdateRequested(TruckInput input) => new() { Version = input.Version, Plate = input.Plate, __Axles = input.Axles, __set_Axles = true, Note = input.Note,", forms, StringComparison.Ordinal);
-        Assert.Contains("static __row => new global::Fleet.Truck.CreateRequest.WheelsRow { __Pressure = __row.Pressure, Brand = __row.Brand, Id = __row.Id }", forms, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void An_opener_of_another_name_is_the_entry_and_what_a_form_is_made_of()
+    public void An_opener_of_another_name_is_the_entry()
     {
         var run = Run(Fleet.Replace("Task<Truck> Create(CreateRequest", "Task<Truck> Launch(CreateRequest", StringComparison.Ordinal) +
-                      Page("await Truck.Launch(new() { Plate = \"ABC\", Axles = 3 }, ct); default(Rask.Core.RaskSeed_Form).For(Truck.Launch);"));
+                      Page("await Truck.Launch(new() { Plate = \"ABC\", Axles = 3 }, ct);"));
 
         var generated = run.GeneratedSource("Fleet.Truck.Operations");
 
@@ -384,20 +368,20 @@ public class DefaultWritesGeneratorTests
     }
 
     [Fact]
-    public void A_form_over_the_mapped_Create_and_Update_is_made_from_their_parameters_and_compiles()
+    public void The_requests_of_the_mapped_Create_and_Update_are_made_from_their_members_and_compile()
     {
         var run = Run(Fleet);
 
         var forms = run.GeneratedSource("Fleet.Truck.OperationForms");
 
         Assert.Empty(run.GeneratedCompileErrors());
-        Assert.Contains("public sealed class TruckInput", forms, StringComparison.Ordinal);
-        Assert.Contains("public global::System.Collections.Generic.List<WheelsRow> Wheels { get; set; } = [];", forms, StringComparison.Ordinal);
+        Assert.Contains("public sealed partial class UpdateRequest", forms, StringComparison.Ordinal);
+        Assert.Contains("public global::System.Collections.Generic.List<WheelsRow> Wheels { get; set", forms, StringComparison.Ordinal);
         Assert.Contains("Depot = (global::System.Guid?)aggregate.Depot?.Key", forms, StringComparison.Ordinal);
     }
 
     [Fact]
-    public void An_internal_aggregate_keyed_by_a_typed_id_gets_entries_and_a_form_no_more_public_than_itself()
+    public void An_internal_aggregate_keyed_by_a_typed_id_gets_entries_and_a_request_no_more_public_than_itself()
     {
         var run = Run("""
             using System;
@@ -420,7 +404,7 @@ public class DefaultWritesGeneratorTests
 
         Assert.Empty(run.GeneratedCompileErrors());
         Assert.Contains("internal static class BinOperationForms", forms, StringComparison.Ordinal);
-        Assert.Contains("internal sealed class BinCreateInput", forms, StringComparison.Ordinal);
+        Assert.Contains("public sealed partial class CreateRequest", forms, StringComparison.Ordinal);
         Assert.Contains("new global::Fleet.BinId(global::Rask.Uuid.Create())", run.GeneratedSource("Fleet.Bin.Operations"), StringComparison.Ordinal);
     }
 

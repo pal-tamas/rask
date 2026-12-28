@@ -171,6 +171,8 @@ public sealed partial class DeletedTugPage(TugShown shown) : Component
     private string _saved = "";
     private bool _deleted;
 
+    private Query<Tug.RenameRequest> Model => Query(() => Tug.RenameRequest.Of(shown.Id));
+
     protected override Component? HeadAssets => Markup.Title["deleted elsewhere"];
 
     protected override string? HtmlLang => "en";
@@ -182,8 +184,8 @@ public sealed partial class DeletedTugPage(TugShown shown) : Component
         P.Id("deleted")[_deleted ? "deleted" : ""],
         _deleted
             ? null
-            : Form.For(Tug.Rename, shown.Id).OnSaved(Saved)[f => [
-                Ui.Input.Bind(() => f.Name).Label("Name").Id("name"),
+            : Ui.Form.Model(Model).OnSubmit(Save)[r => [
+                Ui.Input.Bind(() => r.Name).Label("Name").Id("name"),
                 Button.Type(ButtonType.Submit).Id("save")["save"],
                 Ui.Button.Danger.Id("delete").OnClick(Delete).Confirm("Delete the tug?")["Delete"]
             ]],
@@ -191,10 +193,10 @@ public sealed partial class DeletedTugPage(TugShown shown) : Component
         Ui.Toast
     ];
 
-    private Task Saved()
+    private async Task Save(Tug.RenameRequest request)
     {
+        await Tug.Rename(shown.Id, request);
         _saved = "saved";
-        return Task.CompletedTask;
     }
 
     private async Task Delete()

@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Rask.Core;
 using Rask.Core.Routing;
 using Rask.Data;
+using Rask.Wire;
 using Rendered = Rask.Testing.Rendered;
 
 namespace Rask.UiTests.Components;
@@ -50,6 +51,8 @@ public sealed partial class FlyoutCrewUpdate : Component
     /// <summary>The crew member's id.</summary>
     public int Id { get; set; }
 
+    private IReadOnlyList<FieldFailure> _refused = [];
+
     private Query<Crew.UpdateRequest> Model => Query(() => Crew.UpdateRequest.Of(Id));
 
     /// <inheritdoc />
@@ -59,15 +62,30 @@ public sealed partial class FlyoutCrewUpdate : Component
                 Ui.Heading.Level(2)[$"Edit {r.Name}"],
                 Ui.Input.Bind(() => r.Name).Label("Name").Id("name"),
                 Ui.Button.Submit["Save"]
-            ]]
+            ]],
+            P.Id("delete-refused")[string.Join(" ", _refused.Select(static failure => failure.Message))],
+            Button.Id("delete").OnClick(Delete)["Delete"]
         ];
+
+    // As an app writes the delete beside a record's form: what would refuse it is said before anything is asked.
+    private async Task Delete()
+    {
+        _refused = await Crew.DryRunDelete(Id);
+        if (_refused.Count > 0 || !await Ui.Confirm.Ask("Delete the crew member?"))
+        {
+            return;
+        }
+
+        await Crew.Delete(Id);
+        Routes.FlyoutCrewPage().AsLeft().Go().Replacing();
+    }
 }
 
 /// <summary>
 ///     An entry's form in a flyout over its list, at an address named after the entry: the list drawn under it with its
 ///     query, reopened by its address, and gone back to on a close or a submit the entry took.
 /// </summary>
-[Collection(AggregateEditorCollection.Name)]
+[Collection(CrewCollection.Name)]
 public sealed class FlyoutTests : IDisposable
 {
     private const string List = "/ui-flyout/crew";
@@ -158,6 +176,115 @@ public sealed class FlyoutTests : IDisposable
         Assert.Empty(await database.Context.Set<Crew>().ToListAsync(TestContext.Current.CancellationToken));
     }
 
+    [Fact]
+    public async Task A_delete_the_aggregates_rules_refuse_says_why_and_deletes_nothing()
+    {
+        await using var database = await StartAsync();
+        using var services = SayingYes.Services();
+        var captain = await CrewAsync(Crew.Captain);
+        var page = Rendered.Visit($"{List}/{captain}/update", services);
+
+        await page.On("#delete").Click();
+
+        Assert.Equal(Crew.CaptainStays, page.TextOf("#delete-refused"));
+        Assert.Equal([Crew.Captain], await NamesAsync(database));
+    }
+
+    [Fact]
+    public async Task A_delete_of_a_record_somebody_renamed_meanwhile_is_told_once_with_the_form_open_and_the_second_press_deletes_it()
+    {
+        await using var database = await StartAsync();
+        using var toasts = Toast.Fake();
+        using var services = SayingYes.Services();
+        var ada = await CrewAsync("Ada");
+        var page = Rendered.Visit($"{List}/{ada}/update?q=ada", services);
+        await RenamedElsewhereAsync(ada, "Grace");
+
+        await page.On("#delete").Click();
+        var (stored, open) = (await NamesAsync(database), page.Exists("#name"));
+        await page.On("#delete").Click();
+
+        Assert.Equal(["Grace"], stored);
+        Assert.True(open);
+        toasts.Shown(ChangedMeanwhile).Once();
+        Assert.Empty(await NamesAsync(database));
+        Assert.Equal(List + "?q=ada", page.TextOf("#at"));
+    }
+
+    [Fact]
+    public async Task A_delete_of_a_record_whose_fields_stand_as_the_form_shows_them_deletes_it_on_the_first_press()
+    {
+        await using var database = await StartAsync();
+        using var toasts = Toast.Fake();
+        using var services = SayingYes.Services();
+        var ada = await CrewAsync("Ada");
+        var page = Rendered.Visit($"{List}/{ada}/update", services);
+        await RenamedElsewhereAsync(ada, "Grace");
+        await RenamedElsewhereAsync(ada, "Ada");
+
+        await page.On("#delete").Click();
+
+        Assert.Empty(await NamesAsync(database));
+        toasts.Shown(ChangedMeanwhile).Never();
+    }
+
+    [Fact]
+    public async Task A_row_menus_delete_of_a_record_somebody_renamed_meanwhile_is_refused_once_and_the_second_press_deletes_it()
+    {
+        await using var database = await StartAsync();
+        using var toasts = Toast.Fake();
+        var ada = await CrewAsync("Ada");
+        var page = Rendered.Render(new CrewRowMenuPage(ada));
+        await page.Settled();
+        await RenamedElsewhereAsync(ada, "Grace");
+
+        await page.On("[data-rask-key=\"remove\"][role=\"menuitem\"]").Click();
+        var stored = await NamesAsync(database);
+        await page.Settled();
+        await page.On("[data-rask-key=\"remove\"][role=\"menuitem\"]").Click();
+
+        Assert.Equal(["Grace"], stored);
+        Assert.Empty(await NamesAsync(database));
+        toasts.Shown(ChangedMeanwhile).Once();
+    }
+
+    [Fact]
+    public async Task An_id_no_record_has_draws_no_form_and_says_the_record_is_not_there()
+    {
+        await using var database = await StartAsync();
+
+        var page = Rendered.Visit($"{List}/999/update");
+
+        Assert.False(page.Exists("#name"));
+        Assert.Equal("It is not there any more.", page.TextOf("dialog [data-ui-callout]"));
+    }
+
+    private const string ChangedMeanwhile = "Someone changed this meanwhile. We reloaded it — review it and try again.";
+
+    private static Task RenamedElsewhereAsync(int id, string name) => Crew.Update(id, new() { Name = name }, TestContext.Current.CancellationToken);
+
+    private static Task<List<string>> NamesAsync(TestDatabase database) =>
+        database.Context.Set<Crew>().AsNoTracking().Select(c => c.Name).ToListAsync(TestContext.Current.CancellationToken);
+
+    private static async Task<int> CrewAsync(string name) => (await Crew.Create(new() { Name = name }, TestContext.Current.CancellationToken)).Id;
+
     private Task<TestDatabase> StartAsync() =>
         TestDatabase.Start(o => o.UseSqlite(_store.ConnectionString), cancellationToken: TestContext.Current.CancellationToken);
+}
+
+/// <summary>One crew member as a list shows it, with the row menu whose delete asks first.</summary>
+public sealed partial class CrewRowMenuPage(int id) : Component
+{
+    private Query<Crew?> Member => Query(() => Crew.FindOrDefault(id));
+
+    /// <inheritdoc />
+    protected override Component? Render() =>
+        Ui.Table[Ui.TableRows[
+            Member.Data is { } member
+                ? Ui.TableRow.Key(member.Id)[
+                    Ui.TableCell[member.Name],
+                    Ui.RowActions.Remove(() => Crew.Delete(member.Id), "Delete crew member")
+                ]
+                : null
+        ]];
 }

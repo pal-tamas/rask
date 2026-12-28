@@ -2,7 +2,7 @@ namespace Rask.Batteries.Generators.Tests;
 
 /// <summary>
 ///     The app's user — the aggregate that says IUser — is written through entries of its own that Rask.Auth runs:
-///     <c>User.Create(name, password, …)</c>, <c>User.Update(id, [version,] name, password, …)</c>, <c>User.Delete(id)</c>.
+///     <c>User.Create(request)</c>, <c>User.Update(id, request)</c>, <c>User.Delete(id)</c>.
 /// </summary>
 public class AccountEntriesGeneratorTests
 {
@@ -26,10 +26,10 @@ public class AccountEntriesGeneratorTests
             {
                 public static async Task Run(Guid id, Rask.Values.RowVersion version)
                 {
-                    User made = await User.Create("anna@shop.test", "Password1", "Kovács Anna");
-                    User named = await User.Create("anna@shop.test", "Password1", "Kovács Anna", phone: "+36 1 234 5678");
-                    User changed = await User.Update(id, version, "anna@shop.test", null, "Kovács Anna");
-                    User now = await User.Update(id, "anna@shop.test", "", "Kovács Anna", "+36 1 234 5678");
+                    User made = await User.Create(new() { Name = "anna@shop.test", Password = "Password1", FullName = "Kovács Anna" });
+                    User changed = await User.Update(id, new() { FullName = "Kovács Anna", Phone = "+36 1 234 5678" });
+                    User now = await User.Update(id, new() { Version = version, Password = "Password2" });
+                    User.UpdateRequest read = await User.UpdateRequest.Of(id);
                     await User.Delete(id);
                     await User.Delete(id, default(System.Threading.CancellationToken));
                 }
@@ -43,22 +43,42 @@ public class AccountEntriesGeneratorTests
         var run = Run(Shop);
 
         var generated = run.GeneratedSource("Shop.User.Operations");
+        var forms = run.GeneratedSource("Shop.User.OperationForms");
 
         Assert.Empty(run.GeneratedCompileErrors());
-        Assert.Contains(
-            "public static global::System.Threading.Tasks.Task<global::Shop.User> Create(string name, string password, string fullName, string? phone = default, global::System.Threading.CancellationToken cancellationToken = default) =>",
-            generated, StringComparison.Ordinal);
-        Assert.Contains(
-            "global::Rask.Auth.AccountEntries.Create<global::Shop.User, global::System.Guid>(UserOperations.__Rule0, name, password, __aggregate => __aggregate.__DefaultUpdate(fullName, phone), cancellationToken);",
-            generated, StringComparison.Ordinal);
-        Assert.Contains(
-            "Update(global::System.Guid id, global::Rask.Values.RowVersion version, string name, string? password, string fullName, string? phone = default, global::System.Threading.CancellationToken cancellationToken = default) =>",
-            generated, StringComparison.Ordinal);
-        Assert.Contains(
-            "Update(global::System.Guid id, string name, string? password, string fullName, string? phone = default, global::System.Threading.CancellationToken cancellationToken = default) =>",
-            generated, StringComparison.Ordinal);
-        Assert.Contains(".Update<global::Shop.User, global::System.Guid>(UserOperations.__Rule0, id, version, name, password,", generated, StringComparison.Ordinal);
+        Assert.Contains("return await global::Rask.Auth.AccountEntries.Create<global::Shop.User, global::System.Guid>(UserOperations.__Rule0, () => __AccountCreate(", forms, StringComparison.Ordinal);
+        Assert.Contains("return await global::Rask.Auth.AccountEntries.Update<global::Shop.User, global::System.Guid>(UserOperations.__Rule0, id, ", forms, StringComparison.Ordinal);
         Assert.Contains(".Delete<global::Shop.User, global::System.Guid>(UserOperations.__Rule0, id, cancellationToken);", generated, StringComparison.Ordinal);
+        Assert.DoesNotContain("string password,", generated, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_password_in_the_users_request_is_never_read_off_the_user_and_never_written_as_JSON()
+    {
+        var run = Run(Shop);
+
+        var forms = run.GeneratedSource("Shop.User.OperationForms").ReplaceLineEndings("\n");
+
+        Assert.Empty(run.GeneratedCompileErrors());
+        Assert.Equal(2, forms.Split("""
+                    [global::System.Text.Json.Serialization.JsonIgnore(Condition = global::System.Text.Json.Serialization.JsonIgnoreCondition.WhenWriting)]
+                    public string Password { get; set
+            """.ReplaceLineEndings("\n")).Length - 1);
+        Assert.Contains("Name = aggregate.Email", forms, StringComparison.Ordinal);
+        Assert.DoesNotContain("Password = aggregate", forms, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("await User.Create(new() { Name = \"a@b.test\", Password = \"Password1\", Roles = [] });")]
+    [InlineData("await User.Update(id, new() { TenantId = id });")]
+    [InlineData("await User.Update(id, new() { Email = \"a@b.test\" });")]
+    [InlineData("await User.Create(\"anna@shop.test\", \"Password1\", \"Kovács Anna\");")]
+    [InlineData("await User.Update(id, \"anna@shop.test\", null, \"Kovács Anna\");")]
+    public void The_users_request_has_no_roles_no_tenant_and_no_second_name_and_its_entries_no_listed_values(string call)
+    {
+        var run = Run(Shop.Replace("await User.Delete(id);\n", "await User.Delete(id);\n" + call + "\n", StringComparison.Ordinal));
+
+        Assert.NotEmpty(run.GeneratedCompileErrors());
     }
 
     [Fact]
@@ -93,19 +113,18 @@ public class AccountEntriesGeneratorTests
 
                 public static class Calls
                 {
-                    public static async Task Run(string id) => await User.Update(id, "kovacs", null);
+                    public static async Task Run(string id) => await User.Update(id, new() { Name = "kovacs" });
                 }
             }
             """);
 
-        var generated = run.GeneratedSource("Shop.User.Operations");
+        var generated = run.GeneratedSource("Shop.User.OperationForms");
 
         Assert.Empty(run.GeneratedCompileErrors());
-        Assert.Contains(
-            "Create(string name, string password, global::System.Threading.CancellationToken cancellationToken = default) =>",
-            generated, StringComparison.Ordinal);
-        Assert.Contains(".Create<global::Shop.User, string>(null, name, password, null, cancellationToken);", generated, StringComparison.Ordinal);
-        Assert.Contains("Update(string id, string name, string? password, global::System.Threading.CancellationToken cancellationToken = default) =>", generated, StringComparison.Ordinal);
+        Assert.Contains("return (name, password, null);", generated, StringComparison.Ordinal);
+        Assert.Contains("return (name, password);", generated, StringComparison.Ordinal);
+        Assert.DoesNotContain("TenantId", generated, StringComparison.Ordinal);
+        Assert.DoesNotContain(" Username { get", generated, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -126,7 +145,7 @@ public class AccountEntriesGeneratorTests
             }
             """);
 
-        var generated = run.GeneratedSource("Shop.User.Operations");
+        var generated = run.GeneratedSource("Shop.User.Operations") + run.GeneratedSource("Shop.User.OperationForms");
 
         Assert.Empty(run.GeneratedCompileErrors());
         Assert.DoesNotContain("AccountEntries.Create<", generated, StringComparison.Ordinal);
@@ -135,28 +154,9 @@ public class AccountEntriesGeneratorTests
     }
 
     [Fact]
-    public void The_user_gets_an_editor_over_its_name_its_password_and_its_own_members_saved_through_its_account_entries()
+    public void The_request_of_a_user_that_signs_in_with_a_name_is_read_with_that_name_and_labels_it_as_the_member()
     {
-        var run = RunWithEditor(Shop + OperationGeneratorTests.EditorKit);
-
-        var forms = run.GeneratedSource("Shop.User.OperationForms");
-
-        Assert.Empty(run.GeneratedCompileErrors());
-        Assert.Contains("public sealed class UserInput", forms, StringComparison.Ordinal);
-        Assert.Contains("public string Name { get; set; } = \"\";", forms, StringComparison.Ordinal);
-        Assert.Contains("public string Password { get; set; } = \"\";", forms, StringComparison.Ordinal);
-        Assert.Contains("public string FullName { get; set; }", forms, StringComparison.Ordinal);
-        Assert.Contains("Name = aggregate.Email", forms, StringComparison.Ordinal);
-        Assert.Contains("public static global::Rask.UiAggregateEditor<global::Shop.User, global::System.Guid, UserInput> Editor(", forms, StringComparison.Ordinal);
-        Assert.Contains("UserOperationForms.For(default(global::Rask.Core.RaskSeed_Form), global::Shop.User.Create)", forms, StringComparison.Ordinal);
-        Assert.Contains("UserOperationForms.For(default(global::Rask.Core.RaskSeed_Form), global::Shop.User.Update, id)", forms, StringComparison.Ordinal);
-        Assert.Contains("static (id, cancellationToken) => global::Shop.User.Delete(id, cancellationToken),", forms, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void An_editor_of_a_user_that_signs_in_with_a_name_starts_an_update_from_that_name_and_labels_it_as_the_member()
-    {
-        var run = RunWithEditor("""
+        var run = RunWithValues("""
             using System;
             using System.ComponentModel.DataAnnotations;
             using Rask.Data;
@@ -173,14 +173,13 @@ public class AccountEntriesGeneratorTests
                     public Username Username { get; private set; } = null!;
                 }
             }
-            """ + OperationGeneratorTests.EditorKit);
+            """);
 
         var forms = run.GeneratedSource("Shop.User.OperationForms");
 
         Assert.Empty(run.GeneratedCompileErrors());
         Assert.Contains("Felhasználónév", forms, StringComparison.Ordinal);
         Assert.Contains("Name = (aggregate.Username", forms, StringComparison.Ordinal);
-        Assert.DoesNotContain("UserRequest", forms, StringComparison.Ordinal);
     }
 
     // As an app builds: the entries, the account the user is given, and the generated writes beside them.
@@ -191,8 +190,8 @@ public class AccountEntriesGeneratorTests
             "Rask.Data", "Rask.Wire", "Rask.Core", "Rask.Auth",
             "Microsoft.EntityFrameworkCore", "Microsoft.EntityFrameworkCore.Relational");
 
-    // The same with Rask.Ui's editor and the value objects' factories, as an app with forms builds.
-    private static GeneratorRun RunWithEditor(string source) =>
+    // The same with the value objects' factories.
+    private static GeneratorRun RunWithValues(string source) =>
         GeneratorHarness.Run(
             source,
             [new OperationGenerator(), new AuthUserGenerator(), new ModelInputGenerator(), new ValueObjectFactoryGenerator()],

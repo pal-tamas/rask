@@ -65,7 +65,7 @@ public sealed partial class DeckhandFormsPage : Component
 ///     Who may write what a request's form shows: a member under its own <c>[Authorize]</c> is read-only to whoever its rule
 ///     does not admit, and the form of an entry whose rule does not admit them is drawn with every control disabled.
 /// </summary>
-[Collection(AggregateEditorCollection.Name)]
+[Collection(CrewCollection.Name)]
 public sealed class UiRequestFormAccessTests : IDisposable
 {
     private const string Page = "/ui-request-form/deckhands";

@@ -3,10 +3,10 @@ using Rask.Generators.Shared;
 
 namespace Rask.Batteries.Generators;
 
-// What a form over an operation tells OperationForm of its model (IStoredFields): the version it is saved at, which moves on
-// with the aggregate, and its values one by one — those read off the aggregate, and those the form could not read off it (a
-// secret, a file, a parameter the aggregate names nothing alike for) and so cannot tell a change of. An entry's request tells
-// the entry the same (GeneratedRequest): it was read with `Of(id)`, and the entry compares it with what is stored now.
+// What an entry's request tells of itself (IStoredFields): the version it is saved at, which moves on with the aggregate, and
+// its values one by one — those read off the aggregate, and those it could not read off it (a secret, a file, a parameter the
+// aggregate names nothing alike for) and so cannot tell a change of. It was read with `Of(id)`, and the entry compares it with
+// what is stored now (GeneratedRequest).
 public sealed partial class OperationGenerator
 {
     private const string StoredFieldsFqn = "global::Rask.Core.Forms.IStoredFields";

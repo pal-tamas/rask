@@ -280,7 +280,7 @@ public class OperationGeneratorTests
     }
 
     [Fact]
-    public void A_form_over_overloaded_Create_entries_takes_the_first_declared_without_a_cast()
+    public void The_request_of_overloaded_Create_entries_is_the_first_declareds()
     {
         var run = RunWithForms("""
             using System;
@@ -289,12 +289,12 @@ public class OperationGeneratorTests
             {
                 public sealed record FuelFileRow(string Note);
 
-                public sealed class Supply : Aggregate<Guid>
+                public sealed partial class Supply : Aggregate<Guid>
                 {
                     public string Note { get; private set; } = "";
                     public static System.Threading.Tasks.Task<Supply> Create(string note) => Create<Supply>(() => new Supply() { Id = Guid.CreateVersion7(), Note = note });
                     public static System.Threading.Tasks.Task<Supply> Create(FuelFileRow row) => Create<Supply>(() => new Supply() { Id = Guid.CreateVersion7(), Note = row.Note });
-                    public static object Open(Rask.Core.RaskSeed_Form form) => form.For(Supply.Create);
+                    public static System.Threading.Tasks.Task<Supply> Save(CreateRequest request) => Supply.Create(request);
                 }
             }
             """);
@@ -302,8 +302,8 @@ public class OperationGeneratorTests
         var forms = run.GeneratedSource("Shop.Supply.OperationForms");
 
         Assert.Empty(run.GeneratedCompileErrors());
-        Assert.Contains("public sealed class SupplyCreateInput", forms, StringComparison.Ordinal);
-        Assert.Contains(run.RunResult.Diagnostics, static d => d.Id == "RASK188");
+        Assert.Single(forms.Split("public sealed partial class CreateRequest").Skip(1));
+        Assert.Contains("public string Note { get; set; } = \"\";", forms, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -438,7 +438,7 @@ public class OperationGeneratorTests
     }
 
     [Fact]
-    public void A_public_opener_is_its_own_entry_its_rule_told_by_its_name_and_reached_by_a_form_through_a_token_overload()
+    public void A_public_opener_is_its_own_entry_its_rule_told_by_its_name_with_a_token_overload_beside_it()
     {
         var run = Run(Tagged("""
             public int Level { get; private set; }
@@ -577,7 +577,7 @@ public class OperationGeneratorTests
         """;
 
     [Fact]
-    public void A_forms_field_carries_its_parameters_Display_else_the_aggregate_propertys_it_writes()
+    public void A_requests_member_carries_its_parameters_Display_else_the_aggregate_propertys_it_writes()
     {
         var run = RunWithForms("""
             using System;
@@ -603,38 +603,37 @@ public class OperationGeneratorTests
             """);
 
         var forms = run.GeneratedSource("Shop.Driver.OperationForms").ReplaceLineEndings("\n");
-        var change = forms[forms.IndexOf("class DriverChangeInput", StringComparison.Ordinal)..];
-        change = change[..change.IndexOf("\n}\n", StringComparison.Ordinal)];
+        var change = forms[forms.IndexOf("class ChangeRequest", StringComparison.Ordinal)..];
+        change = change[..change.IndexOf("\n    }\n", StringComparison.Ordinal)];
 
         Assert.Empty(run.GeneratedCompileErrors());
-        Assert.Contains("[global::System.ComponentModel.DataAnnotations.DisplayAttribute(Name = \"Név\", Description = \"Ahogy a papírjain áll.\")]\n    public string? Name { get; set; }", change, StringComparison.Ordinal);
-        Assert.Contains("[global::System.ComponentModel.DataAnnotations.DisplayAttribute(Name = \"Ülések\")]\n    public int? Seats { get; set; }", change, StringComparison.Ordinal);
+        Assert.Contains("[global::System.ComponentModel.DataAnnotations.DisplayAttribute(Name = \"Név\", Description = \"Ahogy a papírjain áll.\")]\n        public string? Name { get; set; }", change, StringComparison.Ordinal);
+        Assert.Contains("[global::System.ComponentModel.DataAnnotations.DisplayAttribute(Name = \"Ülések\")]\n        public int Seats { get => __Seats", change, StringComparison.Ordinal);
         Assert.DoesNotContain("Férőhely", change, StringComparison.Ordinal);
         Assert.Contains("[global::System.ComponentModel.DataAnnotations.DisplayAttribute(Name = \"Férőhely\")]", forms, StringComparison.Ordinal);
     }
 
     [Fact]
-    public void An_operation_gets_a_form_over_its_parameters_that_compiles()
+    public void An_operation_gets_a_request_over_its_parameters_that_compiles()
     {
         var run = RunWithForms(Driver);
 
         var forms = run.GeneratedSource("Shop.Driver.OperationForms");
 
         Assert.Empty(run.GeneratedCompileErrors());
-        Assert.Contains("public sealed class DriverChangeInput", forms, StringComparison.Ordinal);
+        Assert.Contains("public sealed partial class ChangeRequest", forms, StringComparison.Ordinal);
         Assert.Contains("public string? Name { get; set; }", forms, StringComparison.Ordinal);
-        Assert.Contains("public int? Seats { get; set; }", forms, StringComparison.Ordinal);
-        Assert.Contains("__p_seats = global::Rask.Data.GeneratedOperations.Given(() => input.Seats is { } __given ? __given : throw", forms, StringComparison.Ordinal);
-        Assert.Contains("For(this global::Rask.Core.RaskSeed_Form form, global::System.Func<global::System.Guid, global::Rask.Values.RowVersion, global::Shop.DriverName, global::Shop.Nickname?, int, global::System.Threading.CancellationToken, global::System.Threading.Tasks.Task> operation, global::System.Guid id)", forms, StringComparison.Ordinal);
-        Assert.Contains("Name = aggregate.Name.Value, Nick = aggregate.Nick?.Value, Seats = aggregate.Seats", forms, StringComparison.Ordinal);
+        Assert.Contains("public int Seats { get => __Seats ?? default; set => __Seats = value; }", forms, StringComparison.Ordinal);
+        Assert.Contains("__p_seats = global::Rask.Data.GeneratedOperations.Given(() => input.__Seats is { } __given ? __given : throw", forms, StringComparison.Ordinal);
+        Assert.Contains("Name = aggregate.Name.Value, Nick = aggregate.Nick?.Value, __Seats = aggregate.Seats", forms, StringComparison.Ordinal);
         Assert.Contains("\"Name\" => global::Shop.DriverName.__Field,", forms, StringComparison.Ordinal);
         Assert.Contains("property is \"Name\" or \"Seats\";", forms, StringComparison.Ordinal);
         Assert.Contains("global::Shop.Nickname.CreateOptional(input.Nick, \"Nick\")", forms, StringComparison.Ordinal);
-        Assert.Contains("DryRunChange(input.Id, default(global::Rask.Values.RowVersion?), __p_name, __p_nick, __p_seats, cancellationToken)", forms, StringComparison.Ordinal);
-        Assert.Contains("public sealed class DriverChangeInput : global::Rask.Core.Forms.IStoredFields", forms, StringComparison.Ordinal);
+        Assert.Contains("DryRunChange(input.__Id, default(global::Rask.Values.RowVersion?), __p_name, __p_nick, __p_seats, cancellationToken)", forms, StringComparison.Ordinal);
+        Assert.Contains("public sealed partial class ChangeRequest : global::Rask.Core.Forms.IUnsetMembers, global::Rask.Core.Forms.IStoredFields", forms, StringComparison.Ordinal);
         Assert.Contains("shown.Add(this.Name);", forms, StringComparison.Ordinal);
-        Assert.Contains("shown.Add(this.Seats);", forms, StringComparison.Ordinal);
-        Assert.Contains("static () => global::Rask.Data.GeneratedOperations.Admits(null)", forms, StringComparison.Ordinal);
+        Assert.Contains("shown.Add(this.__Seats);", forms, StringComparison.Ordinal);
+        Assert.DoesNotContain("RegisterAdmission(", forms, StringComparison.Ordinal);
     }
 
     // Every name the generated entry, form, reader and rules declare for themselves — none a parameter may shadow.
@@ -657,7 +656,7 @@ public class OperationGeneratorTests
         """;
 
     [Fact]
-    public void Parameters_named_as_the_generated_locals_get_an_entry_and_a_form_that_compile()
+    public void Parameters_named_as_the_generated_locals_get_an_entry_and_a_request_that_compile()
     {
         var run = RunWithForms(TakenNames);
 
@@ -666,9 +665,9 @@ public class OperationGeneratorTests
 
         Assert.Empty(run.Diagnostics);
         Assert.Empty(run.GeneratedCompileErrors());
-        Assert.Contains("public sealed class MemoNoteInput", forms, StringComparison.Ordinal);
-        Assert.Contains("public sealed class MemoRewordInput", forms, StringComparison.Ordinal);
-        Assert.Contains("public sealed class MemoOpenInput", forms, StringComparison.Ordinal);
+        Assert.Contains("public sealed partial class NoteRequest", forms, StringComparison.Ordinal);
+        Assert.Contains("public sealed partial class RewordRequest", forms, StringComparison.Ordinal);
+        Assert.Contains("public sealed partial class OpenRequest", forms, StringComparison.Ordinal);
         Assert.Contains(".Reword(operation, form, aggregate, editing)", entries, StringComparison.Ordinal);
     }
 
@@ -700,28 +699,14 @@ public class OperationGeneratorTests
     }
 
     [Fact]
-    public void An_operation_input_reads_itself_filled_from_the_aggregate_as_its_form_does_and_a_factory_s_does_not()
+    public void A_factory_gets_a_request_that_starts_empty_and_an_entry_that_takes_it()
     {
         var run = RunWithForms(Driver);
 
         var forms = run.GeneratedSource("Shop.Driver.OperationForms");
 
-        Assert.Empty(run.GeneratedCompileErrors());
-        Assert.Contains("public static async global::System.Threading.Tasks.Task<DriverChangeInput> Of(global::System.Guid id, global::System.Threading.CancellationToken cancellationToken = default) =>", forms, StringComparison.Ordinal);
-        Assert.Contains("await DriverOperationForms.ChangeLoad(id, cancellationToken) ?? throw new global::System.InvalidOperationException(", forms, StringComparison.Ordinal);
-        Assert.Contains("cancellationToken => ChangeLoad(id, cancellationToken),", forms, StringComparison.Ordinal);
-        Assert.DoesNotContain("Task<DriverHireInput> Of(", forms, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void A_factory_gets_a_form_that_starts_empty_and_saves_through_its_entry()
-    {
-        var run = RunWithForms(Driver);
-
-        var forms = run.GeneratedSource("Shop.Driver.OperationForms");
-
-        Assert.Contains("For(this global::Rask.Core.RaskSeed_Form form, global::System.Func<global::Shop.DriverName, global::System.Threading.CancellationToken, global::System.Threading.Tasks.Task<global::Shop.Driver>> operation)", forms, StringComparison.Ordinal);
-        Assert.Contains("Task.FromResult<DriverHireInput?>(new DriverHireInput())", forms, StringComparison.Ordinal);
+        Assert.Contains("public static async global::System.Threading.Tasks.Task<global::Shop.Driver> Hire(global::Shop.Driver.HireRequest request, global::System.Threading.CancellationToken cancellationToken = default)", forms, StringComparison.Ordinal);
+        Assert.DoesNotContain("Task<HireRequest> Of(", forms, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -736,10 +721,10 @@ public class OperationGeneratorTests
         var forms = run.GeneratedSource("Shop.Tag.OperationForms");
 
         Assert.Empty(run.GeneratedCompileErrors());
-        Assert.Contains("public int? Level { get; set; }", forms, StringComparison.Ordinal);
+        Assert.Contains("public int Level { get => __Level ?? default; set => __Level = value; }", forms, StringComparison.Ordinal);
         Assert.Contains("public bool Pinned { get; set; }", forms, StringComparison.Ordinal);
         Assert.Contains("property is \"Level\" or \"Count\";", forms, StringComparison.Ordinal);
-        Assert.Contains("public int? Count { get; set; } = (int)3;", forms, StringComparison.Ordinal);
+        Assert.Contains("internal int? __Count = (int)3;", forms, StringComparison.Ordinal);
         Assert.Contains("public global::System.DateOnly? From { get; set; }\n", forms.ReplaceLineEndings("\n"), StringComparison.Ordinal);
     }
 
@@ -766,8 +751,7 @@ public class OperationGeneratorTests
         var forms = run.GeneratedSource("Shop.Vehicle.OperationForms");
 
         Assert.Empty(run.GeneratedCompileErrors());
-        Assert.DoesNotContain(run.RunResult.Diagnostics, static d => d.Id == "RASK188");
-        Assert.Contains("public sealed class VehicleProbeAInput", forms, StringComparison.Ordinal);
+        Assert.Contains("public sealed partial class ProbeARequest", forms, StringComparison.Ordinal);
         Assert.Contains("public int? Size { get; set; }", forms, StringComparison.Ordinal);
         Assert.Contains("global::Shop.TankSize.Create(", forms, StringComparison.Ordinal);
         Assert.DoesNotContain("TankSize.__Field", forms, StringComparison.Ordinal);
@@ -833,63 +817,43 @@ public class OperationGeneratorTests
         Assert.DoesNotContain("InputType.Date", forms, StringComparison.Ordinal);
     }
 
-    [Fact]
-    public void An_operation_with_a_parameter_no_field_holds_gets_no_form_and_RASK188_names_the_parameter()
-    {
-        var run = RunWithForms(Tagged("""
-            public int Level { get; private set; }
-            public void Weigh(System.IO.Stream scale) => Level = (int)scale.Length;
-            """));
-
-        var reported = Assert.Single(run.RunResult.Diagnostics, static d => d.Id == "RASK188");
-        Assert.Contains("'Tag.Weigh'", reported.GetMessage(), StringComparison.Ordinal);
-        Assert.Contains("'scale' (System.IO.Stream)", reported.GetMessage(), StringComparison.Ordinal);
-        Assert.Empty(run.GeneratedCompileErrors());
-    }
-
-    // Fifteen parameters: a factory's entry (16 with the token) still fits a Func, an operation's (18 with id, version
-    // and token) does not, and gets a delegate of its own its method group converts to.
+    // More parameters than a Func takes.
     private static readonly string FifteenParameters = string.Join(", ", Enumerable.Range(1, 15).Select(static i => "int p" + i));
 
     private static readonly string FifteenArguments = string.Join(" + ", Enumerable.Range(1, 15).Select(static i => "p" + i));
 
     [Fact]
-    public void A_factory_of_fifteen_parameters_gets_a_form_whose_call_compiles()
+    public void A_factory_of_fifteen_parameters_gets_a_request_its_entry_takes()
     {
         var run = RunWithForms(Tagged($$"""
             public int Level { get; private set; }
             public static System.Threading.Tasks.Task<Tag> Register({{FifteenParameters}}) => Create<Tag>(() => new Tag() { Id = Guid.CreateVersion7(), Level = {{FifteenArguments}} });
-            public static object Open(Rask.Core.RaskSeed_Form form) => form.For(Tag.Register);
+            public static Task<Tag> Save(RegisterRequest request) => Tag.Register(request);
             """));
 
         var forms = run.GeneratedSource("Shop.Tag.OperationForms");
 
         Assert.Empty(run.GeneratedCompileErrors());
-        Assert.DoesNotContain(run.RunResult.Diagnostics, static d => d.Id == "RASK188");
-        Assert.Contains("public sealed class TagRegisterInput", forms, StringComparison.Ordinal);
-        Assert.Contains("For(this global::Rask.Core.RaskSeed_Form form, global::System.Func<int, int, int, int, int, int, int, int, int, int, int, int, int, int, int, global::System.Threading.CancellationToken, global::System.Threading.Tasks.Task<global::Shop.Tag>> operation)", forms, StringComparison.Ordinal);
+        Assert.Contains("public sealed partial class RegisterRequest", forms, StringComparison.Ordinal);
     }
 
     [Fact]
-    public void An_operation_of_fifteen_parameters_gets_a_form_over_an_entry_delegate_of_its_own_whose_call_compiles()
+    public void An_operation_of_fifteen_parameters_gets_a_request_its_entry_takes()
     {
         var run = RunWithForms(Tagged($$"""
             public int Level { get; private set; }
             public void Change({{FifteenParameters}}) => Level = {{FifteenArguments}};
-            public static object Edit(Rask.Core.RaskSeed_Form form, Guid id) => form.For(Tag.Change, id);
+            public static Task Edit(Guid id, ChangeRequest request) => Tag.Change(id, request);
             """));
 
         var forms = run.GeneratedSource("Shop.Tag.OperationForms");
 
         Assert.Empty(run.GeneratedCompileErrors());
-        Assert.DoesNotContain(run.RunResult.Diagnostics, static d => d.Id == "RASK188");
-        Assert.Contains("public delegate global::System.Threading.Tasks.Task ChangeEntry(global::System.Guid id, global::Rask.Values.RowVersion version, int p1, ", forms, StringComparison.Ordinal);
-        Assert.Contains(", int p15, global::System.Threading.CancellationToken cancellationToken);", forms, StringComparison.Ordinal);
-        Assert.Contains("For(this global::Rask.Core.RaskSeed_Form form, ChangeEntry operation, global::System.Guid id)", forms, StringComparison.Ordinal);
+        Assert.Contains("public sealed partial class ChangeRequest", forms, StringComparison.Ordinal);
     }
 
     [Fact]
-    public void Two_operations_that_take_the_same_parameters_each_get_a_form_their_method_group_picks()
+    public void Operations_that_take_the_same_parameters_each_get_a_request_of_their_own()
     {
         var run = RunWithForms(Tagged("""
             public int Level { get; private set; }
@@ -897,36 +861,17 @@ public class OperationGeneratorTests
             public void Lower(int level) => Level = -level;
             public void Stow() => Level = 0;
             public void Unstow() => Level = 1;
-            public static object Up(Rask.Core.RaskSeed_Form form, Guid id) => form.For(Tag.Bump, id);
-            public static object Down(Rask.Core.RaskSeed_Form form, Guid id) => form.For(Tag.Lower, id);
-            public static object Shelve(Rask.Core.RaskSeed_Form form, Guid id) => form.For(Tag.Stow, id);
-            public static object Unshelve(Rask.Core.RaskSeed_Form form, Guid id) => form.For(Tag.Unstow, id);
+            public static Task Up(Guid id, BumpRequest request) => Tag.Bump(id, request);
+            public static Task Down(Guid id, LowerRequest request) => Tag.Lower(id, request);
+            public static Task Shelve(Guid id, StowRequest request) => Tag.Stow(id, request);
+            public static Task Unshelve(Guid id, UnstowRequest request) => Tag.Unstow(id, request);
             """));
 
         var forms = run.GeneratedSource("Shop.Tag.OperationForms");
 
         Assert.Empty(run.GeneratedCompileErrors());
-        Assert.Contains("public readonly struct StowMark { }", forms, StringComparison.Ordinal);
-        Assert.Contains("public delegate global::System.Threading.Tasks.Task StowEntry(TagOperationForms.StowMark __mark, global::System.Guid id, global::Rask.Values.RowVersion version, global::System.Threading.CancellationToken cancellationToken);", forms, StringComparison.Ordinal);
-        Assert.Contains("For(this global::Rask.Core.RaskSeed_Form form, UnstowEntry operation, global::System.Guid id)", forms, StringComparison.Ordinal);
-        Assert.Contains("public static global::System.Threading.Tasks.Task Lower(TagOperationForms.LowerMark __mark, global::System.Guid id, global::Rask.Values.RowVersion version, int level, global::System.Threading.CancellationToken cancellationToken) =>", forms, StringComparison.Ordinal);
-        Assert.Contains("await operation(default, input.Id, input.Version, __p_level, cancellationToken);", forms, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void An_operation_whose_signature_no_other_shares_keeps_its_Func_and_no_mark()
-    {
-        var run = RunWithForms(Tagged("""
-            public int Level { get; private set; }
-            public void Bump(int level) => Level = level;
-            public void Stow() => Level = 0;
-            """));
-
-        var forms = run.GeneratedSource("Shop.Tag.OperationForms");
-
-        Assert.Empty(run.GeneratedCompileErrors());
-        Assert.DoesNotContain("Mark __mark", forms, StringComparison.Ordinal);
-        Assert.Contains("For(this global::Rask.Core.RaskSeed_Form form, global::System.Func<global::System.Guid, global::Rask.Values.RowVersion, global::System.Threading.CancellationToken, global::System.Threading.Tasks.Task> operation, global::System.Guid id)", forms, StringComparison.Ordinal);
+        Assert.Contains("public sealed partial class StowRequest", forms, StringComparison.Ordinal);
+        Assert.Contains("public sealed partial class LowerRequest", forms, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -954,124 +899,6 @@ public class OperationGeneratorTests
         Assert.Contains("GeneratedOperations.Remove<global::Shop.Tag>(\"Delete\", TagOperations.__Rule0, id!, version, static __x => __x.Delete(), cancellationToken);", generated, StringComparison.Ordinal);
         Assert.Contains("GeneratedOperations.RemoveHeld<global::Shop.Tag>(\"Delete\", TagOperations.__Rule0, tag.Id!, tag.Version, static __x => __x.Delete(), cancellationToken);", generated, StringComparison.Ordinal);
         Assert.Contains("GeneratedOperations.TryRemove<global::Shop.Tag>(id!, version, static __x => __x.Delete(), cancellationToken);", generated, StringComparison.Ordinal);
-    }
-
-    // What Rask.Ui gives an aggregate's generated Editor(…), as its signatures are: the generator writes against these.
-    internal const string EditorKit = """
-        namespace Rask
-        {
-            public sealed class UiAggregateEditor<TAggregate, TId, TInput> where TAggregate : class where TId : notnull where TInput : class { }
-
-            public sealed class UiAggregateEditorWiring<TAggregate, TId, TInput>(
-                string name,
-                System.Func<string, TId> id,
-                System.Func<TId, System.Exception> missing,
-                System.Func<TId, System.Threading.CancellationToken, System.Threading.Tasks.Task<TAggregate>> stored,
-                System.Func<Rask.Core.Forms.OperationForm<TInput>>? create,
-                System.Func<TId, Rask.Core.Forms.OperationForm<TInput>>? update,
-                System.Func<TId, System.Threading.CancellationToken, System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Rask.Wire.FieldFailure>>>? check,
-                System.Func<TId, System.Threading.CancellationToken, System.Threading.Tasks.Task>? delete,
-                System.Func<bool> mayDelete,
-                System.Action<TAggregate>? saved,
-                System.Action? deleted)
-                where TAggregate : class where TId : notnull where TInput : class
-            {
-                public string Name { get; } = name;
-            }
-
-            public static class UiAggregateEditors
-            {
-                public static UiAggregateEditor<A, I, T> Of<A, I, T>(UiAggregateEditorWiring<A, I, T> wiring)
-                    where A : class where I : notnull where T : class => new();
-            }
-        }
-        """;
-
-    [Fact]
-    public void An_aggregate_whose_create_and_update_take_the_same_fields_gets_an_editor_over_one_shared_model()
-    {
-        var run = RunWithForms(EditorKit + """
-            namespace Shop
-            {
-                [System.ComponentModel.DisplayName("Címke")]
-                public sealed partial class Tag : Rask.Data.Aggregate<System.Guid>
-                {
-                    public string Name { get; private set; } = "";
-                    public int Level { get; private set; }
-
-                    public static System.Threading.Tasks.Task<Tag> Create(CreateRequest r) => Create<Tag>(r);
-
-                    public void Update(UpdateRequest r) => base.Update(r);
-
-                    public new void Delete() => base.Delete();
-                }
-            }
-            """);
-
-        var forms = run.GeneratedSource("Shop.Tag.OperationForms");
-
-        Assert.Empty(run.GeneratedCompileErrors());
-        Assert.Contains("public sealed class TagInput", forms, StringComparison.Ordinal);
-        Assert.DoesNotContain("TagCreateInput", forms, StringComparison.Ordinal);
-        Assert.DoesNotContain("TagUpdateInput", forms, StringComparison.Ordinal);
-        Assert.Contains("public TagInput() => (Id, IsNew) = (default!, true);", forms, StringComparison.Ordinal);
-        Assert.Contains("RegisterStoreRules(typeof(TagInput), static _ => new InputRules());", forms, StringComparison.Ordinal);
-        Assert.Contains("public static global::Rask.UiAggregateEditor<global::Shop.Tag, global::System.Guid, TagInput> Editor(global::System.Action<global::Shop.Tag>? saved = null, global::System.Action? deleted = null) =>", forms, StringComparison.Ordinal);
-        Assert.Contains("\"Címke\",", forms, StringComparison.Ordinal);
-        Assert.Contains("TagOperationForms.For(default(global::Rask.Core.RaskSeed_Form), global::Shop.Tag.Create)", forms, StringComparison.Ordinal);
-        Assert.Contains("TagOperationForms.For(default(global::Rask.Core.RaskSeed_Form), global::Shop.Tag.Update, id)", forms, StringComparison.Ordinal);
-        Assert.Contains("global::System.Guid.TryParse(text, out var id) ? id : throw global::Rask.Data.GeneratedOperations.Missing<global::Shop.Tag>(text)", forms, StringComparison.Ordinal);
-        Assert.Contains("GeneratedOperations.TryRemoveAsStored<global::Shop.Tag>(id!, cancellationToken)", forms, StringComparison.Ordinal);
-        Assert.Contains("static (id, cancellationToken) => global::Shop.Tag.Delete(id, cancellationToken),", forms, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void An_aggregate_whose_create_and_update_take_other_fields_gets_an_editor_with_no_model_of_its_own()
-    {
-        var run = RunWithForms(EditorKit + """
-            namespace Shop
-            {
-                public sealed partial class Tag : Rask.Data.Aggregate<System.Guid>
-                {
-                    public string Name { get; private set; } = "";
-                    public int Level { get; private set; }
-
-                    public static System.Threading.Tasks.Task<Tag> Open(string name) => Create<Tag>(() => new Tag() { Name = name });
-
-                    public void Update(string name, int level) => (Name, Level) = (name, level);
-                }
-            }
-            """);
-
-        var forms = run.GeneratedSource("Shop.Tag.OperationForms");
-
-        Assert.Empty(run.GeneratedCompileErrors());
-        Assert.Contains("TagOpenInput", forms, StringComparison.Ordinal);
-        Assert.Contains("TagUpdateInput", forms, StringComparison.Ordinal);
-        Assert.Contains("global::Rask.UiAggregateEditor<global::Shop.Tag, global::System.Guid, object> Editor(", forms, StringComparison.Ordinal);
-        Assert.DoesNotContain("InputRules", forms, StringComparison.Ordinal);
-        Assert.Contains("static () => false,", forms, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void An_aggregate_with_no_kit_to_edit_it_in_gets_no_editor()
-    {
-        var run = RunWithForms("""
-            namespace Shop
-            {
-                public sealed partial class Tag : Rask.Data.Aggregate<System.Guid>
-                {
-                    public string Name { get; private set; } = "";
-
-                    public static System.Threading.Tasks.Task<Tag> Create(CreateRequest r) => Create<Tag>(r);
-                }
-            }
-            """);
-
-        var forms = run.GeneratedSource("Shop.Tag.OperationForms");
-
-        Assert.Empty(run.GeneratedCompileErrors());
-        Assert.DoesNotContain(" Editor(", forms, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -1119,11 +946,11 @@ public class OperationGeneratorTests
         Assert.DoesNotContain("CodeCleared", forms, StringComparison.Ordinal);
         Assert.DoesNotContain("Nick = aggregate", forms, StringComparison.Ordinal);
         Assert.DoesNotContain("Code = aggregate", forms, StringComparison.Ordinal);
-        Assert.Contains("RegisterClearing(typeof(DriverChangeInput), static property => property switch { \"Nick\" => \"NickCleared\", _ => null });", forms, StringComparison.Ordinal);
+        Assert.Contains("RegisterClearing(typeof(global::Shop.Driver.ChangeRequest), static property => property switch { \"Nick\" => \"NickCleared\", _ => null });", forms, StringComparison.Ordinal);
         Assert.Contains("input.NickCleared ? global::Rask.Values.Change<global::Shop.Nickname?>.Clear : (!string.IsNullOrWhiteSpace(input.Nick) ? global::Rask.Values.Change<global::Shop.Nickname?>.Set(", forms, StringComparison.Ordinal);
         Assert.Contains(": global::Rask.Values.Change<global::Shop.Nickname?>.Keep)", forms, StringComparison.Ordinal);
         Assert.Contains(": global::Rask.Values.Change<global::Shop.Pin>.Keep)", forms, StringComparison.Ordinal);
-        Assert.Contains("public bool NickStored { get; init; }", forms, StringComparison.Ordinal);
+        Assert.Contains("public bool NickStored { get; set; }", forms, StringComparison.Ordinal);
         Assert.Contains("NickStored = aggregate.Nick is not null", forms, StringComparison.Ordinal);
     }
 
@@ -1222,8 +1049,10 @@ public class OperationGeneratorTests
         var key = run.GeneratedSource("AmnisApiKey.Secret.g.cs");
 
         Assert.Empty(run.GeneratedCompileErrors());
-        Assert.Contains("public string? Password { get; set; }", forms, StringComparison.Ordinal);
-        Assert.Contains("public string? ApiKey { get; set; }", forms, StringComparison.Ordinal);
+        const string Unwritten = "[global::System.Text.Json.Serialization.JsonIgnore(Condition = global::System.Text.Json.Serialization.JsonIgnoreCondition.WhenWriting)]\n        ";
+        Assert.Contains(Unwritten + "public string? Password { get; set; }", forms.ReplaceLineEndings("\n"), StringComparison.Ordinal);
+        Assert.Contains(Unwritten + "public string? ApiKey { get; set; }", forms.ReplaceLineEndings("\n"), StringComparison.Ordinal);
+        Assert.DoesNotContain(Unwritten + "public string? Name", forms.ReplaceLineEndings("\n"), StringComparison.Ordinal);
         Assert.DoesNotContain("Password = aggregate", forms, StringComparison.Ordinal);
         Assert.DoesNotContain("ApiKey = aggregate", forms, StringComparison.Ordinal);
         Assert.DoesNotContain("PasswordCleared", forms, StringComparison.Ordinal);
@@ -1314,22 +1143,22 @@ public class OperationGeneratorTests
 
         Assert.Empty(run.GeneratedCompileErrors());
         Assert.Contains("public global::System.Collections.Generic.List<PartsRow> Parts { get; set; } = [];", forms, StringComparison.Ordinal);
-        Assert.Contains("public sealed class PartsRow", forms, StringComparison.Ordinal);
+        Assert.Contains("public sealed class PartsRow : global::Rask.Core.Forms.IUnsetMembers", forms, StringComparison.Ordinal);
         Assert.Contains("public global::System.Guid? Id { get; set; }", forms, StringComparison.Ordinal);
-        Assert.Contains("public int? Crates { get; set; }", forms, StringComparison.Ordinal);
+        Assert.Contains("public int Crates { get => __Crates ?? default; set => __Crates = value; }", forms, StringComparison.Ordinal);
         Assert.Contains("public bool Fragile { get; set; }", forms, StringComparison.Ordinal);
-        Assert.Contains("Parts = [.. global::System.Linq.Enumerable.Select(aggregate.Parts, static __PartsChild => new CargoLoadInput.PartsRow { Id = __PartsChild.Id, Hold = __PartsChild.Hold.Value, Tonnes = __PartsChild.Tonnes, Crates = __PartsChild.Crates })]", forms, StringComparison.Ordinal);
+        Assert.Contains("Parts = [.. global::System.Linq.Enumerable.Select(aggregate.Parts, static __PartsChild => new global::Shop.Cargo.LoadRequest.PartsRow { Id = __PartsChild.Id, Hold = __PartsChild.Hold.Value, Tonnes = __PartsChild.Tonnes, __Crates = __PartsChild.Crates })]", forms, StringComparison.Ordinal);
         Assert.Contains("parts = [.. LoadPartsMade(input.Parts, \"Parts\", failures)];", forms, StringComparison.Ordinal);
         Assert.Contains("global::Shop.Tonnage.Create(__given, __at + \".Tonnes\")", forms, StringComparison.Ordinal);
         Assert.Contains("__made.Add(new global::Shop.CargoPartSpec(Id: __m_Id, Hold: __m_Hold, Tonnes: __m_Tonnes, Crates: __m_Crates, Fragile: __m_Fragile));", forms, StringComparison.Ordinal);
-        Assert.Contains("RegisterFieldShapes(typeof(CargoLoadInput.PartsRow), LoadPartsShapeOf);", forms, StringComparison.Ordinal);
+        Assert.Contains("RegisterFieldShapes(typeof(global::Shop.Cargo.LoadRequest.PartsRow), LoadPartsShapeOf);", forms, StringComparison.Ordinal);
         Assert.Contains("property is \"Hold\" or \"Tonnes\" or \"Crates\";", forms, StringComparison.Ordinal);
         Assert.Contains("\"Crates\" => new global::Rask.Core.Forms.FieldShape(global::Rask.Core.Forms.FieldKind.Integer),", forms, StringComparison.Ordinal);
-        Assert.Contains("DynamicDependency(global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicProperties, typeof(CargoLoadInput.PartsRow))", forms, StringComparison.Ordinal);
+        Assert.Contains("DynamicDependency(global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicProperties, typeof(global::Shop.Cargo.LoadRequest.PartsRow))", forms, StringComparison.Ordinal);
     }
 
     [Fact]
-    public void A_list_whose_rows_hold_a_member_no_field_holds_gets_no_form()
+    public void A_list_whose_rows_hold_a_member_no_field_holds_gets_no_request()
     {
         var run = RunWithForms(Tagged("""
             public sealed record Pair(int A, int B);
@@ -1338,7 +1167,7 @@ public class OperationGeneratorTests
             """));
 
         Assert.Empty(run.GeneratedCompileErrors());
-        Assert.DoesNotContain("TagRetagInput", run.GeneratedSource("Shop.Tag.OperationForms"), StringComparison.Ordinal);
+        Assert.DoesNotContain("RetagRequest", run.GeneratedSource("Shop.Tag.OperationForms"), StringComparison.Ordinal);
     }
 
     private const string Depot = """
@@ -1380,9 +1209,9 @@ public class OperationGeneratorTests
         var forms = run.GeneratedSource("Shop.Depot.OperationForms");
 
         Assert.Empty(run.GeneratedCompileErrors());
-        Assert.Contains("public KmFields Km { get; set; } = new();", forms, StringComparison.Ordinal);
-        Assert.Contains("public int? Start { get; set; }", forms, StringComparison.Ordinal);
-        Assert.Contains("Km = aggregate.Km is { } __Km ? new DepotReachInput.KmFields { Start = __Km.Start, End = __Km.End } : new()", forms, StringComparison.Ordinal);
+        Assert.Contains("public KmFields Km { get; set { field = value ?? new(); } } = new();", forms, StringComparison.Ordinal);
+        Assert.Contains("public int Start { get => __Start ?? default; set => __Start = value; }", forms, StringComparison.Ordinal);
+        Assert.Contains("Km = aggregate.Km is { } __Km ? new global::Shop.Depot.ReachRequest.KmFields { __Start = __Km.Start, __End = __Km.End } : new()", forms, StringComparison.Ordinal);
         Assert.Contains("km = ReachKmMade(input.Km, \"Km\", failures)!;", forms, StringComparison.Ordinal);
         Assert.Contains("global::Shop.KmRange.Create(__m_Start, __m_End, at)", forms, StringComparison.Ordinal);
         Assert.Contains("\"Km\" => global::Shop.KmRange.__Field,", forms, StringComparison.Ordinal);
@@ -1399,7 +1228,7 @@ public class OperationGeneratorTests
 
         Assert.Contains("opening = OpenOpeningMade(input.Opening, \"Opening\", failures);", forms, StringComparison.Ordinal);
         Assert.Contains("if (given.Date is null && given.Quantity is null)", forms, StringComparison.Ordinal);
-        Assert.Contains("RegisterOptionalFields(typeof(DepotOpenInput), static property => property is \"Opening\");", forms, StringComparison.Ordinal);
+        Assert.Contains("RegisterOptionalFields(typeof(global::Shop.Depot.OpenRequest), static property => property is \"Opening\");", forms, StringComparison.Ordinal);
         Assert.Contains("\"Quantity\" => new global::Rask.Core.Forms.FieldShape(global::Rask.Core.Forms.FieldKind.Number),", forms, StringComparison.Ordinal);
     }
 
@@ -1435,13 +1264,12 @@ public class OperationGeneratorTests
         var forms = run.GeneratedSource("Shop.Vehicle.OperationForms");
 
         Assert.Empty(run.GeneratedCompileErrors());
-        Assert.DoesNotContain(run.RunResult.Diagnostics, static d => d.Id == "RASK188");
-        Assert.Contains("public sealed class VehicleProbeRInput", forms, StringComparison.Ordinal);
-        Assert.Contains("public RowsStartFields Start { get; set; } = new();", forms, StringComparison.Ordinal);
-        Assert.Contains("Start = __RowsChild.Start is { } __Start ? new VehicleProbeRInput.RowsStartFields { Date = __Start.Date, Quantity = __Start.Quantity } : new()", forms, StringComparison.Ordinal);
+        Assert.Contains("public sealed partial class ProbeRRequest", forms, StringComparison.Ordinal);
+        Assert.Contains("public RowsStartFields Start { get; set { field = value ?? new(); } } = new();", forms, StringComparison.Ordinal);
+        Assert.Contains("Start = __RowsChild.Start is { } __Start ? new global::Shop.Vehicle.ProbeRRequest.RowsStartFields { Date = __Start.Date, Quantity = __Start.Quantity } : new()", forms, StringComparison.Ordinal);
         Assert.Contains("var __m_Start = ProbeRRowsStartMade(__row.Start, __at + \".Start\", failures)!;", forms, StringComparison.Ordinal);
         Assert.Contains("global::Shop.Opening.Create(__m_Date, __m_Quantity, at)", forms, StringComparison.Ordinal);
-        Assert.Contains("RegisterFieldShapes(typeof(VehicleProbeRInput.RowsStartFields), ProbeRRowsStartShapeOf);", forms, StringComparison.Ordinal);
+        Assert.Contains("RegisterFieldShapes(typeof(global::Shop.Vehicle.ProbeRRequest.RowsStartFields), ProbeRRowsStartShapeOf);", forms, StringComparison.Ordinal);
     }
 
     [Theory]
@@ -1501,7 +1329,7 @@ public class OperationGeneratorTests
         var forms = run.GeneratedSource("Shop.Driver.OperationForms");
 
         Assert.Empty(run.GeneratedCompileErrors());
-        Assert.Contains("RegisterHiddenFields(typeof(DriverDescribeInput), static property => property switch { \"Card\" => global::Rask.Data.GeneratedGates.IsShut(typeof(global::Shop.Driver), \"Card\"), _ => false });", forms, StringComparison.Ordinal);
+        Assert.Contains("RegisterHiddenFields(typeof(global::Shop.Driver.DescribeRequest), static property => property switch { \"Card\" => global::Rask.Data.GeneratedGates.IsShut(typeof(global::Shop.Driver), \"Card\"), _ => false });", forms, StringComparison.Ordinal);
         Assert.Contains("card = global::Rask.Data.GeneratedGates.IsShut(typeof(global::Shop.Driver), \"Card\") ? default! : ", forms, StringComparison.Ordinal);
         Assert.DoesNotContain("\"Name\" => global::Rask.Data.GeneratedGates", forms, StringComparison.Ordinal);
     }
@@ -1536,7 +1364,7 @@ public class OperationGeneratorTests
     }
 
     [Fact]
-    public void A_password_is_never_read_from_the_aggregate_into_its_form()
+    public void A_password_is_never_read_from_the_aggregate_into_its_request()
     {
         var run = RunWithForms("""
             using System;

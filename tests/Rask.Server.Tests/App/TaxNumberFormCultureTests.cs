@@ -57,30 +57,30 @@ public sealed class LegacyConsignorContext(DbContextOptions<LegacyConsignorConte
 
 public sealed class ConsignorDomainContext(DbContextOptions<ConsignorDomainContext> options) : RaskDbContext(options);
 
-/// <summary>A form over the aggregate's generated Create: the tax number bound, no rule written.</summary>
+/// <summary>A form over the aggregate's generated CreateRequest: the tax number bound, no rule written.</summary>
 public sealed partial class ConsignorFormApp : Component
 {
+    private readonly Consignor.CreateRequest _model = new();
     private int _saves;
 
     protected override Component? Render() =>
-        Form.For(Consignor.Create).OnSaved(Saved)[f =>
-        [
+        Form.Model(_model).OnSubmit(Save)[
             Markup.P[$"saves={_saves}"],
-            Input.Bind(() => f.TaxNumber).Id("tax"),
-            Validation.Message.Template(messages => Markup.P.Class("tax-error")[string.Join(" + ", messages)]).For(() => f.TaxNumber),
-            Button["save"],
-        ]];
+            Input.Bind(() => _model.TaxNumber).Id("tax"),
+            Validation.Message.Template(messages => Markup.P.Class("tax-error")[string.Join(" + ", messages)]).For(() => _model.TaxNumber),
+            Button["save"]
+        ];
 
-    private Task Saved()
+    private async Task Save(Consignor.CreateRequest request)
     {
+        await Consignor.Create(request);
         _saves++;
-        return Task.CompletedTask;
     }
 }
 
 /// <summary>
 ///     A tax number through the whole culture pipeline: the app's languages in <c>Rask:Cultures</c>, the reader's on
-///     the culture cookie, a form over the generated Create driven over the socket, and the row in the database.
+///     the culture cookie, a form over the generated CreateRequest driven over the socket, and the row in the database.
 ///     The app's first language (Hungarian) makes a number without a prefix Hungarian, and the reader's language
 ///     words the refusal — never the other way round.
 /// </summary>

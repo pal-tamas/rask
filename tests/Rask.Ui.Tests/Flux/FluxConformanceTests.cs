@@ -282,7 +282,6 @@ public sealed class FluxConformanceTests
         [typeof(UiRowActions)] = "the owner, 2026-11-04: a list row's actions behind one ⋯, as Flux's table demo draws a row's menu (#1298; the pencil and bin went 2026-11-06)",
         [typeof(UiEmpty)] = "the owner, 2026-11-04: a list's empty state, as Flux's account overview demo draws its empty row (#1283, TA gap B3)",
         [typeof(UiForm<>)] = "the owner, 2026-12-07: Core's Form.Model(m | query) in the kit's look — skeleton rows while the query reads, a callout for a change made meanwhile (plain forms)",
-        [typeof(UiAggregateEditor<,,>)] = "the owner, 2026-12-07 (R6a): an aggregate's editor over its list at the list's /new and /{id}/edit, Driver.Editor(…), made of flux:modal",
         [typeof(UiPageHeader)] = "the owner, 2026-10-20: a page's title row, laid out as Flux's demos lay out a heading and its actions (#1283, TA gap B10)",
         [typeof(UiDayAndTime<>)] = "the owner, 2026-11-04: a moment as Flux's typed date picker and time picker in one row, not the datetime picker (#1297)",
         [typeof(UiBoundField<>)] = "the owner, 2026-11-23: flux:field drawn from a bound member — F-73",

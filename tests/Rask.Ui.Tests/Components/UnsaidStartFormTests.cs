@@ -47,7 +47,7 @@ public sealed partial class ClubBoat : Aggregate<int>
 ///     A form over a request whose aggregate starts a member where the request cannot say it: the field is drawn empty, a
 ///     field left alone keeps the aggregate's value, and one the reader emptied is written empty.
 /// </summary>
-[Collection(AggregateEditorCollection.Name)]
+[Collection(CrewCollection.Name)]
 public sealed class UnsaidStartFormTests : IDisposable
 {
     private readonly InMemorySqlite _store = new();

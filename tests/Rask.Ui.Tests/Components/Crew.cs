@@ -5,9 +5,8 @@ using Rask.Values;
 namespace Rask.UiTests.Components;
 
 /// <summary>
-///     A crew member: the aggregate the editor tests edit. Its generated <c>Create</c> and <c>Update</c> take the same
-///     field, so <c>Crew.Editor()</c> draws one form over <c>CrewInput</c>; its name in a heading is its
-///     <c>[DisplayName]</c>.
+///     A crew member: the aggregate the forms over a request edit, one field in its <c>CreateRequest</c> and its
+///     <c>UpdateRequest</c>.
 /// </summary>
 [DisplayName("Crew member")]
 public sealed partial class Crew : Aggregate<int>
@@ -52,7 +51,7 @@ public sealed partial class Crew : Aggregate<int>
     }
 #pragma warning restore S1144
 
-    /// <summary>The captain stays: what the editor's Delete tries first and shows.</summary>
+    /// <summary>The captain stays: what a delete tries first and shows.</summary>
 #pragma warning disable S1144 // found by convention: the generated domain rules reach it, as every delete asks it
     protected override async IAsyncEnumerable<Problem> Deleting()
     {
@@ -82,4 +81,12 @@ public sealed partial class Crew : Aggregate<int>
             }
         }
     }
+}
+
+/// <summary>The crew's database is told to Rask as the one in use: the tests over it run one at a time.</summary>
+[CollectionDefinition(Name)]
+public sealed class CrewCollection
+{
+    /// <summary>The collection's name.</summary>
+    public const string Name = "crew";
 }

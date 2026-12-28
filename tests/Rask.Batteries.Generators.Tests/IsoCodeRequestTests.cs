@@ -73,7 +73,6 @@ public class IsoCodeRequestTests
         var forms = run.GeneratedSource("Trade.Shop.OperationForms");
 
         Assert.Empty(run.GeneratedCompileErrors());
-        Assert.DoesNotContain(run.RunResult.Diagnostics, static d => d.Id == "RASK188");
         Assert.Contains("public global::Rask.Values.Country? Country { get; set; }", forms, StringComparison.Ordinal);
         Assert.Contains("public global::Rask.Values.Currency? Currency { get; set; }", forms, StringComparison.Ordinal);
         Assert.Contains("Country = aggregate.Country, Currency = aggregate.Currency, BankCountry = aggregate.BankCountry", forms, StringComparison.Ordinal);
@@ -114,7 +113,6 @@ public class IsoCodeRequestTests
             """));
 
         Assert.Empty(run.GeneratedCompileErrors());
-        Assert.DoesNotContain(run.RunResult.Diagnostics, static d => d.Id == "RASK188");
     }
 
     [Fact]
@@ -126,7 +124,6 @@ public class IsoCodeRequestTests
             public static Task<Shop> Create(CreateRequest r) => Create<Shop>(r);
             public static Task<Shop> Create(FromFile r) => Create<Shop>(r);
             public void Update(UpdateRequest r) => base.Update(r);
-            public static object Open(Rask.Core.RaskSeed_Form form, Guid id) => form.For(Shop.Update, id);
             """, """
             await Shop.Create(new Shop.CreateRequest { Name = "Tea", Country = Country.AT });
             await Shop.Create(new Shop.FromFile("Tea", Country.AT, Currency.EUR, null));

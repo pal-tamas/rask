@@ -20,7 +20,7 @@ public sealed class FormShowsStoreTests
         using var acme = TenantInFlight.Use(Acme);
         await Wharf.Build("North", Ct);
 
-        var shows = Test.FormShows<WharfBuildInput>(m => m.Name, "North", Wharf.NameTaken);
+        var shows = Test.FormShows<Wharf.BuildRequest>(m => m.Name, "North", Wharf.NameTaken);
 
         await shows;
         Assert.True(shows.IsCompletedSuccessfully);
@@ -34,7 +34,7 @@ public sealed class FormShowsStoreTests
         await Wharf.Build("North", Ct);
         var south = (await Wharf.Build("South", Ct)).Id;
 
-        var shows = Test.FormShows(await WharfRenameInput.Of(south, Ct), m => m.Name, "North", Wharf.NameTaken);
+        var shows = Test.FormShows(await Wharf.RenameRequest.Of(south, Ct), m => m.Name, "North", Wharf.NameTaken);
 
         await shows;
         Assert.True(shows.IsCompletedSuccessfully);
@@ -53,7 +53,7 @@ public sealed class FormShowsStoreTests
         using var acme = TenantInFlight.Use(Acme);
         var north = (await Wharf.Build("North", Ct)).Id;
 
-        var shows = Test.FormShows(await WharfRunByInput.Of(north, Ct), m => m.WharfOperatorId, theirs.Id, Wharf.NoSuchOperator);
+        var shows = Test.FormShows(await Wharf.RunByRequest.Of(north, Ct), m => m.WharfOperatorId, theirs.Id, Wharf.NoSuchOperator);
 
         await shows;
         Assert.True(shows.IsCompletedSuccessfully);

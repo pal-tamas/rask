@@ -53,7 +53,7 @@ public sealed class RequestFormSavedElsewhereTests(PlaywrightFixture playwright)
     public async Task What_was_typed_and_left_stays_when_somebody_else_saves_and_the_second_press_saves_it()
     {
         var tug = await Moored();
-        await using var session = await OpenAsync<TugPage>(tug.Id);
+        await using var session = await OpenAsync(tug.Id);
         await using var other = await session.Page.Context.Browser!.NewContextAsync();
         var (mine, theirs) = (session.Page, await SecondAsync(session, other));
 
@@ -74,7 +74,7 @@ public sealed class RequestFormSavedElsewhereTests(PlaywrightFixture playwright)
     public async Task A_refused_name_is_told_as_the_field_is_left_and_the_focus_stays_where_the_reader_went()
     {
         var tug = await Moored();
-        await using var session = await OpenAsync<TugPage>(tug.Id);
+        await using var session = await OpenAsync(tug.Id);
         var page = session.Page;
 
         await session.StepAsync("a name of more than its 40 characters, tabbed out of", async () =>
@@ -103,7 +103,7 @@ public sealed class RequestFormSavedElsewhereTests(PlaywrightFixture playwright)
     public async Task Somebody_elses_save_leaves_the_caret_where_it_is_and_is_not_overwritten_by_the_first_press()
     {
         var tug = await Moored();
-        await using var session = await OpenAsync<TugPage>(tug.Id);
+        await using var session = await OpenAsync(tug.Id);
         await using var other = await session.Page.Context.Browser!.NewContextAsync();
         var (mine, theirs) = (session.Page, await SecondAsync(session, other));
 
@@ -127,7 +127,7 @@ public sealed class RequestFormSavedElsewhereTests(PlaywrightFixture playwright)
     public async Task After_a_press_a_rule_refused_somebody_elses_save_is_told_and_the_second_press_goes_through()
     {
         var tug = await Moored();
-        await using var session = await OpenAsync<TugPage>(tug.Id);
+        await using var session = await OpenAsync(tug.Id);
         await using var other = await session.Page.Context.Browser!.NewContextAsync();
         var (mine, theirs) = (session.Page, await SecondAsync(session, other));
 
@@ -150,7 +150,7 @@ public sealed class RequestFormSavedElsewhereTests(PlaywrightFixture playwright)
     public async Task What_the_form_does_not_hold_and_its_own_save_draw_nothing_over_what_is_typed()
     {
         var tug = await Moored();
-        await using var session = await OpenAsync<TugPage>(tug.Id);
+        await using var session = await OpenAsync(tug.Id);
         var page = session.Page;
 
         await session.StepAsync("a job writes what the form never shows, and only the version moves", async () =>
@@ -175,28 +175,6 @@ public sealed class RequestFormSavedElsewhereTests(PlaywrightFixture playwright)
             await Expect(Notice(page)).ToHaveCountAsync(0);
             await Expect(page.Locator(ToastDialog)).ToHaveCountAsync(0);
         });
-    }
-
-    [Fact]
-    public async Task A_generated_form_keeps_what_was_typed_and_the_caret_and_its_first_press_overwrites_nothing()
-    {
-        var tug = await Moored();
-        await using var session = await OpenAsync<GeneratedTugPage>(tug.Id);
-        await using var other = await session.Page.Context.Browser!.NewContextAsync();
-        var (mine, theirs) = (session.Page, await SecondAsync(session, other));
-
-        await session.StepAsync("somebody else saves while the cursor stands in the text", async () =>
-        {
-            await mine.Locator("#name").FillAsync("Mine");
-            await mine.Keyboard.PressAsync("Home");
-            await SaveAsync(theirs, "Theirs");
-
-            await Expect(mine.Locator("#version")).ToHaveTextAsync("2");
-            Assert.Equal("name 0-0", await CaretAsync(mine));
-            await Expect(mine.Locator("#name")).ToHaveValueAsync("Mine");
-        });
-
-        await session.StepAsync("the first press is refused and keeps both, the second saves", () => PressTwiceAsync(mine, tug.Id));
     }
 
     // One press told and refused, the next saved, on the page whose reader typed "Mine" while "Theirs" was saved.
@@ -234,10 +212,9 @@ public sealed class RequestFormSavedElsewhereTests(PlaywrightFixture playwright)
         return tug;
     }
 
-    private async Task<HookSession> OpenAsync<TPage>(int id)
-        where TPage : Component
+    private async Task<HookSession> OpenAsync(int id)
     {
-        var session = await HookSession.OpenAsync<TPage>(
+        var session = await HookSession.OpenAsync<TugPage>(
             playwright, services: services => services.AddSingleton(new TugShown(id)), journey: nameof(RequestFormSavedElsewhereTests));
         await ReadyAsync(session.Page);
         return session;
@@ -334,36 +311,5 @@ public sealed partial class TugPage(TugShown shown) : Component
     {
         await Tug.Rename(shown.Id, request);
         _saves++;
-    }
-}
-
-/// <summary>The same page over the generated form, beside a query that says when it has read the tug again.</summary>
-public sealed partial class GeneratedTugPage(TugShown shown) : Component
-{
-    private bool _ready;
-    private int _saves;
-
-    private Query<Tug> Shown => Query(() => Tug.Find(shown.Id));
-
-    protected override Component? HeadAssets => Markup.Title["saved elsewhere"];
-
-    protected override string? HtmlLang => "en";
-
-    protected override Component? Render() => Div[
-        P.Id("is-ready")[_ready ? "ready" : "loading"],
-        Button.Id("ready").OnClick(() => _ready = true)["ready"],
-        P.Id("saves")[_saves.ToString(CultureInfo.InvariantCulture)],
-        P.Id("version")[Shown.Data?.Version.Value.ToString(CultureInfo.InvariantCulture)],
-        Form.For(Tug.Rename, shown.Id).OnSaved(Saved)[f => [
-            Ui.Input.Bind(() => f.Name).Label("Name").Id("name"),
-            Button.Type(ButtonType.Submit).Id("save")["save"]
-        ]],
-        Ui.Toast
-    ];
-
-    private Task Saved()
-    {
-        _saves++;
-        return Task.CompletedTask;
     }
 }

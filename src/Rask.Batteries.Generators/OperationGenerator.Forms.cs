@@ -91,7 +91,7 @@ public sealed partial class OperationGenerator
 
         /// <summary>
         ///     Whether it is a reference handed on as it is held, null while empty: a <c>Country</c> or a code, which a control picks
-        ///     — or a value no form field holds, which the request alone carries (PlainFieldOf): no control, no Form.For.
+        ///     — or a value no form field holds, which the request alone carries (PlainFieldOf): no control.
         /// </summary>
         public bool Plain { get; init; }
 
@@ -268,8 +268,7 @@ public sealed partial class OperationGenerator
     }
 
     // A stored value no form field holds — a record of several values that derives from no Value, a class — held by the
-    // request as it is: no control is drawn for it and no Form.For is made (RASK188), but the generated CreateRequest and
-    // UpdateRequest still carry it, filled from the aggregate, refused as required when left null and the value may not be.
+    // request as it is: no control is drawn for it, but the generated CreateRequest and UpdateRequest still carry it, filled from the aggregate, refused as required when left null and the value may not be.
     private static FormField? PlainFieldOf(EntryValue value, INamedTypeSymbol aggregate)
     {
         // A secret or a password is never carried as it is: it would be read off the aggregate into the request.
@@ -563,16 +562,7 @@ public sealed partial class OperationGenerator
     }
 
     // Whether a value set says anything: a secret typed and taken out again says nothing, as one never typed does.
-    private static string Said(FormField field)
-    {
-        const string filled = "!string.IsNullOrWhiteSpace(value)";
-        if (!field.Secret)
-        {
-            return "true";
-        }
-
-        return field.Optional ? "value is null || " + filled : filled;
-    }
+    private static string Said(FormField field) => field.Secret ? "!string.IsNullOrWhiteSpace(value)" : "true";
 
     private static string Outs(Operation operation) =>
         string.Concat(operation.Parameters.Select(static p => ", out var " + Argument(p)));

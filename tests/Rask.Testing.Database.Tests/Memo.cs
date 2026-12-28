@@ -1,6 +1,6 @@
 namespace Rask.Testing.Database.Tests;
 
-// The aggregate FormShowsTests fills a generated form of, and makes as the app makes one: through its generated entry.
+// The aggregate FormShowsTests fills a form over the generated request of, and makes as the app makes one: through its generated entry.
 
 /// <summary>A decimal with a least below one step of its scale.</summary>
 public sealed partial record Litres(decimal Value) : Number(Value, Min: 0.005m, Scale: 2);
@@ -9,10 +9,10 @@ public sealed partial record Litres(decimal Value) : Number(Value, Min: 0.005m, 
 public sealed record MemoLineSpec(Litres Quantity);
 
 /// <summary>
-///     An aggregate whose private factory has a generated entry beside it and a form of its own
-///     (<c>MemoCreateInput</c>) that Test.FormShows fills in.
+///     An aggregate whose factory has a generated entry beside it and a request of its own
+///     (<c>Memo.CreateRequest</c>) that Test.FormShows fills in.
 /// </summary>
-public sealed class Memo : Aggregate<Guid>
+public sealed partial class Memo : Aggregate<Guid>
 {
     public const string NeedsATitle = "A memo needs a title.";
     public const string TooMuch = "At most a hundred litres a line.";
@@ -42,7 +42,7 @@ public sealed class Memo : Aggregate<Guid>
         return new Memo { Title = title, Litres = lines.Sum(static l => l.Quantity.Value) };
     });
 
-    /// <summary>Changes the title and the litres, which may only shrink: an operation whose form starts from what is stored.</summary>
+    /// <summary>Changes the title and the litres, which may only shrink: an operation whose request starts from what is stored.</summary>
     public void Amend(string title, decimal litres)
     {
         if (string.IsNullOrWhiteSpace(title))

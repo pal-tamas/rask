@@ -23,7 +23,7 @@ public sealed partial class Purse : Aggregate<int>
 }
 
 /// <summary>A request's field over money of one currency shows that currency as text, as the aggregate's own model says it.</summary>
-[Collection(AggregateEditorCollection.Name)]
+[Collection(CrewCollection.Name)]
 public sealed class UiRequestFormMoneyTests : IDisposable
 {
     private readonly InMemorySqlite _store = new();

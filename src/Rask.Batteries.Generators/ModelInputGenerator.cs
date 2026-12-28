@@ -18,7 +18,7 @@ namespace Rask.Batteries.Generators;
 /// </summary>
 /// <remarks>
 /// <para>
-/// A form is an entry's (<c>Form.For(Product.Create)</c>), never a model generated off the aggregate's properties: the
+/// A form is over an entry's request (<c>Product.CreateRequest</c>), never a model generated off the aggregate's properties: the
 /// writes here go through <c>Rask.Data.GeneratedModelWrites</c>, so the change tracker — and with it the
 /// domain-event interceptors — sees every one.
 /// </para>

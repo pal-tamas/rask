@@ -2,7 +2,7 @@ using Rask.Testing.Fixture.Pumps;
 
 namespace Rask.Testing.Database.Tests;
 
-/// <summary>Test.FormShows over a factory's generated form: what the domain refuses is what the form shows.</summary>
+/// <summary>Test.FormShows over a form of an entry's request: what the domain refuses is what the form shows.</summary>
 public sealed class FormShowsTests
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
@@ -12,7 +12,7 @@ public sealed class FormShowsTests
     {
         await using var database = await TestDatabase.Start<PumpsContext>(cancellationToken: Ct);
 
-        var shows = Test.FormShows<MemoCreateInput>(m => m.Title, "", Memo.NeedsATitle);
+        var shows = Test.FormShows<Memo.CreateRequest>(m => m.Title, "", Memo.NeedsATitle);
 
         await shows;
         Assert.True(shows.IsCompletedSuccessfully);
@@ -23,22 +23,21 @@ public sealed class FormShowsTests
     {
         await using var database = await TestDatabase.Start<PumpsContext>(cancellationToken: Ct);
 
-        var shows = Test.FormShows<MemoCreateInput>(m => m.Lines[0].Quantity, 150m, given: m => m.Title = "Diesel", Memo.TooMuch);
+        var shows = Test.FormShows<Memo.CreateRequest>(m => m.Lines[0].Quantity, 150m, given: m => m.Title = "Diesel", Memo.TooMuch);
 
         await shows;
         Assert.True(shows.IsCompletedSuccessfully);
     }
 
     [Fact]
-    public async Task An_operation_input_read_with_Of_is_filled_from_the_stored_aggregate_at_its_version()
+    public async Task A_steps_request_read_with_Of_is_filled_from_the_stored_aggregate_at_its_version()
     {
         await using var database = await TestDatabase.Start<PumpsContext>(cancellationToken: Ct);
         var memo = await Written();
         await Memo.Amend(memo.Id, memo.Version, "Diesel", 0m, Ct);
 
-        var input = await MemoAmendInput.Of(memo.Id, Ct);
+        var input = await Memo.AmendRequest.Of(memo.Id, Ct);
 
-        Assert.Equal(memo.Id, input.Id);
         Assert.Equal(new RowVersion(memo.Version.Value + 1), input.Version);
         Assert.Equal("Diesel", input.Title);
         Assert.Equal(0m, input.Litres);
@@ -50,7 +49,7 @@ public sealed class FormShowsTests
         await using var database = await TestDatabase.Start<PumpsContext>(cancellationToken: Ct);
         var memo = await Written();
 
-        var shows = Test.FormShows(await MemoAmendInput.Of(memo.Id, Ct), m => m.Litres, memo.Litres + 1, Memo.CannotGrow);
+        var shows = Test.FormShows(await Memo.AmendRequest.Of(memo.Id, Ct), m => m.Litres, memo.Litres + 1, Memo.CannotGrow);
 
         await shows;
         Assert.True(shows.IsCompletedSuccessfully);
@@ -62,10 +61,9 @@ public sealed class FormShowsTests
         await using var database = await TestDatabase.Start<PumpsContext>(cancellationToken: Ct);
         var id = Guid.CreateVersion7();
 
-        var read = MemoAmendInput.Of(id, Ct);
+        var read = Memo.AmendRequest.Of(id, Ct);
 
-        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => read);
-        Assert.Contains("MemoAmendInput.Of(id)", error.Message, StringComparison.Ordinal);
+        await Assert.ThrowsAnyAsync<Rask.Wire.NotFound>(() => read);
     }
 
     // A memo written through its generated entry, as the app writes one.

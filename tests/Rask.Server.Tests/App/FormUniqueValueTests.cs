@@ -66,33 +66,33 @@ public sealed class LegacyJettyContext(DbContextOptions<LegacyJettyContext> opti
         });
 }
 
-/// <summary>A form over the aggregate's generated Create: the unique name bound as its text, made into the value object on commit.</summary>
+/// <summary>A form over the aggregate's generated CreateRequest: the unique name bound as its text, made into the value object on commit.</summary>
 public sealed partial class JettyFormApp : Component
 {
+    private readonly Jetty.CreateRequest _model = new();
     private int _saves;
 
     protected override Component? Render() =>
-        Form.For(Jetty.Create).OnSaved(Saved)[f =>
-        [
+        Form.Model(_model).OnSubmit(Save)[
             Markup.P[$"saves={_saves}"],
-            Markup.P[$"bound={TypeOf(() => f.Name)}"],
-            Input.Bind(() => f.Name).Id("name"),
-            Validation.Message.Template(messages => Markup.P.Class("name-error")[string.Join(" + ", messages)]).For(() => f.Name),
-            Button["save"],
-        ]];
+            Markup.P[$"bound={TypeOf(() => _model.Name)}"],
+            Input.Bind(() => _model.Name).Id("name"),
+            Validation.Message.Template(messages => Markup.P.Class("name-error")[string.Join(" + ", messages)]).For(() => _model.Name),
+            Button["save"]
+        ];
 
     // The type the form's field holds, as the compiler sees it.
     private static string TypeOf<T>(System.Linq.Expressions.Expression<Func<T>> field) => field.Body.Type.Name;
 
-    private Task Saved()
+    private async Task Save(Jetty.CreateRequest request)
     {
+        await Jetty.Create(request);
         _saves++;
-        return Task.CompletedTask;
     }
 }
 
 /// <summary>
-///     A <c>JettyName</c> saying <c>Unique&lt;Tenant&gt;</c> held by a property on a form over the generated Create: bound as its text,
+///     A <c>JettyName</c> saying <c>Unique&lt;Tenant&gt;</c> held by a property on a form over the generated CreateRequest: bound as its text,
 ///     with the name's own rules, and a name the tenant already holds told under the field — in the sentence made of the
 ///     type's name — before the save; a name only another tenant holds saves.
 /// </summary>
