@@ -1,6 +1,7 @@
 #pragma warning disable RASK014 // test-defined Component subclasses have no generated factories
 using System.Globalization;
 using Rask.Core;
+using Rask.Core.Querying;
 using Rask.Core.Routing;
 using Rendered = Rask.Testing.Rendered;
 
@@ -162,7 +163,11 @@ internal static class FilteredOrders
     // The component the rows are the query of.
     private sealed class OrdersSource : Component
     {
-        public Query<string[]> Rows => Query(() => new[] { "#3102" });
+        // It reads no aggregate, and says so as the generator would. Not described, a save of any test beside these outdated it
+        // and drew the pages showing it once more, which these count.
+        private static readonly QuerySite ReadsNothing = new([], null);
+
+        public Query<string[]> Rows => Query(ReadsNothing, static _ => Task.FromResult(new[] { "#3102" }));
 
         protected override Component? Render() => null;
     }
