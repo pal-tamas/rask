@@ -193,6 +193,43 @@ const ownedByHost = changeSent(field as unknown as Element);
 flushInputsNow();
 const afterNativeChange = sent.slice();
 
+// Left by a press: nothing goes while the button is held, and the click's own message carries the value ahead of it.
+field = blurBound();
+type(field, "A");
+listeners.mousedown({target: field});
+listeners.change({target: field});
+const hostSendsWhileHeld = !changeSent(field as unknown as Element);
+elapse(5000);
+const whileHeld = sent.slice();
+listeners.mouseup({target: field});
+flushInputsNow();
+elapse(1000);
+const withTheClick = sent.slice();
+
+// A press on nothing sends no message of its own: the value goes as the button comes up.
+field = blurBound();
+type(field, "A");
+listeners.mousedown({target: field});
+listeners.change({target: field});
+listeners.mouseup({target: field});
+const asReleased = sent.slice();
+elapse(0);
+const afterRelease = sent.slice();
+elapse(1000);
+flushInputsNow();
+const afterReleaseOnce = sent.slice();
+
+// The press itself was heard by a handler, which had the value sent ahead of it: the change is no news.
+field = blurBound();
+type(field, "A");
+listeners.mousedown({target: field});
+flushInputsNow();
+listeners.change({target: field});
+const heardByThePress = !changeSent(field as unknown as Element);
+listeners.mouseup({target: field});
+elapse(1000);
+const sentByThePress = sent.slice();
+
 report({
     beforePause,
     atPause,
@@ -221,4 +258,12 @@ report({
     changedSince,
     ownedByHost,
     afterNativeChange,
+    hostSendsWhileHeld,
+    whileHeld,
+    withTheClick,
+    asReleased,
+    afterRelease,
+    afterReleaseOnce,
+    heardByThePress,
+    sentByThePress,
 });

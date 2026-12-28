@@ -195,8 +195,41 @@ function commitUnsent(): void {
     waiting.forEach(commit);
 }
 
-/** Whether this field's value already went, ahead of the `change` now being heard for it. */
+// A FIELD LEFT BY A PRESS SPEAKS WITH THE PRESS. The browser takes the focus away as the button goes down and makes
+// the click as it comes up, and the field's own answer — a refusal drawn under it — would land between the two: what
+// was pressed moves from under the pointer, and the browser makes no click at all. So the field waits while the button
+// is held. The click's own message carries the value ahead of it, in one batch — a submit then asks the rules once, not
+// once for the field and once more — and a press on nothing sends it as the button comes up.
+let pressing = false;
+const leftByPress = new Set<Element>();
+
+function heldByPress(el: ValueElement): boolean {
+    // Already sent, ahead of something else: its `change` is no news, whoever made the field lose the focus.
+    if (!pressing || el.getAttribute(BIND_ON) !== "blur" || !inRoot(el) || committed.get(el) === el.value) return false;
+    remember(el);
+    leftByPress.add(el);
+    return true;
+}
+
+function released(): void {
+    if (!pressing) return;
+    pressing = false;
+    if (leftByPress.size === 0) return;
+    // A task later, once the click has had its say.
+    setTimeout(function () {
+        const waits = Array.from(leftByPress).some(function (el) { return unsent.has(el as ValueElement); });
+        leftByPress.clear();
+        if (waits) flushInputsNow();
+    }, 0);
+}
+
+document.addEventListener("mousedown", function () { pressing = true; }, true);
+// A press that ends in a drag or in the browser's own menu has no mouseup of its own.
+["mouseup", "dragend", "contextmenu"].forEach(function (end) { document.addEventListener(end, released, true); });
+
+/** Whether this field's value already went, or waits for the press that left it, as its `change` is now being heard. */
 export function changeSent(el: Element): boolean {
+    if (leftByPress.has(el)) return true;
     const sent = committed.get(el) === (el as ValueElement).value;
     committed.delete(el);
     return sent;
@@ -408,6 +441,7 @@ document.addEventListener("change", (e) => {
         if (inRoot(t)) remember(t);
         return;
     }
+    if (heldByPress(t)) return;
     if (unsent.delete(t) || !paused.has(t)) return;
     raskNotePendingFormState(t);
     flushInputsNow();
@@ -418,6 +452,7 @@ document.addEventListener("change", (e) => {
 document.addEventListener("focusout", (e) => {
     const t = e.target as ValueElement;
     if (!t.getAttribute || t.getAttribute(BIND_ON) !== "blur" || !unread(t)) return;
+    if (heldByPress(t)) return;
     unsent.delete(t);
     sendOwn(function () { commit(t); });
 });

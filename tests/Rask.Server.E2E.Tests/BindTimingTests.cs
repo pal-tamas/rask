@@ -112,6 +112,35 @@ public sealed class BindTimingTests(PlaywrightFixture playwright) : IClassFixtur
             Assert.Equal(1, afterLeaving);
             await Expect(page.Locator("#model")).ToHaveTextAsync("name=|city=Ro");
         });
+        // The refusal is drawn above the button: answered while the mouse is still down, it would move the button from
+        // under the pointer, and the browser would make no click of the press.
+        await session.StepAsync("a press held on a button under the field it leaves is heard, with the field's value ahead of it", async () =>
+        {
+            await FreshAsync(session);
+            var before = await SentAsync(page);
+            await page.Locator("#city").PressSequentiallyAsync("Ro");
+            await page.Locator("#below").HoverAsync();
+            await page.Mouse.DownAsync();
+            await Expect(page.Locator("#city")).Not.ToBeFocusedAsync();
+            await page.WaitForTimeoutAsync(Pause);
+            var whileHeld = await SentAsync(page) - before;
+            await page.Mouse.UpAsync();
+            await Expect(page.Locator("#counted")).ToHaveTextAsync("count=1");
+            await Expect(page.Locator("#city-error")).ToHaveTextAsync("City is too short.");
+
+            Assert.Equal(0, whileHeld);
+            Assert.Equal(2, await SentAsync(page) - before);
+        });
+        await session.StepAsync("a press on nothing sends the field it leaves, once", async () =>
+        {
+            await FreshAsync(session);
+            var before = await SentAsync(page);
+            await page.Locator("#city").PressSequentiallyAsync("Lyon");
+            await page.ClickAsync("#model");
+            await Expect(page.Locator("#model")).ToHaveTextAsync("name=|city=Lyon");
+
+            Assert.Equal(1, await SentAsync(page) - before);
+        });
         await session.StepAsync("Enter in a field bound on blur saves what was typed and sends its change once", async () =>
         {
             await FreshAsync(session);
@@ -290,7 +319,8 @@ public sealed partial class BindTimingPage : Component
             Validation.Message.Template(messages => P.Id("city-error")[messages[0]]).For(() => _trip.City),
             Input.Bind(() => _trip.Code).Id("code").Blur().Data("rask-keys", "F2").OnKeyDown(_ => _keys++),
             Button.Type(ButtonType.Submit).Id("save")["save"]
-        ]
+        ],
+        P[Button.Id("below").OnClick(() => _count++)["below"]]
     ];
 
     private static Validate<string> TooShort(string what) =>
