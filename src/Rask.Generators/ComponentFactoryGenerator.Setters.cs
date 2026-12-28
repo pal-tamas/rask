@@ -191,7 +191,8 @@ public sealed partial class ComponentFactoryGenerator
                     !folded && FoldsIntoPropsChanged(p.Name, p.IsDelegate, p.IsAutoRerenderDelegate),
                     AnnotateDecl(c, c.TypeParameters), c.TypeParameterConstraints, p.HasInternalStep ? "internal" : visibility,
                     Bit(ownBits, p.Name),
-                    p.Summary);
+                    p.Summary,
+                    HandedOverTo(c, p));
             }
 
             EmitEnumSteps(sb, c, self, visibility, AnnotateDecl(c, c.TypeParameters), c.TypeParameterConstraints);
@@ -337,7 +338,7 @@ public sealed partial class ComponentFactoryGenerator
                     receiver,
                     baseCall: null,
                     pending.Select(s => (s.Name, s.TypeFqn, bits[s.Name])).ToList(),
-                    props.Where(s => !bits.ContainsKey(s.Name)).Select(s => s.Name).ToList(),
+                    props.Where(s => !bits.ContainsKey(s.Name)).Select(s => (s.Name, s.TypeFqn, HandedOver.AsItIs)).ToList(),
                     constraints: string.Empty);
             }
 
@@ -611,12 +612,20 @@ public sealed partial class ComponentFactoryGenerator
             sb.AppendLine("    {");
             sb.Append("        global::Rask.Core.BuilderRuntime.Reset").Append(c.IsElement ? "Element" : "Component")
                 .AppendLine("Pending(__c0, __p);");
-            if (pending.Count != 0)
+            var latest = eager.Where(p => HandedOverTo(c, p) == HandedOver.Latest)
+                .Select(static p => p.Escaped + " = " + Follow("Settled", p.TypeFqn, "__c", p.Escaped)).ToList();
+            if (pending.Count != 0 || latest.Count != 0)
             {
                 EmitReceiverCast(sb, c.FullyQualifiedName, "        ");
                 foreach (var p in pending)
                 {
                     EmitPendingReset(sb, p.Name, p.TypeFqn, ResetLiteralFor(p), bits[p.Name], "        ", p.HasDerivedSetter);
+                }
+
+                // The chain has ended: a callback it did not hand over this time is gone (BuilderRuntime.Settled).
+                foreach (var settled in latest)
+                {
+                    sb.Append("        __c.").Append(settled).AppendLine(";");
                 }
             }
 
@@ -631,7 +640,7 @@ public sealed partial class ComponentFactoryGenerator
                     c.FullyQualifiedName,
                     baseCall: "global::Rask.Core.BuilderRuntime.CopyComponentWritten",
                     pending.Select(p => (p.Name, p.TypeFqn, bits[p.Name])).ToList(),
-                    eager.Select(static p => p.Name).ToList(),
+                    eager.Select(p => (p.Name, p.TypeFqn, HandedOverTo(c, p))).ToList(),
                     c.TypeParameterConstraints);
             }
         }
@@ -650,7 +659,16 @@ public sealed partial class ComponentFactoryGenerator
             EmitReceiverCast(sb, c.FullyQualifiedName, "        ");
             foreach (var p in eager)
             {
-                sb.Append("        __c.").Append(p.Escaped).Append(" = ").Append(ResetLiteralFor(p))
+                var handed = HandedOverTo(c, p);
+                if (handed == HandedOver.DrawsAgain && MayBeUnset(p.TypeFqn))
+                {
+                    sb.Append("        if (__c.").Append(p.Escaped).Append(" is not null) ").AppendLine(DrawsAgain(handed, "__c").TrimEnd());
+                }
+
+                sb.Append("        __c.").Append(p.Escaped).Append(" = ")
+                    .Append(handed == HandedOver.Latest
+                        ? Follow("Unwritten", p.TypeFqn, "__c", p.Escaped)
+                        : ResetLiteralFor(p))
                     .AppendLine(";");
             }
         }
@@ -669,7 +687,7 @@ public sealed partial class ComponentFactoryGenerator
         string receiver,
         string? baseCall,
         List<(string Name, string TypeFqn, int Bit)> folding,
-        List<string> others,
+        List<(string Name, string TypeFqn, HandedOver Handed)> others,
         string constraints)
     {
         sb.Append(declaration).Append("global::Rask.Core.Component __f0, global::Rask.Core.Component __t0, ulong __w)")
@@ -711,10 +729,9 @@ public sealed partial class ComponentFactoryGenerator
                 sb.AppendLine("        }");
             }
 
-            foreach (var name in others)
+            foreach (var (name, typeFqn, handed) in others)
             {
-                var escaped = CSharpNames.Escape(name);
-                sb.Append("        __t.").Append(escaped).Append(" = __f.").Append(escaped).AppendLine(";");
+                AppendCopied(sb, CSharpNames.Escape(name), typeFqn, handed);
             }
         }
 
@@ -727,6 +744,25 @@ public sealed partial class ComponentFactoryGenerator
         }
 
         sb.AppendLine("    }");
+    }
+
+    // One prop that does not fold: as it is, or — a callback — into the delegate the kept instance holds.
+    private static void AppendCopied(StringBuilder sb, string escaped, string typeFqn, HandedOver handed)
+    {
+        if (handed == HandedOver.Latest)
+        {
+            var written = ", __f, __f." + escaped + (typeFqn.EndsWith("?", StringComparison.Ordinal) ? ".GetValueOrDefault()" : string.Empty);
+            sb.Append("        __t.").Append(escaped).Append(" = ").Append(Follow("Carried", typeFqn, "__t", escaped, written)).AppendLine(";");
+            return;
+        }
+
+        if (handed == HandedOver.DrawsAgain)
+        {
+            var either = MayBeUnset(typeFqn) ? "if (__t." + escaped + " is not null || __f." + escaped + " is not null) " : "";
+            sb.Append("        ").Append(either).AppendLine(DrawsAgain(handed, "__t").TrimEnd());
+        }
+
+        sb.Append("        __t.").Append(escaped).Append(" = __f.").Append(escaped).AppendLine(";");
     }
 
     // The props the entry defaults on the spot: everything a setter can write that does NOT fold, plus

@@ -433,6 +433,19 @@ public abstract partial class Component
         _ = handle.RequestRender();
     }
 
+    /// <summary>Whether this component is ever served from the render it has, rather than drawn at every walk.</summary>
+    internal bool MayKeepItsRenderInternal => !BypassRenderCache;
+
+    // Its parent's chain gave it something to draw that no property comparison sees. No OnUpdated: nothing it was handed
+    // counts as a change. A component not mounted yet is drawn anyway.
+    internal void DrawAgainInternal()
+    {
+        if (_live is { HasInitialized: true } live)
+        {
+            live.StateDirty = true;
+        }
+    }
+
     // Internal-only equivalent of StateHasChanged that flips the dirty flag without
     // scheduling a render. RootErrorBoundary uses this to propagate "force the inner
     // root to re-execute Render() this frame" semantics — the same behavior

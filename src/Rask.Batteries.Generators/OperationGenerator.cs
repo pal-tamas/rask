@@ -772,7 +772,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         if (aggregate.Delete is { } delete)
         {
             AppendDelete(s, aggregate, delete);
-            AppendAggregateDelete(s, aggregate);
+            AppendAggregateDelete(s, aggregate, delete);
         }
 
         if (aggregate.Archive is { Archive: true } archive)
@@ -925,7 +925,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         // none. The token takes no default: the generated write's Delete(id, db = null, token = default) is as near a call
         // of the id alone, which the overload below takes instead.
         s.Append("    /// <summary>Deletes the <c>").Append(aggregate.Name)
-            .AppendLine("</c> as it now stands, as one write: its roles asked, loaded and deleted — its Deleting() asked — in one transaction. No version is compared: for a job or an event handler; a form deletes at the version it read.</summary>");
+            .AppendLine("</c> as it now stands, as one write: its roles asked, loaded and deleted — its Deleting() asked — in one transaction. Pressed on a page, a save since that changed what is shown is told once, and the next press deletes; in a job or an event handler no version is compared.</summary>");
         s.AppendLine("    /// <param name=\"id\">The id of the aggregate.</param>");
         s.AppendLine("    /// <param name=\"cancellationToken\">Cancels the delete.</param>");
         s.AppendLine("    /// <returns>A task that completes once the delete has committed.</returns>");
@@ -936,7 +936,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
             .Append(rule).Append(", id!, null, ").Append(OwnDelete).AppendLine(", cancellationToken);");
         s.AppendLine();
         s.Append("    /// <summary>Deletes the <c>").Append(aggregate.Name)
-            .AppendLine("</c> as it now stands, as one write — no version compared: for a job or an event handler.</summary>");
+            .AppendLine("</c> as it now stands, as one write. Pressed on a page, a save since that changed what is shown is told once, and the next press deletes; in a job or an event handler no version is compared.</summary>");
         s.AppendLine("    /// <param name=\"id\">The id of the aggregate.</param>");
         s.AppendLine("    /// <returns>A task that completes once the delete has committed.</returns>");
         s.Append("    [global::System.CodeDom.Compiler.GeneratedCode(\"").Append(Tool).AppendLine("\", \"1\")]");
@@ -1070,20 +1070,30 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         s.AppendLine();
     }
 
-    // `Supply.Delete(supply)`: the aggregate in hand deleted by its id, at the version it was read at.
-    private static void AppendAggregateDelete(StringBuilder s, OperatedAggregate aggregate)
+    // `Supply.Delete(supply)`: the aggregate in hand deleted by its id, at the version it was read at — strictly in a job, and
+    // told once when a page's reader presses it over somebody else's save.
+    private static void AppendAggregateDelete(StringBuilder s, OperatedAggregate aggregate, DeleteEntry delete)
     {
         var self = AggregateParameter(aggregate, null);
         s.Append("    /// <summary>Deletes the <c>").Append(aggregate.Name)
-            .AppendLine("</c> given as one write, by its id at the version it was read at.</summary>");
+            .AppendLine("</c> given as one write, by its id at the version it was read at. Pressed on a page, a save since that changed what is shown is told once, and the next press deletes.</summary>");
         s.Append("    /// <param name=\"").Append(self.TrimStart('@')).AppendLine("\">The aggregate as it was read.</param>");
         s.AppendLine("    /// <param name=\"cancellationToken\">Cancels the delete.</param>");
         s.AppendLine("    /// <returns>A task that completes once the delete has committed.</returns>");
         s.Append("    [global::System.CodeDom.Compiler.GeneratedCode(\"").Append(Tool).AppendLine("\", \"1\")]");
         s.Append("    public static ").Append(TaskFqn).Append(" Delete(").Append(aggregate.FullyQualifiedName).Append(' ').Append(self)
             .AppendLine(", global::System.Threading.CancellationToken cancellationToken = default) =>");
-        s.Append("        ").Append(aggregate.FullyQualifiedName).Append(".Delete(").Append(self).Append(".Id, ")
-            .Append(aggregate.Versioned ? self + ".Version, " : "").AppendLine("cancellationToken);");
+        if (aggregate.Versioned)
+        {
+            s.Append("        global::Rask.Data.GeneratedOperations.RemoveHeld<").Append(aggregate.FullyQualifiedName).Append(">(\"Delete\", ")
+                .Append(RuleReference(aggregate, delete.Rule)).Append(", ").Append(self).Append(".Id!, ").Append(self).Append(".Version, ")
+                .Append(OwnDelete).AppendLine(", cancellationToken);");
+        }
+        else
+        {
+            s.Append("        ").Append(aggregate.FullyQualifiedName).Append(".Delete(").Append(self).AppendLine(".Id, cancellationToken);");
+        }
+
         s.AppendLine();
     }
 
@@ -1116,15 +1126,24 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
 
     // `GeneratedOperations.Run<Supply>("Distribute", rule, id!, version, __aggregate => …, cancellationToken)`: the entry's
     // one write, its arguments named as the operation's parameters and its version given as `version`.
-    private static string RunCall(OperatedAggregate aggregate, Operation operation, string version, string? given = null)
+    private static string RunCall(OperatedAggregate aggregate, Operation operation, string version, string? given = null) =>
+        EntryRun(aggregate, operation, "Run", version, given);
+
+    // The same for the entry of a request, checked by what the request was read as rather than by a version alone.
+    private static string RequestRunCall(OperatedAggregate aggregate, Operation operation, string request, string? given = null) =>
+        aggregate.Versioned
+            ? EntryRun(aggregate, operation, "RunRequest", RequestVersion(aggregate, operation, request), given)
+            : EntryRun(aggregate, operation, "Run", "null", given);
+
+    private static string EntryRun(OperatedAggregate aggregate, Operation operation, string run, string version, string? given)
     {
         var arguments = given ?? string.Join(", ", operation.Parameters.Select(static p => p.Name));
         var call = operation.Call.Replace("{0}", operation.Name + "(" + arguments + ")");
         var s = new StringBuilder();
-        s.Append("global::Rask.Data.GeneratedOperations.Run<").Append(RunArguments(aggregate, operation)).Append(">(\"")
+        s.Append("global::Rask.Data.GeneratedOperations.").Append(run).Append('<').Append(RunArguments(aggregate, operation)).Append(">(\"")
             .Append(operation.Name).Append("\", ")
             .Append(RuleReference(aggregate, operation.Rule));
-        var longRun = AppendRunOptions(s, aggregate, operation);
+        var longRun = AppendRunOptions(s, aggregate, operation, always: !string.Equals(run, "Run", StringComparison.Ordinal));
         s.Append(", id!, ").Append(version).Append(", ").Append(Self).Append(" => ").Append(call)
             .Append(longRun ? GivenArgument(operation) : "").Append(", cancellationToken)");
         return s.ToString();
@@ -1171,9 +1190,9 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
 
     // `, manyAggregates, forUpdate`: the long Run overload, for an operation that says either — or is handed ids, which only it takes.
     // True when it wrote them, so the ids (or null) follow the method.
-    private static bool AppendRunOptions(StringBuilder s, OperatedAggregate aggregate, Operation operation)
+    private static bool AppendRunOptions(StringBuilder s, OperatedAggregate aggregate, Operation operation, bool always = false)
     {
-        if (operation.ManyAggregates is null && operation.ForUpdate is null && GivenIdsOf(operation) is null)
+        if (!always && operation.ManyAggregates is null && operation.ForUpdate is null && GivenIdsOf(operation) is null)
         {
             return false;
         }
@@ -1229,7 +1248,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         s.AppendLine("    /// <returns>Every failure under the field it names; empty when the operation would go through.</returns>");
         AppendHidden(s);
         s.Append("    public static ").Append(FailuresTask).Append(" DryRun").Append(operation.Name).Append('(');
-        AppendKeptParameters(s, aggregate, operation);
+        AppendKeptParameters(s, aggregate, operation, tried: true);
         s.AppendLine("global::System.Threading.CancellationToken cancellationToken = default) =>");
         s.Append("        global::Rask.Data.GeneratedOperations.Try<").Append(aggregate.FullyQualifiedName).Append(">(id!, ")
             .Append(version).Append(", ").Append(Self).Append(" => ").Append(call)
@@ -1238,12 +1257,13 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
     }
 
     // The id, the version, then each parameter as the form holds it — a Change of a value it keeps unread — with no default.
-    private static void AppendKeptParameters(StringBuilder s, OperatedAggregate aggregate, Operation operation)
+    // A dry run takes no version too: a form tries the aggregate as it stands now.
+    private static void AppendKeptParameters(StringBuilder s, OperatedAggregate aggregate, Operation operation, bool tried = false)
     {
         s.Append(aggregate.IdType).Append(" id, ");
         if (aggregate.Versioned)
         {
-            s.Append("global::Rask.Values.RowVersion version, ");
+            s.Append("global::Rask.Values.RowVersion").Append(tried ? "?" : "").Append(" version, ");
         }
 
         foreach (var parameter in operation.Parameters)
@@ -1282,7 +1302,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         s.AppendLine("    /// <param name=\"id\">The id of the aggregate.</param>");
         if (checks)
         {
-            s.AppendLine("    /// <param name=\"version\">The version the caller read.</param>");
+            s.AppendLine("    /// <param name=\"version\">The version the caller read, or null to try it on the aggregate as it now stands.</param>");
         }
 
         AppendParameterDocs(s, operation);
@@ -1293,7 +1313,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
             .Append(aggregate.IdType).Append(" id, ");
         if (checks)
         {
-            s.Append("global::Rask.Values.RowVersion version, ");
+            s.Append("global::Rask.Values.RowVersion? version, ");
         }
 
         AppendParameters(s, operation);

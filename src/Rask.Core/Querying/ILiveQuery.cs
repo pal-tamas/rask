@@ -22,6 +22,12 @@ internal interface ILiveQuery
     Task Reload();
 
     /// <summary>
+    ///     What its read brings now, read in the caller's flow — inside the transaction in progress there — and handed to
+    ///     the caller alone: nothing the page shows or knows changes. Null when the read failed.
+    /// </summary>
+    Task<object?> ReadHere() => Task.FromResult(Held);
+
+    /// <summary>
     ///     An event it reads again on (<c>.On&lt;E&gt;()</c>) reached its session at <paramref name="at" />: it reads again
     ///     unless what it holds was read since — a result its tenant's sessions share, outdated when the event was published,
     ///     is read once for them all.
@@ -37,8 +43,14 @@ internal interface ILiveQuery
     /// <summary>What its owner's last render drew from it: the rows the page shows, for the versions they hold.</summary>
     object? Shown { get; }
 
+    /// <summary>What its last read brought, drawn or not.</summary>
+    object? Held => Shown;
+
     /// <summary>When <see cref="Shown" /> arrived (<see cref="System.Diagnostics.Stopwatch.GetTimestamp" />).</summary>
     long ShownAt { get; }
+
+    /// <summary>What was drawn from it before <see cref="Shown" />; null when that is the first.</summary>
+    object? ShownBefore => null;
 
     /// <summary>The aggregates its last read loaded by hand — <c>UpdateRequest.Of(id)</c> in the lambda — at their versions.</summary>
     IReadOnlyList<Live.ShownNote>? Notes { get; }

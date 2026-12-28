@@ -187,7 +187,7 @@ public static partial class GeneratedModelWrites
             var checkedAt = ShownWrites.Checked<TEntity>(page, key, version);
             TEntity? saved = null;
             return ShownWrites.Written<TEntity, TEntity>(
-                page, key, version is null && checkedAt is not null, deletes: false,
+                page, key, version is null && checkedAt is not null,
                 async () => saved = await UpdatedOnce(key, checkedAt, apply, db, cancellationToken).ConfigureAwait(false),
                 () => saved, cancellationToken);
         }
@@ -251,18 +251,10 @@ public static partial class GeneratedModelWrites
         RefuseUndeletable<TEntity>();
         WriteAuthorization.DemandNow(typeof(TEntity), aggregate: null, WriteAuthorization.Delete);
 
-        // From a page's event with no version, the one the page showed is checked (ShownWrites).
-        if ((db is null ? Rask.Wire.PageVersions.Page : null) is { } page)
-        {
-            var checkedAt = ShownWrites.Checked<TEntity>(page, key, version);
-            await ShownWrites.Written<TEntity, TEntity>(
-                page, key, version is null && checkedAt is not null, deletes: true,
-                () => DeletedOnce(key, checkedAt, delete, db, cancellationToken),
-                static () => null, cancellationToken).ConfigureAwait(false);
-            return;
-        }
-
-        await DeletedOnce(key, version, delete, db, cancellationToken).ConfigureAwait(false);
+        // From a page's event with no version, what the page shows is what it is judged against (ShownDeletes).
+        var page = db is null ? Rask.Wire.PageVersions.Page : null;
+        await ShownDeletes.Run<TEntity>(
+            page, key, version, held: null, at => DeletedOnce(key, at, delete, db, cancellationToken), cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -359,7 +351,7 @@ public static partial class GeneratedModelWrites
         RowVersion version,
         CancellationToken cancellationToken = default)
         where TEntity : class, IAggregate =>
-        await FindOrDefault<TEntity>(key, version, cancellationToken).ConfigureAwait(false) ?? throw Missing<TEntity>(key);
+        await FindOrDefault<TEntity>(key, version, admits: null, cancellationToken).ConfigureAwait(false) ?? throw Missing<TEntity>(key);
 
     /// <summary>
     ///     Loads the aggregate with <paramref name="key" /> whole, as <see cref="Find{TEntity}(object, CancellationToken)" />
@@ -390,7 +382,7 @@ public static partial class GeneratedModelWrites
         var found = await FindUnnoted<TEntity>(key, cancellationToken).ConfigureAwait(false);
         if (found is IStoredAggregate stored)
         {
-            page.Loaded(typeof(TEntity), key, stored.Version);
+            page.Loaded(typeof(TEntity), key, stored.Version, found);
         }
 
         return found;
@@ -426,10 +418,12 @@ public static partial class GeneratedModelWrites
     }
 
     // Find(key, version) with null for no row: the operations' entries say a row missing at a version as deleted since.
+    // `admits` answers in place of the version: a request read earlier is taken when nothing it holds has changed.
     internal static async Task<TEntity?> FindOrDefault<[DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity>(
         object key,
         RowVersion version,
-        CancellationToken cancellationToken = default)
+        Func<TEntity, bool>? admits,
+        CancellationToken cancellationToken)
         where TEntity : class, IAggregate
     {
         cancellationToken = Ambient.Or(cancellationToken);
@@ -445,7 +439,9 @@ public static partial class GeneratedModelWrites
             return null;
         }
 
-        if (VersionToken(context, found, version).CurrentValue is not RowVersion read || read != version)
+        // Asked first: an aggregate whose configuration ignores its Version is refused by name.
+        var isAtVersion = VersionToken(context, found, version).CurrentValue is RowVersion read && read == version;
+        if (!(admits?.Invoke(found) ?? isAtVersion))
         {
             throw StaleWrite.Refusal();
         }

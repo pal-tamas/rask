@@ -2511,7 +2511,8 @@ if (await Current.IsAuthorized(supply, nameof(Supply.SetOpening))) { … }   // 
 - **Tried, not done: `Supply.DryRunUpdate(id, version, …)`** (hidden; a factory's is `DryRunCreate(…)`) runs the
   operation on a fresh copy of the aggregate and asks the rules a save would — the changed bare columns' limits,
   `Saving()`, a `Conflict` or `NotFound` the method throws, a stale version — and hands back every `FieldFailure` under the field it
-  names, empty when it would go through. It asks what only the store would refuse too, as queries and never as a
+  names, empty when it would go through. With a null `version` it is tried on the aggregate as it now stands, which is what a
+  form asks: its save compares the version. It asks what only the store would refuse too, as queries and never as a
   write: each unique value a new or changed column touches (one query per rule, none for a column the
   operation leaves as it was), each reference it sets to another tenant-scoped table
   ([the same-tenant check](multi-tenancy.md#a-reference-names-a-row-of-the-same-tenant), one query per table) — so "Már van
@@ -3312,7 +3313,8 @@ public sealed partial class SupplyList : Component
 it, a member per parameter, and an overload that takes it: `Company.CreateRequest` → `Company.Create(request)`,
 `Company.UpdateRequest` → `Company.Update(id, request)`, `Supply.DistributeRequest` → `Supply.Distribute(id, request)`.
 `await Company.UpdateRequest.Of(id)` reads one off the stored record — each member from the property of its name, the
-rest left empty, the version along — and the entry refuses it exactly as it refuses its parameters, each refusal under
+rest left empty, the version along, so a save made since of anything it holds is
+[refused](forms.md#a-request-whose-record-was-saved-meanwhile) — and the entry refuses it exactly as it refuses its parameters, each refusal under
 the member it names. A required number or id is a plain member held empty until set, and refused as required while
 it is. That is what `Ui.Form.Model(…)` binds ([an entry's request and `Ui.Form.Model`](forms.md#an-entrys-request-and-uiformmodel)); the
 `Form.For` below is the older way.

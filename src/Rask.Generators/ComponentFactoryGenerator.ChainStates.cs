@@ -620,7 +620,8 @@ public sealed partial class ComponentFactoryGenerator
                 p.Name,
                 FoldsIntoPropsChanged(p.Name, p.IsDelegate, p.IsAutoRerenderDelegate),
                 Bit(bits, p.Name),
-                p.Summary));
+                p.Summary,
+                Handed: HandedOverTo(c, p)));
         }
 
         return steps;
@@ -841,6 +842,11 @@ public sealed partial class ComponentFactoryGenerator
         {
             sb.Append(pad).Append("        global::Rask.Core.BuilderRuntime.Written(__c, ")
                 .Append(MaskLiteral(new[] { pin.PendingBit })).AppendLine(");");
+        }
+
+        if (pin.Handed == HandedOver.DrawsAgain)
+        {
+            sb.Append(pad).Append("        ").AppendLine(DrawsAgain(pin.Handed, "__c").TrimEnd());
         }
 
         sb.Append(pad).Append("        __c.").Append(CSharpNames.Escape(pin.PropertyName)).Append(" = ")

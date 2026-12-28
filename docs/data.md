@@ -2037,7 +2037,8 @@ loaded row's version is whatever the database holds now, which would make every 
   hands back the saved aggregate (its new `Version` included);
 - `Find(id, version)` refuses an aggregate that has moved on before anything is changed, and `Save()` compares the
   version `Find` read;
-- `Form.For(Supply.Update, id)` submits at the version the form was read at, and `Update(id, p => …)` and `Delete(id)`
+- `Form.For(Supply.Update, id)` submits at the version the form was read at — and once more by itself when a save made
+  since changed nothing the form shows ([a save made meanwhile](forms.md#a-form-over-an-operation)) — and `Update(id, p => …)` and `Delete(id)`
   take a `version:`.
 
 A save that lost the race writes nothing and is a `Stale` (a `Conflict`, 409) about the whole form — *Someone else
@@ -2062,9 +2063,9 @@ answers with what that says:
 
 Nothing is written in any case. It covers every versioned entry — `Supply.Close(id, version, …)`,
 `Supply.Update(id, version, …)`, `Supply.Delete(id, version)`, the aggregate-taking `Supply.Close(supply, …)` and
-`Supply.Delete(supply)`, a `Form.For(…)` saving through them, the model writes `Update(id, model)` /
-`Update(id, p => …, version:)` / `Delete(id, version:)` that save on a context of their own — and the editor dialog's
-Delete, which tries the record as it is stored now and says it is gone rather than closing as if it had deleted it.
+`Supply.Delete(supply)` (on a page, [told once](#the-page-checks-what-it-showed)), a `Form.For(…)` saving through them, the model writes `Update(id, model)` /
+`Update(id, p => …, version:)` / `Delete(id, version:)` that save on a context of their own — and the editor's
+Delete, which first tries the record as it is stored now and says it is gone rather than closing as if it had deleted it.
 An entry without a version is untouched: it runs on the row as it stands anyway. A versioned entry over an id no row
 has any more is a `NotFound` saying *Someone else deleted this in the meantime.* Code that holds the aggregate itself
 (`Find(id, version)`, change, `Save()`) keeps the plain concurrency refusal: Rask does not know which step it ran.
@@ -2101,13 +2102,30 @@ that shows 5 is refused. Nothing is copied as the page renders; the rows are sea
   that read the aggregate read it again at once, and a form over one keeps the reader's input. What a component loaded
   by hand into its own fields is never written over: the toast carries a **Reload** that runs that component's loads
   again, on the reader's word. The next try is checked against the version stored now.
+- **A delete tells once, and only what the reader can see.** Every save moves the version, a background job's too, so a
+  delete is not refused for the version alone: when it moved, Rask reads what the page shows of the record again — the
+  fields of a form open over it, the row, the aggregate its code loaded — and compares. Nothing shown changed: it is
+  deleted on the first press, with nothing said. Something did: nothing is deleted, the reader is told in the sentence
+  above with the same **Reload**, and the next press deletes it (a `.Confirm(…)` asks again, as the record is not the one
+  they said yes to). What the page shows is what it showed as a `.Confirm(…)` asked, when the press is its yes: a list
+  that read the change while the dialog was open does not make it seen. It holds for `Supply.Delete(id)`, `Supply.Delete(supply)`, a row menu's `Remove`, the buttons of
+  `Ui.FormButtons`, an [aggregate's editor](ui-kit.md#the-editor-over-its-list) and `User.Delete(id)`. A form is asked before the list behind it,
+  which may have read the change already; a whole aggregate or read face is compared by its public properties but
+  `Version` and `UpdatedAt`, a row of your own by all it projects. `Supply.Delete(id, version)` stays strict at every press.
 - **Someone deleted it meanwhile**: the page says so itself — a delete *Someone deleted this in the meantime.*
   (`RaskString.DeletedAlready`; *Ezt közben valaki már törölte.*), a change *Someone deleted this meanwhile.*
   (`RaskString.DeletedMeanwhile`; *Ezt közben valaki törölte.*) — and its queries read it again, so the row leaves the
   list. Nothing reaches the app to catch: no `try`/`catch` around the entry. On no page it stays the `NotFound` (404)
   it always was.
 - **The page's own save** is remembered (the last 256 per page) until it shows that version or a later one: a second
-  click before the list has read the first save again is not refused.
+  click before the list has read the first save again is not refused. One rolled back with its transaction is forgotten.
+- **Inside a `Db.Transaction` of yours** a refusal refuses there, and what it does to the page — the queries read again,
+  the next press's version — waits until the outermost transaction has ended: rolled back by the refusal, or committed
+  because your code caught it. A read beside an open transaction would wait for the rows it has locked. A delete is judged by
+  a read inside the transaction, so a version that moved alone still deletes on the first press; the write itself is tried
+  once, not again. A save landing between that read and the write is therefore told even when nothing shown changed, and
+  the reader's next press deletes. An entry called with a request read by the page behaves the same. To have it tried
+  again unseen, call the entry outside a transaction.
 - **A version the call gives wins**: `Supply.Close(id, version)` is checked against that one, as it always was.
 - **A projected row with no `Version`** shows no version, so a write keyed by it is unchecked: the compiler says so
   ([RASK378](diagnostics.md#rask378), with a quick-fix that carries `Version` in the projection). So does a projection

@@ -25,8 +25,8 @@ internal static class AllocationProfileReport
     {
         if (args.Contains("--check", StringComparer.Ordinal))
         {
-            // Both run, so one going red never hides the other.
-            return CheckLiveUpdate() | CheckTypedIdRead() | TenantReadGuardBenchmarks.Check();
+            // All run, so one going red never hides another.
+            return CheckLiveUpdate() | CheckTypedIdRead() | TenantReadGuardBenchmarks.Check() | RowCallbacksBenchmarks.Check();
         }
 
         if (args.Length > 1 && string.Equals(args[1], "page", StringComparison.Ordinal))

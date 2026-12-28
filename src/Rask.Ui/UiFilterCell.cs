@@ -81,4 +81,17 @@ internal sealed class UiFilterCell<T>
 
     /// <summary>Whether <paramref name="bind" /> is still the page's, and the control has yet to be handed this cell.</summary>
     internal bool IsNot(Expression<Func<T>>? bind) => !ReferenceEquals(bind, Bind);
+
+    /// <summary>
+    ///     Whether it is the same member's, in the same set: every render makes the control's cell again, and what the
+    ///     reader typed on the page before is still this filter's.
+    /// </summary>
+    public override bool Equals(object? obj) =>
+        obj is UiFilterCell<T> other
+        && Equals(_member.Target, other._member.Target)
+        && _member.Property == other._member.Property
+        && ReferenceEquals(_set, other._set);
+
+    /// <inheritdoc />
+    public override int GetHashCode() => HashCode.Combine(_member.Target, _member.Property);
 }

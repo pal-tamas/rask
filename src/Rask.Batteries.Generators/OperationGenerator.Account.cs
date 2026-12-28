@@ -155,7 +155,7 @@ public sealed partial class OperationGenerator
             s.AppendLine("    /// <param name=\"id\">The user's id.</param>");
             if (aggregate.Versioned)
             {
-                s.AppendLine("    /// <param name=\"version\">The version the caller read.</param>");
+                s.AppendLine("    /// <param name=\"version\">The version the caller read, or null.</param>");
             }
         }
 
@@ -169,7 +169,7 @@ public sealed partial class OperationGenerator
             s.Append(aggregate.IdType).Append(" id, ");
             if (aggregate.Versioned)
             {
-                s.Append("global::Rask.Values.RowVersion version, ");
+                s.Append("global::Rask.Values.RowVersion? version, ");
             }
         }
 

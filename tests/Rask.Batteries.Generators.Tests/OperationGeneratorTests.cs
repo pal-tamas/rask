@@ -471,7 +471,7 @@ public class OperationGeneratorTests
         var generated = run.GeneratedSource("Shop.Tag.Operations");
 
         Assert.Empty(run.GeneratedCompileErrors());
-        Assert.Contains("DryRunBump(global::System.Guid id, global::Rask.Values.RowVersion version, int level, global::System.Threading.CancellationToken cancellationToken = default) =>", generated, StringComparison.Ordinal);
+        Assert.Contains("DryRunBump(global::System.Guid id, global::Rask.Values.RowVersion? version, int level, global::System.Threading.CancellationToken cancellationToken = default) =>", generated, StringComparison.Ordinal);
         Assert.Contains("GeneratedOperations.Try<global::Shop.Tag>(id!, version, __aggregate => { __aggregate.Bump(level); return", generated, StringComparison.Ordinal);
         Assert.Contains("GeneratedOperations.TryBuild<global::Shop.Tag>(() => global::Rask.Data.GeneratedDrafts.Unsaved(() => global::Shop.Tag.Open(level)), null, cancellationToken);", generated, StringComparison.Ordinal);
         Assert.Contains("EditorBrowsableState.Never", generated, StringComparison.Ordinal);
@@ -630,7 +630,10 @@ public class OperationGeneratorTests
         Assert.Contains("\"Name\" => global::Shop.DriverName.__Field,", forms, StringComparison.Ordinal);
         Assert.Contains("property is \"Name\" or \"Seats\";", forms, StringComparison.Ordinal);
         Assert.Contains("global::Shop.Nickname.CreateOptional(input.Nick, \"Nick\")", forms, StringComparison.Ordinal);
-        Assert.Contains("DryRunChange(input.Id, input.Version, __p_name, __p_nick, __p_seats, cancellationToken)", forms, StringComparison.Ordinal);
+        Assert.Contains("DryRunChange(input.Id, default(global::Rask.Values.RowVersion?), __p_name, __p_nick, __p_seats, cancellationToken)", forms, StringComparison.Ordinal);
+        Assert.Contains("public sealed class DriverChangeInput : global::Rask.Core.Forms.IStoredFields", forms, StringComparison.Ordinal);
+        Assert.Contains("shown.Add(this.Name);", forms, StringComparison.Ordinal);
+        Assert.Contains("shown.Add(this.Seats);", forms, StringComparison.Ordinal);
         Assert.Contains("static () => global::Rask.Data.GeneratedOperations.Admits(null)", forms, StringComparison.Ordinal);
     }
 
@@ -949,6 +952,7 @@ public class OperationGeneratorTests
         Assert.Empty(run.GeneratedCompileErrors());
         Assert.Contains("public static global::System.Threading.Tasks.Task Delete(global::System.Guid id, global::Rask.Values.RowVersion version, global::System.Threading.CancellationToken cancellationToken = default) =>", generated, StringComparison.Ordinal);
         Assert.Contains("GeneratedOperations.Remove<global::Shop.Tag>(\"Delete\", TagOperations.__Rule0, id!, version, static __x => __x.Delete(), cancellationToken);", generated, StringComparison.Ordinal);
+        Assert.Contains("GeneratedOperations.RemoveHeld<global::Shop.Tag>(\"Delete\", TagOperations.__Rule0, tag.Id!, tag.Version, static __x => __x.Delete(), cancellationToken);", generated, StringComparison.Ordinal);
         Assert.Contains("GeneratedOperations.TryRemove<global::Shop.Tag>(id!, version, static __x => __x.Delete(), cancellationToken);", generated, StringComparison.Ordinal);
     }
 
@@ -1018,8 +1022,7 @@ public class OperationGeneratorTests
         Assert.Contains("TagOperationForms.For(default(global::Rask.Core.RaskSeed_Form), global::Shop.Tag.Update, id)", forms, StringComparison.Ordinal);
         Assert.Contains("global::System.Guid.TryParse(text, out var id) ? id : throw global::Rask.Data.GeneratedOperations.Missing<global::Shop.Tag>(text)", forms, StringComparison.Ordinal);
         Assert.Contains("GeneratedOperations.TryRemoveAsStored<global::Shop.Tag>(id!, cancellationToken)", forms, StringComparison.Ordinal);
-        Assert.Contains("var aggregate = await global::Rask.Data.GeneratedOperations.Stored<global::Shop.Tag>(id!, cancellationToken)", forms, StringComparison.Ordinal);
-        Assert.Contains("await global::Shop.Tag.Delete(id, aggregate.Version, cancellationToken)", forms, StringComparison.Ordinal);
+        Assert.Contains("static (id, cancellationToken) => global::Shop.Tag.Delete(id, cancellationToken),", forms, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -1231,6 +1234,11 @@ public class OperationGeneratorTests
         Assert.Contains("password.Applied(__aggregate.Password)!", operations, StringComparison.Ordinal);
         Assert.Contains("apiKey.Applied(__aggregate.ApiKey)", operations, StringComparison.Ordinal);
         Assert.Contains("photo.Applied(__aggregate.Photo)", operations, StringComparison.Ordinal);
+        Assert.Contains("shown.Add(this.Name);", forms, StringComparison.Ordinal);
+        Assert.Contains("unread.Add(this.Password);", forms, StringComparison.Ordinal);
+        Assert.Contains("unread.Add(this.ApiKey);", forms, StringComparison.Ordinal);
+        Assert.Contains("unread.Add(this.ApiKeyCleared);", forms, StringComparison.Ordinal);
+        Assert.Contains("shown.Add(this.ApiKeyStored);", forms, StringComparison.Ordinal);
         Assert.Contains("global::Shop.UserPassword password, global::Shop.AmnisApiKey? apiKey", operations, StringComparison.Ordinal);
         Assert.Contains("Input = global::Rask.Core.InputType.Password", key, StringComparison.Ordinal);
     }

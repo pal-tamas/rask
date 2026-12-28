@@ -193,7 +193,7 @@ public sealed partial class OperationGenerator
         };
         s.Append("            if (!").Append(operation.Name).Append("Whole(").Append(parameter).AppendLine("))");
         s.AppendLine("            {");
-        s.Append("                return await ").Append(RunCall(aggregate, run, aggregate.Versioned ? parameter + ".Version" : "null")).AppendLine(".ConfigureAwait(false);");
+        s.Append("                return await ").Append(RequestRunCall(aggregate, run, parameter)).AppendLine(".ConfigureAwait(false);");
         s.AppendLine("            }");
         s.AppendLine();
     }

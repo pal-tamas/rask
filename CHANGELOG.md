@@ -1189,6 +1189,109 @@ them until tagged releases begin.
 - **`b.Operation<X.WeighRequest>(…)` says why the request is missing** (Rask.Batteries.Generators; 2026-12-28). Where an
   operation takes something no request holds, or the aggregate is not partial, no request is generated and the compiler said
   only that the type does not exist. [RASK172](docs/diagnostics.md#rask172) names the parameter and the lambda form.
+- **A stale delete or save refused inside your own `Db.Transaction` no longer hangs** (Rask.Core, Rask.Data; 2026-12-28, found
+  in TA). The refusal read the page's queries again at once, beside the transaction still open, and that read waited for the
+  rows the transaction had locked: on SQLite in memory it held the very thread that was to roll back, and the press never
+  ended; on every database the page read before anything was decided. What a refusal does to the page
+  waits now until the outermost transaction has ended, committed or rolled back, and a refusal your code catches still
+  reads the page again after the commit. A save rolled back with its transaction is no longer taken for what is stored (the
+  page's next save was refused for nothing), and a delete inside a transaction goes on the first press when only the
+  version moved, as it does outside one ([inside a transaction](docs/data.md#the-page-checks-what-it-showed)).
+- **A callback is always the latest one** (Rask.Core, Rask.Generators; 2026-12-28, found in Eszaf). A component whose only
+  changed input is a callback is not drawn again, and what it had drawn went on running the callback of the render it was
+  drawn in: `Ui.RowActions.Remove(() => Delete(row))` deleted the row as the page had read it some renders ago, at its old
+  version. It held for every component, the kit's and an app's, that hands its `Callback` on by value
+  (`Button.OnClick(OnPress)`, a child's step) and keeps its render; one that writes a text of the catalog was spared in an
+  app that configured languages, which draws it every time. Such a component now holds one delegate, and each render of its parent swaps
+  what that delegate runs: the press acts on the row as it was read last, and nothing is drawn for it. A callback that comes
+  or goes draws the component again (`Ui.RowActions.Remove(may ? Delete : null)` kept its delete). A component handed a
+  function it draws with — an `Fn` as `Ui.Pagination.Href`, a template as `Trigger.Fullscreen`'s — is drawn with its
+  parent, as one handed children is: a pager's links kept the filter of an earlier render
+  ([callbacks](docs/composition-callbacks-context.md#callbacks-child--parent)).
+- **A `.Confirm` yes acts on what the question was asked about, or on nothing** (Rask.Core, Rask.Server, Rask.Wasm, Rask.Ui;
+  2026-12-28). The yes pressed the button again on the page as it was by then, so on a list drawn again meanwhile it ran
+  over the row as it was now, a colleague's save the reader never saw included; over a row that had left it did nothing and
+  said nothing. The host is now told what the question is about, and the press runs that handler over the row as it was
+  asked about — with the version the reader saw, so a save since is refused and told once — or, when the page has it no
+  more, nothing, and says *This changed meanwhile.* An entry called with no version is judged by the rows the page showed as
+  it asked. Opening, typing and closing the dialog still send nothing while the page stays as it was
+  ([asking before an action](docs/forms.md#asking-before-an-action)).
+- **A late press never runs another row's asynchronous handler** (Rask.Core; 2026-12-28). Whether two handlers are one is judged by the values their lambda reads, and an `async` lambda reads them in
+  its state machine, which was not looked into: `async () => await Delete(row)` read nothing, so the deletes of two rows were
+  one handler, and a press on a row of an unkeyed list that had just left ran the next row's. It runs nothing now, and the
+  reader is told.
+- **A press that ran nothing says so in a live session** (Rask.Core; 2026-12-28). *This changed meanwhile.*, the toast of a
+  press whose row or button was gone by the time it arrived, was never drawn on a running app: the press is refused before
+  the session's services are at hand, and the toast found none. It is shown now, in the reader's language — but not for a
+  close pressed on a toast that has left by then: it is closed.
+- **Two pillboxes on one form keep their own rows** (Rask.Ui; 2026-12-28, found in Eszaf). The options `.Choices(…)` made
+  were instances the page handed to the next picker's rows as it drew again, while a `Ui.Pillbox` nothing had changed went
+  on showing them: in two keyed fields of a form the second drew the first one's rows, or — with ids of two types — the form
+  threw *"Ui.SelectOption … holds CountryId, and its Ui.Select holds CurrencyId"* from its second render on, in a live session
+  as in a test. A list before it that grew did the same without any key. The options are the picker's own now, and are made
+  again only when the rows changed.
+- **A form started by its page no longer writes over a colleague's save unseen** (Rask.Core; 2026-12-28, a regression of the
+  same day found in TA). A form refused as stale is submitted once more by itself when nothing its reader saw has changed.
+  What `.Starting(…)` sets counted as read: a member the form cannot read off the record — a step's parameter named unlike
+  what it sets, `Fueling.Match(driverId, …)` — was sent again with the page's value over the one a colleague had just saved,
+  and one it can read hid the colleague's change of it. The form is now judged by what it read before its page set
+  anything. A member it cannot read that holds a value, the page's or the reader's, is told once over any save made since:
+  *Someone changed this meanwhile. We reloaded it — review it and try again.* The next press saves it.
+- **A delete no longer removes somebody else's change without a word** (Rask.Data, Rask.Core, Rask.Ui, Rask.Auth,
+  Rask.Batteries.Generators; 2026-12-28). An editor's Delete read the version stored at that moment and deleted at it, so a
+  record renamed while the editor was open was gone, the new name unseen. A delete pressed on a page is judged as a form's
+  save is, by what its reader has before them: when a save since changed something shown — a field of the form open over
+  it, the row, the aggregate the page loaded — nothing is deleted, the reader is told *Someone changed this meanwhile. We
+  reloaded it — review it and try again.* with a **Reload**, and the next press deletes it, a `.Confirm(…)` asking again.
+  When nothing shown changed and only the version moved, a job's save, it is deleted on the first press; `X.Delete(id)`
+  refused that too, once, and `X.Delete(x)` at every press. It holds for `X.Delete(id)`, `X.Delete(x)`, `Ui.RowActions` and
+  `Ui.FormButtons`, `.Confirm(…)` and the generated editor. `X.Delete(id, version)`, and any delete on no page, are strict
+  or unchecked as they were ([the page checks what it showed](docs/data.md#the-page-checks-what-it-showed)).
+- **`User.Delete(id)` tells the same, and says a user deleted already is** (Rask.Auth; 2026-12-28). Pressed on a page, it
+  deleted a user somebody had just changed unseen, and answered one already deleted with "No such user: <id>". The first
+  is told once now, and the second says *Someone deleted this in the meantime.* On no page a missing user is the
+  `NotFound` it was.
+- **A column no class declares survives the save of a loaded aggregate when it is a foreign key** (Rask.Data; 2026-12-28).
+  `Find`, change, `Save()` put back every such column but a foreign key, so a child whose tenant column the model ties to
+  the tenants' table (`HasOne<Tenant>().WithMany().HasForeignKey("TenantId")`) was refused with "would move from tenant 2
+  to ''", and any other such key was written null. Only the key a child hangs under its parent by is the attach's to give
+  now. An aggregate staged on a context that never saved keeps them all at its next save too, where it lost every one. The
+  tenant check is as strict as it was.
+- **A storage app that makes no links is not warned about them** (Rask.Storage; 2026-12-28). Every start without
+  `MapRaskStorage()` logged that links would answer 404, in apps that hand files out only through an endpoint of their own.
+  The warning comes with the first link made (`Files.Url(…)`, `Files.Share(…)`), once.
+- **`page.Settled()` says "every time it renders" only of a page that does** (Rask.Testing; 2026-12-28). Out of time with one
+  render owed, it claimed that the page asks for another render every time it renders. It says that a render was still owed
+  when the time ran out, and names a loop once the page has asked again after each of several renders in a row.
+- **A form over an entry's request is no longer stuck once its record was saved elsewhere** (Rask.Core, Rask.Data,
+  Rask.Batteries.Generators; 2026-12-28, found in Eszaf). `Ui.Form.Model(query).OnSubmit(r => Company.Update(Id, r))` was refused
+  over any save made since the request was read, whatever it changed, and at every later press too, until the page was opened
+  again. A request read with `Of(id)` now remembers what it was read as, and the entry it is handed to — `X.Update(id, request)`
+  and any step's `X.Step(id, request)` — compares that with what is stored. Nothing it holds changed: it is saved, and the
+  reader hears nothing. Something did: nothing is saved, what was typed stays, the reader is told once, and the next press is
+  checked against what is stored now. The page's own handler is never run again for it. A row deleted meanwhile says so.
+  `X.Update(id, version, request)`, a `Version` set by hand, a copy and a request off JSON are held to their version as before
+  ([docs](docs/forms.md#a-request-whose-record-was-saved-meanwhile)). `X.Update(id, version, request)` no longer writes that
+  version into the caller's request. Nothing to change in an app; rebuild it, as the change is in what its entries generate.
+- **What somebody else saves is never written over what a reader is typing** (Rask.Core; 2026-12-28, found in Eszaf). A field
+  says what was typed with the next action, so while somebody typed, `Form.Model(query)` and `Ui.Form.Model(query)` took the
+  form for untouched: another person's save replaced the text in front of the reader, or, with the cursor in the field, moved
+  the form on to the new version and let the next press overwrite that save, with nobody told. The working copy is now the
+  reader's until they save or reload it, and the save is judged against what the form was filled with.
+  **Behaviour change:** a form nobody has touched no longer refreshes by itself when somebody else changes what it holds; it
+  says "Someone changed this meanwhile." with a **Reload**. A save of anything the form does not hold draws nothing.
+- **A form over a query no longer says "Someone changed this meanwhile." of its own save** (Rask.Core; 2026-12-28, found in
+  Eszaf). A page that stayed open after a save drew the notice as soon as its query had read the save again.
+- **A generated form is no longer stuck once its record was saved elsewhere** (Rask.Core, Rask.Data,
+  Rask.Batteries.Generators; 2026-12-28, found in TA). `Form.For(X.Update, id)` and the generated editor kept the version they
+  were opened at, so after one "Someone else changed this" every later press was refused too: the reader had to close, discard
+  and type it again — even when a background job had only written a column or a child row the form never showed. Refused as
+  stale, the form now reads its fields again. When they are what it was filled with, it is submitted once more at the version
+  stored now, and the reader hears nothing. When one differs, nothing is saved, everything typed stays, the toast says so with a
+  **Reload**, the page's queries read the record again, and the next press is checked against the version stored now — as a form
+  of your own already behaved. A secret or a file given in the form counts as changed, since the form cannot see what is stored
+  behind it. A row deleted meanwhile says so. The rules a form asks as it is filled in are tried on the record as stored now,
+  so they go on answering once it has moved on ([docs](docs/forms.md#a-form-over-an-operation)). Nothing to change in an app.
 - **The release before reads the rows this one adds while both run** (Rask.Data, Rask.SqlServer,
   Rask.SQLite.EntityFrameworkCore; 2026-12-27). A required column that left the model was relaxed to `NULL`, so the rows
   the new release added held `NULL` where the release before maps a value that is never null, and its queries threw. The 3404

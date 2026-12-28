@@ -3965,6 +3965,10 @@ Rask.Core.Forms.IFormControl<T>.Validate.set -> void
 Rask.Core.Forms.IFormControl<T>.Validator.get -> System.Delegate?
 Rask.Core.Forms.IFormControl<T>.Value.get -> T?
 Rask.Core.Forms.IFormControl<T>.Value.set -> void
+Rask.Core.Forms.IStoredFields
+Rask.Core.Forms.IStoredFields.Tell(System.Collections.Generic.ICollection<object?>! shown, System.Collections.Generic.ICollection<object?>! unread) -> void
+Rask.Core.Forms.IStoredFields.Version.get -> Rask.Values.RowVersion
+Rask.Core.Forms.IStoredFields.Version.set -> void
 Rask.Core.Forms.IStoreRules
 Rask.Core.Forms.IStoreRules.Check(object! model, string? field, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<Rask.Wire.FieldFailure!>!>
 Rask.Core.Forms.ModelGraphWalker
@@ -5050,6 +5054,19 @@ static Rask.Core.BuilderRuntime.ClearCallbacks(Rask.Core.Component! target) -> v
 static Rask.Core.BuilderRuntime.Confirm<T>(this T! element, string! text, string? expect = null, string? heading = null) -> T!
 static Rask.Core.BuilderRuntime.HasCallbacks(Rask.Core.Component! target) -> bool
 static Rask.Core.BuilderRuntime.MarkCallbacks(Rask.Core.Component! target) -> void
+static Rask.Core.BuilderRuntime.Carried(Rask.Core.Component! target, Rask.Core.Callback held, Rask.Core.Component! from, Rask.Core.Callback written) -> Rask.Core.Callback
+static Rask.Core.BuilderRuntime.Carried<T1, T2>(Rask.Core.Component! target, Rask.Core.Callback<T1, T2> held, Rask.Core.Component! from, Rask.Core.Callback<T1, T2> written) -> Rask.Core.Callback<T1, T2>
+static Rask.Core.BuilderRuntime.Carried<T>(Rask.Core.Component! target, Rask.Core.Callback<T> held, Rask.Core.Component! from, Rask.Core.Callback<T> written) -> Rask.Core.Callback<T>
+static Rask.Core.BuilderRuntime.DrawAgain(Rask.Core.Component! target) -> void
+static Rask.Core.BuilderRuntime.Latest(Rask.Core.Component! target, Rask.Core.Callback held, Rask.Core.Callback handed) -> Rask.Core.Callback
+static Rask.Core.BuilderRuntime.Latest<T1, T2>(Rask.Core.Component! target, Rask.Core.Callback<T1, T2> held, Rask.Core.Callback<T1, T2> handed) -> Rask.Core.Callback<T1, T2>
+static Rask.Core.BuilderRuntime.Latest<T>(Rask.Core.Component! target, Rask.Core.Callback<T> held, Rask.Core.Callback<T> handed) -> Rask.Core.Callback<T>
+static Rask.Core.BuilderRuntime.Settled(Rask.Core.Component! target, Rask.Core.Callback held) -> Rask.Core.Callback
+static Rask.Core.BuilderRuntime.Settled<T1, T2>(Rask.Core.Component! target, Rask.Core.Callback<T1, T2> held) -> Rask.Core.Callback<T1, T2>
+static Rask.Core.BuilderRuntime.Settled<T>(Rask.Core.Component! target, Rask.Core.Callback<T> held) -> Rask.Core.Callback<T>
+static Rask.Core.BuilderRuntime.Unwritten(Rask.Core.Component! target, Rask.Core.Callback held) -> Rask.Core.Callback
+static Rask.Core.BuilderRuntime.Unwritten<T1, T2>(Rask.Core.Component! target, Rask.Core.Callback<T1, T2> held) -> Rask.Core.Callback<T1, T2>
+static Rask.Core.BuilderRuntime.Unwritten<T>(Rask.Core.Component! target, Rask.Core.Callback<T> held) -> Rask.Core.Callback<T>
 static Rask.Core.BuilderRuntime.MarkChanged(Rask.Core.Component! target) -> void
 static Rask.Core.BuilderRuntime.ResetComponentEager(Rask.Core.Component! __c0) -> void
 static Rask.Core.BuilderRuntime.ResetComponentPending(Rask.Core.Component! __c0, ulong __p) -> void

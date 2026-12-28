@@ -8,7 +8,7 @@ import {report} from "../../Rask.TestSupport/ScriptFixtures/fixture.js";
 class Stub {
     clicks = 0;
     readonly submittedBy: unknown[] = [];
-    readonly isConnected = true;
+    isConnected = true;
 
     constructor(readonly attributes: Record<string, string>) {
     }
@@ -104,9 +104,46 @@ seam.confirm = function () { return null; };
 answer = true;
 const withoutDialogBrowserAsks = await goes({"data-rask-confirm": "No dialog here?"});
 const browserAskedWithoutDialog = asked.slice();
+// A button that runs a handler: the host is told which handler of which page the question is about — before the
+// browser's own dialog, which stops the page — and a yes over a button that has left is asked of the host by its question.
+const sent: Record<string, unknown>[] = [];
+const {setHost} = await import("../../../src/Rask.Core/Resources/rask-host.js");
+const {pageApplied} = await import("../../../src/Rask.Core/Resources/rask-batch.js");
+setHost({send: function (event) { sent.push(event as Record<string, unknown>); }, inRoot: () => true});
+const handled = {"data-rask-confirm": "Delete the row?", "data-rask-on-click": "h1"};
+let toldBeforeAsking = 0;
+page.confirm = function () { toldBeforeAsking = sent.length; return true; };
+const row = new Stub(handled);
+confirmed(row as unknown as Element);
+row.isConnected = false;
+await settled();
+const nativeSent = sent.map(function (event) { return event.type + ":" + event.id + ":" + (event.asks ?? event.asked); });
+const pressedAfterItLeft = row.clicks;
+
+// In the kit's dialog a question over a page that stays as it is sends nothing; the first page drawn under it does.
+sent.length = 0;
+let open = true;
+page.document = {querySelector: () => ({closest: () => ({open})})};
+seam.confirm = function () { return false; };
+confirmed(new Stub(handled) as unknown as Element);
+const sentWhileQuiet = sent.length;
+pageApplied({});
+pageApplied({v: 3});
+const sentOnceDrawn = sent.map(function (event) { return event.type; });
+sent.length = 0;
+confirmed(new Stub(handled) as unknown as Element);
+open = false;
+pageApplied({v: 4});
+const sentAfterNo = sent.length;
 delete seam.confirm;
 
 report({
+    toldBeforeAsking,
+    nativeSent,
+    pressedAfterItLeft,
+    sentWhileQuiet,
+    sentOnceDrawn,
+    sentAfterNo,
     inDialog,
     pressWaitsForTheDialog,
     pressedAgain,

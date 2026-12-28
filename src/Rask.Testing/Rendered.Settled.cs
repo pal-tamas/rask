@@ -58,15 +58,20 @@ public partial class Rendered
     {
         // Elapsed time, not a moment: the monotonic Stopwatch, which no clock change or Clock.Fake moves.
         var started = Stopwatch.GetTimestamp();
+
+        // The renders made in a row for nothing but the page asking: what tells a loop from a budget that ran out.
+        var asked = 0;
         while (true)
         {
             if (Interlocked.Exchange(ref _givenUp, null) is { } givenUp)
             {
                 await Waited(givenUp.Batch, givenUp.Stalled, budget, started).ConfigureAwait(false);
+                asked = 0;
             }
             else if (_work.TrySnapshotPending(out var batch))
             {
                 await Waited(batch, stalled: null, budget, started).ConfigureAwait(false);
+                asked = 0;
             }
             else if (!RenderAsked())
             {
@@ -74,8 +79,11 @@ public partial class Rendered
             }
             else if (Stopwatch.GetElapsedTime(started) >= budget)
             {
-                throw new PageException(
-                    $"The page did not settle within {Seconds(budget)}: it asks for another render every time it renders.");
+                throw new PageException(OutOfTime.Say(Seconds(budget), asked));
+            }
+            else
+            {
+                asked++;
             }
 
             RenderNow(publishOnly: true);

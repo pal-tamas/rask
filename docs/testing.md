@@ -128,6 +128,8 @@ bodies of tests in such a class.
 
   It waits `timeout` in all, `page.Patience` (5 s) when null, then throws a `PageException` naming the work still out —
   `The page did not settle within 5s: still waiting for RefundReport (OnMount or OnUpdated), RefundRows (a Query read).`
+  A page still asking for a render when the time runs out is said to be out of time, and one that asked again after
+  each of several renders in a row to ask for another render every time it renders.
   A later `Settled` waits for that work first. Not waited for: what an `OnRendered`/`OnFirstRender` awaits (a server
   render does not wait for it either), the app's own timers, and a task the page starts and never hands to Rask.
 - **`.On(selector)`** — the events of the **one** element the selector matches (tag, `#id`, `.class`,

@@ -49,7 +49,7 @@ import { awaiting, tell } from "../../Rask.Core/Resources/rask-owned.js";
 import { raskDomPayload } from "../../Rask.Core/Resources/rask-dom-payload.js";
 import { handlerClick, inAppUrl, navLinkClick } from "../../Rask.Core/Resources/rask-clicks.js";
 import { addressShown, onlyFragmentMoved, writeEntry } from "../../Rask.Core/Resources/rask-fragment.js";
-import { submitConfirmed } from "../../Rask.Core/Resources/rask-confirm.js";
+import { namesItsQuestion, submitConfirmed } from "../../Rask.Core/Resources/rask-confirm.js";
 import {
     createJSObjectReference,
     disposeJSObjectReferenceById,
@@ -732,7 +732,7 @@ document.addEventListener("click", (e) => {
     // that render went without are back: together, exactly how long the control has been waiting.
     const ticket = beginLoading(loadingTarget(t), t);
     // The click's PointerEvent, in MDN's fields (rask-dom-payload.ts).
-    const sent = tell(t, "click", () => send(Object.assign(raskDomPayload(e, "click"), { id: t.getAttribute("data-rask-on-click"), type: "click" })));
+    const sent = tell(t, "click", () => send(Object.assign(namesItsQuestion(raskDomPayload(e, "click")), { id: t.getAttribute("data-rask-on-click"), type: "click" })));
     if (ticket) sent.then(settled).finally(() => endLoading(ticket));
 });
 

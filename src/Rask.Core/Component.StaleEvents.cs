@@ -93,17 +93,18 @@ public abstract partial class Component
             return false;
         }
 
+        var root = Live.HandlerState;
+        if (TryFindAsked(payload, map, root, out entry) is { } fromAsked)
+        {
+            return fromAsked || (!asking && Missed(root?.Question?.In, 0, sent ?? 0, root, payload));
+        }
+
         if (sent is not { } version)
         {
             return map.TryGetValue(id, out entry);
         }
 
-        var root = Live.HandlerState;
-        if (root?.Slots is not { } slots
-            || !slots.TryGetValue(id, out var at)
-            || at.Component._live?.HandlerState is not { } state
-            || !ReferenceEquals(state.MintedUnder, root)
-            || !string.Equals(IssuedSlotId(state, at.Slot), id, StringComparison.Ordinal))
+        if (root is null || SlotOf(id, root) is not { } at || at.Component._live?.HandlerState is not { } state)
         {
             return !asking && Missed(null, 0, version, root, payload);
         }
@@ -111,9 +112,7 @@ public abstract partial class Component
         ref var slot = ref SlotAt(state, at.Slot);
         var seen = (long)version + root.Floor;
         ForgetKeptPageBefore(root, seen);
-        // The browser has the last page it was sent, and nothing built since is on its way: a walk since then
-        // rendered that same page, so the handler under this id now is the one the reader pressed.
-        var current = seen >= slot.Since || (seen >= root.Version && !root.Unsent);
+        var current = IsCurrent(ref slot, seen, root);
         if (current && map.TryGetValue(id, out entry))
         {
             return true;
@@ -131,6 +130,22 @@ public abstract partial class Component
                     || TryFindAmongSiblings(state, map, sought, item, seen, root, out entry)))
                || (!asking && Missed(at.Component, at.Slot, version, root, payload));
     }
+
+    // The slot an id this root minted names, while its component is still under it and the slot still goes by that id.
+    private static (Component Component, int Slot)? SlotOf(string id, HandlerState root) =>
+        root.Slots is { } slots
+        && slots.TryGetValue(id, out var at)
+        && at.Component._live?.HandlerState is { } state
+        && ReferenceEquals(state.MintedUnder, root)
+        && string.Equals(IssuedSlotId(state, at.Slot), id, StringComparison.Ordinal)
+            ? at
+            : null;
+
+    // Whether what the slot holds is what page `seen` had in it. The browser has the last page it was sent, and nothing
+    // built since is on its way: a walk since then rendered that same page, so the handler there now is the one the
+    // reader pressed.
+    private static bool IsCurrent(ref HandlerSlot slot, long seen, HandlerState root) =>
+        seen >= slot.Since || (seen >= root.Version && !root.Unsent);
 
     // No handler of the page captured exactly what this one did: a lambda also closes over what its render
     // worked out — a view of the list, a count — and that is new in every render. It is still the same handler
@@ -184,6 +199,21 @@ public abstract partial class Component
         HandlerItem item, List<Delegate> then, out (Component Owner, Delegate Handler) entry)
     {
         entry = default;
+        var now = OfOneLambda(state, map, sought, item);
+        var picked = HandlerSameness.Pick(sought, then, now.ConvertAll(static found => found.Handler), item.IsKeyed);
+        if (picked < 0)
+        {
+            return false;
+        }
+
+        entry = now[picked];
+        return true;
+    }
+
+    // The handlers of the page now that the lambda `sought` came from made in this component, for the same item.
+    private static List<(Component Owner, Delegate Handler)> OfOneLambda(
+        HandlerState state, Dictionary<string, (Component Owner, Delegate Handler)> map, Delegate sought, HandlerItem item)
+    {
         var now = new List<(Component Owner, Delegate Handler)>();
         var issued = Math.Min(1 + (state.Rest?.Length ?? 0), MaxSlotsSearched);
         for (var i = 0; i < issued; i++)
@@ -199,14 +229,7 @@ public abstract partial class Component
             }
         }
 
-        var picked = HandlerSameness.Pick(sought, then, now.ConvertAll(static found => found.Handler), item.IsKeyed);
-        if (picked < 0)
-        {
-            return false;
-        }
-
-        entry = now[picked];
-        return true;
+        return now;
     }
 
     // What the slot held in the page numbered `seen`, when that is one of the two handlers it remembers — or a third,
@@ -296,13 +319,18 @@ public abstract partial class Component
     }
 
     // Counted always, told to the person, and said in Development: a click that ran nothing is otherwise invisible.
-    // An event the browser raised by itself (a toast's time running out) is nobody's press, and tells nobody.
+    // An event the browser raised by itself (a toast's time running out) is nobody's press, and tells nobody — nor does a
+    // press that closes something (data-rask-dismiss) that has left the page by then: it is closed.
     private bool Missed(Component? component, int slot, int sent, HandlerState? root, JsonElement payload)
     {
         StaleEvents.CountMissed();
-        if (!IsUnasked(payload))
+        if (!IsUnasked(payload) && !(component is null && Closes(payload)))
         {
-            Messaging.ChangedMeanwhile.Say();
+            // Before any handler runs, so nothing of the dispatch is ambient yet: said in the session's own toasts, in
+            // its reader's language.
+            var services = (RenderHandle as LiveSessionBase)?.EventServices;
+            using var culture = Globalization.RaskCultureScope.PushFrom(services);
+            Messaging.ChangedMeanwhile.Say(services);
         }
 
         if (RenderHandle?.IsDevelopment ?? HostMode.IsDevelopmentInScope)
@@ -319,6 +347,10 @@ public abstract partial class Component
 
         return false;
     }
+
+    private static bool Closes(JsonElement payload) =>
+        payload.ValueKind == JsonValueKind.Object
+        && payload.TryGetProperty("closes", out var mark) && mark.ValueKind == JsonValueKind.True;
 
     // An unmounted component's ids name nothing any more, and the root must not keep it alive through them.
     private void ForgetHandlerSlots()

@@ -262,7 +262,7 @@ public abstract partial class Component
                 return null;
             }
 
-            run[i] = entry;
+            run[i] = (entry.Owner, state.Followed is { } followed && i < followed.Length && followed[i] is { } latest ? latest : entry.Action);
         }
 
         return run;
@@ -285,9 +285,19 @@ public abstract partial class Component
         var map = root.Live.Handlers ??= new Dictionary<string, (Component, Delegate)>(StringComparer.Ordinal);
         for (var i = 0; i < run.Length; i++)
         {
+            var entry = run[i];
+            if (entry.Handler.Target is LatestHandler)
+            {
+                // The callback its parent handed over since: the slot takes it as a walk would have.
+                var now = LatestHandler.Now(entry.Handler);
+                entry = (DelegateOwner.Resolve(now) ?? this, now);
+                ref var slot = ref SlotAt(state, i);
+                Settle(ref slot, now, slot.Item, root._live!.HandlerState!);
+            }
+
             // Non-null by construction: CaptureHandlerRun refuses a run whose slots weren't all issued,
             // and a slot id is never surrendered once minted.
-            map[IssuedSlotId(state, i)!] = run[i];
+            map[IssuedSlotId(state, i)!] = entry;
         }
     }
 

@@ -352,7 +352,8 @@ public sealed partial class ComponentFactoryGenerator
         string constraints = "",
         string visibility = "public",
         int pendingBit = -1,
-        string summary = "")
+        string summary = "",
+        HandedOver handed = HandedOver.AsItIs)
     {
         EmitDocComment(sb, summary, "    ");
         var setterName = name;
@@ -372,8 +373,8 @@ public sealed partial class ComponentFactoryGenerator
             return;
         }
 
-        var (paramType, assigned) = SetterParameter(typeFqn, wrap);
-        var track = TrackStatements(name, fold, isDelegate, pendingBit);
+        var (paramType, assigned) = SetterParameter(handed == HandedOver.Latest ? typeFqn.TrimEnd('?') : typeFqn, wrap);
+        var track = TrackStatements(name, fold, isDelegate, pendingBit) + DrawsAgain(handed, "__c");
         if (JoinsClasses(name, typeFqn))
         {
             (track, assigned) = JoinedClassStatements(name, pendingBit);
@@ -405,11 +406,11 @@ public sealed partial class ComponentFactoryGenerator
             .Append("(this ").Append(target).Append(" __b, ").Append(paramType).Append(" value)")
             .Append(constraints);
         sb.Append(" { var __c = __b; ").Append(track).Append("__c.").Append(CSharpNames.Escape(name))
-            .Append(" = ").Append(AddedRule(typeFqn, name, assigned)).AppendLine("; return __b; }");
+            .Append(" = ").Append(Latest(handed, name, typeFqn, AddedRule(typeFqn, name, assigned))).AppendLine("; return __b; }");
         EmitAttrBagOverloads(sb, setterName, name, typeFqn, receiver, fold, pendingBit, visibility,
             generic: false, typeParameters, constraints);
         EmitCarrierOverloads(sb, setterName, name, typeFqn, receiver, wrap, pendingBit, visibility,
-            generic: false, typeParameters, constraints);
+            generic: false, typeParameters, constraints, handed);
         EmitShorthandSteps(sb, setterName, typeFqn, receiver, typeParameters, constraints, visibility);
     }
 
@@ -577,6 +578,54 @@ public sealed partial class ComponentFactoryGenerator
               + ">(__c." + CSharpNames.Escape(property) + ", " + value + ")"
             : value;
 
+    // How a component of its own takes a delegate its chain hands over, which never counts as a change of its props.
+    private enum HandedOver
+    {
+        // Assigned: a value, an element's handler (written off the element at every walk), a bound control's own hooks.
+        AsItIs,
+
+        // A callback, swapped into the one delegate the component holds: what it drew runs the latest, undrawn
+        // (BuilderRuntime.Latest).
+        Latest,
+
+        // A function it draws with — an Fn, a template: drawn with its parent.
+        DrawsAgain,
+    }
+
+    private static HandedOver HandedOverTo(Candidate c, PropInfo p)
+    {
+        // An event declared as a bare delegate is RASK096, and no chain reaches its step (CS1593).
+        var bareEvent = p.IsAutoRerenderDelegate && CarrierDelegates(p.TypeFqn).Count == 0;
+        if (!p.IsDelegate || c.IsElement || p.IsBoundInterfaceProp || bareEvent)
+        {
+            return HandedOver.AsItIs;
+        }
+
+        return IsNonNullableCallback(p.TypeFqn.TrimEnd('?')) ? HandedOver.Latest : HandedOver.DrawsAgain;
+    }
+
+    // Whether a null says there is none. A function the component cannot draw without is handed over every time.
+    private static bool MayBeUnset(string typeFqn) => typeFqn.EndsWith("?", StringComparison.Ordinal);
+
+    private static string Latest(HandedOver handed, string property, string typeFqn, string value) =>
+        handed == HandedOver.Latest
+            ? Follow("Latest", typeFqn, "__c", CSharpNames.Escape(property), ", " + value)
+            : value;
+
+    // What a component holds after one of the steps a callback of its goes through (BuilderRuntime.Latest.cs). One
+    // declared nullable goes through them bare, and an unset one is null again.
+    private static string Follow(string step, string typeFqn, string receiver, string escaped, string rest = "")
+    {
+        var nullable = typeFqn.EndsWith("?", StringComparison.Ordinal);
+        var call = "global::Rask.Core.BuilderRuntime." + step + "(" + receiver + ", " + receiver + "." + escaped
+                   + (nullable ? ".GetValueOrDefault()" : string.Empty) + rest + ")";
+        var holds = "__" + escaped.TrimStart('@');
+        return nullable ? call + " is { HasValue: true } " + holds + " ? " + holds + " : null" : call;
+    }
+
+    private static string DrawsAgain(HandedOver handed, string receiver) =>
+        handed == HandedOver.DrawsAgain ? "global::Rask.Core.BuilderRuntime.DrawAgain(" + receiver + "); " : string.Empty;
+
     private const string CallbackFqn = "global::Rask.Core.Callback";
 
     private static bool IsNonNullableCallback(string typeFqn) =>
@@ -722,7 +771,7 @@ public sealed partial class ComponentFactoryGenerator
     private static void EmitCarrierOverloads(
         StringBuilder sb, string setterName, string propertyName, string typeFqn, string receiver,
         bool wrap, int pendingBit, string visibility, bool generic,
-        string typeParameters = "", string constraints = "")
+        string typeParameters = "", string constraints = "", HandedOver handed = HandedOver.AsItIs)
     {
         var shapes = CarrierDelegates(typeFqn);
         if (shapes.Count == 0)
@@ -741,6 +790,7 @@ public sealed partial class ComponentFactoryGenerator
         var track = pendingBit >= 0
             ? "global::Rask.Core.BuilderRuntime.Written(__c, " + MaskLiteral(new[] { pendingBit }) + "); "
             : "global::Rask.Core.BuilderRuntime.MarkCallbacks(__c); ";
+        track += DrawsAgain(handed, "__c");
 
         var self = (generic ? "T" : receiver);
         var typeArgs = (generic ? "<T>" : typeParameters);
@@ -770,11 +820,11 @@ public sealed partial class ComponentFactoryGenerator
                 .Append("? value)").Append(where);
             // `null` only where the property can hold it. A REQUIRED carrier — a template a component
             // cannot render without — is a non-nullable struct, and `default` is its unset value.
-            var empty = typeFqn.EndsWith("?", StringComparison.Ordinal) ? "null" : "default";
+            var empty = typeFqn.EndsWith("?", StringComparison.Ordinal) && handed != HandedOver.Latest ? "null" : "default";
 
             var wrapped = "value is null ? " + empty + " : new " + carrier + "(" + value + ")";
             sb.Append(" { var __c = __b; ").Append(track).Append("__c.").Append(prop)
-                .Append(" = ").Append(AddedRule(typeFqn, propertyName, wrapped)).AppendLine("; return __b; }");
+                .Append(" = ").Append(Latest(handed, propertyName, typeFqn, AddedRule(typeFqn, propertyName, wrapped))).AppendLine("; return __b; }");
         }
     }
 
@@ -952,7 +1002,8 @@ public sealed partial class ComponentFactoryGenerator
                     p.Name,
                     !isBind && FoldsIntoPropsChanged(p.Name, p.IsDelegate, p.IsAutoRerenderDelegate),
                     isBind ? -1 : Bit(bits, p.Name),
-                    p.Summary),
+                    p.Summary,
+                    Handed: HandedOverTo(c, p)),
             ]);
 
             // A control over a non-nullable value type binds a nullable property too: every property of a

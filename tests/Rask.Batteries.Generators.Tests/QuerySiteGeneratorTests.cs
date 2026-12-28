@@ -715,6 +715,43 @@ public class QuerySiteGeneratorTests
         Assert.Matches(@"QuerySites\.AddShared\(typeof\(global::Notes\.Board\), ""Count"", \d+, \[typeof\(global::Notes\.Note\)\]\);", registration);
     }
 
+    [Fact]
+    public void A_query_over_an_entrys_request_which_the_build_generates_is_keyed_by_the_id_it_asks_for()
+    {
+        var run = GeneratorHarness.Run(
+            """
+            using System.Threading.Tasks;
+            using Rask;
+            using Rask.Core;
+            using Rask.Data;
+
+            namespace Notes;
+
+            public sealed partial class Note : Aggregate<int>
+            {
+                public string Title { get; private set; } = "";
+
+                public void Rename(string title) => Title = title;
+            }
+
+            public sealed class NoteEdit : Component
+            {
+                private int _id = 1;
+
+                private Query<Note.RenameRequest> Model => Query(() => Note.RenameRequest.Of(_id));
+
+                public void Next() => _id++;
+            }
+            """,
+            [new QuerySiteGenerator(), new OperationGenerator()],
+            "Rask.Data", "Rask.Wire", "Rask.Core", "Microsoft.EntityFrameworkCore", "Microsoft.EntityFrameworkCore.Relational");
+
+        var registration = run.GeneratedSource("Notes.NoteEdit.Queries");
+
+        Assert.Matches(@"QuerySites\.Add\(typeof\(global::Notes\.NoteEdit\), ""Model"", \d+, \[typeof\(global::Notes\.Note\)\], static component => __Key0", registration);
+        Assert.Contains("__Field_NoteEdit__id(c)", registration, StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData("the component's state", "Driver.Where(d => d.Active == _only).Count()")]
     [InlineData("a service the component holds", "Driver.Where(d => d.Name == board.Name(1)).Count()")]

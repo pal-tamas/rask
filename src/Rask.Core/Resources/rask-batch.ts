@@ -44,6 +44,19 @@ export function pageApplied(reply: { v?: unknown }): void {
     if (typeof reply.v === "number") {
         pageVersion = reply.v;
     }
+    const waiting = nextPage;
+    nextPage = null;
+    if (waiting) {
+        waiting();
+    }
+}
+
+// Who waits to hear that the page is drawn anew: see onNextPage.
+let nextPage: (() => void) | null = null;
+
+/** Runs `then` once, as the next page the host sends is put on screen; null when nobody waits for it any more. */
+export function onNextPage(then: (() => void) | null): void {
+    nextPage = then;
 }
 
 /** The most events one frame carries; the host refuses a longer one, so the rest go in a frame of their own. */
@@ -94,7 +107,8 @@ export function eventBatch(ship: (frame: unknown) => unknown): EventBatch {
             const mine = answer;
             (event as { v?: number }).v = pinned ?? pageVersion;
             held.push(event);
-            if (held.length >= MAX_BATCH) {
+            // A question being asked goes at once: the browser's own dialog stops the page before the task ends.
+            if (held.length >= MAX_BATCH || "asks" in (event as object)) {
                 flush();
             }
             return mine;

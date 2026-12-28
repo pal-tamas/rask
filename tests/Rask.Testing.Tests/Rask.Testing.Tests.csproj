@@ -27,6 +27,7 @@
   <ItemGroup>
     <Using Include="Xunit"/>
     <Compile Include="..\..\src\Rask.Testing\AttributeScan.cs" Link="AttributeScan.cs"/>
+    <Compile Include="..\..\src\Rask.Testing\OutOfTime.cs" Link="OutOfTime.cs"/>
     <Using Include="Rask.Core"/>
     <Using Include="Rask.Testing"/>
   </ItemGroup>

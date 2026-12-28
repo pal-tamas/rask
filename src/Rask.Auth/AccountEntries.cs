@@ -124,7 +124,10 @@ public static class AccountEntries
         }, Together, cancellationToken: cancellationToken);
     }
 
-    /// <summary>Deletes an account with its sessions and passkeys, in one transaction.</summary>
+    /// <summary>
+    ///     Deletes an account with its sessions and passkeys, in one transaction. From a page's event the reader is told once
+    ///     when somebody changed the account since the page showed it, and the next press deletes it.
+    /// </summary>
     /// <typeparam name="TUser">The app's user.</typeparam>
     /// <typeparam name="TKey">Its key.</typeparam>
     /// <param name="rule">What the user's <c>Delete</c> asks — its <c>[Authorize]</c> — or null for nothing.</param>
@@ -133,19 +136,27 @@ public static class AccountEntries
     /// <returns>A task that completes once the account is gone.</returns>
     /// <exception cref="NotFound">No account of the tenant in flight has that id, or it is an administrator's.</exception>
     /// <exception cref="Forbidden">The rule, or the administrator <see cref="Accounts" /> asks for, does not admit the signed-in user.</exception>
+    /// <exception cref="Stale">Something the page shows of the account was changed since.</exception>
     public static Task Delete<TUser, TKey>(IAuthorizeData[]? rule, TKey id, CancellationToken cancellationToken = default)
         where TUser : Aggregate<TKey>, IAccount, new()
         where TKey : notnull
     {
         ArgumentNullException.ThrowIfNull(id);
         WriteAuthorization.DemandNow(typeof(TUser), rule, "Delete");
+        cancellationToken = Ambient.Or(cancellationToken);
 
         var account = AccountOf<TUser, TKey>(id);
-        return Reached<TUser, bool>(id, async () =>
-        {
-            await Accounts.Remove(account, cancellationToken).ConfigureAwait(false);
-            return true;
-        });
+        return ShownDeletes.Run<TUser>(PageVersions.Page, id, given: null, held: null, Removed, cancellationToken);
+
+        // What the user's own Deleting() refuses is said in place of "changed meanwhile", as every entry's delete says it.
+        Task Removed(RowVersion? version) => StaleExplanation.Explained(
+            version,
+            () => Reached<TUser, bool>(id, async () =>
+            {
+                await Accounts.Remove(account, version, cancellationToken).ConfigureAwait(false);
+                return true;
+            }),
+            () => StaleExplanation.Deletion<TUser>(id, cancellationToken));
     }
 
     // The Guid the account is carried as; a text key that holds none is no account's, and answered as a missing row.

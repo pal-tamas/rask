@@ -76,8 +76,9 @@ Add a migration for the new table before running — `rask db add AddStorage && 
 app has a database. The wiring mistakes are loud rather than
 silent: a missing `modelBuilder.AddRaskStorage()` stops the boot and names the line to add, a configuration
 value that can't work (a negative size, a storage directory inside `wwwroot`) stops the boot and names what
-to change, and a host that never calls `MapRaskStorage()` logs a warning at startup — its public and
-temporary links would otherwise 404 with nothing to say why.
+to change, and a web app that never calls `MapRaskStorage()` logs a warning when it makes its first public or
+temporary link, once — the link would otherwise 404 with nothing to say why. An app that makes none (it hands files
+out with `Files.Download` behind an endpoint of its own) needs no routes and is told nothing.
 
 ## Saving an upload
 

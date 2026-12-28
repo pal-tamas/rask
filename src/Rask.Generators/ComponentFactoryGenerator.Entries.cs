@@ -423,7 +423,8 @@ public sealed partial class ComponentFactoryGenerator
         bool Track,
         int PendingBit,
         string Summary = "",
-        string? Lift = null);
+        string? Lift = null,
+        HandedOver Handed = HandedOver.AsItIs);
 
     // Construction that cannot be `new T()`: no parameterless constructor, or a required member the
     // language will not let `new()` satisfy.

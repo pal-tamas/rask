@@ -599,11 +599,22 @@ Ui.MenuItem.Icon(Ui.IconName.ArrowRightStartOnRectangle).OnClick(() => User.Sign
 
 Every way of asking, live, with the dialog's steps: [Confirm on the UI tab](https://rask.sh/ui/confirm/).
 
-The question is asked in the browser, before anything leaves it, so it costs no round trip. Cancelled, **nothing
-is sent**: not the click or the submit, and not the fields still waiting to go with it — a bound field that
+The question is asked in the browser, so it costs no round trip. Cancelled, **the action is not sent**: not the
+click or the submit, and not the fields still waiting to go with it — a bound field that
 waits for the next action keeps waiting. Both hosts ask the same way. The element carries the question as
 `data-rask-confirm` (and the expected answer as `data-rask-confirm-expect`), so it is in the page's own words
 and in its language. Do not put a secret in `expect:` — it is in the page.
+
+**A yes acts on what the question was asked about.** The page may be drawn again while the reader decides, so the press
+a yes makes never takes whatever stands there by then:
+
+- the row left, or another took its place: nothing runs, and the reader is told *This changed meanwhile.*
+- the row was read again with other values: the handler runs over the row **as it was asked about**, so
+  `Supply.Delete(row.Id, row.Version)` goes with the version the reader saw. A save made since is refused and told once,
+  as [every stale write is](data.md#the-page-checks-what-it-showed), and the next press asks about the row as it is now.
+  An entry called with no version, `Supply.Delete(row.Id)`, is judged the same way: by what the page showed when it asked.
+  The row's `Key` is what says it is the same row; in a list without keys nothing does, so nothing runs and they are told.
+- nothing of it changed: it runs, however often the page was drawn.
 
 #### Ask for a confirmation in a dialog of your own
 
@@ -620,12 +631,13 @@ Ui.Confirm.Heading("Megerősítés").No("Nem").Yes("Igen")   // "Confirm", "No" 
 
 The call sites do not change. No, the close button, Escape and a press outside call the action off; only Yes
 lets it go — the same press, or the same submit by the same button, and a form is held only then. The page may
-render while the reader is asked, as often as it likes — a board told of every change: yes presses the same
-button as the page stands then (the element pressed, or the one drawn under its `Key` in its place), and a button
-that is gone, or another action drawn in its place, runs nothing. With
+render while the reader is asked, as often as it likes — a board told of every change: yes acts on
+[what it was asked about](#asking-before-an-action), and a button that is gone, or another action drawn in its place,
+runs nothing and says so. With
 `expect:` the dialog shows a field, and Yes waits until the answer is typed exactly, case and all; Enter in the
 field is Yes once it matches. It all happens in the browser: opening the dialog, typing in it and closing it
-send the server nothing, and focus goes back to the control that was pressed. A question can bring its own title,
+send the server nothing while the page under it stays as it was — once it is drawn anew, one small frame says what the
+question is about — and focus goes back to the control that was pressed. A question can bring its own title,
 which replaces the layout's for that question alone:
 
 ```csharp
@@ -803,7 +815,8 @@ Form.For(Category.Update, id)[f => [
 The fields are the entry's parameters, its value objects' rules and unique indexes asked as each field is committed
 with nothing declared here, and the entry asks them again on the server before anything is written. The edit form is
 filled from the stored category and carries the `Version` it was read at, so `Update` refuses a save that lost a race
-rather than overwriting the other one — a `Stale` about the whole form, shown at its top. See
+rather than overwriting the other one: the reader is told and keeps what they typed, unless nothing the form shows
+changed ([what a form does then](#a-form-over-an-operation)). See
 [forms over an aggregate's entries](domain.md#forms-over-an-aggregates-entries). `Form.Model(…)` is for a model you
 write yourself — a sign-up, a search, a command that is no aggregate's entry.
 
@@ -1069,7 +1082,9 @@ Ui.Form.Model(Model).OnSubmit(r => Company.Create(r))[r => [
   set is kept inside the request, not in a nullable type.
 - **`await Company.UpdateRequest.Of(id)` reads one off the stored record**: each member from the aggregate's property of
   its name (and type, or the value of a value object of that name), the rest left empty; the version it was read at
-  rides along, so a save since is refused as stale. A record no one can read is `NotFound`.
+  rides along, and the request remembers what it was read as, so `Company.Update(id, request)` can tell whether a save made
+  since changed anything the request holds ([below](#a-request-whose-record-was-saved-meanwhile)). A record no one can read
+  is `NotFound`.
 - **The entry's refusals land under the field bound to the member of the name they give**, case aside — `amount` or
   `Amount` under `r.Amount`, `Parts[1].Quantity` under that row's control. A `Conflict`, `Stale`, `Forbidden` or
   `NotFound` that names no bound field is said at the form (`f.Errors`, `Validation.Summary`) or in a toast.
@@ -1079,6 +1094,29 @@ Ui.Form.Model(Model).OnSubmit(r => Company.Create(r))[r => [
   update ([in a flyout](#an-entrys-form-in-a-flyout)).
 - **An aggregate not declared `partial` gets no requests** — C# nests a type only in a partial class — and keeps
   `Form.For`.
+
+### A request whose record was saved meanwhile
+
+`Company.Update(id, request)` — any entry, called with a request `Of(id)` read — answers a save made since by what the
+request holds:
+
+- **Nothing it holds changed**: a job wrote a column or a child row the request never had. The request is saved over the
+  record as it stands now, and nobody hears of it. A save that lands between the entry's own read and write is tried again,
+  three times at most.
+- **Something it holds changed**: `Stale`, and nothing is saved. On a page the reader keeps what they typed and is told
+  *Someone changed this meanwhile. We reloaded it — review it and try again.*, the page's queries read the record again, and
+  the **next press** is checked against what is stored now: it saves, over what the reader has been told of.
+- **The record is gone**: *Someone deleted this meanwhile.* Nothing is tried again.
+
+Your `OnSubmit` handler is never run again for you, as it may do more than the one write: only the entry is tried again, and
+never inside a `Db.Transaction` of yours. Off a page — a job, an HTTP request — nobody is told, so something changed is
+refused every time: read the request again.
+
+Every member is compared with what `Of(id)` read, never with what was typed, a list by its rows in their order. A member it
+cannot read back (a secret, a file, a parameter the aggregate holds nothing alike for) counts as changed once it was given a
+value. **A version you give is your word**: `Company.Update(id, version, request)`, a `request.Version` you set, a copy made by
+hand and a request read off JSON are refused by any save since that version, whatever it changed. With `Version = null` the
+request is saved over whatever is stored, or checked against [what the page showed](data.md#the-page-checks-what-it-showed).
 
 ### What a request is checked for
 
@@ -1177,10 +1215,12 @@ public sealed partial class CompaniesPage : Component
   to the list's address, the query kept, in the flyout's place in the history. So does a submit the entry took — and
   the list reads again by itself. A refused one leaves it open, the refusal under its field.
 - **A form over a query edits a working copy** of what the query reads, its first answer the copy. When the query
-  reads again — someone saved — a copy the reader has not touched takes the new answer silently; one they have changed
-  keeps their input, under "Közben valaki módosította." ("Someone changed this meanwhile.") and an Újratöltés (Reload)
-  that takes the new answer. A submit sends the copy, and a save made since it was read is still refused as stale at
-  the form's top. Never load the request in `OnMount` into a field the form binds: nothing then tells the reader the
+  reads again — someone saved — and the record now holds something else, the copy stays as it is, under "Közben valaki
+  módosította." ("Someone changed this meanwhile.") and an Újratöltés (Reload) that takes the new answer. It says so
+  whether the reader has typed or not: a field says what was typed with the next action, so the server cannot tell. The
+  form's own save is no such change, and neither is one of something the model does not hold. A submit sends the copy,
+  and the entry [compares it with what is stored](#a-request-whose-record-was-saved-meanwhile).
+  Never load the request in `OnMount` into a field the form binds: nothing then tells the reader the
   record moved. That is Core's `Form.Model(query)` ([below](#a-form-over-a-query)); `Ui.Form.Model(query)` is it in the
   kit's look — rows of skeleton while the query reads, a callout for the change made meanwhile.
 - **Row actions need nothing of their own**: `Ui.RowActions.Edit(…).Remove(() => Company.Delete(c.Id))` asks first,
@@ -1193,8 +1233,8 @@ public sealed partial class CompaniesPage : Component
 
 ### A form over a query
 
-`Form.Model(query)` — with no kit — is the same working copy: the query's first answer is the form's model, a re-read
-is taken in silently while the reader has changed nothing, and once they have, their input stays and
+`Form.Model(query)` — with no kit — is the same working copy: the query's first answer is the form's model, and a re-read
+never writes over it. When the re-read holds something else,
 `.ChangedMeanwhile(reload => …)` is drawn above the fields. Until the query answers it draws `.Loading(…)`, and a read
 that failed draws `.Failed(e => …)` — nothing unless given:
 
@@ -1209,7 +1249,8 @@ protected override Component? Render() =>
         [r => [Input.Bind(() => r.Name), Button.Type(ButtonType.Submit)["Mentés"]]];
 ```
 
-Without `.ChangedMeanwhile(…)` it says "Someone changed this meanwhile." with a Reload button, in the visitor's language.
+Nothing is said of the form's own save, whose result is taken in as the query reads it, nor of a re-read that holds the same.
+Another record — the query asks for another id — is taken as it is read. Without `.ChangedMeanwhile(…)` it says "Someone changed this meanwhile." with a Reload button, in the visitor's language.
 A submit any form over a model takes inside a page over its list (`[Over<CompaniesPage>]`) goes back to the list —
 `Form.Model(m)` as much as `Form.Model(query)`.
 
@@ -1257,7 +1298,7 @@ Form.For(Note.Rename, id)[f => [
   id that names no row of the tenant's (the reference check) — is shown under its field before the save is tried. Those
   are asked as queries of the columns the operation changes, never by writing. The submit calls the
   entry `Note.Rename(id, version, title)` at the version the form was read at, so a save somebody made meanwhile is
-  refused at the top of the form.
+  never overwritten unseen (below).
 - **Keep, clear or set: `Change<T>`.** A parameter that may leave its value alone is a `Change<T>` (`Rask.Values`):
   `public void Change(Change<Secret> password, Change<Nickname?> nick) => (Password, Nick) = (password.Applied(Password)!, nick.Applied(Nick));`.
   Its field starts **empty**, and an empty field always **keeps** the value — the password case: nothing typed, the
@@ -1342,6 +1383,24 @@ Form.For(Note.Rename, id)[f => [
   belongs together into value objects still reads better.
 - **A saved form reads the aggregate afresh**, so its next submit is at the version the save left and a row it added
   is matched by the id it was given, not added twice. A factory's form starts empty again.
+- **A save made meanwhile is answered by what the form showed.** The entry is refused as [stale](data.md#optimistic-concurrency)
+  when the aggregate moved on since the form was filled, and the form reads its fields again:
+  - **None of them changed** — a job wrote a column or a child row the form never showed: it is submitted once more, at the
+    version stored now, and the reader hears nothing. A row that has moved on again at each of three more tries is told as below.
+  - **One of them changed**: nothing is saved, everything typed stays, and a toast says *Someone changed this meanwhile. We
+    reloaded it — review it and try again.*, with a **Reload** that shows what is stored in place of what was typed. The
+    page's queries read the record again, and the next press is checked against the version stored now: it saves, over
+    what the reader has been told of.
+  - **The row is gone**: *Someone deleted this meanwhile.* Nothing is tried again.
+
+  Every field of the operation is compared, drawn or not — each saves — with what was read off the record, never with what
+  was typed or what `.Starting(…)` set; a list of rows by its rows in their order. A member the form cannot read back (a secret, a file, a parameter the
+  aggregate holds nothing alike for) counts as changed once the reader or `.Starting(…)` has given it a value, and so does a
+  value whose type has no equality of its own. A delete pressed beside the form is judged the same way
+  ([a delete tells once](data.md#the-page-checks-what-it-showed)).
+
+  A form of your own over a request (`Form.Model(query).OnSubmit(r => Company.Update(Id, r))`) answers the same way, in the
+  entry its handler calls ([a request whose record was saved meanwhile](#a-request-whose-record-was-saved-meanwhile)).
 - **The model, read as the form reads it: `await SupplyUpdateInput.Of(id)`.** The fields filled from the stored
   aggregate at its version, through the same read `Form.For(Supply.Update, id)` makes — what a test hands
   [`Test.FormShows(…)`](testing.md#the-form-says-what-the-domain-says-testformshows). It throws when nothing is stored

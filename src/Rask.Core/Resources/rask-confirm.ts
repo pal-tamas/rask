@@ -14,10 +14,15 @@
 // id perhaps another: an event read from the page the question was asked on is long past what the host remembers.
 // So a yes presses the SAME button again, as a fresh press of the page as it is now: the element pressed while it is
 // still on the page as that button (its key path, its question: a render may have made the node another control), or
-// the one drawn under its key path in its place. What stands there asking something else, or nothing, is another
-// action, and nothing runs. A button that left the page with nothing in its place is looked for by the pressed
-// handler's id, its event read from the page the question was asked on, so the host runs the handler the reader said
-// yes to, or nothing (Component.StaleEvents.cs).
+// the one drawn under its key path in its place.
+//
+// What that press runs is what the question was asked ABOUT. The button may be over another row by then, or over the
+// same row as somebody saved it meanwhile, so the host is told which handler of which page the question is about
+// (`asks`), and the press names the question (`asked`): the host runs that handler, over the row as it was asked about,
+// or runs nothing and says that it changed (Component.AskedPress.cs). It is told as the page is drawn anew under the
+// question, or at the yes: a question over a page that stays as it is, answered with no, sends nothing at all. Before
+// the browser's own dialog it is told at once, since that dialog stops the page while the host renders on. With no
+// such button on the page any more there is nothing to press, and the host is asked all the same.
 //
 // The press goes once the page has caught up (onceCaughtUp): on the server, once every page the host sent before
 // the yes is on screen, which the host says by answering a question behind them all; a slow line can keep them on
@@ -25,9 +30,10 @@
 // host's, runs nothing. A yes in the browser's own confirm() is a press made again too: that dialog holds the page
 // still while the host renders on, so the press it held is long stale by the answer and is never sent.
 
-import {currentPage, readFrom} from "./rask-batch.js";
+import {currentPage, onNextPage, readFrom} from "./rask-batch.js";
 import {busy} from "./rask-busy.js";
-import {seam} from "./rask-owned.js";
+import {send} from "./rask-host.js";
+import {seam, unasked} from "./rask-owned.js";
 
 const HANDLER = "data-rask-on-click";
 const QUESTION = "data-rask-confirm";
@@ -36,6 +42,12 @@ const KEY = "data-rask-key";
 
 // The element a yes is pressing again, while it is: it was asked already, as the element it stands for.
 let pressing: Element | null = null;
+
+// The question the press being made answers, for the host to run what it was asked about: see namesItsQuestion.
+let answering: number | null = null;
+
+// How many questions have been asked: each has its number.
+let questions = 0;
 
 /**
  * Whether the action `el` is about to send may go: true when it asks nothing. `again` makes the action a second time,
@@ -47,9 +59,11 @@ export function confirmed(el: Element | null, again?: () => void): boolean {
     const question = el.getAttribute(QUESTION);
     if (question === null) return true;
     const expect = el.getAttribute(EXPECT);
-    const make = again || pressAgain(el);
+    const asking = again ? null : pressAgain(el);
+    const make = again || asking!.make;
     const inDialog = seam.confirm ? seam.confirm(el, question, expect, make) : null;
     if (inDialog !== null) return inDialog;
+    if (asking) asking.tell();
     const yes = expect === null ? window.confirm(question) : window.prompt(question) === expect;
     if (!yes || again) return yes;
     make();
@@ -111,33 +125,60 @@ function onceCaughtUp(press: () => void): void {
     setTimeout(look, LOOK);
 }
 
-// The press on `el` made again as the page stands at the answer: a fresh press of the same button, or — once `el` has
-// left the page with nothing under its key path asking the same — of the element carrying its handler's id, read
-// from the page it was asked on, which the host runs only when it can show its handler is the one pressed.
-function pressAgain(el: Element): () => void {
+// The press on `el`, to be made again as the page stands at the answer: a fresh press of the same button, or — with no
+// such button on the page any more — the host asked for what the question was about, which it runs only while the page
+// has it. `tell` tells the host what the question is about, once; it is told by itself as the page is drawn anew.
+function pressAgain(el: Element): { make: () => void; tell: () => void } {
     const asked = ask(el);
     const keys = keyPath(el);
+    const keyed = el.getAttribute(KEY) !== null;
     const id = el.getAttribute(HANDLER);
     const page = currentPage();
-    return function (): void {
-        onceCaughtUp(function (): void {
-            const same = sameButton(el, keys, asked, id !== null);
-            if (same) {
-                press(same);
-                return;
-            }
-            const now = !el.isConnected && id !== null ? carrying(el, id) : null;
-            if (now) readFrom(page, function () { press(now); });
+    const at = performance.now();
+    const number = ++questions;
+    let told = id === null;
+    const tell = function (): void {
+        onNextPage(null);
+        if (told) return;
+        told = true;
+        // Nobody's action: it carries no field with it, and marks nothing as waiting.
+        readFrom(page, function () {
+            unasked(function () { void send({id, type: "asks", asks: number, ago: Math.round(performance.now() - at)}); });
         });
     };
+    if (!told) onNextPage(function () { if (stillAsking()) tell(); });
+    const make = function (): void {
+        tell();
+        onceCaughtUp(function (): void {
+            const same = sameButton(el, keys, keyed, asked, id !== null);
+            if (same) press(same, id === null ? null : number);
+            else if (id !== null) void send({id, type: "click", asked: number});
+        });
+    };
+    return {make, tell};
 }
 
-function press(el: HTMLElement): void {
+// Whether the kit's dialog is open on its question: once closed with no, the page may be drawn as it likes.
+function stillAsking(): boolean {
+    const message = document.querySelector("[data-rask-confirm-dialog=message]");
+    const dialog = message ? message.closest("dialog") : null;
+    return !!dialog && dialog.open;
+}
+
+/** Adds to a press's `payload` the question it answers, when it is a yes made again. */
+export function namesItsQuestion(payload: Record<string, unknown>): Record<string, unknown> {
+    if (answering !== null) payload.asked = answering;
+    return payload;
+}
+
+function press(el: HTMLElement, question: number | null): void {
     pressing = el;
+    answering = question;
     try {
         el.click();
     } finally {
         pressing = null;
+        answering = null;
     }
 }
 
@@ -146,10 +187,9 @@ function ask(el: Element): string {
     return el.getAttribute(QUESTION) + "\n" + el.getAttribute(EXPECT);
 }
 
-// The keys from the document down to `el`, its own last: null when `el` has no key of its own.
-function keyPath(el: Element): string | null {
-    if (el.getAttribute(KEY) === null) return null;
-    const keys: string[] = [];
+// Whether `el` has a key of its own, then each key from it up to the document.
+function keyPath(el: Element): string {
+    const keys: string[] = [el.getAttribute(KEY) === null ? "" : "keyed"];
     for (let at: Element | null = el; at; at = at.parentElement) {
         const key = at.getAttribute(KEY);
         if (key !== null) keys.push(key);
@@ -159,9 +199,9 @@ function keyPath(el: Element): string | null {
 
 // The button the reader pressed, on the page as it is now: `el` itself while it is still on it, or the one drawn
 // under the same key path in its place — while it is a control of the same kind that asks the same question.
-function sameButton(el: Element, keys: string | null, asked: string, handled: boolean): HTMLElement | null {
+function sameButton(el: Element, keys: string, keyed: boolean, asked: string, handled: boolean): HTMLElement | null {
     if (asks(el, keys, asked, handled)) return el as HTMLElement;
-    if (keys === null) return null;
+    if (!keyed) return null;
     let found: HTMLElement | null = null;
     const all = el.ownerDocument.querySelectorAll<HTMLElement>("[" + KEY + "]");
     for (let i = 0; i < all.length; i++) {
@@ -175,8 +215,8 @@ function sameButton(el: Element, keys: string | null, asked: string, handled: bo
 // Whether `el` is still on the page as the control that was pressed. A render can keep the element and make it another
 // control — the morph hands a node it no longer needs where it was to the next one it draws — so being on the page is
 // not enough: it has to keep its key path, ask the same, and carry a handler as it did. One that does not is looked for
-// under its key path, as one that left; one still on the page, made another control, is never pressed by its id.
-function asks(el: Element, keys: string | null, asked: string, handled: boolean): boolean {
+// under its key path, as one that left.
+function asks(el: Element, keys: string, asked: string, handled: boolean): boolean {
     return el.isConnected && keyPath(el) === keys && pressable(el, el, asked, handled) !== null;
 }
 
@@ -186,25 +226,19 @@ function pressable(now: Element, was: Element, asked: string, handled: boolean):
         : null;
 }
 
-// The element carrying handler `id` now: `el` itself while it still does, else the one that took its place.
-function carrying(el: Element, id: string): HTMLElement | null {
-    if (el.isConnected && el.getAttribute(HANDLER) === id) return el as HTMLElement;
-    const all = el.ownerDocument.querySelectorAll<HTMLElement>("[" + HANDLER + "]");
-    for (let i = 0; i < all.length; i++) {
-        if (all[i].getAttribute(HANDLER) === id) return all[i];
-    }
-    return null;
-}
-
 /** Whether a submit may go: the form asks first, then the button that submitted it. */
 export function submitConfirmed(form: Element, submitter: Element | null): boolean {
-    const again = function (): void { resubmit(form as HTMLFormElement, submitter); };
+    const asked = ask(form);
+    const keys = keyPath(form);
+    // The node may be another form by the answer, as a pressed button's may be another control.
+    const again = function (): void {
+        if (form.isConnected && keyPath(form) === keys && ask(form) === asked) resubmit(form as HTMLFormElement, submitter);
+    };
     return confirmed(form, again) && confirmed(submitter, again);
 }
 
 // The same submit again, by the same button while it is still one that submits this form.
 function resubmit(form: HTMLFormElement, submitter: Element | null): void {
-    if (!form.isConnected) return;
     try {
         form.requestSubmit(submitter as HTMLElement | null);
     } catch {

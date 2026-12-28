@@ -452,6 +452,7 @@ public sealed partial class EditContext : IDisposable
     {
         var s = GetOrCreate(field);
         s.Modified = true;
+        Edits++;
         ForgetUnread(field);
         ClearFailuresNaming(field);
         FieldChanged?.Invoke(this, new FieldChangedEventArgs(field));
@@ -480,6 +481,7 @@ public sealed partial class EditContext : IDisposable
     internal void NoteEdited(FieldIdentifier field)
     {
         GetOrCreate(field).Modified = true;
+        Edits++;
         ClearMessages(field);
     }
 
@@ -574,8 +576,9 @@ public sealed partial class EditContext : IDisposable
         }
     }
 
-    // Whether the reader changed any field of the form: a working copy edited is not refreshed under them (Ui.Form.Model over a query).
-    internal bool AnyModified => _states.Values.Any(static state => state.Modified);
+    // How often the reader changed a field of the form, as far as the server knows: a working copy changed since it was sent
+    // is not replaced by what its save stored (Form.Model over a query).
+    internal int Edits { get; private set; }
 
     // The fields a message stands on, with the object each belongs to: a request's checks place a row's under its index.
     internal IEnumerable<FieldIdentifier> FieldsWithMessages() =>

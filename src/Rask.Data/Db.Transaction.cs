@@ -165,11 +165,24 @@ public static partial class Db
 
         // Inside the strategy, so a retrying one accepts a transaction it did not open — and suspends itself for
         // every context the work opens, which would otherwise refuse the transaction they join.
-        var (result, afterCommit) = await owner.Database.CreateExecutionStrategy().ExecuteAsync(
-            (owner, work, isolation, manyAggregates),
-            static (_, state, token) => Attempt(state.owner, state.work, state.isolation, state.manyAggregates, token),
-            verifySucceeded: null,
-            cancellationToken).ConfigureAwait(false);
+        List<Action<bool>> onceOver = [];
+        var committed = false;
+        T result;
+        IReadOnlyList<Func<Task>> afterCommit;
+        try
+        {
+            (result, afterCommit) = await owner.Database.CreateExecutionStrategy().ExecuteAsync(
+                (owner, work, isolation, manyAggregates, onceOver),
+                static (_, state, token) => Attempt(state.owner, state.work, state.isolation, state.manyAggregates, state.onceOver, token),
+                verifySucceeded: null,
+                cancellationToken).ConfigureAwait(false);
+            committed = true;
+        }
+        finally
+        {
+            // Over, whichever way, and its locks are gone: a page refused inside reads its rows again now.
+            AmbientTransaction.Over(onceOver, committed);
+        }
 
         // Committed: what waited for it runs, each step whatever the one before did, and a failure is met as
         // RaskDataOptions.AfterCommitFailures says — logged by default, since the work it would report has happened.
@@ -179,12 +192,13 @@ public static partial class Db
     }
 
     private static async Task<(T Result, IReadOnlyList<Func<Task>> AfterCommit)> Attempt<T>(
-        DbContext owner, Func<Task<T>> work, IsolationLevel? isolation, string? manyAggregates, CancellationToken cancellationToken)
+        DbContext owner, Func<Task<T>> work, IsolationLevel? isolation, string? manyAggregates, List<Action<bool>> onceOver,
+        CancellationToken cancellationToken)
     {
         // No level asked, or one that does not outlive its transaction: no extra round trip.
         if (IsolationReset.After(owner, isolation) is not { } reset)
         {
-            return await InTransaction(owner, work, isolation, manyAggregates, cancellationToken).ConfigureAwait(false);
+            return await InTransaction(owner, work, isolation, manyAggregates, onceOver, cancellationToken).ConfigureAwait(false);
         }
 
         // Held open past the transaction's end — commit, rollback or a throw — so the level it set is taken back on
@@ -193,7 +207,7 @@ public static partial class Db
         await owner.Database.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            return await InTransaction(owner, work, isolation, manyAggregates, cancellationToken).ConfigureAwait(false);
+            return await InTransaction(owner, work, isolation, manyAggregates, onceOver, cancellationToken).ConfigureAwait(false);
         }
         finally
         {
@@ -203,8 +217,12 @@ public static partial class Db
     }
 
     private static async Task<(T Result, IReadOnlyList<Func<Task>> AfterCommit)> InTransaction<T>(
-        DbContext owner, Func<Task<T>> work, IsolationLevel? isolation, string? manyAggregates, CancellationToken cancellationToken)
+        DbContext owner, Func<Task<T>> work, IsolationLevel? isolation, string? manyAggregates, List<Action<bool>> onceOver,
+        CancellationToken cancellationToken)
     {
+        // A retried attempt: the one before it rolled back.
+        AmbientTransaction.Over(onceOver, committed: false);
+
         // No level asked, none sent: the database's own default, not one Rask picked for it.
         var transaction = isolation is { } level
             ? await owner.Database.BeginTransactionAsync(level, cancellationToken).ConfigureAwait(false)
@@ -214,7 +232,7 @@ public static partial class Db
         IReadOnlyList<Func<Task>> afterCommit;
         IReadOnlyList<Func<Task>> onRollback;
         T result;
-        using (var scope = AmbientTransaction.Enter(owner, transaction, isolation, manyAggregates))
+        using (var scope = AmbientTransaction.Enter(owner, transaction, isolation, manyAggregates, onceOver))
         {
             try
             {

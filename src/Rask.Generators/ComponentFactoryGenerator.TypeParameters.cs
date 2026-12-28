@@ -237,7 +237,8 @@ public sealed partial class ComponentFactoryGenerator
                 p.Name,
                 FoldsIntoPropsChanged(p.Name, p.IsDelegate, p.IsAutoRerenderDelegate),
                 Bit(bits, p.Name),
-                p.Summary);
+                p.Summary,
+                Handed: HandedOverTo(c, p));
         }
     }
 

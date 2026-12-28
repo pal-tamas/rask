@@ -232,6 +232,102 @@ public sealed partial class UiAggregateEditorTests : IDisposable
     }
 
     [Fact]
+    public async Task A_record_saved_meanwhile_with_every_field_as_the_form_shows_it_is_saved_on_the_first_press()
+    {
+        await using var database = await StartAsync();
+        var ada = await CrewAsync("Ada");
+        var page = Rendered.Visit($"{List}/{ada}/edit");
+        await RenamedElsewhereAsync(ada, "Grace");
+        await RenamedElsewhereAsync(ada, "Ada");
+
+        await page.On("#name").Change("Ada Lovelace");
+        await page.On("form").Submit();
+
+        Assert.Equal("saved Ada Lovelace", AggregateEditorCrewPage.Said);
+        Assert.Equal(["Ada Lovelace"], await NamesAsync(database));
+    }
+
+    [Fact]
+    public async Task A_record_somebody_renamed_meanwhile_keeps_their_name_at_the_first_press_and_what_was_typed_is_saved_by_the_second()
+    {
+        await using var database = await StartAsync();
+        using var toasts = Toast.Fake();
+        var ada = await CrewAsync("Ada");
+        var page = Rendered.Visit($"{List}/{ada}/edit");
+        await RenamedElsewhereAsync(ada, "Grace");
+
+        await page.On("#name").Change("Ada Lovelace");
+        await page.On("form").Submit();
+        var (stored, typed, said) = (await NamesAsync(database), page.Find("#name").Attribute("value"), AggregateEditorCrewPage.Said);
+        await page.On("form").Submit();
+
+        Assert.Equal(["Grace"], stored);
+        Assert.Equal(("Ada Lovelace", null), (typed, said));
+        toasts.Shown("Someone changed this meanwhile. We reloaded it — review it and try again.").Once();
+        Assert.Equal("saved Ada Lovelace", AggregateEditorCrewPage.Said);
+        Assert.Equal(["Ada Lovelace"], await NamesAsync(database));
+    }
+
+    [Fact]
+    public async Task A_Delete_of_a_record_somebody_renamed_meanwhile_is_refused_once_with_the_editor_open_and_the_second_press_deletes_it()
+    {
+        await using var database = await StartAsync();
+        using var toasts = Toast.Fake();
+        using var services = SayingYes.Services();
+        var ada = await CrewAsync("Ada");
+        var page = Rendered.Visit($"{List}/{ada}/edit", services);
+        await RenamedElsewhereAsync(ada, "Grace");
+
+        await page.On("#editor-delete").Click();
+        var (stored, open, said) = (await NamesAsync(database), page.Exists("#name"), AggregateEditorCrewPage.Said);
+        await page.On("#editor-delete").Click();
+
+        Assert.Equal(["Grace"], stored);
+        Assert.Equal((true, null), (open, said));
+        toasts.Shown("Someone changed this meanwhile. We reloaded it — review it and try again.").Once();
+        Assert.Equal("deleted", AggregateEditorCrewPage.Said);
+        Assert.Empty(await NamesAsync(database));
+    }
+
+    [Fact]
+    public async Task A_Delete_of_a_record_whose_fields_stand_as_the_editor_shows_them_deletes_it_on_the_first_press()
+    {
+        await using var database = await StartAsync();
+        using var toasts = Toast.Fake();
+        using var services = SayingYes.Services();
+        var ada = await CrewAsync("Ada");
+        var page = Rendered.Visit($"{List}/{ada}/edit", services);
+        await RenamedElsewhereAsync(ada, "Grace");
+        await RenamedElsewhereAsync(ada, "Ada");
+
+        await page.On("#editor-delete").Click();
+
+        Assert.Equal("deleted", AggregateEditorCrewPage.Said);
+        Assert.Empty(await NamesAsync(database));
+        toasts.Shown("Someone changed this meanwhile. We reloaded it — review it and try again.").Never();
+    }
+
+    [Fact]
+    public async Task A_row_menus_delete_of_a_record_somebody_renamed_meanwhile_is_refused_once_and_the_second_press_deletes_it()
+    {
+        await using var database = await StartAsync();
+        using var toasts = Toast.Fake();
+        var ada = await CrewAsync("Ada");
+        var page = Rendered.Render(new CrewRowMenuPage(ada));
+        await page.Settled();
+        await RenamedElsewhereAsync(ada, "Grace");
+
+        await page.On("[data-rask-key=\"remove\"][role=\"menuitem\"]").Click();
+        var stored = await NamesAsync(database);
+        await page.Settled();
+        await page.On("[data-rask-key=\"remove\"][role=\"menuitem\"]").Click();
+
+        Assert.Equal(["Grace"], stored);
+        Assert.Empty(await NamesAsync(database));
+        toasts.Shown("Someone changed this meanwhile. We reloaded it — review it and try again.").Once();
+    }
+
+    [Fact]
     public async Task An_id_no_record_has_draws_no_form()
     {
         await using var database = await StartAsync();
@@ -297,11 +393,33 @@ public sealed partial class UiAggregateEditorTests : IDisposable
     private Task<TestDatabase> StartAsync() =>
         TestDatabase.Start(o => o.UseSqlite(_store.ConnectionString), cancellationToken: TestContext.Current.CancellationToken);
 
+    private static Task RenamedElsewhereAsync(int id, string name) => Crew.Update(id, name, TestContext.Current.CancellationToken);
+
+    private static Task<List<string>> NamesAsync(TestDatabase database) =>
+        database.Context.Set<Crew>().AsNoTracking().Select(c => c.Name).ToListAsync(TestContext.Current.CancellationToken);
+
     private static async Task<int> CrewAsync(string name)
     {
         var crew = await Crew.Create(new() { Name = name }, TestContext.Current.CancellationToken);
         return crew.Id;
     }
+}
+
+/// <summary>One crew member as a list shows it, with the row menu whose delete asks first.</summary>
+public sealed partial class CrewRowMenuPage(int id) : Component
+{
+    private Query<Crew?> Member => Query(() => Crew.FindOrDefault(id));
+
+    /// <inheritdoc />
+    protected override Component? Render() =>
+        Ui.Table[Ui.TableRows[
+            Member.Data is { } member
+                ? Ui.TableRow.Key(member.Id)[
+                    Ui.TableCell[member.Name],
+                    Ui.RowActions.Remove(() => Crew.Delete(member.Id), "Delete crew member")
+                ]
+                : null
+        ]];
 }
 
 /// <summary>A page that draws no editor: no <c>/new</c> under it.</summary>

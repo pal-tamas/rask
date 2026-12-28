@@ -46,6 +46,9 @@ public sealed class Query<T> : IQueryState, ILiveQuery
     // what the page showed, for an entry its event calls with no version (ShownVersions). One reference per change.
     private object? _shown;
     private long _shownAt;
+
+    // The rows drawn before those: what a question asked over them is judged by once the page has drawn others.
+    private object? _shownBefore;
     private ShownNote[]? _notes;
     private List<ShownNote>? _reading;
 
@@ -92,6 +95,9 @@ public sealed class Query<T> : IQueryState, ILiveQuery
             return !cell.HasData && _previous is { HasData: true };
         }
     }
+
+    // The values the lambda read, as one object while they stay: another one is another question, and so another answer.
+    internal object Question => _cell;
 
     /// <summary>Whatever the last read threw, or null. A failed reread keeps the rows it had beside it.</summary>
     public Exception? Error => Touch().Error;
@@ -206,6 +212,27 @@ public sealed class Query<T> : IQueryState, ILiveQuery
 
     long ILiveQuery.ShownAt => _shownAt;
 
+    object? ILiveQuery.ShownBefore => _shownBefore;
+
+    object? ILiveQuery.Held => _cell.HasData ? _cell.Data : null;
+
+    [System.Diagnostics.CodeAnalysis.SuppressMessage(
+        "Design",
+        "CA1031:Do not catch general exception types",
+        Justification = "Asked only whether the page would still show the same: a read that fails cannot say so.")]
+    async Task<object?> ILiveQuery.ReadHere()
+    {
+        using var page = PageReads.None();
+        try
+        {
+            return await _read(_owner.LifetimeTokenInternal).ConfigureAwait(false);
+        }
+        catch (Exception)
+        {
+            return null;
+        }
+    }
+
     IReadOnlyList<ShownNote>? ILiveQuery.Notes => _notes;
 
     IReadOnlyList<Type>? ILiveQuery.Reads => _site.Reads;
@@ -224,6 +251,7 @@ public sealed class Query<T> : IQueryState, ILiveQuery
     {
         if (!ReferenceEquals(data, _shown) && LiveRenderContext.CurrentSync is not null)
         {
+            _shownBefore = _shown;
             _shown = data;
             _shownAt = System.Diagnostics.Stopwatch.GetTimestamp();
         }

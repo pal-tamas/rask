@@ -901,8 +901,8 @@ members they name, rows included. See [an entry's request and `Ui.Form.Model`](f
 ### A form over a query: `Ui.Form.Model(query)`
 
 `Ui.Form.Model(Model).OnSubmit(r => Company.Update(Id, r))[r => […]]` over a `Query<Company.UpdateRequest> Model` edits a working copy of what a query reads:
-skeleton rows while it loads, a re-read taken in silently while the copy is untouched, and — once the reader changed
-something — their input kept under "Közben valaki módosította." with an Újratöltés button (not Flux's: the owner's,
+skeleton rows while it loads, and — once somebody else saved something the form holds — the reader's input kept under
+"Közben valaki módosította." with an Újratöltés button (not Flux's: the owner's,
 2026-12-07). What it does is Core's `Form.Model(query)` ([a form over a query](forms.md#a-form-over-a-query)); the kit
 gives it the skeleton rows, a callout for the change made meanwhile and one for a failed read. See [an entry's form in a
 flyout](forms.md#an-entrys-form-in-a-flyout).
@@ -974,8 +974,11 @@ has a Delete button when its roles admit the reader (the roles of its delete's `
 [who may write it](domain.md#who-may-write-it)). Pressed, it first tries the delete on the record as it is stored now
 (its `Deleting()`, or "Someone else deleted this in the meantime." for one deleted since the editor opened) and
 shows what that refuses in place of asking; otherwise it asks in the page's `Ui.Confirm`, headed "Delete driver"
-("Sofőr törlése", `EditorDeleteHeading`): "Delete it? This cannot be undone.", then deletes through `Driver.Delete(id, version)` and closes. A delete refused after the question shows its
-refusal the same way and leaves the editor open
+("Sofőr törlése", `EditorDeleteHeading`): "Delete it? This cannot be undone.", then deletes and closes. When somebody changed a field the form shows, nothing is
+deleted: the reader is told *Someone changed this meanwhile. We reloaded it — review it and try again.* in a toast with a
+**Reload**, the editor stays open, and the next press asks again and deletes
+([a delete tells once](data.md#the-page-checks-what-it-showed)). A save that changed nothing the form shows is not
+mentioned. Any other delete refused after the question shows its refusal in the editor
 ([a stale save says why](data.md#a-stale-save-says-why-when-the-step-itself-would-refuse)).
 
 **Closing goes back to the list in the editor's place.** The cross, Escape, a press outside, a save and a delete go
@@ -1526,7 +1529,8 @@ button that says no and a danger button that says yes.
 `Ui.Confirm` is where an action's [`.Confirm("…")`](forms.md#asking-before-an-action) asks, in place of `confirm`
 and `prompt`: a short heading, the call site's question beneath it, and with `expect:` a field that holds Yes back
 until the answer is typed exactly. No, the close button, Escape and a press outside call the action off; Yes lets
-the very press or submit go. Opening, typing and closing send nothing. Every example, live, with its steps:
+the very press or submit go, over [what it was asked about](forms.md#asking-before-an-action). Opening, typing and
+closing send nothing while the page stays as it was. Every example, live, with its steps:
 **[rask.sh/ui/confirm](https://rask.sh/ui/confirm/)**.
 
 ```csharp
