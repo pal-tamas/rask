@@ -117,8 +117,10 @@ public sealed partial class OperationGenerator
         RefuseClaimed(openers.AnyCreateRequest, createClaimed, "Create", problems);
         RefuseClaimed(openers.AnyUpdateRequest, updateClaimed, "Update", problems);
 
-        var creates = !createClaimed && (openers.AnyCreateRequest is not null || partial);
-        var updates = !updateClaimed && (openers.AnyUpdateRequest is not null || partial);
+        // A hand-written Create or Update that takes a value no request holds has no request, and none of other members stands in
+        // for it: no entry would take that one (RASK383 where it is written).
+        var creates = !createClaimed && (openers.AnyCreateRequest is not null || (partial && !Unheld(operations, CreateName)));
+        var updates = !updateClaimed && (openers.AnyUpdateRequest is not null || (partial && !Unheld(operations, UpdateName)));
         if (!creates && !updates && drafted.Count == 0)
         {
             return null;
@@ -240,6 +242,10 @@ public sealed partial class OperationGenerator
     // Whether a written write of the name gets a request of its own: every parameter is a value a request holds.
     private static bool Claims(Operation operation, string name) =>
         string.Equals(operation.Name, name, StringComparison.Ordinal) && operation.Parameters.All(static p => p.Field is not null);
+
+    // Whether a written write of the name takes a value no request holds.
+    private static bool Unheld(List<Operation> operations, string name) =>
+        operations.Exists(o => string.Equals(o.Name, name, StringComparison.Ordinal) && o.Parameters.Any(static p => p.Field is null));
 
     // One call per draft type: two calls handing the same type in share its mapping.
     private static IEnumerable<Opener> Distinct(IEnumerable<Opener> calls)

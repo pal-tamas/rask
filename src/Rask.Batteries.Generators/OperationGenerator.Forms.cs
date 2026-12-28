@@ -112,7 +112,10 @@ public sealed partial class OperationGenerator
         /// <summary>Whether a create that leaves it out gives it nothing: it may not be null and starts at no value (EntryValue.Needed).</summary>
         public bool Needed { get; init; }
 
-        /// <summary>Whether it is a value no form field holds, carried by the request as it is (PlainFieldOf): no control, no Form.For.</summary>
+        /// <summary>
+        ///     Whether it is a reference handed on as it is held, null while empty: a <c>Country</c> or a code, which a control picks
+        ///     — or a value no form field holds, which the request alone carries (PlainFieldOf): no control, no Form.For.
+        /// </summary>
         public bool Plain { get; init; }
 
         /// <summary>
@@ -409,9 +412,14 @@ public sealed partial class OperationGenerator
     private static bool DeclaresShape(INamedTypeSymbol type) =>
         AggregateShape.DeclaredValueBaseOf(type) is "Text" or "Number" or "Integer" or "Day" or "Moment" or "FileValue" || AggregateShape.IsSecretKind(type);
 
-    // A value a field holds as it is: text, a number, a day, a bool, an enum, an id — any value type, and a string.
+    // A value a field holds as it is: text, a number, a day, a bool, an enum, an id — any value type, and a string — or a
+    // reference named by its code.
     private static bool IsFormValue(ITypeSymbol type) =>
-        type.SpecialType == SpecialType.System_String || type.IsValueType || type.TypeKind == TypeKind.Error;
+        type.SpecialType == SpecialType.System_String || type.IsValueType || type.TypeKind == TypeKind.Error || IsCodeValue(type);
+
+    // A value of a fixed set that is a reference, picked in a select, posted and written in JSON as its code: a Country, a
+    // Currency, a Culture, or a code of the app's own (`record FuelType : Code`).
+    private static bool IsCodeValue(ITypeSymbol type) => AggregateShape.IsIsoCode(type) || AggregateShape.IsCode(type);
 
     private static string Capitalised(string name) =>
         name.Length == 0 ? name : char.ToUpperInvariant(name[0]) + name.Substring(1);

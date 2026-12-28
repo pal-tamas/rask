@@ -166,11 +166,17 @@ public sealed partial class ModelRegistryGenerator
         IFieldReferenceOperation { Field: { IsStatic: true, IsReadOnly: true } field } when Reachable(field) =>
             Named(field.ContainingType) + "." + field.Name,
         IPropertyReferenceOperation { Property: { IsStatic: true, SetMethod: null } property }
-            when Reachable(property) &&
-                 property.ContainingType.GetMembers().OfType<IFieldSymbol>().Any(f => SymbolEqualityComparer.Default.Equals(f.AssociatedSymbol, property)) =>
+            when Reachable(property) && (IsNamedCode(property) || HasBackingField(property)) =>
             Named(property.ContainingType) + "." + property.Name,
         _ => null,
     };
+
+    // `Country.HU`, `Currency.EUR`, `Culture.Hu`: one of the set, compiled elsewhere, where a private backing field is not read.
+    private static bool IsNamedCode(IPropertySymbol property) =>
+        AggregateShape.IsIsoCode(property.ContainingType) && SymbolEqualityComparer.Default.Equals(property.Type, property.ContainingType);
+
+    private static bool HasBackingField(IPropertySymbol property) =>
+        property.ContainingType.GetMembers().OfType<IFieldSymbol>().Any(f => SymbolEqualityComparer.Default.Equals(f.AssociatedSymbol, property));
 
     // The type a call is made on. In `Label? Label { get; } = Label.Create("A")` the name is the property's too, and the
     // compiler, not seeing the generated Create, settles on neither: an initializer reads no instance member, so it is the type.

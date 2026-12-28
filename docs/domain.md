@@ -2253,7 +2253,11 @@ means: `Truck.Create(new Truck.CreateRequest { … })`.
 
 `CreateRequest` and `UpdateRequest` are generated from the stored fields of every `partial` aggregate (nested types need
 `partial`) — the default drafts, named by the one-liners above. A hand-written `Create` / `Update` whose parameter is
-not that request keeps a request of its own per entry, as before; so does a hand-written opener with other parameters.
+not that request keeps a request of its own per entry, as before; so does a hand-written opener with other parameters. A
+parameter may be any value a request holds, a `Country`, a `Currency`, a `Culture` or a code among them: a member that is empty
+until it is picked, and refused as required while it is, unless the parameter may be null. With one no request holds (a
+`Stream`) the entry gets no request, and none of the stored members stands in for it: written, it is
+[RASK383](diagnostics.md#rask383), which names the parameter.
 
 #### Many at once: `Create(rows)`
 

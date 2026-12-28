@@ -1,3 +1,5 @@
+using Rask.Values;
+
 namespace Rask.UiTests.Components;
 
 using static Rask.Markup;
@@ -63,6 +65,25 @@ public partial class UiFormBindingTests
         ].ToHtml();
 
         Assert.Contains("selected value=\"gb\"", html, StringComparison.Ordinal);
+    }
+
+    private sealed class Seat
+    {
+        public Country? Country { get; set; }
+    }
+
+    [Fact]
+    public async Task A_select_bound_to_a_country_shows_its_name_and_writes_the_one_picked()
+    {
+        var seat = new Seat { Country = Country.AT };
+        var page = Rask.Testing.Rendered.Render(() => Ui.Select.Bind(() => seat.Country).Label("Country")[
+            Ui.SelectOption.Value(Country.AT)["Austria"], Ui.SelectOption.Value(Country.DE)["Germany"]]);
+
+        var shown = page.On("option[selected]").Element.Attribute("value");
+        await page.On("select").Change("DE");
+
+        Assert.Equal("AT", shown);
+        Assert.Equal(Country.DE, seat.Country);
     }
 
     [Theory]

@@ -87,7 +87,7 @@ public sealed class UnreadConfigurationAnalyzer : DiagnosticAnalyzer
         }
 
         context.ReportDiagnostic(Diagnostic.Create(
-            Rask172, named[0].GetLocation(), aggregate.Name, "'" + aggregate.Name + "." + operation + "Request' is not generated, as " + why, "Operation"));
+            Rask172, named[0].GetLocation(), aggregate.Name, UngeneratedRequestAnalyzer.NotGenerated(aggregate, operation, why), "Operation"));
     }
 
     private static void Analyze(OperationAnalysisContext context)

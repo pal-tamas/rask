@@ -67,6 +67,19 @@ public sealed partial class OperationGenerator
             : "its parameter '" + unheld.Name + "' (" + unheld.Type.ToDisplayString() + ") is no value a request holds";
     }
 
+    /// <summary>Why no write named <paramref name="operation" /> the aggregate declares gets a generated request, or null when one does.</summary>
+    /// <param name="operation">The name: <c>Create</c>, <c>Update</c>, a step's.</param>
+    /// <param name="aggregate">The aggregate.</param>
+    /// <returns>The reason of the first declared; null when there is no such write either.</returns>
+    internal static string? WhyNoRequest(string operation, INamedTypeSymbol aggregate)
+    {
+        var whys = aggregate.GetMembers(operation).OfType<IMethodSymbol>()
+            .Where(m => IsOperation(m, aggregate) || IsFactory(m, aggregate))
+            .Select(m => WhyNoRequest(m, aggregate))
+            .ToList();
+        return whys.Exists(static why => why is null) ? null : whys.FirstOrDefault();
+    }
+
     // The generated requests the aggregate's base calls hand in — each must be written, or the call is RASK353 at compile time,
     // so the run's "no generated mapping" is never met.
     private static OperatedAggregate WithUnwrittenRequests(OperatedAggregate aggregate)

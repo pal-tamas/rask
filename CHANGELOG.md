@@ -1184,6 +1184,13 @@ them until tagged releases begin.
   `ConfirmLeaveLeave` read "Elveti a módosításokat?", "Mégse" and "Elvetés" now.
 
 ### Fixed
+- **A hand-written `Create`, `Update` or step that takes a `Country`, a `Currency`, a `Culture` or a code gets its request**
+  (Rask.Batteries.Generators). `Create(string name, Country country, Currency currency)` got a `Shop.CreateRequest` of every stored
+  member and no `Shop.Create(request)` that takes it, so the page was told of a missing argument (CS7036) and nothing else. They are
+  values a request holds now, in a value object of several values and in a row too: empty until one is picked, refused as required,
+  filled by `UpdateRequest.Of(id)`, and `Form.For` holds them. One the stored property starts at (`= Country.HU`) is where the
+  generated `CreateRequest` starts. With a parameter no request holds, a `Stream`, no other request is made in its place, and
+  writing `Shop.CreateRequest` or `Shop.Create(new() { … })` is **RASK383** (error), which names the parameter.
 - **What the reader has entered stays when the page puts another object behind the field** (Rask.Core; 2026-12-28). A field in no
   form (`Input.Bind(() => _model.Name)`) that waits for the next action lost what was typed into it and left, without a word,
   when a re-read or a push replaced `_model` with an object that said something else: the new value was written over it. What

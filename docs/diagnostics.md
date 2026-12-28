@@ -328,6 +328,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK380](#rask380) | Warning | A box is drawn unticked where the aggregate may start it ticked |
 | [RASK381](#rask381) | Error · quick-fix | An entry takes its request, not the request's members as parameters |
 | [RASK382](#rask382) | Error | A request leaves out a member its entry may not be called without |
+| [RASK383](#rask383) | Error | The request of an entry is not generated, as the entry takes a value no request holds |
 
 **Retired, never recycled:** RASK005, RASK025, RASK027, RASK030, RASK032, RASK034, RASK042, RASK046, RASK047, RASK048,
 RASK049, RASK050, RASK054, RASK056, RASK057, RASK058, RASK059, RASK061, RASK062, RASK063, RASK064, RASK065, RASK066, RASK067, RASK068, RASK069, RASK070,
@@ -4280,7 +4281,7 @@ that context joins the block's transaction, so `await Pairing.DeleteWhere(…)` 
 **An operation gets no Form.For, as one of its parameters is no field a form holds** · Info
 
 `Form.For(Supply.Change, id)` is a form whose fields are the [operation](domain.md#an-operation-run-as-one-write)'s
-parameters: a value (text, number, day, bool, enum, id), a value object of one value — declared from `Text`, `Number`,
+parameters: a value (text, number, day, bool, enum, id, country, currency, code), a value object of one value — declared from `Text`, `Number`,
 `Integer`, `Day`, `Moment`, or a one-member `record TankSize(int Value) : Value` — a value object of several values, or a
 list of rows. An operation that takes anything else gets no form, and this names the parameter that keeps it from one
 rather than leaving the form silently missing. How many parameters it takes never does: an entry past the sixteen a
@@ -6783,3 +6784,25 @@ hold by the time the entry runs. What it lacks then is refused as required under
 nothing set is taken as empty, `false` or null.
 
 **Fix:** set the member, start the property at a value or make the stored one optional — or give the step's parameter a default.
+
+## RASK383
+
+**The request of an entry is not generated, as the entry takes a value no request holds** · Error
+
+Every entry of a `partial` aggregate gets a request, a member per parameter: a value (text, number, day, `bool`, enum, id, a
+`Country`, a `Currency`, a `Culture`, a code), a value object, a list of rows. An entry that takes anything else — a `Stream`, a
+class — gets none. Where that request is written, the compiler says only that a type or an argument is missing; this names
+the parameter.
+
+```csharp
+public static Task<Shop> Create(string name, Stream logo) => …;
+
+await Shop.Create(new() { Name = "Tea" });         // ✗ RASK383: 'Shop.CreateRequest' is not generated, as its parameter 'logo' (System.IO.Stream) is no value a request holds
+new Shop.CreateRequest { Name = "Tea" };           // ✗ RASK383
+await Shop.Create("Tea", logo);                    // ✓ the entry itself is generated either way
+```
+
+No request made of the stored members stands in for it: no entry would take that one. `b.Operation<Shop.CreateRequest>(…)` is
+told the same by [RASK172](#rask172), and that there is no `Form.For` by [RASK188](#rask188).
+
+**Fix:** call the entry with its parameters, or take a value object of what the parameter means.

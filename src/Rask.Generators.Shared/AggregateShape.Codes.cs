@@ -35,6 +35,15 @@ internal static partial class AggregateShape
     /// <returns>True for a code.</returns>
     public static bool IsCode(ITypeSymbol? type) => CodeStoredOf(type) is not null;
 
+    /// <summary>
+    ///     Whether <paramref name="type" /> is one of Rask.Values' own fixed sets, a value named by its standard's code: a
+    ///     <c>Country</c> (ISO 3166-1), a <c>Currency</c> (ISO 4217) or a <c>Culture</c> (BCP 47).
+    /// </summary>
+    /// <param name="type">The type.</param>
+    /// <returns>True for one of the three.</returns>
+    public static bool IsIsoCode(ITypeSymbol? type) =>
+        type is INamedTypeSymbol { Name: "Country" or "Currency" or "Culture", Arity: 0, ContainingType: null } named && IsRaskValuesType(named);
+
     /// <summary>The Rask.Values base a code derives from directly — <c>Code</c> or <c>Code&lt;TValue&gt;</c> — or null.</summary>
     /// <param name="type">The type.</param>
     /// <returns>The base, as it is written: <c>Code</c>, <c>Code&lt;string&gt;</c>.</returns>

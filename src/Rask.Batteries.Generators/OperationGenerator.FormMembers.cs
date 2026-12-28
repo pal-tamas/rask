@@ -48,6 +48,16 @@ public sealed partial class OperationGenerator
             return null;
         }
 
+        // One of a fixed set that is a reference: held empty until it is picked, and handed on as it is.
+        if (IsCodeValue(type))
+        {
+            var empty = Optionally(type.WithNullableAnnotation(NullableAnnotation.NotAnnotated).ToDisplayString(TypeFormat));
+            return new FormField(property, empty, null, optional, Required: !optional, Text: false, FillOf(held, owner, type, null, nullable: true))
+            {
+                Plain = true,
+            };
+        }
+
         // A bool is never empty — an unticked box is false — so it is held as it is.
         // An implied id is held lifted as a declared one is: it is a struct the error type cannot say it is.
         var lifted = lift && !optional && type.SpecialType != SpecialType.System_Boolean &&
@@ -177,7 +187,7 @@ public sealed partial class OperationGenerator
     /// <param name="name">The C# of its path, under which a refusal is shown: <c>"Name"</c>, <c>__at + ".Tonnes"</c>.</param>
     private static string MadeFrom(FormField field, string given, string name)
     {
-        // A value no form field holds is handed on as the request carries it; one that may not be null is refused while it is.
+        // Handed on as it is held; one that may not be null is refused while it is.
         if (field.Plain)
         {
             return field.Optional
