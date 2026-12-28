@@ -277,10 +277,10 @@ public sealed class RequestSavedElsewhereTests : IDisposable
         request.Name = "Mine";
         await Assert.ThrowsAsync<Stale>(() => OnPage(page, () => Galleon.Update(id, request, Token)));
 
-        await Galleon.Update(id, "Theirs, again", Token);
+        await Galleon.Update(id, "Again", Token);
         await Assert.ThrowsAsync<Stale>(() => OnPage(page, () => Galleon.Update(id, request, Token)));
 
-        Assert.Equal("Theirs, again", (await database.Load<Galleon>(id, Token))!.Name);
+        Assert.Equal("Again", (await database.Load<Galleon>(id, Token))!.Name);
         Assert.Equal(2, page.Refusals.Count);
     }
 
