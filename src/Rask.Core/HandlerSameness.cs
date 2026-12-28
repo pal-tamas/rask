@@ -62,14 +62,60 @@ internal static class HandlerSameness
     private static HashSet<FieldInfo>? ReadsOf(Delegate handler) =>
         handler.Target is { } target && DelegateOwner.IsDisplayClass(target.GetType()) ? HandlerReads.Of(handler.Method) : null;
 
-    /// <summary>Whether one lambda, written once, made both: two closures of one type over one method.</summary>
-    internal static bool FromOneLambda(Delegate a, Delegate b) =>
-        a.GetType() == b.GetType()
-        && a.Target is { } first
-        && b.Target is { } second
-        && first.GetType() == second.GetType()
-        && DelegateOwner.IsDisplayClass(first.GetType())
-        && a.Method == b.Method;
+    /// <summary>
+    ///     Whether one lambda, written once, made both: two closures of one type over one method — and, where it runs
+    ///     another handler it captured, over one lambda again. The wrap around every callback a component is handed
+    ///     (<see cref="AutoCallback" />) is one lambda for all of them: what it runs is which handler it is.
+    /// </summary>
+    internal static bool FromOneLambda(Delegate a, Delegate b) => FromOneLambda(a, b, 0);
+
+    private static bool FromOneLambda(Delegate a, Delegate b, int depth)
+    {
+        if (a.GetType() != b.GetType()
+            || a.Method != b.Method
+            || a.Target is not { } first
+            || b.Target is not { } second
+            || first.GetType() != second.GetType()
+            || !DelegateOwner.IsDisplayClass(first.GetType()))
+        {
+            return false;
+        }
+
+        var reads = ReadsOf(a);
+        return Array.TrueForAll(
+            Parts.GetOrAdd(first.GetType(), FieldsOf),
+            field => (reads is not null && !reads.Contains(field))
+                     || SameWritten(field.GetValue(first), field.GetValue(second), depth + 1));
+    }
+
+    // Whether two captured values, where they are handlers, were written as one: the values a handler is over are left to
+    // Pick. Anything that is no handler says nothing here.
+    private static bool SameWritten(object? first, object? second, int depth)
+    {
+        if (first is not Delegate a || second is not Delegate b)
+        {
+            return (first is Delegate) == (second is Delegate);
+        }
+
+        if (a.Equals(b))
+        {
+            return true;
+        }
+
+        if (depth >= MaxDepth || a.GetType() != b.GetType() || a.Method != b.Method || a.Target?.GetType() != b.Target?.GetType())
+        {
+            return false;
+        }
+
+        return a.Target switch
+        {
+            IHandlerAdapter adapter => SameWritten(adapter.Inner, ((IHandlerAdapter)b.Target!).Inner, depth + 1),
+            { } target when DelegateOwner.IsDisplayClass(target.GetType()) => FromOneLambda(a, b, depth),
+            // A method of a component is that component's; of a row, the same method of the row read again.
+            Component => false,
+            _ => true,
+        };
+    }
 
     /// <summary>
     ///     Which of <paramref name="now" /> is the handler <paramref name="sought" /> was, judged by what tells the

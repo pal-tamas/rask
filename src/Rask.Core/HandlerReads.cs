@@ -2,12 +2,13 @@ using System.Collections.Concurrent;
 using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using System.Reflection.Emit;
+using System.Runtime.CompilerServices;
 
 namespace Rask.Core;
 
 /// <summary>
 ///     The captured values a lambda actually reads: the closure fields its body loads, and those the compiler-made
-///     methods it calls load (a local function, a nested lambda's closure).
+///     methods it calls load (a local function, a nested lambda's closure, an async lambda's state machine).
 /// </summary>
 /// <remarks>
 ///     <para>
@@ -107,6 +108,16 @@ internal static class HandlerReads
     {
         try
         {
+            // An async lambda's own method only starts its state machine, which holds the closure and runs the body: the
+            // body is where the captured values are read. Taken for the whole of it, the method read nothing, and two
+            // async deletes over two rows were one handler.
+            if (code == OpCodes.Stfld
+                && body.Module.ResolveField(token, body.TypeArguments, body.MethodArguments)?.DeclaringType is { } machine
+                && typeof(IAsyncStateMachine).IsAssignableFrom(machine))
+            {
+                return BodyOf(machine) is { } moveNext && Walk(moveNext, fields, seen, depth);
+            }
+
             if (code.OperandType == OperandType.InlineField && (code == OpCodes.Ldfld || code == OpCodes.Ldflda))
             {
                 if (body.Module.ResolveField(token, body.TypeArguments, body.MethodArguments) is { DeclaringType: { } holder } field
@@ -133,6 +144,14 @@ internal static class HandlerReads
             return false;
         }
     }
+
+    [UnconditionalSuppressMessage("Trimming", "IL2070",
+        Justification = "The state machine's MoveNext runs the handler, so trimming keeps it; without it the answer is " +
+            "null, and every captured value is compared.")]
+#pragma warning disable S3011 // the compiler's own method, private on the type it makes: reading its body is the comparison
+    private static MethodInfo? BodyOf(Type machine) =>
+        machine.GetMethod(nameof(IAsyncStateMachine.MoveNext), BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+#pragma warning restore S3011
 
     // A local function or a lambda's body: a method the compiler named, or one on a closure type.
     private static bool IsCompilerMade(MethodBase method) =>
