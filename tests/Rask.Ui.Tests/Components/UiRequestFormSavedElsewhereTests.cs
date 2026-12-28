@@ -180,6 +180,22 @@ public sealed class UiRequestFormSavedElsewhereTests : IDisposable
         Assert.DoesNotContain(Meanwhile, page.Html, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task Another_record_is_taken_as_it_is_read_and_is_no_change_made_meanwhile()
+    {
+        await using var database = await StartAsync();
+        var ada = await Crew.Create("Ada", Token);
+        var grace = await Crew.Create("Grace", Token);
+        var form = new CrewRequestPage(ada.Id) { Next = grace.Id };
+        var page = await OpenedAsync(form);
+        await page.On("#name").Change("Ada Lovelace");
+
+        await page.On("#next").Click();
+        await UntilAsync(page, () => page.Find("#name").Attribute("value") == "Grace");
+
+        Assert.DoesNotContain(Meanwhile, page.Html, StringComparison.Ordinal);
+    }
+
     private Task<TestDatabase> StartAsync() => TestDatabase.Start(o => o.UseSqlite(_store.ConnectionString), cancellationToken: Token);
 
     // The page's query, having read the record again at the version.
@@ -210,7 +226,11 @@ public sealed class UiRequestFormSavedElsewhereTests : IDisposable
 
     private sealed class CrewRequestPage(int id) : Component
     {
-        private Query<Crew.UpdateRequest> Model => Query(() => Crew.UpdateRequest.Of(id));
+        private int _id = id;
+
+        private Query<Crew.UpdateRequest> Model => Query(() => Crew.UpdateRequest.Of(_id));
+
+        internal int Next { get; init; }
 
         internal int Runs { get; private set; }
 
@@ -220,13 +240,14 @@ public sealed class UiRequestFormSavedElsewhereTests : IDisposable
         [
             P.Id("version")[Model.Data?.Version?.Value.ToString(CultureInfo.InvariantCulture)],
             Button.Id("reread").Type(ButtonType.Button).OnClick(() => Model.Reload())["Read again"],
+            Button.Id("next").Type(ButtonType.Button).OnClick(() => _id = Next)["Next"],
             Ui.Form.Model(Model).OnSubmit(Save)[r => [Input.Bind(() => r.Name).Id("name"), Button["Save"]]],
         ];
 
         private async Task Save(Crew.UpdateRequest request)
         {
             Runs++;
-            await Crew.Update(id, request);
+            await Crew.Update(_id, request);
             Saves++;
         }
     }
