@@ -85,6 +85,20 @@ public sealed class ConfirmLeaveDefaultTests(PlaywrightFixture playwright) : ICl
             Assert.Empty(browserDialogs);
         });
 
+        await session.StepAsync("a plain form told to ask with no words asks in the framework's own", async () =>
+        {
+            await page.ClickAsync("#to-plain");
+            await Expect(page.Locator("#path")).ToHaveTextAsync("path=/plain");
+            await page.FillAsync("#title", "Plain");
+            await page.ClickAsync("#to-list");
+
+            await Expect(page.Locator(Dialog)).ToBeVisibleAsync();
+            await Expect(page.Locator(Dialog)).ToContainTextAsync("Leave without saving?");
+            await page.ClickAsync(Dialog + " [data-rask-leave=go]");
+
+            await Expect(page.Locator("#path")).ToHaveTextAsync("path=/list");
+        });
+
         await session.StepAsync("a form that says ConfirmLeave(false) never asks", async () =>
         {
             await page.ClickAsync("#to-off");
@@ -117,12 +131,15 @@ public sealed partial class DefaultGuardPage(RouteState route) : Component
         NavLink.Href("/").Id("to-form")["form"],
         NavLink.Href("/list").Id("to-list")["list"],
         NavLink.Href("/off").Id("to-off")["off"],
+        NavLink.Href("/plain").Id("to-plain")["plain"],
         route.Path switch
         {
             "/" => Ui.Form.Model(_minutes).OnSubmit(Save)[
                 m => Div[Input.Bind(() => m.Title).Id("title"), Button.Type(ButtonType.Submit).Id("save")["save"]]],
             "/off" => Ui.Form.Model(_minutes).OnSubmit(Save).ConfirmLeave(false)[
                 m => Div[Input.Bind(() => m.Title).Id("title"), Button.Type(ButtonType.Submit).Id("save")["save"]]],
+            "/plain" => Form.Model(_minutes).OnSubmit(Save).ConfirmLeave()[
+                Input.Bind(() => _minutes.Title).Id("title"), Button.Type(ButtonType.Submit).Id("save")["save"]],
             _ => null,
         },
         Ui.ConfirmLeave

@@ -144,7 +144,7 @@ public sealed partial class QueryForm<[DynamicallyAccessedMembers(DynamicallyAcc
             form.Key = key;
         }
 
-        (form._query, form._class) = (query, null);
+        (form._query, form._class, form._confirmLeave) = (query, null, null);
         return form;
     }
 
@@ -156,6 +156,10 @@ public sealed partial class QueryForm<[DynamicallyAccessedMembers(DynamicallyAcc
         _confirmLeave = message;
         return this;
     }
+
+    /// <summary>The same in the framework's own words, "Leave without saving?", read from the app's <c>RaskStrings</c>.</summary>
+    /// <returns>The same form.</returns>
+    public QueryForm<T> ConfirmLeave() => ConfirmLeave(BuilderRuntime.LeaveQuestion);
 
     /// <summary>The <c>&lt;form&gt;</c>'s own classes, as a hand form's <c>.Class("…")</c> gives them.</summary>
     /// <param name="class">The classes; null for none.</param>

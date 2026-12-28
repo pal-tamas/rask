@@ -89,6 +89,27 @@ public sealed class UiQueryFormTests
         return (said, html);
     }
 
+    [Theory]
+    [InlineData("en", "Leave without saving?")]
+    [InlineData("hu", "Elveti a módosításokat?")]
+    public void It_asks_before_it_is_left_over_a_query_and_over_a_request_with_nothing_said(string language, string question)
+    {
+        var note = new Note();
+        List<string?> asked = [];
+
+        KitCulture.In(language, () =>
+        {
+            var over = Rendered.Render(new NoteForm(null));
+            var held = Rendered.Render(() => Ui.Form.Model(note)[n => [Ui.Input.Bind(() => n.Text).Label("Text")]]);
+            over.Render();
+            held.Render();
+            asked = [over.Find("form").Attribute("data-rask-confirm-leave"), held.Find("form").Attribute("data-rask-confirm-leave")];
+            return "";
+        });
+
+        Assert.Equal([question, question], asked);
+    }
+
     [Fact]
     public void Its_classes_are_the_forms_over_a_query_and_over_a_model()
     {

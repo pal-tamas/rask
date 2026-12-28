@@ -20978,6 +20978,7 @@ Rask.Core.Forms.OperationForm<TInput>.OnSaved(System.Func<System.Threading.Tasks
 Rask.Core.Forms.OperationForm<TInput>.Attributes(params System.ReadOnlySpan<(string! Name, string? Value)> pairs) -> Rask.Core.Forms.OperationForm<TInput!>!
 Rask.Core.Forms.OperationForm<TInput>.Attributes(string! name, string? value) -> Rask.Core.Forms.OperationForm<TInput!>!
 Rask.Core.Forms.OperationForm<TInput>.Class(params System.ReadOnlySpan<string?> parts) -> Rask.Core.Forms.OperationForm<TInput!>!
+Rask.Core.Forms.OperationForm<TInput>.ConfirmLeave() -> Rask.Core.Forms.OperationForm<TInput!>!
 Rask.Core.Forms.OperationForm<TInput>.ConfirmLeave(string? message) -> Rask.Core.Forms.OperationForm<TInput!>!
 Rask.Core.Forms.OperationForm<TInput>.Data(params System.ReadOnlySpan<(string! Name, string? Value)> pairs) -> Rask.Core.Forms.OperationForm<TInput!>!
 Rask.Core.Forms.OperationForm<TInput>.Data(string! name, string? value) -> Rask.Core.Forms.OperationForm<TInput!>!
@@ -21321,6 +21322,7 @@ Rask.Core.Forms.QueryForm<T>.OnSubmit(System.Func<System.Threading.Tasks.Task!>!
 Rask.Core.Forms.QueryForm<T>.Loading(Rask.Core.Component? loading) -> Rask.Core.Forms.QueryForm<T!>!
 Rask.Core.Forms.QueryForm<T>.Failed(System.Func<System.Exception!, Rask.Core.Component?>! failed) -> Rask.Core.Forms.QueryForm<T!>!
 Rask.Core.Forms.QueryForm<T>.Class(string? class) -> Rask.Core.Forms.QueryForm<T!>!
+Rask.Core.Forms.QueryForm<T>.ConfirmLeave() -> Rask.Core.Forms.QueryForm<T!>!
 Rask.Core.Forms.QueryForm<T>.ConfirmLeave(string? message) -> Rask.Core.Forms.QueryForm<T!>!
 Rask.Core.Forms.QueryForm<T>.ChangedMeanwhile(System.Func<System.Action!, Rask.Core.Component?>! changed) -> Rask.Core.Forms.QueryForm<T!>!
 Rask.Core.RaskSeed_Form.Model<T>(Rask.Core.Query<T!>! query) -> Rask.Core.Forms.QueryForm<T!>!

@@ -19,7 +19,7 @@ namespace Rask.Core.Forms;
 ///     <para>
 ///         The <c>&lt;form&gt;</c> it draws takes the steps a hand-written <c>Form.Model(m)</c> does —
 ///         <see cref="Id" />, <see cref="Class" />, <see cref="Style" />, <c>Data</c>, <c>Attributes</c>,
-///         <see cref="ConfirmLeave" />, <see cref="OnInvalidSubmit" /> — and <see cref="Saved" /> what it toasts once it
+///         <see cref="ConfirmLeave(string)" />, <see cref="OnInvalidSubmit" /> — and <see cref="Saved" /> what it toasts once it
 ///         is saved. Inside an aggregate's editor (<c>Driver.Editor(…)</c>) a save also closes the editor.
 ///     </para>
 ///     <para>
@@ -129,6 +129,10 @@ public sealed partial class OperationForm<[DynamicallyAccessedMembers(Dynamicall
         _look.ConfirmLeave = message;
         return this;
     }
+
+    /// <summary>The same in the framework's own words, "Leave without saving?", read from the app's <c>RaskStrings</c>.</summary>
+    /// <returns>The same form.</returns>
+    public OperationForm<TInput> ConfirmLeave() => ConfirmLeave(BuilderRuntime.LeaveQuestion);
 
     /// <summary>The <c>&lt;form&gt;</c>'s <c>id</c>.</summary>
     /// <param name="id">The id.</param>
