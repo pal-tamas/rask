@@ -157,7 +157,7 @@ public sealed class RefusedTextTests(PlaywrightFixture playwright) : IClassFixtu
                 await session.StepAsync($"{form}: half of {id} typed, then {how}, then the whole", async () =>
                 {
                     // Nothing stored of either: a part typed over a whole date is another whole date.
-                    await Barge.Load(barge.Id, new() { Litres = 100m, Spare = 100m, Hold = 100m, Fee = 10m, Crew = 3, Code = "ABC" }, Token);
+                    await Barge.Load(barge.Id, new() { Litres = 100m, Spare = 100m, Hold = 100m, Fee = 10m, Crew = 3, Code = "ABC", Tax = null, Sailed = null, At = null }, Token);
                     await page.GotoAsync(session.BaseUrl + "/");
                     await page.ClickAsync("#ready");
                     await Expect(page.Locator("#is-ready")).ToHaveTextAsync("ready");
