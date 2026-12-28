@@ -348,6 +348,11 @@ public sealed partial class HTMLInputElement<T> : HTMLInputElement, IFormControl
             AppendAttr(sb, "checked", null);
         }
 
+        WriteStep(sb, acc, resolvedType);
+    }
+
+    private void WriteStep(StringBuilder sb, ExpressionAccessor.Accessor? acc, string? resolvedType)
+    {
         // An explicit Step always wins. Otherwise a fractional bound type needs step="any": HTML defaults
         // to step="1", so the browser's own constraint validation rejects 42.50 and never fires submit —
         // silently, with no validation message and nothing thrown. Same hazard on a range input.
