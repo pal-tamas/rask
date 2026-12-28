@@ -10,9 +10,9 @@ internal sealed partial class ShownVersions
 {
     /// <summary>
     ///     What the page rooted at <paramref name="root" /> shows of the aggregate keyed <paramref name="key" /> to the reader
-    ///     whose press <paramref name="owner" /> handles; null when it never showed it and none was handed over.
+    ///     whose press <paramref name="owner" /> handles; null when it never showed it and none was handed over —
+    ///     <paramref name="held" /> is the version of the aggregate the delete was handed, which the page may never have shown.
     /// </summary>
-    /// <param name="held">The version of the aggregate the delete was handed, which the page may never have shown.</param>
     internal ShownToDelete? ToDelete(Component owner, Component? root, Type aggregate, Type? face, object key, RowVersion? held)
     {
         var parents = new Dictionary<Component, Component>(ReferenceEqualityComparer.Instance);
