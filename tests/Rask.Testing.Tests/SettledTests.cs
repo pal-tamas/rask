@@ -87,6 +87,17 @@ public sealed partial class SettledTests
         Assert.DoesNotContain("every time it renders", failure.Message, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData(0, "a render was still owed when the time ran out")]
+    [InlineData(1, "a render was still owed when the time ran out")]
+    [InlineData(2, "it asks for another render every time it renders (2 renders in a row)")]
+    public void Only_a_page_that_asked_again_after_each_of_several_renders_is_said_to_loop(int asked, string said)
+    {
+        var message = OutOfTime.Say("5s", asked);
+
+        Assert.Contains(said, message, StringComparison.Ordinal);
+    }
+
     // Its rows come from a read the test holds; once they are in, a detail that loads on its own mounts beside them.
     private sealed partial class Report : Component
     {

@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -7,12 +6,13 @@ using Microsoft.Extensions.Logging;
 namespace Rask.Storage;
 
 /// <summary>
-/// Fails the boot on bad storage configuration, and warns when the file routes were never mapped.
+/// Fails the boot on bad storage configuration, and warns of what it leaves unread or unswept.
 /// </summary>
 /// <remarks>
 /// Resolving <see cref="StorageRuntime"/> builds and validates the options, so a mistyped
-/// <c>Rask__Storage__Provider</c> stops the app starting rather than surfacing on the first upload. The route warning
-/// is a warning, not a failure: an app may only ever use <see cref="IFiles.Download"/> behind its own endpoint.
+/// <c>Rask__Storage__Provider</c> stops the app starting rather than surfacing on the first upload. File routes that
+/// were never mapped are no matter of the start: an app may only ever use <see cref="IFiles.Download"/> behind its own
+/// endpoint, so the first link made without them says so (<see cref="StorageRuntime.Linking"/>).
 /// </remarks>
 internal sealed partial class StorageStartupCheck(IServiceProvider services, ILogger<StorageStartupCheck> logger) : IHostedService
 {
@@ -35,11 +35,6 @@ internal sealed partial class StorageStartupCheck(IServiceProvider services, ILo
             NoPrefix(logger, runtime.Backend.Provider);
         }
 
-        if (!runtime.EndpointsMapped && services.GetService<IWebHostEnvironment>() is not null)
-        {
-            EndpointsNotMapped(logger);
-        }
-
         return Task.CompletedTask;
     }
 
@@ -58,10 +53,4 @@ internal sealed partial class StorageStartupCheck(IServiceProvider services, ILo
             + "remove: a bucket is easily shared, and without a prefix it cannot tell this app's files from another "
             + "environment's. Set Rask__Storage__Prefix (for example \"myapp/\") to let it clean up.")]
     private static partial void NoPrefix(ILogger logger, StorageProvider provider);
-
-    [LoggerMessage(
-        Level = LogLevel.Warning,
-        Message = "Rask.Storage is registered but MapRaskStorage() was never called, so links from files.Url(...) and "
-            + "files.TemporaryUrlAsync(...) will answer 404. Add app.MapRaskStorage(); after app.MapRask<App>();.")]
-    private static partial void EndpointsNotMapped(ILogger logger);
 }

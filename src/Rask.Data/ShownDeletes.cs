@@ -1,0 +1,103 @@
+using System.Diagnostics.CodeAnalysis;
+using Rask.Core.Globalization;
+using Rask.Core.Messaging;
+using Rask.Values;
+using Rask.Wire;
+
+namespace Rask.Data;
+
+/// <summary>
+///     A delete a page's event calls — <c>Supply.Delete(id)</c>, <c>Supply.Delete(supply)</c>, a row menu's, an editor's — is
+///     judged by what its reader has before them, as a form's save is: a save since that changed nothing shown deletes
+///     silently, and one that did is told once.
+/// </summary>
+/// <remarks>
+///     <para>
+///         Told, the page reads the aggregate again and the next press is checked against what is stored now, so it deletes
+///         unless somebody saved it once more. A rule that refuses the delete on the aggregate as it now stands
+///         (<see cref="StaleExplanation" />) says its own sentence instead, and a row already deleted says that.
+///     </para>
+///     <para>
+///         A version the caller gave is strict at every press, and outside a page — a job, a request, a test's own call —
+///         there is no reader to tell.
+///     </para>
+/// </remarks>
+internal static class ShownDeletes
+{
+    // A row written all the time is told to the reader after this many, rather than raced for ever.
+    private const int MostTries = 3;
+
+    /// <summary>Runs <paramref name="delete" /> at the version it is to be checked at, null for as the row stands.</summary>
+    /// <param name="page">The page whose event called it, or null.</param>
+    /// <param name="key">The id of the aggregate.</param>
+    /// <param name="given">The version the call gave: strict.</param>
+    /// <param name="held">The version of the aggregate the call was handed.</param>
+    /// <param name="delete">One try of the delete, at a version.</param>
+    /// <param name="cancellationToken">Cancels the delete.</param>
+    internal static async Task Run<[DynamicallyAccessedMembers(DataTrimming.Entity)] TAggregate>(
+        IPageVersions? page, object key, RowVersion? given, RowVersion? held, Func<RowVersion?, Task> delete, CancellationToken cancellationToken)
+        where TAggregate : class, IAggregate
+    {
+        if (page is null)
+        {
+            await delete(given ?? held).ConfigureAwait(false);
+            return;
+        }
+
+        var shown = given is null ? page.ShownToDelete(typeof(TAggregate), ReadModelRegistry.ReadTypeOf(typeof(TAggregate)), key, held) : null;
+        var at = given ?? shown?.Version ?? held;
+
+        // Inside a transaction of the caller's a try that was refused is part of it: it is not made again there.
+        var tries = AmbientTransaction.Current is null ? MostTries : 0;
+        while (true)
+        {
+            try
+            {
+                await delete(at).ConfigureAwait(false);
+                return;
+            }
+            catch (Stale stale) when (shown is not null && !stale.Reread)
+            {
+                at = await Again<TAggregate>(page, key, shown, at, stale, mayTry: tries > 0, cancellationToken).ConfigureAwait(false);
+                tries--;
+            }
+            catch (NotFound missing) when (missing is not RowMissing { Reread: true })
+            {
+                if (await GeneratedModelWrites.FindUnnoted<TAggregate>(key, cancellationToken).ConfigureAwait(false) is not null)
+                {
+                    throw;
+                }
+
+                throw DeletedAlready<TAggregate>(page, key, missing);
+            }
+        }
+    }
+
+    // The version to try again at when nothing shown has changed, and what the reader is told when something has.
+    private static async Task<RowVersion> Again<[DynamicallyAccessedMembers(DataTrimming.Entity)] TAggregate>(
+        IPageVersions page, object key, IShownAggregate shown, RowVersion? at, Stale stale, bool mayTry, CancellationToken cancellationToken)
+        where TAggregate : class, IAggregate
+    {
+        if (await GeneratedModelWrites.FindUnnoted<TAggregate>(key, cancellationToken).ConfigureAwait(false) is not { } stored)
+        {
+            throw DeletedAlready<TAggregate>(page, key, stale);
+        }
+
+        var version = ((IStoredAggregate)stored).Version;
+
+        // Its own rule refused it as it now stands: tried again it would only be refused again.
+        if (mayTry && version != at && stale.InnerException is not Stale && await shown.StillShows(stored, version).ConfigureAwait(false))
+        {
+            return version;
+        }
+
+        shown.Told(stored, version);
+        throw ChangedMeanwhile.Reread(stale);
+    }
+
+    private static RowMissing DeletedAlready<TAggregate>(IPageVersions page, object key, Exception cause)
+    {
+        page.Refused(typeof(TAggregate), key, current: null);
+        return new RowMissing(RaskStrings.Get(RaskString.DeletedAlready, ShownWrites.DeletedAlreadyMessage), cause) { Reread = true, Key = key };
+    }
+}

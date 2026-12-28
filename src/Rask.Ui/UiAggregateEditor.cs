@@ -33,7 +33,8 @@ namespace Rask;
 ///     The heading is the aggregate's name — "New driver", "Edit driver", "Új sofőr", "Sofőr módosítása" — and
 ///     <see cref="Heading" /> says another. A stored record of an aggregate that can be deleted has a Delete when the
 ///     reader may delete it: tried first (its <c>Deleting()</c>), asked under the heading "Delete driver"
-///     ("Sofőr törlése"), then deleted. A save and a delete close the editor and say so in a toast — "Driver saved.",
+///     ("Sofőr törlése"), then deleted — unless somebody changed a field the form shows, which the reader is told once
+///     before the next press deletes it. A save and a delete close the editor and say so in a toast — "Driver saved.",
 ///     "Driver deleted." ("Sofőr sikeresen mentve.", "Sofőr sikeresen törölve.") — unless the app hands
 ///     <c>saved:</c> (handed the saved aggregate) or <c>deleted:</c>, which say what the app wants said in its place.
 ///     An id no row has, or one the aggregate cannot read, answers 404 with the app's not-found page.
@@ -349,6 +350,7 @@ public sealed class UiAggregateEditor<TAggregate, TId,
             return;
         }
 
+        _refused = [];
         var id = _wiring.Id(editing);
         var refused = await check(id, CancellationToken).ConfigureAwait(false);
         if (refused.Count > 0)
@@ -368,10 +370,12 @@ public sealed class UiAggregateEditor<TAggregate, TId,
         {
             await delete(id, CancellationToken).ConfigureAwait(false);
         }
-        catch (Exception refusal) when (refusal is Conflict or UnprocessableContent or NotFound)
+        catch (Exception refusal) when (refusal is Conflict or UnprocessableContent or NotFound
+                                        && !(refusal is Stale { Reread: true } && Toast.IsDrawn))
         {
-            // Refused between the try and the confirm — deleted, closed or changed by somebody else meanwhile: said
-            // where the try's refusals are, and the editor stays open.
+            // Refused between the try and the confirm — deleted or closed by somebody else meanwhile: said where the try's
+            // refusals are, and the editor stays open. A record changed since the form showed it is told as the form's own
+            // save tells it, in the toast that offers the reload; the next press deletes it.
             (_refused, _refusedFor) = (((IFieldFailures)refusal).Failures, editing);
             return;
         }

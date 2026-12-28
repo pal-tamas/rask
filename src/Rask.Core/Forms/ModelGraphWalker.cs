@@ -31,7 +31,14 @@ public static class ModelGraphWalker
                         "as for the root model.")]
     [UnconditionalSuppressMessage("Trimming", "IL2075",
         Justification = "GetProperties on each visited object's runtime type — see IL2026 justification.")]
-    public static IEnumerable<object> Walk(object root)
+    public static IEnumerable<object> Walk(object root) => Walk(root, leavesOut: null);
+
+    // The same, past the members `leavesOut` names: neither read nor walked into.
+    [UnconditionalSuppressMessage("Trimming", "IL2026",
+        Justification = "See the walk above.")]
+    [UnconditionalSuppressMessage("Trimming", "IL2075",
+        Justification = "See the walk above.")]
+    internal static IEnumerable<object> Walk(object root, Func<PropertyInfo, bool>? leavesOut)
     {
         if (root is null)
         {
@@ -53,7 +60,7 @@ public static class ModelGraphWalker
                 continue;
             }
 
-            foreach (var child in EnumerateChildren(current))
+            foreach (var child in EnumerateChildren(current, leavesOut))
             {
                 if (child is null || IsLeaf(child.GetType()) || IsOpaque(child) || !visited.Add(child))
                 {
@@ -140,7 +147,7 @@ public static class ModelGraphWalker
 
     [UnconditionalSuppressMessage("Trimming", "IL2075",
         Justification = "GetProperties on the runtime type of the instance — see Walk.")]
-    private static IEnumerable<object?> EnumerateChildren(object instance)
+    private static IEnumerable<object?> EnumerateChildren(object instance, Func<PropertyInfo, bool>? leavesOut)
     {
         // Dictionaries: walk values, skip keys (typically primitives; validators rarely
         // target dictionary keys directly).
@@ -181,6 +188,7 @@ public static class ModelGraphWalker
             if (prop.GetIndexParameters().Length > 0
                 || !prop.CanRead
                 || IsLeaf(prop.PropertyType)
+                || leavesOut?.Invoke(prop) == true
                 || UnloadedNavigation.Is(instance, prop))
             {
                 continue;

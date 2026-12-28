@@ -25,7 +25,7 @@ internal sealed class AccountAdministration<TUser, TKey>(
     PasswordHasher hasher,
     AuthMail mail,
     AuthTokens tokens,
-    TimeProvider clock) : IAccounts
+    TimeProvider clock) : IAccounts, IVersionedAccounts
     where TUser : Aggregate<TKey>, IAccount, new()
     where TKey : notnull
 {
@@ -166,7 +166,10 @@ internal sealed class AccountAdministration<TUser, TKey>(
         }
     }
 
-    public async Task Remove(Guid id, CancellationToken cancellationToken = default)
+    public Task Remove(Guid id, CancellationToken cancellationToken = default) => Remove(id, version: null, cancellationToken);
+
+    /// <inheritdoc />
+    public async Task Remove(Guid id, RowVersion? version, CancellationToken cancellationToken)
     {
         cancellationToken = Ambient.Or(cancellationToken);
 
@@ -174,6 +177,11 @@ internal sealed class AccountAdministration<TUser, TKey>(
         await using (db.ConfigureAwait(false))
         {
             var user = await ManagedAsync(db, id, cancellationToken).ConfigureAwait(false);
+            if (version is { } read && user is IStoredAggregate stored && stored.Version != read)
+            {
+                throw StaleWrite.Refusal();
+            }
+
             var accountId = user.AccountId;
             var now = Moment.At(clock.GetUtcNow());
 
@@ -195,7 +203,7 @@ internal sealed class AccountAdministration<TUser, TKey>(
             db.Remove(user);
 
             // One save: the user, their sessions and their passkeys go together or not at all.
-            await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            await StaleWrite.SaveAsync(db, cancellationToken).ConfigureAwait(false);
         }
     }
 

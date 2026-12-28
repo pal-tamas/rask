@@ -1025,7 +1025,9 @@ private Task Remove() => User.Delete(UserId!.Value);       // with their session
   opens at `/users/new` and `/users/{id}/edit` (routing.md), its fields one shared model, `UserInput`: `Name` (what it
   signs in with, labelled as the `[SignInName]` member's `[Display]`, started from it on an edit), `Password` (empty on
   an edit; left empty, the password stays) and each own member. It saves through `User.Create` / `User.Update` and
-  deletes through `User.Delete`, so each refusal shows under its field. `Form.For(User.Create)` and
+  deletes through `User.Delete`, so each refusal shows under its field. A user somebody changed since the page showed them
+  is [told once](data.md#the-page-checks-what-it-showed) before the next press deletes them, and one deleted already is
+  said to be, on a page. `Form.For(User.Create)` and
   `Form.For(User.Update, id)` are there too.
 
   ```csharp

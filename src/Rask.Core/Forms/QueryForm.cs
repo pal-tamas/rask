@@ -27,7 +27,7 @@ namespace Rask.Core.Forms;
 /// </remarks>
 /// <typeparam name="T">What the query reads: the form's model.</typeparam>
 [SkipFactory]
-public sealed partial class QueryForm<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] T> : Component
+public sealed partial class QueryForm<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] T> : Component, IShownForm
     where T : class
 {
     private Query<T>? _query;
@@ -228,6 +228,10 @@ public sealed partial class QueryForm<[DynamicallyAccessedMembers(DynamicallyAcc
         (_sent, _own, _changedMeanwhile) = (null, null, false);
         return read;
     }
+
+    // A delete beside the form is judged by the copy the reader sees, which the query may have been read again behind.
+    ShownPlace? IShownForm.Over(Type aggregate, object key) =>
+        _query is { } query ? ShownVersions.OfRequest(query, _copy, aggregate, key) : null;
 
     // The page's submit. While it runs what the query reads may be its own save already, so it is looked at once it ends.
     // Accepted, what the copy holds is what was saved.

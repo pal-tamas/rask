@@ -1381,10 +1381,11 @@ Form.For(Note.Rename, id)[f => [
     what the reader has been told of.
   - **The row is gone**: *Someone deleted this meanwhile.* Nothing is tried again.
 
-  Every field of the operation is compared, drawn or not — each saves — with what the form was filled with, never with what
-  was typed; a list of rows by its rows in their order. A member the form cannot read back (a secret, a file, a parameter the
-  aggregate holds nothing alike for) counts as changed once the reader has given it a value, and so does a value whose type
-  has no equality of its own.
+  Every field of the operation is compared, drawn or not — each saves — with what was read off the record, never with what
+  was typed or what `.Starting(…)` set; a list of rows by its rows in their order. A member the form cannot read back (a secret, a file, a parameter the
+  aggregate holds nothing alike for) counts as changed once the reader or `.Starting(…)` has given it a value, and so does a
+  value whose type has no equality of its own. A delete pressed beside the form is judged the same way
+  ([a delete tells once](data.md#the-page-checks-what-it-showed)).
 
   A form of your own over a request (`Form.Model(query).OnSubmit(r => Company.Update(Id, r))`) answers the same way, in the
   entry its handler calls ([a request whose record was saved meanwhile](#a-request-whose-record-was-saved-meanwhile)).

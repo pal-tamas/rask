@@ -974,8 +974,11 @@ has a Delete button when its roles admit the reader (the roles of its delete's `
 [who may write it](domain.md#who-may-write-it)). Pressed, it first tries the delete on the record as it is stored now
 (its `Deleting()`, or "Someone else deleted this in the meantime." for one deleted since the editor opened) and
 shows what that refuses in place of asking; otherwise it asks in the page's `Ui.Confirm`, headed "Delete driver"
-("Sofőr törlése", `EditorDeleteHeading`): "Delete it? This cannot be undone.", then deletes through `Driver.Delete(id, version)` and closes. A delete refused after the question shows its
-refusal the same way and leaves the editor open
+("Sofőr törlése", `EditorDeleteHeading`): "Delete it? This cannot be undone.", then deletes and closes. When somebody changed a field the form shows, nothing is
+deleted: the reader is told *Someone changed this meanwhile. We reloaded it — review it and try again.* in a toast with a
+**Reload**, the editor stays open, and the next press asks again and deletes
+([a delete tells once](data.md#the-page-checks-what-it-showed)). A save that changed nothing the form shows is not
+mentioned. Any other delete refused after the question shows its refusal in the editor
 ([a stale save says why](data.md#a-stale-save-says-why-when-the-step-itself-would-refuse)).
 
 **Closing goes back to the list in the editor's place.** The cross, Escape, a press outside, a save and a delete go

@@ -171,20 +171,12 @@ public sealed partial class OperationGenerator
     }
 
     // The Delete of the record the address names: tried as it is stored now (a record deleted meanwhile says it is gone),
-    // then deleted at the version stored now; none for an aggregate that cannot be deleted.
+    // then deleted by its id, which the page judges by what the editor's form shows; none for an aggregate that cannot be
+    // deleted. The app's user is deleted by the same call, through its account's entry: its sessions and passkeys go with it.
     private static void AppendEditorDelete(StringBuilder s, OperatedAggregate aggregate)
     {
-        // The app's user is deleted through its account's entry, which ends its sessions and passkeys with it.
-        if (aggregate.Account is { Delete: true } account)
-        {
-            s.Append("                static (id, cancellationToken) => global::Rask.Data.GeneratedOperations.TryRemoveAsStored<")
-                .Append(aggregate.FullyQualifiedName).AppendLine(">(id!, cancellationToken),");
-            s.Append("                static (id, cancellationToken) => ").Append(aggregate.FullyQualifiedName).AppendLine(".Delete(id, cancellationToken),");
-            s.Append("                static () => global::Rask.Data.GeneratedOperations.Admits(").Append(RuleReference(aggregate, account.DeleteRule)).AppendLine("),");
-            return;
-        }
-
-        if (aggregate.Delete is null)
+        var account = aggregate.Account is { Delete: true } entry ? entry : null;
+        if (aggregate.Delete is null && account is null)
         {
             s.AppendLine("                null,");
             s.AppendLine("                null,");
@@ -194,18 +186,9 @@ public sealed partial class OperationGenerator
 
         s.Append("                static (id, cancellationToken) => global::Rask.Data.GeneratedOperations.TryRemoveAsStored<")
             .Append(aggregate.FullyQualifiedName).AppendLine(">(id!, cancellationToken),");
-        s.AppendLine("                static async (id, cancellationToken) =>");
-        s.AppendLine("                {");
-        if (aggregate.Versioned)
-        {
-            s.Append("                    var aggregate = await global::Rask.Data.GeneratedOperations.Stored<").Append(aggregate.FullyQualifiedName)
-                .AppendLine(">(id!, cancellationToken).ConfigureAwait(false);");
-        }
-
-        s.Append("                    await ").Append(aggregate.FullyQualifiedName).Append(".Delete(id, ")
-            .Append(aggregate.Versioned ? "aggregate.Version, " : "").AppendLine("cancellationToken).ConfigureAwait(false);");
-        s.AppendLine("                },");
-        s.Append("                static () => global::Rask.Data.GeneratedOperations.Admits(").Append(RuleReference(aggregate, aggregate.Delete.Rule)).AppendLine("),");
+        s.Append("                static (id, cancellationToken) => ").Append(aggregate.FullyQualifiedName).AppendLine(".Delete(id, cancellationToken),");
+        s.Append("                static () => global::Rask.Data.GeneratedOperations.Admits(")
+            .Append(RuleReference(aggregate, account is not null ? account.DeleteRule : aggregate.Delete!.Rule)).AppendLine("),");
     }
 
     // The store's rules of the shared model: the create's for a new record, the update's for a stored one.

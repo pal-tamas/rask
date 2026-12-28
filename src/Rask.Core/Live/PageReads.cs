@@ -56,24 +56,51 @@ internal sealed class PageReads : IPageVersions
             return null;
         }
 
-        // Kept beside RASK378, which sees a projection with no Version at compile time: this sees what no analyzer can — an
-        // id from a route, a field set elsewhere or a service's answer, which the page never showed at all.
         var shown = ShownVersions.Of(_component).Shown(_component, _handler.Root, aggregate, face, key);
-        if (shown is null && (_component.RenderHandle?.IsDevelopment ?? HostMode.IsDevelopmentInScope))
+        if (shown is null)
         {
-            RaskDiagnostics.Report(
-                RaskLogLevel.Information, "Rask.Data",
-                string.Create(CultureInfo.InvariantCulture,
-                    $"Rask: a handler on {_component.GetType().Name} wrote {aggregate.Name} {key} unchecked — the page never showed that id with a version, so there is none to check it against. Show it (a query's rows, a projection carrying its Version, or Find in a hook) for the write to be checked — see https://rask.sh/docs/guides/data#the-page-checks-what-it-showed"));
+            ReportUnchecked(aggregate, key);
         }
 
         return shown;
     }
 
     /// <inheritdoc />
-    public void Loaded(Type aggregate, object key, RowVersion version)
+    public IShownAggregate? ShownToDelete(Type aggregate, Type? face, object key, RowVersion? held)
     {
-        var note = new ShownNote(aggregate, key, version, System.Diagnostics.Stopwatch.GetTimestamp());
+        if (_handler is null)
+        {
+            return null;
+        }
+
+        var shown = ShownVersions.Of(_component).ToDelete(_component, _handler.Root, aggregate, face, key, held);
+        if (shown is null)
+        {
+            ReportUnchecked(aggregate, key);
+        }
+
+        return shown;
+    }
+
+    // Kept beside RASK378, which sees a projection with no Version at compile time: this sees what no analyzer can — an
+    // id from a route, a field set elsewhere or a service's answer, which the page never showed at all.
+    private void ReportUnchecked(Type aggregate, object key)
+    {
+        if (_component.RenderHandle?.IsDevelopment ?? HostMode.IsDevelopmentInScope)
+        {
+            RaskDiagnostics.Report(
+                RaskLogLevel.Information, "Rask.Data",
+                string.Create(CultureInfo.InvariantCulture,
+                    $"Rask: a handler on {_component.GetType().Name} wrote {aggregate.Name} {key} unchecked — the page never showed that id with a version, so there is none to check it against. Show it (a query's rows, a projection carrying its Version, or Find in a hook) for the write to be checked — see https://rask.sh/docs/guides/data#the-page-checks-what-it-showed"));
+        }
+    }
+
+    /// <inheritdoc />
+    public void Loaded(Type aggregate, object key, RowVersion version, object? read = null)
+    {
+        var note = new ShownNote(
+            aggregate, key, version, System.Diagnostics.Stopwatch.GetTimestamp(),
+            read is null ? null : StoredFields.OfRow(read, whole: true));
         if (_query is not null)
         {
             _query.Note(note);

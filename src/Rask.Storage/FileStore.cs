@@ -126,7 +126,14 @@ internal sealed partial class FileStore<TContext>(IDbContextFactory<TContext> co
     public string Url(Guid id) =>
         runtime.Options.PublicBaseUrl is { } baseUrl
             ? baseUrl + KeyLayout.KeyOf(runtime.Options.Prefix, id, isPublic: true)
-            : string.Concat(RaskPathBase.Current, RaskStorageEndpointExtensions.RoutePrefix, "public/", id.ToString("N"));
+            : Routed("public/" + id.ToString("N"));
+
+    // A link this app's own routes answer.
+    private string Routed(string path)
+    {
+        runtime.Linking();
+        return string.Concat(RaskPathBase.Current, RaskStorageEndpointExtensions.RoutePrefix, path);
+    }
 
     public async Task<string?> SharedUrl(Guid id, TimeSpan lifetime, CancellationToken cancellationToken = default)
     {
@@ -151,8 +158,7 @@ internal sealed partial class FileStore<TContext>(IDbContextFactory<TContext> co
             return signed;
         }
 
-        return string.Concat(RaskPathBase.Current, RaskStorageEndpointExtensions.RoutePrefix,
-            runtime.Protector.Protect(file.Id, lifetime));
+        return Routed(runtime.Protector.Protect(file.Id, lifetime));
     }
 
     public IResult Download(Guid id) => new StoredFileResult(id, StoredFileAccess.Download);

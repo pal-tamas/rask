@@ -1,4 +1,5 @@
 using System.Runtime.CompilerServices;
+using Rask.Core.Forms;
 using Rask.Core.Querying;
 using Rask.Values;
 
@@ -22,7 +23,7 @@ namespace Rask.Core.Live;
 ///         later one, so a second click before the list has read the first save again is not refused.
 ///     </para>
 /// </remarks>
-internal sealed class ShownVersions
+internal sealed partial class ShownVersions
 {
     /// <summary>How many of its own writes a page remembers.</summary>
     internal const int OwnWrites = 256;
@@ -39,8 +40,8 @@ internal sealed class ShownVersions
     // What each component of the page loaded by hand — in a hook, or in a handler once it ended.
     private readonly ConditionalWeakTable<Component, List<ShownNote>> _notes = new();
 
-    // The page's own writes, oldest first.
-    private readonly Dictionary<(Type, object), RowVersion> _own = [];
+    // The page's own writes, oldest first, and what the reader was told is stored now — with what it held, to compare later.
+    private readonly Dictionary<(Type, object), (RowVersion Version, StoredFields? Told)> _own = [];
     private readonly Queue<(Type, object)> _ownOrder = new();
 
     // The components whose loads the last refusal found stale: what the reader may reload.
@@ -92,7 +93,7 @@ internal sealed class ShownVersions
     ///     again, its next try is checked against <paramref name="current" />, and the components that loaded it by hand
     ///     are kept for the reader's reload.
     /// </summary>
-    internal void Refused(Component on, Type aggregate, object key, RowVersion? current)
+    internal void Refused(Component on, Type aggregate, object key, RowVersion? current, StoredFields? told = null)
     {
         var handle = PageOf(on);
         List<Component> loaded = [];
@@ -100,7 +101,7 @@ internal sealed class ShownVersions
         {
             if (current is { } now)
             {
-                Own(aggregate, key, now);
+                Own(aggregate, key, now, told);
             }
 
             foreach (var (component, notes) in _notes)
@@ -204,10 +205,12 @@ internal sealed class ShownVersions
     {
         lock (_gate)
         {
-            if (!_own.TryGetValue((aggregate, key), out var own))
+            if (!_own.TryGetValue((aggregate, key), out var known))
             {
                 return shown;
             }
+
+            var own = known.Version;
 
             if (shown is { } seen && seen >= own)
             {
@@ -219,9 +222,9 @@ internal sealed class ShownVersions
         }
     }
 
-    private void Own(Type aggregate, object key, RowVersion version)
+    private void Own(Type aggregate, object key, RowVersion version, StoredFields? told = null)
     {
-        if (_own.TryAdd((aggregate, key), version))
+        if (_own.TryAdd((aggregate, key), (version, told)))
         {
             _ownOrder.Enqueue((aggregate, key));
             while (_ownOrder.Count > OwnWrites && _ownOrder.TryDequeue(out var oldest))
@@ -232,6 +235,6 @@ internal sealed class ShownVersions
             return;
         }
 
-        _own[(aggregate, key)] = version;
+        _own[(aggregate, key)] = (version, told);
     }
 }

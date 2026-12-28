@@ -103,6 +103,81 @@ public sealed class ShownWritesTests : IDisposable
         Assert.Equal([(id, (RowVersion?)null)], page.Refusals);
     }
 
+    [Theory]
+    [InlineData("delete")]
+    [InlineData("model delete")]
+    [InlineData("delete in hand")]
+    public async Task A_delete_from_a_page_over_a_galleon_changed_since_tells_the_reader_once_and_the_next_press_deletes_it(string write)
+    {
+        await using var database = await StartDatabaseAsync();
+        using var signedIn = Current.UsePrincipal(Quartermaster());
+        var id = await Made();
+        var held = await Galleon.Find(id, Token);
+        var page = ShownPage.Showing(id, new RowVersion(1));
+        await Galleon.Arm(id, 9, Token);
+
+        var refused = await Assert.ThrowsAsync<Stale>(() => OnPage(page, () => Deleted(write, held)));
+        var afterTheFirst = await Galleon.FindOrDefault(id, Token);
+        await OnPage(page, () => Deleted(write, held));
+
+        Assert.Equal((true, ShownWrites.Message), (refused.Reread, refused.Sentence));
+        Assert.NotNull(afterTheFirst);
+        Assert.Equal(1, page.Tellings);
+        Assert.Null(await Galleon.FindOrDefault(id, Token));
+    }
+
+    [Theory]
+    [InlineData("delete")]
+    [InlineData("model delete")]
+    [InlineData("delete in hand")]
+    public async Task A_delete_from_a_page_that_still_shows_what_is_stored_deletes_it_at_once_though_the_version_moved(string write)
+    {
+        await using var database = await StartDatabaseAsync();
+        using var signedIn = Current.UsePrincipal(Quartermaster());
+        var id = await Made();
+        var held = await Galleon.Find(id, Token);
+        var page = ShownPage.Showing(id, new RowVersion(1), stillShows: static stored => ((Galleon)stored).Guns == 9);
+        await Galleon.Arm(id, 9, Token);
+
+        await OnPage(page, () => Deleted(write, held));
+
+        Assert.Equal(0, page.Tellings);
+        Assert.Null(await Galleon.FindOrDefault(id, Token));
+    }
+
+    [Fact]
+    public async Task A_delete_in_a_transaction_of_the_page_is_not_made_again_there_and_tells_the_reader()
+    {
+        await using var database = await StartDatabaseAsync();
+        using var signedIn = Current.UsePrincipal(Quartermaster());
+        var id = await Made();
+        var page = ShownPage.Showing(id, new RowVersion(1), stillShows: static _ => true);
+        await Galleon.Arm(id, 9, Token);
+
+        var refused = await Assert.ThrowsAsync<Stale>(() => OnPage(page, () => Db.Transaction(() => Galleon.Delete(id, Token))));
+
+        Assert.True(refused.Reread);
+        Assert.Equal(1, page.Tellings);
+        Assert.NotNull(await Galleon.FindOrDefault(id, Token));
+    }
+
+    [Fact]
+    public async Task A_delete_at_a_version_the_call_gives_is_strict_on_a_page_and_so_is_one_in_hand_on_no_page()
+    {
+        await using var database = await StartDatabaseAsync();
+        using var signedIn = Current.UsePrincipal(Quartermaster());
+        var id = await Made();
+        var held = await Galleon.Find(id, Token);
+        var page = ShownPage.Showing(id, new RowVersion(1), stillShows: static _ => true);
+        await Galleon.Arm(id, 9, Token);
+
+        var given = await Assert.ThrowsAsync<Stale>(() => OnPage(page, () => Galleon.Delete(id, new RowVersion(1), Token)));
+        var offPage = await Assert.ThrowsAsync<Stale>(() => Galleon.Delete(held, Token));
+
+        Assert.Equal((false, false, 0), (given.Reread, offPage.Reread, page.Tellings));
+        Assert.NotNull(await Galleon.FindOrDefault(id, Token));
+    }
+
     [Fact]
     public async Task A_load_on_a_page_is_noted_and_a_write_on_no_page_is_checked_from_its_own_load_as_before()
     {
@@ -119,6 +194,13 @@ public sealed class ShownWritesTests : IDisposable
         Assert.Equal([(id, new RowVersion(1))], page.Loads);
         Assert.False(refused.Reread);
     }
+
+    private static Task Deleted(string write, Galleon held) => write switch
+    {
+        "delete" => Galleon.Delete(held.Id, Token),
+        "model delete" => Galleon.Delete(held.Id, version: null, db: null, cancellationToken: Token),
+        _ => Galleon.Delete(held, Token),
+    };
 
     // The galleon's Update is the quartermaster's (CrudModels).
     private static ClaimsPrincipal Quartermaster() =>
@@ -153,9 +235,9 @@ public sealed class ShownWritesTests : IDisposable
 
         public static ShownPage Showing() => new();
 
-        public static ShownPage Showing(Guid id, RowVersion version)
+        public static ShownPage Showing(Guid id, RowVersion version, Func<object, bool>? stillShows = null)
         {
-            var page = new ShownPage();
+            var page = new ShownPage { StillShows = stillShows ?? (static _ => false) };
             page._shown[id] = version;
             return page;
         }
@@ -186,11 +268,33 @@ public sealed class ShownWritesTests : IDisposable
 
         public RowVersion? Shown(Type aggregate, Type? face, object key) => key is Guid id && _shown.TryGetValue(id, out var version) ? version : null;
 
-        public void Loaded(Type aggregate, object key, RowVersion version) => Loads.Add(((Guid)key, version));
+        public IShownAggregate? ShownToDelete(Type aggregate, Type? face, object key, RowVersion? held) =>
+            (Shown(aggregate, face, key) ?? held) is { } version ? new ShownRow(this, (Guid)key, version) : null;
+
+        public void Loaded(Type aggregate, object key, RowVersion version, object? read = null) => Loads.Add(((Guid)key, version));
 
         public void Saved(Type aggregate, object key, RowVersion version) => Saves.Add(((Guid)key, version));
 
         public void Refused(Type aggregate, object key, RowVersion? current) => Refusals.Add(((Guid)key, current));
+
+        /// <summary>What the page answers when it is asked whether all it shows still stands; asked each time.</summary>
+        public Func<object, bool> StillShows { get; init; } = static _ => false;
+
+        /// <summary>How often the reader was told.</summary>
+        public int Tellings { get; private set; }
+
+        private sealed class ShownRow(ShownPage page, Guid id, RowVersion version) : IShownAggregate
+        {
+            public RowVersion Version => version;
+
+            public Task<bool> StillShows(object stored, RowVersion version) => Task.FromResult(page.StillShows(stored));
+
+            public void Told(object stored, RowVersion version)
+            {
+                page.Tellings++;
+                page._shown[id] = version;
+            }
+        }
 
         private sealed class Leaving : IDisposable
         {

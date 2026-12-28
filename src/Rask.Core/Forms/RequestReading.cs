@@ -1,11 +1,11 @@
 using System.Runtime.CompilerServices;
-using Rask.Core.Forms;
 using Rask.Values;
 
-namespace Rask.Data;
+namespace Rask.Core.Forms;
 
 /// <summary>What an entry's request was read as: whose, at which version, and every value it held.</summary>
 /// <remarks>
+///     Written by Rask.Data as it reads one, and asked by the entry the request is handed to and by a delete beside its form.
 ///     Kept beside the request and not in it, for as long as the request lives: a copy, one built by hand and one read off
 ///     JSON were not read off the store, and have none.
 /// </remarks>

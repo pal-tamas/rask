@@ -952,6 +952,7 @@ public class OperationGeneratorTests
         Assert.Empty(run.GeneratedCompileErrors());
         Assert.Contains("public static global::System.Threading.Tasks.Task Delete(global::System.Guid id, global::Rask.Values.RowVersion version, global::System.Threading.CancellationToken cancellationToken = default) =>", generated, StringComparison.Ordinal);
         Assert.Contains("GeneratedOperations.Remove<global::Shop.Tag>(\"Delete\", TagOperations.__Rule0, id!, version, static __x => __x.Delete(), cancellationToken);", generated, StringComparison.Ordinal);
+        Assert.Contains("GeneratedOperations.RemoveHeld<global::Shop.Tag>(\"Delete\", TagOperations.__Rule0, tag.Id!, tag.Version, static __x => __x.Delete(), cancellationToken);", generated, StringComparison.Ordinal);
         Assert.Contains("GeneratedOperations.TryRemove<global::Shop.Tag>(id!, version, static __x => __x.Delete(), cancellationToken);", generated, StringComparison.Ordinal);
     }
 
@@ -1021,8 +1022,7 @@ public class OperationGeneratorTests
         Assert.Contains("TagOperationForms.For(default(global::Rask.Core.RaskSeed_Form), global::Shop.Tag.Update, id)", forms, StringComparison.Ordinal);
         Assert.Contains("global::System.Guid.TryParse(text, out var id) ? id : throw global::Rask.Data.GeneratedOperations.Missing<global::Shop.Tag>(text)", forms, StringComparison.Ordinal);
         Assert.Contains("GeneratedOperations.TryRemoveAsStored<global::Shop.Tag>(id!, cancellationToken)", forms, StringComparison.Ordinal);
-        Assert.Contains("var aggregate = await global::Rask.Data.GeneratedOperations.Stored<global::Shop.Tag>(id!, cancellationToken)", forms, StringComparison.Ordinal);
-        Assert.Contains("await global::Shop.Tag.Delete(id, aggregate.Version, cancellationToken)", forms, StringComparison.Ordinal);
+        Assert.Contains("static (id, cancellationToken) => global::Shop.Tag.Delete(id, cancellationToken),", forms, StringComparison.Ordinal);
     }
 
     [Fact]

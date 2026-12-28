@@ -30,7 +30,7 @@ internal static class AggregateSave
 {
     // What each aggregate looked like when it was read or last saved: the values of every entity in it, shadow
     // columns included.
-    private static readonly ConditionalWeakTable<object, Dictionary<(Type, string), object>> AsRead = new();
+    private static readonly ConditionalWeakTable<object, Dictionary<(Type, string), PropertyValues>> AsRead = new();
 
     // The aggregates staged on a context, remembered once that context's save succeeds.
     private static readonly ConditionalWeakTable<DbContext, List<object>> Staged = new();
@@ -38,15 +38,21 @@ internal static class AggregateSave
     /// <summary>Remembers <paramref name="aggregate" /> as <paramref name="context" /> tracks it now.</summary>
     internal static void Remember(DbContext context, object aggregate)
     {
-        var copies = new Dictionary<(Type, string), object>();
+        AsRead.AddOrUpdate(aggregate, ValuesOf(context, aggregate));
+        StoredAggregates.Mark(aggregate);
+    }
+
+    // Copies of the values of every entity in the aggregate as the context tracks it: every column, declared or not.
+    private static Dictionary<(Type, string), PropertyValues> ValuesOf(DbContext context, object aggregate)
+    {
+        var copies = new Dictionary<(Type, string), PropertyValues>();
 
         foreach (var (type, key, entity) in Walk(context.Entry(aggregate).Metadata, aggregate))
         {
             copies[(type.ClrType, key)] = context.Entry(entity).CurrentValues.Clone();
         }
 
-        AsRead.AddOrUpdate(aggregate, copies);
-        StoredAggregates.Mark(aggregate);
+        return copies;
     }
 
     /// <summary>What is remembered of <paramref name="aggregate" />, or <see langword="null" /> when nothing is.</summary>
@@ -57,7 +63,7 @@ internal static class AggregateSave
     // same shape once the cache has let it go: the values read through the first instance are refused by the second ("the property 'Id'
     // belongs to the type 'Shop', but is being used with an instance of type 'Shop'"). Such an aggregate is saved as one
     // whose read was never seen — over the row as it is now, its Version still the one it was read at.
-    private static Dictionary<(Type, string), object>? RememberedFor(DbContext context, object aggregate)
+    private static Dictionary<(Type, string), PropertyValues>? RememberedFor(DbContext context, object aggregate)
     {
         if (!AsRead.TryGetValue(aggregate, out var read))
         {
@@ -67,7 +73,7 @@ internal static class AggregateSave
         var model = context.Model;
         foreach (var remembered in read.Values)
         {
-            if (remembered is PropertyValues values && !ReferenceEquals(values.StructuralType.Model, model))
+            if (!ReferenceEquals(remembered.StructuralType.Model, model))
             {
                 return null;
             }
@@ -79,7 +85,7 @@ internal static class AggregateSave
     /// <summary>Puts back what <see cref="ReadOf" /> gave, after a <c>Db.Transaction</c> attempt rolled back (AttemptUndo).</summary>
     internal static void ResetRead(object aggregate, object? read)
     {
-        if (read is Dictionary<(Type, string), object> copies)
+        if (read is Dictionary<(Type, string), PropertyValues> copies)
         {
             AsRead.AddOrUpdate(aggregate, copies);
         }
@@ -177,15 +183,13 @@ internal static class AggregateSave
         // What was read or last saved is what the save is compared with, and the row is not read again.
         if (RememberedFor(context, aggregate) is { } read)
         {
-            StageOver(context, entry, aggregate, read, read);
+            StageOver(context, entry, aggregate, read);
             return;
         }
 
         // Stored, but nothing remembered of it — staged on a context of the caller's whose save was never seen, or
         // remembered through a model EF Core has since built again (RememberedFor).
-        var stored = await AggregateLoad.FindAsync<TEntity>(context, keyValues, cancellationToken).ConfigureAwait(false);
-
-        if (stored is null)
+        if (await StoredNow<TEntity>(context, keyValues, cancellationToken).ConfigureAwait(false) is not { } stored)
         {
             if (await AggregateLoad.ExistsIgnoringFiltersAsync<TEntity>(context, keyValues, cancellationToken)
                     .ConfigureAwait(false))
@@ -198,8 +202,35 @@ internal static class AggregateSave
             return;
         }
 
-        var now = Index(entry.Metadata, stored);
-        StageOver(context, entry, aggregate, now, now);
+        StageOver(context, entry, aggregate, stored);
+    }
+
+    // The values of the row as it is stored now, null for none: read through the context the save goes through, which may be
+    // in a transaction that wrote it, and tracked while they are copied — a column the class does not declare is on no
+    // object. What the read brought is let go of, for the aggregate in hand to be attached; what was tracked before stays.
+    private static async Task<Dictionary<(Type, string), PropertyValues>?> StoredNow<[DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity>(
+        DbContext context, object?[] keyValues, CancellationToken cancellationToken)
+        where TEntity : class, IAggregate
+    {
+        var tracker = context.ChangeTracker;
+        var detecting = tracker.AutoDetectChangesEnabled;
+        tracker.AutoDetectChangesEnabled = false;
+        try
+        {
+            var before = tracker.Entries().Select(static e => e.Entity).ToHashSet(ReferenceEqualityComparer.Instance);
+            var stored = await AggregateLoad.FindAsync<TEntity>(context, keyValues, cancellationToken, tracked: true).ConfigureAwait(false);
+            var values = stored is null ? null : ValuesOf(context, stored);
+            foreach (var brought in tracker.Entries().Where(e => !before.Contains(e.Entity)).ToList())
+            {
+                brought.State = EntityState.Detached;
+            }
+
+            return values;
+        }
+        finally
+        {
+            tracker.AutoDetectChangesEnabled = detecting;
+        }
     }
 
     // The save's roles before anything else, then its policy, asked of the aggregate being saved.
@@ -236,14 +267,13 @@ internal static class AggregateSave
 
             if (RememberedFor(context, aggregate) is { } read)
             {
-                StageOver(context, entry, aggregate, read, read);
+                StageOver(context, entry, aggregate, read);
             }
             else
             {
-                var stored = await AggregateLoad.FindAsync<TEntity>(context, keyValues, cancellationToken).ConfigureAwait(false)
+                var stored = await StoredNow<TEntity>(context, keyValues, cancellationToken).ConfigureAwait(false)
                              ?? throw DeletedSinceRead<TEntity>(keyValues);
-                var now = Index(entry.Metadata, stored);
-                StageOver(context, entry, aggregate, now, now);
+                StageOver(context, entry, aggregate, stored);
             }
         }
 
@@ -255,14 +285,13 @@ internal static class AggregateSave
     private static NotFound DeletedSinceRead<TEntity>(object?[] keyValues) =>
         MissingSentence.NotFound(typeof(TEntity), keyValues is [{ } one] ? one : string.Join(", ", keyValues));
 
-    // Attaches the aggregate over the row it replaces, so only what this code changed is written. `now` is every entity
-    // the stored aggregate holds — the row as it is, or as last read — and `before` what each looked like when read.
+    // Attaches the aggregate over the row it replaces, so only what this code changed is written. `read` is what every
+    // entity of the aggregate looked like when it was read or last saved — or, with nothing remembered, as it is stored.
     private static void StageOver(
         DbContext context,
         EntityEntry entry,
         object aggregate,
-        Dictionary<(Type, string), object> now,
-        Dictionary<(Type, string), object> before)
+        Dictionary<(Type, string), PropertyValues> read)
     {
         var rootType = entry.Metadata;
 
@@ -282,12 +311,12 @@ internal static class AggregateSave
             held.Add((type.ClrType, key));
             var tracked = context.Entry(entity);
 
-            if (!now.ContainsKey((type.ClrType, key)))
+            if (!read.TryGetValue((type.ClrType, key), out var original))
             {
                 // Its key was assigned in its constructor, so Attach took it for an existing row.
                 tracked.State = EntityState.Added;
             }
-            else if (before.TryGetValue((type.ClrType, key), out var original))
+            else
             {
                 // A row keyed by its parent's key and its own parts was built anew with a key of a stored row: Attach
                 // took the parent part it had not been given yet for a new row, but the key names the stored one.
@@ -301,14 +330,14 @@ internal static class AggregateSave
             }
         }
 
-        foreach (var (key, row) in now)
+        foreach (var (key, asRead) in read)
         {
             // Only what was read and let go: a child somebody added since was never this code's to delete.
-            if (!held.Contains(key) && before.TryGetValue(key, out var asRead))
+            if (!held.Contains(key))
             {
-                // Entry, not Remove: Remove would attach the loaded copy's whole graph beside the live one. A child known
-                // only by its remembered values is rebuilt from them, to be deleted by its key.
-                var removed = row is PropertyValues values ? values.ToObject() : row;
+                // Entry, not Remove: Remove would attach a whole graph beside the live one. The child is rebuilt from its
+                // values, to be deleted by its key.
+                var removed = asRead.ToObject();
                 var gone = context.Entry(removed);
                 gone.State = EntityState.Deleted;
                 Restore(gone, asRead);
@@ -324,14 +353,8 @@ internal static class AggregateSave
 
     // A column the type does not declare — the TenantId of a root that belongs to a numbered tenant, a child's foreign key — is not on the
     // object attached, so it is put back as read: the tenant check reads it, and a save must not null it.
-    private static void Restore(EntityEntry tracked, object original)
+    private static void Restore(EntityEntry tracked, PropertyValues read)
     {
-        if (original is not PropertyValues read)
-        {
-            tracked.OriginalValues.SetValues(original);
-            return;
-        }
-
         tracked.OriginalValues.SetValues(read);
 
         if (tracked.State == EntityState.Deleted)
@@ -340,9 +363,17 @@ internal static class AggregateSave
         }
 
         foreach (var shadow in tracked.Metadata.GetProperties()
-                     .Where(static p => p.IsShadowProperty() && !p.IsKey() && !p.IsForeignKey()))
+                     .Where(static p => p.IsShadowProperty() && !p.IsKey()))
         {
             var column = tracked.Property(shadow);
+
+            // The key to the parent it hangs under: given by the attach, and another one for a child that moved. A foreign
+            // key nothing in the aggregate gives — its tenant, a table no navigation leads to — is as undeclared as any column.
+            if (shadow.IsForeignKey() && !Equals(column.CurrentValue, shadow.Sentinel))
+            {
+                continue;
+            }
+
             column.CurrentValue = read[shadow];
             column.IsModified = false;
         }
@@ -357,18 +388,6 @@ internal static class AggregateSave
         }
 
         context.Attach(aggregate);
-    }
-
-    private static Dictionary<(Type, string), object> Index(IEntityType rootType, object root)
-    {
-        var index = new Dictionary<(Type, string), object>();
-
-        foreach (var (type, key, entity) in Walk(rootType, root))
-        {
-            index[(type.ClrType, key)] = entity;
-        }
-
-        return index;
     }
 
     // The root and every child entity it holds, at any depth — not value collections, which are columns.

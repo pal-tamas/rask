@@ -209,6 +209,8 @@ public sealed class Query<T> : IQueryState, ILiveQuery
 
     long ILiveQuery.ShownAt => _shownAt;
 
+    object? ILiveQuery.Held => _cell.HasData ? _cell.Data : null;
+
     IReadOnlyList<ShownNote>? ILiveQuery.Notes => _notes;
 
     IReadOnlyList<Type>? ILiveQuery.Reads => _site.Reads;

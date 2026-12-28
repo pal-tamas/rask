@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using Rask.Values;
 using Rask.Wire;
 
 namespace Rask.Auth;
@@ -58,6 +59,11 @@ public static class Accounts
     /// <inheritdoc cref="IAccounts.Remove(string, CancellationToken)" />
     public static Task Remove(string id, CancellationToken cancellationToken = default) =>
         Resolve().Remove(id, cancellationToken);
+
+    // The account at the version its reader has before them, refused as stale once it was saved since. An app that put an
+    // IAccounts of its own in place removes it as that one does.
+    internal static Task Remove(Guid id, RowVersion? version, CancellationToken cancellationToken) =>
+        Resolve() is IVersionedAccounts accounts ? accounts.Remove(id, version, cancellationToken) : Remove(id, cancellationToken);
 
     private static IAccounts Resolve() =>
         Ambient.Reach<IAccounts>("Accounts", "the app declares no User : IUser", "AddRaskAuth<AppDbContext>()");

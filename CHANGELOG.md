@@ -1141,6 +1141,39 @@ them until tagged releases begin.
   `ConfirmLeaveLeave` read "Elveti a módosításokat?", "Mégse" and "Elvetés" now.
 
 ### Fixed
+- **A form started by its page no longer writes over a colleague's save unseen** (Rask.Core; 2026-12-28, a regression of the
+  same day found in TA). A form refused as stale is submitted once more by itself when nothing its reader saw has changed.
+  What `.Starting(…)` sets counted as read: a member the form cannot read off the record — a step's parameter named unlike
+  what it sets, `Fueling.Match(driverId, …)` — was sent again with the page's value over the one a colleague had just saved,
+  and one it can read hid the colleague's change of it. The form is now judged by what it read before its page set
+  anything. A member it cannot read that holds a value, the page's or the reader's, is told once over any save made since:
+  *Someone changed this meanwhile. We reloaded it — review it and try again.* The next press saves it.
+- **A delete no longer removes somebody else's change without a word** (Rask.Data, Rask.Core, Rask.Ui, Rask.Auth,
+  Rask.Batteries.Generators; 2026-12-28). An editor's Delete read the version stored at that moment and deleted at it, so a
+  record renamed while the editor was open was gone, the new name unseen. A delete pressed on a page is judged as a form's
+  save is, by what its reader has before them: when a save since changed something shown — a field of the form open over
+  it, the row, the aggregate the page loaded — nothing is deleted, the reader is told *Someone changed this meanwhile. We
+  reloaded it — review it and try again.* with a **Reload**, and the next press deletes it, a `.Confirm(…)` asking again.
+  When nothing shown changed and only the version moved, a job's save, it is deleted on the first press; `X.Delete(id)`
+  refused that too, once, and `X.Delete(x)` at every press. It holds for `X.Delete(id)`, `X.Delete(x)`, `Ui.RowActions` and
+  `Ui.FormButtons`, `.Confirm(…)` and the generated editor. `X.Delete(id, version)`, and any delete on no page, are strict
+  or unchecked as they were ([the page checks what it showed](docs/data.md#the-page-checks-what-it-showed)).
+- **`User.Delete(id)` tells the same, and says a user deleted already is** (Rask.Auth; 2026-12-28). Pressed on a page, it
+  deleted a user somebody had just changed unseen, and answered one already deleted with "No such user: <id>". The first
+  is told once now, and the second says *Someone deleted this in the meantime.* On no page a missing user is the
+  `NotFound` it was.
+- **A column no class declares survives the save of a loaded aggregate when it is a foreign key** (Rask.Data; 2026-12-28).
+  `Find`, change, `Save()` put back every such column but a foreign key, so a child whose tenant column the model ties to
+  the tenants' table (`HasOne<Tenant>().WithMany().HasForeignKey("TenantId")`) was refused with "would move from tenant 2
+  to ''", and any other such key was written null. Only the key a child hangs under its parent by is the attach's to give
+  now. An aggregate staged on a context that never saved keeps them all at its next save too, where it lost every one. The
+  tenant check is as strict as it was.
+- **A storage app that makes no links is not warned about them** (Rask.Storage; 2026-12-28). Every start without
+  `MapRaskStorage()` logged that links would answer 404, in apps that hand files out only through an endpoint of their own.
+  The warning comes with the first link made (`Files.Url(…)`, `Files.Share(…)`), once.
+- **`page.Settled()` says "every time it renders" only of a page that does** (Rask.Testing; 2026-12-28). Out of time with one
+  render owed, it claimed that the page asks for another render every time it renders. It says that a render was still owed
+  when the time ran out, and names a loop once the page has asked again after each of several renders in a row.
 - **A form over an entry's request is no longer stuck once its record was saved elsewhere** (Rask.Core, Rask.Data,
   Rask.Batteries.Generators; 2026-12-28, found in Eszaf). `Ui.Form.Model(query).OnSubmit(r => Company.Update(Id, r))` was refused
   over any save made since the request was read, whatever it changed, and at every later press too, until the page was opened

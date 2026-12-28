@@ -187,7 +187,7 @@ public static partial class GeneratedModelWrites
             var checkedAt = ShownWrites.Checked<TEntity>(page, key, version);
             TEntity? saved = null;
             return ShownWrites.Written<TEntity, TEntity>(
-                page, key, version is null && checkedAt is not null, deletes: false,
+                page, key, version is null && checkedAt is not null,
                 async () => saved = await UpdatedOnce(key, checkedAt, apply, db, cancellationToken).ConfigureAwait(false),
                 () => saved, cancellationToken);
         }
@@ -251,18 +251,10 @@ public static partial class GeneratedModelWrites
         RefuseUndeletable<TEntity>();
         WriteAuthorization.DemandNow(typeof(TEntity), aggregate: null, WriteAuthorization.Delete);
 
-        // From a page's event with no version, the one the page showed is checked (ShownWrites).
-        if ((db is null ? Rask.Wire.PageVersions.Page : null) is { } page)
-        {
-            var checkedAt = ShownWrites.Checked<TEntity>(page, key, version);
-            await ShownWrites.Written<TEntity, TEntity>(
-                page, key, version is null && checkedAt is not null, deletes: true,
-                () => DeletedOnce(key, checkedAt, delete, db, cancellationToken),
-                static () => null, cancellationToken).ConfigureAwait(false);
-            return;
-        }
-
-        await DeletedOnce(key, version, delete, db, cancellationToken).ConfigureAwait(false);
+        // From a page's event with no version, what the page shows is what it is judged against (ShownDeletes).
+        var page = db is null ? Rask.Wire.PageVersions.Page : null;
+        await ShownDeletes.Run<TEntity>(
+            page, key, version, held: null, at => DeletedOnce(key, at, delete, db, cancellationToken), cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -390,7 +382,7 @@ public static partial class GeneratedModelWrites
         var found = await FindUnnoted<TEntity>(key, cancellationToken).ConfigureAwait(false);
         if (found is IStoredAggregate stored)
         {
-            page.Loaded(typeof(TEntity), key, stored.Version);
+            page.Loaded(typeof(TEntity), key, stored.Version, found);
         }
 
         return found;

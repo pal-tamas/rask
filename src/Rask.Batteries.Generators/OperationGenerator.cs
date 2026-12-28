@@ -772,7 +772,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         if (aggregate.Delete is { } delete)
         {
             AppendDelete(s, aggregate, delete);
-            AppendAggregateDelete(s, aggregate);
+            AppendAggregateDelete(s, aggregate, delete);
         }
 
         if (aggregate.Archive is { Archive: true } archive)
@@ -930,7 +930,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         // none. The token takes no default: the generated write's Delete(id, db = null, token = default) is as near a call
         // of the id alone, which the overload below takes instead.
         s.Append("    /// <summary>Deletes the <c>").Append(aggregate.Name)
-            .AppendLine("</c> as it now stands, as one write: its roles asked, loaded and deleted — its Deleting() asked — in one transaction. No version is compared: for a job or an event handler; a form deletes at the version it read.</summary>");
+            .AppendLine("</c> as it now stands, as one write: its roles asked, loaded and deleted — its Deleting() asked — in one transaction. Pressed on a page, a save since that changed what is shown is told once, and the next press deletes; in a job or an event handler no version is compared.</summary>");
         s.AppendLine("    /// <param name=\"id\">The id of the aggregate.</param>");
         s.AppendLine("    /// <param name=\"cancellationToken\">Cancels the delete.</param>");
         s.AppendLine("    /// <returns>A task that completes once the delete has committed.</returns>");
@@ -941,7 +941,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
             .Append(rule).Append(", id!, null, ").Append(OwnDelete).AppendLine(", cancellationToken);");
         s.AppendLine();
         s.Append("    /// <summary>Deletes the <c>").Append(aggregate.Name)
-            .AppendLine("</c> as it now stands, as one write — no version compared: for a job or an event handler.</summary>");
+            .AppendLine("</c> as it now stands, as one write. Pressed on a page, a save since that changed what is shown is told once, and the next press deletes; in a job or an event handler no version is compared.</summary>");
         s.AppendLine("    /// <param name=\"id\">The id of the aggregate.</param>");
         s.AppendLine("    /// <returns>A task that completes once the delete has committed.</returns>");
         s.Append("    [global::System.CodeDom.Compiler.GeneratedCode(\"").Append(Tool).AppendLine("\", \"1\")]");
@@ -1075,20 +1075,30 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         s.AppendLine();
     }
 
-    // `Supply.Delete(supply)`: the aggregate in hand deleted by its id, at the version it was read at.
-    private static void AppendAggregateDelete(StringBuilder s, OperatedAggregate aggregate)
+    // `Supply.Delete(supply)`: the aggregate in hand deleted by its id, at the version it was read at — strictly in a job, and
+    // told once when a page's reader presses it over somebody else's save.
+    private static void AppendAggregateDelete(StringBuilder s, OperatedAggregate aggregate, DeleteEntry delete)
     {
         var self = AggregateParameter(aggregate, null);
         s.Append("    /// <summary>Deletes the <c>").Append(aggregate.Name)
-            .AppendLine("</c> given as one write, by its id at the version it was read at.</summary>");
+            .AppendLine("</c> given as one write, by its id at the version it was read at. Pressed on a page, a save since that changed what is shown is told once, and the next press deletes.</summary>");
         s.Append("    /// <param name=\"").Append(self.TrimStart('@')).AppendLine("\">The aggregate as it was read.</param>");
         s.AppendLine("    /// <param name=\"cancellationToken\">Cancels the delete.</param>");
         s.AppendLine("    /// <returns>A task that completes once the delete has committed.</returns>");
         s.Append("    [global::System.CodeDom.Compiler.GeneratedCode(\"").Append(Tool).AppendLine("\", \"1\")]");
         s.Append("    public static ").Append(TaskFqn).Append(" Delete(").Append(aggregate.FullyQualifiedName).Append(' ').Append(self)
             .AppendLine(", global::System.Threading.CancellationToken cancellationToken = default) =>");
-        s.Append("        ").Append(aggregate.FullyQualifiedName).Append(".Delete(").Append(self).Append(".Id, ")
-            .Append(aggregate.Versioned ? self + ".Version, " : "").AppendLine("cancellationToken);");
+        if (aggregate.Versioned)
+        {
+            s.Append("        global::Rask.Data.GeneratedOperations.RemoveHeld<").Append(aggregate.FullyQualifiedName).Append(">(\"Delete\", ")
+                .Append(RuleReference(aggregate, delete.Rule)).Append(", ").Append(self).Append(".Id!, ").Append(self).Append(".Version, ")
+                .Append(OwnDelete).AppendLine(", cancellationToken);");
+        }
+        else
+        {
+            s.Append("        ").Append(aggregate.FullyQualifiedName).Append(".Delete(").Append(self).AppendLine(".Id, cancellationToken);");
+        }
+
         s.AppendLine();
     }
 

@@ -29,7 +29,7 @@ namespace Rask.Core.Forms;
 /// </remarks>
 /// <typeparam name="TInput">The form's model: the operation's parameters as fields.</typeparam>
 [SkipFactory]
-public sealed partial class OperationForm<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] TInput> : Component, IOperationFormGone
+public sealed partial class OperationForm<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] TInput> : Component, IOperationFormGone, IShownForm
     where TInput : class
 {
     private Func<CancellationToken, Task<TInput?>> _load = static _ => Task.FromResult<TInput?>(null);
@@ -276,19 +276,25 @@ public sealed partial class OperationForm<[DynamicallyAccessedMembers(Dynamicall
     private async Task<TInput?> Started(CancellationToken cancellationToken)
     {
         var input = await _load(cancellationToken).ConfigureAwait(false);
-        if (input is not null && _starting is { } starting)
-        {
-            starting(input);
-        }
-
+        Start(input);
         return input;
+    }
+
+    private void Start(TInput? input)
+    {
+        if (input is not null)
+        {
+            _starting?.Invoke(input);
+        }
     }
 
     private async Task Fill()
     {
-        // What it is filled with is kept before the model is drawn, and so before the reader can type into it.
-        var input = await Started(CancellationToken).ConfigureAwait(false);
-        (_filled, _input) = (StoredFields.Of(input), input);
+        // What it was read as is kept before anything is set on the model: by the page's Starting, or by the reader.
+        var input = await _load(CancellationToken).ConfigureAwait(false);
+        var read = StoredFields.Of(input);
+        Start(input);
+        (_filled, _input) = (read, input);
     }
 
     private async Task Reload()

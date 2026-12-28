@@ -37,18 +37,22 @@ internal static class ShownScan
     /// </param>
     /// <returns>The version shown, or null when the data holds no row of that id.</returns>
     internal static RowVersion? Find(object? data, Type aggregate, Type? face, object key, bool projected = false) =>
+        FindRow(data, aggregate, face, key, projected)?.Version;
+
+    /// <summary>The row <see cref="Find" /> reads the version off, or null.</summary>
+    internal static ShownRow? FindRow(object? data, Type aggregate, Type? face, object key, bool projected) =>
         data is null ? null : Walk(data, new Sought(aggregate, face, key, projected), 0, new HashSet<object>(ReferenceEqualityComparer.Instance));
 
-    private static RowVersion? Walk(object value, Sought sought, int depth, HashSet<object> seen)
+    private static ShownRow? Walk(object value, Sought sought, int depth, HashSet<object> seen)
     {
         var type = value.GetType();
         if (sought.Aggregate.IsAssignableFrom(type) || (sought.Face is not null && sought.Face.IsAssignableFrom(type)))
         {
-            return VersionOf(value, type, sought.Key);
+            return RowOf(value, type, sought.Key, whole: true);
         }
 
         // A projected row says its own id and version; one of another id may still hold the sought one further down.
-        if (sought.Projected && !type.IsPrimitive && value is not string && VersionOf(value, type, sought.Key) is { } projected)
+        if (sought.Projected && !type.IsPrimitive && value is not string && RowOf(value, type, sought.Key, whole: false) is { } projected)
         {
             return projected;
         }
@@ -82,11 +86,11 @@ internal static class ShownScan
         return null;
     }
 
-    private static RowVersion? VersionOf(object row, Type type, object key) =>
+    private static ShownRow? RowOf(object row, Type type, object key, bool whole) =>
         Versioned.GetOrAdd(type, IdAndVersion) is { } members
         && Equals(Read(members.Id, row), key)
         && Read(members.Version, row) is RowVersion shown
-            ? shown
+            ? new ShownRow(row, shown, whole)
             : null;
 
     // A row of the app's own (a record holding faces, a page of rows) is walked through its public properties; the BCL's
@@ -110,6 +114,12 @@ internal static class ShownScan
         && versionType == typeof(RowVersion)
             ? (id, version)
             : null;
+
+    /// <summary>A row the aggregate is shown by.</summary>
+    /// <param name="Row">The row.</param>
+    /// <param name="Version">The version it holds.</param>
+    /// <param name="Whole">Whether it is the aggregate or its read face, and not a row the app projected.</param>
+    internal readonly record struct ShownRow(object Row, RowVersion Version, bool Whole);
 
     // What one walk looks for.
     private readonly record struct Sought(Type Aggregate, Type? Face, object Key, bool Projected);

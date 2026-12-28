@@ -20,9 +20,9 @@ namespace Rask.Data;
 ///         Refused as stale, the page reads the aggregate again and the reader is told so in the formal sentence
 ///         (<see cref="RaskString.ChangedMeanwhileReread" />) — unless the step itself refuses on the aggregate as it now
 ///         stands (<see cref="StaleExplanation" />), whose own sentence says more. Committed, the page remembers the
-///         version it saved at, so it never refuses its own next write. A row somebody deleted meanwhile is said too —
-///         <see cref="RaskString.DeletedAlready" /> for a delete, <see cref="RaskString.DeletedMeanwhile" /> for a change —
-///         and the page reads it again; the app catches nothing.
+///         version it saved at, so it never refuses its own next write. A row somebody deleted meanwhile is said too
+///         (<see cref="RaskString.DeletedMeanwhile" />) and the page reads it again; the app catches nothing. A delete is
+///         judged by what the page shows rather than by the version alone (<see cref="ShownDeletes" />).
 ///     </para>
 /// </remarks>
 internal static class ShownWrites
@@ -50,7 +50,6 @@ internal static class ShownWrites
         IPageVersions page,
         object key,
         bool shown,
-        bool deletes,
         Func<Task<T>> write,
         Func<TAggregate?> saved,
         CancellationToken cancellationToken)
@@ -76,9 +75,7 @@ internal static class ShownWrites
             }
 
             page.Refused(typeof(TAggregate), key, current: null);
-            throw deletes
-                ? new RowMissing(RaskStrings.Get(RaskString.DeletedAlready, DeletedAlreadyMessage), missing) { Reread = true, Key = key }
-                : ChangedMeanwhile.Deleted(key, missing);
+            throw ChangedMeanwhile.Deleted(key, missing);
         }
 
         if (saved() is IStoredAggregate { DeleteMarked: false } aggregate)

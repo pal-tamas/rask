@@ -37,6 +37,9 @@ internal interface ILiveQuery
     /// <summary>What its owner's last render drew from it: the rows the page shows, for the versions they hold.</summary>
     object? Shown { get; }
 
+    /// <summary>What its last read brought, drawn or not.</summary>
+    object? Held => Shown;
+
     /// <summary>When <see cref="Shown" /> arrived (<see cref="System.Diagnostics.Stopwatch.GetTimestamp" />).</summary>
     long ShownAt { get; }
 

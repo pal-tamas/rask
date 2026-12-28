@@ -267,7 +267,7 @@ public static class GeneratedOperations
         }
 
         // The request answers a save made since itself; what is left is a row gone meanwhile, and the page's own commit.
-        return ShownWrites.Written(page, key, shown: false, deletes: false, () => Written(page), () => saved, cancellationToken);
+        return ShownWrites.Written(page, key, shown: false, () => Written(page), () => saved, cancellationToken);
 
         async Task<TResult> Unread()
         {
@@ -310,7 +310,7 @@ public static class GeneratedOperations
 
         var checkedAt = ShownWrites.Checked<TAggregate>(page, key, version);
         return ShownWrites.Written<TAggregate, TResult>(
-            page, key, version is null && checkedAt is not null, deletes: false,
+            page, key, version is null && checkedAt is not null,
             () => RanOnce(operation, rule, manyAggregates, forUpdate, key, checkedAt, apply, given, saved, admits: null, cancellationToken),
             () => saved[0], cancellationToken);
     }
@@ -450,21 +450,50 @@ public static class GeneratedOperations
         ArgumentException.ThrowIfNullOrWhiteSpace(operation);
         ArgumentNullException.ThrowIfNull(key);
         ArgumentNullException.ThrowIfNull(delete);
+        return Removing(operation, rule, key, version, held: null, delete, cancellationToken);
+    }
+
+    /// <summary>
+    ///     Deletes the aggregate in hand as one write — what a generated <c>await Supply.Delete(supply)</c> does: as
+    ///     <see cref="Remove{TAggregate}" /> at the version it was read at. From a page's event the reader is told once when it
+    ///     was changed since, and the next press deletes it; anywhere else a save since is refused.
+    /// </summary>
+    /// <typeparam name="TAggregate">The aggregate to delete.</typeparam>
+    /// <param name="operation">The entry's name, for the refusal a principal the rule does not admit gets.</param>
+    /// <param name="rule">What its <c>[Authorize]</c> asks, or <see langword="null" /> for nothing.</param>
+    /// <param name="key">The id of the aggregate.</param>
+    /// <param name="version">The version the aggregate in hand was read at.</param>
+    /// <param name="delete">Calls the aggregate's own public <c>Delete()</c> — <c>static x =&gt; x.Delete()</c>.</param>
+    /// <param name="cancellationToken">Cancels the delete; unset, the work this call belongs to does.</param>
+    /// <returns>A task that completes once the delete has committed.</returns>
+    /// <exception cref="Forbidden"><paramref name="rule" /> does not admit the principal.</exception>
+    /// <exception cref="NotFound">No aggregate has <paramref name="key" />.</exception>
+    /// <exception cref="UnprocessableContent">It was saved since <paramref name="version" />, or its rules refuse the delete.</exception>
+    public static Task RemoveHeld<[DynamicallyAccessedMembers(DataTrimming.Entity)] TAggregate>(
+        string operation,
+        IAuthorizeData[]? rule,
+        object key,
+        RowVersion version,
+        Action<TAggregate> delete,
+        CancellationToken cancellationToken = default)
+        where TAggregate : class, IAggregate
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(operation);
+        ArgumentNullException.ThrowIfNull(key);
+        ArgumentNullException.ThrowIfNull(delete);
+        return Removing(operation, rule, key, version: null, held: version, delete, cancellationToken);
+    }
+
+    // Called from a page's event with no version, what the page shows is what it is judged against (ShownDeletes).
+    private static Task Removing<[DynamicallyAccessedMembers(DataTrimming.Entity)] TAggregate>(
+        string operation, IAuthorizeData[]? rule, object key, RowVersion? version, RowVersion? held, Action<TAggregate> delete,
+        CancellationToken cancellationToken)
+        where TAggregate : class, IAggregate
+    {
         cancellationToken = Ambient.Or(cancellationToken);
-
         WriteAuthorization.DemandNow(typeof(TAggregate), rule, operation);
-
-        // Called from a page's event with no version, the one the page showed is checked (ShownWrites).
-        if (PageVersions.Page is not { } page)
-        {
-            return Removed(operation, rule, key, version, delete, cancellationToken);
-        }
-
-        var checkedAt = ShownWrites.Checked<TAggregate>(page, key, version);
-        return ShownWrites.Written<TAggregate, bool>(
-            page, key, version is null && checkedAt is not null, deletes: true,
-            () => Removed(operation, rule, key, checkedAt, delete, cancellationToken),
-            static () => null, cancellationToken);
+        return ShownDeletes.Run<TAggregate>(
+            PageVersions.Page, key, version, held, at => Removed(operation, rule, key, at, delete, cancellationToken), cancellationToken);
     }
 
     // One delete of the aggregate, at `version`. A parent of dependents asks their rules in this transaction, then deletes
