@@ -117,17 +117,24 @@ public abstract partial class UiSelectControl<T>
 
     private async Task AnswerAsync(string typed, int asked)
     {
-        if (Asked is not { } search)
+        // A later question took its place before this one was asked: nobody would look at the answer.
+        if (Asked is not { } search || asked != _asked)
         {
             return;
         }
 
+        var reading = Supersede();
         Interlocked.Increment(ref _unanswered);
         IEnumerable<Component?>? answer;
         try
         {
             // Resumed on the component's own context (docs/code-analysis.md): what follows writes the select's rows.
-            answer = search.Invoke(typed.Trim()) is { } pending ? await pending : null;
+            answer = await ReadUnder(reading, () => search.Invoke(typed.Trim()));
+        }
+        catch (Exception) when (reading.IsCancellationRequested)
+        {
+            // Stopped for the question asked since, however the provider says so: that one's answer is the list.
+            return;
         }
         finally
         {
@@ -142,6 +149,33 @@ public abstract partial class UiSelectControl<T>
         _found = [.. (answer ?? []).Select(AsRow)];
         _answers++;
         FirstPage(asked, typed, _found.Length, answer);
+    }
+
+    // What the question asked last reads under, its further pages included. Never disposed: it has no timer and no wait
+    // handle, and a read may still be coming back under one that was superseded.
+    private CancellationTokenSource? _reading;
+
+    // The question asked now reads alone: the read of the one before it is cancelled down to the database, so a select
+    // whose reader types, or whose page hands over one search after another, holds one connection and not one a question.
+    private CancellationTokenSource Supersede()
+    {
+        var reading = new CancellationTokenSource();
+        Interlocked.Exchange(ref _reading, reading)?.Cancel();
+        return reading;
+    }
+
+    // Asks under the question's own cancellation as well as that of the work asking — the component's life, the handler's
+    // time —, which every read the search makes takes for its own (Ambient): no search has to be handed a token.
+    private static async Task<IEnumerable<Component?>?> ReadUnder(CancellationTokenSource reading, Func<Task<IEnumerable<Component?>>?> ask)
+    {
+        using var both = CancellationTokenSource.CreateLinkedTokenSource(Ambient.CancellationToken, reading.Token);
+        Task<IEnumerable<Component?>>? asking;
+        using (Ambient.Enter(both.Token))
+        {
+            asking = ask();
+        }
+
+        return asking is null ? null : await asking.ConfigureAwait(false);
     }
 
     // Takes the question's place in line, at once: whatever is awaited before the answer is asked for, a later
