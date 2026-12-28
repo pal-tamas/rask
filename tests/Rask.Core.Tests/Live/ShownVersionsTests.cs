@@ -49,7 +49,7 @@ public sealed class ShownVersionsTests
         var dialog = new CrateList([new CrateRead(2, new RowVersion(4))], label: "dialog", inside: button);
         var page = Rendered.Render(new OverHeld(held, dialog, new CrateList([new CrateRead(2, new RowVersion(5))], label: "list")));
         page.Shows("list 2");
-        var press = page.Click("Ask from inside");
+        var press = PressAsync(page, "Ask from inside");
 
         // The walk has cleared what the page's root wrote last time and has not come to the dialog again.
         held.Hold();
@@ -137,6 +137,9 @@ public sealed class ShownVersionsTests
         Assert.Equal(mounts + 1, editor.Mounts);
         Assert.Equal(new RowVersion(12), editor.Answers[^1]);
     }
+
+    // Pressed now, and awaited later: a click begins as it is awaited.
+    private static async Task PressAsync(Rendered page, string button) => await page.Click(button);
 
     private static ToastMessage Last(ToastFake toasts) =>
         ((List<ToastMessage>)typeof(ToastFake).GetField("_shown", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(toasts)!)[^1];
