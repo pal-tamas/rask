@@ -111,7 +111,7 @@ public static class AccountEntries
         return Db.Transaction(async () =>
         {
             // The own columns first: the version the request was read at is the one the row is at until this save moves it.
-            var signsInWith = default((string Name, string? Password));
+            (string Name, string? Password) signsInWith = ("", null);
             async Task Applied(TUser user) => signsInWith = await apply(user).ConfigureAwait(false);
             await (request is null
                 ? GeneratedOperations.Run<TUser>("Update", rule, id, version: null, Applied, cancellationToken)
