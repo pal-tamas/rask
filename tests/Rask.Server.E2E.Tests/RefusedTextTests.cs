@@ -268,14 +268,14 @@ public sealed partial class RefusedTextPage(RefusedTextShown shown) : Component
         {
             _saves++;
             return Task.CompletedTask;
-        })[f => [Fields(() => f.Litres, () => f.Spare, () => f.Hold, () => f.Fee, () => f.Crew, () => f.Code)]],
+        })[f => Fields(() => f.Litres, () => f.Spare, () => f.Hold, () => f.Fee, () => f.Crew, () => f.Code)],
     };
 
-    private static Component[] Fields<TLitres, TFee, TCrew, TCode>(
+    private static Component Fields<TLitres, TFee, TCrew, TCode>(
         System.Linq.Expressions.Expression<Func<TLitres>> litres, System.Linq.Expressions.Expression<Func<TLitres>> spare,
         System.Linq.Expressions.Expression<Func<TLitres>> hold, System.Linq.Expressions.Expression<Func<TFee>> fee,
         System.Linq.Expressions.Expression<Func<TCrew>> crew, System.Linq.Expressions.Expression<Func<TCode>> code) =>
-    [
+    Div[
         // As an app writes a number of its own label and message (Eszaf's supplies).
         Ui.Field[Ui.Label["Litres"], Ui.Input.Bind(litres).Id("litres").Step("any").ShowValidation(false), Ui.Error],
         Ui.Input.Bind(spare).Id("litres-kit").Label("Spare"),
