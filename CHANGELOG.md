@@ -1197,6 +1197,8 @@ them until tagged releases begin.
   - `Ui.Form.Model(query)` over such a record says `EditorNotFound` ("Ez már nem létezik.") in a warning, as an aggregate's editor
     does. A refusal of the app's own says its sentence, and anything else that the problem was recorded, with the reference its log
     line carries: never an exception's message.
+  - The built-in not-found page over a page that found nothing says "The page you requested could not be found.": it said no
+    route was registered and repeated the address, the key in it.
   - `X.DryRunDelete(id)` of a record the page shows and somebody deleted says what `X.Delete(id)` says, "Ezt közben valaki már
     törölte.".
 - **Two pages that ask for a tenant's outdated result at once read it once** (Rask.Core). One could be passed by the other's whole

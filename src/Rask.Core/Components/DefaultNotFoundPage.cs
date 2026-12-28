@@ -59,18 +59,27 @@ public sealed class DefaultNotFoundPage : Component
         }
 
         var route = LiveRenderContext.Current?.Services?.GetService<RouteState>();
-        var path = route?.Path ?? "";
-
         return Div
             .Style("max-width:640px;margin:4rem auto;padding:0 1rem;font-family:system-ui,sans-serif;color:#1f2937;")[
             H1.Style("margin:0 0 0.75rem;font-size:2rem;")[
                 RaskStrings.Get(RaskString.NotFoundTitle, "Page not found")],
-            P.Style("margin:0 0 1.25rem;color:#4b5563;line-height:1.5;")[Sentence(path.Length == 0 ? "/" : path)],
+            P.Style("margin:0 0 1.25rem;color:#4b5563;line-height:1.5;")[Said(route)],
             A
                 .Href("/")
                 .Style("display:inline-block;padding:0.5rem 0.9rem;background:#2563eb;color:#fff;text-decoration:none;border-radius:0.375rem;")
                 [RaskStrings.Get(RaskString.NotFoundBackHome, "Back to home")]
         ];
+    }
+
+    // A page that found nothing has a route, and its address holds the key it looked for, which no sentence repeats.
+    private static Component[] Said(RouteState? route)
+    {
+        if (route is { IsMissing: true })
+        {
+            return [RaskStrings.Get(RaskString.PageNotFound, "The page you requested could not be found.")];
+        }
+
+        return Sentence(route?.Path is { Length: > 0 } path ? path : "/");
     }
 
     // The sentence around the path, which is what the visitor typed: written as text, never as markup, and

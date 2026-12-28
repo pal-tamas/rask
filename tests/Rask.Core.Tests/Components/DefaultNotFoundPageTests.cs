@@ -64,6 +64,17 @@ public partial class DefaultNotFoundPageTests
     }
 
     [Fact]
+    public void A_page_that_found_nothing_is_not_said_to_have_no_route_nor_is_the_key_in_its_address_repeated()
+    {
+        using var _ = BeginRoute("/drivers/7f3a", missing: true);
+
+        var html = DefaultNotFoundPage.RenderForLive()!.ToHtml();
+
+        Assert.Contains("The page you requested could not be found.", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("7f3a", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void A_path_that_carries_markup_is_written_as_text()
     {
         using var _ = BeginRoute("/<img src=x onerror=alert(1)>");
@@ -103,9 +114,14 @@ public partial class DefaultNotFoundPageTests
         protected override Component? Render() => Div[DefaultNotFoundPage];
     }
 
-    private static IDisposable BeginRoute(string path)
+    private static IDisposable BeginRoute(string path, bool missing = false)
     {
         var state = new RouteState { Path = path };
+        if (missing)
+        {
+            state.MarkMissing();
+        }
+
         var services = new ServiceCollection().AddSingleton(state).BuildServiceProvider();
         return LiveRenderContext.Begin(new StubComponent(Span), services);
     }
