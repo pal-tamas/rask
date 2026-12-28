@@ -89,6 +89,72 @@ public sealed class QueryFormTests
 
         Assert.Equal("Mine", form.Submitted?.Text);
     }
+
+    [Fact]
+    public async Task What_the_form_saved_itself_is_taken_in_silently_when_the_query_reads_it_again()
+    {
+        var form = new QueryNoteForm(null) { Stored = "First" };
+        var page = Rendered.Render(form);
+        await page.On("#text").Change("Mine");
+        await page.On("form").Submit();
+
+        form.Stored = "Mine, as stored";
+        await page.On("#reread").Click();
+
+        Assert.Equal("Mine, as stored", page.Find("#text").Attribute("value"));
+        Assert.DoesNotContain("Someone changed this meanwhile.", page.Render(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task What_is_typed_after_the_save_is_kept_when_the_query_reads_again()
+    {
+        var form = new QueryNoteForm(null) { Stored = "First" };
+        var page = Rendered.Render(form);
+        await page.On("#text").Change("Mine");
+        await page.On("form").Submit();
+        await page.On("#text").Change("Mine, again");
+
+        form.Stored = "Theirs";
+        await page.On("#reread").Click();
+
+        Assert.Equal("Mine, again", page.Find("#text").Attribute("value"));
+        Assert.Contains("Someone changed this meanwhile.", page.Render(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_refused_submit_keeps_what_was_typed_when_the_query_reads_again()
+    {
+        var form = new QueryNoteForm(null) { Stored = "First", Submits = _ => throw new Stale("Changed.") };
+        var page = Rendered.Render(form);
+        await page.On("#text").Change("Mine");
+        await page.On("form").Submit();
+
+        form.Stored = "Theirs";
+        await page.On("#reread").Click();
+
+        Assert.Equal("Mine", page.Find("#text").Attribute("value"));
+        Assert.Contains("Someone changed this meanwhile.", page.Render(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_re_read_that_lands_while_the_submit_still_runs_is_neither_told_nor_taken_until_it_ends()
+    {
+        var saving = new TaskCompletionSource();
+        var form = new QueryNoteForm(null) { Stored = "First", Submits = _ => saving.Task };
+        var page = Rendered.Render(form);
+        await page.On("#text").Change("Mine");
+        var submit = page.On("form").Submit();
+
+        form.Stored = "Mine, as stored";
+        await form.ReadAgain();
+        var during = page.Render();
+        saving.SetResult();
+        await submit;
+
+        Assert.Contains("Mine\"", during, StringComparison.Ordinal);
+        Assert.DoesNotContain("Someone changed this meanwhile.", during, StringComparison.Ordinal);
+        Assert.Contains("Mine, as stored", page.Render(), StringComparison.Ordinal);
+    }
 }
 
 internal sealed class QueryNote
@@ -104,7 +170,11 @@ internal sealed partial class QueryNoteForm(Task<QueryNote>? pending) : Componen
 
     internal bool Own { get; init; }
 
+    internal Func<QueryNote, Task>? Submits { get; init; }
+
     internal QueryNote? Submitted { get; private set; }
+
+    internal Task ReadAgain() => Read.Reload();
 
     private Query<QueryNote> Read => Query(() => pending ?? Task.FromResult(new QueryNote { Text = Stored }));
 
@@ -116,7 +186,7 @@ internal sealed partial class QueryNoteForm(Task<QueryNote>? pending) : Componen
             .OnSubmit(n =>
             {
                 Submitted = n;
-                return Task.CompletedTask;
+                return Submits?.Invoke(n) ?? Task.CompletedTask;
             });
         return
         [
