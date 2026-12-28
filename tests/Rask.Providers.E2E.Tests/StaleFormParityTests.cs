@@ -63,7 +63,7 @@ public sealed partial class FormPallet : Aggregate<int>
             Task swept;
             using (ExecutionContext.SuppressFlow())
             {
-                swept = Task.Run(() => Sweep(Id));
+                swept = Task.Run(() => FormPallet.Sweep(Id));
             }
 
             await swept;
