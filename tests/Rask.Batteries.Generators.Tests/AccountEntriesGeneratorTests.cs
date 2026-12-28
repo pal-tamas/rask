@@ -61,8 +61,8 @@ public class AccountEntriesGeneratorTests
 
         Assert.Empty(run.GeneratedCompileErrors());
         const string Unwritten = "[global::System.Text.Json.Serialization.JsonIgnore(Condition = global::System.Text.Json.Serialization.JsonIgnoreCondition.WhenWriting)]\n        ";
-        Assert.Contains(Unwritten + "public string Password { get; set", forms, StringComparison.Ordinal);
-        Assert.Contains(Unwritten + "public string? Password { get; set", forms, StringComparison.Ordinal);
+        Assert.Equal(2, forms.Split("public string? Password { get; set").Length - 1);
+        Assert.Equal(2, forms.Split(Unwritten + "public string? Password { get; set").Length - 1);
         Assert.Contains("Name = aggregate.Email", forms, StringComparison.Ordinal);
         Assert.DoesNotContain("Password = aggregate", forms, StringComparison.Ordinal);
     }
@@ -120,8 +120,8 @@ public class AccountEntriesGeneratorTests
         var generated = run.GeneratedSource("Shop.User.OperationForms");
 
         Assert.Empty(run.GeneratedCompileErrors());
-        Assert.Contains("return (name, password, null);", generated, StringComparison.Ordinal);
-        Assert.Contains("return (name, password);", generated, StringComparison.Ordinal);
+        Assert.Contains("return (__p_name, __p_password, null);", generated, StringComparison.Ordinal);
+        Assert.Contains("return (__p_name, __p_password);", generated, StringComparison.Ordinal);
         Assert.DoesNotContain("TenantId", generated, StringComparison.Ordinal);
         Assert.DoesNotContain(" Username { get", generated, StringComparison.Ordinal);
     }
