@@ -61,7 +61,7 @@ public abstract partial class UiSelectControl<T>
     private int _inARow;
 
     // How many questions are out, and whether another search was handed over meanwhile and is asked once they are back.
-    private int _out;
+    private int _unanswered;
     private bool _askAgain;
 
     // Whether another search is asked at once. Not while a question is out and this render is no deeper than the one that
@@ -79,7 +79,7 @@ public abstract partial class UiSelectControl<T>
 
         if (renders <= _askedAfter)
         {
-            _askAgain = _out > 0;
+            _askAgain = _unanswered > 0;
             return !_askAgain && _inARow <= MostInARow;
         }
 
@@ -111,7 +111,7 @@ public abstract partial class UiSelectControl<T>
             return;
         }
 
-        _out++;
+        _unanswered++;
         IEnumerable<Component?>? answer;
         try
         {
@@ -120,7 +120,7 @@ public abstract partial class UiSelectControl<T>
         }
         finally
         {
-            _out--;
+            _unanswered--;
         }
 
         if (asked == _asked)
@@ -130,7 +130,7 @@ public abstract partial class UiSelectControl<T>
             FirstPage(asked, typed, _found.Length, answer);
         }
 
-        if (_askAgain && _out == 0)
+        if (_askAgain && _unanswered == 0)
         {
             _askAgain = false;
             if (!UiAskedSearch.Same(Asked, _askedOf) && _inARow <= MostInARow)
