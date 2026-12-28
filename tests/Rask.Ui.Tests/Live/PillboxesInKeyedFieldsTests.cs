@@ -1,5 +1,5 @@
 using Rask.Core;
-using Rask.Values;
+using Rask.TestSupport;
 using Rendered = Rask.Testing.Rendered;
 
 #pragma warning disable RASK014 // the test owns the root it re-renders; there is no parent to build it

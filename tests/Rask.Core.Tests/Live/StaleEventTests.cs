@@ -342,6 +342,28 @@ public partial class StaleEventTests
         Assert.Null(picked);
     }
 
+    // An async lambda reads what it captured in its state machine, not in its own body: taken for a handler that reads
+    // nothing, a press on the first of two rows ran the second's once the first had left.
+    [Fact]
+    public async Task A_click_on_a_row_that_left_runs_no_other_rows_asynchronous_handler()
+    {
+        var rows = new List<Row> { new(1, "a"), new(2, "b") };
+        var picked = new List<string>();
+        var view = new StubComponent(() => Div[rows.Select((row, i) => Button.Class($"row{i}").OnClick(async () =>
+        {
+            await Task.Yield();
+            picked.Add(row.Name);
+        })["pick"])]);
+        var id = IdOn(Ship(view), "row0");
+        rows = [new(2, "b")];
+        Ship(view);
+
+        var ran = await Send(view, id, version: 0);
+
+        Assert.False(ran);
+        Assert.Empty(picked);
+    }
+
     [Fact]
     public async Task An_event_that_names_no_page_is_read_against_the_page_as_it_is_now()
     {

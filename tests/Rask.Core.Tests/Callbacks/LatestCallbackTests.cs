@@ -5,6 +5,8 @@ using System.Text.RegularExpressions;
 
 namespace Rask.Core.Tests.Callbacks;
 
+using static Rask.Markup;
+
 /// <summary>
 ///     A press runs the callback of the page's last render, whatever drew the control: a component whose only changed
 ///     input is a callback is not drawn again, and what it drew runs the new callback all the same.
