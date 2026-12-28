@@ -1196,6 +1196,11 @@ them until tagged releases begin.
   `ConfirmLeaveLeave` read "Elveti a módosításokat?", "Mégse" and "Elvetés" now.
 
 ### Fixed
+- **A select reads one question at a time** (Rask.Ui; 2026-12-29). A search typed over, or a `.Choices(…)` handed anew
+  before the last one answered, left the earlier read running to its end: one page held 832 reads at a slow database. The
+  read of a superseded question is cancelled now, down to the database and in an app's own `.Search(…)` too, with no token to
+  pass; the last answer stays in the list until the next, and a list whose first answer is still out says "Loading..."
+  rather than "No results found".
 - **A page no longer reads the database without end through its selects** (Rask.Core, Rask.Data, Rask.Ui, Rask.Server,
   Rask.Wasm, Rask.Testing; 2026-12-28; TA, 2026-12-17: 55 renders a second from one page, until no connection was left).
   A `.Choices(…)` over a read face whose filter is an `Expression<Func<…>>` a method hands out was another question in

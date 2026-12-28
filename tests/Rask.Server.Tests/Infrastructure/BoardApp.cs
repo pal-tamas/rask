@@ -1,4 +1,5 @@
 using Rask.Core;
+using Rask.Core.Live;
 using Rask.Core.Routing;
 
 #pragma warning disable RASK019 // a small test app; its <head> is not what is under test
@@ -262,7 +263,14 @@ public sealed partial class BoardEcho(PumpBoard board) : Component
     protected override async Task OnUpdated()
     {
         Interlocked.Increment(ref board.EchoReads);
-        await Task.Yield();
+
+        // As a database's answer mostly does, it comes once the render that asked is over: between renders, inside none.
+        var session = (LiveSessionBase)RenderHandle!;
+        do
+        {
+            await Task.Delay(1);
+        }
+        while (session.InHandlerScope);
     }
 
     protected override Component? Render() => P["read"];

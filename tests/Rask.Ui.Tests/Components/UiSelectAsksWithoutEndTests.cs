@@ -132,6 +132,31 @@ public sealed class UiSelectAsksWithoutEndTests
         Assert.Contains("step 3", page.Html, StringComparison.Ordinal);
     }
 
+    // TA, 2026-12-29: with each read taking 1.5 s one page had 832 of them at the database at once, and its pickers stood
+    // empty, since every answer was out of date as it came.
+    [Fact]
+    public async Task A_question_asked_since_cancels_the_read_of_the_one_before_and_the_last_answer_stays_until_the_next()
+    {
+        var (order, slow) = (new Order(), new Slow());
+        var page = Acting.Render(() => Ui.Select.Bind(() => order.DriverId).Choices(slow));
+        Assert.Contains("Loading...", page.TextOf("[data-ui-listbox-empty]"), StringComparison.Ordinal);
+        slow.Answer("", "Alfa");
+        await page.Settled();
+
+        var a = page.On("[data-ui-select-search] input").Raise("pause", "{\"value\":\"a\"}");
+        var ab = page.On("[data-ui-select-search] input").Raise("pause", "{\"value\":\"ab\"}");
+        await a;
+
+        Assert.Equal(1, slow.Reading);
+        page.Render();
+        Assert.Contains("Alfa", page.Html, StringComparison.Ordinal);
+
+        slow.Answer("ab", "Abel");
+        await ab;
+        Assert.Contains("Abel", page.Html, StringComparison.Ordinal);
+        Assert.Equal(0, slow.Reading);
+    }
+
     private static Expression<Func<string, bool>> InForce(int moment) => name => name.Length > moment;
 
     private sealed class Order
@@ -184,6 +209,50 @@ public sealed class UiSelectAsksWithoutEndTests
             }
 
             public Task<ChoiceRow<int>?> Find(int key, CancellationToken cancellationToken = default) => Task.FromResult<ChoiceRow<int>?>(null);
+        }
+    }
+
+    // A database that answers when the test says, and stops a read whose token is cancelled, as a provider does.
+    private sealed class Slow : IChoiceSource<int>
+    {
+        private readonly Dictionary<string, TaskCompletionSource<ChoiceRowPage<int>>> _reads = new(StringComparer.Ordinal);
+        private int _reading;
+
+        /// <summary>How many reads are at the database.</summary>
+        public int Reading => Volatile.Read(ref _reading);
+
+        public void Answer(string typed, string name) =>
+            Read(typed).SetResult(new ChoiceRowPage<int>([new ChoiceRow<int>(1, name)], 1, []));
+
+        public async Task<ChoiceRowPage<int>> Page(
+            string typed, int skip, int take, IReadOnlyCollection<int>? picked = null, CancellationToken cancellationToken = default)
+        {
+            // The caller passes no token, and the read finds the question's own, as every read of Rask.Data does.
+            var token = Ambient.Or(cancellationToken);
+            Interlocked.Increment(ref _reading);
+            try
+            {
+                return await Read(typed).Task.WaitAsync(token).ConfigureAwait(false);
+            }
+            finally
+            {
+                Interlocked.Decrement(ref _reading);
+            }
+        }
+
+        public Task<ChoiceRow<int>?> Find(int key, CancellationToken cancellationToken = default) => Task.FromResult<ChoiceRow<int>?>(null);
+
+        private TaskCompletionSource<ChoiceRowPage<int>> Read(string typed)
+        {
+            lock (_reads)
+            {
+                if (!_reads.TryGetValue(typed, out var read))
+                {
+                    _reads[typed] = read = new(TaskCreationOptions.RunContinuationsAsynchronously);
+                }
+
+                return read;
+            }
         }
     }
 }

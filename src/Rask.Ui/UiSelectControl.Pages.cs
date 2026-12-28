@@ -114,7 +114,18 @@ public abstract partial class UiSelectControl<T>
 
         var asked = _asked;
         var skip = found.Length;
-        var answer = pager(_answeredFor.Trim(), skip, take) is { } pending ? await pending : null;
+        var reading = _reading ?? Supersede();
+        IEnumerable<Component?>? answer;
+        try
+        {
+            answer = await Read(reading, () => pager(_answeredFor.Trim(), skip, take));
+        }
+        catch (Exception) when (reading.IsCancellationRequested)
+        {
+            // Another question was asked meanwhile: its answer replaces these rows.
+            return false;
+        }
+
         if (asked != _asked || _found is not { } now || now.Length != skip)
         {
             return false;

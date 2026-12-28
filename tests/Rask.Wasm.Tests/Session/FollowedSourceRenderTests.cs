@@ -218,7 +218,16 @@ internal sealed partial class Echoing : Component
 {
     public object? Asked { get; set; }
 
-    protected override async Task OnUpdated() => await Task.Yield();
+    // As an answer mostly does, it comes once the render that asked is over: between renders, inside none.
+    protected override async Task OnUpdated()
+    {
+        var session = (LiveSessionBase)RenderHandle!;
+        do
+        {
+            await Task.Delay(1);
+        }
+        while (session.InHandlerScope);
+    }
 
     protected override Component? Render() => P["read"];
 }
