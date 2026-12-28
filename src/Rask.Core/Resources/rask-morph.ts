@@ -169,22 +169,33 @@ function _raskPendingValues() {
 // value into the attribute, and the reader's stays on screen and goes with the next action, to the object the page has
 // by then. An action's own answer always comes after the value went, so a page that clears or sets the field still does.
 const _raskUnsent = new WeakSet<Element>();
+// What was picked in a held select (its values), and in a held radio's group (the member). A `selected` or `checked`
+// ATTRIBUTE written on an option or a radio nobody has touched moves the selection there by itself — the browser follows
+// the attribute until the reader has — so holding is putting the pick back, not only leaving the property alone.
+const _raskPicked = new WeakMap<Element, string[]>();
+const _raskChecked = new WeakMap<Element, HTMLInputElement>();
 
 export function raskHoldUnsent(el: Element, holds: boolean): void {
-    const parts: Element[] = [el];
-    if (el.tagName === "SELECT") {
-        const options = (el as HTMLSelectElement).options;
-        for (let i = 0; options && i < options.length; i++) parts.push(options[i]);
-    } else if (el.tagName === "INPUT" && (el as HTMLInputElement).type === "radio") {
-        parts.push(...raskRadioGroup(el as HTMLInputElement));
-    }
-    for (const part of parts) {
+    const radio = el.tagName === "INPUT" && (el as HTMLInputElement).type === "radio" ? el as HTMLInputElement : null;
+    for (const part of radio ? [el, ...raskRadioGroup(radio)] : [el]) {
         if (holds) _raskUnsent.add(part); else _raskUnsent.delete(part);
+        if (radio && holds) _raskChecked.set(part, radio);
+    }
+    if (el.tagName === "SELECT" && holds) {
+        const options = Array.from((el as HTMLSelectElement).options || []);
+        _raskPicked.set(el, options.filter(function (o) { return o.selected; }).map(function (o) { return o.value; }));
     }
 }
 
 export function raskIsUnsent(el: Element | null): boolean {
     return !!el && _raskUnsent.has(el);
+}
+
+// The reader's pick again, where the select still offers it.
+function raskKeepPick(select: HTMLSelectElement): void {
+    const picked = _raskPicked.get(select) || [];
+    const desired = Array.from(select.options).map(function (o) { return picked.indexOf(o.value) >= 0; });
+    if (picked.length === 0 || desired.indexOf(true) >= 0) raskApplySelectSelection(select, desired);
 }
 
 export function raskNotePendingValue(el: Element | null, supersededValue: string): void {
@@ -256,7 +267,11 @@ export function raskNotePendingChecked(el: Element | null, supersededChecked: bo
 }
 
 export function raskShouldSuppressChecked(el: Element | null, incoming: boolean): boolean {
-    if (raskIsUnsent(el)) return true;
+    if (el && raskIsUnsent(el)) {
+        const radio = _raskChecked.get(el);
+        if (radio && !radio.checked) radio.checked = true;
+        return true;
+    }
     const map = _raskPendingChecked();
     if (!el || !map.has(el)) return false;
     if (map.get(el) === !!incoming) return true;   // lagging frame carrying the stale checked
@@ -283,7 +298,11 @@ function raskNotePendingSelected(el: Element | null, supersededSelected: boolean
 }
 
 export function raskShouldSuppressSelected(el: Element | null, incoming: boolean): boolean {
-    if (raskIsUnsent(el)) return true;
+    const select = el && el.closest ? el.closest("select") : null;
+    if (select && raskIsUnsent(select)) {
+        raskKeepPick(select);
+        return true;
+    }
     const map = _raskPendingSelected();
     if (!el || !map.has(el)) return false;
     if (map.get(el) === !!incoming) return true;   // lagging frame carrying the stale selection
@@ -299,7 +318,10 @@ export function raskShouldSuppressSelected(el: Element | null, incoming: boolean
 // raskNotePendingSelected recorded on dispatch. If even one guarded option differs, the frame knows
 // something the user's pick didn't, so it is authoritative: release the whole group and apply.
 export function raskShouldSuppressSelectGroup(select: HTMLSelectElement, desired: boolean[]): boolean {
-    if (raskIsUnsent(select)) return true;
+    if (raskIsUnsent(select)) {
+        raskKeepPick(select);
+        return true;
+    }
     const map = _raskPendingSelected();
     const options = select.options;
     let guarded = 0, stale = 0;

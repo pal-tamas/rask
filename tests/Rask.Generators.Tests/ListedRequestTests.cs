@@ -77,6 +77,7 @@ public class ListedRequestTests
     [InlineData("await Truck.Create(\"ABC\", 3, wheels: null);", "await Truck.Create(new() { Plate = \"ABC\", Axles = 3 });")]
     // The ids of links are a list of them.
     [InlineData("await Truck.Create(\"ABC\", 3, tagIds: ids.Where(i => i != id));", "await Truck.Create(new() { Plate = \"ABC\", Axles = 3, TagIds = [.. ids.Where(i => i != id)] });")]
+    [InlineData("await Truck.Create(\"ABC\", 3, tagIds: [id]);", "await Truck.Create(new() { Plate = \"ABC\", Axles = 3, TagIds = [id] });")]
     // An update keeps its id and its version, or the aggregate in hand, before the request.
     [InlineData("await Truck.Update(id, version, \"ABC\", 3);", "await Truck.Update(id, version, new() { Plate = \"ABC\", Axles = 3 });")]
     [InlineData("await Truck.Update(id, \"ABC\", 3, ct);", "await Truck.Update(id, new() { Plate = \"ABC\", Axles = 3 }, ct);")]

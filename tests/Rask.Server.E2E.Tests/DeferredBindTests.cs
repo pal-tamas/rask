@@ -140,21 +140,23 @@ public sealed class DeferredBindTests(PlaywrightFixture playwright) : IClassFixt
         AcceptLeaving(session);
         var page = session.Page;
 
-        await session.StepAsync("a text typed and left and a pick are kept over the new object's and reach it with the next press", async () =>
+        await session.StepAsync("a text typed and left, a pick and a choice are kept over the new object's and reach it with the next press", async () =>
         {
             await Ready(page);
             await page.ClickAsync("#replace-later");
             await Expect(page.Locator("#waits")).ToHaveTextAsync("waiting");
             await page.Locator("#name").FillAsync("Ada");
             await page.Locator("#plan").SelectOptionAsync("team");
+            await page.GetByLabel("Sales").CheckAsync();
             await page.Locator("#say").FocusAsync();
             ReplacedModelPage.Replace();
-            await Expect(page.Locator("#holds")).ToHaveTextAsync("Theirs|pro");
+            await Expect(page.Locator("#holds")).ToHaveTextAsync("Theirs|pro|billing");
 
             await Expect(page.Locator("#name")).ToHaveValueAsync("Ada");
             await Expect(page.Locator("#plan")).ToHaveValueAsync("team");
+            await Expect(page.GetByLabel("Sales")).ToBeCheckedAsync();
             await page.ClickAsync("#say");
-            await Expect(page.Locator("#said")).ToHaveTextAsync("Ada|team");
+            await Expect(page.Locator("#said")).ToHaveTextAsync("Ada|team|sales");
         });
         await session.StepAsync("a text still being typed goes on where it was", async () =>
         {
@@ -163,11 +165,11 @@ public sealed class DeferredBindTests(PlaywrightFixture playwright) : IClassFixt
             await Expect(page.Locator("#waits")).ToHaveTextAsync("waiting");
             await page.Locator("#name").FillAsync("Ada");
             ReplacedModelPage.Replace();
-            await Expect(page.Locator("#holds")).ToHaveTextAsync("Theirs|pro");
+            await Expect(page.Locator("#holds")).ToHaveTextAsync("Theirs|pro|billing");
             await page.Locator("#name").PressSequentiallyAsync(" L");
             await page.ClickAsync("#say");
 
-            await Expect(page.Locator("#said")).ToHaveTextAsync("Ada L|pro");
+            await Expect(page.Locator("#said")).ToHaveTextAsync("Ada L|pro|billing");
             await Expect(page.Locator("#name")).ToHaveValueAsync("Ada L");
         });
     }
@@ -609,7 +611,7 @@ public sealed partial class ReplacedModelPage : Component
 
     protected override Component? Render() =>
     [
-        P.Id("holds")[$"{_profile.Name}|{_profile.Plan}"],
+        P.Id("holds")[$"{_profile.Name}|{_profile.Plan}|{_profile.Topic}"],
         P.Id("said")[_said],
         P.Id("waits")[_waits ? "waiting" : ""],
         P.Id("is-ready")[_ready ? "ready" : "loading"],
@@ -617,7 +619,8 @@ public sealed partial class ReplacedModelPage : Component
         Button.Id("replace-later").OnClick(ReplaceLater)["replace later"],
         Input.Bind(() => _profile.Name).Id("name"),
         Select.Bind(() => _profile.Plan).Id("plan")[Option.Value("free")["Free"], Option.Value("pro")["Pro"], Option.Value("team")["Team"]],
-        Button.Id("say").OnClick(() => _said = $"{_profile.Name}|{_profile.Plan}")["say"]
+        Ui.RadioGroup.Bind(() => _profile.Topic).Label("Topic")[Ui.Radio.Value("billing").Label("Billing"), Ui.Radio.Value("sales").Label("Sales")],
+        Button.Id("say").OnClick(() => _said = $"{_profile.Name}|{_profile.Plan}|{_profile.Topic}")["say"]
     ];
 
     // Answers at once, and replaces the object once the test says so: a render nothing the reader did asked for.
@@ -626,7 +629,7 @@ public sealed partial class ReplacedModelPage : Component
         _replace = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         _waits = true;
         await _replace.Task;
-        _profile = new Profile { Name = "Theirs", Plan = "pro" };
+        _profile = new Profile { Name = "Theirs", Plan = "pro", Topic = "billing" };
     }
 }
 

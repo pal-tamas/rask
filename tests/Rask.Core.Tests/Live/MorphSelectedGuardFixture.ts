@@ -22,7 +22,7 @@
 // in that string still existed, and it stops working the moment a module has real `export`s.
 
 import {report} from "../../Rask.TestSupport/ScriptFixtures/fixture.js";
-import {raskNotePendingFormState} from "../../../src/Rask.Core/Resources/rask-morph.js";
+import {raskHoldUnsent, raskNotePendingFormState} from "../../../src/Rask.Core/Resources/rask-morph.js";
 import {syncFormProperty} from "../../../src/Rask.Core/Resources/rask-dom.js";
 import {asDom, installStubGlobals, type StubControl, type StubNode} from "./stub-dom.js";
 
@@ -142,7 +142,26 @@ makeSelect([s4a, s4b], true);
 syncFormProperty(asDom(s4b), "selected", "", true);
 const s4BothSelected = s4a.selected && s4b.selected;                      // expect true
 
+// ---- Scenario 5: a pick that waits for the next action outlives a render that marks a third option ----
+// "c" was never touched by the reader, so the attribute alone moves the browser's selection to it: the pick is put back.
+const s5a = makeOption("a", true);
+const s5b = makeOption("b", false);
+const s5c = makeOption("c", false);
+const s5 = makeSelect([s5a, s5b, s5c]);
+s5a.selected = false;
+s5b.selected = true;
+raskHoldUnsent(asDom(s5), true);
+syncFormProperty(asDom(s5a), "selected", "", false);
+(s5 as unknown as { selectedIndex: number }).selectedIndex = 2;
+syncFormProperty(asDom(s5c), "selected", "", true);
+const s5PickKept = s5b.selected && !s5a.selected && !s5c.selected;         // expect true
+raskHoldUnsent(asDom(s5), false);
+syncFormProperty(asDom(s5c), "selected", "", true);
+const s5AnsweredOnceSent = s5c.selected && !s5b.selected;                  // expect true
+
 report({
+    s5PickKept,         // true  — the reader's pick is theirs until it is sent
+    s5AnsweredOnceSent, // true  — and the page's once it was
     s1AfterStaleA,      // false — stale frame didn't re-select the old option
     s1AfterStaleB,      // true  — stale frame didn't revert the user's pick
     s1AfterEchoA,       // false — echo applied

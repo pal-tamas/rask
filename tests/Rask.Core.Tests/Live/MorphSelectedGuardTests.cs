@@ -57,5 +57,14 @@ public sealed class MorphSelectedGuardTests
         Assert.True(Get("s4BothSelected"), "a multi-select lost an already-selected option");
     }
 
+    [Fact]
+    public void A_pick_that_waits_for_the_next_action_is_put_back_over_a_render_of_another_until_it_was_sent()
+    {
+        var root = ScriptFixture.Run("MorphSelectedGuardFixture");
 
+        var (kept, answered) = (root.GetProperty("s5PickKept").GetBoolean(), root.GetProperty("s5AnsweredOnceSent").GetBoolean());
+
+        Assert.True(kept, "a render took back a pick the page had not heard");
+        Assert.True(answered, "the answer to the action the pick went with did not apply");
+    }
 }

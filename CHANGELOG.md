@@ -150,9 +150,11 @@ them until tagged releases begin.
   `Product.Update(id, new() { Note = "x" })` writes the note and leaves every other member as stored, whatever its type; before,
   an optional one was written `null` and a required one refused. One set to `null` is cleared, or refused if it is required.
   A row that names a stored child keeps that child's other members. A JSON body follows: a member it leaves out is kept, one it
-  names with `null` is cleared. `UpdateRequest.Of(id)` and `Form.For(X.Update, id)` say every member, so they work as before —
-  but an update's file field nobody picked a file in now keeps the stored file, where the save cleared or refused it. An
-  `Update` you write with parameters of its own is unchanged ([the rules](docs/domain.md#create-and-update-from-a-draft)).
+  names with `null` is cleared. Written in a page's call it was read off nothing, so it is checked against the version the
+  page showed, as every call without a version is: somebody's save since is told once, never written over.
+  `UpdateRequest.Of(id)` and `Form.For(X.Update, id)` say every member, so they work as before — but an update's file field
+  nobody picked a file in now keeps the stored file, where the save cleared or refused it. An `Update` you write with
+  parameters of its own is unchanged ([the rules](docs/domain.md#create-and-update-from-a-draft)).
   **Upgrading:** where an update left a member out to clear it, set it: `Note = null`, `Parts = []`.
 - **BREAKING: a create written in the call must say what the aggregate may not be without** (Rask.Batteries.Generators; owner,
   2026-12-28). `Product.Create(new() { Name = "Tea" })` with no `Price` is **RASK382** (error), as the missing parameter was. The
@@ -1182,6 +1184,15 @@ them until tagged releases begin.
   `ConfirmLeaveLeave` read "Elveti a módosításokat?", "Mégse" and "Elvetés" now.
 
 ### Fixed
+- **What the reader has entered stays when the page puts another object behind the field** (Rask.Core; 2026-12-28). A field in no
+  form (`Input.Bind(() => _model.Name)`) that waits for the next action lost what was typed into it and left, without a word,
+  when a re-read or a push replaced `_model` with an object that said something else: the new value was written over it. What
+  waits is the reader's until it is sent, whatever a render carries, and goes to the object the page holds by then
+  ([when a field writes](docs/forms.md)). The answer to an action still sets or clears a field.
+- **"Someone changed this meanwhile." no longer sits on the first field** of a `Ui.Form.Model(query)` (Rask.Ui; 2026-12-28): the
+  callout keeps the kit's distance from what is under it.
+- **RASK378 follows a row's id through the page's own methods** (Rask.Batteries.Generators; 2026-12-28): `Remove(row.Id)` over
+  `Task Remove(int id) => Driver.Delete(id)` is reported where the id is handed on, as `Driver.Delete(row.Id)` was.
 - **An update that says nothing of the children no longer deletes them** (Rask.Batteries.Generators; 2026-12-28). A list of
   rows nobody set was an empty one, so `X.Update(id, new X.UpdateRequest { Name = "…" })` — and a JSON body that left the list
   out — removed every child of the aggregate. It keeps them; `Parts = []` removes them on purpose.
