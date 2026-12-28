@@ -475,13 +475,8 @@ public sealed partial class OperationGenerator
             .Append(IsReadRequest(aggregate, operation) ? "global::Rask.Data.GeneratedRequests.Read(id!, " + filled + ")" : filled).AppendLine(" : null;");
     }
 
-    // `Supply.Distribute(id, request)`: the request made into the entry's arguments — every refusal under its member at
-    // once — then the entry run with them, checked by what the request was read as.
-    private static void AppendRequestEntry(StringBuilder s, OperatedAggregate aggregate, Operation operation)
+    private static void AppendRequestEntryDocs(StringBuilder s, Operation operation, string parameter)
     {
-        var request = RequestName(aggregate, operation);
-        var parameter = operation.Parameters.Any(static p => string.Equals(p.Name, "request", StringComparison.Ordinal)) ? "__request" : "request";
-        var returns = operation.Factory ? TaskFqn + "<" + aggregate.FullyQualifiedName + ">" : EntryTask(aggregate, operation);
         s.Append("        /// <summary>Runs <c>").Append(operation.Name).Append("(…)</c> with what <paramref name=\"").Append(parameter)
             .AppendLine("\" /> holds: each member made into what the entry takes, every refusal under the member it names.</summary>");
         if (!operation.Factory)
@@ -495,6 +490,16 @@ public sealed partial class OperationGenerator
             ? "        /// <returns>The saved aggregate, once committed.</returns>"
             : "        /// <returns>A task that completes once the operation has committed.</returns>");
         s.Append("        [global::System.CodeDom.Compiler.GeneratedCode(\"").Append(Tool).AppendLine("\", \"1\")]");
+    }
+
+    // `Supply.Distribute(id, request)`: the request made into the entry's arguments — every refusal under its member at
+    // once — then the entry run with them, checked by what the request was read as.
+    private static void AppendRequestEntry(StringBuilder s, OperatedAggregate aggregate, Operation operation)
+    {
+        var request = RequestName(aggregate, operation);
+        var parameter = operation.Parameters.Any(static p => string.Equals(p.Name, "request", StringComparison.Ordinal)) ? "__request" : "request";
+        var returns = operation.Factory ? TaskFqn + "<" + aggregate.FullyQualifiedName + ">" : EntryTask(aggregate, operation);
+        AppendRequestEntryDocs(s, operation, parameter);
         var modelled = IsModelEntry(operation);
         s.Append(modelled ? "        internal static async " : "        public static async ").Append(returns).Append(' ')
             .Append(modelled ? RequestedName(operation) : operation.Name).Append('(');

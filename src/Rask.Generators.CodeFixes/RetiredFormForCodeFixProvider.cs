@@ -166,16 +166,16 @@ public sealed class RetiredFormForCodeFixProvider : CodeFixProvider
                 if (Kept.Contains(name))
                 {
                     // The kit's form asks before it is left with nothing said.
-                    if (name != "ConfirmLeave" || given.Count > 0)
+                    if (!string.Equals(name, "ConfirmLeave", StringComparison.Ordinal) || given.Count > 0)
                     {
                         steps.Add("." + name + step.ArgumentList);
                     }
                 }
-                else if (name == "Saved" && given.Count == 1)
+                else if (string.Equals(name, "Saved", StringComparison.Ordinal) && given.Count == 1)
                 {
                     after.Add("Toast.Success(" + given[0].Expression + ");");
                 }
-                else if (name == "OnSaved" && given.Count == 1 && Ran(given[0].Expression) is { } ran)
+                else if (string.Equals(name, "OnSaved", StringComparison.Ordinal) && given.Count == 1 && Ran(given[0].Expression) is { } ran)
                 {
                     after.Insert(0, ran);
                 }

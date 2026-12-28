@@ -537,7 +537,7 @@ public sealed partial class OperationGenerator
             s.Append(indent).AppendLine("[global::System.Diagnostics.CodeAnalysis.AllowNull]");
         }
 
-        var told = flag is null ? "" : " " + flag + " = " + Said(field) + ";";
+        var told = flag is null ? "" : " " + flag + " = " + TellsOf(field) + ";";
         s.Append(indent).Append("public ").Append(field.PropertyType).Append(' ').Append(field.Property)
             .Append(flag is null && !grouped ? " { get; set; }" : " { get; set { field = " + given + ";" + told + " } }");
         if (field.Default is { } start)
@@ -562,7 +562,7 @@ public sealed partial class OperationGenerator
     }
 
     // Whether a value set says anything: a secret typed and taken out again says nothing, as one never typed does.
-    private static string Said(FormField field) => field.Secret ? "!string.IsNullOrWhiteSpace(value)" : "true";
+    private static string TellsOf(FormField field) => field.Secret ? "!string.IsNullOrWhiteSpace(value)" : "true";
 
     private static string Outs(Operation operation) =>
         string.Concat(operation.Parameters.Select(static p => ", out var " + Argument(p)));
