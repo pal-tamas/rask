@@ -63,7 +63,7 @@ public abstract partial class Component
         // after warmup.
         Live.AlivePrev ??= new HashSet<Component>(ReferenceEqualityComparer.Instance);
         Live.AliveNow ??= new HashSet<Component>(ReferenceEqualityComparer.Instance);
-        Live.ParentMap ??= new Dictionary<Component, Component>(ReferenceEqualityComparer.Instance);
+        var before = Live.ParentMap ??= new Dictionary<Component, Component>(ReferenceEqualityComparer.Instance);
         Live.AlivePrev.Clear();
         Live.AliveNow.Clear();
 
@@ -73,10 +73,10 @@ public abstract partial class Component
         // of descendants in a torn-down subtree. From here to the end of the walk the child maps are being
         // rewritten, and a handler still running on another thread that asks where its component stands reads
         // this map (MapParents): the page as its reader has it.
-        lock (Live.ParentMap)
+        lock (before)
         {
-            Live.ParentMap.Clear();
-            CollectAliveWithParents(this, Live.AlivePrev, Live.ParentMap);
+            before.Clear();
+            CollectAliveWithParents(this, Live.AlivePrev, before);
             Live.IsWalked = true;
         }
 
@@ -86,7 +86,7 @@ public abstract partial class Component
         }
         finally
         {
-            lock (Live.ParentMap)
+            lock (before)
             {
                 Live.IsWalked = false;
             }
