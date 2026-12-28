@@ -202,6 +202,38 @@ public partial class OperationFormStaleTests
     }
 
     [Fact]
+    public async Task What_the_form_starts_a_field_it_cannot_read_with_is_told_over_a_row_that_moved_on_and_saved_by_the_second_press()
+    {
+        var store = new Store("Trailer 7");
+        using var toasts = Toast.Fake();
+        var page = Rendered.Render(new Host(store) { Start = static m => m.Pin = "1234" });
+        store.Version++;
+
+        await page.On("form").Submit();
+        var saves = store.Saves;
+        await page.On("form").Submit();
+
+        Assert.Equal((0, 1), (saves, store.Saves));
+        toasts.Shown(Changed).Once();
+    }
+
+    [Fact]
+    public async Task What_the_form_starts_a_field_with_hides_no_save_somebody_else_made_of_it()
+    {
+        var store = new Store("Trailer 7");
+        using var toasts = Toast.Fake();
+        var page = Rendered.Render(new Host(store) { Start = static m => m.Name = "Mine" });
+        store.SaveElsewhere("Theirs");
+
+        await page.On("form").Submit();
+        var stored = store.Name;
+        await page.On("form").Submit();
+
+        Assert.Equal(("Theirs", "Mine"), (stored, store.Name));
+        toasts.Shown(Changed).Once();
+    }
+
+    [Fact]
     public async Task A_value_with_no_equality_of_its_own_counts_as_changed()
     {
         var store = new Store("Trailer 7") { Photo = [1, 2, 3] };

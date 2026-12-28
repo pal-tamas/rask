@@ -183,6 +183,22 @@ public sealed class RequestSavedElsewhereTests : IDisposable
     }
 
     [Fact]
+    public async Task What_the_page_sets_on_a_request_it_read_hides_no_save_somebody_else_made_of_it()
+    {
+        await using var database = await StartDatabaseAsync();
+        using var signedIn = Current.UsePrincipal(Quartermaster());
+        var id = await MadeGalleon();
+        var page = ShownPage.Showing();
+        var request = await Galleon.UpdateRequest.Of(id, Token);
+        request.Name = "Mine";
+        await Galleon.Update(id, "Theirs", Token);
+
+        await Assert.ThrowsAsync<Stale>(() => OnPage(page, () => Galleon.Update(id, request, Token)));
+
+        Assert.Equal("Theirs", (await database.Load<Galleon>(id, Token))!.Name);
+    }
+
+    [Fact]
     public async Task A_galleon_deleted_meanwhile_is_said_to_be_at_every_press()
     {
         await using var database = await StartDatabaseAsync();
