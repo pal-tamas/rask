@@ -36,7 +36,11 @@ namespace Rask.Core.Live;
 ///     </para>
 /// </remarks>
 /// <param name="clock">The session's clock.</param>
-internal sealed class RenderPace(TimeProvider clock)
+/// <param name="services">
+///     The session's services, whose host's log a report goes to; null for the process's. A hook that comes back asks from
+///     a flow with none of its own (LifecycleSyncContext), and what it reported there reached no host's log.
+/// </param>
+internal sealed class RenderPace(TimeProvider clock, IServiceProvider? services = null)
 {
     /// <summary>How many renders in a row may each be asked for during the one before, at full speed.</summary>
     internal const int Streak = 10;
@@ -242,10 +246,11 @@ internal sealed class RenderPace(TimeProvider clock)
 
     private bool Lately(long at) => at != 0 && clock.GetElapsedTime(at) <= Within;
 
-    private static void Say(string? report)
+    private void Say(string? report)
     {
         if (report is not null)
         {
+            using var host = Ambient.Enter(services ?? Ambient.Services);
             RaskDiagnostics.Report(RaskLogLevel.Warning, "Rask.Live", report);
         }
     }

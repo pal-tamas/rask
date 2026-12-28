@@ -269,6 +269,9 @@ public sealed class FollowedSourceRenderTests
                 configureServices: services => services.AddSingleton(board).AddSingleton(clock ?? TimeProvider.System),
                 configureServer: configure,
                 diffMode: LiveDiffMode.DisabledFull);
+
+            // And the host's own log: what a hook reports as it comes back carries no flow, and is the host's all the same.
+            Assert.True(RaskDiagnostics.UseForHost(host.Services, heard.Enqueue));
             var html = await host.Http.GetStringAsync("/board/list");
             var sessionId = MarkupAssert.SessionId(html);
             var ws = await host.WebSockets.ConnectAsync(host.WebSocketUri, CancellationToken.None);

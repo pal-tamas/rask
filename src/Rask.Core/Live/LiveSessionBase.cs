@@ -184,7 +184,7 @@ internal abstract class LiveSessionBase : IRenderHandle, ILiveJsHost, ILiveEvent
         // render it is asked for is made for this, never for the flow that asked (SpawnedWork.StartFor).
         _who = SpawnedWork.Who?.Invoke();
         _clock = services.GetService<TimeProvider>() ?? TimeProvider.System;
-        _pace = new RenderPace(_clock);
+        _pace = new RenderPace(_clock, services);
 
         // Only when an app actually configured cultures — otherwise this costs nothing and the whole
         // subsystem stays inert (see RaskCulture.IsEnabled).
