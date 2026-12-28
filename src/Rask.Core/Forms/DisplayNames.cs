@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.ComponentModel.DataAnnotations;
 using System.Linq.Expressions;
 using System.Reflection;
+using System.Text;
 
 namespace Rask.Core.Forms;
 
@@ -35,6 +36,25 @@ internal static class DisplayNames
     ///     reader's language already, and not a literal an app's own resources may translate.
     /// </summary>
     internal static bool FromResources(MemberInfo member) => _declared.GetOrAdd(member, Read)?.ResourceType is not null;
+
+    /// <summary>VehicleCategory → "Vehicle category": a word at every capital that starts one, for a name nobody gave.</summary>
+    internal static string Words(string name)
+    {
+        var words = new StringBuilder(name.Length + 4);
+        for (var i = 0; i < name.Length; i++)
+        {
+            var letter = name[i];
+            if (i > 0 && char.IsUpper(letter) && (char.IsLower(name[i - 1]) || (i + 1 < name.Length && char.IsLower(name[i + 1]))))
+            {
+                words.Append(' ').Append(char.ToLowerInvariant(letter));
+                continue;
+            }
+
+            words.Append(letter);
+        }
+
+        return words.ToString();
+    }
 
     private static DisplayAttribute? Declared(LambdaExpression? bound) =>
         Unwrapped(bound?.Body) is MemberExpression { Member: PropertyInfo or FieldInfo } member

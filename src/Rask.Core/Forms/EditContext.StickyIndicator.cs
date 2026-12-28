@@ -14,7 +14,8 @@ public sealed partial class EditContext
     private void ArmStickyDismissal(FieldIdentifier field, FieldState state)
     {
         var sticky = ValidatingStickyMs;
-        if (sticky <= 0)
+        // A field forgotten while its check ran (its row was removed) has no indicator to take down.
+        if (sticky <= 0 || !ReferenceEquals(_states.GetValueOrDefault(field), state))
         {
             state.StickyUntil = null;
             return;

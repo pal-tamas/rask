@@ -21,6 +21,8 @@ public sealed partial class EditContext
         }
 #pragma warning restore S6966
 
+        // A row removed since the last render, in the same batch as this submit, is asked nothing.
+        ForgetRemoved();
         ClearAllMessages();
         SayUnread();
 

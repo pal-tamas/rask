@@ -48,11 +48,14 @@ function field(id: string, invalid = false): Field {
 }
 
 const fields: Field[] = [];
+// What the form says of a refusal no field of it can show (UnsaidRefusal), when it does.
+let said: Field | null = null;
 const form = {
     isConnected: true,
     attributes: new Map<string, string>(),
     getAttribute(name: string) { return form.attributes.get(name) ?? null; },
     setAttribute(name: string, value: string) { form.attributes.set(name, value); },
+    querySelector: (selector: string) => selector === "[data-rask-form-refused]" ? said : null,
     querySelectorAll: (selector: string) => selector === "[aria-invalid=\"true\"]" ? fields.filter(f => f.invalid) : [],
 };
 
@@ -135,6 +138,13 @@ page(lost);
 const nothing = await submit(true);
 const noneFirst = firstInvalid(form as never);
 
+// ---- …but what the form says of it is brought into view ----
+said = field("said");
+page(lost);
+await submit(true);
+const saidShown = said.scrolled;
+said = null;
+
 // ---- A form that went away with its page ----
 page(name, email);
 const watch = watchSubmit(form as never);
@@ -143,4 +153,4 @@ form.isConnected = false;
 const gone = {took: focusFirstInvalid(watch), focus: (doc.activeElement as {id: string}).id};
 form.isConnected = true;
 
-report({refused, notRefused, reduced, movedOn, fromBody, passedOver, tabShown, wrapped, nothing, noneFirst, gone});
+report({refused, notRefused, reduced, movedOn, fromBody, passedOver, tabShown, wrapped, nothing, noneFirst, saidShown, gone});

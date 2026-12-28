@@ -1,3 +1,4 @@
+#pragma warning disable RASK014 // test-defined Component subclasses have no generated factories
 using Microsoft.EntityFrameworkCore;
 using Rask.Core.Forms;
 using Rask.Wire;
@@ -51,6 +52,47 @@ public sealed class OperationFormEntryTests : IDisposable
 
         Assert.Contains("Trucks[0].Load", Fields(failures));
         Assert.Contains("Trucks[1].Load", Fields(failures));
+    }
+
+    // TA, 2026-12-28: a row added and deleted again kept its "required", and no save went through, with nothing to read.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_row_added_to_a_form_and_removed_again_does_not_refuse_its_save(bool overTheOperation)
+    {
+        await using var database = await StartDatabaseAsync();
+        var convoy = await StoredAsync(new ConvoyTruckSpec(null, "AAA-111", ConvoyLoad.Create(10)));
+        var page = Rask.Testing.Rendered.Render(new LineForm(convoy.Id, overTheOperation));
+        await page.Settled();
+        await page.Click("Add");
+        await page.On("form").Submit("""{"form":{}}""");
+        var refused = page.Html;
+        await page.Click("Remove 1");
+        await page.On("#load-0").Change("12");
+
+        await page.On("form").Submit("""{"form":{}}""");
+
+        Assert.Contains(Rules.Required, refused, StringComparison.Ordinal);
+        Assert.Equal([12m], (await database.Load<Convoy>(convoy.Id, Token))!.Trucks.Select(static t => t.Load));
+    }
+
+    // The convoy's trucks as rows to add and remove, over the operation (Form.For) or over its request.
+    private sealed class LineForm(Guid id, bool overTheOperation) : Rask.Core.Component
+    {
+        private Rask.Core.Query<Convoy.LineRequest> Request => Query(() => Convoy.LineRequest.Of(id));
+
+        protected override Rask.Core.Component? Render() =>
+            overTheOperation
+                ? Form.For(Convoy.Line, id)[f => [
+                    Div[f.Trucks.Select((t, at) => Div.Key(t)[
+                        Input.Bind(() => t.Plate), Input.Bind(() => t.Load).Id($"load-{at}"),
+                        Button.Type(Rask.Core.ButtonType.Button).OnClick(() => f.Trucks.Remove(t))[$"Remove {at}"]])],
+                    Button.Type(Rask.Core.ButtonType.Button).OnClick(() => f.Trucks.Add(new()))["Add"]]]
+                : Form.Model(Request).OnSubmit(r => Convoy.Line(id, r))[r => [
+                    Div[r.Trucks.Select((t, at) => Div.Key(t)[
+                        Input.Bind(() => t.Plate), Input.Bind(() => t.Load).Id($"load-{at}"),
+                        Button.Type(Rask.Core.ButtonType.Button).OnClick(() => r.Trucks.Remove(t))[$"Remove {at}"]])],
+                    Button.Type(Rask.Core.ButtonType.Button).OnClick(() => r.Trucks.Add(new()))["Add"]]];
     }
 
     [Fact]

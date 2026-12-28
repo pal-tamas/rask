@@ -96,6 +96,7 @@ public sealed partial class EditContext
 
     private void NoteFormMessagesRead()
     {
+        NoteAllReadIn();
         if (!_showsFormMessages && LiveRenderContext.CurrentSync is not null)
         {
             _showsFormMessages = true;
@@ -104,9 +105,11 @@ public sealed partial class EditContext
 
     private void NoteMessagesRead(FieldIdentifier field)
     {
-        if (!_showsFormMessages && field.FieldName.Length == 0 && ReferenceEquals(field.Model, Model))
+        NoteReadIn(field);
+        if (!_showsFormMessages && field.FieldName.Length == 0 && ReferenceEquals(field.Model, Model)
+            && LiveRenderContext.CurrentSync is not null)
         {
-            NoteFormMessagesRead();
+            _showsFormMessages = true;
         }
     }
 

@@ -43,7 +43,9 @@ internal static class RaskDocument
             appStylesheetVersion: appStylesheetVersion,
             // The built-in 404 and 403, inside the app's frame: the kit's callouts with the kit on, Rask's own without it.
             notFound: kit ? () => Ui.NotFound : null,
-            forbidden: kit ? () => Ui.Forbidden : null);
+            forbidden: kit ? () => Ui.Forbidden : null,
+            // What a form refuses and none of its parts says, in the callout a refusal stands in.
+            formRefused: kit ? static messages => Ui.Callout.Danger.Class("mt-6")[messages.Select(static message => Ui.CalloutText.Key(message)[message])] : null);
 
     private static string? Metadata(Assembly app, string key) =>
         app.GetCustomAttributes<AssemblyMetadataAttribute>()

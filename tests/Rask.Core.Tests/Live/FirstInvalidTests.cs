@@ -109,6 +109,16 @@ public sealed class FirstInvalidTests
     }
 
     [Fact]
+    public void A_refusal_no_field_can_show_is_brought_into_view_where_the_form_says_it()
+    {
+        var root = Run();
+
+        var said = root.GetProperty("saidShown");
+
+        Assert.Equal("center", said.GetProperty("block").GetString());
+    }
+
+    [Fact]
     public void A_form_that_went_away_with_its_page_focuses_nothing()
     {
         var root = Run();

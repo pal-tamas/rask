@@ -528,6 +528,10 @@ internal static class HtmlSerializer
             using (el.EnterChildrenScopeInternal())
             {
                 SerializeElementChildren(el, opaque, live, html);
+                if (el.AfterChildrenInternal is { } last)
+                {
+                    Serialize(last, html);
+                }
             }
         }
         finally

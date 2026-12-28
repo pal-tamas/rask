@@ -166,7 +166,7 @@ public sealed partial class HTMLFormElement<[DynamicallyAccessedMembers(Dynamica
 
     private static void RegisterSubGraph(LiveRenderContext live, EditContext ctx, object root)
     {
-        foreach (var node in ModelGraphWalker.Walk(root).Where(node => !ReferenceEquals(node, root)))
+        foreach (var node in ctx.Reached().Where(node => !ReferenceEquals(node, root)))
         {
             live.RegisterEditContextForKey(node, ctx);
         }
@@ -220,6 +220,10 @@ public sealed partial class HTMLFormElement<[DynamicallyAccessedMembers(Dynamica
         var built = factory(new FormSubmit(_submitting, _submitError));
         return built is IReadOnlyCollection<Component?> ? built : built.ToArray();
     }
+
+    // Last, so every part before it has drawn what it says: a form that has refused no submit has none.
+    private protected override Component? AfterChildren =>
+        EditContextScope.Current is { Refusals: > 0 } ? new UnsaidRefusal { Key = UnsaidRefusal.Name } : null;
 
     protected override IDisposable? EnterChildrenScope()
     {

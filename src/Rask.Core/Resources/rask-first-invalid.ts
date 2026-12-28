@@ -12,12 +12,17 @@
 // that is not shown is passed over — `Ui.FormTabs` opens the tab holding the first one, and that tab is shown by
 // rask-tabs.ts's observer after the render, so the field is looked for in the next task, not in this one.
 //
+// NONE CAN TAKE IT. One inside a closed `<details>` is shown by opening it. With none on the page at all, what the
+// form says itself (`data-rask-form-refused`, UnsaidRefusal.cs) is brought into view: a refusal is always seen.
+//
 // THE READER'S FOCUS. Moved elsewhere while the submit was in flight — into another field, a menu — it stays.
 // Only a focus still where the press left it, or lost to the page while the form was held, is moved.
 
 import {unasked} from "./rask-owned.js";
 
 const REFUSED = "data-rask-refused";
+const SAID = "[data-rask-form-refused]";
+const CLOSED = "details:not([open])";
 const INVALID = "[aria-invalid=\"true\"]";
 const FOCUSABLE = "input:not([type=hidden]),select,textarea,button,a[href],[tabindex],[contenteditable]";
 
@@ -54,6 +59,18 @@ export function firstInvalid(form: Element): HTMLElement | null {
     return null;
 }
 
+/** Opens every closed `<details>` around `el`. What is in one may still have a box, and takes no focus. */
+function reveal(el: Element): void {
+    for (let at = el.closest(CLOSED); at; at = at.closest(CLOSED)) at.setAttribute("open", "");
+}
+
+/** The first field marked invalid once the closed sections around it are open, when it can take focus then. */
+function opened(form: Element): HTMLElement | null {
+    const inside = form.querySelector(CLOSED + " " + INVALID);
+    if (inside) reveal(inside);
+    return inside && firstInvalid(form);
+}
+
 function movedOn(watch: SubmitWatch): boolean {
     const now = document.activeElement;
     return !!now && now !== document.body && now !== document.documentElement && now !== watch.focused;
@@ -67,8 +84,12 @@ function reducedMotion(): boolean {
 export function focusFirstInvalid(watch: SubmitWatch): boolean {
     const form = watch.form;
     if (!form.isConnected || form.getAttribute(REFUSED) === watch.refused || movedOn(watch)) return false;
-    const target = firstInvalid(form);
-    if (!target) return false;
+    const target = firstInvalid(form) || opened(form);
+    if (!target) {
+        form.querySelector(SAID)?.scrollIntoView({block: "center", behavior: reducedMotion() ? "auto" : "smooth"});
+        return false;
+    }
+    reveal(target);
     // The runtime's own doing, not the reader's (rask-owned.ts): the focus it raises is no action to send ahead of.
     unasked(function () { target.focus({preventScroll: true}); });
     target.scrollIntoView({block: "center", behavior: reducedMotion() ? "auto" : "smooth"});

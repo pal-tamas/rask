@@ -2,7 +2,6 @@ using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
 using System.Globalization;
 using System.Reflection;
-using System.Text;
 
 namespace Rask.Data;
 
@@ -37,23 +36,7 @@ internal static class DisplayNames
         member.GetCustomAttribute<DisplayAttribute>(inherit: true)?.GetName() is { Length: > 0 } label ? label : null;
 
     /// <summary>VehicleCategory → "Vehicle category": a word at every capital that starts one.</summary>
-    internal static string Words(string name)
-    {
-        var words = new StringBuilder(name.Length + 4);
-        for (var i = 0; i < name.Length; i++)
-        {
-            var letter = name[i];
-            if (i > 0 && char.IsUpper(letter) && (char.IsLower(name[i - 1]) || (i + 1 < name.Length && char.IsLower(name[i + 1]))))
-            {
-                words.Append(' ').Append(char.ToLowerInvariant(letter));
-                continue;
-            }
-
-            words.Append(letter);
-        }
-
-        return words.ToString();
-    }
+    internal static string Words(string name) => Rask.Core.Forms.DisplayNames.Words(name);
 
     /// <summary>"Jármű" → "jármű", "VIN" and "VIN number" kept: a name read inside a sentence.</summary>
     internal static string Lowered(string name) =>

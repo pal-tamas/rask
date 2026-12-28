@@ -448,6 +448,11 @@ public abstract partial class Component : RaskMarkup
     internal IEnumerable<Component?> RenderChildrenInternal() => RenderChildren();
     internal IDisposable? EnterChildrenScopeInternal() => EnterChildrenScope();
 
+    /// <summary>What an element draws after the children it was given, within their scope; null for nothing.</summary>
+    private protected virtual Component? AfterChildren => null;
+
+    internal Component? AfterChildrenInternal => AfterChildren;
+
     // Default: no HTML attributes. HTML element subclasses derive from Element, which
     // overrides this to emit id/class/style/data-*. Tag-specific overrides chain via
     // `base.WriteAttributes(sb)` so the universal attrs lead and tag-specific attrs follow.

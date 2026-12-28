@@ -1191,6 +1191,17 @@ them until tagged releases begin.
   `ConfirmLeaveLeave` read "Elveti a módosításokat?", "Mégse" and "Elvetés" now.
 
 ### Fixed
+- **`Form.Model(m).ConfirmLeave()` asks on a live page** (Rask.Core; TA, 2026-12-28). Given no words the question was set past the
+  chain, so a live render took it for one left over and dropped it: the form asked nothing, and what was typed was lost.
+  `.ConfirmLeave("…")` always asked. A form over a query and `Form.For` take `.ConfirmLeave()` too, and `Ui.Form` asks unless told
+  not to. All of them ask in the reader's language.
+- **A row deleted from a form no longer refuses its save, and no save is refused without a word** (Rask.Core; TA, 2026-12-28). A
+  row added and deleted again kept the rules of its fields: every submit asked them, they said "required" of a row nobody could
+  see, and nothing on the page said so. What the fields of an object the model no longer holds were asked, said and waited for goes
+  with it, in `Form.Model(m)`, a form over a query and `Form.For` alike. A field that is only not drawn is asked still, and what no
+  part of the form says, the form says itself, by the field's name, at its end
+  ([the rule](docs/forms-validation.md#a-removed-row-and-a-field-the-page-does-not-show)). A refused submit opens a closed
+  `<details>` around the field it takes the reader to.
 - **A record that is gone is said in the reader's words, its key only in the log** (Rask.Data, Rask.Ui, Rask.Core).
   - `Find(id)`'s `NotFound` named the aggregate by its class and its key: "Nincs ilyen company: 7f3a….". It says the class's
     `[DisplayName]`, "Nincs ilyen cég.", and the key stands in its `Message` alone, which the log writes.

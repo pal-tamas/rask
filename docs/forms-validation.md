@@ -633,6 +633,22 @@ into a query (`IQueryable`, a `DbSet`), a delegate, a stream, a task or reflecti
   (`Action<object, string>`) cannot be asked, and is not detected: give a form its own model rather than an entity
   that loads that way.
 
+### A removed row, and a field the page does not show
+
+**A row taken out of the model takes its fields with it.** `driver.Permits.Remove(permit)`: the rules its fields were bound with
+are not asked again, and what they said, could not read or were still checking is dropped, for the rows inside it too. The
+model decides, not the page: a row put in another place is still asked.
+
+**A field that is only not drawn is asked like any other**, on a tab that is not shown, past a virtual list's window or behind an
+`if`, because its value is saved like any other. What it refuses is on the page all the same. A message no part of the form
+draws, no `Validation.Message`, `Ui.Error` or `Validation.Summary`, is said by the form itself, at its end, with the
+field's name: `Name: This field is required.`; with the kit on, in a `Ui.Callout.Danger`. It goes as soon as something draws the
+message or the field is corrected. So a submit is never refused without a word.
+
+In the browser a refused submit takes focus to the first field marked invalid, opening a closed `<details>` around it; with no
+such field on the page, what the form says itself is scrolled to. A part you hide with CSS of your own is drawn as far as Rask
+can tell: open it yourself, or put the fields in `Ui.FormTabs`, which opens the tab that holds the first one.
+
 ### When the rules run
 
 A field's rules run when its value reaches the model, and a bound field says nothing until the next
