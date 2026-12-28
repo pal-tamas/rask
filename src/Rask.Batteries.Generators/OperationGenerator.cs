@@ -1121,15 +1121,24 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
 
     // `GeneratedOperations.Run<Supply>("Distribute", rule, id!, version, __aggregate => …, cancellationToken)`: the entry's
     // one write, its arguments named as the operation's parameters and its version given as `version`.
-    private static string RunCall(OperatedAggregate aggregate, Operation operation, string version, string? given = null)
+    private static string RunCall(OperatedAggregate aggregate, Operation operation, string version, string? given = null) =>
+        EntryRun(aggregate, operation, "Run", version, given);
+
+    // The same for the entry of a request, checked by what the request was read as rather than by a version alone.
+    private static string RequestRunCall(OperatedAggregate aggregate, Operation operation, string request, string? given = null) =>
+        aggregate.Versioned
+            ? EntryRun(aggregate, operation, "RunRequest", RequestVersion(aggregate, operation, request), given)
+            : EntryRun(aggregate, operation, "Run", "null", given);
+
+    private static string EntryRun(OperatedAggregate aggregate, Operation operation, string run, string version, string? given)
     {
         var arguments = given ?? string.Join(", ", operation.Parameters.Select(static p => p.Name));
         var call = operation.Call.Replace("{0}", operation.Name + "(" + arguments + ")");
         var s = new StringBuilder();
-        s.Append("global::Rask.Data.GeneratedOperations.Run<").Append(RunArguments(aggregate, operation)).Append(">(\"")
+        s.Append("global::Rask.Data.GeneratedOperations.").Append(run).Append('<').Append(RunArguments(aggregate, operation)).Append(">(\"")
             .Append(operation.Name).Append("\", ")
             .Append(RuleReference(aggregate, operation.Rule));
-        var longRun = AppendRunOptions(s, aggregate, operation);
+        var longRun = AppendRunOptions(s, aggregate, operation, always: !string.Equals(run, "Run", StringComparison.Ordinal));
         s.Append(", id!, ").Append(version).Append(", ").Append(Self).Append(" => ").Append(call)
             .Append(longRun ? GivenArgument(operation) : "").Append(", cancellationToken)");
         return s.ToString();
@@ -1176,9 +1185,9 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
 
     // `, manyAggregates, forUpdate`: the long Run overload, for an operation that says either — or is handed ids, which only it takes.
     // True when it wrote them, so the ids (or null) follow the method.
-    private static bool AppendRunOptions(StringBuilder s, OperatedAggregate aggregate, Operation operation)
+    private static bool AppendRunOptions(StringBuilder s, OperatedAggregate aggregate, Operation operation, bool always = false)
     {
-        if (operation.ManyAggregates is null && operation.ForUpdate is null && GivenIdsOf(operation) is null)
+        if (!always && operation.ManyAggregates is null && operation.ForUpdate is null && GivenIdsOf(operation) is null)
         {
             return false;
         }

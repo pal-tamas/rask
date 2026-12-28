@@ -143,7 +143,7 @@ public sealed class ShownWritesTests : IDisposable
     private Task<TestDatabase> StartDatabaseAsync() => TestDatabase.Start(o => o.UseSqlite(_sqlite.ConnectionString));
 
     /// <summary>What a page showed of the galleons, by id, and what it was told.</summary>
-    private sealed class ShownPage : IPageVersions
+    internal sealed class ShownPage : IPageVersions
     {
         private static readonly AsyncLocal<ShownPage?> InFlow = new();
         private static readonly Lock Gate = new();

@@ -24,6 +24,7 @@ public sealed partial class EditContext
         (_unread ??= [])[field] = said;
         var state = GetOrCreate(field);
         state.Modified = true;
+        Edits++;
         state.Touched = true;
         ClearMessages(field);
         AddValidationMessage(field, said);

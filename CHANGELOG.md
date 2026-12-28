@@ -1141,6 +1141,25 @@ them until tagged releases begin.
   `ConfirmLeaveLeave` read "Elveti a módosításokat?", "Mégse" and "Elvetés" now.
 
 ### Fixed
+- **A form over an entry's request is no longer stuck once its record was saved elsewhere** (Rask.Core, Rask.Data,
+  Rask.Batteries.Generators; 2026-12-28, found in Eszaf). `Ui.Form.Model(query).OnSubmit(r => Company.Update(Id, r))` was refused
+  over any save made since the request was read, whatever it changed, and at every later press too, until the page was opened
+  again. A request read with `Of(id)` now remembers what it was read as, and the entry it is handed to — `X.Update(id, request)`
+  and any step's `X.Step(id, request)` — compares that with what is stored. Nothing it holds changed: it is saved, and the
+  reader hears nothing. Something did: nothing is saved, what was typed stays, the reader is told once, and the next press is
+  checked against what is stored now. The page's own handler is never run again for it. A row deleted meanwhile says so.
+  `X.Update(id, version, request)`, a `Version` set by hand, a copy and a request off JSON are held to their version as before
+  ([docs](docs/forms.md#a-request-whose-record-was-saved-meanwhile)). `X.Update(id, version, request)` no longer writes that
+  version into the caller's request. Nothing to change in an app; rebuild it, as the change is in what its entries generate.
+- **What somebody else saves is never written over what a reader is typing** (Rask.Core; 2026-12-28, found in Eszaf). A field
+  says what was typed with the next action, so while somebody typed, `Form.Model(query)` and `Ui.Form.Model(query)` took the
+  form for untouched: another person's save replaced the text in front of the reader, or, with the cursor in the field, moved
+  the form on to the new version and let the next press overwrite that save, with nobody told. The working copy is now the
+  reader's until they save or reload it, and the save is judged against what the form was filled with.
+  **Behaviour change:** a form nobody has touched no longer refreshes by itself when somebody else changes what it holds; it
+  says "Someone changed this meanwhile." with a **Reload**. A save of anything the form does not hold draws nothing.
+- **A form over a query no longer says "Someone changed this meanwhile." of its own save** (Rask.Core; 2026-12-28, found in
+  Eszaf). A page that stayed open after a save drew the notice as soon as its query had read the save again.
 - **A generated form is no longer stuck once its record was saved elsewhere** (Rask.Core, Rask.Data,
   Rask.Batteries.Generators; 2026-12-28, found in TA). `Form.For(X.Update, id)` and the generated editor kept the version they
   were opened at, so after one "Someone else changed this" every later press was refused too: the reader had to close, discard

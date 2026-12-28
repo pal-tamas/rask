@@ -3294,7 +3294,8 @@ public sealed partial class SupplyList : Component
 it, a member per parameter, and an overload that takes it: `Company.CreateRequest` → `Company.Create(request)`,
 `Company.UpdateRequest` → `Company.Update(id, request)`, `Supply.DistributeRequest` → `Supply.Distribute(id, request)`.
 `await Company.UpdateRequest.Of(id)` reads one off the stored record — each member from the property of its name, the
-rest left empty, the version along — and the entry refuses it exactly as it refuses its parameters, each refusal under
+rest left empty, the version along, so a save made since of anything it holds is
+[refused](forms.md#a-request-whose-record-was-saved-meanwhile) — and the entry refuses it exactly as it refuses its parameters, each refusal under
 the member it names. A required number or id is a plain member held empty until set, and refused as required while
 it is. That is what `Ui.Form.Model(…)` binds ([an entry's request and `Ui.Form.Model`](forms.md#an-entrys-request-and-uiformmodel)); the
 `Form.For` below is the older way.

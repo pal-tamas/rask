@@ -57,7 +57,7 @@ public class RequestGeneratorTests
         Assert.Contains("public sealed partial class ArmRequest : global::Rask.Core.Forms.IUnsetMembers", forms, StringComparison.Ordinal);
         Assert.Contains("public static async global::System.Threading.Tasks.Task<global::Shop.Galleon> Create(global::Shop.Galleon.CreateRequest request, global::System.Threading.CancellationToken cancellationToken = default)", forms, StringComparison.Ordinal);
         Assert.Contains("public static async global::System.Threading.Tasks.Task Update(global::System.Guid id, global::Shop.Galleon.UpdateRequest request, global::System.Threading.CancellationToken cancellationToken = default)", forms, StringComparison.Ordinal);
-        Assert.Contains("id!, request.Version, __aggregate => { __aggregate.Update(name, guns, tonnage);", forms, StringComparison.Ordinal);
+        Assert.Contains("RunRequest<global::Shop.Galleon>(\"Update\", null, null, null, id!, new global::Rask.Data.GeneratedRequest<global::Shop.Galleon>(request, request.Version, __stored => UpdateFilled(id, __stored)), __aggregate => { __aggregate.Update(name, guns, tonnage);", forms, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -83,8 +83,23 @@ public class RequestGeneratorTests
         var forms = run.GeneratedSource("Shop.Galleon.OperationForms");
 
         Assert.Contains("new global::Shop.Galleon.UpdateRequest() { __Read = true, __Id = id, Version = aggregate.Version, Name = aggregate.Name, __Guns = aggregate.Guns, Tonnage = aggregate.Tonnage }", forms, StringComparison.Ordinal);
+        Assert.Contains("global::Rask.Data.GeneratedRequests.Read(id!, UpdateFilled(id, aggregate))", forms, StringComparison.Ordinal);
         Assert.Contains("throw global::Rask.Data.GeneratedOperations.Missing<global::Shop.Galleon>(id!);", forms, StringComparison.Ordinal);
         Assert.Contains("RegisterRequiredFields(typeof(global::Shop.Galleon.UpdateRequest), UpdateRequired);", forms, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_request_that_is_read_tells_every_value_it_holds_a_number_as_it_is_held_and_a_creates_tells_none()
+    {
+        var run = RunWithForms(Galleon);
+
+        var forms = run.GeneratedSource("Shop.Galleon.OperationForms");
+
+        Assert.Contains("public sealed partial class UpdateRequest : global::Rask.Core.Forms.IUnsetMembers, global::Rask.Core.Forms.IStoredFields", forms, StringComparison.Ordinal);
+        Assert.Contains("shown.Add(this.Name);", forms, StringComparison.Ordinal);
+        Assert.Contains("shown.Add(this.__Guns);", forms, StringComparison.Ordinal);
+        Assert.Contains("shown.Add(this.Tonnage);", forms, StringComparison.Ordinal);
+        Assert.DoesNotContain("class CreateRequest : global::Rask.Core.Forms.IUnsetMembers, ", forms, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -95,7 +110,7 @@ public class RequestGeneratorTests
         var forms = run.GeneratedSource("Shop.Galleon.OperationForms");
 
         Assert.Contains("RegisterStoreRules(typeof(global::Shop.Galleon.UpdateRequest), static _ => new UpdateRequestRules());", forms, StringComparison.Ordinal);
-        Assert.Contains("return await global::Shop.Galleon.DryRunUpdate(input.__Id, input.Version.GetValueOrDefault(), ", forms, StringComparison.Ordinal);
+        Assert.Contains("return await global::Shop.Galleon.DryRunUpdate(input.__Id, default(global::Rask.Values.RowVersion?), ", forms, StringComparison.Ordinal);
         Assert.Contains("await global::Rask.Core.Forms.RequestRules.Check(request, cancellationToken)", forms, StringComparison.Ordinal);
     }
 
@@ -160,6 +175,9 @@ public class RequestGeneratorTests
         Assert.Contains("public sealed class PartsRow : global::Rask.Core.Forms.IUnsetMembers", forms, StringComparison.Ordinal);
         Assert.Contains("public int Crates { get => __Crates ?? default; set => __Crates = value; }", forms, StringComparison.Ordinal);
         Assert.Contains("new global::Shop.Cargo.LoadRequest.PartsRow { Id = __PartsChild.Id, Tonnes = __PartsChild.Tonnes, __Crates = __PartsChild.Crates }", forms, StringComparison.Ordinal);
+        Assert.Contains("shown.Add(this.Parts?.Count);", forms, StringComparison.Ordinal);
+        Assert.Contains("foreach (var __row in (this.Parts ?? []))", forms, StringComparison.Ordinal);
+        Assert.Contains("shown.Add(__row?.__Crates);", forms, StringComparison.Ordinal);
         Assert.Contains("RegisterFieldShapes(typeof(global::Shop.Cargo.LoadRequest.PartsRow), LoadPartsShapeOf);", forms, StringComparison.Ordinal);
     }
 

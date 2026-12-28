@@ -1,6 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using Rask.Core.Globalization;
 using Rask.Core.Live;
+using Rask.Values;
 
 namespace Rask.Core.Forms;
 
@@ -11,10 +12,12 @@ namespace Rask.Core.Forms;
 /// </summary>
 /// <remarks>
 ///     <para>
-///         The query's first answer is the copy. A re-read is taken in silently while the reader has changed nothing in
-///         it; once they have, what they typed is kept and <see cref="ChangedMeanwhile" /> is drawn above the fields,
-///         handed the reload that drops the input for the record as it is stored now. The submit is handed the copy, and
-///         a save made since it was read is still refused as stale when it is submitted anyway.
+///         The query's first answer is the copy, and the reader's until they save it or ask for another: a re-read that
+///         holds something else is never written into it, whatever the reader has done, since what they are typing is in the
+///         browser alone until their next action. <see cref="ChangedMeanwhile" /> is drawn above the fields instead, handed
+///         the reload that takes the record as it is stored now. The form's own save is no change made meanwhile: what it
+///         stored is taken in as the query reads it. The submit is handed the copy; an entry called with a request
+///         (<c>Company.UpdateRequest</c>) compares what the copy was read with to what is stored then.
 ///     </para>
 ///     <para>
 ///         Until the query has answered the form draws <see cref="Loading" />, and a query that failed draws
@@ -35,9 +38,21 @@ public sealed partial class QueryForm<[DynamicallyAccessedMembers(DynamicallyAcc
     private Func<Exception, Component?>? _failed;
     private Func<Action, Component?> _changed = DefaultChanged;
 
-    // The copy the form edits, and the answer of the query it was taken from.
+    // The copy the form edits, the answer of the query looked at last, and the question (whose record) the copy answers.
     private T? _copy;
     private T? _from;
+    private object? _question;
+
+    // What the copy held as it was taken, or as it was last saved: what a re-read is compared with.
+    private StoredFields? _held;
+
+    // What was sent by a submit that ended well and named no save of the request: the query may read it as saved another way.
+    private StoredFields? _sent;
+
+    // The form's own save, until the query has read it again; whether a submit is running; whether a change is drawn.
+    private OwnSave? _own;
+    private bool _submitting;
+    private bool _changedMeanwhile;
 
     internal QueryForm()
     {
@@ -95,7 +110,7 @@ public sealed partial class QueryForm<[DynamicallyAccessedMembers(DynamicallyAcc
     }
 
     /// <summary>
-    ///     What is drawn above the fields once the query read the record afresh while the reader had changed the copy:
+    ///     What is drawn above the fields once the query read the record afresh with something the copy was not read with:
     ///     <c>.ChangedMeanwhile(reload =&gt; Div[…, Button.OnClick(reload)["Reload"]])</c>. By default a status line saying
     ///     "Someone changed this meanwhile." with a "Reload" button.
     /// </summary>
@@ -141,26 +156,19 @@ public sealed partial class QueryForm<[DynamicallyAccessedMembers(DynamicallyAcc
     /// <inheritdoc />
     protected override Component? Render()
     {
-        if (_query?.Data is not { } read)
+        if (_query is not { Data: { } read } query)
         {
+            _copy = null;
             return _query is { IsError: true, Error: { } error } && _failed is { } failed ? failed(error) : _loading;
         }
 
-        var changed = false;
-        if (_copy is null || (!ReferenceEquals(read, _from) && !Edited(_copy)))
-        {
-            (_copy, _from) = (read, read);
-        }
-        else if (!ReferenceEquals(read, _from))
-        {
-            changed = true;
-        }
-
-        var copy = _copy;
+        var copy = Copied(query, read);
+        var changed = _changedMeanwhile;
         var form = Form.Model(copy);
-        if (_submit is { } submit)
+        if (AutoCallback.Wrap(_submit) is { } submit)
         {
-            form = form.OnSubmit(submit);
+            var fields = LiveRenderContext.CurrentSync?.GetOrCreateEditContext(copy);
+            form = form.OnSubmit(r => Submitted(submit, r, fields));
         }
 
         if (_confirmLeave is not null)
@@ -172,16 +180,110 @@ public sealed partial class QueryForm<[DynamicallyAccessedMembers(DynamicallyAcc
         return form[_ => changed ? [_changed(Reload), .. _body(copy)] : _body(copy)];
     }
 
-    // Whether the reader has changed a field of the copy: then a re-read does not write over what they typed.
-    private static bool Edited(T copy) =>
-        LiveRenderContext.CurrentSync?.GetOrCreateEditContext(copy) is { AnyModified: true };
+    // The copy the form edits: the reader's own until their save has been read again, the query asks for another record, or
+    // they reload it.
+    private T Copied(Query<T> query, T read)
+    {
+        if (_copy is not { } copy)
+        {
+            return Take(query, read);
+        }
+
+        // The record before stays while another one is read.
+        if (ReferenceEquals(read, _from) || _submitting || query.IsPlaceholderData)
+        {
+            return copy;
+        }
+
+        if (!ReferenceEquals(query.Question, _question))
+        {
+            return Take(query, read);
+        }
+
+        if (_own is { } own)
+        {
+            if (own.IsAfter(read))
+            {
+                _from = read;
+                return copy;
+            }
+
+            _own = null;
+            if (own.IsIn(read) && own.Replaces(copy, read, _held!))
+            {
+                return Take(query, read);
+            }
+        }
+
+        _from = read;
+        var now = StoredFields.OfAny(read);
+        _changedMeanwhile = !now.ShowsAs(_held!) && !(_sent is { } sent && now.ShowsAs(sent));
+        return copy;
+    }
+
+    private T Take(Query<T> query, T read)
+    {
+        // Drawn first while another record is read, the one before is only standing in for it.
+        (_copy, _from, _question, _held) = (read, read, query.IsPlaceholderData ? null : query.Question, StoredFields.OfAny(read));
+        (_sent, _own, _changedMeanwhile) = (null, null, false);
+        return read;
+    }
+
+    // The page's submit. While it runs what the query reads may be its own save already, so it is looked at once it ends.
+    // Accepted, what the copy holds is what was saved.
+    private async Task Submitted(Func<T, Task> submit, T copy, EditContext? fields)
+    {
+        var (known, sent, edits, before) = (_query?.Data, StoredFields.OfAny(copy), fields?.Edits ?? 0, SavedRequests.VersionOf(copy));
+        _submitting = true;
+        try
+        {
+            await submit(copy).ConfigureAwait(false);
+
+            if (!ReferenceEquals(copy, _copy))
+            {
+                return;
+            }
+
+            // A request's entry says that it saved it: a handler that ended well without may have met a refusal itself.
+            var version = SavedRequests.VersionOf(copy);
+            if (copy is IStoredFields && version == before)
+            {
+                _sent = sent;
+                return;
+            }
+
+            (_held, _sent, _from, _changedMeanwhile) = (sent, null, known ?? _from, false);
+            _own = new OwnSave(version, fields, edits);
+        }
+        finally
+        {
+            _submitting = false;
+        }
+    }
 
     private void Reload()
     {
-        if (_query?.Data is { } read)
+        if (_query is { Data: { } read } query)
         {
-            (_copy, _from) = (read, read);
+            Take(query, read);
         }
+    }
+
+    // A save of the form's own: the version it was stored at, where the entry said one, and the reader's edits as it was sent.
+    private sealed record OwnSave(RowVersion? Version, EditContext? Fields, int Edits)
+    {
+        // Whether the query read it before the save.
+        internal bool IsAfter(T read) => Version is { } saved && read is IStoredFields fields && fields.Version < saved;
+
+        // Whether what the query read is the save, and not one of somebody else's after it.
+        internal bool IsIn(T read) => Version is not { } saved || (read is IStoredFields fields && fields.Version == saved);
+
+        // Whether what the save stored takes the copy's place: it holds more than was sent (a new row's id, a rounded number),
+        // or the copy cannot be saved again, and the reader has changed nothing since that the server knows of.
+        internal bool Replaces(T copy, T read, StoredFields sent) =>
+            (Fields?.Edits ?? 0) == Edits
+            && !(StoredFields.OfAny(read).ShowsAs(sent)
+                 && (copy as IStoredFields)?.Version == (read as IStoredFields)?.Version);
     }
 
     private static Component DefaultChanged(Action reload) =>

@@ -104,7 +104,7 @@ public static class GeneratedOperations
         {
             await apply(aggregate).ConfigureAwait(false);
             return true;
-        }, given, cancellationToken);
+        }, given, new TAggregate?[1], cancellationToken);
     }
 
     /// <summary>
@@ -173,9 +173,120 @@ public static class GeneratedOperations
         ArgumentNullException.ThrowIfNull(key);
         ArgumentNullException.ThrowIfNull(apply);
         cancellationToken = Ambient.Or(cancellationToken);
-        return Ran(operation, rule, manyAggregates, forUpdate, key, version, apply, given, cancellationToken);
+        return Ran(operation, rule, manyAggregates, forUpdate, key, version, apply, given, new TAggregate?[1], cancellationToken);
     }
 
+    /// <summary>
+    ///     Runs one operation of <typeparamref name="TAggregate" /> with the request it was called with, checked by what the
+    ///     request was read as (<see cref="GeneratedRequest{TAggregate}" />) — what a generated
+    ///     <c>Supply.Update(id, request)</c> does.
+    /// </summary>
+    /// <typeparam name="TAggregate">The aggregate the operation belongs to.</typeparam>
+    /// <param name="operation">The method's name, for the refusal a principal the rule does not admit gets.</param>
+    /// <param name="rule">What its <c>[Authorize]</c> asks, or <see langword="null" /> for nothing.</param>
+    /// <param name="manyAggregates">Why the operation writes more than one aggregate, or <see langword="null" />.</param>
+    /// <param name="forUpdate">Locks the rows the operation reads before it changes them, or <see langword="null" />.</param>
+    /// <param name="key">The id of the aggregate.</param>
+    /// <param name="request">The request the entry was called with.</param>
+    /// <param name="apply">Calls the method on the loaded aggregate.</param>
+    /// <param name="given">The ids of other aggregates the operation is handed; <see langword="null" /> for none.</param>
+    /// <param name="cancellationToken">Cancels the operation; unset, the work this call belongs to does.</param>
+    /// <returns>A task that completes once the operation has committed.</returns>
+    /// <exception cref="Forbidden"><paramref name="rule" /> does not admit the principal.</exception>
+    /// <exception cref="NotFound">No aggregate has <paramref name="key" />.</exception>
+    /// <exception cref="UnprocessableContent">A rule refused the change, or an id it was handed names no row.</exception>
+    /// <exception cref="Stale">Something the request holds was saved by someone else since it was read.</exception>
+    public static Task RunRequest<[DynamicallyAccessedMembers(DataTrimming.Entity)] TAggregate>(
+        string operation,
+        IAuthorizeData[]? rule,
+        string? manyAggregates,
+        Func<object, CancellationToken, Task>? forUpdate,
+        object key,
+        GeneratedRequest<TAggregate> request,
+        Func<TAggregate, Task> apply,
+        GivenIds? given,
+        CancellationToken cancellationToken = default)
+        where TAggregate : class, IAggregate
+    {
+        ArgumentNullException.ThrowIfNull(apply);
+        return RunRequest<TAggregate, bool>(operation, rule, manyAggregates, forUpdate, key, request, async aggregate =>
+        {
+            await apply(aggregate).ConfigureAwait(false);
+            return true;
+        }, given, cancellationToken);
+    }
+
+    /// <summary>
+    ///     Runs one operation of <typeparamref name="TAggregate" /> with the request it was called with, checked by what the
+    ///     request was read as (<see cref="GeneratedRequest{TAggregate}" />) — what a generated
+    ///     <c>Supply.Update(id, request)</c> does.
+    /// </summary>
+    /// <typeparam name="TAggregate">The aggregate the operation belongs to.</typeparam>
+    /// <typeparam name="TResult">What the step returns.</typeparam>
+    /// <param name="operation">The method's name, for the refusal a principal the rule does not admit gets.</param>
+    /// <param name="rule">What its <c>[Authorize]</c> asks, or <see langword="null" /> for nothing.</param>
+    /// <param name="manyAggregates">Why the operation writes more than one aggregate, or <see langword="null" />.</param>
+    /// <param name="forUpdate">Locks the rows the operation reads before it changes them, or <see langword="null" />.</param>
+    /// <param name="key">The id of the aggregate.</param>
+    /// <param name="request">The request the entry was called with.</param>
+    /// <param name="apply">Calls the method on the loaded aggregate.</param>
+    /// <param name="given">The ids of other aggregates the operation is handed; <see langword="null" /> for none.</param>
+    /// <param name="cancellationToken">Cancels the operation; unset, the work this call belongs to does.</param>
+    /// <returns>What <paramref name="apply" /> returned, once the operation has committed.</returns>
+    /// <exception cref="Forbidden"><paramref name="rule" /> does not admit the principal.</exception>
+    /// <exception cref="NotFound">No aggregate has <paramref name="key" />.</exception>
+    /// <exception cref="UnprocessableContent">A rule refused the change, or an id it was handed names no row.</exception>
+    /// <exception cref="Stale">Something the request holds was saved by someone else since it was read.</exception>
+    public static Task<TResult> RunRequest<[DynamicallyAccessedMembers(DataTrimming.Entity)] TAggregate, TResult>(
+        string operation,
+        IAuthorizeData[]? rule,
+        string? manyAggregates,
+        Func<object, CancellationToken, Task>? forUpdate,
+        object key,
+        GeneratedRequest<TAggregate> request,
+        Func<TAggregate, Task<TResult>> apply,
+        GivenIds? given,
+        CancellationToken cancellationToken = default)
+        where TAggregate : class, IAggregate
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(operation);
+        ArgumentNullException.ThrowIfNull(key);
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(apply);
+        cancellationToken = Ambient.Or(cancellationToken);
+        if (!request.WasReadOff(key))
+        {
+            return Unread();
+        }
+
+        WriteAuthorization.DemandNow(typeof(TAggregate), rule, operation);
+        var saved = default(TAggregate);
+        if (PageVersions.Page is not { } page)
+        {
+            return Written(onPage: null);
+        }
+
+        // The request answers a save made since itself; what is left is a row gone meanwhile, and the page's own commit.
+        return ShownWrites.Written(page, key, shown: false, deletes: false, () => Written(page), () => saved, cancellationToken);
+
+        async Task<TResult> Unread()
+        {
+            var stored = new TAggregate?[1];
+            var result = await Ran(operation, rule, manyAggregates, forUpdate, key, request.Version, apply, given, stored, cancellationToken).ConfigureAwait(false);
+            request.NoteSaved(stored[0]);
+            return result;
+        }
+
+        Task<TResult> Written(IPageVersions? onPage) => request.Written(key, onPage, async stored =>
+        {
+            var result = await RanOnce(
+                operation, rule, manyAggregates, forUpdate, key, request.Version, apply, given, stored, request.Admits, cancellationToken).ConfigureAwait(false);
+            saved = stored[0];
+            return result;
+        }, cancellationToken);
+    }
+
+    // The entry run for the page whose event called it, if one did; `saved` is handed the aggregate it saved.
     private static Task<TResult> Ran<[DynamicallyAccessedMembers(DataTrimming.Entity)] TAggregate, TResult>(
         string operation,
         IAuthorizeData[]? rule,
@@ -185,6 +296,7 @@ public static class GeneratedOperations
         RowVersion? version,
         Func<TAggregate, Task<TResult>> apply,
         GivenIds? given,
+        TAggregate?[] saved,
         CancellationToken cancellationToken)
         where TAggregate : class, IAggregate
     {
@@ -193,14 +305,13 @@ public static class GeneratedOperations
         // Called from a page's event with no version, the one the page showed is checked (ShownWrites).
         if (PageVersions.Page is not { } page)
         {
-            return RanOnce(operation, rule, manyAggregates, forUpdate, key, version, apply, given, saved: null, cancellationToken);
+            return RanOnce(operation, rule, manyAggregates, forUpdate, key, version, apply, given, saved, admits: null, cancellationToken);
         }
 
         var checkedAt = ShownWrites.Checked<TAggregate>(page, key, version);
-        var saved = new TAggregate?[1];
         return ShownWrites.Written<TAggregate, TResult>(
             page, key, version is null && checkedAt is not null, deletes: false,
-            () => RanOnce(operation, rule, manyAggregates, forUpdate, key, checkedAt, apply, given, saved, cancellationToken),
+            () => RanOnce(operation, rule, manyAggregates, forUpdate, key, checkedAt, apply, given, saved, admits: null, cancellationToken),
             () => saved[0], cancellationToken);
     }
 
@@ -215,7 +326,8 @@ public static class GeneratedOperations
         RowVersion? version,
         Func<TAggregate, Task<TResult>> apply,
         GivenIds? given,
-        TAggregate?[]? saved,
+        TAggregate?[] saved,
+        Func<TAggregate, bool>? admits,
         CancellationToken cancellationToken)
         where TAggregate : class, IAggregate =>
         StaleExplanation.Explained(version, () => InTransaction(manyAggregates, async () =>
@@ -226,15 +338,12 @@ public static class GeneratedOperations
             }
 
             await Asked(given, cancellationToken).ConfigureAwait(false);
-            var aggregate = await Found<TAggregate>(key, version, cancellationToken).ConfigureAwait(false);
+            var aggregate = await Found(key, version, admits, cancellationToken).ConfigureAwait(false);
             await WriteAuthorization.Demand(typeof(TAggregate), rule, aggregate, operation, cancellationToken).ConfigureAwait(false);
             WriteAuthorization.Admit(aggregate);
             var result = await apply(aggregate).ConfigureAwait(false);
             await GeneratedModelWrites.Save(aggregate, cancellationToken: cancellationToken).ConfigureAwait(false);
-            if (saved is not null)
-            {
-                saved[0] = aggregate;
-            }
+            saved[0] = aggregate;
 
             return result;
         }, cancellationToken), () => StaleExplanation.Step<TAggregate>(key, apply, cancellationToken));
@@ -446,8 +555,14 @@ public static class GeneratedOperations
 
     // With no tenant resolved every row is missing, so the entry refuses by name first, as the generated writes do. A
     // row the caller read at a version and that is missing now was deleted meanwhile: said to the form as gone.
-    internal static async Task<TAggregate> Found<[DynamicallyAccessedMembers(DataTrimming.Entity)] TAggregate>(
+    internal static Task<TAggregate> Found<[DynamicallyAccessedMembers(DataTrimming.Entity)] TAggregate>(
         object key, RowVersion? version, CancellationToken cancellationToken)
+        where TAggregate : class, IAggregate =>
+        Found<TAggregate>(key, version, admits: null, cancellationToken);
+
+    // The same, `admits` answering whether the aggregate may be at another version than the one read.
+    private static async Task<TAggregate> Found<[DynamicallyAccessedMembers(DataTrimming.Entity)] TAggregate>(
+        object key, RowVersion? version, Func<TAggregate, bool>? admits, CancellationToken cancellationToken)
         where TAggregate : class, IAggregate
     {
         TenantInFlight.DemandForWrite(typeof(TAggregate));
@@ -456,7 +571,7 @@ public static class GeneratedOperations
             return await GeneratedModelWrites.FindUnnotedOrMissing<TAggregate>(key, cancellationToken).ConfigureAwait(false);
         }
 
-        return await GeneratedModelWrites.FindOrDefault<TAggregate>(key, read, cancellationToken).ConfigureAwait(false)
+        return await GeneratedModelWrites.FindOrDefault(key, read, admits, cancellationToken).ConfigureAwait(false)
                ?? throw StaleWrite.Gone();
     }
 

@@ -74,7 +74,8 @@ public sealed partial class OperationGenerator
         s.AppendLine("    /// <remarks>A number, a day, an enum or an id it may not be without starts empty, unless the aggregate starts it at a value, and is refused as required while it is empty.</remarks>");
         // Partial, so the app can give it rules of its own across its members beside the aggregate:
         // `public sealed partial class CreateRequest : IRules { … }`.
-        s.Append("    public sealed partial class ").Append(name).Append(" : ").AppendLine(UnsetFqn);
+        s.Append("    public sealed partial class ").Append(name).Append(" : ").Append(UnsetFqn)
+            .AppendLine(IsReadRequest(aggregate, operation) ? ", " + StoredFieldsFqn : "");
         s.AppendLine("    {");
         if (!operation.Factory)
         {
@@ -87,7 +88,7 @@ public sealed partial class OperationGenerator
 
         if (!operation.Factory && aggregate.Versioned)
         {
-            s.AppendLine("        /// <summary>The version the aggregate was read at — <c>Of(id)</c> sets it — so a save made since is refused; null runs it on the aggregate as it now stands.</summary>");
+            s.AppendLine("        /// <summary>The version the aggregate was read at — <c>Of(id)</c> sets it — so a save made since of anything the request holds is refused; null runs it on the aggregate as it now stands.</summary>");
             s.AppendLine("        public global::Rask.Values.RowVersion? Version { get; set; }");
             s.AppendLine();
         }
@@ -98,6 +99,8 @@ public sealed partial class OperationGenerator
         }
 
         AppendUnset(s, "        ", fields);
+        AppendRequestStoredFields(s, aggregate, operation);
+        AppendCopy(s, aggregate, operation, name);
         AppendRequestOf(s, aggregate, operation, name);
         foreach (var field in fields)
         {
@@ -198,6 +201,19 @@ public sealed partial class OperationGenerator
         s.AppendLine();
     }
 
+    // What the entry that takes a version beside the request runs, so the caller's is left as it is.
+    private static void AppendCopy(StringBuilder s, OperatedAggregate aggregate, Operation operation, string type)
+    {
+        if (TakesVersion(aggregate, operation))
+        {
+            s.Append("        internal ").Append(type).Append(" __Copy() => (").Append(type).AppendLine(")MemberwiseClone();");
+            s.AppendLine();
+        }
+    }
+
+    private static bool TakesVersion(OperatedAggregate aggregate, Operation operation) =>
+        operation is { Factory: false, Synthesized: true, Opener: not null } && aggregate.Versioned;
+
     private static void AppendRequestNested(StringBuilder s, string model, string summary, EquatableArray<FormField> members, bool touched = false)
     {
         s.Append("        /// <summary>").Append(summary).AppendLine("</summary>");
@@ -271,7 +287,7 @@ public sealed partial class OperationGenerator
                 AppendMany(s, "        ", aggregate, operation.Name, RequestName(aggregate, operation));
             }
 
-            if (operation is { Factory: false, Synthesized: true, Opener: not null } && aggregate.Versioned)
+            if (TakesVersion(aggregate, operation))
             {
                 AppendVersionedRequestEntry(s, aggregate, operation);
             }
@@ -295,8 +311,10 @@ public sealed partial class OperationGenerator
             .Append(request).Append(" request, ").Append(TokenFqn).AppendLine(" cancellationToken = default)");
         s.AppendLine("        {");
         s.AppendLine("            global::System.ArgumentNullException.ThrowIfNull(request);");
-        s.AppendLine("            request.Version = version;");
-        s.Append("            return ").Append(aggregate.FullyQualifiedName).Append('.').Append(operation.Name).AppendLine("(id, request, cancellationToken);");
+        // A copy: nobody read it off the store, so the version is the caller's word, whatever the request was read as.
+        s.AppendLine("            var __at = request.__Copy();");
+        s.AppendLine("            __at.Version = version;");
+        s.Append("            return ").Append(aggregate.FullyQualifiedName).Append('.').Append(operation.Name).AppendLine("(id, __at, cancellationToken);");
         s.AppendLine("        }");
         s.AppendLine();
     }
@@ -346,7 +364,8 @@ public sealed partial class OperationGenerator
             s.Append("input.__Id, ");
             if (aggregate.Versioned)
             {
-                s.Append("input.Version.GetValueOrDefault(), ");
+                // As it stands now: the save tells what changed since the request was read.
+                s.Append("default(global::Rask.Values.RowVersion?), ");
             }
         }
 
@@ -377,20 +396,21 @@ public sealed partial class OperationGenerator
         assignments.InsertRange(0, ["__Read = true", "__Id = id"]);
 
         s.AppendLine();
+        s.Append("    private static ").Append(request).Append(' ').Append(operation.Name).Append("Filled(").Append(aggregate.IdType).Append(" id, ")
+            .Append(aggregate.FullyQualifiedName).AppendLine(" aggregate) =>");
+        s.Append("        new ").Append(request).Append("() { ").Append(string.Join(", ", assignments)).AppendLine(" };");
+
+        var filled = operation.Name + "Filled(id, aggregate)";
+        s.AppendLine();
         s.Append("    internal static async ").Append(TaskFqn).Append('<').Append(request).Append("?> ").Append(operation.Name).Append("RequestLoad(")
             .Append(aggregate.IdType).Append(" id, ").Append(TokenFqn).AppendLine(" cancellationToken) =>");
         s.Append("        await global::Rask.Data.GeneratedModelWrites.FindOrDefault<").Append(aggregate.FullyQualifiedName)
-            .Append(">(id!, cancellationToken) is { } aggregate ? new ").Append(request).Append("()");
-        if (assignments.Count > 0)
-        {
-            s.Append(" { ").Append(string.Join(", ", assignments)).Append(" }");
-        }
-
-        s.AppendLine(" : null;");
+            .Append(">(id!, cancellationToken) is { } aggregate ? ")
+            .Append(IsReadRequest(aggregate, operation) ? "global::Rask.Data.GeneratedRequests.Read(id!, " + filled + ")" : filled).AppendLine(" : null;");
     }
 
     // `Supply.Distribute(id, request)`: the request made into the entry's arguments — every refusal under its member at
-    // once — then the entry run with them, at the version the request was read at.
+    // once — then the entry run with them, checked by what the request was read as.
     private static void AppendRequestEntry(StringBuilder s, OperatedAggregate aggregate, Operation operation)
     {
         var request = RequestName(aggregate, operation);
@@ -437,12 +457,11 @@ public sealed partial class OperationGenerator
         {
             // The update opener is handed the request itself, which its mapping reads again on the loaded aggregate.
             var run = operation with { Call = "{ " + Self + "." + opener + "(" + parameter + "); return " + TaskFqn + ".FromResult(" + Self + "); }" };
-            s.Append(RunCall(aggregate, run, aggregate.Versioned ? parameter + ".Version" : "null"));
+            s.Append(RequestRunCall(aggregate, run, parameter));
         }
         else
         {
-            s.Append(RunCall(aggregate, operation, aggregate.Versioned ? parameter + ".Version" : "null",
-                string.Join(", ", operation.Parameters.Select(FinalArgument))));
+            s.Append(RequestRunCall(aggregate, operation, parameter, string.Join(", ", operation.Parameters.Select(FinalArgument))));
         }
 
         s.AppendLine(".ConfigureAwait(false);");

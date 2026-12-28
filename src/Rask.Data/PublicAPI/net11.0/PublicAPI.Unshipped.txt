@@ -789,3 +789,9 @@ Rask.Data.RowsRefused<TRow>
 Rask.Data.RowsRefused<TRow>.Rows.get -> System.Collections.Generic.IReadOnlyList<Rask.Data.RefusedRow<TRow>!>!
 override Rask.Data.RowsRefused<TRow>.Sentence.get -> string!
 override Rask.Data.RowsRefused<TRow>.Message.get -> string!
+Rask.Data.GeneratedRequest<TAggregate>
+Rask.Data.GeneratedRequest<TAggregate>.GeneratedRequest(Rask.Core.Forms.IStoredFields! request, Rask.Values.RowVersion? version, System.Func<TAggregate!, Rask.Core.Forms.IStoredFields!>! filled) -> void
+Rask.Data.GeneratedRequests
+static Rask.Data.GeneratedRequests.Read<TRequest>(object! key, TRequest! request) -> TRequest!
+static Rask.Data.GeneratedOperations.RunRequest<TAggregate>(string! operation, Microsoft.AspNetCore.Authorization.IAuthorizeData![]? rule, string? manyAggregates, System.Func<object!, System.Threading.CancellationToken, System.Threading.Tasks.Task!>? forUpdate, object! key, Rask.Data.GeneratedRequest<TAggregate!>! request, System.Func<TAggregate!, System.Threading.Tasks.Task!>! apply, Rask.Data.GivenIds? given, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+static Rask.Data.GeneratedOperations.RunRequest<TAggregate, TResult>(string! operation, Microsoft.AspNetCore.Authorization.IAuthorizeData![]? rule, string? manyAggregates, System.Func<object!, System.Threading.CancellationToken, System.Threading.Tasks.Task!>? forUpdate, object! key, Rask.Data.GeneratedRequest<TAggregate!>! request, System.Func<TAggregate!, System.Threading.Tasks.Task<TResult>!>! apply, Rask.Data.GivenIds? given, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TResult>!

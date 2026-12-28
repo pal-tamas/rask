@@ -359,7 +359,7 @@ public static partial class GeneratedModelWrites
         RowVersion version,
         CancellationToken cancellationToken = default)
         where TEntity : class, IAggregate =>
-        await FindOrDefault<TEntity>(key, version, cancellationToken).ConfigureAwait(false) ?? throw Missing<TEntity>(key);
+        await FindOrDefault<TEntity>(key, version, admits: null, cancellationToken).ConfigureAwait(false) ?? throw Missing<TEntity>(key);
 
     /// <summary>
     ///     Loads the aggregate with <paramref name="key" /> whole, as <see cref="Find{TEntity}(object, CancellationToken)" />
@@ -426,10 +426,12 @@ public static partial class GeneratedModelWrites
     }
 
     // Find(key, version) with null for no row: the operations' entries say a row missing at a version as deleted since.
+    // `admits` answers in place of the version: a request read earlier is taken when nothing it holds has changed.
     internal static async Task<TEntity?> FindOrDefault<[DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity>(
         object key,
         RowVersion version,
-        CancellationToken cancellationToken = default)
+        Func<TEntity, bool>? admits,
+        CancellationToken cancellationToken)
         where TEntity : class, IAggregate
     {
         cancellationToken = Ambient.Or(cancellationToken);
@@ -445,7 +447,9 @@ public static partial class GeneratedModelWrites
             return null;
         }
 
-        if (VersionToken(context, found, version).CurrentValue is not RowVersion read || read != version)
+        // Asked first: an aggregate whose configuration ignores its Version is refused by name.
+        var isAtVersion = VersionToken(context, found, version).CurrentValue is RowVersion read && read == version;
+        if (!(admits?.Invoke(found) ?? isAtVersion))
         {
             throw StaleWrite.Refusal();
         }

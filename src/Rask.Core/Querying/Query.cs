@@ -93,6 +93,9 @@ public sealed class Query<T> : IQueryState, ILiveQuery
         }
     }
 
+    // The values the lambda read, as one object while they stay: another one is another question, and so another answer.
+    internal object Question => _cell;
+
     /// <summary>Whatever the last read threw, or null. A failed reread keeps the rows it had beside it.</summary>
     public Exception? Error => Touch().Error;
 
