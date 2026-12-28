@@ -77,8 +77,9 @@ internal static class PageRender
             return redirect;
         }
 
+        var route = services.GetRequiredService<RouteState>();
         var notFoundMounted = (input.NotFoundPage is { } notFound && session.LastRenderMounted(notFound))
-                              || services.GetRequiredService<RouteState>().IsMissing;
+                              || route.IsMissing || route.SaysMissing;
 
         return new PageRenderResult(
             PageRenderKind.Rendered,

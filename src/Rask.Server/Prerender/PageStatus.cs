@@ -14,7 +14,8 @@ internal static class PageStatus
     /// <param name="declaredStatus">What the page set through <c>IPageResponse.SetStatus</c>, if anything.</param>
     /// <param name="notFoundMounted">
     ///     Whether the render actually mounted the not-found page — at an address no page answers, or in place of a
-    ///     page that found nothing of what it was asked for (<c>NotFound</c>).
+    ///     page that found nothing of what it was asked for (<c>NotFound</c>) — or the page itself says that the record
+    ///     its form edits is not there.
     /// </param>
     /// <param name="forbidden">Whether the route's guard forbids the signed-in user the page, drawn in its layout.</param>
     /// <remarks>

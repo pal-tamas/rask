@@ -130,6 +130,18 @@ public sealed class RouteState
     /// <summary>Says that the page at this address found nothing (<see cref="IsMissing" />).</summary>
     internal void MarkMissing() => _missingAt = (_path, _query);
 
+    // The address whose page says itself that what it names is not there: a form over a query that found no record.
+    private string? _saidMissingAt;
+
+    /// <summary>
+    ///     Whether the page at this path stays and says itself that the record it names is not there, so the first
+    ///     response answers 404 with that page.
+    /// </summary>
+    internal bool SaysMissing => string.Equals(_saidMissingAt, _path, StringComparison.Ordinal);
+
+    /// <summary>Says that the page at this address tells the reader its record is not there (<see cref="SaysMissing" />).</summary>
+    internal void MarkSaidMissing() => _saidMissingAt = _path;
+
     /// <summary>
     ///     The page being shown, in <paramref name="language" /> — the link a language switcher writes:
     ///     <c>Ui.Link.Href(route.In("de"))["Deutsch"]</c>, in an app that puts languages in its URLs

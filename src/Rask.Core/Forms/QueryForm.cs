@@ -1,6 +1,8 @@
 using System.Diagnostics.CodeAnalysis;
 using Rask.Core.Globalization;
 using Rask.Core.Live;
+using Rask.Core.Messaging;
+using Rask.Core.Routing;
 using Rask.Values;
 
 namespace Rask.Core.Forms;
@@ -14,14 +16,15 @@ namespace Rask.Core.Forms;
 ///     <para>
 ///         The query's first answer is the copy, and the reader's until they save it or ask for another: a re-read that
 ///         holds something else is never written into it, whatever the reader has done, since what they are typing is in the
-///         browser alone until their next action. <see cref="ChangedMeanwhile" /> is drawn above the fields instead, handed
+///         browser alone until they leave the field. <see cref="ChangedMeanwhile" /> is drawn above the fields instead, handed
 ///         the reload that takes the record as it is stored now. The form's own save is no change made meanwhile: what it
 ///         stored is taken in as the query reads it. The submit is handed the copy; an entry called with a request
 ///         (<c>Company.UpdateRequest</c>) compares what the copy was read with to what is stored then.
 ///     </para>
 ///     <para>
 ///         Until the query has answered the form draws <see cref="Loading" />, and a query that failed draws
-///         <see cref="Failed" /> — nothing, unless given. The kit's <c>Ui.Form.Model(query)</c> is this form with its
+///         <see cref="Failed" /> — nothing, unless given; a record that is not there (<c>NotFound</c>) answers the page's
+///         first request 404. The kit's <c>Ui.Form.Model(query)</c> is this form with its
 ///         own look in those places.
 ///     </para>
 /// </remarks>
@@ -252,7 +255,19 @@ public sealed partial class QueryForm<[DynamicallyAccessedMembers(DynamicallyAcc
         if (_query is not { Data: { } read } query)
         {
             _copy = null;
-            return _query is { IsError: true, Error: { } error } && _failed is { } failed ? failed(error) : _loading;
+            if (_query is not { IsError: true, Error: { } error })
+            {
+                return _loading;
+            }
+
+            // The address of a record that is not there: the page stays, says so, and the first response answers 404.
+            if (Refusal.Of<NotFound>(error) is not null
+                && LiveRenderContext.CurrentSync?.Services?.GetService(typeof(RouteState)) is RouteState route)
+            {
+                route.MarkSaidMissing();
+            }
+
+            return _failed is { } failed ? failed(error) : _loading;
         }
 
         var copy = Copied(query, read);

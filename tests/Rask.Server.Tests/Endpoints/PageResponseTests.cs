@@ -38,6 +38,30 @@ public class PageResponseTests
     }
 
     [Fact]
+    public async Task A_form_over_a_record_that_is_not_there_answers_404_and_the_page_says_so_with_no_key_of_it()
+    {
+        using var host = RaskTestHost.Create<MissingRecordApp>();
+
+        var response = await host.Http.GetAsync("/", TestContext.Current.CancellationToken);
+        var body = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.Contains("It is not there any more.", body, StringComparison.Ordinal);
+        Assert.Contains("the list", body, StringComparison.Ordinal);
+        Assert.DoesNotContain(MissingRecordApp.Key, body, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_form_over_a_record_that_is_there_answers_200()
+    {
+        using var host = RaskTestHost.Create<StoredRecordApp>();
+
+        var response = await host.Http.GetAsync("/", TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    [Fact]
     public async Task Navigating_during_the_initial_render_answers_a_real_redirect()
     {
         // The same NavigateTo a handler would call. On the first render the host turns it into a
@@ -139,3 +163,32 @@ public sealed partial class RedirectApp : Component
     protected override Component? Render() => Div["should-not-be-served"];
 }
 
+/// <summary>What an entry's request is to the form that edits it.</summary>
+public sealed class StoredNote
+{
+    /// <summary>The note's text.</summary>
+    public string? Text { get; set; }
+}
+
+/// <summary>A list with a form beside it over a record nobody has: the page stays and says so.</summary>
+public sealed partial class MissingRecordApp : Component
+{
+    internal const string Key = "7f3a90";
+
+    private Query<StoredNote> Model => Query(static () =>
+        Task.FromException<StoredNote>(new RowMissing("No such note.") { Logged = "No such note: " + Key + "." }));
+
+    protected override Component? Render() =>
+    [
+        Markup.P["the list"],
+        Ui.Form.Model(Model)[r => [Input.Bind(() => r.Text)]]
+    ];
+}
+
+/// <summary>The same page over a record that is there.</summary>
+public sealed partial class StoredRecordApp : Component
+{
+    private Query<StoredNote> Model => Query(static () => Task.FromResult(new StoredNote { Text = "Stored" }));
+
+    protected override Component? Render() => Ui.Form.Model(Model)[r => [Input.Bind(() => r.Text)]];
+}
