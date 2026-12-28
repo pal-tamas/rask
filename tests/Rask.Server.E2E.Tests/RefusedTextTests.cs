@@ -150,14 +150,19 @@ public sealed class RefusedTextTests(PlaywrightFixture playwright) : IClassFixtu
                      ("at", "09", "0930AM", "09:30", "Enter a valid time."),
                  })
         {
-            foreach (var how in new[] { "tab", "press", "nothing" })
+            // A field of the page's own model waits for an action, and half a date says nothing of itself to one: the press on
+            // Save, which the browser would refuse, is what asks it.
+            foreach (var how in form is "own" ? ["press"] : new[] { "tab", "press", "nothing" })
             {
                 await session.StepAsync($"{form}: half of {id} typed, then {how}, then the whole", async () =>
                 {
+                    // Nothing stored of either: a part typed over a whole date is another whole date.
+                    await Barge.Load(barge.Id, new() { Litres = 100m, Spare = 100m, Hold = 100m, Fee = 10m, Crew = 3, Code = "ABC" }, Token);
                     await page.GotoAsync(session.BaseUrl + "/");
                     await page.ClickAsync("#ready");
                     await Expect(page.Locator("#is-ready")).ToHaveTextAsync("ready");
                     var field = page.Locator("#" + id);
+                    await Expect(field).ToHaveValueAsync("");
 
                     await field.FocusAsync();
                     await page.Keyboard.TypeAsync(half);
