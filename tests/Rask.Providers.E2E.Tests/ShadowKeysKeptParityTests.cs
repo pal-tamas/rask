@@ -3,17 +3,17 @@ using Microsoft.EntityFrameworkCore;
 namespace Rask.Providers.E2E.Tests;
 
 /// <summary>A tenant keyed by a number, in a table of the model.</summary>
-public sealed class Quay : Aggregate<int>
+public sealed class Pontoon : Aggregate<int>
 {
-    private Quay() { }
+    private Pontoon() { }
 
     public string Name { get; private set; } = "";
 
-    public static Quay Opened(string name) => new() { Name = name };
+    public static Pontoon Opened(string name) => new() { Name = name };
 }
 
-/// <summary>A quay's cargo, holding its items: neither declares the tenant it belongs to.</summary>
-public sealed class Cargo : Aggregate<Guid>, IBelongsTo<Quay>
+/// <summary>A pontoon's cargo, holding its items: neither declares the tenant it belongs to.</summary>
+public sealed class Cargo : Aggregate<Guid>, IBelongsTo<Pontoon>
 {
     private readonly List<CargoItem> _items = [];
 
@@ -50,8 +50,8 @@ public sealed class CargoItem : Entity<Guid>
 }
 
 /// <summary>
-///     The cargoes of an app whose tables the classes do not tell all of: an item's tenant is a foreign key to the quays, as
-///     is the quay that inspected it, and it keeps a stamp of its origin — each a column no class declares.
+///     The cargoes of an app whose tables the classes do not tell all of: an item's tenant is a foreign key to the pontoons, as
+///     is the pontoon that inspected it, and it keeps a stamp of its origin — each a column no class declares.
 /// </summary>
 public sealed class CargoDbContext(DbContextOptions<CargoDbContext> options) : DbContext(options), ITenantScoped
 {
@@ -69,7 +69,7 @@ public sealed class CargoDbContext(DbContextOptions<CargoDbContext> options) : D
             modelBuilder.HasDefaultSchema(Schema);
         }
 
-        modelBuilder.Entity<Quay>();
+        modelBuilder.Entity<Pontoon>();
         modelBuilder.Entity<Cargo>();
         modelBuilder.Entity<CargoItem>();
         modelBuilder.ApplyRaskConventions(this);
@@ -77,8 +77,8 @@ public sealed class CargoDbContext(DbContextOptions<CargoDbContext> options) : D
         var item = modelBuilder.Entity<CargoItem>();
         item.Property<int?>(InspectedAt);
         item.Property<string>(Origin).HasMaxLength(40);
-        item.HasOne<Quay>().WithMany().HasForeignKey(Columns.TenantId).OnDelete(DeleteBehavior.Restrict);
-        item.HasOne<Quay>().WithMany().HasForeignKey(InspectedAt).OnDelete(DeleteBehavior.Restrict);
+        item.HasOne<Pontoon>().WithMany().HasForeignKey(Columns.TenantId).OnDelete(DeleteBehavior.Restrict);
+        item.HasOne<Pontoon>().WithMany().HasForeignKey(InspectedAt).OnDelete(DeleteBehavior.Restrict);
     }
 }
 
@@ -164,7 +164,7 @@ public abstract class ShadowKeysKeptParityTests(ProviderLeg leg) : ParityTests<C
         var (refused, stored) = await OnTheSurface(async () =>
         {
             var (acme, id) = await Loaded();
-            var globex = Quay.Opened("Globex");
+            var globex = Pontoon.Opened("Globex");
             await globex.Save(cancellationToken: Ct);
             Cargo cargo;
             using (TenantInFlight.Use(acme))
@@ -183,10 +183,10 @@ public abstract class ShadowKeysKeptParityTests(ProviderLeg leg) : ParityTests<C
         Assert.Equal("nails", Assert.Single(stored).Label);
     }
 
-    // A cargo of one item, inspected at its own quay and come from Szeged.
+    // A cargo of one item, inspected at its own pontoon and come from Szeged.
     private async Task<(int Tenant, Guid Id)> Loaded()
     {
-        var acme = Quay.Opened("Acme");
+        var acme = Pontoon.Opened("Acme");
         await acme.Save(cancellationToken: Ct);
         var cargo = Cargo.Of("C-1", "nails");
         using (TenantInFlight.Use(acme.Id))
