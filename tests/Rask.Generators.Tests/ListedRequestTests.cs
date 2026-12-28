@@ -58,6 +58,7 @@ public class ListedRequestTests
     [InlineData("await Truck.Create(Plate.Create(\"ABC\"), 3);", "await Truck.Create(new() { Plate = \"ABC\", Axles = 3 });")]
     [InlineData("await Truck.Create(new Plate(\"ABC\"), 3);", "await Truck.Create(new() { Plate = \"ABC\", Axles = 3 });")]
     [InlineData("await Truck.Create(new(\"ABC\"), 3);", "await Truck.Create(new() { Plate = \"ABC\", Axles = 3 });")]
+    [InlineData("await Truck.Create(\"ABC\", 3, builtAt: Moment.Now);", "await Truck.Create(new() { Plate = \"ABC\", Axles = 3, BuiltAt = Moment.Now.Utc.UtcDateTime });")]
     [InlineData("await Truck.Create(plate, 3);", "await Truck.Create(new() { Plate = plate.Value, Axles = 3 });")]
     [InlineData("await Truck.Create(plate, 3, spare);", "await Truck.Create(new() { Plate = plate.Value, Axles = 3, Note = spare?.Value });")]
     [InlineData("await Truck.Create(id == default ? plate : Plate.Create(\"B\"), 3);", "await Truck.Create(new() { Plate = (id == default ? plate : Plate.Create(\"B\")).Value, Axles = 3 });")]
@@ -197,6 +198,7 @@ public class ListedRequestTests
                 public string? Plate { get; set; }
                 public int Axles { get; set; }
                 public string? Note { get; set; }
+                public DateTime? BuiltAt { get; set; }
                 public SizeFields Size { get; set; } = new();
                 public List<WheelsRow> Wheels { get; set; } = [];
                 public List<Guid> TagIds { get; set; } = [];

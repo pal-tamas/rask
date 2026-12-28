@@ -95,13 +95,14 @@ internal sealed class RequestValue(INamedTypeSymbol request, SemanticModel model
             return given.ToString();
         }
 
-        if (ValueOf(type.Type) is not { } value || !model.Compilation.ClassifyCommonConversion(value, member).IsImplicit)
+        var optional = type.Type.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T || type.Nullability.FlowState == NullableFlowState.MaybeNull;
+        var read = Primary(given) + (optional ? "?." : ".");
+        if (HeldValue.ReadAs(type.Type, optional, member, model.Compilation) is { } held)
         {
-            return null;
+            return read + held;
         }
 
-        var optional = type.Type.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T || type.Nullability.FlowState == NullableFlowState.MaybeNull;
-        return Primary(given) + (optional ? "?.Value" : ".Value");
+        return ValueOf(type.Type) is { } value && model.Compilation.ClassifyCommonConversion(value, member).IsImplicit ? read + "Value" : null;
     }
 
     // `new() { From = from, To = to }` of a value object of several values made in place; one in hand as it is, which converts.
@@ -272,7 +273,10 @@ internal sealed class RequestValue(INamedTypeSymbol request, SemanticModel model
     private static bool IsNothing(ExpressionSyntax given) =>
         given.IsKind(SyntaxKind.NullLiteralExpression) || given.IsKind(SyntaxKind.DefaultLiteralExpression);
 
-    private static string Primary(ExpressionSyntax given) =>
+    /// <summary><paramref name="given" /> as a member is read off it: in brackets, unless it stands alone.</summary>
+    /// <param name="given">The expression.</param>
+    /// <returns>Its text.</returns>
+    internal static string Primary(ExpressionSyntax given) =>
         given is IdentifierNameSyntax or MemberAccessExpressionSyntax or InvocationExpressionSyntax or ElementAccessExpressionSyntax or
             ParenthesizedExpressionSyntax or ThisExpressionSyntax or ObjectCreationExpressionSyntax
             ? given.ToString()

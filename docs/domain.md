@@ -201,6 +201,9 @@ value's column, and one that holds several is an EF Core **complex type**.
 
 ### Declared from a base record
 
+A value object never converts to the value it holds: `litres + price` would add up, `CustomerName.Create(productName)` would
+pass, and `"p=" + password` would write the password unmasked. Its value is read where it is meant, `name.Value`.
+
 A value object is declared from the base record of what it holds, with its rules as the base's arguments, and is
 checked as it is made — no instance exists that its rules refuse. Rask writes the rest. The bases — `Value`, `Text`,
 `Number`, `Integer`, `Day`, `Moment`, `Range`, `DateRange` and their `Problem` — are the `Rask` package's (namespace `Rask.Values`), and so is the
@@ -2245,7 +2248,8 @@ opener **is the entry** — `Truck.Create(request)` runs as one write (its `[Aut
 
 **The request is the only way in.** No overload lists its members as parameters: an optional parameter left out was
 `null`, and wrote `null` over what the member starts at. `new()` names the request for you, a member holds the raw value
-(`Plate = "ABC-123"`, `plate.Value` for a value object in hand) and the rows are the request's own. A call written the old
+(`Plate = "ABC-123"`, `plate.Value` for a value object in hand; `Plate = plate` is an error whose quick-fix, "Take the value it
+holds", writes it) and the rows are the request's own. A call written the old
 way is [RASK381](diagnostics.md#rask381), whose quick-fix hands it the request (Fix all). What an update is called on stays
 beside it: `Truck.Update(id, version, request)`, `Truck.Update(id, request)`, `Truck.Update(truck, request)`. An aggregate
 that opens two creates of one parameter each — `Create(CreateRequest r)` beside `Create(FromFile r)` — names the request it

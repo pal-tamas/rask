@@ -6729,6 +6729,8 @@ The overloads that listed a generated `CreateRequest`'s or `UpdateRequest`'s mem
 parameter left out was `null`, and wrote `null` over what the member starts at, or over what is stored. On the request a
 member nothing set is known to be unset ([Create and Update from a draft](domain.md#create-and-update-from-a-draft)). Reported beside the
 compiler's own error (CS1501, CS1503, CS1739, …), which does not say what to write instead.
+A value object left as a raw member's value, `Name = name`, is the compiler's own CS0029: the lightbulb **Take the value it holds**
+reads it (`name.Value`, `name?.Value`, `paidAt.Utc.UtcDateTime`; Fix all supported), there and wherever else a value is taken.
 
 ```csharp
 await Product.Create(ProductName.Create("Tea"), price);                       // ✗ RASK381
