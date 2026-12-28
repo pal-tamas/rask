@@ -35,6 +35,9 @@ public sealed partial class OperationGenerator
         /// </summary>
         public bool Unsaid => Stated && StartsFrom is null && (Optional || TakenUnset(Type));
 
+        /// <summary>Whether what leaves it out gives it nothing: it may not be null and starts at no value — what RASK354 asks of a draft, asked of a request.</summary>
+        public bool Needed => !Optional && StartsFrom is null && !Unsaid;
+
         /// <summary>The rows of a list of a generated row type (<c>IEnumerable&lt;SupplyPartRow&gt;</c>), or null.</summary>
         public GeneratedRows? Rows { get; init; }
 

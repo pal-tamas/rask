@@ -22,24 +22,27 @@ internal sealed class RequestValue(INamedTypeSymbol request, SemanticModel model
     /// <summary>The members as an object initializer sets them (<c>Name = "Tea"</c>), or null when one cannot be written.</summary>
     /// <param name="given">Each member and the argument it was given as.</param>
     /// <returns>The assignment of each argument, an empty text for a null list; or null.</returns>
-    public List<string>? Assignments(IEnumerable<(IPropertySymbol Member, ArgumentSyntax Argument)> given)
+    public List<string>? Assignments(IEnumerable<(IPropertySymbol Member, ArgumentSyntax Argument)> given) =>
+        Assignments(given.Select(static g => (g.Member, g.Argument.Expression)));
+
+    private List<string>? Assignments(IEnumerable<(IPropertySymbol Member, ExpressionSyntax Given)> given)
     {
         var assignments = new List<string>();
-        foreach (var (member, argument) in given)
+        foreach (var (member, value) in given)
         {
             // A null list is one nothing is said of: left out, as an optional left out is.
-            if (IsList(member.Type) && IsNothing(argument.Expression))
+            if (IsList(member.Type) && IsNothing(value))
             {
                 assignments.Add("");
                 continue;
             }
 
-            if (Of(argument.Expression, member.Type) is not { } value)
+            if (Of(value, member.Type) is not { } written)
             {
                 return null;
             }
 
-            assignments.Add(member.Name + " = " + value);
+            assignments.Add(member.Name + " = " + written);
         }
 
         return assignments;
@@ -101,17 +104,15 @@ internal sealed class RequestValue(INamedTypeSymbol request, SemanticModel model
         return Primary(given) + (optional ? "?.Value" : ".Value");
     }
 
-    // `new() { From = from, To = to }` of a value object of several values made in place; the group itself where one converts to it.
+    // `new() { From = from, To = to }` of a value object of several values made in place; one in hand as it is, which converts.
     private string? Group(ExpressionSyntax given, INamedTypeSymbol group)
     {
-        if (Converts(given, group))
+        if (MadeOf(given) is { Count: > 1 } made && RequestCall.MembersFor(made, group) is { } members && Assignments(members) is { } set)
         {
-            return given.ToString();
+            return Creation("new()", set);
         }
 
-        return MadeOf(given) is { Count: > 1 } made && RequestCall.MembersFor(made, group) is { } members && Assignments(members) is { } set
-            ? Creation("new()", set)
-            : null;
+        return Converts(given, group) ? given.ToString() : null;
     }
 
     // Rows written in place as the request's own: a collection of them, or what makes them spread into one.
@@ -162,8 +163,7 @@ internal sealed class RequestValue(INamedTypeSymbol request, SemanticModel model
                 continue;
             }
 
-            if (made.Initializer is not null || made.ArgumentList is not { } arguments ||
-                RequestCall.MembersFor(arguments.Arguments, row) is not { } members || Assignments(members) is not { } set)
+            if (SaidOf(made, row) is not { } members || Assignments(members) is not { } set)
             {
                 return null;
             }
@@ -174,6 +174,32 @@ internal sealed class RequestValue(INamedTypeSymbol request, SemanticModel model
         return direct.All(written.ContainsKey) && SpreadsMade(within, written)
             ? within.ReplaceNodes(written.Keys, (old, _) => SyntaxFactory.ParseExpression(written[old]).WithTriviaFrom(old))
             : null;
+    }
+
+    // What a row is made of, by the members of the request's own: its parameters, or the members it sets.
+    private static List<(IPropertySymbol Member, ExpressionSyntax Given)>? SaidOf(BaseObjectCreationExpressionSyntax made, INamedTypeSymbol row)
+    {
+        if (made.Initializer is null)
+        {
+            return made.ArgumentList is { } arguments
+                ? RequestCall.MembersFor(arguments.Arguments, row)?.ConvertAll(static g => (g.Member, g.Argument.Expression))
+                : null;
+        }
+
+        var members = RequestCall.MembersOf(row);
+        var said = new List<(IPropertySymbol Member, ExpressionSyntax Given)>();
+        foreach (var expression in made.Initializer.Expressions)
+        {
+            if (expression is not AssignmentExpressionSyntax { Left: IdentifierNameSyntax { Identifier.ValueText: var name }, Right: var given } ||
+                members.Find(m => string.Equals(m.Name, name, StringComparison.Ordinal)) is not { } member)
+            {
+                return null;
+            }
+
+            said.Add((member, given));
+        }
+
+        return made.ArgumentList is null or { Arguments.Count: 0 } ? said : null;
     }
 
     // Every spread of the collection makes its rows itself; one of rows held elsewhere has nothing to rewrite.

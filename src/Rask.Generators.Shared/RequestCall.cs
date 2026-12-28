@@ -89,6 +89,35 @@ internal sealed class RequestCall
             : new RequestCall(aggregate, request, entry, lead, given, token);
     }
 
+    /// <summary>
+    ///     The members a row generated for the app's drafts is made of where it is made by parameters —
+    ///     <c>new StampRow("paid")</c>, or <c>new("paid")</c> where one is asked for — which it has none of any more; null for any
+    ///     other creation.
+    /// </summary>
+    /// <param name="made">The creation.</param>
+    /// <param name="model">The semantic model of its tree.</param>
+    /// <param name="cancellationToken">Cancels the look-up.</param>
+    /// <returns>The row type, and each member and its argument.</returns>
+    public static (INamedTypeSymbol Row, List<(IPropertySymbol Member, ArgumentSyntax Argument)> Given)? RowOf(
+        BaseObjectCreationExpressionSyntax made, SemanticModel model, CancellationToken cancellationToken)
+    {
+        if (made is not { Initializer: null, ArgumentList.Arguments: { Count: > 0 } arguments } || model.GetSymbolInfo(made, cancellationToken).Symbol is not null)
+        {
+            return null;
+        }
+
+        var type = model.GetTypeInfo(made, cancellationToken);
+        return (type.Type ?? type.ConvertedType) is INamedTypeSymbol { IsRecord: true } row && IsGeneratedRow(row) && MembersFor(arguments, row) is { } given
+            ? (row, given)
+            : null;
+    }
+
+    // `public sealed record StampRow`, written by the operation generator beside the child.
+    private static bool IsGeneratedRow(INamedTypeSymbol type) =>
+        type.Name.EndsWith("Row", StringComparison.Ordinal) &&
+        type.GetAttributes().Any(static a => a.AttributeClass is { Name: "GeneratedCodeAttribute" } && a.ConstructorArguments.Length > 0 &&
+                                             string.Equals(a.ConstructorArguments[0].Value as string, "Rask.Operations", StringComparison.Ordinal));
+
     /// <summary>The members of a request or of a row of one that a call gave as parameters, in the parameters' order.</summary>
     /// <param name="type">The request, or its row.</param>
     /// <returns>Its generated members, without what is no value of its own (<c>Version</c>).</returns>

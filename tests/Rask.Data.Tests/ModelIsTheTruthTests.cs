@@ -79,13 +79,13 @@ public sealed class ModelIsTheTruthTests : IDisposable
     public void Dispose() => _sqlite.Dispose();
 
     [Fact]
-    public async Task An_update_stores_each_member_of_a_value_object_and_clears_an_optional_one_it_is_not_given()
+    public async Task An_update_stores_each_member_of_a_value_object_and_clears_an_optional_one_it_is_given_null_for()
     {
         await using var database = await StartDatabaseAsync();
         var id = await SaveAsync(Harbor.Full("Szeged"));
         var emptied = HarborAddress.Of("1 Quay", null, 7, null, new HarborBerth("D1", null));
 
-        await Harbor.Update(id, new() { Name = "Szeged", Address = emptied, Gate = new HarborGate("G", 1) }, TestContext.Current.CancellationToken);
+        await Harbor.Update(id, new() { Name = "Szeged", Address = emptied, Gate = new HarborGate("G", 1), Spare = null, Annex = null }, TestContext.Current.CancellationToken);
 
         Assert.Equal("'1 Quay'|NULL|7|NULL|'D1'|NULL|NULL|NULL", await RowAsync(database, id));
         Assert.Null((await database.Load<Harbor>(id, TestContext.Current.CancellationToken))!.Spare);

@@ -208,7 +208,14 @@ internal sealed record GeneratorRun(GeneratorDriverRunResult RunResult, CSharpCo
     /// Compile errors from adding every generated source back into the compilation — the direct test for
     /// "the generator emitted code that doesn't build".
     /// </summary>
-    public IReadOnlyList<Diagnostic> GeneratedCompileErrors()
+    public IReadOnlyList<Diagnostic> GeneratedCompileErrors() =>
+        OutputCompilation()
+            .GetDiagnostics()
+            .Where(d => d.Severity == DiagnosticSeverity.Error)
+            .ToList();
+
+    /// <summary>The input and what was generated from it, compiled together — for an analyzer that reads generated types.</summary>
+    public Compilation OutputCompilation()
     {
         // Parse each generated source under its own hint name, for the same reason the input tree gets a
         // path: generated code lives in a different file from the user's, and only distinct paths make
@@ -219,10 +226,7 @@ internal sealed record GeneratorRun(GeneratorDriverRunResult RunResult, CSharpCo
                 s.SourceText, new CSharpParseOptions(LanguageVersion.Latest), path: s.HintName))
             .ToArray();
 
-        return Compilation.AddSyntaxTrees(generated)
-            .GetDiagnostics()
-            .Where(d => d.Severity == DiagnosticSeverity.Error)
-            .ToList();
+        return Compilation.AddSyntaxTrees(generated);
     }
 
     /// <summary>The text of the generated source whose hint name contains <paramref name="hintNameContains"/>.</summary>

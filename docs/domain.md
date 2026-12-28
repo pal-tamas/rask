@@ -2315,9 +2315,11 @@ parameter; a get-only computed member is ignored.
 - **A value object** — the draft holds the value object, or for a one-value one its value, made through its rules; a
   refusal lands under the member.
 - **A `BelongsTo<Depot>?`** is taken as the id it holds — `DepotId? DepotId`, or `Depot` typed as the id.
-- **Children with fields of their own** — `HasMany<Wheel>` — are an `IEnumerable<WheelRow>? Wheels`: a generated
-  `WheelRow` (`public sealed record WheelRow(decimal Pressure, string? Brand = null, WheelId? Id = null)`), or an app
-  row type with matching fields and an optional `Id`. A create adds a child per row; an update **writes** them by `Id`
+- **Children with fields of their own** — `HasMany<Wheel>` — are an `IEnumerable<WheelRow>? Wheels` in a draft of your
+  own: a generated `WheelRow` with the child's members to set, `new WheelRow { Pressure = 2.4m, Brand = "Bar" }`, each
+  starting where the child does, and an optional `Id`. A member it leaves out keeps the child's initializer, or on a row
+  that names a stored child what that child holds; one a new child may not be without is refused as required under its
+  place. (The request has rows of its own, `Truck.CreateRequest.WheelsRow`, that work the same.) A create adds a child per row; an update **writes** them by `Id`
   — a row with a child's id writes its values onto that tracked child (so `changed` in the child's `Updating(changed)`
   sees exactly what moved), a row with none adds one, a child no row names is removed (its `Deleting()` asked), a
   `null` list leaves the children as they are. A refusal is under `Wheels[1].Pressure`. Only `base.Update(draft)`
@@ -2333,7 +2335,19 @@ parameter; a get-only computed member is ignored.
 - **The generated `CreateRequest` starts where the aggregate does**: `new Truck.CreateRequest()` has `Active` true, and a
   form over it is drawn so. It takes the initializers it can say again — a constant, an enum member, a value object's
   `Create` or a constructor over constants, a `static readonly` value, a list of constants.
-  An `UpdateRequest` starts at no initializer: `UpdateRequest.Of(id)` reads what is stored.
+  An `UpdateRequest` starts at no initializer: it says what changes.
+- **An `UpdateRequest` keeps what it does not say.** `Truck.Update(id, new() { Note = "washed" })` writes the note and leaves
+  everything else as stored, whatever its type — a number, a value object, a reference, the children. What is set is written:
+  `Note = null` clears it, and a required member set to nothing is refused under its name. `Wheels` nobody set keeps the
+  wheels; `Wheels = []` lets them all go. A row that names a stored child by its `Id` keeps that child's other members:
+  `Wheels = [new() { Id = wheelId, Pressure = 2.6m }]` leaves its `Brand`. The opener is handed the request with what is kept
+  already in it, so a check in it reads `r.Axles` as it will be saved; the caller's request is not changed.
+  A JSON body works the same: a member it leaves out is kept, one it names with `null` is cleared.
+  `UpdateRequest.Of(id)` and a form set every member. This is the generated `Update`'s: an `Update` you write with
+  parameters of its own is handed what its request holds, nothing kept.
+- **A create says all it must.** A request written in the call itself, `Truck.Create(new() { Plate = "ABC-123" })`, that
+  leaves out a member which may not be null and starts at no value is a compile error
+  ([RASK382](diagnostics.md#rask382)). `Truck.CreateRequest Model = new();`, which a form fills in, is not.
 - **Any other initializer** — `Clock.Now`, `Guid.NewGuid()`, a computed static, a `BelongsTo` — leaves the request's member
   empty, and **a member nothing set keeps the aggregate's own**: `new Truck.CreateRequest()` with no `OpenedOn` is saved with
   the initializer's day. One that was set is written, `null`, `false` and an empty text too — by code, by a form's control the

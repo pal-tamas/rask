@@ -119,7 +119,7 @@ public sealed partial class OperationGenerator
         var request = RequestName(aggregate, operation);
         var unsaid = UnsaidOf(operation).ConvertAll(static f => f.Property);
         var fields = operation.Parameters.Select(static p => HeldField(p)!).Select(f => f with { Unsaid = unsaid.Contains(f.Property) });
-        var members = Copied(fields, "input", request);
+        var members = Copied(fields, "input", request, KeepsUnset(operation));
         if (!operation.Factory && aggregate.Versioned)
         {
             members = members.Prepend("Version = input.Version");
@@ -131,7 +131,7 @@ public sealed partial class OperationGenerator
     }
 
     // Each field read off `owner` as an assignment of the request's member of its name, a group and a row as the request's own type.
-    private static IEnumerable<string> Copied(IEnumerable<FormField> fields, string owner, string request)
+    private static IEnumerable<string> Copied(IEnumerable<FormField> fields, string owner, string request, bool keeps)
     {
         foreach (var field in fields)
         {
@@ -139,7 +139,7 @@ public sealed partial class OperationGenerator
             if (field.Group is { } group)
             {
                 var given = "__" + owner.TrimStart('_') + "_" + field.Property;
-                var members = Copied(group.Members, given, request);
+                var members = Copied(group.Members, given, request, keeps: false);
                 if (field.Unsaid)
                 {
                     members = members.Append(Touched + " = " + given + "." + Touched);
@@ -150,11 +150,17 @@ public sealed partial class OperationGenerator
             else if (field.Rows is { } rows)
             {
                 yield return field.Property + " = [.. global::System.Linq.Enumerable.Select(" + held + " ?? [], static __row => new " + request + "." + rows.Model +
-                             " { " + string.Join(", ", Copied(rows.Members, "__row", request)) + " })]";
+                             " { " + string.Join(", ", Copied(rows.Members, "__row", request, keeps)) + " })]";
             }
             else
             {
                 yield return (field.Lifted ? "__" : "") + field.Property + " = " + held;
+            }
+
+            // The form shows every member the update writes, so each is said; a file only once one is picked.
+            if (keeps && !IsRowId(field) && !field.Unsaid && (field.Lifted || Unfilled(field)))
+            {
+                yield return SetName(field.Property) + " = " + (Unfilled(field) ? held + " is not null" : "true");
             }
 
             if (field.Unsaid)

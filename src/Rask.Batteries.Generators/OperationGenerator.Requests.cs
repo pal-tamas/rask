@@ -20,6 +20,9 @@ namespace Rask.Batteries.Generators;
 // fields of Form.For hold them, whose readers the overload shares.
 public sealed partial class OperationGenerator
 {
+    /// <summary>The request's const that names what a create may not leave out, which RASK382 reads.</summary>
+    internal const string NeededName = "__Needed";
+
     private const string UnsetFqn = "global::Rask.Core.Forms.IUnsetMembers";
 
     // `global::Fleet.Supply.DistributeRequest`: the request of an operation, nested in its aggregate.
@@ -34,8 +37,10 @@ public sealed partial class OperationGenerator
 
     // A request's members as an object initializer fills them from what the aggregate holds.
     private static IEnumerable<string> RequestAssignments(IEnumerable<FormField> fields) =>
-        fields.Where(static f => (f.RequestFill ?? f.Fill) is not null)
-            .Select(static f => (f.Lifted ? "__" : "") + f.Property + " = " + (f.RequestFill ?? f.Fill));
+        fields.Where(static f => !Unfilled(f))
+            .SelectMany(static f => f is { Lifted: true, Unsaid: true }
+                ? new[] { "__" + f.Property + " = " + (f.RequestFill ?? f.Fill), SetName(f.Property) + " = true" }
+                : [(f.Lifted ? "__" : "") + f.Property + " = " + (f.RequestFill ?? f.Fill)]);
 
     // The operations a request is made for: those with a form, on an aggregate declared partial that names no member alike.
     private static List<Operation> Requested(OperatedAggregate aggregate, List<(Operation Operation, bool Marked)> formed) =>
@@ -67,7 +72,7 @@ public sealed partial class OperationGenerator
     private static void AppendRequest(StringBuilder s, OperatedAggregate aggregate, Operation operation)
     {
         var name = operation.Name + "Request";
-        var fields = operation.Parameters.Select(static p => HeldField(p)!).ToList();
+        var fields = RequestFields(operation);
         s.Append("    /// <summary>What <c>").Append(aggregate.Name).Append('.').Append(operation.Name)
             .Append("(…)</c> is given, a member per parameter: bind a form's fields to them and submit it with <c>")
             .Append(aggregate.Name).Append('.').Append(operation.Name).Append(operation.Factory ? "(request)" : "(id, request)").AppendLine("</c>.</summary>");
@@ -92,26 +97,28 @@ public sealed partial class OperationGenerator
             s.AppendLine();
         }
 
-        foreach (var parameter in operation.Parameters)
+        for (var i = 0; i < fields.Count; i++)
         {
-            AppendRequestParameter(s, operation, parameter);
+            AppendRequestParameter(s, operation, operation.Parameters[i], fields[i]);
         }
 
         AppendUnset(s, "        ", fields);
+        AppendNeeded(s, "        ", operation, fields);
+        AppendCopy(s, "        ", operation, name);
         AppendRequestOf(s, aggregate, operation, name);
         foreach (var field in fields)
         {
             if (field.Group is { } group)
             {
-                AppendRequestNested(s, group.Model, "The members of <c>" + field.Property + "</c>: one per member of the value object.", group.Members, field.Unsaid);
+                AppendRequestNested(s, operation, group.Model, "The members of <c>" + field.Property + "</c>: one per member of the value object.", group.Members, field);
             }
             else if (field.Rows is { } rows)
             {
-                AppendRequestNested(s, rows.Model, "One row of <c>" + field.Property + "</c>: add one with <c>" + field.Property + ".Add(new())</c>.", rows.Members);
+                AppendRequestNested(s, operation, rows.Model, "One row of <c>" + field.Property + "</c>: add one with <c>" + field.Property + ".Add(new())</c>.", rows.Members);
                 foreach (var (_, member) in RowGroups(operation.Name, field))
                 {
-                    AppendRequestNested(s, member.Group!.Model, "The members of a row's <c>" + member.Property + "</c>: one per member of the value object.", member.Group.Members,
-                        member.Unsaid);
+                    AppendRequestNested(s, operation, member.Group!.Model, "The members of a row's <c>" + member.Property + "</c>: one per member of the value object.",
+                        member.Group.Members, member);
                 }
             }
         }
@@ -120,9 +127,8 @@ public sealed partial class OperationGenerator
         s.AppendLine();
     }
 
-    private static void AppendRequestParameter(StringBuilder s, Operation operation, OperationParameter parameter)
+    private static void AppendRequestParameter(StringBuilder s, Operation operation, OperationParameter parameter, FormField field)
     {
-        var field = HeldField(parameter)!;
         AppendRequestProperty(s, "        ", field, "What <c>" + operation.Name + "</c> is given as <c>" + parameter.Name.TrimStart('@') + "</c>.");
         if (field.Clearable)
         {
@@ -145,7 +151,7 @@ public sealed partial class OperationGenerator
         var flag = FlagOf(field, touched);
         if (!field.Lifted)
         {
-            AppendProperty(s, indent, field with { Default = field.RequestDefault ?? field.Default }, summary, flag);
+            AppendProperty(s, indent, field with { Default = field.RequestDefault ?? field.Default }, summary, flag, request: true);
             AppendSetFlag(s, indent, field);
             return;
         }
@@ -170,6 +176,7 @@ public sealed partial class OperationGenerator
 
         s.AppendLine(";");
         s.AppendLine();
+        AppendSetFlag(s, indent, field);
     }
 
     // `bool IUnsetMembers.IsUnset(string member)`: which of its plain numbers and ids nothing has set yet.
@@ -198,8 +205,44 @@ public sealed partial class OperationGenerator
         s.AppendLine();
     }
 
-    private static void AppendRequestNested(StringBuilder s, string model, string summary, EquatableArray<FormField> members, bool touched = false)
+    // `public const string __Needed = "Name,Price";`: the members a create may not leave out, as they start at nothing — what
+    // RASK382 reads, from another assembly too.
+    private static void AppendNeeded(StringBuilder s, string indent, Operation operation, IEnumerable<FormField> fields)
     {
+        var needed = operation.Factory ? fields.Where(static f => f.Needed).Select(static f => f.Property).ToList() : [];
+        if (needed.Count > 0)
+        {
+            s.Append(indent).AppendLine(HiddenFqn);
+            s.Append(indent).Append("public const string ").Append(NeededName).Append(" = ").Append(Literal(string.Join(",", needed))).AppendLine(";");
+            s.AppendLine();
+        }
+    }
+
+    // What a request that keeps what is stored reads it into, so the caller's is left as it is.
+    private static void AppendCopy(StringBuilder s, string indent, Operation operation, string type)
+    {
+        if (KeepsUnset(operation))
+        {
+            s.Append(indent).Append("internal ").Append(type).Append(" __Copy() => (").Append(type).AppendLine(")MemberwiseClone();");
+            s.AppendLine();
+        }
+    }
+
+    // `Address = address`: a value object of several values as its group, none as an empty one.
+    private static void AppendFromValue(StringBuilder s, string model, FormField field)
+    {
+        var value = "__" + field.Property;
+        s.Append("            /// <summary>The members of a <c>").Append(field.Property).AppendLine("</c> in hand; none of them for a null one.</summary>");
+        s.AppendLine("            /// <param name=\"value\">The value object.</param>");
+        s.Append("            public static implicit operator ").Append(model).Append('(').Append(field.Group!.Type).Append("? value) => value is { } ").Append(value)
+            .Append(" ? new ").Append(model).Append(" { ").Append(string.Join(", ", RequestAssignments(field.Group.Members))).AppendLine(" } : new();");
+        s.AppendLine();
+    }
+
+    private static void AppendRequestNested(
+        StringBuilder s, Operation operation, string model, string summary, EquatableArray<FormField> members, FormField? group = null)
+    {
+        var touched = group is { Unsaid: true };
         s.Append("        /// <summary>").Append(summary).AppendLine("</summary>");
         s.Append("        public sealed class ").Append(model).Append(" : ").AppendLine(UnsetFqn);
         s.AppendLine("        {");
@@ -210,6 +253,16 @@ public sealed partial class OperationGenerator
 
         AppendTouched(s, "            ", touched);
         AppendUnset(s, "            ", members);
+        if (group is not null)
+        {
+            AppendFromValue(s, model, group);
+        }
+        else
+        {
+            AppendNeeded(s, "            ", operation, members);
+            AppendCopy(s, "            ", operation, model);
+        }
+
         s.AppendLine("        }");
         s.AppendLine();
     }
@@ -248,6 +301,7 @@ public sealed partial class OperationGenerator
         {
             AppendRequestLoader(s, aggregate, operation);
             AppendReader(s, aggregate, operation, RequestName(aggregate, operation), request: true);
+            AppendKept(s, aggregate, operation);
             AppendRequestRules(s, aggregate, operation);
         }
 
@@ -301,8 +355,10 @@ public sealed partial class OperationGenerator
             .Append(request).Append(" request, ").Append(TokenFqn).AppendLine(" cancellationToken = default)");
         s.AppendLine("        {");
         s.AppendLine("            global::System.ArgumentNullException.ThrowIfNull(request);");
-        s.AppendLine("            request.Version = version;");
-        s.Append("            return ").Append(aggregate.FullyQualifiedName).Append('.').Append(operation.Name).AppendLine("(id, request, cancellationToken);");
+        // A copy: the caller's request may be another aggregate's next.
+        s.AppendLine("            var __at = request.__Copy();");
+        s.AppendLine("            __at.Version = version;");
+        s.Append("            return ").Append(aggregate.FullyQualifiedName).Append('.').Append(operation.Name).AppendLine("(id, __at, cancellationToken);");
         s.AppendLine("        }");
         s.AppendLine();
     }
@@ -322,6 +378,7 @@ public sealed partial class OperationGenerator
         s.AppendLine("        {");
         s.Append("            var input = (").Append(request).AppendLine(")model;");
         s.Append("            var failures = new ").Append(FailureListFqn).AppendLine("();");
+        AppendUnreadRules(s, operation);
         s.Append("            if (!").Append(operation.Name).Append("Read(input, failures").Append(Outs(operation)).AppendLine("))");
         s.AppendLine("            {");
         s.AppendLine("                return failures;");
@@ -337,7 +394,7 @@ public sealed partial class OperationGenerator
             return;
         }
 
-        if (!operation.Factory)
+        if (!operation.Factory && !KeepsUnset(operation))
         {
             s.AppendLine("            if (!input.__Read)");
             s.AppendLine("            {");
@@ -370,7 +427,7 @@ public sealed partial class OperationGenerator
         }
 
         var request = RequestName(aggregate, operation);
-        var assignments = RequestAssignments(operation.Parameters.Select(static p => HeldField(p)!)).ToList();
+        var assignments = RequestAssignments(RequestFields(operation)).ToList();
         assignments.AddRange(operation.Parameters.Where(static p => HeldField(p)!.StoredFrom is not null)
             .Select(static p => HeldField(p)!.Property + "Stored = aggregate." + HeldField(p)!.StoredFrom + " is not null"));
         if (aggregate.Versioned)
@@ -424,6 +481,7 @@ public sealed partial class OperationGenerator
         s.Append(request).Append(' ').Append(parameter).Append(", ").Append(TokenFqn).AppendLine(" cancellationToken = default)");
         s.AppendLine("        {");
         s.Append("            global::System.ArgumentNullException.ThrowIfNull(").Append(parameter).AppendLine(");");
+        AppendPartEntry(s, aggregate, operation, parameter);
         s.Append("            var __failures = new ").Append(FailureListFqn).Append("(await global::Rask.Core.Forms.RequestRules.Check(")
             .Append(parameter).AppendLine(", cancellationToken).ConfigureAwait(false));");
         s.Append("            if (!").Append(operation.Name).Append("Read(").Append(parameter).Append(", __failures")

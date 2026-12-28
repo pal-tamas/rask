@@ -541,7 +541,7 @@ public partial class TankPistols : Migration
 ## A whole list of children
 
 `base.Update(draft)` — the body of the `public void Update(UpdateRequest r) => base.Update(r);` one-liner — is the one write of a whole list of children: it takes them as
-rows — the request's own (`Supply.UpdateRequest.PartsRow`), or in a draft of your own the generated `{Child}Row` — writes a row naming a child's `Id` onto that child, adds a row with none (made of the
+rows — the request's own (`Supply.UpdateRequest.PartsRow`), or in a draft of your own the generated `{Child}Row` — writes what a row naming a child's `Id` says onto that child, adds a row with none (made of the
 row alone — the collection sets the parent), and lets go of a child no row names
 ([children made from a form's rows](domain.md#children)). There is no public `Set` and no sync to write it by hand: a
 member holding children assigned in a method, or a child list written by hand around `base.Update(draft)`, is

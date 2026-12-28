@@ -16,7 +16,7 @@ public sealed partial class OperationGenerator
     // `__set_Note`: the field of a request or a row that says its Note was set.
     private static string SetName(string property) => "__set_" + property;
 
-    // `__unset_Note`: what a create or a row type is told of a Note nothing set.
+    // `__unset_Note`: what a create is told of a Note nothing set.
     private static string UnsetName(string name) => "__unset_" + Capitalised(name);
 
     // What the setter of `field` sets besides it: its group's word, its own, or nothing.
@@ -50,7 +50,9 @@ public sealed partial class OperationGenerator
 
     // `!input.__set_Note`, and for a group `!input.__set_Box && !input.Box.__touched`: whether nothing set the member.
     private static string Unset(string owner, FormField field) =>
-        "!" + owner + "." + SetName(field.Property) + (field.Group is null ? "" : " && !" + owner + "." + field.Property + "." + Touched);
+        "!" + owner + "." + SetName(field.Property) +
+        (field.Group is null ? "" : " && !" + owner + "." + field.Property + "." + Touched) +
+        (field.Rows is null && !field.Values ? "" : " && " + owner + "." + field.Property + ".Count == 0");
 
     // The same of a request's member. Behind a shut gate a new row stores nothing, so it is written so there: what the
     // rules and `before` see is what is stored.
@@ -63,20 +65,11 @@ public sealed partial class OperationGenerator
             ? operation.Parameters.Select(static p => HeldField(p)).OfType<FormField>().Where(static f => f.Unsaid).ToList()
             : [];
 
-    // ` { __unset_Maker = !__row.__set_Maker }`: what a generated row type is told of the members nothing set.
-    private static string RowUnset(FormRows rows)
-    {
-        var unsaid = rows.Members.Where(static m => m.Unsaid).Select(static m => UnsetName(m.Property) + " = " + Unset("__row", m)).ToList();
-        return unsaid.Count == 0 ? "" : " { " + string.Join(", ", unsaid) + " }";
-    }
-
-    // How a generated row type ends: at its parameters, or with what it is told of the members nothing set — internal, so a
-    // row the app makes itself writes every one of them.
-    private static string RowFlags(IEnumerable<EntryValue> members)
-    {
-        var unsaid = members.Where(static m => m.Unsaid).Select(static m => "    internal bool " + UnsetName(m.Name) + " { get; init; }\n").ToList();
-        return unsaid.Count == 0 ? ");" : ")\n{\n" + string.Concat(unsaid) + "}";
-    }
+    // `, __set_Maker = __row.__set_Maker`: what a generated row is told, once every member is written, of one nothing set.
+    private static string RowUnset(Operation operation, FormRows rows, bool request) =>
+        string.Concat(rows.Members
+            .Where(m => m.Unsaid || (KeepsUnset(operation) && Unfilled(m) && !IsRowId(m)))
+            .Select(m => ", " + SetName(m.Property) + " = " + (m.Unsaid || request ? "!(" + Unset("__row", m) + ")" : "__row." + m.Property + " is not null")));
 
     // `DryRunCreate(…, __unset_Note, …)`: the dry run a request's rules ask, which leaves what nothing set where it starts —
     // as the save of the request does. Only for a create that has such a member.

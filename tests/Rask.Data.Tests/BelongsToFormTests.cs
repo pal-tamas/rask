@@ -71,14 +71,14 @@ public sealed class BelongsToFormTests : IDisposable
     }
 
     [Fact]
-    public async Task An_update_changes_one_reference_and_clears_the_optional_one_it_is_not_given()
+    public async Task An_update_changes_one_reference_and_clears_the_optional_one_it_is_given_null_for()
     {
         await using var database = await StartDatabaseAsync();
         var (first, anchorage) = await SaveTugboatAndAnchorageAsync("Hercules", "B-7");
         var (second, _) = await SaveTugboatAndAnchorageAsync("Atlas", "C-1");
         var created = await Lighter.Create(new() { Name = "Ore 1", Tugboat = first, Anchorage = anchorage }, Token);
 
-        await Lighter.Update(created.Id, new() { Name = "Ore 1", Tugboat = second }, Token);
+        await Lighter.Update(created.Id, new() { Name = "Ore 1", Tugboat = second, Anchorage = null }, Token);
         var stored = (await database.Load<Lighter>(created.Id, Token))!;
 
         Assert.Equal((second, (int?)null), (stored.Tugboat.Id, stored.Anchorage?.Id));

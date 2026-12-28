@@ -42,8 +42,10 @@ public sealed class ListedRequestCodeFixProvider : CodeFixProvider
         var root = await context.Document.GetSyntaxRootAsync(context.CancellationToken).ConfigureAwait(false);
         var model = await context.Document.GetSemanticModelAsync(context.CancellationToken).ConfigureAwait(false);
         var diagnostic = context.Diagnostics[0];
-        if (model is not null && root?.FindNode(diagnostic.Location.SourceSpan, getInnermostNodeForTie: true).FirstAncestorOrSelf<InvocationExpressionSyntax>() is { } call &&
-            Rewritten(call, model, context.CancellationToken) is not null)
+        var node = root?.FindNode(diagnostic.Location.SourceSpan, getInnermostNodeForTie: true);
+        // A row is told at its `new`, a call at what it calls.
+        var call = node is BaseObjectCreationExpressionSyntax ? node : (SyntaxNode?)node?.FirstAncestorOrSelf<InvocationExpressionSyntax>();
+        if (model is not null && call is not null && Rewritten(call, model, context.CancellationToken) is not null)
         {
             context.RegisterCodeFix(CodeAction.Create(Title, ct => FixAll(context.Document, call, ct), Key), diagnostic);
         }
@@ -69,7 +71,7 @@ public sealed class ListedRequestCodeFixProvider : CodeFixProvider
             }
 
             var written = new Dictionary<SyntaxNode, ExpressionSyntax>();
-            foreach (var call in part.DescendantNodesAndSelf().OfType<InvocationExpressionSyntax>())
+            foreach (var call in part.DescendantNodesAndSelf().Where(static n => n is InvocationExpressionSyntax or BaseObjectCreationExpressionSyntax))
             {
                 if (Rewritten(call, model, cancellationToken) is { } rewritten)
                 {
@@ -85,6 +87,25 @@ public sealed class ListedRequestCodeFixProvider : CodeFixProvider
 
             document = document.WithSyntaxRoot(root.ReplaceNodes(innermost, (call, _) => written[call].WithTriviaFrom(call)));
         }
+    }
+
+    private static ExpressionSyntax? Rewritten(SyntaxNode node, SemanticModel model, CancellationToken cancellationToken) => node switch
+    {
+        InvocationExpressionSyntax call => Rewritten(call, model, cancellationToken),
+        BaseObjectCreationExpressionSyntax made => RowRewritten(made, model, cancellationToken),
+        _ => null,
+    };
+
+    // `new StampRow("paid", note)` → `new StampRow { Text = "paid", Note = note }`, each value as it was given: the row holds the same.
+    private static ExpressionSyntax? RowRewritten(BaseObjectCreationExpressionSyntax made, SemanticModel model, CancellationToken cancellationToken)
+    {
+        if (RequestCall.RowOf(made, model, cancellationToken) is not var (_, given))
+        {
+            return null;
+        }
+
+        var created = made is ObjectCreationExpressionSyntax { Type: var type } ? "new " + type : "new()";
+        return SyntaxFactory.ParseExpression(RequestValue.Creation(created, given.Select(static g => g.Member.Name + " = " + g.Argument.Expression)));
     }
 
     // The call handed its request, or null for any other call and for one with an argument the request cannot be told.

@@ -77,6 +77,8 @@ them until tagged releases begin.
   running, `ThreadPool.QueueUserWorkItem`) is an error.
 
 ### Added
+- **A value object of several values is set as it is on a request** (Rask.Batteries.Generators; 2026-12-28): `new() { Address =
+  address }`, through a conversion on the request's group; a null one empties the group.
 - **`= false` on a stored member says where it starts** (Rask.Batteries.Generators; 2026-12-28). RASK354 asks a `bool` a
   create draft leaves out for a value of its own, and the .NET analyzers refused the obvious one as needless (CA1805). On a
   stored property of an aggregate or its child, where the initializer tells Rask something, CA1805 is suppressed now
@@ -130,7 +132,7 @@ them until tagged releases begin.
   (Rask.Batteries.Generators, Rask.Generators.CodeFixes; owner, 2026-12-27). For the `Create(CreateRequest r)` and
   `Update(UpdateRequest r)` openers Rask also wrote `X.Create(name, price, note: null)` and
   `X.Update(id, version, name, price, note: null)`. An optional parameter left out was `null` there, and silently wrote
-  `null` over what the member starts at. Those overloads are gone: `Product.Create(new() { Name = "Tea", Price = 9.90m })`,
+  `null` over what the member starts at, or over what is stored. Those overloads are gone: `Product.Create(new() { Name = "Tea", Price = 9.90m })`,
   `Product.Update(id, version, new() { … })` ([Create and Update from a draft](docs/domain.md#create-and-update-from-a-draft)).
   - `new()` names the request beside `X.Create(rows, token)` and `X.Update(id, x => …)` too, which it was ambiguous with. Only an
     aggregate that opens a second create of one parameter names it: `new Product.CreateRequest { … }`.
@@ -144,6 +146,21 @@ them until tagged releases begin.
     request: positional and named arguments under their members, a value object as the value it holds, rows written in place
     as the request's own, an update's id and version kept, a parameter left out still left out. Rows held in a variable of
     the generated `{Child}Row` are yours to rewrite, as `X.CreateRequest.{List}Row`.
+- **BREAKING: an `UpdateRequest` keeps what it does not say** (Rask.Batteries.Generators; owner, 2026-12-28).
+  `Product.Update(id, new() { Note = "x" })` writes the note and leaves every other member as stored, whatever its type; before,
+  an optional one was written `null` and a required one refused. One set to `null` is cleared, or refused if it is required.
+  A row that names a stored child keeps that child's other members. A JSON body follows: a member it leaves out is kept, one it
+  names with `null` is cleared. `UpdateRequest.Of(id)` and `Form.For(X.Update, id)` say every member, so they work as before —
+  but an update's file field nobody picked a file in now keeps the stored file, where the save cleared or refused it. An
+  `Update` you write with parameters of its own is unchanged ([the rules](docs/domain.md#create-and-update-from-a-draft)).
+  **Upgrading:** where an update left a member out to clear it, set it: `Note = null`, `Parts = []`.
+- **BREAKING: a create written in the call must say what the aggregate may not be without** (Rask.Batteries.Generators; owner,
+  2026-12-28). `Product.Create(new() { Name = "Tea" })` with no `Price` is **RASK382** (error), as the missing parameter was. A
+  request held first (`Product.CreateRequest Model = new();`) is not asked: a form fills it in.
+- **BREAKING: the generated `{Child}Row` a draft takes has members, no parameters** (Rask.Batteries.Generators,
+  Rask.Generators.CodeFixes; owner, 2026-12-28). `new StampRow("paid")` is `new StampRow { Text = "paid" }`: a member left out
+  keeps where the child starts it, or what the stored child the row names holds, where a left-out parameter wrote `null`.
+  **Upgrading:** RASK381's quick-fix (Fix all) rewrites it.
 - **BREAKING: `X.Create(rows)` makes and saves many in one call, and `X.New(…)` is gone** (Rask.Data,
   Rask.Batteries.Generators, Rask.Generators.CodeFixes; owner, 2026-12-27; Rails' `create([…])`). `X.New(…)` mapped a draft
   and saved nothing, past the opener's own `before:`, so one built with it could differ from one made with `X.Create(…)`.
@@ -1163,6 +1180,9 @@ them until tagged releases begin.
   `ConfirmLeaveLeave` read "Elveti a módosításokat?", "Mégse" and "Elvetés" now.
 
 ### Fixed
+- **An update that says nothing of the children no longer deletes them** (Rask.Batteries.Generators; 2026-12-28). A list of
+  rows nobody set was an empty one, so `X.Update(id, new X.UpdateRequest { Name = "…" })` — and a JSON body that left the list
+  out — removed every child of the aggregate. It keeps them; `Parts = []` removes them on purpose.
 - **A JSON body may name a request's list of rows, or a row of it, `null`** (Rask.Batteries.Generators; 2026-12-28).
   `"Boards": null` threw a `NullReferenceException`; it is a list of none now, and a `null` row is refused for what it may
   not be without, under its place (`Boards[0].Length`).

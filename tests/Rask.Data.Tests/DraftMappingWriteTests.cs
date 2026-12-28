@@ -19,7 +19,7 @@ public sealed class DraftMappingWriteTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
 
-        var dhow = await Dhow.Create(new DhowDraft("Zephyr", 4, "Oman", [new AmphoraRow(40, "Red"), new AmphoraRow(20)]));
+        var dhow = await Dhow.Create(new DhowDraft("Zephyr", 4, "Oman", [new AmphoraRow { Litres = 40, Wine = "Red" }, new AmphoraRow { Litres = 20 }]));
 
         var stored = await database.Load<Dhow>(dhow.Id, Token);
         Assert.Equal(("Zephyr", 4, "Oman"), (stored!.Name, stored.Crew, stored.Flag));
@@ -41,10 +41,10 @@ public sealed class DraftMappingWriteTests : IDisposable
     public async Task An_edit_writes_a_named_row_adds_a_new_one_drops_a_missing_one_and_keeps_what_it_does_not_name()
     {
         await using var database = await StartDatabaseAsync();
-        var dhow = await Dhow.Create(new DhowDraft("Zephyr", 4, "Oman", [new AmphoraRow(40, "Red"), new AmphoraRow(20, "White")]));
+        var dhow = await Dhow.Create(new DhowDraft("Zephyr", 4, "Oman", [new AmphoraRow { Litres = 40, Wine = "Red" }, new AmphoraRow { Litres = 20, Wine = "White" }]));
         var red = dhow.Amphorae.Single(static a => a.Wine == "Red");
 
-        await Dhow.Update(dhow.Id, dhow.Version, new DhowEdit(6, [new AmphoraRow(60, "Red", red.Id), new AmphoraRow(10, "Rosé")]), Token);
+        await Dhow.Update(dhow.Id, dhow.Version, new DhowEdit(6, [new AmphoraRow { Litres = 60, Wine = "Red", Id = red.Id }, new AmphoraRow { Litres = 10, Wine = "Rosé" }]), Token);
 
         var stored = (await database.Load<Dhow>(dhow.Id, Token))!;
         Assert.Equal(("Zephyr", 6, "Oman"), (stored.Name, stored.Crew, stored.Flag));
@@ -56,7 +56,7 @@ public sealed class DraftMappingWriteTests : IDisposable
     public async Task An_edit_with_no_rows_keeps_every_child()
     {
         await using var database = await StartDatabaseAsync();
-        var dhow = await Dhow.Create(new DhowDraft("Zephyr", 4, Amphorae: [new AmphoraRow(40, "Red"), new AmphoraRow(20, "White")]));
+        var dhow = await Dhow.Create(new DhowDraft("Zephyr", 4, Amphorae: [new AmphoraRow { Litres = 40, Wine = "Red" }, new AmphoraRow { Litres = 20, Wine = "White" }]));
 
         await Dhow.Update(dhow.Id, dhow.Version, new DhowEdit(5, Amphorae: null), Token);
 
@@ -84,7 +84,7 @@ public sealed class DraftMappingWriteTests : IDisposable
     }
 
     [Fact]
-    public async Task The_flattened_Update_with_no_rows_keeps_every_child()
+    public async Task An_Update_whose_request_says_no_rows_keeps_every_child()
     {
         await using var database = await StartDatabaseAsync();
         var schooner = await Schooner.Create(new() { Name = "Swift", Masts = 2, Hogsheads = [new() { Litres = 40, Contents = "Rum" }, new() { Litres = 10, Contents = "Water" }] }, Token);

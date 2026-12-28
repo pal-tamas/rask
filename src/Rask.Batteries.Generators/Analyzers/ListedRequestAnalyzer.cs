@@ -32,13 +32,36 @@ public sealed class ListedRequestAnalyzer : DiagnosticAnalyzer
                      + "stored. On the request, a member nothing set is known to be unset.",
         helpLinkUri: DiagnosticHelp.Link(Id));
 
-    public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = ImmutableArray.Create(Rask381);
+    // The same id for the row type an app's draft takes, whose optional parameters had the same silent null.
+    private static readonly DiagnosticDescriptor Rask381Row = new(
+        Id,
+        "An entry takes its request, not the request's members as parameters",
+        "'{0}' takes no parameters any more — write 'new {0} {{ {1} }}'",
+        DiagnosticHelp.Category,
+        DiagnosticSeverity.Error,
+        isEnabledByDefault: true,
+        description: "The row Rask generates for a child has its members to set, not parameters: one left out keeps where the "
+                     + "child starts it, or what the child the row's Id names holds, where a left-out parameter wrote null.",
+        helpLinkUri: DiagnosticHelp.Link(Id));
+
+    public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = ImmutableArray.Create(Rask381, Rask381Row);
 
     public override void Initialize(AnalysisContext context)
     {
         context.EnableConcurrentExecution();
         context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
         context.RegisterSyntaxNodeAction(Analyze, SyntaxKind.InvocationExpression);
+        context.RegisterSyntaxNodeAction(AnalyzeRow, SyntaxKind.ObjectCreationExpression, SyntaxKind.ImplicitObjectCreationExpression);
+    }
+
+    private static void AnalyzeRow(SyntaxNodeAnalysisContext context)
+    {
+        var made = (BaseObjectCreationExpressionSyntax)context.Node;
+        if (RequestCall.RowOf(made, context.SemanticModel, context.CancellationToken) is var (row, given))
+        {
+            context.ReportDiagnostic(Diagnostic.Create(
+                Rask381Row, made.NewKeyword.GetLocation(), row.Name, string.Join(", ", given.Select(static g => g.Member.Name + " = …"))));
+        }
     }
 
     private static void Analyze(SyntaxNodeAnalysisContext context)

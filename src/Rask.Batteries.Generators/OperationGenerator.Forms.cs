@@ -109,6 +109,9 @@ public sealed partial class OperationGenerator
         /// <summary>Whether what holds it tracks that it was set, as the initializer it starts at cannot be said again (EntryValue.Unsaid).</summary>
         public bool Unsaid { get; init; }
 
+        /// <summary>Whether a create that leaves it out gives it nothing: it may not be null and starts at no value (EntryValue.Needed).</summary>
+        public bool Needed { get; init; }
+
         /// <summary>Whether it is a value no form field holds, carried by the request as it is (PlainFieldOf): no control, no Form.For.</summary>
         public bool Plain { get; init; }
 
@@ -151,6 +154,11 @@ public sealed partial class OperationGenerator
         if (field is not null && value.Unsaid)
         {
             field = field with { Unsaid = true };
+        }
+
+        if (field is { Rows: null, Values: false } && value.Needed)
+        {
+            field = field with { Needed = true };
         }
 
         if (field is { Rows: null, Values: false } && LockedRule(value, aggregate) is { } locked)
@@ -301,6 +309,7 @@ public sealed partial class OperationGenerator
             Plain = true,
             Default = value.StartsFrom,
             Unsaid = value.Unsaid,
+            Needed = value.Needed,
         };
     }
 
@@ -355,7 +364,9 @@ public sealed partial class OperationGenerator
         // A file: the field holds what the reader picked, and the operation is given it as an attachment to store.
         if (IsAttachment(parameterType))
         {
-            return new FormField(property, UploadFqn + "?", null, optional, Required: !optional, Text: false, Fill: null) { Attachment = true };
+            // The mapped Update keeps the stored file while none is picked, so there its field may be left empty.
+            var kept = parameter.Annotated is IPropertySymbol && string.Equals(parameter.Operation, UpdateName, StringComparison.Ordinal);
+            return new FormField(property, UploadFqn + "?", null, optional, Required: !optional && !kept, Text: false, Fill: null) { Attachment = true };
         }
 
         // Declared on the aggregate or a base of it: a given key is its Aggregate base's Id.
@@ -890,7 +901,7 @@ public sealed partial class OperationGenerator
     }
 
     // The property a field is held in; one that sets `flag` too when it is told of being set (OperationGenerator.SetMembers.cs).
-    private static void AppendProperty(StringBuilder s, string indent, FormField field, string summary, string? flag = null)
+    private static void AppendProperty(StringBuilder s, string indent, FormField field, string summary, string? flag = null, bool request = false)
     {
         s.Append(indent).Append("/// <summary>").Append(summary).AppendLine("</summary>");
         if (field.Naming is { } naming)
@@ -898,8 +909,16 @@ public sealed partial class OperationGenerator
             s.Append(indent).AppendLine(naming);
         }
 
+        // On a request `Address = null` is a group with nothing in it, so a control may still be bound to a member of it.
+        var grouped = request && field.Group is not null;
+        var given = grouped ? "value ?? new()" : "value";
+        if (grouped)
+        {
+            s.Append(indent).AppendLine("[global::System.Diagnostics.CodeAnalysis.AllowNull]");
+        }
+
         s.Append(indent).Append("public ").Append(field.PropertyType).Append(' ').Append(field.Property)
-            .Append(flag is null ? " { get; set; }" : " { get; set { field = value; " + flag + " = true; } }");
+            .Append(flag is null && !grouped ? " { get; set; }" : " { get; set { field = " + given + ";" + (flag is null ? "" : " " + flag + " = true;") + " } }");
         if (field.Default is { } start)
         {
             s.Append(" = ").Append(start).Append(';');
@@ -1114,7 +1133,7 @@ public sealed partial class OperationGenerator
         {
             var field = HeldField(parameter)!;
             // A gated field is not shown while its gate is shut, so what it holds is not read: kept, or nothing.
-            var made = Made(operation, field, request);
+            var made = UnlessUnfilled(operation, field, Made(operation, field, request), request);
             if (field.Gated)
             {
                 var kept = field.Change is { } change ? change + ".Keep" : "default!";

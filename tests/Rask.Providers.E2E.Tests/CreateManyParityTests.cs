@@ -80,7 +80,7 @@ public abstract class CreateManyParityTests(ProviderLeg leg) : ParityTests<Vouch
         var fare = await FareAsync();
 
         var made = await OnTheSurface(() => Voucher.Create(
-            Enumerable.Range(0, 1000).Select(i => new VoucherLine($"V-{i}", fare, [new StampRow("paid"), new StampRow("seen")])), Ct));
+            Enumerable.Range(0, 1000).Select(i => new VoucherLine($"V-{i}", fare, [new StampRow { Mark = "paid" }, new StampRow { Mark = "seen" }])), Ct));
 
         await using var db = Open();
         var stored = await db.Set<Voucher>().Include(v => v.Stamps).ToDictionaryAsync(v => v.Id, Ct);

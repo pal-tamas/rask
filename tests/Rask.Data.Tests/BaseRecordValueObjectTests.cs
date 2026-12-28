@@ -252,7 +252,7 @@ public sealed class BaseRecordValueObjectTests : IDisposable
 
         await Tankyard.Update(created.Id, new() { Name = "Yard", Start = new() { Date = new DateTime(2026, 3, 1), Quantity = 50m } }, token);
         var opened = await database.Load<Tankyard>(created.Id, token);
-        await Tankyard.Update(created.Id, new() { Name = "Yard" }, token);
+        await Tankyard.Update(created.Id, new() { Name = "Yard", Start = null }, token);
         var closed = await database.Load<Tankyard>(created.Id, token);
         var row = await Tankyard.Where(t => t.Id == created.Id).First(token);
 

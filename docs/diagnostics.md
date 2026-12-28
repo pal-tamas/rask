@@ -84,7 +84,7 @@ Some diagnostics ship an **IDE quick-fix** (the lightbulb / `Ctrl`+`.`):
 | **RASK377** | writes the culture member for a tag: `AddRask(culture: "hu")` → `AddRask(culture: Culture.Hu)`, `c.SupportedCultures.Add("en-gb")` → `Culture.EnGB`, adding `using Rask.Values;` where it is missing (Fix all supported) |
 | **RASK378** | carries the version through a projected row: `record DriverRow(int Id, string Name)` → `record DriverRow(int Id, RowVersion Version, string Name)` and `new DriverRow(d.Id, d.Name)` → `new DriverRow(d.Id, d.Version, d.Name)`, adding `using Rask.Values;` where it is missing — offered when the query reads that one aggregate and every `new DriverRow(…)` is a projection |
 | **RASK379** | writes the entry where the save follows at once: `var x = X.New(r); await x.Save();` → `var x = await X.Create(r);`, and `db.AddRange(rows.Select(r => X.New(r))); await db.SaveChangesAsync();` → `await X.Create(rows);` on a context the method made for it alone (Fix all supported) |
-| **RASK381** | hands the entry its request: `Product.Create(ProductName.Create("Tea"), price, note: "x")` → `Product.Create(new() { Name = "Tea", Price = price.Value, Note = "x" })`, an update's id and version kept beside it, rows written in place as the request's own, a parameter left out still left out, comments kept (Fix all supported) |
+| **RASK381** | hands the entry its request: `Product.Create(ProductName.Create("Tea"), price, note: "x")` → `Product.Create(new() { Name = "Tea", Price = price.Value, Note = "x" })`, an update's id and version kept beside it, rows written in place as the request's own, a parameter left out still left out, comments kept; and `new StampRow("paid")` → `new StampRow { Text = "paid" }` (Fix all supported) |
 | **RASK373** | says the refusal in one line: `if (closed) throw new PeriodClosed();` → `Conflict.When(closed, Texts.Closed);`, `if (lastDay < firstDay) throw new EndsBeforeStart();` → `UnprocessableContent.When(lastDay < firstDay, () => lastDay, Texts.EndsBeforeStart);`, and deletes the class (its file too, when nothing else is left in it) once nothing uses it (Fix all: document, project, solution) |
 
 These are delivered by `Rask.Generators.CodeFixes`, packed alongside the analyzers in the
@@ -327,6 +327,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK379](#rask379) | Error · quick-fix | `X.New(…)` is gone |
 | [RASK380](#rask380) | Warning | A box is drawn unticked where the aggregate may start it ticked |
 | [RASK381](#rask381) | Error · quick-fix | An entry takes its request, not the request's members as parameters |
+| [RASK382](#rask382) | Error | A create leaves out a member the aggregate may not be without |
 
 **Retired, never recycled:** RASK005, RASK025, RASK027, RASK030, RASK032, RASK034, RASK042, RASK046, RASK047, RASK048,
 RASK049, RASK050, RASK054, RASK056, RASK057, RASK058, RASK059, RASK061, RASK062, RASK063, RASK064, RASK065, RASK066, RASK067, RASK068, RASK069, RASK070,
@@ -6723,8 +6724,8 @@ is drawn over the request, silence it at the line (`#pragma warning disable RASK
 **An entry takes its request, not the request's members as parameters** · Error · quick-fix
 
 The overloads that listed a generated `CreateRequest`'s or `UpdateRequest`'s members as parameters are gone: an optional
-parameter left out was `null`, and wrote `null` over what the member starts at. On the request a member nothing set is
-known to be unset ([Create and Update from a draft](domain.md#create-and-update-from-a-draft)). Reported beside the
+parameter left out was `null`, and wrote `null` over what the member starts at, or over what is stored. On the request a
+member nothing set is known to be unset ([Create and Update from a draft](domain.md#create-and-update-from-a-draft)). Reported beside the
 compiler's own error (CS1501, CS1503, CS1739, …), which does not say what to write instead.
 
 ```csharp
@@ -6743,5 +6744,29 @@ An opener or a step you wrote with parameters of its own — `Create(ProductName
 
 **Fix:** hand it the request (**quick-fix available**, Fix all supported). `new()` names it, except beside a second create of
 one parameter, where the quick-fix writes `new Product.CreateRequest { … }`. It is not offered where an argument does not
-say what the request is to be told — rows held in a variable, a value object of several values that was not made in place:
-write those by hand, a row as the request's own (`Supply.CreateRequest.PartsRow`).
+say what the request is to be told — rows held in a variable: write those as the request's own
+(`Supply.CreateRequest.PartsRow`).
+
+The generated row a draft of your own takes, `StampRow`, lost its parameters for the same reason and is reported under the
+same id: `new StampRow("paid")` → `new StampRow { Text = "paid" }`.
+
+## RASK382
+
+**A create leaves out a member the aggregate may not be without** · Error
+
+A request written in the create call itself must set every member that may not be null and that the aggregate starts at no
+value of its own. Left out, a number or a value object would be refused as required when the call runs, and a text or a
+`bool` saved as an empty text or a `false` nobody said. What counts as a value is what [RASK354](#rask354) asks of a draft:
+an initializer does; `null!`, `default` and an empty text do not.
+
+```csharp
+await Truck.Create(new() { Plate = "ABC-123" });                       // ✗ RASK382: leaves out 'Axles'
+await Truck.Create(new() { Plate = "ABC-123", Axles = 3 });            // ✓
+
+Truck.CreateRequest Model = new();                                     // ✓ held: a form fills it in
+await Truck.Update(id, new() { Note = "washed" });                     // ✓ an update keeps what it does not say
+```
+
+A row written in the call is asked too (`Wheels = [new() { Brand = "Bar" }]` leaves out `Pressure`).
+
+**Fix:** set the member, start the property at a value, or make the stored one optional.

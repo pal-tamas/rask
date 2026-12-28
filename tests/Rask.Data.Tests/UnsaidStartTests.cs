@@ -93,8 +93,9 @@ public sealed class UnsaidStartTests : IDisposable
     public async Task A_required_member_left_unset_is_refused_under_its_name_whatever_its_initializer()
     {
         await using var database = await StartDatabaseAsync();
+        var request = new Catamaran.CreateRequest { Name = "Triton" };
 
-        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => Catamaran.Create(new Catamaran.CreateRequest { Name = "Triton" }));
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => Catamaran.Create(request));
 
         var failure = Assert.Single(refused.Failures);
         Assert.Equal(["Berths"], failure.Fields);

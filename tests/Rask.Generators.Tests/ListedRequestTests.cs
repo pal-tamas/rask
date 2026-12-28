@@ -37,6 +37,8 @@ public class ListedRequestTests
     [InlineData("await Truck.Create(plate, colour: 3);")]
     [InlineData("await Van.Create(\"ABC\");")]
     [InlineData("await Van.Create(1, 2);")]
+    [InlineData("var depot = new DepotRow(\"x\", 2);")]
+    [InlineData("var row = new WheelRow { Pressure = 8m };")]
     public async Task A_call_of_the_request_of_another_overload_or_of_a_hand_written_opener_is_not_reported(string written)
     {
         Assert.Empty(await Analyzed(written));
@@ -61,7 +63,9 @@ public class ListedRequestTests
     [InlineData("await Truck.Create(id == default ? plate : Plate.Create(\"B\"), 3);", "await Truck.Create(new() { Plate = (id == default ? plate : Plate.Create(\"B\")).Value, Axles = 3 });")]
     // One of several values, made in place, is its group.
     [InlineData("await Truck.Create(\"ABC\", 3, size: Size.Create(2, high: 4));", "await Truck.Create(new() { Plate = \"ABC\", Axles = 3, Size = new() { Wide = 2, High = 4 } });")]
+    [InlineData("await Truck.Create(\"ABC\", 3, size: size);", "await Truck.Create(new() { Plate = \"ABC\", Axles = 3, Size = size });")]
     // Rows are the request's own.
+    [InlineData("await Truck.Create(\"ABC\", 3, wheels: [new WheelRow { Pressure = 8m, Id = id }]);", "await Truck.Create(new() { Plate = \"ABC\", Axles = 3, Wheels = [new() { Pressure = 8m, Id = id }] });")]
     [InlineData("await Truck.Create(\"ABC\", 3, wheels: [new WheelRow(8m, \"Bar\"), new(9m, Id: id)]);",
         "await Truck.Create(new() { Plate = \"ABC\", Axles = 3, Wheels = [new() { Pressure = 8m, Brand = \"Bar\" }, new() { Pressure = 9m, Id = id }] });")]
     [InlineData("await Truck.Create(\"ABC\", 3, wheels: new[] { new WheelRow(8m) });", "await Truck.Create(new() { Plate = \"ABC\", Axles = 3, Wheels = [new() { Pressure = 8m }] });")]
@@ -111,12 +115,25 @@ public class ListedRequestTests
     [InlineData("await Truck.Create(\"ABC\", 3, wheels: held);")]
     [InlineData("await Truck.Create(\"ABC\", 3, wheels: [held[0]]);")]
     [InlineData("await Truck.Create(\"ABC\", 3, wheels: [.. held]);")]
-    [InlineData("await Truck.Create(\"ABC\", 3, size: size);")]
     public async Task The_fix_is_not_offered_where_the_request_cannot_be_told_what_the_argument_holds(string written)
     {
         var offered = await CodeFixHarness.IsAnalyzerFixOfferedAsync(new ListedRequestAnalyzer(), new ListedRequestCodeFixProvider(), Id, Source(written), Assemblies);
 
         Assert.False(offered);
+    }
+
+    [Theory]
+    [InlineData("var row = new WheelRow(8m, Id: id);", "var row = new WheelRow { Pressure = 8m, Id = id };")]
+    [InlineData("WheelRow row = new(8m, null);", "WheelRow row = new() { Pressure = 8m, Brand = null };")]
+    [InlineData("var load = new Load(\"x\", bars.Select(b => new WheelRow(b)));", "var load = new Load(\"x\", bars.Select(b => new WheelRow { Pressure = b }));")]
+    public async Task A_row_of_a_draft_made_by_parameters_sets_its_members(string written, string expected)
+    {
+        var said = await Analyzed(written);
+
+        var fixed_ = await CodeFixHarness.ApplyAnalyzerFixAsync(new ListedRequestAnalyzer(), new ListedRequestCodeFixProvider(), Id, Source(written), Assemblies);
+
+        Assert.StartsWith("'WheelRow' takes no parameters any more — write 'new WheelRow { Pressure = …", Assert.Single(said).GetMessage(), StringComparison.Ordinal);
+        Assert.Equal(Source(expected), fixed_);
     }
 
     [Fact]
@@ -159,7 +176,12 @@ public class ListedRequestTests
 
         public sealed record Size(int Wide, int High) { public static Size Create(int wide, int high) => new(wide, high); }
 
-        public sealed record WheelRow(decimal Pressure, string? Brand = null, Guid? Id = null);
+        [System.CodeDom.Compiler.GeneratedCode("Rask.Operations", "1")]
+        public sealed record WheelRow { public decimal Pressure { get; init; } public string? Brand { get; init; } public Guid? Id { get; init; } }
+
+        public sealed record DepotRow(string Name);
+
+        public sealed record Load(string Name, IEnumerable<WheelRow> Wheels);
 
         public sealed class Truck : Aggregate<Guid>
         {
@@ -177,7 +199,7 @@ public class ListedRequestTests
                 public SizeFields Size { get; set; } = new();
                 public List<WheelsRow> Wheels { get; set; } = [];
                 public List<Guid> TagIds { get; set; } = [];
-                public sealed class SizeFields { public int? Wide { get; set; } public int? High { get; set; } }
+                public sealed class SizeFields { public int? Wide { get; set; } public int? High { get; set; } public static implicit operator SizeFields(Size? value) => new(); }
                 public sealed class WheelsRow { public decimal Pressure { get; set; } public string? Brand { get; set; } public Guid? Id { get; set; } }
             }
 
@@ -208,6 +230,7 @@ public class ListedRequestTests
             extension(Truck)
             {
                 public static Task<Truck> Create(Truck.CreateRequest request, CancellationToken cancellationToken) => null!;
+                [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
                 public static Task<Truck> Update(Guid id, Truck.UpdateRequest request, CancellationToken cancellationToken = default) => null!;
                 public static Task<Truck> Update(Guid id, RowVersion version, Truck.UpdateRequest request, CancellationToken cancellationToken = default) => null!;
                 public static Task<Truck> Update(Truck truck, Truck.UpdateRequest request, CancellationToken cancellationToken = default) => null!;

@@ -71,7 +71,7 @@ public abstract class DraftMergeParityTests(ProviderLeg leg) : ParityTests<Draft
     }
 
     [Fact]
-    public async Task The_flattened_Update_with_no_rows_keeps_every_child()
+    public async Task An_Update_whose_request_says_no_rows_keeps_every_child()
     {
         RequireServer();
 

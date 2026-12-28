@@ -106,7 +106,7 @@ public class DefaultWritesGeneratorTests
         Assert.Contains("global::System.Func<global::System.Guid, global::Fleet.Truck.UpdateRequest, global::System.Threading.CancellationToken, global::System.Threading.Tasks.Task<global::Fleet.Truck>> operation, global::System.Guid id)", forms, StringComparison.Ordinal);
         Assert.Contains("async (input, cancellationToken) => await operation(CreateRequested(input), cancellationToken),", forms, StringComparison.Ordinal);
         Assert.Contains("async (input, cancellationToken) => await operation(input.Id, UpdateRequested(input), cancellationToken),", forms, StringComparison.Ordinal);
-        Assert.Contains("private static global::Fleet.Truck.UpdateRequest UpdateRequested(TruckInput input) => new() { Version = input.Version, Plate = input.Plate, __Axles = input.Axles, Note = input.Note,", forms, StringComparison.Ordinal);
+        Assert.Contains("private static global::Fleet.Truck.UpdateRequest UpdateRequested(TruckInput input) => new() { Version = input.Version, Plate = input.Plate, __Axles = input.Axles, __set_Axles = true, Note = input.Note,", forms, StringComparison.Ordinal);
         Assert.Contains("static __row => new global::Fleet.Truck.CreateRequest.WheelsRow { __Pressure = __row.Pressure, Brand = __row.Brand, Id = __row.Id }", forms, StringComparison.Ordinal);
     }
 
@@ -242,7 +242,7 @@ public class DefaultWritesGeneratorTests
             "internal static void __DefaultUpdate(this global::Fleet.Van __made, string plate, global::System.Collections.Generic.IEnumerable<global::Fleet.BenchRow>? benches)",
             generated, StringComparison.Ordinal);
         Assert.Contains("private static global::Fleet.Bench __Van_Benches_New(global::Fleet.BenchRow __row)", generated, StringComparison.Ordinal);
-        Assert.Contains("public sealed record BenchRow(int Seats, global::System.Guid? Id = default);", run.GeneratedSource("Fleet.BenchRow"), StringComparison.Ordinal);
+        Assert.Contains("public int Seats { get; init { field = value; __set_Seats = true; } }", run.GeneratedSource("Fleet.BenchRow"), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -286,7 +286,69 @@ public class DefaultWritesGeneratorTests
         var row = run.GeneratedSource("Fleet.WheelRow");
 
         Assert.Empty(run.GeneratedCompileErrors());
-        Assert.Contains("public sealed record WheelRow(decimal Pressure, string? Brand = default, global::System.Guid? Id = default);", row, StringComparison.Ordinal);
+        Assert.Contains("public sealed record WheelRow\n{", row.ReplaceLineEndings("\n"), StringComparison.Ordinal);
+        Assert.Contains("public string? Brand { get; init { field = value; __set_Brand = true; } }", row, StringComparison.Ordinal);
+        Assert.Contains("public global::System.Guid? Id { get; init; }", row, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void An_attachment_and_a_value_object_of_several_values_are_kept_and_taken_in_hand()
+    {
+        var run = Run("""
+            using System;
+            using System.Threading.Tasks;
+            using Rask.Data;
+            using Rask.Storage;
+            using Rask.Values;
+            namespace Fleet
+            {
+                public sealed partial record Box(int Width, int Height) : Value;
+
+                public sealed partial class Van : Aggregate<Guid>
+                {
+                    private Van() { }
+                    public Attachment Papers { get; private set; } = null!;
+                    public Attachment? Photo { get; private set; }
+                    public Box Hold { get; private set; } = null!;
+                    public Box? Roof { get; private set; }
+                    public HasMany<Scan> Scans { get; } = [];
+                    public static Task<Van> Create(CreateRequest r) => Create<Van>(r);
+                    public void Update(UpdateRequest r) => base.Update(r);
+                }
+
+                public sealed class Scan : Entity<Guid>
+                {
+                    private Scan() { }
+                    public Attachment File { get; private set; } = null!;
+                    public Box? Frame { get; private set; }
+                    public int Page { get; private set; }
+                }
+
+                public static class Page
+                {
+                    public static Van.UpdateRequest Edit(Box hold, Box? roof) => new() { Hold = hold, Roof = roof, Scans = [new() { Page = 2, Frame = roof }] };
+                }
+            }
+            """, "Rask.Storage");
+
+        var generated = run.GeneratedSource("Fleet.Van.Operations");
+        var forms = run.GeneratedSource("Fleet.Van.OperationForms");
+
+        Assert.Empty(run.GeneratedCompileErrors());
+        Assert.Contains("if (!__unset_Papers) {", generated, StringComparison.Ordinal);
+        Assert.Contains("__unset_Papers: !request.__set_Papers", forms, StringComparison.Ordinal);
+        Assert.Contains("public static implicit operator HoldFields(global::Fleet.Box? value)", forms, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("await Truck.Update(id, new() { Note = \"x\" });")]
+    [InlineData("Truck.UpdateRequest one = new() { Wheels = [new() { Id = id, Brand = \"Bar\" }] }; await Truck.Update(truck, one);")]
+    [InlineData("var row = new WheelRow { Pressure = 8, Brand = null, Id = id }; var other = row with { Pressure = 9 };")]
+    public void A_part_of_an_update_and_a_row_of_a_draft_are_said_a_member_at_a_time(string call)
+    {
+        var run = Run(Fleet + Page(call));
+
+        Assert.Empty(run.GeneratedCompileErrors());
     }
 
     [Fact]
@@ -449,11 +511,11 @@ public class DefaultWritesGeneratorTests
         Assert.Contains("class UpdateRequest", forms, StringComparison.Ordinal);
     }
 
-    private static GeneratorRun Run(string source) =>
+    private static GeneratorRun Run(string source, params string[] also) =>
         GeneratorHarness.Run(
             source,
             [new OperationGenerator(), new BelongsToGenerator(), new ValueObjectFactoryGenerator()],
-            "Rask.Data", "Rask.Wire", "Rask.Core", "Microsoft.EntityFrameworkCore", "Microsoft.EntityFrameworkCore.Relational");
+            ["Rask.Data", "Rask.Wire", "Rask.Core", "Microsoft.EntityFrameworkCore", "Microsoft.EntityFrameworkCore.Relational", .. also]);
 
     private static GeneratorRun RunAuthorized(string source) =>
         GeneratorHarness.Run(

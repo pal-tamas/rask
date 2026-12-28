@@ -33,8 +33,9 @@ public sealed class RequestEntryTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
         using var signedIn = Current.UsePrincipal(Quartermaster());
+        var request = new Galleon.CreateRequest { Name = "Revenge" };   // held, as a page's is: written in the call it is RASK382
 
-        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => Galleon.Create(new Galleon.CreateRequest { Name = "Revenge" }, Token));
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => Galleon.Create(request, Token));
 
         var failure = Assert.Single(refused.Failures);
         Assert.Equal(["Guns"], failure.Fields);

@@ -115,7 +115,7 @@ public class DraftStartGeneratorTests
     [InlineData("public Total? Sum { get; private set; } = Total.None;", "public global::Fuel.Total? Sum { get; set; } = global::Fuel.Total.None;")]
     [InlineData("public Total? Sum { get; private set; } = Total.Unset;", "public global::Fuel.Total? Sum { get; set; } = global::Fuel.Total.Unset;")]
     [InlineData("public List<string> Tags { get; private set; } = [\"a\", \"b\"];", "Tags { get; set; } = [\"a\", \"b\"];")]
-    [InlineData("public Box? Box { get; private set; } = Box.Create(3, 4);", "public BoxFields Box { get; set; } = (global::Fuel.Box.Create(3, 4)) is { } __Box ? new global::Fuel.Tank.CreateRequest.BoxFields { __Width = __Box.Width, __Height = __Box.Height } : new();")]
+    [InlineData("public Box? Box { get; private set; } = Box.Create(3, 4);", "public BoxFields Box { get; set { field = value ?? new(); } } = (global::Fuel.Box.Create(3, 4)) is { } __Box ? new global::Fuel.Tank.CreateRequest.BoxFields { __Width = __Box.Width, __Height = __Box.Height } : new();")]
     public void The_create_request_starts_at_the_initializer_and_the_update_request_does_not(string member, string started)
     {
         var run = Run(Fuel(member, RequestOpener));
@@ -176,11 +176,13 @@ public class DraftStartGeneratorTests
     {
         var run = Run(Fuel(member, RequestOpener));
 
-        var generated = run.GeneratedSource("Fuel.Tank.OperationForms") + run.GeneratedSource("Fuel.Tank.Operations");
+        // The UpdateRequest after it tracks every member, as it keeps what is stored.
+        var forms = run.GeneratedSource("Fuel.Tank.OperationForms");
+        var create = forms.Substring(0, forms.IndexOf("partial class UpdateRequest", StringComparison.Ordinal));
 
         Assert.Empty(run.GeneratedCompileErrors());
-        Assert.DoesNotContain("__set_", generated, StringComparison.Ordinal);
-        Assert.DoesNotContain("__unset_", generated, StringComparison.Ordinal);
+        Assert.DoesNotContain("__set_", create, StringComparison.Ordinal);
+        Assert.DoesNotContain("__unset_", run.GeneratedSource("Fuel.Tank.Operations"), StringComparison.Ordinal);
     }
 
     [Fact]

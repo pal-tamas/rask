@@ -78,12 +78,13 @@ public sealed partial class OperationGenerator
         return created.SequenceEqual(updated, StringComparer.Ordinal);
     }
 
-    // A field as a form draws and reads it: not what fills it from a stored aggregate, nor what it starts from, nor its words.
+    // A field as a form draws and reads it: not what fills it from a stored aggregate, nor what it starts from, nor its words,
+    // nor whether a file must be picked, which a stored one need not be.
     private static string FieldKey(FormField field)
     {
         var key = new StringBuilder()
             .Append(field.Property).Append('|').Append(field.PropertyType).Append('|').Append(field.ValueObject).Append('|')
-            .Append(field.Optional).Append(field.Required).Append(field.Text).Append(field.Lifted).Append(field.Clearable)
+            .Append(field.Optional).Append(field.Required && !field.Attachment).Append(field.Text).Append(field.Lifted).Append(field.Clearable)
             .Append(field.Attachment).Append(field.Gated).Append(field.Values).Append('|')
             .Append(field.Change).Append('|').Append(field.Shape).Append('|');
         if (field.Group is { } group)

@@ -61,6 +61,7 @@ public sealed partial class OperationGenerator
                     Shape = StatedShape(field, member.Type, kept is null ? null : owner, (ISymbol?)kept ?? member.Annotated),
                     Naming = display is null ? null : DisplaySource.Written(display),
                     Unsaid = member.Unsaid,
+                    Needed = member.Needed,
                 });
                 continue;
             }
@@ -73,7 +74,7 @@ public sealed partial class OperationGenerator
                 return null;
             }
 
-            fields.Add(group with { Unsaid = member.Unsaid });
+            fields.Add(group with { Unsaid = member.Unsaid, Needed = member.Needed });
         }
 
         var model = property + "Row";
@@ -82,10 +83,12 @@ public sealed partial class OperationGenerator
             ? null
             : "[.. global::System.Linq.Enumerable.Select(aggregate." + property + ", static " + held + " => new " + input + "." + model +
               " { " + string.Join(", ", fills) + " })]";
+        // The mapped Update's request tracks each member of a row: one read off a child is set.
+        var requested = parameter.Rows is not null && string.Equals(parameter.Operation, UpdateName, StringComparison.Ordinal) ? TrackedRow(fields) : fields;
         var requestFill = child is null
             ? null
             : "[.. global::System.Linq.Enumerable.Select(aggregate." + property + ", static " + held + " => new " + request + "." + model +
-              " { " + string.Join(", ", RequestAssignments(fields)) + " })]";
+              " { " + string.Join(", ", RequestAssignments(requested)) + " })]";
 
         return new FormField(property, "global::System.Collections.Generic.List<" + model + ">", null, Optional: false, Required: false, Text: false, fill)
         {
@@ -136,8 +139,8 @@ public sealed partial class OperationGenerator
             return new SpecShape(
                 generated.Spec,
                 [.. generated.Members],
-                [.. generated.Members.Select(static m => Identifier(m.Name) + ": __m_" + m.Name)],
-                ByInitializer: false);
+                [.. generated.Members.Select(static m => m.Name + " = __m_" + m.Name)],
+                ByInitializer: true);
         }
 
         return RowOf(parameter.Type) is { } spec ? SpecMembers(spec, parameter.Operation) : null;
@@ -218,13 +221,19 @@ public sealed partial class OperationGenerator
                 made += "!";
             }
 
+            // A file a stored child's row leaves out is kept by the write, not refused.
+            if (KeepsUnset(operation) && Unfilled(member) && !IsRowId(member))
+            {
+                made = "__row.Id is not null && " + (request ? "!__row." + SetName(member.Property) : "__row." + member.Property + " is null") + " ? default! : " + made;
+            }
+
             s.Append("            var __m_").Append(member.Property).Append(" = ").Append(made).AppendLine(";");
         }
 
         s.AppendLine("            if (failures.Count == __before)");
         s.AppendLine("            {");
         s.Append("                __made.Add(new ").Append(rows.Spec)
-            .Append(rows.ByInitializer ? " { " + string.Join(", ", rows.Arguments) + " }" : "(" + string.Join(", ", rows.Arguments) + ")" + RowUnset(rows))
+            .Append(rows.ByInitializer ? " { " + string.Join(", ", rows.Arguments) + RowUnset(operation, rows, request) + " }" : "(" + string.Join(", ", rows.Arguments) + ")")
             .AppendLine(");");
         s.AppendLine("            }");
         s.AppendLine("        }");

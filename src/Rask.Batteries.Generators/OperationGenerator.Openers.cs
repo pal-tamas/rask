@@ -105,11 +105,11 @@ public sealed partial class OperationGenerator
 
         var update = operations[index];
         var arguments = string.Join(", ", update.Parameters.Select(static p => p.Name));
-        var written = "aggregate." + DefaultUpdateMethod + "(" + arguments + ");";
+        var written = "aggregate." + DefaultUpdateMethod + "(" + arguments + ToldUnfilled(update, static f => Identifier(char.ToLowerInvariant(f.Property[0]) + f.Property.Substring(1)) + " is null") + ");";
         var saved = " return " + TaskFqn + ".FromResult(aggregate); }";
         var call = RequestReady(aggregate, update)
             ? "{ var aggregate = " + Self + "; " + written + " aggregate." + update.Opener + "(new " + RequestName(aggregate, update) +
-              "() { " + string.Join(", ", RequestAssignments(update.Parameters.Select(static p => HeldField(p)!))) + " });" + saved
+              "() { " + string.Join(", ", RequestAssignments(RequestFields(update))) + " });" + saved
             : "{ var aggregate = " + Self + "; " + written + saved;
         operations[index] = update with { Call = call };
         return aggregate with { Operations = new EquatableArray<Operation>(operations) };
@@ -286,6 +286,11 @@ public sealed partial class OperationGenerator
             }
 
             s.AppendLine("    {");
+            if (KeepsUnset(operation))
+            {
+                s.Append("        request = ").Append(operation.Name).AppendLine("Kept(aggregate, request);");
+            }
+
             s.Append("        var __failures = new ").Append(FailureListFqn).AppendLine("();");
 
             s.Append("        if (!").Append(operation.Name).Append("Read(request, __failures").Append(Outs(operation)).AppendLine(") || __failures.Count > 0)");
@@ -297,7 +302,7 @@ public sealed partial class OperationGenerator
             s.AppendLine(operation.Factory
                 ? "        return " + TaskFqn + ".FromResult(" + aggregate.Name + "Operations.__" + CreateName + "0(null" + made +
                   string.Concat(UnsaidOf(operation).Select(f => ", " + UnsetName(f.Property) + ": " + Unset(aggregate, "request", f))) + "));"
-                : "        aggregate." + DefaultUpdateMethod + "(" + arguments + ");");
+                : "        aggregate." + DefaultUpdateMethod + "(" + arguments + ToldUnfilled(operation, static f => "!request." + SetName(f.Property)) + ");");
             s.AppendLine("    }");
         }
     }

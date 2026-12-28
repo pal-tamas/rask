@@ -204,9 +204,11 @@ public sealed partial class OperationGenerator
     {
         var inputs = writing.Builder.Inputs;
         var writable = updates && Writable(openers.AnyUpdateRequest, roles, inputs, EntryParameters, writing.Problems);
+        var parameters = inputs.ConvertAll(i => Parameter(UpdateValue(i.Value), writing.Symbol));
         if (writable || mappings.Exists(static m => m.Update))
         {
-            AppendDefaultUpdate(writing.Members, writing.Fqn, inputs);
+            var unfilled = parameters.Select(static p => HeldField(p)).OfType<FormField>().Where(Unfilled).Select(static f => f.Property);
+            AppendDefaultUpdate(writing.Members, writing.Fqn, inputs, new HashSet<string>(unfilled, StringComparer.Ordinal));
         }
 
         if (!writable)
@@ -219,7 +221,7 @@ public sealed partial class OperationGenerator
             UpdateName,
             "",
             roles?.Rule,
-            new EquatableArray<OperationParameter>(inputs.Select(i => Parameter(UpdateValue(i.Value), writing.Symbol))),
+            new EquatableArray<OperationParameter>(parameters),
             Factory: false,
             roles?.ManyAggregates,
             roles?.ForUpdate,
@@ -321,19 +323,24 @@ public sealed partial class OperationGenerator
 
     // `internal static void __DefaultUpdate(this Supply __made, …)`: what the Update entry runs on the aggregate it loaded,
     // and what the mapping of an UpdateRequest writes it with.
-    private static void AppendDefaultUpdate(StringBuilder s, string fqn, List<DefaultInput> inputs)
+    private static void AppendDefaultUpdate(StringBuilder s, string fqn, List<DefaultInput> inputs, HashSet<string>? unfilled = null)
     {
         s.AppendLine();
         s.Append("    internal static void ").Append(DefaultUpdateMethod).Append("(this ").Append(fqn).Append(' ').Append(Fresh)
-            .Append(Declarations(inputs)).AppendLine(")");
+            .Append(Declarations(inputs))
+            .Append(string.Concat(inputs.Where(i => IsUnfilled(i, unfilled)).Select(static i => ", bool " + UnsetName(i.Value.Name) + " = false")))
+            .AppendLine(")");
         s.AppendLine("    {");
         foreach (var input in inputs)
         {
-            s.Append("        ").AppendLine(input.OnUpdate);
+            s.Append("        ").AppendLine(IsUnfilled(input, unfilled) ? "if (!" + UnsetName(input.Value.Name) + ") { " + input.OnUpdate + " }" : input.OnUpdate);
         }
 
         s.AppendLine("    }");
     }
+
+    // Whether the write is told when the request leaves the input unset, as it cannot be read back into the request.
+    private static bool IsUnfilled(DefaultInput input, HashSet<string>? unfilled) => unfilled?.Contains(Capitalised(input.Value.Name)) == true;
 
     // `, string name, decimal price`: the inputs as the method declares them.
     private static string Declarations(List<DefaultInput> inputs) =>
@@ -593,13 +600,14 @@ public sealed partial class OperationGenerator
                     .AppendLine(" }");
             }
 
-            AppendNewRow(values, fill);
+            Members.Append("        ").Append(fill).AppendLine("(__child, __row);");
             Members.AppendLine("        return __child;");
             Members.AppendLine("    }");
             AppendFill(type, row, values, fill);
 
             var name = Camel(child.Name);
             var parameter = Identifier(name);
+            var told = ToldRows(child, row, prefix);
             var rows = new EntryValue(name, compilation.ObjectType, true, child.Property, "")
             {
                 DisplayType = "global::System.Collections.Generic.IEnumerable<" + row.Spec + ">?",
@@ -608,29 +616,53 @@ public sealed partial class OperationGenerator
             };
             return new DefaultInput(
                 rows,
-                "if (" + parameter + " is not null) { foreach (var __row in " + parameter + ") { " + Fresh + "." + child.Name + ".Add(" + newChild + "(__row)); } }",
+                "if (" + parameter + " is not null) { " + (told is null ? "" : parameter + " = " + told + "(" + parameter + ", null); ") + "foreach (var __row in " + parameter + ") { " + Fresh + "." + child.Name + ".Add(" + newChild + "(__row)); } }",
                 Guarded(child.Property, prefix + "Rows",
-                    "global::Rask.Data.GeneratedModelWrites.Children(" + Fresh + "." + child.Name + ", " + parameter + ", static __row => __row.Id, " + newChild + ", " + fill + ");"));
+                    (told is null ? "" : "if (" + parameter + " is not null) { " + parameter + " = " + told + "(" + parameter + ", " + Fresh + "." + child.Name + "); } ") + "global::Rask.Data.GeneratedModelWrites.Children(" + Fresh + "." + child.Name + ", " + parameter + ", static __row => __row.Id, " + newChild + ", " + fill + ");"));
         }
 
-        // What a row is written onto a new child with: the whole row, but what it says nothing set, which stays where the
-        // child's initializer put it. A stored child is written the whole row (AppendFill).
-        private void AppendNewRow(List<DefaultInput> values, string fill)
+        // `__Truck_Wheels_Told(rows, stored)`: the rows, once each that names no stored child says what a new one may not be
+        // without — refused as required under its place otherwise. Null when a row may leave everything out.
+        private string? ToldRows(ModelChild child, GeneratedRows row, string prefix)
         {
-            if (values.Exists(static v => v.Value.Unsaid))
+            var needed = row.Members.Where(static m => m is { Optional: false, StartsFrom: null } && !TakenUnset(m.Type)).Select(static m => m.Name).ToList();
+            if (needed.Count == 0)
             {
-                foreach (var value in values)
-                {
-                    Members.Append("        ").Append(value.Value.Unsaid ? "if (!__row." + UnsetName(value.Value.Name) + ") { " + value.OnCreate + " }" : value.OnCreate).AppendLine();
-                }
+                return null;
             }
-            else
+
+            const string enumerable = "global::System.Collections.Generic.IEnumerable<";
+            var name = prefix + "Told";
+            Members.AppendLine();
+            Members.Append("    private static ").Append(enumerable).Append(row.Spec).Append("> ").Append(name).Append('(').Append(enumerable).Append(row.Spec).Append("> rows, ")
+                .Append(enumerable).Append(Fqn(child.ChildType)).AppendLine(">? stored)");
+            Members.AppendLine("    {");
+            Members.AppendLine("        var __rows = global::System.Linq.Enumerable.ToList(rows);");
+            Members.Append("        var __failures = new ").Append(FailureListFqn).AppendLine("();");
+            Members.AppendLine("        for (var __i = 0; __i < __rows.Count; __i++)");
+            Members.AppendLine("        {");
+            Members.AppendLine("            var __row = __rows[__i];");
+            Members.AppendLine("            if (__row.Id is not null && stored is not null && global::System.Linq.Enumerable.Any(stored, __child => __child.Id.Equals(__row.Id)))");
+            Members.AppendLine("            {");
+            Members.AppendLine("                continue;");
+            Members.AppendLine("            }");
+            Members.AppendLine();
+            Members.Append("            var __at = ").Append(Literal(child.Name + "[")).AppendLine(" + __i.ToString(global::System.Globalization.CultureInfo.InvariantCulture) + \"].\";");
+            foreach (var member in needed)
             {
-                Members.Append("        ").Append(fill).AppendLine("(__child, __row);");
+                Members.Append("            if (!__row.").Append(SetName(member)).Append(") { __failures.Add(new ").Append(FailureFqn).Append("(global::Rask.Rules.Required, new[] { __at + ")
+                    .Append(Literal(member)).AppendLine(" })); }");
             }
+
+            Members.AppendLine("        }");
+            Members.AppendLine();
+            Members.AppendLine("        return __failures.Count == 0 ? __rows : throw global::Rask.Data.GeneratedOperations.Refused(__failures);");
+            Members.AppendLine("    }");
+            return name;
         }
 
-        // `private static void __Truck_Wheels_Fill(Wheel __child, WheelRow __row)`: every value of the row written onto the child.
+        // `private static void __Truck_Wheels_Fill(Wheel __child, WheelRow __row)`: every value something set written onto the child; the rest
+        // stays where a new child's initializer put it, or as a stored one holds it.
         private void AppendFill(INamedTypeSymbol type, GeneratedRows row, List<DefaultInput> values, string fill)
         {
             Members.AppendLine();
@@ -638,7 +670,7 @@ public sealed partial class OperationGenerator
             Members.AppendLine("    {");
             foreach (var value in values)
             {
-                Members.Append("        ").AppendLine(value.OnCreate);
+                Members.Append("        if (__row.").Append(SetName(Capitalised(value.Value.Name))).Append(") { ").Append(value.OnCreate).AppendLine(" }");
             }
 
             Members.AppendLine("    }");
@@ -685,8 +717,8 @@ public sealed partial class OperationGenerator
                     "global::Rask.Data.GeneratedModelWrites.Links(" + Fresh + "." + child.Name + ", " + parameter + ", static __c => __c." + part.Name + ", " + link + ");"));
         }
 
-        // `public sealed record SupplyPartRow(string Name, decimal Quantity, string? Note = null, SupplyPartId? Id = null)`:
-        // the child's values, the required first, and its Id last — null for a row to add.
+        // `public sealed record SupplyPartRow { public string Name { get; init { … } } … }`: the child's values, each starting
+        // where the child does and tracking whether it was set, the required first, and its Id last — null for a row to add.
         private GeneratedRows? RowTypeOf(INamedTypeSymbol child, List<DefaultInput> values, ModelShape shape)
         {
             var name = child.Name + "Row";
@@ -713,19 +745,43 @@ public sealed partial class OperationGenerator
             }
 
             s.AppendLine();
-            s.Append("/// <summary>One <see cref=\"").Append(Fqn(child)).Append("\" /> as a row the default <c>Create</c> and <c>Update</c> of <c>")
-                .Append(aggregate.Name).AppendLine("</c> take: its values, and its <c>Id</c> — null for a row to add.</summary>");
-            foreach (var member in members.Select(static m => m.Name))
+            s.Append("/// <summary>One <see cref=\"").Append(Fqn(child)).Append("\" /> as a row a draft of <c>").Append(aggregate.Name)
+                .AppendLine("</c> takes: a member nothing set keeps where the child starts it, or what the child its <c>Id</c> names holds.</summary>");
+            s.Append("[global::System.CodeDom.Compiler.GeneratedCode(\"").Append(Tool).AppendLine("\", \"1\")]");
+            s.Append(child.DeclaredAccessibility == Accessibility.Public ? "public" : "internal").Append(" sealed record ").AppendLine(name);
+            s.AppendLine("{");
+            foreach (var member in members)
             {
-                s.Append("/// <param name=\"").Append(member).Append("\">Its <c>").Append(member).AppendLine("</c>.</param>");
+                AppendRowMember(s, member);
             }
 
-            s.Append("[global::System.CodeDom.Compiler.GeneratedCode(\"").Append(Tool).AppendLine("\", \"1\")]");
-            s.Append(child.DeclaredAccessibility == Accessibility.Public ? "public" : "internal").Append(" sealed record ").Append(name).Append('(')
-                .Append(string.Join(", ", members.Select(static m => m.Declared + " " + m.Name + (m.EntryDefault is { } d ? " = " + d : ""))))
-                .AppendLine(RowFlags(members));
+            s.AppendLine("}");
             Rows.Add(new RowType(fqn, s.ToString()));
             return new GeneratedRows(fqn, members);
+        }
+
+        private static void AppendRowMember(StringBuilder s, EntryValue member)
+        {
+            var id = string.Equals(member.Name, "Id", StringComparison.Ordinal);
+            s.Append("    /// <summary>").Append(id ? "The child it is, or null for a row to add." : "Its <c>" + member.Name + "</c>.").AppendLine("</summary>");
+            s.Append("    public ").Append(member.Declared).Append(' ').Append(member.Name)
+                .Append(id ? " { get; init; }" : " { get; init { field = value; " + SetName(member.Name) + " = true; } }");
+            if (member.StartsFrom is { } start)
+            {
+                s.Append(" = ").Append(start).Append(';');
+            }
+            else if (!member.Optional && member.Type.IsReferenceType)
+            {
+                s.Append(member.Type.SpecialType == SpecialType.System_String ? " = \"\";" : " = default!;");
+            }
+
+            s.AppendLine();
+            s.AppendLine();
+            if (!id)
+            {
+                s.Append("    internal bool ").Append(SetName(member.Name)).AppendLine(";");
+                s.AppendLine();
+            }
         }
 
         // A type of the row's name the app declares itself; one this generator wrote — which an analyzer, seeing the generated

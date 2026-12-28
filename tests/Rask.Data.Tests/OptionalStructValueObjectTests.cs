@@ -117,7 +117,7 @@ public sealed class OptionalStructValueObjectTests : IDisposable
         await using var database = await StartDatabaseAsync();
         var id = await SaveAsync(Offer.Titled("Ada", discount: 15, code: "A-1"));
 
-        await Offer.Update(id, new() { Title = "Ada" }, TestContext.Current.CancellationToken);
+        await Offer.Update(id, new() { Title = "Ada", Discount = null, Code = null }, TestContext.Current.CancellationToken);
         var cleared = (await database.Load<Offer>(id, TestContext.Current.CancellationToken))!;
         await Offer.Update(id, new() { Title = "Ada", Discount = new OfferDiscount(40) }, TestContext.Current.CancellationToken);
         var again = (await database.Load<Offer>(id, TestContext.Current.CancellationToken))!;

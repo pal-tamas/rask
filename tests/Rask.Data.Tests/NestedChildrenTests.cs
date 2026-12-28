@@ -73,8 +73,8 @@ public sealed class NestedChildrenTests : IDisposable
         var sealedOne = await SealedAsync();
 
         var changed = await Cabinet.DryRunUpdate(
-            sealedOne.Cabinet, "Hall", [new CabinetShelfRow("Top", 4, false, sealedOne.Top), new CabinetShelfRow("Bottom", 9, true, sealedOne.Bottom)], Token);
-        var removed = await Cabinet.DryRunUpdate(sealedOne.Cabinet, "Hall", [new CabinetShelfRow("Top", 4, false, sealedOne.Top)], Token);
+            sealedOne.Cabinet, "Hall", [new CabinetShelfRow { Label = "Top", Slots = 4, Sealed = false, Id = sealedOne.Top }, new CabinetShelfRow { Label = "Bottom", Slots = 9, Sealed = true, Id = sealedOne.Bottom }], Token);
+        var removed = await Cabinet.DryRunUpdate(sealedOne.Cabinet, "Hall", [new CabinetShelfRow { Label = "Top", Slots = 4, Sealed = false, Id = sealedOne.Top }], Token);
 
         Assert.Equal(["Shelves[1]"], Assert.Single(changed).Fields);
         Assert.Equal(["Shelves"], Assert.Single(removed).Fields);
@@ -87,7 +87,12 @@ public sealed class NestedChildrenTests : IDisposable
         var cabinet = Cabinet.Of("Hall", ("Top", 4));
         await cabinet.Save(cancellationToken: Token);
         CabinetShelfRow[] rows =
-            [new("Hat", 1, false), new("Top", 4, false, cabinet.Shelves[0].Id), new("Shoe", 2, false), new("Hat", 3, false)];
+        [
+            new() { Label = "Hat", Slots = 1, Sealed = false },
+            new() { Label = "Top", Slots = 4, Sealed = false, Id = cabinet.Shelves[0].Id },
+            new() { Label = "Shoe", Slots = 2, Sealed = false },
+            new() { Label = "Hat", Slots = 3, Sealed = false },
+        ];
 
         var failures = await Cabinet.DryRunUpdate(cabinet.Id, "Hall", rows, Token);
         var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => Cabinet.Update(cabinet.Id, new()

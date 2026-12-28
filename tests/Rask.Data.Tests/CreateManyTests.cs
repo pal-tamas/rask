@@ -67,7 +67,7 @@ public sealed class CreateManyTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
 
-        var made = await Coracle.Create([new CoracleLine("1", 2, [new CushionRow("red"), new CushionRow("blue")]), new CoracleLine("2", 2)], Token);
+        var made = await Coracle.Create([new CoracleLine("1", 2, [new CushionRow { Colour = "red" }, new CushionRow { Colour = "blue" }]), new CoracleLine("2", 2)], Token);
 
         var stored = await database.Load<Coracle>(made[0].Id, Token);
         Assert.Equal(["blue", "red"], stored!.Cushions.Select(static c => c.Colour).Order(StringComparer.Ordinal));
@@ -185,7 +185,7 @@ public sealed class CreateManyTests : IDisposable
         await using var database = await StartDatabaseAsync();
 
         var refused = await Assert.ThrowsAsync<RowsRefused<CoracleLine>>(() => Coracle.Create(
-            [new CoracleLine("1", 2), new CoracleLine("far-too-long", 2), new CoracleLine("3", 9), new CoracleLine("4", 2, [new CushionRow("magenta")])], Token));
+            [new CoracleLine("1", 2), new CoracleLine("far-too-long", 2), new CoracleLine("3", 9), new CoracleLine("4", 2, [new CushionRow { Colour = "magenta" }])], Token));
 
         Assert.Equal([1, 2, 3], refused.Rows.Select(static r => r.Index));
         Assert.Equal(["far-too-long", "3", "4"], refused.Rows.Select(static r => r.Row.Number));
@@ -289,7 +289,7 @@ public sealed class CreateManyTests : IDisposable
         await using var database = await StartDatabaseAsync();
         using var recorded = Db.Record();
 
-        await Coracle.Create([new CoracleLine("1", 2, [new CushionRow("red")]), new CoracleLine("2", 2)], Token);
+        await Coracle.Create([new CoracleLine("1", 2, [new CushionRow { Colour = "red" }]), new CoracleLine("2", 2)], Token);
 
         var transaction = Assert.Single(recorded.Transactions);
         Assert.Equal(["Coracle (set)"], transaction.Aggregates);
@@ -363,7 +363,7 @@ public sealed class CreateManyTests : IDisposable
     public async Task A_thousand_rows_with_children_are_one_save()
     {
         await using var database = await StartDatabaseAsync();
-        var rows = Enumerable.Range(0, 1000).Select(static i => new CoracleLine($"P{i}", 2, [new CushionRow("red"), new CushionRow("blue")]));
+        var rows = Enumerable.Range(0, 1000).Select(static i => new CoracleLine($"P{i}", 2, [new CushionRow { Colour = "red" }, new CushionRow { Colour = "blue" }]));
 
         var made = await Coracle.Create(rows, Token);
 
