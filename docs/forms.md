@@ -803,7 +803,8 @@ Form.For(Category.Update, id)[f => [
 The fields are the entry's parameters, its value objects' rules and unique indexes asked as each field is committed
 with nothing declared here, and the entry asks them again on the server before anything is written. The edit form is
 filled from the stored category and carries the `Version` it was read at, so `Update` refuses a save that lost a race
-rather than overwriting the other one — a `Stale` about the whole form, shown at its top. See
+rather than overwriting the other one: the reader is told and keeps what they typed, unless nothing the form shows
+changed ([what a form does then](#a-form-over-an-operation)). See
 [forms over an aggregate's entries](domain.md#forms-over-an-aggregates-entries). `Form.Model(…)` is for a model you
 write yourself — a sign-up, a search, a command that is no aggregate's entry.
 
@@ -1257,7 +1258,7 @@ Form.For(Note.Rename, id)[f => [
   id that names no row of the tenant's (the reference check) — is shown under its field before the save is tried. Those
   are asked as queries of the columns the operation changes, never by writing. The submit calls the
   entry `Note.Rename(id, version, title)` at the version the form was read at, so a save somebody made meanwhile is
-  refused at the top of the form.
+  never overwritten unseen (below).
 - **Keep, clear or set: `Change<T>`.** A parameter that may leave its value alone is a `Change<T>` (`Rask.Values`):
   `public void Change(Change<Secret> password, Change<Nickname?> nick) => (Password, Nick) = (password.Applied(Password)!, nick.Applied(Nick));`.
   Its field starts **empty**, and an empty field always **keeps** the value — the password case: nothing typed, the
@@ -1342,6 +1343,23 @@ Form.For(Note.Rename, id)[f => [
   belongs together into value objects still reads better.
 - **A saved form reads the aggregate afresh**, so its next submit is at the version the save left and a row it added
   is matched by the id it was given, not added twice. A factory's form starts empty again.
+- **A save made meanwhile is answered by what the form showed.** The entry is refused as [stale](data.md#optimistic-concurrency)
+  when the aggregate moved on since the form was filled, and the form reads its fields again:
+  - **None of them changed** — a job wrote a column or a child row the form never showed: it is submitted once more, at the
+    version stored now, and the reader hears nothing. A row that has moved on again at each of three more tries is told as below.
+  - **One of them changed**: nothing is saved, everything typed stays, and a toast says *Someone changed this meanwhile. We
+    reloaded it — review it and try again.*, with a **Reload** that shows what is stored in place of what was typed. The
+    page's queries read the record again, and the next press is checked against the version stored now: it saves, over
+    what the reader has been told of.
+  - **The row is gone**: *Someone deleted this meanwhile.* Nothing is tried again.
+
+  Every field of the operation is compared, drawn or not — each saves — with what the form was filled with, never with what
+  was typed; a list of rows by its rows in their order. A member the form cannot read back (a secret, a file, a parameter the
+  aggregate holds nothing alike for) counts as changed once the reader has given it a value, and so does a value whose type
+  has no equality of its own.
+
+  A form of your own over a request (`Form.Model(query).OnSubmit(r => Company.Update(Id, r))`) is never submitted again for
+  you, as its handler may do more than the one write: any save since the request was read is refused, whatever it changed.
 - **The model, read as the form reads it: `await SupplyUpdateInput.Of(id)`.** The fields filled from the stored
   aggregate at its version, through the same read `Form.For(Supply.Update, id)` makes — what a test hands
   [`Test.FormShows(…)`](testing.md#the-form-says-what-the-domain-says-testformshows). It throws when nothing is stored

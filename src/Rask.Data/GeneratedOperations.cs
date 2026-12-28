@@ -468,7 +468,10 @@ public static class GeneratedOperations
     /// </summary>
     /// <typeparam name="TAggregate">The aggregate the operation belongs to.</typeparam>
     /// <param name="key">The id of the aggregate.</param>
-    /// <param name="version">The version the caller read, or <see langword="null" /> for an aggregate with none.</param>
+    /// <param name="version">
+    ///     The version the caller read, or <see langword="null" /> to try it on the aggregate as it now stands: what a form
+    ///     over the operation asks, whose save compares the version.
+    /// </param>
     /// <param name="apply">Calls the method on the copy.</param>
     /// <param name="cancellationToken">Cancels the try; unset, the work this call belongs to does.</param>
     /// <param name="given">The ids of other aggregates the operation is handed; <see langword="null" /> for none.</param>
@@ -491,7 +494,10 @@ public static class GeneratedOperations
 
         return Tried(given, () => DryRun.Of(async () =>
         {
-            var aggregate = await Found<TAggregate>(key, version, cancellationToken).ConfigureAwait(false);
+            // With no version it is tried as stored now; a form's row is gone then, not one that never was.
+            var aggregate = version is null
+                ? await Stored<TAggregate>(key, cancellationToken).ConfigureAwait(false)
+                : await Found<TAggregate>(key, version, cancellationToken).ConfigureAwait(false);
             await apply(aggregate).ConfigureAwait(false);
             return aggregate;
         }, cancellationToken), cancellationToken);

@@ -2037,7 +2037,8 @@ loaded row's version is whatever the database holds now, which would make every 
   hands back the saved aggregate (its new `Version` included);
 - `Find(id, version)` refuses an aggregate that has moved on before anything is changed, and `Save()` compares the
   version `Find` read;
-- `Form.For(Supply.Update, id)` submits at the version the form was read at, and `Update(id, p => …)` and `Delete(id)`
+- `Form.For(Supply.Update, id)` submits at the version the form was read at — and once more by itself when a save made
+  since changed nothing the form shows ([a save made meanwhile](forms.md#a-form-over-an-operation)) — and `Update(id, p => …)` and `Delete(id)`
   take a `version:`.
 
 A save that lost the race writes nothing and is a `Stale` (a `Conflict`, 409) about the whole form — *Someone else

@@ -16,7 +16,26 @@ namespace Rask.Core.Messaging;
 /// </remarks>
 internal static class ChangedMeanwhile
 {
+    /// <summary>The sentence of a write refused against what the page or the form showed, in English.</summary>
+    internal const string RereadEnglish = "Someone changed this meanwhile. We reloaded it — review it and try again.";
+
+    /// <summary>The sentence of a change whose row somebody deleted, in English.</summary>
+    internal const string DeletedEnglish = "Someone deleted this meanwhile.";
+
     private const string English = "This changed meanwhile.";
+
+    /// <summary>
+    ///     The refusal of a write over what the page showed, once the page has read it again. The step's own refusal on the
+    ///     fresh aggregate says more than "changed meanwhile", and stays.
+    /// </summary>
+    internal static Stale Reread(Stale stale) =>
+        stale.InnerException is Stale
+            ? new Stale(stale.Sentence, stale.Failures, stale) { Reread = true }
+            : new Stale(RaskStrings.Get(RaskString.ChangedMeanwhileReread, RereadEnglish), innerException: stale) { Reread = true };
+
+    /// <summary>The refusal of a change whose row somebody deleted, once the page has read it again.</summary>
+    internal static RowMissing Deleted(object? key, Exception cause) =>
+        new(RaskStrings.Get(RaskString.DeletedMeanwhile, DeletedEnglish), cause) { Reread = true, Key = key };
 
     /// <summary>
     ///     Says a press arrived for something gone or replaced, so nothing ran — Rask's own sentence

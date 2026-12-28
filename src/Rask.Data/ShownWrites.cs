@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using Rask.Core.Globalization;
+using Rask.Core.Messaging;
 using Rask.Values;
 using Rask.Wire;
 
@@ -27,13 +28,13 @@ namespace Rask.Data;
 internal static class ShownWrites
 {
     /// <summary>The sentence of a write refused against what the page showed, in English.</summary>
-    internal const string Message = "Someone changed this meanwhile. We reloaded it — review it and try again.";
+    internal const string Message = ChangedMeanwhile.RereadEnglish;
 
     /// <summary>The sentence of a page's delete whose row somebody deleted already, in English.</summary>
     internal const string DeletedAlreadyMessage = "Someone deleted this in the meantime.";
 
     /// <summary>The sentence of a page's change whose row somebody deleted, in English.</summary>
-    internal const string DeletedMeanwhileMessage = "Someone deleted this meanwhile.";
+    internal const string DeletedMeanwhileMessage = ChangedMeanwhile.DeletedEnglish;
 
     /// <summary>The version a write by <paramref name="key" /> checks: <paramref name="given" />, else the one the page showed.</summary>
     internal static RowVersion? Checked<[DynamicallyAccessedMembers(DataTrimming.Entity)] TAggregate>(
@@ -64,7 +65,7 @@ internal static class ShownWrites
         {
             var current = await GeneratedModelWrites.FindUnnoted<TAggregate>(key, cancellationToken).ConfigureAwait(false);
             page.Refused(typeof(TAggregate), key, (current as IStoredAggregate)?.Version);
-            throw Reread(stale);
+            throw ChangedMeanwhile.Reread(stale);
         }
         catch (NotFound missing) when (missing is not RowMissing { Reread: true })
         {
@@ -75,12 +76,9 @@ internal static class ShownWrites
             }
 
             page.Refused(typeof(TAggregate), key, current: null);
-            throw new RowMissing(
-                deletes
-                    ? RaskStrings.Get(RaskString.DeletedAlready, DeletedAlreadyMessage)
-                    : RaskStrings.Get(RaskString.DeletedMeanwhile, DeletedMeanwhileMessage),
-                missing)
-            { Reread = true, Key = key };
+            throw deletes
+                ? new RowMissing(RaskStrings.Get(RaskString.DeletedAlready, DeletedAlreadyMessage), missing) { Reread = true, Key = key }
+                : ChangedMeanwhile.Deleted(key, missing);
         }
 
         if (saved() is IStoredAggregate { DeleteMarked: false } aggregate)
@@ -90,11 +88,4 @@ internal static class ShownWrites
 
         return result;
     }
-
-    // The step's own refusal on the fresh aggregate says more than "changed meanwhile", and stays; the bare concurrency
-    // refusal becomes the sentence that says the page has read it again.
-    private static Stale Reread(Stale stale) =>
-        stale.InnerException is Stale
-            ? new Stale(stale.Sentence, stale.Failures, stale) { Reread = true }
-            : new Stale(RaskStrings.Get(RaskString.ChangedMeanwhileReread, Message), innerException: stale) { Reread = true };
 }

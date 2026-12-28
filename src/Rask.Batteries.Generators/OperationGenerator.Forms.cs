@@ -799,14 +799,22 @@ public sealed partial class OperationGenerator
             s.AppendLine("    /// <summary>Starts the fields of the aggregate with <paramref name=\"id\" />, read at <paramref name=\"version\" />.</summary>");
             s.AppendLine("    /// <param name=\"id\">The aggregate the form changes.</param>");
             s.AppendLine("    /// <param name=\"version\">The version it was read at.</param>");
-            s.Append("    public ").Append(input).Append('(').Append(aggregate.IdType).AppendLine(" id, global::Rask.Values.RowVersion version) => (Id, Version) = (id, version);");
+            s.Append("    public ").Append(input).Append('(').Append(aggregate.IdType).Append(" id, global::Rask.Values.RowVersion version) => (Id, ")
+                .Append(aggregate.Versioned ? "__version" : "Version").AppendLine(") = (id, version);");
             s.AppendLine();
             s.AppendLine("    /// <summary>The aggregate the form changes: never a field.</summary>");
             s.Append("    public ").Append(aggregate.IdType).AppendLine(" Id { get; }");
             s.AppendLine();
             s.AppendLine("    /// <summary>The version the aggregate was read at: never a field.</summary>");
-            s.AppendLine("    public global::Rask.Values.RowVersion Version { get; }");
+            s.AppendLine(aggregate.Versioned
+                ? "    public global::Rask.Values.RowVersion Version => __version;"
+                : "    public global::Rask.Values.RowVersion Version { get; }");
             s.AppendLine();
+            if (aggregate.Versioned)
+            {
+                AppendStoredFields(s, aggregate, operation);
+            }
+
             AppendOf(s, aggregate, operation);
         }
     }
@@ -818,7 +826,8 @@ public sealed partial class OperationGenerator
             .AppendLine("(…)</c>: one per parameter.</summary>");
         s.AppendLine(HiddenFqn);
         s.Append("[global::Rask.Core.Forms.FormOver(typeof(").Append(aggregate.FullyQualifiedName).AppendLine("))]");
-        s.Append(aggregate.Accessibility).Append(" sealed class ").AppendLine(input);
+        s.Append(aggregate.Accessibility).Append(" sealed class ").Append(input)
+            .AppendLine(!operation.Factory && aggregate.Versioned ? " : " + StoredFieldsFqn : "");
         s.AppendLine("{");
         AppendInputStarts(s, aggregate, operation, input);
         foreach (var parameter in operation.Parameters)
@@ -1201,7 +1210,8 @@ public sealed partial class OperationGenerator
         }
     }
 
-    // The operation's dry run, asked as the store's rules are: as each field is committed and once more on submit.
+    // The operation's dry run, asked as the store's rules are: as each field is committed and once more on submit. Tried on
+    // the aggregate as it stands now: the save compares the version, and the form answers a stale one (OperationForm.Stale.cs).
     private static void AppendRules(StringBuilder s, OperatedAggregate aggregate, Operation operation)
     {
         var input = InputName(aggregate, operation);
@@ -1225,7 +1235,7 @@ public sealed partial class OperationGenerator
             s.Append("input.Id, ");
             if (aggregate.Versioned)
             {
-                s.Append("input.Version, ");
+                s.Append("default(global::Rask.Values.RowVersion?), ");
             }
         }
 

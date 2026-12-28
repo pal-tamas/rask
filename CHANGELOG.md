@@ -1141,6 +1141,16 @@ them until tagged releases begin.
   `ConfirmLeaveLeave` read "Elveti a módosításokat?", "Mégse" and "Elvetés" now.
 
 ### Fixed
+- **A generated form is no longer stuck once its record was saved elsewhere** (Rask.Core, Rask.Data,
+  Rask.Batteries.Generators; 2026-12-28, found in TA). `Form.For(X.Update, id)` and the generated editor kept the version they
+  were opened at, so after one "Someone else changed this" every later press was refused too: the reader had to close, discard
+  and type it again — even when a background job had only written a column or a child row the form never showed. Refused as
+  stale, the form now reads its fields again. When they are what it was filled with, it is submitted once more at the version
+  stored now, and the reader hears nothing. When one differs, nothing is saved, everything typed stays, the toast says so with a
+  **Reload**, the page's queries read the record again, and the next press is checked against the version stored now — as a form
+  of your own already behaved. A secret or a file given in the form counts as changed, since the form cannot see what is stored
+  behind it. A row deleted meanwhile says so. The rules a form asks as it is filled in are tried on the record as stored now,
+  so they go on answering once it has moved on ([docs](docs/forms.md#a-form-over-an-operation)). Nothing to change in an app.
 - **The release before reads the rows this one adds while both run** (Rask.Data, Rask.SqlServer,
   Rask.SQLite.EntityFrameworkCore; 2026-12-27). A required column that left the model was relaxed to `NULL`, so the rows
   the new release added held `NULL` where the release before maps a value that is never null, and its queries threw. The 3404

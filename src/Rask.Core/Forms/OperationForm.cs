@@ -29,7 +29,7 @@ namespace Rask.Core.Forms;
 /// </remarks>
 /// <typeparam name="TInput">The form's model: the operation's parameters as fields.</typeparam>
 [SkipFactory]
-public sealed class OperationForm<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] TInput> : Component, IOperationFormGone
+public sealed partial class OperationForm<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] TInput> : Component, IOperationFormGone
     where TInput : class
 {
     private Func<CancellationToken, Task<TInput?>> _load = static _ => Task.FromResult<TInput?>(null);
@@ -236,8 +236,10 @@ public sealed class OperationForm<[DynamicallyAccessedMembers(DynamicallyAccesse
     protected override async Task OnMount()
     {
         _mounted = true;
-        _input = await Started(CancellationToken).ConfigureAwait(false);
-        if (_input is null && ((IOperationFormGone)this).Gone is { } gone)
+        await Fill().ConfigureAwait(false);
+
+        // Only as it is first read: loaded again on the reader's word, a row gone since draws the stand-in.
+        if (_input is null && !_loaded && ((IOperationFormGone)this).Gone is { } gone)
         {
             throw gone();
         }
@@ -282,22 +284,29 @@ public sealed class OperationForm<[DynamicallyAccessedMembers(DynamicallyAccesse
         return input;
     }
 
+    private async Task Fill()
+    {
+        // What it is filled with is kept before the model is drawn, and so before the reader can type into it.
+        var input = await Started(CancellationToken).ConfigureAwait(false);
+        (_filled, _input) = (StoredFields.Of(input), input);
+    }
+
     private async Task Reload()
     {
         // Yields first: the render that handed the new id is still in flight.
         await Task.Yield();
-        _input = await Started(CancellationToken).ConfigureAwait(false);
+        await Fill().ConfigureAwait(false);
         _loaded = true;
         await StateHasChangedAsync().ConfigureAwait(false);
     }
 
     private async Task Save(TInput input)
     {
-        var saved = await _submit(input, CancellationToken).ConfigureAwait(false);
+        var saved = await Submitted(input).ConfigureAwait(false);
 
         // Read again: the save moved the version on and gave a new row its id, so the next submit of this form is
         // neither refused as stale nor adds that row twice. A factory's form starts empty again.
-        _input = await Started(CancellationToken).ConfigureAwait(false);
+        await Fill().ConfigureAwait(false);
         if (_saved is { } onSaved)
         {
             await onSaved().ConfigureAwait(false);

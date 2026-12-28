@@ -2492,7 +2492,8 @@ if (await Current.IsAuthorized(supply, nameof(Supply.SetOpening))) { … }   // 
 - **Tried, not done: `Supply.DryRunUpdate(id, version, …)`** (hidden; a factory's is `DryRunCreate(…)`) runs the
   operation on a fresh copy of the aggregate and asks the rules a save would — the changed bare columns' limits,
   `Saving()`, a `Conflict` or `NotFound` the method throws, a stale version — and hands back every `FieldFailure` under the field it
-  names, empty when it would go through. It asks what only the store would refuse too, as queries and never as a
+  names, empty when it would go through. With a null `version` it is tried on the aggregate as it now stands, which is what a
+  form asks: its save compares the version. It asks what only the store would refuse too, as queries and never as a
   write: each unique value a new or changed column touches (one query per rule, none for a column the
   operation leaves as it was), each reference it sets to another tenant-scoped table
   ([the same-tenant check](multi-tenancy.md#a-reference-names-a-row-of-the-same-tenant), one query per table) — so "Már van

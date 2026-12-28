@@ -1254,7 +1254,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         s.AppendLine("    /// <returns>Every failure under the field it names; empty when the operation would go through.</returns>");
         AppendHidden(s);
         s.Append("    public static ").Append(FailuresTask).Append(" DryRun").Append(operation.Name).Append('(');
-        AppendKeptParameters(s, aggregate, operation);
+        AppendKeptParameters(s, aggregate, operation, tried: true);
         s.AppendLine("global::System.Threading.CancellationToken cancellationToken = default) =>");
         s.Append("        global::Rask.Data.GeneratedOperations.Try<").Append(aggregate.FullyQualifiedName).Append(">(id!, ")
             .Append(version).Append(", ").Append(Self).Append(" => ").Append(call)
@@ -1263,12 +1263,13 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
     }
 
     // The id, the version, then each parameter as the form holds it — a Change of a value it keeps unread — with no default.
-    private static void AppendKeptParameters(StringBuilder s, OperatedAggregate aggregate, Operation operation)
+    // A dry run takes no version too: a form tries the aggregate as it stands now.
+    private static void AppendKeptParameters(StringBuilder s, OperatedAggregate aggregate, Operation operation, bool tried = false)
     {
         s.Append(aggregate.IdType).Append(" id, ");
         if (aggregate.Versioned)
         {
-            s.Append("global::Rask.Values.RowVersion version, ");
+            s.Append("global::Rask.Values.RowVersion").Append(tried ? "?" : "").Append(" version, ");
         }
 
         foreach (var parameter in operation.Parameters)
@@ -1307,7 +1308,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         s.AppendLine("    /// <param name=\"id\">The id of the aggregate.</param>");
         if (checks)
         {
-            s.AppendLine("    /// <param name=\"version\">The version the caller read.</param>");
+            s.AppendLine("    /// <param name=\"version\">The version the caller read, or null to try it on the aggregate as it now stands.</param>");
         }
 
         AppendParameterDocs(s, operation);
@@ -1318,7 +1319,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
             .Append(aggregate.IdType).Append(" id, ");
         if (checks)
         {
-            s.Append("global::Rask.Values.RowVersion version, ");
+            s.Append("global::Rask.Values.RowVersion? version, ");
         }
 
         AppendParameters(s, operation);
