@@ -185,7 +185,7 @@ internal sealed class FollowingApp : Component
 }
 
 /// <summary>A page that hands its two children something new to read by in every render, until it is told to stop.</summary>
-internal sealed class EchoingApp : Component
+internal sealed partial class EchoingApp : Component
 {
     private volatile object? _always;
     private int _renders;
