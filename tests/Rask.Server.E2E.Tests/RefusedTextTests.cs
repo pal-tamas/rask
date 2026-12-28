@@ -168,43 +168,44 @@ public sealed partial record BargeCode(string Value) : Text(Value, MaxLength: 3)
     }
 }
 
-/// <summary>A barge with a field of every kind.</summary>
+/// <summary>A barge with a field of every kind, each held as its plain value.</summary>
 public sealed partial class Barge : Aggregate<int>
 {
     private Barge() { } // EF materialization
 
     /// <summary>What it carries.</summary>
-    public BargeLitres? Litres { get; private set; }
+    public decimal? Litres { get; private set; }
 
     /// <summary>What it carries besides.</summary>
-    public BargeLitres? Spare { get; private set; }
+    public decimal? Spare { get; private set; }
 
     /// <summary>What it carries in the hold.</summary>
-    public BargeLitres? Hold { get; private set; }
+    public decimal? Hold { get; private set; }
 
     /// <summary>What it is charged.</summary>
-    public BargeFee? Fee { get; private set; }
+    public decimal? Fee { get; private set; }
 
     /// <summary>Who sails it.</summary>
-    public BargeCrew Crew { get; private set; } = null!;
+    public int Crew { get; private set; }
 
     /// <summary>Its code.</summary>
-    public BargeCode Code { get; private set; } = null!;
+    public string Code { get; private set; } = "";
 
     /// <summary>A new one.</summary>
     /// <returns>The barge.</returns>
     public static Task<Barge> Launch(BargeLitres? litres, BargeLitres? spare, BargeLitres? hold, BargeFee? fee, BargeCrew crew, BargeCode code) =>
-        Create<Barge>(() => new Barge { Litres = litres, Spare = spare, Hold = hold, Fee = fee, Crew = crew, Code = code });
+        Create<Barge>(() =>
+        {
+            var barge = new Barge();
+            barge.Load(litres, spare, hold, fee, crew, code);
+            return barge;
+        });
 
     /// <summary>Loads it anew.</summary>
     public void Load(BargeLitres? litres, BargeLitres? spare, BargeLitres? hold, BargeFee? fee, BargeCrew crew, BargeCode code) =>
-        (Litres, Spare, Hold, Fee, Crew, Code) = (litres, spare, hold, fee, crew, code);
+        (Litres, Spare, Hold, Fee, Crew, Code) = (litres?.Value, spare?.Value, hold?.Value, fee?.Value, crew.Value, code.Value);
 
-    internal static Barge Moored() => new()
-    {
-        Litres = BargeLitres.Create(100m), Spare = BargeLitres.Create(100m), Hold = BargeLitres.Create(100m), Fee = BargeFee.Create(10m),
-        Crew = BargeCrew.Create(3), Code = BargeCode.Create("ABC"),
-    };
+    internal static Barge Moored() => new() { Litres = 100m, Spare = 100m, Hold = 100m, Fee = 10m, Crew = 3, Code = "ABC" };
 }
 
 /// <summary>The barges' database.</summary>
