@@ -81,6 +81,10 @@ public abstract partial class Component
         public bool IsUnmounted;
         public HandlerState? HandlerState;
         public Dictionary<Component, Component>? ParentMap;
+
+        // Whether a walk rooted here is under way, so the tree's child maps are being rewritten and ParentMap says where
+        // everything stood before it. Read and written under ParentMap's lock (Component.MapParents).
+        public bool IsWalked;
         public Dictionary<LiveRenderContext.ObjectKey, EditContext>? PersistedEditContexts;
         public Dictionary<(Type, int), Component>? PreviousChildren;
         public bool PropsDirty;

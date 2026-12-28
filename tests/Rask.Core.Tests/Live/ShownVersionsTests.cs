@@ -42,6 +42,29 @@ public sealed class ShownVersionsTests
     }
 
     [Fact]
+    public async Task A_handler_that_asks_while_the_page_is_drawn_on_another_thread_is_answered_by_the_page_its_reader_has()
+    {
+        var button = new AskingButton();
+        var held = new HeldRender();
+        var dialog = new CrateList([new CrateRead(2, new RowVersion(4))], label: "dialog", inside: button);
+        var page = Rendered.Render(new OverHeld(held, dialog, new CrateList([new CrateRead(2, new RowVersion(5))], label: "list")));
+        page.Shows("list 2");
+        var press = page.Click("Ask from inside");
+
+        // The walk has cleared what the page's root wrote last time and has not come to the dialog again.
+        held.Hold();
+        var drawn = Task.Run(page.Render, TestContext.Current.CancellationToken);
+        held.WaitUntilReached();
+        button.Go.SetResult();
+        var answers = await button.Answers.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+        held.Release();
+        await drawn;
+        await press;
+
+        Assert.Equal((new RowVersion(4), new RowVersion(4)), answers);
+    }
+
+    [Fact]
     public async Task The_pages_own_save_is_answered_until_the_page_shows_it_and_a_hook_asks_nothing()
     {
         var list = new CrateList([new CrateRead(2, new RowVersion(3))]);
@@ -133,7 +156,7 @@ public sealed class ShownVersionsTests
     private sealed record CrateLine(int Id, RowVersion Version, string Label);
 
     /// <summary>A list of crates, and buttons that ask what it showed and save as Rask.Data would.</summary>
-    private sealed partial class CrateList(List<CrateRead> rows, string label = "crate") : Component
+    private sealed partial class CrateList(List<CrateRead> rows, string label = "crate", Component? inside = null) : Component
     {
         public List<RowVersion?> Answers { get; } = [];
 
@@ -157,8 +180,64 @@ public sealed class ShownVersionsTests
                     Answers.Add(Ask(9));
                 }
             })[label == "crate" ? "Ask" : "Ask " + label],
-            Button.OnClick(() => PageVersions.Page!.Saved(typeof(Crate), 2, new RowVersion(6)))["Save"]
+            Button.OnClick(() => PageVersions.Page!.Saved(typeof(Crate), 2, new RowVersion(6)))["Save"],
+            inside
         ];
+    }
+
+    /// <summary>A button in a component of its own, whose handler asks once it is told to: what the write and the delete are checked against.</summary>
+    private sealed partial class AskingButton : Component
+    {
+        public TaskCompletionSource Go { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public TaskCompletionSource<(RowVersion?, RowVersion?)> Answers { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        protected override Component? Render() => Button.OnClick(async () =>
+        {
+            try
+            {
+                await Go.Task.ConfigureAwait(false);
+                Answers.SetResult((Ask(2), PageVersions.Page?.ShownToDelete(typeof(Crate), typeof(CrateRead), 2, held: null)?.Version));
+            }
+            catch (Exception error)
+            {
+                Answers.SetException(error);
+            }
+        })["Ask from inside"];
+    }
+
+    /// <summary>A component whose render stops half-way through the page's walk until it is let go.</summary>
+    private sealed partial class HeldRender : Component
+    {
+        private readonly ManualResetEventSlim _reached = new();
+        private readonly ManualResetEventSlim _go = new(initialState: true);
+
+        protected override bool BypassRenderCache => true;
+
+        public void Hold()
+        {
+            _reached.Reset();
+            _go.Reset();
+        }
+
+        public void WaitUntilReached() => Assert.True(_reached.Wait(TimeSpan.FromSeconds(10)), "the walk never came to the held component");
+
+        public void Release() => _go.Set();
+
+        protected override Component? Render()
+        {
+            _reached.Set();
+            _go.Wait(TimeSpan.FromSeconds(20));
+            return P["held"];
+        }
+    }
+
+    /// <summary>The held component, then a dialog and the list behind it, drawn anew at every walk.</summary>
+    private sealed partial class OverHeld(HeldRender held, CrateList dialog, CrateList list) : Component
+    {
+        protected override bool BypassRenderCache => true;
+
+        protected override Component? Render() => Div[held, dialog, list];
     }
 
     /// <summary>A list with a dialog over it, each showing the crate at a version of its own.</summary>
