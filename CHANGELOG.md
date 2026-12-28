@@ -1201,7 +1201,7 @@ them until tagged releases begin.
   A `.Choices(…)` over a read face whose filter is an `Expression<Func<…>>` a method hands out was another question in
   every render, so each answer's own render asked the database again. A captured expression, a tuple and a query are now
   compared by what they ask. A filter that does ask something else in every render (`x.At < Clock.Now`) is asked at most
-  five times more in a row: the select then keeps its answer until its reader or an event changes the page, and a warning
+  five times more before an answer stands: the select then keeps its answer until its reader or an event changes the page, and a warning
   on `Rask.Ui` names the page, the bound member and what differs. The 250 ms pause of a page that asks for its own renders
   without end now holds for one that loops through its hooks, which it never did, and after 240 such renders with nothing
   outside asking for one the page is left as it stands until something does; one a timer or events draw never is ([lifecycle](docs/lifecycle.md#following-a-plain-net-event)).

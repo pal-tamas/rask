@@ -1,5 +1,6 @@
 using System.Linq.Expressions;
 using Rask.Core.Diagnostics;
+using Rask.Core.Live;
 using Rask.Data;
 
 namespace Rask.UiTests.Components;
@@ -58,9 +59,10 @@ public sealed class UiSelectAsksWithoutEndTests
 
         await page.Settled();
 
-        // Each is asked as it mounts and at each step the select still takes for a page reading in steps, and at most once
-        // more a step, for what the other's answer handed it while its own was out.
-        Assert.InRange(asked.All.Length, 2, 2 * 2 * (MostInARow + 1));
+        // The rule's own bound, however the two answers and the renders interleave: each is asked as it mounts and at most
+        // five times more, since no answer ever stands — every render hands over another question.
+        Assert.Equal(1 + MostInARow, asked.All.Count(static name => name == "driver"));
+        Assert.Equal(1 + MostInARow, asked.All.Count(static name => name == "vehicle"));
         var warnings = said.Where(static e => e.Category == "Rask.Ui").ToArray();
         Assert.All(warnings, static e => Assert.Equal(RaskLogLevel.Warning, e.Level));
         Assert.Single(warnings, static e => e.Message.Contains("select of order.DriverId", StringComparison.Ordinal));
@@ -84,6 +86,31 @@ public sealed class UiSelectAsksWithoutEndTests
 
         Assert.True(asked.All.Length > before, "the select was not asked again after the reader's press.");
         await page.Settled();
+    }
+
+    // A component that polls draws the page from its own hook, never from outside: each poll's question is answered and
+    // that answer stands, so the next is the first of a new row however many there have been.
+    [Fact]
+    public async Task A_select_whose_question_a_poll_changes_now_and_then_is_asked_for_every_poll()
+    {
+        var (order, asked) = (new Order(), new Asked());
+        var poll = 0;
+        var page = Acting.Render(() =>
+        {
+            var upTo = poll;
+            return Ui.Select.Bind(() => order.DriverId).Choices(asked.Of("poll " + poll, ClubBoat.Where(boat => boat.Id <= upTo).Choices(boat => boat.Id, boat => boat.Name)));
+        });
+        await page.Settled();
+
+        for (poll = 1; poll <= MostInARow * 4; poll++)
+        {
+            ((IRenderHandle)page).AskedAfter(Div, depth: 3);
+            page.Render();
+            await page.Settled();
+            Assert.Contains("poll " + poll, page.Html, StringComparison.Ordinal);
+        }
+
+        Assert.Equal(1 + (MostInARow * 4), asked.All.Length);
     }
 
     [Fact]

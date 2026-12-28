@@ -86,6 +86,7 @@ internal sealed class RenderPace(TimeProvider clock)
     private int _depth;
     private int _asked;
     private int _from;
+    private bool _outside;
 
     // When the last renders a hook asked for were made, oldest next, and when one past the streak last was.
     private readonly long[] _hooked = new long[Streak - 1];
@@ -114,14 +115,17 @@ internal sealed class RenderPace(TimeProvider clock)
     {
         lock (_gate)
         {
+            // Neither a hook nor anything outside: the render of a hook whose note an earlier walk took with it — it is
+            // noted, then asked for —, or a wave of reads. It is no beginning.
+            var depth = _asked > 0 || _outside ? _asked : _depth;
             if (!RunsAway())
             {
-                _from = _asked;
+                _from = depth;
                 (_said, _stopped) = (false, false);
             }
 
-            Volatile.Write(ref _depth, _asked);
-            _asked = 0;
+            Volatile.Write(ref _depth, depth);
+            (_asked, _outside) = (0, false);
             if (_depth > 0)
             {
                 var now = clock.GetTimestamp();
@@ -154,6 +158,7 @@ internal sealed class RenderPace(TimeProvider clock)
         {
             _from = Math.Max(_asked, _depth);
             _stopped = false;
+            _outside = true;
         }
     }
 

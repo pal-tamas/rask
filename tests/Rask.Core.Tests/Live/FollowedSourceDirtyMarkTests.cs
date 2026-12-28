@@ -216,10 +216,26 @@ public sealed partial class FollowedSourceDirtyMarkTests
         LetThrough(pace);
         Walk(pace);
 
-        Walk(pace);
         pace.AskedFromOutside();
+        Walk(pace);
+        Assert.Equal(0, pace.Depth);
 
+        pace.AskedFromOutside();
         Assert.Equal(RenderPace.Turn.AfterAPause, pace.Ask(null));
+    }
+
+    // A hook notes what it asks for and then asks: a walk begun in between takes the note with it, and the hook's own
+    // render is left without one.
+    [Fact]
+    public void A_render_whose_hooks_note_another_walk_took_goes_on_with_the_row()
+    {
+        var pace = new RenderPace(new ManualClock());
+        Loop(pace, 4, static () => { });
+        Walk(pace);
+
+        Walk(pace);
+
+        Assert.Equal(4, pace.Depth);
     }
 
     // Several pushes a second for minutes, each handing a child something it reads: two renders a push.

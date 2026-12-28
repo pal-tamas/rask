@@ -58,7 +58,12 @@ public partial class Rendered : IRenderHandle
     private string? _parsedFrom;
 
     /// <summary>Re-renders the component (e.g. after mutating state it reads) and refreshes <see cref="Html" />.</summary>
-    public string Render() => RenderNow(publishOnly: false);
+    public string Render()
+    {
+        // The test asks, as a reader or a timer would: not a render the page asked for itself.
+        _pace.AskedFromOutside();
+        return RenderNow(publishOnly: false);
+    }
 
     // publishOnly: a wave of Settled, which re-fires no OnRendered on a component that has rendered before — as a live
     // session's waves and a server's first response do.

@@ -50,49 +50,60 @@ public abstract partial class UiSelectControl<T>
     protected override Task OnUpdated() =>
         Asks && !UiAskedSearch.Same(Asked, _askedOf) && MayAskAgain() ? AnswerOutsideTheWalk(_question) : Task.CompletedTask;
 
-    // How often another search is asked in renders each made for an answer to the one before. A page that reads in steps —
-    // ids, then what they name — hands over another search a few times on its way; one that does it in every render (a
-    // filter by the time it is, a lambda over a render's own list) would have its answer ask the next question, a read of
-    // the database for each select in every render, without end (TA, 2026-12-17).
+    // How many times in a row another search is asked before one answer has stood. An answer stands once a render made
+    // after it hands over the search it answered; a page that reads in steps — ids, then what they name — gets there in a
+    // few. One that hands over another in every render (a filter by the time it is, a lambda over a render's own list)
+    // never does: each answer draws the page, and the page asks the next question, a read of the database for each select
+    // in every render, without end (TA, 2026-12-17).
+    //
+    // So between two renders from outside the page a select asks at most 1 + MostInARow questions — the first, and these —
+    // whatever the other controls of the page do and however its answers and the renders interleave: every question it
+    // asks is counted, and only an answer that stood takes the count back.
     private const int MostInARow = 5;
 
-    // How deep in its row the render was that last handed over another search, and how many deeper ones have in a row.
-    private int _askedAfter;
     private int _inARow;
 
-    // How many questions are out, and whether another search was handed over meanwhile and is asked once they are back.
+    // How deep in its row of renders the one was that asked last (IRenderHandle.RendersInARow), and how
+    // many answers are out: counted down on whatever thread one comes back.
+    private int _askedIn;
     private int _unanswered;
-    private bool _askAgain;
 
-    // Whether another search is asked at once. Not while a question is out and this render is no deeper than the one that
-    // asked it: it was made for another control's answer, and two that asked at each such render would double the renders
-    // at every step. And not past MostInARow: the select keeps the last answer until a render from outside the row — its
-    // reader's, an event's, a timer's — hands it another search, which is asked like the first.
+    // Whether another search is asked at once. No: the select keeps the last answer until a render from outside the page's
+    // own row — its reader's, an event's, a timer's — hands it another search, which is asked like the first.
     private bool MayAskAgain()
     {
-        var renders = RenderHandle?.RendersInARow ?? 0;
-        if (renders == 0)
+        if (Depth == 0)
         {
-            (_askedAfter, _inARow, _askAgain) = (0, 0, false);
+            _inARow = 0;
             return true;
         }
 
-        if (renders <= _askedAfter)
+        if (_inARow > MostInARow)
         {
-            _askAgain = _unanswered > 0;
-            return !_askAgain && _inARow <= MostInARow;
+            return false;
         }
 
-        _askedAfter = renders;
-        _askAgain = false;
-        if (++_inARow == MostInARow + 1)
+        if (++_inARow <= MostInARow)
         {
-            var page = LiveRenderContext.RenderOwner(out _)?.GetType().Name ?? nameof(Component);
-            var select = Bound is { } bound ? UiAskedSearch.Written(bound) : Key?.ToString();
-            RaskDiagnostics.Report(RaskLogLevel.Warning, "Rask.Ui", UiAskedSearch.AskedWithoutEnd(page, select, Choosing?.Differs));
+            return true;
         }
 
-        return _inARow <= MostInARow;
+        var page = LiveRenderContext.RenderOwner(out _)?.GetType().Name ?? nameof(Component);
+        var select = Bound is { } bound ? UiAskedSearch.Written(bound) : Key?.ToString();
+        RaskDiagnostics.Report(RaskLogLevel.Warning, "Rask.Ui", UiAskedSearch.AskedWithoutEnd(page, select, Choosing?.Differs));
+        return false;
+    }
+
+    private int Depth => RenderHandle?.RendersInARow ?? 0;
+
+    // The select is being drawn: a render after the one that asked, with every answer in and nothing else handed over
+    // since, is the one its answer stands in. Not the render that asked, whose answer may come back before it gets here.
+    private void AnswerStands()
+    {
+        if (_inARow > 0 && Volatile.Read(ref _unanswered) == 0 && Depth > _askedIn && UiAskedSearch.Same(Asked, _askedOf))
+        {
+            _inARow = 0;
+        }
     }
 
     // A hook runs inside the walk, and a search answered at once (a SQLite read) builds its rows there too: filed under
@@ -111,7 +122,7 @@ public abstract partial class UiSelectControl<T>
             return;
         }
 
-        _unanswered++;
+        Interlocked.Increment(ref _unanswered);
         IEnumerable<Component?>? answer;
         try
         {
@@ -120,24 +131,17 @@ public abstract partial class UiSelectControl<T>
         }
         finally
         {
-            _unanswered--;
+            Interlocked.Decrement(ref _unanswered);
         }
 
-        if (asked == _asked)
+        if (asked != _asked)
         {
-            _found = [.. (answer ?? []).Select(AsRow)];
-            _answers++;
-            FirstPage(asked, typed, _found.Length, answer);
+            return;
         }
 
-        if (_askAgain && _unanswered == 0)
-        {
-            _askAgain = false;
-            if (!UiAskedSearch.Same(Asked, _askedOf) && _inARow <= MostInARow)
-            {
-                await AnswerAsync(_question);
-            }
-        }
+        _found = [.. (answer ?? []).Select(AsRow)];
+        _answers++;
+        FirstPage(asked, typed, _found.Length, answer);
     }
 
     // Takes the question's place in line, at once: whatever is awaited before the answer is asked for, a later
@@ -146,6 +150,7 @@ public abstract partial class UiSelectControl<T>
     {
         _question = typed;
         _askedOf = Asked;
+        _askedIn = Depth;
         return ++_asked;
     }
 
