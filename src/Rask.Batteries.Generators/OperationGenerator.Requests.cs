@@ -366,7 +366,7 @@ public sealed partial class OperationGenerator
     private static void AppendVersionedRequestEntry(StringBuilder s, OperatedAggregate aggregate, Operation operation)
     {
         var request = RequestName(aggregate, operation);
-        s.Append("        /// <summary>Runs <c>").Append(operation.Opener).AppendLine("(request)</c> on the aggregate at the version the caller read.</summary>");
+        s.Append("        /// <summary>Runs <c>").Append(operation.Opener ?? operation.Name).AppendLine("(request)</c> on the aggregate at the version the caller read.</summary>");
         s.AppendLine("        /// <param name=\"id\">The id of the aggregate.</param>");
         s.AppendLine("        /// <param name=\"version\">The version the caller read: a save since is refused.</param>");
         s.AppendLine("        /// <param name=\"request\">What the update is given.</param>");

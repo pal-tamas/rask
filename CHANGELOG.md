@@ -153,8 +153,7 @@ them until tagged releases begin.
   read into a request nor drawn; now the request written as JSON leaves it out too, and one typed and taken out again keeps the
   stored value.
 - **The page of a record that is not there answers 404** (Rask.Core, Rask.Server; 2026-12-28). A page whose form is over a query
-  that found no record answered 200 with "It is not there any more."; it answers 404 now, and says the same to the reader. A page
-  of a list drawn under it is unchanged.
+  that found no record answered 200 with "It is not there any more."; it answers 404 now, and says the same to the reader.
   `.Data`, `.Attributes`, `.OnInvalidSubmit` and several `.Class` parts, and `Ui.Form` a question of the page's own:
   `.ConfirmLeave("…")`.
 - **A form over an entry's request asks as each field is left, and knows who may fill it in** (Rask.Core,

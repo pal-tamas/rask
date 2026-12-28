@@ -36,6 +36,7 @@ public class ListedRequestTests
     [InlineData("var lost = Missing.Of(id); await Truck.Update(id, lost, ct);")]
     [InlineData("await Truck.Create(plate, colour: 3);")]
     [InlineData("await Van.Create(\"ABC\");")]
+    [InlineData("await User.Update(id, new() { FullName = \"Kovács Anna\" });")]
     [InlineData("await Van.Create(1, 2);")]
     [InlineData("var depot = new DepotRow(\"x\", 2);")]
     [InlineData("var row = new WheelRow { Pressure = 8m };")]
@@ -104,6 +105,9 @@ public class ListedRequestTests
                             Axles = 3
                         }, cancellationToken: ct); // done
                 """)]
+    // The app's user, whose entries Rask.Auth runs and no opener opens.
+    [InlineData("await User.Create(\"kovacs\", \"Password1\", \"Kovács Anna\");", "await User.Create(new() { Name = \"kovacs\", Password = \"Password1\", FullName = \"Kovács Anna\" });")]
+    [InlineData("await User.Update(id, version, \"kovacs\", null, fullName: \"Kovács Anna\", ct);", "await User.Update(id, version, new() { Name = \"kovacs\", Password = null, FullName = \"Kovács Anna\" }, ct);")]
     // A call in another's argument is rewritten with it.
     [InlineData("await Truck.Create((await Truck.Create(\"A\", 1)).Plate, 3);", "await Truck.Create(new() { Plate = (await Truck.Create(new() { Plate = \"A\", Axles = 1 })).Plate.Value, Axles = 3 });")]
     public async Task The_fix_writes_the_request(string written, string expected)
@@ -222,6 +226,19 @@ public class ListedRequestTests
             public sealed class CreateRequest { public string? Plate { get; set; } public int Axles { get; set; } }
         }
 
+        public sealed class User : Aggregate<Guid>, IUser
+        {
+            public sealed class CreateRequest { public string Name { get; set; } = ""; public string Password { get; set; } = ""; public string? FullName { get; set; } }
+
+            public sealed class UpdateRequest
+            {
+                public RowVersion? Version { get; set; }
+                public string Name { get; set; } = "";
+                public string? Password { get; set; }
+                public string? FullName { get; set; }
+            }
+        }
+
         public sealed class Van : Aggregate<Guid>
         {
             public static Task<Van> Create(string plate) => Create<Van>(() => new Van());
@@ -238,6 +255,16 @@ public class ListedRequestTests
                 public static Task<Truck> Update(Guid id, RowVersion version, Truck.UpdateRequest request, CancellationToken cancellationToken = default) => null!;
                 public static Task<Truck> Update(Truck truck, Truck.UpdateRequest request, CancellationToken cancellationToken = default) => null!;
                 public static Task<Truck> Update(Guid id, Action<Truck> apply, RowVersion? version = null, CancellationToken cancellationToken = default) => null!;
+            }
+        }
+
+        public static class UserEntries
+        {
+            extension(User)
+            {
+                public static Task<User> Create(User.CreateRequest request, CancellationToken cancellationToken = default) => null!;
+                public static Task<User> Update(Guid id, User.UpdateRequest request, CancellationToken cancellationToken = default) => null!;
+                public static Task<User> Update(Guid id, RowVersion version, User.UpdateRequest request, CancellationToken cancellationToken = default) => null!;
             }
         }
 

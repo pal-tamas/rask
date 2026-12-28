@@ -6731,7 +6731,7 @@ say what the request is to be told — rows held in a variable: write those as t
 (`Supply.CreateRequest.PartsRow`).
 
 The app's user is asked the same: `User.Create(name, password, fullName)` → `User.Create(new() { Name = name, Password = password,
-FullName = fullName })`, and `User.Update(id, version, …)` → `User.Update(id, new() { Version = version, … })`.
+FullName = fullName })`, and `User.Update(id, version, name, null)` → `User.Update(id, version, new() { Name = name, Password = null })`.
 
 The generated row a draft of your own takes, `StampRow`, lost its parameters for the same reason and is reported under the
 same id: `new StampRow("paid")` → `new StampRow { Text = "paid" }`.

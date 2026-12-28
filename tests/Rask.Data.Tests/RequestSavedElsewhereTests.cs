@@ -249,6 +249,42 @@ public sealed class RequestSavedElsewhereTests : IDisposable
     }
 
     [Fact]
+    public async Task What_somebody_else_saved_is_told_even_when_the_reader_typed_the_same()
+    {
+        await using var database = await StartDatabaseAsync();
+        using var signedIn = Current.UsePrincipal(Quartermaster());
+        var id = await MadeGalleon();
+        var page = ShownPage.Showing();
+        var request = await Galleon.UpdateRequest.Of(id, Token);
+        await Galleon.Update(id, "The same", Token);
+
+        request.Name = "The same";
+        var refused = await Assert.ThrowsAsync<Stale>(() => OnPage(page, () => Galleon.Update(id, request, Token)));
+
+        Assert.Equal(ShownWrites.Message, refused.Sentence);
+        Assert.Empty(page.Saves);
+    }
+
+    [Fact]
+    public async Task A_galleon_saved_again_after_the_reader_was_told_is_told_again()
+    {
+        await using var database = await StartDatabaseAsync();
+        using var signedIn = Current.UsePrincipal(Quartermaster());
+        var id = await MadeGalleon();
+        var page = ShownPage.Showing();
+        var request = await Galleon.UpdateRequest.Of(id, Token);
+        await Galleon.Update(id, "Theirs", Token);
+        request.Name = "Mine";
+        await Assert.ThrowsAsync<Stale>(() => OnPage(page, () => Galleon.Update(id, request, Token)));
+
+        await Galleon.Update(id, "Theirs, again", Token);
+        await Assert.ThrowsAsync<Stale>(() => OnPage(page, () => Galleon.Update(id, request, Token)));
+
+        Assert.Equal("Theirs, again", (await database.Load<Galleon>(id, Token))!.Name);
+        Assert.Equal(2, page.Refusals.Count);
+    }
+
+    [Fact]
     public async Task A_galleon_deleted_meanwhile_is_said_to_be_at_every_press()
     {
         await using var database = await StartDatabaseAsync();
