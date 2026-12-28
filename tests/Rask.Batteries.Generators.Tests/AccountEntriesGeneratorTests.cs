@@ -60,10 +60,9 @@ public class AccountEntriesGeneratorTests
         var forms = run.GeneratedSource("Shop.User.OperationForms").ReplaceLineEndings("\n");
 
         Assert.Empty(run.GeneratedCompileErrors());
-        Assert.Equal(2, forms.Split("""
-                    [global::System.Text.Json.Serialization.JsonIgnore(Condition = global::System.Text.Json.Serialization.JsonIgnoreCondition.WhenWriting)]
-                    public string Password { get; set
-            """.ReplaceLineEndings("\n")).Length - 1);
+        const string Unwritten = "[global::System.Text.Json.Serialization.JsonIgnore(Condition = global::System.Text.Json.Serialization.JsonIgnoreCondition.WhenWriting)]\n        ";
+        Assert.Contains(Unwritten + "public string Password { get; set", forms, StringComparison.Ordinal);
+        Assert.Contains(Unwritten + "public string? Password { get; set", forms, StringComparison.Ordinal);
         Assert.Contains("Name = aggregate.Email", forms, StringComparison.Ordinal);
         Assert.DoesNotContain("Password = aggregate", forms, StringComparison.Ordinal);
     }
