@@ -178,7 +178,7 @@ public class AccountEntriesGeneratorTests
 
         Assert.Empty(run.GeneratedCompileErrors());
         Assert.Contains("Felhasználónév", forms, StringComparison.Ordinal);
-        Assert.Contains("Name = (aggregate.Username", forms, StringComparison.Ordinal);
+        Assert.Contains("Name = aggregate.Username.Value", forms, StringComparison.Ordinal);
     }
 
     // As an app builds: the entries, the account the user is given, and the generated writes beside them.
