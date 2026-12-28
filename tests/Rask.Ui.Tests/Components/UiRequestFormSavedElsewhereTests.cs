@@ -240,7 +240,7 @@ public sealed class UiRequestFormSavedElsewhereTests : IDisposable
 }
 
 // Beside the tests, not in them: a query follows the values its lambda reads only in a component generated code can name.
-internal sealed class CrewRequestPage(int id) : Component
+internal sealed partial class CrewRequestPage(int id) : Component
 {
     private int _id = id;
 
