@@ -85,6 +85,24 @@ public abstract class DraftMergeParityTests(ProviderLeg leg) : ParityTests<Draft
         Assert.Equal("Privateer", await db.Set<Xebec>().Select(static x => x.Name).SingleAsync(Ct));
         Assert.Equal(2, await db.Set<Pannier>().CountAsync(Ct));
     }
+
+    [Fact]
+    public async Task A_row_named_by_its_id_writes_the_member_it_says_alone_and_an_empty_list_lets_every_child_go()
+    {
+        RequireServer();
+
+        var xebec = await OnTheSurface(async () =>
+        {
+            var made = await Xebec.Create(new() { Name = "Corsair", Panniers = [new() { Goods = "Salt", Weight = 10 }] }, Ct);
+            return await Xebec.Update(made.Id, new() { Panniers = [new() { Id = made.Panniers[0].Id, Weight = 12 }] }, Ct);
+        });
+        var written = (xebec.Name, xebec.Panniers[0].Goods, xebec.Panniers[0].Weight);
+        await OnTheSurface(() => Xebec.Update(xebec.Id, new() { Panniers = [] }, Ct));
+
+        await using var db = Open();
+        Assert.Equal(("Corsair", "Salt", 12), written);
+        Assert.Equal((1, 0), (await db.Set<Xebec>().CountAsync(Ct), await db.Set<Pannier>().CountAsync(Ct)));
+    }
 }
 
 // Db.Configure is process-wide, so the SQLite leg runs in a collection that runs alone, as the servers' do.
