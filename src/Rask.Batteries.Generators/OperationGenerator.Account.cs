@@ -140,13 +140,21 @@ public sealed partial class OperationGenerator
         }
 
         var read = MemberField("Name", member.Type, optional: false, member, "aggregate", lift: false);
-        var field = new FormField("Name", "string?", null, Optional: false, Required: true, Text: true, Fill: read is { Text: true, Fill: { } fill } ? fill : null)
+        var field = new FormField("Name", "string?", null, Optional: false, Required: true, Text: true, Fill: read is { Text: true, Fill: { } fill } ? fill : HeldText(member))
         {
             Filled = true,
             Shape = read?.Shape,
         };
         return DisplaySource.DisplayOf(member) is { } display ? field with { Naming = DisplaySource.Written(display) } : field;
     }
+
+    // The text a value object written by hand holds, `readonly record struct Username(string Value)`: no rules of Rask's to
+    // make a field by, but its column stores that text, so an update's name starts from it.
+    private static string? HeldText(IPropertySymbol member) =>
+        member.Type.GetMembers("Value").OfType<IPropertySymbol>().Any(static p =>
+            p is { IsStatic: false, DeclaredAccessibility: Accessibility.Public, Type.SpecialType: SpecialType.System_String })
+            ? "aggregate." + member.Name + ".Value"
+            : null;
 
     // A member marked [SignInName] is what the account signs in with: the entries' `name`, never a parameter of its own.
     private static bool IsSignInName(ISymbol member) =>
@@ -221,7 +229,7 @@ public sealed partial class OperationGenerator
             : "." + DefaultUpdateMethod + "(" + string.Join(", ", own.Select(static p => Argument(p))) + string.Concat(untold) + ")";
         var returns = operation.Factory
             ? "(string Name, string Password, global::System.Action<" + user + ">? Apply)"
-            : "(string Name, string? Password)";
+            : "(string? Name, string? Password)";
         s.AppendLine();
         s.Append("    private static async ").Append(TaskFqn).Append('<').Append(returns).Append("> ").Append(AccountMade(operation)).Append('(')
             .Append(operation.Factory ? "" : user + " aggregate, ").Append(request).Append(" request, ").Append(TokenFqn).AppendLine(" cancellationToken)");

@@ -87,7 +87,7 @@ public static class AccountEntries
     /// <param name="request">The request the entry was called with, or null for a user that keeps no version.</param>
     /// <param name="apply">
     /// Writes the request's own columns onto the loaded user, and hands back what it signs in with from now on — the name it
-    /// has changes nothing — and its new password, or null or blank to keep the one it has.
+    /// has changes nothing, as null does — and its new password, or null or blank to keep the one it has.
     /// </param>
     /// <param name="cancellationToken">Cancels the transaction; unset, the work this call belongs to does.</param>
     /// <returns>The user as saved.</returns>
@@ -99,7 +99,7 @@ public static class AccountEntries
         IAuthorizeData[]? rule,
         TKey id,
         GeneratedRequest<TUser>? request,
-        Func<TUser, Task<(string Name, string? Password)>> apply,
+        Func<TUser, Task<(string? Name, string? Password)>> apply,
         CancellationToken cancellationToken = default)
         where TUser : Aggregate<TKey>, IAccount, new()
         where TKey : notnull
@@ -111,7 +111,7 @@ public static class AccountEntries
         return Db.Transaction(async () =>
         {
             // The own columns first: the version the request was read at is the one the row is at until this save moves it.
-            (string Name, string? Password) signsInWith = ("", null);
+            (string? Name, string? Password) signsInWith = (null, null);
             async Task Applied(TUser user) => signsInWith = await apply(user).ConfigureAwait(false);
             await (request is null
                 ? GeneratedOperations.Run<TUser>("Update", rule, id, version: null, Applied, cancellationToken)
@@ -119,7 +119,11 @@ public static class AccountEntries
                 .ConfigureAwait(false);
 
             var account = AccountOf<TUser, TKey>(id);
-            Refuse<TUser, TKey>(await Reached<TUser, AuthResult>(id, () => Accounts.Rename(account, signsInWith.Name, cancellationToken)).ConfigureAwait(false));
+            if (signsInWith.Name is { } name)
+            {
+                Refuse<TUser, TKey>(await Reached<TUser, AuthResult>(id, () => Accounts.Rename(account, name, cancellationToken)).ConfigureAwait(false));
+            }
+
             Refuse<TUser, TKey>(await Reached<TUser, AuthResult>(id, () => Accounts.SetPassword(account, signsInWith.Password, cancellationToken)).ConfigureAwait(false));
 
             // The name and the password moved the version on: the form that holds the request knows this save as its own by it.
