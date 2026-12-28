@@ -1167,7 +1167,7 @@ public class OperationGeneratorTests
             """));
 
         Assert.Empty(run.GeneratedCompileErrors());
-        Assert.DoesNotContain("RetagRequest", run.GeneratedSource("Shop.Tag.OperationForms"), StringComparison.Ordinal);
+        Assert.False(run.HasGeneratedSource("Shop.Tag.OperationForms"));
     }
 
     private const string Depot = """
