@@ -4,6 +4,8 @@ using Rask.Core;
 using Rask.Data;
 using Rendered = Rask.Testing.Rendered;
 
+#pragma warning disable RASK014 // the test owns the roots it renders; there is no parent to build them
+
 namespace Rask.UiTests.Components;
 
 using static Rask.Markup;
@@ -224,34 +226,6 @@ public sealed class UiRequestFormSavedElsewhereTests : IDisposable
         }
     }
 
-    private sealed class CrewRequestPage(int id) : Component
-    {
-        private int _id = id;
-
-        private Query<Crew.UpdateRequest> Model => Query(() => Crew.UpdateRequest.Of(_id));
-
-        internal int Next { get; init; }
-
-        internal int Runs { get; private set; }
-
-        internal int Saves { get; private set; }
-
-        protected override Component? Render() =>
-        [
-            P.Id("version")[Model.Data?.Version?.Value.ToString(CultureInfo.InvariantCulture)],
-            Button.Id("reread").Type(ButtonType.Button).OnClick(() => Model.Reload())["Read again"],
-            Button.Id("next").Type(ButtonType.Button).OnClick(() => _id = Next)["Next"],
-            Ui.Form.Model(Model).OnSubmit(Save)[r => [Input.Bind(() => r.Name).Id("name"), Button["Save"]]],
-        ];
-
-        private async Task Save(Crew.UpdateRequest request)
-        {
-            Runs++;
-            await Crew.Update(_id, request);
-            Saves++;
-        }
-    }
-
     private sealed class CrewHeldRequestPage(int id, Crew.UpdateRequest request) : Component
     {
         internal int Saves { get; private set; }
@@ -262,5 +236,34 @@ public sealed class UiRequestFormSavedElsewhereTests : IDisposable
                 await Crew.Update(id, r);
                 Saves++;
             })[r => [Input.Bind(() => r.Name).Id("name"), Button["Save"]]];
+    }
+}
+
+// Beside the tests, not in them: a query follows the values its lambda reads only in a component generated code can name.
+internal sealed class CrewRequestPage(int id) : Component
+{
+    private int _id = id;
+
+    private Query<Crew.UpdateRequest> Model => Query(() => Crew.UpdateRequest.Of(_id));
+
+    internal int Next { get; init; }
+
+    internal int Runs { get; private set; }
+
+    internal int Saves { get; private set; }
+
+    protected override Component? Render() =>
+    [
+        P.Id("version")[Model.Data?.Version?.Value.ToString(CultureInfo.InvariantCulture)],
+        Button.Id("reread").Type(ButtonType.Button).OnClick(() => Model.Reload())["Read again"],
+        Button.Id("next").Type(ButtonType.Button).OnClick(() => _id = Next)["Next"],
+        Ui.Form.Model(Model).OnSubmit(Save)[r => [Input.Bind(() => r.Name).Id("name"), Button["Save"]]],
+    ];
+
+    private async Task Save(Crew.UpdateRequest request)
+    {
+        Runs++;
+        await Crew.Update(_id, request);
+        Saves++;
     }
 }
