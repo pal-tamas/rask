@@ -9,7 +9,7 @@ public sealed partial class EditContext
     /// </summary>
     internal void Recheck(FieldIdentifier field)
     {
-        if (!_states.TryGetValue(field, out var state) || state.Messages.Count == 0 || IsUnread(field))
+        if (!_states.TryGetValue(field, out var state) || state.Messages.Length == 0 || IsUnread(field))
         {
             return;
         }
@@ -27,7 +27,7 @@ public sealed partial class EditContext
     // First-error-wins: skip sync IFieldValidators once the field already has a message from an earlier stage.
     private void RunSyncFieldValidators(FieldIdentifier field, FieldState state)
     {
-        if (state.Messages.Count > 0)
+        if (state.Messages.Length > 0)
         {
             return;
         }
@@ -35,7 +35,7 @@ public sealed partial class EditContext
         foreach (var v in _validators)
         {
             v.ValidateField(this, field);
-            if (state.Messages.Count > 0)
+            if (state.Messages.Length > 0)
             {
                 return;
             }
@@ -53,12 +53,13 @@ public sealed partial class EditContext
     // stage gets to run, which gives the "fix the error, the next rule kicks in" behaviour.
     private Dictionary<FieldIdentifier, int> SnapshotMessageCounts()
     {
+        using var turn = Writing();
         var snapshot = new Dictionary<FieldIdentifier, int>();
         foreach (var pair in _states)
         {
-            if (pair.Value.Messages.Count > 0)
+            if (pair.Value.Messages.Length > 0)
             {
-                snapshot[pair.Key] = pair.Value.Messages.Count;
+                snapshot[pair.Key] = pair.Value.Messages.Length;
             }
         }
 
@@ -67,11 +68,12 @@ public sealed partial class EditContext
 
     private void TrimGatedMessages(Dictionary<FieldIdentifier, int> preCounts)
     {
+        using var turn = Writing();
         foreach (var pair in preCounts)
         {
-            if (_states.TryGetValue(pair.Key, out var s) && s.Messages.Count > pair.Value)
+            if (_states.TryGetValue(pair.Key, out var s) && s.Messages.Length > pair.Value)
             {
-                s.Messages.RemoveRange(pair.Value, s.Messages.Count - pair.Value);
+                s.Messages = s.Messages[..pair.Value];
             }
         }
     }

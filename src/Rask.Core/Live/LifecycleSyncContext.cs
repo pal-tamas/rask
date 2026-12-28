@@ -242,11 +242,7 @@ internal sealed class LifecycleSyncContext : SynchronizationContext, ICancelling
             // suppression in Post exists to keep InHandlerScope from crossing, and undoing it
             // would reintroduce the lock-bypassing re-entrant render it was added to prevent.
             using var scope = QuiescenceScope.Enter(quiescence);
-            var prev = Current;
-            SetSynchronizationContext(this);
-            try { d(state); }
-            finally { SetSynchronizationContext(prev); }
-
+            Continue(d, state);
             _component.StateHasChangedAfter(Depth);
         }
         finally
@@ -256,6 +252,16 @@ internal sealed class LifecycleSyncContext : SynchronizationContext, ICancelling
             // the nearest ErrorBoundary by the caller.
             rendered?.TrySetResult();
         }
+    }
+
+    // One stretch of the hook, up to its next await, in the page's turn: no repaint draws what it is halfway through.
+    private void Continue(SendOrPostCallback d, object? state)
+    {
+        using var turn = PageTurn.Take(_component.RenderHandle?.Turn, _component.GetType(), "a lifecycle hook");
+        var prev = Current;
+        SetSynchronizationContext(this);
+        try { d(state); }
+        finally { SetSynchronizationContext(prev); }
     }
 
     public override void Send(SendOrPostCallback d, object? state) => d(state);

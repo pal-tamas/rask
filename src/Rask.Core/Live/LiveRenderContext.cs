@@ -606,6 +606,7 @@ public sealed class LiveRenderContext : IDisposable
         }
 
         var handle = _handle;
+        ctx.Turn = handle.Turn;
         ctx.RequestRender = () => _ = handle.RequestRender();
     }
 

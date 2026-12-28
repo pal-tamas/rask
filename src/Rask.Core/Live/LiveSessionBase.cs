@@ -673,6 +673,11 @@ internal abstract class LiveSessionBase : IRenderHandle, ILiveJsHost, ILiveEvent
         _pace.Asked(by);
     }
 
+    // A walk's, a handler's or a hook's between two awaits, or a form's check: one at a time (PageTurn).
+    private readonly PageTurn _turn = new();
+
+    PageTurn? IRenderHandle.Turn => _turn;
+
     int IRenderHandle.RendersInARow => _pace.Depth;
 
     void IRenderHandle.AskedAfter(Component by, int depth)
@@ -892,6 +897,9 @@ internal abstract class LiveSessionBase : IRenderHandle, ILiveJsHost, ILiveEvent
     /// </summary>
     protected ReadOnlyMemory<char> RenderTreeToHtml(bool publishOnly, out FrameWriter? frameWriter)
     {
+        // Before the tree, in this order everywhere: no handler of the page is halfway through a change it draws.
+        using var turn = PageTurn.Take(_turn, by: null, "a render");
+
         // The walk is the only writer of the tree's child maps, so it holds the tree for its whole length.
         lock (_treeGate)
         {
@@ -922,6 +930,7 @@ internal abstract class LiveSessionBase : IRenderHandle, ILiveJsHost, ILiveEvent
     /// </summary>
     internal void DisposeTree()
     {
+        using var turn = PageTurn.Take(_turn, by: null, "the page's teardown");
         lock (_treeGate)
         {
             // Set first: an unmount hook that renders on this thread re-enters the gate and must find no page.

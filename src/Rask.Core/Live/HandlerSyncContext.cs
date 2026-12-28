@@ -14,25 +14,32 @@ internal sealed class HandlerSyncContext : SynchronizationContext
     // Shared with every copy, as the moment is.
     private readonly Opening _opening;
 
+    // The page's turn, which every continuation has while it runs and no repaint is made in; and whose handler it is.
+    private readonly PageTurn? _turn;
+    private readonly Type? _owner;
+
     /// <summary>A context whose continuations are each repainted before and after they run.</summary>
     /// <param name="render">The repaint.</param>
     /// <param name="repaintsFrom">
     ///     Until this moment (<see cref="Stopwatch.GetTimestamp" />) no continuation is repainted: a handler
     ///     that finishes before it shows one frame, its last. Zero repaints from the start.
     /// </param>
-    public HandlerSyncContext(Func<Task> render, long repaintsFrom = 0)
-        : this(render, repaintsFrom, new Opening())
+    /// <param name="turn">The page's turn (<see cref="PageTurn" />).</param>
+    /// <param name="owner">The component whose handler runs.</param>
+    public HandlerSyncContext(Func<Task> render, long repaintsFrom = 0, PageTurn? turn = null, Type? owner = null)
+        : this(render, repaintsFrom, new Opening(), turn, owner)
     {
     }
 
-    private HandlerSyncContext(Func<Task> render, long repaintsFrom, Opening opening)
+    private HandlerSyncContext(Func<Task> render, long repaintsFrom, Opening opening, PageTurn? turn, Type? owner)
     {
+        (_turn, _owner) = (turn, owner);
         _render = render;
         _repaintsFrom = repaintsFrom;
         _opening = opening;
     }
 
-    public override SynchronizationContext CreateCopy() => new HandlerSyncContext(_render, _repaintsFrom, _opening);
+    public override SynchronizationContext CreateCopy() => new HandlerSyncContext(_render, _repaintsFrom, _opening, _turn, _owner);
 
     /// <summary>
     ///     The budget is spent and its repaint is being made: from here every continuation is repainted, whatever
@@ -111,13 +118,25 @@ internal sealed class HandlerSyncContext : SynchronizationContext
             failed = ExceptionDispatchInfo.Capture(ex);
         }
 
+        failed = Continue(d, state) ?? failed;
+
+        await Repaint().ConfigureAwait(false);
+        failed?.Throw();
+    }
+
+    // One stretch of the handler, up to its next await, in the page's turn. A handler that blocked the page while it waited
+    // for this very continuation is told so in Development, by the fault its author sees; in Production the log has it.
+    private ExceptionDispatchInfo? Continue(SendOrPostCallback d, object? state)
+    {
+        using var turn = PageTurn.Take(_turn, _owner, "a handler");
         var prev = Current;
         SetSynchronizationContext(this);
         try { d(state); }
         finally { SetSynchronizationContext(prev); }
 
-        await Repaint().ConfigureAwait(false);
-        failed?.Throw();
+        return turn.Blocked is { } said && HostMode.IsDevelopmentInScope
+            ? ExceptionDispatchInfo.Capture(new InvalidOperationException(said))
+            : null;
     }
 
     // Written by the handler's thread, read by its continuations'.

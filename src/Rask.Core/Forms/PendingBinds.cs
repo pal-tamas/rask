@@ -180,6 +180,8 @@ internal sealed class PendingBinds(Component root)
     // Every value first, then every rule: a rule or an AfterBind reading a second member finds it written.
     private void Write()
     {
+        // The list a repaint reads what each control holds from (Claim), and the model it draws beside them: both or neither.
+        using var turn = PageTurn.Take(root.RenderHandle?.Turn, root.GetType(), "the picks written ahead of an action");
         if (_entries.Count == 0)
         {
             return;
@@ -227,6 +229,7 @@ internal sealed class PendingBinds(Component root)
     /// <summary>Forgets what waits: the session is over.</summary>
     internal void Drop()
     {
+        using var turn = PageTurn.Take(root.RenderHandle?.Turn, root.GetType(), "the end of the page");
         Interlocked.Add(ref _waiting, -_entries.Count);
         _entries.Clear();
     }

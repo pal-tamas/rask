@@ -103,6 +103,7 @@ public partial class Rendered : IRenderHandle
     // Settled waits on. Entered rather than begun: the walk never awaits, and the test's own flow carries no scope after.
     private string Walk(bool publishOnly)
     {
+        using var turn = PageTurn.Take(_turn, by: null, "a render");
         _pace.WalkStarts();
         using var collecting = QuiescenceScope.Enter(_work);
         if (_watch is null)
@@ -124,6 +125,10 @@ public partial class Rendered : IRenderHandle
     // How many renders in a row the page has asked for itself, counted as a live session counts them: a control that
     // stops asking after so many (a select handed another question by every render) stops here too.
     private readonly RenderPace _pace = new();
+
+    private readonly PageTurn _turn = new();
+
+    PageTurn? IRenderHandle.Turn => _turn;
 
     int IRenderHandle.RendersInARow => _pace.Depth;
 

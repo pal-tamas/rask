@@ -742,6 +742,31 @@ Registration is generated at build time, so a component that handles nothing cos
 is never a DI service: a publish never builds one. Delivery stays inside this process — every open page this server
 holds; a browser app hears what is published in that tab.
 
+### What a repaint sees of a handler at work
+
+A handler that takes longer than the quiescence time (150 ms) is repainted while it works, which is how "Saving…" shows.
+The repaint and the handler take turns: between two awaits a handler or a lifecycle hook has the page to itself, and the
+page is drawn while it awaits. So the fields it writes between two awaits are one change to the reader, however many:
+
+```csharp
+private async Task Save()
+{
+    _saving = true;                 // shown, once the save has taken a while
+    var saved = await Orders.Save(_order);
+    _order = saved;                 // these two are never drawn one without the other
+    _saving = false;
+}
+```
+
+That holds after a plain `await`. After `ConfigureAwait(false)`, inside `Task.Run`, or in a timer of your own the code runs
+beside the page: write a local there, and the page's fields after a plain `await`. Rask's own work on a form — its checks,
+its messages, the picks it writes ahead of an action — takes its turn wherever it runs.
+
+Never block on a task: `.Result`, `.Wait()` and `GetAwaiter().GetResult()` keep the page from the very work they wait
+for. Whoever has waited two seconds for its turn goes on without it, so the page is not stuck, and an error on `Rask.Live`
+names the component; in Development the handler faults with the same words. Long work with no await in it holds the
+repaint up for as long as it runs — move it to `Task.Run` or a job.
+
 ### Following a plain .NET event
 
 `source.Changed += StateHasChanged` still works for anything that raises an ordinary event, and `StateHasChanged()`

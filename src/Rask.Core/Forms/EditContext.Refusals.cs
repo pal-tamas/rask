@@ -20,7 +20,7 @@ public sealed partial class EditContext
     private int _refusals;
 
     /// <summary>Counts one refused submit (the form's submit bridge).</summary>
-    internal void NoteRefused() => _refusals++;
+    internal void NoteRefused() => Interlocked.Increment(ref _refusals);
 
     /// <summary>
     ///     Every field that is invalid now: it holds a message, or a failure whose message is under another
@@ -32,7 +32,7 @@ public sealed partial class EditContext
         var invalid = new HashSet<FieldIdentifier>();
         foreach (var (field, state) in _states)
         {
-            if (state.Messages.Count > 0 && field.FieldName.Length > 0)
+            if (state.Messages.Length > 0 && field.FieldName.Length > 0)
             {
                 invalid.Add(field);
             }

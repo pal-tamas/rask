@@ -1196,6 +1196,13 @@ them until tagged releases begin.
   `ConfirmLeaveLeave` read "Elveti a módosításokat?", "Mégse" and "Elvetés" now.
 
 ### Fixed
+- **A repaint never draws what a handler is halfway through changing** (Rask.Core, Rask.Server, Rask.Wasm, Rask.Testing;
+  2026-12-28). A handler past its 150 ms is repainted while it works, and the repaint ran beside it: it could draw one of
+  two fields a handler writes together, and a form whose messages a check cleared as `Ui.Error` read them turned the page
+  into "Something went wrong". Between two awaits a handler or a lifecycle hook now has the page to itself, and so has
+  every write Rask makes to a form; a form's `OnSubmit` comes back to it after a rule that asked the database. A handler
+  that blocks on a task (`.Result`) is named on `Rask.Live` after two seconds and the page goes on; in Development it
+  faults ([lifecycle](docs/lifecycle.md#what-a-repaint-sees-of-a-handler-at-work)).
 - **A page no longer reads the database without end through its selects** (Rask.Core, Rask.Data, Rask.Ui, Rask.Server,
   Rask.Wasm, Rask.Testing; 2026-12-28; TA, 2026-12-17: 55 renders a second from one page, until no connection was left).
   A `.Choices(…)` over a read face whose filter is an `Expression<Func<…>>` a method hands out was another question in

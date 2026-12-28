@@ -281,7 +281,12 @@ public abstract partial class Component
         var carried = EventServices.Carried;
         SynchronizationContext.SetSynchronizationContext(ctx);
         Task task;
-        try { task = invoke(); }
+        try
+        {
+            // The walk's own turn when a walk starts it; a script's callback starts it on a thread of its own.
+            using var turn = PageTurn.Take(RenderHandle?.Turn, GetType(), "a lifecycle hook");
+            task = invoke();
+        }
         catch
         {
             // Work the hook detached before it threw still comes back: nothing will be held for it to wait on.
