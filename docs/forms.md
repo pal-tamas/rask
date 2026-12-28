@@ -613,6 +613,7 @@ a yes makes never takes whatever stands there by then:
   `Supply.Delete(row.Id, row.Version)` goes with the version the reader saw. A save made since is refused and told once,
   as [every stale write is](data.md#the-page-checks-what-it-showed), and the next press asks about the row as it is now.
   An entry called with no version, `Supply.Delete(row.Id)`, is judged the same way: by what the page showed when it asked.
+  The row's `Key` is what says it is the same row; in a list without keys nothing does, so nothing runs and they are told.
 - nothing of it changed: it runs, however often the page was drawn.
 
 #### Ask for a confirmation in a dialog of your own
