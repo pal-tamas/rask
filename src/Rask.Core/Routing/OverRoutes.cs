@@ -21,6 +21,12 @@ internal static class OverRoutes
     internal static string ListPath(Type page, string path) =>
         Up(path, RouteRegistry.TryGetLocalTemplate(page, out var template) ? Depth(template) : 0);
 
+    /// <summary>The path of the list the page at <paramref name="route" /> opens over, or null where it opens over none.</summary>
+    internal static string? ListPath(RouteState route) =>
+        RouteResolver.TryMatch(route.CurrentTable, route.RoutePath, out var chain, out _, out _) && chain.Count > 0 && ListOf(chain[^1]) is not null
+            ? ListPath(chain[^1], route.RoutePath)
+            : null;
+
     /// <summary>
     ///     The query of the list <paramref name="path" /> opens over, carried by a link written where the reader stands at
     ///     the list or over it — null when the link is not to a page over a list, or is written elsewhere.
@@ -56,7 +62,7 @@ internal static class OverRoutes
             return;
         }
 
-        // In the flyout's place, as the editor's close is: back from the list goes where the reader was before it.
+        // In the flyout's place: back from the list goes where the reader was before it.
         new RouteUrl(ListPath(page, route.RoutePath), RouteUrl.Changed(route.Query, []), ListOf(page)).Go().Replacing();
     }
 

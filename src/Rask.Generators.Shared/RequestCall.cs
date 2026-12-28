@@ -163,6 +163,12 @@ internal sealed class RequestCall
     // as the parameters were always listed by a Create — or the Update of an aggregate that opens it with the request.
     private static (INamedTypeSymbol Request, string Entry)? RequestOf(INamedTypeSymbol aggregate, string name)
     {
+        // The app's user opens neither: Rask.Auth runs both, unless the user writes one of its own.
+        if (IsAccount(aggregate) && name is (CreateName or UpdateName) && !aggregate.GetMembers(name).OfType<IMethodSymbol>().Any())
+        {
+            return Nested(aggregate, name + "Request") is { } accounts ? (accounts, name) : null;
+        }
+
         if (string.Equals(name, UpdateName, StringComparison.Ordinal))
         {
             return Nested(aggregate, UpdateRequest) is { } update && Takers(aggregate, update, isStatic: false).Any() ? (update, UpdateName) : null;
@@ -181,6 +187,10 @@ internal sealed class RequestCall
 
         return string.Equals(name, CreateName, StringComparison.Ordinal) && openers.Count == 1 ? (create, openers[0]) : null;
     }
+
+    // The app's user says Rask.Data's IUser.
+    private static bool IsAccount(INamedTypeSymbol aggregate) =>
+        aggregate.AllInterfaces.Any(static i => i is { Name: "IUser", ContainingNamespace: { Name: "Data", ContainingNamespace.Name: "Rask" } });
 
     private static INamedTypeSymbol? Nested(INamedTypeSymbol aggregate, string request) => aggregate.GetTypeMembers(request).FirstOrDefault();
 

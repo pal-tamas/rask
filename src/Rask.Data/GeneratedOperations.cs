@@ -702,7 +702,7 @@ public static class GeneratedOperations
 
     /// <summary>
     ///     Makes one argument of an operation from a form's field, keeping what its rules refuse instead of throwing it,
-    ///     so a form hears every field it got wrong at once — what a generated <c>Form.For</c> reads its fields with.
+    ///     so a form hears every field it got wrong at once — what an entry's request is read with.
     /// </summary>
     /// <typeparam name="T">The argument: a value object made through its rules, or a value as given.</typeparam>
     /// <param name="make">Makes it: <c>() =&gt; DriverName.Create(input.Name, "Name")</c>.</param>
@@ -728,7 +728,7 @@ public static class GeneratedOperations
 
     /// <summary>
     ///     Whether the principal of the work in flight meets the roles and the sign-in of <paramref name="rule" />, the
-    ///     half answered without the aggregate — what a generated <c>Form.For</c> draws its controls enabled by, the entry
+    ///     half answered without the aggregate — what a form over an entry's request draws its controls enabled by, the entry
     ///     asking the policy, if any, when it is submitted.
     /// </summary>
     /// <param name="rule">What the write's <c>[Authorize]</c> asks; <see langword="null" /> or empty admits anyone.</param>

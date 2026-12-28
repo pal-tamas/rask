@@ -101,7 +101,7 @@ public sealed partial class OperationGenerator
     private static string? BlankOf(FormField field, EntryValue value) =>
         field.Lifted && value is { Defaulted: true, Optional: false, StartsFrom: null, EntryDefault: not null }
             ? "default(" + field.PropertyType.Substring(0, field.PropertyType.Length - 1) + ")"
-            : field.RequestDefault;
+            : null;
 
     // What a member's attributes are read off as: the symbol's own type.
     private static ITypeSymbol TypeOf(ISymbol annotated) => annotated switch

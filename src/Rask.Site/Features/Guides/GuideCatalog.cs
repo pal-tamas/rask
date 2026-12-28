@@ -305,10 +305,10 @@ public static class GuideCatalog
             SearchTitle = "Live server-rendered pages without hydration in C#",
             Description = "Server-rendered HTML with no hydration, a live session per page over a WebSocket or an automatic HTTP fallback, async data, status codes and redirects.",
         },
-        new("forms", "Forms & validation", "Form.For over an aggregate's operation, two-way binding, Form.Model(m).", "Frontend")
+        new("forms", "Forms & validation", "A form over an entry's request, two-way binding, Form.Model(m).", "Frontend")
         {
             SearchTitle = "Forms over domain operations and binding in C#",
-            Description = "Bind a form to an aggregate's operation with Form.For: its fields are the parameters, checked by their value objects and Refuse as typed. Two-way binding too.",
+            Description = "Bind a form to an aggregate's write through its request: the fields are the entry's parameters, checked by their value objects as each is left. Two-way binding too.",
         },
         new("forms-validation", "Forms — validation", "Inline Validate rules, sync or async, and a model's own Rules().", "Frontend")
         {

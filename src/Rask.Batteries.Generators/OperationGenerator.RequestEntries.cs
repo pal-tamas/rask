@@ -8,19 +8,17 @@ namespace Rask.Batteries.Generators;
 
 // The entries over the generated CreateRequest and UpdateRequest. They take the request and nothing else — `Product.Create(new()
 // { Name = "Tea" })`, `Product.Update(id, version, new() { … })` — and no overload lists its members as parameters: an optional
-// parameter left out was null, and wrote null over what the member starts at or what is stored. Form.For hands them the request
-// its fields are copied into.
+// parameter left out was null, and wrote null over what the member starts at or what is stored.
 public sealed partial class OperationGenerator
 {
-    // Whether the write is mapped from the generated request, which its entries then take: the Create and Update of the
-    // `Create(CreateRequest r)` and `Update(UpdateRequest r)` openers, never the app's user's.
-    private static bool TakesRequest(Operation operation) => operation is { Synthesized: true, Account: false };
+    // Whether the write is made from the generated request, which its entries then take: the Create and Update of the
+    // `Create(CreateRequest r)` and `Update(UpdateRequest r)` openers, and the app's user's (OperationGenerator.Account.cs).
+    private static bool TakesRequest(Operation operation) => operation.Synthesized;
 
     // The dry run of a write that takes its request lists its members, for the generated rules alone.
     private static string DryRunAccess(Operation operation) => TakesRequest(operation) ? "    internal static " : "    public static ";
 
-    // `Product.Create(request, cancellationToken)`: the opener cancelled by the token it takes none of — and what Form.For's
-    // delegate converts the method group to.
+    // `Product.Create(request, cancellationToken)`: the opener cancelled by the token it takes none of.
     private static void AppendCancelledCreate(StringBuilder s, OperatedAggregate aggregate, string opener, string request)
     {
         s.Append("    /// <summary>Runs the opener <c>").Append(aggregate.Name).Append('.').Append(opener)
@@ -96,87 +94,6 @@ public sealed partial class OperationGenerator
         s.Append("            ").Append(aggregate.FullyQualifiedName).Append('.').Append(RequestedName(update)).AppendLine("(id, request, cancellationToken);");
         s.AppendLine("    }");
         s.AppendLine("}");
-    }
-
-    // The method group a form over the aggregate's create is made of: the opener's own name for the generated request.
-    private static string? CreateEntry(OperatedAggregate aggregate, EditorShape editor) =>
-        aggregate.Operations.FirstOrDefault(o => o.Factory && string.Equals(o.Name, editor.Create, StringComparison.Ordinal)) is { Opener: { } opener } create &&
-        TakesRequest(create)
-            ? opener
-            : editor.Create;
-
-    // ---- Form.For over the request ----
-
-    // What the form's submit runs: its fields copied into the request, and the entry called with it. The entry makes the values
-    // and refuses under the same member names the fields have.
-    private static void AppendRequestSubmit(StringBuilder s, Operation operation) =>
-        s.Append("                async (input, cancellationToken) => await operation(").Append(operation.Factory ? "" : "input.Id, ")
-            .Append(operation.Name).AppendLine("Requested(input), cancellationToken),");
-
-    // `CreateRequested(input)`: the form's fields as the request holds them, a member nothing set still unset.
-    private static void AppendInputRequest(StringBuilder s, OperatedAggregate aggregate, Operation operation)
-    {
-        var request = RequestName(aggregate, operation);
-        var unsaid = UnsaidOf(operation).ConvertAll(static f => f.Property);
-        var fields = operation.Parameters.Select(static p => HeldField(p)!).Select(f => f with { Unsaid = unsaid.Contains(f.Property) });
-        var members = Copied(fields, "input", request, KeepsUnset(operation));
-        if (!operation.Factory && aggregate.Versioned)
-        {
-            members = members.Prepend("Version = input.Version");
-        }
-
-        s.AppendLine();
-        s.Append("    private static ").Append(request).Append(' ').Append(operation.Name).Append("Requested(").Append(InputName(aggregate, operation))
-            .Append(" input) => new() { ").Append(string.Join(", ", members)).AppendLine(" };");
-    }
-
-    // Each field read off `owner` as an assignment of the request's member of its name, a group and a row as the request's own type.
-    private static IEnumerable<string> Copied(IEnumerable<FormField> fields, string owner, string request, bool keeps)
-    {
-        foreach (var field in fields)
-        {
-            var held = owner + "." + field.Property;
-            if (field.Group is { } group)
-            {
-                var given = "__" + owner.TrimStart('_') + "_" + field.Property;
-                var members = Copied(group.Members, given, request, keeps: false);
-                if (field.Unsaid)
-                {
-                    members = members.Append(Touched + " = " + given + "." + Touched);
-                }
-
-                yield return field.Property + " = " + held + " is { } " + given + " ? new " + request + "." + group.Model + " { " + string.Join(", ", members) + " } : new()";
-            }
-            else if (field.Rows is { } rows)
-            {
-                yield return field.Property + " = [.. global::System.Linq.Enumerable.Select(" + held + " ?? [], static __row => new " + request + "." + rows.Model +
-                             " { " + string.Join(", ", Copied(rows.Members, "__row", request, keeps)) + " })]";
-            }
-            else
-            {
-                yield return (field.Lifted ? "__" : "") + field.Property + " = " + held;
-            }
-
-            // The form shows every member the update writes, so each is said; a file only once one is picked.
-            if (keeps && !IsRowId(field) && !field.Unsaid && (field.Lifted || Unfilled(field)))
-            {
-                yield return SetName(field.Property) + " = " + (Unfilled(field) ? held + " is not null" : "true");
-            }
-
-            if (field.Unsaid)
-            {
-                yield return SetName(field.Property) + " = " + owner + "." + SetName(field.Property);
-            }
-        }
-    }
-
-    // The fields of the form's model that track whether they were set: the create's, on a model the update shares too.
-    private static HashSet<string> UnsaidInputs(OperatedAggregate aggregate, Operation operation)
-    {
-        var create = operation.Factory || !SharesInput(aggregate, operation)
-            ? operation
-            : aggregate.Operations.FirstOrDefault(o => o.Factory && SharesInput(aggregate, o)) ?? operation;
-        return new HashSet<string>(UnsaidOf(create).Select(static f => f.Property), StringComparer.Ordinal);
     }
 
     // `__unset_Note: !input.__set_Note, …, cancellationToken: `: what a create's dry run is told of the members nothing set.

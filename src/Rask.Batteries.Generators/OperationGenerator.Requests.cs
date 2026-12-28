@@ -16,8 +16,7 @@ namespace Rask.Batteries.Generators;
 // A number, a day, an enum or an id the entry may not be without is a plain member (`decimal CreditLimit`), held empty
 // behind it until it is set: a control bound to it shows nothing (IUnsetMembers), and the overload refuses it as required
 // under its name. A value object of one value is its value, made through its rules by the overload, every refusal under its
-// member; a value object of several values is a group, a list of rows a list of the request's own row type — as the
-// fields of Form.For hold them, whose readers the overload shares.
+// member; a value object of several values is a group, a list of rows a list of the request's own row type.
 public sealed partial class OperationGenerator
 {
     /// <summary>The request's const that names what its entry may not be called without, which RASK382 reads.</summary>
@@ -32,25 +31,41 @@ public sealed partial class OperationGenerator
         RequestName(aggregate.FullyQualifiedName, operation.Name);
 
     // What a reader reads a field off: its member, or for a number or an id held empty its nullable store (`input.__Guns`).
-    private static string Held(string owner, FormField field, bool request) =>
-        owner + "." + (request && field.Lifted ? "__" : "") + field.Property;
+    private static string Held(string owner, FormField field) =>
+        owner + "." + (field.Lifted ? "__" : "") + field.Property;
 
     // A request's members as an object initializer fills them from what the aggregate holds.
     private static IEnumerable<string> RequestAssignments(IEnumerable<FormField> fields) =>
         fields.Where(static f => !Unfilled(f)).SelectMany(static f =>
         {
             // A plain member's setter says it was set; the store behind a lifted one says nothing.
-            var filled = (f.Lifted ? "__" : "") + f.Property + " = " + (f.RequestFill ?? f.Fill);
+            var filled = (f.Lifted ? "__" : "") + f.Property + " = " + f.Fill;
             return f is { Lifted: true, Unsaid: true } ? new[] { filled, SetName(f.Property) + " = true" } : [filled];
         });
 
-    // The operations a request is made for: those with a form, on an aggregate declared partial that names no member alike.
-    private static List<Operation> Requested(OperatedAggregate aggregate, List<(Operation Operation, bool Marked)> formed) =>
-        aggregate.Partial
-            ? formed.Select(static f => f.Operation)
-                .Where(o => !o.Account && !aggregate.TakenNames.Contains(o.Name + "Request", StringComparer.Ordinal))
-                .ToList()
-            : [];
+    // The operations a request is made for, on an aggregate declared partial that names no member alike: the first of each name
+    // whose every parameter a form field holds, and a generated Create's or Update's — an account's too — which carries any value.
+    private static List<Operation> Requested(OperatedAggregate aggregate)
+    {
+        var requested = new List<Operation>();
+        var named = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var operation in aggregate.Operations)
+        {
+            if (TakesRequest(operation) ? RequestReady(aggregate, operation) : HeldByFields(aggregate, operation, named))
+            {
+                named.Add(operation.Name);
+                requested.Add(operation);
+            }
+        }
+
+        requested.AddRange(aggregate.Requests.Where(o => RequestReady(aggregate, o)).Distinct());
+        return requested;
+    }
+
+    // Whether a written operation gets a request: what it takes a form's fields hold, and nothing else is named as it.
+    private static bool HeldByFields(OperatedAggregate aggregate, Operation operation, HashSet<string> named) =>
+        aggregate.Partial && !named.Contains(operation.Name) && operation.Parameters.All(static p => p.Field is not null) &&
+        !aggregate.TakenNames.Contains(operation.Name + "Request", StringComparer.Ordinal);
 
     // `partial class Supply { public sealed class DistributeRequest { … } }`: the requests, nested in the aggregate.
     private static void AppendRequests(StringBuilder s, OperatedAggregate aggregate, List<Operation> requested)
@@ -156,13 +171,13 @@ public sealed partial class OperationGenerator
         var flag = FlagOf(field, touched);
         if (!field.Lifted)
         {
-            AppendProperty(s, indent, field with { Default = field.RequestDefault ?? field.Default }, summary, flag, request: true);
+            AppendProperty(s, indent, field, summary, flag);
             AppendSetFlag(s, indent, field);
             return;
         }
 
         var type = field.PropertyType.Substring(0, field.PropertyType.Length - 1);
-        var start = field.RequestDefault ?? field.Default;
+        var start = field.Default;
         s.Append(indent).Append("/// <summary>").Append(summary)
             .AppendLine(start is null ? " Empty until it is set, and refused as required while it is.</summary>" : "</summary>");
         if (field.Naming is { } naming)
@@ -306,9 +321,10 @@ public sealed partial class OperationGenerator
         foreach (var operation in requested)
         {
             AppendRequestLoader(s, aggregate, operation);
-            AppendReader(s, aggregate, operation, RequestName(aggregate, operation), request: true);
+            AppendReader(s, aggregate, operation, RequestName(aggregate, operation));
             AppendKept(s, aggregate, operation);
             AppendRequestRules(s, aggregate, operation);
+            AppendAccountMade(s, aggregate, operation);
         }
 
         AppendRequestMappings(s, aggregate, requested);
@@ -325,7 +341,7 @@ public sealed partial class OperationGenerator
         s.AppendLine("    {");
         foreach (var operation in entries)
         {
-            if (operation is { Factory: false, Synthesized: true, Opener: not null })
+            if (operation is { Factory: false, Synthesized: true } and ({ Opener: not null } or { Account: true }))
             {
                 // The one that takes the version first: what RASK261's fix writes a call of.
                 if (aggregate.Versioned)
@@ -337,7 +353,7 @@ public sealed partial class OperationGenerator
             }
 
             AppendRequestEntry(s, aggregate, operation);
-            if (operation.Factory)
+            if (operation is { Factory: true, Account: false })
             {
                 AppendMany(s, "        ", aggregate, operation.Name, RequestName(aggregate, operation));
             }
@@ -369,7 +385,7 @@ public sealed partial class OperationGenerator
         s.AppendLine();
     }
 
-    // The entry's dry run over its request, asked as Form.For's is: as each field is left and once more on submit — every
+    // The entry's dry run over its request, asked as each field is left and once more on submit — every
     // value object made through its rules, each parameter's attributes, the aggregate's rules and its validators. An update
     // not read with Of has no aggregate to try it on: its members are still made.
     private static void AppendRequestRules(StringBuilder s, OperatedAggregate aggregate, Operation operation)
@@ -390,9 +406,10 @@ public sealed partial class OperationGenerator
         s.AppendLine("                return failures;");
         s.AppendLine("            }");
         s.AppendLine();
-        if (operation.RequestOnly)
+        if (operation.RequestOnly || operation.Account)
         {
-            // A request no opener takes has no write to try: what its members are made into is all it is told.
+            // A request no opener takes has no write to try, and an account's name and password Rask.Auth checks as it saves:
+            // what its members are made into is all it is told.
             s.Append("            return await global::System.Threading.Tasks.Task.FromResult<global::System.Collections.Generic.IReadOnlyList<").Append(FailureFqn)
                 .AppendLine(">>(failures).ConfigureAwait(false);");
             s.AppendLine("        }");
@@ -489,6 +506,12 @@ public sealed partial class OperationGenerator
         s.Append(request).Append(' ').Append(parameter).Append(", ").Append(TokenFqn).AppendLine(" cancellationToken = default)");
         s.AppendLine("        {");
         s.Append("            global::System.ArgumentNullException.ThrowIfNull(").Append(parameter).AppendLine(");");
+        if (operation.Account)
+        {
+            AppendAccountRun(s, aggregate, operation, parameter);
+            return;
+        }
+
         AppendPartEntry(s, aggregate, operation, parameter);
         s.Append("            var __failures = new ").Append(FailureListFqn).Append("(await global::Rask.Core.Forms.RequestRules.Check(")
             .Append(parameter).AppendLine(", cancellationToken).ConfigureAwait(false));");
@@ -521,7 +544,7 @@ public sealed partial class OperationGenerator
         s.AppendLine();
     }
 
-    // Each request type, registered as its form's model is: what its members' controls are told, which must be filled.
+    // Each request type, registered as a form's model: what its members' controls are told, which must be filled.
     private static void AppendRequestRegistrations(StringBuilder s, OperatedAggregate aggregate, Operation operation)
     {
         var request = RequestName(aggregate, operation);

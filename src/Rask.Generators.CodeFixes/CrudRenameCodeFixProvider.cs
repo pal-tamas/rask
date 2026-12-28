@@ -15,13 +15,12 @@ using Microsoft.CodeAnalysis.Text;
 namespace Rask.Generators.CodeFixes;
 
 /// <summary>
-///     RASK138 — a form's write named otherwise than CRUD: <c>Register</c> (or <c>For</c>, <c>New</c>) becomes
-///     <c>Create</c>, a main edit <c>Change</c> becomes <c>Update</c>.
+///     RASK138 — a main edit named otherwise than CRUD: <c>Change</c> becomes <c>Update</c>.
 /// </summary>
 /// <remarks>
-///     The aggregate's own method is renamed, and with it every call of its generated entries — <c>Supply.Register(…)</c>,
-///     <c>Form.For(Supply.Register)</c>, <c>DryRunRegister</c>, <c>MayRegister</c> — and the form's input
-///     (<c>SupplyRegisterInput</c>), which the generator writes again under the new name. Fix all renames every
+///     The aggregate's own method is renamed, and with it every call of its generated entries — <c>Supply.Change(…)</c>,
+///     <c>DryRunChange</c>, <c>MayChange</c> — and its request (<c>Supply.ChangeRequest</c>), which the generator writes
+///     again under the new name. Fix all renames every
 ///     aggregate the diagnostics name in one pass.
 /// </remarks>
 [ExportCodeFixProvider(LanguageNames.CSharp, Name = nameof(CrudRenameCodeFixProvider))]
@@ -34,7 +33,7 @@ public sealed class CrudRenameCodeFixProvider : CodeFixProvider
     private const string OldNameProperty = "OldName";
     private const string NewNameProperty = "NewName";
 
-    // An entry, its dry run and its May: `Register`, `DryRunRegister`, `MayRegister`.
+    // An entry, its dry run and its May: `Change`, `DryRunChange`, `MayChange`.
     private static readonly string[] EntryPrefixes = ["", "DryRun", "May"];
 
     public override ImmutableArray<string> FixableDiagnosticIds { get; } = [Id];
@@ -112,8 +111,8 @@ public sealed class CrudRenameCodeFixProvider : CodeFixProvider
         }
     }
 
-    // The aggregate the diagnostic is about: the declaring type of the method it sits on, or the aggregate the entry a
-    // form takes extends.
+    // The aggregate the diagnostic is about: the declaring type of the method it sits on, or the aggregate an entry
+    // extends.
     private static async Task<INamedTypeSymbol?> AggregateAtAsync(Document document, TextSpan span, CancellationToken cancellationToken)
     {
         var root = await document.GetSyntaxRootAsync(cancellationToken).ConfigureAwait(false);
@@ -140,7 +139,7 @@ public sealed class CrudRenameCodeFixProvider : CodeFixProvider
     }
 
     // What the rename touches, with the name each is written as before and after: the aggregate's own methods of the
-    // name, its generated entries and their dry runs and May, and the form's input.
+    // name, its generated entries and their dry runs and May, and its request.
     private static IEnumerable<(ISymbol Symbol, string OldName, string NewName)> Renamed(INamedTypeSymbol aggregate, string from, string to)
     {
         foreach (var own in aggregate.GetMembers(from).OfType<IMethodSymbol>())
@@ -161,9 +160,9 @@ public sealed class CrudRenameCodeFixProvider : CodeFixProvider
             }
         }
 
-        foreach (var input in aggregate.ContainingNamespace.GetTypeMembers(aggregate.Name + from + "Input"))
+        foreach (var request in aggregate.GetTypeMembers(from + "Request"))
         {
-            yield return (input, aggregate.Name + from + "Input", aggregate.Name + to + "Input");
+            yield return (request, from + "Request", to + "Request");
         }
     }
 

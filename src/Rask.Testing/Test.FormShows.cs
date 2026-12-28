@@ -13,12 +13,12 @@ public static partial class Test
     /// <summary>
     ///     Checks that a form over a new <typeparamref name="TModel" /> shows <paramref name="message" /> under
     ///     <paramref name="field" /> once it holds <paramref name="value" />:
-    ///     <c>await Test.FormShows&lt;SupplyChangeInput&gt;(m =&gt; m.Parts[0].Quantity, 0m, Litres.TooLittle)</c>.
+    ///     <c>await Test.FormShows&lt;Supply.CreateRequest&gt;(m =&gt; m.Parts[0].Quantity, 0m, Litres.TooLittle)</c>.
     /// </summary>
     /// <remarks>
     ///     <para>
     ///         The model is put in a real <c>Form.Model(model)</c>, so the rules asked are the ones the page asks — the
-    ///         attributes, the validators found for the model, and the store's rules (an operation form's dry run) —
+    ///         attributes, the validators found for the model, and the store's rules (the dry run of a request's entry) —
     ///         first as the field is left, then, when that showed nothing of the kind, as the form is submitted. A row the
     ///         path names that the list does not have yet is added, and a sub-object nobody filled is made.
     ///     </para>
@@ -46,7 +46,7 @@ public static partial class Test
     ///     Checks that a form over a new <typeparamref name="TModel" />, with the other fields set by
     ///     <paramref name="given" />, shows <paramref name="message" /> under <paramref name="field" /> once it holds
     ///     <paramref name="value" />:
-    ///     <c>Test.FormShows&lt;DeliveryNoteCreateInput&gt;(m =&gt; m.Km.End, value: 5, given: m =&gt; m.Km.Start = 10, KmRange.EndNotPastStart)</c>.
+    ///     <c>Test.FormShows&lt;DeliveryNote.CreateRequest&gt;(m =&gt; m.Km.End, value: 5, given: m =&gt; m.Km.Start = 10, KmRange.EndNotPastStart)</c>.
     /// </summary>
     /// <typeparam name="TModel">The form's model.</typeparam>
     /// <param name="field">The field the message is under.</param>
@@ -67,8 +67,8 @@ public static partial class Test
 
     /// <summary>
     ///     Checks that a form over <paramref name="model" /> shows <paramref name="message" /> under
-    ///     <paramref name="field" /> once it holds <paramref name="value" /> — for a model given as it is, like an operation
-    ///     form's, read from the stored aggregate as <c>Form.For</c> reads it: <c>await SupplyChangeInput.Of(id)</c>.
+    ///     <paramref name="field" /> once it holds <paramref name="value" /> — for a model given as it is, like the
+    ///     request of a stored aggregate: <c>await Supply.UpdateRequest.Of(id)</c>.
     /// </summary>
     /// <typeparam name="TModel">The form's model.</typeparam>
     /// <param name="model">The model, as the form would start from it.</param>
@@ -95,7 +95,7 @@ public static partial class Test
         var form = FormOver(model);
 
         // The page draws a control for the field the test names, and only a bound field is shown what the store's
-        // rules (an operation's dry run) say about it; a failure no control is bound to goes to the top of the form.
+        // rules (an entry's dry run) say about it; a failure no control is bound to goes to the top of the form.
         form.TrackBindingOwner(reach.Field, owner: null);
 
         // As the reader leaves the field: the value committed, its rules asked. A value object is typed in through the

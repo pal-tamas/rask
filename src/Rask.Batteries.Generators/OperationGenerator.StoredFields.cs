@@ -11,16 +11,7 @@ public sealed partial class OperationGenerator
 {
     private const string StoredFieldsFqn = "global::Rask.Core.Forms.IStoredFields";
 
-    private static void AppendStoredFields(StringBuilder s, OperatedAggregate aggregate, Operation operation)
-    {
-        s.AppendLine("    private global::Rask.Values.RowVersion __version;");
-        s.AppendLine();
-        s.Append("    global::Rask.Values.RowVersion ").Append(StoredFieldsFqn).AppendLine(".Version { get => __version; set => __version = value; }");
-        s.AppendLine();
-        AppendTell(s, "    ", aggregate, operation, request: false);
-    }
-
-    // The same of an entry's request, whose version its reader may take away or say another of.
+    // The request's version, which its reader may take away or say another of.
     private static void AppendRequestStoredFields(StringBuilder s, OperatedAggregate aggregate, Operation operation)
     {
         if (!IsReadRequest(aggregate, operation))
@@ -30,7 +21,7 @@ public sealed partial class OperationGenerator
 
         s.Append("        global::Rask.Values.RowVersion ").Append(StoredFieldsFqn).AppendLine(".Version { get => Version.GetValueOrDefault(); set => Version = value; }");
         s.AppendLine();
-        AppendTell(s, "        ", aggregate, operation, request: true);
+        AppendTell(s, "        ", aggregate, operation);
     }
 
     // Whether the operation's request is read off a versioned aggregate, and so remembers what it was read as.
@@ -42,7 +33,7 @@ public sealed partial class OperationGenerator
         "new global::Rask.Data.GeneratedRequest<" + aggregate.FullyQualifiedName + ">(" + request + ", " + request + ".Version, __stored => " +
         operation.Name + "Filled(id, __stored))";
 
-    private static void AppendTell(StringBuilder s, string indent, OperatedAggregate aggregate, Operation operation, bool request)
+    private static void AppendTell(StringBuilder s, string indent, OperatedAggregate aggregate, Operation operation)
     {
         const string values = "global::System.Collections.Generic.ICollection<object?>";
         s.Append(indent).Append("void ").Append(StoredFieldsFqn).Append(".Tell(").Append(values).Append(" shown, ").Append(values).AppendLine(" unread)");
@@ -52,14 +43,14 @@ public sealed partial class OperationGenerator
             var field = HeldField(parameter)!;
             if (!field.Gated)
             {
-                AppendTold(s, indent + "    ", "this.", field, read: true, request);
+                AppendTold(s, indent + "    ", "this.", field, read: true);
                 continue;
             }
 
             // Behind a shut gate it is neither drawn nor saved, so a change of it is none the reader could see.
             s.Append(indent).Append("    if (!").Append(ShutCall(aggregate, field)).AppendLine(")");
             s.Append(indent).AppendLine("    {");
-            AppendTold(s, indent + "        ", "this.", field, read: true, request);
+            AppendTold(s, indent + "        ", "this.", field, read: true);
             s.Append(indent).AppendLine("    }");
         }
 
@@ -69,18 +60,18 @@ public sealed partial class OperationGenerator
 
     // One field's values, in an order both models tell them in: a list's length first, then each row's. A request is the
     // page's to write, so a group, a list or a row of it may be null; a number it holds empty is told as held.
-    private static void AppendTold(StringBuilder s, string indent, string owner, FormField field, bool read, bool request)
+    private static void AppendTold(StringBuilder s, string indent, string owner, FormField field, bool read)
     {
-        var filled = read && ((request ? field.RequestFill : null) ?? field.Fill) is not null;
+        var filled = read && field.Fill is not null;
         var named = owner + field.Property;
-        var held = request && field.Lifted ? owner + "__" + field.Property : named;
-        var member = request ? "?." : ".";
-        var rowsOf = request ? "(" + held + " ?? [])" : held;
+        var held = field.Lifted ? owner + "__" + field.Property : named;
+        const string member = "?.";
+        var rowsOf = "(" + held + " ?? [])";
         if (field.Group is { } group)
         {
             foreach (var part in group.Members)
             {
-                AppendTold(s, indent, held + member, part, filled, request);
+                AppendTold(s, indent, held + member, part, filled);
             }
         }
         else if (field.Rows is { } rows)
@@ -90,7 +81,7 @@ public sealed partial class OperationGenerator
             s.Append(indent).AppendLine("{");
             foreach (var part in rows.Members)
             {
-                AppendTold(s, indent + "    ", "__row" + member, part, filled, request);
+                AppendTold(s, indent + "    ", "__row" + member, part, filled);
             }
 
             s.Append(indent).AppendLine("}");

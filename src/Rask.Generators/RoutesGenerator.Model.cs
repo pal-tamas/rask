@@ -75,7 +75,6 @@ public sealed partial class RoutesGenerator
             IsNotFound: false,
             HasRouteAttr: true,
             IsPubliclyVisible: IsExternallyVisible(symbol),
-            HasEditor: CallsAnEditor(symbol, compilation),
             OverStray: strays);
     }
 
@@ -116,30 +115,6 @@ public sealed partial class RoutesGenerator
 
         templates = relative;
         return stray is null ? null : stray + "|" + "/" + listTemplate + "|" + list.Name;
-    }
-
-    // Whether the page's own code calls an aggregate's editor — `Driver.Editor(…)` — which opens at `/new` and
-    // `/{EditorId}/edit` under the page's templates. Read from the page's syntax: the editor is another generator's.
-    private static bool CallsAnEditor(INamedTypeSymbol page, Compilation compilation)
-    {
-        foreach (var reference in page.DeclaringSyntaxReferences)
-        {
-            var syntax = reference.GetSyntax();
-            SemanticModel? model = null;
-            foreach (var call in syntax.DescendantNodes().OfType<InvocationExpressionSyntax>())
-            {
-                if (call.Expression is MemberAccessExpressionSyntax { Name.Identifier.ValueText: "Editor" } access)
-                {
-                    model ??= compilation.GetSemanticModel(syntax.SyntaxTree);
-                    if (model.GetSymbolInfo(access.Expression).Symbol is INamedTypeSymbol aggregate && AggregateShape.IsAggregate(aggregate))
-                    {
-                        return true;
-                    }
-                }
-            }
-        }
-
-        return false;
     }
 
     // What a page's [Route], [NotFound] and [ParentRoute] attributes say about it.

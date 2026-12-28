@@ -40,6 +40,7 @@ public sealed partial class OperationGenerator
                 AggregateShape.IsKeptUnread(named) ? null : FillOf(held, owner, named, inner, nullable: true))
             {
                 Shape = DeclaresShape(named) ? valueObject + ".__Field" : null,
+                Secret = AggregateShape.IsKeptUnread(named),
             };
         }
 
@@ -203,6 +204,11 @@ public sealed partial class OperationGenerator
             return field.Optional
                 ? made + "null"
                 : "global::Rask.Data.GeneratedOperations.Given(() => " + made + "throw " + Missing(name) + ", failures)!";
+        }
+
+        if (field.Filled)
+        {
+            return "global::Rask.Data.GeneratedOperations.Given(() => string.IsNullOrWhiteSpace(" + given + ") ? throw " + Missing(name) + " : " + given + ", failures)!";
         }
 
         if (field.ValueObject is not { } valueObject)

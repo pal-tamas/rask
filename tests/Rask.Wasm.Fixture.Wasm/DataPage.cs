@@ -22,13 +22,16 @@ public sealed partial class DataPage(NotesReady ready) : Component
         return await Note.OrderBy(n => n.Title).Take(50).ConfigureAwait(false);
     });
 
+    // Handed to its entry by the submit, and a new one in its place: the form starts empty again.
+    private Note.CreateRequest _note = new();
+
     protected override Component? Render()
     {
         var notes = Notes;
         return Section[
             notes.Error is { } failed ? P.Id("data-error")[failed.ToString()] : null,
             P.Id("db-status")[$"db={ready.Task.Status} {ready.Task.Exception?.GetBaseException()}"],
-            Form.For(Note.Create)[f => [
+            Ui.Form.Model(_note).OnSubmit(Add)[f => [
                 Ui.Field.Bind(() => f.Title).Label("Title"),
                 Ui.Button.Id("add-note").Type(Ui.ButtonType.Submit)["Add note"]
             ]],
@@ -36,9 +39,15 @@ public sealed partial class DataPage(NotesReady ready) : Component
             Ul.Id("notes")[(notes.Data ?? []).Select(n => Li.Key(n.Id)[n.Title])]
         ];
     }
+
+    private async Task Add(Note.CreateRequest note)
+    {
+        await Note.Create(note).ConfigureAwait(false);
+        _note = new();
+    }
 }
 
-public sealed class Note : Aggregate<Guid>
+public sealed partial class Note : Aggregate<Guid>
 {
     public Moment CreatedAt { get; }
     public Moment UpdatedAt { get; }

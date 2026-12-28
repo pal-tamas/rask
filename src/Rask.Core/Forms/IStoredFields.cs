@@ -4,8 +4,7 @@ using Rask.Values;
 namespace Rask.Core.Forms;
 
 /// <summary>
-///     The model of a form over an operation, as its generated class tells it to <see cref="OperationForm{TInput}" />, and an
-///     entry's request, as it tells it to the entry: the version its save compares, and what it holds, so a save refused as
+///     An entry's request, as it tells it to the entry and to the form that holds it: the version its save compares, and what it holds, so a save refused as
 ///     stale can tell whether anything it showed changed. Written by generated code only, not an API to write against.
 /// </summary>
 [EditorBrowsable(EditorBrowsableState.Never)]

@@ -32,21 +32,21 @@ public sealed partial class OperationGenerator
 
     // Whether the stored value cannot be read back into the request: an attachment is picked anew, so one left out is told to
     // the write, which leaves the stored one where it is.
-    private static bool Unfilled(FormField field) => (field.RequestFill ?? field.Fill) is null;
+    private static bool Unfilled(FormField field) => field.Fill is null;
 
     // `, __unset_Scan: !request.__set_Scan`: the members the write is told to leave as stored.
     private static string ToldUnfilled(Operation operation, System.Func<FormField, string> unset) =>
         string.Concat(operation.Parameters.Select(static p => HeldField(p)).OfType<FormField>().Where(Unfilled).Select(f => ", " + UnsetName(f.Property) + ": " + unset(f)));
 
     // What the reader makes of a member the request keeps but cannot hold: nothing while it is unset, never a refusal.
-    private static string UnlessUnfilled(Operation operation, FormField field, string made, bool request)
+    private static string UnlessUnfilled(Operation operation, FormField field, string made)
     {
         if (!KeepsUnset(operation) || !Unfilled(field))
         {
             return made;
         }
 
-        return (request ? "!input." + SetName(field.Property) : "input." + field.Property + " is null") + " ? default! : " + made;
+        return "!input." + SetName(field.Property) + " ? default! : " + made;
     }
 
     // `UpdateWhole(request)`, `UpdateKept(aggregate, request)` and `UpdatePartly(aggregate, request, token)`, in the forms class.

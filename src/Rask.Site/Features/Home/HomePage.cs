@@ -104,7 +104,7 @@ public sealed partial class HomePage : Component
                             Span.Class("text-accent-content")["C#"], "."
                         ],
                         P.Class(Lede)["Data, queries, auth, background jobs, email, realtime and deploy — one framework and one C# codebase, for a team of one or fifty."],
-                        P.Class(Sub)["Write the business rules and nothing else: a value object carries its rule, an aggregate's method is its write, a form is ", Code["Form.For"], " over that method, and a test proves it on SQLite in memory. Ship it with ", Code["rask deploy"], "."],
+                        P.Class(Sub)["Write the business rules and nothing else: a value object carries its rule, an aggregate's method is its write, a form is over that method's ", Code["request"], ", and a test proves it on SQLite in memory. Ship it with ", Code["rask deploy"], "."],
                         Div.Class("mt-8 flex flex-wrap gap-3")[
                             Ui.Button.Primary.Href(PageMeta.LinkTo(Routes.GuidesIndexPage())).Id("cta-docs")["Docs"],
                             Ui.Button.Href("https://github.com/pal-tamas/rask")
@@ -292,7 +292,7 @@ public sealed partial class HomePage : Component
                 ],
                 Div.Class("grid gap-4 sm:grid-cols-2 lg:grid-cols-3")[
                     Feature(Ui.IconName.CubeTransparent, "Components as a chain", "building-components", "A chain surface per component — ", Code["Card.Title(…)"], " — that demands what the component can't do without, plus type-safe ", Code["Routes.*"], " URL builders. Rename a route, break the build — never a dead link."),
-                    Feature(Ui.IconName.ClipboardDocumentCheck, "Forms over operations", "forms", Code["Form.For(Product.Reprice, id)"], " is a form whose fields are the method's parameters, checked by its value objects and its ", Code["Refuse"], " as they are typed. Rows, value groups, and a list's editor with Delete: ", Code["Product.Editor()"], "."),
+                    Feature(Ui.IconName.ClipboardDocumentCheck, "Forms over requests", "forms", Code["Ui.Form.Model(Model).OnSubmit(r => Product.Reprice(id, r))"], " is a form whose fields are the method's parameters, checked by its value objects and its refusals as each is left. Rows and value groups too, in a page over its list: ", Code["Over<ProductsPage>"], "."),
                     Feature(Ui.IconName.PaintBrush, "Scoped CSS & TypeScript", "js-interop", "Drop a sibling ", Code["{Component}.css"], "/", Code[".ts"], ". Auto-scoped, no leaks — a mismatch is a build error. Tailwind v4 compiles from ", Code["dotnet build"], ", with no npm and no config file."),
                     Feature(Ui.IconName.ComputerDesktop, "A typed UI kit", "ui-kit", "Flux UI's components as C# components — ", Code["Ui.Button"], ", ", Code["Ui.Table"], ", ", Code["Ui.Chart"], " — accessible and themed, with no npm and no Tailwind config."),
                     Feature(Ui.IconName.DevicePhoneMobile, $"{BrowserApiCount} typed browser APIs", "browser-apis", "IndexedDB, passkeys, WebRTC and view transitions as awaitable C# — and every other web API straight from MDN through ", Code["Rask.Web"], ". Serial, USB, HID and Bluetooth pickers are WebAssembly's."),

@@ -834,28 +834,13 @@ public enum RaskString
     ValidationDigits,
 
     /// <summary>
-    ///     The heading of an aggregate's editor over a record not yet saved (<c>Driver.Editor(…)</c>): "New driver". <c>{0}</c>
-    ///     is the aggregate's name, lowered; the heading starts with a capital.
+    ///     What a form over a query (<c>Ui.Form.Model(query)</c>) shows for a record that is not there any more. Its value is
+    ///     pinned: 275, 276, 278 and 279 were the retired aggregate editor's.
     /// </summary>
-    EditorNew,
-
-    /// <summary>
-    ///     The heading of an aggregate's editor over a stored record (<c>Driver.Editor(…)</c>): "Edit driver". <c>{0}</c> is
-    ///     the aggregate's name, lowered; the heading starts with a capital.
-    /// </summary>
-    EditorEdit,
-
-    /// <summary>What an aggregate's editor shows for a record deleted since it was opened (<c>Driver.Editor(…)</c>).</summary>
-    EditorNotFound,
-
-    /// <summary>The label of an aggregate's editor's delete button (<c>Driver.Editor(…)</c>).</summary>
-    EditorDelete,
-
-    /// <summary>What an aggregate's editor asks before it deletes its record (<c>Driver.Editor(…)</c>).</summary>
-    EditorDeleteQuestion,
+    EditorNotFound = 277,
 
     /// <summary>The Clear beside a field whose value may be taken away rather than kept (<c>Change&lt;T&gt;</c>, <c>Ui.Field.Bind</c>).</summary>
-    ChangeClear,
+    ChangeClear = 280,
 
     /// <summary>What a bound file field says of a file larger than it takes (<c>Ui.Field.Bind</c> over an <c>Upload</c>).</summary>
     FileTooLarge,
@@ -1013,15 +998,6 @@ public enum RaskString
     ///     deleted type's name and <c>{1}</c> the referencing one's (Rask.Data).
     /// </summary>
     ValidationInUseBy = 321,
-
-    /// <summary>What an aggregate's editor says once it saved its record: "Tank saved.", its <c>{0}</c> the aggregate's name.</summary>
-    EditorSaved = 322,
-
-    /// <summary>What an aggregate's editor says once it deleted its record: "Tank deleted.", its <c>{0}</c> the aggregate's name.</summary>
-    EditorDeleted = 323,
-
-    /// <summary>The heading of the question an aggregate's editor asks before a delete: "Delete tank", its <c>{0}</c> the aggregate's name.</summary>
-    EditorDeleteHeading = 324,
 
     /// <summary>
     ///     What a phone number says that carries its national prefix after its calling code (<c>+36 06 30…</c>).

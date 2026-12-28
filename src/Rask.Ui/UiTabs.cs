@@ -106,7 +106,7 @@ public sealed partial class UiTabs : Component
         var scope = new UiTabScope(variant, Size ?? Ui.TabsSize.Base, chosen, chosen is null && AnyTabSaysSelected())
         {
             Offered = offered,
-            SwitchesList = group is null && !Context.Has<IOperationFormHost>(),
+            SwitchesList = group is null && !Context.Has<OverRoute>(),
         };
 
         if (group is not null)

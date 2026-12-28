@@ -10,7 +10,7 @@ public sealed partial record UnitPrice(decimal Value)
     : Number(Value, Min: 0, Scale: 2);
 
 // The aggregate is the table, and each method is one write.
-public sealed class Product
+public sealed partial class Product
     : Aggregate<ProductId>
 {
     // A refusal says its sentence, with its HTTP kind (409).

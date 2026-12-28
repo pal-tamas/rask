@@ -9,7 +9,7 @@ namespace Rask.Core.Forms;
 // render leaves out — which arrives as null — takes only its own answer away, in whatever order they arrive.
 // Blur and Debounce are two answers to one question: naming either takes the other back.
 //
-// A form over an operation (Form.For) asks a field that names none of them to commit as it is left, so the domain's
+// A form over an entry's request asks a field that names none of them to commit as it is left, so the domain's
 // dry run answers then (Under). `Defer` is the field saying it waits for the next action all the same; any other
 // step it is named with wins over it.
 internal struct BindTiming
@@ -87,7 +87,7 @@ internal struct BindTiming
 
     /// <summary>
     ///     The timing the field is drawn with in <paramref name="form" />: one that names no step commits as it is left
-    ///     where the form asks for that (a form over an operation), and waits for the next action everywhere else.
+    ///     where the form asks for that (a form over an entry's request), and waits for the next action everywhere else.
     /// </summary>
     public readonly BindTiming Under(EditContext? form) =>
         _steps == 0 && form?.CommitsOnLeave == true ? new BindTiming { Blur = true } : this;

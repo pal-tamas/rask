@@ -10,9 +10,9 @@ namespace Rask.Batteries.Generators.Analyzers;
 
 /// <summary>
 ///     RASK207 — an aggregate says <c>IHasForm</c>, <c>IHasCreateForm</c> or <c>IHasUpdateForm</c>, the traits that made a
-///     form model of every property it stores. A form is made from an entry's parameters now —
-///     <c>Form.For(X.Create)</c>, <c>Form.For(X.Update, id)</c> — an aggregate that writes no Create gets one generated from
-///     what it stores, and its edit is its own public <c>Update(…)</c>, so the trait says nothing.
+///     form model of every property it stores. A form is over an entry's request now —
+///     <c>Ui.Form.Model(Model).OnSubmit(r =&gt; X.Create(r))</c> over an <c>X.CreateRequest</c> — which every partial aggregate
+///     gets, so the trait says nothing.
 /// </summary>
 /// <remarks>
 ///     The quick-fix takes the trait off (Fix all).
@@ -30,17 +30,16 @@ public sealed class RetiredFormTraitAnalyzer : DiagnosticAnalyzer
     private static readonly DiagnosticDescriptor Rask204 = new(
         Id,
         "A form trait that makes nothing any more",
-        "'{0}' says '{1}', which no longer makes a form model — a form is made from an entry: Form.For({0}.Create), "
-        + "Form.For({0}.Update, id), and {0} gets a Create generated from what it stores where it writes none{2}; take "
-        + "'{1}' off",
+        "'{0}' says '{1}', which no longer makes a form model — a form is over an entry's request: {0}.CreateRequest, "
+        + "{0}.UpdateRequest, which a partial {0} gets{2}; take '{1}' off",
         DiagnosticHelp.Category,
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,
         description: "IHasForm, IHasCreateForm and IHasUpdateForm generated a form model of every property an aggregate "
-                     + "stores (XModel, X.Create(model), X.Update(id, model), X.Model(id), ToModel()). A form's fields are "
-                     + "an entry's parameters now, and its layout is markup the page writes: Form.For(X.Create) and "
-                     + "Form.For(X.Update, id). An aggregate that writes no Create gets one generated from its stored "
-                     + "properties; its edit is its own public Update(…).",
+                     + "stores (XModel, X.Create(model), X.Update(id, model), X.Model(id), ToModel()). A form is over an entry's "
+                     + "request now, and its layout is markup the page writes: Ui.Form.Model(Model).OnSubmit(r => X.Create(r)). "
+                     + "Every partial aggregate gets X.CreateRequest and X.UpdateRequest from its stored properties; its edit "
+                     + "is its own public Update(…).",
         helpLinkUri: DiagnosticHelp.Link(Id));
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = ImmutableArray.Create(Rask204);

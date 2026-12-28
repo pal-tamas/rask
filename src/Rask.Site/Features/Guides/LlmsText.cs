@@ -61,8 +61,9 @@ public static partial class LlmsText
         + "(`public sealed partial record ProductName(string Value) : Text(Value, MaxLength: 200);`) or a typed id, "
         + "generated from the key it names (`Product : Aggregate<ProductId>` writes `ProductId(Guid Value)`; declare one only "
         + "for an `int` key or its documentation). A domain refusal is one line, "
-        + "`Conflict.When(Discontinued, KeepsItsPrice);` (a 409, its sentence said by Rask). A form is the operation's own: "
-        + "`Form.For(Product.Reprice, id)`, and the list's editor is the aggregate's own (`Product.Editor(saved: p => …)[f => …]`, at `/products/new` and `/products/7/edit`). Another aggregate changes from a domain "
+        + "`Conflict.When(Discontinued, KeepsItsPrice);` (a 409, its sentence said by Rask). A form is over the entry's request: "
+        + "`Ui.Form.Model(Model).OnSubmit(r => Product.Reprice(Id, r))[r => …]` with `Query<Product.RepriceRequest> Model => Query(() => Product.RepriceRequest.Of(Id));`, "
+        + "and a list's create and edit are pages over it (`[Route(\"/products/create\"), Over<ProductsPage>]`). Another aggregate changes from a domain "
         + "event (`On(E)`), never from the same save. No SQL and no provider API. Tests run on SQLite in memory, a "
         + "database per test (`TestDatabase.Start()`, `Assert.ThrowsAnyAsync<Conflict>(…)` and its `Sentence`, "
         + "`Test.FormShows`, `Test.Concurrently`).";

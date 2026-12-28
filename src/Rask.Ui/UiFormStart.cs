@@ -42,7 +42,7 @@ public readonly struct UiFormStart
         return form;
     }
 
-    // Filed at its place in the walk as a chain entry is — see UiAggregateEditors.Of — so the Core form it draws, and its
+    // Filed at its place in the walk as a chain entry is, so the Core form it draws, and its
     // working copy, keep their place across renders.
     private static UiForm<T> Made<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] T>()
         where T : class

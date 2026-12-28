@@ -7,9 +7,9 @@ using Rask.Generators.Shared;
 
 namespace Rask.Batteries.Generators;
 
-// The entries beside a public opener. The opener IS the entry — `Product.Create(request)` runs it, and Form.For binds to
-// it — so nothing of its name is generated over it; what is generated is what reaches it from elsewhere: the token-taking
-// overload a form's delegate converts to, the dry run a form's rules ask, the many form (OperationGenerator.Many.cs), and the
+// The entries beside a public opener. The opener IS the entry — `Product.Create(request)` runs it — so nothing of its name
+// is generated over it; what is generated is what reaches it from elsewhere: the token-taking
+// overload, the dry run a request's rules ask, the many form (OperationGenerator.Many.cs), and the
 // start-up declaration of the draft mappings the base Create and Update run (GeneratedDrafts). Over the generated request
 // there is the request and nothing else (OperationGenerator.RequestEntries.cs): no overload lists its members as parameters.
 public sealed partial class OperationGenerator
@@ -31,7 +31,7 @@ public sealed partial class OperationGenerator
             return "the aggregate is not declared partial, so no request can be nested in it (RASK361)";
         }
 
-        if (operation.Account || aggregate.TakenNames.Contains(operation.Name + "Request", StringComparer.Ordinal))
+        if (aggregate.TakenNames.Contains(operation.Name + "Request", StringComparer.Ordinal))
         {
             return "a member of its own takes the name " + operation.Name + "Request";
         }
@@ -127,11 +127,10 @@ public sealed partial class OperationGenerator
         return aggregate with { Operations = new EquatableArray<Operation>(operations) };
     }
 
-    // `Product.Create(title, urgent, cancellationToken)`: the opener as the delegate a form converts its method group to —
-    // the token is the last parameter every entry takes. Hidden: a call names the opener itself.
+    // `Product.Create(title, urgent, cancellationToken)`: the opener with the token every entry takes last. Hidden: a call names the opener itself.
     private static void AppendOpenerEntry(StringBuilder s, OperatedAggregate aggregate, Operation operation)
     {
-        s.Append("    /// <summary>Runs the opener <c>").Append(operation.Name).AppendLine("(…)</c>: what Form.For converts it to.</summary>");
+        s.Append("    /// <summary>Runs the opener <c>").Append(operation.Name).AppendLine("(…)</c>, the token beside it.</summary>");
         AppendParameterDocs(s, operation);
         s.AppendLine("    /// <param name=\"cancellationToken\">Not read: the opener runs under the work in flight.</param>");
         s.AppendLine("    /// <returns>The saved aggregate, once committed.</returns>");

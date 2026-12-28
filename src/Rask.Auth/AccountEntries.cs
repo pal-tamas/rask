@@ -7,8 +7,8 @@ using Rask.Wire;
 namespace Rask.Auth;
 
 /// <summary>
-/// The run of the entries the build generates onto the app's user — <c>await User.Create(name, password, fullName)</c>,
-/// <c>await User.Update(id, version, name, password, fullName)</c>, <c>await User.Delete(id)</c> — so an app writes its
+/// The run of the entries the build generates onto the app's user — <c>await User.Create(request)</c>,
+/// <c>await User.Update(id, request)</c>, <c>await User.Delete(id)</c> — so an app writes its
 /// accounts as it writes any aggregate and never calls <see cref="Accounts" /> itself.
 /// </summary>
 /// <remarks>
@@ -33,31 +33,31 @@ public static class AccountEntries
     private const string Together = "An account and the sign-ins its new password ends are only valid together";
 
     /// <summary>
-    /// Creates an account in the tenant in flight, the app's own columns set by <paramref name="apply" />, and hands it back.
+    /// Creates an account in the tenant in flight from its request, and hands it back.
     /// </summary>
     /// <typeparam name="TUser">The app's user.</typeparam>
     /// <typeparam name="TKey">Its key.</typeparam>
     /// <param name="rule">What the user's <c>Create</c> asks — its <c>[Authorize]</c> — or null for nothing.</param>
-    /// <param name="name">What it signs in with: the address, or the <c>[SignInName]</c> name.</param>
-    /// <param name="password">Its password, held only long enough to hash it.</param>
-    /// <param name="apply">Sets the app's own columns on the new user, or null when it has none.</param>
+    /// <param name="read">
+    /// Reads the request, once the rule let it through: what the account signs in with — the address, or the
+    /// <c>[SignInName]</c> name — its password, held only long enough to hash it, and what sets the app's own columns on the
+    /// new user, or null when it has none.
+    /// </param>
     /// <param name="cancellationToken">Cancels the save; unset, the work this call belongs to does.</param>
     /// <returns>The saved user.</returns>
     /// <exception cref="UnprocessableContent">The name is taken or malformed (<c>Name</c>), or the password is refused (<c>Password</c>).</exception>
     /// <exception cref="Forbidden">The rule, or the administrator <see cref="Accounts" /> asks for, does not admit the signed-in user.</exception>
-    public static Task<TUser> Create<TUser, TKey>(
+    public static async Task<TUser> Create<TUser, TKey>(
         IAuthorizeData[]? rule,
-        string name,
-        string password,
-        Action<TUser>? apply,
+        Func<Task<(string Name, string Password, Action<TUser>? Apply)>> read,
         CancellationToken cancellationToken = default)
         where TUser : Aggregate<TKey>, IAccount, new()
         where TKey : notnull
     {
-        ArgumentNullException.ThrowIfNull(name);
-        ArgumentNullException.ThrowIfNull(password);
+        ArgumentNullException.ThrowIfNull(read);
         WriteAuthorization.DemandNow(typeof(TUser), rule, "Create");
-        return Created<TUser, TKey>(name, password, apply, cancellationToken);
+        var (name, password, apply) = await read().ConfigureAwait(false);
+        return await Created<TUser, TKey>(name, password, apply, cancellationToken).ConfigureAwait(false);
     }
 
     private static async Task<TUser> Created<TUser, TKey>(
@@ -77,50 +77,55 @@ public static class AccountEntries
     }
 
     /// <summary>
-    /// Changes an account in one transaction: the app's own columns by <paramref name="apply" /> — loaded at
-    /// <paramref name="version" />, its rule asked — then what it signs in with, then its password unless that is blank.
+    /// Changes an account in one transaction, as its request says: the app's own columns — loaded and checked by what the
+    /// request was read as, its rule asked — then what it signs in with, then its password unless none is given.
     /// </summary>
     /// <typeparam name="TUser">The app's user.</typeparam>
     /// <typeparam name="TKey">Its key.</typeparam>
     /// <param name="rule">What the user's <c>Update</c> asks — its <c>[Authorize]</c> — or null for nothing.</param>
     /// <param name="id">The user's id.</param>
-    /// <param name="version">The version the caller read, or null for the user as it now stands.</param>
-    /// <param name="name">What it signs in with from now on; the one it has changes nothing.</param>
-    /// <param name="password">Its new password, or null or blank to keep the one it has.</param>
-    /// <param name="apply">Sets the app's own columns on it, or null when it has none.</param>
+    /// <param name="request">The request the entry was called with, or null for a user that keeps no version.</param>
+    /// <param name="apply">
+    /// Writes the request's own columns onto the loaded user, and hands back what it signs in with from now on — the name it
+    /// has changes nothing — and its new password, or null or blank to keep the one it has.
+    /// </param>
     /// <param name="cancellationToken">Cancels the transaction; unset, the work this call belongs to does.</param>
     /// <returns>The user as saved.</returns>
     /// <exception cref="UnprocessableContent">The name is taken or malformed (<c>Name</c>), or the password is refused (<c>Password</c>).</exception>
     /// <exception cref="NotFound">No account of the tenant in flight has that id, or it is an administrator's.</exception>
     /// <exception cref="Forbidden">The rule, or the administrator <see cref="Accounts" /> asks for, does not admit the signed-in user.</exception>
+    /// <exception cref="Stale">Something the request holds was saved by someone else since it was read.</exception>
     public static Task<TUser> Update<TUser, TKey>(
         IAuthorizeData[]? rule,
         TKey id,
-        RowVersion? version,
-        string name,
-        string? password,
-        Action<TUser>? apply,
+        GeneratedRequest<TUser>? request,
+        Func<TUser, Task<(string Name, string? Password)>> apply,
         CancellationToken cancellationToken = default)
         where TUser : Aggregate<TKey>, IAccount, new()
         where TKey : notnull
     {
         ArgumentNullException.ThrowIfNull(id);
-        ArgumentNullException.ThrowIfNull(name);
+        ArgumentNullException.ThrowIfNull(apply);
         cancellationToken = Ambient.Or(cancellationToken);
 
         return Db.Transaction(async () =>
         {
-            // The own columns first: the version the caller read is the one the row is at until this save moves it.
-            await GeneratedOperations.Run<TUser>("Update", rule, id, version, user =>
-            {
-                apply?.Invoke(user);
-                return Task.CompletedTask;
-            }, cancellationToken).ConfigureAwait(false);
+            // The own columns first: the version the request was read at is the one the row is at until this save moves it.
+            var signsInWith = default((string Name, string? Password));
+            async Task Applied(TUser user) => signsInWith = await apply(user).ConfigureAwait(false);
+            await (request is null
+                ? GeneratedOperations.Run<TUser>("Update", rule, id, version: null, Applied, cancellationToken)
+                : GeneratedOperations.RunRequest<TUser>("Update", rule, manyAggregates: null, forUpdate: null, id, request, Applied, given: null, cancellationToken))
+                .ConfigureAwait(false);
 
             var account = AccountOf<TUser, TKey>(id);
-            Refuse<TUser, TKey>(await Reached<TUser, AuthResult>(id, () => Accounts.Rename(account, name, cancellationToken)).ConfigureAwait(false));
-            Refuse<TUser, TKey>(await Reached<TUser, AuthResult>(id, () => Accounts.SetPassword(account, password, cancellationToken)).ConfigureAwait(false));
-            return await GeneratedOperations.Stored<TUser>(id, cancellationToken).ConfigureAwait(false);
+            Refuse<TUser, TKey>(await Reached<TUser, AuthResult>(id, () => Accounts.Rename(account, signsInWith.Name, cancellationToken)).ConfigureAwait(false));
+            Refuse<TUser, TKey>(await Reached<TUser, AuthResult>(id, () => Accounts.SetPassword(account, signsInWith.Password, cancellationToken)).ConfigureAwait(false));
+
+            // The name and the password moved the version on: the form that holds the request knows this save as its own by it.
+            var saved = await GeneratedOperations.Stored<TUser>(id, cancellationToken).ConfigureAwait(false);
+            request?.NoteSaved(saved);
+            return saved;
         }, Together, cancellationToken: cancellationToken);
     }
 

@@ -47,7 +47,7 @@
     <ProjectReference Include="..\..\src\Rask.Data\Rask.Data.csproj"/>
     <!-- TestDatabase.Start<TContext>() with nothing to configure: SQLite in memory, through UseRaskSqlite. -->
     <ProjectReference Include="..\..\src\Rask.SQLite.EntityFrameworkCore\Rask.SQLite.EntityFrameworkCore.csproj"/>
-    <!-- Hero/: the rask.sh hero's three files — a model, the Form.For over its operation, and its test — compiled and
+    <!-- Hero/: the rask.sh hero's three files — a model, the form over its operation's request, and its test — compiled and
          run here, so the front page cannot show an API that does not build. The form is the kit's. -->
     <ProjectReference Include="..\..\src\Rask.Core\Rask.Core.csproj"/>
     <ProjectReference Include="..\..\src\Rask.Ui\Rask.Ui.csproj"/>
