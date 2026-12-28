@@ -80,7 +80,6 @@ Rask.Data.Tests 2 Rask.Data.Tests.NumberedTypedIdTests
 Rask.Data.Tests 2 Rask.Data.Tests.NumbersToGuidsTests
 Rask.Data.Tests 2 Rask.Data.Tests.OneAggregatePerTransactionTests
 Rask.Data.Tests 2 Rask.Data.Tests.OperationEntryTests
-Rask.Data.Tests 2 Rask.Data.Tests.OperationFormEntryTests
 Rask.Data.Tests 2 Rask.Data.Tests.OptionalStructValueObjectTests
 Rask.Data.Tests 2 Rask.Data.Tests.ProjectionTests
 Rask.Data.Tests 2 Rask.Data.Tests.QuietRefusalTests
@@ -93,6 +92,7 @@ Rask.Data.Tests 2 Rask.Data.Tests.ReadModelTests
 Rask.Data.Tests 2 Rask.Data.Tests.ReferencedDeleteTests
 Rask.Data.Tests 2 Rask.Data.Tests.Refunds.HeldChildRelationshipReadTests
 Rask.Data.Tests 2 Rask.Data.Tests.RequestEntryTests
+Rask.Data.Tests 2 Rask.Data.Tests.RequestFormEntryTests
 Rask.Data.Tests 2 Rask.Data.Tests.SqliteFileGuardTests
 Rask.Data.Tests 2 Rask.Data.Tests.StaleRefusalTests
 Rask.Data.Tests 2 Rask.Data.Tests.TenancyBelowTheRootTests
@@ -112,7 +112,7 @@ Rask.Data.Tests 2 Rask.Data.Tests.TypedIdKeyTests
 Rask.Data.Tests 2 Rask.Data.Tests.TypedTenantIdTests
 Rask.Data.Tests 2 Rask.Data.Tests.Uniques.UniqueValueShapeTests
 Rask.Data.Tests 2 Rask.Data.Tests.Uniques.UniqueValueTests
-Rask.Data.Tests 2 Rask.Data.Tests.UpdateFormFillTests
+Rask.Data.Tests 2 Rask.Data.Tests.UpdateRequestFillTests
 Rask.Data.Tests 2 Rask.Data.Tests.ValueCollectionNullabilityTests
 Rask.Data.Tests 2 Rask.Data.Tests.ValueObjectQueryTests
 Rask.Data.Tests 2 Rask.Data.Tests.WallClockInUtcTests

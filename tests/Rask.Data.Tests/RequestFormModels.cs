@@ -24,7 +24,7 @@ public sealed partial record ConvoyWindow(DateOnly From, int? Days) : Value
 public sealed record ConvoyTruckSpec(Guid? Id, string Plate, ConvoyLoad Load);
 
 // A partial aggregate whose operations take a list of rows for its HasMany and value objects of several values: what
-// the generated Form.For of each holds (OperationFormEntryTests).
+// the request of each holds (RequestFormEntryTests).
 public sealed partial class Convoy : Aggregate<Guid>
 {
     internal const string Banned = "BANNED";

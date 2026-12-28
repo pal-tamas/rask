@@ -13,7 +13,7 @@ public sealed class ConfirmLeaveQuestionTests
 {
     private const string Question = "Leave without saving?";
 
-    public static TheoryData<string> Forms => ["model", "query", "operation"];
+    public static TheoryData<string> Forms => ["model", "query"];
 
     [Theory]
     [MemberData(nameof(Forms))]
@@ -57,11 +57,7 @@ public sealed class ConfirmLeaveQuestionTests
             "model" => asks
                 ? Form.Model(_note).OnSubmit(_ => { }).ConfirmLeave()[Input.Bind(() => _note.Text)]
                 : Form.Model(_note).OnSubmit(_ => { })[Input.Bind(() => _note.Text)],
-            "query" => (asks ? Form.Model(Read).ConfirmLeave() : Form.Model(Read))[n => [Input.Bind(() => n.Text)]],
-            _ => (asks ? Operation().ConfirmLeave() : Operation())[n => [Input.Bind(() => n.Text)]],
+            _ => (asks ? Form.Model(Read).ConfirmLeave() : Form.Model(Read))[n => [Input.Bind(() => n.Text)]],
         };
-
-        private static OperationForm<Note> Operation() =>
-            OperationForms.Of<Note>("note", static _ => Task.FromResult<Note?>(new Note()), static (_, _) => Task.CompletedTask, static () => true);
     }
 }

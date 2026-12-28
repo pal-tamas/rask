@@ -111,22 +111,6 @@ public sealed class IsoCodeRequestTests : IDisposable
     }
 
     [Fact]
-    public async Task The_generated_form_of_a_written_update_reads_and_submits_them()
-    {
-        await using var database = await StartDatabaseAsync();
-        var outlet = await Outlet.Create("Tea", Country.AT, Currency.EUR);
-        var form = Form.For(Outlet.Update, outlet.Id);
-
-        var input = (await form.Read(Token))!;
-        var read = (input.Country, input.Currency);
-        input.Currency = Currency.HUF;
-        await form.Submit(input, Token);
-
-        Assert.Equal((Country.AT, Currency.EUR), read);
-        Assert.Equal(Currency.HUF, (await database.Load<Outlet>(outlet.Id, Token))!.Currency);
-    }
-
-    [Fact]
     public async Task A_select_bound_to_one_shows_it_and_writes_the_one_picked()
     {
         var request = new Outlet.CreateRequest { Country = Country.AT };
