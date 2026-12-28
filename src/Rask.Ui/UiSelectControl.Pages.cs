@@ -118,7 +118,7 @@ public abstract partial class UiSelectControl<T>
         IEnumerable<Component?>? answer;
         try
         {
-            answer = await Read(reading, () => pager(_answeredFor.Trim(), skip, take));
+            answer = await ReadUnder(reading, () => pager(_answeredFor.Trim(), skip, take));
         }
         catch (Exception) when (reading.IsCancellationRequested)
         {

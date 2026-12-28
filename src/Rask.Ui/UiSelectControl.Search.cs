@@ -129,7 +129,7 @@ public abstract partial class UiSelectControl<T>
         try
         {
             // Resumed on the component's own context (docs/code-analysis.md): what follows writes the select's rows.
-            answer = await Read(reading, () => search.Invoke(typed.Trim()));
+            answer = await ReadUnder(reading, () => search.Invoke(typed.Trim()));
         }
         catch (Exception) when (reading.IsCancellationRequested)
         {
@@ -166,7 +166,7 @@ public abstract partial class UiSelectControl<T>
 
     // Asks under the question's own cancellation as well as that of the work asking — the component's life, the handler's
     // time —, which every read the search makes takes for its own (Ambient): no search has to be handed a token.
-    private static async Task<IEnumerable<Component?>?> Read(CancellationTokenSource reading, Func<Task<IEnumerable<Component?>>?> ask)
+    private static async Task<IEnumerable<Component?>?> ReadUnder(CancellationTokenSource reading, Func<Task<IEnumerable<Component?>>?> ask)
     {
         using var both = CancellationTokenSource.CreateLinkedTokenSource(Ambient.CancellationToken, reading.Token);
         Task<IEnumerable<Component?>>? asking;
