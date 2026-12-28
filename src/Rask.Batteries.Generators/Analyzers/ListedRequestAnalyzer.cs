@@ -23,28 +23,17 @@ public sealed class ListedRequestAnalyzer : DiagnosticAnalyzer
     private static readonly DiagnosticDescriptor Rask381 = new(
         Id,
         "An entry takes its request, not the request's members as parameters",
-        "'{0}.{1}' takes its request and no longer lists its members as parameters — write '{0}.{2}({3}new() {{ {4} }})'",
+        "'{0}' takes {1} — write '{2}'",
         DiagnosticHelp.Category,
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,
         description: "The overloads that listed a generated CreateRequest's or UpdateRequest's members as parameters are gone. "
                      + "An optional parameter left out was null, and wrote null over what the member starts at, or over what is "
-                     + "stored. On the request, a member nothing set is known to be unset.",
+                     + "stored. On the request, a member nothing set is known to be unset. The row Rask generates for a "
+                     + "child, which a draft of the app's own takes, has members and no parameters for the same reason.",
         helpLinkUri: DiagnosticHelp.Link(Id));
 
-    // The same id for the row type an app's draft takes, whose optional parameters had the same silent null.
-    private static readonly DiagnosticDescriptor Rask381Row = new(
-        Id,
-        "An entry takes its request, not the request's members as parameters",
-        "'{0}' takes no parameters any more — write 'new {0} {{ {1} }}'",
-        DiagnosticHelp.Category,
-        DiagnosticSeverity.Error,
-        isEnabledByDefault: true,
-        description: "The row Rask generates for a child has its members to set, not parameters: one left out keeps where the "
-                     + "child starts it, or what the child the row's Id names holds, where a left-out parameter wrote null.",
-        helpLinkUri: DiagnosticHelp.Link(Id));
-
-    public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = ImmutableArray.Create(Rask381, Rask381Row);
+    public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = ImmutableArray.Create(Rask381);
 
     public override void Initialize(AnalysisContext context)
     {
@@ -59,8 +48,9 @@ public sealed class ListedRequestAnalyzer : DiagnosticAnalyzer
         var made = (BaseObjectCreationExpressionSyntax)context.Node;
         if (RequestCall.RowOf(made, context.SemanticModel, context.CancellationToken) is var (row, given))
         {
+            var members = string.Join(", ", given.Select(static g => g.Member.Name + " = …"));
             context.ReportDiagnostic(Diagnostic.Create(
-                Rask381Row, made.NewKeyword.GetLocation(), row.Name, string.Join(", ", given.Select(static g => g.Member.Name + " = …"))));
+                Rask381, made.NewKeyword.GetLocation(), row.Name, "no parameters any more", "new " + row.Name + " { " + members + " }"));
         }
     }
 
@@ -75,7 +65,10 @@ public sealed class ListedRequestAnalyzer : DiagnosticAnalyzer
         var lead = string.Concat(listed.Lead.Select(static a => CodeText.SingleLine(a.ToString()) + ", "));
         var members = listed.Given.Count == 0 ? "…" : string.Join(", ", listed.Given.Select(static g => g.Member.Name + " = …"));
         context.ReportDiagnostic(Diagnostic.Create(
-            Rask381, call.Expression.GetLocation(), listed.Aggregate.Name, ((MemberAccessExpressionSyntax)call.Expression).Name.Identifier.ValueText,
-            listed.Entry, lead, members));
+            Rask381,
+            call.Expression.GetLocation(),
+            listed.Aggregate.Name + "." + ((MemberAccessExpressionSyntax)call.Expression).Name.Identifier.ValueText,
+            "its request and no longer lists its members as parameters",
+            listed.Aggregate.Name + "." + listed.Entry + "(" + lead + "new() { " + members + " })"));
     }
 }

@@ -1790,8 +1790,7 @@ public class OperationGeneratorTests
         var diagnostics = await Analyze(source, new UnreadConfigurationAnalyzer());
 
         var refused = Assert.Single(diagnostics, static d => d.Id == "RASK172").GetMessage(System.Globalization.CultureInfo.InvariantCulture);
-        Assert.StartsWith("'Tag.WeighRequest' is not generated, so no 'Operation' can name 'Tag.Weigh' by it: " + why, refused, StringComparison.Ordinal);
-        Assert.Contains("'b.Operation(x => x.Weigh, …)'", refused, StringComparison.Ordinal);
+        Assert.Contains("'Tag.WeighRequest' is not generated, as " + why + " — write it directly in the static Configure of 'Tag', the operation as a lambda", refused, StringComparison.Ordinal);
     }
 
     [Fact]

@@ -51,13 +51,12 @@ public sealed partial class OperationGenerator
     /// <summary>Why a written operation gets no generated request, or null when it gets one or takes it itself.</summary>
     /// <param name="method">The operation: a public method of the aggregate.</param>
     /// <param name="aggregate">The aggregate that declares it.</param>
-    /// <returns>The reason, and what to do instead.</returns>
+    /// <returns>The reason.</returns>
     internal static string? WhyNoRequest(IMethodSymbol method, INamedTypeSymbol aggregate)
     {
-        var lambda = "name it by a lambda, 'b.Operation(x => x." + method.Name + ", …)'";
         if (!IsPartial(aggregate))
         {
-            return "the aggregate is not declared partial, so no request can be nested in it — declare it partial, or " + lambda;
+            return "the aggregate is not declared partial";
         }
 
         var unheld = method.Parameters.FirstOrDefault(p =>
@@ -65,7 +64,7 @@ public sealed partial class OperationGenerator
             HeldField(Parameter(EntryValue.Of(p), aggregate)) is null);
         return unheld is null
             ? null
-            : "its parameter '" + unheld.Name + "' (" + unheld.Type.ToDisplayString() + ") is no value a request holds — " + lambda + ", or take a value there";
+            : "its parameter '" + unheld.Name + "' (" + unheld.Type.ToDisplayString() + ") is no value a request holds";
     }
 
     // The generated requests the aggregate's base calls hand in — each must be written, or the call is RASK353 at compile time,

@@ -55,19 +55,7 @@ public sealed class UnreadConfigurationAnalyzer : DiagnosticAnalyzer
                      + "instead; a reason that is no constant leaves no entry at all.",
         helpLinkUri: DiagnosticHelp.Link("RASK172"));
 
-    // The same id where the request the call names is one Rask does not write: the compiler says only that the type is missing.
-    private static readonly DiagnosticDescriptor Rask172Ungenerated = new(
-        "RASK172",
-        "How an operation runs is written where its generated entry cannot read it",
-        "'{0}.{1}Request' is not generated, so no 'Operation' can name '{0}.{1}' by it: {2}",
-        DiagnosticHelp.Category,
-        DiagnosticSeverity.Error,
-        isEnabledByDefault: true,
-        description: "b.Operation<Supply.MoveRequest>(…) names an operation by its generated request. An aggregate that is not "
-                     + "partial has none, and neither has an operation that takes something no request holds.",
-        helpLinkUri: DiagnosticHelp.Link("RASK172"));
-
-    public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = ImmutableArray.Create(Rask165, Rask172, Rask172Ungenerated);
+    public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = ImmutableArray.Create(Rask165, Rask172);
 
     public override void Initialize(AnalysisContext context)
     {
@@ -98,7 +86,8 @@ public sealed class UnreadConfigurationAnalyzer : DiagnosticAnalyzer
             return;
         }
 
-        context.ReportDiagnostic(Diagnostic.Create(Rask172Ungenerated, named[0].GetLocation(), aggregate.Name, operation, why));
+        context.ReportDiagnostic(Diagnostic.Create(
+            Rask172, named[0].GetLocation(), aggregate.Name, "'" + aggregate.Name + "." + operation + "Request' is not generated, as " + why, "Operation"));
     }
 
     private static void Analyze(OperationAnalysisContext context)
