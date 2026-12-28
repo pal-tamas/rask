@@ -79,7 +79,7 @@ public sealed class RequestSavedElsewhereTests : IDisposable
     public async Task A_copy_made_by_hand_and_a_version_the_caller_gives_are_held_to_that_version_even_when_nothing_differs()
     {
         await using var database = await StartDatabaseAsync();
-        var schooner = await Schooner.Create(new Schooner.CreateRequest { Name = "Bluenose", Masts = 2 }, Token);
+        var schooner = await Schooner.Create(new Schooner.CreateRequest { Name = "Bluenose", Masts = 2 });
         var page = ShownPage.Showing();
         var request = await Schooner.UpdateRequest.Of(schooner.Id, Token);
         await Renamed(schooner.Id, "Bowdoin");
@@ -100,7 +100,7 @@ public sealed class RequestSavedElsewhereTests : IDisposable
     public async Task A_version_given_beside_the_request_leaves_the_callers_request_as_it_was_read()
     {
         await using var database = await StartDatabaseAsync();
-        var schooner = await Schooner.Create(new Schooner.CreateRequest { Name = "Bluenose", Masts = 2 }, Token);
+        var schooner = await Schooner.Create(new Schooner.CreateRequest { Name = "Bluenose", Masts = 2 });
         var request = await Schooner.UpdateRequest.Of(schooner.Id, Token);
         await Renamed(schooner.Id, "Bowdoin");
 
@@ -115,7 +115,7 @@ public sealed class RequestSavedElsewhereTests : IDisposable
     public async Task A_request_whose_version_is_taken_away_is_saved_over_what_is_stored()
     {
         await using var database = await StartDatabaseAsync();
-        var schooner = await Schooner.Create(new Schooner.CreateRequest { Name = "Bluenose", Masts = 2 }, Token);
+        var schooner = await Schooner.Create(new Schooner.CreateRequest { Name = "Bluenose", Masts = 2 });
         var request = await Schooner.UpdateRequest.Of(schooner.Id, Token);
         await Renamed(schooner.Id, "Bowdoin");
 
@@ -129,7 +129,7 @@ public sealed class RequestSavedElsewhereTests : IDisposable
     public async Task A_row_somebody_else_changed_is_told_to_a_reader_who_changed_the_name()
     {
         await using var database = await StartDatabaseAsync();
-        var schooner = await Schooner.Create(new Schooner.CreateRequest { Name = "Bluenose", Masts = 2, Hogsheads = [new() { Litres = 100 }] }, Token);
+        var schooner = await Schooner.Create(new Schooner.CreateRequest { Name = "Bluenose", Masts = 2, Hogsheads = [new() { Litres = 100 }] });
         var page = ShownPage.Showing();
         var request = await Schooner.UpdateRequest.Of(schooner.Id, Token);
         var theirs = await Schooner.UpdateRequest.Of(schooner.Id, Token);
@@ -147,7 +147,7 @@ public sealed class RequestSavedElsewhereTests : IDisposable
     public async Task A_page_that_saved_a_request_saves_it_again_but_never_adds_its_new_row_twice()
     {
         await using var database = await StartDatabaseAsync();
-        var schooner = await Schooner.Create(new Schooner.CreateRequest { Name = "Bluenose", Masts = 2 }, Token);
+        var schooner = await Schooner.Create(new Schooner.CreateRequest { Name = "Bluenose", Masts = 2 });
         var page = ShownPage.Showing();
         var request = await Schooner.UpdateRequest.Of(schooner.Id, Token);
 
