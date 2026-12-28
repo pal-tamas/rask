@@ -409,6 +409,142 @@ public abstract class ShownVersionParityTests(ProviderLeg leg) : ParityTests<Sho
         Assert.False(changed is RowMissing { Reread: true });
     }
 
+    [Theory]
+    [InlineData(InTransaction.Delete)]
+    [InlineData(InTransaction.DeleteNested)]
+    [InlineData(InTransaction.Relabel)]
+    public async Task A_refusal_inside_the_apps_transaction_reads_the_page_again_only_once_it_has_rolled_back(InTransaction press)
+    {
+        RequireServer();
+        using var toasts = Toast.Fake();
+
+        var (early, labels) = await OnTheSurface(async () =>
+        {
+            var (id, other, crates, page) = await Two();
+            await ShownCrate.Relabel(id, "elsewhere", Ct);
+
+            await page.Click(press.ToString());
+            await Until(page, "elsewhere");
+
+            return (crates.ReadsWhileOpen, await Labels(id, other));
+        });
+
+        Assert.Equal(0, early);
+        Assert.Equal(["elsewhere", "B"], labels);
+        toasts.Shown(ShownWrites.Message).Once();
+    }
+
+    [Fact]
+    public async Task A_refusal_the_app_catches_inside_its_transaction_reads_the_page_again_once_the_rest_is_committed()
+    {
+        RequireServer();
+        using var toasts = Toast.Fake();
+
+        var (early, labels) = await OnTheSurface(async () =>
+        {
+            var (id, other, crates, page) = await Two();
+            await ShownCrate.Relabel(id, "elsewhere", Ct);
+
+            await page.Click(nameof(InTransaction.DeleteCaught));
+            await Until(page, "elsewhere");
+            await Until(page, "moved");
+
+            return (crates.ReadsWhileOpen, await Labels(id, other));
+        });
+
+        Assert.Equal(0, early);
+        Assert.Equal(["elsewhere", "moved"], labels);
+        toasts.Shown(ShownWrites.Message).Never();
+    }
+
+    [Fact]
+    public async Task A_delete_inside_the_apps_transaction_of_a_row_deleted_already_says_so_and_the_page_shows_it_gone_after()
+    {
+        RequireServer();
+        using var toasts = Toast.Fake();
+
+        var (early, labels, gone) = await OnTheSurface(async () =>
+        {
+            var (id, other, crates, page) = await Two();
+            await ShownCrate.Delete(id, Ct);
+
+            await page.Click(nameof(InTransaction.Delete));
+            await Until(page, () => !page.Html.Contains(">A<", StringComparison.Ordinal));
+
+            return (crates.ReadsWhileOpen, await Labels(other), page.Html);
+        });
+
+        Assert.Equal(0, early);
+        Assert.Equal(["B"], labels);
+        Assert.Contains(">B<", gone, StringComparison.Ordinal);
+        toasts.Shown(ShownWrites.DeletedAlreadyMessage).Once();
+    }
+
+    [Theory]
+    [InlineData(InTransaction.Delete)]
+    [InlineData(InTransaction.DeleteNested)]
+    public async Task A_delete_inside_the_apps_transaction_of_a_row_whose_version_alone_moved_goes_on_the_first_press(InTransaction press)
+    {
+        RequireServer();
+        using var toasts = Toast.Fake();
+
+        var (stored, labels) = await OnTheSurface(async () =>
+        {
+            var (id, other, _, page) = await Two();
+            await ShownCrate.Check(id, Ct);
+
+            await page.Click(press.ToString());
+
+            return (await ShownCrate.FindOrDefault(id, Ct), await Labels(other));
+        });
+
+        Assert.Null(stored);
+        Assert.Equal(["moved"], labels);
+        toasts.Shown(ShownWrites.Message).Never();
+    }
+
+    [Fact]
+    public async Task A_save_the_apps_transaction_rolled_back_is_no_version_the_page_checks_its_next_save_against()
+    {
+        RequireServer();
+        using var toasts = Toast.Fake();
+
+        var labels = await OnTheSurface(async () =>
+        {
+            var (id, other, _, page) = await Two();
+
+            await page.Click(nameof(InTransaction.RelabelThenRefuse));
+            await page.Click(nameof(InTransaction.Relabel));
+
+            return await Labels(id, other);
+        });
+
+        Assert.Equal(["page", "moved"], labels);
+        toasts.Shown(ShownWrites.Message).Never();
+    }
+
+    private static async Task<string[]> Labels(params int[] ids)
+    {
+        List<string> labels = [];
+        foreach (var id in ids)
+        {
+            labels.Add((await ShownCrate.Find(id, Ct)).Label);
+        }
+
+        return [.. labels];
+    }
+
+    // Two crates on one page whose presses write the second one first, in a transaction of the app's own.
+    private async Task<(int Id, int Other, TwoCratesPage Crates, Rendered Page)> Two()
+    {
+        ReadDb.Configure(() => Leg.Open<RaskReadDbContext>(o => new RaskReadDbContext(o)));
+        var (id, other) = (await Made("A"), await Made("B"));
+        var crates = new TwoCratesPage(id, other);
+        var page = Rendered.Render(crates);
+        await Until(page, "A");
+        return (id, other, crates, page);
+    }
+
     // A list whose rows are projected, showing one crate.
     private async Task<(int Id, Rendered Page)> Listed(string label)
     {
@@ -533,6 +669,94 @@ public sealed partial class ProjectedCratePage(int id, string label) : Component
                 Button.OnClick(() => ShownCrate.Delete(line.Id))["Delete"]
             ])]
             : P[Lines.Error is { } failed ? "failed: " + failed : "loading"];
+}
+
+/// <summary>What a press of <see cref="TwoCratesPage" /> does to the first crate, inside its transaction.</summary>
+public enum InTransaction
+{
+    Delete,
+    DeleteNested,
+    DeleteCaught,
+    Relabel,
+    RelabelThenRefuse,
+}
+
+/// <summary>What the app refuses after it saved.</summary>
+public sealed class NotToday : Conflict
+{
+    public override string Sentence => "Not today.";
+}
+
+/// <summary>
+///     Two crates and presses that each write both in one <c>Db.Transaction</c> of the app's: the second is relabelled, its
+///     row locked, before the first is deleted or relabelled by the version-less entries.
+/// </summary>
+public sealed partial class TwoCratesPage(int id, int other) : Component
+{
+    private static readonly QuerySite ReadsCrates = new([typeof(ShownCrate)], null);
+
+    private volatile bool _open;
+    private int _readsWhileOpen;
+
+    /// <summary>How many times the page's rows were read while a press had its transaction open.</summary>
+    public int ReadsWhileOpen => _readsWhileOpen;
+
+    private Query<List<CrateLine>> Lines => Query(ReadsCrates, async _ =>
+    {
+        // A read inside the transaction, as part of it, waits for nothing; one beside it waits for the rows it locked.
+        if (_open && AmbientTransaction.Current is null)
+        {
+            Interlocked.Increment(ref _readsWhileOpen);
+            return [];
+        }
+
+        return await ShownCrate.Where(c => c.Id == id || c.Id == other).OrderBy(c => c.Id).Select(c => new CrateLine(c.Id, c.Version, c.Label));
+    });
+
+    protected override Component? Render() =>
+        Div[
+            (Lines.Data ?? []).Select(line => P.Key(line.Id)[line.Label]),
+            Enum.GetValues<InTransaction>().Select(press => Button.Key(press).OnClick(() => Press(press))[press.ToString()])
+        ];
+
+    private Task Press(InTransaction press) =>
+        Db.Transaction(
+            async () =>
+            {
+                _open = true;
+                try
+                {
+                    await ShownCrate.Relabel(other, "moved");
+                    await OnTheFirst(press);
+                }
+                finally
+                {
+                    _open = false;
+                }
+            },
+            manyAggregates: "the crate and the one beside it go together");
+
+    private async Task OnTheFirst(InTransaction press)
+    {
+        switch (press)
+        {
+            case InTransaction.DeleteNested:
+                await Db.Transaction(() => ShownCrate.Delete(id));
+                break;
+            case InTransaction.DeleteCaught:
+                await Assert.ThrowsAnyAsync<Stale>(() => ShownCrate.Delete(id));
+                break;
+            case InTransaction.Delete:
+                await ShownCrate.Delete(id);
+                break;
+            case InTransaction.RelabelThenRefuse:
+                await ShownCrate.Relabel(id, "never");
+                throw new NotToday();
+            default:
+                await ShownCrate.Relabel(id, "page");
+                break;
+        }
+    }
 }
 
 [Collection(SqlServerCollection.Name)]
