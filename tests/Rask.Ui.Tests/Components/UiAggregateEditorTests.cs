@@ -232,6 +232,43 @@ public sealed partial class UiAggregateEditorTests : IDisposable
     }
 
     [Fact]
+    public async Task A_record_saved_meanwhile_with_every_field_as_the_form_shows_it_is_saved_on_the_first_press()
+    {
+        await using var database = await StartAsync();
+        var ada = await CrewAsync("Ada");
+        var page = Rendered.Visit($"{List}/{ada}/edit");
+        await RenamedElsewhereAsync(ada, "Grace");
+        await RenamedElsewhereAsync(ada, "Ada");
+
+        await page.On("#name").Change("Ada Lovelace");
+        await page.On("form").Submit();
+
+        Assert.Equal("saved Ada Lovelace", AggregateEditorCrewPage.Said);
+        Assert.Equal(["Ada Lovelace"], await NamesAsync(database));
+    }
+
+    [Fact]
+    public async Task A_record_somebody_renamed_meanwhile_keeps_their_name_at_the_first_press_and_what_was_typed_is_saved_by_the_second()
+    {
+        await using var database = await StartAsync();
+        using var toasts = Toast.Fake();
+        var ada = await CrewAsync("Ada");
+        var page = Rendered.Visit($"{List}/{ada}/edit");
+        await RenamedElsewhereAsync(ada, "Grace");
+
+        await page.On("#name").Change("Ada Lovelace");
+        await page.On("form").Submit();
+        var (stored, typed, said) = (await NamesAsync(database), page.Find("#name").Attribute("value"), AggregateEditorCrewPage.Said);
+        await page.On("form").Submit();
+
+        Assert.Equal(["Grace"], stored);
+        Assert.Equal(("Ada Lovelace", null), (typed, said));
+        toasts.Shown("Someone changed this meanwhile. We reloaded it — review it and try again.").Once();
+        Assert.Equal("saved Ada Lovelace", AggregateEditorCrewPage.Said);
+        Assert.Equal(["Ada Lovelace"], await NamesAsync(database));
+    }
+
+    [Fact]
     public async Task An_id_no_record_has_draws_no_form()
     {
         await using var database = await StartAsync();
@@ -296,6 +333,11 @@ public sealed partial class UiAggregateEditorTests : IDisposable
 
     private Task<TestDatabase> StartAsync() =>
         TestDatabase.Start(o => o.UseSqlite(_store.ConnectionString), cancellationToken: TestContext.Current.CancellationToken);
+
+    private static Task RenamedElsewhereAsync(int id, string name) => Crew.Update(id, name, TestContext.Current.CancellationToken);
+
+    private static Task<List<string>> NamesAsync(TestDatabase database) =>
+        database.Context.Set<Crew>().AsNoTracking().Select(c => c.Name).ToListAsync(TestContext.Current.CancellationToken);
 
     private static async Task<int> CrewAsync(string name)
     {
