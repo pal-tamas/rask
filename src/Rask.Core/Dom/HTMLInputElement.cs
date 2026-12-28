@@ -357,6 +357,14 @@ public sealed partial class HTMLInputElement<T> : HTMLInputElement, IFormControl
         if (step is not null)
         {
             AppendAttr(sb, "step", step);
+
+            // The field's own rule, which the page checks with its own sentence: as a pattern of the framework's, a mismatch
+            // is let through to it (rask-input.ts). A browser counts the steps from the value rendered, and after a refusal
+            // that is the text refused: from 12.345 by hundredths, it calls the corrected 12.34 invalid.
+            if (Step is null && shapedStep is not null)
+            {
+                AppendAttr(sb, "data-rask-step", null);
+            }
         }
     }
 
