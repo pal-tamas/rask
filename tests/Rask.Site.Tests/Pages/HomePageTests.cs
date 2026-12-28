@@ -63,7 +63,7 @@ public sealed partial class HomePageTests : ComponentTest
     }
 
     [Fact]
-    public async Task The_hero_code_switches_to_the_form_over_the_operation_and_then_to_its_test()
+    public async Task The_hero_code_switches_to_the_form_over_the_request_and_then_to_its_test()
     {
         var page = Rendered.Render(() => HeroCode);
         var html = page.Render();
@@ -76,8 +76,8 @@ public sealed partial class HomePageTests : ComponentTest
         var test = page.Render();
 
         Assert.Equal(3, handlers.Count);
-        Assert.DoesNotContain("Form.For", html, StringComparison.Ordinal);
-        Assert.Contains(">Form</span>.For(<span class=\"text-green-700 dark:text-green-400\">Product</span>.Reprice, Id)", form, StringComparison.Ordinal);
+        Assert.DoesNotContain("RepriceRequest", html, StringComparison.Ordinal);
+        Assert.Contains(">Product</span>.Reprice(Id, r))[", form, StringComparison.Ordinal);
         Assert.DoesNotContain(">Aggregate</span>", form, StringComparison.Ordinal);
         Assert.Contains(">TestDatabase</span>.Start()", test, StringComparison.Ordinal);
         Assert.Contains(">Conflict</span>&gt;(", test, StringComparison.Ordinal);
