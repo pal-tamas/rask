@@ -1,4 +1,5 @@
 using Rask.Core;
+using Rask.Core.Globalization;
 using Rask.TestSupport;
 using Rendered = Rask.Testing.Rendered;
 
@@ -13,8 +14,14 @@ using static Rask.Markup;
 ///     <c>.Choices(…)</c> made were instances the page handed to the next picker's rows as it drew again, while the first
 ///     still showed them: with ids of two types the form threw, with ids of one type a list showed the other's rows.
 /// </summary>
-public sealed partial class PillboxesInKeyedFieldsTests
+public sealed partial class PillboxesInKeyedFieldsTests : IDisposable
 {
+    // An app that configured no languages: with some, a component that writes a text of the catalog reads the reader's
+    // and is drawn at every render, which hides what one that keeps its render goes on holding.
+    private readonly IDisposable _oneLanguage = RaskCulture.UseInFlow(enabled: false);
+
+    public void Dispose() => _oneLanguage.Dispose();
+
     private readonly record struct CountryId(int Value);
 
     private readonly record struct CurrencyId(int Value);

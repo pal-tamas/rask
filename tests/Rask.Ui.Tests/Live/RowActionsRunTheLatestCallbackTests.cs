@@ -1,4 +1,5 @@
 using Rask.Core;
+using Rask.Core.Globalization;
 using Rask.Core.Routing;
 using Rask.TestSupport;
 using Rendered = Rask.Testing.Rendered;
@@ -13,8 +14,14 @@ using static Rask.Markup;
 ///     A kit component whose only changed input is a callback: the list was read again, its row is another object at
 ///     another version, and nothing drawn differs. The next press acts on the row as it was read last.
 /// </summary>
-public sealed partial class RowActionsRunTheLatestCallbackTests
+public sealed partial class RowActionsRunTheLatestCallbackTests : IDisposable
 {
+    // An app that configured no languages: with some, a component that writes a text of the catalog reads the reader's
+    // and is drawn at every render, which hides what one that keeps its render goes on holding.
+    private readonly IDisposable _oneLanguage = RaskCulture.UseInFlow(enabled: false);
+
+    public void Dispose() => _oneLanguage.Dispose();
+
     private sealed record Supplier(int Id, int Version);
 
     [Fact]
@@ -89,15 +96,15 @@ public sealed partial class RowActionsRunTheLatestCallbackTests
 
     // The wrap around a kit button's callback is one lambda for all of them: what it runs is which callback it is.
     [Fact]
-    public async Task A_press_on_a_button_never_runs_another_action_drawn_under_its_key_meanwhile()
+    public async Task A_press_on_a_rows_button_never_runs_another_action_drawn_in_that_row_meanwhile()
     {
         var archive = false;
         var ran = new List<string>();
-        using var page = new OlderPage(new StubComponent(() => Div[
+        using var page = new OlderPage(new StubComponent(() => Ul[Li.Key(1)[
             archive
-                ? Ui.Button.Key("action").OnClick(() => ran.Add("archived"))["Archive"]
-                : Ui.Button.Key("action").OnClick(() => ran.Add("deleted"))["Delete"]
-        ]));
+                ? Ui.Button.OnClick(() => ran.Add("archived"))["Archive"]
+                : Ui.Button.OnClick(() => ran.Add("deleted"))["Delete"]
+        ]]));
 
         archive = true;
         page.Rerender();
