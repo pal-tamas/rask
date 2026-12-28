@@ -612,7 +612,8 @@ public sealed partial class ComponentFactoryGenerator
             sb.AppendLine("    {");
             sb.Append("        global::Rask.Core.BuilderRuntime.Reset").Append(c.IsElement ? "Element" : "Component")
                 .AppendLine("Pending(__c0, __p);");
-            var latest = eager.Where(p => HandedOverTo(c, p) == HandedOver.Latest).Select(static p => p.Escaped).ToList();
+            var latest = eager.Where(p => HandedOverTo(c, p) == HandedOver.Latest)
+                .Select(static p => p.Escaped + " = " + Follow("Settled", p.TypeFqn, "__c", p.Escaped)).ToList();
             if (pending.Count != 0 || latest.Count != 0)
             {
                 EmitReceiverCast(sb, c.FullyQualifiedName, "        ");
@@ -622,10 +623,9 @@ public sealed partial class ComponentFactoryGenerator
                 }
 
                 // The chain has ended: a callback it did not hand over this time is gone (BuilderRuntime.Settled).
-                foreach (var callback in latest)
+                foreach (var settled in latest)
                 {
-                    sb.Append("        __c.").Append(callback).Append(" = global::Rask.Core.BuilderRuntime.Settled(__c, __c.")
-                        .Append(callback).AppendLine(");");
+                    sb.Append("        __c.").Append(settled).AppendLine(";");
                 }
             }
 
@@ -667,7 +667,7 @@ public sealed partial class ComponentFactoryGenerator
 
                 sb.Append("        __c.").Append(p.Escaped).Append(" = ")
                     .Append(handed == HandedOver.Latest
-                        ? "global::Rask.Core.BuilderRuntime.Unwritten(__c, __c." + p.Escaped + ")"
+                        ? Follow("Unwritten", p.TypeFqn, "__c", p.Escaped)
                         : ResetLiteralFor(p))
                     .AppendLine(";");
             }
@@ -751,8 +751,8 @@ public sealed partial class ComponentFactoryGenerator
     {
         if (handed == HandedOver.Latest)
         {
-            sb.Append("        __t.").Append(escaped).Append(" = global::Rask.Core.BuilderRuntime.Carried(__t, __t.")
-                .Append(escaped).Append(", __f, __f.").Append(escaped).AppendLine(");");
+            var written = ", __f, __f." + escaped + (typeFqn.EndsWith("?", StringComparison.Ordinal) ? ".GetValueOrDefault()" : string.Empty);
+            sb.Append("        __t.").Append(escaped).Append(" = ").Append(Follow("Carried", typeFqn, "__t", escaped, written)).AppendLine(";");
             return;
         }
 

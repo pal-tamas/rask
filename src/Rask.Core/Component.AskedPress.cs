@@ -84,7 +84,7 @@ public abstract partial class Component
     }
 
     // The handler a press names by the question it answers: null when it names none.
-    private bool? TryFindAsked(
+    private static bool? TryFindAsked(
         JsonElement payload, Dictionary<string, (Component Owner, Delegate Handler)> map, HandlerState? root,
         out (Component Owner, Delegate Handler) entry)
     {

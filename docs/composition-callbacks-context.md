@@ -62,7 +62,7 @@ because whether there is one can change what is drawn.
 
 A **function a component draws with** — an `Fn<…>` such as `Ui.Pagination`'s `Href`, a template — answers during the
 render, so only drawing shows a new answer: a component handed one is drawn with its parent, as one handed children
-is. A callback declared nullable (`Callback<int>?`) is treated the same way; declare it bare to keep the redraw off.
+is.
 
 **A callback runs for the component that wrote it.** The lambda is the parent's code, so the calls it
 makes that pass no token — `await Product.Where(…)`, `Cache.Remember(…)` — and the parent's own

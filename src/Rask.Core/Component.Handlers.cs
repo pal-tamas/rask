@@ -53,18 +53,7 @@ public abstract partial class Component
 
         var slotState = slotComponent.Live.HandlerState ??= new HandlerState();
 
-        // Slot ids are drawn from ONE root's sequence, so a component that arrives under a different
-        // root has to re-mint: handing back an id the new root never issued would let the number it
-        // does issue next collide, wiring two elements to a single entry in the map. Reachable through
-        // ordinary API — rendering the same instance a second time builds a fresh root.
-        if (!ReferenceEquals(slotState.MintedUnder, rootState))
-        {
-            slotState.MintedUnder = rootState;
-            slotState.Slot0 = default;
-            slotState.Rest = null;
-            slotState.Stamp = 0;
-            slotState.Held = 0;
-        }
+        MintUnder(slotState, rootState);
 
         // Per-component slot index, reset the first time this component registers in a given root
         // render. The generation stamp (rather than a "reset me" call at scope entry) is what keeps a
@@ -87,6 +76,24 @@ public abstract partial class Component
         }
 
         return id;
+    }
+
+    // Slot ids are drawn from ONE root's sequence, so a component that arrives under a different
+    // root has to re-mint: handing back an id the new root never issued would let the number it
+    // does issue next collide, wiring two elements to a single entry in the map. Reachable through
+    // ordinary API — rendering the same instance a second time builds a fresh root.
+    private static void MintUnder(HandlerState slotState, HandlerState rootState)
+    {
+        if (ReferenceEquals(slotState.MintedUnder, rootState))
+        {
+            return;
+        }
+
+        slotState.MintedUnder = rootState;
+        slotState.Slot0 = default;
+        slotState.Rest = null;
+        slotState.Stamp = 0;
+        slotState.Held = 0;
     }
 
     // Notes that the slot holds whatever `latest` runs, for a replay of this component's snapshot to read again.

@@ -90,13 +90,13 @@ internal sealed class LatestHandler : IHandlerAdapter
 
     private void Run() => ((Action)Inner)();
 
-    private Task RunAsync() => ((Func<Task>)Inner)();
-
     private void Run<T>(T arg) => ((Action<T>)Inner)(arg);
 
-    private Task RunAsync<T>(T arg) => ((Func<T, Task>)Inner)(arg);
-
     private void Run<T1, T2>(T1 arg1, T2 arg2) => ((Action<T1, T2>)Inner)(arg1, arg2);
+
+    private Task RunAsync() => ((Func<Task>)Inner)();
+
+    private Task RunAsync<T>(T arg) => ((Func<T, Task>)Inner)(arg);
 
     private Task RunAsync<T1, T2>(T1 arg1, T2 arg2) => ((Func<T1, T2, Task>)Inner)(arg1, arg2);
 }

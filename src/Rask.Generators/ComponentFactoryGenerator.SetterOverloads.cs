@@ -373,7 +373,7 @@ public sealed partial class ComponentFactoryGenerator
             return;
         }
 
-        var (paramType, assigned) = SetterParameter(typeFqn, wrap);
+        var (paramType, assigned) = SetterParameter(handed == HandedOver.Latest ? typeFqn.TrimEnd('?') : typeFqn, wrap);
         var track = TrackStatements(name, fold, isDelegate, pendingBit) + DrawsAgain(handed, "__c");
         if (JoinsClasses(name, typeFqn))
         {
@@ -406,7 +406,7 @@ public sealed partial class ComponentFactoryGenerator
             .Append("(this ").Append(target).Append(" __b, ").Append(paramType).Append(" value)")
             .Append(constraints);
         sb.Append(" { var __c = __b; ").Append(track).Append("__c.").Append(CSharpNames.Escape(name))
-            .Append(" = ").Append(Latest(handed, name, AddedRule(typeFqn, name, assigned))).AppendLine("; return __b; }");
+            .Append(" = ").Append(Latest(handed, name, typeFqn, AddedRule(typeFqn, name, assigned))).AppendLine("; return __b; }");
         EmitAttrBagOverloads(sb, setterName, name, typeFqn, receiver, fold, pendingBit, visibility,
             generic: false, typeParameters, constraints);
         EmitCarrierOverloads(sb, setterName, name, typeFqn, receiver, wrap, pendingBit, visibility,
@@ -588,7 +588,7 @@ public sealed partial class ComponentFactoryGenerator
         // (BuilderRuntime.Latest).
         Latest,
 
-        // A function it draws with — an Fn, a template — or a callback held as a nullable: drawn with its parent.
+        // A function it draws with — an Fn, a template: drawn with its parent.
         DrawsAgain,
     }
 
@@ -601,17 +601,27 @@ public sealed partial class ComponentFactoryGenerator
             return HandedOver.AsItIs;
         }
 
-        return IsNonNullableCallback(p.TypeFqn) ? HandedOver.Latest : HandedOver.DrawsAgain;
+        return IsNonNullableCallback(p.TypeFqn.TrimEnd('?')) ? HandedOver.Latest : HandedOver.DrawsAgain;
     }
 
-    // Whether a null says there is none: a delegate, or a carrier held as a nullable. A carrier held bare is a struct.
-    private static bool MayBeUnset(string typeFqn) =>
-        typeFqn.EndsWith("?", StringComparison.Ordinal) || CarrierDelegates(typeFqn).Count == 0;
+    // Whether a null says there is none. A function the component cannot draw without is handed over every time.
+    private static bool MayBeUnset(string typeFqn) => typeFqn.EndsWith("?", StringComparison.Ordinal);
 
-    private static string Latest(HandedOver handed, string property, string value) =>
+    private static string Latest(HandedOver handed, string property, string typeFqn, string value) =>
         handed == HandedOver.Latest
-            ? "global::Rask.Core.BuilderRuntime.Latest(__c, __c." + CSharpNames.Escape(property) + ", " + value + ")"
+            ? Follow("Latest", typeFqn, "__c", CSharpNames.Escape(property), ", " + value)
             : value;
+
+    // What a component holds after one of the steps a callback of its goes through (BuilderRuntime.Latest.cs). One
+    // declared nullable goes through them bare, and an unset one is null again.
+    private static string Follow(string step, string typeFqn, string receiver, string escaped, string rest = "")
+    {
+        var nullable = typeFqn.EndsWith("?", StringComparison.Ordinal);
+        var call = "global::Rask.Core.BuilderRuntime." + step + "(" + receiver + ", " + receiver + "." + escaped
+                   + (nullable ? ".GetValueOrDefault()" : string.Empty) + rest + ")";
+        var holds = "__" + escaped.TrimStart('@');
+        return nullable ? call + " is { HasValue: true } " + holds + " ? " + holds + " : null" : call;
+    }
 
     private static string DrawsAgain(HandedOver handed, string receiver) =>
         handed == HandedOver.DrawsAgain ? "global::Rask.Core.BuilderRuntime.DrawAgain(" + receiver + "); " : string.Empty;
@@ -810,11 +820,11 @@ public sealed partial class ComponentFactoryGenerator
                 .Append("? value)").Append(where);
             // `null` only where the property can hold it. A REQUIRED carrier — a template a component
             // cannot render without — is a non-nullable struct, and `default` is its unset value.
-            var empty = typeFqn.EndsWith("?", StringComparison.Ordinal) ? "null" : "default";
+            var empty = typeFqn.EndsWith("?", StringComparison.Ordinal) && handed != HandedOver.Latest ? "null" : "default";
 
             var wrapped = "value is null ? " + empty + " : new " + carrier + "(" + value + ")";
             sb.Append(" { var __c = __b; ").Append(track).Append("__c.").Append(prop)
-                .Append(" = ").Append(Latest(handed, propertyName, AddedRule(typeFqn, propertyName, wrapped))).AppendLine("; return __b; }");
+                .Append(" = ").Append(Latest(handed, propertyName, typeFqn, AddedRule(typeFqn, propertyName, wrapped))).AppendLine("; return __b; }");
         }
     }
 

@@ -246,16 +246,34 @@ internal static class HandlerSameness
             return SameBind(bind, (LambdaExpression)second);
         }
 
+        // What a bound field's handlers write through: a field in no form is given a new one at every render, over the
+        // model it is bound to.
+        if (first is EditContext form)
+        {
+            return ReferenceEquals(form.Model, ((EditContext)second).Model);
+        }
+
         if (depth >= MaxDepth || !ComparedByParts(first.GetType()))
         {
             return false;
         }
 
-        var closure = reads is not null && DelegateOwner.IsDisplayClass(first.GetType());
-        return Array.TrueForAll(
-            Parts.GetOrAdd(first.GetType(), FieldsOf),
-            field => (closure && !reads!.Contains(field))
-                     || SameCaptured(field.GetValue(first), field.GetValue(second), depth + 1, closure ? reads : null));
+        return SameParts(first, second, depth, reads);
+    }
+
+    // A loop of its own, not a lambda over the two: it runs for every handler a render makes again.
+    private static bool SameParts(object first, object second, int depth, HashSet<FieldInfo>? reads)
+    {
+        var closure = reads is not null && DelegateOwner.IsDisplayClass(first.GetType()) ? reads : null;
+        var parts = Parts.GetOrAdd(first.GetType(), FieldsOf);
+        var same = true;
+        for (var i = 0; same && i < parts.Length; i++)
+        {
+            same = (closure is not null && !closure.Contains(parts[i]))
+                   || SameCaptured(parts[i].GetValue(first), parts[i].GetValue(second), depth + 1, closure);
+        }
+
+        return same;
     }
 
     private static bool SameCaptured(object? first, object? second, int depth, HashSet<FieldInfo>? reads = null)

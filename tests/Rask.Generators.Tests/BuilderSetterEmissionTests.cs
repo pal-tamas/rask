@@ -409,8 +409,9 @@ public class BuilderSetterEmissionTests
 
         var output = run.Source("RaskBuilderSetters.g.cs");
         Assert.Contains(
+            // A function the component draws with: it is drawn with its parent, as its answer is in the markup.
             "Format(this global::Demo.Widget __b, global::System.Func<int, string>? value) "
-            + "{ var __c = __b; " + Mark + "__c.Format = value; return __b; }",
+            + "{ var __c = __b; " + Mark + "global::Rask.Core.BuilderRuntime.DrawAgain(__c); __c.Format = value; return __b; }",
             output,
             StringComparison.Ordinal);
 
