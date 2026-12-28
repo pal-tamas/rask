@@ -219,7 +219,7 @@ internal sealed partial class LatestCard : Component
     protected override Component? Render()
     {
         _drawn++;
-        return Div.Class("card")[LatestPress.OnPress(OnPress)];
+        return Div.Class("latest-pressable")[LatestPress.OnPress(OnPress)];
     }
 }
 

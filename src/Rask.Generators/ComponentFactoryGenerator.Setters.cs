@@ -612,7 +612,7 @@ public sealed partial class ComponentFactoryGenerator
             sb.AppendLine("    {");
             sb.Append("        global::Rask.Core.BuilderRuntime.Reset").Append(c.IsElement ? "Element" : "Component")
                 .AppendLine("Pending(__c0, __p);");
-            var latest = eager.Where(p => HandedOverTo(c, p) == HandedOver.Latest).ToList();
+            var latest = eager.Where(p => HandedOverTo(c, p) == HandedOver.Latest).Select(static p => p.Escaped).ToList();
             if (pending.Count != 0 || latest.Count != 0)
             {
                 EmitReceiverCast(sb, c.FullyQualifiedName, "        ");
@@ -622,10 +622,10 @@ public sealed partial class ComponentFactoryGenerator
                 }
 
                 // The chain has ended: a callback it did not hand over this time is gone (BuilderRuntime.Settled).
-                foreach (var p in latest)
+                foreach (var callback in latest)
                 {
-                    sb.Append("        __c.").Append(p.Escaped).Append(" = global::Rask.Core.BuilderRuntime.Settled(__c, __c.")
-                        .Append(p.Escaped).AppendLine(");");
+                    sb.Append("        __c.").Append(callback).Append(" = global::Rask.Core.BuilderRuntime.Settled(__c, __c.")
+                        .Append(callback).AppendLine(");");
                 }
             }
 
@@ -731,21 +731,7 @@ public sealed partial class ComponentFactoryGenerator
 
             foreach (var (name, typeFqn, handed) in others)
             {
-                var escaped = CSharpNames.Escape(name);
-                if (handed == HandedOver.Latest)
-                {
-                    sb.Append("        __t.").Append(escaped).Append(" = global::Rask.Core.BuilderRuntime.Carried(__t, __t.")
-                        .Append(escaped).Append(", __f, __f.").Append(escaped).AppendLine(");");
-                    continue;
-                }
-
-                if (handed == HandedOver.DrawsAgain)
-                {
-                    var either = MayBeUnset(typeFqn) ? "if (__t." + escaped + " is not null || __f." + escaped + " is not null) " : "";
-                    sb.Append("        ").Append(either).AppendLine(DrawsAgain(handed, "__t").TrimEnd());
-                }
-
-                sb.Append("        __t.").Append(escaped).Append(" = __f.").Append(escaped).AppendLine(";");
+                AppendCopied(sb, CSharpNames.Escape(name), typeFqn, handed);
             }
         }
 
@@ -758,6 +744,25 @@ public sealed partial class ComponentFactoryGenerator
         }
 
         sb.AppendLine("    }");
+    }
+
+    // One prop that does not fold: as it is, or — a callback — into the delegate the kept instance holds.
+    private static void AppendCopied(StringBuilder sb, string escaped, string typeFqn, HandedOver handed)
+    {
+        if (handed == HandedOver.Latest)
+        {
+            sb.Append("        __t.").Append(escaped).Append(" = global::Rask.Core.BuilderRuntime.Carried(__t, __t.")
+                .Append(escaped).Append(", __f, __f.").Append(escaped).AppendLine(");");
+            return;
+        }
+
+        if (handed == HandedOver.DrawsAgain)
+        {
+            var either = MayBeUnset(typeFqn) ? "if (__t." + escaped + " is not null || __f." + escaped + " is not null) " : "";
+            sb.Append("        ").Append(either).AppendLine(DrawsAgain(handed, "__t").TrimEnd());
+        }
+
+        sb.Append("        __t.").Append(escaped).Append(" = __f.").Append(escaped).AppendLine(";");
     }
 
     // The props the entry defaults on the spot: everything a setter can write that does NOT fold, plus
