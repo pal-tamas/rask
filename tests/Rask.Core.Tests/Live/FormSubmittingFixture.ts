@@ -1,11 +1,10 @@
 // Script fixture for rask-submitting.ts — what a form does while its submit is in flight — and for the
 // one place the morph has to know about it.
 //
-// Timers are faked as in LoadingStateFixture: the hard timeout is stepped, not slept. The C# test
+// Timers are faked as in LoadingStateFixture: a long save is stepped, not slept. The C# test
 // (FormSubmittingTests) runs this on Jint and asserts what it reports.
 
 import {report} from "../../Rask.TestSupport/ScriptFixtures/fixture.js";
-import {LOADING_HARD_TIMEOUT_MS} from "../../../src/Rask.Core/Resources/rask-loading.js";
 import {morph} from "../../../src/Rask.Core/Resources/rask-morph.js";
 import {ownsAttr} from "../../../src/Rask.Core/Resources/rask-owned.js";
 import {
@@ -13,6 +12,8 @@ import {
     isSubmitting,
     noteAttributeSet,
     releaseAllForms,
+    repeatsGesture,
+    watchGestures,
     releaseForm,
 } from "../../../src/Rask.Core/Resources/rask-submitting.js";
 import {asDom, installStubGlobals, type StubNode, type StubParent} from "./stub-dom.js";
@@ -165,21 +166,48 @@ noteAttributeSet(dom(patched), "data-rask-on-edit");
 const handedBackByTheDiff = !patched.hasAttribute("readonly") && patchedNeighbour.hasAttribute("readonly");
 releaseForm(patchHold);
 
-// ---- A submit that never reports back, and a dropped connection, both let go ----
-const hungButton = makeEl("BUTTON");
-const hung = makeForm(hungButton);
-holdForm(dom(hung));
-advance(LOADING_HARD_TIMEOUT_MS - 1);
-const hungHeld = isSubmitting(dom(hung));
+// ---- A save that takes ten minutes holds its form for as long ----
+const longButton = makeEl("BUTTON");
+const long = makeForm(longButton);
+const longHold = holdForm(dom(long));
+advance(600_000);
+const heldForTenMinutes = isSubmitting(dom(long)) && longButton.hasAttribute("disabled") && holdForm(dom(long)) === null;
+releaseForm(longHold);
+
+// ---- One gesture submits once ----
+type Heard = (e: {detail?: number; key?: string; repeat?: boolean}) => void;
+const heard: Record<string, Heard> = {};
+watchGestures({addEventListener: (name: string, then: Heard) => { heard[name] = then; }} as unknown as Document);
+// An event of the reader's, and whether the submit it raises goes; one that goes is over before the next event.
+function raised(name: string, e: {detail?: number; key?: string; repeat?: boolean}): boolean {
+    heard[name](e);
+    const goes = !repeatsGesture();
+    if (goes) releaseForm(holdForm(dom(makeForm(makeEl("BUTTON")))));
+    advance(1);
+    return goes;
+}
+const doubleClick = [raised("click", {detail: 1}), raised("click", {detail: 2}), raised("click", {detail: 3})];
+const twoClicks = [raised("click", {detail: 1}), raised("click", {detail: 1})];
+const heldEnter = [raised("keydown", {key: "Enter", repeat: false}), raised("keydown", {key: "Enter", repeat: true})];
+// Held on a button, the key makes a click of its own each time.
+heard.keydown({key: "Enter", repeat: true});
+const heldOnAButton = raised("click", {detail: 0});
+heard.keyup({key: "Enter"});
+const enterAgain = raised("keydown", {key: "Enter", repeat: false});
+heard.keyup({key: "Enter"});
+const assistive = [raised("click", {detail: 0}), raised("click", {detail: 0})];
+// The first click of the pair submitted nothing: a panel it opened, a field the browser refused.
+heard.click({detail: 1});
 advance(1);
-const hardTimeoutReleased = !isSubmitting(dom(hung)) && !hungButton.hasAttribute("disabled");
+const secondAlone = raised("click", {detail: 2});
+const gestures = {doubleClick, twoClicks, heldEnter, heldOnAButton, enterAgain, assistive, secondAlone};
 
 const dropA = makeForm(makeEl("BUTTON"));
 const dropB = makeForm(makeEl("BUTTON"));
 holdForm(dom(dropA));
 holdForm(dom(dropB));
 releaseAllForms();
-const disconnectReleased = !isSubmitting(dom(dropA)) && !isSubmitting(dom(dropB));
+const letGoReleased = !isSubmitting(dom(dropA)) && !isSubmitting(dom(dropB));
 
 report({
     before,
@@ -192,7 +220,7 @@ report({
     handedBack,
     handedBackKeepsRenderedReadonly,
     handedBackByTheDiff,
-    hungHeld,
-    hardTimeoutReleased,
-    disconnectReleased,
+    heldForTenMinutes,
+    letGoReleased,
+    gestures,
 });

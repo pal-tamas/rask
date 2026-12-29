@@ -74,7 +74,8 @@ internal static class EventBatch
         }
     }
 
-    private static bool IsSubmit(JsonElement entry) =>
+    /// <summary>Whether an entry of a batch, or an event sent alone, is a form's submit.</summary>
+    internal static bool IsSubmit(JsonElement entry) =>
         entry.ValueKind == JsonValueKind.Object
         && entry.TryGetProperty("type", out var type) && type.ValueEquals("submit"u8);
 }

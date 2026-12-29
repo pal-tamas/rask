@@ -153,6 +153,15 @@ advance(LOADING_DELAY_MS);
 endAllLoading();
 const disconnectCleared = !dropA.hasAttribute("data-loading") && !dropB.hasAttribute("data-loading");
 
+// ---- A submit's lasts: past the backstop and over a dropped connection, until its answer ----
+const saving = makeEl("BUTTON");
+const savingTicket = beginLoading(dom(saving), dom(saving), true, true);
+advance(LOADING_HARD_TIMEOUT_MS * 2);
+endAllLoading();
+const lastingStays = saving.hasAttribute("data-loading") && saving.getAttribute("aria-busy") === "true";
+endLoading(savingTicket);
+const lastingEnds = !saving.hasAttribute("data-loading");
+
 // ---- The morph leaves the runtime's mark alone and still removes what the render dropped ----
 const liveBtn = makeEl("BUTTON", {class: "btn", title: "old"});
 const liveTicket = beginLoading(dom(liveBtn));
@@ -251,6 +260,8 @@ report({
     serverMarkKept,
     hardTimeoutCleared,
     disconnectCleared,
+    lastingStays,
+    lastingEnds,
     morphKeptMark,
     morphRemovedDropped,
     afterEndMorphClean,

@@ -36,7 +36,7 @@ import {
     fieldTarget,
     loadingTarget,
 } from "../../Rask.Core/Resources/rask-loading.js";
-import { holdForm, isSubmitting, releaseForm } from "../../Rask.Core/Resources/rask-submitting.js";
+import { holdForm, isSubmitting, releaseForm, repeatsGesture, watchGestures } from "../../Rask.Core/Resources/rask-submitting.js";
 
 import "../../Rask.Core/Resources/rask-api.js";
 import "../../Rask.Core/Resources/rask-events.js";
@@ -758,13 +758,14 @@ document.addEventListener("change", (e) => {
     }
 });
 
+watchGestures(document);
 document.addEventListener("submit", (e) => {
     const t = closestFrom(e.target, "[data-rask-on-submit]");
     if (!t || !inRoot(t)) return;
     e.preventDefault();
     // A form or a button that asks first (`.Confirm`, rask-confirm.ts), before anything is held or sent; a
     // form already submitting drops the submit without asking.
-    if (isSubmitting(t) || !submitConfirmed(t, (e as SubmitEvent).submitter ?? null)) return;
+    if (isSubmitting(t) || repeatsGesture() || !submitConfirmed(t, (e as SubmitEvent).submitter ?? null)) return;
     // A form already submitting takes no second submit, and this one is held until .NET is done with it
     // (rask-submitting.ts). The form's own button shows the wait. Mirrors rask.ts.
     const hold = holdForm(t);
@@ -788,7 +789,7 @@ document.addEventListener("submit", (e) => {
         obj[k] = v;
     });
     if (Object.keys(fileFields).length > 0) obj.__files = fileFields;
-    const ticket = beginLoading(submitter, (e as SubmitEvent).submitter ?? t);
+    const ticket = beginLoading(submitter, (e as SubmitEvent).submitter ?? t, true, true);
     const sent = send({id: t.getAttribute("data-rask-on-submit"), type: "submit", form: obj});
     sent.then(settled).finally(() => {
         endLoading(ticket);
