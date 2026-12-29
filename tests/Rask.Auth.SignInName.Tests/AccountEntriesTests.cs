@@ -464,7 +464,7 @@ public sealed class AccountEntriesTests
         protected override Component? Render() =>
             Markup.Form.Model(_model).OnSubmit(static r => User.Create(r))[
                 Markup.Input.Bind(() => _model.Name).Id("name"),
-                Markup.Validation.Message.Template(static messages => Markup.P.Id("name-error")[messages[0]]).For(() => _model.Name),
+                Validation.Message.Template(static messages => Markup.P.Id("name-error")[messages[0]]).For(() => _model.Name),
                 Markup.Input.Bind(() => _model.Password).Id("password")
             ];
     }
@@ -480,7 +480,7 @@ public sealed class AccountEntriesTests
             Markup.Form.Model(Model).OnSubmit(Save)[r =>
             [
                 Markup.Input.Bind(() => r.Name).Id("name"),
-                Markup.Validation.Message.Template(static messages => Markup.P.Id("name-error")[messages[0]]).For(() => r.Name),
+                Validation.Message.Template(static messages => Markup.P.Id("name-error")[messages[0]]).For(() => r.Name),
                 Markup.Input.Bind(() => r.Password).Type(InputType.Text).Id("password"),
                 Markup.P[_saved ? "saved" : "open"],
             ]];
