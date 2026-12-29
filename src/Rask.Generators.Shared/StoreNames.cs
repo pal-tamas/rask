@@ -16,7 +16,7 @@ namespace Rask.Generators.Shared;
 ///         <c>Configure</c> that it would give anyway (RASK192) — so the two can never disagree.
 ///     </para>
 ///     <para>
-///         The plural is Rails' (and Laravel's): its rules, irregulars and uncountables, applied to the last word only —
+///         The plural is English's: its rules, irregulars and uncountables, applied to the last word only —
 ///         <c>sales_person</c> → <c>sales_people</c>. EF Core's own pluralizer lives in its design-time package and
 ///         Humanizer would be a dependency of every app for one method, so the rules are here, a page long.
 ///     </para>
@@ -205,7 +205,7 @@ internal static class StoreNames
         return Rule(word);
     }
 
-    // Rails' rules, the last it defines first: the first that matches makes the plural.
+    // The most particular rule first: the first that matches makes the plural.
     private static string Rule(string word) => word switch
     {
         _ when word.EndsWith("quiz", StringComparison.Ordinal) => word + "zes",

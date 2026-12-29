@@ -11,7 +11,7 @@ namespace Rask.Testing;
 /// </summary>
 /// <remarks>
 ///     <para>
-///         Rails' <c>Order.unscoped</c>, Laravel's <c>Order::withoutGlobalScopes()</c>: the check after a write that a row
+///         The check after a write that a row
 ///         is there, is gone, is marked deleted or is in the tenant it belongs to — which the app's own reads, filtered by
 ///         the tenant and the archive, are built not to show.
 ///     </para>

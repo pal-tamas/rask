@@ -3,7 +3,7 @@ namespace Rask.Core.Live;
 /// <summary>
 ///     Ambient single-slot holder for a <see cref="Component.Key" /> being forwarded onto the
 ///     FIRST rendered element of a transparent component (a custom component / Fragment that
-///     emits no tag of its own). Blazor's <c>@key</c> works on any component; the diff codec
+///     emits no tag of its own). A key works on any component; the diff codec
 ///     only sees element frames, so a Component-level key has to land on the component's root
 ///     element. The serializer <see cref="Arm" />s the slot around a keyed transparent
 ///     component's body; the first element's <c>WriteAttributes</c> <see cref="Consume" />s it
