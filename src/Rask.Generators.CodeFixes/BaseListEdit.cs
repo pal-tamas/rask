@@ -1,7 +1,5 @@
 using System;
 using System.Linq;
-using System.Threading;
-using System.Threading.Tasks;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -49,13 +47,5 @@ internal static class BaseListEdit
         }
 
         return type.WithBaseList(list.WithTypes(SyntaxFactory.SeparatedList(kept)));
-    }
-
-    /// <summary>Removes the entries <paramref name="remove" /> picks from <paramref name="type" />'s base list.</summary>
-    internal static async Task<Document> RemoveAsync(
-        Document document, TypeDeclarationSyntax type, Func<BaseTypeSyntax, bool> remove, CancellationToken cancellationToken)
-    {
-        var root = await document.GetSyntaxRootAsync(cancellationToken).ConfigureAwait(false);
-        return root is null ? document : document.WithSyntaxRoot(root.ReplaceNode(type, Without(type, remove)));
     }
 }
