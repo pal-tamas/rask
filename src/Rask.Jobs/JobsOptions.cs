@@ -43,7 +43,7 @@ public sealed class JobsOptions
     public TimeSpan ShutdownGracePeriod { get; set; } = Timeout.InfiniteTimeSpan;
 
     /// <summary>
-    ///     The time limit of a job whose type has no <see cref="Schedule.Limit" /> of its own: one that runs longer is stopped and is not
+    ///     The time limit of a job whose type has no <c>Limit</c> of its own: one that runs longer is stopped and is not
     ///     tried again.
     /// </summary>
     public TimeSpan StopAfter { get; set; } = Timeout.InfiniteTimeSpan;
