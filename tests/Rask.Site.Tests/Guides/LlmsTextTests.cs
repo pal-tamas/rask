@@ -59,7 +59,7 @@ public sealed partial class LlmsTextTests
             "See [routing](routing.md#route-parameters), [the readme](../README.md), [the index](README.md), "
             + "[the tests](../tests/Rask.Tests \"the suite\"), [the kit](/docs/ui/actions) and "
             + "[elsewhere](https://example.com/x.md).\n"
-            + "\n[ref]: cqrs.md#behaviors\n",
+            + "\n[ref]: testing.md#behaviors\n",
             "sqlite.md");
 
         // A guide becomes its page on the site — fragment kept, slash on, so it is the canonical URL.
@@ -79,7 +79,7 @@ public sealed partial class LlmsTextTests
 
         // Absolute links are the author's and stay as written; reference definitions are links too.
         Assert.Contains("](https://example.com/x.md)", twin, StringComparison.Ordinal);
-        Assert.Contains("[ref]: https://rask.sh/docs/guides/cqrs/#behaviors", twin, StringComparison.Ordinal);
+        Assert.Contains("[ref]: https://rask.sh/docs/guides/testing/#behaviors", twin, StringComparison.Ordinal);
     }
 
     [Fact]

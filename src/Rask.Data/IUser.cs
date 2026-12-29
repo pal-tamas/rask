@@ -54,8 +54,8 @@ namespace Rask.Data;
 ///
 ///     protected override Component? Render() =>
 ///         Form.Model(_model).OnSubmit(SignIn)[
-///             Input.Type(InputType.Email).Bind(() => _model.Email),
-///             Input.Type(InputType.Password).Bind(() => _model.Password),
+///             Input.Bind(() => _model.Email).Type(InputType.Email),
+///             Input.Bind(() => _model.Password).Type(InputType.Password),
 ///             Button.Type(ButtonType.Submit)["Sign in"],
 ///             _refused ? P["Wrong address or password."] : null
 ///         ];

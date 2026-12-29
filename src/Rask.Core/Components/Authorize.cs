@@ -27,7 +27,7 @@ namespace Rask.Core.Components;
 ///     <list type="table">
 ///         <listheader><term>Write</term><description>Shown to</description></listheader>
 ///         <item><term><c>Authorize()[…]</c></term><description>anyone signed in</description></item>
-///         <item><term><c>Authorize("admin")[…]</c></term><description>one of these roles</description></item>
+///         <item><term><c>Authorize(Role.Admin)[…]</c></term><description>that role</description></item>
 ///         <item><term><c>Authorize&lt;Product>(nameof(Product.Create))[…]</c></term><description>whoever that write admits, so that button and rule cannot disagree</description></item>
 ///         <item><term><c>.NotSignedIn[…]</c>, <c>.Forbidden[…]</c></term><description>the others: signed out, or signed in and refused</description></item>
 ///     </list>
@@ -58,7 +58,7 @@ namespace Rask.Core.Components;
 ///     [
 ///         H1["Stock"],
 ///         Authorize<Product>(nameof(Product.Create))[A.Href("/products/new")["New product"]],
-///         Authorize("admin").Forbidden[P["Ask an administrator for a new product."]]
+///         Authorize(Role.Admin).Forbidden[P["Ask an administrator for a new product."]]
 ///     ];
 /// }
 ///     ]]></code>

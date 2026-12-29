@@ -53,7 +53,7 @@ namespace Rask.Values;
 ///         Form.Model(_shipment).OnSubmit(s => Send(s))[
 ///             Input.Bind(() => _shipment.Pickup),
 ///             Input.Bind(() => _shipment.Delivery),
-///             Validation.Message.For(() => _shipment.Delivery),
+///             Validation.Message.Template(errors => P[errors[0]]).For(() => _shipment.Delivery),
 ///             Button.Type(ButtonType.Submit)["Send"]
 ///         ];
 ///
