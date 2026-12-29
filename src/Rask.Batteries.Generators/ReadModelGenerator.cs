@@ -785,17 +785,17 @@ public sealed partial class ReadModelGenerator : IIncrementalGenerator
         }
     }
 
-    // What a list row's ⋯ menu asks of an archivable aggregate's row: the aggregate's own entries, at the version read.
+    // What a list row's ⋯ menu asks of an archivable aggregate's row: the aggregate's own entries,
+    // with no version, so that the press is judged by what its reader has before them, as the menu's delete is.
     private static void AppendArchivableRow(StringBuilder s, ReadShape shape)
     {
-        var version = shape.Versioned ? ", Version" : "";
         s.AppendLine("    bool global::Rask.IArchivableRow.MayArchive => global::Rask.Data.GeneratedArchiving.Admits(typeof(" + shape.SourceTypeName + "));");
         s.AppendLine();
         s.AppendLine("    bool global::Rask.IArchivableRow.IsArchived => ArchivedAt is not null;");
         s.AppendLine();
-        s.AppendLine("    global::System.Threading.Tasks.Task global::Rask.IArchivableRow.Archive() => " + shape.SourceTypeName + ".Archive(Id" + version + ");");
+        s.AppendLine("    global::System.Threading.Tasks.Task global::Rask.IArchivableRow.Archive() => " + shape.SourceTypeName + ".Archive(Id);");
         s.AppendLine();
-        s.AppendLine("    global::System.Threading.Tasks.Task global::Rask.IArchivableRow.Restore() => " + shape.SourceTypeName + ".Restore(Id" + version + ");");
+        s.AppendLine("    global::System.Threading.Tasks.Task global::Rask.IArchivableRow.Restore() => " + shape.SourceTypeName + ".Restore(Id);");
         s.AppendLine();
     }
 
