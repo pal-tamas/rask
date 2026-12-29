@@ -123,7 +123,6 @@ public static class GuideCatalog
 
         // ---- Browser & devices ----
 
-        // ---- Browser API reference ----
 
         // ---- Advanced ----
         new("diagnostics", "Diagnostics", "Every RASK0xx descriptor, its trigger, and the fix.", "Advanced")
@@ -142,7 +141,7 @@ public static class GuideCatalog
 
     public static readonly string[] GroupOrder =
         ["Start here", "Tutorial", "Data", "Auth", "Backend services", "Realtime", "Frontend", "Forms",
-         "Languages", "Command line", "Deploy & operate", "Testing", "Browser & devices", "Browser API reference", "Advanced", "Contributing & internals"];
+         "Languages", "Command line", "Deploy & operate", "Testing", "Browser & devices", "Advanced", "Contributing & internals"];
 
     /// <summary>The catalog entry for a slug, or <c>null</c> when no guide has that name.</summary>
     /// <remarks>
