@@ -145,7 +145,7 @@ public sealed class RequestPickersTests : IDisposable
         var saves = 0;
         var hydrant = HydrantId.Create();
         var page = Rendered.Render(() => Ui.Form.Model(form).OnSubmit(_ => { saves++; return Task.CompletedTask; })[r => [
-            r.Rows.Select((row, i) => Div.Key(i).Id("row-" + i)[
+            .. r.Rows.Select((row, i) => Div.Key(i).Id("row-" + i)[
                 Ui.Select.Key("hydrant-" + i).Bind(() => row.Hydrant).Choices([new Ui.Choice<HydrantId>(hydrant, "North")]).Label("Hydrant")]),
             Ui.Button.Submit["Save"]
         ]]);
@@ -153,13 +153,14 @@ public sealed class RequestPickersTests : IDisposable
         var asOpened = Said(page);
         await page.On("form").Submit();
         var refused = Said(page);
-        rows[0].Hydrant = hydrant;
-        rows[1].Hydrant = hydrant;
+        await HeldList.PickIn(page, "#row-0", "North");
+        await HeldList.PickIn(page, "#row-1", "North");
         await page.On("form").Submit();
 
         Assert.Empty(asOpened);
         Assert.Equal(["This field is required.", "This field is required."], refused);
         Assert.Contains("aria-required=\"true\"", page.Html, StringComparison.Ordinal);
+        Assert.All(rows, row => Assert.Equal(hydrant, row.Hydrant));
         Assert.Equal(1, saves);
     }
 
