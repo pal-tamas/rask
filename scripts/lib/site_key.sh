@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The site publish's cache key, and the run that already published those inputs (.github/workflows/gates.yml: the
-# `site` job, and the `prerender companion` job, which builds nothing for a site that is not published again).
+# `site` job; the `prerender companion` job goes by the plan's answer).
 #
 # A SITE ALREADY PUBLISHED FROM THESE INPUTS is not published again (owner, 2026-12-10; seven minutes of train 20's
 # critical path): the key is Rask.Site's every input file (scripts/lib/test_cache.py union, kind `site`), the SDK and
