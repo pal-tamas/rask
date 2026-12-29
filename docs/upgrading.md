@@ -120,7 +120,7 @@ table's schema changes.
 
 | Removed | Use instead |
 | --- | --- |
-| `Timestamp` (not yet in a release; on `main`) | `Moment`, held as it is: `public Moment CreatedAt { get; }`, `Moment.Now`, `Moment.At(instant)`, `Moment.Create(utc)` — the same members, the same UTC column (`timestamptz` on PostgreSQL, `datetime2` on SQL Server, the same text on SQLite) and the same wire, so the next migration is empty. [RASK368](diagnostics.md#rask368)'s quick-fix writes `Moment` in place of `Timestamp`, and Fix all does a whole solution. Not called a timestamp because SQL Server's `timestamp` is a row version and PostgreSQL's a wall-clock time without a zone. `Day` is held as it is the same way (`new Day(date)`). |
+| `Timestamp` (not yet in a release; on `main`) | `Moment`, held as it is: `public Moment CreatedAt { get; }`, `Moment.Now`, `Moment.At(instant)`, `Moment.Create(utc)` — the same members, the same UTC column (`timestamptz` on PostgreSQL, `datetime2` on SQL Server, the same text on SQLite) and the same wire, so the next migration is empty. Not called a timestamp because SQL Server's `timestamp` is a row version and PostgreSQL's a wall-clock time without a zone. `Day` is held as it is the same way (`new Day(date)`). |
 
 ## The UI kit
 
@@ -136,7 +136,7 @@ Each `Ui.*` component below was rebuilt as Flux UI's own, and nothing beyond Flu
 | Select | `.Options(list)`, `Ui.MultiSelect`, `Native()`, `OptionTemplate`, `OptionGroup`, `OptionDisabled`, `Filter((v, text) => …)`/`OnSearch`/`Loading`, `EmptyText`/`LoadingText`, `SelectAll()`, `Chips(n)`, `Floating`, `Tone`, the old `Variant`/`Size`, `Hint`, `AccessibleLabel` | option children, `.Listbox`, the option's children/`Icon`/`Avatar`/`Description`, `Ui.SelectGroup`, `Ui.SelectOption.Disabled()`, `Filter(false)`, `Empty`, `Description`, `Label` |
 | Calendar, date picker | the `Label`/`Month`/`OnMonth`/`FirstDay`/`Hint` steps, `Ui.DatePicker.Values` | the mode step that opens the control: `Ui.Calendar.Bind(() => m.Day)` and its range and multiple forms |
 | File input | `Ui.FileInput` and its `Dropzone()` | `Ui.FileUpload` with `Ui.FileUploadDropzone`; a plain file field is `Ui.Input.Of<string>().Type(InputType.File).OnFiles(…)` |
-| App frame | `Ui.Shell`, `Ui.TopBar`, `Ui.SidebarFooter`, the page-heading `Ui.Header.Title(...)`, `Ui.AppFrame` (RASK362) | Flux's sidebar layout written out ([an app's layout](ui-kit.md#an-apps-layout)): `Ui.Sidebar`, `Ui.Header`, `Ui.Main`, the page's own `Ui.Breadcrumbs`, a profile menu item running `User.SignOut()` |
+| App frame | `Ui.Shell`, `Ui.TopBar`, `Ui.SidebarFooter`, the page-heading `Ui.Header.Title(...)`, `Ui.AppFrame` | Flux's sidebar layout written out ([an app's layout](ui-kit.md#an-apps-layout)): `Ui.Sidebar`, `Ui.Header`, `Ui.Main`, the page's own `Ui.Breadcrumbs`, a profile menu item running `User.SignOut()` |
 | Separator | `Ui.Divider` | `Ui.Separator` |
 | Fieldset, label | `Ui.Fieldset.Text`/`Help`, the old `Ui.Label.Text` | `Ui.Fieldset.Legend("…").Description("…")` |
 | Accordion | `Ui.Collapse`, `Ui.AccordionSection`, `Ui.Marker` | `Ui.Accordion[Ui.AccordionItem.Heading("…")["…"]]` |
