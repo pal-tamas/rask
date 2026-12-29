@@ -205,7 +205,7 @@ public sealed class CommandTests
         var page = new NamePage();
         var rendered = Rendered.Render(page);
 
-        await rendered.Submit();
+        await rendered.On("form").Submit();
 
         Assert.Equal(["Tea"], page.Saved);
         Assert.True(page.Save.State is Done);
@@ -235,7 +235,7 @@ public sealed class CommandTests
             return Task.CompletedTask;
         });
 
-        protected override Component? Render() => Form.Model(_model).OnSubmit(Save)[Input.Bind(() => _model.Name), Button.Type("submit")["Save"]];
+        protected override Component? Render() => Form.Model(_model).OnSubmit(Save)[Input.Bind(() => _model.Name), Button.Type(ButtonType.Submit)["Save"]];
     }
 
     private sealed partial class Printer : Component
