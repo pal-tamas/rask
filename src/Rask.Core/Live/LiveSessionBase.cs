@@ -636,6 +636,7 @@ internal abstract class LiveSessionBase : IRenderHandle, ILiveJsHost, ILiveEvent
         Interlocked.MemoryBarrier();
         if (!_pendingRenderInScope)
         {
+            _pace.LeftNothing();
             return Task.CompletedTask;
         }
 
@@ -663,25 +664,29 @@ internal abstract class LiveSessionBase : IRenderHandle, ILiveJsHost, ILiveEvent
         await RequestPublishRender().ConfigureAwait(false);
     }
 
-    void IRenderHandle.Asked(Component by)
+    void IRenderHandle.Asked(Component by, bool saved)
     {
         // Asked for by the walk itself — from a Render, or a hook before its first await —, it is a render of that walk's
         // making; asked for in so many words by a hook that has awaited, of the one that started the hook. Anything else is
-        // from outside the page's own renders.
-        if (LiveRenderContext.CurrentSync is not null)
+        // from outside the page's own renders, another page's walk or hook among it: what is saved there asks here, on its
+        // thread.
+        var walk = LiveRenderContext.CurrentSync;
+        if (walk is not null && (walk.Handle is null || ReferenceEquals(walk.Handle, this)))
         {
             _pace.AskedAfter(_pace.Depth);
+            saved = false;
         }
-        else if (SynchronizationContext.Current is IHookContext hook)
+        else if (walk is null && SynchronizationContext.Current is IHookContext hook && (hook.Turn is null || ReferenceEquals(hook.Turn, _turn)))
         {
             _pace.AskedAfter(hook.Depth, hook.Polls());
+            saved = false;
         }
         else
         {
             _pace.AskedFromOutside();
         }
 
-        _pace.Asked(by);
+        _pace.Asked(by, saved);
     }
 
     // A walk's, a handler's or a hook's between two awaits, or a form's check: one at a time (PageTurn).

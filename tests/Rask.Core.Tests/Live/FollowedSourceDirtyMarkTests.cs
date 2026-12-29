@@ -376,6 +376,118 @@ public sealed partial class FollowedSourceDirtyMarkTests
         Assert.All(turns, static turn => Assert.Equal(RenderPace.Turn.Now, turn));
     }
 
+    // Saves of what a page reads, twice a second, each answered inside the render that shows it: every one drew the page twice,
+    // the second counted as asked for during the first, and the tenth save's was named and waited out a pause.
+    [Fact]
+    public void Saves_that_each_draw_a_page_twice_are_no_row_however_many_come()
+    {
+        var clock = new ManualClock();
+        var pace = new RenderPace(clock);
+        List<RenderPace.Turn> turns = [];
+        List<int> depths = [];
+
+        for (var save = 1; save <= RenderPace.Streak * 3; save++)
+        {
+            pace.AskedFromOutside();
+            turns.Add(pace.Ask(null));
+            Walk(pace);
+            depths.Add(pace.Depth);
+            pace.AskedAfter(pace.Depth);
+            turns.Add(pace.Next(null, chained: true));
+            turns.Add(pace.Ask(null));
+            Walk(pace);
+            pace.LeftNothing();
+            clock.Advance(RenderPace.Quiet / 2);
+        }
+
+        Assert.All(turns, static turn => Assert.Equal(RenderPace.Turn.Now, turn));
+        Assert.All(depths, static depth => Assert.Equal(0, depth));
+    }
+
+    // Each render has the next one asked for while it is made: a source faster than the page, slowed as ever.
+    [Fact]
+    public void A_source_that_asks_during_every_render_is_slowed()
+    {
+        var pace = new RenderPace(new ManualClock());
+
+        var turns = Enumerable.Range(1, RenderPace.Streak).Select(_ =>
+        {
+            Walk(pace);
+            pace.AskedFromOutside();
+            return pace.Next(null, chained: true);
+        }).ToArray();
+
+        Assert.All(turns[..^1], static turn => Assert.Equal(RenderPace.Turn.Now, turn));
+        Assert.Equal(RenderPace.Turn.AfterAPause, turns[^1]);
+    }
+
+    // A page that opens reads a dozen things one after another, and each answer may land while the one before is drawn.
+    [Fact]
+    public void Answers_to_the_hooks_of_one_render_are_one_step_of_its_row_however_many_land_during_a_render()
+    {
+        var pace = new RenderPace(new ManualClock());
+        List<RenderPace.Turn> turns = [];
+        Walk(pace);
+        var openedIn = pace.Depth;
+
+        for (var answer = 1; answer <= RenderPace.Streak * 3; answer++)
+        {
+            pace.AskedAfter(openedIn);
+            turns.Add(pace.Next(null, chained: true));
+            turns.Add(pace.Ask(null));
+            Walk(pace);
+        }
+
+        Assert.All(turns, static turn => Assert.Equal(RenderPace.Turn.Now, turn));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void What_asks_from_outside_after_a_row_waits_only_while_the_row_may_go_on(bool over)
+    {
+        var clock = new ManualClock();
+        var pace = new RenderPace(clock);
+        var turns = Loop(pace, RenderPace.Streak, static () => { });
+        LetThrough(pace);
+        Walk(pace);
+
+        // A hook of the row may take this long to ask: ten renders in five seconds are one every half.
+        clock.Advance(RenderPace.Within / RenderPace.Streak + (over ? TimeSpan.FromMilliseconds(1) : TimeSpan.Zero));
+        pace.AskedFromOutside();
+
+        Assert.Equal(RenderPace.Turn.AfterAPause, turns[^1]);
+        Assert.Equal(over ? RenderPace.Turn.Now : RenderPace.Turn.AfterAPause, pace.Ask(null));
+    }
+
+    [Theory]
+    [InlineData(false, RaskLogLevel.Information, "what Follower read is saved faster than the page can show it")]
+    [InlineData(true, RaskLogLevel.Warning, "Asked by: FollowerHost, and saves of what Follower read.")]
+    public void A_page_slowed_for_saves_from_elsewhere_blames_no_component_that_only_reads_them(
+        bool oneAsksItself, RaskLogLevel level, string said)
+    {
+        var pace = new RenderPace(new ManualClock());
+        var reported = Reported(() =>
+        {
+            for (var render = 1; render <= RenderPace.Streak; render++)
+            {
+                Walk(pace);
+                pace.AskedFromOutside();
+                pace.Asked(new Follower(), saved: true);
+                if (oneAsksItself)
+                {
+                    pace.Asked(new FollowerHost());
+                }
+
+                pace.Next("s1", chained: true);
+            }
+        });
+
+        var report = Assert.Single(reported);
+        Assert.Equal(level, report.Level);
+        Assert.Contains(said, report.Message, StringComparison.Ordinal);
+    }
+
     // A hook notes what it asks for and then asks: a walk begun in between takes the note with it, and the hook's own
     // render is left without one.
     [Fact]

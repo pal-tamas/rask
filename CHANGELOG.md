@@ -1236,6 +1236,14 @@ them until tagged releases begin.
   `ConfirmLeaveLeave` read "Elveti a módosításokat?", "Mégse" and "Elvetés" now.
 
 ### Fixed
+- **A save draws a page once, and never slows it** (Rask.Core; 2026-12-29). A query that answers inside the render that asks it, as
+  one over SQLite does, had its page and the table that draws its rows render twice for every save: the second time with the same
+  rows. Those second renders were also counted as a page that asks for its own renders: ten saves less than a second apart were
+  reported as "10 renders in a row", naming the page, and from there each save was shown up to 250 ms late. A page that opens by
+  reading a dozen things one after another could be reported and slowed the same way. A save is something from outside the page now:
+  it draws the page once, at once. Only what a render of the page itself asks for makes a row. Saves that really come
+  faster than the page can be drawn are still shown together every 250 ms, and the log says so at Information, naming what is
+  saved, not the page as the one at fault. A save made in one page's hook no longer counts as a hook of the other pages it draws.
 - **A page that loops is slowed from its first pause on, and named** (Rask.Core; 2026-12-29). A page whose components go on asking
   for renders is slowed to one every 250 ms. One slowed for what it asked during its renders made another burst at full speed after
   the first pause, when its hooks asked between them as well; and the first request made during a render could have the warning
