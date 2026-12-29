@@ -224,6 +224,58 @@ public sealed partial class FollowedSourceDirtyMarkTests
         Assert.Equal(RenderPace.Turn.AfterAPause, pace.Ask(null));
     }
 
+    // Two hooks a render, each answered on its own: the renders double at every step, and the row is short.
+    [Fact]
+    public void Renders_a_few_deep_are_slowed_once_there_are_too_many_of_them()
+    {
+        var pace = new RenderPace(new ManualClock());
+        Walk(pace);
+        Assert.Equal(RenderPace.Turn.Now, Asked(pace, after: 0));
+
+        var turns = Enumerable.Range(1, RenderPace.Shallow + 1).Select(_ => Asked(pace, after: 1)).ToArray();
+
+        Assert.All(turns[..^1], static turn => Assert.Equal(RenderPace.Turn.Now, turn));
+        Assert.Equal(RenderPace.Turn.AfterAPause, turns[^1]);
+
+        // Asked for, and made when it may be at once.
+        static RenderPace.Turn Asked(RenderPace pace, int after)
+        {
+            pace.AskedAfter(after);
+            var turn = pace.Ask(null);
+            if (turn == RenderPace.Turn.Now)
+            {
+                Walk(pace);
+            }
+
+            return turn;
+        }
+    }
+
+    [Fact]
+    public void A_page_pushed_five_times_a_second_that_reads_in_two_steps_each_time_is_never_slowed()
+    {
+        var clock = new ManualClock();
+        var pace = new RenderPace(clock);
+        List<RenderPace.Turn> turns = [];
+
+        for (var push = 1; push <= RenderPace.Most * 5; push++)
+        {
+            pace.AskedFromOutside();
+            turns.Add(pace.Ask(null));
+            Walk(pace);
+            for (var step = 1; step <= 2; step++)
+            {
+                pace.AskedAfter(pace.Depth);
+                turns.Add(pace.Ask(null));
+                Walk(pace);
+            }
+
+            clock.Advance(TimeSpan.FromMilliseconds(200));
+        }
+
+        Assert.All(turns, static turn => Assert.Equal(RenderPace.Turn.Now, turn));
+    }
+
     // A hook notes what it asks for and then asks: a walk begun in between takes the note with it, and the hook's own
     // render is left without one.
     [Fact]

@@ -58,6 +58,13 @@ internal sealed class RenderPace(TimeProvider clock, IServiceProvider? services 
     /// <summary>How many renders in a row, with no event from outside, before the page is left as it stands.</summary>
     internal const int Most = 240;
 
+    /// <summary>
+    ///     How many renders, each two or more deep, <see cref="Within" /> a few seconds make a runaway however shallow its row
+    ///     is: hooks whose answers come one by one may each be drawn alone, and a page of many doubles its renders at every
+    ///     step long before it is <see cref="Streak" /> deep.
+    /// </summary>
+    internal const int Shallow = 3 * Streak;
+
     // Said again this often while the row goes on: about once a minute at one render per Pause.
     private const int SaidAgainEvery = 240;
 
@@ -96,6 +103,10 @@ internal sealed class RenderPace(TimeProvider clock, IServiceProvider? services 
     private readonly long[] _hooked = new long[Streak - 1];
     private int _oldest;
     private long _deepAt;
+
+    // And those two or more deep, oldest next.
+    private readonly long[] _steps = new long[Shallow];
+    private int _oldestStep;
 
     // The render a pause ended for is let through; the row has been named, or named as stopped.
     private bool _admitted;
@@ -140,9 +151,14 @@ internal sealed class RenderPace(TimeProvider clock, IServiceProvider? services 
                 _hooked[_oldest] = now;
                 _oldest = (_oldest + 1) % _hooked.Length;
                 _deepAt = _depth >= Streak ? now : _deepAt;
+                if (_depth > 1)
+                {
+                    _steps[_oldestStep] = now;
+                    _oldestStep = (_oldestStep + 1) % _steps.Length;
+                }
             }
 
-            _listening = _depth >= ListenFrom || _inARow >= ListenFrom;
+            _listening = _depth > 1 || _inARow >= ListenFrom;
         }
     }
 
@@ -153,9 +169,9 @@ internal sealed class RenderPace(TimeProvider clock, IServiceProvider? services 
     {
         lock (_gate)
         {
-            // A hook many renders old that goes on asking is no part of the row: it polls, or listens, from its mount, as a
-            // timer does. One that has asked a few times is a loop's, whose answers took their time.
-            if (polls && depth < _depth - Streak)
+            // A hook that goes on asking is no part of a row: it polls, or listens, as a timer does. A loop's asks a few
+            // times, at its awaits, and ends.
+            if (polls)
             {
                 FromOutside();
                 return;
@@ -260,7 +276,8 @@ internal sealed class RenderPace(TimeProvider clock, IServiceProvider? services 
 
     // Whether a row past the streak is going on, and fast: a render that deep is asked for or was just made, and the last
     // of its length came within a few seconds.
-    private bool RunsAway() => (_asked >= Streak || Lately(_deepAt)) && Lately(_hooked[_oldest]);
+    private bool RunsAway() =>
+        ((_asked >= Streak || Lately(_deepAt)) && Lately(_hooked[_oldest])) || Lately(_steps[_oldestStep]);
 
     private bool Lately(long at) => at != 0 && clock.GetElapsedTime(at) <= Within;
 
@@ -311,7 +328,7 @@ internal sealed class RenderPace(TimeProvider clock, IServiceProvider? services 
         {
             _lastAt = now;
             _inARow++;
-            _listening = _inARow >= ListenFrom || _depth >= ListenFrom;
+            _listening = _inARow >= ListenFrom || _depth > 1;
         }
 
         report = null;

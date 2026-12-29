@@ -14,9 +14,11 @@ internal sealed class RenderedHooksContext(PageTurn turn, int depth) : Synchroni
     /// <inheritdoc />
     public int Depth { get; } = depth;
 
+    private int _asked;
+
     /// <inheritdoc />
-    // One context for all of a walk's hooks: which of them asks is not known, and any may poll.
-    public bool Polls() => true;
+    // Counted over all the hooks of the walks it serves: a loop's are of another depth each, and get another context.
+    public bool Polls() => Interlocked.Increment(ref _asked) > RenderPace.Streak;
 
     /// <inheritdoc />
     public override SynchronizationContext CreateCopy() => this;

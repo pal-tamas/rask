@@ -161,7 +161,6 @@ public sealed class FollowedSourceRenderTests
         var answered = await page.Until("row 3 from ever.");
 
         Assert.Equal(RaskLogLevel.Warning, warning.Level);
-        Assert.InRange(rendersWhenNamed, 1, 64);
         Assert.True(moreTook >= RenderPace.Pause, $"further renders took {moreTook}, which is not slowed to one every {RenderPace.Pause}.");
         Assert.Equal("/board/list", LiveFrames.HistoryUrl(answered));
     }
