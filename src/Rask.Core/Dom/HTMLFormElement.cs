@@ -350,26 +350,12 @@ public sealed partial class HTMLFormElement<[DynamicallyAccessedMembers(Dynamica
             catch (Exception ex)
 #pragma warning restore CA1031
             {
-                if (Refused(ex, ctx))
-                {
-                    return;
-                }
-
                 // Called off — the reader said no to a question of the handler's (Ui.Confirm.Require), or the
                 // component went away — is no failure: the form stays as typed, unsaved, with nothing said.
-                if (ex is OperationCanceledException)
+                if (ex is not OperationCanceledException && !Refused(ex, ctx))
                 {
-                    return;
+                    Failed(ex, ctx);
                 }
-
-                // Held for the children to render — `f.Error` — INSTEAD of leaving the handler to fault.
-                // A save that fails is an ordinary thing for a form to show, and a page that draws nothing
-                // for it is still told: SaveFault says it once, below.
-                _submitError = ex;
-
-                // And still reported, so catching it here does not cost the dev overlay or the log entry.
-                ReportSubmitFault(ex);
-                SaveFault.Tell(ctx, ex);
             }
             finally
             {
@@ -379,6 +365,16 @@ public sealed partial class HTMLFormElement<[DynamicallyAccessedMembers(Dynamica
                 StateHasChanged();
             }
         };
+
+    // Held for the children to render — `f.Error` — instead of leaving the handler to fault: a save that fails is an
+    // ordinary thing for a form to show. A page that draws nothing for it is still told, once, and the dev overlay and the
+    // log have it as they have any fault.
+    private void Failed(Exception ex, EditContext ctx)
+    {
+        _submitError = ex;
+        ReportSubmitFault(ex);
+        SaveFault.Tell(ctx, ex);
+    }
 
     // Every rule asked, every field touched so its message shows. A refusal is counted before the handler runs,
     // so what OnInvalidSubmit draws already knows of it (Ui.FormTabs opens the first tab holding a message).
