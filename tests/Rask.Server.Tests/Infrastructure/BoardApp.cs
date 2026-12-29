@@ -328,6 +328,59 @@ public sealed partial class BoardAfterRenderPage(PumpBoard board) : Component
     protected override Component? Render() => P.Id("after")[$"after {Interlocked.Increment(ref board.EchoRenders)}."];
 }
 
+/// <summary>The same from twenty components, each answered in its own time: the asks of one render are spread over the next ones.</summary>
+[Route("after-render-many")]
+[ParentRoute(typeof(BoardLayout))]
+public sealed partial class BoardAfterRenderManyPage(PumpBoard board) : Component
+{
+    protected override bool BypassRenderCache => true;
+
+    protected override Component? Render()
+    {
+        Interlocked.Increment(ref board.EchoRenders);
+        return Ul[Enumerable.Range(0, 20).Select(static n => (Component)BoardAfterRender.Key(n).Late(n)).ToArray()];
+    }
+}
+
+/// <summary>Waits after every render, the longer the later it stands, and asks for the next.</summary>
+public sealed partial class BoardAfterRender : Component
+{
+    /// <summary>How many milliseconds later than the first it is answered.</summary>
+    public int? Late { get; set; }
+
+    protected override async Task OnRendered()
+    {
+        await BetweenRenders.Of(RenderHandle!);
+        await Task.Delay(Late ?? 0);
+        StateHasChanged();
+    }
+
+    protected override Component? Render() => Li["waits"];
+}
+
+/// <summary>A page that asks for one more render after the first, and for no other.</summary>
+[Route("after-render-once")]
+[ParentRoute(typeof(BoardLayout))]
+public sealed partial class BoardAfterRenderOncePage : Component
+{
+    private string? _asked;
+
+    [QueryParam]
+    public string? N { get; set; }
+
+    protected override async Task OnRendered()
+    {
+        await BetweenRenders.Of(RenderHandle!);
+        if (_asked != N)
+        {
+            _asked = N;
+            StateHasChanged();
+        }
+    }
+
+    protected override Component? Render() => P[$"once {N}"];
+}
+
 /// <summary>Waits until a session has nothing in hand: what a page awaits to be answered between its renders.</summary>
 internal static class BetweenRenders
 {

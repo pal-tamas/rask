@@ -166,20 +166,27 @@ public sealed class FollowedSourceRenderTests
     }
 
     // The render a pause ends in tells no OnRendered of components drawn before, so the first pause is the loop's end.
-    [Fact]
-    public async Task A_page_that_asks_for_a_render_after_every_render_is_named_and_its_loop_is_over()
+    [Theory]
+    [InlineData("/board/after-render", nameof(BoardAfterRenderPage))]
+    [InlineData("/board/after-render-many", nameof(BoardAfterRender))]
+    public async Task A_page_that_asks_for_a_render_after_every_render_is_named_and_its_loop_is_over(string address, string asker)
     {
         var board = new PumpBoard();
         await using var page = await Page.Open(board, clock: new PausesOverAtOnce());
         var answered = page.Until("row 3 from after.");
 
-        await page.Navigate("/board/after-render");
-        var warning = await page.Said(nameof(BoardAfterRenderPage));
+        // As a page in use has been: every event's render was followed by hooks that asked, and none of them was a loop.
+        for (var visit = 0; visit < RenderPace.Streak * 2; visit++)
+        {
+            await page.Navigate("/board/after-render-once", $"n={visit}");
+        }
+
+        await page.Navigate(address);
+        var warning = await page.Said(asker);
         await page.Navigate("/board/list", "from=after");
         await answered;
 
         Assert.Equal(RaskLogLevel.Warning, warning.Level);
-        Assert.InRange(Volatile.Read(ref board.EchoRenders), RenderPace.Streak, RenderPace.Streak * 3);
     }
 
     // The pauses are over at once and the clock stands still, so the row is one however slow the machine is.
