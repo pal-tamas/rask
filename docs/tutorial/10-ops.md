@@ -57,12 +57,12 @@ So: processed climbing is good, **failed above zero is the alert**.
 
 ## 3. Make it live
 
-A page that needs refreshing won't get looked at. Poll in the background and re-render on a real change:
+A page that needs refreshing won't get looked at. Poll in the background:
 
 ```csharp
 protected override async Task OnMount()
 {
-    await Refresh().ConfigureAwait(false);
+    await Refresh();
     _ = Poll();
 }
 
@@ -70,23 +70,18 @@ private async Task Poll()
 {
     for (var tick = 0; tick < MaxTicks && !_stopped.IsCancellationRequested; tick++)
     {
-        await Task.Delay(1.Second, _stopped.Token).ConfigureAwait(false);
-
-        var before = _stats;
-        await Refresh().ConfigureAwait(false);
-        if (_stats != before)
-        {
-            StateHasChanged();
-        }
+        await Task.Delay(1.Second, _stopped.Token);
+        await Refresh();
     }
 }
 ```
 
 Three things in that loop are deliberate:
 
-- **`ConfigureAwait(false)` on every await.** It keeps the loop off the lifecycle sync-context, so the
-  framework doesn't render once per `await`. You call `StateHasChanged()` yourself, once per real change.
-- **Compare before re-rendering.** `_stats` is a `readonly record struct` (`OpsCounts`), so `!=` is a value comparison. An
+- **No `ConfigureAwait(false)` in the page.** Each await comes back to the page, in its turn with the repaints, so the
+  counts change between two of them and never under one ([RASK384](../diagnostics.md#rask384)). The service that reads
+  them holds no page and uses it as any library does.
+- **No `StateHasChanged()`.** The page is drawn as the loop comes back. One that draws the same counts sends nothing, so an
   idle system produces no diffs and no WebSocket traffic.
 - **The loop is bounded.** Every open tab is a reader competing with five writers for SQLite's single write
   lock. An unbounded 1 Hz poll per session is a real cost — stop after a few minutes.
@@ -164,7 +159,7 @@ public sealed partial class OpsPage(OpsStats stats) : Component, IDisposable
 
     protected override async Task OnMount()
     {
-        await Refresh().ConfigureAwait(false);
+        await Refresh();
         _ = Poll();
     }
 
@@ -180,14 +175,8 @@ public sealed partial class OpsPage(OpsStats stats) : Component, IDisposable
         {
             for (var tick = 0; tick < MaxTicks && !_stopped.IsCancellationRequested; tick++)
             {
-                await Task.Delay(1.Second, _stopped.Token).ConfigureAwait(false);
-
-                var before = _stats;
-                await Refresh().ConfigureAwait(false);
-                if (_stats != before)
-                {
-                    StateHasChanged();
-                }
+                await Task.Delay(1.Second, _stopped.Token);
+                await Refresh();
             }
         }
         catch (OperationCanceledException)
@@ -200,7 +189,7 @@ public sealed partial class OpsPage(OpsStats stats) : Component, IDisposable
         }
     }
 
-    private async Task Refresh() => _stats = await stats.Read(_stopped.Token).ConfigureAwait(false);
+    private async Task Refresh() => _stats = await stats.Read(_stopped.Token);
 
     protected override Component? Render() =>
     [
