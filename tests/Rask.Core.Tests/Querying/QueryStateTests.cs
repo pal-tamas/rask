@@ -77,8 +77,7 @@ public sealed class QueryStateTests
 
         var second = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
         stock.Answer(_ => second.Task);
-        stock.Aisle = 2;
-        rendered.Render();
+        stock.GoTo(aisle: 2);
         rendered.Shows("Loaded(aisle:1, placeholder) fetching:True");
         second.SetResult("aisle:2");
 
@@ -381,6 +380,12 @@ public sealed class QueryStateTests
                 var read = Interlocked.Increment(ref _reads);
                 return _answers.TryDequeue(out var answer) ? answer(ct) : Task.FromResult($"level:{read}");
             });
+
+        public void GoTo(int aisle)
+        {
+            Aisle = aisle;
+            StateHasChanged();
+        }
 
         /// <summary>What the next read answers, in place of <c>level:{n}</c>.</summary>
         public void Answer(Func<CancellationToken, Task<string>> answer) => _answers.Enqueue(answer);
