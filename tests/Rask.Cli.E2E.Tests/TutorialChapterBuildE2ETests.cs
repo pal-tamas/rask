@@ -42,7 +42,6 @@ public sealed partial class TutorialChapterBuildE2ETests
     {
         Assert.SkipUnless(CliBuildE2E.Enabled, CliBuildE2E.SkipReason);
 
-        var ch2 = Fences("02-first-feature.md");
         var ch3 = Fences("03-orders-and-auth.md");
         var ch4 = Fences("04-background-jobs.md");
         var ch5 = Fences("05-email.md");
@@ -81,11 +80,11 @@ public sealed partial class TutorialChapterBuildE2ETests
             var orderTests = Path.Combine(tests, "Features", "Orders");
 
             // --- Chapter 2: the Product aggregate, its list and the two forms over it, the tests ---
-            Write(fs, products, "Product.cs", Pick(ch2, "class Product : Aggregate<ProductId", "2"));
-            Write(fs, products, "ProductsPage.cs", Pick(ch2, "class ProductsPage", "2"));
-            Write(fs, products, "ProductCreate.cs", Pick(ch2, "class ProductCreate", "2"));
-            Write(fs, products, "ProductUpdate.cs", Pick(ch2, "class ProductUpdate", "2"));
-            Write(fs, productTests, "ProductTests.cs", Pick(ch2, "class ProductTests", "2"));
+            Write(fs, products, "Product.cs", Typed("02-first-feature", "Product.cs"));
+            Write(fs, products, "ProductsPage.cs", Typed("02-first-feature", "ProductsPage.cs"));
+            Write(fs, products, "ProductCreate.cs", Typed("02-first-feature", "ProductCreate.cs"));
+            Write(fs, products, "ProductUpdate.cs", Typed("02-first-feature", "ProductUpdate.cs"));
+            Write(fs, productTests, "ProductTests.cs", Typed("02-first-feature", "ProductTests.cs"));
 
             await Build(testsCsproj, "chapter 2");
 
@@ -285,13 +284,19 @@ public sealed partial class TutorialChapterBuildE2ETests
         fs.WriteAllText(path, string.Join('\n', lines));
     }
 
-    private static string TutorialDirectory()
+    /// <summary>A file of a chapter written as the app's own files (tests/Rask.Tutorial.Tests), without the text between its parts.</summary>
+    private static string Typed(string chapter, string file) =>
+        LessonText().Replace(File.ReadAllText(Path.Combine(Root(), "tests", "Rask.Tutorial.Tests", chapter, file)).ReplaceLineEndings("\n"), "").TrimStart('\n');
+
+    private static string TutorialDirectory() => Path.Combine(Root(), "docs", "tutorial");
+
+    private static string Root()
     {
         for (var dir = AppContext.BaseDirectory; dir is not null; dir = Path.GetDirectoryName(dir))
         {
             if (File.Exists(Path.Combine(dir, "Rask.slnx")))
             {
-                return Path.Combine(dir, "docs", "tutorial");
+                return dir;
             }
         }
 
@@ -300,4 +305,7 @@ public sealed partial class TutorialChapterBuildE2ETests
 
     [GeneratedRegex(@"```csharp\r?\n(?<code>.*?)```", RegexOptions.Singleline)]
     private static partial Regex CSharpFence();
+
+    [GeneratedRegex(@"^/\*\n.*?^\*/\n", RegexOptions.Multiline | RegexOptions.Singleline)]
+    private static partial Regex LessonText();
 }
