@@ -39,7 +39,9 @@ public sealed class MailSnippetTests
             public sealed partial class Letters : Rask.Core.RaskMarkup;
             """);
 
-        Assert.Equal("CS0122", Assert.Single(errors).Id);
+        var error = Assert.Single(errors);
+        Assert.Equal("CS0534", error.Id);
+        Assert.Contains("IsWrittenInAComponentATestOrAMail", error.GetMessage(), StringComparison.Ordinal);
     }
 
     private static Diagnostic[] Errors(string source) =>
