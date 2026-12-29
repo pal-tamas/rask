@@ -4,6 +4,7 @@ using Rask.SQLite;
 namespace Rask.Logging;
 
 /// <summary>Options for the durable log store.</summary>
+/// <settings section="Rask:Logs" page="logging" />
 public sealed class LogsOptions
 {
     /// <summary>

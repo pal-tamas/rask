@@ -62,9 +62,57 @@ using QueryString = Rask.Core.Routing.QueryString;
 namespace Rask.Server;
 
 /// <summary>
-///     The endpoints that make an ASP.NET Core app a Rask app: the page routes, the live WebSocket the
-///     diff runtime talks over, and the client runtime script. Wired up by <c>MapRask&lt;TApp&gt;()</c>.
+///     Puts Rask pages into an ASP.NET Core app you already have, under a prefix of their own. The old pages and its API stay as they are,
+///     and move over one at a time.
 /// </summary>
+/// <remarks>
+///     <para>
+///         Each side answers its own addresses. The old app links to a moved page with an ordinary <c>&lt;a href="/new/orders"&gt;</c>;
+///         a Rask page goes back with <c>Go.Out("/tenants")</c>, which adds no prefix. Routes, links and the query are written without
+///         it: <c>Routes.OrdersPage()</c> is <c>/new/orders</c>.
+///     </para>
+///     <para>
+///         Files under <c>wwwroot</c> are the app's to serve, so link them without the prefix: <c>Link.Href("/css/app.css")</c>.
+///         <c>AppStylesheet</c> knows its own address.
+///     </para>
+///     <para><b>Before the first page moves</b></para>
+///     <list type="table">
+///         <listheader><term>The app has</term><description>Do</description></listheader>
+///         <item><term>its token in the browser's <c>localStorage</c></term><description>set a cookie at the sign-in too: a page is asked for before any script runs</description></item>
+///         <item><term>services that read <c>IHttpContextAccessor</c></term><description>give them the user another way: a live page has no request after the first</description></item>
+///         <item><term>a sign-in page of its own</term><description>name it in <c>Rask:Server:SignInPath</c></description></item>
+///     </list>
+///     <para><b>The common mistake</b></para>
+///     <para>
+///         <c>[Route]</c> with no <c>using Rask.Core.Routing;</c> in a page file. ASP.NET has a <c>Route</c> too, for controllers, and the
+///         build says that it is no attribute class.
+///     </para>
+/// </remarks>
+/// <example>
+///     <code><![CDATA[
+/// using Microsoft.AspNetCore.Builder;
+///
+/// public static class Program
+/// {
+///     public static void Main(string[] args)
+///     {
+///         var builder = WebApplication.CreateBuilder(args);
+///         builder.AddRask();
+///
+///         var app = builder.Build();
+///         app.UseWebSockets();
+///         app.MapRask<App>(pathBase: "/new");
+///         app.Run();
+///     }
+/// }
+///
+/// public sealed partial class App : Component
+/// {
+///     protected override Component? Render() => Main[Router];
+/// }
+///     ]]></code>
+/// </example>
+/// <page address="beside-an-app" title="Beside an app you have" group="Frontend" order="20" steps="none" search="Add C# pages to an existing ASP.NET Core app" />
 public static partial class RaskEndpointExtensions
 {
     private const string RuntimePath = "/rask/rask.js";
@@ -562,7 +610,7 @@ public static partial class RaskEndpointExtensions
         services.AddScoped<PageVisibility>();
         services.AddScoped<ServerPageResponse>();
         services.AddScoped<IPageResponse>(sp => sp.GetRequiredService<ServerPageResponse>());
-        // The declared state bag (docs/lifecycle.md). Scoped = one per live session, like RouteState. A
+        // The declared state bag (https://rask.sh/docs/guides/lifecycle/). Scoped = one per live session, like RouteState. A
         // session's component tree can't be serialized, so it can't be moved or saved; what an app names
         // here is what survives the session being rebuilt somewhere else.
         services.AddScoped<PersistentState>();

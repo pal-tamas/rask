@@ -255,7 +255,7 @@ test needs more than that, build a real container and pass its provider instead.
 
 ### A component that hears an event: `page.Publish`
 
-A component with an instance `On(E e)` is a [page listener](lifecycle.md#a-page-that-handles-an-event). A test hands it
+A component with an instance `On(E e)` is a [page listener](outbox.md). A test hands it
 the event through the page, and reads the page once it has rendered:
 
 ```csharp

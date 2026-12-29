@@ -1,6 +1,7 @@
 namespace Rask.Mailing;
 
 /// <summary>Options for <see cref="MailProcessor{TContext}"/> and the sender it uses.</summary>
+/// <settings section="Rask:Mail" page="mail" />
 public sealed class MailOptions
 {
     /// <summary>The default sender address, used when an <see cref="Mail.Message"/> doesn't set its own. Required.</summary>
@@ -52,25 +53,9 @@ public sealed class MailOptions
     public TimeSpan MaxRetryDelay { get; set; } = TimeSpan.FromHours(1);
 
     /// <summary>
-    /// How long a send that is already in flight may keep going after the host is asked to stop.
-    /// <para>
-    /// On <c>SIGTERM</c> the processor immediately stops picking up <em>new</em> messages, but the send
-    /// already talking to your SMTP server is given this long to finish rather than being cancelled
-    /// mid-conversation.
-    /// </para>
-    /// <para>
-    /// <b>This is the one battery where the grace period buys more than tidiness.</b> Delivery and the row
-    /// update are not one transaction, so a send cancelled during the SMTP <c>DATA</c> phase may already
-    /// have been accepted and queued by the server while the row still reads unsent — and the next boot
-    /// re-sends it. Mail is at-least-once and cannot be made otherwise from here; the grace period is what
-    /// makes that window rare rather than routine. Default 10s — double the other batteries, because an
-    /// interrupted send is a possible <em>duplicate</em>, not a clean retry.
-    /// </para>
-    /// <para>
-    /// Cannot exceed <c>HostOptions.ShutdownTimeout</c>: once that elapses the host stops waiting for
-    /// hosted services, so a grace longer than it silently does not happen.
-    /// <see cref="TimeSpan.Zero"/> cancels immediately.
-    /// </para>
+    ///     How long a message being sent may go on once the host is asked to stop; no new one is started. A message cut off may have
+    ///     been taken by the server already, and is then sent twice. At most <c>HostOptions.ShutdownTimeout</c>;
+    ///     <see cref="TimeSpan.Zero" /> cancels at once.
     /// </summary>
     public TimeSpan ShutdownGracePeriod { get; set; } = TimeSpan.FromSeconds(10);
 

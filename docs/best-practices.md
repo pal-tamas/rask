@@ -89,7 +89,7 @@ mistake, the rule notes the ID.
 - **Don't expect a handler-only re-render to refire `OnUpdated`.** Auto-wrapped handlers are
   excluded from the `propsChanged` diff — changing only the lambda's identity doesn't refire it.
   `Updated*` fires when a *bound* value (a prop, a route/query param) actually changes. See
-  [lifecycle → when Updated refires](lifecycle.md#when-onupdated-refires).
+  [lifecycle → when Updated refires](lifecycle.md).
 - **Let the runtime re-render for you; call `StateHasChanged()` only for out-of-band state.** An
   awaited event handler and each `await` in an async lifecycle hook auto-re-render. You only call
   `StateHasChanged()` by hand for state that changes *outside* the handler-dispatch window — a timer
@@ -102,7 +102,7 @@ mistake, the rule notes the ID.
   Button.OnClick(async () => _rows = await _api.Load(CancellationToken))["Load"]
   ```
   See [composition → cancelling async work](composition-callbacks-context.md#callbacks-child--parent) and
-  [lifecycle → cancellation](lifecycle.md#cancellation-tied-to-component-lifetime).
+  [lifecycle → cancellation](lifecycle.md#how-long-it-lives).
 
 ## Context & dependency injection
 
@@ -178,7 +178,7 @@ mistake, the rule notes the ID.
   make a query property nullable just to keep its key out of a link. See [routing](routing.md).
 - **Navigate from event handlers only.** `Go.To`, `Go.With` and a route's `.Go()` throw if called during `Render()`
   — it would mid-render the page out from under itself. Load-time redirects belong in `OnMount` or a route
-  guard, not `Render()`. See [routing → Go](routing.md#programmatic-navigation--go).
+  guard, not `Render()`. See [routing → Go](navigation.md).
 - **Put the right work in the right hook.** `OnMount` for a one-time load; `OnUpdated`
   to reload when a route/query param changes; `OnFirstRender` / `OnRendered` for post-paint side effects (it's
   loop-safe — a re-render elsewhere won't refire it). Each `await` auto-re-renders, so mutate state
@@ -186,7 +186,7 @@ mistake, the rule notes the ID.
 - **A faulted hook takes the page** — an `OnMount`/`OnUpdated` that throws, before or after its first
   `await`, shows the built-in error page in place of the whole page (a first request answers 500). Wrap
   risky hook work in `try/catch` to render your own error state, or put an `ErrorBoundary` around it. See
-  [lifecycle → gotchas](lifecycle.md#gotcha-a-faulted-async-hook-takes-the-page-not-the-component).
+  [lifecycle → gotchas](errors.md).
 - **Never `StateHasChanged()` in unmount** — the component is already leaving the tree, so it's a
   no-op by design. Use `OnUnmount` to tear down subscriptions, nothing more. Compose nested layouts
   with `[ParentRoute]` + `Outlet`.

@@ -4,6 +4,7 @@ namespace Rask.Storage;
 /// Settings for <see cref="StorageProvider.S3"/> — Amazon S3 and every store that speaks its API. Requests are
 /// signed in-process (Signature Version 4); no cloud SDK is involved.
 /// </summary>
+/// <settings section="Rask:Storage:S3" page="file-providers" />
 public sealed class S3StorageOptions
 {
     /// <summary>One PUT creates at most 5 GiB.</summary>
@@ -12,29 +13,28 @@ public sealed class S3StorageOptions
     /// <summary>
     /// The service endpoint: <c>https://s3.us-east-1.amazonaws.com</c>,
     /// <c>https://&lt;account&gt;.r2.cloudflarestorage.com</c>, <c>https://s3.us-west-004.backblazeb2.com</c>,
-    /// <c>https://storage.googleapis.com</c>, or a MinIO address. Configuration: <c>Rask__Storage__S3__ServiceUrl</c>.
+    /// <c>https://storage.googleapis.com</c>, or a MinIO address.
     /// </summary>
     public Uri? ServiceUrl { get; set; }
 
-    /// <summary>The bucket. Configuration: <c>Rask__Storage__S3__Bucket</c>.</summary>
+    /// <summary>The bucket.</summary>
     public string Bucket { get; set; } = "";
 
-    /// <summary>The signing region. Default <c>us-east-1</c>; Cloudflare R2 wants <c>auto</c>. Configuration: <c>Rask__Storage__S3__Region</c>.</summary>
+    /// <summary>The signing region. Default <c>us-east-1</c>; Cloudflare R2 wants <c>auto</c>.</summary>
     public string Region { get; set; } = "us-east-1";
 
-    /// <summary>The access key id. Configuration: <c>Rask__Storage__S3__AccessKeyId</c>.</summary>
+    /// <summary>The access key id.</summary>
     public string? AccessKeyId { get; set; }
 
-    /// <summary>The secret access key. Configuration: <c>Rask__Storage__S3__SecretAccessKey</c> — pass it as a secret.</summary>
+    /// <summary>The secret access key.</summary>
     public string? SecretAccessKey { get; set; }
 
-    /// <summary>An STS session token that pairs with a temporary access key. Configuration: <c>Rask__Storage__S3__SessionToken</c>.</summary>
+    /// <summary>An STS session token that pairs with a temporary access key.</summary>
     public string? SessionToken { get; set; }
 
     /// <summary>
     /// Whether the bucket is a path segment (<c>host/bucket/key</c>) rather than a subdomain
     /// (<c>bucket.host/key</c>). Default <c>true</c>, which R2, MinIO and most compatible stores require.
-    /// Configuration: <c>Rask__Storage__S3__UsePathStyle</c>.
     /// </summary>
     public bool UsePathStyle { get; set; } = true;
 

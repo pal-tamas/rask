@@ -34,4 +34,4 @@ Referencing the package turns it on: a `RaskApp` and a hand-wired `builder.AddRa
 register the printer by themselves (an extra `AddRaskPdf()` is harmless). Settings live under `Rask:Pdf`: `ChromiumPath`, `NoSandbox`,
 `MaxConcurrentPrints`, `Timeout`, `MaxPages`. Linux and macOS.
 
-Full guide: [rask.sh/docs/pdf](https://rask.sh/docs/pdf/). Part of [Rask](https://rask.sh).
+Full guide: [rask.sh/docs/guides/pdf/](https://rask.sh/docs/guides/pdf/). Part of [Rask](https://rask.sh).

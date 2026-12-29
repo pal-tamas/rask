@@ -11,7 +11,7 @@ public sealed class UploadPageTests
     public void Before_a_file_is_chosen_the_demo_shows_no_file_selected()
     {
         // Render UploadDemo directly — its standalone /upload page was folded into
-        // docs/http-and-files.md, where the demo is embedded as a live sample.
+        // https://rask.sh/docs/guides/http-and-files/, where the demo is embedded as a live sample.
         var html = Rendered.Render(new UploadDemo(), TestServices.Default()).Html;
 
         Assert.Contains("upload-input", html);

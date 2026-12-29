@@ -4,6 +4,7 @@ namespace Rask;
 ///     Where the app's toasts appear and how long they stay, unless the app places a <c>Ui.Toast</c> of its
 ///     own: <c>c.Toasts.At(Ui.ToastPosition.TopEnd).For(8.Seconds)</c>, or <c>Rask:Toasts</c> in appsettings.
 /// </summary>
+/// <settings section="Rask:Toasts" page="configuration" />
 public sealed class ToastOptions
 {
     /// <summary>The corner they appear in. The bottom end when unset.</summary>

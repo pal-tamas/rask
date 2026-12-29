@@ -173,7 +173,7 @@ public sealed class SiteHeaderTests
     // The pill that told a reader of the docs they were in "the showcase", a word the site uses nowhere else.
     [InlineData(">showcase<")]
     // The live route readout. PathDisplay itself stays — it is the worked example behind
-    // docs/routing.md's "Reacting to navigation" — but it is not chrome.
+    // https://rask.sh/docs/guides/routing/'s "Reacting to navigation" — but it is not chrome.
     [InlineData("path: ")]
     public void The_docs_bar_dropped_its_retired_piece(string retired)
     {

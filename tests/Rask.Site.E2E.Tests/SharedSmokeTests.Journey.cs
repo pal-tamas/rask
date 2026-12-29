@@ -693,7 +693,7 @@ public abstract partial class SharedSmokeTests
     }
 
     // Lifecycle guide: the Lifecycle / Disposal / Cancellation / Background-service example pages were
-    // folded into docs/lifecycle.md as inline live demos, so the whole cluster is one guide page now.
+    // folded into https://rask.sh/docs/guides/lifecycle/ as inline live demos, so the whole cluster is one guide page now.
     // Open it once and drive each demo in place — locators are scoped by unique #id.
     protected async Task WalkLifecycleGuideAsync()
     {
@@ -757,7 +757,7 @@ public abstract partial class SharedSmokeTests
         // no demo on this page runs a timer.
     }
 
-    // Routing guide: the Routing / Route+query / Navigator example pages folded into docs/routing.md.
+    // Routing guide: the Routing / Route+query / Navigator example pages folded into https://rask.sh/docs/guides/routing/.
     // The guide is otherwise code-only (navigating the showcase itself IS the live routing); the one
     // live demo is the Navigator query mutators, which operate on this guide's own URL.
     protected async Task WalkRoutingGuideAsync()
@@ -1121,7 +1121,7 @@ public abstract partial class SharedSmokeTests
     protected async Task WalkHttpAndFilesGuideAsync()
     {
         // The HttpClient+DI, file-upload and file-download example pages were folded into
-        // docs/http-and-files.md as inline live demos. Drive the guide and assert each demo mounted.
+        // https://rask.sh/docs/guides/http-and-files/ as inline live demos. Drive the guide and assert each demo mounted.
         await SideAsync("HTTP & files", "HTTP & files", "main .markdown-body h1");
         await AssertGuideDemosAsync(4, "http-and-files");
 
@@ -2074,15 +2074,15 @@ public abstract partial class SharedSmokeTests
 
         // --- a data-rask-nav link with a #fragment scrolls to that element ----------------------
         // The showcase navigates via sidebar buttons, so inject a real NavLink-style anchor to drive
-        // the click-interceptor + fragment path. The Routing guide is a long page and its last section
-        // (#not-found-and-auth-gating, an AutoIdentifiers heading anchor) sits well below the fold, so
+        // the click-interceptor + fragment path. The Routing guide is a long page and its last but one section
+        // (#nothing-there, a heading's own id) sits well below the fold, so
         // reaching it must move the scroll.
         await SideAsync("All guides", "Guides");
         await Page.EvaluateAsync($@"() => {{
             const a = document.createElement('a');
             a.id = '__rask_anchor_probe';
             a.setAttribute('data-rask-nav', '');
-            a.setAttribute('href', '{Docs}/guides/routing#not-found-and-auth-gating');
+            a.setAttribute('href', '{Docs}/guides/routing#nothing-there');
             a.textContent = 'probe';
             document.querySelector('main').appendChild(a);
         }}");
@@ -2091,12 +2091,12 @@ public abstract partial class SharedSmokeTests
             new LocatorAssertionsToHaveTextOptions { Timeout = 30_000 });
         // The fragment is preserved in the pushed URL (it never reaches the server, so the client
         // re-appends it) …
-        await Expect(Page).ToHaveURLAsync(new Regex(".*/guides/routing#not-found-and-auth-gating$"),
+        await Expect(Page).ToHaveURLAsync(new Regex(".*/guides/routing#nothing-there$"),
             new PageAssertionsToHaveURLOptions { Timeout = 10_000 });
         // … and the target is scrolled into view (top within the viewport) with the page actually
         // moved to get there (proving it was below the fold, not a no-op).
         await Page.WaitForFunctionAsync(@"() => {
-            const el = document.getElementById('not-found-and-auth-gating');
+            const el = document.getElementById('nothing-there');
             if (!el) return false;
             const r = el.getBoundingClientRect();
             return window.scrollY > 0 && r.top >= -2 && r.top < window.innerHeight;

@@ -15,15 +15,52 @@ using Rask.Hosting.Shared;
 namespace Rask.Spa.Hosting;
 
 /// <summary>
-///     Serves a built single-page app from an ASP.NET host — a front end's bundle or a Rask
-///     WebAssembly app — with its cache headers and the fallback that keeps client-side routes working on
-///     a refresh or a deep link.
+///     Serves an app that runs in the browser from the server that answers its API. One publish holds both, and every address the server
+///     does not know opens the app.
 /// </summary>
 /// <remarks>
-///     The cache rules below are keyed on what the build that produced the files guarantees rather than
-///     on who generated it. A Rask WebAssembly bundle is recognised from its files and gets the rules its
-///     publish guarantees.
+///     <para>
+///         A client whose <c>Program.cs</c> stands in <c>Client/</c> of the server's project is built with it, and
+///         <c>RaskApp.Create(args).Serve()</c> is all the server's program says: it runs what <c>Run&lt;App&gt;()</c> runs, without
+///         drawing pages itself.
+///     </para>
+///     <para>
+///         Your own endpoints win, whichever side of the call they are mapped on. A file that is missing is a 404 and never the app's
+///         page, so a bad address shows as one. Files named by their content are kept in the browser for good, and <c>index.html</c>
+///         never, so a deploy is seen at the next visit. A <c>.br</c> beside a file is sent in its place.
+///     </para>
+///     <para>
+///         To keep the app away from an address, say so in code:
+///         <c>app.MapRaskSpa(configure: o => o.ExcludeFromFallback = http => http.Request.Path.StartsWithSegments("/reports"))</c>.
+///         <c>pathBase: "/app"</c> serves it under a prefix.
+///     </para>
+///     <para><b>The common mistake</b></para>
+///     <para>
+///         A client in a project of its own that the server references like a library. Add <c>ReferenceOutputAssembly="false"</c> and
+///         <c>SkipGetTargetFrameworkProperties="true"</c> to the reference: the server needs its files, not its code.
+///     </para>
 /// </remarks>
+/// <example>
+///     <code><![CDATA[
+/// using Microsoft.AspNetCore.Builder;
+/// using Rask.Spa.Hosting;
+///
+/// public static class Program
+/// {
+///     public static void Main(string[] args)
+///     {
+///         var builder = WebApplication.CreateBuilder(args);
+///         builder.Services.AddRaskSpaHost();
+///
+///         var app = builder.Build();
+///         app.MapGet("/api/time", () => Clock.Now);
+///         app.MapRaskSpa();
+///         app.Run();
+///     }
+/// }
+///     ]]></code>
+/// </example>
+/// <page address="spa" title="WebAssembly app on its host" group="Frontend" order="21" steps="none" search="Serve a C# WebAssembly app from ASP.NET Core" />
 public static class RaskSpaEndpointExtensions
 {
     private static readonly FileExtensionContentTypeProvider _contentTypes = BuildContentTypes();

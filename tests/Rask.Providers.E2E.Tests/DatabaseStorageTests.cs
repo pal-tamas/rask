@@ -63,7 +63,7 @@ public sealed class PostgresNumberedFilesContext(DbContextOptions<PostgresNumber
 
 /// <summary>
 /// <c>Rask__Storage__Provider=Database</c> against a real SQL Server: the tables created by hand from the DDL in
-/// <c>docs/file-storage.md</c>, a file of a few megabytes streamed in and out, ranges, tenants and delete.
+/// the page on where files are kept, a file of a few megabytes streamed in and out, ranges, tenants and delete.
 /// </summary>
 /// <remarks>
 /// The numbered app is the adopted shape: <c>dbo.Tenants</c> with an <c>int</c> key, and a foreign key from
@@ -88,13 +88,13 @@ public sealed class SqlServerDatabaseStorageTests : IAsyncLifetime
             INSERT INTO dbo.Tenants (Name) VALUES (N'Acme'), (N'Globex');
             CREATE TABLE dbo.Consignments (Id uniqueidentifier NOT NULL PRIMARY KEY, Reference nvarchar(max) NOT NULL,
                 TenantId int NULL, CreatedAt datetime2 NOT NULL, UpdatedAt datetime2 NOT NULL);
-            """ + Ddl("sqlserver-int") + """
+            """ + Ddl() + """
 
             ALTER TABLE dbo.StoredFile ADD CONSTRAINT FK_StoredFile_Tenants FOREIGN KEY (TenantId) REFERENCES dbo.Tenants (Id);
             """);
         await SqlServer.RecreateDatabaseAsync(GuidDatabase,
             $"CREATE SCHEMA {GuidFilesContext.Schema};",
-            Ddl("sqlserver-guid").Replace("dbo.", GuidFilesContext.Schema + ".", StringComparison.Ordinal));
+            Ddl().Replace("dbo.", GuidFilesContext.Schema + ".", StringComparison.Ordinal).Replace("TenantId int", "TenantId uniqueidentifier", StringComparison.Ordinal));
     }
 
     public async ValueTask DisposeAsync()
@@ -175,8 +175,8 @@ public sealed class SqlServerDatabaseStorageTests : IAsyncLifetime
         }
     }
 
-    // The SQL a docs block holds, marked <!-- ddl:{name} --> above its fence.
-    private static string Ddl(string name)
+    // The SQL the page on where files are kept shows, in the comment of StorageOptions.
+    private static string Ddl()
     {
         var root = new DirectoryInfo(AppContext.BaseDirectory);
         while (root is not null && !File.Exists(Path.Combine(root.FullName, "Rask.slnx")))
@@ -185,10 +185,10 @@ public sealed class SqlServerDatabaseStorageTests : IAsyncLifetime
         }
 
         Assert.NotNull(root);
-        var docs = File.ReadAllText(Path.Combine(root.FullName, "docs", "file-storage.md"));
-        var match = Regex.Match(docs, $@"<!-- ddl:{Regex.Escape(name)} -->\s*```sql\n(?<sql>.*?)```", RegexOptions.Singleline);
-        Assert.True(match.Success, $"docs/file-storage.md has no ddl:{name} block.");
-        return match.Groups["sql"].Value;
+        var source = File.ReadAllText(Path.Combine(root.FullName, "src", "Rask.Storage", "StorageOptions.cs"));
+        var match = Regex.Match(source, @"<code lang=""sql"">\s*\n(?<sql>.*?)^///\s*</code>", RegexOptions.Singleline | RegexOptions.Multiline);
+        Assert.True(match.Success, "The comment of StorageOptions shows no SQL.");
+        return Regex.Replace(match.Groups["sql"].Value, "^/// ?", "", RegexOptions.Multiline);
     }
 
     private static async Task<object?> ScalarAsync(string database, string sql, Guid id)

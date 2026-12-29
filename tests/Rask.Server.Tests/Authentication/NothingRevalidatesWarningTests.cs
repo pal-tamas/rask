@@ -21,7 +21,7 @@ public sealed class NothingRevalidatesWarningTests
         var warning = Assert.Single(said);
         Assert.Equal(LogLevel.Warning, warning.Level);
         Assert.Equal("Rask.Live", warning.Category);
-        Assert.Contains("docs/authentication.md#what-ties-a-live-page-to-its-user", warning.Message, StringComparison.Ordinal);
+        Assert.Contains("https://rask.sh/docs/guides/live-user/", warning.Message, StringComparison.Ordinal);
     }
 
     [Fact]

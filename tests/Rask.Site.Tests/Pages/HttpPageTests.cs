@@ -24,7 +24,7 @@ public sealed partial class HttpPageTests : ComponentTest
         var (http, fakeHttp) = FakeHttp.WithJson(body);
 
         // Drive HttpFetchDemo directly through LiveHost — its standalone /http page was folded into
-        // docs/http-and-files.md. Re-rendering the SAME host preserves the demo instance so the
+        // https://rask.sh/docs/guides/http-and-files/. Re-rendering the SAME host preserves the demo instance so the
         // awaited fetch's continuation result is observed.
         var page = Rendered.Render(() => HttpFetchDemo, Services(http, TimeProvider.System));
         await WaitFor.True(

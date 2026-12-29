@@ -152,8 +152,8 @@
     <RaskTestReads Include="..\Rask.Testing.Database.Tests\Hero\**" />
     <RaskTestReads Include="..\..\README.md" />
     <RaskTestReads Include="..\..\NUGET.md" />
-    <RaskTestReads Include="..\..\src\*\NUGET.md" />
-    <RaskTestReads Include="..\..\src\Rask.Ui\Styles\**" />
+    <!-- Every address the packages name (FrameworkAddressTests). -->
+    <RaskTestReads Include="..\..\src\**" />
     <RaskTestReads Include="..\..\tests\Rask.Ui.Tests\Flux\flux.snapshot.json" />
   </ItemGroup>
 

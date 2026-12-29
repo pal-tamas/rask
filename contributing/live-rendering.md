@@ -156,5 +156,5 @@ component).
   item that would reconcile positionally; add a `.Key(…)` to get trusted keyed structural
   ops instead of a full-HTML morph.
 - [Framework map](framework-map.md#the-load-bearing-invariants) — the load-bearing invariants (the authoritative summary).
-- [`../authentication.md`](../docs/authentication.md) — the auth handshake that forces full
+- [`../authentication.md`](https://rask.sh/docs/guides/authentication/) — the auth handshake that forces full
   HTML (the `auth` out-of-band instruction the diff path gates out).

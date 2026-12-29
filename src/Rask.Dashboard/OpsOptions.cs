@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging;
 namespace Rask.Dashboard;
 
 /// <summary>Options for the batteries dashboard.</summary>
+/// <settings section="Rask:Ops" page="dashboard" />
 public sealed class OpsOptions
 {
     /// <summary>

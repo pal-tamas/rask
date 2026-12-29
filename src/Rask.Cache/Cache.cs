@@ -23,6 +23,16 @@ namespace Rask.Caching;
 ///         A list a page shows is better read through a query, which asks again by itself after a save. To keep what a part of a page
 ///         draws, wrap it in <see href="https://rask.sh/docs/guides/cached-fragments/">Cached</see>.
 ///     </para>
+///     <para><b>A trimmed app</b></para>
+///     <para>
+///         Values are kept as JSON. An app that is trimmed or compiled ahead of time names its serializer context once, in
+///         <c>o.Json = AppJson.Default</c>, and lists each kept type on it with <c>[JsonSerializable(typeof(…))]</c>.
+///     </para>
+///     <para><b>Redis, when you run it already</b></para>
+///     <para>
+///         In a host assembled by hand, register the store and then <c>AddRaskCache()</c> with no context: <c>Cache.Remember</c> and the
+///         rest stay as they are, and the database gets no table for it. How long an entry without a lifetime is kept is then the store's to say.
+///     </para>
 ///     <para><b>The common mistake</b></para>
 ///     <para>
 ///         Taking it for a lock. Two readers who miss at the same moment may both ask, so what <c>Remember</c> runs must do no harm when
@@ -44,7 +54,7 @@ namespace Rask.Caching;
 /// }
 ///     ]]></code>
 /// </example>
-/// <page address="cache" title="Cache" group="Backend services" order="3" search="Cache in .NET kept in the app's own database" />
+/// <page address="cache" title="Cache" group="Backend services" order="5" members="Cache" search="Cache in .NET kept in the app's own database" />
 public static class Cache
 {
     /// <summary>The value under <paramref name="key" />, or what <paramref name="load" /> returns, which is stored.</summary>

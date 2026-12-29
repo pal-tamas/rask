@@ -39,4 +39,4 @@ Reading is bounded against zip bombs (a cap on each unpacked part and on the cel
 Several sheets: `Xlsx.Write(new Xlsx.Sheet("Paid", headings, paid), new Xlsx.Sheet("Open", headings, open))`.
 A sheet name Excel would reject (over 31 characters, `[ ] : * ? / \`) throws before anything is written.
 
-Full guide: [rask.sh/docs/xlsx](https://rask.sh/docs/xlsx/). Part of [Rask](https://rask.sh).
+Full guide: [rask.sh/docs/guides/xlsx/](https://rask.sh/docs/guides/xlsx/). Part of [Rask](https://rask.sh).

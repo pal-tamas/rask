@@ -204,7 +204,7 @@ If the server is replaced while someone is filling a form in, the page may have 
 fields they had edited are put back. It is a three-way merge, so a field is only re-applied when the
 replacement server rendered the same value the old one had: if its state changed in the meantime, the
 server wins and the stale edit is dropped. Whatever *is* restored is pushed back over the socket, so the
-model matches what the page shows. [Shutdown and redeploy](configuration.md#shutdown-and-redeploy) has the
+model matches what the page shows. [Shutdown and redeploy](surviving-a-deploy.md) has the
 full rules.
 
 Two things to know when building a form:

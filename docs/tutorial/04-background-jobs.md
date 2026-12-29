@@ -137,7 +137,7 @@ app.Run<App>();
 
 The job row also records who queued it, and the worker runs the handler as that user — so `User.Current` reads the
 same in the handler as it did on the page, though nobody is signed in on the worker's thread
-([more](../jobs.md#the-user-and-tenant-a-job-runs-for)).
+([more](../jobs.md#for-whom-it-runs)).
 
 > **Someone has to press it.** Here a person queues the receipt. [Chapter 7](07-outbox-events.md) has the order
 > queue it itself, in the same transaction that places it, so a receipt can never be forgotten.

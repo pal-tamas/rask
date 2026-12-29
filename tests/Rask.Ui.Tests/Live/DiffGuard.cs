@@ -22,7 +22,7 @@ namespace Rask.UiTests.Live;
 ///     position when they land, so it is not what a kit component should cost either. So no kit component may
 ///     change shape in a way the differ cannot follow node by node: one child that comes or goes among
 ///     siblings that still match is followed as it is, and a child that changes element, or several that come
-///     and go apart from each other, are keyed (see <c>docs/building-components.md</c>). <see cref="KnownMorphs" />
+///     and go apart from each other, are keyed (see <c>https://rask.sh/docs/guides/building-components/</c>). <see cref="KnownMorphs" />
 ///     names what is not fixed yet, and the test it names holds each to the parent and the bytes it has today.
 /// </remarks>
 [AttributeUsage(AttributeTargets.Assembly)]

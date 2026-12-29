@@ -26,7 +26,7 @@ original exception attached:
 
 | Category | Emitted for |
 | --- | --- |
-| `Rask.Errors` | Every exception an `ErrorBoundary` took — a render, a handler, a lifecycle hook — once, at Error, with the exception and the reference the visitor's [error page](lifecycle.md#what-a-visitor-sees-when-something-throws) shows |
+| `Rask.Errors` | Every exception an `ErrorBoundary` took — a render, a handler, a lifecycle hook — once, at Error, with the exception and the reference the visitor's [error page](errors.md) shows |
 | `Rask.Lifecycle` | Faulting lifecycle hooks / disposes with no ancestor `ErrorBoundary` |
 | `Rask.Diff` | Duplicate sibling `Key` (keyed reconciliation silently disabled) |
 | `Rask.Live` | Handler / navigate / JS-invoke faults, malformed frames, a session asked for renders without end (which components asked), and — at `Debug` — [the session lifecycle](#the-session-lifecycle) |
@@ -122,8 +122,8 @@ All metrics publish on the meter named **`Rask.Server`** (`RaskTelemetry.MeterNa
 | `rask.handlers.stale` | Counter | | Events that ran nothing because the page had changed under them: the handler they were sent to was gone, its item was replaced, or it could not be shown to be the same one (the person is told *This changed meanwhile.*). A few are normal (a double click on a row being removed); a steady stream is clicks being dropped — see [An event that outlived its render](js-interop-runtime.md#an-event-that-outlived-its-render). |
 | `rask.handler.duration` | Histogram (ms) | | Wall-clock duration of an event-handler dispatch. |
 | `rask.ws.frames.rejected` | Counter | `reason` = `size` \| `rate` \| `backlog` \| `idle` \| `hello` | Inbound frames refused by a safety limit. |
-| `rask.sessions.resumed` | Counter | | Pages rebuilt on a host that had never heard of the session, from the client's [resume record](configuration.md#surviving-a-restart-or-a-redeploy). |
-| `rask.sessions.hibernated` | Counter | `trigger` = `hidden` \| `pressure` | Sessions of a hidden tab let go into the tab's resume record ([hibernation](configuration.md#hibernating-hidden-tabs)): hidden five minutes, or sooner because the host was short of memory or `MaxSessions` slots. |
+| `rask.sessions.resumed` | Counter | | Pages rebuilt on a host that had never heard of the session, from the client's [resume record](surviving-a-deploy.md). |
+| `rask.sessions.hibernated` | Counter | `trigger` = `hidden` \| `pressure` | Sessions of a hidden tab let go into the tab's resume record ([hibernation](surviving-a-deploy.md#a-tab-nobody-looks-at)): hidden five minutes, or sooner because the host was short of memory or `MaxSessions` slots. |
 | `rask.sessions.hibernation_deferred` | Counter | `reason` = `shown` \| `input` \| `media` \| `interop` \| `busy` \| `server` | Offers to hibernate put off: by the tab (what it held), or by the server (`server`: a handler or a call under way). Asked again a minute later. |
 | `rask.sessions.resume_rejected` | Counter | `reason` = `malformed` \| `unprotect` \| `principal` \| `toolarge` \| `atcapacity` | Resume records refused. |
 | `rask.shutdown.sessions.abandoned` | Counter | | Sessions still connected when the shutdown drain budget ran out; their sockets were aborted. |
@@ -147,7 +147,7 @@ silently-idle connection, not an attack. `reason=hello` is a socket that sent a 
 from laptops that slept. **A spike on `reason=unprotect` immediately after a deploy means your
 data-protection key ring is not surviving the deploy**, so every user is getting a reload instead of their
 page back (and, if you use cookie auth, being signed out). See
-[surviving a restart](configuration.md#surviving-a-restart-or-a-redeploy).
+[surviving a restart](surviving-a-deploy.md).
 
 ## Pillar metrics
 
@@ -171,7 +171,7 @@ for all three — only the noun changes.
 after its `ShutdownGracePeriod` — which re-runs from the top on the next boot, so any non-idempotent handler
 is repeating its side effects. For `rask.mail.interrupted` it is sharper than that: because a cancelled SMTP
 conversation can be accepted by the server before the row is marked, it is the direct answer to *"did that
-deploy duplicate any mail?"* See [Shutdown and redeploy](configuration.md#shutdown-and-redeploy).
+deploy duplicate any mail?"* See [Shutdown and redeploy](surviving-a-deploy.md).
 
 **`rask.*.deadletters` is the alert.** Delivery is at-least-once with backoff, so a pillar retrying itself
 to death still shows a healthy `processed` rate — the dead-letter gauge is the one that says work has been
@@ -221,7 +221,7 @@ above (or any `ActivityListener`).
 RaskApp.Create(args).Run<App>();   // "Rask": { "Live": { "MaxSessions": 1000 } } in appsettings.json
 ```
 
-A host [assembled by hand](configuration.md#assembling-the-host-by-hand) registers them on its own
+A host [assembled by hand](beside-an-app.md) registers them on its own
 health-checks pipeline: `builder.Services.AddHealthChecks().AddRaskLiveSessions()` and
 `app.MapHealthChecks("/health")`.
 

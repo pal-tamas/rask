@@ -5,6 +5,7 @@ namespace Rask.Backups;
 /// <c>rask db backup|backups|restore|verify-backup</c> and <c>rask deploy</c>'s pre-deploy backup and migration rehearsal
 /// work with. Inert until <see cref="Destination"/> is set.
 /// </summary>
+/// <settings section="Rask:Backups" page="database-backups" />
 internal sealed class DatabaseBackupOptions
 {
     internal const string Section = "Rask:Backups";

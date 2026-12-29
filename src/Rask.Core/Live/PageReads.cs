@@ -91,7 +91,7 @@ internal sealed class PageReads : IPageVersions
             RaskDiagnostics.Report(
                 RaskLogLevel.Information, "Rask.Data",
                 string.Create(CultureInfo.InvariantCulture,
-                    $"Rask: a handler on {_component.GetType().Name} wrote {aggregate.Name} {key} unchecked — the page never showed that id with a version, so there is none to check it against. Show it (a query's rows, a projection carrying its Version, or Find in a hook) for the write to be checked — see https://rask.sh/docs/guides/data#the-page-checks-what-it-showed"));
+                    $"Rask: a handler on {_component.GetType().Name} wrote {aggregate.Name} {key} unchecked — the page never showed that id with a version, so there is none to check it against. Show it (a query's rows, a projection carrying its Version, or Find in a hook) for the write to be checked — see {DocsSite.Guides}transactions/#two-people-at-one-record"));
         }
     }
 

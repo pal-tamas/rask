@@ -244,7 +244,7 @@ public sealed partial class ListArrivalNewPage(ListArrivalStore store) : Compone
     }
 }
 
-/// <summary>The edit page docs/routing.md teaches: the record read in <c>OnUpdated</c>, "no such" until it is there.</summary>
+/// <summary>The edit page https://rask.sh/docs/guides/routing/ teaches: the record read in <c>OnUpdated</c>, "no such" until it is there.</summary>
 [Route("destinations/{Id}")]
 [ParentRoute(typeof(ListArrivalLayout))]
 public sealed partial class ListArrivalEditPage(ListArrivalStore store) : Component

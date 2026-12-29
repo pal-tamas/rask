@@ -31,7 +31,7 @@
     NOT Rask.Core.Routing, although [Route] lives there: in an existing app its RouteAttribute meets
     Microsoft.AspNetCore.Mvc's on every controller (CS0104) and its QueryString meets Microsoft.AspNetCore.Http's,
     so importing it for the whole project breaks the code that was already there. The page files import it
-    themselves — docs/spa.md shows the line.
+    themselves — https://rask.sh/docs/guides/spa/ shows the line.
   -->
   <ItemGroup>
     <Using Include="Rask.Server"/>

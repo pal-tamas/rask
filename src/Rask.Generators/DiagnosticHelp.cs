@@ -2,7 +2,6 @@ namespace Rask.Generators;
 
 // Builds the help-link URI an IDE opens when you click a Rask diagnostic id (RASKxxx). Points at
 // the per-diagnostic anchor in the docs, so every error/warning links straight to its cause + fix.
-// Single source of truth for the docs base URL across all generators/analyzers.
 internal static class DiagnosticHelp
 {
     // The single category every RASKxxx descriptor reports under.
@@ -15,8 +14,6 @@ internal static class DiagnosticHelp
     // it (#609). One family, one category.
     public const string Category = "Rask";
 
-    private const string DocBase = "https://github.com/pal-tamas/rask/blob/main/docs/diagnostics.md";
-
-    // GitHub lowercases heading anchors, and the docs use "## RASKxxx" headings → "#raskxxx".
-    public static string Link(string id) => $"{DocBase}#{id.ToLowerInvariant()}";
+    // A page's sections are lowercase: "## RASKxxx" is "#raskxxx".
+    public static string Link(string id) => $"{DocsSite.Guides}diagnostics/#{id.ToLowerInvariant()}";
 }

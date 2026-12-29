@@ -30,6 +30,22 @@ namespace Rask.Jobs;
 ///         Enqueued inside <c>Db.Transaction</c>, a job is saved with the rest: it runs when the transaction commits, and never if it
 ///         does not.
 ///     </para>
+///     <para>
+///         Everything a job somebody waits for can do is on <see cref="Jobs">its own page</see>, and what runs by the clock is a
+///         <see cref="RecurringJob">schedule</see>.
+///     </para>
+///     <para><b>For whom it runs</b></para>
+///     <para>
+///         The handler sees <c>User.Current</c> and the tenant of whoever enqueued the job, with the roles they had then and still have. A
+///         job nobody enqueued, a schedule or one written at the start, runs for nobody.
+///     </para>
+///     <para><b>While the app is replaced</b></para>
+///     <para>
+///         On a deploy no new job is begun, and a running one may finish: <c>rask deploy</c> waits for the old version, 30 minutes unless
+///         its <c>stopTimeout</c> says otherwise. What is cut off then runs again from its beginning. Work that must never be cut is
+///         enqueued <c>.Uninterruptible()</c>, and the deploy does not begin while it runs. A short call that must finish, from a button
+///         or an endpoint, is a method marked <c>[Uninterruptible]</c>.
+///     </para>
 ///     <para><b>The common mistake</b></para>
 ///     <para>
 ///         Counting on one run. A job runs at least once, and again after a crash in the middle. Let its handler look at what is

@@ -4,36 +4,53 @@ using System.Text.Json.Serialization.Metadata;
 namespace Rask.Core.Live;
 
 /// <summary>
-///     A small, explicitly-declared bag of state that outlives the live session holding it.
+///     What an open page keeps when its server is replaced. The browser connects to the new one, and the page is built again at its
+///     address with what it put here; the reader stays where they were.
 /// </summary>
 /// <remarks>
 ///     <para>
-///         A live session is a component tree, a DI scope and a set of cancellation tokens — none of which
-///         can be serialized. So a session cannot be moved or saved: when the process that owns it goes
-///         away (a restart, a redeploy, a reconnect routed to another node), the tree goes with it.
+///         The address alone brings the page back, so what stands in the query needs nothing. Put here what does not: a step, a
+///         selection, a filter. Name ids and choices, not data, which the page reads again; there is room for 16 KB. What was typed into
+///         a field with a <c>Name</c> comes back too, unless the new page shows another value there.
 ///     </para>
 ///     <para>
-///         What <em>can</em> travel is a record of what the page would need to be built again. That is what
-///         this is: the values you name here are carried across, and the page is <b>rebuilt</b> around
-///         them rather than resumed. Anything you don't name is gone — in-flight async work, undeclared
-///         fields, open interop handles. Declare the state a user would be annoyed to lose (a filter, a
-///         wizard step, an unsaved draft), and let everything else come back from the database.
+///         The record travels in the browser, sealed with the app's keys and for this user alone, for an hour. The keys must outlive the
+///         server: <c>rask deploy</c> keeps them on its volume, elsewhere name a place in <c>Rask:DataProtection:KeyPath</c>.
 ///     </para>
+///     <para><b>A tab nobody looks at</b></para>
 ///     <para>
-///         Inject it through the constructor, not a settable property — a non-nullable settable property
-///         becomes a required chain step (RASK001).
+///         After five minutes out of sight a tab lets go of its page on the server, and gets it back in the same way when it is shown. One
+///         with something typed, something playing or something running keeps it.
 ///     </para>
+///     <para><b>The common mistake</b></para>
 ///     <para>
-///         Keep it small. The bag is capped (16 KB by default across all keys); a session that exceeds
-///         the cap keeps working but declares itself unresumable, so it falls back to the reload it would
-///         have had anyway. This is a place for identifiers and selections, not for cached rows.
-///     </para>
-///     <para>
-///         The reflection-based overloads are the ergonomic default; the <see cref="JsonTypeInfo{T}" />
-///         overloads are trim-/AOT-safe (supply a source-generated <c>JsonSerializerContext</c>) — the same
-///         pairing <c>ICache</c> uses.
+///         Testing a deploy on a page that shows only what it read. Put a half-done form through it: what is in no field, no address and
+///         not here is gone.
 ///     </para>
 /// </remarks>
+/// <example>
+///     <code><![CDATA[
+/// public sealed partial class Wizard(IPersistentState state) : Component
+/// {
+///     private int _step;
+///
+///     protected override Task OnMount()
+///     {
+///         state.TryGet("step", out _step);
+///         return Task.CompletedTask;
+///     }
+///
+///     protected override Component? Render() => [H1[$"Step {_step + 1}"], Button.OnClick(Next)["Next"]];
+///
+///     private void Next()
+///     {
+///         _step++;
+///         state.Persist("step", _step);
+///     }
+/// }
+///     ]]></code>
+/// </example>
+/// <page address="surviving-a-deploy" title="What survives a deploy" group="Deploy &amp; operate" order="6" steps="none" members="IPersistentState" description="A deploy replaces the server while pages are open: the browser connects to the new one and the page is built again, with the state it was told to keep." search="Keep open pages and their state across a deploy" />
 public interface IPersistentState
 {
     /// <summary>Records <paramref name="value" /> under <paramref name="key" />, replacing any previous value.</summary>

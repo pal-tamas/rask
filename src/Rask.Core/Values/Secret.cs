@@ -3,30 +3,54 @@ using System.Diagnostics;
 namespace Rask.Values;
 
 /// <summary>
-///     The base of a value object the app stores and uses but never shows — an API key, a token a partner issued:
-///     <c>public sealed partial record CarrierApiKey(string Value) : Secret;</c>
+///     A secret the app keeps on a row, such as a partner's API key: stored encrypted, never shown, and read only where it is sent. The
+///     app's own passwords come from the environment.
 /// </summary>
 /// <remarks>
 ///     <para>
-///         <b>Stored encrypted.</b> An aggregate holds one as it holds any value —
-///         <c>public CarrierApiKey? ApiKey { get; private set; }</c> — and Rask.Data writes its ciphertext, through the
-///         host's ASP.NET Core Data Protection key ring, to the column and to a JSON column that holds one inside a value
-///         object. A dump, a backup or a log of the SQL parameters shows nothing usable. Keep the key ring as long as the
-///         data: a ciphertext is only readable with the keys that wrote it.
+///         <c>ToString()</c>, the debugger, JSON and a log line say <c>••••</c>; a read face leaves it out. A form over a method that
+///         takes one shows an empty password field, and leaving it empty keeps the stored value. The keys that encrypt it are the host's:
+///         keep them as long as the data.
 ///     </para>
+///     <para><b>The app's own passwords</b></para>
 ///     <para>
-///         <b>Read where it is used.</b> <see cref="Reveal" /> hands the plain value to the one place that sends it — the
-///         request to the partner: <c>var key = ApiKey?.Reveal();</c>.
+///         A mail login or a database password is a setting that is in no file of the repository. On your machine it is a user secret; on
+///         the server it is given to the deploy:
 ///     </para>
+///     <code lang="bash">
+/// rask deploy --env "Rask:Mail:Smtp:Password=…"
+/// rask deploy --env-file .env.production
+///     </code>
 ///     <para>
-///         <b>Never shown.</b> <see cref="ToString" />, the debugger and System.Text.Json say <c>"••••"</c>, so a log line,
-///         an exception's text, a problem details body, an API response or an interpolation does not leak it, and JSON is
-///         never read into one — a job's stored command or a cache entry cannot carry it; the read face leaves it out, and a result or
-///         an event that carries one is RASK176. A form over an operation that takes one draws an empty password input:
-///         left empty it keeps the stored value, a value typed in replaces it, and the × of a nullable member clears it on
-///         save.
+///         Keep <c>.env.production</c> out of git; it never leaves your machine. The names of what was set, never the values, go into
+///         <c>.rask/deploy.json</c>, and a deploy that lacks one of them is refused, on CI too: hand the value over in its deploy step.
+///     </para>
+///     <para><b>The common mistake</b></para>
+///     <para>
+///         Thinking the environment a vault. Whoever may use Docker on the server can read it. A value that must be changed is changed at
+///         whoever gave it out, then deployed again.
 ///     </para>
 /// </remarks>
+/// <example>
+///     <code><![CDATA[
+/// public sealed partial record CarrierKey(string Value) : Secret;
+///
+/// public sealed partial class Carrier : Aggregate<CarrierId>
+/// {
+///     public CarrierKey? Key { get; private set; }
+///
+///     public void SetKey(CarrierKey key) => Key = key;
+///
+///     public HttpRequestMessage Ask(string address)
+///     {
+///         var request = new HttpRequestMessage(HttpMethod.Get, address);
+///         request.Headers.Add("X-Api-Key", Key?.Reveal());
+///         return request;
+///     }
+/// }
+///     ]]></code>
+/// </example>
+/// <page address="secrets" title="Secrets" group="Deploy &amp; operate" order="5" steps="none" search="Secrets in a deployed ASP.NET Core app and database" />
 [DebuggerDisplay("••••")]
 [DebuggerTypeProxy(typeof(SecretView))]
 public abstract record Secret

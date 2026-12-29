@@ -61,7 +61,7 @@ An assistant writes every Rask app in one style ([domain modelling](domain.md)),
 - **A stored secret is a value object too**: `record PartnerKey(string Value) : Secret` (encrypted, `Reveal()` where it
   is sent), `record UserPassword(string Value) : Password(…)` (hashed, `Matches(typed)`), a lookup token a Rask.Auth
   `SecretToken`. A `Secret` is never compared in a query ([RASK168](diagnostics.md#rask168)) and never read from JSON;
-  a plain-text column becomes one with a data step, `Secrets.Encrypt((Partner p) => p.ApiKey)` ([secrets](secrets.md#secrets-the-app-stores)).
+  a plain-text column becomes one with a data step, `Secrets.Encrypt((Partner p) => p.ApiKey)` ([secrets](secrets.md)).
 - **A refusal is a type**: a sealed class deriving `Conflict` (or `NotFound`, `Forbidden`) with its `Sentence`,
   thrown by the step and asserted by type in a test; a value under a field is a rule (`Saving()`, a value object).
   One that says nothing but its sentence is one line, no class: `Conflict.When(cond, Texts.Closed);`, or
@@ -159,7 +159,7 @@ never a hand-written "chosen partner" cookie or `GET /partner/{id}` endpoint. Th
 session, so `Tenant.Current` answers it on every later request, reconnect and live event, and sign-out drops it
 ([acting in a tenant](multi-tenancy.md#working-in-another-tenant)). To sign everybody out at a time of day it sets
 `"Rask": { "Auth": { "ExpireDailyAt": "00:00" } }` (wall clock of `Clock.Zone`) — never a midnight job that deletes
-session rows ([everybody signed out at a time of day](authentication.md#configuration)). An app with its own sign-in maps
+session rows ([everybody signed out at a time of day](authentication.md#settings)). An app with its own sign-in maps
 `app.MapRaskTenantChoice(find, o => o.Cookie(user => user.FindFirst("sid")?.Value))` and Rask keeps the choice in its
 own cookie (open tabs of the sign-in follow; `Current.MayChooseTenant` gates the picker), or
 `app.MapRaskTenantChoice(find, onChosen)` to write it into its own cookie or token; the
@@ -199,7 +199,7 @@ hidden, and a request that is not a page answers an RFC 9457 problem by default,
 message. What is not there needs no code either: `await Order.Find(id)` / `First()` throw `NotFound`, which a
 page answers with the app's not-found page and a 404, an endpoint with a 404 problem, a handler with nothing (the row is gone);
 `FindOrDefault(id)` / `FirstOrDefault()` for "maybe". Never write `?? throw new …NotFound…`. See
-[a refusal is shown](lifecycle.md#a-refusal-is-shown-conflict). A test asserts a refusal by its type
+[a refusal is shown](refusals.md). A test asserts a refusal by its type
 (`Assert.ThrowsAsync<NotPaidYet>(…)`, [refusing an operation](refusals.md));
 a value refused under one field of a form is a rule (`Problem.At(() => Parts[i].Quantity, "…")`), asserted with
 `Test.Refuses(…).At("Parts[2].Quantity")`. Success says nothing — no "Saved" toast unless the page writes one.

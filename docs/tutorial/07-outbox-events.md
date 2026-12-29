@@ -215,7 +215,7 @@ side as an idempotency key.
 > **Outbox or job?** Both end in a background worker. The outbox delivers what is *derived from* a transaction (the
 > order committed, so take its stock), and [jobs](04-background-jobs.md) run what you *schedule* or what is long (send
 > this receipt, rebuild that report). A handler that runs long becomes a job with one attribute:
-> `[Job(Lane = "stock")]` ([an event handler as a job](../jobs.md#an-event-handler-as-a-job)).
+> `[Job(Lane = "stock")]` ([an event handler as a job](../outbox.md)).
 
 ## 5. Prove it
 

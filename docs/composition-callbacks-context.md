@@ -83,7 +83,7 @@ child's code is back under its own lifetime. Only the cancellation changes hands
 and a configured `HandlerTimeout` are still the event's, so under a timeout the callback is cancelled by
 its owner leaving *or* the timeout passing, whichever is first. The same rule as for re-rendering applies:
 a lambda over plain locals, a static method, or a `new Callback(…)` built by hand has no owner and runs
-for whoever invokes it. See [cancellation](lifecycle.md#cancellation-tied-to-component-lifetime).
+for whoever invokes it. See [cancellation](lifecycle.md#how-long-it-lives).
 
 **Why a `Callback` and not a plain delegate.** The chain's receiver is the component itself, so
 `.OnClick(Save)` is looked up on the component. A delegate-typed property there would be *invocable*: C#

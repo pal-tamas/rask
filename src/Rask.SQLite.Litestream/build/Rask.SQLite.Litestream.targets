@@ -128,7 +128,7 @@
                            CacheDirectory="$(RaskLitestreamCacheRoot)"
                            Required="$(_RaskLsRequired)"
                            RetryWaits="$(_RaskFetchRetryWaits)"
-                           Remedy="Or set RaskLitestreamDownload=false and run litestream from the container image (docs/sqlite.md).">
+                           Remedy="Or set RaskLitestreamDownload=false and run litestream from the container image (https://rask.sh/docs/guides/sqlite/#in-a-docker-container).">
       <Output TaskParameter="Fetched" PropertyName="_RaskLsFetched" />
     </RaskFetchVerifiedFile>
 

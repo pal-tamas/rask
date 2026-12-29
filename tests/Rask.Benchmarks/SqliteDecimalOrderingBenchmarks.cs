@@ -11,7 +11,7 @@ namespace Rask.Benchmarks;
 // alternative is to model the amount as an integer count of minor units in an INTEGER column, which
 // sorts with SQLite's own native comparison.
 //
-// docs/data.md tells people to reach for integer minor units on a large, frequently sorted table.
+// https://rask.sh/docs/guides/data/ tells people to reach for integer minor units on a large, frequently sorted table.
 // These arms are what that advice is measured against, so it can be stated as a number rather than a
 // hunch:
 //

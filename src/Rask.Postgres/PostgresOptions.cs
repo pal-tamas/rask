@@ -10,6 +10,7 @@ namespace Rask.Postgres;
 /// failure modes do — SQLite's are about a single writer contending for one file, PostgreSQL's are about a
 /// query or an idle transaction pinning a server-side connection.
 /// </remarks>
+/// <settings section="Rask:Postgres" page="migrations" />
 public sealed class PostgresOptions
 {
     /// <summary>

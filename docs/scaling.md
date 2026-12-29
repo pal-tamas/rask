@@ -23,9 +23,9 @@ dotnet run -c Release --project tests/Rask.Benchmarks -- session-footprint
 | 1,000-row grid | 4.2 MB | ~250 |
 
 **Page size, not user count, is what moves this** — a ~180× swing across the sweep. Sessions are cheap
-until the page isn't. See [sizing `MaxSessions`](configuration.md#sizing-maxsessions-for-a-memory-budget)
+until the page isn't. See [sizing `MaxSessions`](scaling.md)
 for turning that into a cap, and note the two exclusions: Kestrel's ~32 KB per connection, and your own
-scoped services. Those are [one per event](lifecycle.md#each-event-gets-its-own-scoped-services) and gone once it has rendered, so only what a component takes in its constructor is held for the session's life — one `DbContext` held that way can dwarf everything in the table.
+scoped services. Those are [one per event](lifecycle.md#services-in-an-event) and gone once it has rendered, so only what a component takes in its constructor is held for the session's life — one `DbContext` held that way can dwarf everything in the table.
 
 **Every page load takes a session, connected or not.** [Every page is live](render-modes.md), so a `GET`
 creates a session before anything connects to it, and one that never connects is released after
@@ -64,9 +64,9 @@ your user count.** Splitting a 200-row grid into pages of 20 buys more than a bi
 | Event | What the user sees |
 | --- | --- |
 | Brief network blip | Nothing. The socket reconnects against the intact session within `SessionGracePeriod` (30 s). |
-| A starved browser connects after `UnconnectedSessionGracePeriod` (10 s) | Nothing. The page's own [first-page record](configuration.md#surviving-a-restart-or-a-redeploy) rebuilds it where it stands instead of reloading it. |
-| Tab hidden for five minutes | Nothing until it is shown: its session [hibernated](configuration.md#hibernating-hidden-tabs) into the tab's record, freeing the server's memory, and the page is rebuilt when the tab is looked at again. |
-| Tab backgrounded past the grace period | The session is gone, but the page is [rebuilt from the client's resume record](configuration.md#surviving-a-restart-or-a-redeploy) — same route, whatever state the app declared. |
+| A starved browser connects after `UnconnectedSessionGracePeriod` (10 s) | Nothing. The page's own [first-page record](surviving-a-deploy.md) rebuilds it where it stands instead of reloading it. |
+| Tab hidden for five minutes | Nothing until it is shown: its session [hibernated](surviving-a-deploy.md#a-tab-nobody-looks-at) into the tab's record, freeing the server's memory, and the page is rebuilt when the tab is looked at again. |
+| Tab backgrounded past the grace period | The session is gone, but the page is [rebuilt from the client's resume record](surviving-a-deploy.md) — same route, whatever state the app declared. |
 | Deploy or restart | The departing host [hands clients over](deployment.md#the-shutdown-ladder): they reconnect immediately and rebuild, rather than sitting out a backoff and reloading. |
 | Host at capacity | New sessions get `503` + `Retry-After`; `/health` reports Degraded at 80% of `MaxSessions` so an orchestrator sheds first. |
 | Host killed outright | Whatever was in flight is lost. Sessions rebuild on the next reconnect if their record is still valid. |

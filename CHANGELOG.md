@@ -27,8 +27,10 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 - **BREAKING** `X.New(…)` is gone: `X.Create(rows)` makes and saves many in one call.
 - A save made elsewhere draws an open page once, when the new rows are there, not once before them too. A page that shows `IsFetching` is still drawn as the read begins.
 - The page of a record that is not there answers 404.
+- **BREAKING** The `type` of a refused body is `https://rask.sh/docs/guides/validation/#a-rejected-request`: a client that compares it takes the new address. Messages and help links open rask.sh.
 
 ### Fixed
+- `Rask:Cache:DefaultLifetime` in `appsettings.json` is read.
 - A bare `Ui.Error` and a `Ui.Label` in a `Ui.Field` belong to its `Ui.Pillbox`, as they do to a select.
 - `User.DryRunDelete(id)` of an account deleted meanwhile says what every aggregate's does.
 - `Form.Model(request)[a, b]` over an entry the reader may not run is drawn with its controls disabled, as `[r => [a, b]]` is.

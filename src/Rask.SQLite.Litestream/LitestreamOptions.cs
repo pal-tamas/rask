@@ -4,6 +4,7 @@ namespace Rask.SQLite.Litestream;
 /// Configures the managed <a href="https://litestream.io">Litestream</a> supervisor: which database to
 /// back up, where its replica lives, and how the local <c>litestream</c> binary is invoked.
 /// </summary>
+/// <settings section="Rask:Litestream" page="sqlite" />
 public sealed class LitestreamOptions
 {
     /// <summary>

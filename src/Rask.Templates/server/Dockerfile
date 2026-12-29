@@ -34,7 +34,7 @@ WORKDIR /app
 COPY --from=build /chrome-shell /opt/rask/chrome
 
 # rask:if data
-# The replicator binary Program.cs drives when Rask__Litestream__ReplicaUrl is set (see docs/sqlite.md).
+# The replicator binary Program.cs drives when Rask__Litestream__ReplicaUrl is set (see https://rask.sh/docs/guides/sqlite/).
 COPY --from=litestream/litestream:0.5.21 /usr/local/bin/litestream /usr/local/bin/litestream
 
 

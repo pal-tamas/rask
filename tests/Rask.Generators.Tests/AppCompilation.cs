@@ -56,6 +56,7 @@ internal static class AppCompilation
         global using Rask.Outbox;
         global using Rask.Jobs;
         global using Rask.Storage;
+        global using Rask.Server;
         """;
 
     internal static List<Diagnostic> Errors(IEnumerable<(string Path, string Text)> files, string usings, OutputKind output)

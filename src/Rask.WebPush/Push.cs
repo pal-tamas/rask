@@ -6,10 +6,65 @@ using Rask.Wire;
 namespace Rask.WebPush;
 
 /// <summary>
-/// Web Push with nothing injected: <c>await Push.Send(WebPushMessage.Text("Order shipped", "#1042 is on its way", "/orders/1042"))</c>
-/// reaches every subscribed browser; <c>.To(userId)</c> reaches one person's. Resolved from the work in progress —
-/// a handler, a render, a request, a job — like <c>Mail.Send</c>. Inject <see cref="IPush" /> where you would rather.
+///     A notification to the browsers that asked for one, open or not. Your own server sends it with your own keys: no service to sign up
+///     for and nothing to install.
 /// </summary>
+/// <remarks>
+///     <para>
+///         A browser asks its user for the permission only after a press, so subscribe from a button. Each browser is a row of the
+///         signed-in user, and <c>.To(userId)</c> reaches all of theirs. One that has gone away is forgotten by itself.
+///     </para>
+///     <para><b>Keys</b></para>
+///     <para>
+///         <c>rask new</c> writes a pair for development into <c>appsettings.Development.json</c>, outside the repository. Production has
+///         its own, made once with <c>VapidKeys.Generate()</c> and set in the environment, with an address in <c>Subject</c> where the
+///         push service can reach you. Until then a send reaches nobody and the log says so.
+///     </para>
+///     <para>
+///         A WebAssembly page or a script of yours posts what <c>subscription.toJSON()</c> answers to <c>/_rask/push/subscribe</c>, and
+///         reads the key at <c>/_rask/push/key</c>. A visitor may subscribe too, unless <c>RequireUser</c> is on.
+///     </para>
+///     <para>
+///         In a test, <c>using var push = Push.Fake();</c> keeps what is sent:
+///         <c>push.Sent().To(user).WithTitle("Order shipped").Once()</c>.
+///     </para>
+///     <para><b>The common mistake</b></para>
+///     <para>
+///         A new pair at each start or deploy. Every subscription belongs to the key it was made with, and all of them would be lost.
+///     </para>
+/// </remarks>
+/// <example>
+///     <code><![CDATA[
+/// using System.Buffers.Text;
+/// using Rask.WebPush;
+///
+/// public sealed partial class NotifyMe : Component
+/// {
+///     protected override Component? Render() => Button.OnClick(Subscribe)["Tell me about my orders"];
+///
+///     private async Task Subscribe()
+///     {
+///         await using var worker = await Navigator.ServiceWorker.Ready;
+///         await using var subscription = await worker.PushManager.Subscribe(new()
+///         {
+///             UserVisibleOnly = true,
+///             ApplicationServerKey = Base64Url.DecodeFromChars(Push.PublicKey),
+///         });
+///
+///         await Push.Subscribe(await subscription.ToJSON());
+///     }
+/// }
+///     ]]></code>
+///     <para>From a job or an event:</para>
+///     <code><![CDATA[
+/// using Rask.WebPush;
+///
+/// var customer = Guid.NewGuid();
+/// await Push.Send(WebPushMessage.Text("Your order shipped", "#1042 is on its way", "/orders/1042")).To(customer);
+/// await Push.Send(WebPushMessage.Text("We are open again"));
+///     ]]></code>
+/// </example>
+/// <page address="webpush" title="Push notifications" group="Realtime" order="1" steps="none" members="Push" search="Web Push notifications from .NET, on your own keys" />
 public static class Push
 {
     /// <summary>Sends to every subscriber — or, with <see cref="Pushing.To" />, to one user's browsers. Awaiting it returns how many were delivered.</summary>

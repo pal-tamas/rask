@@ -3,14 +3,58 @@ using Rask.Core.Diagnostics;
 namespace Rask.Core.Components;
 
 /// <summary>
-///     Catches an exception thrown while rendering its children and shows <c>Fallback</c> in their place,
-///     so one broken component degrades a region instead of taking down the page.
+///     Keeps a fault in one part of the page: when something inside throws, <c>Fallback</c> stands in its place and the rest goes on.
+///     Without one the reader gets an error page, and never the exception.
 /// </summary>
 /// <remarks>
-///     Put boundaries where the page has natural seams — around a widget, a panel, a route's content —
-///     rather than one at the root, which turns any failure into a blank screen. The boundary stays in its
-///     failed state until the retry callback handed to <c>Fallback</c> is invoked.
+///     <para>Put one where a page has seams: around a panel, a chart, a list that asks another service.</para>
+///     <list type="table">
+///         <listheader><term>What throws</term><description>The reader sees</description></listheader>
+///         <item><term>a drawing, or a moment like <c>OnMount</c></term><description>the nearest <c>Fallback</c>, or an error page with "Try again"; on the first request the status is 500</description></item>
+///         <item><term>a handler, where no boundary of yours is around it</term><description>a toast, and the page as it was</description></item>
+///         <item><term>an endpoint</term><description>a problem document with 500 and nothing of the exception</description></item>
+///     </list>
+///     <para>
+///         Each names a reference of eight characters, and the log has it beside the exception, under <c>Rask.Errors</c>: ask the reader for
+///         it. In Development the page shows the exception itself. "Try again" begins the part anew, its loading too.
+///     </para>
+///     <para><b>Saying no is no fault</b></para>
+///     <para>
+///         A <see href="https://rask.sh/docs/guides/refusals/">refusal</see> shows its own sentence instead, and a page whose record is
+///         not there shows the not-found page, with 404.
+///     </para>
+///     <para><b>The common mistake</b></para>
+///     <para>
+///         <c>P[ex.Message]</c> in the fallback. An exception's text may hold a query, a path or a password. Say what the reader can do.
+///     </para>
 /// </remarks>
+/// <example>
+///     <code><![CDATA[
+/// public sealed partial class Rates : Component
+/// {
+///     private string _rate = "";
+///
+///     protected override async Task OnMount() => _rate = await Load();
+///
+///     protected override Component? Render() => P[_rate];
+///
+///     private static Task<string> Load() => throw new HttpRequestException("The bank does not answer.");
+/// }
+///
+/// public sealed partial class Start : Component
+/// {
+///     protected override Component? Render() =>
+///     [
+///         H1["Good morning"],
+///         ErrorBoundary.Fallback((_, retry) => Div[
+///             P["Today's rates are not there."],
+///             Button.OnClick(retry)["Try again"]
+///         ])[Rates]
+///     ];
+/// }
+///     ]]></code>
+/// </example>
+/// <page address="errors" title="When something fails" group="Frontend" order="6" steps="none" search="Error boundaries and error pages in C#" />
 public sealed class ErrorBoundary : Component
 {
     /// <summary>

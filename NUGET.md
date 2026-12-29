@@ -141,11 +141,11 @@ the page). It's a craft project built in the open, deep on Roslyn source generat
 
 ## Links
 
-- 📖 **[Documentation](https://github.com/pal-tamas/rask/tree/main/docs)** ·
-  [Getting started](https://github.com/pal-tamas/rask/blob/main/docs/getting-started.md) ·
-  [Configuration](https://github.com/pal-tamas/rask/blob/main/docs/configuration.md) ·
-  [Observability](https://github.com/pal-tamas/rask/blob/main/docs/observability.md) ·
-  [Accessibility](https://github.com/pal-tamas/rask/blob/main/docs/accessibility.md)
+- 📖 **[Documentation](https://rask.sh/docs/)** ·
+  [Getting started](https://rask.sh/docs/guides/getting-started/) ·
+  [Configuration](https://rask.sh/docs/guides/configuration/) ·
+  [Observability](https://rask.sh/docs/guides/observability/) ·
+  [Accessibility](https://rask.sh/docs/guides/accessibility/)
 - 🚀 **[Live demo](https://rask.sh/docs/)**
 - 💻 **[Source & README](https://github.com/pal-tamas/rask)**
 - 🤖 **[AI assistant guide](https://github.com/pal-tamas/rask/blob/main/llms.txt)**

@@ -10,43 +10,27 @@ namespace Rask.Core.Live;
 ///     for bit-for-bit pre-codec behaviour, or to <see cref="LiveDiffMode.Forced" />
 ///     for testing the diff path unconditionally.
 /// </summary>
+/// <settings section="Rask:Live" page="configuration" />
 public sealed class RaskLiveOptions
 {
     private string _pathBase = string.Empty;
+    /// <summary>
+    ///     What a change of a page is sent as: <c>Auto</c>, what changed when that is less than the page; <c>DisabledFull</c>, always the
+    ///     page; <c>Forced</c>, always what changed.
+    /// </summary>
     public LiveDiffMode DiffMode { get; set; } = LiveDiffMode.Auto;
 
     /// <summary>
-    ///     Maximum number of concurrent live sessions the server will hold. Each session
-    ///     pins a component tree and a DI scope, so an unbounded count is a memory-exhaustion
-    ///     (DoS) surface for hosts exposed to untrusted traffic. <c>0</c> (default) means
-    ///     unlimited, preserving prior behaviour. When set, a GET that would create a session
-    ///     beyond the cap is answered with <c>503 Service Unavailable</c> + <c>Retry-After</c>;
-    ///     existing sessions and auth challenge/forbid redirects are unaffected. This is a
-    ///     coarse backstop — pair it with a reverse-proxy rate limit for precise control.
-    ///     Sessions are reclaimed shortly after their socket disconnects (the grace-period
-    ///     removal), so the live count tracks active clients, not cumulative visits.
+    ///     The most pages open at once. One more is answered with 503 and <c>Retry-After</c>. <c>0</c> is no limit; set one where anybody can
+    ///     reach the app, after the memory its largest page takes.
     /// </summary>
     public int MaxSessions { get; set; }
 
-    /// <summary>
-    ///     Whether the scoped-CSS bundle is minified (comments + insignificant whitespace stripped) before
-    ///     it is hashed and served. <c>null</c> (default) means <b>auto</b>: on outside the Development
-    ///     environment, off in Development so hot-reloaded CSS stays readable — resolved by
-    ///     <c>MapRask</c> from <c>IHostEnvironment</c>. Set <c>true</c>/<c>false</c> to force it. Minifying
-    ///     before hashing keeps the digest, immutable URL, and brotli/gzip caches all keyed off the
-    ///     minified bytes. Only the CSS bundle is minified; the JS bundle is served as-is.
-    /// </summary>
+    /// <summary>Whether the components' CSS is made small before it is sent. Unset: yes, but not in Development.</summary>
     public bool? MinifyScopedAssets { get; set; }
 
     /// <summary>
-    ///     Per-app URL prefix. Empty (default) keeps every framework URL at the
-    ///     origin root. A non-empty value like <c>"/appA"</c> scopes every emitted
-    ///     framework URL (head asset links, runtime script src, WS connect, upload /
-    ///     download / auth endpoints) AND every server-side endpoint registration
-    ///     under that prefix, so two Rask apps can live side-by-side on one origin.
-    ///     Normalized at assignment to leading slash + no trailing slash: <c>"/"</c>
-    ///     and <c>""</c> collapse to <c>""</c>; <c>"appA"</c> and <c>"/appA/"</c>
-    ///     both become <c>"/appA"</c>.
+    ///     The prefix every address of Rask stands under, so that two apps share a site: <c>"/new"</c>. The one given to <c>MapRask</c> wins.
     /// </summary>
     public string PathBase
     {

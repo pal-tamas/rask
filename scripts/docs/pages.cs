@@ -1,6 +1,6 @@
 #:package Microsoft.CodeAnalysis.CSharp
 #:property PublishAot=false
-// Writes the documentation's pages from the code: one for every type of src/ whose /// comment has a <page>, and one for every
+// Writes the documentation's pages from the code: one for every type of src/, or method of one, whose /// comment has a <page>, and one for every
 // lesson, a folder of tests/Rask.Tutorial.Tests whose files are an app's own and whose /* */ comments are the text between them.
 //   dotnet run scripts/docs/pages.cs <out dir>
 // The site's build runs it (src/Rask.Site/DocPages.targets). <out dir> gets pages/{address}.md and sources.txt (the files the pages
@@ -26,13 +26,22 @@ var texts = Directory.EnumerateDirectories(Path.Combine(root, "src")).SelectMany
     .Select(file => (File: Path.GetRelativePath(root, file).Replace('\\', '/'), Text: File.ReadAllText(file)))
     .OrderBy(static source => source.File, StringComparer.Ordinal).ToList();
 
+// The options an app sets in appsettings.json: <settings section="Rask:Cache" page="cache" /> on their class.
+var settings = texts.Where(static s => s.Text.Contains("/// <settings ", StringComparison.Ordinal)).SelectMany(s => SettingsIn(s.File, s.Text))
+    .OrderBy(static s => s.Section, StringComparer.Ordinal).ToList();
+foreach (var bound in texts.SelectMany(static s => Regex.Matches(s.Text, @"AddRaskOptions(?:<\w+>)?\(\s*""(Rask:\w+)""").Select(m => (s.File, Section: m.Groups[1].Value)))
+             .Where(bound => settings.All(s => s.Section != bound.Section)))
+{
+    problems.Add($"{bound.File}: {bound.Section} is read, and no options class says <settings section=\"{bound.Section}\" page=\"…\" />.");
+}
+
 var pages = texts.Where(static s => s.Text.Contains("/// <page ", StringComparison.Ordinal)).SelectMany(s => PagesIn(s.File, s.Text)).ToList();
 foreach (var twice in pages.GroupBy(static p => p.Address, StringComparer.Ordinal).Where(static g => g.Count() > 1))
 {
     problems.Add($"{string.Join(" and ", twice.Select(static p => p.File))} are both the page \"{twice.Key}\".");
 }
 
-var byType = pages.ToLookup(static p => p.Type.Identifier.Text, StringComparer.Ordinal);
+var byType = pages.ToLookup(static p => p.Name, StringComparer.Ordinal);
 var entries = pages.Select(p => new Entry(p.Address, p.File, p.Page, OfType(p)))
     .Concat(Directory.EnumerateDirectories(Path.Combine(root, Lessons)).Order(StringComparer.Ordinal).SelectMany(OfLesson))
     .DistinctBy(static e => e.Address).ToList();
@@ -76,9 +85,10 @@ static IEnumerable<string> Sources(string folder)
 
 IEnumerable<PageOfCode> PagesIn(string file, string text)
 {
-    foreach (var type in CSharpSyntaxTree.ParseText(text, options).GetRoot().DescendantNodes().OfType<TypeDeclarationSyntax>())
+    foreach (var member in CSharpSyntaxTree.ParseText(text, options).GetRoot().DescendantNodes()
+                 .Where(static n => n is TypeDeclarationSyntax or MethodDeclarationSyntax))
     {
-        if (Comment(type, file) is not { } comment || comment.Element("page") is not { } page)
+        if (Comment(member, file) is not { } comment || comment.Element("page") is not { } page)
         {
             continue;
         }
@@ -94,16 +104,25 @@ IEnumerable<PageOfCode> PagesIn(string file, string text)
             continue;
         }
 
-        yield return new PageOfCode(page.Attribute("address")!.Value, file, type, comment, page);
+        yield return new PageOfCode(page.Attribute("address")!.Value, file,
+            member is MethodDeclarationSyntax method ? method.Identifier.Text : ((TypeDeclarationSyntax)member).Identifier.Text,
+            member.AncestorsAndSelf().OfType<TypeDeclarationSyntax>().First(), comment, page);
     }
 }
+
+IEnumerable<Settings> SettingsIn(string file, string text) =>
+    from type in CSharpSyntaxTree.ParseText(text, options).GetRoot().DescendantNodes().OfType<TypeDeclarationSyntax>()
+    let comment = Comment(type, file)
+    let settings = comment?.Element("settings")
+    where settings is not null && Says(file, settings, "section", "page")
+    select new Settings(settings.Attribute("section")!.Value, settings.Attribute("page")!.Value, file, type, comment);
 
 bool Says(string file, XElement page, params string[] names)
 {
     var missing = names.Where(name => page.Attribute(name) is null).ToList();
     if (missing.Count > 0)
     {
-        problems.Add($"{file}: <page> says no {string.Join(", ", missing)}.");
+        problems.Add($"{file}: <{page.Name}> says no {string.Join(", ", missing)}.");
     }
 
     return missing.Count == 0;
@@ -172,6 +191,8 @@ string OfType(PageOfCode page)
     }
 
     Steps(page, md);
+    MembersOf(page, md);
+    SettingsOf(page, md);
     return md.ToString().TrimEnd() + "\n";
 }
 
@@ -213,6 +234,16 @@ void Blocks(PageOfCode page, StringBuilder md, XElement parent)
                 break;
             case "code":
                 md.Append($"```{block.Attribute("lang")?.Value ?? "csharp"}\n").Append(Code(block)).Append("\n```\n\n");
+                break;
+            // Every section of appsettings.json and the page that has it.
+            case "sections":
+                md.Append("| Section | |\n|---|---|\n");
+                foreach (var section in settings)
+                {
+                    md.Append($"| [`{section.Section}`]({section.Page}.md{(pages.Any(p => p.Address == section.Page) ? "#settings" : "")}) | {InCell(Prose(page, section.Comment.Element("summary")!))} |\n");
+                }
+
+                md.Append('\n');
                 break;
             case "list" when block.Attribute("type")?.Value is "table":
                 Table(page, md, block);
@@ -280,6 +311,125 @@ void Steps(PageOfCode page, StringBuilder md)
     }
 
     md.Append('\n');
+}
+
+// The settings a page is about, one table a section: what can be written in appsettings.json, its default, what it is for.
+void SettingsOf(PageOfCode page, StringBuilder md)
+{
+    var own = settings.Where(s => s.Page == page.Address).ToList();
+    if (own.Count == 0)
+    {
+        return;
+    }
+
+    md.Append($"## Settings\n\nIn `appsettings.json`, or in the environment with `__` for each colon: `{own[0].Section.Replace(":", "__", StringComparison.Ordinal)}__{Values(own[0]).OrderBy(static v => Default(v).Length == 0).First().Identifier.Text}`.\n\n");
+    foreach (var section in own)
+    {
+        md.Append($"| `{section.Section}` | Default | |\n|---|---|---|\n");
+        foreach (var value in Values(section))
+        {
+            if (Comment(value, section.File)?.Element("summary") is not { } summary)
+            {
+                problems.Add($"{section.File}: {value.Identifier.Text} is a setting and has no <summary>.");
+                continue;
+            }
+
+            md.Append($"| `{value.Identifier.Text}` | {Default(value)} | {InCell(WithoutDefault(Prose(page, summary)))} |\n");
+        }
+
+        md.Append('\n');
+    }
+}
+
+// What configuration can say: neither code nor another section's own class.
+IEnumerable<PropertyDeclarationSyntax> Values(Settings section) => section.Type.Members.OfType<PropertyDeclarationSyntax>()
+    .Where(p => p.Modifiers.Any(SyntaxKind.PublicKeyword) && !p.Modifiers.Any(SyntaxKind.StaticKeyword) && p.ExpressionBody is null
+        && p.AccessorList!.Accessors.All(static a => a.Modifiers.Count == 0)
+        && !p.AttributeLists.ToString().Contains("JsonIgnore", StringComparison.Ordinal)
+        && !Regex.IsMatch(p.Type.ToString(), "^(Func|Action)<")
+        && settings.All(s => s.Type.Identifier.Text != p.Type.ToString().TrimEnd('?')));
+
+// The IDE says the default in words; the table has it in the next column.
+static string WithoutDefault(string summary) => string.Join(' ', Regex.Split(summary, @"(?<=\.) (?=[A-Z`*])")
+    .Where(static (sentence, i) => i == 0 || !Regex.IsMatch(sentence, @"^\**(Defaults? |Unset by default|On by default|Off by default|[\w`. ]{1,24} by default\b)")));
+
+// The initializer as appsettings.json would say it.
+static string Default(PropertyDeclarationSyntax property)
+{
+    // A checked setter keeps the value, and its default, in a field.
+    var kept = property.Parent!.ChildNodes().OfType<FieldDeclarationSyntax>().SelectMany(static f => f.Declaration.Variables)
+        .FirstOrDefault(v => v.Identifier.Text == "_" + char.ToLowerInvariant(property.Identifier.Text[0]) + property.Identifier.Text[1..]);
+    var text = (property.Initializer ?? kept?.Initializer)?.Value.ToString() ?? (property.Type.ToString() is "bool" ? "false" : "");
+    text = property.Parent.ChildNodes().OfType<FieldDeclarationSyntax>().Where(static f => f.Modifiers.Any(SyntaxKind.ConstKeyword))
+        .SelectMany(static f => f.Declaration.Variables).FirstOrDefault(v => v.Identifier.Text == text)?.Initializer?.Value.ToString() ?? text;
+    text = Regex.Replace(text, @"^(\d+)L? \* 1024 \* 1024$", "$1 MB");
+    text = Regex.Replace(text, @"^1024L? \* 1024$", "1 MB");
+    text = Regex.Replace(text, @"^Timeout\.InfiniteTimeSpan$", "none");
+    if (Regex.Match(text, @"^TimeSpan\.From(\w+)\(([\d.]+)\)$") is { Success: true } span)
+    {
+        var number = double.Parse(span.Groups[2].Value, System.Globalization.CultureInfo.InvariantCulture);
+        var time = span.Groups[1].Value switch
+        {
+            "Days" => TimeSpan.FromDays(number),
+            "Hours" => TimeSpan.FromHours(number),
+            "Minutes" => TimeSpan.FromMinutes(number),
+            "Seconds" => TimeSpan.FromSeconds(number),
+            _ => TimeSpan.FromMilliseconds(number),
+        };
+        text = time.ToString("c");
+    }
+
+    text = Regex.Replace(text, @"^(TimeSpan\.Zero)$", "00:00:00");
+    text = Regex.Replace(text, @"^[A-Z]\w+\.(\w+)$", "$1").Replace("_", "", StringComparison.Ordinal);
+    return text is "" or "null" or "null!" or "\"\"" or "string.Empty" or "[]" ? "" : text.StartsWith("new", StringComparison.Ordinal) ? "" : $"`{InCell(text)}`";
+}
+
+// <page members="Jobs Enqueuing">: what those types of the page's project offer, each public member with its summary; "Db.Lock" is
+// one of a type's members alone.
+void MembersOf(PageOfCode page, StringBuilder md)
+{
+    var project = string.Join('/', page.File.Split('/')[..2]) + "/";
+    foreach (var asked in (page.Page.Attribute("members")?.Value ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries))
+    {
+        var (name, only) = asked.Split('.') is [var type, var member] ? (type, member) : (asked, null);
+        var rows = texts.Where(s => s.File.StartsWith(project, StringComparison.Ordinal) && Regex.IsMatch(s.Text, $@"\b(class|struct|record|interface) {name}\b"))
+            .SelectMany(s => CSharpSyntaxTree.ParseText(s.Text, options).GetRoot().DescendantNodes().OfType<TypeDeclarationSyntax>()
+                .Where(t => t.Identifier.Text == name).SelectMany(static t => t.Members)
+                .Where(static m => m is MethodDeclarationSyntax or PropertyDeclarationSyntax
+                    && (m.Modifiers.Any(SyntaxKind.PublicKeyword) || m.Parent is InterfaceDeclarationSyntax)
+                    && !m.Modifiers.Any(SyntaxKind.OverrideKeyword) && !m.AttributeLists.ToString().Contains("EditorBrowsable", StringComparison.Ordinal))
+                // How a chain is awaited, which C# does.
+                .Where(static m => m is not MethodDeclarationSyntax { Identifier.Text: "GetAwaiter" or "ConfigureAwait" or "AsTask" })
+                .Where(m => only is null || Called("", m).StartsWith($".{only}(", StringComparison.Ordinal))
+                .Select(m => (Call: Called(name, m), Summary: Comment(m, s.File)?.Element("summary"))))
+            .Where(static m => m.Summary is not null).DistinctBy(static m => m.Call).ToList();
+        if (rows.Count == 0)
+        {
+            problems.Add($"{page.File}: <page members=\"{asked}\"> has no public member with a summary in {project}.");
+            continue;
+        }
+
+        md.Append($"## `{asked}`\n\n| | |\n|---|---|\n");
+        rows.ForEach(row => md.Append($"| `{InCell(row.Call)}` | {InCell(Prose(page, row.Summary!))} |\n"));
+        md.Append('\n');
+    }
+}
+
+// As a call site writes it: a step of a chain begins with its dot, a static one with its type.
+static string Called(string type, MemberDeclarationSyntax member)
+{
+    var before = member.Modifiers.Any(SyntaxKind.StaticKeyword) ? type : "";
+    return member switch
+    {
+        MethodDeclarationSyntax { ParameterList.Parameters: var all } method when all is [var first, ..] && first.Modifiers.Any(SyntaxKind.ThisKeyword) =>
+            $".{method.Identifier.Text}({Taken(all.Skip(1))})",
+        MethodDeclarationSyntax method => $"{before}.{method.Identifier.Text}({Taken(method.ParameterList.Parameters)})",
+        PropertyDeclarationSyntax property => $"{before}.{property.Identifier.Text}",
+        _ => "",
+    };
+
+    static string Taken(IEnumerable<ParameterSyntax> parameters) => string.Join(", ", parameters
+        .Where(static p => p.Type?.ToString() is not "CancellationToken").Select(static p => $"{p.Type} {p.Identifier.Text}"));
 }
 
 static string InCell(string text) => text.Replace("|", "\\|", StringComparison.Ordinal);
@@ -459,8 +609,11 @@ static void Save(string file, string text)
     }
 }
 
-// A type that is a page.
-internal sealed record PageOfCode(string Address, string File, TypeDeclarationSyntax Type, XElement Comment, XElement Page);
+// A type that is a page, or a method that is one and its type.
+internal sealed record PageOfCode(string Address, string File, string Name, TypeDeclarationSyntax Type, XElement Comment, XElement Page);
+
+// The options class of one section of appsettings.json, and the page its table stands on.
+internal sealed record Settings(string Section, string Page, string File, TypeDeclarationSyntax Type, XElement Comment);
 
 // A page as the site gets it, a type's or a lesson's; its text without what docs/ still adds.
 internal sealed record Entry(string Address, string File, XElement Page, string Text)

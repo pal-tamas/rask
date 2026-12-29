@@ -16,8 +16,6 @@ internal static class DiagnosticHelp
     // it (#609). One family, one category.
     public const string Category = "Rask";
 
-    private const string DocBase = "https://github.com/pal-tamas/rask/blob/main/docs/diagnostics.md";
-
-    // GitHub lowercases heading anchors, and the docs use "## RASKxxx" headings → "#raskxxx".
-    public static string Link(string id) => $"{DocBase}#{id.ToLowerInvariant()}";
+    // A page's sections are lowercase: "## RASKxxx" is "#raskxxx".
+    public static string Link(string id) => $"{DocsSite.Guides}diagnostics/#{id.ToLowerInvariant()}";
 }
