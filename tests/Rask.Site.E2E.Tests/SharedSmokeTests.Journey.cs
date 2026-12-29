@@ -1121,7 +1121,7 @@ public abstract partial class SharedSmokeTests
     protected async Task WalkHttpAndFilesGuideAsync()
     {
         // The HttpClient+DI, file-upload and file-download example pages were folded into
-        // docs/http-and-files.md as inline live demos. Drive the guide and assert each demo mounted.
+        // https://rask.sh/docs/guides/http-and-files/ as inline live demos. Drive the guide and assert each demo mounted.
         await SideAsync("HTTP & files", "HTTP & files", "main .markdown-body h1");
         await AssertGuideDemosAsync(4, "http-and-files");
 

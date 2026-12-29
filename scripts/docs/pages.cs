@@ -322,7 +322,7 @@ void SettingsOf(PageOfCode page, StringBuilder md)
         return;
     }
 
-    md.Append($"## Settings\n\nIn `appsettings.json`, or in the environment with `__` for each colon: `{own[0].Section.Replace(":", "__", StringComparison.Ordinal)}__{Values(own[0]).First().Identifier.Text}`.\n\n");
+    md.Append($"## Settings\n\nIn `appsettings.json`, or in the environment with `__` for each colon: `{own[0].Section.Replace(":", "__", StringComparison.Ordinal)}__{Values(own[0]).OrderBy(static v => Default(v).Length == 0).First().Identifier.Text}`.\n\n");
     foreach (var section in own)
     {
         md.Append($"| `{section.Section}` | Default | |\n|---|---|---|\n");

@@ -458,7 +458,7 @@ guide in one file is https://rask.sh/llms-full.txt, and each guide's Markdown is
   The rejection is a 422 problem+json under a stable `type` with an `errors` object.
   .NET's `AddValidation()` is deliberately NOT switched on (`DisableValidation()` on the group): its filter is OUTERMOST, so it would short-circuit before the async pass runs and answer in a shape no Rask client reads.
 - [Building form controls](docs/building-form-controls.md): end-to-end guide to authoring a custom control with `IFormControl<T>` — the interface, a complete worked example, the default-method helpers, and the bound-vs-controlled / stateless-helper-vs-Component trade-offs.
-- [HTTP & files](docs/http-and-files.md): data & file *transfer* — a DI'd `HttpClient` (constructor-injected, `BaseAddress` at the app origin;
+- [HTTP & files](https://rask.sh/docs/guides/http-and-files/): data & file *transfer* — a DI'd `HttpClient` (constructor-injected, `BaseAddress` at the app origin;
   fetch in `OnMount` with cancel/retry/error handling), the typed file-picker input (`Input.Of<string>().Type(InputType.File).OnFiles(…)` + `IRaskFile` metadata;
   multipart on Server, JS chunked reads on WASM), and `Download.File` (event-handler-only;
   served from `/_rask/download/…` on Server, a token the client pulls from .NET on WASM).
@@ -1718,8 +1718,8 @@ guide in one file is https://rask.sh/llms-full.txt, and each guide's Markdown is
   WASM UsePwa / Server AddRaskPwa), default service worker (rask-sw.js;
   shared push/notificationclick handlers in Rask.Core), the screen wake lock via Rask.Web's `Navigator.WakeLock.Request(WakeLockType.Screen)` (both hosts), Web Push subscription via Rask.Web's MDN PushManager (`(await Navigator.ServiceWorker.Ready).PushManager.Subscribe(…)`;
   no Rask wrapper), local notifications and the app badge via Rask.Web's Notification.Create / Navigator.SetAppBadge, on by default in every template (`--no-pwa` leaves the browser app's out on `wasm`; a server's is a battery, always on).
-  Sending push from the backend: the `Rask.WebPush` package in `Rask.Server` (`Push.Send(…)`, VAPID RFC 8292 + aes128gcm RFC 8291, zero external deps) — full reference in [Web Push](docs/webpush.md).
-- [Web Push (server send)](docs/webpush.md): ALWAYS ON in `Rask.Server`; inert without a VAPID pair (a send reaches nobody, the dashboard says not configured); refused (404/410) and expired subscriptions pruned daily (`Prune:PushSubscriber`).
+  Sending push from the backend: the `Rask.WebPush` package in `Rask.Server` (`Push.Send(…)`, VAPID RFC 8292 + aes128gcm RFC 8291, zero external deps) — full reference in [Web Push](https://rask.sh/docs/guides/webpush/).
+- [Web Push (server send)](https://rask.sh/docs/guides/webpush/): ALWAYS ON in `Rask.Server`; inert without a VAPID pair (a send reaches nobody, the dashboard says not configured); refused (404/410) and expired subscriptions pruned daily (`Prune:PushSubscriber`).
   The browsers that subscribed are kept in a `PushSubscriber` table on the app's own database;
   `await Push.Send(WebPushMessage.Text(title, body, url))` reaches all of them and returns how many were delivered, `.To(userId)` reaches one person's devices (each row records the user signed in when it subscribed), and a subscription the push service answers 404/410 is dropped during the send.
   Subscribe on the server host with MDN's PushManager from Rask.Web: `await using var w = await Navigator.ServiceWorker.Ready; await using var sub = await w.PushManager.Subscribe(new() { UserVisibleOnly = true, ApplicationServerKey = Base64Url.DecodeFromChars(Push.PublicKey) }); await Push.Subscribe(await sub.ToJSON());` (the PushSubscriptionJSON overload is in Rask.Server);

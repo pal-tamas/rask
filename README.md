@@ -102,7 +102,7 @@ and reset their password with no auth code written.
   retention by age and row count.
 - **[Operator console](docs/dashboard.md)** — `/_rask`: queue depth, dead letters and the errors behind
   them, cache contents and a log tail, behind an authorization policy.
-- **[PWA](docs/pwa.md)** · **[Web Push](docs/webpush.md)** — installable, offline apps, and push sent
+- **[PWA](docs/pwa.md)** · **[Web Push](https://rask.sh/docs/guides/webpush/)** — installable, offline apps, and push sent
   from your backend on your own VAPID keys.
 - **[File storage](https://rask.sh/docs/guides/file-storage/)** — uploads in your own database by default, or on disk, in S3-compatible
   storage or in Azure Blob, with a row per file on your database and public or expiring links.

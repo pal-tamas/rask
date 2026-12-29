@@ -137,18 +137,8 @@ public static class GuideCatalog
         },
 
         // ---- Backend services ----
-        new("http-and-files", "HTTP & files", "Fetch JSON with a DI'd HttpClient; upload and download files.", "Backend services")
-        {
-            SearchTitle = "HttpClient, file uploads and downloads in C#",
-            Description = "Fetch JSON with a dependency-injected HttpClient, accept uploads through a typed file picker, and send downloads to the browser, on server and WASM hosts.",
-        },
 
         // ---- Realtime ----
-        new("webpush", "Web Push (server)", "Subscribe with MDN's PushManager, send Web Push from your backend — VAPID keys, delivery results.", "Realtime")
-        {
-            SearchTitle = "Send Web Push notifications from .NET",
-            Description = "Send Web Push notifications from an ASP.NET Core backend to subscribed browsers with your own VAPID keys, aes128gcm encryption and zero external dependencies.",
-        },
         new("webrtc", "IWebRtc", "Typed browser API: IWebRtc.", "Realtime", "apis/webrtc.md")
         {
             SearchTitle = "WebRTC Data Channels in C# and .NET (IWebRtc)",

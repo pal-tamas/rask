@@ -296,7 +296,7 @@ public sealed partial class Demo : Component
             ["elements-metadata"] = () => CodeSample.Files(["ElementsMetadataDemo.cs"]).Result(ElementsMetadataDemo),
 
             // --- HTTP & files guide: the HttpClient+DI, file-upload and file-download example pages
-            // folded into docs/http-and-files.md as inline live demos. ---
+            // folded into https://rask.sh/docs/guides/http-and-files/ as inline live demos. ---
             ["data-http-register"] = () => CodeSample
                 .Files(["HttpRegisterDemo.cs"])
                 .Notes("Relative URLs require BaseAddress. WasmHostBuilder.BaseAddress is the app root (and carries "
