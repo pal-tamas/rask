@@ -30,16 +30,6 @@ public static class GuideCatalog
             SearchTitle = "C# web component best practices: security and perf",
             Description = "Patterns that keep a C# component app correct, secure and fast: keys and encoding, state and callbacks, forms, routing, JS interop, accessibility and testing.",
         },
-        new("migration-from-blazor", "Migrating from Blazor", "Concept mapping and behavioural differences.", "Start here")
-        {
-            SearchTitle = "Blazor alternative: migrating from Blazor to C#",
-            Description = "Map Blazor concepts to plain C# components: .razor to Render(), [Parameter] to properties, cascading values to Context, lifecycle, routing and forms.",
-        },
-        new("upgrading", "Upgrading Rask", "What each release removed, and what replaces it.", "Start here")
-        {
-            SearchTitle = "Upgrading a C# web app across framework releases",
-            Description = "Upgrade a Rask app across releases: every API a release removed, from CLI flags to Ui components, beside the call that replaces it today.",
-        },
         new("one-person-framework", "Philosophy: the One Person Framework",
             "Why one codebase and one server carry a whole product — for one developer or a team.", "Start here")
         {
@@ -124,11 +114,6 @@ public static class GuideCatalog
         {
             SearchTitle = "DDD aggregates and value objects in C# with EF Core",
             Description = "Model a C# domain the DDD way on EF Core: one-line value objects that carry their rules, typed ids, and aggregate methods that are each one transaction.",
-        },
-        new("upgrading-to-domain", "Upgrading to the domain way", "Move an existing app from services and hand forms to aggregates, step by step.", "Data")
-        {
-            SearchTitle = "Refactor a .NET EF Core app to DDD aggregates",
-            Description = "Move an EF Core app from DbContext services and hand-written forms to DDD aggregates, value objects and typed ids, with SQLite tests and checked data.",
         },
         new("data", "Rask.Data — storage", "Read faces, mapping rules, indexes, text order, locks and migrations, the same on every database, with no SQL.", "Data")
         {

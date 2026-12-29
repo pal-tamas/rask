@@ -65,7 +65,7 @@ setup. For your **own** `IParsable<T>` value types:
 `InvokeAsync<T>` deserializes the JS result with `System.Text.Json`. The framework's own browser-API
 return types are covered by source-generated JSON contexts. For your **own** `T`, supply a
 [`JsonSerializerContext`](https://learn.microsoft.com/dotnet/standard/serialization/system-text-json/source-generation)
-and chain it into the options — exactly as Blazor WASM requires under AOT. Primitive `T`
+and chain it into the options. Primitive `T`
 (`string`, `int`, …) needs nothing.
 
 ## The continuous AOT gate
@@ -86,10 +86,7 @@ AOT-safety rests on those analyzers.
 
 ## Why binding is faster
 
-`ExpressionAccessor.Parse` — which resolves a `Bind`/`For` target — used to compile a throwaway
-lambda (`Expression.Compile()`) on **every render** of **every bound control**, then invoke it once.
-It now walks the expression with plain reflection instead. Same result, no per-render lambda
-compilation, lower allocations on the form hot path. Route/form value parsing likewise consults the
+`ExpressionAccessor.Parse`, which resolves a `Bind`/`For` target, walks the expression with plain reflection. Route/form value parsing likewise consults the
 reflection-free `TypedParserRegistry` first, only falling back to reflection for an unregistered
 custom type on the interpreter.
 

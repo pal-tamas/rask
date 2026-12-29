@@ -112,8 +112,8 @@ In rough order of how much they buy for the effort:
 Some apps genuinely are read-mostly, or already on a client-server database. Nothing stops you putting
 several Rask hosts behind a load balancer. What you need to know:
 
-**Sessions no longer require sticky routing — but still prefer it.** A reconnect that lands on a host
-which has never heard of the session used to mean "session timed out, reload". It now means the page is
+**Sessions prefer sticky routing, and do not require it.** A reconnect that lands on a host
+which has never heard of the session gets the page
 rebuilt from the client's record. So affinity is an optimisation (an intact session is always better than
 a rebuilt one), not a correctness requirement. For that to work across hosts, **every host must share a
 data-protection key ring** — the record is sealed with it.
@@ -142,7 +142,7 @@ itself also need the shared key ring above.
 
 **And a published event reaches only its own process's pages.** A [query](query.md) reloads on the
 events its own process publishes, so behind a load balancer a page hears its own host's events and catches up on
-the rest when its queries refetch. Carrying events between hosts is [on the roadmap](roadmap.md).
+the rest when its queries refetch. Events are not carried between hosts.
 
 ## Running more than one instance
 

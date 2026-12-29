@@ -12,9 +12,7 @@ you'll understand the files the template gave you, and you'll have written your 
 handler that updates the UI, and a route. It assumes you're comfortable with C# — we explain the
 Rask-specific ideas, not the language.
 
-> **Coming from Blazor?** Skim [migrating from Blazor](migration-from-blazor.md) for the concept
-> mapping (`@page` → `[Route]`, `[Parameter]` → a property, `EventCallback` → `Callback`). **Just
-> want to look first?** Click through the [live demo](https://rask.sh/docs/) — a full
+> **Just want to look first?** Click through the [live demo](https://rask.sh/docs/) — a full
 > multi-page Rask app, no install needed.
 
 ## Before you start

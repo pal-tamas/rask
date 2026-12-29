@@ -5,11 +5,9 @@ wired by a source generator at compile time, so publishing does **no runtime ref
 It publishes clean under the WASM/AOT trimmer. It is standalone — it depends only on the `Microsoft.Extensions` DI,
 configuration and hosting abstractions plus `Rask.Wire` — and works in any .NET app, not just Rask.
 
-> **Queries and commands are retired.** A read is a `Query(() => …)` at the call site or a read face
-> ([queries](query.md)); a write is the aggregate's entry (`Supply.Add(form)`, [domain modelling](domain.md)), or a
-> page's `Command(() => …)`; an outside caller uses a plain [minimal API](http-endpoints.md). `IQuery`, `ICommand`,
-> their handlers, `Dispatcher.Query`/`Send`, pipeline behaviors and request validators are gone, and RASK349 names
-> the replacement wherever the old shape is still written ([upgrading.md](upgrading.md)).
+> A read is a `Query(() => …)` at the call site or a read face ([queries](query.md)); a write is the aggregate's entry
+> ([domain modelling](domain.md)), or a page's `Command(() => …)`; an outside caller uses a plain
+> [minimal API](http-endpoints.md).
 
 > Included in [`Rask.Server`](../README.md) and [`Rask.Wasm`](../README.md) — nothing to install. A `RaskApp` always has
 > it; a WebAssembly host that does without it says so:
@@ -248,6 +246,4 @@ compile-time closed-generic map, so a WASM app using `Rask.Cqrs` publishes with 
 ## Testing
 
 Handlers are plain code — unit-test them directly. To test wiring, register `AddRaskCqrs` into a `ServiceCollection`,
-build the provider, and publish; `Events.Fake()` records what a test published instead ([testing.md](testing.md)). See
-[`tests/Rask.Cqrs.Tests`](../tests/Rask.Cqrs.Tests) and the generator tests in
-[`tests/Rask.Batteries.Generators.Tests`](../tests/Rask.Batteries.Generators.Tests).
+build the provider, and publish; `Events.Fake()` records what a test published instead ([testing.md](testing.md)).

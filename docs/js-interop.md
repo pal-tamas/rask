@@ -17,7 +17,7 @@ both transports — Server (WebSocket) and WASM (`JSImport`/`JSExport`).
 ## Scoped CSS
 
 Drop a `{Component}.css` next to `{Component}.cs` and it is **auto-included** and scoped to
-that component — Blazor-parity isolation, no build step:
+that component, with no build step:
 
 ```
 Pages/HomePage.cs
@@ -104,11 +104,7 @@ The component that owns a scoped `.ts` calls its exports like its own private me
 `IJSRuntime` to inject, no string to spell, and a renamed or retyped export is a compile error:
 
 ```csharp
-// before
-public ElementRefDemo(IJSRuntime js) => _js = js;
-var width = await _js.InvokeAsync<double>("Rask.ElementRefDemo.width", _box);
-
-// after — Width is generated from `export function width(el: HTMLElement | null): number`
+// Width is generated from `export function width(el: HTMLElement | null): number`
 var width = await Width(_box);
 ```
 

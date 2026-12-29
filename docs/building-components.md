@@ -64,13 +64,8 @@ Everything after the opening is an ordinary step on the control, in any order â€
 `Checked`, `OnInput`, `OnChange`, `Placeholder`, `Type`, `Required`, and the whole `Class`/`Id`/`Aria`
 element surface.
 
-That is a change: each mode's steps used to be declared only on that mode, so a `Validate` on a
-controlled chain did not compile. The chain carried a `Bound` or `Controlled` type argument to arrange
-it, and that type argument had to be threaded through every generated signature, forced the ordering
-rules that came with it, and kept accumulating members that were silently unreachable. What it bought is
-narrower than it looks: choosing a mode is still enforced, because the openings are exclusive. What is
-no longer enforced is which steps *follow* one â€” a `Validate` on a controlled control compiles and does
-nothing, as an unread property always could.
+Choosing a mode is enforced, because the openings are exclusive. Which steps *follow* one is not: a `Validate` on a
+controlled control compiles and does nothing, as an unread property does.
 
 Both spellings infer the type from what you passed. A control you give no value at all names its type with
 `Of<T>()`:

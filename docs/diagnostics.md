@@ -233,7 +233,6 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK194](#rask194) | Error | A `BelongsTo` cannot be mapped |
 | [RASK195](#rask195) | Error | A `BelongsTo` is loaded with the aggregate that holds it |
 | [RASK196](#rask196) | Info | Another aggregate's plain key held by hand |
-| [RASK197](#rask197) | Retired | Was: a `NoOverlap` rule leaving the tenant out; the number stays unused |
 | [RASK198](#rask198) | Warning (Error under `<RaskStrict>`) | A factory leaves a member unset |
 | [RASK199](#rask199) | Warning (Error under `<RaskStrict>`) | A member starts as `null!` |
 | [RASK201](#rask201) | Info (Error under `<RaskStrict>`) | A `HasMany` not declared with `= []` |
@@ -1386,13 +1385,13 @@ per case — or a method configuring two collections side by side — is left al
 **ASP.NET route attribute on a Rask component** · Error
 
 Rask's route attribute and ASP.NET's share the short name `Route` and differ only by namespace. In a
-server project that already has `using Microsoft.AspNetCore.Mvc;` — or in a file written by someone
-arriving from Blazor, where the attribute is `Microsoft.AspNetCore.Components.RouteAttribute` — the
+server project that already has `using Microsoft.AspNetCore.Mvc;` — or
+one that sees `Microsoft.AspNetCore.Components.RouteAttribute` — the
 wrong one is one completion away, and nothing downstream notices:
 
 - MVC reads its attribute only while building the controller application model, and a `Component` is
   never scanned.
-- Blazor's is read by a renderer this framework does not run.
+- `Microsoft.AspNetCore.Components`' is read by a renderer this framework does not run.
 - Rask's `RoutesGenerator` matches on the full name, so it sees nothing to register.
 
 The build is green and the page is simply absent from the route table. The first sign of it is a 404
@@ -2273,11 +2272,6 @@ public sealed record UpdateTruck(string Plate, DateTimeOffset UpdatedAt);     //
 
 **Fix:** drop the member; for a secret, take the plain value in a step of its own.
 
-## RASK357
-
-**Retired**, folded into [RASK351](#rask351): an app moves off every retired write shape in one Fix-all pass, so a
-private factory is reported, and made the public opener, under the same id as the retired markers.
-
 ## RASK361
 
 **A request opener on an aggregate that is not partial** · Error · quick-fix
@@ -2344,17 +2338,7 @@ Query<Order?> Order => Query(() => Orders.Find(id));                    // ✓
 **Fix:** write what the message names. For a job handled as a command the **quick-fix** writes `IJobHandler<TJob>` (or
 `IJobHandler<TJob, TResult>`) and adds `using Rask.Jobs;` when the file has none; for `[LocalOnly]` it deletes the
 attribute. Both support Fix all. A renamed name is put right by the renamed-API quick-fix on the compiler's own error
-(CS0103, CS0246, CS1061, CS0234), and Fix all migrates a whole solution. The full before → after list is in
-[upgrading.md](upgrading.md).
-
-## RASKVAL001
-
-**Retired.** It said two `AbstractValidator<T>` were written for one model. Rask no longer discovers FluentValidation
-validators: a model's rules are its value objects and its `Rules()` ([RASK369](#rask369), [RASK370](#rask370)).
-
-## RASKVAL002
-
-**Retired** with RASKVAL001: no validator is built for a model any more.
+(CS0103, CS0246, CS1061, CS0234), and Fix all migrates a whole solution.
 
 ## RASK092
 
@@ -2946,8 +2930,7 @@ never reported. Suppress with `#pragma warning disable RASK118` / `.editorconfig
 
 `OnMount` and `OnUpdated` run in the render walk, *before* the component renders: what a hook with no `await` sets
 is drawn by that render. A hook that awaits is rendered again after each `await` and once more when it completes.
-So a `StateHasChanged()` that no `await` follows asks for a render that is already coming. Rask's counterpart of
-Blazor's BL0012 ([RASK026](#rask026) is the same mistake inside an event callback).
+So a `StateHasChanged()` that no `await` follows asks for a render that is already coming. [RASK026](#rask026) is the same mistake inside an event callback.
 
 ```csharp
 protected override async Task OnMount()
@@ -2975,7 +2958,7 @@ finish without yielding, so a call there can be needed.
 A `for` loop has **one** variable for all its passes — unlike `foreach`, whose variable is fresh per pass — and a
 lambda captures the variable, not its value. An event callback runs when the event fires, long after the loop has
 finished, so every row's handler sees the value the loop ended on: here every button removes the item at
-`_items.Count`, which throws. Rask's counterpart of Blazor's BL0014.
+`_items.Count`, which throws.
 
 ```csharp
 for (var i = 0; i < _items.Count; i++)
@@ -3010,8 +2993,8 @@ Ul[_items.Select(item => Li.Key(item.Id)[Button.OnClick(() => _items.Remove(item
 
 Both hosts answer the browser's `DotNet.invokeMethodAsync` through `Microsoft.JSInterop`'s dispatcher, which looks
 only at **public** methods. A private, protected or internal `[JSInvokable]` compiles, and the browser's call to it
-then fails as "not found". Rask's counterpart of Blazor's BL0015, for the projects that one does not reach — a
-WebAssembly app and a library on `Rask` alone. A project that sees the ASP.NET components (a Server app) already has
+then fails as "not found". It is for a
+WebAssembly app and a library on `Rask` alone: a project that sees the ASP.NET components (a Server app) already has
 BL0015 from the framework, so RASK121 stays quiet there and a method is never reported twice.
 
 ```csharp
@@ -3035,8 +3018,7 @@ looks at every type of the assembly, and only the method has to be public.
 
 `IUserProvider.Current` is who is signed in **now**. A copy of it in a field or property — or of something read from
 it, a name, a role check — is who was signed in when the copy was taken. Signing in, out or as someone else changes
-the provider and raises `Changed`; a type that keeps the copy without listening goes on showing the old user. Rask's
-counterpart of Blazor's BL0013.
+the provider and raises `Changed`; a type that keeps the copy without listening goes on showing the old user.
 
 ```csharp
 public sealed partial class Greeting(IUserProvider users) : Component
@@ -3486,11 +3468,6 @@ public sealed class Order : Aggregate<Guid>
 (`record OrderNumber(string Value) : Text(Value), Unique<Tenant>;`, see
 [unique values](data.md#unique-values)); a child keyed by the pair of
 aggregates it joins is [a key of several columns](domain.md#a-key-of-several-columns).
-
-## RASK144
-
-**Retired.** It said a `[Compare]` named no property. Rask no longer asks `[Compare]` or any other validation attribute
-([RASK369](#rask369)); two members that must agree are a rule of the model's `Rules()`.
 
 ## RASK145
 
@@ -3957,22 +3934,11 @@ nothing is reported; outside a query two references compare as their ids do, and
 
 **Fix:** compare with the id the other reference holds, read before the query.
 
-## RASK136
-
-**Retired.** It said an `IUpdatable` aggregate had no `Update` and none could be generated. `IUpdatable` is gone: an
-aggregate opens its edit with `public void Update(UpdateRequest r) => base.Update(r);` or writes its own public
-`Update(…)`, and a draft the mapping cannot carry is [RASK352](#rask352)–[RASK356](#rask356).
-
-## RASK137
-
-**Retired.** It said a public `Update(…)` had no entry as the aggregate did not say `IUpdatable`. A public `Update(…)`
-always gets its entry `X.Update(id, version, …)` now; there is no marker to forget.
-
 ## RASK138
 
 **A main edit is not named `Update`** · Info (Error under `<RaskStrict>`)
 
-An aggregate's writes carry the CRUD names Rails and Laravel use: `Create`, the main edit `Update`, the removal `Delete`. A
+An aggregate's writes carry the CRUD names: `Create`, the main edit `Update`, the removal `Delete`. A
 main edit named `Change` is reported.
 
 ```csharp
@@ -3981,24 +3947,6 @@ public void Change(SupplyDetails details) => …;        // ℹ RASK138: name it
 
 **Fix:** the quick-fix renames the method, its generated entries (`Supply.Change`, `DryRunChange`, `MayChange`), its request
 (`Supply.ChangeRequest`) and every call. Fix all renames every aggregate at once.
-
-## RASK139
-
-**Retired.** It said a `Rules(InlineValidator<T>)` was not the in-type FluentValidation convention. Rask no longer reads
-FluentValidation rules: a single value's rule is its value object's, a rule over several members the type's `Rules()`.
-
-## RASK181
-
-**Retired** with RASK139: no FluentValidation rule is read, on a value object or anywhere else.
-
-## RASK182
-
-**Retired** with RASK139: a column's length and precision come from the value object or `Configure` alone
-([RASK128](#rask128)).
-
-## RASK183
-
-**Retired** with RASK139: a value object states its rules in one place, its `Rules()` override.
 
 ## RASK176
 
@@ -4487,15 +4435,6 @@ It is withheld when a use could not keep its meaning: the id read in a query oth
 nullable value, an id carrying attributes, an initializer, a body or a non-private setter, a navigation used elsewhere, or
 a class partial across files. The move is no migration: the column, its index and its foreign key stay; a required
 relationship that cascaded by EF Core's default becomes `NoAction` unless `Reference(…).OnDelete(Cascade)` says otherwise.
-
-## RASK197
-
-**Retired** — the number stays unused.
-
-It reported a `NoOverlap` rule on a tenant's aggregate that left the tenant out. `b.NoOverlap(…)` is gone: a range says
-its rule of itself, `Exclusive<…>`, and the tenant is a type argument — none means across tenants, on purpose
-([data.md](data.md#non-overlapping-ranges), [multi-tenancy.md](multi-tenancy.md#an-index-is-what-you-write)). The compiler's
-CS1061 at an old `b.NoOverlap(…)` call has a quick-fix that writes the `Exclusive<…>` for you, where the key can say it.
 
 ## RASK198
 
@@ -6164,13 +6103,12 @@ method, a `.Starting(…)` — the message shows what to write. An editor's two 
 name:
 
 ```csharp
-[Route("/drivers/create"), Over<DriversPage>]        // was /drivers/new
-[Route("/drivers/{Id}/update"), Over<DriversPage>]   // was /drivers/{id}/edit
+[Route("/drivers/create"), Over<DriversPage>]
+[Route("/drivers/{Id}/update"), Over<DriversPage>]
 ```
 
 An aggregate that is not `partial` has no request: make it `partial`. See
-[an entry's form in a flyout](forms.md#an-entrys-form-in-a-flyout) and
-[what each part became](upgrading.md#data).
+[an entry's form in a flyout](forms.md#an-entrys-form-in-a-flyout).
 
 ## RASK350
 
@@ -6286,7 +6224,7 @@ An app's own type named `Timestamp`, and a member named so (`entry.Timestamp`), 
 **`Ui.AppFrame` is retired** · Error
 
 `Ui.AppFrame` drew an app's frame in one line — the menu, breadcrumbs written from it, a sign-out that asked first. It was
-the kit's own, not one of Flux UI's components, and is gone: an app lays its frame out of Flux's parts, as Flux's sidebar
+the kit's own, and is gone: an app lays its frame out of the kit's parts, as the sidebar
 layout does. The name binds to nothing (CS0117); RASK362 stands beside it and says what to write instead.
 
 ```text

@@ -1,7 +1,7 @@
 # Rask.Testing.Playwright
 
 **Browser tests for a Rask app.** Run the app as a process of its own, walk every page, and wait for a page to
-settle — the Rask answer to Laravel Dusk.
+settle.
 
 ## Walk every page
 

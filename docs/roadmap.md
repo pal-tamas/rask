@@ -106,8 +106,8 @@ Rask app is a corruption risk rather than a scaling step.
 What one box actually does is [measured, not asserted](scaling.md) — sessions held and events served,
 both reproducible from reports in this repo. Read that before assuming you need a second box; the usual
 answer is a smaller page. If you genuinely do outgrow it, the door is a client-server database, and
-`scaling.md` covers what else would have to change (uploads, downloads and sign-in redeem still require
-sticky routing; sessions no longer do).
+`scaling.md` covers what else would have to change (uploads, downloads and sign-in redeem require
+sticky routing; sessions do not).
 
 ---
 

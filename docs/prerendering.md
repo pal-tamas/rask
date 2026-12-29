@@ -183,11 +183,9 @@ build log**:
 ### The skipped routes still work — through `404.html`
 
 A route that was skipped is still served by the bundle at run time, but only if the host hands the
-browser something that can boot. That is not automatic, and it used to be actively broken by
-prerendering itself: **the root route's own output IS `index.html`**, the same file a static host
-falls back to for an unknown path. Once the pass had run, a deep link to a skipped route got the
-**home page**, fully rendered, and the bundle booted into a document already describing a different
-page. Before prerendering, that same link got an empty shell and routed correctly.
+browser something that can boot.
+**The root route's own output IS `index.html`**, the same file a static host
+falls back to for an unknown path. So the shell a deep link to a skipped route needs is a file of its own.
 
 So the pass copies the untouched shell to **`404.html`** before it writes any page:
 

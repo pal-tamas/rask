@@ -21,7 +21,7 @@ For the analyzer IDs referenced here (`RASK001`, `RASK022`, …) see [diagnostic
 
 ## On this page
 
-- [Validation](forms-validation.md) — inline `.Validate(…)` on a field or the form, async rules, rules in a value object, a model's own `Rules()`; and what replaces DataAnnotations and FluentValidation.
+- [Validation](forms-validation.md) — inline `.Validate(…)` on a field or the form, async rules, rules in a value object, a model's own `Rules()`.
 - [Nested models & control groups](forms-advanced.md) — complex models, radio/checkbox groups, custom controls.
 
 ---
@@ -82,8 +82,7 @@ derives everything from the bound property:
 
 **A bound control waits for the next action.** Typing into it, choosing in it and leaving it send nothing,
 run no rule and render nothing. When the reader presses a button, submits, or does anything else the page
-hears, everything they entered is sent first, in order, and then the action. This is how Livewire's
-`wire:model` works, and Flux's forms with it.
+hears, everything they entered is sent first, in order, and then the action.
 
 Three steps after `Bind` say otherwise:
 
@@ -95,13 +94,13 @@ Input.Bind(() => _m.Notes).Blur()                            // on leaving the f
 Select.Bind(() => _m.Country).Live()                         // as soon as it is picked
 ```
 
-| Step | Livewire | Writes the model and runs the rules |
-| --- | --- | --- |
-| *(none)* | `wire:model` | with the next action |
-| `.Live()` | `wire:model.live` | as the reader types, 150 ms after the last key; at once for a checkbox, a radio, a select, a range |
-| `.Debounce(300.Milliseconds)` | `wire:model.live.debounce.300ms` | as the reader types, after that pause. Implies `.Live()`; `TimeSpan.Zero` sends every keystroke |
-| `.Blur()` | `wire:model.live.blur` (`.blur` before v4) | on leaving the field — the default in a form over an entry's request |
-| `.Defer()` | `wire:model.defer` (v2) | with the next action, in a form over a request too |
+| Step | Writes the model and runs the rules |
+| --- | --- |
+| *(none)* | with the next action |
+| `.Live()` | as the reader types, 150 ms after the last key; at once for a checkbox, a radio, a select, a range |
+| `.Debounce(300.Milliseconds)` | as the reader types, after that pause. Implies `.Live()`; `TimeSpan.Zero` sends every keystroke |
+| `.Blur()` | on leaving the field — the default in a form over an entry's request |
+| `.Defer()` | with the next action, in a form over a request too |
 
 **Say `.Live()` on a control you read while the reader is still in the form**: a greeting that echoes a
 name, a character count, a total, a select that fills a second select, a checkbox that shows a section, a
@@ -115,7 +114,7 @@ filter. A control you only read in the submit handler needs nothing.
 - **A kit control drawing itself is not an action.** Opening a `Ui.Select`, a `Ui.Dropdown`, a date or a
   time picker, moving its cursor with the arrows or the pointer, typing in its search field, paging a
   calendar: the page hears those only because it is what draws the
-  control, and in Flux they are no request at all. Nothing that waits is written for them, so a rule of a
+  control. Nothing that waits is written for them, so a rule of a
   field above the list does not speak when the list is opened. A **pick** in a bound control that waits is
   the same — the pick itself waits. What does count: a pick in a control that says `.Live()` or is held
   with `Value`/`OnChange`, a search field with an `OnInput` of yours, a `Ui.Dropdown.OnToggle`, a
@@ -153,8 +152,7 @@ record as a whole is the form's own message at once.
 [`Form.Model(request)` or `Ui.Form.Model(…)`](#an-entrys-request-and-uiformmodel) — `Ui.Field`, `Ui.Input`, `Ui.Textarea`,
 `Ui.Phone`, `Ui.Composer`, Core's `Input` and `Textarea` — that names no step commits as the reader leaves it, so the
 entry's dry run tells what the save would refuse right then, not with the next click.
-A step it does name wins: `.Live()` and `.Debounce(…)` as above, and `.Defer()` — Livewire's old
-`wire:model.defer` — to wait for the next action all the same (a field asked of the database, say). A form over a
+A step it does name wins: `.Live()` and `.Debounce(…)` as above, and `.Defer()` to wait for the next action all the same (a field asked of the database, say). A form over a
 model of your own keeps waiting; a control that is chosen rather than typed into waits in both. A field left by pressing
 the mouse on something says nothing while the button is held: its value goes with the click, in one message, so a refusal
 drawn under it never moves what is being pressed.
@@ -202,8 +200,8 @@ Ui.DatePicker.Bind(() => m.From).Live()          // a price that follows the dat
   select's `OnInput` — which finds the model written.
 - **Two controls that wait do not write each other.** A pick in the calendar leaves the listbox's pick
   waiting: a waiting control drawing itself is never an action, whichever control it is.
-- **A listbox's pick is checked when it is written.** A bound `Ui.Select.Listbox` used to run its member's
-  rules on submit only; they now run when the value arrives, like any bound control's.
+- **A listbox's pick is checked when it is written.** The member's rules run when the value
+  arrives, as any bound control's.
 - **Not preceded: a callback that captures no component.** The waiting picks are written ahead of a callback
   by way of the component that wrote it. A `static` lambda, or one that closes over locals only
   (`.OnComplete(_ => row.Done = true)` in a loop over rows), belongs to no component and runs without them;
@@ -377,7 +375,7 @@ that fits — see [what a number field says when it cannot read what was typed](
 form: `Ui.Checkbox.Bind(() => model.InStock)` compiles whether `InStock` is a `bool` or a `bool?`, which is what a
 [form over an aggregate's entry](domain.md#forms-over-an-aggregates-entries) holds for a value it starts empty. A `null` draws as the control's empty state
 (unchecked, no day picked, a slider at its lowest value), and a change writes a value. `Value` and `OnChange` stay over the plain type. The
-date controls go one further: `Ui.Calendar` binds a `DateOnly`, and behind Flux's mode steps a collection of days
+date controls go one further: `Ui.Calendar` binds a `DateOnly`, and behind its mode steps a collection of days
 (`Ui.Calendar.Multiple.Bind(…)`) or a `UiDateRange` (`Ui.Calendar.Range.Bind(…)`); `Ui.DatePicker` a `DateOnly` or,
 as `Ui.DatePicker.Range`, a `UiDateRange`; `Ui.TimePicker` a `TimeOnly?`, a `TimeOnly` or a collection of
 times; and `Ui.DayAndTime` a `DateTime?` or a `DateTime` — whose day may be emptied only when the member is a
@@ -512,7 +510,7 @@ Submit runs every rule, marks every registered field touched, then routes:
 (`Action<TModel>`) or an asynchronous (`Func<TModel, Task>`) handler — a bare lambda or a method group,
 no cast, no `…Async` twin.
 
-While a submit is in flight the form takes no second one, as Livewire's `wire:submit` does: at the press,
+While a submit is in flight the form takes no second one: at the press,
 before anything is sent, the runtime disables the form's submit buttons (a `<button form="…">` outside it
 too) and makes its text fields `readonly`, and it gives them back when the handler and the render it caused
 are done — on the Server host with that submit's ack, in a WebAssembly app when the dispatch returns. However long
@@ -529,7 +527,7 @@ controls back early, and what it says of them (`.Disabled(f.Submitting)` below) 
 except a field it shows a message under: a submit whose rule awaits a lookup draws what it already knows at
 that await, and the field it calls wrong is handed back then, so the first key of the correction is heard.
 The button's spinner still waits its 200 ms, so a fast save never flashes one. A plain button's `OnClick`
-is not held: Livewire disables nothing for `wire:click`, and every press counts — a write that must not run twice
+is not held: every press counts — a write that must not run twice
 belongs in a form.
 
 ### Children that follow the submit
@@ -576,7 +574,7 @@ own sentence — in `Validation.Summary`, or as the error toast when the form ha
 *The save failed*. A cancelled save says nothing. See
 [a save that fails](forms-validation.md#a-save-that-fails).
 
-The fixed-list forms are untouched and still bind exactly as before:
+A fixed list binds the same way:
 
 ```csharp
 Form.Model(_model)[Input.Bind(() => _model.Username), Button.Type(ButtonType.Submit)["Sign up"]]
@@ -589,14 +587,14 @@ Only a form offers the function form. It is an indexer declared on `Form` itself
 ### Asking before an action
 
 `.Confirm("…")` asks the reader before a click or a submit is sent — in the browser's own `confirm` dialog, or
-in [`Ui.Confirm`](#ask-for-a-confirmation-in-a-dialog-of-your-own) when the layout has one. Livewire's
-`wire:confirm`. It is a step on every element, so it works on a plain `Button`, a kit `Ui.Button`, a `Form` and
+in [`Ui.Confirm`](#ask-for-a-confirmation-in-a-dialog-of-your-own) when the layout has one.
+It is a step on every element, so it works on a plain `Button`, a kit `Ui.Button`, a `Form` and
 a submit button alike, and on a `Ui.MenuItem` too, which puts it on the row it draws:
 
 ```csharp
 Ui.Button.Icon(Ui.IconName.Trash).OnClick(() => Delete(row)).Confirm("Delete the partner?")
 
-// Livewire's wire:confirm.prompt: the reader types the name, and only an exact match goes (case and all).
+// The reader types the name, and only an exact match goes (case and all).
 Ui.Button.Danger.OnClick(() => Delete(row)).Confirm("Type the partner's name to delete it", expect: row.Name)
 
 // On a form it asks before the submit; on a submit button, before the submit that button makes.
@@ -637,7 +635,7 @@ a yes makes never takes whatever stands there by then:
 
 The browser's `confirm` and `prompt` cannot be styled or translated. Put `Ui.Confirm` in the layout, once, and
 every `.Confirm("…")` under it asks in that dialog instead — a [`Ui.Dialog`](ui-kit.md#who-owns-the-state) drawn
-as Flux's confirmation: a short heading, the call site's question as the sentence beneath it, No and Yes.
+as a confirmation: a short heading, the call site's question as the sentence beneath it, No and Yes.
 
 ```csharp
 Ui.Main[Outlet],
@@ -740,7 +738,7 @@ message as its heading:
 Ui.Main[Outlet],
 Ui.Toast,
 Ui.ConfirmLeave.Stay("Nem").Leave("Igen")   // the two buttons; "Stay" and "Leave" when unset
-Ui.ConfirmLeave.Heading("Unsaved changes")  // a short title over the form's question, as Flux titles a confirmation
+Ui.ConfirmLeave.Heading("Unsaved changes")  // a short title over the form's question
 ```
 
 The forms do not change. `Stay`, the close button, Escape and a press outside the dialog all keep the reader
@@ -947,9 +945,9 @@ take the same two shapes, since they implement the same `IFormControl<T>`.
 
 <!-- demo:form-controls-select -->
 
-**Labels.** `Ui.Input`, `Ui.Textarea` and `Ui.Select` are Flux UI's: `Label` draws a label over the field,
+**Labels.** `Ui.Input`, `Ui.Textarea` and `Ui.Select` take a label: `Label` draws a label over the field,
 `Description` help text under the label, and each bound field shows its own validation message under the control.
-As in Flux, a control draws a label only when it is given one: a bare bound control is never labelled by its
+A control draws a label only when it is given one: a bare bound control is never labelled by its
 member. The member's `[Display(Name = …)]` — the one attribute Rask names a field by (`[DisplayName]` is read nowhere,
 [RASK131](diagnostics.md#rask131)), so the label, the validation message's `{0}` and a `Ui.Filters` badge all say the
 same name — labels it from a FIELD: a `Ui.Field` around the control with no `Ui.Label` of its own, or `Ui.Field.Bind`:
@@ -965,7 +963,7 @@ Form.Model(_model)[Ui.Input.Bind(() => _model.Email)]                       // n
 ```
 
 A bare control draws no message either. In a table cell, whose column header names it, write the message beside
-it as Flux's `<flux:error name>` sits beside its input: `Ui.Error.For(…)` shows that member's messages, each row its
+it: `Ui.Error.For(…)` shows that member's messages, each row its
 own, and the control is `aria-invalid` while its member holds one:
 
 ```csharp
@@ -1018,7 +1016,7 @@ reader reads the error with the field rather than detached from it. Valid fields
 second `Name` is `f-name-2`, with its own label, error and description ([field ids](ui-kit.md#fields-label-description-error)).
 
 **Composing the field yourself.** The kit's [`Ui.Field`](ui-kit.md#fields-label-description-error) is the
-same three parts as components — Flux UI's field — for when the label, the help text or the message needs
+same three parts as components, for when the label, the help text or the message needs
 to sit somewhere a control's own `Label` would not put it:
 
 ```csharp
@@ -1338,7 +1336,7 @@ public sealed partial class CompaniesPage : Component
 - **Row actions need nothing of their own**: `Ui.RowActions.Edit(…).Remove(() => Company.Delete(c.Id))` asks first,
   is busy while it runs, and the list's query reads again. A `Command` member is for a flyout's submit when its state is
   shown elsewhere — `Ui.Form.Model(Model).OnSubmit(Save)` takes one, its refusals under the fields as the lambda's.
-- **`Ui.Dialog.Flyout().Wide()`** for a form with rows ([wide flyouts](ui-kit.md#wide-flyouts)); otherwise Flux's
+- **`Ui.Dialog.Flyout().Wide()`** for a form with rows ([wide flyouts](ui-kit.md#wide-flyouts)); otherwise the
   width.
 - Its address starts with the list's ([RASK268](diagnostics.md#rask268) otherwise); [routing](routing.md#a-page-over-a-list--over) has
   the rest.

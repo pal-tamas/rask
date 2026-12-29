@@ -51,7 +51,7 @@ questions in mind.
 - **No copied helper**: reuse it, or move it to a shared home (`Rask.Generators.Shared` for generators).
 - Refactors stay behaviour-preserving and public-API-frozen unless the change says otherwise.
 
-## Domain code — the one DDD way (`docs/domain.md`, `docs/upgrading-to-domain.md`)
+## Domain code — the one DDD way (`docs/domain.md`)
 Apply to every change that adds or touches an aggregate, an entity, a value object, a form that saves one,
 a job or event handler that writes, or a doc/template/site snippet that shows any of these. A snippet in
 `docs/`, the tutorial, a template or `src/Rask.Site` is held to the same list: it is what readers copy.
