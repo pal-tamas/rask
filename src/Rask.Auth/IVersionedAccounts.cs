@@ -1,4 +1,5 @@
 using Rask.Values;
+using Rask.Wire;
 
 namespace Rask.Auth;
 

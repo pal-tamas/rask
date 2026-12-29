@@ -1,64 +1,64 @@
 namespace Rask.Data.Tests;
 
-public readonly partial record struct NozzleId(Guid Value);
+public readonly partial record struct SpigotId(Guid Value);
 
-public readonly partial record struct CisternId(Guid Value);
+public readonly partial record struct BoilerId(Guid Value);
 
-/// <summary>A tenant's nozzle, which one cistern may feed.</summary>
-public sealed class Nozzle : Aggregate<NozzleId>, IBelongsTo<GuidShop>
+/// <summary>A tenant's spigot, which one boiler may feed.</summary>
+public sealed class Spigot : Aggregate<SpigotId>, IBelongsTo<GuidShop>
 {
-    private Nozzle() { }
+    private Spigot() { }
 
     public string Name { get; private set; } = "";
 
-    internal static Nozzle Fitted(string name) => new() { Name = name };
+    internal static Spigot Fitted(string name) => new() { Name = name };
 }
 
-/// <summary>A cistern and the nozzles it feeds, one at least, handed to it as a list of their ids.</summary>
-public sealed partial class Cistern : Aggregate<CisternId>, IBelongsTo<GuidShop>
+/// <summary>A boiler and the spigots it feeds, one at least, handed to it as a list of their ids.</summary>
+public sealed partial class Boiler : Aggregate<BoilerId>, IBelongsTo<GuidShop>
 {
-    private Cistern() { }
+    private Boiler() { }
 
     public string Name { get; private set; } = "";
 
-    public HasMany<CisternNozzle> Nozzles { get; } = [];
+    public HasMany<BoilerSpigot> Spigots { get; } = [];
 
-    /// <summary>The nozzles the last change was handed, as it was handed them.</summary>
-    internal IReadOnlyList<NozzleId> Handed { get; private set; } = [];
+    /// <summary>The spigots the last change was handed, as it was handed them.</summary>
+    internal IReadOnlyList<SpigotId> Handed { get; private set; } = [];
 
-    public static Task<Cistern> Create(string name, IReadOnlyList<NozzleId> nozzles) => Create<Cistern>(() =>
+    public static Task<Boiler> Create(string name, IReadOnlyList<SpigotId> spigots) => Create<Boiler>(() =>
     {
-        var cistern = new Cistern();
-        cistern.Update(name, nozzles);
-        return cistern;
+        var boiler = new Boiler();
+        boiler.Update(name, spigots);
+        return boiler;
     });
 
-    public void Update(string name, IReadOnlyList<NozzleId> nozzles)
+    public void Update(string name, IReadOnlyList<SpigotId> spigots)
     {
-        if (nozzles.Count == 0)
+        if (spigots.Count == 0)
         {
-            throw UnprocessableContent.Of(Problem.At(nozzles, Rules.Required));
+            throw UnprocessableContent.Of(Problem.At(spigots, Rules.Required));
         }
 
-        (Name, Handed) = (name, nozzles);
-        var ids = nozzles.Distinct().ToList();
-        Nozzles.RemoveAll(fed => !ids.Contains(fed.Nozzle.Id));
-        Nozzles.Add(ids.Where(id => !Nozzles.Any(fed => fed.Nozzle.Id == id)).Select(CisternNozzle.Of));
+        (Name, Handed) = (name, spigots);
+        var ids = spigots.Distinct().ToList();
+        Spigots.RemoveAll(fed => !ids.Contains(fed.Spigot.Id));
+        Spigots.Add(ids.Where(id => !Spigots.Any(fed => fed.Spigot.Id == id)).Select(BoilerSpigot.Of));
     }
 
     /// <summary>A name of its own for the same list: read off the collection the ids are of.</summary>
-    /// <param name="nozzleIds">The nozzles to keep.</param>
-    public void Keep(NozzleId[] nozzleIds) => Nozzles.RemoveAll(fed => !nozzleIds.Contains(fed.Nozzle.Id));
+    /// <param name="spigotIds">The spigots to keep.</param>
+    public void Keep(SpigotId[] spigotIds) => Spigots.RemoveAll(fed => !spigotIds.Contains(fed.Spigot.Id));
 
-    /// <summary>Nothing the cistern holds alike: its form starts with none.</summary>
-    /// <param name="spares">The nozzles to try.</param>
-    public void Try(IEnumerable<NozzleId> spares) => Handed = [.. spares];
+    /// <summary>Nothing the boiler holds alike: its form starts with none.</summary>
+    /// <param name="spares">The spigots to try.</param>
+    public void Try(IEnumerable<SpigotId> spares) => Handed = [.. spares];
 }
 
-/// <summary>A nozzle a cistern feeds.</summary>
-public sealed class CisternNozzle : Entity<int>
+/// <summary>A spigot a boiler feeds.</summary>
+public sealed class BoilerSpigot : Entity<int>
 {
-    public BelongsTo<Nozzle> Nozzle { get; private set; }
+    public BelongsTo<Spigot> Spigot { get; private set; }
 
-    internal static CisternNozzle Of(NozzleId nozzle) => new() { Nozzle = nozzle };
+    internal static BoilerSpigot Of(SpigotId spigot) => new() { Spigot = spigot };
 }

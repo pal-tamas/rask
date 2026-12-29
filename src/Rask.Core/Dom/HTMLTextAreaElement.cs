@@ -143,6 +143,15 @@ public sealed partial class HTMLTextAreaElement<T> : HTMLTextAreaElement, IFormC
         Style = SaidCase(acc, applies: true, ref _saidCase);
     }
 
+    // The field's own rule, which the page has a sentence for (HTMLInputElement.MarkShapedLimits).
+    private void MarkShapedLimits(StringBuilder sb)
+    {
+        if (_saidMinLength)
+        {
+            AppendAttr(sb, "data-rask-minlength", null);
+        }
+    }
+
     protected override void WriteAttributes(StringBuilder sb)
     {
         // Bound mode parses the expression up front so the auto-derived `name` lands in attribute order.
@@ -168,11 +177,7 @@ public sealed partial class HTMLTextAreaElement<T> : HTMLTextAreaElement, IFormC
             AppendAttr(sb, "name", name);
         }
 
-        // The field's own rule, which the page has a sentence for (HTMLInputElement.MarkShapedLimits).
-        if (_saidMinLength)
-        {
-            AppendAttr(sb, "data-rask-minlength", null);
-        }
+        MarkShapedLimits(sb);
 
         if (LiveRenderContext.CurrentSync is not { } ctx)
         {

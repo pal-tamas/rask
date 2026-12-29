@@ -144,7 +144,7 @@ public sealed class RequestPickersTests : IDisposable
         var form = new Feeding(rows);
         var saves = 0;
         var hydrant = HydrantId.Create();
-        var page = Rendered.Render(() => Ui.Form.Model(form).OnSubmit(_ => saves++)[
+        var page = Rendered.Render(() => Ui.Form.Model(form).OnSubmit(_ => { saves++; })[
             rows.Select((row, i) => Div.Key(i).Id("row-" + i)[
                 Ui.Select.Key("hydrant-" + i).Bind(() => row.Hydrant).Choices([new Ui.Choice<HydrantId>(hydrant, "North")]).Label("Hydrant")]),
             Ui.Button.Submit["Save"]
