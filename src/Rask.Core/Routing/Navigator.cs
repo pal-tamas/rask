@@ -71,7 +71,7 @@ internal sealed class Navigator(RouteState routeState, IDownloadSink? downloadSi
         return new Moved(this, turn);
     }
 
-    private readonly ref struct Moved(Navigator navigator, PageTurn.Held turn)
+    private readonly ref struct Moved(Navigator navigator, PageTurn.Held turn) : IDisposable
     {
         private readonly PageTurn.Held _turn = turn;
 

@@ -128,9 +128,7 @@ internal sealed class PageTurn(IServiceProvider? services = null)
 
         if (!_lock.TryEnter() && WaitedInVain(by, doing) is { } said)
         {
-            var outer = _goneOnWithout;
-            _goneOnWithout = this;
-            return new Held(this, How.Without, said.Waiting ? said.Text : null, outer);
+            return new Held(this, How.Without, said.Waiting ? said.Text : null, GoesOnWithout(this));
         }
 
         return Taken(by, doing, first: true);
@@ -146,6 +144,14 @@ internal sealed class PageTurn(IServiceProvider? services = null)
         _stint++;
         (_holder, _doing, _thread) = (by, doing, Thread.CurrentThread);
         return new Held(this, How.First, blocked: null, outer: null);
+    }
+
+    // Notes whose turn this thread goes on without, and answers whose it did until now.
+    private static PageTurn? GoesOnWithout(PageTurn? turn)
+    {
+        var before = _goneOnWithout;
+        _goneOnWithout = turn;
+        return before;
     }
 
     // The lock this thread holds that comes after the turn, by name; null when it holds none.
@@ -202,18 +208,24 @@ internal sealed class PageTurn(IServiceProvider? services = null)
 
     // Whose fault it is, as far as it can be known: a lock of Rask's this thread holds is Rask's. What the other thread
     // waits on .NET does not tell from outside it; the tool that does is named.
-    private string Why(bool waiting) => HeldOutOfOrder() is { } name
-        ? $"It waited while holding {name}, which the page's code may be waiting for: a fault of Rask's, not of the app — please report it."
-        : "Code that blocks on a task (.Result, .Wait(), GetAwaiter().GetResult()) keeps the page from the very "
-            + "work it waits for — await it; long work without an await belongs in Task.Run or a job."
-            + (waiting ? $" While it hangs, 'dotnet-stack report -p {Environment.ProcessId}' shows what it waits on." : string.Empty);
+    private string Why(bool waiting)
+    {
+        if (HeldOutOfOrder() is { } name)
+        {
+            return $"It waited while holding {name}, which the page's code may be waiting for: a fault of Rask's, not of the app — please report it.";
+        }
+
+        const string blocks = "Code that blocks on a task (.Result, .Wait(), GetAwaiter().GetResult()) keeps the page from the very "
+            + "work it waits for — await it; long work without an await belongs in Task.Run or a job.";
+        return waiting ? $"{blocks} While it hangs, 'dotnet-stack report -p {Environment.ProcessId}' shows what it waits on." : blocks;
+    }
 
     private void Leave(How how, PageTurn? outer)
     {
         switch (how)
         {
             case How.Without:
-                _goneOnWithout = outer;
+                GoesOnWithout(outer);
                 return;
             case How.NotTaken:
                 return;
