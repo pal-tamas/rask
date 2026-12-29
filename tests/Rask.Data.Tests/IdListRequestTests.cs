@@ -24,17 +24,17 @@ public sealed class IdListRequestTests : IDisposable
         await using var database = await Start();
         using var tenant = TenantInFlight.Use(Acme);
         var (north, south) = (await Fitted("north"), await Fitted("south"));
-        var made = await Boiler.Create(new() { Name = "One", Spigots = [north, south] }, Token);
+        var made = await Manifold.Create(new() { Name = "One", Sprinklers = [north, south] }, Token);
         var rows = await RowsOf(database, made.Id);
 
-        var request = await Boiler.UpdateRequest.Of(made.Id, Token);
-        List<SpigotId> held = request.Spigots;
+        var request = await Manifold.UpdateRequest.Of(made.Id, Token);
+        List<SprinklerId> held = request.Sprinklers;
         request.Name = "Renamed";
-        await Boiler.Update(made.Id, request, Token);
+        await Manifold.Update(made.Id, request, Token);
 
         Assert.Equal(Sorted([north, south]), Sorted(held));
         Assert.Equal(rows, await RowsOf(database, made.Id));
-        Assert.Equal("Renamed", (await database.Load<Boiler>(made.Id, Token))!.Name);
+        Assert.Equal("Renamed", (await database.Load<Manifold>(made.Id, Token))!.Name);
     }
 
     [Fact]
@@ -43,20 +43,20 @@ public sealed class IdListRequestTests : IDisposable
         await using var database = await Start();
         using var tenant = TenantInFlight.Use(Acme);
         var (north, south, east) = (await Fitted("north"), await Fitted("south"), await Fitted("east"));
-        var made = await Boiler.Create(new() { Name = "One", Spigots = [north, south] }, Token);
+        var made = await Manifold.Create(new() { Name = "One", Sprinklers = [north, south] }, Token);
         var before = await RowsOf(database, made.Id);
 
-        var request = await Boiler.UpdateRequest.Of(made.Id, Token);
-        request.Spigots = [south, east];
-        await Boiler.Update(made.Id, request, Token);
+        var request = await Manifold.UpdateRequest.Of(made.Id, Token);
+        request.Sprinklers = [south, east];
+        await Manifold.Update(made.Id, request, Token);
         var after = await RowsOf(database, made.Id);
-        request = await Boiler.UpdateRequest.Of(made.Id, Token);
-        request.Spigots.Clear();
-        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => Boiler.Update(made.Id, request, Token));
+        request = await Manifold.UpdateRequest.Of(made.Id, Token);
+        request.Sprinklers.Clear();
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => Manifold.Update(made.Id, request, Token));
 
-        Assert.Equal(Sorted([south, east]), Sorted(after.Select(static row => row.Spigot)));
-        Assert.Contains(before.Single(row => row.Spigot == south), after);
-        Assert.Equal(["Spigots"], Assert.Single(refused.Failures).Fields);
+        Assert.Equal(Sorted([south, east]), Sorted(after.Select(static row => row.Sprinkler)));
+        Assert.Contains(before.Single(row => row.Sprinkler == south), after);
+        Assert.Equal(["Sprinklers"], Assert.Single(refused.Failures).Fields);
         Assert.Equal(after, await RowsOf(database, made.Id));
     }
 
@@ -67,7 +67,7 @@ public sealed class IdListRequestTests : IDisposable
         using var tenant = TenantInFlight.Use(Acme);
         var (north, south) = (await Fitted("north"), await Fitted("south"));
 
-        var made = await Boiler.Create(new() { Name = "One", Spigots = [south, north, south] }, Token);
+        var made = await Manifold.Create(new() { Name = "One", Sprinklers = [south, north, south] }, Token);
 
         Assert.Equal([south, north, south], made.Handed);
         Assert.Equal(2, (await RowsOf(database, made.Id)).Count);
@@ -77,7 +77,7 @@ public sealed class IdListRequestTests : IDisposable
     public async Task An_id_of_no_row_and_one_of_another_tenants_are_refused_alike_and_nothing_is_saved()
     {
         await using var database = await Start();
-        SpigotId theirs;
+        SprinklerId theirs;
         using (TenantInFlight.Use(Globex))
         {
             theirs = await Fitted("theirs");
@@ -86,12 +86,12 @@ public sealed class IdListRequestTests : IDisposable
         using var tenant = TenantInFlight.Use(Acme);
         var north = await Fitted("north");
 
-        var nobodys = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => Boiler.Create(new() { Name = "One", Spigots = [north, SpigotId.Create()] }, Token));
-        var another = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => Boiler.Create(new() { Name = "One", Spigots = [north, theirs] }, Token));
+        var nobodys = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => Manifold.Create(new() { Name = "One", Sprinklers = [north, SprinklerId.Create()] }, Token));
+        var another = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => Manifold.Create(new() { Name = "One", Sprinklers = [north, theirs] }, Token));
 
-        Assert.Equal(["No such spigot."], nobodys.Errors["Spigots[1]"]);
-        Assert.Equal(["No such spigot."], another.Errors["Spigots[1]"]);
-        Assert.Equal(0, await database.Context.Set<Boiler>().CountAsync(Token));
+        Assert.Equal(["No such sprinkler."], nobodys.Errors["Sprinklers[1]"]);
+        Assert.Equal(["No such sprinkler."], another.Errors["Sprinklers[1]"]);
+        Assert.Equal(0, await database.Context.Set<Manifold>().CountAsync(Token));
     }
 
     [Fact]
@@ -100,15 +100,15 @@ public sealed class IdListRequestTests : IDisposable
         await using var database = await Start();
         using var tenant = TenantInFlight.Use(Acme);
         var (north, south) = (await Fitted("north"), await Fitted("south"));
-        var made = await Boiler.Create(new() { Name = "One", Spigots = [north, south] }, Token);
+        var made = await Manifold.Create(new() { Name = "One", Sprinklers = [north, south] }, Token);
 
-        var keep = await Boiler.KeepRequest.Of(made.Id, Token);
-        var trying = await Boiler.TryRequest.Of(made.Id, Token);
-        keep.SpigotIds.Remove(south);
-        await Boiler.Keep(made.Id, keep, Token);
+        var keep = await Manifold.KeepRequest.Of(made.Id, Token);
+        var trying = await Manifold.TryRequest.Of(made.Id, Token);
+        keep.SprinklerIds.Remove(south);
+        await Manifold.Keep(made.Id, keep, Token);
 
         Assert.Empty(trying.Spares);
-        Assert.Equal([north], (await RowsOf(database, made.Id)).Select(static row => row.Spigot));
+        Assert.Equal([north], (await RowsOf(database, made.Id)).Select(static row => row.Sprinkler));
     }
 
     [Fact]
@@ -119,26 +119,26 @@ public sealed class IdListRequestTests : IDisposable
         var north = await Fitted("north");
         var web = new JsonSerializerOptions(JsonSerializerDefaults.Web);
 
-        var request = JsonSerializer.Deserialize<Boiler.CreateRequest>($$"""{"name":"One","spigots":["{{north.Value}}"]}""", web)!;
-        var none = JsonSerializer.Deserialize<Boiler.CreateRequest>("""{"name":"One","spigots":null}""", web)!;
-        var made = await Boiler.Create(request, Token);
-        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => Boiler.Create(none, Token));
+        var request = JsonSerializer.Deserialize<Manifold.CreateRequest>($$"""{"name":"One","sprinklers":["{{north.Value}}"]}""", web)!;
+        var none = JsonSerializer.Deserialize<Manifold.CreateRequest>("""{"name":"One","sprinklers":null}""", web)!;
+        var made = await Manifold.Create(request, Token);
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => Manifold.Create(none, Token));
 
-        Assert.Equal([north], (await RowsOf(database, made.Id)).Select(static row => row.Spigot));
-        Assert.Equal(["Spigots"], Assert.Single(refused.Failures).Fields);
+        Assert.Equal([north], (await RowsOf(database, made.Id)).Select(static row => row.Sprinkler));
+        Assert.Equal(["Sprinklers"], Assert.Single(refused.Failures).Fields);
     }
 
-    private static IEnumerable<Guid> Sorted(IEnumerable<SpigotId> ids) => ids.Select(static id => id.Value).Order();
+    private static IEnumerable<Guid> Sorted(IEnumerable<SprinklerId> ids) => ids.Select(static id => id.Value).Order();
 
-    private static async Task<SpigotId> Fitted(string name)
+    private static async Task<SprinklerId> Fitted(string name)
     {
-        var spigot = Spigot.Fitted(name);
-        await spigot.Save(cancellationToken: Token);
-        return spigot.Id;
+        var sprinkler = Sprinkler.Fitted(name);
+        await sprinkler.Save(cancellationToken: Token);
+        return sprinkler.Id;
     }
 
-    private static async Task<List<(int Id, SpigotId Spigot)>> RowsOf(TestDatabase database, BoilerId boiler) =>
-        [.. (await database.Load<Boiler>(boiler, Token))!.Spigots.Select(static fed => (fed.Id, fed.Spigot.Id)).OrderBy(static row => row.Item1)];
+    private static async Task<List<(int Id, SprinklerId Sprinkler)>> RowsOf(TestDatabase database, ManifoldId manifold) =>
+        [.. (await database.Load<Manifold>(manifold, Token))!.Sprinklers.Select(static fed => (fed.Id, fed.Sprinkler.Id)).OrderBy(static row => row.Item1)];
 
     private Task<TestDatabase> Start() => TestDatabase.Start(o => o.UseSqlite(_sqlite.ConnectionString));
 }
