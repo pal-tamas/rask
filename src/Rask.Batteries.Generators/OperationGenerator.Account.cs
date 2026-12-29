@@ -285,4 +285,5 @@ public sealed partial class OperationGenerator
         s.Append("    public static ").Append(TaskFqn).Append(" Delete(").Append(aggregate.IdType).AppendLine(" id) =>");
         s.Append("        ").Append(aggregate.FullyQualifiedName).AppendLine(".Delete(id, global::System.Threading.CancellationToken.None);");
         s.AppendLine();
-    }}
+    }
+}

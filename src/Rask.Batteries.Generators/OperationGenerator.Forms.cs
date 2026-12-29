@@ -689,4 +689,5 @@ public sealed partial class OperationGenerator
         s.Append("    private static bool ").Append(key).AppendLine("Required(string property) =>");
         var required = fields.Where(static f => f.Required).Select(static f => SymbolDisplay.FormatLiteral(f.Property, quote: true)).ToList();
         s.Append("        ").Append(required.Count == 0 ? "false" : "property is " + string.Join(" or ", required)).AppendLine(";");
-    }}
+    }
+}
