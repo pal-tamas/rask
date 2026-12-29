@@ -37,6 +37,9 @@ internal sealed class QueryCell(object?[]? key)
     /// <summary>When the last fetch that landed began: every write committed before it is in its rows.</summary>
     public DateTimeOffset? ReadSince { get; private set; }
 
+    /// <summary>Whether what last outdated it was a save, rather than a reload or an event: whose doing the read that follows is.</summary>
+    public bool ForASave { get; private set; }
+
     public int Generation { get; private set; }
 
     /// <summary>
@@ -62,7 +65,7 @@ internal sealed class QueryCell(object?[]? key)
                 return false;
             }
 
-            Stale = true;
+            (Stale, ForASave) = (true, change != 0);
             _version++;
             return true;
         }
@@ -73,7 +76,7 @@ internal sealed class QueryCell(object?[]? key)
     {
         lock (_gate)
         {
-            (Stale, _again) = (true, true);
+            (Stale, _again, ForASave) = (true, true, false);
         }
     }
 

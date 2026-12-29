@@ -1335,7 +1335,7 @@ public sealed partial class Layout : Component
   list).
 - **Placed once, beside the `Outlet`:** `Ui.Toast`, `Ui.ConfirmLeave` and `Ui.Confirm`. Every page's toast,
   unsaved-changes question and `.Confirm("…")` then asks there; a page with no `Ui.Confirm` that calls
-  `Ui.Confirm.Ask` throws, naming it. `Ui.ConfirmLeave.Heading("…")` titles the unsaved-changes dialog
+  `Ui.Confirm.Ask` or `Require` throws, naming it. `Ui.ConfirmLeave.Heading("…")` titles the unsaved-changes dialog
   (`RaskString.ConfirmLeaveHeading` is the catalog's "Unsaved changes").
 - **The look is shared:** the zinc ground and edges are the kit's; an app's own is its accent (`--color-accent` in its
   stylesheet, [Re-skinning](#re-skinning)) and its logo. It works the same on Server and WebAssembly; a WebAssembly app
@@ -1470,28 +1470,35 @@ Ui.MenuItem.Href("https://old.example.com").Confirm("Leave for the old app?")["O
 Ui.Confirm.Primary()                                      // Yes as the primary button: questions that lose nothing
 ```
 
-A handler asks from code, after a check only it can make, with `await Ui.Confirm.Ask("…")` — true for Yes, false
-for No, the close button, Escape and a press outside — in the same dialog, on both hosts:
+A handler asks from code, after a check only it can make, in the same dialog, on both hosts. `Require` goes on with Yes and
+ends the handler on any other answer: No, the close button, Escape and a press outside. `Ask` answers true or false, for a
+question where both answers go on:
 
 ```csharp
 private async Task Save()
 {
-    if (await Periods.Overlapping(_period) && !await Ui.Confirm.Ask("The period overlaps another. Save it anyway?"))
+    if (await Periods.Overlapping(_period))
     {
-        return;
+        await Ui.Confirm.Require("The period overlaps another. Save it anyway?");
     }
 
     await Periods.Save(_period);
 }
 
-if (await Ui.Confirm.Heading("Km").No("Nem").Yes("Igen").Primary().Ask("Rögzíti a km-t?")) …   // this question's words
+var tellDriver = await Ui.Confirm.Ask("Tell the driver too?");
+await Ui.Confirm.Heading("Km").No("Nem").Yes("Igen").Primary().Require("Rögzíti a km-t?");   // this question's words
 ```
+
+After a No the page is as it was: a form is open as typed and unsaved, still asks before it is left, and nothing is said or
+logged. `Require` throws `OperationCanceledException`, so it ends the handler from any method the handler awaits, and a
+`Db.Transaction` around it rolls back.
 
 The words and `.Primary()` set on that chain are that question's alone; what it leaves unset is the layout's
 dialog's. Focus moves into the dialog and back to the control that was pressed. A second question asked while one
 is open waits its turn and opens once the first is answered. Work that is cancelled while it asks — its component
-left the page, the session ended, a configured handler timeout ran out — gets false, unanswered. On a page with no
-`Ui.Confirm` it throws, naming what to place: the layout places one, beside its `Outlet`.
+left the page, the session ended, a configured handler timeout ran out — is never answered yes: `Ask` gives false, `Require`
+ends the work. On a page with no `Ui.Confirm`, and in a job, where there is no page to ask on, both throw and say so: the layout
+places one, beside its `Outlet`.
 
 A menu item's link asks before it is followed, and a yes follows it — an in-app route in the app, a string as the
 browser follows any link: a GET and a page load. Signing out is never a link and never asks: the menu item runs

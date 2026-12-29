@@ -45,6 +45,21 @@ public class HandlerRefusalDispatchTests() : ResettingTestBase(LiveDiffMode.Disa
         Assert.Contains("attempts=2", Html(result), StringComparison.Ordinal);
     }
 
+    // As a question the handler asked is answered no (Ui.Confirm.Require).
+    [Fact]
+    public async Task A_click_whose_handler_calls_its_work_off_is_drawn_and_nothing_is_reported()
+    {
+        var reported = new List<Rask.Core.Diagnostics.RaskDiagnosticEvent>();
+        using var capture = Rask.Core.Diagnostics.RaskDiagnostics.Capture(reported.Add);
+        var (session, _) = NewSession<CalledOffDeleteApp>(diffMode: DiffMode);
+        var click = MarkupAssert.RequireAttr(Html(await session.InitialRenderAsync()), "data-rask-on-click");
+
+        var result = await session.DispatchAsync(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(new { id = click, type = "click" })));
+
+        Assert.Contains("attempts=1", Html(result), StringComparison.Ordinal);
+        Assert.Empty(reported);
+    }
+
     private static string Html(byte[] payload)
     {
         using var doc = JsonDocument.Parse(payload.AsMemory());
@@ -80,5 +95,23 @@ internal sealed partial class RefusedDeleteApp : Component
     private sealed class Refused() : Exception("refused"), IFieldFailures
     {
         public IReadOnlyList<FieldFailure> Failures { get; } = [new FieldFailure(Sentence, [])];
+    }
+}
+
+internal sealed partial class CalledOffDeleteApp : Component
+{
+    private int _attempts;
+
+    protected override Component? HeadAssets => Title["called-off-delete"];
+
+    protected override string? HtmlLang => null;
+
+    protected override Component? Render() => [P[$"attempts={_attempts}"], Button.OnClick(Delete)["Delete"]];
+
+    private async Task Delete()
+    {
+        _attempts++;
+        await Task.Yield();
+        throw new OperationCanceledException();
     }
 }
