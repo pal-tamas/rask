@@ -1516,12 +1516,16 @@ internal sealed partial class LiveSession : LiveSessionBase, IAsyncDisposable
     // At once where the page's turn is free. Where it is not, on a thread of its own: this one is the asker's — a service
     // raising its event inside a lock of its own, another page's hook saving — and the code whose turn it is may be waiting
     // for just what the asker holds.
-    private ValueTask<(ReadOnlyMemory<char> Html, FrameWriter? Frames)?> RenderForWhoeverAsked(bool publishOnly, bool midFlight)
+    private ValueTask<(ReadOnlyMemory<char> Html, FrameWriter? Frames)?> RenderForWhoeverAsked(bool publishOnly, bool midFlight) =>
+        RendersHere(publishOnly, midFlight, out var rendered)
+            ? new ValueTask<(ReadOnlyMemory<char>, FrameWriter?)?>(rendered)
+            : RenderApartAsync(publishOnly, midFlight);
+
+    private bool RendersHere(bool publishOnly, bool midFlight, out (ReadOnlyMemory<char> Html, FrameWriter? Frames)? rendered)
     {
         using var turn = PageTurn.TryTake(WhoseTurn, "a render");
-        return turn.Missed
-            ? RenderApartAsync(publishOnly, midFlight)
-            : new ValueTask<(ReadOnlyMemory<char>, FrameWriter?)?>(RenderOnce(publishOnly, midFlight));
+        rendered = turn.Missed ? null : RenderOnce(publishOnly, midFlight);
+        return !turn.Missed;
     }
 
     private async ValueTask<(ReadOnlyMemory<char> Html, FrameWriter? Frames)?> RenderApartAsync(bool publishOnly, bool midFlight)
