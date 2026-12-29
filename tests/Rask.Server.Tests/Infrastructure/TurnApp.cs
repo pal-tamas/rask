@@ -9,7 +9,7 @@ namespace Rask.Server.Tests.Infrastructure;
 ///     A page whose handler goes on in two stretches at once, as <c>Task.WhenAll</c> over two loads does: the repaint made
 ///     for one may land in the middle of the other, which changes two fields the page draws beside each other.
 /// </summary>
-public sealed partial class TurnApp(TurnBoard board, Navigator navigator) : Component
+public sealed partial class TurnApp(TurnBoard board) : Component
 {
     private int _left;
     private int _right;
@@ -67,7 +67,7 @@ public sealed partial class TurnApp(TurnBoard board, Navigator navigator) : Comp
     {
         await board.PastTheBudget;
         Toast.Success("Period closed.");
-        board.RepaintBegins(navigator);
+        board.RepaintBegins(Navigator.RequireCurrent());
         Go.To("/there");
     }
 
@@ -154,7 +154,7 @@ public sealed class TurnBoard
     ///     The other stretch goes on now, and this waits until the repaint made for it has the navigator — or, as it is to wait
     ///     for the page's turn first, for the moment that takes to show.
     /// </summary>
-    public void RepaintBegins(Navigator navigator)
+    internal void RepaintBegins(Navigator navigator)
     {
         _other.TrySetResult();
         SpinWait.SpinUntil(
