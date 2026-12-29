@@ -36,6 +36,7 @@ namespace Rask.WebPush;
 /// <example>
 ///     <code><![CDATA[
 /// using System.Buffers.Text;
+/// using Rask.WebPush;
 ///
 /// public sealed partial class NotifyMe : Component
 /// {
@@ -56,6 +57,8 @@ namespace Rask.WebPush;
 ///     ]]></code>
 ///     <para>From a job or an event:</para>
 ///     <code><![CDATA[
+/// using Rask.WebPush;
+///
 /// var customer = Guid.NewGuid();
 /// await Push.Send(WebPushMessage.Text("Your order shipped", "#1042 is on its way", "/orders/1042")).To(customer);
 /// await Push.Send(WebPushMessage.Text("We are open again"));
