@@ -1088,7 +1088,9 @@ Ui.Form.Model(Model).OnSubmit(r => Company.Create(r))[r => [
   `Ui.Pillbox.Bind(() => r.Pistols).Choices(…)`. An update's request reads it off what the aggregate keeps under that
   name — a list of the ids, or a collection whose rows each name one (`HasMany<TankPistol> Pistols`; `pistolIds` finds
   `Pistols` too) — so saved untouched it changes nothing; the entry is handed the ids as the reader left them, in their
-  order. One the aggregate keeps nothing alike for starts empty.
+  order. One the aggregate keeps nothing alike for starts empty. That one at least is wanted is the entry's own rule
+  (`UnprocessableContent.Of(Problem.At(pistols, Rules.Required))`), so it is said under the control once every other member can be
+  made, not beside a name still missing.
 - **A number, an id, a day or an enum the entry may not be without is a plain member** — `CityId City`, `decimal
   CreditLimit` — held empty until it is set: the field shows nothing, never a `0` nobody chose, and a submit with it
   untouched is refused "kötelező" ("This field is required.") under that field before the entry runs. Whether it was

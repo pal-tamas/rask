@@ -98,8 +98,9 @@ public sealed class RequestPickersTests : IDisposable
     /// <inheritdoc />
     public void Dispose() => _store.Dispose();
 
+    // That one is wanted is the entry's own rule, asked once it can be run: with no name yet there is nothing to run it on.
     [Fact]
-    public async Task The_first_save_says_an_empty_pillbox_beside_the_other_fields_and_a_pick_is_saved()
+    public async Task An_empty_pillbox_is_said_under_it_once_the_entry_can_be_tried_and_a_pick_is_saved()
     {
         await using var database = await StartAsync();
         var (north, south) = (Hydrant.Named("North"), Hydrant.Named("South"));
@@ -109,12 +110,15 @@ public sealed class RequestPickersTests : IDisposable
         var page = Rendered.Render(pageOf);
 
         await page.On("form").Submit();
-        var refused = Said(page);
+        var unnamed = Said(page);
         await page.On("#name").Change("High street");
+        await page.On("form").Submit();
+        var refused = Said(page);
         await HeldList.Switch(page, "South");
         await page.On("form").Submit();
 
-        Assert.Equal(["This field is required.", "This field is required."], refused);
+        Assert.Equal(["This field is required."], unnamed);
+        Assert.Equal(["This field is required."], refused);
         Assert.Empty(Said(page));
         var saved = await database.Context.Set<WaterMain>().Include(static main => main.Hydrants).SingleAsync(Token);
         Assert.Equal([south.Id], saved.Hydrants.Select(static fed => fed.Hydrant.Id));

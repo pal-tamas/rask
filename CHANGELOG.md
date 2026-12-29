@@ -149,8 +149,8 @@ them until tagged releases begin.
 - **A list of ids an entry takes is one member of its request** (Rask.Batteries.Generators, Rask.Core; 2026-12-29).
   `Tank.Update(TankName name, IReadOnlyList<PistolId> pistols)` gave its request a list of `PistolsRow`, each holding a bare
   `Value` no control could bind; it is `List<PistolId> Pistols` now, as a list of links already was, so
-  `Ui.Pillbox.Bind(() => r.Pistols).Choices(…)` is the whole field: a list left empty is refused with the first submit, an
-  id of no row says so under the pillbox, and `UpdateRequest.Of(id)` reads the ids off the aggregate's own collection.
+  `Ui.Pillbox.Bind(() => r.Pistols).Choices(…)` is the whole field: a list left empty where the entry wants one is refused
+  under the pillbox, an id of no row says so there, and `UpdateRequest.Of(id)` reads the ids off the aggregate's own collection.
   **Upgrading:** every entry handed a list of typed ids gains this request in place of the old one — `new() { Pistols =
   [new() { Value = id.Value }] }` becomes `[id]`; calls of the entry with the ids themselves are as they were
   ([forms](docs/forms.md)).
