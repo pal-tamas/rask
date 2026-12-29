@@ -99,7 +99,7 @@ internal static class BoundFieldHandlers
                     await afterBind().ConfigureAwait(false);
                 }
 
-                // Blazor parity: stay quiet until the user (or a submit) has touched the field,
+                // Stay quiet until the user (or a submit) has touched the field,
                 // then re-validate on every keystroke so a correction clears the message
                 // without needing a blur to trigger the change event.
                 if (ctx is not null && (validateOnSet || ctx.IsTouched(fid)))
@@ -253,7 +253,7 @@ internal static class BoundFieldHandlers
             // Empty / unparseable → false (an unchecked box reports "false"); bool.TryParse
             // accepts "true"/"false" case-insensitively. Boxing the bool satisfies both
             // `bool` and `bool?` properties; null is never reproduced from the UI (HTML
-            // checkboxes have no indeterminate state — matches Blazor's <input type=checkbox>).
+            // checkboxes have no indeterminate state).
             acc.Setter(bool.TryParse(value, out var b) && b);
             ctx?.NotifyFieldChanged(fid);
             if (afterBind is not null)

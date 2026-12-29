@@ -1,7 +1,7 @@
-// Asking before an action, the same on both hosts: Livewire's `wire:confirm`, written by `.Confirm("…")`.
+// Asking before an action, the same on both hosts, written by `.Confirm("…")`.
 //
 // `data-rask-confirm` holds the question, shown in the browser's own confirm(). With `data-rask-confirm-expect`
-// beside it (`.Confirm("…", expect: name)`, Livewire's `.prompt`) the reader types the answer into prompt(), and
+// beside it (`.Confirm("…", expect: name)`) the reader types the answer into prompt(), and
 // the action goes only on an exact match. Asked by the hosts' click and submit listeners before anything is sent,
 // so a cancelled action sends nothing — not the event, and not the fields waiting to go ahead of it.
 //

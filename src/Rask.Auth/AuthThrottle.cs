@@ -9,7 +9,7 @@ namespace Rask.Auth;
 /// </summary>
 /// <remarks>
 /// <para>
-/// Laravel's and Rails' shape. Locking the account after five failures (what Identity did) lets anybody lock anybody out by
+/// Locking the account after five failures lets anybody lock anybody out by
 /// typing their address five times. Throttling the address-and-client pair slows a guesser to a crawl and leaves the owner,
 /// on their own device, free to sign in.
 /// </para>

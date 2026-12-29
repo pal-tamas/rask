@@ -21,7 +21,7 @@ namespace Rask.Wasm;
 ///         Trim safety: same caveat as <c>RaskJSRuntime</c> — base-class
 ///         <c>JsonSerializer.Deserialize&lt;TValue&gt;</c> isn't trim-safe. Users calling
 ///         <c>InvokeAsync&lt;ComplexType&gt;</c> on WASM must keep the type rooted (via
-///         DAM on the call site or a <c>JsonSerializerContext</c>). Mirrors Blazor WASM.
+///         DAM on the call site or a <c>JsonSerializerContext</c>).
 ///     </para>
 /// </summary>
 [UnconditionalSuppressMessage("Trimming", "IL2026",
@@ -43,7 +43,7 @@ internal sealed class WasmJSRuntime : RaskJSRuntimeBase
         // InvokeAsync<string> — including the built-in primitive case. Explicitly
         // chaining the reflection-based resolver here makes InvokeAsync<T> work for
         // any T the user (or framework) can keep rooted via DAM or a
-        // JsonSerializerContext. Same model Blazor WASM ships with.
+        // JsonSerializerContext.
         //
         // Root the framework's own browser-API return types with their source-generated, trim-safe
         // metadata ahead of the reflection fallback — so they survive PublishTrimmed without the caller
@@ -56,7 +56,7 @@ internal sealed class WasmJSRuntime : RaskJSRuntimeBase
         // code — i.e. the Mono interpreter. Under a full interp-free AOT publish this branch is
         // trimmed away, so the framework's source-gen contexts above still resolve InvokeAsync<T>
         // for the built-in browser-API types, and a user calling InvokeAsync<TCustom> must supply a
-        // JsonSerializerContext for TCustom (exactly as Blazor WASM requires under AOT).
+        // JsonSerializerContext for TCustom.
         if (RuntimeFeature.IsDynamicCodeSupported)
         {
             JsonSerializerOptions.TypeInfoResolverChain.Add(new DefaultJsonTypeInfoResolver());

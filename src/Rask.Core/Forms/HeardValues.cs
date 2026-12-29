@@ -15,8 +15,7 @@ namespace Rask.Core.Forms;
 ///         the action the field went with is different: the page heard the field, and what it renders is the
 ///         model's value now. A chat box its submit empties is rendered empty — and since the last render had it
 ///         empty too, the diff says nothing, and the box kept the message. With what it heard beside it, the browser
-///         knows: a field that still holds exactly that takes the rendered value, focused or not, as Livewire's
-///         does after the request.
+///         knows: a field that still holds exactly that takes the rendered value, focused or not.
 ///     </para>
 ///     <para>
 ///         The count moves with every <c>change</c> heard, so the same message sent twice is a new word each time,

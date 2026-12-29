@@ -17,7 +17,7 @@ namespace Rask.Generators.CodeFixes;
 /// <remarks>
 ///     <para>
 ///         The highest-value fix in the set: RASK014 is an <b>Error</b>, so it stops the build, and it is
-///         the first thing a Blazor or plain-C# migrant hits, because <c>new</c> is simply what you reach
+///         the first thing a newcomer hits, because <c>new</c> is simply what you reach
 ///         for. The diagnostic message already computes the exact replacement, so nothing is inferred here.
 ///     </para>
 ///     <para>

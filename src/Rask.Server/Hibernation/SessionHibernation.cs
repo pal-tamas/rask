@@ -4,7 +4,7 @@ namespace Rask.Server.Hibernation;
 
 /// <summary>
 ///     Lets a hidden tab's session go into the tab's resume record, and the tab rebuilds it from that record when it is
-///     looked at again — Rask's answer to Blazor's circuit pause. The memory is the server's; the page is the tab's.
+///     looked at again. The memory is the server's; the page is the tab's.
 /// </summary>
 /// <remarks>
 ///     <para>
