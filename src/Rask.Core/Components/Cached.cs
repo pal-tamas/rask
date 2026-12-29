@@ -5,38 +5,58 @@ using Rask.Core.Live;
 namespace Rask.Core.Components;
 
 /// <summary>
-///     Draws what it wraps once and serves that markup to every later request that would draw the same:
-///     <c>Cached.Name("sales-summary").For(10.Minutes)[SalesSummary]</c>.
+///     A part of a page drawn once and handed to later visitors as it is: the summary that takes five queries and changes twice a day.
 /// </summary>
 /// <remarks>
 ///     <para>
-///         <b>What it keeps is markup, so what it wraps must be static.</b> A button, a bound input, an element
-///         reference, a lazy region or a head contribution inside would be served to the next visitor dead — nothing
-///         would be listening — so the first render that would store one throws instead, naming it, and
-///         <c>RASK117</c> reports the plain cases at compile time.
+///         What is inside is mounted only when there is no kept copy, so its queries do not run either. Each tenant, each user and each
+///         language has a copy of its own by itself.
 ///     </para>
+///     <list type="table">
+///         <listheader><term>Step</term><description>What it says</description></listheader>
+///         <item><term><c>.For(10.Minutes)</c></term><description>how long; five minutes when nothing is said</description></item>
+///         <item><term><c>.Sliding(2.Minutes)</c></term><description>or this long without a reader, whichever comes first</description></item>
+///         <item><term><c>.VaryBy(product.Id)</c></term><description>a copy for each value</description></item>
+///         <item><term><c>.VaryByQuery("page")</c>, <c>.VaryByRoute()</c></term><description>a copy for each address</description></item>
+///         <item><term><c>.AcrossUsers()</c></term><description>one copy for every user of a tenant, when it says nothing of who is looking</description></item>
+///         <item><term><c>.Tags("catalog")</c></term><description>a name to forget several by</description></item>
+///     </list>
 ///     <para>
-///         <b>A hit mounts nothing.</b> The components it wraps are built with the page but held back, as
-///         <see cref="Lazy" />'s are: their <c>OnMount</c> and the reads it starts never run, which is the work it
-///         saves. So put the expensive part — the query, the aggregate — inside a component it wraps, not in the
-///         markup of the page that writes it.
+///         A kept copy is markup alone. A button with a handler or a bound input inside is refused, as nothing would answer it. A cache for
+///         values is <see href="https://rask.sh/docs/guides/cache/">Cache</see>.
 ///     </para>
+///     <para><b>The common mistake</b></para>
 ///     <para>
-///         <b>A miss draws them live</b> and stores the markup once their work has settled — on the first
-///         <c>GET</c>, after the waves that wait for their data; in a live session, on the first render after it lands.
-///         The session that drew them keeps them live; every later one is handed the markup.
-///     </para>
-///     <para>
-///         <b>Who sees whose markup.</b> The key always holds the tenant and the visitor's culture, and the signed-in
-///         user unless the fragment says <see cref="AcrossUsers" />. When a user cannot be told apart, or a header or
-///         route it varies by cannot be read, it is drawn live and never stored.
-///     </para>
-///     <para>
-///         <b>In a live page it is an opaque island:</b> the stored markup is one verbatim frame, which the diff
-///         leaves alone while it is unchanged. The page keeps what it drew until the key changes — a query value it
-///         varies by, a sign-in — and then looks again.
+///         Writing the data and leaving the copy. Forget it in the same step, by its name or its tag.
 ///     </para>
 /// </remarks>
+/// <example>
+///     <code><![CDATA[
+/// public sealed partial class Report : Component
+/// {
+///     protected override Component? Render() =>
+///         Cached.Name("sales").For(10.Minutes).Tags("catalog")[SalesSummary];
+/// }
+///
+/// public sealed partial class SalesSummary : Component
+/// {
+///     private int _orders;
+///
+///     protected override async Task OnMount() => _orders = await Task.FromResult(42);
+///
+///     protected override Component? Render() => P[$"{_orders} orders this week"];
+/// }
+///     ]]></code>
+///     <para>After a write that changes it:</para>
+///     <code><![CDATA[
+/// await CachedFragments.Forget("catalog");
+///     ]]></code>
+/// </example>
+/// <example>
+///     <para>Drawn again only when its time is over:</para>
+///     <code source="CachedReportDemo.cs">// CachedReportDemo.cs, running at https://rask.sh/docs/guides/cached-fragments/</code>
+/// </example>
+/// <page address="cached-fragments" title="Cached parts of a page" group="Frontend" order="13" steps="none" search="Fragment caching in C#: draw once, serve to many" />
 public sealed class Cached : Component
 {
     private CachedDraw _draw;
