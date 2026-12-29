@@ -43,7 +43,7 @@ public sealed partial class DataPage(NotesReady ready) : Component
 
     private async Task Add(Note.CreateRequest note)
     {
-        await Note.Create(note).ConfigureAwait(false);
+        await Note.Create(note).ConfigureAwait(true);
         _note = new();
     }
 }
