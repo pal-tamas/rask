@@ -1,9 +1,11 @@
+using System.Collections.Immutable;
+
 namespace Rask.Site.Features;
 
 public static class GuideCatalog
 {
     /// <summary>Every guide: the ones of <c>docs/</c>, named here, and the ones written in the comments of <c>src/</c>, which name themselves.</summary>
-    public static readonly GuideEntry[] All = WithPagesOfCode(
+    public static readonly ImmutableArray<GuideEntry> All = WithPagesOfCode(
     [
         // ---- Start here ----
         new("installation", "Installing Rask", "One line to the CLI and everything it needs — options, upgrade, uninstall.", "Start here")
@@ -549,12 +551,13 @@ public static class GuideCatalog
     public static string RepositoryPath(string slug) => Find(slug)?.CodeFile ?? "docs/" + SourcePath(slug);
 
     // Each page of the code at the place in its group it asks for (1 is the first).
-    private static GuideEntry[] WithPagesOfCode(List<GuideEntry> guides)
+    private static ImmutableArray<GuideEntry> WithPagesOfCode(List<GuideEntry> guides)
     {
         foreach (var (order, page) in CodePages.All.OrderBy(static page => page.Order))
         {
-            var group = guides.Index().Where(guide => guide.Item.Group == page.Group).Select(static guide => guide.Index).ToList();
-            guides.Insert(group.Count == 0 ? guides.Count : order <= group.Count ? group[order - 1] : group[^1] + 1, page);
+            var group = guides.Index().Where(guide => string.Equals(guide.Item.Group, page.Group, StringComparison.Ordinal))
+                .Select(static guide => guide.Index).ToList();
+            guides.Insert(order <= group.Count ? group[order - 1] : group.LastOrDefault(guides.Count - 1) + 1, page);
         }
 
         return [.. guides];
