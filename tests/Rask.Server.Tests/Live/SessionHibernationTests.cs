@@ -62,7 +62,7 @@ public sealed class SessionHibernationTests
         await WaitFor.True(() => session.HasOpenTransport, "the tab's connection attaches");
 
         session.Services.GetRequiredService<IPersistentState>().Persist(StateKey, seed);
-        await session.View.StateHasChangedAsync();
+        await session.View.Redraw();
         await tab.SettledAsync();
         return (session, tab);
     }

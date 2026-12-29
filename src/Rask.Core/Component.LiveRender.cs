@@ -452,9 +452,11 @@ public abstract partial class Component
     ///     deeper in its row than the one that started it, which is how a page that loops through its hooks is told from one
     ///     that is busy (<see cref="RenderPace" />).
     /// </summary>
-    internal void StateHasChangedAfter(IHookContext hook)
+    /// <param name="hook">The hook that asks.</param>
+    /// <param name="ended">Whether it asks as it ends, rather than after one of its awaits (<see cref="RedrawnAfterAwaits" />).</param>
+    internal void StateHasChangedAfter(IHookContext hook, bool ended = false)
     {
-        if (RedrawnAfterAwaits)
+        if (ended || RedrawnAfterAwaits)
         {
             AskForRender(hook);
         }
@@ -494,7 +496,7 @@ public abstract partial class Component
     internal bool IsRenderRequestedForTest => OwesItsRender;
 
     // The awaitable StateHasChanged, for the host alone: a session re-rendering its whole tree waits for the frame.
-    internal Task StateHasChangedAsync()
+    internal Task Redraw()
     {
         if (Live.IsUnmounted)
         {

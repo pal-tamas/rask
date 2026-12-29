@@ -66,7 +66,6 @@ public abstract partial class PollingPanel : Component
 
         await ReadAsync(lifetime);
         IsLoading = false;
-        StateHasChanged();
         Start(lifetime);
     }
 
