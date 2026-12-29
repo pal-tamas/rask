@@ -386,7 +386,7 @@ public abstract partial class Component
             return;
         }
 
-        if (ctx.PostFired)
+        if (ctx.PostFired && comp.RedrawnAfterAwaits)
         {
             // Post's own StateHasChanged comes once the continuation returns, but the paint this callback ends is
             // complete before then, and what waits on it may walk in that gap: a session's render on another thread,
@@ -400,7 +400,7 @@ public abstract partial class Component
             return;
         }
 
-        comp.StateHasChangedAfter(ctx);
+        comp.StateHasChangedAfter(ctx, ended: true);
     }
 
     private static void NoteFaultedLoad(Component comp, bool isLoad)
