@@ -53,6 +53,8 @@ namespace Rask.Values;
 /// </remarks>
 /// <example>
 ///     <code><![CDATA[
+/// using Rask.Core.Globalization;
+///
 /// public sealed partial class LanguageMenu(IRaskCulture culture) : Component
 /// {
 ///     protected override Component? Render() =>

@@ -38,6 +38,8 @@ namespace Rask.Core.Components;
 ///         <c>InitialTotalCount</c>, a guess, keeps the page from jumping before the first answer.
 ///     </para>
 ///     <code><![CDATA[
+/// using Rask.Core.Virtualization;
+///
 /// public sealed partial class Archive : Component
 /// {
 ///     protected override Component? Render() =>

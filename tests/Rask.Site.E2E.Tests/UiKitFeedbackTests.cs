@@ -260,8 +260,8 @@ public sealed class UiKitFeedbackTests(WasmExampleAppFixture app, PlaywrightFixt
             await Expect(content).ToBeHiddenAsync();
         });
 
-        // The hooks are not in rask.wasm.js: the runtime fetches them from beside itself when a page asks for one
-        // . In a WebAssembly app that is a classic script next to
+        // The hooks are not in rask.wasm.js: the runtime fetches them from beside itself when a page asks for one.
+        // In a WebAssembly app that is a classic script next to
         // the module, and however many hooked elements and renders a page sees, it is asked for once.
         await StepAsync("the behaviour hooks were fetched once from beside the runtime", async () =>
         {

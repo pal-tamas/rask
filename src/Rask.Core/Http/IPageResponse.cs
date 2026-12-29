@@ -24,20 +24,22 @@ namespace Rask.Core.Http;
 ///     <code><![CDATA[
 /// using Rask.Core.Http;
 ///
-/// [Route("/offers/{Code}")]
+/// [Route("/offers/{code}")]
 /// public sealed partial class OfferPage(IPageResponse response) : Component
 /// {
-///     [RouteParam] public required string Code { get; set; }
+///     public required string Code { get; init; }
 ///
 ///     private bool _over;
 ///
-///     protected override void OnMount()
+///     protected override Task OnMount()
 ///     {
 ///         _over = Code == "summer";
 ///         if (_over)
 ///         {
 ///             response.SetStatus(StatusCodes.Status410Gone);
 ///         }
+///
+///         return Task.CompletedTask;
 ///     }
 ///
 ///     protected override Component? Render() => _over ? P["This offer is over."] : H1[Code];

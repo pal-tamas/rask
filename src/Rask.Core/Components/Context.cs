@@ -20,6 +20,8 @@ namespace Rask.Core.Components;
 /// </remarks>
 /// <example>
 ///     <code><![CDATA[
+/// using Rask.Core.Components;
+///
 /// public sealed record Theme(string Name, bool Dark);
 ///
 /// public sealed partial class Shell : Component
