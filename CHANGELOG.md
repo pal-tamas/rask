@@ -28,6 +28,7 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 - **BREAKING** A create written in the call says every member the aggregate may not be without (RASK382).
 - **BREAKING** A `{Child}Row` has members, no parameters: `new StampRow { Text = "paid" }`.
 - **BREAKING** `X.New(…)` is gone: `X.Create(rows)` makes and saves many in one call.
+- A save made elsewhere draws an open page once, when the new rows are there, not once before them too. A page that shows `IsFetching` is still drawn as the read begins.
 - The page of a record that is not there answers 404.
 
 ### Fixed

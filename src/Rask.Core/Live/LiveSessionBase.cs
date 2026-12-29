@@ -13,7 +13,7 @@ namespace Rask.Core.Live;
 // diff-vs-full and write the frame into WriteBuffer. The hosts keep what genuinely differs — their
 // transport (WS push vs ApplyRender), their locking, reconnect/dispatch lifecycle, and the dedup
 // strategy around the send (Server double-buffers; WASM returns a byte[] each frame).
-internal abstract class LiveSessionBase : IRenderHandle, ILiveJsHost, ILiveEventHost, IDisposable
+internal abstract partial class LiveSessionBase : IRenderHandle, ILiveJsHost, ILiveEventHost, IDisposable
 {
     // Pooled across the session lifetime; ResetWrittenCount between frames keeps the rented backing
     // array hot. Non-readonly: TryEmitFrameAsync swaps it with the previous-frame buffer for zero-copy dedup.
@@ -676,7 +676,7 @@ internal abstract class LiveSessionBase : IRenderHandle, ILiveJsHost, ILiveEvent
             _pace.AskedAfter(_pace.Depth);
             saved = false;
         }
-        else if (walk is null && SynchronizationContext.Current is IHookContext hook && (hook.Turn is null || ReferenceEquals(hook.Turn, _turn)))
+        else if (walk is null && HookOfThisPage is { } hook)
         {
             _pace.AskedAfter(hook.Depth, hook.Polls());
             saved = false;
@@ -688,6 +688,10 @@ internal abstract class LiveSessionBase : IRenderHandle, ILiveJsHost, ILiveEvent
 
         _pace.Asked(by, saved);
     }
+
+    // The hook of this page's whose continuation is running, or null: another page's hook is as far outside as its handler.
+    private IHookContext? HookOfThisPage =>
+        SynchronizationContext.Current is IHookContext hook && (hook.Turn is null || ReferenceEquals(hook.Turn, _turn)) ? hook : null;
 
     // A walk's, a handler's or a hook's between two awaits, or a form's check: one at a time (PageTurn).
     private readonly PageTurn _turn;

@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 using Microsoft.Extensions.DependencyInjection;
 using Rask.Core;
 using Rask.Core.Live;
+using Rask.Core.Querying;
 
 #pragma warning disable RASK019 // test-infra apps predate framework-managed <head>
 
@@ -100,6 +101,22 @@ public sealed class FollowedSourceRenderTests : ResettingTestBase, IDisposable
         await WaitFor.True(() => LastPaint().Contains("stopped", StringComparison.Ordinal), "the page as it was left");
 
         Assert.All(betweenPauses, static renders => Assert.InRange(renders, 0, RendersARequestMayMake));
+    }
+
+    // The page reads first, and is drawn when the rows are there.
+    [Fact]
+    public async Task A_save_draws_the_page_once_when_its_rows_have_landed()
+    {
+        var app = new RestockedApp();
+        var (session, _) = NewSession(_ => app, static _ => { }, DiffMode);
+        await session.InitialRenderAsync();
+        await WaitFor.True(() => LastPaint().Contains("rows 1.", StringComparison.Ordinal) || app.Drew("rows 1."), "the first rows");
+        var renders = app.Renders;
+
+        QueryChanges.Saved([typeof(Restocked)], QueryChanges.Next(), Clock.Now);
+        await WaitFor.True(() => LastPaint().Contains("rows 2.", StringComparison.Ordinal), "the rows of the save");
+
+        Assert.Equal(1, app.Renders - renders);
     }
 
     // A dispatch, and a render asked for, renders at most three times.
@@ -208,6 +225,48 @@ internal sealed partial class EchoingApp : Component
             Echoing.Key("driver").Asked(_always ?? new object()),
             Echoing.Key("vehicle").Asked(_always ?? new object())
         ];
+    }
+}
+
+internal sealed class Restocked;
+
+/// <summary>A page over a query whose answer comes between two renders.</summary>
+internal sealed partial class RestockedApp : Component
+{
+    private int _reads;
+    private int _renders;
+    private volatile string? _drawn;
+
+    private Query<int> Rows => Query(new QuerySite([typeof(Restocked)], null), async _ =>
+    {
+        var rows = Interlocked.Increment(ref _reads);
+        await BetweenRenders();
+        return rows;
+    });
+
+    /// <summary>How many times the page has rendered.</summary>
+    public int Renders => Volatile.Read(ref _renders);
+
+    /// <summary>Whether the last render drew <paramref name="text" />.</summary>
+    public bool Drew(string text) => string.Equals(_drawn, text, StringComparison.Ordinal);
+
+    protected override string? HtmlLang => null;
+
+    protected override Component? Render()
+    {
+        Interlocked.Increment(ref _renders);
+        _drawn = $"rows {Rows.Data}.";
+        return Main[_drawn];
+    }
+
+    private async Task BetweenRenders()
+    {
+        var session = (LiveSessionBase)RenderHandle!;
+        do
+        {
+            await Task.Delay(1);
+        }
+        while (session.InHandlerScope);
     }
 }
 
