@@ -45,7 +45,7 @@ internal static class ManySteps
         // Read once, and while the flow is still the event's: a retried attempt runs the same rows again.
         var page = PageVersions.Page;
         var rows = ids.Select(static (id, index) => (Id: id, Index: index)).DistinctBy(static row => row.Id)
-            .Select(row => Shown<TAggregate, TId>(page, operation.Kind, row.Index, row.Id))
+            .Select(row => RowOf<TAggregate, TId>(page, operation.Kind, row.Index, row.Id))
             .ToArray();
         if (rows.Length == 0)
         {
@@ -96,7 +96,7 @@ internal static class ManySteps
     }
 
     // The row and what the page showed of it, asked before anything is awaited.
-    private static Row<TId> Shown<[DynamicallyAccessedMembers(DataTrimming.Entity)] TAggregate, TId>(IPageVersions? page, ManyKind kind, int index, TId id)
+    private static Row<TId> RowOf<[DynamicallyAccessedMembers(DataTrimming.Entity)] TAggregate, TId>(IPageVersions? page, ManyKind kind, int index, TId id)
         where TAggregate : class, IAggregate
         where TId : notnull =>
         kind == ManyKind.Step
