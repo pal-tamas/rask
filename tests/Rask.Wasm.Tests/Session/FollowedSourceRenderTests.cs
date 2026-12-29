@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.RegularExpressions;
+using Microsoft.Extensions.DependencyInjection;
 using Rask.Core;
 using Rask.Core.Live;
 
@@ -70,19 +71,17 @@ public sealed class FollowedSourceRenderTests : ResettingTestBase, IDisposable
     public async Task A_page_that_asks_for_a_render_from_every_render_is_slowed_and_its_session_still_answers()
     {
         var app = new FollowingApp();
-        var (session, click) = await Open(app);
+        var pauses = new CountedPauses(RenderPace.Pause, () => app.Walks);
+        var (session, click) = await Open(app, pauses);
         app.Arm(_ => app.StateHasChanged());
 
         await session.DispatchAsync(Click(click));
-        await WaitFor.True(() => app.Walks >= AtFullSpeed, "the renders a runaway makes before it is slowed");
-        var started = TimeProvider.System.GetTimestamp();
-        var slowedAt = app.Walks;
-        await WaitFor.True(() => app.Walks >= slowedAt + (2 * RendersARequestMayMake) + 1, "renders from three more requests");
-        var theyTook = TimeProvider.System.GetElapsedTime(started);
+        await WaitFor.True(() => pauses.Count >= Pauses, "a page that goes on asking to be paused again and again");
+        var betweenPauses = pauses.Between();
         await session.DispatchAsync(Click(click));
         app.Arm(static _ => { });
 
-        Assert.True(theyTook >= RenderPace.Pause, $"a runaway's further renders took {theyTook}, which is not slowed to one request every {RenderPace.Pause}.");
+        Assert.All(betweenPauses, static renders => Assert.InRange(renders, 0, RendersARequestMayMake));
         Assert.Contains("clicks 2.", LastPaint(), StringComparison.Ordinal);
     }
 
@@ -91,24 +90,23 @@ public sealed class FollowedSourceRenderTests : ResettingTestBase, IDisposable
     public async Task A_page_whose_children_read_again_for_every_render_is_slowed_and_its_session_still_answers()
     {
         var app = new EchoingApp();
-        var (session, _) = NewSession(_ => app, diffMode: DiffMode);
+        var pauses = new CountedPauses(RenderPace.Pause, () => app.Renders);
+        var (session, _) = NewSession(_ => app, services => services.AddSingleton<TimeProvider>(pauses), DiffMode);
         await session.InitialRenderAsync();
-        await WaitFor.True(() => app.Renders >= AtFullSpeed, "the renders a runaway makes before it is slowed");
 
-        var started = TimeProvider.System.GetTimestamp();
-        var slowedAt = app.Renders;
-        await WaitFor.True(() => app.Renders >= slowedAt + (2 * RendersARequestMayMake) + 1, "renders from three more requests");
-        var theyTook = TimeProvider.System.GetElapsedTime(started);
+        await WaitFor.True(() => pauses.Count >= Pauses, "a page that goes on asking to be paused again and again");
+        var betweenPauses = pauses.Between();
         app.Stop();
         await WaitFor.True(() => LastPaint().Contains("stopped", StringComparison.Ordinal), "the page as it was left");
 
-        Assert.True(theyTook >= RenderPace.Pause, $"a runaway's further renders took {theyTook}, which is not slowed to one request every {RenderPace.Pause}.");
+        Assert.All(betweenPauses, static renders => Assert.InRange(renders, 0, RendersARequestMayMake));
     }
 
-    // A dispatch, and a render asked for, renders at most three times; the session is slowed at the streak or before
-    // three requests more.
+    // A dispatch, and a render asked for, renders at most three times.
     private const int RendersARequestMayMake = 3;
-    private const int AtFullSpeed = RendersARequestMayMake * RenderPace.Streak;
+
+    // Enough of them that a row the first pause ended, and that began again, would show.
+    private const int Pauses = 6;
 
     private string LastPaint()
     {
@@ -118,9 +116,9 @@ public sealed class FollowedSourceRenderTests : ResettingTestBase, IDisposable
         }
     }
 
-    private async Task<(WasmLiveSession Session, string Click)> Open(FollowingApp app)
+    private async Task<(WasmLiveSession Session, string Click)> Open(FollowingApp app, TimeProvider? clock = null)
     {
-        var (session, _) = NewSession(_ => app, diffMode: DiffMode);
+        var (session, _) = NewSession(_ => app, services => services.AddSingleton(clock ?? TimeProvider.System), DiffMode);
         var first = Encoding.UTF8.GetString(await session.InitialRenderAsync());
         var click = Regex.Match(
             first, "data-rask-on-click=..([^\"\\\\]+)", RegexOptions.None, TimeSpan.FromSeconds(1)).Groups[1].Value;

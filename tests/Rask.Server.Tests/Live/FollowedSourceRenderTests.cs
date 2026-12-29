@@ -124,20 +124,20 @@ public sealed class FollowedSourceRenderTests
     public async Task A_page_that_asks_for_a_render_from_every_render_is_slowed_and_named_and_the_session_still_answers()
     {
         var board = new PumpBoard();
-        await using var page = await Page.Open(board);
+        var pauses = new CountedPauses(RenderPace.Pause, () => Volatile.Read(ref board.RunawayRenders));
+        await using var page = await Page.Open(board, clock: pauses);
 
         await page.Navigate("/board/runaway");
         var warning = await page.Said("BoardRunawayPage");
-        var started = TimeProvider.System.GetTimestamp();
         var rendersWhenNamed = Volatile.Read(ref board.RunawayRenders);
-        await Rask.TestSupport.WaitFor.True(() => Volatile.Read(ref board.RunawayRenders) >= rendersWhenNamed + AfterAWholePause, "a render after a whole pause");
-        var moreTook = TimeProvider.System.GetElapsedTime(started);
+        await Rask.TestSupport.WaitFor.True(() => pauses.Count >= Pauses, "a page that goes on asking to be paused again and again");
+        var betweenPauses = pauses.Between();
         await page.Navigate("/board/list");
         var answered = await page.Until("row 3 from ever.");
 
         Assert.Equal(RaskLogLevel.Warning, warning.Level);
         Assert.InRange(rendersWhenNamed, 1, 64);
-        Assert.True(moreTook >= RenderPace.Pause, $"further renders took {moreTook}, which is not slowed to one every {RenderPace.Pause}.");
+        Assert.All(betweenPauses, static renders => Assert.InRange(renders, 0, RendersARequestMayMake));
         Assert.Equal("/board/list", LiveFrames.HistoryUrl(answered));
     }
 
@@ -145,19 +145,18 @@ public sealed class FollowedSourceRenderTests
     public async Task A_page_whose_children_read_again_for_every_render_is_slowed_and_named_and_the_session_still_answers()
     {
         var board = new PumpBoard();
-        await using var page = await Page.Open(board);
+        var pauses = new CountedPauses(RenderPace.Pause, () => Volatile.Read(ref board.EchoRenders));
+        await using var page = await Page.Open(board, clock: pauses);
 
         await page.Navigate("/board/echo");
         var warning = await page.Said(nameof(BoardEcho));
-        var started = TimeProvider.System.GetTimestamp();
-        var rendersWhenNamed = Volatile.Read(ref board.EchoRenders);
-        await Rask.TestSupport.WaitFor.True(() => Volatile.Read(ref board.EchoRenders) >= rendersWhenNamed + AfterAWholePause, "a render after a whole pause");
-        var moreTook = TimeProvider.System.GetElapsedTime(started);
+        await Rask.TestSupport.WaitFor.True(() => pauses.Count >= Pauses, "a page that goes on asking to be paused again and again");
+        var betweenPauses = pauses.Between();
         await page.Navigate("/board/list");
         var answered = await page.Until("row 3 from ever.");
 
         Assert.Equal(RaskLogLevel.Warning, warning.Level);
-        Assert.True(moreTook >= RenderPace.Pause, $"further renders took {moreTook}, which is not slowed to one every {RenderPace.Pause}.");
+        Assert.All(betweenPauses, static renders => Assert.InRange(renders, 0, RendersARequestMayMake));
         Assert.Equal("/board/list", LiveFrames.HistoryUrl(answered));
     }
 
@@ -226,10 +225,8 @@ public sealed class FollowedSourceRenderTests
     // A dispatch, or a render asked for, renders at most this often before it lets the session go.
     private const int RendersARequestMayMake = 3;
 
-    // From any moment of a row that is slowed: what is left of the request under way, all of the next one, and one more. That
-    // one has waited out a pause which began after the moment, however late in a pause of its own the moment was. The clock is
-    // read before the renders are counted, so nothing between the two makes the time too short.
-    private const int AfterAWholePause = (2 * RendersARequestMayMake) + 1;
+    // Enough of them that a row the first pause ended, and that began again, would show.
+    private const int Pauses = 6;
 
     private sealed class PausesOverAtOnce : TimeProvider
     {
@@ -326,8 +323,16 @@ public sealed class FollowedSourceRenderTests
         /// <summary>The first report that names <paramref name="what" />.</summary>
         public async Task<RaskDiagnosticEvent> Said(string what)
         {
-            await Rask.TestSupport.WaitFor.True(
-                () => _heard.Any(e => e.Message.Contains(what, StringComparison.Ordinal)), $"a report that names {what}");
+            try
+            {
+                await Rask.TestSupport.WaitFor.True(
+                    () => _heard.Any(e => e.Message.Contains(what, StringComparison.Ordinal)), $"a report that names {what}");
+            }
+            catch (TimeoutException late)
+            {
+                throw new TimeoutException($"{late.Message}; reported: {string.Join(" | ", _heard.Select(static e => e.Message))}", late);
+            }
+
             return _heard.First(e => e.Message.Contains(what, StringComparison.Ordinal));
         }
 

@@ -278,6 +278,77 @@ public sealed partial class FollowedSourceDirtyMarkTests
         }
     }
 
+    // Named for its renders asked for during one another, a page whose hooks answer between them as well went on at full speed
+    // after its first pause, until those had made a row of their own.
+    [Fact]
+    public void A_page_slowed_for_what_it_asks_during_its_renders_is_slowed_for_what_its_hooks_ask_between_them()
+    {
+        var clock = new ManualClock();
+        var pace = new RenderPace(clock);
+        Loop(pace, 5, static () => { });
+        var named = Enumerable.Range(1, RenderPace.Streak).Select(_ => pace.Next(null, chained: true)).Last();
+
+        clock.Advance(RenderPace.Pause);
+        LetThrough(pace);
+        Walk(pace);
+        pace.AskedAfter(pace.Depth);
+
+        Assert.Equal(RenderPace.Turn.AfterAPause, named);
+        Assert.InRange(pace.Depth, 2, RenderPace.Streak - 1);
+        Assert.Equal(RenderPace.Turn.AfterAPause, pace.Ask(null));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Such_a_row_is_over_once_the_page_is_drawn_from_outside_or_is_quiet(bool quiet)
+    {
+        var clock = new ManualClock();
+        var pace = new RenderPace(clock);
+        Loop(pace, 5, static () => { });
+        _ = Enumerable.Range(1, RenderPace.Streak).Select(_ => pace.Next(null, chained: true)).Last();
+        LetThrough(pace);
+        Walk(pace);
+
+        if (quiet)
+        {
+            clock.Advance(RenderPace.Quiet + TimeSpan.FromMilliseconds(1));
+        }
+        else
+        {
+            pace.AskedFromOutside();
+            Walk(pace);
+        }
+
+        Assert.All(Loop(pace, 3, static () => { }), static turn => Assert.Equal(RenderPace.Turn.Now, turn));
+    }
+
+    // The first render asked for during another cleared who had asked, and the page was named as asked for by nobody.
+    [Fact]
+    public void A_page_slowed_for_what_its_hooks_ask_is_named_with_them_though_one_asked_during_a_render()
+    {
+        var pace = new RenderPace(new ManualClock());
+        var turn = RenderPace.Turn.Now;
+        var reported = Reported(() =>
+        {
+            Walk(pace);
+            pace.AskedAfter(pace.Depth);
+            Walk(pace);
+            for (var render = 1; render <= RenderPace.Shallow; render++)
+            {
+                pace.AskedAfter(1);
+                Walk(pace);
+                pace.Asked(new Follower());
+            }
+
+            Assert.Equal(RenderPace.Turn.Now, pace.Next("s1", chained: true));
+            turn = pace.Ask("s1");
+        });
+
+        Assert.Equal(RenderPace.Turn.AfterAPause, turn);
+        Assert.Contains("Asked by: Follower.", Assert.Single(reported).Message, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void A_page_pushed_five_times_a_second_that_reads_in_two_steps_each_time_is_never_slowed()
     {

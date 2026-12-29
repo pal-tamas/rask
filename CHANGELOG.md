@@ -1236,6 +1236,10 @@ them until tagged releases begin.
   `ConfirmLeaveLeave` read "Elveti a módosításokat?", "Mégse" and "Elvetés" now.
 
 ### Fixed
+- **A page that loops is slowed from its first pause on, and named** (Rask.Core; 2026-12-29). A page whose components go on asking
+  for renders is slowed to one every 250 ms. One slowed for what it asked during its renders made another burst at full speed after
+  the first pause, when its hooks asked between them as well; and the first request made during a render could have the warning
+  say "Asked by: no component's StateHasChanged". Every request of such a row waits now, and the warning names who asked.
 - **A number out of its value object's range is refused by the page, not by the browser** (Rask.Core; 2026-12-29). A form
   whose number was under its `Min`, over its `Max`, or whose text was shorter than its `MinLength`, was stopped by the browser's
   own bubble, in the browser's words, and no other field was marked. The submit goes now and the page answers, as it does for

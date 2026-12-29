@@ -90,6 +90,9 @@ internal sealed class RenderPace(TimeProvider clock, IServiceProvider? services 
     private long _began;
     private int _inARow;
     private bool _pausing;
+
+    // A row whose renders were each asked for during the one before is being slowed, and none begun from outside came since.
+    private bool _slowed;
     private volatile bool _listening;
 
     // The renders each asked for by a hook of the one before: how deep the last walk was, how deep the next one is to
@@ -133,6 +136,7 @@ internal sealed class RenderPace(TimeProvider clock, IServiceProvider? services 
             // Neither a hook nor anything outside: the render of a hook whose note an earlier walk took with it — it is
             // noted, then asked for —, or a wave of reads. It is no beginning.
             var depth = _asked > 0 || _outside ? _asked : _depth;
+            _slowed &= depth > 0;
             if (RunsAway())
             {
                 _made++;
@@ -140,7 +144,7 @@ internal sealed class RenderPace(TimeProvider clock, IServiceProvider? services 
             else
             {
                 _made = 0;
-                (_said, _stopped) = (false, false);
+                (_said, _stopped) = (_said && _slowed, false);
             }
 
             Volatile.Write(ref _depth, depth);
@@ -230,12 +234,12 @@ internal sealed class RenderPace(TimeProvider clock, IServiceProvider? services 
         }
 
         // While a row goes on whatever asks waits with it: another row begun beside it would run at full speed.
-        if (!RunsAway())
+        var next = Math.Max(_asked, _depth);
+        if (!RunsAway() && !(next > 1 && SlowedLately()))
         {
             return Turn.Now;
         }
 
-        var next = Math.Max(_asked, _depth);
         if (Stops(sessionId, out report))
         {
             return Turn.Taken;
@@ -279,6 +283,10 @@ internal sealed class RenderPace(TimeProvider clock, IServiceProvider? services 
     private bool RunsAway() =>
         ((_asked >= Streak || Lately(_deepAt)) && Lately(_hooked[_oldest])) || Lately(_steps[_oldestStep]);
 
+    // Whether the hooks that ask now are those of a row Next slows. They answer between its renders as well as during them, and
+    // asked for renders at full speed there until they had made a row of their own.
+    private bool SlowedLately() => _slowed && clock.GetElapsedTime(_lastAt) <= Quiet;
+
     private bool Lately(long at) => at != 0 && clock.GetElapsedTime(at) <= Within;
 
     private void Say(string? report)
@@ -318,7 +326,9 @@ internal sealed class RenderPace(TimeProvider clock, IServiceProvider? services 
         if (_lastAt == 0 || clock.GetElapsedTime(_lastAt, began >= _lastAt ? began : now) > Quiet)
         {
             _inARow = 0;
-            if (_depth < Streak)
+
+            // Those of the row before this one; not those of a row of hooks, which is noted from its second step on.
+            if (_depth <= 1)
             {
                 _askers.Clear();
             }
@@ -350,7 +360,7 @@ internal sealed class RenderPace(TimeProvider clock, IServiceProvider? services 
         }
 
         var turn = _pausing ? Turn.Taken : Turn.AfterAPause;
-        _pausing = true;
+        (_pausing, _slowed) = (true, true);
         return turn;
     }
 
