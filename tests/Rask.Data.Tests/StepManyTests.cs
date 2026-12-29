@@ -188,6 +188,24 @@ public sealed class StepManyTests : IDisposable
         Assert.Equal([sieve], await Wherry.Select(static wherry => wherry.Id));
     }
 
+    // Each kept a copy of its row, and the context it was saved through, until the last was deleted.
+    [Fact]
+    public async Task What_was_deleted_is_not_remembered_for_a_next_save()
+    {
+        await using var database = await StartDatabaseAsync();
+        WherryId[] ids = [await Built("Clare"), await Built("Trinity")];
+        var deleted = new List<Wherry>();
+
+        await GeneratedOperations.RemoveMany<Wherry, WherryId>("Delete", rule: null, ids, wherry =>
+        {
+            wherry.Delete();
+            deleted.Add(wherry);
+        }, Token);
+
+        Assert.Equal(2, deleted.Count);
+        Assert.All(deleted, static wherry => Assert.Null(AggregateSave.ReadOf(wherry)));
+    }
+
     // Judged as one row's delete is: by what the page shows of it.
     [Fact]
     public async Task A_press_that_deletes_many_tells_the_reader_once_of_what_they_see_changed_and_the_next_one_deletes()
