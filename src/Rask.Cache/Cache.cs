@@ -4,8 +4,8 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Rask.Caching;
 
 /// <summary>
-///     Keeps the answer to a question that is slow to ask: a report, a call to somebody else's service. It is kept in the app's own
-///     database, with nothing to install and nothing to run.
+///     Keeps the answer to a question that is slow to ask: a report, a call to a service. The app's own database holds it:
+///     nothing to install or to run.
 /// </summary>
 /// <remarks>
 ///     <para>How long an answer is kept stands at the end of the line; without a word about it, 24 hours.</para>
