@@ -75,6 +75,35 @@ public sealed class ConfirmAskTests(PlaywrightFixture playwright) : IClassFixtur
             Assert.Contains("bg-red-500", layoutsLook, StringComparison.Ordinal);
         });
 
+        await session.StepAsync("a No to a required question stops the handler there and the button works again at once", async () =>
+        {
+            await page.ClickAsync("#require");
+            await Expect(page.Locator(Message)).ToHaveTextAsync("Delete it?");
+            await CloseAsync(page, "no");
+            await Expect(page.Locator("#required")).ToHaveTextAsync("asked 1, deleted 0");
+            await page.ClickAsync("#require");
+            await page.ClickAsync(Yes);
+
+            await Expect(page.Locator("#required")).ToHaveTextAsync("asked 2, deleted 1");
+        });
+
+        await session.StepAsync("a No in a form's submit keeps it as typed, unsaved and asking before it is left", async () =>
+        {
+            await page.FillAsync("#name", "Grace");
+            await page.ClickAsync("#save");
+            await Expect(page.Locator(Message)).ToHaveTextAsync("Save it anyway?");
+            await page.Keyboard.PressAsync("Escape");
+            await Expect(page.Locator(Dialog)).ToBeHiddenAsync();
+
+            await Expect(page.Locator("#save")).ToBeEnabledAsync();
+            await Expect(page.Locator("#name")).ToHaveValueAsync("Grace");
+            await Expect(page.Locator("#saved")).ToHaveTextAsync("saved 0");
+            await Expect(page.Locator("form")).Not.ToHaveAttributeAsync("data-rask-saved", new System.Text.RegularExpressions.Regex(".*"));
+            await page.ClickAsync("#save");
+            await page.ClickAsync(Yes);
+            await Expect(page.Locator("#saved")).ToHaveTextAsync("saved 1");
+        });
+
         await session.StepAsync("at 1280 px, the close button answers false", () => ClosingAnswersFalseAsync(session, "x"));
 
         await session.StepAsync("reloaded at a phone's 390 px, No answers false", async () =>
@@ -147,7 +176,11 @@ public sealed class ConfirmAskTests(PlaywrightFixture playwright) : IClassFixtur
 /// <summary>Buttons whose handlers ask from code, beside the kit's dialog placed as a layout would.</summary>
 public sealed partial class ConfirmAskPage : Component
 {
+    private readonly Crewed _crew = new();
     private string _answer = "";
+    private int _asked;
+    private int _deleted;
+    private int _saved;
 
     protected override Component? HeadAssets => Markup.Title["confirm ask"];
 
@@ -159,6 +192,13 @@ public sealed partial class ConfirmAskPage : Component
         Button.Id("ask").OnClick(Ask)["ask"],
         Button.Id("ask-own").OnClick(AskOwn)["ask own"],
         Button.Id("ask-twice").OnClick(AskTwice)["ask twice"],
+        P.Id("required")[$"asked {_asked}, deleted {_deleted}"],
+        Button.Id("require").OnClick(Delete)["delete"],
+        P.Id("saved")[$"saved {_saved}"],
+        Form.Model(_crew).ConfirmLeave("Leave?").OnSubmit(Save)[f => [
+            Input.Bind(() => _crew.Name).Id("name"),
+            Button.Id("save").Type(ButtonType.Submit).Disabled(f.Submitting)["save"]
+        ]],
         Ui.Confirm
     ];
 
@@ -174,5 +214,23 @@ public sealed partial class ConfirmAskPage : Component
         _answer = Said(await first) + "," + Said(await second);
     }
 
+    private async Task Delete()
+    {
+        _asked++;
+        await Ui.Confirm.Require("Delete it?");
+        _deleted++;
+    }
+
+    private async Task Save()
+    {
+        await Ui.Confirm.Require("Save it anyway?");
+        _saved++;
+    }
+
     private static string Said(bool yes) => yes ? "yes" : "no";
+
+    private sealed class Crewed
+    {
+        public string Name { get; set; } = "";
+    }
 }

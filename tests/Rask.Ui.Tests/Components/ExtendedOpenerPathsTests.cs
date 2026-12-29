@@ -66,7 +66,7 @@ public sealed class ExtendedOpenerPathsTests : IDisposable
         await using var database = await StartAsync();
         var crew = await Crew.Create(new() { Name = "Babbage (form)" }, Token);
         // The page asks before it deletes: the page's runtime answers yes.
-        using var services = SayingYes.Services();
+        using var services = Answering.Services(yes: true);
         var page = Rendered.Visit($"{List}/{crew.Id}/update", services);
 
         await page.On("#delete").Click();
