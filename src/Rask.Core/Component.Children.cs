@@ -183,9 +183,9 @@ public abstract partial class Component
     // Exposing the raw array lets the render walk iterate by index instead of `foreach`-ing the
     // `IEnumerable<Component?>` interface — which boxes a `SZGenericArrayEnumerator<Component?>`
     // (~32 B) per child-bearing element, every render. Returns null for the List/LINQ-pipeline
-    // backings, which fall back to the virtual `RenderChildren()` walk. No component in Rask.Core
-    // overrides `RenderChildren`, so for Element subclasses this array is exactly what it yields.
-    internal Component?[]? ChildrenArray => Children as Component?[];
+    // backings, which fall back to the virtual `RenderChildren()` walk. A component whose `RenderChildren`
+    // yields anything but its children answers null here too, or the array would be walked in its place.
+    internal virtual Component?[]? ChildrenArray => Children as Component?[];
 
     // GetOrCreateChild counts positions up from 0, so this can never collide with one.
     private const int AdoptedChildPosition = int.MaxValue;
