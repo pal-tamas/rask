@@ -389,11 +389,12 @@ public abstract partial class Element : Component
     // A bound control is invalid when its form says so: a message under its field, or a failure told under
     // another field that marks this one. Called ahead of the universal attributes, so aria-invalid lands in
     // its documented place. `said` remembers that the mark is the form's: it goes when the form's does, and
-    // an aria-invalid the author wrote is left alone.
+    // an aria-invalid the author wrote is left alone. A later render may have put the member back to what the author wrote,
+    // nothing, so the mark is made again for as long as the form says it.
     private protected void SayInvalid(Forms.EditContext? form, Forms.FieldIdentifier field, ref bool said)
     {
         var invalid = form is not null && form.IsInvalid(field);
-        if (invalid && !said && AriaInvalid is null)
+        if (invalid && AriaInvalid is null)
         {
             AriaInvalid = Core.AriaInvalid.True;
             said = true;
@@ -412,7 +413,7 @@ public abstract partial class Element : Component
     private protected void SayRequired(Forms.ExpressionAccessor.Accessor bound, ref bool said)
     {
         var required = Forms.RaskValidation.IsRequired(bound);
-        if (required && !said && AriaRequired is null && !AuthorSaysRequired())
+        if (required && AriaRequired is null && !AuthorSaysRequired())
         {
             AriaRequired = true;
             said = true;

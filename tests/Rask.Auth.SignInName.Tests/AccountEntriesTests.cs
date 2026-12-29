@@ -42,6 +42,27 @@ public sealed class AccountEntriesTests
         Assert.True((await harness.Accounts.ValidateAsync("kovacs", Password, client: null, Cancel)).Result.Succeeded);
     }
 
+    // The lines docs/authentication.md shows, with no token: `new()` names the request though a user would do as well.
+    [Fact]
+    public async Task The_create_and_the_update_the_guide_shows_compile_as_written_and_save()
+    {
+        await using var harness = await AdministeredAsync();
+        const string password = Password;
+
+        var saved = await AsAdminAsync(harness, Acme, async () =>
+        {
+#pragma warning disable xUnit1051 // as the guide writes them
+            User user = await User.Create(new() { Name = "kovacs", Password = password, FullName = "Kovács Anna" });
+            var id = user.Id;
+            await User.Update(id, new() { FullName = "Kovács Anna Mária" });   // what is not said stays: the name, the password, …
+#pragma warning restore xUnit1051
+            return await User.Find(id, Cancel);
+        });
+
+        Assert.Equal("Kovács Anna Mária", saved.FullName);
+        Assert.True((await harness.Accounts.ValidateAsync("kovacs", Password, client: null, Cancel)).Result.Succeeded);
+    }
+
     [Fact]
     public async Task A_taken_name_is_refused_under_name_and_a_short_password_under_password()
     {
