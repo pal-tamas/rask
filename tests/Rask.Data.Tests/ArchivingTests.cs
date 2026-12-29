@@ -132,7 +132,8 @@ public sealed class ArchivingTests : IDisposable
         using var signedIn = Current.UsePrincipal(Signed("Dispatcher"));
         var row = (await Freighter.Where(l => l.Id == freighter)).Single();
         var page = Tests.ShownWritesTests.ShownPage.Showing(freighter, row.Version);
-        await Freighter.DeleteWhere(l => l.Id == freighter, cancellationToken: Token);
+        // Freighter opens no Delete: the row goes as another program would take it.
+        await database.Context.Set<Freighter>().Where(l => l.Id == freighter).ExecuteDeleteAsync(Token);
 
         var refused = await Assert.ThrowsAsync<RowMissing>(() => OnPage(page, () => Pressed(row, restore: false)));
 
