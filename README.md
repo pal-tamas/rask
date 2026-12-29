@@ -13,7 +13,7 @@
 
 UI, data, auth, background work, realtime and deploy — **all in C#, in one codebase**, on standard
 ASP.NET Core and EF Core. [Rask.Data](docs/data.md) and source-generated [events](docs/cqrs.md) with a
-cached [query layer](docs/query.md); accounts, [jobs](docs/jobs.md), [email](docs/mail.md), an
+cached [query layer](docs/query.md); accounts, [jobs](docs/jobs.md), [email](https://rask.sh/docs/guides/mail/), an
 [outbox](docs/outbox.md), [cache](docs/cache.md) and [file storage](docs/file-storage.md) on your own
 database; [multi-tenancy](docs/multi-tenancy.md) and
 [full-text search](docs/full-text-search.md); the
@@ -88,7 +88,7 @@ and reset their password with no auth code written.
   guards, and the first account to register is the administrator.
 - **[Background jobs](docs/jobs.md)** — enqueued, delayed and recurring work on your database,
   at-least-once with exponential backoff.
-- **[Email](docs/mail.md)** — transactional mail queued in the same database and delivered over SMTP
+- **[Email](https://rask.sh/docs/guides/mail/)** — transactional mail queued in the same database and delivered over SMTP
   off the request thread; bodies are Rask components.
 - **[Outbox](docs/outbox.md)** — domain events committed in the same transaction as your data and
   relayed at-least-once, with no message broker.
