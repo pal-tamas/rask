@@ -136,6 +136,40 @@ public sealed class PageTurnTests
         Assert.Equal(["A name is needed."], form.GetValidationMessages(name));
     }
 
+    // The list of the picks that wait is read by every control a render draws, and emptied as they are written ahead of the
+    // next action: a render draws a control's pick and the model beside it as they were, or as they are after it.
+    [Fact]
+    public async Task Picks_that_wait_are_not_written_while_the_page_is_drawn()
+    {
+        var model = new Page { Name = "before" };
+        var name = new FieldIdentifier(model, nameof(Page.Name));
+        var page = new Handle();
+        var picker = new Picker { RenderHandle = page };
+        page.Binds = new PendingBinds(picker);
+        await PendingBinds.Commit(picker, name, context: null, "picked", () => { model.Name = "picked"; return true; }, static () => Task.CompletedTask);
+        using var began = new ManualResetEventSlim();
+        Task written;
+
+        using (PageTurn.Take(page.Turn, by: null, "a render"))
+        {
+            written = Task.Factory.StartNew(
+                () =>
+                {
+                    began.Set();
+                    return page.Binds.FlushAsync(static () => { }).AsTask();
+                },
+                Token, TaskCreationOptions.LongRunning, TaskScheduler.Default).Unwrap();
+            began.Wait(Token);
+
+            Assert.True(PendingBinds.TryPeek(picker, name, out var held));
+            Assert.Equal(("picked", "before"), (held, model.Name));
+        }
+
+        await written;
+        Assert.False(PendingBinds.TryPeek(picker, name, out _));
+        Assert.Equal("picked", model.Name);
+    }
+
     // Ui.Error counts a field's messages and then takes the first: cleared in between by a check on another thread, it had
     // none to take, and the reader's whole page became "Something went wrong".
     [Fact]
@@ -175,4 +209,26 @@ public sealed class PageTurnTests
     {
         public string? Name { get; set; }
     }
+
+    private sealed class Handle : IRenderHandle
+    {
+        public PageTurn Turn { get; } = new();
+
+        public PendingBinds? Binds { get; set; }
+
+        PageTurn? IRenderHandle.Turn => Turn;
+
+        PendingBinds? IRenderHandle.PendingBinds => Binds;
+
+        public Task RequestRender() => Task.CompletedTask;
+    }
+
+#pragma warning disable RASK014 // a test-defined component has no generated factory
+    private sealed class Picker : Component, IDeferredBind
+    {
+        public bool? Live => null;
+
+        protected override Component? Render() => null;
+    }
+#pragma warning restore RASK014
 }
