@@ -129,9 +129,9 @@ internal sealed partial class UiFileField : Component, IFormControl<Upload?>, IU
 
         try
         {
-            var picked = await Upload.Read(files[0], shape?.MaxSize ?? Upload.DefaultMaxSize, CancellationToken).ConfigureAwait(false);
+            var picked = await Upload.Read(files[0], shape?.MaxSize ?? Upload.DefaultMaxSize, CancellationToken);
             _refused = null;
-            await UiFormCommit.CommitAsync(this, accessor, context, picked).ConfigureAwait(false);
+            await UiFormCommit.CommitAsync(this, accessor, context, picked);
         }
         catch (IOException)
         {

@@ -77,6 +77,12 @@ them until tagged releases begin.
   running, `ThreadPool.QueueUserWorkItem`) is an error.
 
 ### Added
+- **RASK384: a component's state changed after `ConfigureAwait(false)`** (Rask.Generators, Rask.Generators.CodeFixes;
+  2026-12-29). Between two awaits a handler or a hook has the page to itself; after `await x.ConfigureAwait(false)` the rest of
+  the method runs beside the page's repaints, which can draw one of two fields written together. A write of the component's
+  own field or property there, or a `StateHasChanged()`, is a warning, and its quick-fix (Fix all) awaits without it
+  ([RASK384](docs/diagnostics.md#rask384)). The dashboard's pages, `Ui.Input`'s file field and a select's create row did so
+  themselves and no longer do. **Upgrading:** an app with warnings as errors runs the quick-fix.
 - **A quick-fix reads the value of a value object put where its value is taken** (Rask.Generators.CodeFixes; owner, 2026-12-28).
   `new() { Name = name }` is the compiler's CS0029; "Take the value it holds" writes `name.Value`, `name?.Value` for an optional
   one, `paidAt.Utc.UtcDateTime` for a moment, on a request's member, a row, a list's item and an argument alike (Fix all). It is

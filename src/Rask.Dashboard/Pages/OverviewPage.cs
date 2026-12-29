@@ -23,7 +23,7 @@ public sealed partial class OverviewPage(IEnumerable<IQueuePanel> queues, OpsOpt
         _queues.Clear();
         foreach (var queue in queues.Where(q => q.IsAvailable).OrderBy(q => q.Title, StringComparer.Ordinal))
         {
-            _queues.Add((queue, await queue.Counts(cancellationToken).ConfigureAwait(false)));
+            _queues.Add((queue, await queue.Counts(cancellationToken)));
         }
 
         // The comparison key is every number on screen, flattened — a value tuple of a list would compare

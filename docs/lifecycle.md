@@ -759,7 +759,8 @@ private async Task Save()
 ```
 
 That holds after a plain `await`. After `ConfigureAwait(false)`, inside `Task.Run`, or in a timer of your own the code runs
-beside the page: write a local there, and the page's fields after a plain `await`. Rask's own work on a form — its checks,
+beside the page: write a local there, and the page's fields after a plain `await` ([RASK384](diagnostics.md#rask384) says so
+of a `ConfigureAwait(false)`). Rask's own work on a form — its checks,
 its messages, the picks it writes ahead of an action — takes its turn wherever it runs.
 
 Never block on a task: `.Result`, `.Wait()` and `GetAwaiter().GetResult()` keep the page from the very work they wait

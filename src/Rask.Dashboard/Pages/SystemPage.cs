@@ -28,11 +28,11 @@ public sealed partial class SystemPage(
     /// <inheritdoc />
     protected override async Task<object?> Load(CancellationToken cancellationToken)
     {
-        _database = await system.Database(cancellationToken).ConfigureAwait(false);
-        _recurring = await system.RecurringJobs(cancellationToken).ConfigureAwait(false);
-        _replication = await system.Replication(cancellationToken).ConfigureAwait(false);
-        _verification = await system.Verification(cancellationToken).ConfigureAwait(false);
-        _snapshots = await system.Snapshots(cancellationToken).ConfigureAwait(false);
+        _database = await system.Database(cancellationToken);
+        _recurring = await system.RecurringJobs(cancellationToken);
+        _replication = await system.Replication(cancellationToken);
+        _verification = await system.Verification(cancellationToken);
+        _snapshots = await system.Snapshots(cancellationToken);
 
         return string.Join('|',
             [$"{_database?.SizeBytes}:{_database?.JournalMode}:{_database?.ForeignKeys}",

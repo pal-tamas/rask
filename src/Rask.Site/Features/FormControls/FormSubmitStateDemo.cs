@@ -34,7 +34,7 @@ public sealed partial class FormSubmitStateDemo : Component
     // state would never be seen. This stands in for the round trip a real save makes.
     private async Task Save(Model m)
     {
-        await Task.Delay(800).ConfigureAwait(false);
+        await Task.Delay(800);
         _saved = m.Username;
     }
 

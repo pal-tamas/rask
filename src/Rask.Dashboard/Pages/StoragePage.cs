@@ -37,17 +37,15 @@ public sealed partial class StoragePage(
             return null;
         }
 
-        _stats = await storage.Stats(cancellationToken).ConfigureAwait(false);
+        _stats = await storage.Stats(cancellationToken);
         (_rows, _total) = await storage
-            .Page(Search, _page * options.PageSize, options.PageSize, cancellationToken)
-            .ConfigureAwait(false);
+            .Page(Search, _page * options.PageSize, options.PageSize, cancellationToken);
 
         if (_rows.Count == 0 && _page > DashboardParts.LastPageIndex(_total, options.PageSize))
         {
             _page = DashboardParts.LastPageIndex(_total, options.PageSize);
             (_rows, _total) = await storage
-                .Page(Search, _page * options.PageSize, options.PageSize, cancellationToken)
-                .ConfigureAwait(false);
+                .Page(Search, _page * options.PageSize, options.PageSize, cancellationToken);
         }
 
         return string.Join('|',
@@ -179,7 +177,7 @@ public sealed partial class StoragePage(
     private async Task GoAsync(int page)
     {
         _page = Math.Max(0, page);
-        await Load(CancellationToken).ConfigureAwait(false);
+        await Load(CancellationToken);
         StateHasChanged();
     }
 }

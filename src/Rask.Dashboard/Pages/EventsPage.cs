@@ -22,7 +22,7 @@ public sealed partial class EventsPage(IEventsPanelReader events, OpsOptions opt
     /// <inheritdoc />
     protected override async Task<object?> Load(CancellationToken cancellationToken)
     {
-        _rows = await events.Rows(cancellationToken).ConfigureAwait(false);
+        _rows = await events.Rows(cancellationToken);
         return string.Join('|', _rows.Select(static r => $"{r.Event}:{r.Handler}:{r.Pending}:{r.Retrying}:{r.DeadLetters}"));
     }
 

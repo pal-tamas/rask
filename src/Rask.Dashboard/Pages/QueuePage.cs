@@ -50,17 +50,15 @@ public sealed partial class QueuePage(
             return null;
         }
 
-        _counts = await _panel.Counts(cancellationToken).ConfigureAwait(false);
+        _counts = await _panel.Counts(cancellationToken);
         (_rows, _total) = await _panel
-            .Page(Filter, _page * options.PageSize, options.PageSize, cancellationToken)
-            .ConfigureAwait(false);
+            .Page(Filter, _page * options.PageSize, options.PageSize, cancellationToken);
 
         if (_rows.Count == 0 && _page > DashboardParts.LastPageIndex(_total, options.PageSize))
         {
             _page = DashboardParts.LastPageIndex(_total, options.PageSize);
             (_rows, _total) = await _panel
-                .Page(Filter, _page * options.PageSize, options.PageSize, cancellationToken)
-                .ConfigureAwait(false);
+                .Page(Filter, _page * options.PageSize, options.PageSize, cancellationToken);
         }
 
         // Row identity plus attempt count is enough to notice any change that matters: a row moving state
@@ -328,7 +326,7 @@ public sealed partial class QueuePage(
                 .Key("retry-all")
                 .OnClick(() => RunAsync(
                     $"Retry all {_counts.Failed} dead letters?",
-                    async ct => $"Re-queued {await _panel!.RetryAll(ct).ConfigureAwait(false)}."))[
+                    async ct => $"Re-queued {await _panel!.RetryAll(ct)}."))[
                 "Retry all failed"
             ];
         }
@@ -339,7 +337,7 @@ public sealed partial class QueuePage(
                 .Key("purge")
                 .OnClick(() => RunAsync(
                     "Delete processed rows older than 7 days? Outstanding work and dead letters are kept.",
-                    async ct => $"Purged {await _panel!.PurgeProcessed(TimeSpan.FromDays(7), ct).ConfigureAwait(false)}."))[
+                    async ct => $"Purged {await _panel!.PurgeProcessed(TimeSpan.FromDays(7), ct)}."))[
                 "Purge processed"
             ];
         }
@@ -353,7 +351,7 @@ public sealed partial class QueuePage(
                 .Key("retry")
                 .OnClick(() => RunAsync(
                     null,   // retrying one dead letter is reversible enough not to need a confirmation
-                    async ct => await _panel!.Retry(row.Id, ct).ConfigureAwait(false) > 0
+                    async ct => await _panel!.Retry(row.Id, ct) > 0
                         ? $"Re-queued {DashboardParts.ShortId(row.Id)}."
                         : $"{DashboardParts.ShortId(row.Id)} was already picked up."))["Retry"];
         }
@@ -364,7 +362,7 @@ public sealed partial class QueuePage(
                 .Key("stop")
                 .OnClick(() => RunAsync(
                     "Stop this job? It ends as stopped and is not tried again.",
-                    async ct => await jobs.Stop(row.Id, ct).ConfigureAwait(false)
+                    async ct => await jobs.Stop(row.Id, ct)
                         ? $"Stopping {DashboardParts.ShortId(row.Id)}."
                         : $"{DashboardParts.ShortId(row.Id)} had already ended and was left alone."))["Stop"];
         }
@@ -375,7 +373,7 @@ public sealed partial class QueuePage(
                 .Key("delete")
                 .OnClick(() => RunAsync(
                     $"Delete {DashboardParts.ShortId(row.Id)}? The work is discarded and cannot be recovered.",
-                    async ct => await _panel!.Delete(row.Id, ct).ConfigureAwait(false) > 0
+                    async ct => await _panel!.Delete(row.Id, ct) > 0
                         ? $"Deleted {DashboardParts.ShortId(row.Id)}."
                         : $"{DashboardParts.ShortId(row.Id)} had already completed and was left alone."))["Delete"];
         }
@@ -409,7 +407,7 @@ public sealed partial class QueuePage(
         // an action completed, which on a polling page moves rows under the operator's pointer.
         try
         {
-            Toast.Success(await action(CancellationToken).ConfigureAwait(false));
+            Toast.Success(await action(CancellationToken));
         }
 #pragma warning disable CA1031 // A failed action must report itself, not tear the page down.
         catch (Exception ex)
@@ -420,7 +418,7 @@ public sealed partial class QueuePage(
 
         _page = 0;
         _expanded = null;
-        await Load(CancellationToken).ConfigureAwait(false);
+        await Load(CancellationToken);
         StateHasChanged();
     }
 
@@ -445,7 +443,7 @@ public sealed partial class QueuePage(
     {
         _page = Math.Max(0, page);
         _expanded = null;
-        await Load(CancellationToken).ConfigureAwait(false);
+        await Load(CancellationToken);
         StateHasChanged();
     }
 }

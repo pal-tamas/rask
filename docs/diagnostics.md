@@ -86,6 +86,7 @@ Some diagnostics ship an **IDE quick-fix** (the lightbulb / `Ctrl`+`.`):
 | **RASK379** | writes the entry where the save follows at once: `var x = X.New(r); await x.Save();` → `var x = await X.Create(r);`, and `db.AddRange(rows.Select(r => X.New(r))); await db.SaveChangesAsync();` → `await X.Create(rows);` on a context the method made for it alone (Fix all supported) |
 | **RASK381** | hands the entry its request: `Product.Create(ProductName.Create("Tea"), price, note: "x")` → `Product.Create(new() { Name = "Tea", Price = price.Value, Note = "x" })`, an update's id and version kept beside it, rows written in place as the request's own, a parameter left out still left out, comments kept; and `new StampRow("paid")` → `new StampRow { Text = "paid" }` (Fix all supported) |
 | **RASK373** | says the refusal in one line: `if (closed) throw new PeriodClosed();` → `Conflict.When(closed, Texts.Closed);`, `if (lastDay < firstDay) throw new EndsBeforeStart();` → `UnprocessableContent.When(lastDay < firstDay, () => lastDay, Texts.EndsBeforeStart);`, and deletes the class (its file too, when nothing else is left in it) once nothing uses it (Fix all: document, project, solution) |
+| **RASK384** | awaits without it: `await Save().ConfigureAwait(false)` → `await Save()` (Fix all supported) |
 
 These are delivered by `Rask.Generators.CodeFixes`, packed alongside the analyzers in the
 `Rask.Server` / `Rask.Wasm` packages — no extra reference needed.

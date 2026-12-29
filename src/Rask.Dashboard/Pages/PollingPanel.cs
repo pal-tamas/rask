@@ -24,8 +24,8 @@ namespace Rask.Dashboard.Pages;
 ///     left open on a wall display would otherwise poll forever.
 ///   </item>
 ///   <item>
-///     <b><c>ConfigureAwait(false)</c> throughout.</b> Staying off the lifecycle synchronization context
-///     keeps the loop from triggering a render per await.
+///     <b>No <c>ConfigureAwait(false)</c>.</b> Every await comes back to the page, so a repaint never draws
+///     the counts of one reading over the rows of another (RASK384).
 ///   </item>
 /// </list>
 /// </summary>
@@ -60,7 +60,7 @@ public abstract partial class PollingPanel : Component
         // loop early. It is cancelled when the component leaves the tree, so no teardown code is needed.
         var lifetime = CancellationToken;
 
-        await ReadAsync(lifetime).ConfigureAwait(false);
+        await ReadAsync(lifetime);
         IsLoading = false;
         Start(lifetime);
     }
@@ -99,14 +99,14 @@ public abstract partial class PollingPanel : Component
             {
                 try
                 {
-                    await Task.Delay(Options.RefreshInterval, cancellationToken).ConfigureAwait(false);
+                    await Task.Delay(Options.RefreshInterval, cancellationToken);
                 }
                 catch (OperationCanceledException)
                 {
                     return;
                 }
 
-                if (!await ReadAsync(cancellationToken).ConfigureAwait(false))
+                if (!await ReadAsync(cancellationToken))
                 {
                     return; // cancelled mid-read: the component is gone
                 }
@@ -134,7 +134,7 @@ public abstract partial class PollingPanel : Component
         string? error;
         try
         {
-            current = await Load(cancellationToken).ConfigureAwait(false);
+            current = await Load(cancellationToken);
             error = null;
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)

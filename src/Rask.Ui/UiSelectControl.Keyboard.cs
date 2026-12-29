@@ -166,7 +166,7 @@ public abstract partial class UiSelectControl<T>
         Interlocked.Increment(ref _out);
         try
         {
-            await create.OnClick.Invoke(SearchText(view.Parts)).ConfigureAwait(false);
+            await create.OnClick.Invoke(SearchText(view.Parts));
         }
         finally
         {

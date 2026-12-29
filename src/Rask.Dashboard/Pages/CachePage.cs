@@ -37,17 +37,15 @@ public sealed partial class CachePage(
             return null;
         }
 
-        _stats = await cache.Stats(cancellationToken).ConfigureAwait(false);
+        _stats = await cache.Stats(cancellationToken);
         (_rows, _total) = await cache
-            .Page(Search, _page * options.PageSize, options.PageSize, cancellationToken)
-            .ConfigureAwait(false);
+            .Page(Search, _page * options.PageSize, options.PageSize, cancellationToken);
 
         if (_rows.Count == 0 && _page > DashboardParts.LastPageIndex(_total, options.PageSize))
         {
             _page = DashboardParts.LastPageIndex(_total, options.PageSize);
             (_rows, _total) = await cache
-                .Page(Search, _page * options.PageSize, options.PageSize, cancellationToken)
-                .ConfigureAwait(false);
+                .Page(Search, _page * options.PageSize, options.PageSize, cancellationToken);
         }
 
         return string.Join('|',
@@ -181,29 +179,29 @@ public sealed partial class CachePage(
 
     private async Task EvictAsync(string key)
     {
-        var removed = await cache.Evict(key, CancellationToken).ConfigureAwait(false);
+        var removed = await cache.Evict(key, CancellationToken);
         Toast.Success(removed > 0 ? $"Evicted \"{key}\"." : $"\"{key}\" was already gone.");
-        await RefreshAsync().ConfigureAwait(false);
+        await RefreshAsync();
     }
 
     private async Task FlushAsync()
     {
         _confirmFlush = false;
-        Toast.Success($"Flushed {await cache.Flush(CancellationToken).ConfigureAwait(false)} entries.");
+        Toast.Success($"Flushed {await cache.Flush(CancellationToken)} entries.");
         _page = 0;
-        await RefreshAsync().ConfigureAwait(false);
+        await RefreshAsync();
     }
 
     private async Task RefreshAsync()
     {
-        await Load(CancellationToken).ConfigureAwait(false);
+        await Load(CancellationToken);
         StateHasChanged();
     }
 
     private async Task GoAsync(int page)
     {
         _page = Math.Max(0, page);
-        await Load(CancellationToken).ConfigureAwait(false);
+        await Load(CancellationToken);
         StateHasChanged();
     }
 }

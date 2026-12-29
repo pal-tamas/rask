@@ -108,7 +108,7 @@ public sealed partial class LogsPage(
         }
 
         var query = BuildQuery(Level, Category, Query, Page, options.PageSize);
-        _history = await Logs.Search(query, cancellationToken).ConfigureAwait(false);
+        _history = await Logs.Search(query, cancellationToken);
 
         // A page past the end — a bookmarked ?page= that retention has since trimmed — reads the last page there
         // is, rather than an empty table beside the stored count and a pager that cannot reach it.
@@ -116,10 +116,9 @@ public sealed partial class LogsPage(
         {
             Page = _history.PageCount;
             _history = await Logs
-                .Search(BuildQuery(Level, Category, Query, Page, options.PageSize), cancellationToken)
-                .ConfigureAwait(false);
+                .Search(BuildQuery(Level, Category, Query, Page, options.PageSize), cancellationToken);
         }
-        _storedCategories = await Logs.Categories(cancellationToken).ConfigureAwait(false);
+        _storedCategories = await Logs.Categories(cancellationToken);
 
         // Total plus the ids on screen: a new entry changes the total, and paging changes the ids.
         return string.Join('|', [$"history:{_history.TotalCount}", .. _history.Entries.Select(e => e.Id)]);
