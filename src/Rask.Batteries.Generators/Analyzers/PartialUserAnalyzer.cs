@@ -19,6 +19,14 @@ namespace Rask.Batteries.Generators.Analyzers;
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class PartialUserAnalyzer : DiagnosticAnalyzer
 {
+    /// <example>
+    ///     <code><![CDATA[
+    /// public sealed class User : Aggregate<UserId>, IUser { }   // RASK240
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed partial class User : Aggregate<UserId>, IUser { }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask240 = new(
         "RASK240",
         "The user is not partial",

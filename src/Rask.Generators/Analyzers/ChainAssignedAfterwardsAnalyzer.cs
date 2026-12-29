@@ -19,7 +19,7 @@ namespace Rask.Generators.Analyzers;
 /// </summary>
 /// <remarks>
 ///     <para>
-///         Documented in <c>docs/diagnostics.md</c> since the chain landed and never implemented, so it
+///         Documented in <c>https://rask.sh/docs/guides/diagnostics/</c> since the chain landed and never implemented, so it
 ///         never fired — the docs promised a rule the compiler did not have, which is worse than an
 ///         undocumented gap: a reader cannot tell it from a codebase with no violations. That is exactly
 ///         how RASK034 spent its whole life.

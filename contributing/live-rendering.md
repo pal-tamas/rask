@@ -152,7 +152,7 @@ component).
 
 ## See also
 
-- [`../diagnostics.md`](../docs/diagnostics.md) — **RASK022** (warning) flags a keyless list
+- [`../diagnostics.md`](https://rask.sh/docs/guides/diagnostics/) — **RASK022** (warning) flags a keyless list
   item that would reconcile positionally; add a `.Key(…)` to get trusted keyed structural
   ops instead of a full-HTML morph.
 - [Framework map](framework-map.md#the-load-bearing-invariants) — the load-bearing invariants (the authoritative summary).

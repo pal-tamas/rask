@@ -42,6 +42,50 @@ public sealed class ProjectedRowWriteAnalyzer : DiagnosticAnalyzer
 
     private const string RowVersionName = "Rask.Values.RowVersion";
 
+    /// <example>
+    ///     <code><![CDATA[
+    /// public sealed partial class Product : Aggregate<ProductId>
+    /// {
+    ///     public string Name { get; private set; } = "";
+    ///
+    ///     public bool Active { get; private set; }
+    ///
+    ///     public void Retire() => Active = false;
+    /// }
+    ///
+    /// public sealed record ProductRow(ProductId Id, string Name);
+    ///
+    /// public sealed partial class Products : Component
+    /// {
+    ///     private Query<List<ProductRow>> Rows => Query(() => Product.Where(p => p.Active).Select(p => new ProductRow(p.Id, p.Name)));
+    ///
+    ///     private Task Remove(ProductRow row) => Product.Retire(row.Id);   // RASK378
+    ///
+    ///     protected override Component? Render() => P["Products"];
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed partial class Product : Aggregate<ProductId>
+    /// {
+    ///     public string Name { get; private set; } = "";
+    ///
+    ///     public bool Active { get; private set; }
+    ///
+    ///     public void Retire() => Active = false;
+    /// }
+    ///
+    /// public sealed record ProductRow(ProductId Id, RowVersion Version, string Name);
+    ///
+    /// public sealed partial class Products : Component
+    /// {
+    ///     private Query<List<ProductRow>> Rows => Query(() => Product.Where(p => p.Active).Select(p => new ProductRow(p.Id, p.Version, p.Name)));
+    ///
+    ///     private Task Remove(ProductRow row) => Product.Retire(row.Id);
+    ///
+    ///     protected override Component? Render() => P["Products"];
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask378 = new(
         Id,
         "A page's write keyed by a projected row is not checked against what the page showed",

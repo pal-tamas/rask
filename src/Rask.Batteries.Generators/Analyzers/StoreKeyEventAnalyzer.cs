@@ -63,12 +63,12 @@ public sealed class StoreKeyEventAnalyzer : DiagnosticAnalyzer
     /// {
     ///     public string Reference { get; private set; } = "";
     ///
-    ///     public static Order Place(string reference)
+    ///     public static Task<Order> Place(string reference) => Create<Order>(() =>
     ///     {
     ///         var order = new Order { Reference = reference };
     ///         order.Raise(new OrderPlaced(order.Id));
     ///         return order;
-    ///     }
+    ///     });
     /// }
     ///     ]]></code>
     /// </example>

@@ -49,6 +49,35 @@ public sealed class RefusalWhenAnalyzer : DiagnosticAnalyzer
     /// <summary>A refusal under a field: <c>UnprocessableContent.When(cond, () =&gt; field, sentence)</c>.</summary>
     public const string FieldShape = "UnprocessableContent";
 
+    /// <example>
+    ///     <code><![CDATA[
+    /// public sealed class OrderClosed : Conflict
+    /// {
+    ///     public override string Sentence => "The order is closed.";
+    /// }
+    ///
+    /// public sealed partial class Order : Aggregate<OrderId>
+    /// {
+    ///     public bool Closed { get; private set; }
+    ///
+    ///     public void Place()
+    ///     {
+    ///         if (Closed) throw new OrderClosed();   // RASK373
+    ///     }
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed partial class Order : Aggregate<OrderId>
+    /// {
+    ///     public bool Closed { get; private set; }
+    ///
+    ///     public void Place()
+    ///     {
+    ///         Conflict.When(Closed, "The order is closed.");
+    ///     }
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rule = new(
         Id,
         "A refusal class that says nothing but its sentence",

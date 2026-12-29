@@ -25,6 +25,24 @@ public sealed class InitializedHasManyAnalyzer : DiagnosticAnalyzer
 
     private const string MetadataName = "Rask.Data.HasMany`1";
 
+    /// <example>
+    ///     <code><![CDATA[
+    /// public sealed class OrderLine : Entity<Guid>;
+    ///
+    /// public sealed partial class Order : Aggregate<OrderId>
+    /// {
+    ///     public HasMany<OrderLine> Lines { get; } = new();   // RASK201
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed class OrderLine : Entity<Guid>;
+    ///
+    /// public sealed partial class Order : Aggregate<OrderId>
+    /// {
+    ///     public HasMany<OrderLine> Lines { get; } = [];
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rule = new(
         Id,
         "A HasMany not declared with = []",

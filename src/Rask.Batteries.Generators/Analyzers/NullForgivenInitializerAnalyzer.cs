@@ -60,6 +60,24 @@ public sealed class NullForgivenInitializerAnalyzer : DiagnosticAnalyzer
 
     private const string OptionsSuffix = "Options";
 
+    /// <example>
+    ///     <code><![CDATA[
+    /// public sealed class OrderLine : Entity<Guid>
+    /// {
+    ///     public string Sku { get; private set; } = null!;   // RASK199
+    ///
+    ///     public static OrderLine For(string sku) => new() { Sku = sku };
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed class OrderLine : Entity<Guid>
+    /// {
+    ///     public string Sku { get; private set; }
+    ///
+    ///     public static OrderLine For(string sku) => new() { Sku = sku };
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rule = new(
         Id,
         "A member starts as null!",

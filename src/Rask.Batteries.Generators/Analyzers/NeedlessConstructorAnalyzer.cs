@@ -42,7 +42,7 @@ public sealed class NeedlessConstructorAnalyzer : DiagnosticAnalyzer
     /// {
     ///     public string Name { get; private set; } = "";
     ///
-    ///     public static Product For(string name) => new() { Name = name };
+    ///     public static Task<Product> Create(string name) => Create<Product>(() => new Product { Name = name });
     /// }
     ///     ]]></code>
     /// </example>

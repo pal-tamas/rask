@@ -24,6 +24,28 @@ public sealed class AuthorizeAnalyzer : DiagnosticAnalyzer
     private const string AuthorizeData = "Microsoft.AspNetCore.Authorization.IAuthorizeData";
     private const string OperationParameter = "operation";
 
+    /// <example>
+    ///     <code><![CDATA[
+    /// using Microsoft.AspNetCore.Authorization;
+    ///
+    /// [Authorize(Policy = "Curators")]   // RASK228
+    /// public sealed partial class Product : Aggregate<ProductId> { }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// using Microsoft.AspNetCore.Authorization;
+    ///
+    /// public sealed record OwnsProduct : IAuthorizationRequirement;
+    ///
+    /// public sealed class OwnsProductHandler : AuthorizationHandler<OwnsProduct, Product>
+    /// {
+    ///     protected override Task HandleRequirementAsync(AuthorizationHandlerContext context, OwnsProduct requirement, Product resource) =>
+    ///         Task.CompletedTask;
+    /// }
+    ///
+    /// [Authorize(Policy = nameof(OwnsProduct))]
+    /// public sealed partial class Product : Aggregate<ProductId> { }
+    ///     ]]></code>
+    /// </example>
     internal static readonly DiagnosticDescriptor Rask216 = new(
         "RASK228",
         "An aggregate's [Authorize] names a policy nothing registers",
@@ -41,6 +63,40 @@ public sealed class AuthorizeAnalyzer : DiagnosticAnalyzer
         helpLinkUri: DiagnosticHelp.Link("RASK228"),
         customTags: WellKnownDiagnosticTags.CompilationEnd);
 
+    /// <example>
+    ///     <code><![CDATA[
+    /// public sealed partial class Product : Aggregate<ProductId>
+    /// {
+    ///     public decimal Price { get; private set; }
+    ///
+    ///     public bool IsFree() => Price == 0;
+    ///
+    ///     public void Reprice(decimal price) => Price = price;
+    /// }
+    ///
+    /// public static class Gate
+    /// {
+    ///     public static Task<bool> CanReprice(Product product) =>
+    ///         Current.IsAuthorized(product, nameof(Product.IsFree));   // RASK229
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed partial class Product : Aggregate<ProductId>
+    /// {
+    ///     public decimal Price { get; private set; }
+    ///
+    ///     public bool IsFree() => Price == 0;
+    ///
+    ///     public void Reprice(decimal price) => Price = price;
+    /// }
+    ///
+    /// public static class Gate
+    /// {
+    ///     public static Task<bool> CanReprice(Product product) =>
+    ///         Current.IsAuthorized(product, nameof(Product.Reprice));
+    /// }
+    ///     ]]></code>
+    /// </example>
     internal static readonly DiagnosticDescriptor Rask217 = new(
         "RASK229",
         "An authorization check names no write of the aggregate",

@@ -17,6 +17,42 @@ namespace Rask.Batteries.Generators.Analyzers;
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class EventShapeAnalyzer : DiagnosticAnalyzer
 {
+    /// <example>
+    ///     <code><![CDATA[
+    /// public sealed record OrderPlaced(ProductId Product, int Quantity) : IEvent;
+    ///
+    /// public sealed partial class Product : Aggregate<ProductId>
+    /// {
+    ///     public int Stock { get; private set; }
+    ///
+    ///     public void Reserve(int units) => Stock -= units;
+    /// }
+    ///
+    /// public static class Reservations
+    /// {
+    ///     static async Task On(OrderPlaced e)
+    ///     {
+    ///         var product = (await Product.Find(e.Product))!;
+    ///         product.Reserve(e.Quantity);   // RASK205
+    ///     }
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed record OrderPlaced(ProductId Product, int Quantity) : IEvent;
+    ///
+    /// public sealed partial class Product : Aggregate<ProductId>
+    /// {
+    ///     public int Stock { get; private set; }
+    ///
+    ///     public void Reserve(int units) => Stock -= units;
+    /// }
+    ///
+    /// public static class Reservations
+    /// {
+    ///     static Task On(OrderPlaced e) => Product.Reserve(e.Product, e.Quantity);
+    /// }
+    ///     ]]></code>
+    /// </example>
     internal static readonly DiagnosticDescriptor Rask205 = new(
         "RASK205",
         "An event handler changes another aggregate itself",

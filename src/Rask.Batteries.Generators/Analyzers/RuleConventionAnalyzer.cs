@@ -24,6 +24,30 @@ public sealed class RuleConventionAnalyzer : DiagnosticAnalyzer
 
     private const string ProblemType = "Rask.Values.Problem";
 
+    /// <example>
+    ///     <code><![CDATA[
+    /// public sealed partial class Order : Aggregate<OrderId>
+    /// {
+    ///     public bool Shipped { get; private set; }
+    ///
+    ///     private async IAsyncEnumerable<Problem> ValidateDelete()   // RASK203
+    ///     {
+    ///         if (Shipped) yield return Problem.Whole("A shipped order stays.");
+    ///     }
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed partial class Order : Aggregate<OrderId>
+    /// {
+    ///     public bool Shipped { get; private set; }
+    ///
+    ///     protected override async IAsyncEnumerable<Problem> Deleting()
+    ///     {
+    ///         if (Shipped) yield return Problem.Whole("A shipped order stays.");
+    ///     }
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask203 = new(
         Id,
         "A rule method Rask does not ask",

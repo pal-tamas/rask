@@ -13,6 +13,31 @@ namespace Rask.Generators;
 // never an edge — either breaks a cycle.
 public sealed partial class ComponentFactoryGenerator
 {
+    /// <example>
+    ///     <code><![CDATA[
+    /// public sealed class Cart(Checkout checkout) { }   // RASK371
+    ///
+    /// public sealed class Checkout(Cart cart) { }
+    ///
+    /// public sealed partial class CartPage(Cart cart) : Component
+    /// {
+    ///     protected override Component? Render() => P["Cart"];
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed class Cart { }
+    ///
+    /// public sealed class Checkout
+    /// {
+    ///     public void Pay(Cart cart) { }
+    /// }
+    ///
+    /// public sealed partial class CartPage(Cart cart) : Component
+    /// {
+    ///     protected override Component? Render() => P["Cart"];
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask371 = new(
         "RASK371",
         "The app's own classes ask for each other",

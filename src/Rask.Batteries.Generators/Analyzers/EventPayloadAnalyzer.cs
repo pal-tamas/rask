@@ -14,6 +14,18 @@ namespace Rask.Batteries.Generators.Analyzers;
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class EventPayloadAnalyzer : DiagnosticAnalyzer
 {
+    /// <example>
+    ///     <code><![CDATA[
+    /// public sealed partial class Order : Aggregate<OrderId> { }
+    ///
+    /// public sealed record OrderPlaced(Order Order) : IEvent;   // RASK212
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed partial class Order : Aggregate<OrderId> { }
+    ///
+    /// public sealed record OrderPlaced(OrderId Order, decimal Total) : IEvent;
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask212 = new(
         "RASK212",
         "An event carries an aggregate or an entity",

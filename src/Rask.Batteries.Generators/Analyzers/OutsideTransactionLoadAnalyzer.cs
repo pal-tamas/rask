@@ -36,6 +36,48 @@ public sealed class OutsideTransactionLoadAnalyzer : DiagnosticAnalyzer
     /// <summary>Set ("1") when the work returns a value, so an expression body becomes a <c>return</c>.</summary>
     public const string ReturnsProperty = "Returns";
 
+    /// <example>
+    ///     <code><![CDATA[
+    /// public sealed partial class Product : Aggregate<ProductId>
+    /// {
+    ///     public int Stock { get; private set; }
+    ///
+    ///     public void Restock(int units) => Stock += units;
+    /// }
+    ///
+    /// public static class Warehouse
+    /// {
+    ///     public static async Task Receive(ProductId id, int units)
+    ///     {
+    ///         var product = (await Product.Find(id))!;   // RASK185
+    ///         await Db.Transaction(async () =>
+    ///         {
+    ///             product.Restock(units);
+    ///             await product.Save();
+    ///         });
+    ///     }
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed partial class Product : Aggregate<ProductId>
+    /// {
+    ///     public int Stock { get; private set; }
+    ///
+    ///     public void Restock(int units) => Stock += units;
+    /// }
+    ///
+    /// public static class Warehouse
+    /// {
+    ///     public static Task Receive(ProductId id, int units) =>
+    ///         Db.Transaction(async () =>
+    ///         {
+    ///             var product = (await Product.Find(id))!;
+    ///             product.Restock(units);
+    ///             await product.Save();
+    ///         });
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask185 = new(
         "RASK185",
         "An aggregate is loaded outside the transaction that changes it",

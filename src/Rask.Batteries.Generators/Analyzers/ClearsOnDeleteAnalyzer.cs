@@ -20,6 +20,32 @@ public sealed class ClearsOnDeleteAnalyzer : DiagnosticAnalyzer
 
     private const string Extensions = "Rask.Data.ReferenceBuilderExtensions";
 
+    /// <example>
+    ///     <code><![CDATA[
+    /// using Microsoft.EntityFrameworkCore.Metadata.Builders;
+    ///
+    /// public sealed partial class Customer : Aggregate<CustomerId> { }
+    ///
+    /// public sealed partial class Order : Aggregate<OrderId>
+    /// {
+    ///     public BelongsTo<Customer> Customer { get; private set; }
+    ///
+    ///     public static void Configure(EntityTypeBuilder<Order> b) => b.Reference(o => o.Customer).ClearsOnDelete();   // RASK363
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// using Microsoft.EntityFrameworkCore.Metadata.Builders;
+    ///
+    /// public sealed partial class Customer : Aggregate<CustomerId> { }
+    ///
+    /// public sealed partial class Order : Aggregate<OrderId>
+    /// {
+    ///     public BelongsTo<Customer>? Customer { get; private set; }
+    ///
+    ///     public static void Configure(EntityTypeBuilder<Order> b) => b.Reference(o => o.Customer).ClearsOnDelete();
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask363 = new(
         Id,
         "ClearsOnDelete on a reference that cannot be empty",

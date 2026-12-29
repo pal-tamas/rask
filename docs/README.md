@@ -69,7 +69,6 @@ in the [Tutorial](tutorial/00-overview.md); the reference for each is here.
 
 | Reference | What it covers |
 |-----------|----------------|
-| [Diagnostics](diagnostics.md) | Every analyzer/generator diagnostic and build error, what triggers it, and how to fix it. |
 
 Working on Rask itself starts at [`contributing/`](../contributing/README.md); AI assistants start at [AGENTS.md](../AGENTS.md). Every feature demo runs live at
 [rask.sh/docs](https://rask.sh/docs), out of [`src/Rask.Site`](../src/Rask.Site) — one app, published

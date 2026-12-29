@@ -70,6 +70,34 @@ public sealed class UnreadConfigurationAnalyzer : DiagnosticAnalyzer
                      + "the call were never made.",
         helpLinkUri: DiagnosticHelp.Link("RASK165"));
 
+    /// <example>
+    ///     <code><![CDATA[
+    /// using Microsoft.EntityFrameworkCore.Metadata.Builders;
+    ///
+    /// public sealed partial class Product : Aggregate<ProductId>
+    /// {
+    ///     public int Stock { get; private set; }
+    ///
+    ///     public void Restock(int units) => Stock += units;
+    ///
+    ///     public static void Configure(EntityTypeBuilder<Product> b) => Lock(b);
+    ///
+    ///     private static void Lock(EntityTypeBuilder<Product> b) => b.Operation(p => p.Restock, forUpdate: true);   // RASK172
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// using Microsoft.EntityFrameworkCore.Metadata.Builders;
+    ///
+    /// public sealed partial class Product : Aggregate<ProductId>
+    /// {
+    ///     public int Stock { get; private set; }
+    ///
+    ///     public void Restock(int units) => Stock += units;
+    ///
+    ///     public static void Configure(EntityTypeBuilder<Product> b) => b.Operation(p => p.Restock, forUpdate: true);
+    /// }
+    ///     ]]></code>
+    /// </example>
     // How an operation runs that its entry's generator cannot read — a lock, a second aggregate — would be left undone: an
     // error, not RASK165's warning.
     private static readonly DiagnosticDescriptor Rask172 = new(

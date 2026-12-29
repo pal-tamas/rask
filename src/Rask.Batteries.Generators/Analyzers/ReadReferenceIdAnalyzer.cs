@@ -29,6 +29,40 @@ public sealed class ReadReferenceIdAnalyzer : DiagnosticAnalyzer
 
     private const string IdSuffix = "Id";
 
+    /// <example>
+    ///     <code><![CDATA[
+    /// public sealed partial class Customer : Aggregate<CustomerId> { }
+    ///
+    /// public sealed partial class Order : Aggregate<OrderId>
+    /// {
+    ///     public BelongsTo<Customer> Customer { get; private set; }
+    /// }
+    ///
+    /// public static class Lookup
+    /// {
+    ///     public static async Task Of(CustomerId id)
+    ///     {
+    ///         var orders = await Order.Where(o => o.CustomerId == id);   // RASK300
+    ///     }
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed partial class Customer : Aggregate<CustomerId> { }
+    ///
+    /// public sealed partial class Order : Aggregate<OrderId>
+    /// {
+    ///     public BelongsTo<Customer> Customer { get; private set; }
+    /// }
+    ///
+    /// public static class Lookup
+    /// {
+    ///     public static async Task Of(CustomerId id)
+    ///     {
+    ///         var orders = await Order.Where(o => o.Customer == id);
+    ///     }
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask300 = new(
         Id,
         "A read face's id column compared where its navigation says the same",
@@ -41,6 +75,40 @@ public sealed class ReadReferenceIdAnalyzer : DiagnosticAnalyzer
                      + "column under a second name.",
         helpLinkUri: DiagnosticHelp.Link(Id));
 
+    /// <example>
+    ///     <code><![CDATA[
+    /// public sealed partial class Customer : Aggregate<CustomerId> { }
+    ///
+    /// public sealed partial class Order : Aggregate<OrderId>
+    /// {
+    ///     public BelongsTo<Customer>? Customer { get; private set; }
+    /// }
+    ///
+    /// public static class Lookup
+    /// {
+    ///     public static async Task Guests()
+    ///     {
+    ///         var orders = await Order.Where(o => o.Customer == default);   // RASK308
+    ///     }
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed partial class Customer : Aggregate<CustomerId> { }
+    ///
+    /// public sealed partial class Order : Aggregate<OrderId>
+    /// {
+    ///     public BelongsTo<Customer>? Customer { get; private set; }
+    /// }
+    ///
+    /// public static class Lookup
+    /// {
+    ///     public static async Task Guests()
+    ///     {
+    ///         var orders = await Order.Where(o => o.Customer == null);
+    ///     }
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask308 = new(
         "RASK308",
         "A read face's navigation compared with the default id",

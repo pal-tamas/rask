@@ -20,6 +20,33 @@ namespace Rask.Batteries.Generators.Analyzers;
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class BelongsToLoadAnalyzer : DiagnosticAnalyzer
 {
+    /// <example>
+    ///     <code><![CDATA[
+    /// using Microsoft.EntityFrameworkCore;
+    ///
+    /// public sealed partial class Customer : Aggregate<CustomerId> { }
+    ///
+    /// public sealed partial class Order : Aggregate<OrderId>
+    /// {
+    ///     public BelongsTo<Customer>? Customer { get; private set; }
+    /// }
+    ///
+    /// public static class Orders
+    /// {
+    ///     public static Task<List<Order>> All(DbContext db) => db.Set<Order>().Include(o => o.Customer).ToListAsync();   // RASK195
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed partial class Customer : Aggregate<CustomerId> { }
+    ///
+    /// public sealed partial class Order : Aggregate<OrderId>
+    /// {
+    ///     public BelongsTo<Customer>? Customer { get; private set; }
+    /// }
+    ///
+    /// var orders = await Order.Include(o => o.Customer);
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask195 = new(
         "RASK195",
         "A BelongsTo is loaded with the aggregate that holds it",

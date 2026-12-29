@@ -29,15 +29,25 @@ public sealed class FactoryNotImportedAnalyzer : DiagnosticAnalyzer
 {
     /// <example>
     ///     <code><![CDATA[
-    /// public static class Spinners
+    /// public sealed partial class Spinner : Component
     /// {
-    ///     public static Component Loading() => Div.Class("spinner")["Loading"];   // RASK043
+    ///     protected override Component? Render() => Div["Loading"];
+    /// }
+    ///
+    /// public static class Parts
+    /// {
+    ///     public static object Wait() => Spinner();   // RASK043
     /// }
     ///     ]]></code>
     ///     <code><![CDATA[
-    /// public sealed partial class Loading : Component
+    /// public sealed partial class Spinner : Component
     /// {
-    ///     protected override Component? Render() => Div.Class("spinner")["Loading"];
+    ///     protected override Component? Render() => Div["Loading"];
+    /// }
+    ///
+    /// public sealed partial class Wait : Component
+    /// {
+    ///     protected override Component? Render() => Spinner;
     /// }
     ///     ]]></code>
     /// </example>

@@ -14,6 +14,13 @@ namespace Rask.Generators.Shared;
 ///         in the editor alone. In a project with <see href="https://rask.sh/docs/guides/code-analysis/">strict mode</see> a warning stops
 ///         the build too.
 ///     </para>
+///     <para>These come from the build itself, with a text that says what to do:</para>
+///     <list type="table">
+///         <listheader><term>Code</term><description>What to do</description></listheader>
+///         <item><term><c>RASKLANG001</c></term><description>take <c>&lt;LangVersion&gt;</c> out of the project: Rask needs C# 15</description></item>
+///         <item><term><c>RASKSPA006</c></term><description>give each WebAssembly app a host of its own</description></item>
+///         <item><term><c>RASKSPA008</c>, <c>RASKSPA009</c></term><description>give the WebAssembly app exactly one <c>&lt;TargetFramework&gt;</c></description></item>
+///     </list>
 ///     <diagnostics />
 /// </remarks>
 /// <page address="diagnostics" title="Diagnostics" group="Advanced" order="90" search="RASK errors and warnings, with the right code" description="Every RASK diagnostic of the compiler: what it means, the C# code that is reported and the code that is right. Errors, warnings and the editor's quick fixes." />

@@ -176,6 +176,15 @@ public sealed partial class ComponentFactoryGenerator
                      + "references; only two of one compilation, or two libraries unrelated to each other, do.",
         helpLinkUri: DiagnosticHelp.Link("RASK040"));
 
+    /// <summary>It is about Rask's own code; no app sees it.</summary>
+    /// <example>
+    ///     <code lang="text"><![CDATA[
+    /// one more public property on Element, past the budget
+    ///     ]]></code>
+    ///     <code lang="text"><![CDATA[
+    /// a larger budget, or the property on the elements that have it
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask041 = new(
         "RASK041",
         "The chain surface's shared pending-bit budget is exhausted",

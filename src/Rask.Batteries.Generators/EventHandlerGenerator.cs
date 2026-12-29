@@ -32,6 +32,24 @@ public sealed class EventHandlerGenerator : IIncrementalGenerator
 {
     internal const string MethodName = "On";
 
+    /// <example>
+    ///     <code><![CDATA[
+    /// public sealed record PriceChanged(Guid Product) : IEvent;
+    ///
+    /// public sealed partial class Product : Aggregate<ProductId>
+    /// {
+    ///     public Task On(PriceChanged e) => Task.CompletedTask;   // RASK179
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed record PriceChanged(Guid Product) : IEvent;
+    ///
+    /// public sealed partial class Product : Aggregate<ProductId>
+    /// {
+    ///     public static Task On(PriceChanged e) => Task.CompletedTask;
+    /// }
+    ///     ]]></code>
+    /// </example>
     internal static readonly DiagnosticDescriptor Rask179 = new(
         "RASK179",
         "An On is not an event handler",
@@ -46,6 +64,27 @@ public sealed class EventHandlerGenerator : IIncrementalGenerator
                      + "instance On(E e) returning void or Task.",
         helpLinkUri: DiagnosticHelp.Link("RASK179"));
 
+    /// <example>
+    ///     <code><![CDATA[
+    /// public sealed record PriceChanged(int Product) : IEvent;
+    ///
+    /// public sealed class Catalog
+    /// {
+    ///     public sealed class Product : Aggregate<int>   // RASK191
+    ///     {
+    ///         static Task On(PriceChanged e) => Task.CompletedTask;
+    ///     }
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed record PriceChanged(int Product) : IEvent;
+    ///
+    /// public sealed class Product : Aggregate<int>
+    /// {
+    ///     static Task On(PriceChanged e) => Task.CompletedTask;
+    /// }
+    ///     ]]></code>
+    /// </example>
     internal static readonly DiagnosticDescriptor Rask188 = new(
         "RASK191",
         "An event handler cannot be registered",

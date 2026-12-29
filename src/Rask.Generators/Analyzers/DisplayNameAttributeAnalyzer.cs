@@ -29,7 +29,7 @@ public sealed class DisplayNameAttributeAnalyzer : DiagnosticAnalyzer
     ///
     /// public sealed class SignUp
     /// {
-    ///     [Required, DisplayName("Given name")]   // RASK131
+    ///     [DisplayName("Given name")]   // RASK131
     ///     public string? First { get; set; }
     /// }
     ///     ]]></code>
@@ -38,7 +38,7 @@ public sealed class DisplayNameAttributeAnalyzer : DiagnosticAnalyzer
     ///
     /// public sealed class SignUp
     /// {
-    ///     [Required, Display(Name = "Given name")]
+    ///     [Display(Name = "Given name")]
     ///     public string? First { get; set; }
     /// }
     ///     ]]></code>

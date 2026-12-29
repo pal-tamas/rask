@@ -32,6 +32,43 @@ public sealed class StaticWriteAcrossAnalyzer : DiagnosticAnalyzer
         StringComparer.Ordinal,
         "Create", "Update", "Delete", "Save", "UpdateWhere", "DeleteWhere", "Import", "FindOrCreate");
 
+    /// <example>
+    ///     <code><![CDATA[
+    /// public sealed partial class Product : Aggregate<ProductId>
+    /// {
+    ///     public int Stock { get; private set; }
+    ///
+    ///     public void Remove(int units) => Stock -= units;
+    /// }
+    ///
+    /// public sealed partial class Order : Aggregate<OrderId>
+    /// {
+    ///     public static async Task Reserve(ProductId product, int units)
+    ///     {
+    ///         var found = await Product.Find(product);
+    ///         found!.Remove(units);   // RASK322
+    ///         await found.Save();   // RASK322
+    ///     }
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed partial class Product : Aggregate<ProductId>
+    /// {
+    ///     public int Stock { get; private set; }
+    ///
+    ///     public void Remove(int units) => Stock -= units;
+    ///
+    ///     public static async Task Reserve(ProductId product, int units)
+    ///     {
+    ///         var found = await Find(product);
+    ///         found!.Remove(units);
+    ///         await found.Save();
+    ///     }
+    /// }
+    ///
+    /// public sealed partial class Order : Aggregate<OrderId> { }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rule = new(
         Id,
         "A static method of one aggregate writes another",

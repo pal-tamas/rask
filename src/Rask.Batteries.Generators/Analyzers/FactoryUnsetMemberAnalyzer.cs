@@ -37,6 +37,28 @@ public sealed class FactoryUnsetMemberAnalyzer : DiagnosticAnalyzer
     // How deep a chain of the type's own methods is followed for what it assigns, before the factory is given up on.
     private const int MaxCallDepth = 4;
 
+    /// <example>
+    ///     <code><![CDATA[
+    /// public sealed class OrderLine : Entity<Guid>
+    /// {
+    ///     public string Sku { get; private set; }
+    ///
+    ///     public int Quantity { get; private set; }
+    ///
+    ///     public static OrderLine For(string sku) => new() { Sku = sku };   // RASK198
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed class OrderLine : Entity<Guid>
+    /// {
+    ///     public string Sku { get; private set; }
+    ///
+    ///     public int Quantity { get; private set; }
+    ///
+    ///     public static OrderLine For(string sku, int quantity) => new() { Sku = sku, Quantity = quantity };
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rule = new(
         Id,
         "A factory leaves a member unset",

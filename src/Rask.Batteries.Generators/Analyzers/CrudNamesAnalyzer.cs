@@ -69,6 +69,24 @@ public sealed class CrudNamesAnalyzer : DiagnosticAnalyzer
                      + "A suggestion everywhere else; an error under <RaskStrict>.",
         helpLinkUri: DiagnosticHelp.Link("RASK138"));
 
+    /// <example>
+    ///     <code><![CDATA[
+    /// public sealed partial class Product : Aggregate<ProductId>
+    /// {
+    ///     public string Name { get; private set; } = "";
+    ///
+    ///     private static Product Create(string name) => new() { Name = name };   // RASK351
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed partial class Product : Aggregate<ProductId>
+    /// {
+    ///     public string Name { get; private set; } = "";
+    ///
+    ///     public static Task<Product> Create(string name) => Create<Product>(() => new Product { Name = name });
+    /// }
+    ///     ]]></code>
+    /// </example>
     internal static readonly DiagnosticDescriptor Rask351 = new(
         "RASK351",
         "A private factory is no entry",

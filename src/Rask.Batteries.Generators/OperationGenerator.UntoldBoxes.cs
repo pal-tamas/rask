@@ -11,6 +11,29 @@ namespace Rask.Batteries.Generators;
 // says nothing was given, but an unticked box says no — while a box left alone is stored as the initializer gives it.
 public sealed partial class OperationGenerator
 {
+    /// <example>
+    ///     <code><![CDATA[
+    /// public static class Defaults
+    /// {
+    ///     public static bool Active() => true;
+    /// }
+    ///
+    /// public sealed partial class Product : Aggregate<ProductId>
+    /// {
+    ///     public bool Active { get; private set; } = Defaults.Active();   // RASK380
+    ///
+    ///     public static Task<Product> Create(CreateRequest r) => Create<Product>(r);
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed partial class Product : Aggregate<ProductId>
+    /// {
+    ///     public bool Active { get; private set; } = true;
+    ///
+    ///     public static Task<Product> Create(CreateRequest r) => Create<Product>(r);
+    /// }
+    ///     ]]></code>
+    /// </example>
     internal static readonly DiagnosticDescriptor Rask380 = new(
         "RASK380",
         "A box is drawn unticked where the aggregate may start it ticked",

@@ -40,6 +40,33 @@ public sealed class RawSetWriteAnalyzer : DiagnosticAnalyzer
     /// <summary>Set ("1") when a cancellation-token argument is the last additional location.</summary>
     public const string TokenProperty = "Token";
 
+    /// <example>
+    ///     <code><![CDATA[
+    /// using Microsoft.EntityFrameworkCore;
+    ///
+    /// public sealed partial class Order : Aggregate<OrderId>
+    /// {
+    ///     public int Quantity { get; private set; }
+    /// }
+    ///
+    /// public static class Cleanup
+    /// {
+    ///     public static Task Purge(DbContext db) =>
+    ///         db.Set<Order>().Where(o => o.Quantity == 0).ExecuteDeleteAsync();   // RASK187
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed partial class Order : Aggregate<OrderId>
+    /// {
+    ///     public int Quantity { get; private set; }
+    /// }
+    ///
+    /// public static class Cleanup
+    /// {
+    ///     public static Task Purge() => Order.DeleteWhere(o => o.Quantity == 0);
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask187 = new(
         "RASK187",
         "A raw ExecuteUpdate or ExecuteDelete writes an aggregate's rows",

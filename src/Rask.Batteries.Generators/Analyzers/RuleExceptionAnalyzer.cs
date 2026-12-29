@@ -23,6 +23,35 @@ namespace Rask.Batteries.Generators.Analyzers;
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class RuleExceptionAnalyzer : DiagnosticAnalyzer
 {
+    /// <example>
+    ///     <code><![CDATA[
+    /// public sealed partial class Order : Aggregate<OrderId>
+    /// {
+    ///     public int Quantity { get; private set; }
+    ///
+    ///     public void Ship()
+    ///     {
+    ///         if (Quantity == 0) throw new InvalidOperationException("Nothing to ship.");   // RASK184
+    ///     }
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed class NothingToShip : Conflict
+    /// {
+    ///     public override string Sentence => "Nothing to ship.";
+    /// }
+    ///
+    /// public sealed partial class Order : Aggregate<OrderId>
+    /// {
+    ///     public int Quantity { get; private set; }
+    ///
+    ///     public void Ship()
+    ///     {
+    ///         if (Quantity == 0) throw new NothingToShip();
+    ///     }
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask184 = new(
         "RASK184",
         "An aggregate refuses with an exception no form can show",

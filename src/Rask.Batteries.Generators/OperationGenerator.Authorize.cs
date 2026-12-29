@@ -30,6 +30,32 @@ public sealed partial class OperationGenerator
         ["Deleting"] = DeleteName,
     };
 
+    /// <example>
+    ///     <code><![CDATA[
+    /// using Microsoft.AspNetCore.Authorization;
+    ///
+    /// public sealed partial class Product : Aggregate<ProductId>
+    /// {
+    ///     public int Stock { get; private set; }
+    ///
+    ///     [Authorize(Roles = "Admin")]   // RASK214
+    ///     public bool IsEmpty() => Stock == 0;
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// using Microsoft.AspNetCore.Authorization;
+    ///
+    /// public sealed partial class Product : Aggregate<ProductId>
+    /// {
+    ///     public int Stock { get; private set; }
+    ///
+    ///     public bool IsEmpty() => Stock == 0;
+    ///
+    ///     [Authorize(Roles = "Admin")]
+    ///     public void Restock(int units) => Stock += units;
+    /// }
+    ///     ]]></code>
+    /// </example>
     internal static readonly DiagnosticDescriptor Rask214 = new(
         "RASK214",
         "A rule is given to a write the aggregate does not have, so nothing asks it",

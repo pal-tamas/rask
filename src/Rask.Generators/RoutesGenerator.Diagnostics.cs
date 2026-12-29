@@ -284,6 +284,26 @@ public sealed partial class RoutesGenerator
                      + "(drivers[]=a&drivers[]=b); a path segment is never a list.",
         helpLinkUri: DiagnosticHelp.Link("RASK011"));
 
+    /// <example>
+    ///     <code><![CDATA[
+    /// [Route("/products/{Id:guid}")]   // RASK241
+    /// public sealed partial class ProductPage : Component
+    /// {
+    ///     public required Guid Id { get; init; }
+    ///
+    ///     protected override Component? Render() => P[Id.ToString()];
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// [Route("/products/{Id}")]
+    /// public sealed partial class ProductPage : Component
+    /// {
+    ///     public required Guid Id { get; init; }
+    ///
+    ///     protected override Component? Render() => P[Id.ToString()];
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask241 = new(
         "RASK241",
         "Route segment carries a constraint",
@@ -297,6 +317,26 @@ public sealed partial class RoutesGenerator
                      + "':guid' or ':int' beside it is a second statement of the same thing that could only disagree.",
         helpLinkUri: DiagnosticHelp.Link("RASK241"));
 
+    /// <example>
+    ///     <code><![CDATA[
+    /// [Route("/products")]
+    /// public sealed partial class ProductsPage : Component
+    /// {
+    ///     [QueryParam("page")] public int Page { get; set; }   // RASK242
+    ///
+    ///     protected override Component? Render() => P[Page.ToString()];
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// [Route("/products")]
+    /// public sealed partial class ProductsPage : Component
+    /// {
+    ///     [QueryParam] public int Page { get; set; }
+    ///
+    ///     protected override Component? Render() => P[Page.ToString()];
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask242 = new(
         "RASK242",
         "Route or query name repeats the property's",
@@ -417,6 +457,34 @@ public sealed partial class RoutesGenerator
                      + "well asks it to be both a specific path and the catch-all for every other one.",
         helpLinkUri: DiagnosticHelp.Link("RASK013"));
 
+    /// <example>
+    ///     <code><![CDATA[
+    /// [Route("/products")]
+    /// public sealed partial class ProductsPage : Component
+    /// {
+    ///     protected override Component? Render() => P["Products"];
+    /// }
+    ///
+    /// [Route("/create"), Over<ProductsPage>]   // RASK268
+    /// public sealed partial class ProductCreate : Component
+    /// {
+    ///     protected override Component? Render() => P["New product"];
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// [Route("/products")]
+    /// public sealed partial class ProductsPage : Component
+    /// {
+    ///     protected override Component? Render() => P["Products"];
+    /// }
+    ///
+    /// [Route("/products/create"), Over<ProductsPage>]
+    /// public sealed partial class ProductCreate : Component
+    /// {
+    ///     protected override Component? Render() => P["New product"];
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask268 = new(
         "RASK268",
         "A page over a list has an address outside the list's",

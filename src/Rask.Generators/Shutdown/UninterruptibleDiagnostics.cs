@@ -7,7 +7,34 @@ namespace Rask.Generators.Shutdown;
 /// <summary>RASK215, which the generator (a call it cannot hold) and the analyzer (a hold that is lost) both report.</summary>
 internal static class UninterruptibleDiagnostics
 {
-    /// <summary>A call to an <c>[Uninterruptible]</c> method that a shutdown will not wait for.</summary>
+    /// <example>
+    ///     <code><![CDATA[
+    /// using Rask.Core;
+    ///
+    /// public sealed class Dispatcher
+    /// {
+    ///     private int _sent;
+    ///
+    ///     [Uninterruptible]
+    ///     public void Send<T>(T row) => _sent++;
+    ///
+    ///     public void SendOne() => Send(3);   // RASK215
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// using Rask.Core;
+    ///
+    /// public sealed class Dispatcher
+    /// {
+    ///     private int _sent;
+    ///
+    ///     [Uninterruptible]
+    ///     public void Send(int row) => _sent++;
+    ///
+    ///     public void SendOne() => Send(3);
+    /// }
+    ///     ]]></code>
+    /// </example>
     public static readonly DiagnosticDescriptor Rask215 = new(
         "RASK215",
         "A call to an [Uninterruptible] method is not waited for at shutdown",

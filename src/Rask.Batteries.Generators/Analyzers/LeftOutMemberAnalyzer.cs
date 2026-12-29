@@ -22,6 +22,42 @@ public sealed class LeftOutMemberAnalyzer : DiagnosticAnalyzer
 {
     internal const string Id = "RASK382";
 
+    /// <example>
+    ///     <code><![CDATA[
+    /// public sealed partial record ProductName(string Value) : Text(Value, MaxLength: 100);
+    ///
+    /// public sealed partial class Product : Aggregate<ProductId>
+    /// {
+    ///     public ProductName Name { get; private set; }
+    ///
+    ///     public int Stock { get; private set; }
+    ///
+    ///     public static Task<Product> Create(CreateRequest r) => Create<Product>(r);
+    /// }
+    ///
+    /// public static class Seed
+    /// {
+    ///     public static Task Tea() => Product.Create(new() { Name = "Tea" });   // RASK382: Stock is left out
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed partial record ProductName(string Value) : Text(Value, MaxLength: 100);
+    ///
+    /// public sealed partial class Product : Aggregate<ProductId>
+    /// {
+    ///     public ProductName Name { get; private set; }
+    ///
+    ///     public int Stock { get; private set; }
+    ///
+    ///     public static Task<Product> Create(CreateRequest r) => Create<Product>(r);
+    /// }
+    ///
+    /// public static class Seed
+    /// {
+    ///     public static Task Tea() => Product.Create(new() { Name = "Tea", Stock = 3 });
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask382 = new(
         Id,
         "A request leaves out a member its entry may not be called without",

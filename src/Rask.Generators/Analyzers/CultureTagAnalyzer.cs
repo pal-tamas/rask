@@ -19,6 +19,16 @@ public sealed class CultureTagAnalyzer : DiagnosticAnalyzer
     /// <summary>The diagnostic property the quick-fix reads the member from.</summary>
     public const string MemberProperty = "Member";
 
+    /// <example>
+    ///     <code><![CDATA[
+    /// var builder = WebApplication.CreateBuilder();
+    /// builder.AddRask(culture: "hu");   // RASK377
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// var builder = WebApplication.CreateBuilder();
+    /// builder.AddRask(culture: Culture.Hu);
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask377 = new(
         "RASK377",
         "A culture is a Culture, not its tag",

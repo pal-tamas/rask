@@ -125,11 +125,6 @@ public static class GuideCatalog
 
 
         // ---- Advanced ----
-        new("diagnostics", "Diagnostics", "Every RASK0xx descriptor, its trigger, and the fix.", "Advanced")
-        {
-            SearchTitle = "Source generator and analyzer diagnostics reference",
-            Description = "Every RASK compile-time diagnostic from the source generators and analyzers: what triggers it, its severity, how to fix it, and which ship an IDE quick-fix.",
-        },
 
         // ---- Contributing & internals ----
         new("ai-agents", "Building with AI assistants", "llms.txt and the published guides, for an assistant building on Rask.", "Contributing & internals")

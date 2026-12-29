@@ -25,6 +25,36 @@ public sealed class ValidatableObjectAnalyzer : DiagnosticAnalyzer
 
     private const string Annotations = "System.ComponentModel.DataAnnotations.";
 
+    /// <example>
+    ///     <code><![CDATA[
+    /// using System.ComponentModel.DataAnnotations;
+    ///
+    /// public sealed class Shipment : IValidatableObject   // RASK370
+    /// {
+    ///     public DateOnly Pickup { get; set; }
+    ///
+    ///     public DateOnly Delivery { get; set; }
+    ///
+    ///     public IEnumerable<ValidationResult> Validate(ValidationContext context)
+    ///     {
+    ///         if (Delivery <= Pickup) yield return new ValidationResult("Delivery is after pickup.", [nameof(Delivery)]);
+    ///     }
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed class Shipment : IRules
+    /// {
+    ///     public DateOnly Pickup { get; set; }
+    ///
+    ///     public DateOnly Delivery { get; set; }
+    ///
+    ///     public async IAsyncEnumerable<Problem> Rules()
+    ///     {
+    ///         if (Delivery <= Pickup) yield return Problem.At(Delivery, "Delivery is after pickup.");
+    ///     }
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask370 = new(
         "RASK370",
         "IValidatableObject, which Rask no longer asks",

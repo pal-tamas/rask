@@ -38,6 +38,35 @@ public sealed class TenantScopeLifetimeAnalyzer : DiagnosticAnalyzer
     private const string RaskData = "Rask.Data";
     private const string TenantScopes = "TenantScopes";
 
+    /// <example>
+    ///     <code><![CDATA[
+    /// public sealed partial class Tenant : Aggregate<Guid>, ITenant { }
+    ///
+    /// public static class Reports
+    /// {
+    ///     public static async Task Build()
+    ///     {
+    ///         var scope = Tenant.Across();   // RASK374
+    ///         await Task.Delay(1);
+    ///         scope.Dispose();
+    ///     }
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed partial class Tenant : Aggregate<Guid>, ITenant { }
+    ///
+    /// public static class Reports
+    /// {
+    ///     public static async Task Build()
+    ///     {
+    ///         using (Tenant.Across())
+    ///         {
+    ///             await Task.Delay(1);
+    ///         }
+    ///     }
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rule = new(
         Id,
         "A tenant scope can outlive the work it was opened for",

@@ -44,6 +44,24 @@ public sealed class HeldReferenceAnalyzer : DiagnosticAnalyzer
 
     private const string NotMappedAttribute = "System.ComponentModel.DataAnnotations.Schema.NotMappedAttribute";
 
+    /// <example>
+    ///     <code><![CDATA[
+    /// public sealed partial class Product : Aggregate<ProductId> { }
+    ///
+    /// public sealed partial class Order : Aggregate<OrderId>
+    /// {
+    ///     public ProductId Product { get; private set; }   // RASK269
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed partial class Product : Aggregate<ProductId> { }
+    ///
+    /// public sealed partial class Order : Aggregate<OrderId>
+    /// {
+    ///     public BelongsTo<Product> Product { get; private set; }
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask269 = new(
         "RASK269",
         "Another aggregate's or its child's typed id stored by hand",
@@ -61,6 +79,24 @@ public sealed class HeldReferenceAnalyzer : DiagnosticAnalyzer
                      + "b.Property(x => x.X).HasColumnName(\"…\").",
         helpLinkUri: DiagnosticHelp.Link("RASK269"));
 
+    /// <example>
+    ///     <code><![CDATA[
+    /// public sealed partial class Customer : Aggregate<int> { }
+    ///
+    /// public sealed partial class Order : Aggregate<OrderId>
+    /// {
+    ///     public int CustomerId { get; private set; }   // RASK196
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed partial class Customer : Aggregate<int> { }
+    ///
+    /// public sealed partial class Order : Aggregate<OrderId>
+    /// {
+    ///     public BelongsTo<Customer> Customer { get; private set; }
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask196 = new(
         "RASK196",
         "Another aggregate's id held by hand",

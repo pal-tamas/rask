@@ -29,6 +29,24 @@ public sealed class TenantKeyAnalyzer : DiagnosticAnalyzer
 {
     private const string TenantId = "TenantId";
 
+    /// <example>
+    ///     <code><![CDATA[
+    /// public sealed partial class Tenant : Aggregate<Guid>, ITenant { }
+    ///
+    /// public sealed partial class Order : Aggregate<OrderId>
+    /// {
+    ///     public Guid? TenantId { get; private set; }   // RASK375
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed partial class Tenant : Aggregate<Guid>, ITenant { }
+    ///
+    /// public sealed partial class Order : Aggregate<OrderId>, IBelongsTo<Tenant>
+    /// {
+    ///     public Guid? TenantId { get; private set; }
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask375 = new(
         "RASK375",
         "An aggregate keeps a tenant key but belongs to no tenant",

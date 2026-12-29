@@ -41,6 +41,37 @@ public sealed class UpdateThroughOperationAnalyzer : DiagnosticAnalyzer
     /// <summary>The operation's name, which the fix calls in place of <c>Update</c>.</summary>
     public const string OperationProperty = "Operation";
 
+    /// <example>
+    ///     <code><![CDATA[
+    /// public sealed partial class Product : Aggregate<ProductId>
+    /// {
+    ///     public string Name { get; private set; } = "";
+    ///
+    ///     public void Rename(string name) => Name = name;
+    /// }
+    ///
+    /// public static class Catalog
+    /// {
+    ///     public static async Task Change(ProductId id, RowVersion read, string name)
+    ///     {
+    ///         await Product.Update(id, p => p.Rename(name), version: read);   // RASK186
+    ///     }
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed partial class Product : Aggregate<ProductId>
+    /// {
+    ///     public string Name { get; private set; } = "";
+    ///
+    ///     public void Rename(string name) => Name = name;
+    /// }
+    ///
+    /// public static class Catalog
+    /// {
+    ///     public static Task Change(ProductId id, RowVersion read, string name) => Product.Rename(id, read, name);
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask186 = new(
         "RASK186",
         "An update runs an operation that has a generated entry",

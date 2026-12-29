@@ -31,6 +31,30 @@ public sealed class ReadByIdAnalyzer : DiagnosticAnalyzer
 
     private const string ReadModel = "Rask.Data.IReadModel";
 
+    /// <example>
+    ///     <code><![CDATA[
+    /// public sealed partial class Order : Aggregate<OrderId> { }
+    ///
+    /// public static class Lookup
+    /// {
+    ///     public static async Task Show(OrderId id)
+    ///     {
+    ///         var order = await Order.Where(o => o.Id == id).First();   // RASK299
+    ///     }
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed partial class Order : Aggregate<OrderId> { }
+    ///
+    /// public static class Lookup
+    /// {
+    ///     public static async Task Show(OrderId id)
+    ///     {
+    ///         var order = await Order.Single(id);
+    ///     }
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask299 = new(
         Id,
         "A row read by its id can be X.Single(id)",

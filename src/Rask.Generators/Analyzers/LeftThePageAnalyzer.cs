@@ -29,6 +29,40 @@ public sealed class LeftThePageAnalyzer : DiagnosticAnalyzer
     // ConfigureAwaitOptions.ContinueOnCapturedContext.
     private const int StaysOnTheContext = 1;
 
+    /// <example>
+    ///     <code><![CDATA[
+    /// public sealed partial class Counter : Component
+    /// {
+    ///     private int _count;
+    ///     private bool _saving = true;
+    ///
+    ///     private async Task Save()
+    ///     {
+    ///         var saved = await Task.FromResult(1).ConfigureAwait(false);   // RASK384
+    ///         _count = saved;
+    ///         _saving = false;
+    ///     }
+    ///
+    ///     protected override Component? Render() => P[$"{_count}"];
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed partial class Counter : Component
+    /// {
+    ///     private int _count;
+    ///     private bool _saving = true;
+    ///
+    ///     private async Task Save()
+    ///     {
+    ///         var saved = await Task.FromResult(1);
+    ///         _count = saved;
+    ///         _saving = false;
+    ///     }
+    ///
+    ///     protected override Component? Render() => P[$"{_count}"];
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask384 = new(
         "RASK384",
         "A component's state is changed after ConfigureAwait(false)",

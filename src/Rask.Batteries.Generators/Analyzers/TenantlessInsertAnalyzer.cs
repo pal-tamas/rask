@@ -40,6 +40,54 @@ public sealed class TenantlessInsertAnalyzer : DiagnosticAnalyzer
     private const string TenantScopes = "TenantScopes";
     private const string ModelSet = "ModelSet";
 
+    /// <example>
+    ///     <code><![CDATA[
+    /// using Microsoft.EntityFrameworkCore.Metadata.Builders;
+    ///
+    /// public sealed partial class Tenant : Aggregate<Guid>, ITenant { }
+    ///
+    /// public sealed partial class Order : Aggregate<OrderId>, IBelongsTo<Tenant>
+    /// {
+    ///     public Guid? TenantId { get; private set; }
+    ///
+    ///     public static void Configure(EntityTypeBuilder<Order> b) => b.Property(o => o.TenantId).IsRequired();
+    /// }
+    ///
+    /// public static class Imports
+    /// {
+    ///     public static async Task Load(Order order)
+    ///     {
+    ///         using (Tenant.None())
+    ///         {
+    ///             await order.Save();   // RASK267
+    ///         }
+    ///     }
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// using Microsoft.EntityFrameworkCore.Metadata.Builders;
+    ///
+    /// public sealed partial class Tenant : Aggregate<Guid>, ITenant { }
+    ///
+    /// public sealed partial class Order : Aggregate<OrderId>, IBelongsTo<Tenant>
+    /// {
+    ///     public Guid? TenantId { get; private set; }
+    ///
+    ///     public static void Configure(EntityTypeBuilder<Order> b) => b.Property(o => o.TenantId).IsRequired();
+    /// }
+    ///
+    /// public static class Imports
+    /// {
+    ///     public static async Task Load(Order order, Guid tenant)
+    ///     {
+    ///         using (Tenant.Use(tenant))
+    ///         {
+    ///             await order.Save();
+    ///         }
+    ///     }
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rule = new(
         Id,
         "A row whose TenantId is required is written inside Tenant.None()",

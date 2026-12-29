@@ -24,6 +24,36 @@ public sealed class ComputedReferenceAnalyzer : DiagnosticAnalyzer
 {
     internal const string Id = "RASK296";
 
+    /// <example>
+    ///     <code><![CDATA[
+    /// using Microsoft.EntityFrameworkCore.Metadata.Builders;
+    ///
+    /// public sealed partial class Warehouse : Aggregate<WarehouseId> { }
+    ///
+    /// public sealed partial class Order : Aggregate<OrderId>
+    /// {
+    ///     public BelongsTo<Warehouse>? Chosen { get; private set; }
+    ///
+    ///     public BelongsTo<Warehouse> Default { get; private set; }
+    ///
+    ///     public BelongsTo<Warehouse> Source { get; private set; }
+    ///
+    ///     public static void Configure(EntityTypeBuilder<Order> b) => b.Computed(o => o.Source, o => o.Chosen ?? o.Default);   // RASK296
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed partial class Warehouse : Aggregate<WarehouseId> { }
+    ///
+    /// public sealed partial class Order : Aggregate<OrderId>
+    /// {
+    ///     public BelongsTo<Warehouse>? Chosen { get; private set; }
+    ///
+    ///     public BelongsTo<Warehouse> Default { get; private set; }
+    ///
+    ///     public BelongsTo<Warehouse> Source => Chosen ?? Default;
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask296 = new(
         Id,
         "A computed reference can be its getter",

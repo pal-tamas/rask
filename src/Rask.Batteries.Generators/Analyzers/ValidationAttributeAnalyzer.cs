@@ -32,6 +32,25 @@ public sealed class ValidationAttributeAnalyzer : DiagnosticAnalyzer
     private const string Rules =
         "write the rule in the type's Rules() (IRules, Rask.Values), or in an aggregate's Saving()";
 
+    /// <example>
+    ///     <code><![CDATA[
+    /// using System.ComponentModel.DataAnnotations;
+    ///
+    /// public sealed partial class Product : Aggregate<ProductId>
+    /// {
+    ///     [StringLength(100)]   // RASK369
+    ///     public string Name { get; private set; } = "";
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed partial record ProductName(string Value) : Text(Value, MaxLength: 100);
+    ///
+    /// public sealed partial class Product : Aggregate<ProductId>
+    /// {
+    ///     public ProductName Name { get; private set; }
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask369 = new(
         "RASK369",
         "A validation attribute Rask no longer asks",

@@ -21,6 +21,34 @@ public sealed class OptionalReferenceIdAnalyzer : DiagnosticAnalyzer
 {
     internal const string Id = "RASK326";
 
+    /// <example>
+    ///     <code><![CDATA[
+    /// public sealed partial class Product : Aggregate<ProductId> { }
+    ///
+    /// public sealed partial class Order : Aggregate<OrderId>
+    /// {
+    ///     public BelongsTo<Product>? Product { get; private set; }
+    /// }
+    ///
+    /// public static class Reads
+    /// {
+    ///     public static ProductId Id(Order order) => order.Product.Id;   // RASK326
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed partial class Product : Aggregate<ProductId> { }
+    ///
+    /// public sealed partial class Order : Aggregate<OrderId>
+    /// {
+    ///     public BelongsTo<Product>? Product { get; private set; }
+    /// }
+    ///
+    /// public static class Reads
+    /// {
+    ///     public static ProductId? Id(Order order) => order.Product?.Id;
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask326 = new(
         Id,
         "The Id of an optional reference is read without proof it is set",

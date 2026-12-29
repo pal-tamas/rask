@@ -24,6 +24,46 @@ public sealed class CodeInQueryAnalyzer : DiagnosticAnalyzer
 {
     private const string ExpressionNamespace = "System.Linq.Expressions";
 
+    /// <example>
+    ///     <code><![CDATA[
+    /// public sealed partial record Colour : Code
+    /// {
+    ///     public static readonly Colour Red = new(1, "R");
+    ///
+    ///     public static readonly Colour Green = new(2, "G");
+    /// }
+    ///
+    /// public sealed partial class Product : Aggregate<ProductId>
+    /// {
+    ///     public Colour Colour { get; private set; }
+    /// }
+    ///
+    /// public static class Listing
+    /// {
+    ///     public static IQueryable<Product> ByColour(IQueryable<Product> products) =>
+    ///         products.OrderBy(p => p.Colour.Name);   // RASK316
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed partial record Colour : Code
+    /// {
+    ///     public static readonly Colour Red = new(1, "R");
+    ///
+    ///     public static readonly Colour Green = new(2, "G");
+    /// }
+    ///
+    /// public sealed partial class Product : Aggregate<ProductId>
+    /// {
+    ///     public Colour Colour { get; private set; }
+    /// }
+    ///
+    /// public static class Listing
+    /// {
+    ///     public static IQueryable<Product> ByColour(IQueryable<Product> products) =>
+    ///         products.OrderBy(p => p.Colour);
+    /// }
+    ///     ]]></code>
+    /// </example>
     internal static readonly DiagnosticDescriptor Rask316 = new(
         "RASK316",
         "A query reads a member of a code",

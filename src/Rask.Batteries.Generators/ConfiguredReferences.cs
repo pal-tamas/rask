@@ -38,6 +38,7 @@ internal sealed class ConfiguredReferences
     /// }
     ///     ]]></code>
     ///     <code><![CDATA[
+    /// using Microsoft.EntityFrameworkCore;
     /// using Microsoft.EntityFrameworkCore.Metadata.Builders;
     ///
     /// public sealed partial class Person : Aggregate<int> { }

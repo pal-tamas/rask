@@ -160,7 +160,7 @@ var since = 3.Days.Ago;
 
 Not `TimeSpan.FromSeconds(3)` or `50 * 1024 * 1024`. The literals are plain `TimeSpan`s and `long`s, so they
 go anywhere the .NET type does; a count of one takes the singular (`1.Hour`), and
-[RASK092](../docs/diagnostics.md#rask092) points out the slip.
+[RASK092](https://rask.sh/docs/guides/diagnostics/#rask092) points out the slip.
 
 ### 12. Timing is a step at the end
 
@@ -284,4 +284,4 @@ exception from a mistake.
 
 - [Code analysis & analyzers](code-analysis.md) — the rest of the build's analyzer configuration.
 - [Development workflow](ci.md) — where this sits in the definition of done.
-- [Diagnostics](../docs/diagnostics.md) — the RASK0xx errors that enforce the framework's own rules.
+- [Diagnostics](https://rask.sh/docs/guides/diagnostics/) — the RASK0xx errors that enforce the framework's own rules.

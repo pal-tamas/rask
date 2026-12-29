@@ -48,6 +48,21 @@ public sealed partial class ConventionRestatedAnalyzer : DiagnosticAnalyzer
     private const string EfCore = "Microsoft.EntityFrameworkCore";
     private const string Schema = "System.ComponentModel.DataAnnotations.Schema";
 
+    /// <example>
+    ///     <code><![CDATA[
+    /// using Microsoft.EntityFrameworkCore.Metadata.Builders;
+    ///
+    /// public sealed partial class Order : Aggregate<OrderId>
+    /// {
+    ///     public static void Configure(EntityTypeBuilder<Order> b) => b.ToTable("orders");   // RASK192
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed partial class Order : Aggregate<OrderId>
+    /// {
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rule = new(
         Id,
         "The configuration says what Rask's conventions already say",

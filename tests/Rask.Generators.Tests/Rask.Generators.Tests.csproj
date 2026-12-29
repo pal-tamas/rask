@@ -77,7 +77,6 @@
        read by scripts/lib/affected_projects.py, so a change to one of these runs these tests. A test
        that starts reading a new file outside this project must add it here. -->
   <ItemGroup Condition="false">
-    <RaskTestReads Include="..\..\docs\diagnostics.md" />
     <RaskTestReads Include="..\..\src\**\*.cs" />
     <RaskTestReads Include="..\..\src\**\*.targets" />
     <RaskTestReads Include="..\..\src\**\*.props" />

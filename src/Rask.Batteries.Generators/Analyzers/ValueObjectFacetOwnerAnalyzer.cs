@@ -41,6 +41,30 @@ public sealed class ValueObjectFacetOwnerAnalyzer : DiagnosticAnalyzer
     // EF Core's own precision for a decimal column, which Rask keeps when a value object declares only its scale.
     private const int DefaultPrecision = 18;
 
+    /// <example>
+    ///     <code><![CDATA[
+    /// using Microsoft.EntityFrameworkCore.Metadata.Builders;
+    ///
+    /// public sealed partial record ProductName(string Value) : Text(Value);
+    ///
+    /// public sealed partial class Product : Aggregate<ProductId>
+    /// {
+    ///     public ProductName Name { get; private set; }
+    ///
+    ///     public static void Configure(EntityTypeBuilder<Product> b) => b.Property(p => p.Name).HasMaxLength(100);   // RASK169
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// using Microsoft.EntityFrameworkCore.Metadata.Builders;
+    ///
+    /// public sealed partial record ProductName(string Value) : Text(Value, MaxLength: 100);
+    ///
+    /// public sealed partial class Product : Aggregate<ProductId>
+    /// {
+    ///     public ProductName Name { get; private set; }
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask169 = new(
         "RASK169",
         "A column's size belongs in its value object",
