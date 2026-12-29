@@ -31,6 +31,15 @@ internal sealed class LiveQueryTable
     /// </summary>
     internal bool IsWholeProcess { get; init; }
 
+    /// <summary>Whether it is a test database's: no save but its own is any of its pages'.</summary>
+    internal bool IsTestDatabase { get; init; }
+
+    /// <summary>
+    ///     Whether it is a data container's that serves no pages of its own — wired by hand beside a host, or a page's in the
+    ///     browser: nothing says whose pages read its database, so its saves reach every one that is no test database's.
+    /// </summary>
+    internal bool IsLoose { get; set; }
+
     /// <summary>The hosts that opened this test database in their work: their pages read it, so its saves reach them.</summary>
     internal LiveQueryTable[] Readers => Volatile.Read(ref _readers);
 

@@ -116,6 +116,21 @@ public sealed class LiveQueriesTests
     }
 
     [Fact]
+    public void A_save_of_a_container_wired_by_hand_reaches_every_page_but_a_test_database_s()
+    {
+        using var host = new ServiceCollection().AddSingleton<LiveQueryTable>().BuildServiceProvider();
+        var (wired, test) = (new LiveQueryTable { IsLoose = true }, new LiveQueryTable { IsTestDatabase = true });
+        Query inHost = new(), inTest = new();
+        Hold(host, inHost);
+        test.Add(inTest, [typeof(Tank)]);
+
+        QueryChanges.Saved([typeof(Tank)], QueryChanges.Next(), Clock.Now, wired);
+        Release(inHost, inTest);
+
+        Assert.Equal((1, 0), (inHost.Outdates, inTest.Outdates));
+    }
+
+    [Fact]
     public void A_page_that_nothing_says_the_database_of_hears_a_host_s_save()
     {
         using var host = new ServiceCollection().AddSingleton<LiveQueryTable>().BuildServiceProvider();

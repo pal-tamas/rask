@@ -144,8 +144,16 @@ public static partial class Db
 
     // The pages reading the database a container holds, and those of a binding that names no container: the ones the flow
     // had before it, else its own.
-    private static Core.Querying.LiveQueryTable QueriesOf(IServiceProvider? services) =>
-        Core.Querying.LiveQueries.HostTable(services) ?? new Core.Querying.LiveQueryTable();
+    private static Core.Querying.LiveQueryTable QueriesOf(IServiceProvider? services)
+    {
+        if (Core.Querying.LiveQueries.HostTable(services) is not { } queries)
+        {
+            return new Core.Querying.LiveQueryTable();
+        }
+
+        queries.IsLoose = false; // the test's own from here on: what it saves is no other test's
+        return queries;
+    }
 
     private static Core.Querying.LiveQueryTable QueriesInFlow() => Flow.Value?.Queries ?? new Core.Querying.LiveQueryTable();
 

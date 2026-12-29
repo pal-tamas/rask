@@ -38,6 +38,9 @@ internal static class LiveQueries
     /// </summary>
     internal static LiveQueryTable ForHost() => OfTestDatabase() ?? new LiveQueryTable();
 
+    /// <summary>The table of a container the data layer is added to, until a host is (<see cref="ForHost" />).</summary>
+    internal static LiveQueryTable ForContainer() => OfTestDatabase() ?? new LiveQueryTable { IsLoose = true };
+
     /// <summary>The table <paramref name="services" /> hold, or null when they are no host's.</summary>
     internal static LiveQueryTable? HostTable(IServiceProvider? services) =>
         services?.GetService(typeof(LiveQueryTable)) as LiveQueryTable;
@@ -75,7 +78,7 @@ internal static class LiveQueries
     {
         // A host's own save, as every save of an app is: one table, and nothing to gather.
         var host = HostTable(Ambient.Services);
-        return ReferenceEquals(host, database) && database is { Readers: [], IsWholeProcess: false } && !Process.Any
+        return ReferenceEquals(host, database) && database is { Readers: [], IsWholeProcess: false, IsLoose: false } && !Process.Any
             ? database.Reading(types)
             : Reading(Told(host, database), types);
     }
@@ -90,6 +93,11 @@ internal static class LiveQueries
         if (database is null or { IsWholeProcess: true })
         {
             return Tables();
+        }
+
+        if (database.IsLoose)
+        {
+            return Tables().Where(static table => !table.IsTestDatabase);
         }
 
         return ((LiveQueryTable[])[database, .. database.Readers, host ?? TableOf(null), Process]).Distinct();

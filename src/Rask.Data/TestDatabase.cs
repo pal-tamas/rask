@@ -263,7 +263,7 @@ public partial class TestDatabase : IAsyncDisposable
         IInterceptor[] interceptors = [];
         var fakes = new TestDatabaseFakes(); // filled in the caller's flow, so each fake takes its battery's place for the test
         var keeper = new FixtureContextKeeper();
-        var queries = new Core.Querying.LiveQueryTable { IsWholeProcess = processWide }; // the open pages reading this database
+        var queries = new Core.Querying.LiveQueryTable { IsTestDatabase = true, IsWholeProcess = processWide }; // the open pages reading this database
 
         TContext Create() => construct(OptionsFor<TContext>(configure, interceptors, queries));
 
