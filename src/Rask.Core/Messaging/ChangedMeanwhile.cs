@@ -67,8 +67,13 @@ internal static class ChangedMeanwhile
     }
 
     // Of one row's write, or of several's when one of them was changed meanwhile.
-    private static string? RereadSentence(Exception thrown) =>
-        Refusal.Of<Stale>(thrown) is { Reread: true } stale ? stale.Sentence
-        : Refusal.Of<UnprocessableContent>(thrown) is { Reread: true } rows ? rows.Sentence
-        : null;
+    private static string? RereadSentence(Exception thrown)
+    {
+        if (Refusal.Of<Stale>(thrown) is { Reread: true } stale)
+        {
+            return stale.Sentence;
+        }
+
+        return Refusal.Of<UnprocessableContent>(thrown) is { Reread: true } rows ? rows.Sentence : null;
+    }
 }

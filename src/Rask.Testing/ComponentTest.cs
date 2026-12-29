@@ -22,6 +22,8 @@ namespace Rask.Testing;
 /// </remarks>
 public abstract partial class ComponentTest : RaskMarkup
 {
+    internal sealed override bool IsWrittenInAComponentATestOrAMail => true;
+
     /// <summary>Renders <paramref name="component" /> as a live root: <c>Render(Counter.Start(3))</c>.</summary>
     /// <typeparam name="T">The component's type.</typeparam>
     /// <param name="component">The component under test, built from its chain.</param>
