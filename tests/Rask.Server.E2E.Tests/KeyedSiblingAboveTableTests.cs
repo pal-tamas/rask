@@ -9,8 +9,8 @@ using static Microsoft.Playwright.Assertions;
 namespace Rask.Server.E2E.Tests;
 
 /// <summary>
-///     A keyed bar of actions whose count text comes and goes above a kit table, ticked in a real browser (TA, first
-///     seen on .246): the column headings stay on their columns, and only the count comes and goes.
+///     A keyed bar of actions whose count text comes and goes above a kit table, ticked in a real
+///     browser: the column headings stay on their columns, and only the count comes and goes.
 /// </summary>
 public sealed class KeyedSiblingAboveTableTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
 {

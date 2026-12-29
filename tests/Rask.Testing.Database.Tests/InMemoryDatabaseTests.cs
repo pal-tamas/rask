@@ -126,7 +126,7 @@ public sealed class InMemoryDatabaseTests
         Assert.Equal(["Csaba", "Cukor", "Ödön"], ordered);
     }
 
-    // The culture options the app's host registers: Hungarian, as TA's and Eszaf's.
+    // The culture options the app's host registers: Hungarian.
     private static void Hungarian(IServiceCollection services) =>
         services.AddRaskCulture(c => c.SupportedCultures.Add(Culture.Hu));
 

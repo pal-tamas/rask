@@ -135,7 +135,7 @@ public partial class UiTableTests
         Assert.Equal("<td data-ui-cell>$49.00</td>", html);
     }
 
-    // TA's fold-out rows wrote `.Attributes(("colspan", "3"))` in seven places (#1283).
+    // An app's fold-out rows wrote `.Attributes(("colspan", "3"))` in seven places (#1283).
     [Fact]
     public void ColSpan_writes_the_cells_colspan_after_its_global_attributes_as_a_td_does()
     {
@@ -167,7 +167,7 @@ public partial class UiTableTests
         Assert.StartsWith("<th data-ui-column><div class=", html, StringComparison.Ordinal);
     }
 
-    // Eszaf's list of 9,730 rows of thirteen cells was 31.6 MB when every cell wrote Flux's ~200-character list (2,962 a row).
+    // A list of 9,730 rows of thirteen cells was 31.6 MB when every cell wrote Flux's ~200-character list (2,962 a row).
     [Fact]
     public void A_row_of_thirteen_plain_cells_writes_no_class_and_stays_under_six_hundred_characters()
     {

@@ -26,7 +26,7 @@ public sealed class Login : Aggregate<string>, IBelongsTo<Agency>
     public new void Delete() => base.Delete();
 }
 
-/// <summary>A context of the app's own, the way TA's is: the tenant as text, the index names its database has.</summary>
+/// <summary>A context of the app's own, the way an app may write it: the tenant as text, the index names its database has.</summary>
 public sealed class LoginDbContext(DbContextOptions<LoginDbContext> options) : DbContext(options), ITenantScoped
 {
     public const string Schema = "across";
@@ -39,7 +39,7 @@ public sealed class LoginDbContext(DbContextOptions<LoginDbContext> options) : D
             b.Property(l => l.TenantId).HasConversion<string>().HasMaxLength(64);
             b.Property(l => l.Username).HasMaxLength(255);
             b.Property(l => l.Badge).HasMaxLength(32);
-#pragma warning disable RASK165 // written in OnModelCreating as TA writes it: the save's violation message is what is tested, not a form's pre-check
+#pragma warning disable RASK165 // written in OnModelCreating as an app writes it: the save's violation message is what is tested, not a form's pre-check
             b.HasIndex(l => l.Username).HasDatabaseName(Login.UsernameKey).IsUnique().HasAnnotation("Rask:ViolationMessage", Login.UsernameTaken);
             b.HasIndex(l => new { l.TenantId, l.Badge }).HasDatabaseName(Login.BadgeKey).IsUnique().HasAnnotation("Rask:ViolationMessage", Login.BadgeTaken);
 #pragma warning restore RASK165

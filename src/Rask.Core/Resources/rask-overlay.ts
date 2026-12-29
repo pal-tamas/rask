@@ -271,7 +271,7 @@ function matches(dialog: HTMLDialogElement): boolean {
 // One OPEN against the page's word is closed however it came about, heard or not. Nothing in the page opens a
 // dialog the page opens and closes itself, so it is a script's showModal(), or an open the browser kept while a
 // close was lost, and it is not the reader's to keep: a modal makes the rest of the page inert, and its buttons
-// act on state the server has already let go of (eszaf, 2026-11-11: forced open after the server closed it, it
+// act on state the server has already let go of (forced open after the server closed it, it
 // stayed open through a press and the render that answered it). The next sweep closes it: a frame after its
 // `toggle`, so it never settles in, and again after any answer.
 function sweep(doc: Document): void {

@@ -1161,7 +1161,7 @@ public abstract partial class SharedSmokeTests
             var pages = pdf.GetPages().Select(page => string.Join(' ', page.GetWords().Select(word => word.Text))).ToList();
             Assert.Equal("visszaterites.pdf", download.SuggestedFilename);
             Assert.True(pages.Count >= 3, $"The downloaded report has {pages.Count} pages.");
-            Assert.Contains("Gázolaj-visszatérítés", pages[0], StringComparison.Ordinal);
+            Assert.Contains("Költség-visszatérítés", pages[0], StringComparison.Ordinal);
             Assert.All(pages.Where(page => page.Contains("SZ-", StringComparison.Ordinal)),
                 page => Assert.Contains("Számlaszám", page, StringComparison.Ordinal));
         }

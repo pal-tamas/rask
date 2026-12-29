@@ -41,7 +41,7 @@ public sealed class Clerk : Aggregate<string>, IBelongsTo<GuidShop>
 
 /// <summary>
 /// The index on a tenant-scoped table is what the app wrote: without <c>TenantId</c> it is unique among every
-/// tenant's rows (TA's sign-in name), with it within one tenant (an Eszaf-style badge). Nothing adds the
+/// tenant's rows (an app's sign-in name), with it within one tenant (an app's badge). Nothing adds the
 /// tenant, and the name, message and filter the app gave an index are kept as written.
 /// </summary>
 public sealed class IndexAsWrittenTests : IDisposable

@@ -15,7 +15,7 @@ namespace Rask.Generators.Shared;
 ///     <para>
 ///         Three sources, in order: a type from one of <see cref="Assemblies" /> (EF Core, the ADO.NET drivers, the Office and
 ///         PDF libraries, sockets, processes, the server host); an app type that reaches one through its base type, an interface, an
-///         instance field or property, or a constructor parameter — <c>TaDomain : DbContext</c>, a service
+///         instance field or property, or a constructor parameter — <c>ShopDomain : DbContext</c>, a service
 ///         holding an <c>IDbContextFactory&lt;T&gt;</c> or a <c>TcpClient</c>; and, as <see cref="SymbolReach.Service" />, an
 ///         app service a component is handed. A method's signature or body does not count: an aggregate's
 ///         <c>Configure(EntityTypeBuilder&lt;T&gt;)</c> leaves it a browser type.

@@ -18,8 +18,8 @@ namespace Rask.Batteries.Generators.Analyzers;
 /// <remarks>
 ///     <para>
 ///         An event is stored under its <c>[Event("…")]</c> name, or its full type name. A row stored under a name no type
-///         answers to fails until it dead-letters — what deleting or renaming an event that still had rows waiting did to
-///         TA's <c>FuelingsToNumber</c>. The manifest is the memory of what was stored: the project's own file, committed,
+///         answers to fails until it dead-letters — what deleting or renaming an event that still had rows waiting does.
+///         The manifest is the memory of what was stored: the project's own file, committed,
 ///         read as an <c>AdditionalFiles</c> item (the Rask package's build props add it when it exists).
 ///     </para>
 ///     <para>

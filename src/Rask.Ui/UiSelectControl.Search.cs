@@ -45,7 +45,7 @@ public abstract partial class UiSelectControl<T>
     // A search the page hands over in a later render is asked again what the last one was asked. The page builds the
     // select as soon as it renders it — a filter in a closed panel, a picker whose rows a query is still reading — so
     // the first answer can come from a search over no rows at all, and the list opened on "No results found" until
-    // something was typed (TA, 2026-11-10). The same search (a method, a lambda over nothing that changed) is not
+    // something was typed. The same search (a method, a lambda over nothing that changed) is not
     // asked again.
     protected override Task OnUpdated() =>
         Asks && !UiAskedSearch.Same(Asked, _askedOf) && MayAskAgain() ? AnswerOutsideTheWalk(_question) : Task.CompletedTask;
@@ -54,7 +54,7 @@ public abstract partial class UiSelectControl<T>
     // after it hands over the search it answered; a page that reads in steps — ids, then what they name — gets there in a
     // few. One that hands over another in every render (a filter by the time it is, a lambda over a render's own list)
     // never does: each answer draws the page, and the page asks the next question, a read of the database for each select
-    // in every render, without end (TA, 2026-12-17).
+    // in every render, without end.
     //
     // So between two renders from outside the page a select asks at most 1 + MostInARow questions — the first, and these —
     // whatever the other controls of the page do and however its answers and the renders interleave: every question it
@@ -108,7 +108,7 @@ public abstract partial class UiSelectControl<T>
 
     // A hook runs inside the walk, and a search answered at once (a SQLite read) builds its rows there too: filed under
     // the walk's parent by position, they were the instances its next render handed to another select's options, and
-    // this list then held that select's values (TA, 2026-11-28). Built outside the walk, they are this select's alone.
+    // this list then held that select's values. Built outside the walk, they are this select's alone.
     private Task AnswerOutsideTheWalk(string typed) => LiveRenderContext.OutsideTheWalk(() => AnswerAsync(typed));
 
     // Asks the page, and keeps the answer if no later question has been asked meanwhile. What is typed is trimmed: a

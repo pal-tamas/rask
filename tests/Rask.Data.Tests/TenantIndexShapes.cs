@@ -75,7 +75,7 @@ public class YardContext(DbContextOptions options) : DbContext(options), ITenant
     }
 }
 
-/// <summary>The same app as TA writes it today: the corncrib's tenant index by hand.</summary>
+/// <summary>The same app written by hand: the corncrib's tenant index by hand.</summary>
 public sealed class HandIndexedYardContext(DbContextOptions options) : YardContext(options)
 {
     protected override void Configure(ModelBuilder modelBuilder) =>
@@ -113,7 +113,7 @@ public sealed class BeforeTenantIndexYardContext(DbContextOptions options) : DbC
     }
 }
 
-/// <summary>An app's rule for an index's name, as TA's is: the table, the columns, <c>_idx</c>.</summary>
+/// <summary>An app's rule for an index's name: the table, the columns, <c>_idx</c>.</summary>
 public static class YardNames
 {
     public static string? Index(Constraint constraint)

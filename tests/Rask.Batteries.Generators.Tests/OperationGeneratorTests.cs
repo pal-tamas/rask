@@ -1315,14 +1315,14 @@ public class OperationGeneratorTests
 
             namespace Shop
             {
-                public enum Module { Tachograph }
+                public enum Module { Cards }
 
                 public sealed partial class Driver : Aggregate<Guid>
                 {
                     public string Name { get; private set; } = "";
                     public string? Card { get; private set; }
                     public void Describe(string name, string? card) => (Name, Card) = (name, card);
-                    public static void Configure(EntityTypeBuilder<Driver> b) => b.Gated(d => d.Card, Module.Tachograph);
+                    public static void Configure(EntityTypeBuilder<Driver> b) => b.Gated(d => d.Card, Module.Cards);
                 }
             }
             """);
@@ -1346,12 +1346,12 @@ public class OperationGeneratorTests
 
             namespace Shop
             {
-                public enum Module { Fleet, Tachograph }
+                public enum Module { Fleet, Cards }
 
                 public sealed class Driver : Aggregate<Guid>
                 {
                     public string? Card { get; private set; }
-                    public static void Configure(EntityTypeBuilder<Driver> b) => b.Gated(d => d.Card, Module.Tachograph);
+                    public static void Configure(EntityTypeBuilder<Driver> b) => b.Gated(d => d.Card, Module.Cards);
                 }
             }
             """,

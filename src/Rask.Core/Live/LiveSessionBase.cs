@@ -447,7 +447,7 @@ internal abstract class LiveSessionBase : IRenderHandle, ILiveJsHost, ILiveEvent
     ///     sees: its scope (<see cref="EnterWorkScope" />), its user and the tenant they belong to.
     ///     <para>
     ///         Never queued with the reader's events: each batch takes the session's lock for its handlers and its render,
-    ///         so a press waits at most for the batch in progress (TA, 2026-12-21: queued with the presses, a page whose
+    ///         so a press waits at most for the batch in progress (queued with the presses, a page whose
     ///         listeners re-rendered it several times a second started a press 17-44 s late, behind every delivery and its
     ///         render).
     ///     </para>

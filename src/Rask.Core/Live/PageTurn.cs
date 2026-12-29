@@ -25,7 +25,7 @@ namespace Rask.Core.Live;
 ///     <para>
 ///         THE TURN COMES FIRST. Whoever waits for it holds nothing the page's code may be waiting for, or the two wait for
 ///         each other until the patience of one ends: a repaint that held <c>Navigator.Moving</c> met the handler that was
-///         navigating, and the toast it had just raised was drawn on the page it left (Eszaf, 2026-12-29). The order is
+///         navigating, and the toast it had just raised was drawn on the page it left. The order is
 ///     </para>
 ///     <list type="number">
 ///         <item>the session's <c>Lock</c> and its render lock: only ever awaited, never blocked on, by code that has the turn;</item>

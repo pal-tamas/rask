@@ -214,16 +214,16 @@ public sealed partial class DeployCommandTests
         var files = new Dictionary<string, string>(StringComparer.Ordinal)
         {
             ["demo"] = "demo.example.com {\n}\n",
-            ["eszaf"] = "eszaf.hu, www.eszaf.hu {\n\treverse_proxy eszaf-blue:8080\n}\n\n*.eszaf.hu {\n\tredir https://eszaf.hu{uri} 308\n}\n",
+            ["billing"] = "billing.example, www.billing.example {\n\treverse_proxy billing-blue:8080\n}\n\n*.billing.example {\n\tredir https://billing.example{uri} 308\n}\n",
         };
 
-        var served = CaddySites.FindHostInFiles(files, "ta", "WWW.eszaf.hu", string.Empty);
-        var redirected = CaddySites.FindHostInFiles(files, "ta", "ppta.hu", "*.eszaf.hu");
+        var served = CaddySites.FindHostInFiles(files, "tracker", "WWW.billing.example", string.Empty);
+        var redirected = CaddySites.FindHostInFiles(files, "tracker", "fleet.example", "*.billing.example");
         var own = CaddySites.FindHostInFiles(files, "demo", "demo.example.com", string.Empty);
-        var free = CaddySites.FindHostInFiles(files, "ta", "ppta.hu", string.Empty);
+        var free = CaddySites.FindHostInFiles(files, "tracker", "fleet.example", string.Empty);
 
-        Assert.Equal(("www.eszaf.hu", "eszaf"), served);
-        Assert.Equal(("*.eszaf.hu", "eszaf"), redirected);
+        Assert.Equal(("www.billing.example", "billing"), served);
+        Assert.Equal(("*.billing.example", "billing"), redirected);
         Assert.Null(own);
         Assert.Null(free);
     }

@@ -171,7 +171,7 @@ internal static class CaddyRouting
         foreach (var (domain, target) in routes)
         {
             // Every host of `domain` reached here through DomainName.TryParse, so none can close this block
-            // early. An app on several domains is one block with all its addresses: `ppta.hu, www.ppta.hu {`.
+            // early. An app on several domains is one block with all its addresses: `fleet.example, www.fleet.example {`.
             OpenBlock(builder, domain, dns);
             // Whatever the app sends uncompressed (a stylesheet its own static files serve, a JSON API) goes out
             // compressed; a response the app already encoded is passed through untouched.
@@ -181,7 +181,7 @@ internal static class CaddyRouting
         }
 
         // After every served block, so a reader sees the apps first. The order does not decide anything: Caddy
-        // matches the most specific address, so eszaf.hu and www.eszaf.hu above win over *.eszaf.hu here.
+        // matches the most specific address, so billing.example and www.billing.example above win over *.billing.example here.
         foreach (var (domain, target) in routes.Where(route => route.Value.Redirects.Length > 0))
         {
             OpenBlock(builder, target.Redirects, dns);

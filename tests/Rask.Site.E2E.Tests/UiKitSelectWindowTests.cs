@@ -138,7 +138,7 @@ public sealed class UiKitSelectWindowTests(WasmExampleAppFixture app, Playwright
         await StepAsync("the wheel alone reaches the last of 480 activities of long names and picks it", () => ScrollAloneToTheLastAsync("ui-select-long-codes", "wheel"));
     });
 
-    // The two pickers TA and Eszaf draw: 1100 vehicles of which a few say a detail and some names are far too long for a
+    // Two long pickers: 1100 vehicles of which a few say a detail and some names are far too long for a
     // row, and 480 activity codes of long names and no detail. Scrolled and nothing else, the last option is reached, in
     // view with no blank room under it, every row exactly as tall as the window counts it, and it is the one picked.
     private async Task ScrollAloneToTheLastAsync(string id, string how)

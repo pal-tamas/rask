@@ -17,7 +17,7 @@ internal sealed class DeployConfig
     public string? Domain { get; set; }
 
     /// <summary>
-    /// The domains the app is served on when there are several (<c>--domain ppta.hu --domain www.ppta.hu</c>),
+    /// The domains the app is served on when there are several (<c>--domain fleet.example --domain www.fleet.example</c>),
     /// the first being the primary. Written instead of <see cref="Domain"/> only then, so a one-domain file
     /// stays exactly what an older Rask wrote and reads.
     /// </summary>

@@ -85,7 +85,7 @@ public sealed class NoOverlapCodeFixTests
         Assert.DoesNotContain("NoOverlap", held, StringComparison.Ordinal);
     }
 
-    // TA's chips: a child keyed by its code, held within its root's tenant —
+    // An app's chips: a child keyed by its code, held within its root's tenant —
     // `b.NoOverlap(x => x.ChipCode, x => x.Period).WithinRootTenant()` over a Range-derived period.
     [Fact]
     public async Task A_childs_rule_within_its_roots_tenant_names_the_roots_tenant_last()

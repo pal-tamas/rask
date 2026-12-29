@@ -8,7 +8,7 @@ using static Microsoft.Playwright.Assertions;
 namespace Rask.Server.E2E.Tests;
 
 /// <summary>
-///     TA's list on the Server host: the ⋯ of <c>Ui.RowActions</c> wears the tooltip "Actions", and its menu hands focus
+///     An app's list on the Server host: the ⋯ of <c>Ui.RowActions</c> wears the tooltip "Actions", and its menu hands focus
 ///     back to it when it closes. That focus is no keyboard navigation, so the tooltip stays shut; a Tab onto the ⋯ shows
 ///     it, inside the viewport, over the scroller and the sticky cell it sits in. One journey over one load of the page,
 ///     at a desktop's width and then a phone's: the three closes, then the Tab.
@@ -60,7 +60,7 @@ public sealed class RowActionsTooltipTests(PlaywrightFixture playwright) : IClas
     }
 }
 
-/// <summary>TA's list (<see cref="StickyActionsPage" />), its ⋯ editing in place so a pick stays on the page.</summary>
+/// <summary>An app's list (<see cref="StickyActionsPage" />), its ⋯ editing in place so a pick stays on the page.</summary>
 public sealed partial class RowActionsTooltipPage : Component
 {
     private const string AtTheEdge = "sticky right-0 z-10 bg-white";

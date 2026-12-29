@@ -7,7 +7,7 @@ using static Rask.Markup;
 
 /// <summary>
 ///     A searched select opened without typing offers what an empty search finds, and the rows the value holds — written
-///     as TA's pickers write it: a keyed select, keyed rows for both the answer and the held children, an answer that is
+///     as an app's pickers write it: a keyed select, keyed rows for both the answer and the held children, an answer that is
 ///     already there (2026-11-10: it opened on "Nincs találat", so a vehicle could not be picked).
 /// </summary>
 [Collection(AskedSearchCollection.Name)]
@@ -159,7 +159,7 @@ public partial class UiSearchOpensOnTheEmptyAnswerTests
         }
     }
 
-    // TA's editor: the rows are read in OnMount, so the first render has none; its picker keys the select by what it offers.
+    // An app's editor: the rows are read in OnMount, so the first render has none; its picker keys the select by what it offers.
     private sealed partial class LoadingEditor : Component
     {
         private (string Id, string Name)[] _vehicles = [];

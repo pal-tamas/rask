@@ -189,8 +189,8 @@ public sealed class DeployHostE2ETests(DeployHostFixture host) : IClassFixture<D
     }
 
     /// <summary>
-    /// Two apps deployed at once, twice — the 2026-10-20 incident, where one deploy rewrote the shared Caddyfile from
-    /// a listing taken before the other swapped colours and left it routed to a removed container. Each app now writes
+    /// Two apps deployed at once, twice: one deploy could rewrite the shared Caddyfile from
+    /// a listing taken before the other swapped colours and leave it routed to a removed container. Each app now writes
     /// only its own file under the box's deploy lock, so both must end up served, through the real proxy, by their
     /// own new colour. The <c>.localhost</c> names get a certificate from Caddy's internal CA, so the request goes
     /// through TLS exactly as a visitor's does.

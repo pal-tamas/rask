@@ -100,7 +100,7 @@ assert_predicate "an ordinary commit"               clean 'feat(forms): add Radi
 assert_predicate "a merge commit"                   clean 'Merge branch main into topic\n'
 assert_predicate "a revert"                         clean 'Revert "feat: x"\n'
 assert_predicate "prose naming the trailer"         clean 'docs: explain\n\nThe co-authored-by footer is banned in this repository.\n'
-assert_predicate "a HUMAN sign-off"                 clean 'fix: x\n\nSigned-off-by: Tamas Pal <pal.tamas@pptgateway.hu>\n'
+assert_predicate "a HUMAN sign-off"                 clean 'fix: x\n\nSigned-off-by: Jane Doe <jane@example.com>\n'
 assert_predicate "a body mentioning Claude Code"    clean 'docs: mention the agent\n\nClaude Code is one of the supported agents.\n'
 assert_predicate "a subject naming a bot file"      clean 'chore: update dependabot.yml\n'
 

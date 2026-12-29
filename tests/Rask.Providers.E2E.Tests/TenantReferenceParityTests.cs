@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace Rask.Providers.E2E.Tests;
 
-/// <summary>A tenant whose key is the text of a Guid, as TA's <c>Partner</c> is.</summary>
+/// <summary>A tenant whose key is the text of a Guid, as an app's <c>Partner</c> is.</summary>
 public sealed class Agency : Aggregate<string>
 {
     public const string InUse = "The agency cannot be deleted: a voyage refers to it. Delete or change that voyage first.";

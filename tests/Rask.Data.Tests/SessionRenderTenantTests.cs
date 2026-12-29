@@ -9,7 +9,7 @@ namespace Rask.Data.Tests;
 /// <summary>
 ///     A render a session is asked for from another flow — a save's notice outdating its queries, made in a job's
 ///     <c>Tenant.Use(other)</c> or <c>Tenant.Across()</c> and as the job's user — is drawn as the session, never as the
-///     flow that asked. Inherited, a page of one tenant read another tenant's rows, or every tenant's (TA, 2026-12-15).
+///     flow that asked. Inherited, a page of one tenant read another tenant's rows, or every tenant's.
 /// </summary>
 public sealed class SessionRenderTenantTests
 {

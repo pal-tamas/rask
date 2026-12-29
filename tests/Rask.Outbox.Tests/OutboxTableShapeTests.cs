@@ -4,7 +4,7 @@ namespace Rask.Outbox.Tests;
 
 /// <summary>
 ///     An event's payload and what went wrong handling it are as long as they are: a plain context that bounds every
-///     string it is not told otherwise about (TA's <c>HaveMaxLength(1000)</c>) leaves the outbox's text unbounded.
+///     string it is not told otherwise about (an app's <c>HaveMaxLength(1000)</c>) leaves the outbox's text unbounded.
 /// </summary>
 public sealed class OutboxTableShapeTests
 {
@@ -30,7 +30,7 @@ public sealed class OutboxTableShapeTests
         Assert.Equal(512, property.GetMaxLength());
     }
 
-    // A plain DbContext, as TA's is: every string 1000 long unless it says otherwise, and the outbox mapped by hand.
+    // A plain DbContext, as an app's is: every string 1000 long unless it says otherwise, and the outbox mapped by hand.
     private sealed class BoundedStringsContext(DbContextOptions<BoundedStringsContext> options) : DbContext(options)
     {
         protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder) =>

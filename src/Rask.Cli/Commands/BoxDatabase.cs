@@ -5,7 +5,7 @@ namespace Rask.Cli.Commands;
 
 /// <summary>
 /// Where a deployed app's database is, as the app itself said it (<c>rask db where</c>, Rask.Server's DatabaseWhere):
-/// <c>provider=postgres server=pg-rask database=eszaf</c>. Every value is one plain token, or the line is no answer.
+/// <c>provider=postgres server=pg-rask database=billing</c>. Every value is one plain token, or the line is no answer.
 /// </summary>
 /// <param name="Provider"><c>postgres</c>, <c>sqlserver</c> or <c>sqlite</c>.</param>
 /// <param name="Server">The server's container on the box's network.</param>

@@ -12,7 +12,7 @@ public sealed class Searched
 }
 
 /// <summary>
-///     An app's model on Rask's conventions whose own order is Hungarian, as TA's is — the database created under that
+///     An app's model on Rask's conventions whose own order is Hungarian — the database created under that
 ///     collation on SQL Server — searched beside it with <c>x.Loosely()</c>.
 /// </summary>
 public sealed class SearchTextDbContext(DbContextOptions<SearchTextDbContext> options) : DbContext(options)

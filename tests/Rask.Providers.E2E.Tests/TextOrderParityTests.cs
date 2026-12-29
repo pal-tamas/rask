@@ -34,7 +34,7 @@ public sealed class Badge
 
 /// <summary>
 ///     A model with nothing in it about how text compares: the app's language decides, on every database. On SQL Server
-///     the database is one made before, under the server's own default collation — as TA's and Eszaf's are.
+///     the database is one made before, under the server's own default collation.
 /// </summary>
 public sealed class TextOrderDbContext(DbContextOptions<TextOrderDbContext> options) : DbContext(options)
 {

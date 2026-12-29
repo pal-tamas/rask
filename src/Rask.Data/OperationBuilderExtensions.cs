@@ -114,7 +114,7 @@ public static class OperationBuilderExtensions
     {
         /// <summary>
         ///     Says how one operation runs, naming it by its entry's request —
-        ///     <c>b.Operation&lt;GasRefundCase.UpdateRequest&gt;(forUpdate: true)</c> — the form that binds where
+        ///     <c>b.Operation&lt;RebateCase.UpdateRequest&gt;(forUpdate: true)</c> — the form that binds where
         ///     <c>b.Operation(c =&gt; c.Update, …)</c> cannot: an aggregate that writes its own <c>Update(…)</c> beside the base's
         ///     <c>Update(object)</c> makes <c>c.Update</c> a group of two, which no lambda can name. A request names one entry.
         /// </summary>

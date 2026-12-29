@@ -7,7 +7,7 @@ namespace Rask.Core.Tests.Forms;
 
 using static Rask.Markup;
 
-// TA, 2026-12-28: a form with `.ConfirmLeave()` and no words asked nothing on a live page, and what was typed was lost. The
+// A form with `.ConfirmLeave()` and no words asked nothing on a live page, and what was typed was lost. The
 // question is the framework's then, on every render, whatever the form is over.
 public sealed class ConfirmLeaveQuestionTests
 {

@@ -86,7 +86,7 @@ public sealed class IbcNozzle : Nozzle
     public int LitresLeft { get; set; }
 }
 
-/// <summary>TA's legacy schema, named the way its Prisma schema names it: camel-case columns, tables after the class.</summary>
+/// <summary>An app's legacy schema, named the way its Prisma schema names it: camel-case columns, tables after the class.</summary>
 public class LegacyContext(DbContextOptions options) : DbContext(options)
 {
     public DbSet<Refuel> Refuels => Set<Refuel>();

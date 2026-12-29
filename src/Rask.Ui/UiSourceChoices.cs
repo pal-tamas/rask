@@ -11,8 +11,8 @@ namespace Rask;
 ///         source again every render, and a new one each time would read as a new search, asked again at once. A source
 ///         that asks the same question (<see cref="IChoiceSource{TKey}.Question" />) is the newest asked for the next
 ///         page; one that asks another — a filter over ids the page read after the select first drew — makes a new one,
-///         whose search is another, so the select asks it for the first page again without anything typed (TA,
-///         2026-12-01). The rows seen so far go with it, so the picked row stays named meanwhile.
+///         whose search is another, so the select asks it for the first page again without anything typed.
+///         The rows seen so far go with it, so the picked row stays named meanwhile.
 ///     </para>
 ///     <para>
 ///         The first page of each answer is the picked rows it does not hold, then the page: its total counts them, and

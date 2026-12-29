@@ -11,9 +11,9 @@ namespace Rask.Server.Tests.Backups;
 /// </summary>
 public sealed class BackupWiringTests
 {
-    private const string App = "Server=db;Database=ta;User ID=ta_app;Password=x;TrustServerCertificate=True";
+    private const string App = "Server=db;Database=tracker;User ID=tracker_app;Password=x;TrustServerCertificate=True";
 
-    private const string Postgres = "Host=pg-rask;Port=5432;Database=eszaf;Username=eszaf_app;Password=s3cret;SSL Mode=Disable";
+    private const string Postgres = "Host=pg-rask;Port=5432;Database=billing;Username=billing_app;Password=s3cret;SSL Mode=Disable";
 
     [Fact]
     public void An_app_on_sql_server_without_a_destination_has_the_commands_and_no_schedule()
@@ -21,7 +21,7 @@ public sealed class BackupWiringTests
         var services = Wire(RaskDatabaseProvider.SqlServer);
 
         Assert.NotNull(services.GetService<BackupRestorer>());
-        Assert.Equal("ta", services.GetRequiredService<IDatabaseBackups>().Database);
+        Assert.Equal("tracker", services.GetRequiredService<IDatabaseBackups>().Database);
         Assert.Null(services.GetRequiredService<BackupRunner>().Destination);
         Assert.DoesNotContain(services.GetServices<IHostedService>(), static s => s is DatabaseBackupService);
     }
@@ -81,7 +81,7 @@ public sealed class BackupWiringTests
         var exit = await BackupCommands.RunAsync(services, ["db", "where"], output, new StringWriter(), CancellationToken.None);
 
         Assert.Equal(0, exit);
-        Assert.Equal("provider=sqlserver server=db database=ta", output.ToString().Trim());
+        Assert.Equal("provider=sqlserver server=db database=tracker", output.ToString().Trim());
     }
 
     [Fact]
@@ -96,15 +96,15 @@ public sealed class BackupWiringTests
         Assert.Equal(BackupCommands.OnTheBox, exit);
         Assert.Null(services.GetService<BackupRunner>());
         Assert.DoesNotContain(services.GetServices<IHostedService>(), static s => s is DatabaseBackupService);
-        Assert.Equal("provider=postgres server=pg-rask database=eszaf", output.ToString().Trim());
+        Assert.Equal("provider=postgres server=pg-rask database=billing", output.ToString().Trim());
         Assert.Contains("--remote", error.ToString(), StringComparison.Ordinal);
         Assert.DoesNotContain("s3cret", output.ToString() + error.ToString(), StringComparison.Ordinal);
     }
 
     [Theory]
-    [InlineData("Host=pg-rask:5432;Database=eszaf;Username=u;Password=p", "pg-rask")]
-    [InlineData("Server=tcp:mssql-ta,1433;Initial Catalog=eszaf;User ID=u;Password=p", "mssql-ta")]
-    [InlineData("Data Source=db.internal;Database=eszaf", "db.internal")]
+    [InlineData("Host=pg-rask:5432;Database=billing;Username=u;Password=p", "pg-rask")]
+    [InlineData("Server=tcp:mssql-tracker,1433;Initial Catalog=billing;User ID=u;Password=p", "mssql-tracker")]
+    [InlineData("Data Source=db.internal;Database=billing", "db.internal")]
     public void The_server_is_the_host_alone(string connectionString, string server)
     {
         Assert.Equal(server, DatabaseWhere.Of(RaskDatabaseProvider.Postgres, connectionString).Server);
@@ -112,8 +112,8 @@ public sealed class BackupWiringTests
 
     [Theory]
     [InlineData("Host=pg-rask;Username=u")]
-    [InlineData("Database=eszaf")]
-    [InlineData("Host=pg rask;Database=eszaf")]
+    [InlineData("Database=billing")]
+    [InlineData("Host=pg rask;Database=billing")]
     [InlineData("Host=pg-rask;Database=es'zaf")]
     public void A_connection_string_naming_no_plain_server_or_database_is_refused(string connectionString)
     {
