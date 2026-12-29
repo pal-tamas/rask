@@ -13,7 +13,7 @@ namespace Rask.Values;
 ///         <item><term>several values of one model</term><description><c>IRules</c> on it</description></item>
 ///         <item><term>an aggregate, at any save</term><description><c>Saving()</c> and its like: <see cref="Problem" /></description></item>
 ///         <item><term>no two alike</term><description><c>Unique</c> on the value object; the database keeps it</description></item>
-///         <item><term>this one form</term><description><c>.Validate(…)</c> on the control or on the <see href="https://rask.sh/docs/guides/forms/#rules">form</see></description></item>
+///         <item><term>this one form</term><description><c>.Validate(…)</c> on the control or on the <see href="https://rask.sh/docs/guides/forms/">form</see></description></item>
 ///     </list>
 ///     <para><b>Where it is asked</b></para>
 ///     <para>

@@ -902,9 +902,9 @@ members they name, rows included. See [an entry's request and `Ui.Form.Model`](r
 `Ui.Form.Model(Model).OnSubmit(r => Company.Update(Id, r))[r => […]]` over a `Query<Company.UpdateRequest> Model` edits a working copy of what a query reads:
 skeleton rows while it loads, and — once somebody else saved something the form holds — the reader's input kept under
 "Közben valaki módosította." with an Újratöltés button (not Flux's: the owner's,
-2026-12-07). What it does is Core's `Form.Model(query)` ([a form over a query](forms.md#a-form-over-a-query)); the kit
+2026-12-07). What it does is Core's `Form.Model(query)` ([a form over a query](forms.md#other-forms)); the kit
 gives it the skeleton rows, a callout for the change made meanwhile and one for a failed read. See [an entry's form in a
-flyout](forms.md#an-entrys-form-in-a-flyout).
+flyout](forms.md).
 
 ### A page over its list: `[Over<T>]`
 
@@ -1453,10 +1453,10 @@ focus handed back, and the runtime adds a click outside and the page held still 
 own would otherwise ask in, placed once in a layout and drawn as Flux's confirmation — `min-w-[22rem]`, a ghost
 button that says no and a danger button that says yes.
 
-`Ui.Confirm` is where an action's [`.Confirm("…")`](forms.md#asking-before-an-action) asks, in place of `confirm`
+`Ui.Confirm` is where an action's [`.Confirm("…")`](forms.md#other-forms) asks, in place of `confirm`
 and `prompt`: a short heading, the call site's question beneath it, and with `expect:` a field that holds Yes back
 until the answer is typed exactly. No, the close button, Escape and a press outside call the action off; Yes lets
-the very press or submit go, over [what it was asked about](forms.md#asking-before-an-action). Opening, typing and
+the very press or submit go, over [what it was asked about](forms.md#other-forms). Opening, typing and
 closing send nothing while the page stays as it was. Every example, live, with its steps:
 **[rask.sh/ui/confirm](https://rask.sh/ui/confirm/)**.
 
@@ -1503,7 +1503,7 @@ A menu item's link asks before it is followed, and a yes follows it — an in-ap
 browser follows any link: a GET and a page load. Signing out is never a link and never asks: the menu item runs
 `User.SignOut()`, one press ([an app's layout](#an-apps-layout)).
 
-`Ui.ConfirmLeave` is where a form's [`ConfirmLeave("…")`](forms.md#ask-before-leaving-unsaved-changes) asks, in
+`Ui.ConfirmLeave` is where a form's [`ConfirmLeave("…")`](forms.md#other-forms) asks, in
 place of `confirm` — the form's message as the heading. Every example, live, with its steps:
 **[rask.sh/ui/confirm-leave](https://rask.sh/ui/confirm-leave/)**.
 
@@ -1669,13 +1669,13 @@ holds) says so beside its label with Flux's badge — *Required*, from the strin
 `.Badge(…)` wins and `.Badge("")` says nothing. Every example, the error's rules and the reference: **[rask.sh/ui/field](https://rask.sh/ui/field/)**.
 
 The lengths are the member's too: `Ui.Input` and `Ui.Textarea` bound to a field whose value object declares them
-(`Text(Value, MaxLength: 100, MinLength: 2)`, told through the model's [field shapes](forms-validation.md)) write
+(`Text(Value, MaxLength: 100, MinLength: 2)`, told through the model's [field shapes](form-rules.md)) write
 `maxlength` and `minlength` on the control, so the browser stops at the most and refuses the fewest on submit.
 `.MaxLength(n)` (input) and `.MinLength(n)` (input and textarea) — the HTML attributes Flux forwards — win over them.
 
 **The auto field.** `Ui.Field.Bind(() => m.Name)` draws the whole field from the member — Rask's own, approved by the
 owner (2026-11-23), made of Flux's parts: the label, help text and placeholder are its `[Display(Name, Description,
-Prompt)]`, the badge the automatic *Required*, and the control what the member's [field shape](forms-validation.md)
+Prompt)]`, the badge the automatic *Required*, and the control what the member's [field shape](form-rules.md)
 (else its type) says it holds. Text is a `Ui.Input` (`email`, `tel`, `url`, `password` from the member's attributes;
 `.Multiline()` a `Ui.Textarea`); a number or whole number an input with its `min`, `max` and a step of 10^-scale; a day
 a `Ui.DatePicker` with Flux's button (ending today for `NotAfterToday`; a `DateTime` held as a day keeps its time of
@@ -2033,7 +2033,7 @@ sources of truth for one field, and the compiler enforces it — both live on th
 taking one leaves the other unreachable. `Label`, `Placeholder` and the rest follow in any order, since none
 of them says anything about `T`. Bound mode drives the surrounding `Form`'s validation — per-field
 `Validate`, `AfterBind`, and the `aria-invalid`/`aria-describedby` display — and controlled mode leaves
-the value with the parent. See [building form controls](building-form-controls.md).
+the value with the parent. See [building form controls](form-controls.md).
 
 **Generic where the value type varies, concrete where it does not.** `UiInput<T>`, `UiTextarea<T>`,
 `UiSlider<T>` and `UiSelect<T>` are generic — the model decides what they hold, and `Ui.Input` even
@@ -2116,7 +2116,7 @@ Ui.DatePicker.Bind(() => _form.FueledAt)
 ```
 
 A date typed outside `Min`/`Max`/`Unavailable`, or a range outside `MinRange`/`MaxRange`, is not taken, and the field
-says why ("Choose a date on or after Mar 1, 2026.") — see [forms](forms.md#a-choice-takes-only-what-it-offered).
+says why ("Choose a date on or after Mar 1, 2026.") — see [forms](form-binding.md#what-a-choice-takes).
 Every example and the reference: **[rask.sh/ui/date-picker](https://rask.sh/ui/date-picker/)**.
 
 ### Datetime picker

@@ -1174,7 +1174,7 @@ public abstract partial class SharedSmokeTests
     {
         // Forms & validation guide: the seven standalone forms example pages (binding, form controls,
         // validation, floating labels, complex models, radio/checkbox groups, multi-select) were folded
-        // into docs/forms.md as inline live demos in the guides-first migration, so the whole section is
+        // into https://rask.sh/docs/guides/forms/ as inline live demos in the guides-first migration, so the whole section is
         // one page now. Open the guide once and drive each demo in place — locators are scoped by unique
         // #id or by the enclosing .guide-demo where option values (Pro/AI) repeat across demos.
         await SideAsync("Forms", "Forms", "main .markdown-body h1");
@@ -1222,13 +1222,13 @@ public abstract partial class SharedSmokeTests
                 .Filter(new LocatorFilterOptions { HasText = "Ada Lovelace" }))
             .ToBeVisibleAsync(new LocatorAssertionsToBeVisibleOptions { Timeout = 10_000 });
 
-        // ---- advanced subpage (docs/forms-advanced.md) ----
+        // ---- binding ----
         // Nested models. The control groups and the multi-select that also lived here were
         // BsRadioGroup/BsCheckboxGroup/BsMultiSelect, and went with Rask.Bootstrap.
-        await SideAsync("Forms — advanced", "nested models & control groups", "main .markdown-body h1");
-        await AssertGuideDemosAsync(4, "forms-advanced");
+        await SideAsync("Binding", "Binding", "main .markdown-body h1");
+        await AssertGuideDemosAsync(4, "form-binding");
 
-        // ---- back to the hub for the form-controls demos (docs/forms.md) ----
+        // ---- back to the hub for the form-controls demos (https://rask.sh/docs/guides/forms/) ----
         await SideAsync("Forms", "Forms", "main .markdown-body h1");
         await Expect(Page.Locator("#fc-select-controlled")).ToBeVisibleAsync(
             new LocatorAssertionsToBeVisibleOptions { Timeout = 45_000 });
@@ -1310,7 +1310,7 @@ public abstract partial class SharedSmokeTests
         await Expect(Page.Locator("#fcl-input")).ToHaveValueAsync("remember the milk");
         Assert.Empty(browserQuestions);
         Assert.Contains("/guides/forms", Page.Url, StringComparison.Ordinal);
-        Assert.DoesNotContain("forms-validation", Page.Url, StringComparison.Ordinal);
+        Assert.DoesNotContain("form-rules", Page.Url, StringComparison.Ordinal);
         await Page.Locator("#fcl-submit").ClickAsync();
         await Expect(Page.Locator("#fcl-out")).ToContainTextAsync("remember the milk",
             new LocatorAssertionsToContainTextOptions { Timeout = 10_000 });
@@ -1318,10 +1318,10 @@ public abstract partial class SharedSmokeTests
         Page.Dialog -= RefuseToLeave;
 
         // The BsRadioGroup / BsCheckboxGroup / BsMultiSelect walks that followed are gone with the
-        // controls themselves; docs/building-form-controls.md is the path for building one back.
-        // ---- validation subpage (docs/forms-validation.md) ----
-        await SideAsync("Forms — validation", "Forms — validation", "main .markdown-body h1");
-        await AssertGuideDemosAsync(13, "forms-validation");
+        // controls themselves; the page on form controls is the path for building one back.
+        // ---- the rules of a form ----
+        await SideAsync("Form rules", "Form rules", "main .markdown-body h1");
+        await AssertGuideDemosAsync(13, "form-rules");
 
         // The rule the page leads with: a value object's Validate, named from the field. A plain bound field
         // says nothing until Save: the message is the value object's own, it goes at the first key of the

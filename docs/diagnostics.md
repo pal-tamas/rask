@@ -4318,7 +4318,7 @@ public string Heading { get; set; } = null!;               // ⚠ RASK199 → pu
 **On a Rask domain member it says nothing at all.** A non-nullable member of an aggregate, an entity or a value-object
 class with a `private` or `init` setter: EF Core fills it on a load, Rask suppresses CS8618 on it (**RASKSUP004**), and
 [RASK198](#rask198) checks every factory sets it. So is a property typed as one of Rask's value records on any class —
-a form over the model starts it empty and does not submit it unset ([forms-validation.md](forms-validation.md)), and
+a form over the model starts it empty and does not submit it unset ([form rules](form-rules.md)), and
 `required` would break the form's `new()` while `?` would make the field optional.
 
 **Nor on a member that is set before anything reads it**: one every constructor sets in its own body, and one a test's
@@ -5041,7 +5041,7 @@ leave `TenantId` optional.
 
 **A page over a list has an address outside the list's** · Error
 
-A page that opens over a list — `[Over<CompaniesPage>]`, an entry's form in a [flyout](forms.md#an-entrys-form-in-a-flyout)
+A page that opens over a list — `[Over<CompaniesPage>]`, an entry's form in a [flyout](forms.md)
 — is drawn with the list under it, and closing it goes back to the list's address. So its address is the list's with
 the entry's part after it.
 
@@ -6324,7 +6324,7 @@ This form draws only what its content function returns: write [r => [ … ]] and
 Over a query there is nothing else to bind to: the form edits a working copy, and `r` is the only name it has.
 
 **Not reported:** Core's `Form.Model(m)[a, b]` over a model the page holds, which draws its children
-([forms](forms.md#2-formmodel-and-the-editcontext)).
+([forms](forms.md)).
 
 **Fix:** return them from the function (**quick-fix available**: writes it, a sequence among the children spread with `..`).
 The quick-fix writes `r.Name` for `Model.Name` where the form is over that very field, auto-property, parameter or local, it is

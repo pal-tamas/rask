@@ -30,7 +30,7 @@ The comment of the type a reader starts from, or of a method that is a subject o
 | `<code lang="bash">` | another language, not compiled |
 | `<code source="XDemo.cs">` | the site's demo of that name, running. Say its page's address inside, for the IDE |
 | `<list type="table">`, `bullet`, `number` | a table, a list |
-| `<see href="https://rask.sh/docs/guides/forms/#rules">` | a link to a page of another package: the whole address, which an IDE opens |
+| `<see href="https://rask.sh/docs/guides/forms/">` | a link to a page of another package: the whole address, which an IDE opens |
 | `<img src="img/x.webp" alt="…">` | a picture of `src/Rask.Site/wwwroot` |
 | the summaries of settable properties | the table of steps, unless `<page steps="none">` |
 | `<page members="Jobs Enqueuing Db.Lock">` | a table for each of these types, or one member of a type: its public members with their summaries. A rule about one member stands there, not in the prose |

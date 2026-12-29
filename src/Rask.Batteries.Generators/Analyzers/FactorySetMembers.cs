@@ -35,7 +35,7 @@ internal static class FactorySetMembers
     /// <summary>Whether <paramref name="property" /> is one of them, its initializer aside.</summary>
     /// <remarks>
     ///     A property typed as one of Rask's value records is one on any class, whatever its setter: a form over a model
-    ///     of the app's own starts it empty and refuses to submit it unset (forms-validation.md), so it is never null
+    ///     of the app's own starts it empty and refuses to submit it unset, so it is never null
     ///     where it is read — and making it <c>required</c> or nullable would break the <c>new()</c> the form makes, or
     ///     make the field optional.
     /// </remarks>

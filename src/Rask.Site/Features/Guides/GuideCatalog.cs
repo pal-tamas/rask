@@ -151,16 +151,6 @@ public static class GuideCatalog
             SearchTitle = "Live server-rendered pages without hydration in C#",
             Description = "Server-rendered HTML with no hydration, a live session per page over a WebSocket or an automatic HTTP fallback, async data, status codes and redirects.",
         },
-        new("forms-validation", "Forms — validation", "Inline Validate rules, sync or async, and a model's own Rules().", "Frontend")
-        {
-            SearchTitle = "Form validation with inline rules in C#",
-            Description = "Validate a form with inline rules on a field or the form, sync or async, or with its model's Rules(). A unique-constraint error shows under its field.",
-        },
-        new("forms-advanced", "Forms — advanced", "Nested/complex models, radio & checkbox groups, custom controls.", "Frontend")
-        {
-            SearchTitle = "Nested form models and custom form controls",
-            Description = "Bind and validate nested models and collections, build radio and checkbox groups, keep form state across a redeploy, and write your own form controls in C#.",
-        },
         new("js-interop", "JavaScript interop", "Scoped CSS/TypeScript, element refs, IJSRuntime, typed APIs.", "Frontend")
         {
             SearchTitle = "Scoped CSS and TypeScript for C# components",
@@ -261,11 +251,6 @@ public static class GuideCatalog
             SearchTitle = "In-page devtools for C# web apps: renders and errors",
             Description = "Inspect a running C# web app from inside the page: wire traffic, the component tree with props, what rendered and why, interaction timings and errors.",
         },
-        new("building-form-controls", "Building form controls", "Author your own IFormControl<T>.", "Advanced")
-        {
-            SearchTitle = "Custom form controls in C# with two-way binding",
-            Description = "Build your own C# form control by implementing IFormControl<T>. Get two-way binding, per-field validation and a controlled mode, shown with a full example.",
-        },
         new("aot", "AOT compilation", "Ahead-of-time compile for WASM, and trim-safety.", "Advanced")
         {
             SearchTitle = "WebAssembly AOT compilation for .NET apps",
@@ -322,6 +307,9 @@ public static class GuideCatalog
         ["browser-capabilities"] = "browser-apis-reference",
         // The data grid and the tree left the kit; a list of rows is the kit guide's table and pager now.
         ["composition"] = "building-components",
+        ["forms-validation"] = "form-rules",
+        ["forms-advanced"] = "form-binding",
+        ["building-form-controls"] = "form-controls",
         ["composition-callbacks-context"] = "callbacks",
         ["composition-lists"] = "long-lists",
         ["data-grid"] = "ui-kit",

@@ -246,7 +246,7 @@ departure in behaviour carries none.
   gets ITS members as steps too: `.Outline`, `.Mini`, `.Micro` on `Ui.Badge` set the icon's drawing, not the
   badge's look.
 - **Rask's own idiom where Flux's is Livewire's:** `wire:model` → `Bind`/`Value` (see
-  `docs/building-form-controls.md`); an event → a non-nullable `Callback`/`Callback<T>`; a link →
+  `https://rask.sh/docs/guides/form-controls/`); an event → a non-nullable `Callback`/`Callback<T>`; a link →
   `RouteUrl? Href`; a slot → children (the indexer) or a `Component?` property for a named slot.
 - **Marker:** the root writes `data-ui-<part>` where Flux writes `data-flux-<part>` (`data-ui-button`,
   `data-ui-button-group`), bare, through the ONE helper: `private static readonly UiPartMarker Marker =

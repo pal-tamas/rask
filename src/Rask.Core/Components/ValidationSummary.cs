@@ -3,8 +3,8 @@ using Rask.Core.Forms;
 namespace Rask.Core.Components;
 
 /// <summary>
-///     Renders the validation errors recorded for one bound field — the message half of a form, where
-///     <c>Input.Bind</c> is the binding half. Renders nothing while the field is valid.
+///     Renders every validation message of the form, each with the name of its field: an empty name for a message of the form
+///     itself, a rule over several fields. Renders nothing while the form has none.
 /// </summary>
 [RaskChainGroup(typeof(global::Rask.Validation))]
 public sealed partial class ValidationSummary : Component
@@ -14,7 +14,8 @@ public sealed partial class ValidationSummary : Component
     // with its error text.
 
     /// <summary>
-    ///     Your own markup for the errors, given the messages. Without it, a default is rendered.
+    ///     Your own markup for the messages, given the entries: <c>Validation.Summary.Template(entries =&gt; Ul[entries.Select(e =&gt;
+    ///     Li[e.Message])])</c>. Required, and written first. It is called only while the form has a message.
     /// </summary>
     public required Func<IReadOnlyList<ValidationEntry>, Component?> Template { get; set; }
 

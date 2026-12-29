@@ -54,23 +54,23 @@ public sealed partial class Demo : Component
                 .Result(BindingTextareaDemo),
 
             // --- Forms guide: validation ---
-            ["validation-inline"] = () => CodeSample
+            ["inline-validate"] = () => CodeSample
                 .Files(["InlineValidateDemo.cs", "LoginModel.cs"])
                 .Notes("Inline Validate: on a field or the whole form — no extra package. Return the error "
                 + "strings for the value; an empty result means valid.")
                 .Result(InlineValidateDemo),
-            ["validation-value-object"] = () => CodeSample
+            ["value-object-validate"] = () => CodeSample
                 .Files(["ValueObjectValidateDemo.cs", "DestinationName.cs", "DestinationModel.cs"])
                 .Notes("The rules live in a value object and the field's Validate names them — required, length "
                 + "and format in one place, shared with the domain.")
                 .Result(ValueObjectValidateDemo),
-            ["validation-date-range"] = () => CodeSample
+            ["date-range"] = () => CodeSample
                 .Files(["DateRangeDemo.cs", "HolidayDates.cs"])
                 .Notes("One DateRange property, two date pickers under one label. A last day before the first and the "
                 + "holiday's own two-week rule are both said under the second picker; what is booked reads its days, "
                 + "whether it lies in this month and this quarter, and whether it takes in today.")
                 .Result(DateRangeDemo),
-            ["validation-bind-timing"] = () => CodeSample
+            ["bind-timing"] = () => CodeSample
                 .Files(["BindTimingDemo.cs", "DestinationName.cs", "ItineraryModel.cs"])
                 .Notes("A bound field waits for the next action. Live sends it as you type, Blur when you leave "
                 + "it. A list, a switch or a date follows the same rule: the list shows the pick at once and "
@@ -142,11 +142,11 @@ public sealed partial class Demo : Component
                 .Result(GestureBridgeDemo),
 
             // --- Forms guide: the remaining two-way-binding variants (their standalone /binding page
-            //     folded into docs/forms.md). ---
+            //     folded into https://rask.sh/docs/guides/forms/). ---
             ["binding-nullable"] = () => CodeSample.Files(["BindingNullableDemo.cs"]).Result(BindingNullableDemo),
             ["binding-clear-default"] = () => CodeSample.Files(["BindingClearDefaultDemo.cs"]).Result(BindingClearDefaultDemo),
-            ["binding-afterbind"] = () => CodeSample.Files(["BindingAfterBindDemo.cs"]).Result(BindingAfterBindDemo),
-            ["binding-afterbind-async"] = () => CodeSample.Files(["BindingAfterBindAsyncDemo.cs"]).Result(BindingAfterBindAsyncDemo),
+            ["binding-after-bind"] = () => CodeSample.Files(["BindingAfterBindDemo.cs"]).Result(BindingAfterBindDemo),
+            ["binding-after-bind-async"] = () => CodeSample.Files(["BindingAfterBindAsyncDemo.cs"]).Result(BindingAfterBindAsyncDemo),
 
             // --- Forms guide: the form-controls matrix (each control controlled + bound). ---
             ["form-controls-input"] = () => CodeSample.Files(["FormControlsInputDemo.cs"]).Result(FormControlsInputDemo),
@@ -159,18 +159,18 @@ public sealed partial class Demo : Component
 
             // --- Forms guide: the remaining validation demos (their standalone /validation page folded in). ---
             ["validation-summary"] = () => CodeSample.Files(["ValidationSummaryDemo.cs"]).Result(ValidationSummaryDemo),
-            ["validation-inline-async"] = () => CodeSample.Files(["InlineAsyncValidateDemo.cs", "PromoModel.cs"]).Result(InlineAsyncValidateDemo),
-            ["validation-refused-save"] = () => CodeSample.Files(["RefusedSaveDemo.cs", "RouteNameTakenException.cs", "RouteModel.cs"]).Result(RefusedSaveDemo),
-            ["validation-save-fails"] = () => CodeSample.Files(["SaveFailsDemo.cs", "RouteModel.cs"]).Result(SaveFailsDemo),
-            ["validation-model-rules"] = () => CodeSample.Files(["ModelRulesDemo.cs", "BookingModel.cs"]).Result(ModelRulesDemo),
-            ["validation-async"] = () => CodeSample.Files(["AsyncValidationDemo.cs", "SignupModel.cs", "UniqueUsernameValidator.cs"]).Result(AsyncValidationDemo),
-            ["validation-programmatic"] = () => CodeSample.Files(["ProgrammaticValidateDemo.cs", "TaskModel.cs", "SlowTitleValidator.cs"]).Result(ProgrammaticValidateDemo),
-            ["validation-first-error-wins"] = () => CodeSample.Files(["FirstErrorWinsDemo.cs", "LicenseModel.cs"]).Result(FirstErrorWinsDemo),
-            ["validation-cross-field"] = () => CodeSample.Files(["CrossFieldSummaryDemo.cs", "TripModel.cs"]).Result(CrossFieldSummaryDemo),
-            ["validation-nested-async"] = () => CodeSample.Files(["NestedAsyncWithLiveTotalsDemo.cs", "StorefrontModel.cs", "StorefrontAddress.cs", "StorefrontLineItem.cs"]).Result(NestedAsyncWithLiveTotalsDemo),
+            ["inline-async-validate"] = () => CodeSample.Files(["InlineAsyncValidateDemo.cs", "PromoModel.cs"]).Result(InlineAsyncValidateDemo),
+            ["refused-save"] = () => CodeSample.Files(["RefusedSaveDemo.cs", "RouteNameTakenException.cs", "RouteModel.cs"]).Result(RefusedSaveDemo),
+            ["save-fails"] = () => CodeSample.Files(["SaveFailsDemo.cs", "RouteModel.cs"]).Result(SaveFailsDemo),
+            ["model-rules"] = () => CodeSample.Files(["ModelRulesDemo.cs", "BookingModel.cs"]).Result(ModelRulesDemo),
+            ["async-validation"] = () => CodeSample.Files(["AsyncValidationDemo.cs", "SignupModel.cs", "UniqueUsernameValidator.cs"]).Result(AsyncValidationDemo),
+            ["programmatic-validate"] = () => CodeSample.Files(["ProgrammaticValidateDemo.cs", "TaskModel.cs", "SlowTitleValidator.cs"]).Result(ProgrammaticValidateDemo),
+            ["first-error-wins"] = () => CodeSample.Files(["FirstErrorWinsDemo.cs", "LicenseModel.cs"]).Result(FirstErrorWinsDemo),
+            ["cross-field-summary"] = () => CodeSample.Files(["CrossFieldSummaryDemo.cs", "TripModel.cs"]).Result(CrossFieldSummaryDemo),
+            ["nested-async-with-live-totals"] = () => CodeSample.Files(["NestedAsyncWithLiveTotalsDemo.cs", "StorefrontModel.cs", "StorefrontAddress.cs", "StorefrontLineItem.cs"]).Result(NestedAsyncWithLiveTotalsDemo),
 
             // --- Forms guide: nested / complex models (their standalone /nested-forms page folded in). ---
-            ["nested-subobject"] = () => CodeSample.Files(["NestedSubObjectDemo.cs", "CheckoutModel.cs", "AddressModel.cs"]).Result(NestedSubObjectDemo),
+            ["nested-sub-object"] = () => CodeSample.Files(["NestedSubObjectDemo.cs", "CheckoutModel.cs", "AddressModel.cs"]).Result(NestedSubObjectDemo),
             ["nested-list-foreach"] = () => CodeSample.Files(["NestedListForeachDemo.cs", "CartModel.cs", "LineItem.cs"]).Result(NestedListForeachDemo),
             ["nested-list-indexer"] = () => CodeSample.Files(["NestedListIndexerDemo.cs", "InvoiceModel.cs", "SkuRow.cs"]).Result(NestedListIndexerDemo),
 
@@ -190,7 +190,7 @@ public sealed partial class Demo : Component
             ["virtualize-log"] = () => CodeSample.Files(["VirtualizeLogDemo.cs"]).Result(VirtualizeLogDemo),
             ["keyed-lists-reorder"] = () => CodeSample.Files(["KeyedListsReorderDemo.cs"]).Result(KeyedListsReorderDemo),
             ["master-detail"] = () => CodeSample.Files(["MasterDetailDemo.cs"]).Result(MasterDetailDemo),
-            ["toast-built-in"] = () => CodeSample.Files(["BuiltInToastDemo.cs"]).Result(BuiltInToastDemo),
+            ["built-in-toast"] = () => CodeSample.Files(["BuiltInToastDemo.cs"]).Result(BuiltInToastDemo),
             ["drag-drop-sortable"] = () => CodeSample.Files(["DragDropSortableDemo.cs"]).Result(DragDropSortableDemo),
             ["drag-drop-kanban"] = () => CodeSample.Files(["DragDropKanbanDemo.cs"]).Result(DragDropKanbanDemo),
             ["boom-handler"] = () => CodeSample.Files(["BoomHandlerDemo.cs"]).Result(BoomHandlerDemo),

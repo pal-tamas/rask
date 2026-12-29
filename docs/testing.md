@@ -579,7 +579,7 @@ public Task The_km_end_comes_after_its_start_on_the_form() =>
 - **The path is reached as a form reaches it**: a row the list does not have yet is added (`m.Parts[1]` adds two), a
   sub-object nobody filled is made, and a number is converted to the field's type (`0` for a `decimal?`).
 - **A value object is typed in, as the reader types it.** On a hand model that holds one as it is
-  ([value objects on a form](forms-validation.md)), the value given is what the reader types — the primitive a value
+  ([value objects on a form](form-rules.md)), the value given is what the reader types — the primitive a value
   object of one value holds, or a member of one of several values — and it goes through the binding a control's goes
   through: made through the value object's `TryCreate`, its refusal said under the field, the property left as it was:
 

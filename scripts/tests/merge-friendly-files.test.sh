@@ -78,7 +78,7 @@ block() { # name rask.js rask-hooks.js
 }
 
 # The Forms guide's entry in llms.txt and its continuation lines: edit its 2nd and 4th lines.
-forms="$(grep -n '^- \[Forms\](docs/forms.md)' "$root/llms.txt" | cut -d: -f1)"
+forms="$(grep -n '^- \[Forms\]([^)]*)' "$root/llms.txt" | cut -d: -f1)"
 
 echo "==> two branches that only add: no conflict, nothing lost"
 new_repo additive

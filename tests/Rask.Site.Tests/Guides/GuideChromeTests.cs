@@ -158,8 +158,8 @@ public sealed class GuideChromeTests
     {
         var sp = TestServices.Default();
 
-        // The validation sections (and their demos) moved to the forms-validation sub-page in the split.
-        var html = Rendered.Render(new GuideChrome { Slug = "forms-validation" }, sp).Html;
+        // The validation sections (and their demos) are on the page of the rules.
+        var html = Rendered.Render(new GuideChrome { Slug = "form-rules" }, sp).Html;
 
         Assert.DoesNotContain("<!-- demo:", html);
         Assert.DoesNotContain("Unknown demo", html);

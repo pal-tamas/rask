@@ -138,16 +138,16 @@ mistake, the rule notes the ID.
 - **Bind two-way with a `Bind` expression.** `Input.Bind(() => _model.Name)` replaces `Value` +
   `OnInput`/`OnChange` + parsing, and infers the input type from the property's CLR type. A bound
   control writes the model with the next action; say `.Live()` on one you read back while the reader is
-  still typing ([bind timing](forms.md#bind-timing)). It also *replaces* them: a bound control
+  still typing ([bind timing](forms.md#when-a-value-is-written)). It also *replaces* them: a bound control
   installs its own write-back, so `Value`/`Checked`/`OnInput`/`OnChange` are not offered on a bound
   chain (and `AfterBind` is not offered on a controlled one) — reach for `AfterBind` when you want a
-  side effect on each bound write. See [forms §1](forms.md#1-two-way-binding).
+  side effect on each bound write. See [forms §1](form-binding.md#what-bind-reads).
 - **Write the rule beside the field.** `Input.Bind(() => _model.Email).Validate(v => …)` returns the
   messages that reject the value; a rule across fields goes on `Form.Model(m).Validate(m => …)`, and
   either takes an `async` rule. The form owns the `EditContext` (touched/modified state + the validator
   pipeline). A model's single values are value objects, which refuse a bad value as the field is committed, and a
   model that implements `IRules` has its `Rules()` asked too, with nothing declared. Validation attributes are
-  not asked (RASK369). See [forms — validation](forms-validation.md).
+  not asked (RASK369). See [forms — validation](form-rules.md).
 - **Bind collections with `foreach` + per-item capture** — the canonical pattern. Each iteration
   closes over a distinct instance, so each row owns its validation state and `foreach` has no closure
   trap:
@@ -157,7 +157,7 @@ mistake, the rule notes the ID.
   ```
   Only reach for the indexer style (`() => _model.Items[i].Name`) when you need the row number or
   replace records rather than mutate them — and then copy the loop index into a per-iteration local.
-  See [forms §7](forms-advanced.md#nested--complex-models).
+  See [forms §7](form-binding.md#a-model-with-parts-and-rows).
 - **Keep a field's simple rules in a value object.** Required, length and format belong to the value:
   declare it from a base record — `public sealed partial record ProductName(string Value) : Text(Value, MaxLength: 100);`
   — and its constructor checks them, the aggregate makes it with `ProductName.Create(…)`, and a form over its entry's request

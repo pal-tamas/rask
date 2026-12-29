@@ -157,7 +157,7 @@ explicit unique `Id` so every `for` and `aria-describedby` resolves to the right
 
 Building your own control from the core `Input`/`Validation.Message` primitives? Mirror the same
 attributes: `.AriaInvalid(AriaInvalid.True).AriaDescribedBy(errorId)` on the control, and give the message
-element that id. See [forms-validation.md](forms-validation.md).
+element that id. See [form rules](form-rules.md).
 
 ### A refused submit takes the reader to the first mistake
 
