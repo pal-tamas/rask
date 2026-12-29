@@ -26,7 +26,7 @@ public sealed class OutboxMessageConfiguration : IEntityTypeConfiguration<Outbox
         builder.Property(x => x.Id).ValueGeneratedNever();
         // A table from before that is rebuilt by its next migration: a waiting message is carried over under an id made from
         // when it occurred, its claim released so the new version publishes it; the processed ones are history and are not
-        // carried over, so no MessageId a partner has seen is handed out again (docs/data.md).
+        // carried over, so no MessageId a partner has seen is handed out again (https://rask.sh/docs/guides/data/).
         builder.RebuildsStoreKey(
             nameof(OutboxMessage.ProcessedAt), nameof(OutboxMessage.OccurredAt), history: false,
             nameof(OutboxMessage.ClaimToken), nameof(OutboxMessage.ClaimedUntil));

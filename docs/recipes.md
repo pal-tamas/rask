@@ -227,7 +227,7 @@ Img.Src(Files.Url(saved.Id)).Alt(product.Name)                       // no I/O �
 The bytes go to the app's own database by default, so its backup holds them. Files on the disk provider
 (`Rask__Storage__Provider=Disk`) are archived only by `rask db backup`, not by Litestream or snapshots.
 
-→ Reference: [file storage](file-storage.md) · The picker: [HTTP & files](http-and-files.md#uploading-files)
+→ Reference: [file storage](file-storage.md) · The picker: [HTTP & files](http-and-files.md#a-file-from-the-reader)
 
 ## Publish a domain event through the outbox
 

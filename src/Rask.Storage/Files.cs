@@ -27,6 +27,19 @@ namespace Rask.Storage;
 ///         The type of a file is read from its bytes, not from what the browser says. A user finds the files of their own tenant alone.
 ///         <c>Rask:Storage</c> in <c>appsettings.json</c> has the largest size and the types allowed.
 ///     </para>
+///     <para><b>What a browser is sent</b></para>
+///     <para>
+///         Raster images, sound and video open in the browser; anything else is a download, and HTML, SVG and XML never open on your
+///         origin. The name a file came with is only shown, never part of where it is kept. What your own code made may say what it is:
+///         <c>Files.Save(xml, "return.xml").As("application/xml")</c>.
+///     </para>
+///     <para>
+///         A file too large or of a type not allowed is a <c>FileRejectedException</c> and nothing is kept. Its <c>Reason</c> says
+///         which, for the sentence you show. An allowed <c>image/*</c> does not let SVG in: that one is named, <c>image/svg+xml</c>.
+///     </para>
+///     <para>
+///         Where the bytes go, and what a backup holds, is <see cref="StorageOptions">where files are kept</see>.
+///     </para>
 ///     <para><b>The common mistake</b></para>
 ///     <para>
 ///         Keeping the picked file for later. It can be read only until its handler returns: save it there and keep the id.
@@ -68,7 +81,7 @@ namespace Rask.Storage;
 /// }
 ///     ]]></code>
 /// </example>
-/// <page address="file-storage" title="Files" group="Backend services" order="4" description="Keep an upload in one line, hold a file on an aggregate, and hand it back by an address that ends or after your own check. Kept in the database, on disk or S3." steps="none" search="File uploads and storage in .NET: database, S3, Azure" />
+/// <page address="file-storage" title="Files" group="Backend services" order="6" description="Keep an upload in one line, hold a file on an aggregate, and hand it back by an address that ends or after your own check. Kept in the database, on disk or S3." steps="none" members="Files" search="File uploads and storage in .NET: database, S3, Azure" />
 public static class Files
 {
     /// <summary>
@@ -105,7 +118,7 @@ public static class Files
     /// <summary>The public URL of a file saved with <c>.Public()</c>. Reads nothing, so it is free in a render.</summary>
     public static string Url(Guid id) => Resolve().Url(id);
 
-    /// <summary>A link to any file that stops working after the <c>For</c> step: <c>Share(id).For(15.Minutes)</c>.</summary>
+    /// <summary>A link to any file that stops working after the <c>For</c> step: <c>Share(id).For(15.Minutes)</c>. It cannot be taken back sooner.</summary>
     public static Sharing Share(Guid id, CancellationToken cancellationToken = default) =>
         new(null, id, cancellationToken);
 

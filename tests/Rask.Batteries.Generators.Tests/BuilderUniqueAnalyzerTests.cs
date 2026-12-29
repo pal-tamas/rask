@@ -196,7 +196,7 @@ public sealed class BuilderUniqueAnalyzerTests
         Assert.Empty(diagnostic.AdditionalLocations);
     }
 
-    // docs/domain.md: an index no one property says stays EF's own. Two values of the row are no value object's to say.
+    // https://rask.sh/docs/guides/domain/: an index no one property says stays EF's own. Two values of the row are no value object's to say.
     [Fact]
     public async Task A_unique_index_over_two_values_of_the_row_is_no_RASK325()
     {

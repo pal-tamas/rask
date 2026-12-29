@@ -26,10 +26,10 @@ public sealed partial class ShowcaseLayout(RouteState route, IEnumerable<Showcas
         // dead link. MatchPrefix stays a bare string (it is a URL prefix, not a whole route).
         (Routes.TodosPage(), "Todos", Ui.IconName.CheckCircle, "Apps", null)
         // Many example pages are now folded into their guides as inline live demos: HttpClient+DI /
-        // upload / download → HTTP & files (docs/http-and-files.md); typed browser-API wrappers → Browser
+        // upload / download → HTTP & files (https://rask.sh/docs/guides/http-and-files/); typed browser-API wrappers → Browser
         // APIs (docs/browser-apis.md); Events + Toast messages → Composition (docs/composition.md); the
-        // User & auth → Authentication (docs/authentication.md); User components → Getting started
-        // (docs/getting-started.md); Live ticker → Lifecycle (docs/lifecycle.md); Master-detail →
+        // User & auth → Authentication (https://rask.sh/docs/guides/authentication/); User components → Getting started
+        // (docs/getting-started.md); Live ticker → Lifecycle (https://rask.sh/docs/guides/lifecycle/); Master-detail →
         // Composition (docs/composition.md keyed lists). See DemoRegistry.
     ];
 

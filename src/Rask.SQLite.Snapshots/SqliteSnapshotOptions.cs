@@ -4,6 +4,7 @@ namespace Rask.SQLite.Snapshots;
 /// Configures scheduled SQLite snapshots: which database to back up, how often, how many to keep, and
 /// (for the default directory store) where to write them.
 /// </summary>
+/// <settings section="Rask:Snapshots" page="sqlite" />
 public sealed class SqliteSnapshotOptions
 {
     /// <summary>The SQLite database file to snapshot — the same <c>Data Source</c> path your app opens.</summary>

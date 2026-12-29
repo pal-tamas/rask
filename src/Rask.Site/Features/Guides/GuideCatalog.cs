@@ -137,18 +137,8 @@ public static class GuideCatalog
         },
 
         // ---- Backend services ----
-        new("http-and-files", "HTTP & files", "Fetch JSON with a DI'd HttpClient; upload and download files.", "Backend services")
-        {
-            SearchTitle = "HttpClient, file uploads and downloads in C#",
-            Description = "Fetch JSON with a dependency-injected HttpClient, accept uploads through a typed file picker, and send downloads to the browser, on server and WASM hosts.",
-        },
 
         // ---- Realtime ----
-        new("webpush", "Web Push (server)", "Subscribe with MDN's PushManager, send Web Push from your backend — VAPID keys, delivery results.", "Realtime")
-        {
-            SearchTitle = "Send Web Push notifications from .NET",
-            Description = "Send Web Push notifications from an ASP.NET Core backend to subscribed browsers with your own VAPID keys, aes128gcm encryption and zero external dependencies.",
-        },
         new("webrtc", "IWebRtc", "Typed browser API: IWebRtc.", "Realtime", "apis/webrtc.md")
         {
             SearchTitle = "WebRTC Data Channels in C# and .NET (IWebRtc)",
@@ -176,11 +166,6 @@ public static class GuideCatalog
             SearchTitle = "Virtualized lists, toasts and drag and drop",
             Description = "Render windowed lists with Virtualize, keep list identity with keys, and add toast messages, drag-and-drop and error boundaries to C# web components.",
         },
-        new("lifecycle", "Lifecycle", "Mount, updated, first render, rendered, unmount, cancellation.", "Frontend")
-        {
-            SearchTitle = "Component lifecycle hooks in C#",
-            Description = "The lifecycle hooks a component can override, their order and sync vs async rules, plus disposal, cancellation tied to component lifetime and hosted services.",
-        },
         new("render-modes", "Live pages", "Every page live: WebSocket or HTTP fallback, waiting for async data, status codes, redirects.", "Frontend")
         {
             SearchTitle = "Live server-rendered pages without hydration in C#",
@@ -205,11 +190,6 @@ public static class GuideCatalog
         {
             SearchTitle = "Calling JavaScript from C# with IJSRuntime",
             Description = "Call JavaScript from C# with an injected IJSRuntime, use typed browser APIs and element refs, and wrap a third-party JavaScript library with TypeScript types.",
-        },
-        new("spa", "WebAssembly app on its host", "A Rask WebAssembly app built, published and served by its ASP.NET host.", "Frontend")
-        {
-            SearchTitle = "Serve a C# WebAssembly app from ASP.NET Core",
-            Description = "Host a Rask WebAssembly app on the ASP.NET Core server that answers its API: one publish ships both, MapRaskSpa() serves the bundle cached and pre-compressed.",
         },
         new("tailwind", "Tailwind CSS", "Tailwind v4 compiled by dotnet build — no npm, no config file.", "Frontend")
         {
@@ -251,25 +231,10 @@ public static class GuideCatalog
             SearchTitle = "Scaling a single-server .NET app on SQLite",
             Description = "How far one server goes: measured live sessions per GiB, what survives a restart, the single SQLite writer as the real wall, and running more instances.",
         },
-        new("secrets", "Secrets", "Where passwords and API keys live, and how they reach the server.", "Deploy & operate")
-        {
-            SearchTitle = "Managing secrets in a deployed ASP.NET Core app",
-            Description = "Keep secrets out of source control: put them in .env.production, deploy with rask deploy --env-file, read them via IConfiguration, and know the limits.",
-        },
-        new("configuration", "Configuration", "Every setting, under Rask in appsettings.json.", "Deploy & operate")
-        {
-            SearchTitle = "Configuring a .NET web app from appsettings.json",
-            Description = "Configure every Rask package from appsettings.json: the Rask section each one reads, overriding it with environment variables or code, and startup validation.",
-        },
         new("dashboard", "Dashboard", "An operator dashboard over every battery's table.", "Deploy & operate")
         {
             SearchTitle = "Operator dashboard for jobs, outbox and logs",
             Description = "The operator dashboard a server app ships with, over your own database: outbox, job and mail queues, dead letters, cache, live logs, backups and SQLite status.",
-        },
-        new("logging", "Logging", "A durable log store in a database of its own.", "Deploy & operate")
-        {
-            SearchTitle = "Durable .NET log storage in SQLite",
-            Description = "Store application logs in a SQLite file through a standard ILoggerProvider, with batched background writes, retention by age and row count, and scopes.",
         },
         new("observability", "Observability", "Logging, tracing, diagnostics.", "Deploy & operate")
         {

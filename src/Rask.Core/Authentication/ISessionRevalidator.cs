@@ -3,26 +3,60 @@ using System.Security.Claims;
 namespace Rask.Core.Authentication;
 
 /// <summary>
-/// Asks whether a live session's principal is still signed in, and with which claims.
+///     Who a live page belongs to, asked again at every click. With accounts of Rask there is nothing to do; an app with a sign-in of its
+///     own answers it here.
 /// </summary>
 /// <remarks>
-/// <para>
-/// A live page holds the principal its connection opened with for as long as that connection stays open, which can be
-/// hours: nothing is read from the browser again. So the host asks this instead, where a request would have gone through
-/// the app's authentication: as a connection attaches, before every handler and every navigation, and before a render
-/// the server starts itself when nothing has asked within the last second. A session ended elsewhere (signed out on
-/// another device, a password reset), an expired token or a removed role then stops a page that is still open at its
-/// next event.
-/// </para>
-/// <para>
-/// It is called on the event's own path, so it is as cheap as the app makes it. Handing back the instance it was given
-/// costs the host nothing; a principal with the same claims costs a comparison; one with other claims replaces the
-/// session's and renders the page again. An implementation that throws refuses the event.
-/// </para>
-/// <para>
-/// Rask.Auth provides one. A host with its own sign-in registers its own; without one nothing is asked.
-/// </para>
+///     <para>
+///         A page stays open long after its request. So before a handler, a move to another page and a new connection the host asks whether
+///         the user is still signed in, and with which rights. Accounts of Rask read the session's row; without an answer of yours a
+///         sign-in of your own is believed until the page is loaded again, and the log says so.
+///     </para>
+///     <list type="table">
+///         <listheader><term>Answer</term><description>The page</description></listheader>
+///         <item><term>the same principal</term><description>goes on</description></item>
+///         <item><term>one with other claims</term><description>is drawn again under them, and keeps what was typed</description></item>
+///         <item><term><c>null</c>, or somebody else</term><description>goes to the sign-in page, with the way back</description></item>
+///     </list>
+///     <para>
+///         Another tab may sign in or out meanwhile. The page notices when the reader comes back to it, and belongs to whom the cookie
+///         names now. In WebAssembly it asks the server the same way. A token's own end, its <c>exp</c>, is kept without asking.
+///     </para>
+///     <para><b>Signing in with a token of your own</b></para>
+///     <para>
+///         <c>Auth.SignInWithToken(token, returnUrl)</c> puts it in the cookie that <c>AddRaskCookieSession</c> names, where no script
+///         reads it, and loads the page again. Your scheme reads the cookie for every request under the app's prefix, not for pages alone:
+///         the live connection is one too. A sign-in page outside the app is named in <c>Rask:Server:SignInPath</c>.
+///     </para>
+///     <para><b>The common mistake</b></para>
+///     <para>
+///         Working out in <c>OnMount</c> what somebody may do and keeping it in a field. The rights change while the page is open: read
+///         <c>User.Current</c> or <c>Current.Principal</c> where you need it, or say it with <c>[Authorize]</c>.
+///     </para>
 /// </remarks>
+/// <example>
+///     <code><![CDATA[
+/// using System.Security.Claims;
+/// using Rask.Core.Authentication;
+///
+/// public interface IStaff
+/// {
+///     Task<bool> Works(string? id, CancellationToken cancellationToken);
+/// }
+///
+/// public sealed class StaffRevalidator(IStaff staff) : ISessionRevalidator
+/// {
+///     public async ValueTask<ClaimsPrincipal?> Revalidate(ClaimsPrincipal principal, CancellationToken cancellationToken = default) =>
+///         await staff.Works(principal.FindFirstValue(ClaimTypes.NameIdentifier), cancellationToken) ? principal : null;
+/// }
+///     ]]></code>
+///     <para>In <c>Program.cs</c>:</para>
+///     <code lang="csharp">
+/// builder.Services.AddSingleton&lt;ISessionRevalidator, StaffRevalidator&gt;();
+/// builder.Services.AddRaskCookieSession(o => o.Name = "token");
+///     </code>
+/// </example>
+/// <page address="live-user" title="Who a live page belongs to" group="Auth" order="3" steps="none" search="Sign-in of your own on live pages in ASP.NET Core" />
 public interface ISessionRevalidator
 {
     /// <summary>The principal as it stands now, or <see langword="null" /> when its session has ended.</summary>

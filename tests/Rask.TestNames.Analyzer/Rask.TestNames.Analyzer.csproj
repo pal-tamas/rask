@@ -27,6 +27,7 @@
   <ItemGroup>
     <Compile Include="..\..\src\Rask.Generators\Analyzers\TestNameSentenceAnalyzer.cs" Link="TestNameSentenceAnalyzer.cs"/>
     <Compile Include="..\..\src\Rask.Generators\DiagnosticHelp.cs" Link="DiagnosticHelp.cs"/>
+    <Compile Include="..\..\src\Rask.Build.Shared\DocsSite.cs" Link="DocsSite.cs"/>
   </ItemGroup>
 
 </Project>

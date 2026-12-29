@@ -57,7 +57,7 @@ on it. **The openings are mutually exclusive:** `Bind` and `Value` live on the c
 else, so once one is taken the other is not a member of what you hold. Bound mode owns the value and the
 write-back; controlled mode parses no expression. The steps that *follow* an opening are not gated by
 mode — a `Validate` on a controlled control compiles and simply is never read (see
-[building-components.md](building-components.md#bound-and-controlled)).
+[building-components.md](forms.md)).
 
 `Of<T>()` is emitted for **every** generic form control, including one with required props of its own.
 That is not an exception to the ordinary rule (which withholds `Of` where a required step already pins

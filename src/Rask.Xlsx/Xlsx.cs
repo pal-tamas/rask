@@ -52,7 +52,7 @@ namespace Rask.Xlsx;
 /// Download.File("invoices.xlsx", file, Rask.Xlsx.Xlsx.ContentType);
 ///     ]]></code>
 /// </example>
-/// <page address="xlsx" title="Excel" group="Backend services" order="5" description="Write an Excel workbook from headings and rows, with real numbers, dates, a filter and a total, and read one back with every cell found by its heading." steps="none" search="Read and write Excel files in C#, no dependency" />
+/// <page address="xlsx" title="Excel" group="Backend services" order="8" description="Write an Excel workbook from headings and rows, with real numbers, dates, a filter and a total, and read one back with every cell found by its heading." steps="none" members="Xlsx" search="Read and write Excel files in C#, no dependency" />
 [System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "MA0049:Type name should not match containing namespace", Justification = "The namespace is the package's name and the type its front door (owner, 2026-12-03); a call site imports one and calls the other.")]
 public static partial class Xlsx
 {

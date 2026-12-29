@@ -111,15 +111,15 @@ only to TCP — so leave it (and `AllowStreamLocalForwarding`) at the default `y
   announces its shutdown first, so open pages show "Updating…" and reconnect to the new instance
   immediately instead of reporting a timeout — reloading only if the host that answers cannot rebuild the
   page, and then at their previous scroll position, with the fields the user had edited restored. See
-  [Shutdown and redeploy](configuration.md#shutdown-and-redeploy).
+  [Shutdown and redeploy](surviving-a-deploy.md).
 - **Running jobs finish where they started.** Once traffic is on the new container the old one claims no new
-  [job](jobs.md#shutdown), but the ones it is running run to the end — the deploy waits for it to exit, up to
+  [job](jobs.md#while-the-app-is-replaced), but the ones it is running run to the end — the deploy waits for it to exit, up to
   the app's `"stopTimeout"` in `.rask/deploy.json` (default `30m`; a longer `"waitForWork"` raises it), and prints
   what it is waiting for. See [the shutdown ladder](#the-shutdown-ladder).
 - **Uninterruptible jobs are waited out first.** Before it stops or switches the running version — in domain and port
   mode alike, from a laptop or a CI runner — the deploy asks it `dotnet App.dll rask jobs busy` (a one-off container of
   the running container's own image, on the app's network and volume) and, while a job enqueued
-  [`.Uninterruptible()`](jobs.md#work-a-deploy-must-not-cut-uninterruptible) runs, waits and says which. Past the wait
+  [`.Uninterruptible()`](jobs.md#while-the-app-is-replaced) runs, waits and says which. Past the wait
   (`--wait-for-work <minutes>`, `"waitForWork"` in `.rask/deploy.json`, default `30m`; `0` not to wait) it stops with
   nothing changed and exits 1 — the running version keeps serving; `--force` deploys over the work and names what it
   cuts. A version that cannot read its jobs is never taken for idle; one from before the command is deployed over as
@@ -127,7 +127,7 @@ only to TCP — so leave it (and `AllowStreamLocalForwarding`) at the default `y
   `"waitForWork"` longer than `"stopTimeout"` is the stop's budget too — the running version claims jobs until it is
   stopped, so one claimed after the wait is given as long, never cut at the shorter `"stopTimeout"`.
 - **Uninterruptible calls are waited out at the stop.** A call to a method marked
-  [`[Uninterruptible]`](jobs.md#uninterruptible-work-in-a-call-uninterruptible) — a pump restart a button asks for —
+  [`[Uninterruptible]`](jobs.md#while-the-app-is-replaced) — a pump restart a button asks for —
   holds the old version's stop until it returns: its session, scope and services stay up, within the app's stop
   budget, and the deploy says what it waits for (`app-blue is finishing 1 call: PumpWork.Reset (12s)`). `rask jobs
   busy` does not list them: they live in the running process and last seconds; long work belongs in an
@@ -670,7 +670,7 @@ default: the default is then not passed at all, so your value wins however it re
 > (they were `ConnectionStrings__App` and `ConnectionStrings__Logs`). A current CLI deploying an app on older
 > packages sets names the app does not read, and an older CLI deploying a current app does the same the other
 > way round — either way the database lands inside the container, and the next deploy deletes it. See
-> [migrating from the old keys](configuration.md#raskapps-development-defaults).
+> [migrating from the old keys](configuration.md#without-what-is-outside).
 
 The scaffolded app is set up to match. With `--domain` the deploy sets `Rask__BehindProxy=true`, so the app (`RaskApp`, or a host wired by hand with
 `AddRask()`) honours forwarded headers from Caddy's container (`Request.Scheme` and the client IP are the visitor's, not the proxy's); a port-mode
@@ -705,7 +705,7 @@ services stop **concurrently**, so each pillar's own grace overlaps the others i
 | `docker stop -t` before `SIGKILL` — the deploy waits this long | the longer of `stopTimeout` (30m) and `waitForWork` (30m) | `rask deploy`, from `.rask/deploy.json` |
 | App `HostOptions.ShutdownTimeout` | that budget − 5s | `rask deploy`, as `ASPNETCORE_SHUTDOWNTIMEOUTSECONDS`; 15s when nothing names one (`AddRask`) |
 | In-flight job | until the app's budget ends; **no new job is claimed** | `JobsOptions.ShutdownGracePeriod` (default `Timeout.InfiniteTimeSpan`) |
-| In-flight [`[Uninterruptible]`](jobs.md#uninterruptible-work-in-a-call-uninterruptible) call | until the app's budget ends; the live-session drain starts after it | the method's `[Uninterruptible]` |
+| In-flight [`[Uninterruptible]`](jobs.md#while-the-app-is-replaced) call | until the app's budget ends; the live-session drain starts after it | the method's `[Uninterruptible]` |
 | Live-session drain | 5s | `RaskServerOptions.ShutdownDrainTimeout` |
 | Litestream final WAL flush | 10s | `LitestreamOptions.ShutdownGracePeriod` |
 | In-flight email send | 10s | `MailOptions.ShutdownGracePeriod` |
@@ -749,7 +749,7 @@ saying loudly if it had to kill it — before it replaces the database, and star
 
 > **An app with no long jobs pays nothing** — its old container exits in seconds. An app whose job can run
 > longer than 30 minutes raises `"stopTimeout"` (or `"waitForWork"`, for uninterruptible work); one that would rather cut its jobs short sets
-> `JobsOptions.ShutdownGracePeriod` (see [jobs](jobs.md#shutdown)) or a smaller `"stopTimeout"`.
+> `JobsOptions.ShutdownGracePeriod` (see [jobs](jobs.md#while-the-app-is-replaced)) or a smaller `"stopTimeout"`.
 
 > **`ServicesStopConcurrently` is load-bearing, not a micro-optimisation.** Stopped one at a time — the
 > .NET default — those inner graces *sum*, so whichever hosted service stops last gets none of its grace at
@@ -876,7 +876,7 @@ The Dockerfile references your project by name (the template renames `Company.Ra
 `MyApp.dll` when it scaffolds), so `docker build` works with no edits.
 
 **Build cache.** The build stage keeps NuGet's packages, the Tailwind CLI and
-[Rask.Pdf's browser](pdf.md#the-browser) in BuildKit cache mounts, and the runtime stage copies the app last, so a
+[Rask.Pdf's browser](pdf.md#the-browser-that-prints) in BuildKit cache mounts, and the runtime stage copies the app last, so a
 redeploy after a code edit downloads and installs none of them again. That needs a builder with
 cache mounts — Docker 23+ with the buildx plugin (Docker Desktop and get.docker.com install it; Homebrew's
 `docker` needs `brew install docker-buildx`), or Podman 4+; a docker CLI without buildx, talking to a Docker
@@ -905,7 +905,7 @@ sends, and the 15-second heartbeat stays inside its default 60-second `proxy_rea
 ignores both must not buffer that path, and must not compress `text/event-stream`. Serve over HTTP/2 where you
 can: a tab on the fallback holds one of HTTP/1.1's six connections per origin. To host under a sub-path, pass `app.MapRask<App>(pathBase:
 "/myapp")` and route `/myapp/*` to the container; the page tells the browser runtime the prefix on its own
-`<script>` tag, so no `<base href>` is needed ([details](routing.md#moving-an-existing-app-onto-rask-a-page-at-a-time)).
+`<script>` tag, so no `<base href>` is needed ([details](beside-an-app.md)).
 
 **Caching in front of the app.** Every page is `Cache-Control: no-store, no-cache, must-revalidate,
 private`, because every page is [live](render-modes.md) and its document carries a session id that

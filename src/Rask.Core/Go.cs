@@ -3,17 +3,82 @@ using Rask.Core.Routing;
 namespace Rask.Core;
 
 /// <summary>
-///     Where the user goes next, from an event handler, when it is no page of the app's: a raw path
-///     <c>Go.To("/legacy/report")</c>, or the current page with a changed query, <c>Go.With("page", "2")</c>, which
-///     takes the current history entry's place. A page of the app is gone to by its route, and only so:
-///     <c>Routes.ProductPage(42).Go()</c> (RASK243 turns a <c>Go.To(Routes.…)</c> into that).
+///     Sends the reader on, from a button, a submit or a page that is not for them. A page of the app is gone to by its route,
+///     <c>Routes.OrderPage(id).Go()</c>; <c>Go</c> is for the query and for what is no page of the app.
 /// </summary>
 /// <remarks>
-///     It works while a handler runs — the URL is pushed into the browser's history after the handler returns —
-///     and in a page's <c>OnMount</c> or <c>OnUpdated</c>, where it is a redirect: the reader lands on the
-///     destination, which replaces the page that sent them on. With no session handling anything — a background
-///     task, a component rendered with no host — it throws, saying so.
+///     <para>
+///         A move adds a stop for the Back button, unless it changes the query alone: then a search leaves none at every letter.
+///         <c>.Replacing()</c> and <c>.Pushing()</c> say otherwise. The new page is at its top; Back returns to where the reader was.
+///     </para>
+///     <para><b>A page that is not for this reader</b></para>
+///     <para>
+///         The same call in <c>OnMount</c> or <c>OnUpdated</c> is a redirect: a <c>302</c> on the first request, and Back does not
+///         return to it. Before the first <c>await</c> the reader sees nothing of the page. For signed-in and signed-out readers write
+///         <c>[Authorize]</c> and <c>[Guest]</c> instead. Two pages that send the reader to each other end in an error after ten.
+///     </para>
+///     <para><b>What the reader sees while it loads</b></para>
+///     <para>
+///         The new page is shown at once and its data follows, so say what stands there meanwhile. On the page itself nothing changes
+///         until the handler is done and what it asked for is read, 150 ms at most: a page number and its rows change together.
+///     </para>
+///     <para><b>Where the reader is</b></para>
+///     <para>
+///         <c>RouteState</c>, taken in the constructor, has the <c>Path</c>, the <c>Query</c> and the <c>Title</c> of the page shown. A
+///         part of the app outside the page, a header, draws itself again when it subscribes:
+///     </para>
+///     <code><![CDATA[
+/// public sealed partial class WhereAmI(RouteState route) : Component
+/// {
+///     protected override async Task OnMount() => route.Changed += StateHasChanged;
+///
+///     protected override async Task OnUnmount() => route.Changed -= StateHasChanged;
+///
+///     protected override Component? Render() => Span[route.Path];
+/// }
+///     ]]></code>
+///     <para><b>The common mistake</b></para>
+///     <para>
+///         <c>Go.To</c> with an address from the query string. <c>Go.Out</c> and a <c>returnUrl</c> take a path of this site only; pass
+///         what a visitor may have written through <c>LocalUrl.Sanitize</c> first.
+///     </para>
 /// </remarks>
+/// <example>
+///     <code><![CDATA[
+/// [Route("/orders")]
+/// public sealed partial class OrdersPage : Component
+/// {
+///     [QueryParam] public int Page { get; set; } = 1;
+///
+///     protected override Component? Render() =>
+///     [
+///         P[$"Page {Page}"],
+///         Button.OnClick(() => Go.With("page", $"{Page + 1}"))["Next"],
+///         Button.OnClick(() => Go.Without())["First"],
+///         Button.OnClick(() => Routes.OrderPage(7).Go())["Order 7"]
+///     ];
+/// }
+///
+/// [Route("/orders/{Id}")]
+/// public sealed partial class OrderPage : Component
+/// {
+///     public int Id { get; set; }
+///
+///     protected override Task OnMount()
+///     {
+///         if (Id < 1)
+///         {
+///             Routes.OrdersPage().Go();
+///         }
+///
+///         return Task.CompletedTask;
+///     }
+///
+///     protected override Component? Render() => H1[$"Order {Id}"];
+/// }
+///     ]]></code>
+/// </example>
+/// <page address="navigation" title="Moving the reader" group="Frontend" order="4" steps="none" members="Go" description="Move a reader from C#: go to a page by its route, change the query, redirect as a page opens, and know what Back does after each move." search="Navigate and redirect in C#: routes, query, Back" />
 public static class Go
 {
     /// <summary>Goes to <paramref name="path" />, dropping the current query.</summary>

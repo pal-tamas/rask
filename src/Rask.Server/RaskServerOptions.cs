@@ -24,15 +24,10 @@ namespace Rask.Server;
 ///         so two hosts in one process (or parallel tests) do not share this state.
 ///     </para>
 /// </summary>
+/// <settings section="Rask:Server" page="configuration" />
 public sealed class RaskServerOptions
 {
-    /// <summary>
-    ///     Hard cap (bytes) on a single reassembled inbound WebSocket frame. Client→server messages
-    ///     are small (event dispatch / jsResult / navigate) and file uploads use the HTTP endpoint, so
-    ///     the 8&#160;MB default is generous headroom; it bounds a per-socket memory DoS where a client
-    ///     streams an unbounded fragmented frame. Must be positive — a frame-size cap is mandatory, so
-    ///     unlike the other caps there is no <c>0 = off</c>.
-    /// </summary>
+    /// <summary>The largest message a browser may send over the live connection. Files take another way. Must be positive.</summary>
     public int MaxInboundFrameBytes { get; set; } = 8 * 1024 * 1024;
 
     /// <summary>
@@ -58,13 +53,7 @@ public sealed class RaskServerOptions
     /// </summary>
     public TimeSpan SessionGracePeriod { get; set; } = TimeSpan.FromSeconds(30);
 
-    /// <summary>
-    ///     How long a session minted by the GET shell is retained before its first WebSocket
-    ///     <c>hello</c> arrives. The runtime connects within a second of page load, so a much shorter
-    ///     window than <see cref="SessionGracePeriod" /> suffices — and it stops a flood of GETs that
-    ///     never open a socket (scanners, prefetchers) from pinning a scope + tree. Default
-    ///     10&#160;seconds.
-    /// </summary>
+    /// <summary>How long a page is kept for a browser that asked for it and has not connected yet.</summary>
     public TimeSpan UnconnectedSessionGracePeriod { get; set; } = TimeSpan.FromSeconds(10);
 
     /// <summary>
@@ -98,33 +87,20 @@ public sealed class RaskServerOptions
     public TimeSpan HandlerQuiescenceTimeout { get; set; } = TimeSpan.FromMilliseconds(150);
 
     /// <summary>
-    ///     If a connected WebSocket sends no inbound frame for this long, the server closes it. The
-    ///     session itself survives under <see cref="SessionGracePeriod" /> for reconnect, so this only
-    ///     reclaims the idle socket (and its receive loop), not the component tree. Bounds a silently
-    ///     connected client that would otherwise hold a socket open indefinitely.
-    ///     <see cref="TimeSpan.Zero" /> (default) disables the timeout, preserving prior behaviour.
+    ///     Closes a connection that has sent nothing for this long; the page is kept for <see cref="SessionGracePeriod" />.
+    ///     <see cref="TimeSpan.Zero" /> never does.
     /// </summary>
     public TimeSpan IdleSocketTimeout { get; set; } = TimeSpan.Zero;
 
     /// <summary>
-    ///     How long a single event-handler dispatch may run before its cancellation token
-    ///     (<c>Component.CancellationToken</c>) is cancelled. A handler that threads that token
-    ///     into its async work (an <c>HttpClient</c> call, a <c>Task.Delay</c>) then unwinds cleanly
-    ///     instead of pinning the session's render pipeline; the timeout is logged and metered. It is
-    ///     cooperative — a handler that ignores the token cannot be force-aborted (the backpressure and
-    ///     idle-socket caps remain the backstop for that). <see cref="TimeSpan.Zero" /> (default)
-    ///     disables the timeout.
+    ///     Cancels the <c>CancellationToken</c> of a handler that has run this long. One that does not look at it runs on.
+    ///     <see cref="TimeSpan.Zero" /> is no limit.
     /// </summary>
     public TimeSpan HandlerTimeout { get; set; } = TimeSpan.Zero;
 
     /// <summary>
-    ///     Maximum aggregate bytes of inbound handler payloads queued (awaiting their turn in
-    ///     WS-arrival order) before the server closes the socket with a backpressure policy violation.
-    ///     Complements <see cref="MaxPendingHandlers" /> (which bounds the queue's <em>count</em>): a
-    ///     client could fill the count-bounded queue with large frames and pin many megabytes of cloned
-    ///     payloads, so this bounds the queue's <em>memory</em>. Measured by inbound wire bytes — a close
-    ///     proxy for the cloned <c>JsonElement</c> footprint, sized to bound the same order of magnitude
-    ///     rather than the exact managed size. <c>0</c> (default) disables the cap.
+    ///     How many bytes of events one connection may have waiting before it is closed, beside their number in
+    ///     <see cref="MaxPendingHandlers" />. <c>0</c> is no limit.
     /// </summary>
     public long MaxPendingHandlerBytes { get; set; }
 
@@ -153,103 +129,29 @@ public sealed class RaskServerOptions
     public TimeSpan SendTimeout { get; set; } = TimeSpan.FromSeconds(30);
 
     /// <summary>
-    ///     Whether a client may rebuild its page on a host that has never heard of its session — after a
-    ///     restart, a redeploy, or (later) a reconnect routed to another node. <c>true</c> by default.
-    ///     <para>
-    ///         A live session cannot be moved or saved: it is a component tree, a DI scope and a set of
-    ///         cancellation tokens. So this does not resume anything. The server hands the client an
-    ///         encrypted record of the page's URL and whatever the app declared through
-    ///         <see cref="Rask.Core.Live.IPersistentState" />, and a host that receives it back
-    ///         <em>rebuilds</em> the page around it. Undeclared state is gone either way — but the user
-    ///         gets their page back instead of the "session timed out, reload" they get today.
-    ///     </para>
-    ///     <para>
-    ///         Worth having even for an app that declares nothing: the URL alone turns a deploy's
-    ///         full-page reload into a re-render. Turn it off to keep the reload — the record rides the
-    ///         socket, so an app whose pages are expensive to build may prefer the reload's clean slate.
-    ///     </para>
+    ///     Whether an open page is built again on a server that does not know it, after a restart or a deploy, instead of being loaded anew.
+    ///     It turns the letting go of hidden tabs on and off as well.
     /// </summary>
     public bool SessionResume { get; set; } = true;
 
-    /// <summary>
-    ///     How long a resume record stays redeemable. Default 1 hour.
-    ///     <para>
-    ///         This is not the reconnect grace period (<see cref="SessionGracePeriod" />, 30 s), which
-    ///         covers a blip against the <em>intact</em> session. This covers the session being gone:
-    ///         a laptop that slept through a deploy, a tunnel that dropped for twenty minutes. The record
-    ///         is encrypted and signed, bound to the principal it was issued for, and lives in the tab's
-    ///         <c>sessionStorage</c>, so it dies with the tab regardless.
-    ///     </para>
-    ///     <para>
-    ///         Enforced by ASP.NET's time-limited data protector rather than a field we check ourselves,
-    ///         so an expired record fails to unprotect at all.
-    ///     </para>
-    /// </summary>
+    /// <summary>How long after its server is gone a page can still be built again.</summary>
     public TimeSpan ResumeTokenLifetime { get; set; } = TimeSpan.FromHours(1);
 
     /// <summary>
-    ///     Budget for the graceful shutdown drain: announcing the shutdown to every connected browser,
-    ///     letting in-flight event handlers finish, closing each WebSocket with a real handshake (status
-    ///     1001, "going away") and disposing the sessions. Sockets still open when it elapses are aborted.
-    ///     <para>
-    ///         Must fit inside <c>HostOptions.ShutdownTimeout</c>, which in turn must fit inside whatever
-    ///         your container runtime allows between <c>SIGTERM</c> and <c>SIGKILL</c> (<c>rask deploy</c>
-    ///         uses 20&#160;seconds). Note that <c>HostOptions.ServicesStopConcurrently</c> is <c>false</c>
-    ///         by default, so other hosted services' shutdown work is spent from the same budget before
-    ///         this drain is even entered.
-    ///     </para>
-    ///     <para>
-    ///         <see cref="TimeSpan.Zero" /> disables the drain and restores the previous behaviour —
-    ///         every socket aborted the moment shutdown begins, which the browser sees as an abnormal
-    ///         (1006) closure. Default 5&#160;seconds; a drain normally completes in one round trip.
-    ///     </para>
+    ///     How long a stopping server gives its open pages to finish what runs and to say goodbye. It must fit into
+    ///     <c>HostOptions.ShutdownTimeout</c>. <see cref="TimeSpan.Zero" /> cuts them off at once.
     /// </summary>
     public TimeSpan ShutdownDrainTimeout { get; set; } = TimeSpan.FromSeconds(5);
 
     /// <summary>
-    ///     Whether page responses are compressed (brotli, then gzip). <c>true</c> by default.
-    ///     <para>
-    ///         A rendered page is highly compressible — repeated tag names, class lists and attribute
-    ///         patterns — so this is the single largest payload win the host has: rask.sh's landing page
-    ///         measures 78,525 bytes raw against 15,540 gzipped, an 80% reduction. Scoped CSS/TypeScript
-    ///         bundles were already compressed by their own content-addressed path
-    ///         (<c>ScopedAssetCompression</c>); this covers the <c>text/html</c> document itself.
-    ///     </para>
-    ///     <para>
-    ///         Only the page is compressed. The page handler encodes its own document, so the app's other
-    ///         endpoints and its own <c>ResponseCompressionOptions</c> are untouched — Rask adds no
-    ///         middleware and registers no <c>AddResponseCompression</c>. An app that already compresses
-    ///         is not encoded twice: its middleware sees <c>Content-Encoding</c> set and passes the body
-    ///         through. <c>Accept-Encoding</c> quality values are honoured, so <c>br;q=0</c> is a refusal.
-    ///     </para>
-    ///     <para>
-    ///         Turn it off if a page renders a long-lived secret. Compressing a response that carries a
-    ///         secret alongside attacker-influenced input is the BREACH side channel, and it is why
-    ///         ASP.NET ships <c>EnableForHttps</c> off by default. The framework's own per-page secret is
-    ///         not exposed to it: <c>data-rask-root</c> is minted fresh for every <c>GET</c>, and a secret
-    ///         that changes per response gives the attack nothing to converge on — no antiforgery token is
-    ///         rendered into the markup either. Application data is the app's call, which is what this
-    ///         switch is for.
-    ///     </para>
+    ///     Whether pages are sent compressed. Turn it off when a page shows a lasting secret beside something a visitor can choose, such as a
+    ///     search: the size of the answer could then give it away.
     /// </summary>
     public bool CompressPageHtml { get; set; } = true;
 
     /// <summary>
-    ///     Where the sign-in page is, for an app whose sign-in page is served <em>outside</em> it — a
-    ///     JWT-bearer host with an old front end that owns <c>/login</c>, mounted beside it with
-    ///     <c>MapRask&lt;App&gt;(pathBase: "/uj")</c>. <c>null</c> by default.
-    ///     <para>
-    ///         A page whose user is gone (the revalidator answered <c>null</c>, signed out elsewhere) is sent to the
-    ///         sign-in page. The app's own page at <c>/login</c> is shown in place; with none, Rask goes to this
-    ///         address as a page load, with the page's full address (<c>/uj/…</c>) as <c>returnUrl</c>, so the
-    ///         sign-in there can send the reader back. A reloading tab is redirected there too. Left unset, an app
-    ///         with no page of its own sends nobody anywhere: Rask cannot know who serves an address outside its
-    ///         routes.
-    ///     </para>
-    ///     <para>
-    ///         A cookie scheme's <c>LoginPath</c> (the default challenge scheme) wins over this when it names one.
-    ///         A site-relative path starting with a single <c>/</c>.
-    ///     </para>
+    ///     The sign-in page of an app that has it outside Rask, such as an older one on the same site. A page whose user is gone goes there
+    ///     with its address as <c>returnUrl</c>. A page of the app at <c>/login</c> wins over it.
     /// </summary>
     public string? SignInPath { get; set; }
 

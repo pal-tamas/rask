@@ -89,7 +89,7 @@ namespace Rask;
 /// }
 ///     ]]></code>
 /// </example>
-/// <page address="http-endpoints" title="Program.cs and HTTP endpoints" group="Backend services" order="6" steps="none" search="Minimal APIs over EF Core aggregates in .NET" />
+/// <page address="http-endpoints" title="Program.cs and HTTP endpoints" group="Backend services" order="10" steps="none" search="Minimal APIs over EF Core aggregates in .NET" />
 public sealed partial class RaskApp
 {
     private readonly WebApplicationBuilder _builder;
@@ -179,7 +179,7 @@ public sealed partial class RaskApp
     /// <para>
     /// What the catch-all does swallow is a request matching <b>nothing</b>: an API path with a typo, or one
     /// whose route was deleted, renders the app. Rask claims no address of the app's — see
-    /// <c>docs/http-endpoints.md</c>.
+    /// <c>https://rask.sh/docs/guides/http-endpoints/</c>.
     /// </para>
     /// </remarks>
     public RaskApp MapEndpoints(Action<IEndpointRouteBuilder> map)

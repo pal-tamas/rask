@@ -41,8 +41,9 @@ public sealed class ExamplesInCommentsTests
     }
 
     private static IEnumerable<string> Examples(string source) =>
-        CSharpSyntaxTree.ParseText(source, new CSharpParseOptions(LanguageVersion.Latest)).GetRoot().DescendantNodes().OfType<TypeDeclarationSyntax>()
-            .Select(static type => type.GetLeadingTrivia().ToFullString().Split('\n')
+        CSharpSyntaxTree.ParseText(source, new CSharpParseOptions(LanguageVersion.Latest)).GetRoot().DescendantNodes().OfType<MemberDeclarationSyntax>()
+            .Select(static member => member.GetLeadingTrivia().ToFullString()).Where(static comment => comment.Contains("<page ", StringComparison.Ordinal))
+            .Select(static comment => comment.Split('\n')
                 .Select(static line => line.Trim())
                 .Where(static line => line.StartsWith("///", StringComparison.Ordinal))
                 .Select(static line => line[3..]))

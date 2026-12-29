@@ -246,11 +246,11 @@ render — and shows a fallback instead of tearing down the whole app. The neare
 everything outside it (the navbar, the rest of the page) keeps running, and `Recover` restores the
 healthy subtree. Boundaries nest, so a local failure stays local. With no boundary of yours around the part, a
 handler that throws leaves the page as it is and an error toast says so; only a render that throws reaches
-the root error page ([lifecycle](lifecycle.md#what-a-visitor-sees-when-something-throws)).
+the root error page ([lifecycle](errors.md)).
 
 The `Fallback` is handed the exception so it can choose its words, **not** so it can print them: an
 exception's message or type name on a page can carry a path, a query or a user's data, and the boundary has
-already logged it ([what a visitor sees](lifecycle.md#what-a-visitor-sees-when-something-throws)). Each
+already logged it ([what a visitor sees](errors.md)). Each
 fallback below says one fixed sentence and offers the way back.
 
 <!-- demo:boom-handler -->
@@ -298,7 +298,7 @@ The same refusal thrown from a `Render` or a lifecycle hook shows its sentence o
 first request answers with its status — 409 for a `Conflict`), and on a request that is not a page — an endpoint,
 a controller — it is a problem document with that status whose `detail` is the sentence. Every other exception there answers a problem document too, by
 default, carrying a reference and nothing of the exception ([a request that is not a
-page](lifecycle.md#a-request-that-is-not-a-page)).
+page](http-endpoints.md)).
 
 ### A handler that fails
 
@@ -322,7 +322,7 @@ async Task Delete(Guid id)
 
 Nothing of the exception is in the toast or in the frame that carries it outside Development; it is logged
 once at Error on `Rask.Errors` with the reference the toast shows
-([what a visitor sees](lifecycle.md#what-a-visitor-sees-when-something-throws)). In Development the toast
+([what a visitor sees](errors.md)). In Development the toast
 adds the exception's type and message, and the overlay shows the rest. The sentence is
 `RaskString.HandlerFailed` ([localization](localization.md)).
 

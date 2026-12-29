@@ -23,7 +23,7 @@ What that costs is bounded, not unlimited:
 | Bound | Default | What it does |
 |---|---|---|
 | [`UnconnectedSessionGracePeriod`](configuration.md) | 10 s | A session whose browser never connects — a crawler, a bounced visit — is released after this. A real tab that connects later, starved on a busy machine, is rebuilt from the record its page carries rather than reloaded. |
-| [`MaxSessions`](configuration.md#sizing-maxsessions-for-a-memory-budget) | set it for your memory budget | A `GET` that would exceed it is answered `503` instead of taking a session the box cannot hold. |
+| [`MaxSessions`](scaling.md) | set it for your memory budget | A `GET` that would exceed it is answered `503` instead of taking a session the box cannot hold. |
 
 So `MaxSessions` bounds live sessions *and* recent page loads together. Size it against both — see
 [Scaling](scaling.md).
@@ -181,7 +181,7 @@ connection. It does mean a slow page holds a request open for up to that long, s
 
 **A page reached later, in place, is not waited for** — a link, Back, `Go()` sends the new page at once, and
 its data follow in the next frame: see
-[a page reached in place is sent at once](routing.md#a-page-reached-in-place-is-sent-at-once).
+[a page reached in place is sent at once](navigation.md#what-the-reader-sees-while-it-loads).
 
 **Work you deliberately detach is not waited on.** A polling loop started with `_ = Loop()` returns
 immediately from the hook, so the response goes out and the loop keeps pushing over the connection.
@@ -241,7 +241,7 @@ checks that a missing page is missing.
 
 `/products/9999` matches a real route, and the page's `await Product.Find(Id)` throws `NotFound` for an id no
 row has: Rask then draws the not-found page in its place and answers **404** by itself
-([a page that finds nothing](routing.md#not-found-and-auth-gating)). A page that draws its own "no such product" state
+([a page that finds nothing](routing.md#nothing-there)). A page that draws its own "no such product" state
 instead reads `FindOrDefault` and sets the status itself:
 
 ```csharp
@@ -297,7 +297,7 @@ Only same-site paths are accepted; anything else throws.
 ## See also
 
 - [Lifecycle](lifecycle.md) — when `OnMount` runs and what the initial render waits for.
-- [Routing](routing.md) — `[NotFound]`, `Go`, and [redirecting from a lifecycle hook](routing.md#redirecting-from-a-lifecycle-hook).
+- [Routing](routing.md) — `[NotFound]`, `Go`, and [redirecting from a lifecycle hook](navigation.md#a-page-that-is-not-for-this-reader).
 - [Scaling](scaling.md) and [Deployment](deployment.md) — session accounting and sticky routing in production.
 - [Serving a WebAssembly app](deployment.md#serving-a-webassembly-app) — a browser app, served by a server that renders none of its pages.
 - [Diagnostics](diagnostics.md#rask331) — the readiness rules, RASK331–RASK336.

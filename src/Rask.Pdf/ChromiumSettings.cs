@@ -1,21 +1,20 @@
 namespace Rask.Pdf;
 
 /// <summary>How the app's Chromium is found and how hard it may be worked; bound from <c>Rask:Pdf</c>.</summary>
+/// <settings section="Rask:Pdf" page="pdf" />
 internal sealed class ChromiumSettings
 {
-    /// <summary>The Chromium or Google Chrome binary. Unset, the usual install locations and <c>PATH</c> are searched.</summary>
+    /// <summary>
+    ///     A Chromium or Google Chrome of your own. Unset, the one the build fetched, then the usual places and <c>PATH</c>.
+    /// </summary>
     public string? ChromiumPath { get; set; }
 
     /// <summary>
-    /// Starts Chromium with <c>--no-sandbox</c>. Only for a container that runs as root or without the user
-    /// namespaces Chromium's sandbox needs; the documents printed are the app's own, never a URL from a user.
+    ///     Starts Chromium with <c>--no-sandbox</c>: for a container whose host refuses the sandbox. The scaffolded Dockerfile sets it.
     /// </summary>
     public bool NoSandbox { get; set; }
 
-    /// <summary>
-    /// How many documents print at once; the rest wait their turn. Memory is the bound, not cores: laying out a
-    /// 5,000-row table (209 A4 pages) peaked its renderer at about 1.3 GB.
-    /// </summary>
+    /// <summary>How many documents print at once; the rest wait. A long table may take over a gigabyte of memory while it prints.</summary>
     public int MaxConcurrentPrints { get; set; } = 2;
 
     /// <summary>The longest document that prints; a longer one fails rather than come out cut short.</summary>

@@ -600,7 +600,7 @@ public sealed partial class ComponentFactoryGenerator
         }
         else if (!hasInitializer && ComponentFilledProperty.IsOptionalQueryParam(prop))
         {
-            // `[QueryParam] public SortDirection Dir { get; set; }`: absent is its type's default (docs/routing.md), so a
+            // `[QueryParam] public SortDirection Dir { get; set; }`: absent is its type's default (https://rask.sh/docs/guides/routing/), so a
             // page reached by its address — or rendered from markup — never owes it as a required step.
             (hasInitializer, initializerDefault) = (true, "default");
         }

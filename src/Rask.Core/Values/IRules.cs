@@ -21,6 +21,20 @@ namespace Rask.Values;
 ///         API mapped in <c>app.MapEndpoints</c>, before your code runs. By <c>Jobs.Enqueue</c>, for the job it is handed. A rule may
 ///         read the database.
 ///     </para>
+///     <para><b>A rejected request</b></para>
+///     <para>An endpoint answers a body that breaks a rule, or holds a value that is none, with a 422 problem document, before your code runs:</para>
+///     <code lang="json">
+/// {
+///   "type": "https://rask.sh/docs/guides/validation/#a-rejected-request",
+///   "title": "Validation failed",
+///   "status": 422,
+///   "errors": { "Delivery": ["Delivery is after pickup."] }
+/// }
+///     </code>
+///     <para>
+///         A client asks <c>type</c> whether it was refused by a rule; it stays the same. What is about the request as a whole stands
+///         under the empty name.
+///     </para>
 ///     <para><b>The common mistake</b></para>
 ///     <para>
 ///         A <c>[Required]</c> or a <c>[MaxLength]</c> on a property. Rask reads no validation attributes: the type says it.

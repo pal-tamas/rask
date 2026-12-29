@@ -4,20 +4,87 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Rask.Jobs;
 
 /// <summary>
-///     The app's job queue, with nothing injected — from a handler, a render, a request, another job:
+///     A job somebody waits for: they see how far it is, get its answer or stop it. And jobs of one customer, device or mailbox take turns
+///     in a lane of their own.
 /// </summary>
 /// <remarks>
-///     <code>
-///     await Jobs.Enqueue(new SendWelcome(user.Id));
-///     await Jobs.Enqueue(new ChaseInvoice(id)).In(24.Hours);
-///     await Jobs.Enqueue(new CloseBooks()).At(monthEnd);
-///     </code>
 ///     <para>
-///         Each call reaches the <see cref="IJobs" /> of the work it runs in and is cancelled with that work.
-///         Outside any — a hosted service, a timer started at boot — it throws; inject <see cref="IJobs" />
-///         there instead.
+///         Pressed on the page, the job runs behind the device's other work and the handler gets the answer. <c>.Shown("…")</c> tells
+///         whoever started it how it goes: every step is a <c>WorkReported</c> event, which a page may hear and draw.
+///     </para>
+///     <list type="table">
+///         <listheader><term>In the handler</term><description>The person sees</description></listheader>
+///         <item><term><c>Jobs.Report(done, of)</c></term><description>how much is done; call it as often as you like, only the latest is kept</description></item>
+///         <item><term><c>Jobs.Warn("No new rows")</c></term><description>it is done, with something to look at</description></item>
+///         <item><term><c>Jobs.Fail("The file has no header")</c></term><description>it failed for good, and why; it is not tried again</description></item>
+///         <item><term><c>Jobs.Note("1,200 rows kept")</c></term><description>a line under what is done</description></item>
+///         <item><term>an exception</term><description>that it failed, never why: the reason is on the dashboard</description></item>
+///     </list>
+///     <para><b>A lane</b></para>
+///     <para>
+///         Jobs of one lane run one at a time in the order they are due, on every instance of the app together; other lanes run beside them.
+///         A lane is a name, nothing to set up. <c>.InTenantLane("loads")</c> is one for each tenant.
+///         <c>.UnlessWaiting()</c> writes no second copy of work that nobody has begun, and answers <c>false</c>.
+///     </para>
+///     <para><b>Stopping, and limits</b></para>
+///     <para>
+///         <c>Jobs.Stop(id)</c>, or a limit set in <c>app.Configure</c>, cancels the job's <c>Current.Cancellation</c>: pass it on to
+///         everything you await. A stopped job gives its lane back and is not tried again. <c>Jobs.Stop</c> asks nobody's rights; put it
+///         behind the page's own. No job has a limit unless you give it one, by type here or as <c>Rask:Jobs:Limit:AskPrinter:After</c>.
+///     </para>
+///     <para><b>The common mistake</b></para>
+///     <para>
+///         Waiting for a job of the lane you run in, or inside <c>Db.Transaction</c>: it could never begin, so <c>Jobs.Run</c> throws.
+///         Enqueue it there. And when the person leaves, the wait ends but the job goes on.
 ///     </para>
 /// </remarks>
+/// <example>
+///     <code><![CDATA[
+/// public sealed record AskPrinter(string Printer) : IJob<int>;
+///
+/// public sealed class AskPrinterHandler : IJobHandler<AskPrinter, int>
+/// {
+///     public async Task<int> Handle(AskPrinter job)
+///     {
+///         for (var tray = 1; tray <= 4; tray++)
+///         {
+///             Jobs.Report(tray, 4);
+///             await Task.Delay(1.Second, Current.Cancellation);
+///         }
+///
+///         return 4;
+///     }
+/// }
+///
+/// public sealed partial class PrinterPage : Component
+/// {
+///     private int? _trays;
+///
+///     protected override Component? Render() =>
+///         [Button.OnClick(Ask)["Ask the printer"], _trays is { } count ? P[$"{count} trays"] : null];
+///
+///     private async Task Ask() =>
+///         _trays = await Jobs.Run(new AskPrinter("office")).InLane("office").Shown("Asking the printer").Within(2.Minutes);
+/// }
+///
+/// public static class PrinterLimits
+/// {
+///     public static void Set(RaskApp app) =>
+///         app.Configure(c => c.Jobs.Limit<AskPrinter>().After(30.Minutes).IdleFor(5.Minutes));
+/// }
+///     ]]></code>
+///     <para>What runs and what waits in a lane:</para>
+///     <code><![CDATA[
+/// var lane = await Jobs.Lane("mailbox-1");
+/// if (lane.Running is { } running)
+/// {
+///     await Jobs.Stop(running.Id);
+/// }
+///
+/// Console.WriteLine($"{lane.Waiting.Count} waiting");
+///     ]]></code>
+/// </example>
+/// <page address="job-progress" title="Jobs somebody waits for" group="Backend services" order="2" steps="none" members="Jobs Enqueuing" search="Job progress, results and cancellation in .NET" />
 [System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "MA0049:Type name should not match containing namespace", Justification = "The namespace is the package's name and the type its front door (owner, 2026-12-03); a call site imports one and calls the other.")]
 public static class Jobs
 {

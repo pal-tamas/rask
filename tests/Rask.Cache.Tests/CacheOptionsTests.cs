@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 
@@ -19,6 +20,24 @@ public sealed class CacheOptionsTests
 
         var ex = Assert.Throws<OptionsValidationException>(() => provider.GetRequiredService<CacheOptions>());
         Assert.Contains($"Rask:Cache:{setting}", ex.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Every_setting_is_read_from_appsettings()
+    {
+        var services = new ServiceCollection();
+        services.AddSingleton<IConfiguration>(new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["Rask:Cache:DefaultLifetime"] = "01:30:00",
+            ["Rask:Cache:DefaultSlidingExpiration"] = "00:20:00",
+        }).Build());
+        services.AddRaskCache<CacheDbContext>();
+        using var provider = services.BuildServiceProvider();
+
+        var options = provider.GetRequiredService<CacheOptions>();
+
+        Assert.Equal(TimeSpan.FromMinutes(90), options.DefaultLifetime);
+        Assert.Equal(TimeSpan.FromMinutes(20), options.DefaultSlidingExpiration);
     }
 
     [Fact]

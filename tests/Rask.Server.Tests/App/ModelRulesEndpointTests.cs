@@ -218,7 +218,7 @@ public sealed class ModelRulesEndpointTests
             var response = await PostAsync(app, Minimal, body);
 
             Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-            Assert.DoesNotContain("validation.md#rejected", await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken), StringComparison.Ordinal);
+            Assert.DoesNotContain("#a-rejected-request", await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken), StringComparison.Ordinal);
         }
         finally
         {
@@ -395,7 +395,7 @@ public sealed class ModelRulesEndpointTests
 
         using var document = JsonDocument.Parse(body);
         var problem = document.RootElement.Clone();
-        Assert.Equal("https://github.com/pal-tamas/rask/blob/main/docs/validation.md#rejected", problem.GetProperty("type").GetString());
+        Assert.Equal("https://rask.sh/docs/guides/validation/#a-rejected-request", problem.GetProperty("type").GetString());
         Assert.Equal(422, problem.GetProperty("status").GetInt32());
         return problem.GetProperty("errors");
     }

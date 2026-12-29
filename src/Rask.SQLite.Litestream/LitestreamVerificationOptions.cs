@@ -9,6 +9,7 @@ namespace Rask.SQLite.Litestream;
 /// <see cref="Interval"/> conservative, and treat it as a scheduled audit rather than a health poll.
 /// </para>
 /// </summary>
+/// <settings section="Rask:Litestream:Verification" page="sqlite" />
 public sealed class LitestreamVerificationOptions
 {
     /// <summary>

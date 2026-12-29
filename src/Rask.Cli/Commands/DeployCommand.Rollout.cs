@@ -221,7 +221,7 @@ internal sealed partial class DeployCommand
             Console.WriteErrorLine(
                 "  ! No Litestream replica configured — this app's database exists only on this box's disk.",
                 ConsoleStyle.Warning);
-            await Console.Error.WriteLineAsync("    Turn on continuous backup:  rask deploy --env \"Rask:Litestream:ReplicaUrl=s3://your-bucket/app\"  (see docs/sqlite.md)", cancellationToken).ConfigureAwait(false);
+            await Console.Error.WriteLineAsync($"    Turn on continuous backup:  rask deploy --env \"Rask:Litestream:ReplicaUrl=s3://your-bucket/app\"  (see {DocsSite.Guides}sqlite/#continuous-backup-with-litestream)", cancellationToken).ConfigureAwait(false);
         }
 
         // With --domain the deploy names the public origin itself. On a bare port it cannot know the address people

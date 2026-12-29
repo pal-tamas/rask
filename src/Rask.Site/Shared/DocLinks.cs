@@ -34,7 +34,7 @@ public static class DocLinks
 
     /// <summary>What a relative doc link resolves to.</summary>
     /// <param name="GuideSlug">The guide it lands on, or <c>null</c> when it lands on another repository file.</param>
-    /// <param name="RepositoryPath">The target's path from the repository root, e.g. <c>docs/outbox.md</c>.</param>
+    /// <param name="RepositoryPath">The target's path from the repository root, e.g. <c>https://rask.sh/docs/guides/outbox/</c>.</param>
     public readonly record struct Target(string? GuideSlug, string RepositoryPath)
     {
         private const string SiteRoot = "src/Rask.Site/wwwroot/";

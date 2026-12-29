@@ -12,6 +12,7 @@ namespace Rask.Core.Globalization;
 ///     the render path never resolves a culture service, <c>&lt;html lang&gt;</c> stays exactly
 ///     <c>"en"</c>, and no <c>dir</c> attribute is emitted — so existing apps render byte-identical HTML.
 /// </remarks>
+/// <settings section="Rask:Cultures" page="localization" />
 public sealed class RaskCultureOptions : IAppLanguageSource
 {
     /// <summary>

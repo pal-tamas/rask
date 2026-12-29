@@ -145,7 +145,7 @@ WASM templates differ mainly in `Program.cs`):
 
 - **No database context to write.** `RaskAppDbContext` maps every aggregate you declare plus the tables of
   the batteries that are on — turning one on later is a migration (`rask db add`), turning one off never drops
-  its tables ([Configuration](configuration.md#battery-tables)). Nothing in the app injects it: a page reads an
+  its tables ([Configuration](configuration.md#without-what-is-outside)). Nothing in the app injects it: a page reads an
   aggregate through its read face and changes it through the aggregate's own operation ([domain modelling](domain.md)).
 
 - **`Features/Shared/App.cs`** — the **root component** `App`: it renders straight into
@@ -390,7 +390,7 @@ the override, because without one the runtime and the session id have nowhere to
 runs, so it can't observe state that render produces; keep anything reactive in the body or in `HeadAssets`.
 
 A page says what it is called, and the root's `Title` line above reads it — the same `route.Title` a layout
-puts in its breadcrumb ([a page's title](routing.md#a-pages-title--pagetitle-and-routetitle)):
+puts in its breadcrumb ([a page's title](routing.md#what-the-page-is-called)):
 
 ```csharp
 protected override string? PageTitle => "Welcome";

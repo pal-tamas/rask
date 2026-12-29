@@ -13,7 +13,7 @@
 
   <!-- DatabaseStorageTests creates the adopted tables from the DDL the storage guide publishes. -->
   <ItemGroup Condition="false">
-    <RaskTestReads Include="..\..\docs\file-storage.md" />
+    <RaskTestReads Include="..\..\src\Rask.Storage\StorageOptions.cs" />
   </ItemGroup>
 
   <ItemGroup>

@@ -6,7 +6,7 @@ in `docs/` moves type by type: until a subject is done, the rest of `docs/{addre
 
 ## A page
 
-The comment of the type a reader starts from. In this order: the summary, the examples, the rules, the common mistake.
+The comment of the type a reader starts from, or of a method that is a subject of its own (`Component.OnMount`). In this order: the summary, the examples, the rules, the common mistake.
 
 ```csharp
 /// <summary>What it is, in two or three sentences. The first is its card, as many as fit 160 characters its search result.</summary>
@@ -33,6 +33,8 @@ The comment of the type a reader starts from. In this order: the summary, the ex
 | `<see href="https://rask.sh/docs/guides/forms/#rules">` | a link to a page of another package: the whole address, which an IDE opens |
 | `<img src="img/x.webp" alt="…">` | a picture of `src/Rask.Site/wwwroot` |
 | the summaries of settable properties | the table of steps, unless `<page steps="none">` |
+| `<page members="Jobs Enqueuing Db.Lock">` | a table for each of these types, or one member of a type: its public members with their summaries. A rule about one member stands there, not in the prose |
+| `<settings section="Rask:Cache" page="cache" />` on an options class | the page's table of settings: name, default, summary. The build asks for it on every section Rask reads |
 
 A link to no page or section, an unknown element and a missing picture fail the site's build. An address that goes away needs a
 line in `GuideCatalog.Moved` or `Elsewhere` (`GuidesTests` reads every address there ever was from git).

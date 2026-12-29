@@ -1081,7 +1081,7 @@ their elements and take every element step.
 
 **What an address no page answers and a page the reader may not open say** (owner-approved, not Flux): one sentence
 in a Flux callout, inside the app's frame. They are the built-in 404 and 403 of an app on the kit — the not-found page
-lands in the root layout by itself ([routing](routing.md#not-found-and-auth-gating)), and a page whose `[Authorize]`
+lands in the root layout by itself ([routing](routing.md#nothing-there)), and a page whose `[Authorize]`
 refuses a signed-in reader shows `Ui.Forbidden` in its outlet ([authentication](authorization.md)).
 An app draws them itself where it decides on its own:
 
@@ -1416,7 +1416,7 @@ the pause already, and Flux's search spins at once) and on a create row.
 
 **The wait ends when the page is whole, not when the handler returns.** A handler's own intermediate state is
 not painted while it runs, and the page it answers with waits 150 ms for the reads it started
-([routing](routing.md#a-handlers-work-reaches-the-screen-once)); when those are slower, the button stays busy
+([routing](navigation.md#what-the-reader-sees-while-it-loads)); when those are slower, the button stays busy
 until they are back. And `data-rask-loading="within"` on a container marks it — `data-loading` only — for a
 press anywhere inside: that is how a table knows its pager is waiting.
 

@@ -414,7 +414,7 @@ property its initializer) or implement `System.IParsable<T>` (every built-in num
 `bool` and typed id qualify), and a `[QueryParam]` may be a `DateRange` (`?days=2026-11-01/2026-11-30`, never a path
 segment). A `[QueryParam]` may also be a list of such a type —
 `T[]`, `IReadOnlyList<T>`, `IReadOnlyCollection<T>` or `IEnumerable<T>` with a non-nullable `T`, read from its
-key repeated with brackets, `drivers[]=a&drivers[]=b` ([routing](routing.md#a-list-is-the-key-repeated-with-)); any
+key repeated with brackets, `drivers[]=a&drivers[]=b` ([routing](routing.md#a-list-in-the-query)); any
 other collection, and a list bound to a path segment, raises it.
 
 **Fix:** use a parsable type — an enum for a closed set of words, a typed id for a record.
@@ -1239,7 +1239,7 @@ Or silence it while translation is in progress with `= none`.
 
 **An `[OffThread]` call has no wire encoding** · Error
 
-An [`[OffThread]`](spa.md#work-off-the-pages-thread) call reaches its Web Worker by being *encoded*, and Rask generates
+An [`[OffThread]`](off-thread.md) call reaches its Web Worker by being *encoded*, and Rask generates
 that encoder at compile time rather than discovering it by reflection — which is what lets it publish clean under the
 WASM/AOT trimmer. The cost of that choice is that the set of shapes a carried parameter or a result may take is fixed,
 and a shape outside it has to be reported now rather than failing on the wire.
@@ -4628,7 +4628,7 @@ or on the aggregate for every write ([who may write](domain.md#where-a-rule-goes
 **A call to an `[Uninterruptible]` method is not waited for at shutdown** · Warning
 
 A stopping host waits for every call to a method marked
-[`[Uninterruptible]`](jobs.md#uninterruptible-work-in-a-call-uninterruptible): the build writes an interceptor around
+[`[Uninterruptible]`](jobs.md#while-the-app-is-replaced): the build writes an interceptor around
 each call where it is written — the one inside `.OnClick(() => pumps.Reset(id))` too — that counts the call as running
 until it has returned. A way in that no interceptor sees runs the method unheld, and a shutdown then cuts it in the
 middle:
@@ -4659,7 +4659,7 @@ seen at all, and not reported.
 
 **Fix:** call the method inside a lambda (`.OnClick(() => pumps.Reset(id))`); mark the interface member or the base
 method too; make the method non-generic, or return a `Task`. Long work is better as a job enqueued
-[`.Uninterruptible()`](jobs.md#work-a-deploy-must-not-cut-uninterruptible).
+[`.Uninterruptible()`](jobs.md#while-the-app-is-replaced).
 
 ## RASK227
 
@@ -5176,7 +5176,7 @@ Fueling.Where(f => f.Counts);                            // ✓ the two comparis
 Rask's `NotFound` derives from `Exception`, not from `KeyNotFoundException`, and Rask's `First()` and `Find(id)` throw it
 rather than `InvalidOperationException`. So a `catch (KeyNotFoundException)` around an awaited Rask read or write, or a
 `catch (InvalidOperationException)` around an awaited Rask `First` or `Find`, compiles and catches nothing: the missing
-row goes on to where Rask answers it by itself ([not there](lifecycle.md#not-there-notfound)) — a page's not-found
+row goes on to where Rask answers it by itself ([not there](routing.md#nothing-there)) — a page's not-found
 page and 404, an endpoint's 404 problem, nothing for a handler, since the row is gone and the page stays.
 
 A Rask read or write is a static member of an aggregate or an entity (the generated `Find`, `Delete`, `Where`, an
@@ -6269,7 +6269,7 @@ told the same by [RASK172](#rask172).
 **A component's state is changed after `ConfigureAwait(false)`** · Warning
 
 Between two awaits a handler or a lifecycle hook has the page to itself, so the members it writes there are one change to the
-reader ([what a repaint sees of a handler at work](lifecycle.md#what-a-repaint-sees-of-a-handler-at-work)). An
+reader ([what a repaint sees of a handler at work](lifecycle.md)). An
 `await x.ConfigureAwait(false)` gives that up for the rest of the method: what follows runs beside the page's repaints, and
 one of them can draw the first of two members and not the second.
 

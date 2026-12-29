@@ -41,7 +41,7 @@ public sealed partial class PwaDemo(HttpClient http) : Component
                     " host's Web Push battery at ", Code["/_rask/push/subscribe"],
                     ". The host sends with ", Code["Push.Send(…)"],
                     ", and the service worker shows it even when the tab is closed. This showcase has no host, ",
-                    "so it stops at the subscription — see ", Code["docs/webpush.md"], "."
+                    "so it stops at the subscription — see ", Code["https://rask.sh/docs/guides/webpush/"], "."
                 ],
                 Div.Class("flex gap-2 flex-wrap mb-2")[
                     Ui.Button.Id("pwa-push").OnClick(EnablePush)["Enable push (subscribe)"],

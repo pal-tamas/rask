@@ -332,7 +332,7 @@
 
   <Target Name="_RaskHomeZoneCheck" BeforeTargets="PrepareForBuild"
           Condition=" '$(RaskWasm)' == 'true' AND '$(_RaskHomeZoneMissing)' == 'true' ">
-    <Error Text="Rask: Rask:Cultures in $(RaskAppSettings) starts with &quot;$(_RaskHomeLanguage)&quot;, so the app's home region is $(_RaskHomeRegion), which keeps several time zones ($(_RaskHomeZones)), and the file names none. Add the one the app's users live by beside &quot;Cultures&quot; — &quot;TimeZone&quot;: &quot;$(_RaskHomeZoneExample)&quot;, say — or a first language whose region keeps one zone (&quot;en-GB&quot;). Rask never takes the browser's zone. docs/localization.md#the-app-home-region"/>
+    <Error Text="Rask: Rask:Cultures in $(RaskAppSettings) starts with &quot;$(_RaskHomeLanguage)&quot;, so the app's home region is $(_RaskHomeRegion), which keeps several time zones ($(_RaskHomeZones)), and the file names none. Add the one the app's users live by beside &quot;Cultures&quot; — &quot;TimeZone&quot;: &quot;$(_RaskHomeZoneExample)&quot;, say — or a first language whose region keeps one zone (&quot;en-GB&quot;). Rask never takes the browser's zone. https://rask.sh/docs/guides/localization/#the-app-home-region"/>
   </Target>
 
   <!--
@@ -405,7 +405,7 @@
       So the shard is still chosen at boot from navigator.languages[0], by the VISITOR'S BROWSER rather
       than by the languages the app ships: an en+hu app opened in an English browser loads EFIGS, which
       has no Hungarian, and with PredefinedCulturesOnly=false above hu-HU RESOLVES, does not throw, and
-      formats dates in English. That limitation is live and documented in docs/localization.md; #853
+      formats dates in English. That limitation is live and documented in https://rask.sh/docs/guides/localization/; #853
       carries the options for closing it, each with a size trade-off.
     -->
     <WasmIncludeFullIcuData Condition=" '$(WasmIncludeFullIcuData)' == '' ">true</WasmIncludeFullIcuData>

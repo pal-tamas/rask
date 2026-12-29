@@ -13,7 +13,7 @@ public sealed class DownloadPageTests
     public void Rendering_emits_the_download_button_and_a_zero_count()
     {
         // Render DownloadDemo directly — its standalone /download page was folded into
-        // docs/http-and-files.md, where the demo is embedded as a live sample.
+        // https://rask.sh/docs/guides/http-and-files/, where the demo is embedded as a live sample.
 
         var html = Rendered.Render(new DownloadDemo(), TestServices.Default()).Html;
 

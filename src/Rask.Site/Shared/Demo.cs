@@ -199,7 +199,7 @@ public sealed partial class Demo : Component
             ["refused-handler"] = () => CodeSample.Files(["RefusedHandlerDemo.cs"]).Result(RefusedHandlerDemo),
 
             // --- Lifecycle guide: hooks, mount/unmount cycle, disposal, cancellation (their standalone
-            //     example pages folded into docs/lifecycle.md). The demos embed the probe source — the
+            //     example pages folded into https://rask.sh/docs/guides/lifecycle/). The demos embed the probe source — the
             //     teaching artifact — while Result mounts the live widget. ---
             //
             // Two demos that ran a CONTINUOUS loop have been removed: a live ticker whose poll loop was
@@ -296,7 +296,7 @@ public sealed partial class Demo : Component
             ["elements-metadata"] = () => CodeSample.Files(["ElementsMetadataDemo.cs"]).Result(ElementsMetadataDemo),
 
             // --- HTTP & files guide: the HttpClient+DI, file-upload and file-download example pages
-            // folded into docs/http-and-files.md as inline live demos. ---
+            // folded into https://rask.sh/docs/guides/http-and-files/ as inline live demos. ---
             ["data-http-register"] = () => CodeSample
                 .Files(["HttpRegisterDemo.cs"])
                 .Notes("Relative URLs require BaseAddress. WasmHostBuilder.BaseAddress is the app root (and carries "
@@ -321,7 +321,7 @@ public sealed partial class Demo : Component
                 + "other state changes too (here, bump a counter); both ship in the same render.")
                 .Result(DownloadDemo),
 
-            // PDF guide: a Flux report and the PDF Rask.Pdf printed from it (docs/pdf.md).
+            // PDF guide: a Flux report and the PDF Rask.Pdf printed from it (https://rask.sh/docs/guides/pdf/).
             ["pdf-report"] = () => CodeSample
                 .Files(["RefundReport.cs", "PdfDemo.cs"])
                 .Notes("The report is an ordinary component written with Flux pieces. On a server, "

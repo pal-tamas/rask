@@ -24,7 +24,7 @@ namespace Rask.Providers.E2E.Tests;
 ///     </para>
 ///     <para>
 ///         <c>RASK_PROVIDERS_POSTGRES=floor</c> runs the PostgreSQL facts on the oldest server Rask supports instead of
-///         the newest: the script runs them once on each, so the floor docs/data.md names stays proven.
+///         the newest: the script runs them once on each, so the floor https://rask.sh/docs/guides/data/ names stays proven.
 ///     </para>
 ///     <para>
 ///         A container that fails to start FAILS the facts that need it rather than skipping them: where one was asked
