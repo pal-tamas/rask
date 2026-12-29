@@ -75,8 +75,8 @@ public sealed class FollowedSourceRenderTests : ResettingTestBase, IDisposable
 
         await session.DispatchAsync(Click(click));
         await WaitFor.True(() => app.Walks >= AtFullSpeed, "the renders a runaway makes before it is slowed");
-        var slowedAt = app.Walks;
         var started = TimeProvider.System.GetTimestamp();
+        var slowedAt = app.Walks;
         await WaitFor.True(() => app.Walks >= slowedAt + (2 * RendersARequestMayMake) + 1, "renders from three more requests");
         var theyTook = TimeProvider.System.GetElapsedTime(started);
         await session.DispatchAsync(Click(click));
@@ -95,8 +95,8 @@ public sealed class FollowedSourceRenderTests : ResettingTestBase, IDisposable
         await session.InitialRenderAsync();
         await WaitFor.True(() => app.Renders >= AtFullSpeed, "the renders a runaway makes before it is slowed");
 
-        var slowedAt = app.Renders;
         var started = TimeProvider.System.GetTimestamp();
+        var slowedAt = app.Renders;
         await WaitFor.True(() => app.Renders >= slowedAt + (2 * RendersARequestMayMake) + 1, "renders from three more requests");
         var theyTook = TimeProvider.System.GetElapsedTime(started);
         app.Stop();

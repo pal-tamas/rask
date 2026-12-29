@@ -128,19 +128,16 @@ public sealed class FollowedSourceRenderTests
 
         await page.Navigate("/board/runaway");
         var warning = await page.Said("BoardRunawayPage");
-        var rendersWhenNamed = Volatile.Read(ref board.RunawayRenders);
         var started = TimeProvider.System.GetTimestamp();
-        await Rask.TestSupport.WaitFor.True(
-            () => Volatile.Read(ref board.RunawayRenders) >= rendersWhenNamed + 3, "three more renders of the runaway page");
-        var threeMoreTook = TimeProvider.System.GetElapsedTime(started);
+        var rendersWhenNamed = Volatile.Read(ref board.RunawayRenders);
+        await Rask.TestSupport.WaitFor.True(() => Volatile.Read(ref board.RunawayRenders) >= rendersWhenNamed + AfterAWholePause, "a render after a whole pause");
+        var moreTook = TimeProvider.System.GetElapsedTime(started);
         await page.Navigate("/board/list");
         var answered = await page.Until("row 3 from ever.");
 
         Assert.Equal(RaskLogLevel.Warning, warning.Level);
         Assert.InRange(rendersWhenNamed, 1, 64);
-        Assert.True(
-            threeMoreTook >= RenderPace.Pause,
-            $"three more renders of a runaway took {threeMoreTook}, which is not slowed to one every {RenderPace.Pause}.");
+        Assert.True(moreTook >= RenderPace.Pause, $"further renders took {moreTook}, which is not slowed to one every {RenderPace.Pause}.");
         Assert.Equal("/board/list", LiveFrames.HistoryUrl(answered));
     }
 
@@ -152,10 +149,9 @@ public sealed class FollowedSourceRenderTests
 
         await page.Navigate("/board/echo");
         var warning = await page.Said(nameof(BoardEcho));
-        var rendersWhenNamed = Volatile.Read(ref board.EchoRenders);
         var started = TimeProvider.System.GetTimestamp();
-        await Rask.TestSupport.WaitFor.True(
-            () => Volatile.Read(ref board.EchoRenders) >= rendersWhenNamed + 3 + RendersARequestMayMake, "renders from more than one more request");
+        var rendersWhenNamed = Volatile.Read(ref board.EchoRenders);
+        await Rask.TestSupport.WaitFor.True(() => Volatile.Read(ref board.EchoRenders) >= rendersWhenNamed + AfterAWholePause, "a render after a whole pause");
         var moreTook = TimeProvider.System.GetElapsedTime(started);
         await page.Navigate("/board/list");
         var answered = await page.Until("row 3 from ever.");
@@ -229,6 +225,11 @@ public sealed class FollowedSourceRenderTests
 
     // A dispatch, or a render asked for, renders at most this often before it lets the session go.
     private const int RendersARequestMayMake = 3;
+
+    // From any moment of a row that is slowed: what is left of the request under way, all of the next one, and one more. That
+    // one has waited out a pause which began after the moment, however late in a pause of its own the moment was. The clock is
+    // read before the renders are counted, so nothing between the two makes the time too short.
+    private const int AfterAWholePause = (2 * RendersARequestMayMake) + 1;
 
     private sealed class PausesOverAtOnce : TimeProvider
     {
