@@ -20,11 +20,7 @@ public sealed class DrawnAtItsEndTests
         using var reports = RaskDiagnostics.Capture(static _ => { });
         var page = new CountingPage();
         var gauge = new Gauge(end) { RenderHandle = page };
-
-        using (var walk = LiveRenderContext.Begin(gauge, RenderHarness.EmptyServices()))
-        {
-            LiveRenderContext.NotifyParameters(walk.GetOrCreate(_ => gauge), true);
-        }
+        gauge.RenderAsLiveRoot(RenderHarness.EmptyServices());
 
         for (var step = 1; step <= Gauge.Steps; step++)
         {
