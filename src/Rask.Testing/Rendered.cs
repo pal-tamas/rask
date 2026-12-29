@@ -162,7 +162,7 @@ public partial class Rendered : IRenderHandle
     {
         while (_navigations.TryDequeue(out var navigate))
         {
-            using var handling = ((Navigator)_services.GetService(typeof(Navigator))!).EnterHandler();
+            using var handling = ((Navigator)_services.GetService(typeof(Navigator))!).EnterHandler(goesOn: true);
             navigate();
         }
     }

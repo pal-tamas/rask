@@ -107,6 +107,45 @@ public partial class ToastOutletTests
         Assert.Contains("raised by the navigation", navigated);
     }
 
+    // Go() in the handler that raised it, or in the page it opened: the toast tells of that event, wherever it sends the
+    // reader, and whether or not a repaint drew it meanwhile. The next link they follow takes it away.
+    [Fact]
+    public void A_toast_drawn_before_its_own_event_sends_the_reader_on_goes_with_them_and_leaves_with_the_next_event()
+    {
+        IToaster toast = new Toaster();
+        var route = new RouteState { Path = "/orders" };
+        var navigator = new Navigator(route);
+        var sp = new ServiceCollection().AddSingleton(toast).AddSingleton(route).AddSingleton(navigator).BuildServiceProvider();
+        var outlet = new ToastOutlet { Template = Words, KeepsAcrossNavigation = false };
+        var host = new StubComponent(() => outlet);
+        host.RenderAsLiveRoot(sp);
+        toast.Info("from before");
+
+        string sentOn;
+        using (navigator.EnterHandler())
+        {
+            toast.Info("saved");
+            Assert.Contains("saved", host.RenderAsLiveRoot(sp));
+            navigator.NavigateTo("/orders/42");
+            sentOn = host.RenderAsLiveRoot(sp);
+        }
+
+        using (navigator.EnterHandler(goesOn: true))
+        {
+            navigator.NavigateTo("/orders/42/lines");
+        }
+
+        var handedOn = host.RenderAsLiveRoot(sp);
+        navigator.EventBegins();
+        route.Path = "/customers";
+        var left = host.RenderAsLiveRoot(sp);
+
+        Assert.DoesNotContain("from before", sentOn);
+        Assert.Contains("saved", sentOn);
+        Assert.Contains("saved", handedOn);
+        Assert.DoesNotContain("saved", left);
+    }
+
     [Fact]
     public void A_raw_outlet_keeps_its_toasts_across_a_navigation()
     {

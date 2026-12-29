@@ -1952,7 +1952,7 @@ Form.Model(_order)[
 group. `Toast.Success("Saved")` from any handler raises one ([Toast messages](composition-lists.md#toast-messages));
 `Ui.Toast` in the layout is where they appear — one at a time, as Flux's; `Ui.ToastGroup[Ui.Toast]` stacks every one
 raised, three showing at rest — and an app that places none gets the host's. A navigation takes the toasts showing
-away, as `wire:navigate` does; `Ui.Toast.Persist()` keeps them, as `@persist('toast')`. Each goes after five seconds
+away, as `wire:navigate` does, but for the ones the event that navigates has raised itself; `Ui.Toast.Persist()` keeps them, as `@persist('toast')`. Each goes after five seconds
 (`.For(TimeSpan.Zero)` keeps it), held only by the pointer, through the runtime's generic hooks
 (`data-rask-dismiss-after`, `data-rask-dismiss-hold`, `data-rask-dismiss-scope`). Every example, Flux's calls in C#,
 the timing and the strings Rask raises one with: **[rask.sh/ui/toast](https://rask.sh/ui/toast/)**.

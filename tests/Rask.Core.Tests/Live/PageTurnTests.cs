@@ -111,6 +111,102 @@ public sealed class PageTurnTests
     }
 
     [Fact]
+    public async Task A_turn_asked_for_without_waiting_is_missed_while_another_has_it_and_told_of_once_it_is_free()
+    {
+        var turn = new PageTurn();
+        var (missed, ours) = (false, false);
+        Task free;
+
+        using (PageTurn.Take(turn, typeof(Page), "a handler"))
+        {
+            OnAnotherThread(() =>
+            {
+                using var wanted = PageTurn.TryTake(turn, "a render");
+                missed = wanted.Missed;
+            });
+            free = turn.WhenFree();
+            Assert.False(free.IsCompleted);
+            using var again = PageTurn.TryTake(turn, "a render");
+            ours = !again.Missed;
+        }
+
+        await free.WaitAsync(Token);
+        using var next = PageTurn.TryTake(turn, "a render");
+        Assert.True(missed);
+        Assert.True(ours);
+        Assert.False(next.Missed);
+        Assert.True(turn.IsMine);
+
+        static void OnAnotherThread(Action work)
+        {
+            var other = new Thread(() => work());
+            other.Start();
+            other.Join();
+        }
+    }
+
+    [Fact]
+    public void A_turn_asked_for_under_a_lock_that_comes_after_it_is_refused_by_name_with_nobody_in_the_way()
+    {
+        var turn = new PageTurn();
+        var route = new Lock();
+        turn.Precedes(route, "the route");
+
+        using (PageTurn.Take(turn, typeof(Page), "a handler"))
+        {
+            lock (route)
+            {
+                using var again = PageTurn.Take(turn, by: null, "a render");
+                Assert.False(again.Missed);
+            }
+        }
+
+        InvalidOperationException refused;
+        lock (route)
+        {
+            refused = Assert.Throws<InvalidOperationException>(() => PageTurn.Take(turn, by: null, "a render").Dispose());
+        }
+
+        Assert.Contains("a render asked for the page's turn while holding the route", refused.Message, StringComparison.Ordinal);
+        Assert.False(turn.IsMine);
+    }
+
+    // What it runs inside holds the page's other locks by now: it waits for nobody, and says nothing twice.
+    [Fact]
+    public async Task Work_that_went_on_without_the_turn_asks_for_it_again_without_waiting()
+    {
+        var turn = new PageTurn { Patience = TimeSpan.FromMilliseconds(20) };
+        using var let = new ManualResetEventSlim();
+        using var held = new ManualResetEventSlim();
+        var holder = Task.Factory.StartNew(
+            () =>
+            {
+                using var mine = PageTurn.Take(turn, typeof(Page), "a handler");
+                held.Set();
+                let.Wait(Token);
+            },
+            Token, TaskCreationOptions.LongRunning, TaskScheduler.Default);
+        held.Wait(Token);
+        var missed = (Outer: false, Inner: false);
+
+        var reported = await Reported(() =>
+        {
+            using var outer = PageTurn.Take(turn, by: null, "a render");
+            turn.Patience = Timeout.InfiniteTimeSpan;
+            using var inner = PageTurn.Take(turn, typeof(Page), "a lifecycle hook");
+            missed = (outer.Missed, inner.Missed);
+            return Task.CompletedTask;
+        });
+        let.Set();
+        await holder;
+
+        Assert.Equal((true, true), missed);
+        Assert.Single(reported, static e => e.Message.Contains("without its turn", StringComparison.Ordinal));
+        using var next = PageTurn.Take(turn, by: null, "a render");
+        Assert.False(next.Missed);
+    }
+
+    [Fact]
     public async Task A_form_is_not_written_while_the_page_is_drawn()
     {
         var turn = new PageTurn();

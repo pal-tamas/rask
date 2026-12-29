@@ -524,10 +524,13 @@ internal sealed partial class LiveSession : LiveSessionBase, IAsyncDisposable
 
     // A handler that has navigated is not repainted mid-flight: the destination would go out before the dispatch
     // has taken its address, as a page of its own. The dispatch's render carries both.
-    protected override Task RenderInScopeCoreAsync() =>
-        _disposed || (_navigator ??= Services.GetRequiredService<Navigator>()).NavigationPending
+    protected override Task RenderInScopeCoreAsync()
+    {
+        RepaintOwed = false;
+        return _disposed || (_navigator ??= Services.GetRequiredService<Navigator>()).NavigationPending
             ? Task.CompletedTask
             : RepaintMidFlightAsync();
+    }
 
     // A CALL FOR THE BROWSER THAT A HANDLER WAITS ON LEAVES WHILE THE HANDLER WAITS. The dispatch's own render
     // comes when the handler has ended, and a handler that awaits `element.Focus()` ends when the browser has
@@ -1464,6 +1467,10 @@ internal sealed partial class LiveSession : LiveSessionBase, IAsyncDisposable
     // so the walk takes its turn with the navigation: made first, the page is the dispatch's to render and
     // nothing is walked here — a walk that saw the moved route would mount the destination with nobody waiting
     // for it. Null then.
+    //
+    // The page's turn first, then the navigator, as the handler takes them (PageTurn). A repaint whose turn does not come
+    // is not made: the page would show half a change, and take what the handler has just raised with it — the render after
+    // the handler draws it all. Unless a call waits to leave with it, whose answer the handler may be blocked on.
     private (ReadOnlyMemory<char> Html, FrameWriter? Frames)? RenderOnce(bool publishOnly, bool midFlight)
     {
         if (!midFlight)
@@ -1472,6 +1479,13 @@ internal sealed partial class LiveSession : LiveSessionBase, IAsyncDisposable
         }
 
         var navigator = _navigator ??= Services.GetRequiredService<Navigator>();
+        using var turn = PageTurn.Take(WhoseTurn, by: null, "a repaint");
+        if (turn.Missed && !JsInvokes.HasPending)
+        {
+            RepaintOwed = true;
+            return null;
+        }
+
         lock (navigator.Moving)
         {
             return navigator.NavigationPending ? null : (RenderTreeToHtml(publishOnly, out var frames), frames);
@@ -1496,7 +1510,28 @@ internal sealed partial class LiveSession : LiveSessionBase, IAsyncDisposable
 
         return settling && HandlerBudget > TimeSpan.Zero
             ? RenderSettledAsync(publishOnly)
-            : new ValueTask<(ReadOnlyMemory<char>, FrameWriter?)?>(RenderOnce(publishOnly, midFlight));
+            : RenderForWhoeverAsked(publishOnly, midFlight);
+    }
+
+    // At once where the page's turn is free. Where it is not, on a thread of its own: this one is the asker's — a service
+    // raising its event inside a lock of its own, another page's hook saving — and the code whose turn it is may be waiting
+    // for just what the asker holds.
+    private ValueTask<(ReadOnlyMemory<char> Html, FrameWriter? Frames)?> RenderForWhoeverAsked(bool publishOnly, bool midFlight) =>
+        RendersHere(publishOnly, midFlight, out var rendered)
+            ? new ValueTask<(ReadOnlyMemory<char>, FrameWriter?)?>(rendered)
+            : RenderApartAsync(publishOnly, midFlight);
+
+    private bool RendersHere(bool publishOnly, bool midFlight, out (ReadOnlyMemory<char> Html, FrameWriter? Frames)? rendered)
+    {
+        using var turn = PageTurn.TryTake(WhoseTurn, "a render");
+        rendered = turn.Missed ? null : RenderOnce(publishOnly, midFlight);
+        return !turn.Missed;
+    }
+
+    private async ValueTask<(ReadOnlyMemory<char> Html, FrameWriter? Frames)?> RenderApartAsync(bool publishOnly, bool midFlight)
+    {
+        await Task.CompletedTask.ConfigureAwait(ConfigureAwaitOptions.ForceYielding);
+        return _disposed ? null : RenderOnce(publishOnly, midFlight);
     }
 
     // Whether a render now would reach nobody, or show a page the reader has already asked to leave.
