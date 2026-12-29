@@ -73,7 +73,7 @@ first red gate; `full.yml` runs every journey of every suite to the end.
   test process that issues the sign-in cookie: a gate of its own because nothing else publishes the fixture.
 - **CLI build — `scripts/run-cli-build-e2e.sh`** (push set). The only thing proving the code the CLI
   *writes* compiles: it packs this commit's packages to a local feed, scaffolds every `rask new` flag
-  combination and the [tutorial](../docs/tutorial/00-overview.md) walk-through, and builds each with
+  combination and the [tutorial](https://rask.sh/docs/guides/00-overview/) walk-through, and builds each with
   `-warnaserror`. The script exports `RASK_CLI_BUILD_E2E=1`; without it every case reports
   **SKIPPED** rather than passing silently, and the gate fails unless every class it opts into passed a test
   (`scripts/lib/opted_in_ran.sh`) — as do the template, watch, deploy and storage gates for their own variables.

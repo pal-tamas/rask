@@ -1,5 +1,5 @@
 /*
-<page title="Building with an AI assistant" group="Start here" order="2"
+<page title="Building with an AI assistant" group="Start here" order="3"
       description="Point an AI coding assistant at llms.txt and show it one complete feature, so that it writes a .NET app the way Rask is written today."
       search="Building .NET apps with an AI coding assistant" files="Note NotesPage NoteTests" />
 

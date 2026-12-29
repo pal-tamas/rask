@@ -396,14 +396,13 @@ public sealed partial class UiDocsTests
     }
 
     [Fact]
-    public void The_llms_index_lists_every_ui_page_before_the_optional_section()
+    public void The_llms_index_lists_every_ui_page_after_the_guides()
     {
         var index = LlmsText.Index();
 
         var ui = index.IndexOf("\n## UI components (Rask.Ui)\n", StringComparison.Ordinal);
-        var optional = index.IndexOf("\n## Optional\n", StringComparison.Ordinal);
 
-        Assert.True(ui > 0 && ui < optional, "the UI pages are not listed before the Optional section");
+        Assert.Equal(ui, index.LastIndexOf("\n## ", StringComparison.Ordinal));
         Assert.All(UiDocsCatalog.All, page => Assert.Contains(
             $"- [{page.Title}]({PageMeta.Origin}{PageMeta.CanonicalPath(page.Path)}): {page.Description}\n",
             index,

@@ -7,52 +7,23 @@ public static class GuideCatalog
     /// <summary>Every guide: the ones of <c>docs/</c>, named here, and the ones written in the comments of <c>src/</c>, which name themselves.</summary>
     public static readonly ImmutableArray<GuideEntry> All = WithPagesOfCode(
     [
-        // ---- Start here ----
-
-        // ---- Tutorial ----
-
-        // ---- Data ----
         new("query", "Queries and commands", "A component's reads and writes as members: keyed, cached, read again when the data moves.", "Data")
         {
             SearchTitle = "TanStack Query-style data caching for C#",
             Description = "A TanStack Query-style cache for C# components: request dedup, staleness, background refetch, keys, invalidation and commands.",
         },
 
-        // ---- Auth ----
-
-        // ---- Backend services ----
-
-        // ---- Realtime ----
-
-        // ---- Frontend ----
         new("ui-kit", "UI kit", "The components the framework's own surfaces are drawn with.", "Frontend")
         {
             SearchTitle = "Flux UI components as typed C# components",
             Description = "Flux UI's components as typed C# components, no npm or Tailwind config: accessible menus, modals, a sortable paged table, a sidebar layout, dark mode.",
         },
-
-        // ---- Deploy & operate ----
-        // No "generate": that command was removed, and a card naming a verb the CLI does not have
-        // is the first thing a reader types. The list is the commands `rask --help` prints.
-
-        // ---- Browser & devices ----
-
-
-        // ---- Advanced ----
-
-        // ---- Contributing & internals ----
     ]);
 
     public static readonly string[] GroupOrder =
         ["Start here", "Tutorial", "Data", "Auth", "Backend services", "Realtime", "Frontend", "Forms",
-         "Languages", "Command line", "Deploy & operate", "Testing", "Browser & devices", "Advanced", "Contributing & internals"];
+         "Languages", "Command line", "Deploy & operate", "Testing", "Browser & devices", "Advanced"];
 
-    /// <summary>The catalog entry for a slug, or <c>null</c> when no guide has that name.</summary>
-    /// <remarks>
-    ///     A guide's head is built from the whole entry — its search title, its description, its group — so
-    ///     the page asks for the entry once rather than for each field by slug. An unknown slug is not in the
-    ///     sitemap and is not prerendered, so it only ever reaches a visitor who typed it.
-    /// </remarks>
     /// <summary>
     ///     Slugs a guide used to answer at, and the slug it answers at now. A crawler and every link elsewhere still
     ///     hold the old URL, so it keeps rendering the guide — with its canonical naming the new one, which is also
@@ -68,7 +39,6 @@ public static class GuideCatalog
         // The sharing model folded into the overview, and the capability matrix became the reference's first table.
         ["browser-apis-sharing"] = "browser-apis",
         ["browser-capabilities"] = "browser-apis",
-        // The data grid and the tree left the kit; a list of rows is the kit guide's table and pager now.
         ["aot"] = "wasm",
         ["authentication-cookie"] = "authentication",
         ["js-interop-runtime"] = "element-refs",
@@ -85,6 +55,7 @@ public static class GuideCatalog
         ["building-form-controls"] = "form-controls",
         ["composition-callbacks-context"] = "callbacks",
         ["composition-lists"] = "long-lists",
+        // The data grid and the tree left the kit; a list of rows is the kit guide's table and pager now.
         ["data-grid"] = "ui-kit",
         ["tree"] = "ui-kit",
         // Rask's own HTTP API layer (Api classes, the generated client) is gone: endpoints are plain ASP.NET.
@@ -138,6 +109,12 @@ public static class GuideCatalog
     /// <summary>The slug a guide answers at now: <paramref name="slug" /> itself, or where it moved to.</summary>
     public static string Resolve(string slug) => Moved.TryGetValue(slug, out var moved) ? moved : slug;
 
+    /// <summary>The catalog entry for a slug, or <c>null</c> when no guide has that name.</summary>
+    /// <remarks>
+    ///     A guide's head is built from the whole entry — its search title, its description, its group — so
+    ///     the page asks for the entry once rather than for each field by slug. An unknown slug is not in the
+    ///     sitemap and is not prerendered, so it only ever reaches a visitor who typed it.
+    /// </remarks>
     public static GuideEntry? Find(string slug) =>
         All.FirstOrDefault(g => string.Equals(g.Slug, slug, StringComparison.Ordinal));
 

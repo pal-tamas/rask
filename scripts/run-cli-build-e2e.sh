@@ -4,7 +4,7 @@
 # Every other CLI test asserts on generated *strings*. These are the only tests that pack this commit's
 # Rask packages to a local feed, drop a generated project on disk, restore it against that feed, and run
 # a real `dotnet build -warnaserror` over the result. They cover every `rask new` template and flag
-# combination, and the whole docs/tutorial walk-through (chapters 1-8).
+# combination, and the whole tutorial (tests/Rask.Tutorial.Tests), typed into a scaffold.
 #
 # They are opt-in because they pack 15 packages and run several full builds — far too slow for the
 # inner loop. CI runs this script as its "CLI build" job on every push (.github/workflows/gates.yml),

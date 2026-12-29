@@ -46,6 +46,13 @@ namespace Rask.Core;
 ///         run time, is a child like any other.
 ///     </para>
 ///     <code source="ComponentTiersDemo.cs">https://rask.sh/docs/guides/building-components/</code>
+///     <para><b>Its properties</b></para>
+///     <para>
+///         A caller must give a <c>required</c> property, and may give any other. One that is no caller's business says
+///         <c>[SkipFactory]</c>: code sets it, and no step is made of it.
+///     </para>
+///     <code source="ComponentsGreetingDemo.cs">https://rask.sh/docs/guides/building-components/</code>
+///     <code source="ComponentsSkipFactoryDemo.cs">https://rask.sh/docs/guides/building-components/</code>
 ///     <para><b>Its moments</b></para>
 ///     <list type="table">
 ///         <listheader><term>Override</term><description>Runs</description></listheader>
@@ -355,10 +362,14 @@ public abstract partial class Component : RaskMarkup
         }
     }
 
-    // Components that read mutable state the framework doesn't observe (e.g. RouteState in
-    // Router/Outlet) must opt out of render caching: without this their cached subtree gets
-    // reused even after the global state changed. User code should set internal state +
-    // call StateHasChanged() instead — only opt in if you genuinely cannot.
+    /// <summary>
+    ///     Draws this component every time its caller is drawn. Left alone, it is drawn again only when a property the caller
+    ///     hands it is another value than before, or its own state changes.
+    /// </summary>
+    /// <remarks>
+    ///     A list is compared by what it is, not by what is in it: a caller that adds to the list it handed over draws the old
+    ///     rows. Hand over a new one, <c>LogView.Entries([.. _log])</c>, and there is no need for this.
+    /// </remarks>
     protected virtual bool BypassRenderCache => false;
 
     // Hoisted into LiveState like Boundary: set on the live-render root and on every GetOrCreate'd child.
@@ -474,7 +485,7 @@ public abstract partial class Component : RaskMarkup
     ///     element wrapped around the app, a wholly hand-built document:
     ///     <code>
     ///     protected override Component Shell(Component head, Component body) =>
-    ///         Html("en", Dir: "rtl")[head, Body(Class: "dark")[body]];
+    ///         Html.Lang("en").Dir(Dir.Rtl)[head, Body.Class("dark")[body]];
     ///     </code>
     ///     <para>
     ///         The pieces arrive as <b>parameters</b> — <paramref name="head" /> is the framework's

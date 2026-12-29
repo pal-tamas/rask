@@ -1,3 +1,4 @@
+using Rask.Site.Tests.Infrastructure;
 using System.Text.RegularExpressions;
 using Rask.Site.Features;
 
@@ -39,17 +40,20 @@ public sealed partial class LlmsTextTests
         Assert.Contains("TestDatabase.Start()", index, StringComparison.Ordinal);
     }
 
+    /// <summary>The repository's own <c>llms.txt</c> is the site's index. <c>RASK_UPDATE_GOLDEN=1</c> writes it anew.</summary>
     [Fact]
-    public void The_contributor_notes_are_the_Optional_section_and_come_last()
+    public void The_repository_holds_the_index_the_site_publishes()
     {
-        // "Optional" is the name the convention gives the section a tool short on context may drop, and it
-        // only works as that if nothing required comes after it.
-        var index = LlmsText.Index();
-        var optional = index.IndexOf("\n## Optional\n", StringComparison.Ordinal);
+        var file = Path.Combine(RepoPaths.Root, "llms.txt");
+        if (Environment.GetEnvironmentVariable("RASK_UPDATE_GOLDEN") == "1")
+        {
+            File.WriteAllText(file, LlmsText.Index());
+        }
 
-        Assert.True(optional > 0, "the index has no Optional section");
-        Assert.Equal(optional, index.LastIndexOf("\n## ", StringComparison.Ordinal));
-        Assert.DoesNotContain("\n## Contributing & internals\n", index, StringComparison.Ordinal);
+        Assert.True(
+            string.Equals(LlmsText.Index(), File.ReadAllText(file).ReplaceLineEndings("\n"), StringComparison.Ordinal),
+            "llms.txt is not what the pages say now. Write it anew: RASK_UPDATE_GOLDEN=1 dotnet test tests/Rask.Site.Tests --filter "
+            + "FullyQualifiedName~The_repository_holds_the_index");
     }
 
     [Fact]
@@ -148,21 +152,13 @@ public sealed partial class LlmsTextTests
     }
 
     [Fact]
-    public void The_full_file_carries_every_guide_but_the_optional_ones_with_their_source()
+    public void The_full_file_carries_every_guide_with_its_source()
     {
         var full = LlmsText.Full();
 
         foreach (var guide in GuideCatalog.All)
         {
-            var source = $"\nSource: {LlmsText.PageUrl(guide.Slug)}\n";
-            if (guide.Group == "Contributing & internals")
-            {
-                Assert.DoesNotContain(source, full, StringComparison.Ordinal);
-            }
-            else
-            {
-                Assert.Contains(source, full, StringComparison.Ordinal);
-            }
+            Assert.Contains($"\nSource: {LlmsText.PageUrl(guide.Slug)}\n", full, StringComparison.Ordinal);
         }
     }
 

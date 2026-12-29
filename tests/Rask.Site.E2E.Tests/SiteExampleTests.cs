@@ -240,7 +240,7 @@ public sealed partial class SiteExampleTests
     // every published page shipped with no data-r-* attributes and no bundle <link>: the rail sat under the
     // article, each paragraph was a line shorter, and the page grew 4423px to 4711px at takeover — reported
     // as a flicker on refresh. See Published_pages_carry_their_scoped_styles_before_the_runtime_boots.
-    [InlineData("/docs/guides/one-person-framework/index.html", "The .NET One Person Framework")]
+    [InlineData("/docs/guides/getting-started/index.html", "Getting started")]
     public async Task Hydration_does_not_reflow_the_page(string path, string headline)
     {
         var context = await _pw.Browser.NewContextAsync(new BrowserNewContextOptions { BaseURL = _app.BaseUrl });
@@ -292,7 +292,7 @@ public sealed partial class SiteExampleTests
     ///     163 of the site's pages painted their scoped chrome unstyled until WASM booted.
     /// </remarks>
     [Theory]
-    [InlineData("/docs/guides/one-person-framework/index.html")]
+    [InlineData("/docs/guides/getting-started/index.html")]
     // A page whose DEMOS carry scoped CSS (ScopedRed/ScopedBlue), not only its chrome. This was the data-grid page,
     // whose only scoped stylesheet was CodeSample's own — gone since CodeSample went to utilities (#1101),
     // which left that page with nothing to scope and this assertion with nothing to find.

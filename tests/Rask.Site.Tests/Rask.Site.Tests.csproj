@@ -18,8 +18,7 @@
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
     <PackageReference Include="Microsoft.Extensions.DependencyInjection"/>
-    <!-- Parses the tutorial's C# snippets (TutorialSnippetTests). The docs are the only place the
-         framework's code is taught now, so they get a parser rather than a proofread. -->
+    <!-- Parses the snippets of docs/ and of the package readmes (KitChainSnippetTests). -->
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp"/>
     <!-- The guides are rendered with Markdig and highlighted with ColorCode; the linked sources name
          both. -->

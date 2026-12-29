@@ -2,7 +2,7 @@
 
 The one instruction file for every AI assistant in this repository (there is no `CLAUDE.md`). It covers
 work **on Rask itself**: the full-stack .NET web framework — UI, data, auth, background work, realtime and
-deploy, all in C# (`docs/one-person-framework.md`). An assistant writing an app ON Rask reads
+deploy, all in C#. An assistant writing an app ON Rask reads
 `https://rask.sh/docs/guides/ai-agents/` and `llms.txt`; `rask new` scaffolds no `AGENTS.md`, deliberately (`ProjectGeneratorTests`).
 
 The files decide: this file, `contributing/`, `docs/` and the code. Keep this file short — rules and pointers; the detail

@@ -20,10 +20,6 @@
 # tests/Rask.Generators.Tests/DocSnippetTests.cs. (It lived in the playground's test project until the
 # playground was removed; the gate is only worth anything with both halves, so it moved rather than went.)
 #
-# NOT included, deliberately, so a future reader does not "fix" it into this list:
-#   docs/getting-started.md teaches state with a heading and a paragraph, which is what the prose
-#     around it is explaining.
-#
 # (There used to be a third front door here: ChainAnimation.cs, a generated SVG that typed this same
 # sample out character by character, and assets/rask-chain.svg baked from it. Both are gone — nothing
 # embedded the baked asset any more, and the landing page leads with the source in a code window.)
