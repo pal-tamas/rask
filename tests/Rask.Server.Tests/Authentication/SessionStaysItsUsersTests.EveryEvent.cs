@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.DependencyInjection;
 using Rask.Core;
 using Rask.Core.Authentication;
+using Rask.Core.Querying;
 using Rask.Core.Routing;
 using Rask.Server.Authentication;
 using Rask.Server.Tests.Infrastructure;
@@ -86,6 +87,24 @@ public sealed partial class SessionStaysItsUsersTests
 
         Assert.Contains("sign in here", frame, StringComparison.Ordinal);
         Assert.DoesNotContain("ticks=1", frame, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task What_a_save_outdates_is_not_read_for_a_user_whose_sign_in_ended()
+    {
+        using var host = CreateHost<FollowApp>(revalidate: true);
+        var ledger = host.Services.GetRequiredService<Ledger>();
+        var page = await OpenAsync(host, "/followed", "alice");
+        using var ws = await AttachAsync(host, page.SessionId, "alice");
+        await ws.SettledAsync();
+        var reads = Volatile.Read(ref ledger.Reads);
+        host.Services.GetRequiredService<Directory>().SignedOut.Add("alice");
+        host.Store.Peek(page.SessionId)!.LastUserCheck = 0;
+
+        QueryChanges.Saved([typeof(FollowRow)], QueryChanges.Next(), Clock.Now);
+        await ws.ReceiveNavigationToAsync("/login?returnUrl=%2Ffollowed");
+
+        Assert.Equal(reads, Volatile.Read(ref ledger.Reads));
     }
 
     // Bounded, and said: a page that repaints many times a second reads the user's row once a second, not each time.
@@ -252,6 +271,17 @@ internal sealed partial class FollowApp : Component
 internal sealed partial class FollowOpenPage : Component
 {
     protected override Component? Render() => FollowPanel;
+}
+
+internal sealed class FollowRow;
+
+[Route("/followed")]
+[AllowAnonymous]
+internal sealed partial class FollowRowsPage(SessionStaysItsUsersTests.Ledger ledger) : Component
+{
+    private Query<int> Rows => Query(new QuerySite([typeof(FollowRow)], null), _ => Task.FromResult(Interlocked.Increment(ref ledger.Reads)));
+
+    protected override Component? Render() => P[$"rows {Rows.Data}"];
 }
 
 [Route("/kept")]

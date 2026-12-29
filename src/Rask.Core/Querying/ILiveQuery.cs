@@ -12,6 +12,18 @@ internal interface ILiveQuery
     /// <summary>A save it reads committed: change <paramref name="change" />, at <paramref name="at" />.</summary>
     void Outdated(long change, DateTimeOffset at);
 
+    /// <summary>
+    ///     The page's turn to read what a save outdated has come (<see cref="Live.LiveSessionBase.ReadBeforeDrawing" />): it
+    ///     reads again unless it did since, and draws when the rows land.
+    /// </summary>
+    /// <returns>The read, to its end; completed when there is none.</returns>
+    Task ReadOutdated() => Task.CompletedTask;
+
+    /// <summary>The page cannot read now: whoever shows this is drawn, and reads, with the page's next render.</summary>
+    void LeaveToTheNextRender()
+    {
+    }
+
     /// <summary>The session acts for another user: what it holds is not theirs to see.</summary>
     void Forget();
 

@@ -42,6 +42,9 @@ public sealed class Query<T> : IQueryState, ILiveQuery
     private long _advancedIn;
     private bool _gone;
 
+    // A render drew whether a read is on its way: such a page is drawn as one begins, not only as its rows land.
+    private bool _fetchingShown;
+
     // What the owner's last render drew from it and when that arrived, and the aggregates its last read loaded by hand:
     // what the page showed, for an entry its event calls with no version (ShownVersions). One reference per change.
     private object? _shown;
@@ -122,7 +125,14 @@ public sealed class Query<T> : IQueryState, ILiveQuery
     public bool IsLoading => Status == QueryStatus.Pending;
 
     /// <summary>A read is on its way — the first, or one refreshing rows already on screen.</summary>
-    public bool IsFetching => Touch().InFlight is not null;
+    public bool IsFetching
+    {
+        get
+        {
+            _fetchingShown |= LiveRenderContext.CurrentSync is not null;
+            return Touch().InFlight is not null;
+        }
+    }
 
     /// <summary>Rows have landed and the last read did not fail.</summary>
     public bool IsSuccess => Status == QueryStatus.Success;
@@ -269,11 +279,46 @@ public sealed class Query<T> : IQueryState, ILiveQuery
 
     void ILiveQuery.Outdated(long change, DateTimeOffset at)
     {
-        if (!_gone && _cell.Outdate(change, at))
+        var cell = _cell;
+        if (!_gone && cell.Outdate(change, at) && !ReadsBeforeDrawing(cell))
         {
             _readers.RenderAll(saved: true);
         }
     }
+
+    // Whether the page is drawn once for the save, when the new rows are there: it shows the ones the cell holds, and a
+    // render now would draw them again. Not where the last rows were not drawn — nobody shows the query any more, or the
+    // page is held back —: the render it owes, or the next one, reads if it shows it.
+    private bool ReadsBeforeDrawing(QueryCell cell)
+    {
+        if (_fetchingShown || _session is not { MayReadBeforeDrawing: true } session)
+        {
+            return false;
+        }
+
+        // The read on its way began before the save: it lands out of date, and the render that draws it reads again.
+        if (cell.InFlight is not null)
+        {
+            return true;
+        }
+
+        if (cell.Data is not { } rows || !ReferenceEquals(rows, _shown))
+        {
+            return false;
+        }
+
+        session.ReadBeforeDrawing(this);
+        return true;
+    }
+
+    Task ILiveQuery.ReadOutdated()
+    {
+        // Another question by now is asked by the render that shows it, which Advance has asked for.
+        var cell = Advance();
+        return !_gone && cell is { Stale: true, HasData: true } ? Fetch(cell) : Task.CompletedTask;
+    }
+
+    void ILiveQuery.LeaveToTheNextRender() => _readers.MarkAll();
 
     Task ILiveQuery.Heard(DateTimeOffset at)
     {
