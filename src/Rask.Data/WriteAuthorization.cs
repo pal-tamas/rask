@@ -102,7 +102,10 @@ internal static class WriteAuthorization
         return new NotAdmitted(
             $"{aggregate.Name}.{operation} needs {AccessRule.Describe(rule)}, which " +
             (signedIn ? "the signed-in user does not meet." : "nobody signed in meets."),
-            signedIn) { ByRole = byRole };
+            signedIn)
+        {
+            ByRole = byRole,
+        };
     }
 
     private static IServiceProvider? Services => Db.ScopeServices ?? Ambient.Services;
