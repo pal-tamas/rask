@@ -207,7 +207,7 @@ public sealed partial class UiDialog : Component
             await opening.Opened.Invoke().ConfigureAwait(false);
         }
 
-        await StateHasChangedAsync().ConfigureAwait(false);
+        await Redraw().ConfigureAwait(false);
     }
 
     private bool IsFlyout => Flyout == true || Variant == Ui.DialogVariant.Flyout;

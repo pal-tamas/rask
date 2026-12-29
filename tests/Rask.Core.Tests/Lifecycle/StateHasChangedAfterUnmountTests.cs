@@ -30,7 +30,7 @@ public partial class StateHasChangedAfterUnmountTests
     }
 
     [Fact]
-    public async Task StateHasChangedAsync_after_unmount_does_nothing()
+    public async Task Redraw_after_unmount_does_nothing()
     {
         var handle = new RecordingHandle();
         var c = new TrivialComponent { RenderHandle = handle };
@@ -38,7 +38,7 @@ public partial class StateHasChangedAfterUnmountTests
 
         ComponentLifecycle.DisposeComponentTree(c);
 
-        await c.StateHasChangedAsync();
+        await c.Redraw();
 
         Assert.Equal(0, handle.RequestRenderCount);
     }
