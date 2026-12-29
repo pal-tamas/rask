@@ -80,7 +80,9 @@ public static class GuideHistory
     private static string? SlugOf(string path) =>
         path.StartsWith("docs/", StringComparison.Ordinal) && path.EndsWith(".md", StringComparison.Ordinal)
             ? Path.GetFileNameWithoutExtension(path)
-            : CodePages.All.FirstOrDefault(page => page.Guide.CodeFile == path || path.StartsWith($"tests/Rask.Tutorial.Tests/{page.Guide.Slug}/", StringComparison.Ordinal)).Guide?.Slug;
+            : CodePages.All.FirstOrDefault(page =>
+                string.Equals(page.Guide.CodeFile, path, StringComparison.Ordinal)
+                || path.StartsWith($"tests/Rask.Tutorial.Tests/{page.Guide.Slug}/", StringComparison.Ordinal)).Guide?.Slug;
 
     private static IReadOnlyDictionary<string, DateOnly> Load()
     {

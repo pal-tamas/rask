@@ -12,6 +12,8 @@
     <RootNamespace>Shop</RootNamespace>
     <!-- A chapter keeps an aggregate and its value objects in one file. -->
     <NoWarn>$(NoWarn);MA0048</NoWarn>
+    <!-- Inside a test every Rask call uses the test's own token by itself. -->
+    <NoWarn>$(NoWarn);xUnit1051</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
