@@ -168,7 +168,7 @@ public sealed class HttpTransportSecurityTests
             configureServer: o => o.MaxInboundFrameBytes = 64);
         var sessionId = await StartSessionAsync(host);
         host.Server.Services.GetRequiredService<ShownCount>().Value = 1;
-        await host.Store.Peek(sessionId)!.View.StateHasChangedAsync();
+        await host.Store.Peek(sessionId)!.View.Redraw();
 
         var (response, reader, generation) = await OpenStreamAsync(host, sessionId);
         using (response)

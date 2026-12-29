@@ -354,9 +354,7 @@ public sealed class VirtualizeModel : Component
         _aimDone = done;
         superseded?.TrySetResult();
         Aim(Math.Max(0, index));
-#pragma warning disable S6966 // request the paint, never wait for the frame: the browser says when the row is in view
         StateHasChanged();
-#pragma warning restore S6966
         _ = WaitForTheBrowserAsync(_aimSeq, done);
         return done.Task;
     }
@@ -656,9 +654,7 @@ public sealed class VirtualizeModel : Component
             _totalCountKnown = true;
         }
 
-#pragma warning disable S6966 // request the paint, never wait for the frame: nothing after this needs it sent
         StateHasChanged();
-#pragma warning restore S6966
     }
 
     // Cancel any prior fetch so rapid scroll doesn't keep stale work running. Take the new
