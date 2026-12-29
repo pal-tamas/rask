@@ -84,6 +84,19 @@ public sealed class LoadingStateTests
         Assert.True(root.GetProperty("disconnectCleared").GetBoolean());
     }
 
+    // Its form takes no second submit before the answer: what tells the reader so may not stop before it either.
+    [Fact]
+    public void A_submits_mark_lasts_until_its_answer_however_late_and_over_a_dropped_connection()
+    {
+        var root = Run();
+
+        var stays = root.GetProperty("lastingStays").GetBoolean();
+        var ends = root.GetProperty("lastingEnds").GetBoolean();
+
+        Assert.True(stays);
+        Assert.True(ends);
+    }
+
     [Fact]
     public void The_morph_keeps_the_runtimes_mark_and_nothing_else_the_render_dropped()
     {

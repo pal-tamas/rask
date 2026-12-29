@@ -45,11 +45,17 @@ public static partial class Db
     private static readonly AsyncLocal<FlowDatabase?> Flow = new();
 
     // Once, as Rask.Data loads: a facade's call reaches the test database its flow started (Ambient.DatabaseServices).
-    // The source reads the flow, not a host, so nothing swaps it.
+    // And the pages a test renders are those of the database its flow is bound to (LiveQueries.OfTestDatabase).
+    // Each source reads the flow, not a host, so nothing swaps it.
 #pragma warning disable CA2255 // a library module initializer is the point: in place before any test starts a database
     [System.Runtime.CompilerServices.ModuleInitializer]
 #pragma warning restore CA2255
-    internal static void KnowDatabaseServices() => Ambient.DatabaseServices = static () => Flow.Value?.Services;
+    internal static void KnowDatabaseServices()
+    {
+        Ambient.DatabaseServices = static () => Flow.Value?.Services;
+        Core.Querying.LiveQueries.OfTestDatabase = static () => Flow.Value?.Queries;
+    }
+
     private static Func<DbContext>? _factory;
     private static int _generation;
 
@@ -75,7 +81,7 @@ public static partial class Db
     /// </remarks>
     internal static FlowDatabase BindFlow(Func<DbContext> write, Func<DbContext> read, IServiceProvider? services = null)
     {
-        var bound = new FlowDatabase(write, read, Interlocked.Increment(ref _generation), services);
+        var bound = new FlowDatabase(write, read, Interlocked.Increment(ref _generation), QueriesOf(services), services);
         Flow.Value = bound;
         Ambient.DeclineTestApp();
         return bound;
@@ -104,7 +110,7 @@ public static partial class Db
     public static IDisposable Use(IServiceProvider services)
     {
         ArgumentNullException.ThrowIfNull(services);
-        return Enter(new FlowDatabase(BindingIn(services).CreateContext, ReadDb.FactoryIn(services), Interlocked.Increment(ref _generation)));
+        return Enter(new FlowDatabase(BindingIn(services).CreateContext, ReadDb.FactoryIn(services), Interlocked.Increment(ref _generation), QueriesOf(services)));
     }
 
     /// <summary>
@@ -129,12 +135,27 @@ public static partial class Db
     public static IDisposable Use(Func<DbContext> createContext)
     {
         ArgumentNullException.ThrowIfNull(createContext);
-        return Enter(new FlowDatabase(createContext, Flow.Value?.Read, Interlocked.Increment(ref _generation)));
+        return Enter(new FlowDatabase(createContext, Flow.Value?.Read, Interlocked.Increment(ref _generation), QueriesInFlow()));
     }
 
     /// <summary>The read side of this flow pointed at <paramref name="read" />, its write side kept — see <c>ReadDb.Use</c>.</summary>
     internal static IDisposable UseRead(Func<DbContext> read) =>
-        Enter(new FlowDatabase(Flow.Value?.Write, read, Interlocked.Increment(ref _generation), Flow.Value?.Services));
+        Enter(new FlowDatabase(Flow.Value?.Write, read, Interlocked.Increment(ref _generation), QueriesInFlow(), Flow.Value?.Services));
+
+    // The pages reading the database a container holds, and those of a binding that names no container: the ones the flow
+    // had before it, else its own.
+    private static Core.Querying.LiveQueryTable QueriesOf(IServiceProvider? services)
+    {
+        if (Core.Querying.LiveQueries.HostTable(services) is not { } queries)
+        {
+            return new Core.Querying.LiveQueryTable();
+        }
+
+        queries.IsLoose = false; // the test's own from here on: what it saves is no other test's
+        return queries;
+    }
+
+    private static Core.Querying.LiveQueryTable QueriesInFlow() => Flow.Value?.Queries ?? new Core.Querying.LiveQueryTable();
 
     /// <summary>Binds <paramref name="bound" /> to this flow until the returned binding is disposed — see <c>TestDatabase.Bind</c>.</summary>
     /// <remarks>As <see cref="BindFlow" />: the caller must not be an async method.</remarks>
@@ -440,11 +461,12 @@ public static partial class Db
     /// <param name="Write">Opens a write context on it; null leaves the write side to the process-wide factory.</param>
     /// <param name="Read">Opens a read context on it; null leaves the read side to the process-wide factory.</param>
     /// <param name="ReadModelKey">Its own generation: what keys its read model when it has no write side of its own.</param>
+    /// <param name="Queries">The queries of the pages the flow renders: a save in it reads them again, and no other test's.</param>
     /// <param name="Services">
     ///     The services its saves publish through — the app a host-less test has, which a fake's <c>Run()</c> reaches.
     /// </param>
     internal sealed record FlowDatabase(
-        Func<DbContext>? Write, Func<DbContext>? Read, int ReadModelKey, IServiceProvider? Services = null)
+        Func<DbContext>? Write, Func<DbContext>? Read, int ReadModelKey, Core.Querying.LiveQueryTable Queries, IServiceProvider? Services = null)
     {
         private object? _readModelIdentity;
 

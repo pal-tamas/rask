@@ -329,7 +329,7 @@ by the runtime with `aria-busy="true"` and `data-loading`, on both hosts, and a 
 until the first handler's render has landed. It is deliberately **not** `disabled`: disabling the control
 the reader just pressed moves keyboard focus to the document body, so the next Tab starts from the top of
 the page. The mark comes off when the dispatch finishes, when the connection drops, or after a 30 s
-backstop. Opt a control — or a container of them — out with `data-rask-loading="off"`
+backstop — a form's submit keeps its mark over both, until its save is answered. Opt a control — or a container of them — out with `data-rask-loading="off"`
 (`Ui.Button.Loading(false)`), and opt a non-button element in with `data-rask-loading`. See
 [ui-kit.md](ui-kit.md#buttons-that-wait).
 

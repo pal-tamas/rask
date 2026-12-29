@@ -86,16 +86,43 @@ public sealed class FormSubmittingTests
     }
 
     [Fact]
-    public void A_submit_that_never_reports_back_and_a_dropped_connection_both_release_the_form()
+    public void A_form_is_held_for_as_long_as_its_save_takes_and_let_go_when_what_it_sent_is()
     {
         var root = Run();
 
-        var held = root.GetProperty("hungHeld").GetBoolean();
-        var timedOut = root.GetProperty("hardTimeoutReleased").GetBoolean();
-        var dropped = root.GetProperty("disconnectReleased").GetBoolean();
+        var held = root.GetProperty("heldForTenMinutes").GetBoolean();
+        var released = root.GetProperty("letGoReleased").GetBoolean();
 
-        Assert.True(held);
-        Assert.True(timedOut);
-        Assert.True(dropped);
+        Assert.True(held, "a second submit was taken while the first was still running.");
+        Assert.True(released);
+    }
+
+    // A save faster than the hand is over before the second click of the pair: the form is free again, the gesture is not.
+    [Theory]
+    [InlineData("doubleClick", new[] { true, false, false })]
+    [InlineData("twoClicks", new[] { true, true })]
+    [InlineData("heldEnter", new[] { true, false })]
+    [InlineData("assistive", new[] { true, true })]
+    public void One_gesture_submits_once_and_a_press_of_its_own_always_does(string gesture, bool[] goes)
+    {
+        var gestures = Run().GetProperty("gestures");
+
+        var went = gestures.GetProperty(gesture).EnumerateArray().Select(static each => each.GetBoolean());
+
+        Assert.Equal(goes, went);
+    }
+
+    [Fact]
+    public void A_key_held_on_a_button_submits_once_and_a_second_click_whose_first_submitted_nothing_goes()
+    {
+        var gestures = Run().GetProperty("gestures");
+
+        var held = gestures.GetProperty("heldOnAButton").GetBoolean();
+        var pressedAgain = gestures.GetProperty("enterAgain").GetBoolean();
+        var secondAlone = gestures.GetProperty("secondAlone").GetBoolean();
+
+        Assert.False(held);
+        Assert.True(pressedAgain);
+        Assert.True(secondAlone);
     }
 }

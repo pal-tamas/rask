@@ -84,6 +84,44 @@ public sealed class DataQueryInvalidationTests
         Assert.Equal(0, tags.Outdates);
     }
 
+    [Fact]
+    public async Task What_a_test_saves_reaches_the_pages_of_the_host_it_built_over_its_database_and_no_other_host_s()
+    {
+        await using var elsewhere = Host();
+        await using var store = new InMemorySqlite();
+        await using var database = await TestDatabase.Start(o => o.UseSqlite(store.ConnectionString), cancellationToken: TestContext.Current.CancellationToken);
+        await using var over = Host();
+        using var here = InTheHost(over, typeof(Bulletin));
+        using var there = InTheHost(elsewhere, typeof(Bulletin));
+
+        database.Context.Add(Bulletin.Saying("open at nine"));
+        await database.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal((1, 0), (here.Outdates, there.Outdates));
+    }
+
+    [Fact]
+    public async Task What_a_test_saves_reaches_the_pages_of_an_earlier_host_that_opened_its_database_in_its_work()
+    {
+        await using var reading = Host();
+        await using var elsewhere = Host();
+        await using var store = new InMemorySqlite();
+        await using var database = await TestDatabase.Start(o => o.UseSqlite(store.ConnectionString), cancellationToken: TestContext.Current.CancellationToken);
+        using var here = InTheHost(reading, typeof(Bulletin));
+        using var there = InTheHost(elsewhere, typeof(Bulletin));
+        using (Ambient.Enter(reading))
+        {
+            await using var read = database.OpenRead();
+        }
+
+        database.Context.Add(Bulletin.Saying("open at nine"));
+        await database.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal((1, 0), (here.Outdates, there.Outdates));
+    }
+
+    private static ServiceProvider Host() => new ServiceCollection().AddRask().BuildServiceProvider();
+
     private static ListeningQuery InTheHost(IServiceProvider services, Type reads)
     {
         using (Ambient.Enter(services))

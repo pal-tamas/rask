@@ -434,8 +434,14 @@ public static partial class RaskEndpointExtensions
         services.TryAddSingleton(RouteTable.ForHost());
         // And who hears which event in it, on the same terms.
         services.TryAddSingleton(EventTable.ForHost());
-        // The queries of this host's open pages: a save in its work reads them again, and no other host's.
-        services.TryAddSingleton<Rask.Core.Querying.LiveQueryTable>();
+        // The queries of this host's open pages: a save in its database reads them again, and no other host's.
+        services.TryAddSingleton(Rask.Core.Querying.LiveQueries.ForHost());
+        if (services.Last(static d => d.ServiceType == typeof(Rask.Core.Querying.LiveQueryTable)).ImplementationInstance
+            is Rask.Core.Querying.LiveQueryTable queries)
+        {
+            queries.IsLoose = false; // registered by the data layer before: this container has pages, and their saves are its own
+        }
+
         // Which host this is: what its work publishes reaches its own live pages alone.
         services.TryAddSingleton<LiveHost>();
     }
@@ -2623,6 +2629,7 @@ public static partial class RaskEndpointExtensions
         // We clone the JSON element because the JsonDocument's backing buffer is disposed by the caller once
         // this frame is handled.
         var capturedRoot = root.Clone();
+        session.SubmitsArrived(capturedRoot);
         session.EnqueueOnHandlerChain(previous => ChainHandlerDispatchAsync(
             previous,
             store,
@@ -2780,6 +2787,7 @@ public static partial class RaskEndpointExtensions
         }
 
         var capturedEvents = events.Clone();
+        session.SubmitsArrived(capturedEvents);
         session.EnqueueOnHandlerChain(previous => ChainBatchDispatchAsync(
             previous,
             store,
@@ -3263,7 +3271,18 @@ public static partial class RaskEndpointExtensions
             }
 
             session.ForgetUnsettledReads();
-            await DispatchHandlerAsync(session, handlerId, root, metrics, handlerTimeout, ct).ConfigureAwait(false);
+            if (session.IsLateSubmit(root))
+            {
+                // Its form was still submitting as it came: answered, and nothing runs (SubmitsInFlight).
+                session.SeenUpTo(SeqOf(root));
+            }
+            else
+            {
+                await DispatchHandlerAsync(session, handlerId, root, metrics, handlerTimeout, ct).ConfigureAwait(false);
+            }
+
+            // Before the answer goes: the browser lets the form go as it hears it.
+            session.SubmitsDone(root);
 
             // Acknowledge the handler so the client's slow-link pending indicator can
             // resolve — crucially even when the render deduped and no frame was sent
@@ -3286,6 +3305,7 @@ public static partial class RaskEndpointExtensions
             session.DecrementPendingHandlers();
             store.HandlerDequeued();
             session.SubtractPendingHandlerBytes(payloadBytes);
+            session.SubmitsDone(root);
             ReleaseUploads(uploads, session, root);
         }
     }
@@ -3312,6 +3332,7 @@ public static partial class RaskEndpointExtensions
             session.ForgetUnsettledReads();
             var acked = await DispatchBatchAsync(session, events, count, metrics, handlerTimeout, ct)
                 .ConfigureAwait(false);
+            session.SubmitsDone(events);
 
             // One ack, for the newest event: the client reads an ack for seq N as every seq up to N being done,
             // and it is sent after the render that answers them all.
@@ -3325,6 +3346,7 @@ public static partial class RaskEndpointExtensions
             session.DecrementPendingHandlers();
             store.HandlerDequeued();
             session.SubtractPendingHandlerBytes(payloadBytes);
+            session.SubmitsDone(events);
             ReleaseUploads(uploads, session, events);
         }
     }
@@ -3414,7 +3436,22 @@ public static partial class RaskEndpointExtensions
             await RenderOwedAsync(session, metrics, settle: false).ConfigureAwait(false);
         }
 
-        await RunInSessionAsync(
+        if (!session.IsLateSubmit(root))
+        {
+            await RunBatchedAsync(session, handlerId, root, last, metrics, handlerTimeout, ct).ConfigureAwait(false);
+        }
+
+        // The last handler ran nothing, or threw: what the ones before it changed is still to be shown.
+        if (last && session.RenderOwed)
+        {
+            await RenderOwedAsync(session, metrics, settle: true).ConfigureAwait(false);
+        }
+    }
+
+    private static Task RunBatchedAsync(
+        LiveSession session, string handlerId, JsonElement root, bool last, RaskMetrics? metrics, TimeSpan handlerTimeout,
+        CancellationToken ct) =>
+        RunInSessionAsync(
             session,
             "rask.handler.dispatch",
             handlerId,
@@ -3424,14 +3461,7 @@ public static partial class RaskEndpointExtensions
             lockHeld: true,
             deferRender: !last,
             seq: -1,
-            ct).ConfigureAwait(false);
-
-        // The last handler ran nothing, or threw: what the ones before it changed is still to be shown.
-        if (last && session.RenderOwed)
-        {
-            await RenderOwedAsync(session, metrics, settle: true).ConfigureAwait(false);
-        }
-    }
+            ct);
 
     private static long SeqOf(JsonElement e) => NumberProperty(e, "seq", -1);
 

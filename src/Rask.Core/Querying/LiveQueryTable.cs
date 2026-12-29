@@ -8,20 +8,57 @@ namespace Rask.Core.Querying;
 ///     tenant — and never the pages of another host in the process, which read another database.
 /// </summary>
 /// <remarks>
-///     A singleton of the host's services; the process has one too (<see cref="LiveQueries.Process" />), for the pages no
-///     host's services built — a test's in-memory render. Held weakly: a page that went without unmounting keeps nothing
-///     alive.
+///     A singleton of the host's services. A test's database has one as well, which the pages the test renders in memory
+///     hold their queries in, so tests side by side never read each other's pages again; and the process has one
+///     (<see cref="LiveQueries.Process" />), for the pages neither built. Held weakly: a page that went without unmounting
+///     keeps nothing alive.
 /// </remarks>
 internal sealed class LiveQueryTable
 {
-    /// <summary>A table, known to the process so a save no host's work makes still reaches every page.</summary>
+    /// <summary>A table, known to the process: a query's page is found in whichever holds it.</summary>
     public LiveQueryTable() => LiveQueries.Know(this);
 
     private readonly Lock _gate = new();
     private readonly Dictionary<Type, List<Held>> _byRead = [];
     private readonly List<Held> _unknown = [];
 
+    private LiveQueryTable[] _readers = [];
     private int _count;
+
+    /// <summary>
+    ///     Whether a save of this database reaches every page of the process: a test database the whole process is pointed at,
+    ///     one test at a time.
+    /// </summary>
+    internal bool IsWholeProcess { get; init; }
+
+    /// <summary>Whether it is a test database's: no save but its own is any of its pages'.</summary>
+    internal bool IsTestDatabase { get; init; }
+
+    /// <summary>
+    ///     Whether it is a data container's that serves no pages of its own — wired by hand beside a host, or a page's in the
+    ///     browser: nothing says whose pages read its database, so its saves reach every one that is no test database's.
+    /// </summary>
+    internal bool IsLoose { get; set; }
+
+    /// <summary>The hosts that opened this test database in their work: their pages read it, so its saves reach them.</summary>
+    internal LiveQueryTable[] Readers => Volatile.Read(ref _readers);
+
+    /// <summary>A context of this test database is being opened: the host whose work opens it reads it from here on.</summary>
+    internal void Opening()
+    {
+        if (LiveQueries.HostTable(Ambient.Services) is not { } host || ReferenceEquals(host, this))
+        {
+            return;
+        }
+
+        lock (_gate)
+        {
+            if (!_readers.Contains(host))
+            {
+                Volatile.Write(ref _readers, [.. _readers, host]);
+            }
+        }
+    }
 
     /// <summary>Whether any page holds a query: false, and a save walks nothing for them.</summary>
     internal bool Any => Volatile.Read(ref _count) > 0;
@@ -40,6 +77,12 @@ internal sealed class LiveQueryTable
 
     internal void Add(ILiveQuery query, Type[]? reads)
     {
+        // It reads nothing a save writes: in no list, so never told and never counted.
+        if (reads is [])
+        {
+            return;
+        }
+
         var held = new Held(query);
         lock (_gate)
         {
@@ -63,24 +106,26 @@ internal sealed class LiveQueryTable
         }
     }
 
+    /// <summary>Lets go of <paramref name="query" />, if it is held here: one of another table is that table's to count.</summary>
     internal void Remove(ILiveQuery query, Type[]? reads)
     {
         lock (_gate)
         {
-            Interlocked.Decrement(ref _count);
-            LiveQueries.Counted(-1);
+            var held = false;
             if (reads is null)
             {
-                Drop(_unknown, query);
-                return;
+                held = Drop(_unknown, query);
             }
 
-            foreach (var read in reads)
+            foreach (var read in reads ?? [])
             {
-                if (_byRead.TryGetValue(read, out var queries))
-                {
-                    Drop(queries, query);
-                }
+                held |= _byRead.TryGetValue(read, out var queries) && Drop(queries, query);
+            }
+
+            if (held)
+            {
+                Interlocked.Decrement(ref _count);
+                LiveQueries.Counted(-1);
             }
         }
     }
@@ -134,8 +179,12 @@ internal sealed class LiveQueryTable
         }
     }
 
-    private void Drop(List<Held> queries, ILiveQuery query) =>
-        queries.RemoveAll(held => Gone(held) || (held.TryGetTarget(out var target) && ReferenceEquals(target, query)));
+    // Whether the query was in the list.
+    private bool Drop(List<Held> queries, ILiveQuery query)
+    {
+        queries.RemoveAll(Gone);
+        return queries.RemoveAll(held => held.TryGetTarget(out var target) && ReferenceEquals(target, query)) > 0;
+    }
 
     // Whether the query is gone: its page went without unmounting, and nothing called Remove for it. Counted out once,
     // by whichever list finds it first: left counted, Any stayed true for the rest of the process, and every save walked

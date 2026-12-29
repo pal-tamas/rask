@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Net.WebSockets;
 using System.Security.Claims;
 using System.Security.Cryptography;
+using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Rask.Core;
 using Rask.Core.Authentication;
@@ -372,6 +373,24 @@ internal sealed partial class LiveSession : LiveSessionBase, IAsyncDisposable
 
     // Read by a batch of deliveries, which holds the lock: no handler of the reader's is running, so each one counted waits.
     protected override bool ReaderEventsQueuedCore => PendingHandlers > 0;
+
+    // Made as the first submit arrives: most pages have no form, and every event passes here.
+    private SubmitsInFlight? _submits;
+
+    /// <summary>Notes the form submits a frame carries, as it is read (<see cref="SubmitsInFlight" />).</summary>
+    internal void SubmitsArrived(JsonElement frame)
+    {
+        if (SubmitsInFlight.Carries(frame))
+        {
+            LazyInitializer.EnsureInitialized(ref _submits, static () => new SubmitsInFlight()).Arrived(frame, Volatile.Read(ref _eventsSeen));
+        }
+    }
+
+    /// <summary>Whether <paramref name="entry" /> is a submit that came while its form's was still running: it runs nothing.</summary>
+    internal bool IsLateSubmit(JsonElement entry) => Volatile.Read(ref _submits)?.IsLate(entry) == true;
+
+    /// <summary>The submits a frame carries have run, or never will.</summary>
+    internal void SubmitsDone(JsonElement frame) => Volatile.Read(ref _submits)?.Done(frame);
 
     // The newest event seq this session has run. The browser numbers its events in the order it sends them and
     // sends again, on its next connection, every one no ack answered — some of which arrived before the old one died.
