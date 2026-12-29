@@ -731,8 +731,13 @@ public abstract partial class Component
     // A handler up to its first await, in the page's turn: an earlier one past its budget may still be being repainted.
     private Task Started(Func<Task> invoke, Component owner)
     {
-        using var turn = PageTurn.Take(RenderHandle?.Turn, owner.GetType(), "a handler");
-        return invoke();
+        Task running;
+        using (PageTurn.Take(RenderHandle?.Turn, owner.GetType(), "a handler"))
+        {
+            running = invoke();
+        }
+
+        return running;
     }
 
     private bool RanAtOnce(Delegate handler, JsonElement payload, Component owner, out Func<Task>? pending)

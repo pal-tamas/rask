@@ -61,12 +61,9 @@ internal sealed class PageTurn(IServiceProvider? services = null)
             return new Held(this, outermost: false, blocked: null);
         }
 
-        if (!_lock.TryEnter())
+        if (!_lock.TryEnter() && WaitedInVain(by, doing) is { } said)
         {
-            if (WaitedInVain(by, doing) is { } said)
-            {
-                return new Held(null, outermost: false, said.Waiting ? said.Text : null);
-            }
+            return new Held(null, outermost: false, said.Waiting ? said.Text : null);
         }
 
         _stint++;
@@ -102,7 +99,7 @@ internal sealed class PageTurn(IServiceProvider? services = null)
     private Overdue Said(Type? by, string doing, TimeSpan waited, int stint)
     {
         var (holder, held, thread) = (_holder?.Name ?? "The page", _doing ?? "work", _thread);
-        var waiting = thread is { } other && (other.ThreadState & System.Threading.ThreadState.WaitSleepJoin) != 0;
+        var waiting = thread is { } other && other.ThreadState.HasFlag(System.Threading.ThreadState.WaitSleepJoin);
         var who = by is null ? doing : $"{doing} of {by.Name}";
         var said = $"{holder} has held its page for {waited.TotalSeconds:0.#} s in {held} without awaiting"
             + $"{(waiting ? ", and its thread is itself waiting" : string.Empty)}: {who} went on without its turn, and may draw or read "

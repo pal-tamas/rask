@@ -338,8 +338,7 @@ public sealed partial class HTMLFormElement<[DynamicallyAccessedMembers(Dynamica
             StateHasChanged();
             try
             {
-                // Resumed on the handler's own context (docs/code-analysis.md): a rule that asked the database would otherwise
-                // leave the app's OnSubmit, and what this form notes after it, on a thread beside the page's repaints.
+                // On the handler's own context (docs/code-analysis.md): OnSubmit never runs beside the page's repaints.
                 var isValid = await Validated(ctx);
                 await RunSubmitHandler(isValid, ctx, formData);
 
