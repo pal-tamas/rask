@@ -101,7 +101,7 @@ namespace Rask.Data;
 /// }
 ///     ]]></code>
 /// </example>
-/// <page address="data" title="Reading data" group="Data" order="4" steps="none" search="EF Core queries from the aggregate, with no DbContext" description="Read rows with LINQ from the aggregate itself: one row, a figure, a joined table, a page of a filtered and sorted list. The database does the work." />
+/// <page address="data" title="Reading data" group="Data" order="5" steps="none" search="EF Core queries from the aggregate, with no DbContext" description="Read rows with LINQ from the aggregate itself: one row, a figure, a joined table, a page of a filtered and sorted list. The database does the work." />
 /// <typeparam name="TEntity">The rows it reads: a generated read face, <c>ProductRead</c>.</typeparam>
 // Not sealed for ModelQuery<TEntity, TIncluded> alone, the query an Include returns: no constructor is reachable outside Rask.Data.
 public partial class ModelQuery<[DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity> : IAskedQuery, Core.IRead<List<TEntity>>

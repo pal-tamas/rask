@@ -76,7 +76,7 @@ namespace Rask.Data;
 /// }
 ///     ]]></code>
 /// </example>
-/// <page address="transactions" title="Transactions and locks" group="Data" order="7" steps="none" search="Database transactions and locks in .NET, with EF Core" />
+/// <page address="transactions" title="Transactions and locks" group="Data" order="8" steps="none" search="Database transactions and locks in .NET, with EF Core" />
 public static partial class Db
 {
     private static readonly AsyncLocal<IServiceProvider?> AmbientScope = new();

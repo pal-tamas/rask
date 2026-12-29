@@ -66,7 +66,7 @@ namespace Rask.Data;
 /// await Product.UpdateWhere(p => p.Price.Value == 0, s => s.SetProperty(p => p.Active, false));
 ///     ]]></code>
 /// </example>
-/// <page address="data-writes" title="Many rows at once" group="Data" order="8" steps="none" search="Bulk update, import and upsert in EF Core, with rules" />
+/// <page address="data-writes" title="Many rows at once" group="Data" order="9" steps="none" search="Bulk update, import and upsert in EF Core, with rules" />
 public static class BulkWrites
 {
     extension<[DynamicallyAccessedMembers(DataTrimming.Entity)] T>(T)

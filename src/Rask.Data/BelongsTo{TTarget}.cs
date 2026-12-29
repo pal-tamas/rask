@@ -76,7 +76,7 @@ namespace Rask.Data;
 /// var waiting = await Order.Where(o => o.Courier == null).Select(o => o.Customer.Name);
 ///     ]]></code>
 /// </example>
-/// <page address="references" title="References" group="Data" order="6" steps="none" search="Foreign keys between DDD aggregates in EF Core" description="A reference to another aggregate: the row keeps its id, and nothing of the other is loaded or saved with it. What a delete does, and which word to use." />
+/// <page address="references" title="References" group="Data" order="7" steps="none" search="Foreign keys between DDD aggregates in EF Core" description="A reference to another aggregate: the row keeps its id, and nothing of the other is loaded or saved with it. What a delete does, and which word to use." />
 /// <typeparam name="TTarget">The aggregate, or the part of another aggregate, referred to.</typeparam>
 public readonly struct BelongsTo<TTarget> : IEquatable<BelongsTo<TTarget>>, IHeldReference
     where TTarget : class, IEntity
