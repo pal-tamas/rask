@@ -25,6 +25,7 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 - The page of a record that is not there answers 404.
 
 ### Fixed
+- `Form.Model(request)[a, b]` over an entry the reader may not run is drawn with its controls disabled, as `[r => [a, b]]` is.
 - A dry run asks the entry's `[Authorize]` first: a form open while its reader's rights change no longer says a name is taken, and `DryRunX(…)` throws the entry's `Forbidden`.
 - A read cancelled on SQL Server ends in an `OperationCanceledException`, as on every other database, and a request whose caller has gone logs no error.
 - A page whose code is still being compiled on a freshly started host is not reported as holding its page.

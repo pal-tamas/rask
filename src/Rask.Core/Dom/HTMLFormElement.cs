@@ -210,6 +210,8 @@ public sealed partial class HTMLFormElement<[DynamicallyAccessedMembers(Dynamica
     //
     // The factory IS the children when one was given. Materialised the same way the IEnumerable indexer
     // does it, so a `yield`/LINQ body runs here rather than later during serialization.
+    internal override Component?[]? ChildrenArray => RaskValidation.AsksWho(typeof(TModel)) ? null : base.ChildrenArray;
+
     protected override IEnumerable<Component?> RenderChildren()
     {
         if (RaskValidation.AsksWho(typeof(TModel)))
