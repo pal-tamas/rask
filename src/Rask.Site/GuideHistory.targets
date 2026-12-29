@@ -40,7 +40,7 @@
     </Exec>
 
     <Exec Condition=" '$(_RaskGuideHistoryExit)' == '0' and '$(_RaskGuideHistoryShallow)' == 'false' "
-          Command="git -C &quot;$(_RaskGuideHistoryRepo)&quot; log --no-merges --format=$(_RaskGuideHistoryFormat) --name-only -- docs"
+          Command="git -C &quot;$(_RaskGuideHistoryRepo)&quot; log --no-merges --format=$(_RaskGuideHistoryFormat) --name-only -- docs tests/Rask.Tutorial.Tests"
           ConsoleToMSBuild="true" IgnoreExitCode="true" IgnoreStandardErrorWarningFormat="true"
           StandardOutputImportance="low" StandardErrorImportance="low" EchoOff="true">
       <Output TaskParameter="ConsoleOutput" ItemName="_RaskGuideHistoryLine"/>

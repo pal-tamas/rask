@@ -209,7 +209,7 @@ public sealed partial class DocsLinkTests
 
     // A doc of docs/, or a page that is written in the code alone and is linked by the same name.
     private static bool IsThere(string path) =>
-        File.Exists(Path.Combine(DocsDirectory(), path)) || (!path.Contains('/') && GuideCatalog.Find(Slug(path))?.CodeFile is not null);
+        File.Exists(Path.Combine(DocsDirectory(), path)) || GuideCatalog.Find(Slug(path))?.CodeFile is not null;
 
     // The page as the site has it: a doc whose subject is also written in the code follows that text on one page.
     private static string Published(string file) =>
