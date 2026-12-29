@@ -573,12 +573,26 @@ string Text(TypeDeclarationSyntax type, ExpressionSyntax said)
 }
 
 // <page members="Jobs Enqueuing">: what those types of the page's project offer, each public member with its summary; "Db.Lock" is
-// one of a type's members alone.
+// one of a type's members alone, and an enum gives its names.
 void MembersOf(PageOfCode page, StringBuilder md)
 {
     var project = string.Join('/', page.File.Split('/')[..2]) + "/";
     foreach (var asked in (page.Page.Attribute("members")?.Value ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries))
     {
+        // The names of an enum, each with what its comment says.
+        var names = texts.Where(s => s.File.StartsWith(project, StringComparison.Ordinal) && Regex.IsMatch(s.Text, $@"\benum {asked}\b"))
+            .SelectMany(s => CSharpSyntaxTree.ParseText(s.Text, options).GetRoot().DescendantNodes().OfType<EnumDeclarationSyntax>()
+                .Where(e => e.Identifier.Text == asked).SelectMany(static e => e.Members)
+                .Select(m => (Call: m.Identifier.Text, Summary: Comment(m, s.File)?.Element("summary"))))
+            .Where(static m => m.Summary is not null).ToList();
+        if (names.Count > 0)
+        {
+            md.Append($"## `{asked}`\n\n| | |\n|---|---|\n");
+            names.ForEach(row => md.Append($"| `{row.Call}` | {InCell(Prose(page, row.Summary!))} |\n"));
+            md.Append('\n');
+            continue;
+        }
+
         var (name, only) = asked.Split('.') is [var type, var member] ? (type, member) : (asked, null);
         var rows = texts.Where(s => s.File.StartsWith(project, StringComparison.Ordinal) && Regex.IsMatch(s.Text, $@"\b(class|struct|record|interface) {name}\b"))
             .SelectMany(s => CSharpSyntaxTree.ParseText(s.Text, options).GetRoot().DescendantNodes().OfType<TypeDeclarationSyntax>()

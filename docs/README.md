@@ -41,10 +41,6 @@ and reach for the [**Recipes**](recipes.md) when you need "how do I do X?".
 | [Validation](validation.md) | The type side: which rule to write — a value object, an aggregate's `Saving()`, a model's `IRules.Rules()` — and how it runs in a form, on every job payload and at an HTTP endpoint, with nothing declared (the form side is [Forms — validation](form-rules.md)). What a rejected request looks like on the wire. |
 | [Lifecycle](lifecycle.md) | `OnMount` / `OnUpdated` / `OnFirstRender` / `OnRendered` / `OnUnmount` — one hook per moment, cancellation, common gotchas. |
 | [Authentication](authentication.md) | Accounts on your own `User`: sessions you can list and end, PBKDF2 or bcrypt, `Authorize`, route guards, OIDC (Keycloak / Auth0 / Cognito / Duende). |
-| [Accessibility](accessibility.md) | Setting ARIA attributes, `Role`/`TabIndex`, and focus on any element; the `Img` alt-text analyzer (RASK023). |
-| [Localization](localization.md) | Ship in more than one language: the visitor's culture negotiated per request, dates and numbers in their format, text from typed JSON catalogs (a missing key is a compile error), plural grammar per language, `<html lang>`/`dir`, and the WASM ICU opt-in. |
-| [Testing](testing.md) | Unit-testing components with `Rask.Testing`, driving event handlers, when to reach for E2E. |
-| [DevTools](devtools.md) | The in-page panel of a Debug build: every frame the page and the app exchange, and the component tree nested as on the page with each component's props (sensitive ones redacted at build time). On only in Development on this machine; nothing of it ships. |
 | [Building with AI assistants](ai-agents.md) | `llms.txt` and the published guide set that let AI tools scaffold and extend Rask apps. |
 
 ## The full-stack batteries (the back half)

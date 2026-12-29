@@ -54,7 +54,7 @@ internal static partial class ProjectGenerator
                 "\nLanguages are listed in wwwroot/appsettings.json (\"Rask\": { \"Cultures\": [\"en\"] }), and\n"
                 + "translations live in Resources/Strings.<culture>.json. A language other than English ships ICU,\n"
                 + "which adds roughly a megabyte to the published bundle. See\n"
-                + DocsSite.Guides + "localization/#wasm-and-icu.\n");
+                + DocsSite.Guides + "localization/#in-the-browser.\n");
         }
 
         return steps.ToString();

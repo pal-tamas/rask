@@ -6,23 +6,62 @@ using System.Runtime.CompilerServices;
 namespace Rask.Values;
 
 /// <summary>
-///     A language an app speaks, by its BCP&#160;47 tag as Unicode CLDR names it: <c>Culture.Hu</c>, <c>Culture.En</c>,
-///     <c>Culture.EnGB</c>, <c>Culture.PtBR</c>, <c>Culture.ZhHant</c> — the language capitalised, then its script or region
-///     as BCP&#160;47 writes it, with no dash — or <c>Culture.Of("en-GB")</c> for a tag read from a file.
+///     A language and its country, by name: <c>Culture.Hu</c>, <c>Culture.EnGB</c>. An app lists the ones it speaks, and each visitor
+///     gets texts, dates and numbers in their own.
 /// </summary>
 /// <remarks>
 ///     <para>
-///         Every culture is one of the generated members: each locale of the languages CLDR covers, and the one each of them
-///         means by default (<c>en-US</c>, <c>hu-HU</c>). A tag is checked as it is named — <c>Culture.Hn</c> does not
-///         compile — and <see cref="Of(string)" /> refuses one CLDR has no data for with <see cref="InvalidCulture" />.
-///         Followed daily from CLDR (<c>scripts/upstream/cldr-money.py</c>).
+///         The list stands in <c>appsettings.json</c>. The first is the default, and it also says where the app is: its
+///         country's clock is the app's, on every page and in every job. A country with several zones, such as the United States, has the
+///         zone named beside it.
 ///     </para>
+///     <code lang="json">
+/// {
+///   "Rask": {
+///     "Cultures": ["en", "hu"],
+///     "TimeZone": "America/New_York"
+///   }
+/// }
+///     </code>
 ///     <para>
-///         Naming one in code is also what carries its language's CLDR data into the app: the Rask source generator finds
-///         <c>Culture.Hu</c> and embeds Hungarian's country and currency names, lists and relative times into the assembly
-///         that names it. System.Text.Json and a configuration file write it as its tag, <c>"en-GB"</c>.
+///         A visitor gets the language they chose before, else the first of their browser's that the app speaks, else the default.
+///         <c>?culture=hu</c> in an address chooses one and is remembered. The page is in that language from its first line.
+///     </para>
+///     <list type="table">
+///         <listheader><term>For</term><description>See</description></listheader>
+///         <item><term>your own texts</term><description><see href="https://rask.sh/docs/guides/translations/">translations</see></description></item>
+///         <item><term>the texts of Rask: "Next", "This field is required."</term><description><see href="https://rask.sh/docs/guides/framework-strings/">the framework's own text</see></description></item>
+///         <item><term>days, amounts, the order of names</term><description><see href="https://rask.sh/docs/guides/formatting/">dates, numbers and order</see></description></item>
+///         <item><term>an address for each language</term><description><see href="https://rask.sh/docs/guides/url-per-language/">a URL per language</see></description></item>
+///     </list>
+///     <para><b>In a component</b></para>
+///     <para>
+///         <c>Culture</c> is the visitor's and <c>UICulture</c> the language of their texts; a component that reads one is drawn again when
+///         it changes. A language written from right to left sets <c>dir</c> on the page by itself: write the layout with classes such as
+///         <c>ms-4</c> and <c>text-start</c>, which turn with it.
+///     </para>
+///     <para><b>In the browser</b></para>
+///     <para>
+///         A WebAssembly app reads the list of <c>wwwroot/appsettings.json</c> when it is built, and its download grows with the first
+///         language that is not English.
+///     </para>
+///     <para><b>The common mistake</b></para>
+///     <para>
+///         Writing a value for another program in the visitor's culture: <c>12,5</c> is no number there. What is read by a person follows the
+///         visitor; what is read by a program is <c>CultureInfo.InvariantCulture</c>.
 ///     </para>
 /// </remarks>
+/// <example>
+///     <code><![CDATA[
+/// public sealed partial class LanguageMenu(IRaskCulture culture) : Component
+/// {
+///     protected override Component? Render() =>
+///         Nav[culture.Supported.Select(language =>
+///             Button.Key(language.Name).OnClick(async () => await culture.Set(language.Name))[language.NativeName])];
+/// }
+///     ]]></code>
+/// </example>
+/// <page address="localization" title="Languages" group="Languages" order="1" steps="none" search="A C# web app in more than one language" />
 [System.Text.Json.Serialization.JsonConverter(typeof(CultureJson))]
 [TypeConverter(typeof(CultureConverter))]
 public sealed partial record Culture : IParsable<Culture>, IFormatProvider

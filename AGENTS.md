@@ -29,7 +29,7 @@ matching one and follow it without being asked; the index is `.agents/skills/REA
   pending state live in `Rask.Core` behind a contract (`IFormControl<T>`, `EditContext`, `Form.Model`, …),
   so a markup-only app gets the same; behaviour Core lacks goes into Core first (`docs/ui-kit.md#principles`).
 - **Transparent WASM.** No hand-written CQRS for an app to keep a page working in the browser. WebAssembly is
-  a render mode (`<RaskRender>server|wasm|auto</RaskRender>`, `docs/render-modes.md`): under `auto` a live
+  a render mode (`<RaskRender>server|wasm|auto</RaskRender>`, `https://rask.sh/docs/guides/render-modes/`): under `auto` a live
   page switches in place to WASM once it is idle, carrying its state; every call site that reaches the server is
   frozen and runs there; there are no server-only pages. What cannot move is a RASK diagnostic (RASK331–RASK336).
 - **CI builds, tests and formats — never this machine.** No `dotnet build`, `dotnet test`,
@@ -46,7 +46,7 @@ matching one and follow it without being asked; the index is `.agents/skills/REA
 - **Expected failures are types** (unions), not exceptions; an exception is for a bug or the impossible.
 - **App tests go through the public path** — entries, read faces, pages/HTTP, the public API, the CLI through
   its real command line; a state the public path cannot produce is not tested. That rule is for apps (and
-  `docs/testing.md`): Rask's own tests may use `InternalsVisibleTo` and reflection.
+  `https://rask.sh/docs/guides/testing/`): Rask's own tests may use `InternalsVisibleTo` and reflection.
 - **No audit trail.** Only the `rask audit` rule checks.
 - **`Program.cs` holds no configuration** — settings live in `appsettings.json` under `Rask`
   (`https://rask.sh/docs/guides/configuration/`).
@@ -69,7 +69,7 @@ matching one and follow it without being asked; the index is `.agents/skills/REA
   browser:** the JS runtime (`rask.js`, `rask.wasm.js`), focus and keyboard, WASM boot and the server↔WASM
   switch, socket reconnect, layout and visual parity, file upload — plus ONE critical journey per feature
   area. **Anything that touches SQL keeps its provider tests** (SQLite, SQL Server, PostgreSQL;
-  `run-providers-local.sh`). Owner, 2026-12-10; `docs/testing.md` §7. Every `src/Rask.Site` change still
+  `run-providers-local.sh`). Owner, 2026-12-10; `https://rask.sh/docs/guides/testing/` §7. Every `src/Rask.Site` change still
   updates its area's journey. A framework / render-hot-path change carries benchmark evidence.
 - **User-facing change → update** `src/Rask.Site`, `docs/`, `README.md`, `NUGET.md`, `llms.txt` and
   `docs/ai-agents.md`, plus one or two lines in `CHANGELOG.md` `[Unreleased]`: what changed, what to write instead.
@@ -105,6 +105,6 @@ routes, chain steps, `Key`) and the diagnostic-id ranges: `contributing/framewor
 | Components, composition, forms | `https://rask.sh/docs/guides/building-components/`, `https://rask.sh/docs/guides/building-components/`, `https://rask.sh/docs/guides/forms/` |
 | Routing, lifecycle, JS interop | `https://rask.sh/docs/guides/routing/`, `https://rask.sh/docs/guides/lifecycle/`, `docs/js-interop.md`, `docs/browser-apis.md` |
 | Live rendering internals | `contributing/live-rendering.md` |
-| Testing an app | `docs/testing.md` |
+| Testing an app | `https://rask.sh/docs/guides/testing/` |
 | Deploy, configuration, storage | `docs/deployment.md`, `https://rask.sh/docs/guides/configuration/`, `https://rask.sh/docs/guides/file-storage/` |
 | Repository settings | `contributing/repository.md` |

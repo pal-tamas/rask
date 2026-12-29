@@ -175,7 +175,7 @@ namespace Rask.Core.Forms;
 /// }
 ///     ]]></code>
 /// </example>
-/// <page address="form-controls" title="Building form controls" group="Frontend" order="14" steps="none"
+/// <page address="form-controls" title="Building form controls" group="Forms" order="6" steps="none"
 ///       description="Write a control of your own that binds to a model property, takes rules and works controlled too, by implementing IFormControl."
 ///       search="Custom form controls in C#: IFormControl bind" />
 public interface IFormControl<T> : IFormControl

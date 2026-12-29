@@ -6,7 +6,7 @@ using Rask.Generators.Shared;
 namespace Rask.Batteries.Generators.Analyzers;
 
 /// <summary>
-///     The browser-readiness rules: what in a component cannot move to the browser as written (<c>docs/render-modes.md</c>).
+///     The browser-readiness rules: what in a component cannot move to the browser as written (<c>https://rask.sh/docs/guides/render-modes/</c>).
 ///     The project's <c>&lt;RaskRender&gt;</c> sets how loud they are — an Info while it is <c>server</c> (or absent), an
 ///     Error under <c>wasm</c> and <c>auto</c> — except RASK331, which is an Error on every host.
 /// </summary>

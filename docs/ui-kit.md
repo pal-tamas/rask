@@ -89,7 +89,7 @@ C# component framework that ships no script of its own:
   results", a select's "No results found", a date picker's "Select a date", the name of a close button — are
   `RaskString` keys. The kit speaks English and Hungarian out of the box, in the languages your app lists in
   `SupportedCultures`; a `Resources/RaskStrings.{culture}.json` in your app adds a language or changes a word
-  ([every key and its English](localization.md#translating-the-frameworks-own-text)).
+  ([every key and its English](framework-strings.md)).
 - **Simple first, composable after.** `Ui.Input.Bind(() => m.Email).Label("Email").Description(…)` is one line; `Ui.Navlist` with
   `Ui.NavlistGroup`s and `Ui.NavlistItem`s, or a `Ui.Menu` with `Ui.MenuSubmenu`s, is there when one line is not enough.
 
@@ -505,7 +505,7 @@ reference: **[rask.sh/ui/tabs](https://rask.sh/ui/tabs/)**.
 `Ui.FormTabs` is the kit's own (owner-approved, not Flux's): a long form split into Flux's tabs, each tab saying in a
 red `Ui.Badge` how many of the fields it holds are invalid, and every refused save opening the first tab that holds
 one — and, once that tab is shown, focusing its first invalid field (the runtime's, on every form; see
-[accessibility](accessibility.md#a-refused-submit-takes-the-reader-to-the-first-mistake)). It stands inside the `Form` and reads that form's messages itself, so the page hands it nothing — no
+[accessibility](accessibility.md)). It stands inside the `Form` and reads that form's messages itself, so the page hands it nothing — no
 `EditContext`, no refusal counter, no `OnInvalidSubmit`. A tab names what it holds with the member expressions a control
 binds; a member that is an object or a collection holds every field it reaches, so an editor's rows are held by their
 list. A field no tab holds is counted by none, and a tab that holds nothing (a document, a history) never shows a
@@ -548,7 +548,7 @@ page keeps the sorted column, its direction and the page number (`Sortable()`, `
 sheet, so a cell writes only what differs and a list of thousands of rows stays small; your class on a cell wins as it
 is (`ps-10`, `text-xs`). The heading the rows are sorted by says so to a screen reader (`aria-sort`), and a sticky
 column casts its shadow once columns scroll under it, from marks the runtime writes on the scroll area
-([accessibility.md](accessibility.md#tables-and-charts)). Every example, the dimming marks, the steady-columns recipe,
+([accessibility.md](accessibility.md)). Every example, the dimming marks, the steady-columns recipe,
 sticky parts, bleed, whose class wins, and the reference of its steps:
 **[rask.sh/ui/table](https://rask.sh/ui/table/)**.
 
@@ -1984,7 +1984,7 @@ reference: **[rask.sh/ui/popover](https://rask.sh/ui/popover/)**.
 per part (`.Field((Visit v) => v.Visitors)`), the scales, ticks and paths computed in the render for the box the
 browser measured, and the cursor, tooltip, summary and a pie's slice following the pointer in the browser. A screen
 reader hears the drawing as an image named by its kind, series and reach, described by its rows in a hidden table
-([accessibility.md](accessibility.md#tables-and-charts)). Every example, the axes, formats, sizing and pointer rules,
+([accessibility.md](accessibility.md)). Every example, the axes, formats, sizing and pointer rules,
 and the reference of its steps:
 **[rask.sh/ui/chart](https://rask.sh/ui/chart/)**.
 

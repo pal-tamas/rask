@@ -160,7 +160,7 @@ namespace Rask.Core;
 /// }
 ///     ]]></code>
 /// </example>
-/// <page address="forms" title="Forms" group="Frontend" order="10" search="Forms in C#: binding, validation and submit"
+/// <page address="forms" title="Forms" group="Forms" order="1" search="Forms in C#: binding, validation and submit"
 ///       description="Bind controls to your own object's properties, choose when each value is written, draw the messages and save on submit." />
 public sealed partial class HTMLFormElement<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] TModel>
     : HTMLFormElement, IGuardedForm

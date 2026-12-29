@@ -5,7 +5,7 @@ possible payload on every state change.
 
 For what happens *before* that first paint — waiting for a page's async data, deciding whether the
 page needs a live connection at all, and what status and cache headers the response carries — see
-[Render modes](../docs/render-modes.md). This document picks up once a session exists.
+[Render modes](https://rask.sh/docs/guides/render-modes/). This document picks up once a session exists.
 
 It expands the *live diff runtime* line of the [framework map](framework-map.md) with code
 grounding. File references point at `src/Rask.Core/Live/`, `src/Rask.Server/`, and

@@ -83,4 +83,4 @@ Because every finding is an error, adding a rule set turns its findings into bui
    `PublicAPI/<tfm>/` and the CHANGELOG, and follow [Public API style](api-style.md).
 3. Run the `rask-ship` gate, including benchmarks when a fix touches the render hot path.
 
-An app's own switch is `<RaskStrict>` ([docs/code-analysis.md](../docs/code-analysis.md)).
+An app's own switch is `<RaskStrict>` ([https://rask.sh/docs/guides/code-analysis/](https://rask.sh/docs/guides/code-analysis/)).

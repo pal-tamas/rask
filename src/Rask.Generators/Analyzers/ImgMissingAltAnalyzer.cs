@@ -12,6 +12,58 @@ namespace Rask.Generators.Analyzers;
 // nothing at all. The fix is to pass a meaningful `Alt:`; for a purely decorative image, pass the
 // empty string (`Alt: ""`) so assistive tech skips it. The warning fires only when no Alt argument
 // is supplied at all — `Alt: ""` counts as supplied and stays quiet. Suppressible like any analyzer.
+/// <summary>
+///     A page everybody can use, with a keyboard or with a screen reader. Most of it is the right tag; the rest is a few words the eye
+///     does not need.
+/// </summary>
+/// <remarks>
+///     <para>
+///         A <c>Button</c>, an <c>A</c>, a <c>Label</c> and a heading bring their focus, their keys and their name. An image says in
+///         <c>Alt</c> what it shows, and <c>Alt("")</c> when it is only decoration; the build asks for it
+///         (<see href="https://rask.sh/docs/guides/diagnostics/#rask023">RASK023</see>).
+///     </para>
+///     <list type="table">
+///         <listheader><term>Write</term><description>When</description></listheader>
+///         <item><term><c>.AriaLabel("Close")</c></term><description>a button shows only a sign</description></item>
+///         <item><term><c>.AriaExpanded(open)</c></term><description>it opens and closes something</description></item>
+///         <item><term><c>.AriaLive(AriaLive.Polite)</c></term><description>a text changes by itself and should be read out</description></item>
+///         <item><term><c>.Lang("fr")</c></term><description>a few words are in another language</description></item>
+///         <item><term><c>.Dir(Dir.Auto)</c></term><description>a text somebody typed, in a language you do not know</description></item>
+///         <item><term><c>.Hidden()</c>, <c>.Inert()</c></term><description>something is not there, or cannot be used now</description></item>
+///     </list>
+///     <para>
+///         Every <c>aria-</c> attribute has a step, and a wrong value does not compile. Draw it from the same field as what the eye sees.
+///     </para>
+///     <para><b>What happens by itself</b></para>
+///     <list type="bullet">
+///         <item><description>A refused form puts the focus into its first wrong field, and the field names its message.</description></item>
+///         <item><description>A move to another page puts the focus into its <c>Main</c> and reads out its title. Give the layout a <c>Main</c>.</description></item>
+///         <item><description>A link to the page you are on has <c>aria-current</c>, when it is a <c>NavLink</c>.</description></item>
+///         <item><description>A dialog holds the focus, closes on Escape and gives the focus back.</description></item>
+///         <item><description>A button whose work takes a moment says <c>aria-busy</c>, and a second press does nothing.</description></item>
+///     </list>
+///     <para><b>The common mistake</b></para>
+///     <para>
+///         A <c>Div</c> with <c>Role(AriaRole.Button)</c>. It is called a button and has neither focus nor keys: take a <c>Button</c>.
+///     </para>
+/// </remarks>
+/// <example>
+///     <code><![CDATA[
+/// public sealed partial class Options : Component
+/// {
+///     private bool _open;
+///
+///     protected override Component? Render() =>
+///         Div[
+///             Button.AriaExpanded(_open).AriaControls("options").OnClick(() => _open = !_open)["Options"],
+///             Div.Id("options").Hidden(!_open)[P["Nothing to choose yet."]],
+///             Button.AriaLabel("Close")[Span.AriaHidden()["×"]],
+///             Img.Src("/harbour.webp").Alt("The harbour at night")
+///         ];
+/// }
+///     ]]></code>
+/// </example>
+/// <page address="accessibility" title="Accessibility" group="Frontend" order="19" steps="none" search="Accessible C# web pages: ARIA, focus, alt text" />
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class ImgMissingAltAnalyzer : DiagnosticAnalyzer
 {

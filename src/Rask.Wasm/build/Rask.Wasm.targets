@@ -332,7 +332,7 @@
 
   <Target Name="_RaskHomeZoneCheck" BeforeTargets="PrepareForBuild"
           Condition=" '$(RaskWasm)' == 'true' AND '$(_RaskHomeZoneMissing)' == 'true' ">
-    <Error Text="Rask: Rask:Cultures in $(RaskAppSettings) starts with &quot;$(_RaskHomeLanguage)&quot;, so the app's home region is $(_RaskHomeRegion), which keeps several time zones ($(_RaskHomeZones)), and the file names none. Add the one the app's users live by beside &quot;Cultures&quot; — &quot;TimeZone&quot;: &quot;$(_RaskHomeZoneExample)&quot;, say — or a first language whose region keeps one zone (&quot;en-GB&quot;). Rask never takes the browser's zone. https://rask.sh/docs/guides/localization/#the-app-home-region"/>
+    <Error Text="Rask: Rask:Cultures in $(RaskAppSettings) starts with &quot;$(_RaskHomeLanguage)&quot;, so the app's home region is $(_RaskHomeRegion), which keeps several time zones ($(_RaskHomeZones)), and the file names none. Add the one the app's users live by beside &quot;Cultures&quot; — &quot;TimeZone&quot;: &quot;$(_RaskHomeZoneExample)&quot;, say — or a first language whose region keeps one zone (&quot;en-GB&quot;). Rask never takes the browser's zone. https://rask.sh/docs/guides/localization/"/>
   </Target>
 
   <!--

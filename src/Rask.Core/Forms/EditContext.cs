@@ -157,7 +157,7 @@ namespace Rask.Core.Forms;
 /// }
 ///     ]]></code>
 /// </example>
-/// <page address="form-rules" title="Form rules" group="Frontend" order="13" steps="none"
+/// <page address="form-rules" title="Form rules" group="Forms" order="3" steps="none"
 ///       description="Write a rule on a field or on the form, make it asynchronous, see when each runs and which message wins, and drive it yourself."
 ///       search="Form validation in C#: rules on fields, async checks" />
 public sealed partial class EditContext : IDisposable

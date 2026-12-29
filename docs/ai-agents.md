@@ -126,7 +126,7 @@ An assistant writes every Rask app in one style ([domain modelling](domain.md)),
   [app services](getting-started.md#app-services)). A host wired by hand calls `builder.AddRask(…)`, never
   `builder.Services.AddRask(…)` ([RASK372](diagnostics.md#rask372)).
 - **Tests run on SQLite in memory**: `TestDatabase.Start<AppDbContext>()`, `Test.Refuses(…).At("Field")`,
-  `Test.Concurrently`; test data through the app's own entries ([testing the domain](testing.md#testing-the-domain)).
+  `Test.Concurrently`; test data through the app's own entries ([testing the domain](testing-data.md)).
   The tenant is said once, `TestDatabase.Start<AppDbContext>(tenant: acme)` / `database.InTenant(globex)` — no
   `Tenant.Use` per step — and what the table holds is `Company.IgnoreQueryFilters()` (Rask.Testing.Data, test-only: every tenant, deleted rows too),
   never `Set<T>().IgnoreQueryFilters()`.
@@ -140,7 +140,7 @@ An assistant writes every Rask app in one style ([domain modelling](domain.md)),
 - **Browser tests are journeys** on `Rask.Testing.Playwright`: a `…JourneyTests` class of one `[Fact]`,
   `site.Journey(name, user)` and named `journey.Step`s, the kit driven with `page.Fill`/`Submit`, `Listbox.Choose`,
   `RowMenu.Choose`, `Controls.*`, `page.Settled()` — never a helper copied into the app; data arranged in the site's
-  `Arrange` through the app's entries on `Database<TContext>()` ([journeys](testing.md#journeys-one-flow-named-steps)).
+  `Arrange` through the app's entries on `Database<TContext>()` ([journeys](testing-e2e.md#a-flow)).
 
 ## The current tenant and user
 

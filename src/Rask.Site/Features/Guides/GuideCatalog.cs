@@ -146,16 +146,6 @@ public static class GuideCatalog
             SearchTitle = "Flux UI components as typed C# components",
             Description = "Flux UI's components as typed C# components, no npm or Tailwind config: accessible menus, modals, a sortable paged table, a sidebar layout, dark mode.",
         },
-        new("accessibility", "Accessibility", "ARIA, focus management, the img-alt analyzer.", "Frontend")
-        {
-            SearchTitle = "Accessible C# components: ARIA, roles and focus",
-            Description = "Set ARIA attributes, roles, tab order and language on any element, trap focus in overlays, and catch missing image alt text with a compile-time analyzer.",
-        },
-        new("localization", "Localization", "Ship in more than one language: negotiated culture, typed catalogs, plurals.", "Frontend")
-        {
-            SearchTitle = "Localization and translation for .NET web apps",
-            Description = "Ship an app in several languages: how the visitor's culture is chosen, translating text with placeholders and plurals, right-to-left layouts and WASM ICU.",
-        },
 
         // ---- Deploy & operate ----
         // No "generate": that command was removed, and a card naming a verb the CLI does not have
@@ -216,16 +206,6 @@ public static class GuideCatalog
         },
 
         // ---- Advanced ----
-        new("testing", "Testing", "Domain tests on SQLite in memory, components without a browser, E2E.", "Advanced")
-        {
-            SearchTitle = "Testing C# domain models and UI components",
-            Description = "Test aggregates on SQLite in memory, a database per test, with Test.Refuses and Test.FormShows; render C# components to HTML and drive handlers.",
-        },
-        new("devtools", "DevTools", "A panel in the page: wire, component tree, renders, perf and errors, Debug-only.", "Advanced")
-        {
-            SearchTitle = "In-page devtools for C# web apps: renders and errors",
-            Description = "Inspect a running C# web app from inside the page: wire traffic, the component tree with props, what rendered and why, interaction timings and errors.",
-        },
         new("diagnostics", "Diagnostics", "Every RASK0xx descriptor, its trigger, and the fix.", "Advanced")
         {
             SearchTitle = "Source generator and analyzer diagnostics reference",
@@ -241,8 +221,8 @@ public static class GuideCatalog
     ]);
 
     public static readonly string[] GroupOrder =
-        ["Start here", "Tutorial", "Data", "Auth", "Backend services", "Realtime", "Frontend",
-         "Command line", "Deploy & operate", "Browser & devices", "Browser API reference", "Advanced", "Contributing & internals"];
+        ["Start here", "Tutorial", "Data", "Auth", "Backend services", "Realtime", "Frontend", "Forms",
+         "Languages", "Command line", "Deploy & operate", "Testing", "Browser & devices", "Browser API reference", "Advanced", "Contributing & internals"];
 
     /// <summary>The catalog entry for a slug, or <c>null</c> when no guide has that name.</summary>
     /// <remarks>

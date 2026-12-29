@@ -248,7 +248,7 @@ mistake, the rule notes the ID.
 
 - **Always give `Img` an `Alt`.** A meaningful string for informative images, `.Alt("")` for
   decorative ones (so screen readers skip them). A missing alt is **RASK023**. See
-  [accessibility](accessibility.md#images-and-alt-text-rask023).
+  [accessibility](accessibility.md).
 - **Reach the full ARIA vocabulary through the typed `Aria*` steps** (the `Aria` bag for anything they
   cannot say), with `Role` and `TabIndex` for the two attributes that aren't `aria-*`. Build higher-level affordances from these primitives
   plus semantic HTML (`Nav`, `Main`, `Label.For(…)`, `Th.Scope(…)`):

@@ -4035,7 +4035,7 @@ await Period.UpdateWhere(p => p.Id == id, s => s.SetProperty(p => p.Closed, true
 
 A table that is no aggregate (a plain entity, Rask's own outbox or cache) is not reported. A test reports it too: there,
 a state the aggregate would never make is setup, written with `Rask.Testing.Data`'s
-[`database.Arrange<T>(…)` / `database.ArrangeGone<T>(…)`](testing.md#a-state-the-aggregate-would-not-make-databasearrange--databasearrangegone)
+[`database.Arrange<T>(…)` / `database.ArrangeGone<T>(…)`](testing-data.md)
 — one statement, every tenant, no stamp, lock or notice — which RASK187 does not report:
 
 ```csharp
@@ -6135,7 +6135,7 @@ asks by its type: assert the sentence there (`Assert.Equal(Texts.Closed, refusal
 `AddRask`'s `culture`, a `RaskApp`'s `c.Cultures` and the culture options (`SupportedCultures`, `SupportedUICultures`,
 `DefaultCulture`) take a `Rask.Values.Culture`, generated from Unicode CLDR — there is no string overload. A tag written
 as a string there does not compile (CS1503, CS0029); this names the member to write instead, which also carries the
-language's CLDR data into the app ([localization.md](localization.md#a-culture-is-a-culture)). Reported where every
+language's CLDR data into the app ([localization.md](localization.md)). Reported where every
 overload the compiler weighed takes a `Culture` at that argument, or the property assigned is one, and only for a tag
 `Culture` has a member of; any other tag is left to the compiler's error.
 

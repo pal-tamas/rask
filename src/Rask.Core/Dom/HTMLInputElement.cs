@@ -166,7 +166,7 @@ namespace Rask.Core;
 /// }
 ///     ]]></code>
 /// </example>
-/// <page address="form-binding" title="Binding" group="Frontend" order="12" steps="none"
+/// <page address="form-binding" title="Binding" group="Forms" order="2" steps="none"
 ///       description="Bind an input to a property of your model: its name, type and step come from the property, and what is typed is read back."
 ///       search="Two-way binding of inputs to C# properties" />
 public sealed partial class HTMLInputElement<T> : HTMLInputElement, IFormControl<T>, IFormControlElement

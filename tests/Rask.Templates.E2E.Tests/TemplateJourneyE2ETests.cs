@@ -79,7 +79,7 @@ public sealed class TemplateJourneyE2ETests(PlaywrightFixture browser) : IClassF
     ///     sign-in as its administrator — signed in through Rask.Auth's own API, as the app's first account.
     /// </summary>
     /// <remarks>
-    ///     The walk an app's own E2E project runs (docs/testing.md, "Testing an app end to end"), over the app <c>rask new</c>
+    ///     The walk an app's own E2E project runs (https://rask.sh/docs/guides/testing/, "Testing an app end to end"), over the app <c>rask new</c>
     ///     writes: a console error, a failed request, a not-found or forbidden page, or a page wider than a phone fails it.
     /// </remarks>
     [Fact]

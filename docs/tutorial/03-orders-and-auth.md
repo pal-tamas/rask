@@ -569,7 +569,7 @@ public sealed class OrderTests
 
 `Placed()` makes what an order needs the way the app does — the product first, through `Product.Create` as an admin,
 then the order through `Order.Create` — with the values written out, and `m.Lines[0].Quantity` adds the row the form
-does not have yet ([test data](../testing.md#test-data-written-out-through-the-apps-own-entries)).
+does not have yet ([test data](../testing-data.md)).
 
 ## Verify
 
@@ -581,6 +581,6 @@ does not have yet ([test data](../testing.md#test-data-written-out-through-the-a
 - `dotnet test` passes.
 
 **Learn more:** [domain modelling](../domain.md) · [children](../children.md) ·
-[authentication](../authentication.md) · [testing the domain](../testing.md#testing-the-domain)
+[authentication](../authentication.md) · [testing the domain](../testing-data.md)
 
 Next → **[Chapter 4: Background jobs](04-background-jobs.md)**

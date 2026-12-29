@@ -280,7 +280,7 @@ departure in behaviour carries none.
   (`src/Rask.Ui/Styles/ui.css`), `dark:` for dark. **No class from another library, no `base-*`, no `--color-ui-*`** (`FluxThemeOnlyTests`).
   Never build a class by concatenation — Tailwind only emits what it can read whole.
   Write Flux's classes exactly as Flux writes them: an app compiles them into its ONE stylesheet from
-  the kit's class list (`@import "./vendor/rask-ui.css"`, `docs/tailwind.md`), so a `dark:` or `sm:`
+  the kit's class list (`@import "./vendor/rask-ui.css"`, `https://rask.sh/docs/guides/tailwind/`), so a `dark:` or `sm:`
   variant follows its base utility by Tailwind's own order. Between a kit DEFAULT and an app's utility for
   the same property that order is no one's intent (`first:ps-0` beat a cell's `ps-10`; `text-zinc-500` beat
   `text-red-600`): a default the call site must be able to change is written `[:where(&)]:…`, with ONE rule

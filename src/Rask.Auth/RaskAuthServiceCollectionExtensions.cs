@@ -247,7 +247,7 @@ public static class RaskAuthServiceCollectionExtensions
         // authenticates, so the battery owns the scheme rather than standing down when the app has
         // wired authentication of its own. An external provider still composes — it adds a CHALLENGE
         // scheme (AddOpenIdConnect, AddGoogle, …) beside this one and signs in through it, which is the
-        // ordinary ASP.NET arrangement and the one docs/authentication-providers.md now documents. An
+        // ordinary ASP.NET arrangement and the one https://rask.sh/docs/guides/authentication-providers/ now documents. An
         // app that needs a cookie knob AuthOptions does not carry configures the same named options
         // after AddRaskAuth.
         //

@@ -801,8 +801,8 @@ public abstract partial class SharedSmokeTests
     /// </remarks>
     protected async Task WalkLocalizationGuideAsync()
     {
-        await SideAsync("Localization", "Localization", "main .markdown-body h1");
-        await AssertGuideDemosAsync(1, "localization");
+        await SideAsync("Dates, numbers and order", "Dates, numbers and order", "main .markdown-body h1");
+        await AssertGuideDemosAsync(1, "formatting");
 
         var rows = Page.Locator(".guide-demo tbody tr[data-culture]");
         var warning = Page.Locator(".guide-demo [data-ui-callout]");
