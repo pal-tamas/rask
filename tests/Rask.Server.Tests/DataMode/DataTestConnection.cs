@@ -144,6 +144,20 @@ internal sealed class DataTestConnection : IAsyncDisposable
         return await PostAsync("[" + json + "]");
     }
 
+    /// <summary>Sends one frame over the socket; false when the server has ended the connection, which takes no more.</summary>
+    public async Task<bool> TrySendAsync(object frame)
+    {
+        try
+        {
+            await SendAsync(frame);
+            return true;
+        }
+        catch (Exception ex) when (ex is ObjectDisposedException or WebSocketException or IOException)
+        {
+            return false;
+        }
+    }
+
     /// <summary>POSTs <paramref name="body" /> as it is, with this connection's headers.</summary>
     public async Task<HttpStatusCode> PostAsync(string body, string? session = null, string? generation = null, DataCaller? caller = null)
     {

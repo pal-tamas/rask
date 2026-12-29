@@ -676,9 +676,10 @@ public sealed class DataChannelTests
         }
         else
         {
-            for (var i = 1; i <= 8; i++)
+            // The server ends the connection as soon as it has read one too many, which may be before the last is sent.
+            for (var i = 1; i <= 8 && await page.TrySendAsync(Query(i, "Echo")); i++)
             {
-                await page.SendAsync(Query(i, "Echo"));
+                // Sent; the next one follows at once.
             }
         }
 
