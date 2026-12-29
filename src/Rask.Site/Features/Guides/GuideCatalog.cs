@@ -215,12 +215,6 @@ public static class GuideCatalog
         // ---- Deploy & operate ----
         // No "generate": that command was removed, and a card naming a verb the CLI does not have
         // is the first thing a reader types. The list is the commands `rask --help` prints.
-        new("cli", "The rask CLI", "new, dev, db, deploy, info, doctor — the front door.",
-            "Deploy & operate")
-        {
-            SearchTitle = "A .NET CLI to scaffold, run, migrate and deploy apps",
-            Description = "Reference for the rask .NET tool: rask new to scaffold projects, rask dev for hot reload, rask db for EF Core migrations and backups, rask deploy over SSH.",
-        },
         new("deployment", "Deployment", "rask deploy: a bare VPS to a live HTTPS site, zero downtime.", "Deploy & operate")
         {
             SearchTitle = "Deploy an ASP.NET Core app with Docker and HTTPS",
@@ -323,7 +317,7 @@ public static class GuideCatalog
 
     public static readonly string[] GroupOrder =
         ["Start here", "Tutorial", "Data", "Auth", "Backend services", "Realtime", "Frontend",
-         "Deploy & operate", "Browser & devices", "Browser API reference", "Advanced", "Contributing & internals"];
+         "Command line", "Deploy & operate", "Browser & devices", "Browser API reference", "Advanced", "Contributing & internals"];
 
     /// <summary>The catalog entry for a slug, or <c>null</c> when no guide has that name.</summary>
     /// <remarks>

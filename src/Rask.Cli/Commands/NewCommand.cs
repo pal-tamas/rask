@@ -7,11 +7,49 @@ using static Rask.Cli.Commands.NewArgumentChecks;
 namespace Rask.Cli.Commands;
 
 /// <summary>
-/// <c>rask new</c> — scaffold a Rask project. The CLI is the scaffolding authority: every template
-/// (<c>server</c> and <c>wasm</c>) is generated directly — files written +
-/// package refs baked at the CLI's own version + <c>dotnet restore</c> — with no <c>dotnet new</c> /
-/// Rask.Templates dependency.
+///     Writes a new project that runs at once: the app, its tests, its database with the first migration, a Dockerfile and a git
+///     repository. Without a name, on a terminal, it asks.
 /// </summary>
+/// <remarks>
+///     <para><b>Two templates</b></para>
+///     <list type="table">
+///         <listheader><term>Template</term><description>What you get</description></listheader>
+///         <item><term><c>server</c></term><description>pages drawn on the server and live in the browser, with a database, accounts, jobs, mail, a cache, files, events, push, backups, a log and the dashboard</description></item>
+///         <item><term><c>wasm</c></term><description>an app that runs in the browser alone and can be installed; no server and no database</description></item>
+///     </list>
+///     <para>
+///         Everything of <c>server</c> is on. What needs something of yours, such as a mail server or a bucket, waits quietly until
+///         <see href="https://rask.sh/docs/guides/configuration/">appsettings.json</see> names it. The database is the one part you can leave
+///         out: <c>--no-data</c> takes with it whatever keeps its rows there, accounts and jobs too.
+///     </para>
+///     <para><b>What is where</b></para>
+///     <code lang="text">
+/// Shop/
+///   Program.cs                    RaskApp.Create(args), app.Run&lt;App&gt;()
+///   appsettings.json              every setting, under "Rask"
+///   appsettings.Production.json   what differs on the server
+///   Features/
+///     Home/HomePage.cs            the first page
+///     Auth/                       sign-in, registration, password reset: yours to restyle
+///     Shared/App.cs               what every page is drawn in
+///     Shared/User.cs              the account
+///     Shared/ErrorPage.cs         what a visitor sees when a request fails
+///   Migrations/                   the first migration; the app applies it when it starts
+///   Resources/Strings.en.json     the texts of the interface
+///   Styles/app.css                Tailwind
+///   Shop.Tests/                   one passing test
+///     </code>
+///     <para>
+///         One folder of <c>Features</c> holds one thing the app does: its aggregate, its pages, its jobs.
+///         <c>Directory.Build.props</c> turns <see href="https://rask.sh/docs/guides/code-analysis/">strict mode</see> on, so a warning stops
+///         the build. <c>global.json</c> keeps every machine on the .NET SDK Rask is made for.
+///     </para>
+///     <para><b>The common mistake</b></para>
+///     <para>
+///         A name that is no C# name. It becomes the namespace: <c>Shop</c> or <c>Contoso.Shop</c>, not <c>my-shop</c>.
+///     </para>
+/// </remarks>
+/// <page address="rask-new" title="rask new" group="Command line" order="2" search="Create a C# web app with rask new" description="Create a full-stack C# web app with one command: pages, tests, a database with its first migration, accounts and a Dockerfile. Every option, and what is where." />
 internal sealed partial class NewCommand(IConsole console, IFileSystem fileSystem, IProcessRunner process, string workingDirectory)
     : CliCommand(console)
 {

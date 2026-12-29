@@ -13,7 +13,7 @@ before a deploy migrates — and each database does it with what it has:
 | Verify | Litestream's [verification](sqlite.md) | `rask db verify-backup --remote`, or weekly with `Rask:Backups:VerifyEvery` | `rask db verify-backup --remote`, and every Sunday night by cron |
 | Before a deploy migrates | — | a `COPY_ONLY` backup, then the migrations **rehearsed** on a throwaway copy | a checked `pre-deploy` dump, then the migrations **rehearsed** on a throwaway copy |
 
-SQL Server's and PostgreSQL's follow. SQLite's is in [the CLI's backup section](cli.md#backup-and-restore) and
+SQL Server's and PostgreSQL's follow. SQLite's is in [the CLI's backup section](rask-db.md#a-copy) and
 [SQLite in production](sqlite.md).
 
 ## SQL Server

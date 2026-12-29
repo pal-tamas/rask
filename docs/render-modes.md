@@ -137,7 +137,7 @@ The readiness rules report what in a component cannot move as written. They are 
 (`board.StatusOf(id)` → a `Query(() => …).On<E>()`) — is an Error in every mode already.
 
 `rask doctor --render auto` builds the app once in that mode and lists every finding as `file:line`, without touching
-the project file ([`rask doctor`](cli.md#rask-doctor--check-before-you-hit-it)).
+the project file ([`rask doctor`](rask-doctor.md)).
 
 ## The initial GET waits for your data
 

@@ -194,7 +194,7 @@ That's it — **you never have to SSH in and prepare the box yourself**; see bel
 port are remembered in `.rask/deploy.json` for repeat deploys — a bare `rask deploy` re-ships. Secrets
 are never stored there; pass them with `--env KEY=VALUE` (repeatable) or `--env-file <path>`. Use
 `--dry-run` to print the exact docker commands without running anything. Full flag reference:
-[`docs/cli.md`](cli.md#rask-deploy--ship-to-a-single-host-over-ssh).
+[`docs/cli.md`](deployment.md).
 
 ### The first deploy to a bare box
 
@@ -374,7 +374,7 @@ disk also stops every app on the box from writing its database — and prints th
 `isLow`, `isTooLow`, `reclaimableImages` and `reclaimableBuildCache`).
 
 **On demand**, `rask host clean` runs the same two prunes under the same lock — waiting while a deploy holds it,
-and giving up after one lease — and says what it freed ([`rask host clean`](cli.md#rask-host-clean--give-the-box-its-disk-back)).
+and giving up after one lease — and says what it freed ([`rask host clean`](cli.md#rask-host)).
 `rask deploy --no-prune` skips the clean-up for one deploy, say to keep a cache warm for the next few builds.
 
 **The defaults are the app's to move**, in `.rask/deploy.json` (each absent until you write it; a deploy keeps
@@ -608,7 +608,7 @@ schema moves, which is what a release pipeline that migrates as a step of its ow
 ## Backups
 
 Two different questions, two answers. **"Let me look at what production has"**, or "that migration was a
-mistake, put last night's file back" — that is [`rask db backup` / `rask db restore`](cli.md#backup-and-restore):
+mistake, put last night's file back" — that is [`rask db backup` / `rask db restore`](rask-db.md#a-copy):
 
 ```bash
 rask db backup --remote                 # a consistent copy of the deployed database, pulled down
@@ -996,7 +996,7 @@ docker run --rm -p 8080:8080 myapp
 The `nginx.conf` does four things that matter for a Rask WASM bundle:
 
 - **Listens on `8080`, and serves `/health`** — the same container port and readiness endpoint as the
-  server template and a client-plus-host solution, so [`rask deploy`](cli.md#rask-deploy--ship-to-a-single-host-over-ssh)
+  server template and a client-plus-host solution, so [`rask deploy`](deployment.md)
   can health-gate and proxy a static bundle exactly like any other Rask app.
 - **SPA fallback** — `try_files $uri $uri/ /index.html;` so client-side routes resolve.
 - **`application/wasm` MIME** — the browser refuses to streaming-compile the Mono runtime `.wasm`

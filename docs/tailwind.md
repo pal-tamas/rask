@@ -11,7 +11,7 @@ rask dev
 ```
 
 That is the whole setup — and there was no step you skipped. Styling is
-[not a choice `rask new` offers](cli.md#rask-new--scaffold-a-project): every project is a Tailwind
+[not a choice `rask new` offers](rask-new.md): every project is a Tailwind
 project, with no flag to pass, nothing to turn on, and nothing to turn off.
 
 **And a UI kit project.** [The UI kit](ui-kit.md) arrives in the same

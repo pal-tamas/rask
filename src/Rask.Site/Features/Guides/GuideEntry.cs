@@ -51,6 +51,7 @@ public sealed record GuideEntry(string Slug, string Title, string Blurb, string 
         "Backend services" => Ui.IconName.ServerStack,
         "Realtime" => Ui.IconName.Signal,
         "Frontend" => Ui.IconName.CubeTransparent,
+        "Command line" => Ui.IconName.CommandLine,
         "Deploy & operate" => Ui.IconName.GlobeAlt,
         "Browser & devices" => Ui.IconName.DevicePhoneMobile,
         "Browser API reference" => Ui.IconName.CodeBracket,

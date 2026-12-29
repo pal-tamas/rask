@@ -155,7 +155,7 @@ public sealed class TemplateJourneyE2ETests(PlaywrightFixture browser) : IClassF
     ///     A scaffolded app with a database applies the first migration <c>rask new</c> made for it when it first starts.
     /// </summary>
     /// <remarks>
-    ///     What <c>rask new</c> followed by <c>rask dev</c> promises (docs/cli.md, "It runs before you touch it"): no
+    ///     What <c>rask new</c> followed by <c>rask dev</c> promises (https://rask.sh/docs/guides/cli/, "It runs before you touch it"): no
     ///     <c>rask db update</c> step. Asked of the database itself, because a host over an empty one still answers — its
     ///     batteries only log "no such table" — and the gate's journeys ran against exactly that for as long as it
     ///     skipped the migration (#1334).

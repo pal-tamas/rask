@@ -412,7 +412,7 @@ for f in \
     README.md \
     NUGET.md \
     src/Rask.Cli/NUGET.md \
-    docs/cli.md \
+    src/Rask.Cli/CliApplication.cs \
     docs/getting-started.md \
     docs/installation.md \
     llms.txt \

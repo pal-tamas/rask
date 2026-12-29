@@ -186,7 +186,7 @@ on — your `.ts`, not the emitted JavaScript. The map is inline in the compiled
 and the bundle is served with an index map beside it at `/_rask/a/{hash}.js.map` (baked beside the bundle for a
 WebAssembly app). Its sources are `file://` URLs to the `.ts` on your machine, with the source text inlined too.
 A Release build emits none; `RaskScopedTsSourceMap=true|false` overrides either way. See
-[Debugging in VS Code](cli.md#code-that-runs-in-the-browser).
+[Debugging in VS Code](rask-dev.md#with-a-debugger).
 
 A Release build also strips comments from the emitted JavaScript (`--removeComments`) — on rask.sh that
 halves the scoped assets' gzipped size — while Debug keeps them. `/*! … */` license headers are kept. `RaskScopedTsRemoveComments=true|false` overrides either way. It is not minified: a minifier

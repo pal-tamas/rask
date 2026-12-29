@@ -34,7 +34,10 @@ The comment of the type a reader starts from, or of a method that is a subject o
 | `<img src="img/x.webp" alt="…">` | a picture of `src/Rask.Site/wwwroot` |
 | the summaries of settable properties | the table of steps, unless `<page steps="none">` |
 | `<page members="Jobs Enqueuing Db.Lock">` | a table for each of these types, or one member of a type: its public members with their summaries. A rule about one member stands there, not in the prose |
-| `<settings section="Rask:Cache" page="cache" />` on an options class | the page's table of settings: name, default, summary. The build asks for it on every section Rask reads |
+| `<settings section="Rask:Cache" page="cache" />` on an options class | the page's table of settings: name, default, summary. The build asks for it on every section Rask reads. `file=".rask/deploy.json"` names another file than `appsettings.json` |
+| `<commands />` | the table of the `rask` tool's commands |
+
+The page of a `rask` command stands on its class: its examples, arguments, actions and options are taken from what `--help` prints.
 
 A link to no page or section, an unknown element and a missing picture fail the site's build. An address that goes away needs a
 line in `GuideCatalog.Moved` or `Elsewhere` (`GuidesTests` reads every address there ever was from git).

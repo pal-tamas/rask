@@ -93,7 +93,7 @@ page — so there's nothing to delete before you start building.
 > **C# Hot Reload** applies the change to the running app and Rask re-renders the open session in place, no
 > manual rebuild or browser refresh. A small "Hot reload applied" pill confirms it landed. Edits the
 > runtime can't apply (adding a type, changing a signature) restart the app instead, and the page reloads
-> itself. The full list is in [what hot-reloads](cli.md#what-hot-reloads).
+> itself. The full list is in [what hot-reloads](rask-dev.md#what-an-edit-does).
 
 > **First build is slower, and the IDE may look broken — that's expected.** The first build is when
 > Rask's source generators run. Until then your IDE may flag `HomePage` or
@@ -122,7 +122,7 @@ WASM templates differ mainly in `Program.cs`):
   around it — charset, viewport, the UI kit's stylesheet and theme, your `Styles/app.css` — so `App.cs` is a
   title and `Render() => [Router, Ui.Confirm]` (the page, and the dialog `Ui.Confirm.Ask` and an editor's Delete ask in). A battery
   is configured here or in `appsettings.json`, and the database is the one an app can do without: a scaffold
-  made with `--no-data` ([`rask new`](cli.md#rask-new--scaffold-a-project)) has that line written for it:
+  made with `--no-data` ([`rask new`](rask-new.md)) has that line written for it:
 
   ```csharp
   var app = RaskApp.Create(args);

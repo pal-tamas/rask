@@ -5,19 +5,47 @@ using static Rask.Cli.Commands.DotnetWatchInvocation;
 namespace Rask.Cli.Commands;
 
 /// <summary>
-/// <c>rask dev</c> — run the app in a fast edit loop. Wraps <c>dotnet watch run</c> with the environment
-/// and project selection the loop actually needs, so a bare <c>rask dev</c> works in every template
-/// <c>rask new</c> produces.
+///     Runs the app and shows every saved edit in the open page. It serves the app on <c>https://shop.test</c>, a name made from the
+///     project's, and opens it in the browser.
 /// </summary>
 /// <remarks>
-/// The environment overlay is not a convenience. <c>dotnet watch</c> has no <c>--property</c> switch, and
-/// the setting that stops a rude edit blocking on an interactive
-/// <c>Yes (y) / No (n) / Always (a) / Never (v)</c> prompt is the MSBuild property
-/// <c>HotReloadAutoRestart</c>, read from its design-time build. MSBuild picks properties up from the
-/// environment, so the environment is the only channel. (There is no
-/// <c>DOTNET_WATCH_RESTART_ON_RUDE_EDIT</c> — .NET 10 defines exactly three <c>DOTNET_WATCH*</c>
-/// variables: <c>DOTNET_WATCH</c>, <c>DOTNET_WATCH_ITERATION</c> and <c>DOTNET_WATCH_SUPPRESS_EMOJIS</c>.)
+///     <para><b>What an edit does</b></para>
+///     <list type="table">
+///         <listheader><term>Edit</term><description>What happens</description></listheader>
+///         <item><term>the body of a method, <c>Render()</c> too</term><description>the page is drawn again where it is</description></item>
+///         <item><term>a component's <c>.css</c> or <c>.ts</c></term><description>the page takes the new one</description></item>
+///         <item><term>a <c>[Route]</c></term><description>the new address works</description></item>
+///         <item><term>a new type, a new or changed signature</term><description>the app starts again and the page loads again</description></item>
+///     </list>
+///     <para>
+///         An edit that does not compile shows its errors in the page, over the app; fix the file and they go away. An exception of a
+///         handler is shown there too, with its stack, and the page keeps what was typed.
+///     </para>
+///     <para><b>https://shop.test</b></para>
+///     <para>
+///         The first run asks once for your password: it trusts a certificate authority of its own, adds the name to the hosts file and
+///         opens port 443. The authority can sign for <c>.test</c> names and this machine alone. <c>--no-host</c>, or
+///         <c>RASK_DEV_NO_HOST=1</c> in the environment, stays on <c>http://localhost:5000</c>; so does a run without a terminal and one
+///         with <c>--urls</c>. One app at a time has the port.
+///     </para>
+///     <para>
+///         Firefox on macOS and Windows has a certificate store of its own: import <c>~/.rask/certs/rask-local-ca.pem</c> there once.
+///         On Linux install <c>certutil</c> for Chrome and Firefox. To undo it all, delete the <c>rask dev</c> block of the hosts file and
+///         the <c>Rask Local Development CA</c> of the certificate store.
+///     </para>
+///     <para><b>With a debugger</b></para>
+///     <para>
+///         A new project has a <c>.vscode</c> folder: F5 runs the app under the C# debugger and stops on the line that threw. A
+///         <c>wasm</c> app is debugged in the browser it opens, in <c>.cs</c> and <c>.ts</c> files alike. A saved edit is not applied
+///         while a debugger is attached: restart it, or go back to <c>rask dev</c>.
+///     </para>
+///     <para><b>The common mistake</b></para>
+///     <para>
+///         Forgetting the <c>--</c>. What stands after it goes to the app; before it, <c>rask dev</c> takes an option for its own and
+///         refuses one it does not know.
+///     </para>
 /// </remarks>
+/// <page address="rask-dev" title="rask dev" group="Command line" order="3" search="Hot reload for C# web apps with rask dev" description="Run a C# web app with hot reload on https://shop.test: what an edit applies at once, what restarts the app, how build errors show in the page, debugging." />
 internal sealed partial class DevCommand(
     IConsole console,
     IProcessRunner process,
