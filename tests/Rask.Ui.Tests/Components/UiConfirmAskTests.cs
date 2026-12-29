@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.JSInterop;
+using Rask.TestSupport;
 
 namespace Rask.UiTests.Components;
 
