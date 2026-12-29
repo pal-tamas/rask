@@ -260,6 +260,10 @@ void Blocks(PageOfCode page, StringBuilder md, XElement parent)
 
                 md.Append('\n');
                 break;
+            // Every diagnostic, as its descriptor and the comment on it say it.
+            case "diagnostics":
+                Diagnostics(page, md);
+                break;
             // Every command of the tool. One that has no page of its own follows at the end of this one.
             case "commands":
                 md.Append("| Command | |\n|---|---|\n");
@@ -419,6 +423,68 @@ static string Default(PropertyDeclarationSyntax property)
     return text is "" or "null" or "null!" or "\"\"" or "string.Empty" or "[]" ? "" : text.StartsWith("new", StringComparison.Ordinal) ? "" : $"`{InCell(text)}`";
 }
 
+// ---- The diagnostics ----
+
+// A descriptor has the id, the title, what the compiler says and the explanation; the comment on its field has the code that is
+// reported and the code that is right, and whatever the explanation leaves open.
+void Diagnostics(PageOfCode page, StringBuilder md)
+{
+    var fixable = texts.Where(static s => s.File.StartsWith("src/Rask.Generators.CodeFixes/", StringComparison.Ordinal))
+        .SelectMany(s => CSharpSyntaxTree.ParseText(s.Text, options).GetRoot().DescendantNodes()
+            .Where(static n => n is PropertyDeclarationSyntax { Identifier.Text: "FixableDiagnosticIds" }
+                || (n is FieldDeclarationSyntax f && f.Modifiers.Any(SyntaxKind.ConstKeyword)))
+            .SelectMany(static n => Regex.Matches(n.ToString(), @"""(\w+\d+)""").Select(static m => m.Groups[1].Value))).ToHashSet(StringComparer.Ordinal);
+    var all = texts.Where(static s => s.Text.Contains("DiagnosticDescriptor ", StringComparison.Ordinal))
+        .SelectMany(s => CSharpSyntaxTree.ParseText(s.Text, options).GetRoot().DescendantNodes().OfType<FieldDeclarationSyntax>()
+            .Where(static f => f.Declaration.Type.ToString() is "DiagnosticDescriptor").Select(f => (s.File, Field: f)))
+        .Select(d => (d.File, d.Field, Type: (TypeDeclarationSyntax)d.Field.Parent!, Given: Given(d.Field)))
+        .Select(d => (d.File, d.Field, d.Type, Id: Text(d.Type, d.Given("id", 0)!), Title: Text(d.Type, d.Given("title", 1)!),
+            Explained: Text(d.Type, d.Given("description", d.Field.Declaration.Variables[0].Initializer!.Value is BaseObjectCreationExpressionSyntax ? 6 : 3)!),
+            Severity: Regex.Match(d.Field.ToString(), @"DiagnosticSeverity\.(\w+)") is { Success: true } m ? m.Groups[1].Value : d.Field.ToString().Contains("= Error(", StringComparison.Ordinal) ? "Error" : "Info"))
+        .OrderBy(static d => d.Id, StringComparer.Ordinal).ToList();
+    md.Append("| Id | | |\n|---|---|---|\n");
+    foreach (var d in all)
+    {
+        md.Append($"| [{d.Id}](#{Section(d.Id)}) | {d.Severity} | {InCell(Plain(d.Title))} |\n");
+    }
+
+    md.Append('\n');
+    foreach (var d in all)
+    {
+        md.Append($"## {d.Id}\n\n**{Plain(d.Title)}** · {d.Severity}\n\n{Plain(d.Explained)}\n\n");
+        var comment = Comment(d.Field, d.File);
+        if (comment?.Element("summary") is { } more)
+        {
+            md.Append(Prose(page, more)).Append("\n\n");
+        }
+
+        if (comment?.Element("example")?.Elements("code").ToList() is not [var reported, var right])
+        {
+            problems.Add($"{d.File}: the comment on {d.Id}'s descriptor has an <example> of two <code>s, what is reported and what is right.");
+            continue;
+        }
+
+        md.Append($"Reported:\n\n{Fenced(reported)}Right:\n\n{Fenced(right)}");
+        if (fixable.Contains(d.Id))
+        {
+            md.Append("Your editor offers to write it (Ctrl+. or Alt+Enter).\n\n");
+        }
+    }
+
+    static string Fenced(XElement code) => $"```{code.Attribute("lang")?.Value ?? "csharp"}\n{Code(code)}\n```\n\n";
+
+    // An argument by its name, or by its place when it has none.
+    static Func<string, int, ExpressionSyntax?> Given(FieldDeclarationSyntax field)
+    {
+        var arguments = field.Declaration.Variables[0].Initializer!.Value.ChildNodes().OfType<ArgumentListSyntax>().Single().Arguments;
+        return (name, place) => (arguments.FirstOrDefault(a => a.NameColon?.Name.Identifier.Text == name)
+            ?? (place < arguments.Count && arguments[place].NameColon is null ? arguments[place] : null))?.Expression;
+    }
+
+    // What the compiler says is no Markdown: a type's <T> and a * stand for themselves.
+    static string Plain(string text) => text.Replace("<", "&lt;", StringComparison.Ordinal).Replace("*", "\\*", StringComparison.Ordinal).Replace("_", "\\_", StringComparison.Ordinal);
+}
+
 // ---- A command of the tool, as its own --help says it ----
 
 void CommandOf(TypeDeclarationSyntax type, string heading, StringBuilder md)
@@ -493,6 +559,10 @@ string Text(TypeDeclarationSyntax type, ExpressionSyntax said)
             return literal.Token.ValueText;
         case BinaryExpressionSyntax { RawKind: (int)SyntaxKind.AddExpression } sum:
             return Text(type, sum.Left) + Text(type, sum.Right);
+        case ParenthesizedExpressionSyntax { Expression: var inside }:
+            return Text(type, inside);
+        case InterpolatedStringExpressionSyntax sentence:
+            return string.Concat(sentence.Contents.Select(part => part is InterpolationSyntax hole ? Text(type, hole.Expression) : ((InterpolatedStringTextSyntax)part).TextToken.ValueText));
         case IdentifierNameSyntax name when type.Members.OfType<FieldDeclarationSyntax>().SelectMany(static f => f.Declaration.Variables)
             .FirstOrDefault(v => v.Identifier.Text == name.Identifier.Text)?.Initializer is { Value: var value }:
             return Text(type, value);

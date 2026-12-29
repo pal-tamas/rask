@@ -53,7 +53,7 @@ public sealed class ExamplesInCommentsTests
             .Where(static code => !code.HasAttributes)
             .Select(static code => code.Value);
 
-    private static string InAnApp(string example)
+    internal static string InAnApp(string example)
     {
         var unit = CSharpSyntaxTree.ParseText(example, new CSharpParseOptions(LanguageVersion.Latest)).GetCompilationUnitRoot();
         var statements = string.Concat(unit.Members.OfType<GlobalStatementSyntax>().Select(static s => s.ToFullString()));

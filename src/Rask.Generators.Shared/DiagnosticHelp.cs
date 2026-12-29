@@ -4,6 +4,19 @@ namespace Rask.Generators.Shared;
 // the per-diagnostic anchor in the docs, so every error/warning links straight to its cause + fix.
 // Mirrors DiagnosticHelp in Rask.Generators; the generator assemblies each get their own copy because
 // they ship as independent analyzers.
+/// <summary>
+///     What the compiler says about code that uses Rask wrongly: one section for each id, with the code that is reported and the code
+///     that is right.
+/// </summary>
+/// <remarks>
+///     <para>
+///         An <c>Error</c> stops the build and a <c>Warning</c> is a real problem that does not; an <c>Info</c> and a <c>Hidden</c> show
+///         in the editor alone. In a project with <see href="https://rask.sh/docs/guides/code-analysis/">strict mode</see> a warning stops
+///         the build too.
+///     </para>
+///     <diagnostics />
+/// </remarks>
+/// <page address="diagnostics" title="Diagnostics" group="Advanced" order="90" search="RASK errors and warnings, with the right code" description="Every RASK diagnostic of the compiler: what it means, the C# code that is reported and the code that is right. Errors, warnings and the editor's quick fixes." />
 internal static class DiagnosticHelp
 {
     // The single category every RASKxxx descriptor reports under.
