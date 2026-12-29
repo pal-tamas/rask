@@ -14,22 +14,75 @@ using Rask.WebPush;
 namespace Rask;
 
 /// <summary>
-/// How this app differs from a default one.
+///     Every setting stands under <c>Rask</c> in <c>appsettings.json</c>, and each has a default that is safe in production. An app with
+///     no settings at all runs.
 /// </summary>
 /// <remarks>
-/// Every battery this package brings is <b>always on</b>, so an app that configures nothing is a complete app
-/// with all of them running; one whose external piece is not configured stays inert, and the dashboard says so. What
-/// is written here is only what this app wants configured differently — and <c>c.Data.Off()</c>, the one switch.
-/// <example>
-/// <code>
-/// app.Configure(c =>
-/// {
-///     c.Mail.Configure(o => o.From = "no-reply@example.com");
-///     c.Snapshots.Configure(o => o.Retain = 7);              // a week of snapshots
-/// });
-/// </code>
-/// </example>
+///     <para>
+///         A later place wins over an earlier one: the defaults, <c>appsettings.json</c>, <c>appsettings.{Environment}.json</c>, user
+///         secrets in development, the environment, the command line, and last the code in <c>Configure</c>. A value belongs in the file,
+///         where a deployment can change it; code is for what a file cannot say. Passwords and keys belong in the
+///         <see href="https://rask.sh/docs/guides/secrets/">environment</see>.
+///     </para>
+///     <list type="table">
+///         <listheader><term>Kind</term><description>Written as</description></listheader>
+///         <item><term>a length of time</term><description><c>"00:00:20"</c>, or <c>"1.00:00:00"</c> for a day</description></item>
+///         <item><term>one of a few</term><description>its name: <c>"Warning"</c></description></item>
+///         <item><term>a list</term><description><c>["en", "hu"]</c>, or <c>Rask__Cultures__0=en</c>; it is added to the entries that are there by default</description></item>
+///     </list>
+///     <para>
+///         A value that cannot be is refused at the start: the app does not run, and the message names the setting.
+///     </para>
+///     <para><b>Without what is outside</b></para>
+///     <para>
+///         Everything of Rask is on. A part that waits for something outside, a mail server, a bucket's keys, a key pair, starts all the
+///         same, does nothing and says so on the dashboard. In development mails are files in <c>mail-pickup/</c>, and the database is
+///         <c>app.db</c> beside the app.
+///     </para>
+///     <para><b>Every section</b></para>
+///     <sections />
+///     <para>Beside them:</para>
+///     <list type="table">
+///         <listheader><term>Setting</term><description>It says</description></listheader>
+///         <item><term><c>Rask:ConnectionStrings:App</c></term><description>where the database is</description></item>
+///         <item><term><c>Rask:Database:Provider</c></term><description><c>sqlite</c>, <c>postgres</c> or <c>sqlserver</c></description></item>
+///         <item><term><c>Rask:Database:MigrateOnStart</c></term><description>whether the app applies its migrations as it starts; <c>true</c></description></item>
+///         <item><term><c>Rask:TimeZone</c></term><description>the app's wall clock; unset, that of its first language's region</description></item>
+///         <item><term><c>Rask:BehindProxy</c></term><description>whether to believe the address a proxy in front says; <c>rask deploy</c> sets it</description></item>
+///         <item><term><c>Rask:DataProtection:KeyPath</c></term><description>where the keys of its cookies are kept</description></item>
+///     </list>
+///     <para><b>The common mistake</b></para>
+///     <para>
+///         <c>Rask:BehindProxy</c> on an app that is reached without a proxy: a visitor may then say any address is theirs.
+///     </para>
 /// </remarks>
+/// <example>
+///     <code lang="json">
+/// {
+///   "Rask": {
+///     "Cultures": ["en", "hu"],
+///     "Mail": { "From": "shop@example.com" },
+///     "Server": { "SessionGracePeriod": "00:01:00" }
+///   }
+/// }
+///     </code>
+///     <para>The same from code, for what a file cannot say:</para>
+///     <code><![CDATA[
+/// public static class Program
+/// {
+///     public static void Main(string[] args) =>
+///         RaskApp.Create(args)
+///             .Configure(c => c.Snapshots.Configure(o => o.Retain = 7))
+///             .Run<App>();
+/// }
+///
+/// public sealed partial class App : Component
+/// {
+///     protected override Component? Render() => Main[Outlet];
+/// }
+///     ]]></code>
+/// </example>
+/// <page address="configuration" title="Configuration" group="Deploy &amp; operate" order="7" steps="none" description="Settings of a .NET app under one key of appsettings.json: which place wins, how a value is written, every section there is and what is refused at start." search="Configuring a .NET web app from appsettings.json" />
 public sealed class RaskAppOptions
 {
     /// <summary>The database and Rask.Data's EF Core interceptors. Every battery below it depends on this.</summary>

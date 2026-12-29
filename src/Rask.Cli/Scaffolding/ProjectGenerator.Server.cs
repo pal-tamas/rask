@@ -57,7 +57,7 @@ internal static partial class ProjectGenerator
         return $$"""
             {{prefix}}var app = RaskApp.Create(args);
 
-            // Every other battery is on, and every setting lives in appsettings.json under "Rask" (docs/configuration.md).
+            // Every other battery is on, and every setting lives in appsettings.json under "Rask" (https://rask.sh/docs/guides/configuration/).
             app.Configure(c => c.Data.Off());
 
             {{run}}

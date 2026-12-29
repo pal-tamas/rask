@@ -291,7 +291,7 @@ The keys come from `Rask:Push`: `rask new` wrote a development pair to the gitig
 A Rask **Server** app is a PWA too: `RaskApp.Create(args).Run<App>()` turns the PWA battery on with a manifest
 named after the app, and `app.Configure(c => c.Pwa.Configure(m => m.ThemeColor = "#512BD4"))` overrides any of it;
 it is always on. Underneath is **`AddRaskPwa`**, the server-side counterpart to the WASM host's
-`UsePwa`, which a host [assembled by hand](configuration.md#assembling-the-host-by-hand) calls itself. One call
+`UsePwa`, which a host [assembled by hand](beside-an-app.md) calls itself. One call
 makes the app installable and push-capable:
 
 ```csharp

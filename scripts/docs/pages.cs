@@ -240,7 +240,7 @@ void Blocks(PageOfCode page, StringBuilder md, XElement parent)
                 md.Append("| Section | |\n|---|---|\n");
                 foreach (var section in settings)
                 {
-                    md.Append($"| [`{section.Section}`]({section.Page}.md#settings) | {InCell(Prose(page, section.Comment.Element("summary")!))} |\n");
+                    md.Append($"| [`{section.Section}`]({section.Page}.md{(pages.Any(p => p.Address == section.Page) ? "#settings" : "")}) | {InCell(Prose(page, section.Comment.Element("summary")!))} |\n");
                 }
 
                 md.Append('\n');
@@ -395,7 +395,8 @@ void MembersOf(PageOfCode page, StringBuilder md)
         var rows = texts.Where(s => s.File.StartsWith(project, StringComparison.Ordinal) && Regex.IsMatch(s.Text, $@"\b(class|struct|record|interface) {name}\b"))
             .SelectMany(s => CSharpSyntaxTree.ParseText(s.Text, options).GetRoot().DescendantNodes().OfType<TypeDeclarationSyntax>()
                 .Where(t => t.Identifier.Text == name).SelectMany(static t => t.Members)
-                .Where(static m => m is MethodDeclarationSyntax or PropertyDeclarationSyntax && m.Modifiers.Any(SyntaxKind.PublicKeyword)
+                .Where(static m => m is MethodDeclarationSyntax or PropertyDeclarationSyntax
+                    && (m.Modifiers.Any(SyntaxKind.PublicKeyword) || m.Parent is InterfaceDeclarationSyntax)
                     && !m.Modifiers.Any(SyntaxKind.OverrideKeyword) && !m.AttributeLists.ToString().Contains("EditorBrowsable", StringComparison.Ordinal))
                 // How a chain is awaited, which C# does.
                 .Where(static m => m is not MethodDeclarationSyntax { Identifier.Text: "GetAwaiter" or "ConfigureAwait" or "AsTask" })

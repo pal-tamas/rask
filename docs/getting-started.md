@@ -145,7 +145,7 @@ WASM templates differ mainly in `Program.cs`):
 
 - **No database context to write.** `RaskAppDbContext` maps every aggregate you declare plus the tables of
   the batteries that are on — turning one on later is a migration (`rask db add`), turning one off never drops
-  its tables ([Configuration](configuration.md#battery-tables)). Nothing in the app injects it: a page reads an
+  its tables ([Configuration](configuration.md#without-what-is-outside)). Nothing in the app injects it: a page reads an
   aggregate through its read face and changes it through the aggregate's own operation ([domain modelling](domain.md)).
 
 - **`Features/Shared/App.cs`** — the **root component** `App`: it renders straight into

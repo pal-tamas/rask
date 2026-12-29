@@ -111,7 +111,7 @@ only to TCP — so leave it (and `AllowStreamLocalForwarding`) at the default `y
   announces its shutdown first, so open pages show "Updating…" and reconnect to the new instance
   immediately instead of reporting a timeout — reloading only if the host that answers cannot rebuild the
   page, and then at their previous scroll position, with the fields the user had edited restored. See
-  [Shutdown and redeploy](configuration.md#shutdown-and-redeploy).
+  [Shutdown and redeploy](surviving-a-deploy.md).
 - **Running jobs finish where they started.** Once traffic is on the new container the old one claims no new
   [job](jobs.md#while-the-app-is-replaced), but the ones it is running run to the end — the deploy waits for it to exit, up to
   the app's `"stopTimeout"` in `.rask/deploy.json` (default `30m`; a longer `"waitForWork"` raises it), and prints
@@ -670,7 +670,7 @@ default: the default is then not passed at all, so your value wins however it re
 > (they were `ConnectionStrings__App` and `ConnectionStrings__Logs`). A current CLI deploying an app on older
 > packages sets names the app does not read, and an older CLI deploying a current app does the same the other
 > way round — either way the database lands inside the container, and the next deploy deletes it. See
-> [migrating from the old keys](configuration.md#raskapps-development-defaults).
+> [migrating from the old keys](configuration.md#without-what-is-outside).
 
 The scaffolded app is set up to match. With `--domain` the deploy sets `Rask__BehindProxy=true`, so the app (`RaskApp`, or a host wired by hand with
 `AddRask()`) honours forwarded headers from Caddy's container (`Request.Scheme` and the client IP are the visitor's, not the proxy's); a port-mode

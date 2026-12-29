@@ -49,7 +49,7 @@ matching one and follow it without being asked; the index is `.agents/skills/REA
   `docs/testing.md`): Rask's own tests may use `InternalsVisibleTo` and reflection.
 - **No audit trail.** Only the `rask audit` rule checks.
 - **`Program.cs` holds no configuration** — settings live in `appsettings.json` under `Rask`
-  (`docs/configuration.md`).
+  (`https://rask.sh/docs/guides/configuration/`).
 - **Files go to `Rask.Storage`**; the database provider is the default store (`https://rask.sh/docs/guides/file-storage/`).
 - **No `Co-Authored-By`, no `Generated with` / AI-attribution footer** — `.githooks/commit-msg` rejects them.
 - **Conventional Commits** (`type(scope): subject`, `.githooks/commit-msg`). Own work lands through a pull
@@ -106,5 +106,5 @@ routes, chain steps, `Key`) and the diagnostic-id ranges: `contributing/framewor
 | Routing, lifecycle, JS interop | `https://rask.sh/docs/guides/routing/`, `https://rask.sh/docs/guides/lifecycle/`, `docs/js-interop.md`, `docs/browser-apis.md` |
 | Live rendering internals | `contributing/live-rendering.md` |
 | Testing an app | `docs/testing.md` |
-| Deploy, configuration, storage | `docs/deployment.md`, `docs/configuration.md`, `https://rask.sh/docs/guides/file-storage/` |
+| Deploy, configuration, storage | `docs/deployment.md`, `https://rask.sh/docs/guides/configuration/`, `https://rask.sh/docs/guides/file-storage/` |
 | Repository settings | `contributing/repository.md` |

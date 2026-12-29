@@ -4,7 +4,6 @@ namespace Rask.Server.Hibernation;
 ///     When a host lets a hidden tab's session go into the tab's resume record. Internal: these are the values every
 ///     host runs with, and a test registers an instance of its own to make them short. None of it is a setting.
 /// </summary>
-/// <settings section="Rask:Server:Hibernation" page="configuration" />
 internal sealed class SessionHibernationOptions
 {
     /// <summary>How long a tab is out of sight before its session is asked to hibernate. Five minutes.</summary>

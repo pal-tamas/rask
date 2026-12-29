@@ -241,11 +241,6 @@ public static class GuideCatalog
             SearchTitle = "Managing secrets in a deployed ASP.NET Core app",
             Description = "Keep secrets out of source control: put them in .env.production, deploy with rask deploy --env-file, read them via IConfiguration, and know the limits.",
         },
-        new("configuration", "Configuration", "Every setting, under Rask in appsettings.json.", "Deploy & operate")
-        {
-            SearchTitle = "Configuring a .NET web app from appsettings.json",
-            Description = "Configure every Rask package from appsettings.json: the Rask section each one reads, overriding it with environment variables or code, and startup validation.",
-        },
         new("dashboard", "Dashboard", "An operator dashboard over every battery's table.", "Deploy & operate")
         {
             SearchTitle = "Operator dashboard for jobs, outbox and logs",
