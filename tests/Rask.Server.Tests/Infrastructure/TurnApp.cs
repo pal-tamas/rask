@@ -22,6 +22,10 @@ public sealed partial class TurnApp(TurnBoard board) : Component
     protected override Component? Render()
     {
         board.Drawn(_left, _right);
+
+        // As the kit's Ui.Toast and the host's own are: the toasts showing go with the page.
+        var toasts = ToastOutlet.Template(static (messages, _) => Ul[messages.Select(static toast => Li.Key(toast.Id)[toast.Message])]);
+        toasts.KeepsAcrossNavigation = false;
         return Main[
             P.Id("pair")[$"left {_left} right {_right}."],
             P.Id("asked")[$"asked {_asked}."],
@@ -30,7 +34,8 @@ public sealed partial class TurnApp(TurnBoard board) : Component
             Button.Id("leave").OnClick(LeaveBesideARepaintAsync)["leave"],
             Button.Id("tell").OnClick(TellThenLeaveAsync)["tell"],
             Button.Id("long").OnClick(LongAsync)["long"],
-            Button.Id("round").OnClick(RoundAsync)["round"]
+            Button.Id("round").OnClick(RoundAsync)["round"],
+            toasts
         ];
     }
 
