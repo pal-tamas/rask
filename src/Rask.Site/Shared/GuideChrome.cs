@@ -23,6 +23,19 @@ public sealed partial class GuideChrome : Component
 
     protected override Component? Render()
     {
+        if (GuideCatalog.InRepository.TryGetValue(Slug, out var file))
+        {
+            return
+            [
+                BackLink(),
+                P[
+                    "This text is for whoever changes Rask itself. It is in the repository: ",
+                    A.Href($"{SiteIdentity.Repository}/blob/main/{file}")[file],
+                    "."
+                ]
+            ];
+        }
+
         var source = GuideCatalog.ReadMarkdown(Slug);
         if (source is null)
         {

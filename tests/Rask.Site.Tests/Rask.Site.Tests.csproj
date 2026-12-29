@@ -144,6 +144,7 @@
        that starts reading a new file outside this project must add it here. -->
   <ItemGroup Condition="false">
     <RaskTestReads Include="..\..\docs\**" />
+    <RaskTestReads Include="..\..\contributing\**" />
     <RaskTestReads Include="..\..\llms.txt" />
     <RaskTestReads Include="..\Rask.Testing.Database.Tests\Hero\**" />
     <RaskTestReads Include="..\..\README.md" />
