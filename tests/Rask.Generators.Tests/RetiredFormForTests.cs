@@ -22,7 +22,14 @@ public class RetiredFormForTests
         {
             public static Task<Driver> Create(CreateRequest r) => throw new NotImplementedException();
             public void Update(UpdateRequest r) { }
+            public static Task<Driver> Hire(TakeOnRequest r) => throw new NotImplementedException();
+            public void Rest(Break b) { }
+            public void Leave(FarewellRequest r) { }
+            public void Drive(int[] legs) { }
+            public void Park() { }
 
+            public sealed class TakeOnRequest { public string? Name { get; set; } }
+            public sealed class Break { }
             public sealed class CreateRequest { public string? Name { get; set; } }
             public sealed class UpdateRequest
             {
@@ -34,6 +41,19 @@ public class RetiredFormForTests
         public sealed class Tag : Aggregate<int>
         {
             public void Rename(string name) { }
+        }
+
+        public sealed class FarewellRequest { }
+
+        public sealed class Van : Aggregate<int>
+        {
+            public static Component? Editor() => null;
+        }
+
+        public static class Depot
+        {
+            public static Task Make() => Task.CompletedTask;
+            public static int For(int number) => number;
         }
 
         """;
@@ -104,5 +124,53 @@ public class RetiredFormForTests
         var offered = await CodeFixHarness.IsAnalyzerFixOfferedAsync(Analyzer, Fix, "RASK337", Page("", rendered), "Rask.Data", "Rask.Ui");
 
         Assert.False(offered);
+    }
+
+    [Theory]
+    [InlineData("Form.For(Driver.Create)[f => []]",
+        "'Form.For(Driver.Create)' is retired — write 'Ui.Form.Model(Model).OnSubmit(r => Driver.Create(r))[r => …]' over a 'Driver.CreateRequest Model' the page holds")]
+    [InlineData("Form.For(Driver.Update, Id)[f => []]",
+        "write 'Ui.Form.Model(Model).OnSubmit(r => Driver.Update(Id, r))[r => …]' over a 'Query<Driver.UpdateRequest> Model => Query(() => Driver.UpdateRequest.Of(Id))'")]
+    [InlineData("Form.For(Driver.Hire)[f => []]", "over a 'Driver.TakeOnRequest Model' the page holds")]
+    [InlineData("Form.For(Tag.Rename, Id)[f => []]", "Tag has no request for it: declare 'Tag' partial")]
+    [InlineData("Form.For(Driver.Rest, Id)[f => []]", "Driver has no request for it")]
+    [InlineData("Form.For(Driver.Leave, Id)[f => []]", "Driver has no request for it")]
+    [InlineData("Form.For(Driver.Drive, Id)[f => []]", "Driver has no request for it")]
+    [InlineData("Form.For(Driver.Park, Id)[f => []]", "Driver has no request for it")]
+    [InlineData("Form.For(Driver.Vanish, Id)[f => []]", "Driver has no request for it")]
+    [InlineData("Form.For(_step)[f => []]", "write 'Ui.Form.Model(Model).OnSubmit(r => X.Create(r))[r => …]' over the entry's request")]
+    [InlineData("Form.For(this._step)[f => []]", "over the entry's request")]
+    [InlineData("Form.For(Depot.Make)[f => []]", "over the entry's request")]
+    [InlineData("Driver.Editor()[f => []]", "'Driver.Editor(…)' is retired — write its two forms as pages over the list")]
+    public async Task What_stands_in_its_place_is_said_at_the_call(string rendered, string said)
+    {
+        var diagnostics = await CodeFixHarness.AnalyzerDiagnosticsAsync(
+            Analyzer, Page("private readonly Func<Task> _step = Depot.Make;", rendered), "Rask.Data", "Rask.Ui");
+
+        var reported = Assert.Single(diagnostics);
+        Assert.Equal("RASK337", reported.Id);
+        Assert.Contains(said, reported.GetMessage(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal);
+    }
+
+    // A For or an Editor of anything else is what it says it is, or the compiler's to explain.
+    [Theory]
+    [InlineData("Form.For()")]
+    [InlineData("Form.For(Driver.Update, Id, Id)")]
+    [InlineData("Depot.For(Id)")]
+    [InlineData("Depot.For(Driver.Create)")]
+    [InlineData("Unknown.For(Driver.Create)")]
+    [InlineData("Unknown.Form.For(Driver.Create)")]
+    [InlineData("Van.Editor()")]
+    [InlineData("Van.Editor(Id)")]
+    [InlineData("Depot.Editor()")]
+    [InlineData("Unknown.Editor()")]
+    [InlineData("Id.Editor()")]
+    [InlineData("Editor()")]
+    [InlineData("Driver.Edit()")]
+    public async Task A_call_that_was_never_a_retired_form_is_left_alone(string rendered)
+    {
+        var diagnostics = await CodeFixHarness.AnalyzerDiagnosticsAsync(Analyzer, Page("", rendered), "Rask.Data", "Rask.Ui");
+
+        Assert.Empty(diagnostics);
     }
 }

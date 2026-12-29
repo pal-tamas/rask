@@ -45,26 +45,10 @@ internal sealed class RetiredForm
         var step = arguments[0].Expression;
         var id = arguments.Count == 2 ? arguments[1].Expression : null;
         var aggregate = step is MemberAccessExpressionSyntax entry &&
-                        model.GetSymbolInfo(entry.Expression, cancellationToken).Symbol is INamedTypeSymbol type && IsAggregate(type)
+                        model.GetSymbolInfo(entry.Expression, cancellationToken).Symbol is INamedTypeSymbol type && AggregateShape.IsAggregate(type)
             ? type
             : null;
         return new RetiredForm(step, id, aggregate, aggregate is null ? null : RequestOf(aggregate, ((MemberAccessExpressionSyntax)step).Name.Identifier.ValueText));
-    }
-
-    /// <summary>Whether <paramref name="type" /> derives from <c>Rask.Data.Aggregate&lt;TId&gt;</c>.</summary>
-    /// <param name="type">The type.</param>
-    /// <returns>Whether it is an aggregate root.</returns>
-    public static bool IsAggregate(INamedTypeSymbol type)
-    {
-        for (var current = type.BaseType; current is not null; current = current.BaseType)
-        {
-            if (current is { Name: "Aggregate", ContainingNamespace: { Name: "Data", ContainingNamespace.Name: "Rask" } })
-            {
-                return true;
-            }
-        }
-
-        return false;
     }
 
     // `Form` as a component's own entry is — of the type RaskSeed_Form — or bound to nothing, where the document at hand does not

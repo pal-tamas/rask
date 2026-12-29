@@ -85,7 +85,7 @@ public sealed class RetiredFormForAnalyzer : DiagnosticAnalyzer
     // `Driver.Editor(…)` that binds to nothing, on an aggregate.
     private static INamedTypeSymbol? EditorOf(InvocationExpressionSyntax call, SemanticModel model, CancellationToken cancellationToken) =>
         call.Expression is MemberAccessExpressionSyntax { Name.Identifier.ValueText: "Editor" } access &&
-        model.GetSymbolInfo(access.Expression, cancellationToken).Symbol is INamedTypeSymbol aggregate && RetiredForm.IsAggregate(aggregate) &&
+        model.GetSymbolInfo(access.Expression, cancellationToken).Symbol is INamedTypeSymbol aggregate && AggregateShape.IsAggregate(aggregate) &&
         model.GetSymbolInfo(call, cancellationToken) is { Symbol: null, CandidateSymbols.IsEmpty: true }
             ? aggregate
             : null;

@@ -24,10 +24,8 @@ internal static partial class AggregateShape
     /// </summary>
     public const string TenantColumn = "TenantId";
 
-    private const string RaskDataNamespace = "Rask.Data";
     private const string RaskValuesNamespace = "Rask.Values";
     private const string EntityBase = "Entity";
-    private const string AggregateBase = "Aggregate";
 
     // Rask.Values' Pricing: its currency and its five amounts. Read from Rask.Core's reference assembly, which keeps
     // neither their fields nor their private setters, so they are named rather than found.
@@ -57,20 +55,6 @@ internal static partial class AggregateShape
 
     /// <summary>Whether <paramref name="symbol" /> derives from <c>Rask.Data.Entity&lt;TId&gt;</c> (an aggregate included).</summary>
     public static bool IsEntity(ITypeSymbol symbol) => TryGetIdType(symbol, out _);
-
-    /// <summary>Whether <paramref name="symbol" /> derives from <c>Rask.Data.Aggregate&lt;TId&gt;</c>.</summary>
-    public static bool IsAggregate(ITypeSymbol symbol)
-    {
-        for (var current = symbol.BaseType; current is not null; current = current.BaseType)
-        {
-            if (current is { Name: AggregateBase, TypeArguments.Length: 1 } && IsRaskDataType(current))
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
 
     /// <summary>A type that becomes a table: concrete, non-static, non-generic, and an entity.</summary>
     public static bool IsMappedEntity(INamedTypeSymbol symbol) =>
@@ -443,9 +427,6 @@ internal static partial class AggregateShape
 
         return true;
     }
-
-    private static bool IsRaskDataType(INamedTypeSymbol type) =>
-        string.Equals(type.ContainingNamespace?.ToDisplayString(), RaskDataNamespace, StringComparison.Ordinal);
 
     private static bool IsRaskValuesType(INamedTypeSymbol type) =>
         string.Equals(type.ContainingNamespace?.ToDisplayString(), RaskValuesNamespace, StringComparison.Ordinal);
