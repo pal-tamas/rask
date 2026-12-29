@@ -299,7 +299,7 @@ public sealed partial class FollowedSourceDirtyMarkTests
         for (var poll = 1; poll <= RenderPace.Most * 5; poll++)
         {
             pace.AskedAfter(pace.Depth);
-            pace.AskedAfter(mountedIn);
+            pace.AskedAfter(mountedIn, again: true);
             turns.Add(pace.Ask(null));
             if (turns[^1] == RenderPace.Turn.AfterAPause)
             {

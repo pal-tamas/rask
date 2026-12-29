@@ -400,7 +400,7 @@ public abstract partial class Component
             return;
         }
 
-        comp.StateHasChangedAfter(ctx.Depth);
+        comp.StateHasChangedAfter(ctx);
     }
 
     private static void NoteFaultedLoad(Component comp, bool isLoad)

@@ -132,7 +132,7 @@ public partial class Rendered : IRenderHandle
 
     int IRenderHandle.RendersInARow => _pace.Depth;
 
-    void IRenderHandle.AskedAfter(Component by, int depth) => _pace.AskedAfter(depth);
+    void IRenderHandle.AskedAfter(Component by, IHookContext hook) => _pace.AskedAfter(hook.Depth, hook.AsksAgain());
 
     private static readonly TimeSpan PollInterval = TimeSpan.FromMilliseconds(5);
 

@@ -15,6 +15,10 @@ internal sealed class RenderedHooksContext(PageTurn turn, int depth) : Synchroni
     public int Depth { get; } = depth;
 
     /// <inheritdoc />
+    // One context for all of a walk's hooks: which of them asks is not known, and any may have.
+    public bool AsksAgain() => true;
+
+    /// <inheritdoc />
     public override SynchronizationContext CreateCopy() => this;
 
     /// <inheritdoc />

@@ -71,6 +71,18 @@ internal sealed class LifecycleSyncContext : SynchronizationContext, ICancelling
 
     int IHookContext.Depth => Depth;
 
+    // The last byte of the padding. Not for two threads at once: a hook's stretches come one after another, and two that
+    // a WhenAll let overlap at worst both ask for the first time.
+    private bool _hasAsked;
+
+    /// <inheritdoc />
+    public bool AsksAgain()
+    {
+        var before = _hasAsked;
+        _hasAsked = true;
+        return before;
+    }
+
     /// <summary>
     ///     Whether the walk that started the hook has yet to hold the hook's part of its event: until it has
     ///     (<see cref="Held" />), what comes back through this context waits. A bool in the context's padding: the
@@ -245,7 +257,7 @@ internal sealed class LifecycleSyncContext : SynchronizationContext, ICancelling
             // would reintroduce the lock-bypassing re-entrant render it was added to prevent.
             using var scope = QuiescenceScope.Enter(quiescence);
             Continue(d, state);
-            _component.StateHasChangedAfter(Depth);
+            _component.StateHasChangedAfter(this);
         }
         finally
         {

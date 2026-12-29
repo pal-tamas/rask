@@ -413,10 +413,10 @@ public abstract partial class Component
     /// <param name="e">The event's argument; unused.</param>
     public void StateHasChanged(object? sender, EventArgs e) => StateHasChanged();
 
-    public void StateHasChanged() => AskForRender(hookOf: null);
+    public void StateHasChanged() => AskForRender(hook: null);
 
-    // hookOf: how many renders in its row the one was that started the hook asking; null when no hook of a render asks.
-    private void AskForRender(int? hookOf)
+    // hook: the one that asks as it goes on or ends; null when the component's code does, or something outside the page.
+    private void AskForRender(IHookContext? hook)
     {
         if (Live.IsUnmounted)
         {
@@ -432,9 +432,9 @@ public abstract partial class Component
             return;
         }
 
-        if (hookOf is { } depth)
+        if (hook is not null)
         {
-            handle.AskedAfter(this, depth);
+            handle.AskedAfter(this, hook);
         }
         else
         {
@@ -445,11 +445,11 @@ public abstract partial class Component
     }
 
     /// <summary>
-    ///     <see cref="StateHasChanged()" /> for a hook of this component's, started by a render <paramref name="depth" /> in
-    ///     its row: the render it asks for is one deeper, which is how a page that loops through its hooks is told from
-    ///     one that is busy (<see cref="RenderPace" />).
+    ///     <see cref="StateHasChanged()" /> for <paramref name="hook" />, one of this component's: the render it asks for is one
+    ///     deeper in its row than the one that started it, which is how a page that loops through its hooks is told from one
+    ///     that is busy (<see cref="RenderPace" />).
     /// </summary>
-    internal void StateHasChangedAfter(int depth) => AskForRender(depth);
+    internal void StateHasChangedAfter(IHookContext hook) => AskForRender(hook);
 
     /// <summary>Whether this component is ever served from the render it has, rather than drawn at every walk.</summary>
     internal bool MayKeepItsRenderInternal => !BypassRenderCache;

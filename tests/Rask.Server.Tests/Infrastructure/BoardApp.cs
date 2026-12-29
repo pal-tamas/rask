@@ -265,15 +265,11 @@ public sealed partial class BoardEcho(PumpBoard board) : Component
         Interlocked.Increment(ref board.EchoReads);
 
         // As a database's answer mostly does, it comes once the render that asked is over: between renders, inside none.
-        var session = (LiveSessionBase)RenderHandle!;
-        do
-        {
-            await Task.Delay(1);
-        }
-        while (session.InHandlerScope);
+        await BetweenRenders.Of(RenderHandle!);
 
         // Asked for in so many words as well, as pages do: it is the hook's asking all the same, and nobody else's.
         StateHasChanged();
+        await Task.Yield();
     }
 
     protected override Component? Render() => P["read"];
@@ -325,15 +321,23 @@ public sealed partial class BoardAfterRenderPage(PumpBoard board) : Component
     protected override async Task OnRendered()
     {
         // Between renders, inside none: what it asks for is left behind by no scope.
-        var session = (LiveSessionBase)RenderHandle!;
-        do
-        {
-            await Task.Delay(1);
-        }
-        while (session.InHandlerScope);
-
+        await BetweenRenders.Of(RenderHandle!);
         StateHasChanged();
     }
 
     protected override Component? Render() => P.Id("after")[$"after {Interlocked.Increment(ref board.EchoRenders)}."];
+}
+
+/// <summary>Waits until a session has nothing in hand: what a page awaits to be answered between its renders.</summary>
+internal static class BetweenRenders
+{
+    /// <summary>Completes, on a thread of its own, once the page's session is neither rendering nor handling anything.</summary>
+    public static async Task Of(IRenderHandle page)
+    {
+        do
+        {
+            await Task.Delay(1).ConfigureAwait(false);
+        }
+        while (((LiveSessionBase)page).InHandlerScope);
+    }
 }

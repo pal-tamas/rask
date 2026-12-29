@@ -144,13 +144,14 @@ internal sealed class RenderPace(TimeProvider clock, IServiceProvider? services 
 
     /// <summary>A render is being asked for by a hook that a walk <paramref name="depth" /> deep started, or by such a walk itself.</summary>
     /// <param name="depth">How deep that walk was.</param>
-    internal void AskedAfter(int depth)
+    /// <param name="again">Whether the hook may have asked before.</param>
+    internal void AskedAfter(int depth, bool again = false)
     {
         lock (_gate)
         {
-            // A hook many renders old is no part of the row: it polls, or listens, from its mount, as a timer does, and
-            // what it asks for is asked for from outside the page's own renders.
-            if (depth < _depth - Streak)
+            // A hook many renders old that asks again is no part of the row: it polls, or listens, from its mount, as a
+            // timer does. One that asks for the first time is a loop's, whose answer took its time.
+            if (again && depth < _depth - Streak)
             {
                 FromOutside();
                 return;

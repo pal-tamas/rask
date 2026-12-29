@@ -144,16 +144,14 @@ public sealed class FollowedSourceRenderTests
         Assert.Equal("/board/list", LiveFrames.HistoryUrl(answered));
     }
 
-    [Theory]
-    [InlineData("/board/echo", nameof(BoardEcho))]
-    [InlineData("/board/after-render", nameof(BoardAfterRenderPage))]
-    public async Task A_page_that_asks_for_a_render_from_a_hook_of_every_render_is_slowed_and_named_and_the_session_still_answers(string address, string asker)
+    [Fact]
+    public async Task A_page_whose_children_read_again_for_every_render_is_slowed_and_named_and_the_session_still_answers()
     {
         var board = new PumpBoard();
         await using var page = await Page.Open(board);
 
-        await page.Navigate(address);
-        var warning = await page.Said(asker);
+        await page.Navigate("/board/echo");
+        var warning = await page.Said(nameof(BoardEcho));
         var rendersWhenNamed = Volatile.Read(ref board.EchoRenders);
         var started = TimeProvider.System.GetTimestamp();
         await Rask.TestSupport.WaitFor.True(
@@ -166,6 +164,23 @@ public sealed class FollowedSourceRenderTests
         Assert.InRange(rendersWhenNamed, 1, 64);
         Assert.True(moreTook >= RenderPace.Pause, $"further renders took {moreTook}, which is not slowed to one every {RenderPace.Pause}.");
         Assert.Equal("/board/list", LiveFrames.HistoryUrl(answered));
+    }
+
+    // The render a pause ends in tells no OnRendered of components drawn before, so the first pause is the loop's end.
+    [Fact]
+    public async Task A_page_that_asks_for_a_render_after_every_render_is_named_and_its_loop_is_over()
+    {
+        var board = new PumpBoard();
+        await using var page = await Page.Open(board, clock: new PausesOverAtOnce());
+        var answered = page.Until("row 3 from after.");
+
+        await page.Navigate("/board/after-render");
+        var warning = await page.Said(nameof(BoardAfterRenderPage));
+        await page.Navigate("/board/list", "from=after");
+        await answered;
+
+        Assert.Equal(RaskLogLevel.Warning, warning.Level);
+        Assert.InRange(Volatile.Read(ref board.EchoRenders), RenderPace.Streak, RenderPace.Streak * 3);
     }
 
     // The pauses are over at once and the clock stands still, so the row is one however slow the machine is.

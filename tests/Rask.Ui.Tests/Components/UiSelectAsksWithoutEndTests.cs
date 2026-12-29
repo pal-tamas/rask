@@ -104,7 +104,7 @@ public sealed class UiSelectAsksWithoutEndTests
 
         for (poll = 1; poll <= MostInARow * 4; poll++)
         {
-            ((IRenderHandle)page).AskedAfter(Div, depth: 3);
+            ((IRenderHandle)page).AskedAfter(Div, new Poll());
             page.Render();
             await page.Settled();
             Assert.Contains("poll " + poll, page.Html, StringComparison.Ordinal);
@@ -160,6 +160,14 @@ public sealed class UiSelectAsksWithoutEndTests
     }
 
     private static Expression<Func<string, bool>> InForce(int moment) => name => name.Length > moment;
+
+    // A hook that has polled since a render three deep in its row.
+    private sealed class Poll : IHookContext
+    {
+        public int Depth => 3;
+
+        public bool AsksAgain() => true;
+    }
 
     private sealed class Order
     {

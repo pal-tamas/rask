@@ -669,7 +669,7 @@ internal abstract class LiveSessionBase : IRenderHandle, ILiveJsHost, ILiveEvent
         }
         else if (SynchronizationContext.Current is IHookContext hook)
         {
-            _pace.AskedAfter(hook.Depth);
+            _pace.AskedAfter(hook.Depth, hook.AsksAgain());
         }
         else
         {
@@ -704,9 +704,9 @@ internal abstract class LiveSessionBase : IRenderHandle, ILiveJsHost, ILiveEvent
 
     int IRenderHandle.RendersInARow => _pace.Depth;
 
-    void IRenderHandle.AskedAfter(Component by, int depth)
+    void IRenderHandle.AskedAfter(Component by, IHookContext hook)
     {
-        _pace.AskedAfter(depth);
+        _pace.AskedAfter(hook.Depth, hook.AsksAgain());
         _pace.Asked(by);
     }
 
