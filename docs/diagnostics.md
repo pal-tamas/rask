@@ -340,7 +340,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 A non-nullable reference-type property with no initializer becomes a **required step** — one the chain
 must take before it produces a component at all. A property the router fills — a path segment of reference type,
 `[RouteParam]`, or a `[QueryParam]` of any type — is not: an absent query parameter is its initializer or its type's
-default ([routing](routing.md#route-and-query-parameters)). This is informational: the generator already enforces
+default ([routing](routing.md#the-query)). This is informational: the generator already enforces
 it through the chain's type, but the property isn't marked `required` at the language level.
 
 ```csharp

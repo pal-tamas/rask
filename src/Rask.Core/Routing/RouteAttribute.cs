@@ -1,24 +1,85 @@
 namespace Rask.Core.Routing;
 
 /// <summary>
-///     Makes a component a page at <paramref name="template" />. Registration is the attribute — the
-///     generator finds it and builds the route table, so there is no list to keep in step.
+///     Makes a component a page at the address you write, with no table of routes to keep. The build makes a method for every
+///     page, so a link is code that compiles.
 /// </summary>
 /// <remarks>
-///     A segment in braces is a parameter: <c>[Route("/users/{Id}")]</c> fills the page's <c>Id</c>
-///     property, and a value its type cannot read is a 404. A segment takes no constraint — the
-///     property's type is the constraint.
 ///     <para>
-///         Applying it more than once gives one page several URLs, which is how an old path is kept
-///         working after a rename. Under a <c>ParentRoute</c> the template is relative to the parent, and
-///         an empty one marks the layout's default child.
+///         The page is drawn where <c>Router</c> stands in the app. A segment in braces fills the property of its name, and the
+///         property's type is the rule: <c>/users/abc</c> is not <c>/users/{Id}</c> when <c>Id</c> is a number, so the next page is
+///         tried and then the not-found page.
 ///     </para>
+///     <para><b>Links</b></para>
+///     <list type="table">
+///         <listheader><term>Write</term><description>To</description></listheader>
+///         <item><term><c>NavLink.Href(Routes.UserPage(id))["Ada"]</c></term><description>link to a page</description></item>
+///         <item><term><c>Routes.UserPage(id).Go()</c></term><description>go there from a handler</description></item>
+///         <item><term><c>Go.With("page", "2")</c></term><description>stay here and change the query</description></item>
+///         <item><term><c>Go.To("/legacy/users/42")</c></term><description>go to a path that is no page of the app</description></item>
+///     </list>
 ///     <para>
-///         Link to a route through the generated <c>Routes</c> helpers rather than by writing the path as
-///         a string — then a changed template is a compile error instead of a broken link.
+///         Every move but <c>Go.With</c> and <c>Go.Without</c> adds a stop for the Back button; <c>.Replacing()</c> after it does
+///         not.
+///     </para>
+///     <para><b>The query</b></para>
+///     <para>
+///         A property marked <c>[QueryParam]</c> is read from the query under its name in camelCase. A key that is missing, or that
+///         its type cannot read, leaves the value the property was declared with. Keep what a reader would share or come back to in
+///         the query: a filter, a sort, a page number.
+///     </para>
+///     <para><b>A page inside a page</b></para>
+///     <para>
+///         <c>[ParentRoute(typeof(Layout))]</c> puts a page where its layout says <c>Outlet</c>, under the layout's address; an empty
+///         template is the layout's first page. <c>[Over&lt;UsersPage&gt;]</c> draws a page over another one, as a dialog over its
+///         list.
+///     </para>
+///     <para><b>More than one address</b></para>
+///     <para>
+///         Write <c>[Route]</c> again for each. <c>Routes</c> links to the first, so an old address goes on working below the new one.
+///     </para>
+///     <para><b>The common mistake</b></para>
+///     <para>
+///         <c>A.Href("/users/1")</c> for a page of the app: it works, and it loads the whole app again. <c>NavLink</c> changes the
+///         page in place. The same goes for a <c>Target</c> on a <c>NavLink</c>. Keep <c>A</c> for addresses outside the app.
 ///     </para>
 /// </remarks>
-/// <param name="template">The URL template, such as <c>/users/{Id}</c>.</param>
+/// <example>
+///     <code><![CDATA[
+/// [Route("/users/{Id}")]
+/// public sealed partial class UserPage : Component
+/// {
+///     public int Id { get; set; }
+///
+///     [QueryParam] public string Tab { get; set; } = "profile";
+///
+///     protected override string? PageTitle => $"User {Id}";
+///
+///     protected override Component? Render() =>
+///         Div[
+///             H1[$"User {Id}, {Tab}"],
+///             NavLink.Href(Routes.UserPage(Id + 1))["Next"],
+///             Button.OnClick(() => Routes.UserPage(Id, Tab: "orders").Go())["Orders"]
+///         ];
+/// }
+///     ]]></code>
+///     <para>A layout and the page it opens with:</para>
+///     <code><![CDATA[
+/// [Route("/team")]
+/// public sealed partial class TeamLayout : Component
+/// {
+///     protected override Component? Render() => Div[Nav[NavLink.Href(Routes.TeamHome())["Team"]], Main[Outlet]];
+/// }
+///
+/// [Route(""), ParentRoute(typeof(TeamLayout))]
+/// public sealed partial class TeamHome : Component
+/// {
+///     protected override Component? Render() => H1["Team"];
+/// }
+///     ]]></code>
+/// </example>
+/// <param name="template">The address, such as <c>/users/{Id}</c>; <c>{Id?}</c> may be left out.</param>
+/// <page address="routing" title="Routing" group="Frontend" order="3" search="Routing in C#: pages, typed links and parameters" />
 [AttributeUsage(AttributeTargets.Class, Inherited = false, AllowMultiple = true)]
 public sealed class RouteAttribute(string template) : Attribute
 {
