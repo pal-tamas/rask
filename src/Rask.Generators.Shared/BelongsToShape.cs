@@ -26,6 +26,14 @@ internal static class BelongsToShape
     /// <summary>The end of the name of the file a reference's registration is generated into: <c>Shop.Contract.BelongsTo.g.cs</c>.</summary>
     public const string GeneratedFileSuffix = ".BelongsTo.g.cs";
 
+    /// <summary>What a <c>BelongsToMany&lt;X&gt;</c> or a <c>BelongsToOneOrMany&lt;X&gt;</c> refers to, or null for any other type.</summary>
+    public static INamedTypeSymbol? ManyTargetOf(ITypeSymbol type) =>
+        type is INamedTypeSymbol { Name: "BelongsToMany" or "BelongsToOneOrMany", TypeArguments.Length: 1 } named &&
+        named.TypeArguments[0] is INamedTypeSymbol target &&
+        string.Equals(named.ContainingNamespace?.ToDisplayString(), "Rask.Data", StringComparison.Ordinal)
+            ? target
+            : null;
+
     /// <summary>The aggregate (or child of one) <paramref name="type" /> refers to — <c>Vehicle</c> of <c>BelongsTo&lt;Vehicle&gt;?</c> — or null for another type.</summary>
     public static INamedTypeSymbol? TargetOf(ITypeSymbol type) =>
         Reference(type) is { } named && named.TypeArguments[0] is INamedTypeSymbol target ? target : null;

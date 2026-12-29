@@ -1,0 +1,111 @@
+using System.Collections.Concurrent;
+using System.Diagnostics.CodeAnalysis;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+namespace Rask.Data;
+
+/// <summary>
+///     How each <see cref="BelongsToMany{TTarget}" /> is mapped: a table of the two ids — <c>TankPistols(TankId, PistolId)</c>,
+///     keyed by both — whose rows are the owner's, loaded, saved and deleted with it, and whose reference to the other side is a
+///     <see cref="BelongsTo{TTarget}" />'s: no navigation, no cascade, an index of its own.
+/// </summary>
+internal static class BelongsToLinks
+{
+    /// <summary>The id of the aggregate that refers, in the model of a link's row.</summary>
+    public const string Owner = "OwnerId";
+
+    /// <summary>The id referred to.</summary>
+    public const string Target = "TargetId";
+
+    private static readonly ConcurrentDictionary<(Type Entity, string Property), Declaration> Declared = new();
+
+    /// <summary>Records one <c>BelongsToMany</c>: its entity, the rows it names and their key type.</summary>
+    public static void Declare<
+        [DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity,
+        [DynamicallyAccessedMembers(DataTrimming.Entity)] TTarget,
+        [DynamicallyAccessedMembers(DataTrimming.Entity)] TKey>(string property, bool atLeastOne)
+        where TEntity : class
+        where TTarget : class, IEntity =>
+        Declared[(typeof(TEntity), property)] = new Declaration(
+            typeof(TEntity), typeof(ReferenceTo<TTarget>), property, atLeastOne,
+            static (model, name) => Map<TEntity, TTarget, TKey>(model, name));
+
+    /// <summary>What <c>b.Reference(t =&gt; t.Pistols)</c> hands out: the link, mapped now.</summary>
+    public static ReferencesBuilder<TEntity, TTarget> Of<TEntity, TTarget>(EntityTypeBuilder<TEntity> owner, string property)
+        where TEntity : class
+        where TTarget : class, IEntity =>
+        Declared.TryGetValue((typeof(TEntity), property), out var declaration)
+            ? (ReferencesBuilder<TEntity, TTarget>)declaration.Map(ModelOf(owner), property)
+            : throw new InvalidOperationException(
+                $"'{typeof(TEntity).Name}.{property}' is no BelongsToMany Rask has mapped: declare it 'public BelongsToMany<{typeof(TTarget).Name}> {property} {{ get; }} = [];' on an entity of a project Rask's generators run in.");
+
+    /// <summary>Maps every one the entities of <paramref name="entityTypes" /> declare.</summary>
+    public static void Apply(ModelBuilder modelBuilder, IEnumerable<IMutableEntityType> entityTypes)
+    {
+#pragma warning disable S3267 // ClrType's trimmer annotation survives a local, not a Select projection
+        foreach (var entityType in entityTypes)
+        {
+            var clrType = entityType.ClrType;
+            foreach (var declaration in Declared.Values.Where(d => d.Entity == clrType).OrderBy(static d => d.Property, StringComparer.Ordinal))
+            {
+                declaration.Map(modelBuilder, declaration.Property);
+            }
+        }
+#pragma warning restore S3267
+    }
+
+    /// <summary>
+    ///     Says the rows of a <see cref="BelongsToMany{TTarget}" /> are types several tables share, before EF Core's conventions find
+    ///     them on an entity and make one table of them all.
+    /// </summary>
+    public static void Share(ModelBuilder modelBuilder)
+    {
+        foreach (var row in Declared.Values.Select(static d => d.Row).Distinct().Where(row => !modelBuilder.Model.IsShared(row)))
+        {
+            modelBuilder.Model.AddShared(row);
+        }
+    }
+
+    private static ReferencesBuilder<TEntity, TTarget> Map<
+        [DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity,
+        [DynamicallyAccessedMembers(DataTrimming.Entity)] TTarget,
+        [DynamicallyAccessedMembers(DataTrimming.Entity)] TKey>(ModelBuilder model, string property)
+        where TEntity : class
+        where TTarget : class, IEntity
+    {
+        var owner = model.Entity<TEntity>();
+        var name = typeof(TEntity).Name + property;
+        if (model.Model.FindEntityType(name) is { } mapped)
+        {
+            return new ReferencesBuilder<TEntity, TTarget>(model, mapped);
+        }
+
+        var row = model.SharedTypeEntity<ReferenceTo<TTarget>>(name);
+        row.Ignore(static r => r.Key).Ignore(static r => r.Target);
+        row.IndexerProperty(owner.Metadata.FindPrimaryKey()!.Properties.Single().ClrType, Owner).HasColumnName(typeof(TEntity).Name + "Id");
+
+        // An aggregate that refers to others of its own kind names them as the property does.
+        row.IndexerProperty<TKey>(Target).HasColumnName((typeof(TEntity) == typeof(TTarget) ? property : typeof(TTarget).Name) + "Id");
+        row.HasKey(Owner, Target);
+        row.ToTable(name);
+        owner.HasMany(name, property).WithOne().HasForeignKey(Owner).IsRequired().OnDelete(DeleteBehavior.Cascade);
+        if (model.Model.FindEntityType(typeof(TTarget)) is not null)
+        {
+            var reference = row.HasOne(typeof(TTarget)).WithMany().HasForeignKey(Target).IsRequired();
+            ((IConventionForeignKey)reference.Metadata).SetDeleteBehavior(DeleteBehavior.NoAction, fromDataAnnotation: true);
+            row.HasIndex(Target);
+        }
+
+        return new ReferencesBuilder<TEntity, TTarget>(model, row.Metadata);
+    }
+
+    // The builder of the model an entity's builder is part of, for the table of another entity type.
+#pragma warning disable EF1001 // no public way from an entity's builder to its model's
+    private static ModelBuilder ModelOf(EntityTypeBuilder owner) => new(owner.Metadata.Model);
+#pragma warning restore EF1001
+
+    /// <summary>One <c>BelongsToMany</c> as an entity declares it.</summary>
+    private sealed record Declaration(Type Entity, Type Row, string Property, bool AtLeastOne, Func<ModelBuilder, string, object> Map);
+}

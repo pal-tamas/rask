@@ -151,6 +151,26 @@ public static class ConventionRegistry
     }
 
     /// <summary>
+    ///     Records a <see cref="BelongsToMany{TTarget}" /> property, mapped as a table of the two ids. Called by generated code.
+    /// </summary>
+    /// <typeparam name="TEntity">The entity declaring it.</typeparam>
+    /// <typeparam name="TTarget">What it refers to.</typeparam>
+    /// <typeparam name="TKey">The key type of what it refers to.</typeparam>
+    /// <param name="property">Its name — <c>Pistols</c>.</param>
+    /// <param name="atLeastOne">Whether it may not be empty: a <see cref="BelongsToOneOrMany{TTarget}" />.</param>
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public static void DeclareBelongsToMany<
+        [DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity,
+        [DynamicallyAccessedMembers(DataTrimming.Entity)] TTarget,
+        [DynamicallyAccessedMembers(DataTrimming.Entity)] TKey>(string property, bool atLeastOne)
+        where TEntity : class
+        where TTarget : class, IEntity
+    {
+        ArgumentException.ThrowIfNullOrEmpty(property);
+        BelongsToLinks.Declare<TEntity, TTarget, TKey>(property, atLeastOne);
+    }
+
+    /// <summary>
     ///     Records a computed <see cref="BelongsTo{TTarget}" /> — an expression-bodied getter,
     ///     <c>Pistol =&gt; ModifiedPistol ?? OriginalPistol</c>: <paramref name="property" /> on <typeparamref name="TEntity" />,
     ///     mapped as the stored computed column <c>{property}Id</c> of <typeparamref name="TKey" />, which the database computes
