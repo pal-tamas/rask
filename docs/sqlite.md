@@ -953,7 +953,7 @@ work offline or own their data locally — not a way to avoid having a server.
 > considering. `PublishTrimmed=false` works too, at a much larger download. Publish *without*
 > `-p:WasmBuildNative=false`, or SQLite is not linked in and the app boots normally, then fails on every
 > database call. Open it with a plain `UseSqlite("Data Source=app.db")`, and add `.UseRaskFullTextSearch()`
-> for [full-text search](full-text-search.md#in-the-browser). The database lasts as long as the tab.
+> for [full-text search](full-text-search.md). The database lasts as long as the tab.
 
 ## Limitations & when to outgrow SQLite
 

@@ -669,7 +669,7 @@ guide in one file is https://rask.sh/llms-full.txt, and each guide's Markdown is
   `o.Retry` (`PostgresRetryOptions`: Enabled=true, MaxCount=6, MaxDelay=30s) drives Npgsql's own EnableRetryOnFailure — which, like every EF retrying strategy, REFUSES a transaction opened outside it: wrap hand-written BeginTransaction in CreateExecutionStrategy().ExecuteAsync(...) or turn retry off.
   Rask's batteries (jobs/mail/outbox/cache leased claims, bulk insert) and multi-tenancy need nothing.
   FULL-TEXT SEARCH works here too: Rask.Data's HasFullTextSearch/Search/FullText.Highlight/Snippet become a STORED GENERATED tsvector column + GIN index (no triggers;
-  PostgreSQL keeps it current), `@@ to_tsquery` ranked by ts_rank_cd, ts_headline highlights (docs/full-text-search.md#postgresql).
+  PostgreSQL keeps it current), `@@ to_tsquery` ranked by ts_rank_cd, ts_headline highlights (docs/full-text-search.md).
   HasJsonIndex is SQLite-only and refused at boot here; an Exclusive range is an EXCLUDE USING gist constraint (btree_gist).
   Litestream/snapshots do not apply (they copy a file).
   Real-server proof: tests/Rask.Providers.E2E.Tests via scripts/run-providers-local.sh (in CI on Testcontainers; locally the server legs skip unless RASK_PROVIDERS_LOCAL=1).

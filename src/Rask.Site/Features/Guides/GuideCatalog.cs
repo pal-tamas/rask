@@ -118,11 +118,6 @@ public static class GuideCatalog
             SearchTitle = "SQL Server backups for .NET apps: restore and verify",
             Description = "Back up a .NET app's SQL Server without SQL Agent: full and log backups to Azure Blob with a create-only SAS, point-in-time restore, verification.",
         },
-        new("full-text-search", "Full-text search", "Ranked search over your own tables — SQLite FTS5 or PostgreSQL — with highlights.", "Data")
-        {
-            SearchTitle = "Full-text search in EF Core on SQLite or PostgreSQL",
-            Description = "Add ranked full-text search to a C# app on its own database, SQLite FTS5 or PostgreSQL: declare the searched columns, query from EF Core, highlight the matches.",
-        },
 
         // ---- Auth ----
         new("authentication-cookie", "Auth — cookie", "Cookie login and session on Server and on a WASM SPA with an API host.", "Auth")
@@ -146,11 +141,6 @@ public static class GuideCatalog
         {
             SearchTitle = "File uploads in ASP.NET Core on disk, S3 or Azure",
             Description = "Keep user uploads in .NET on disk, S3, R2 or Azure Blob with a row in your database: sniffed content types, size limits, public and signed temporary URLs.",
-        },
-        new("xlsx", "Excel export", "An .xlsx workbook from headings and rows, and read back by heading, with no dependency.", "Backend services")
-        {
-            SearchTitle = "Write and read Excel .xlsx in C# with no library",
-            Description = "Write an Excel .xlsx workbook from .NET and read one back by heading, with no library: frozen headings, filters, dates, merged two-row headings.",
         },
         new("pdf", "PDF", "A page or component to PDF, as its user sees it, with headless Chromium.", "Backend services")
         {

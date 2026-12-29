@@ -1,22 +1,53 @@
 namespace Rask.Data;
 
 /// <summary>
-/// Full-text search: <see cref="FullTextQueryableExtensions.Search{TEntity}"/> finds the rows, and
-/// <see cref="Highlight"/> and <see cref="Snippet"/> show the user why each one matched.
+///     A search box over your own rows, best match first, on SQLite and PostgreSQL. Say which texts of an aggregate are searched, and
+///     <c>Post.Search(typed)</c> is a query like any other.
 /// </summary>
 /// <remarks>
-/// <see cref="Highlight"/> and <see cref="Snippet"/> are translated to SQL — use them inside a <c>Select</c> on a
-/// query that calls <c>Search</c>. They mark each matched term between <see cref="MatchStart"/> and
-/// <see cref="MatchEnd"/> rather than with HTML, because the text is whatever was stored in the row: rendering
-/// it as markup would hand anyone who can write a row a way to inject script. Render the result by splitting it on
-/// the two markers, so every piece is encoded, and wrapping each marked piece in <c>&lt;mark&gt;</c>.
+///     <para>
+///         What the reader types is words: a row must hold every one, in any order, whatever the case and the accents, and the last may
+///         be unfinished. An empty box finds every row. The query goes on with <c>Where</c>, <c>Skip</c> and <c>Take</c>.
+///     </para>
+///     <para>
+///         The index comes with the next migration, filled from the rows that are there, and the database keeps it current.
+///         <c>tokenizer: FullTextTokenizer.English</c> finds "running" for "run"; the default is right for any language. SQL Server
+///         has no such index here, and the app says so as it starts.
+///     </para>
+///     <para>
+///         <c>FullText.Highlight</c> and <c>FullText.Snippet</c> put <c>MatchStart</c> and <c>MatchEnd</c> around what matched.
+///     </para>
+///     <para><b>The common mistake</b></para>
+///     <para>
+///         An <c>OrderBy</c> after <c>Search</c>: it replaces the order by match. Leave it out, or search with
+///         <c>Where(p => p.Title.Contains(typed))</c> when the order matters more than the match.
+///     </para>
 /// </remarks>
 /// <example>
-/// <code>
-/// var hits = await Post.Search(query)
-///     .Select(p =&gt; new { p.Id, Title = FullText.Highlight(p.Title), Excerpt = FullText.Snippet(p.Body) });
-/// </code>
+///     <code><![CDATA[
+/// using Microsoft.EntityFrameworkCore.Metadata.Builders;
+///
+/// public sealed partial class Post : Aggregate<PostId>
+/// {
+///     public string Title { get; private set; } = "";
+///     public string Body { get; private set; } = "";
+///     public bool Published { get; private set; }
+///
+///     public static Task<Post> Create(CreateRequest r) => Create<Post>(r);
+///
+///     public static void Configure(EntityTypeBuilder<Post> b) => b.HasFullTextSearch(p => new { p.Title, p.Body });
+/// }
+///     ]]></code>
+///     <para>Anywhere in the app:</para>
+///     <code><![CDATA[
+/// var typed = "red anv";
+/// var hits = await Post.Search(typed)
+///     .Where(p => p.Published)
+///     .Take(20)
+///     .Select(p => new { p.Id, p.Title, Excerpt = FullText.Snippet(p.Body, 12) });
+///     ]]></code>
 /// </example>
+/// <page address="full-text-search" title="Full-text search" group="Data" order="22" description="Name the texts of an aggregate that are searched, and a search is a query like any other: every word, best match first, on SQLite and on PostgreSQL." steps="none" search="Full-text search in EF Core: SQLite and PostgreSQL" />
 public static class FullText
 {
     /// <summary>Marks the start of a matched term in <see cref="Highlight"/> and <see cref="Snippet"/> output (U+E000, private use).</summary>
