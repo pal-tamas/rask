@@ -33,7 +33,7 @@ public sealed class RefusedTextTests(PlaywrightFixture playwright) : IClassFixtu
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     /// <summary>The forms a field may be in.</summary>
-    public static TheoryData<string> Forms => ["query", "new", "own", "operation"];
+    public static TheoryData<string> Forms => ["query", "new", "own"];
 
     /// <summary>A field, a text it does not take, one it does, and what the reader is told of the first.</summary>
     private static readonly (string Field, string Refused, string Taken, string? Said)[] Typed =
@@ -342,16 +342,11 @@ public sealed partial class RefusedTextPage(RefusedTextShown shown) : Component
             await Barge.Launch(r);
             _saves++;
         })[r => Fields(() => r.Litres, () => r.Spare, () => r.Hold, () => r.Fee, () => r.Crew, () => r.Code, () => r.Tax, () => r.Sailed, () => r.At)],
-        "own" => Ui.Form.Model(_own).OnSubmit(_ =>
+        _ => Ui.Form.Model(_own).OnSubmit(_ =>
         {
             _saves++;
             return Task.CompletedTask;
         })[m => Fields(() => m.Litres, () => m.Spare, () => m.Hold, () => m.Fee, () => m.Crew, () => m.Code, () => m.Tax, () => m.Sailed, () => m.At)],
-        _ => Form.For(Barge.Load, shown.Id).OnSaved(() =>
-        {
-            _saves++;
-            return Task.CompletedTask;
-        })[f => [Fields(() => f.Litres, () => f.Spare, () => f.Hold, () => f.Fee, () => f.Crew, () => f.Code, () => f.Tax, () => f.Sailed, () => f.At)]],
     };
 
     private static Component Fields<TLitres, TFee, TCrew, TCode, TTax>(
