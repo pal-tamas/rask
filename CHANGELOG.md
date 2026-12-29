@@ -14,7 +14,7 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 ### Changed
 - **BREAKING** What only served code written against an older Rask is gone: RASK134, 207, 208, 230, 303, 337, 349, 362, 364, 368, 379 and 381, the quick-fixes that moved old code, and `rask new`'s answers to retired flags. An old name is now the compiler's own error.
 - **BREAKING** Nothing of an app derives from `RaskMarkup`: markup is written in a `Component`, a `ComponentTest` or a `Mail`.
-- **BREAKING** A list of ids an entry takes is `List<TId>` on its request: `new() { Pistols = [id] }`, not `[new() { Value = id.Value }]`.
+- **BREAKING** A list of ids an entry takes is `List<TId>` on its request: `new() { Tags = [id] }`, not `[new() { Value = id.Value }]`.
 - **BREAKING** `Form.For`, `X.Editor(…)` and `XInput` are gone: `Ui.Form.Model(Model).OnSubmit(r => X.Create(r))[r => …]`.
 - **BREAKING** `X.Create` and `X.Update` take their request: `X.Create(new() { Name = "Tea" })`.
 - **BREAKING** `User.Create` and `User.Update` take their request: `User.Update(id, new() { FullName = "…" })`.

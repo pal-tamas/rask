@@ -21,7 +21,8 @@
       <EmbeddedResource Remove="@(_RaskDocPage)" MatchOnMetadata="LogicalName"/>
       <EmbeddedResource Include="@(_RaskDocPage)"/>
       <!-- In the project's folder, where the prerender companion finds the site's sources; there already in every build but the first. -->
-      <Compile Remove="$(MSBuildThisFileDirectory)Features/Guides/CodePages.g.cs"/>
+      <_RaskDocCatalog Include="@(Compile)" Condition=" '%(Filename)%(Extension)' == 'CodePages.g.cs' "/>
+      <Compile Remove="@(_RaskDocCatalog)"/>
       <Compile Include="$(MSBuildThisFileDirectory)Features/Guides/CodePages.g.cs"/>
     </ItemGroup>
   </Target>

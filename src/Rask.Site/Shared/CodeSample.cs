@@ -1,4 +1,3 @@
-using System.Globalization;
 using ColorCode;
 
 namespace Rask.Site;
@@ -28,16 +27,15 @@ public sealed partial class CodeSample : Component
     public Component? Result { get; set; }
     public string? Notes { get; set; }
 
-    // Index of the visible tab into Files. A plain component field (not a reactive prop): the
-    // tabs' OnChange sets it and re-renders through Rask's live diff.
-    private int _active;
+    // The file of the tab the reader chose. By name, never by place: another page's sample takes this one's place in
+    // the tree with files of its own, and starts on its first.
+    private string? _chosen;
 
-    // The (file name, raw source, ColorCode language, <code> class) tuple for a tab. The
+    // The (raw source, ColorCode language, <code> class) tuple for a file. The
     // highlight language is inferred from the file extension; an unknown extension falls back
     // to plain (un-tokenized) text rendered through the Text-encoding code path.
-    private (string File, string Source, ILanguage? Language, string CodeClass) Pane(int index)
+    private static (string Source, ILanguage? Language, string CodeClass) Pane(string file)
     {
-        var file = Files[index];
         // A file's first line is its first line of code, not the blank one under a stripped header.
         var source = EmbeddedSource.Read(file).TrimStart('\r', '\n');
         var ext = Path.GetExtension(file).ToLowerInvariant();
@@ -49,7 +47,7 @@ public sealed partial class CodeSample : Component
             ".cs" => "language-csharp",
             _ => "language-plaintext",
         };
-        return (file, source, SyntaxHighlighter.LanguageFor(ext), codeClass);
+        return (source, SyntaxHighlighter.LanguageFor(ext), codeClass);
     }
 
     private Component? TitleLine() => Title is null ? null : H5.Class("mb-0 font-semibold")[Title];
@@ -67,7 +65,7 @@ public sealed partial class CodeSample : Component
 
     // The header is a strip above the code: the file name, or Flux's small segmented tabs when there are several
     // files, and a ghost button that copies the file shown.
-    private Component Header()
+    private Component Header(string shown)
     {
         Component files = Files.Count == 1
             ? Span.Class("sample-code-label truncate font-mono text-xs text-zinc-500 dark:text-white/70")[Files[0]]
@@ -78,9 +76,9 @@ public sealed partial class CodeSample : Component
                     .Scrollable()
                     .ScrollableFade()
                     .Class("sample-tabs")
-                    .Value(TabName(_active))
-                    .OnChange(name => _active = int.Parse(name, CultureInfo.InvariantCulture))[
-                    Files.Select((file, index) => Ui.Tab.Key(file).Name(TabName(index)).Class("sample-tab font-mono")[file])
+                    .Value(shown)
+                    .OnChange(name => _chosen = name)[
+                    Files.Select(file => Ui.Tab.Key(file).Name(file).Class("sample-tab font-mono")[file])
                 ]
             ];
 
@@ -99,11 +97,10 @@ public sealed partial class CodeSample : Component
         ];
     }
 
-    private static string TabName(int index) => index.ToString(CultureInfo.InvariantCulture);
-
     protected override Component? Render()
     {
-        var (_, activeSource, activeLanguage, codeClass) = Pane(_active);
+        var shown = _chosen is not null && Files.Contains(_chosen) ? _chosen : Files[0];
+        var (activeSource, activeLanguage, codeClass) = Pane(shown);
         // A panel drawn as Flux's card is: hairline border, rounded corners, the overflow clip that keeps the dark
         // code pane inside them. The name stays: five assertions across the unit and browser suites select on it.
         return Div.Class(
@@ -118,7 +115,7 @@ public sealed partial class CodeSample : Component
             // top-to-bottom — the code you'd write, then what it renders — and never squeezes either
             // pane into a narrow column on smaller viewports.
             Div.Class("sample-code-col relative min-w-0")[
-                Header(),
+                Header(shown),
                 // The ground stays the site's ink in both schemes, because the syntax colours in global.css are one
                 // palette tuned for it.
                 Pre.Class("sample-code m-0 overflow-x-auto rounded-none bg-(--rask-ink) px-5 py-4 text-[0.82rem] leading-relaxed text-[#e7e3ff]")[
