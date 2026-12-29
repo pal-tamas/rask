@@ -25,8 +25,8 @@ public sealed partial class TwoFormsApp(SaveGate gate) : Component
 
     protected override Component? Render() =>
     [
-        Form.Id("first").Model(_first).OnSubmit(d => Save("first", d))[Input.Bind(() => _first.Name)],
-        Form.Id("second").Model(_second).OnSubmit(d => Save("second", d))[Input.Bind(() => _second.Name)]
+        Form.Model(_first).Id("first").OnSubmit(d => Save("first", d))[Input.Bind(() => _first.Name)],
+        Form.Model(_second).Id("second").OnSubmit(d => Save("second", d))[Input.Bind(() => _second.Name)]
     ];
 
     private async Task Save(string form, Draft draft)

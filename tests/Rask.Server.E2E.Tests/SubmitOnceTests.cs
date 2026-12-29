@@ -20,7 +20,6 @@ public sealed class SubmitOnceTests(PlaywrightFixture playwright) : IClassFixtur
     {
         await using var session = await HookSession.OpenAsync<SubmitOncePage>(playwright, journey: nameof(SubmitOnceTests) + "-gesture");
         var page = session.Page;
-        await session.HooksLoadedAsync();
 
         await session.StepAsync("a double click saves once", () => SubmitOnceJourneys.ADoubleClickSavesOnceAsync(page, 0));
         await session.StepAsync("Enter held down saves once", () => SubmitOnceJourneys.AHeldEnterSavesOnceAsync(page, 2));
