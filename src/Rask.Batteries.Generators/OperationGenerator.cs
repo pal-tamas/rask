@@ -917,12 +917,13 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         s.Append("        ").Append(aggregate.FullyQualifiedName).AppendLine(".Delete(id, global::System.Threading.CancellationToken.None);");
         s.AppendLine();
 
-        AppendDeleteTries(s, aggregate, version, given);
+        AppendDeleteTries(s, aggregate, "global::Rask.Data.GeneratedOperations.TryRemove<" + aggregate.FullyQualifiedName + ">", ", " + OwnDelete);
     }
 
     // `DryRunDelete(id, version)`, and the unchecked `DryRunDelete(id)` beside the unchecked delete.
-    private static void AppendDeleteTries(StringBuilder s, OperatedAggregate aggregate, string version, string given)
+    private static void AppendDeleteTries(StringBuilder s, OperatedAggregate aggregate, string tries, string ownDelete)
     {
+        var (version, given) = aggregate.Versioned ? ("global::Rask.Values.RowVersion version, ", "version") : ("", "null");
         s.AppendLine("    /// <summary>Tries the delete without doing it: what its Deleting() and a stale version would refuse.</summary>");
         s.AppendLine("    /// <param name=\"id\">The id of the aggregate.</param>");
         if (aggregate.Versioned)
@@ -935,8 +936,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         AppendHidden(s);
         s.Append("    public static ").Append(FailuresTask).Append(" DryRunDelete(").Append(aggregate.IdType).Append(" id, ").Append(version)
             .AppendLine("global::System.Threading.CancellationToken cancellationToken = default) =>");
-        s.Append("        global::Rask.Data.GeneratedOperations.TryRemove<").Append(aggregate.FullyQualifiedName).Append(">(id!, ")
-            .Append(given).Append(", ").Append(OwnDelete).AppendLine(", cancellationToken);");
+        s.Append("        ").Append(tries).Append("(id!, ").Append(given).Append(ownDelete).AppendLine(", cancellationToken);");
         s.AppendLine();
         if (!aggregate.Versioned)
         {
@@ -951,8 +951,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         AppendHidden(s);
         s.Append("    public static ").Append(FailuresTask).Append(" DryRunDelete(").Append(aggregate.IdType)
             .AppendLine(" id, global::System.Threading.CancellationToken cancellationToken = default) =>");
-        s.Append("        global::Rask.Data.GeneratedOperations.TryRemove<").Append(aggregate.FullyQualifiedName).Append(">(id!, null, ")
-            .Append(OwnDelete).AppendLine(", cancellationToken);");
+        s.Append("        ").Append(tries).Append("(id!, null").Append(ownDelete).AppendLine(", cancellationToken);");
         s.AppendLine();
     }
 

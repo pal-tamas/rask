@@ -168,6 +168,12 @@ public sealed partial class HTMLTextAreaElement<T> : HTMLTextAreaElement, IFormC
             AppendAttr(sb, "name", name);
         }
 
+        // The field's own rule, which the page has a sentence for (HTMLInputElement.MarkShapedLimits).
+        if (_saidMinLength)
+        {
+            AppendAttr(sb, "data-rask-minlength", null);
+        }
+
         if (LiveRenderContext.CurrentSync is not { } ctx)
         {
             return;

@@ -65,6 +65,13 @@ public static class Accounts
     internal static Task Remove(Guid id, RowVersion? version, CancellationToken cancellationToken) =>
         Resolve() is IVersionedAccounts accounts ? accounts.Remove(id, version, cancellationToken) : Remove(id, cancellationToken);
 
+    // An app that put an IAccounts of its own in place is asked nothing ahead of its own answers.
+    internal static Task Reach(Guid id, CancellationToken cancellationToken) =>
+        Resolve() is IVersionedAccounts accounts ? accounts.Reach(id, cancellationToken) : Task.CompletedTask;
+
+    internal static Task<AuthResult?> NameRefusal(string name, Guid? except, CancellationToken cancellationToken) =>
+        Resolve() is IVersionedAccounts accounts ? accounts.NameRefusal(name, except, cancellationToken) : Task.FromResult<AuthResult?>(null);
+
     private static IAccounts Resolve() =>
         Ambient.Reach<IAccounts>("Accounts", "the app declares no User : IUser", "AddRaskAuth<AppDbContext>()");
 }

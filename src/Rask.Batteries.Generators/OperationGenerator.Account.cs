@@ -222,6 +222,18 @@ public sealed partial class OperationGenerator
         s.AppendLine();
     }
 
+    // An account's request, as a field of its form is left: what its members are refused for, and what Rask.Auth would refuse of
+    // the name, whatever else is still to be filled in.
+    private static void AppendAccountCheck(StringBuilder s, OperatedAggregate aggregate, Operation operation)
+    {
+        s.Append("            _ = ").Append(operation.Name).Append("Read(input, failures").Append(Outs(operation)).AppendLine(");");
+        s.Append("            return await ").Append(AccountEntriesFqn).Append(".Check").Append(AccountGeneric(aggregate)).Append("(failures, input.")
+            .Append(HeldField(operation.Parameters[0])!.Property).Append(", ").Append(operation.Factory ? "default" : "input.__Id")
+            .AppendLine(", cancellationToken).ConfigureAwait(false);");
+        s.AppendLine("        }");
+        s.AppendLine("    }");
+    }
+
     private static string AccountMade(Operation operation) => "__Account" + operation.Name;
 
     // `__AccountCreate(request, token)` and `__AccountUpdate(aggregate, request, token)`, in the forms class: the request checked,
@@ -300,5 +312,6 @@ public sealed partial class OperationGenerator
         s.Append("    public static ").Append(TaskFqn).Append(" Delete(").Append(aggregate.IdType).AppendLine(" id) =>");
         s.Append("        ").Append(aggregate.FullyQualifiedName).AppendLine(".Delete(id, global::System.Threading.CancellationToken.None);");
         s.AppendLine();
+        AppendDeleteTries(s, aggregate, AccountEntriesFqn + ".TryDelete" + generic, ownDelete: "");
     }
 }

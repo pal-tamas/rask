@@ -104,6 +104,9 @@ public sealed partial class OperationGenerator
         /// <summary>Whether it is a plain text that may not be left blank: an account's name, a new one's password.</summary>
         public bool Filled { get; init; }
 
+        /// <summary>Whether it is a list of ids a written entry is handed, in the list type its parameter declares.</summary>
+        public bool Listed { get; init; }
+
         /// <summary>
         ///     Whether it holds a secret or a password: never read off the aggregate, never written as JSON, and on an update a
         ///     blank one says nothing.
@@ -122,6 +125,10 @@ public sealed partial class OperationGenerator
         else if (value.Rows is not null)
         {
             field = RowsFieldOf(value, aggregate, request);
+        }
+        else if (GivenIdListOf(value) is { } id)
+        {
+            field = GivenIdsFieldOf(value, id, aggregate);
         }
         else
         {
@@ -174,6 +181,71 @@ public sealed partial class OperationGenerator
         {
             Values = true,
         };
+
+    // The id a parameter is a list of — `IReadOnlyList<PistolId> pistols` — or null for a parameter that is none.
+    private static ITypeSymbol? GivenIdListOf(EntryValue value) =>
+        value.Annotated is IParameterSymbol && ListOf(value.Type) is { } element &&
+        element.OriginalDefinition.SpecialType != SpecialType.System_Nullable_T && (IsTypedId(element) || TypedIdShape.IsImplied(element))
+            ? element
+            : null;
+
+    // What a list type a row list may be handed as holds, or null for any other type.
+    private static ITypeSymbol? ListOf(ITypeSymbol type) => type switch
+    {
+        IArrayTypeSymbol { Rank: 1 } array => array.ElementType,
+        INamedTypeSymbol { TypeArguments.Length: 1 } list when RowLists.Contains(list.OriginalDefinition.ToDisplayString()) => list.TypeArguments[0],
+        _ => null,
+    };
+
+    // A list of ids a step or an opener is handed: one field that holds them, as a list of links is (a pillbox, a multiple
+    // select), read off what the aggregate keeps under that name. A collection whose rows name two such rows is not guessed
+    // at — the form would open empty and its save clear it — so its entry takes no request.
+    private static FormField? GivenIdsFieldOf(EntryValue value, ITypeSymbol id, INamedTypeSymbol aggregate)
+    {
+        var property = Capitalised(value.Name);
+        string? fill = null;
+        if (KeptAs(aggregate, property) is { } kept)
+        {
+            if (ListElementOf(kept.Type) is { } element && Same(element, id))
+            {
+                fill = "[.. aggregate." + kept.Name + "]";
+            }
+            else if (ChildrenOf(aggregate, kept.Name) is { } child)
+            {
+                if (IdNamedBy(child, id) is not { } named)
+                {
+                    return null;
+                }
+
+                fill = "[.. global::System.Linq.Enumerable.Select(aggregate." + kept.Name + ", static __c => " + named + ")]";
+            }
+        }
+
+        return new FormField(property, "global::System.Collections.Generic.List<" + id.ToDisplayString(TypeFormat) + ">", null, Optional: false, Required: false, Text: false, fill)
+        {
+            Values = true,
+            Listed = true,
+        };
+    }
+
+    // The aggregate's member a list of ids is kept in: of its name (`pistols` → Pistols), or a collection it is the ids of as
+    // a form names one (`pistolIds` → Pistols).
+    private static IPropertySymbol? KeptAs(INamedTypeSymbol aggregate, string property) =>
+        PropertyNamed(aggregate, property) ??
+        aggregate.GetMembers().OfType<IPropertySymbol>().FirstOrDefault(p =>
+            !p.IsStatic && string.Equals(FormListName.Ids(p.Name), property, StringComparison.Ordinal) && ChildrenOf(aggregate, p.Name) is not null);
+
+    // The C# that reads the one id of that type a child row holds — as an id, or as what it belongs to; null for none, or two.
+    private static string? IdNamedBy(INamedTypeSymbol child, ITypeSymbol id)
+    {
+        var named = child.GetMembers().OfType<IPropertySymbol>()
+            .Where(static p => p is { IsStatic: false, IsIndexer: false, DeclaredAccessibility: Accessibility.Public or Accessibility.Internal })
+            .Select(p => FillOf(p, "__c", id, null, nullable: false))
+            .OfType<string>()
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
+        return named.Count == 1 ? named[0] : null;
+    }
 
     // The members the aggregate's static Configure gates — `b.Gated(x => x.Card, Module.Tachograph)` — read as written.
     private static HashSet<string> GatedNames(INamedTypeSymbol aggregate)
@@ -620,6 +692,12 @@ public sealed partial class OperationGenerator
         if (field.Group is not null)
         {
             return operation.Name + field.Property + "Made(" + given + ", " + name + ", failures)" + (field.Optional ? "" : "!");
+        }
+
+        // A JSON body may name the list null: a list of none.
+        if (field.Listed)
+        {
+            return "[.. " + given + " ?? []]";
         }
 
         if (field.Rows is not null)

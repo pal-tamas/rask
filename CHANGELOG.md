@@ -141,6 +141,14 @@ them until tagged releases begin.
   again; the app catches nothing. On no page (a job, an API call, a test's own call) it stays a `NotFound`.
 
 ### Changed
+- **A list of ids an entry takes is one member of its request** (Rask.Batteries.Generators, Rask.Core; 2026-12-29).
+  `Tank.Update(TankName name, IReadOnlyList<PistolId> pistols)` gave its request a list of `PistolsRow`, each holding a bare
+  `Value` no control could bind; it is `List<PistolId> Pistols` now, as a list of links already was, so
+  `Ui.Pillbox.Bind(() => r.Pistols).Choices(…)` is the whole field: a list left empty is refused with the first submit, an
+  id of no row says so under the pillbox, and `UpdateRequest.Of(id)` reads the ids off the aggregate's own collection.
+  **Upgrading:** every entry handed a list of typed ids gains this request in place of the old one — `new() { Pistols =
+  [new() { Value = id.Value }] }` becomes `[id]`; calls of the entry with the ids themselves are as they were
+  ([forms](docs/forms.md)).
 - **`Form.Model(query)` and `Ui.Form` take every step of a plain form** (Rask.Core, Rask.Ui; 2026-12-28): `.Id`, `.Style`,
 - **BREAKING: one way to a form — `Form.For`, `X.Editor(…)` and the generated `XInput` are gone** (Rask.Core, Rask.Ui,
   Rask.Batteries.Generators, Rask.Generators; 2026-12-28). A form is over its entry's request, and its submit is the call that
@@ -1223,6 +1231,16 @@ them until tagged releases begin.
   `ConfirmLeaveLeave` read "Elveti a módosításokat?", "Mégse" and "Elvetés" now.
 
 ### Fixed
+- **A number out of its value object's range is refused by the page, not by the browser** (Rask.Core; 2026-12-29). A form
+  whose number was under its `Min`, over its `Max`, or whose text was shorter than its `MinLength`, was stopped by the browser's
+  own bubble, in the browser's words, and no other field was marked. The submit goes now and the page answers, as it does for
+  a `Pattern` or a `Scale`: Rask's sentence under the field and every other refused field beside it. The limits stay on the
+  input for its spinner, a slider and the phone's keyboard, and a `Min` the app wrote itself is still the browser's
+  ([forms](docs/forms-validation.md)).
+- **A taken sign-in name is told as its field is left, and an account's delete can be tried** (Rask.Auth,
+  Rask.Batteries.Generators; 2026-12-29). The form over `User.Create` or `User.Update` told it only at the save; it is told to an
+  administrator alone, as the save is. `User.DryRunDelete(id)` answers what `User.Delete(id)` would be refused for, as every
+  other aggregate's does ([accounts](docs/authentication.md)).
 - **Archive and Restore in a row's menu tell once, and the second press goes through** (Rask.Batteries.Generators, Rask.Data;
   2026-12-29). The menu ran `X.Archive(id, version)` at the version its row was read at: a save since refused every press, and
   the page never read the row again. It runs `X.Archive(id)` now, and that entry is judged on a page as `X.Delete(id)` is: a

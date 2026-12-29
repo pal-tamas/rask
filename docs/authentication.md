@@ -1007,6 +1007,7 @@ await User.Delete(id);                                             // with their
 | `User.Create(request)` | an account in the tenant in flight, holding `Role.User`, its own columns set before the one save; hands back the saved `User` |
 | `User.Update(id, request)` | one transaction: the own columns the request says, then the name when it changed, then the password unless it is `null` or blank. A request read with `User.UpdateRequest.Of(id)` is [refused](forms.md#a-request-whose-record-was-saved-meanwhile) when something it holds was saved since; one with no `Version` changes the user as it now stands. Hands back the saved `User` |
 | `User.Delete(id)` | the account, its sessions and its passkeys, in one transaction |
+| `User.DryRunDelete(id)` | nothing: what the delete would be refused for, for a page that asks before it confirms |
 
 - **Refusals are typed, under the member they are about**, as every entry's are — so a form shows each under its
   field: a name another account holds or that is no name (or no address) an `UnprocessableContent` under `Name`, a
@@ -1046,6 +1047,8 @@ await User.Delete(id);                                             // with their
   ```
 - **Inside `Tenant.None()`** `User.Create` makes an account of no tenant — an administrator; grant it the role with
   `GrantRole`.
+- **A taken name is told as its field is left**, before the password is even typed — to an administrator alone, as the
+  save is: whoever may not manage accounts learns nothing of which names there are.
 - **Roles are no member of the request**, and a `roles` in a JSON body does nothing: `User.Update(id, u =>
   u.GrantRole(Role.Admin))` and `RevokeRole` change them, a step you decide on by itself.
 

@@ -1084,6 +1084,11 @@ Ui.Form.Model(Model).OnSubmit(r => Company.Create(r))[r => [
 - **A member is the parameter, capitalised**, typed as the form holds it: a value object of one value is its value
   (`string? Name` for a `CompanyName name`), made through its `Create` as the entry runs, its refusals under the field. A
   list of rows (`IReadOnlyList<PartSpec> parts`) is a list of the request's own row type, `R.Parts` of `PartsRow`.
+  A list of ids (`IReadOnlyList<PistolId> pistols`) is a list of those ids, for one control:
+  `Ui.Pillbox.Bind(() => r.Pistols).Choices(…)`. An update's request reads it off what the aggregate keeps under that
+  name — a list of the ids, or a collection whose rows each name one (`HasMany<TankPistol> Pistols`; `pistolIds` finds
+  `Pistols` too) — so saved untouched it changes nothing; the entry is handed the ids as the reader left them, in their
+  order. One the aggregate keeps nothing alike for starts empty.
 - **A number, an id, a day or an enum the entry may not be without is a plain member** — `CityId City`, `decimal
   CreditLimit` — held empty until it is set: the field shows nothing, never a `0` nobody chose, and a submit with it
   untouched is refused "kötelező" ("This field is required.") under that field before the entry runs. Whether it was

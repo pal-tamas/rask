@@ -405,15 +405,20 @@ public sealed partial class OperationGenerator
         s.Append("            var input = (").Append(request).AppendLine(")model;");
         s.Append("            var failures = new ").Append(FailureListFqn).AppendLine("();");
         AppendUnreadRules(s, operation);
+        if (operation.Account)
+        {
+            AppendAccountCheck(s, aggregate, operation);
+            return;
+        }
+
         s.Append("            if (!").Append(operation.Name).Append("Read(input, failures").Append(Outs(operation)).AppendLine("))");
         s.AppendLine("            {");
         s.AppendLine("                return failures;");
         s.AppendLine("            }");
         s.AppendLine();
-        if (operation.RequestOnly || operation.Account)
+        if (operation.RequestOnly)
         {
-            // A request no opener takes has no write to try, and an account's name and password Rask.Auth checks as it saves:
-            // what its members are made into is all it is told.
+            // A request no opener takes has no write to try: what its members are made into is all it is told.
             s.Append("            return await global::System.Threading.Tasks.Task.FromResult<global::System.Collections.Generic.IReadOnlyList<").Append(FailureFqn)
                 .AppendLine(">>(failures).ConfigureAwait(false);");
             s.AppendLine("        }");

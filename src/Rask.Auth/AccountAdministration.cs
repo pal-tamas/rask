@@ -207,6 +207,30 @@ internal sealed class AccountAdministration<TUser, TKey>(
         }
     }
 
+    /// <inheritdoc />
+    public async Task Reach(Guid id, CancellationToken cancellationToken)
+    {
+        var db = await contexts.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
+        await using (db.ConfigureAwait(false))
+        {
+            await ManagedAsync(db, id, cancellationToken).ConfigureAwait(false);
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task<AuthResult?> NameRefusal(string name, Guid? except, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(name);
+        var db = await contexts.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
+        await using (db.ConfigureAwait(false))
+        {
+            // Asked as a field is left, by whoever has the form: "taken" is an answer about somebody else's account.
+            return Rask.Data.CurrentUser.Id is { } acting && await IsAdministratorAsync(db, acting, cancellationToken).ConfigureAwait(false)
+                ? await NameRefusalAsync(db, name, except, cancellationToken).ConfigureAwait(false)
+                : null;
+        }
+    }
+
     // The signed-in user, read from their row, holds the administrator role — or nothing here runs.
     private static async Task RequireAdministratorAsync(DbContext db, CancellationToken cancellationToken)
     {
@@ -216,6 +240,16 @@ internal sealed class AccountAdministration<TUser, TKey>(
                 "Managing accounts takes a signed-in administrator, and nobody is signed in.", isAuthenticated: false);
         }
 
+        if (!await IsAdministratorAsync(db, acting, cancellationToken).ConfigureAwait(false))
+        {
+            throw new NotAdmitted(
+                $"Managing accounts takes the '{Role.Admin}' role, which the signed-in user does not hold.",
+                isAuthenticated: true);
+        }
+    }
+
+    private static async Task<bool> IsAdministratorAsync(DbContext db, Guid acting, CancellationToken cancellationToken)
+    {
         // Their own row, by the id their principal carries: an administrator belongs to no tenant, and acts in one here.
         TUser? actor;
         using (AccountsAcross.For(AccountReach.OwnAccount))
@@ -226,12 +260,7 @@ internal sealed class AccountAdministration<TUser, TKey>(
                 .ConfigureAwait(false);
         }
 
-        if (actor is null || !actor.IsInRole(Role.Admin))
-        {
-            throw new NotAdmitted(
-                $"Managing accounts takes the '{Role.Admin}' role, which the signed-in user does not hold.",
-                isAuthenticated: true);
-        }
+        return actor?.IsInRole(Role.Admin) == true;
     }
 
     // The account an administrator may manage: of the tenant in flight, and not an administrator's. Anything else is

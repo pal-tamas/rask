@@ -142,6 +142,18 @@ public static class ModelGraphWalker
         return prop is null ? null : (current, prop.Name);
     }
 
+    /// <summary>Whether the member is a list of plain values or ids, which has no member of its own to say anything under.</summary>
+    [UnconditionalSuppressMessage("Trimming", "IL2075",
+        Justification = "GetProperty on the resolved owner's runtime type, a member Resolve has just found — see Walk.")]
+    internal static bool HoldsValues(object owner, string property)
+    {
+        var type = owner.GetType().GetProperty(property, Members(ignoreCase: false))?.PropertyType;
+        var element = type is { IsGenericType: true } && type.GetGenericArguments() is [var only] && type.IsAssignableTo(typeof(IEnumerable))
+            ? only
+            : type?.GetElementType();
+        return element is not null && (element.IsValueType || IsLeaf(element));
+    }
+
     private static BindingFlags Members(bool ignoreCase) =>
         ignoreCase ? BindingFlags.Instance | BindingFlags.Public | BindingFlags.IgnoreCase : BindingFlags.Instance | BindingFlags.Public;
 

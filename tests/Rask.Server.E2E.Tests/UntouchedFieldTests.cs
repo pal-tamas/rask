@@ -108,6 +108,48 @@ public sealed class UntouchedFieldTests(PlaywrightFixture playwright) : IClassFi
         });
     }
 
+    // The browser refuses a submit over a number under its `min`, in its own words and before the page hears of it: the empty
+    // fields stayed unmarked until the reader had put that one right.
+    [Fact]
+    public async Task A_number_under_its_least_is_refused_in_the_pages_words_and_every_other_field_with_it()
+    {
+        await using var session = await HookSession.OpenAsync<PontoonPage>(playwright, journey: nameof(UntouchedFieldTests) + "-least");
+        var page = session.Page;
+        await page.ClickAsync("#ready");
+        await Expect(page.Locator("#is-ready")).ToHaveTextAsync("ready");
+
+        await session.StepAsync("Save pressed over a length of nought says that and both empty fields", async () =>
+        {
+            await page.Locator("#name").FillAsync("North");
+            await page.Locator("#length").FillAsync("0");
+            await page.ClickAsync("#save");
+
+            await Expect(page.Locator(Invalid)).ToHaveCountAsync(3);
+            await Expect(page.Locator("#length")).ToHaveAttributeAsync("aria-invalid", "true");
+            await Expect(page.Locator("[data-ui-error]").Filter(new() { HasText = "Enter 1 or more." })).ToHaveCountAsync(1);
+            await Expect(page.Locator("#quay")).ToBeFocusedAsync();
+        });
+
+        await session.StepAsync("the field still keeps to its least under the arrow keys", async () =>
+        {
+            await page.Locator("#length").FillAsync("2");
+            await page.Locator("#length").PressAsync("ArrowDown");
+            await page.Locator("#length").PressAsync("ArrowDown");
+
+            await Expect(page.Locator("#length")).ToHaveValueAsync("1");
+        });
+
+        await session.StepAsync("put right, it is saved", async () =>
+        {
+            await page.Locator("#quay").FillAsync("A");
+            await page.Locator("#depth").FillAsync("6");
+            await page.ClickAsync("#save");
+
+            await Expect(page.Locator("#saves")).ToHaveTextAsync("1");
+            Assert.Empty(session.PageErrors);
+        });
+    }
+
     private PontoonDbContext Open() =>
         new(new DbContextOptionsBuilder<PontoonDbContext>().UseSqlite($"Data Source={_file}")
             .AddInterceptors(_data.GetServices<ISaveChangesInterceptor>()).Options);

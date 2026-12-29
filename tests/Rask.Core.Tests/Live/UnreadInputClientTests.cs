@@ -175,6 +175,26 @@ public sealed class UnreadInputClientTests
     }
 
     [Fact]
+    public void A_bound_and_a_least_length_the_framework_wrote_are_submitted_for_the_page_to_refuse()
+    {
+        var limits = Run().GetProperty("ownLimits").EnumerateArray().ToArray();
+
+        Assert.Equal(3, limits.Length);
+        Assert.All(limits, static limit => Assert.True(limit.GetProperty("calledOff").GetBoolean()));
+        Assert.All(limits, static limit => Assert.Equal(1, limit.GetProperty("submits").GetInt32()));
+    }
+
+    [Fact]
+    public void A_limit_the_app_wrote_stays_the_browsers_beside_one_the_framework_wrote()
+    {
+        var limits = Run().GetProperty("limitsOfTheApp").EnumerateArray().ToArray();
+
+        Assert.Equal(4, limits.Length);
+        Assert.All(limits, static limit => Assert.False(limit.GetProperty("calledOff").GetBoolean()));
+        Assert.All(limits, static limit => Assert.Equal(0, limit.GetProperty("submits").GetInt32()));
+    }
+
+    [Fact]
     public void A_pattern_the_author_wrote_stays_the_browsers_to_refuse()
     {
         var root = Run();

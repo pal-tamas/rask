@@ -219,6 +219,29 @@ const ownStepCalledOff = refuse(fee);
 elapse(0);
 const ownStepSubmitted = taken();
 
+// The bounds and the least length the framework wrote from the field's own rule go too, each by its own mark: beside a
+// bound of the framework's, one the app wrote is still the browser's.
+function refusedBy(attrs: Record<string, string>, value: string, broken: Record<string, boolean>): {calledOff: boolean; submits: number} {
+    fresh();
+    form = new StubForm();
+    const limited = form.add(field("minlength" in attrs ? "text" : "number", {...waits, ...attrs}));
+    type(limited, value, {valid: false, ...broken});
+    const calledOff = refuse(limited);
+    elapse(0);
+    return {calledOff, submits: form.submits};
+}
+const ownLimits = [
+    refusedBy({min: "1", "data-rask-min": ""}, "0", {rangeUnderflow: true}),
+    refusedBy({max: "9", "data-rask-max": ""}, "10", {rangeOverflow: true}),
+    refusedBy({minlength: "3", "data-rask-minlength": ""}, "ab", {tooShort: true}),
+];
+const limitsOfTheApp = [
+    refusedBy({min: "1", max: "9", "data-rask-max": ""}, "0", {rangeUnderflow: true}),
+    refusedBy({min: "1", max: "9", "data-rask-min": ""}, "10", {rangeOverflow: true}),
+    refusedBy({minlength: "3"}, "ab", {tooShort: true}),
+    refusedBy({min: "1", "data-rask-min": "", step: "5"}, "0", {rangeUnderflow: true, stepMismatch: true}),
+];
+
 // A pattern the framework wrote from the field's own rule (data-rask-pattern): the page has the sentence, so the
 // bubble is called off and the submit goes with the text. The author's own pattern stays the browser's.
 fresh();
@@ -270,6 +293,8 @@ report({
     besideRequiredSubmits,
     leftToTheBrowser,
     leftToTheBrowserSubmits,
+    ownLimits,
+    limitsOfTheApp,
     ownStepCalledOff,
     ownStepSubmitted,
     ownPatternCalledOff,

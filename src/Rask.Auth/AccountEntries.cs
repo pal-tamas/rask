@@ -168,6 +168,68 @@ public static class AccountEntries
             () => StaleExplanation.Deletion<TUser>(id, cancellationToken));
     }
 
+    /// <summary>
+    ///     Tries the delete of an account without doing it: whether the caller may reach it, what its own <c>Deleting()</c> and
+    ///     the rows that still point at it would refuse, and a stale version — with nothing deleted.
+    /// </summary>
+    /// <typeparam name="TUser">The app's user.</typeparam>
+    /// <typeparam name="TKey">Its key.</typeparam>
+    /// <param name="id">The user's id.</param>
+    /// <param name="version">The version the caller read, or null for the account as it stands.</param>
+    /// <param name="cancellationToken">Cancels the try; unset, the work this call belongs to does.</param>
+    /// <returns>Every failure the delete would be refused for; empty when it would go through.</returns>
+    /// <exception cref="Forbidden">The signed-in user is not an administrator, or nobody is signed in.</exception>
+    public static async Task<IReadOnlyList<FieldFailure>> TryDelete<TUser, TKey>(TKey id, RowVersion? version, CancellationToken cancellationToken = default)
+        where TUser : Aggregate<TKey>, IAccount, new()
+        where TKey : notnull
+    {
+        ArgumentNullException.ThrowIfNull(id);
+        cancellationToken = Ambient.Or(cancellationToken);
+        try
+        {
+            var account = AccountOf<TUser, TKey>(id);
+            await Reached<TUser, bool>(id, async () =>
+            {
+                await Accounts.Reach(account, cancellationToken).ConfigureAwait(false);
+                return true;
+            }).ConfigureAwait(false);
+        }
+        catch (NotFound gone)
+        {
+            return gone.Failures;
+        }
+
+        return await GeneratedOperations.TryRemove<TUser>(id, version, static user => user.Delete(), cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    ///     What a request's fields refused already, with what Rask.Auth would refuse of the name beside it — taken, or no name
+    ///     — so a form says it as the field is left and not at the save. Asked only for an administrator, as the save is.
+    /// </summary>
+    /// <typeparam name="TUser">The app's user.</typeparam>
+    /// <typeparam name="TKey">Its key.</typeparam>
+    /// <param name="failures">What the request's own members were refused for.</param>
+    /// <param name="name">The name as typed, or null for none.</param>
+    /// <param name="id">The account being changed, whose own name is not taken; its default for a new one.</param>
+    /// <param name="cancellationToken">Cancels the check.</param>
+    /// <returns>Every failure, the name's last.</returns>
+    public static async ValueTask<IReadOnlyList<FieldFailure>> Check<TUser, TKey>(
+        IReadOnlyList<FieldFailure> failures, string? name, TKey? id, CancellationToken cancellationToken = default)
+        where TUser : Aggregate<TKey>, IAccount
+        where TKey : notnull
+    {
+        ArgumentNullException.ThrowIfNull(failures);
+        if (string.IsNullOrWhiteSpace(name) || failures.Any(static failure => failure.Fields?.Contains(NameField, StringComparer.Ordinal) == true))
+        {
+            return failures;
+        }
+
+        var except = id is null || EqualityComparer<TKey>.Default.Equals(id, default!) ? (Guid?)null : AccountOf<TUser, TKey>(id);
+        return await Accounts.NameRefusal(name, except, cancellationToken).ConfigureAwait(false) is { } refused
+            ? [.. failures, FailureOf<TUser, TKey>(refused)]
+            : failures;
+    }
+
     // The Guid the account is carried as; a text key that holds none is no account's, and answered as a missing row.
     private static Guid AccountOf<TUser, TKey>(TKey id)
         where TKey : notnull =>
@@ -197,7 +259,13 @@ public static class AccountEntries
             return;
         }
 
-        var failure = result.Error switch
+        throw new FieldsRefused([FailureOf<TUser, TKey>(result)]);
+    }
+
+    private static FieldFailure FailureOf<TUser, TKey>(AuthResult result)
+        where TUser : Aggregate<TKey>, IAccount
+        where TKey : notnull =>
+        result.Error switch
         {
             AuthError.DuplicateAccount => new FieldFailure(
                 AccountName<TUser, TKey>.IsEmail ? AccountSentences.EmailTaken() : AccountSentences.NameTaken(), [NameField]),
@@ -205,7 +273,4 @@ public static class AccountEntries
             AuthError.WeakPassword => new FieldFailure(result.Message ?? nameof(AuthError.WeakPassword), [PasswordField]),
             _ => new FieldFailure(result.Message ?? result.Error.ToString(), []),
         };
-
-        throw new FieldsRefused([failure]);
-    }
 }

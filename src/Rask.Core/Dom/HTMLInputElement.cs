@@ -244,7 +244,7 @@ public sealed partial class HTMLInputElement<T> : HTMLInputElement, IFormControl
         var isCheckbox = string.Equals(resolvedType, "checkbox", StringComparison.Ordinal)
                          || (string.Equals(resolvedType, "radio", StringComparison.Ordinal) && typeof(T) == typeof(bool));
         WriteValueAttributes(sb, acc, resolvedType, isCheckbox);
-        MarkShapedPattern(sb);
+        MarkShapedLimits(sb);
 
         if (LiveRenderContext.CurrentSync is not { } ctx)
         {
@@ -268,13 +268,29 @@ public sealed partial class HTMLInputElement<T> : HTMLInputElement, IFormControl
         }
     }
 
-    // A pattern the framework wrote is the field's own rule, which the page checks on submit with its own sentence:
-    // the runtime lets a mismatch through to it rather than leave it to the browser's bubble (rask-input.ts).
-    private void MarkShapedPattern(StringBuilder sb)
+    // A limit the framework wrote is the field's own rule, which the page checks on submit with its own sentence: the
+    // runtime lets what breaks it through to the page rather than leave it to the browser's bubble (rask-input.ts). The
+    // limit itself stays on the input, for its spinner, its slider and the reader's keyboard. The step is marked beside it.
+    private void MarkShapedLimits(StringBuilder sb)
     {
         if (_saidPattern)
         {
             AppendAttr(sb, "data-rask-pattern", null);
+        }
+
+        if (_saidMinLength)
+        {
+            AppendAttr(sb, "data-rask-minlength", null);
+        }
+
+        if (_saidMin)
+        {
+            AppendAttr(sb, "data-rask-min", null);
+        }
+
+        if (_saidMax)
+        {
+            AppendAttr(sb, "data-rask-max", null);
         }
     }
 

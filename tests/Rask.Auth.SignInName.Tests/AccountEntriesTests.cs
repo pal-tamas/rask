@@ -311,6 +311,89 @@ public sealed class AccountEntriesTests
         toasts.Shown("Someone deleted this in the meantime.").Once();
     }
 
+    // The password still empty, the entry cannot be tried yet: the name is told all the same, as its field is left.
+    [Fact]
+    public async Task A_taken_name_is_told_as_its_field_is_left_and_the_users_own_is_not_taken()
+    {
+        await using var harness = await AdministeredAsync();
+        var kovacs = await AsAdminAsync(harness, Acme, () => User.Create(new() { Name = "kovacs", Password = Password }, Cancel));
+        await AsAdminAsync(harness, Globex, () => User.Create(new() { Name = "nagy", Password = Password }, Cancel));
+
+        var (taken, freed, own, others) = await AsAdminAsync(harness, Acme, async () =>
+        {
+            var page = Rendered.Render(new NewUserPage(), harness.Services);
+            await page.On("#name").Change("kovacs");
+            var asLeft = page.TextOf("#name-error");
+            await page.On("#name").Change("szabo");
+            var corrected = page.Exists("#name-error");
+
+            var edit = Rendered.Render(new UserEditPage(kovacs.Id), harness.Services);
+            await edit.Settled();
+            await edit.On("#name").Change("nagy");
+            var another = edit.TextOf("#name-error");
+            await edit.On("#name").Change("kovacs");
+            return (asLeft, corrected, edit.Exists("#name-error"), another);
+        });
+
+        Assert.Equal("Another account already signs in with this name.", taken);
+        Assert.False(freed);
+        Assert.Equal("Another account already signs in with this name.", others);
+        Assert.False(own);
+    }
+
+    // "Taken" says who has an account: to nobody but those who may manage them, whoever draws the form.
+    [Fact]
+    public async Task Whoever_may_not_manage_accounts_learns_no_name_from_the_form_nor_who_may_be_deleted()
+    {
+        await using var harness = await AdministeredAsync();
+        var kovacs = await AsAdminAsync(harness, Acme, () => User.Create(new() { Name = "kovacs", Password = Password }, Cancel));
+        await using var scope = harness.Services.CreateAsyncScope();
+        using var work = Db.UseScope(scope.ServiceProvider);
+        using var tenant = TenantInFlight.Use(Acme);
+
+        async Task<(bool Taken, bool Free)> Told()
+        {
+            var page = Rendered.Render(new NewUserPage(), harness.Services);
+            await page.On("#name").Change("kovacs");
+            var taken = page.Exists("#name-error");
+            await page.On("#name").Change("nobody");
+            return (taken, page.Exists("#name-error"));
+        }
+
+        var signedOut = await Told();
+        var triedSignedOut = await Record.ExceptionAsync(() => User.DryRunDelete(kovacs.Id, Cancel));
+        (bool, bool) signedIn;
+        Exception? triedSignedIn;
+        using (Current.UseUser(Guid.Parse(kovacs.Id)))
+        {
+            signedIn = await Told();
+            triedSignedIn = await Record.ExceptionAsync(() => User.DryRunDelete(Guid.NewGuid().ToString(), Cancel));
+        }
+
+        Assert.Equal((false, false), signedOut);
+        Assert.Equal((false, false), signedIn);
+        Assert.IsAssignableFrom<Forbidden>(triedSignedOut);
+        Assert.IsAssignableFrom<Forbidden>(triedSignedIn);
+    }
+
+    [Fact]
+    public async Task A_delete_tried_says_what_would_refuse_it_and_deletes_nobody()
+    {
+        await using var harness = await AdministeredAsync();
+        var kovacs = await AsAdminAsync(harness, Acme, () => User.Create(new() { Name = "kovacs", Password = Password }, Cancel));
+        var read = await harness.UserAsync("kovacs");
+        await AsAdminAsync(harness, Acme, () => User.Update(kovacs.Id, new() { FullName = "Kovács Anna" }, Cancel));
+
+        var free = await AsAdminAsync(harness, Acme, () => User.DryRunDelete(kovacs.Id, Cancel));
+        var stale = await AsAdminAsync(harness, Acme, () => User.DryRunDelete(kovacs.Id, read.Version, Cancel));
+        var elsewhere = await AsAdminAsync(harness, Globex, () => User.DryRunDelete(kovacs.Id, Cancel));
+
+        Assert.Empty(free);
+        Assert.Single(stale);
+        Assert.Single(elsewhere);
+        Assert.Equal(kovacs.Id, (await harness.UserAsync("kovacs")).Id);
+    }
+
     [Fact]
     public async Task A_signed_in_user_who_is_not_an_administrator_is_forbidden_to_create_one()
     {
@@ -373,6 +456,19 @@ public sealed class AccountEntriesTests
         return await db.Set<User>().CountAsync(Cancel);
     }
 
+    /// <summary>A new user's form.</summary>
+    private sealed class NewUserPage : Component
+    {
+        private readonly User.CreateRequest _model = new();
+
+        protected override Component? Render() =>
+            Markup.Form.Model(_model).OnSubmit(static r => User.Create(r))[
+                Markup.Input.Bind(() => _model.Name).Id("name"),
+                Markup.Validation.Message.Template(static messages => Markup.P.Id("name-error")[messages[0]]).For(() => _model.Name),
+                Markup.Input.Bind(() => _model.Password).Id("password")
+            ];
+    }
+
     /// <summary>A user's form, its password field one that shows what is typed, as a "show password" button makes it.</summary>
     private sealed class UserEditPage(string id) : Component
     {
@@ -384,6 +480,7 @@ public sealed class AccountEntriesTests
             Markup.Form.Model(Model).OnSubmit(Save)[r =>
             [
                 Markup.Input.Bind(() => r.Name).Id("name"),
+                Markup.Validation.Message.Template(static messages => Markup.P.Id("name-error")[messages[0]]).For(() => r.Name),
                 Markup.Input.Bind(() => r.Password).Type(InputType.Text).Id("password"),
                 Markup.P[_saved ? "saved" : "open"],
             ]];
