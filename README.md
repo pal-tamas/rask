@@ -98,7 +98,7 @@ and reset their password with no auth code written.
   concurrency and domain events on EF Core, published through a source-generated, reflection-free fan-out.
 - **[Production SQLite](docs/sqlite.md)** — WAL and busy-timeout pragmas, continuous Litestream backup,
   scheduled snapshots.
-- **[Logging](docs/logging.md)** — the `ILogger` pipeline kept in a SQLite file of its own, with
+- **[Logging](https://rask.sh/docs/guides/logging/)** — the `ILogger` pipeline kept in a SQLite file of its own, with
   retention by age and row count.
 - **[Operator console](docs/dashboard.md)** — `/_rask`: queue depth, dead letters and the errors behind
   them, cache contents and a log tail, behind an authorization policy.

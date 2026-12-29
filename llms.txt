@@ -1661,7 +1661,7 @@ guide in one file is https://rask.sh/llms-full.txt, and each guide's Markdown is
   a larger MaxFileSize fails at startup), no image resizing or thumbnails.
   The dashboard has a read-only Storage tab at `/_rask/storage`;
   `/_rask/files/…` is reserved for the file routes.
-- [Logging](docs/logging.md): the `Rask.Logging` package (in `Rask.Server`, on by default) — a DURABLE log store with TWO backends behind one `ILogs`, both configured by `Rask:Logs` then the callback.
+- [Logging](https://rask.sh/docs/guides/logging/): the `Rask.Logging` package (in `Rask.Server`, on by default) — a DURABLE log store with TWO backends behind one `ILogs`, both configured by `Rask:Logs` then the callback.
   On PostgreSQL/SQL Server use the APPLICATION DATABASE: `builder.Services.AddRaskLogging<AppDbContext>()` + `modelBuilder.AddRaskLogging()` (an internal `LogEntry` → table `log_entries`, Category max 512, indexes Timestamp / (Level, Id desc) / (Category, Id desc);
   create it with a migration;
   no connection string of its own).

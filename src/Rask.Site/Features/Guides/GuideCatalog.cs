@@ -251,11 +251,6 @@ public static class GuideCatalog
             SearchTitle = "Operator dashboard for jobs, outbox and logs",
             Description = "The operator dashboard a server app ships with, over your own database: outbox, job and mail queues, dead letters, cache, live logs, backups and SQLite status.",
         },
-        new("logging", "Logging", "A durable log store in a database of its own.", "Deploy & operate")
-        {
-            SearchTitle = "Durable .NET log storage in SQLite",
-            Description = "Store application logs in a SQLite file through a standard ILoggerProvider, with batched background writes, retention by age and row count, and scopes.",
-        },
         new("observability", "Observability", "Logging, tracing, diagnostics.", "Deploy & operate")
         {
             SearchTitle = ".NET metrics, tracing and health checks",

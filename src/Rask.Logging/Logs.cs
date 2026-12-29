@@ -4,21 +4,41 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Rask.Logging;
 
 /// <summary>
-///     The app's durable log, with nothing injected — from a handler, a render, a request, a job:
+///     The app's log, kept where you can search it: thirty days of it, on the dashboard and in code. What you write with an
+///     <c>ILogger</c> is there tomorrow, after a restart too.
 /// </summary>
 /// <remarks>
-///     <code>
-///     var page = await Logs.Search(new LogQuery { MinimumLevel = LogLevel.Warning });
-///     var categories = await Logs.Categories();
-///     var total = await Logs.Count();
-///     await Logs.Trim().OlderThan(30.Days).KeepingNewest(100_000);
-///     </code>
 ///     <para>
-///         Each call reaches the <see cref="ILogs" /> of the work it runs in and is cancelled with that work.
-///         Outside any — a hosted service, a timer started at boot — it throws; inject <see cref="ILogs" />
-///         there instead.
+///         Nothing to turn on. On SQLite it is a file of its own, <c>Rask:ConnectionStrings:Logs</c>, made at the first line; on
+///         PostgreSQL and SQL Server a table of the app's database, which comes with its migrations. What a line was written within,
+///         <c>logger.BeginScope("order {Order}", id)</c>, is kept beside it and can be searched for.
+///     </para>
+///     <para><b>Less noise</b></para>
+///     <para>
+///         <c>Logging:LogLevel</c> in <c>appsettings.json</c> decides first, for every place a line goes to; <c>Rask:Logs</c> can only keep
+///         less of what is left. The usual line is
+///         <c>"Microsoft.EntityFrameworkCore.Database.Command": "Warning"</c>: without it every query is a line.
+///     </para>
+///     <para><b>The common mistake</b></para>
+///     <para>
+///         A password or a token in a message or in a scope. The log keeps it for thirty days, and whoever may open the dashboard reads it.
 ///     </para>
 /// </remarks>
+/// <example>
+///     <code><![CDATA[
+/// using Microsoft.Extensions.Logging;
+/// using Rask.Logging;
+///
+/// var page = await Logs.Search(new LogQuery { MinimumLevel = LogLevel.Warning, Search = "payment" });
+/// foreach (var entry in page.Entries)
+/// {
+///     Console.WriteLine($"{entry.Category}: {entry.Message}");
+/// }
+///
+/// await Logs.Trim().OlderThan(7.Days);
+///     ]]></code>
+/// </example>
+/// <page address="logging" title="The log" group="Deploy &amp; operate" order="8" steps="none" description="Keep a .NET app's log in SQLite or its own database, thirty days of it: search by level, words and scope in code or on the dashboard, with no service beside it." members="Logs LogQuery" search="Keep and search the log of a .NET app in SQLite" />
 public static class Logs
 {
     /// <summary>One page of entries matching <paramref name="query" />, newest first.</summary>
