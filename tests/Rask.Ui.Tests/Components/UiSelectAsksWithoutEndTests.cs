@@ -145,7 +145,9 @@ public sealed class UiSelectAsksWithoutEndTests
 
         var a = page.On("[data-ui-select-search] input").Raise("pause", "{\"value\":\"a\"}");
         var ab = page.On("[data-ui-select-search] input").Raise("pause", "{\"value\":\"ab\"}");
-        await a;
+
+        // Over once its read is stopped: left reading, it would be over only when the database answered it.
+        await a.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
 
         Assert.Equal(1, slow.Reading);
         page.Render();
