@@ -9,6 +9,7 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 - RASK385 (error): `Ui.Form.Model(m)[a, b]` draws nothing. Write `[r => [a, b]]`; the quick-fix does it.
 - RASK384 (warning): a component's state set after `ConfigureAwait(false)`. Await without it; the quick-fix does it.
 - `Ui.Form` and `Form.Model(query)` take `.Class("…")` and every other step of a plain form.
+- `await Ui.Confirm.Require("…")`: Yes goes on, any other answer ends the handler and a form stays open as typed. Write it instead of `if (!await Ui.Confirm.Ask("…")) return;`.
 
 ### Changed
 - **BREAKING** A list of ids an entry takes is `List<TId>` on its request: `new() { Pistols = [id] }`, not `[new() { Value = id.Value }]`.
@@ -22,7 +23,8 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 - The page of a record that is not there answers 404.
 
 ### Fixed
-- A save draws a page once, and never slows it. Saves faster than the page can be drawn are shown together every 250 ms.
+- A handler that throws `OperationCanceledException` is drawn and answered like any other, and leaves a form's `f.Error` empty.
+- A save draws a page once, and never slows it. Saves faster than the page can be drawn are shown together every 250 ms and logged at Information.
 - A number out of its value object's range is refused in the page's words, not the browser's.
 - A form submits once at a time, however long the save takes.
 - A page that loops is slowed from its first pause on, and the log names the component that asks.

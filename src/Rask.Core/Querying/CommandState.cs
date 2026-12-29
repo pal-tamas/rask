@@ -115,9 +115,10 @@ internal sealed class CommandState
     }
 
     // Kept in the filter, before the stack unwinds; never caught.
+    // A command called off has not failed.
     private bool Kept(Exception error)
     {
-        _error = error;
+        _error = error is OperationCanceledException ? null : error;
         return false;
     }
 }

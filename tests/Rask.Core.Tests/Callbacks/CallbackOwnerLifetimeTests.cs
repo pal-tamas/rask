@@ -105,7 +105,7 @@ public sealed partial class CallbackOwnerLifetimeTests : ComponentTest
         Assert.False(turn.Probe.CancelledAfterClose);
         Assert.True(turn.Probe.CancelledAfterHold);
         Assert.Equal(wrapped ? typeof(InvalidOperationException) : typeof(OperationCanceledException), turn.Probe.Fault?.GetType());
-        Assert.Equal(wrapped, escaped is null);
+        Assert.Null(escaped);
         Assert.DoesNotContain("boundary-tripped", turn.Render());
         Assert.Contains("gone", turn.Html);
     }
