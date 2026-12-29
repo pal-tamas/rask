@@ -1,0 +1,106 @@
+using System.Diagnostics.CodeAnalysis;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.Diagnostics;
+using Rask.Batteries.Generators;
+
+namespace Rask.Generators.Tests;
+
+/// <summary>
+///     An app compiled in memory as its own build would: the usings it is handed, the packages it references and every generator
+///     they bring. What <c>rask new</c> writes and the examples of the documentation are both held to it.
+/// </summary>
+internal static class AppCompilation
+{
+    // What a real app is handed without writing it: the SDK's ImplicitUsings, and the usings each
+    // package's build/*.props adds. A scaffold's own GlobalUsings.cs carries the rest.
+    internal const string SharedUsings = """
+        global using System;
+        global using System.Collections.Generic;
+        global using System.IO;
+        global using System.Linq;
+        global using System.Net.Http;
+        global using System.Threading;
+        global using System.Threading.Tasks;
+        global using Rask.Core;
+        global using Virtualize = Rask.Core.Components.Virtualize;
+        global using Rask.Web;
+        global using Types = Rask.Web.Types;
+        global using EditContext = Rask.Core.Forms.EditContext;
+        global using FormData = Rask.Core.Live.FormData;
+        global using DataTransfer = Rask.Core.DataTransfer;
+        global using EventTarget = Rask.Core.EventTarget;
+        global using Touch = Rask.Core.Touch;
+        global using Rask.Wire;
+        global using Rask;
+
+        """;
+
+    internal const string ServerUsings = SharedUsings + """
+        global using System.Net.Http.Json;
+        global using Microsoft.AspNetCore.Builder;
+        global using Microsoft.AspNetCore.Hosting;
+        global using Microsoft.AspNetCore.Http;
+        global using Microsoft.AspNetCore.Routing;
+        global using Microsoft.Extensions.Configuration;
+        global using Microsoft.Extensions.DependencyInjection;
+        global using Microsoft.Extensions.Hosting;
+        global using Microsoft.Extensions.Logging;
+        global using Rask.Auth;
+        global using Rask.Data;
+        global using Rask.Values;
+        global using Range = Rask.Values.Range;
+        global using Rask.Logging;
+        global using Rask.Mailing;
+        global using Rask.Caching;
+        global using Rask.Outbox;
+        global using Rask.Jobs;
+        global using Rask.Storage;
+        """;
+
+    internal static List<Diagnostic> Errors(IEnumerable<(string Path, string Text)> files, string usings, OutputKind output)
+    {
+        var parse = new CSharpParseOptions(LanguageVersion.Latest);
+        var trees = files.Select(f => CSharpSyntaxTree.ParseText(f.Text, parse, f.Path))
+            .Append(CSharpSyntaxTree.ParseText(usings, parse, "ImplicitUsings.g.cs"))
+            .ToArray();
+
+        var compilation = CSharpCompilation.Create(
+            "Shop",
+            trees,
+            GeneratorDriverFixture.BuildReferences(),
+            new CSharpCompilationOptions(output, nullableContextOptions: NullableContextOptions.Enable));
+
+        CSharpGeneratorDriver.Create([.. Generators()])
+            .WithUpdatedParseOptions(parse)
+            .WithUpdatedAnalyzerConfigOptions(new AppOptions())
+            .RunGeneratorsAndUpdateCompilation(compilation, out var generated, out var said);
+
+        return [.. generated.GetDiagnostics().Concat(said).Where(d => d.Severity == DiagnosticSeverity.Error)];
+    }
+
+    // Every generator of the two assemblies an app gets as analyzers.
+    private static IEnumerable<ISourceGenerator> Generators() =>
+        new[] { typeof(ComponentFactoryGenerator).Assembly, typeof(ModelRegistryGenerator).Assembly }
+            .SelectMany(static assembly => assembly.GetTypes())
+            .Where(static type => !type.IsAbstract && type.IsDefined(typeof(GeneratorAttribute), inherit: false))
+            .Select(static type => ((IIncrementalGenerator)Activator.CreateInstance(type)!).AsSourceGenerator());
+
+    private sealed class AppOptions : AnalyzerConfigOptionsProvider
+    {
+        public override AnalyzerConfigOptions GlobalOptions { get; } = new Properties();
+
+        public override AnalyzerConfigOptions GetOptions(SyntaxTree tree) => GlobalOptions;
+
+        public override AnalyzerConfigOptions GetOptions(AdditionalText textFile) => GlobalOptions;
+
+        private sealed class Properties : AnalyzerConfigOptions
+        {
+            public override bool TryGetValue(string key, [NotNullWhen(true)] out string? value)
+            {
+                value = key == "build_property.RootNamespace" ? "Shop" : null;
+                return value is not null;
+            }
+        }
+    }
+}

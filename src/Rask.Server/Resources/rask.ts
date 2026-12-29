@@ -2122,7 +2122,7 @@ import {
         unasked(() => send(msg));
     }
 
-    // ----- DotNet shim (mirror of Blazor's window.DotNet) --------------------
+    // ----- DotNet shim (window.DotNet) --------------------
     // [JSInvokable] callbacks. JS code calls `DotNet.invokeMethodAsync("MyApp",
     // "MyMethod", arg1, arg2)`; we serialise args, ship a dotNetInvoke message,
     // and resolve the returned Promise when the server replies with dotNetResult.

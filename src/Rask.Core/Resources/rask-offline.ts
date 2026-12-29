@@ -1,4 +1,4 @@
-// Whether the page can reach its app, said on <html> as `data-rask-offline` — Livewire's `wire:offline`, the same on
+// Whether the page can reach its app, said on <html> as `data-rask-offline`, the same on
 // both hosts. A page styles what it shows while the reader is offline with a variant: `Div.Class("hidden
 // in-data-rask-offline:block")["You are offline"]`.
 //

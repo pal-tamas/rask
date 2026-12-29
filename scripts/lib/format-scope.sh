@@ -17,7 +17,7 @@
 #
 # Until 2026-11-03 CI checked the whole tree on every whole run (format src, format tests: 603 s of
 # formatter each on top of a build). Restore at 1.0: the whole tree in the daily full run
-# (docs/development-workflow.md, "Loosened until 1.0").
+# (contributing/ci.md, "Loosened until 1.0").
 rask_format_scope() {
   local path cs=""
   while IFS= read -r path; do

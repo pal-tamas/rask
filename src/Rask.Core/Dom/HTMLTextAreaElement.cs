@@ -102,7 +102,7 @@ public sealed partial class HTMLTextAreaElement<T> : HTMLTextAreaElement, IFormC
 
     /// <summary>
     ///     Waits for the next action even in a form over an operation, which otherwise has the field commit as it is
-    ///     left: <c>Textarea.Bind(() =&gt; m.Notes).Defer()</c>. Livewire's <c>wire:model.defer</c>. A <c>.Live()</c>,
+    ///     left: <c>Textarea.Bind(() =&gt; m.Notes).Defer()</c>. A <c>.Live()</c>,
     ///     <c>.Blur()</c> or <c>.Debounce(…)</c> beside it wins.
     /// </summary>
     public bool? Defer

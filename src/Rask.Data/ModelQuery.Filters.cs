@@ -138,7 +138,7 @@ public partial class ModelQuery<TEntity>
     /// <param name="cancellationToken">Cancels the read; the work in progress's when left out.</param>
     /// <returns>The values, one read of <c>SELECT DISTINCT</c>.</returns>
     /// <remarks>
-    ///     Keyed, as Rails' <c>distinct.pluck(:driver_id)</c>: the one column's values, never rows — there is no
+    ///     Keyed: the one column's values, never rows — there is no
     ///     parameterless <c>Distinct()</c> of rows on a model query.
     /// </remarks>
     /// <exception cref="InvalidOperationException">The query is read <c>ForUpdate()</c>.</exception>

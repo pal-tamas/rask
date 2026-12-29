@@ -147,7 +147,7 @@ finds half the story.
 
 `Add*` on `IServiceCollection`, `Use*` on `IApplicationBuilder` or an options builder, `Map*` on
 `IEndpointRouteBuilder`. These are borrowed words with settled meanings; a framework that redefines
-them makes every reader translate. Most apps never type them at all — [`RaskApp`](one-person-framework.md)
+them makes every reader translate. Most apps never type them at all — [`RaskApp`](../docs/one-person-framework.md)
 wires the batteries — but the escape hatch obeys the same law as everything else.
 
 ### 11. Values are literals
@@ -160,7 +160,7 @@ var since = 3.Days.Ago;
 
 Not `TimeSpan.FromSeconds(3)` or `50 * 1024 * 1024`. The literals are plain `TimeSpan`s and `long`s, so they
 go anywhere the .NET type does; a count of one takes the singular (`1.Hour`), and
-[RASK092](diagnostics.md#rask092) points out the slip.
+[RASK092](../docs/diagnostics.md#rask092) points out the slip.
 
 ### 12. Timing is a step at the end
 
@@ -263,7 +263,7 @@ package; the vocabulary above lists what already obeys.
 
 Pre-1.0, everything lives in `PublicAPI.Unshipped.txt` and `PublicAPI.Shipped.txt` is empty. Nothing
 here is frozen yet, and saying otherwise in a filename would be a claim the project has not earned;
-the [release process](development-workflow.md#versioning--releases) promotes unshipped to shipped
+the [release process](releases.md#versions) promotes unshipped to shipped
 at 1.0, once.
 
 Adding a member fails the build until you record it. The signature the analyzer wants is in the RS0016
@@ -283,5 +283,5 @@ exception from a mistake.
 ## Related
 
 - [Code analysis & analyzers](code-analysis.md) — the rest of the build's analyzer configuration.
-- [Development workflow](development-workflow.md) — where this sits in the definition of done.
-- [Diagnostics](diagnostics.md) — the RASK0xx errors that enforce the framework's own rules.
+- [Development workflow](ci.md) — where this sits in the definition of done.
+- [Diagnostics](../docs/diagnostics.md) — the RASK0xx errors that enforce the framework's own rules.

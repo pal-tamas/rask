@@ -8,7 +8,7 @@ using Rask.Generators.Shared;
 namespace Rask.Batteries.Generators;
 
 // The many form of a create — `Product.Create(IEnumerable<ProductDraft>)` beside the opener `Product.Create(ProductDraft)`,
-// Rails' `create([…])`: the opener run for each row and all of them saved at once (GeneratedDrafts.OpenMany). Each create
+// the opener is run for each row and all of them saved at once (GeneratedDrafts.OpenMany). Each create
 // that is made of ONE value holding a draft has it: an opener of a draft of the app's own, every opener of the generated
 // CreateRequest, and the entry over the request generated for a hand-built opener's parameters.
 public sealed partial class OperationGenerator

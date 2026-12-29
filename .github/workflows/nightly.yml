@@ -11,7 +11,7 @@ name: nightly
 # within seconds, then nuget.org, which validates for five to twenty-five minutes. Browser E2E, templates and
 # the CLI build may still be running, and a red one there is fixed forward by the next push. Until
 # 2026-11-03 it waited for the whole run, and before that for full.yml. Restore at 1.0: follow the whole run
-# of full.yml again (docs/development-workflow.md, "Loosened until 1.0"). scripts/lib/nightly_pick.sh says
+# of full.yml again (contributing/ci.md, "Loosened until 1.0"). scripts/lib/nightly_pick.sh says
 # which commit, and why; the completed run and the hourly schedule are the backstop for an early nightly
 # that never came or did not finish. workflow_dispatch publishes whatever main holds, verdict or not --
 # unless it names a ci run (ci_run), which it then follows as it would that run's workflow_run: ci's `publish`
@@ -125,7 +125,7 @@ jobs:
       # ONE pack, for the whole solution — see release.yml for why the hand-written list went.
       # MinVerVersionOverride stamps the package AND assembly versions, as MinVer would have.
       # RunAnalyzers=false: the analyzers change no byte of a package, and ci's `analyzers` job runs them
-      # over the same commit. Restore at 1.0 (docs/development-workflow.md, "Loosened until 1.0").
+      # over the same commit. Restore at 1.0 (contributing/ci.md, "Loosened until 1.0").
       - id: version
         run: '"$RUNNER_TEMP/publisher/scripts/lib/nightly_pack.sh"'
 
@@ -227,7 +227,7 @@ jobs:
       # (~6.5 min each, most of a nightly's three hours); release.yml still does. The price: for as long as
       # validation takes, or until a re-run finishes a failed push, a package can be served ahead of a
       # dependency (2026-10-12: Rask.Server was, for every app floating `0.*-*`). Restore at 1.0: drop
-      # --waves/--jobs (docs/development-workflow.md, "Loosened until 1.0").
+      # --waves/--jobs (contributing/ci.md, "Loosened until 1.0").
       # --gate-index stays for the check before the first push: a version nuget.org already serves from
       # ANOTHER commit is refused (exit 3) — a version is one commit's.
       # No key is stored: nuget.org's trusted publishing policy for pal-tamas names this repository and

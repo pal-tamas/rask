@@ -1,8 +1,8 @@
 // A pick that waits for the next action, held in the browser: a list that says `held` (rask-list.ts).
 //
 // Flux's select and pillbox under a plain `wire:model` send nothing when an option is picked: they stamp the
-// option into the button, or a pill for it, and Livewire carries the value with the next action (measured on
-// fluxui.dev/components/select and /pillbox, 2026-11-02). A bound list that waits does the same. Its rows carry
+// option into the button, or a pill for it, and the value goes with the next action. A bound list
+// that waits does the same. Its rows carry
 // `data-rask-list-value` (the form value they post) and no handler; a pick, a pill's cross
 // (`data-rask-list-remove`) or the clear button (`data-rask-list-clear`) is written here into the list's ONE bound
 // field (rask-bound.ts) — a JSON array of form values, in the order they were picked — and announced there with

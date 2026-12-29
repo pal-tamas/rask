@@ -217,6 +217,12 @@ class Graph:
             if key.startswith("tests/") and key.endswith(".Tests.csproj"):
                 self.dependents.setdefault(test_names, set()).add(key)
 
+    def is_doc_page(self, rel: str) -> bool:
+        """Whether the comments of this source are a page of the documentation (scripts/docs/pages.cs): the site's text."""
+        source = self.root / rel
+        return rel.startswith("src/") and rel.endswith(".cs") and source.is_file() \
+            and "/// <page " in source.read_text(encoding="utf-8", errors="replace")
+
     def direct(self, rel: str) -> set[str]:
         """The projects one changed file reaches before the closure; raises Full when it cannot be narrowed."""
         for pattern, reason in FULL_RUN_PATTERNS:
@@ -225,6 +231,8 @@ class Graph:
 
         readers = {dependent for tdir, dependent in self.linked_dirs if rel == tdir or rel.startswith(tdir + "/")}
         readers |= {reader for pattern, reader in self.test_reads if pattern.match(rel)}
+        if self.is_doc_page(rel):
+            readers |= {"src/Rask.Site/Rask.Site.csproj", "tests/Rask.Site.Tests/Rask.Site.Tests.csproj"}
 
         if not rel.startswith(PROJECT_ROOTS):
             if readers:

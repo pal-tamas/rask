@@ -51,7 +51,7 @@ questions in mind.
 - **No copied helper**: reuse it, or move it to a shared home (`Rask.Generators.Shared` for generators).
 - Refactors stay behaviour-preserving and public-API-frozen unless the change says otherwise.
 
-## Domain code — the one DDD way (`docs/domain.md`, `docs/upgrading-to-domain.md`)
+## Domain code — the one DDD way (`docs/domain.md`)
 Apply to every change that adds or touches an aggregate, an entity, a value object, a form that saves one,
 a job or event handler that writes, or a doc/template/site snippet that shows any of these. A snippet in
 `docs/`, the tutorial, a template or `src/Rask.Site` is held to the same list: it is what readers copy.
@@ -105,7 +105,7 @@ Good developer/user experience (clear APIs, helpful errors, no flicker), safe de
 lean hot path are co-equal acceptance criteria, not trade-offs to make quietly.
 
 ## Rask invariants
-- Attribute render order (`docs/development-workflow.md#the-load-bearing-invariants`): id, class, style,
+- Attribute render order (`contributing/framework-map.md#the-load-bearing-invariants`): id, class, style,
   title, the plain globals, data-*, role, tabindex, aria-*, `Attributes`, then tag-specific.
 - Root renders into `<body>`, never the shell itself — RASK021. Keyed lists in projections — RASK022.
 - Components constructed via the chain, never `new` — RASK014.

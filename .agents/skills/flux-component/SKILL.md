@@ -56,7 +56,7 @@ decided on the server and cannot be measured — say so in the component, never 
   a `Callback`, `RouteUrl? Href`, a `Toast`-style facade) plus `Class`. `FluxConformanceTests` is the gate.
 - **Look only; behaviour lives in Core** (`AGENTS.md`, `docs/ui-kit.md#principles`): one element stays a
   `UiElement`, several parts compose the Core elements or form; add behaviour Core lacks to Core first.
-- Classes come from the measurements, named as Tailwind values; follow `AGENTS.md` and `docs/api-style.md`,
+- Classes come from the measurements, named as Tailwind values; follow `AGENTS.md` and `contributing/api-style.md`,
   XML-doc every public member in a line or two.
 
 ## 3. Prove it (detail: `reference.md` §3 and *The harness, as it is*)

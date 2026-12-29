@@ -339,7 +339,7 @@ public abstract partial class Component
         using var __ambientServices = Ambient.Enter(services);
         using var __ambientToken = Ambient.Enter(linkedCts?.Token ?? owner.LifetimeToken);
 
-        // Match Blazor: every event handler implicitly marks the registering component
+        // Every event handler implicitly marks the registering component
         // dirty. Set BEFORE running so intermediate renders inside an async handler
         // (via InvokeWithRenderingAsync) already see the owner as dirty.
         owner.Live.StateDirty = true;

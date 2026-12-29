@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # gate-inputs: src/Rask\.Cache/|([^/]+/)*Directory\.[^/]+$|([^/]+/)*\.editorconfig$|[^/]+\.globalconfig$
-# Proves the public-API gate (docs/api-style.md) actually fails.
+# Proves the public-API gate (contributing/api-style.md) actually fails.
 #
 # The gate's whole value is that an unrecorded public member cannot land. A green build says nothing
 # about that: it is equally consistent with "the surface matches the baseline" and with "the analyzer

@@ -14,10 +14,10 @@ nothing written on it.
 > on. Inline `.Validate(…)` rules run beside the rules a type carries, and beside the rule the store owns — a unique
 > index, a range that must not overlap — which a form [checks before the save](forms-validation.md#the-database-said-no).
 
-Rask asks no DataAnnotations validation attribute and no FluentValidation validator. A rule is C#: a value object's
+A rule is C#: a value object's
 arguments, or a method that yields a `Problem`. A validation attribute left in an app (`[Required]`, `[StringLength]`,
 `[Range]`, `[DataType]`, …) is the compile error [RASK369](diagnostics.md#rask369), and `IValidatableObject` is
-[RASK370](diagnostics.md#rask370); each has a quick-fix ([upgrading](upgrading.md)).
+[RASK370](diagnostics.md#rask370); each has a quick-fix.
 
 ## Which one do I write?
 
@@ -98,12 +98,8 @@ A single value's rule — a length, a range, a pattern — stays in its value ob
 made and as a body is read ([below](#a-value-refused-as-the-body-is-read)); `Rules()` is for what is about several
 members together, or what has to ask the store.
 
-**From Rails and Laravel.** `IRules` is what `validate :delivery_after_pickup` is on an `ActiveModel::Validations`
-model and what `after()`/`withValidator` is on a Laravel `FormRequest`: the rules travel with the type, and a failure
-names its attribute (`errors.add(:delivery, …)`, `$validator->errors()->add('delivery', …)`). Unlike Rails, the
-model's single values are value objects that refuse a bad value as they are made, so `Rules()` is left with only what
-spans members. Unlike a `FormRequest`, the same type is checked by the form that fills it, the job that carries it
-and the endpoint that reads it — and a refusal answers 422 with `errors` by field, as Laravel's does.
+The rules travel with the type: the form that fills it, the job that carries it and the endpoint that reads it ask the
+same ones, and a refusal answers 422 with `errors` by field.
 
 ## A write's rules are the domain's
 

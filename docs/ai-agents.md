@@ -40,7 +40,7 @@ An assistant writes every Rask app in one style ([domain modelling](domain.md)),
   behaviors and request validators do not exist: a read is a `Query(() => …)` at the call site or a read face,
   a write is the entry, and an outside caller uses a plain minimal API. `Dispatcher.Publish` stays, for events.
 - **An aggregate opens each operation with a public one-liner** — the canonical shape, and the only way an entry
-  exists (no marker interface opens one, a `private static` factory is no entry): `public static Task<Product>
+  exists: `public static Task<Product>
   Create(CreateRequest r) => Create<Product>(r);`, `public void Update(UpdateRequest r) => base.Update(r);`,
   `public new void Delete() => base.Delete();` — only the ones it should have. A hand-built create is
   `public static Task<X> Create(string note) => Create<X>(() => new X { Note = note });`. Call sites are
@@ -98,8 +98,8 @@ An assistant writes every Rask app in one style ([domain modelling](domain.md)),
   and never `[DisplayName]` (read nowhere, RASK131).
 - **A form is over the entry's request**: `Ui.Form.Model(Query(() => Supply.UpdateRequest.Of(Id))).OnSubmit(r => Supply.Update(Id, r))`
   (a create over `new Supply.CreateRequest()`), with no rule repeated on the form; it is a page of its own over its list,
-  `[Route("/supplies/{Id}/update"), Over<SuppliesPage>]`. There is no `Form.For(…)` and no `X.Editor(…)`.
-- **The layout is Flux's sidebar layout, written out** ([an app's layout](ui-kit.md#an-apps-layout)): `Ui.Sidebar`
+  `[Route("/supplies/{Id}/update"), Over<SuppliesPage>]`.
+- **The layout is a sidebar layout, written out** ([an app's layout](ui-kit.md#an-apps-layout)): `Ui.Sidebar`
   with its brand, `Ui.SidebarNav` and a `Ui.Dropdown` profile menu, `Ui.Header` for a phone, `Ui.Main[Outlet]`, and
   `Ui.Toast`, `Ui.ConfirmLeave`, `Ui.Confirm` placed once. Breadcrumbs are each page's own `Ui.Breadcrumbs`. Signing out
   is a menu item running `User.SignOut()` — one press, no question, no sign-out page and no GET endpoint. There is no
@@ -148,7 +148,7 @@ An assistant that reaches for "the current tenant" or "the current user" should 
 `Tenant.Current` and `User.Current` (on the app's own tenant and user types), not query them by id. The tenant scopes are on the app's own tenant type — `Tenant.Use(id)` in its key, `tenant.Use()`, `Tenant.Across()`, `Tenant.None()` (an insert inside it is a row of no tenant — an administrator — when `TenantId` is nullable); Rask has no static `Tenant` of its own. They exist once the tenant aggregate says `ITenant` and
 the user aggregate says `IUser` (`rask new`'s `User` already does), are typed as the aggregate's read face
 (`TenantRead`, `UserRead`), are read-only, and cost no query — the framework reads them ahead of each request, live
-event and job. The tenant is no longer a `Guid`: compare `Tenant.Current?.Id`, and to change the tenant load
+event and job. The tenant is a row: compare `Tenant.Current?.Id`, and to change the tenant load
 the aggregate (`await Tenant.Find(Tenant.Current!.Id)`) and save it. See
 [your tenant row](multi-tenancy.md#your-tenant-row-tenantcurrent). For the ids, read `User.Current?.Id` and
 `Tenant.Current?.Id` — typed as the aggregate's key, so an app whose users are `int`s gets an `int?` — never
@@ -231,5 +231,5 @@ No hand add/change/remove loop, no `_touched` list, no duplicate check over the 
 ## Keeping it accurate
 
 The repo-root `llms.txt` and this guide are part of the public API surface: when a user-facing
-behavior changes, they're updated in the same commit (see `docs/development-workflow.md`). GitHub is
+behavior changes, they're updated in the same commit (see `contributing/ci.md`). GitHub is
 the single source of truth — these files are committed, not local-only.

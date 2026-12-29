@@ -42,8 +42,8 @@
 # does not excuse them.
 #
 # The `code` count deliberately spans more than `CS`. This build is warnings-as-errors with analyzers on
-# (`Directory.Build.props`, `docs/code-analysis.md`), and the PublicAPI gate makes an unrecorded public
-# member a build error by design (RS0016/RS0017, `docs/api-style.md`) — so for anyone adding public API,
+# (`Directory.Build.props`, `contributing/code-analysis.md`), and the PublicAPI gate makes an unrecorded public
+# member a build error by design (RS0016/RS0017, `contributing/api-style.md`) — so for anyone adding public API,
 # `error RS…` is the MOST likely way to break the build, ahead of `NETSDK`. Counting only `CS` sent those
 # runs to `unknown`, whose message asserts the failure is not a build failure and names three absent
 # things to investigate (#968): the #718 defect with its polarity reversed.

@@ -2,7 +2,7 @@ name: pages
 
 # Runs AFTER main's ci run — the gates a push could reach, scoped (ci.yml), or a `main verdict` dispatch for a
 # commit a workflow landed — and only from a commit such a run passed. Until 2026-11-03 it followed
-# full.yml, the whole push set, which ran a second time behind every push; main now runs once. Restore at 1.0: follow full.yml again (docs/development-workflow.md,
+# full.yml, the whole push set, which ran a second time behind every push; main now runs once. Restore at 1.0: follow full.yml again (contributing/ci.md,
 # "Loosened until 1.0"). workflow_dispatch deploys whatever main holds -- or, with verdict, what main's verdict
 # runs last passed: ci's `publish` job asks that for a run the workflow token dispatched, of which GitHub
 # sends no workflow_run (#1341).

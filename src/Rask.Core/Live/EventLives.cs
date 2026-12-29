@@ -4,7 +4,7 @@ namespace Rask.Core.Live;
 
 /// <summary>
 ///     One live event, as the parts it is made of: each component it runs code for has its own
-///     (<see cref="EventLife" />), as a Livewire component's action is a request of its own, and what no component runs
+///     (<see cref="EventLife" />), and what no component runs
 ///     has the event's. Made on first use. Guarded by <see cref="EventServices" />' lock.
 /// </summary>
 internal sealed class EventLives(EventServices services)

@@ -4,7 +4,7 @@ using Rask.Core.Forms;
 
 namespace Rask.Core.Live;
 
-#pragma warning disable CA1710 // mirrors the web platform's FormData (docs/api-style.md)
+#pragma warning disable CA1710 // mirrors the web platform's FormData (contributing/api-style.md)
 public sealed class FormData : IReadOnlyDictionary<string, string>
 #pragma warning restore CA1710
 {

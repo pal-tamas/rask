@@ -4,7 +4,7 @@
 # Policy: a released version is the only one that stays listed -- previous stables and every nightly
 # prerelease are unlisted. Unlisting is NOT deletion: nuget.org has no delete for owners, and an
 # unlisted version still restores by exact reference, so a pinned PackageReference keeps building. See
-# docs/development-workflow.md.
+# contributing/releases.md.
 #
 # Two properties matter more than completeness, because this runs AFTER the packages are pushed:
 #

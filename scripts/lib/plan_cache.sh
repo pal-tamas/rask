@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # gates.yml's plan, second step: what the test-result cache takes off the plan, and the run's one unit build.
-# docs/development-workflow.md, "The test-result cache".
+# contributing/ci.md, "The test-result cache".
 #
 # Reads the gates the first step picked (GATES, SITE_GATES, MODE, RANGE, COVERAGE) and the policy
 # (CACHE: skip | record, scripts/lib/test_cache.py policy), and writes to $GITHUB_OUTPUT:

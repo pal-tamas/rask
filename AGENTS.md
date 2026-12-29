@@ -5,8 +5,9 @@ work **on Rask itself**: the full-stack .NET web framework — UI, data, auth, b
 deploy, all in C# (`docs/one-person-framework.md`). An assistant writing an app ON Rask reads
 `docs/ai-agents.md` and `llms.txt`; `rask new` scaffolds no `AGENTS.md`, deliberately (`ProjectGeneratorTests`).
 
-The files decide: this file, `docs/` and the code. Keep this file short — rules and pointers; the detail
-lives in `docs/`. A new coding rule goes into the repo, not into an assistant's memory.
+The files decide: this file, `contributing/`, `docs/` and the code. Keep this file short — rules and pointers; the detail
+lives in `contributing/` (for whoever changes Rask) and `docs/` (for whoever uses it: today's Rask, in the present tense,
+no history, no other framework, no app by name). A new coding rule goes into the repo, not into an assistant's memory.
 
 ## Skills (`.agents/skills/`)
 Each skill is a folder with a `SKILL.md` (`.claude/skills` is a symlink to the same folder). Read the
@@ -34,7 +35,7 @@ matching one and follow it without being asked; the index is `.agents/skills/REA
 - **CI builds, tests and formats — never this machine.** No `dotnet build`, `dotnet test`,
   `dotnet format` or gate script locally. Push to `ci/<topic>`; land on `main` when that run is green
   (`land-on-main`). Car runs prove the touched area fast (the fast lane); the train (`ci/train-*`) runs
-  every gate before `main`. A red `main` is fixed forward, first. Details: `docs/development-workflow.md#ci`.
+  every gate before `main`. A red `main` is fixed forward, first. Details: `contributing/ci.md`.
 - **Ask when unclear.** A design point, a name or a default you are not sure of is a question to the
   owner, never a silent guess. A rename is always the owner's decision.
 - **Proposals show code.** Every proposed change quotes the current code (`file:line`) and its replacement.
@@ -46,7 +47,7 @@ matching one and follow it without being asked; the index is `.agents/skills/REA
 - **App tests go through the public path** — entries, read faces, pages/HTTP, the public API, the CLI through
   its real command line; a state the public path cannot produce is not tested. That rule is for apps (and
   `docs/testing.md`): Rask's own tests may use `InternalsVisibleTo` and reflection.
-- **No audit trail.** `Audited`/`AuditFormat` are gone; the `rask audit` rule checks stay.
+- **No audit trail.** Only the `rask audit` rule checks.
 - **`Program.cs` holds no configuration** — settings live in `appsettings.json` under `Rask`
   (`docs/configuration.md`).
 - **Files go to `Rask.Storage`**; the database provider is the default store (`docs/file-storage.md`).
@@ -58,10 +59,10 @@ matching one and follow it without being asked; the index is `.agents/skills/REA
   `docker builder prune` needs `-a` (`docs/deployment.md`).
 - **Hold UX, security and performance together.** Prefer the BCL to a hand-rolled helper; SOLID + Clean
   Code — one responsibility per type and file, small well-named methods, no copied helper
-  (`docs/code-analysis.md#design`).
+  (`contributing/code-analysis.md#design`).
 - **Warnings are errors** (CA, Meziantou, Roslynator, Sonar, `BannedSymbols.txt`). Fix a finding; silence
-  one only when it cannot be fixed, at that site, with a `#pragma` reason (`docs/code-analysis.md`).
-- **Every public name obeys `docs/api-style.md`.** A public member you add, rename or remove is recorded
+  one only when it cannot be fixed, at that site, with a `#pragma` reason (`contributing/code-analysis.md`).
+- **Every public name obeys `contributing/api-style.md`.** A public member you add, rename or remove is recorded
   in `src/<Project>/PublicAPI/<tfm>/PublicAPI.Unshipped.txt` (RS0016/RS0017) — that diff is the API review.
 - **A new feature is tested in process by default** — a unit test, or a Ui/server test through
   `Rask.Testing` (render, click, submit, the host in memory). **Playwright E2E only for what needs a real
@@ -72,6 +73,8 @@ matching one and follow it without being asked; the index is `.agents/skills/REA
   updates its area's journey. A framework / render-hot-path change carries benchmark evidence.
 - **User-facing change → update** `src/Rask.Site`, `docs/`, `README.md`, `NUGET.md`, `llms.txt` and
   `docs/ai-agents.md`, plus one or two lines in `CHANGELOG.md` `[Unreleased]`: what changed, what to write instead.
+- **The code is the documentation.** A public type's `///` comment is its guide and its IDE help: an example that compiles, the
+  rule, the common mistake, as it is today (`contributing/documentation.md`).
 - **A new RASK diagnostic id:** grep `src/` for it before you claim it and again before you land — several
   assemblies allocate in that space (`add-diagnostic`).
 - **Zero Node/npm** for users, maintainers and CI: native binaries the build fetches and verifies;
@@ -86,19 +89,22 @@ usings on. Test names are sentences, each test three blank-line-separated blocks
 RASK116). A test reading a file outside its project declares it (`<RaskTestReads/>`).
 
 The projects, the load-bearing invariants (attribute render order, the chain, names, `Callback<T>`,
-routes, chain steps, `Key`) and the diagnostic-id ranges: `docs/development-workflow.md#framework-map`.
+routes, chain steps, `Key`) and the diagnostic-id ranges: `contributing/framework-map.md`.
 
 ## Where the detail lives
 | Topic | Doc |
 |---|---|
-| Gate, CI, releases, gate scripts | `docs/development-workflow.md` |
-| Analyzers, design standard | `docs/code-analysis.md` |
-| Public names | `docs/api-style.md` |
+| Working on Rask, start here | `contributing/README.md` |
+| CI, gate scripts, releases | `contributing/ci.md`, `contributing/gates.md`, `contributing/releases.md` |
+| Projects, invariants, diagnostic ids | `contributing/framework-map.md` |
+| Analyzers, design standard | `contributing/code-analysis.md` |
+| Public names | `contributing/api-style.md` |
+| Writing documentation | `contributing/documentation.md` |
 | Diagnostics (descriptors are the source of truth) | `docs/diagnostics.md` |
 | DDD: aggregates, value objects, writes | `docs/domain.md`, `docs/aggregate.md`, `docs/data-writes.md` |
 | Components, composition, forms | `docs/building-components.md`, `docs/composition.md`, `docs/forms.md` |
 | Routing, lifecycle, JS interop | `docs/routing.md`, `docs/lifecycle.md`, `docs/js-interop.md`, `docs/browser-apis.md` |
-| Live rendering internals | `docs/architecture/live-rendering.md` |
+| Live rendering internals | `contributing/live-rendering.md` |
 | Testing an app | `docs/testing.md` |
 | Deploy, configuration, storage | `docs/deployment.md`, `docs/configuration.md`, `docs/file-storage.md` |
-| Repository settings | `docs/repo-administration.md` |
+| Repository settings | `contributing/repository.md` |

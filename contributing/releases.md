@@ -1,0 +1,75 @@
+# Releases and dependencies
+
+## Versions
+
+- A version comes from the git tag, through MinVer (`vX.Y.Z`).
+- **Stable** (`cut-release`): promote `CHANGELOG.md` `[Unreleased]`, tag, push. `release.yml` runs every gate, then packs and
+  publishes. A commit that already passed them runs only what it has not passed (`scripts/lib/verified_by.sh`).
+- **Nightly**: `nightly.yml` publishes `X.Y.(Z+1)-alpha.0.N` of `main`, to GitHub Packages first (served in seconds), then to
+  nuget.org (5 to 25 minutes). `N` is `git rev-list --count <tag>..<commit>` (`scripts/lib/nightly_version.py`), never
+  MinVer's own height, which two commits can share. An hourly schedule is the backstop (`nightly_pick.sh`).
+- After a release, `scripts/unlist-old-versions.sh` unlists every older version of what it pushed, within a budget of
+  about 240 calls (nuget.org limits them); it never fails the release. Nothing newer is touched, and a prerelease never
+  retires a stable. The listing is read from the registration index: flat container also names unlisted versions.
+- A package Rask stops shipping is unlisted by hand: `gh workflow run unlist-retired.yml -f packages="Rask.X Rask.Y"`.
+
+## How a version reaches nuget.org
+
+`nightly.yml` and `release.yml` hand `./artifacts` to `scripts/lib/publish_packages.py`; nothing else pushes a package.
+
+```bash
+python3 scripts/lib/publish_packages.py plan   ./artifacts --projects src   # level, id, version: pushes nothing
+python3 scripts/lib/publish_packages.py push   ./artifacts --source … --trusted-publisher pal-tamas --gate-index nuget.org
+python3 scripts/lib/publish_packages.py verify ./artifacts                  # waits until every package is served, from this commit
+```
+
+- The set is checked first: one version, one commit, every dependency of ours packed, exactly the packable projects of `src/`.
+- Dependencies first, read from the nuspecs. A level is pushed only when nuget.org *serves* the one below (accepted is not
+  served). `--waves 1` pushes all at once, as the nightly does until 1.0 ([CI](ci.md#loosened-until-10)).
+- Five attempts a package; a 400/401/403/413 fails at once; a duplicate is success.
+- The key is nuget.org's temporary one, traded for the job's OIDC token (trusted publishing), renewed after `--key-life`.
+- A package served at this version from another commit stops the run: **MIXED VERSION**, exit 3.
+- **A failed publish is finished with *Re-run failed jobs***: same commit, same version, duplicates skipped. The rolling
+  `nightly` release moves only after `verify`.
+
+**Which commit is version X?**
+
+```bash
+curl -s https://api.nuget.org/v3-flatcontainer/rask/<version>/rask.nuspec | grep -o 'commit="[^"]*"'
+gh release view nightly --json name                          # the newest nightly: "Nightly <version> (<sha>)"
+git merge-base --is-ancestor <commit> <that commit> && echo "it holds the commit"
+```
+
+## Dependencies
+
+The rule is the latest release: .NET and every tool a build fetches. Nothing needs Node or npm.
+
+- **Dependabot**, weekly: NuGet, GitHub Actions, the templates' base images. Its ignore list holds what must not move alone:
+  the two `Microsoft.CodeAnalysis.CSharp*` packages stay at the build SDK's Roslyn (a newer one is CS9057).
+  `dependabot-merge.yml` merges a pull request once `ci` passed it. A red one waits for a person: check the branch out, fix
+  it, drop the `Signed-off-by:` line (`git commit --amend --reset-author`), push it yourself.
+- **Followers**, daily (`upstream.yml`, `scripts/upstream/`): everything Dependabot cannot read. One list,
+  `scripts/upstream/followers.json`; `upstream-registry.test.sh` fails a generated file on neither of its lists. A
+  follower's commit is gated, then landed; a release the gates refuse holds back that source only and opens its one issue.
+  A refusal for a gate `main` is already red on waits on `upstream-waits/<follower>`. An upstream that does not answer
+  (exit 75) writes nothing. A KitBundle engine may grow by its `maxGrowthBytes`.
+- **By hand**: the runner image (`runs-on`), Roslyn, and `dotnet list Rask.slnx package --vulnerable --include-transitive`,
+  which no workflow runs.
+- A new pin comes with its follower or its Dependabot entry (`upstream-follower`, `check-dependency-updates`).
+- The Flux lock is relocked on its runner: `gh workflow run upstream.yml -f relock=true`.
+
+| Follower | Pins | Upstream |
+| --- | --- | --- |
+| `images.py` | `CurlImage`, the backup's `alpine`, the E2E's images, the suite's and the benchmark's `postgres:NN.N-alpine` — each to the newest tag of the same shape, the PostgreSQL floor within its major | Docker Hub |
+| `litestream.py` | `RaskLitestreamVersion`, its seven SHA-256s (downloaded and checked against `checksums.txt`), the templates' `litestream/litestream` image | GitHub releases |
+| `tools.py` | `RaskEsbuildVersion`, `RaskTsgoVersion` (TypeScript 7's native compiler), `RaskTailwindVersion`, with every digest in `TypeScriptToolPins.cs` / `TailwindPins.cs` recomputed from the download | the npm registry's tarball URLs, GitHub releases |
+| `chrome.py` | `RaskPdfChromeVersion` and its per-platform SHA-256s (`Rask.Pdf.ChromePin.props`) — the newest Stable a week old | Chrome for Testing |
+| `actions.py` | the action majors in the deploy workflow `rask deploy` scaffolds | GitHub releases |
+
+A version stated twice is held together by a test:
+
+| Test | Holds together |
+| --- | --- |
+| `PackagePinFamilyTests` | the Spectre and SQLitePCLRaw pairs, the one-version platform stack, and that every SQLite project can still reach the patched SQLitePCLRaw |
+| `EfToolProbeTests` | the `dotnet-ef` floor the CLI checks for vs. the EF Core version in `Directory.Packages.props` |
+| `ResolveTypeScriptToolTaskTests` | reads `RaskTsgoVersion`/`RaskEsbuildVersion` out of `Rask.Core.targets` instead of restating them |

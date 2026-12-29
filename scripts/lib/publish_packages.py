@@ -23,7 +23,7 @@ What `push` does about it:
           nothing waits for the feed until `verify`. That trades the order back for time -- for as long as
           validation takes, or until a re-run finishes a failed push, a package can be served ahead of a
           dependency (the 2026-10-12 window). nightly.yml takes it until 1.0 (restore at 1.0: drop
-          --waves 1, docs/development-workflow.md "Loosened until 1.0"); release.yml never does.
+          --waves 1, contributing/ci.md "Loosened until 1.0"); release.yml never does.
   commit  a version is one commit's. Before anything is pushed, every package the feed already serves at
           the version must have been packed from THIS commit (its nuspec's <repository commit>); the gate
           and `verify` ask the same of every package they wait for.

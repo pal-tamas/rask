@@ -150,7 +150,7 @@ await using var _ = await channel.OnMessage(e => _last = e.Data<CartChanged>());
 ```
 
 Your type is kept whole in a trimmed WebAssembly app, as for `InvokeAsync<T>`; under full AOT give it a
-`JsonSerializerContext`, as Blazor asks. A promise of anything that settles with what your callback returned (a lock
+`JsonSerializerContext`. A promise of anything that settles with what your callback returned (a lock
 request's) is only waited on. Bytes are bytes there too — a `byte[]` you hand over as an `any`, alone or anywhere inside
 your own type, arrives as a `Uint8Array`, and one the browser answers with comes back as a `byte[]`.
 

@@ -217,7 +217,7 @@ write nothing for it:
   the root's column name when the root names its own (`HasColumnName("tenantId")`). A child that declares one
   (`public Guid? TenantId { get; private set; }`, internal too) keeps its own mapping.
 - **Stamped on every write.** A child added to its aggregate, or moved to another parent of it, takes the **root's**
-  tenant — inside `Tenant.Across()` as well. A row with none (one an older release wrote) is stamped the next time
+  tenant — inside `Tenant.Across()` as well. A row with none (written before the column was there) is stamped the next time
   its aggregate saves it. A child whose tenant would differ from its root's is refused at the save, so moving one to
   another tenant's parent inside `Tenant.Across()` is refused too. A child is written only through its aggregate,
   and the set-based writes (`UpdateWhere`, `DeleteWhere`, `BulkInsert`) take aggregates only, so no write leaves one
@@ -243,13 +243,7 @@ table for everybody while its rows claim to be one tenant's. The build refuses t
 `{Tenant}Id`. The quick-fix adds `IBelongsTo<Tenant>`.
 
 ```csharp
-// Before: the users signed in to their tenant, and every tenant's page read every other tenant's accounts.
-public sealed partial class User : Aggregate<string>, IUser
-{
-    public Guid? TenantId { get; private set; }                       // ⛔ RASK375
-}
-
-// After: the accounts are filtered by the tenant in flight, on the write side and the read face.
+// The accounts are filtered by the tenant in flight, on the write side and the read face.
 public sealed class Partner : Aggregate<Guid>, ITenant;
 public sealed partial class User : Aggregate<string>, IUser, IBelongsTo<Partner>
 {
@@ -436,8 +430,7 @@ that registered a resolver.
 
 ## Your tenant row: `Tenant.Current`
 
-Say which of your aggregates is the tenant, once, and `Tenant.Current` is that tenant's own row — as Rails'
-`Current.tenant` and Laravel's `tenant()` are:
+Say which of your aggregates is the tenant, once, and `Tenant.Current` is that tenant's own row:
 
 ```csharp
 public sealed partial class Tenant : Aggregate<int>, ITenant
@@ -465,10 +458,6 @@ if (Tenant.Current is { } tenant) title = tenant.Name;   // null when the work b
 `Tenant.Current?.Id` is what to read instead of the tenant claim by hand:
 
 ```csharp
-// before
-var tenant = int.Parse(Current.Claim(Tenant.ClaimType)!);
-
-// after
 var tenant = Tenant.Current!.Id;
 ```
 
@@ -505,8 +494,7 @@ await tenant.Save();
 The save drops what every process-local copy held, so the next `Tenant.Current` reads the new row. Another server
 sees it within 60 seconds, which is how long a held row is trusted.
 
-The tenant used to be read as its `Guid`. The framework keeps that internally — a job's row, a cache key, a
-stored file still record it — and your code reads the row's `Id` instead.
+A job's row, a cache key and a stored file record the tenant's id; your code reads the row's `Id`.
 
 ### An archived tenant
 
@@ -684,13 +672,7 @@ builder.Services.RequireTenant(chooseAt: Routes.TenantsPage());
 ```
 
 ```csharp
-// Before: every page asked, the layout redirected, and the menu kept its own list of pages that need a partner.
-protected override Component? Render() => Tenant.Current is null
-    ? Ui.Callout.Heading(Layout.NoTenant)
-    : Ui.Table…;
-new MenuLink("Beszállítók", …, Routes.SuppliersPage(), NeedsTenant: false);
-
-// After: the page draws its tenant's rows; one that opens with none says so.
+// The page draws its tenant's rows; one that opens with none says so.
 protected override Component? Render() => Ui.Table…;
 
 [WithoutTenant]
@@ -711,8 +693,6 @@ public sealed partial class SuppliersPage : Component { … }
   until they choose a partner names it, by its key as the app keeps it:
   `builder.Services.RequireTenant(chooseAt: Routes.TenantsPage(), administration: 1);` — there the pages send them to the
   chooser and their links are not drawn, exactly as with no tenant at all.
-
-Rails: a `before_action` that redirects without `ActsAsTenant.current_tenant` · Laravel: the tenancy route middleware.
 
 ### With your own sign-in
 
@@ -807,29 +787,19 @@ An administrator who acts in a tenant — chosen for the sign-in, named by the r
 `Tenant.Use(partner)` — writes in it exactly as one of its own users does, with nothing crossed:
 
 - **Every write is that tenant's.** A generated entry (`await Note.Write(…)`, `Note.Change(id, version, …)`), a
-  `Save()` and a `Form.For` submit stamp a new row with the tenant in flight, and every read — the operation's own
+  `Save()` and a submit of `Ui.Form.Model` stamp a new row with the tenant in flight, and every read — the operation's own
   load, a rule's `Where(…)` — sees that tenant's rows alone.
 - **The references are checked against it.** A reference the save sets must name a row of that tenant
   ([below](#a-reference-names-a-row-of-the-same-tenant)) — or a row of **no** tenant, whose `TenantId` is NULL: the
   administrator's own account, seeded with none, is nobody's to keep apart, so a note that names its author saves.
   Another tenant's row is still refused.
-- **A form works in the tenant of the request.** A `Form.For` asks its dry run as each field is left and runs the
+- **A form works in the tenant of the request.** A `Ui.Form.Model` over a request asks its dry run as each field is left and runs the
   entry on submit, each in an event of its own, so the tenant it works in is the one each event resolves — the
   sign-in's choice or the resolver's answer. A `Tenant.Use` a page opened around its own read does not reach them:
   choose the tenant for the sign-in, or let the resolver name it.
 
 ```csharp
-// Before: an administrator's note was saved across tenants, stamped by hand, so the author's reference passed.
-public async Task SaveNew()
-{
-    TenantId = Tenant.Current?.Id;
-    using (Tenant.Across())
-    {
-        await this.Save();
-    }
-}
-
-// After: the tenant in flight is the partner's, and the author — of no tenant — is a reference any tenant may make.
+// The tenant in flight is the partner's, and the author — of no tenant — is a reference any tenant may make.
 await note.Save();
 ```
 
@@ -877,8 +847,7 @@ for it, and **RASK374** refuses a scope that can outlive its work. Two more gaps
 is matched against every number the command carries, so a query that lost its filter can still pass when another
 parameter holds the same number. A raw `ExecuteSql` or `SqlQuery` of scalars is your own SQL and is not checked.
 
-**Before you upgrade.** A child stamped with a tenant other than its root's (a row an older bug wrote) used to be read
-through its root. It now throws as it is read. Find such rows first:
+A child stamped with a tenant other than its root's throws as it is read. Find such rows:
 
 ```sql
 SELECT c.id FROM invoice_lines c JOIN invoices p ON p.id = c.invoice_id WHERE c.tenant_id <> p.tenant_id;
@@ -931,14 +900,6 @@ Rask's), and a migration that adds it to a table the database has adds it only i
 ([keys and indexes the database has already](data.md#keys-and-indexes-the-database-has-already)).
 
 ```csharp
-// Before — every tenant aggregate's Configure said it by hand:
-public static void Configure(EntityTypeBuilder<Vehicle> builder)
-{
-    builder.HasIndex(vehicle => vehicle.TenantId);
-    builder.HasIndex(vehicle => new { vehicle.Brand, vehicle.Model });
-}
-
-// After — the line goes; the model, the index and its name are the same:
 public static void Configure(EntityTypeBuilder<Vehicle> builder) =>
     builder.HasIndex(vehicle => new { vehicle.Brand, vehicle.Model });
 ```
@@ -1020,14 +981,7 @@ form shows it where the reader picked it and the method needs no guard of its ow
 public static void Configure(EntityTypeBuilder<Vehicle> b) =>
     b.HasOne<Company>().WithMany().HasForeignKey(v => v.CompanyId).OnDelete(DeleteBehavior.Restrict);
 
-// Before: every method that sets the id asked first.
-public async Task Change(int? companyId, …)
-{
-    if (companyId is { } company && await Company.Choice(company) is null) throw new NoSuchCompany();
-    CompanyId = companyId;
-}
-
-// After: the save asks — for every reference it sets, at once.
+// The save asks — for every reference it sets, at once.
 public void Change(int? companyId, …) => CompanyId = companyId;
 ```
 
@@ -1094,7 +1048,7 @@ to no tenant, which is an ordinary answer rather than an error.
 ## Background work runs in its tenant
 
 Nothing in a handler says which tenant it works in: Rask carries the tenant from where the work began to where it
-runs, as Rails' `acts_as_tenant` + its Sidekiq middleware and Laravel's `QueueTenancyBootstrapper` do.
+runs.
 
 ### An event is handled in the tenant it was raised in
 
@@ -1104,18 +1058,9 @@ the row as the save commits. Under `Tenant.Across()` (an administrator fixing a 
 partner's tenant; an event raised by a row of a table that is not partitioned runs in the tenant in flight, as before.
 
 ```csharp
-// Before: the handler re-entered the tenant it was handed on the event.
-static async Task On(FileQueued e, LoaderUpload upload)
-{
-    using var tenant = Tenant.Use(e.TenantId);
-    await Load(upload, e.Id);
-}
-
-// After: it runs in the tenant the QueuedFile row belongs to.
+// It runs in the tenant the QueuedFile row belongs to.
 static Task On(FileQueued e, LoaderUpload upload) => Load(upload, e.Id);
 ```
-
-Rails: `ActsAsTenant.with_tenant(job.tenant) { … }` by the Sidekiq middleware · Laravel: `QueueTenancyBootstrapper`.
 
 ### Work for every tenant: `[EachTenant]`
 
@@ -1123,22 +1068,7 @@ A job that is every tenant's — a nightly rematch, a digest, a sweep of each te
 and its code is one tenant's:
 
 ```csharp
-// Before: the handler walked the tenants itself, and one tenant's failure stopped the rest.
-public sealed class Rematch : IJobHandler<RematchAll>
-{
-    public async Task Handle(RematchAll job)
-    {
-        foreach (var partner in await Partners())
-        {
-            using (Tenant.Use(partner))
-            {
-                await FuelingMatcher.Rematch();
-            }
-        }
-    }
-}
-
-// After: one tenant's work; Rask runs it in each.
+// One tenant's work; Rask runs it in each.
 [EachTenant]
 public sealed class Rematch : IJobHandler<RematchAll>
 {
@@ -1158,9 +1088,6 @@ o.Run<RematchAll>().Daily.At(2, 0);   // a recurring job is enqueued by nobody: 
 - `[EachTenant]` may sit on the job instead of its handler; the two mean the same. An app with no `ITenant` aggregate has
   no tenants to list, and the hand-out fails saying so.
 - `Jobs.Fake()` hands out the same way: `await jobs.Run()` enqueues the copies and runs each in its tenant.
-
-Rails: `Account.find_each { |a| ActsAsTenant.with_tenant(a) { Job.perform_later } }` · Laravel:
-`tenancy()->runForMultiple(null, fn () => …)`.
 
 ## What it needs from the host
 
