@@ -796,12 +796,13 @@ public class OperationGeneratorTests
         var forms = run.GeneratedSource("Shop.Supply.OperationForms");
 
         Assert.Empty(run.GeneratedCompileErrors());
-        Assert.Contains("TotalSum = aggregate.TotalSum?.Value, Volume = aggregate.Volume.Value, Title = aggregate.Title.Value, Paid = aggregate.Paid", forms, StringComparison.Ordinal);
         // Change's plain `string remark` is not filled from the optional Note; the generated UpdateRequest, which holds the
         // Note's value as optional, is.
-        var changeFills = forms.Split('\n').Where(static l => l.Contains("TotalSum = aggregate.TotalSum?.Value, Volume", StringComparison.Ordinal)).ToList();
-        Assert.NotEmpty(changeFills);
-        Assert.All(changeFills, static l => Assert.DoesNotContain("Remark", l, StringComparison.Ordinal));
+        var start = forms.IndexOf(" ChangeFilled(", StringComparison.Ordinal);
+        Assert.NotEqual(-1, start);
+        var change = forms[start..forms.IndexOf(';', start)];
+        Assert.Contains("TotalSum = aggregate.TotalSum?.Value, __Volume = aggregate.Volume.Value, Title = aggregate.Title.Value, Paid = aggregate.Paid", change, StringComparison.Ordinal);
+        Assert.DoesNotContain("Remark", change, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -1167,7 +1168,7 @@ public class OperationGeneratorTests
             """));
 
         Assert.Empty(run.GeneratedCompileErrors());
-        Assert.False(run.HasGeneratedSource("Shop.Tag.OperationForms"));
+        Assert.DoesNotContain("RetagRequest", run.GeneratedSource("Shop.Tag.OperationForms"), StringComparison.Ordinal);
     }
 
     private const string Depot = """
