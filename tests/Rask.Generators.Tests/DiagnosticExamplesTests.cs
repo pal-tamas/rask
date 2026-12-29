@@ -31,8 +31,8 @@ public sealed class DiagnosticExamplesTests
             }
         });
 
-        Assert.True(examples.Count > 100, $"{examples.Count} descriptors with two examples were found.");
         Assert.True(wrong.IsEmpty, "The examples of these diagnostics say what is not so:\n" + string.Join('\n', wrong.Order(StringComparer.Ordinal)));
+        Assert.True(examples.Count > 100, $"{examples.Count} descriptors with two examples were found.");
     }
 
     private static async Task<List<string>> Problems((string Id, string Reported, string Right) example, string usings)
