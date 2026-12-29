@@ -160,6 +160,27 @@ public sealed partial class GuidesTests : ComponentTest
     }
 
     [Fact]
+    public void A_text_that_is_in_the_repository_now_is_linked_from_its_old_address()
+    {
+        foreach (var (slug, file) in GuideCatalog.InRepository)
+        {
+            var html = Rendered.Render(new GuidePage { Slug = slug }, TestServices.Default()).Html;
+
+            Assert.Contains($"href=\"https://github.com/pal-tamas/rask/blob/main/{file}\"", html);
+            Assert.True(File.Exists(Path.Combine(RepoPaths.Root, file)), $"{file} is not in the repository.");
+        }
+    }
+
+    [Fact]
+    public void A_moved_guide_leads_to_one_that_is_there()
+    {
+        foreach (var (from, to) in GuideCatalog.Moved)
+        {
+            Assert.True(GuideCatalog.Find(to) is not null, $"{from} leads to {to}, which is no guide.");
+        }
+    }
+
+    [Fact]
     public void A_guide_page_for_an_unknown_slug_renders_not_found()
     {
         var html = Rendered.Render(new GuidePage { Slug = "nope" }, TestServices.Default()).Html;

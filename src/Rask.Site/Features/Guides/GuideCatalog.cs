@@ -500,6 +500,24 @@ public static class GuideCatalog
         ["tree"] = "ui-kit",
         // Rask's own HTTP API layer (Api classes, the generated client) is gone: endpoints are plain ASP.NET.
         ["api-endpoints"] = "http-endpoints",
+        ["upgrading"] = "installation",
+        ["upgrading-to-domain"] = "domain",
+        ["migration-from-blazor"] = "getting-started",
+    };
+
+    /// <summary>
+    ///     Slugs of the texts for whoever changes Rask itself, and the file in the repository each one is now. The old
+    ///     address still answers, with a link there (<see cref="GuideChrome" />).
+    /// </summary>
+    public static IReadOnlyDictionary<string, string> InRepository { get; } = new Dictionary<string, string>(StringComparer.Ordinal)
+    {
+        ["development-workflow"] = "contributing/README.md",
+        ["testing-gaps"] = "contributing/testing-gaps.md",
+        ["repo-administration"] = "contributing/repository.md",
+        ["api-style"] = "contributing/api-style.md",
+        ["live-rendering"] = "contributing/live-rendering.md",
+        ["live-rendering-codec"] = "contributing/live-rendering-codec.md",
+        ["live-rendering-runtime"] = "contributing/live-rendering-runtime.md",
     };
 
     /// <summary>The slug a guide answers at now: <paramref name="slug" /> itself, or where it moved to.</summary>
