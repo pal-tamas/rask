@@ -7,7 +7,7 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 
 ### Added
 - `X.Delete(ids)`, `X.Archive(ids)` and `X.Restore(ids)`: many in one transaction, every one or none, each refused row named.
-- `await Fueling.MoveTo(ids, tank)`: every step takes the ids of many, in one transaction, every one or none, each refused row named. Write it instead of a loop in `Db.Transaction(…, manyAggregates: "…")`.
+- `await Parcel.MoveTo(ids, shelf)`: every step takes the ids of many, in one transaction, every one or none, each refused row named. Write it instead of a loop in `Db.Transaction(…, manyAggregates: "…")`.
 - RASK385 (error): `Ui.Form.Model(m)[a, b]` draws nothing. Write `[r => [a, b]]`; the quick-fix does it.
 - RASK384 (warning): a component's state set after `ConfigureAwait(false)`. Await without it; the quick-fix does it.
 - `Ui.Form` and `Form.Model(query)` take `.Class("…")` and every other step of a plain form.
