@@ -26,20 +26,31 @@ internal sealed class StoreRuleValidator : IAsyncFieldValidator
         form.FieldChanged += (_, changed) => ForgetAllBut(changed.Field);
     }
 
-    /// <summary>The submit: every rule, once the form's own have passed, so a known duplicate never reaches the save.</summary>
+    /// <summary>
+    ///     The submit: every rule, once the form's own have passed, so a known duplicate never reaches the save. An entry's dry
+    ///     run is asked beside them: a required member no control has a rule for — a row's picker — is said by the first submit.
+    /// </summary>
     public async ValueTask Validate(EditContext context, CancellationToken cancellationToken)
     {
         _answers.Clear();
-        if (context.HasValidationMessages())
+        var refused = context.HasValidationMessages();
+        if (refused && context.Model is not IUnsetMembers)
         {
             return;
         }
 
-        var failures = await Ask(context.Model, null, cancellationToken).ConfigureAwait(false);
-        if (failures is not null)
+        if (await Ask(context.Model, null, cancellationToken).ConfigureAwait(false) is not { } failures)
         {
-            FieldFailurePlacement.Place(context, failures);
+            return;
         }
+
+        if (refused)
+        {
+            FieldFailurePlacement.PlaceBeside(context, failures);
+            return;
+        }
+
+        FieldFailurePlacement.Place(context, failures);
     }
 
     /// <summary>

@@ -199,34 +199,38 @@ public sealed class UntouchedFieldTests
         Assert.Equal(["Two lines at least."], Summary(page));
     }
 
-    // The field's own rule speaks first, and what the dry run held back is still said by the submit that asks again.
+    // A row's picker has no rule of its own on the page: told only once the form's own rules passed, it came at the second submit.
     [Fact]
-    public async Task What_was_held_back_is_said_at_a_submit_once_the_fields_own_rules_pass()
+    public async Task What_was_held_back_is_said_at_the_first_submit_beside_what_the_forms_own_rules_refuse()
     {
         var booking = new Booking();
         var page = Drawn(booking, name => name.Length < 3 ? ["Too short."] : []);
         await page.On("#name").Change("Al");
         var own = Summary(page);
         await page.On("form").Submit();
-        var refused = Summary(page);
-
+        var refused = Invalid(page);
         await page.On("#name").Change("Ada");
-        await page.On("form").Submit();
 
         Assert.Equal(["Too short."], own);
-        Assert.Equal(["Too short."], refused);
+        Assert.Equal(["name", "city", "zip", "number-0", "kind"], refused);
         Assert.Equal(["city", "zip", "number-0", "kind"], Invalid(page));
     }
 
     [Fact]
-    public async Task After_a_submit_its_own_rules_refused_every_field_it_had_has_been_to()
+    public async Task A_field_its_own_rule_refuses_is_told_once_and_a_refusal_of_the_whole_waits_for_the_rules_to_pass()
     {
-        var page = Drawn(new Booking(), name => name.Length < 3 ? ["Too short."] : []);
+        var page = Drawn(new Booking(), static name => name.Length < 3 ? ["Too short."] : []);
+        var closed = Drawn(new Booking { IsClosed = true }, static name => name.Length < 3 ? ["Too short."] : []);
+
         await page.On("form").Submit();
+        await closed.On("form").Submit();
+        var refused = Summary(closed);
+        await closed.On("#name").Change("Ada");
+        await closed.On("form").Submit();
 
-        await page.On("#name").Change("Ada");
-
-        Assert.Equal(["city", "zip", "number-0", "kind"], Invalid(page));
+        Assert.Equal(["Too short.", Required, Required, Required, Required], Summary(page));
+        Assert.Equal(["Too short."], refused);
+        Assert.Equal([Closed], Summary(closed));
     }
 
     private static Rendered Drawn(Booking booking, Func<string, IEnumerable<string>>? own = null) =>

@@ -1221,7 +1221,9 @@ them until tagged releases begin.
   entry's request asks the entry's dry run as each field is left, and showed all of its answer: a name typed on a new record
   turned every other required field red. Only what it says of the fields the reader has been to is shown now; the rest waits
   until its field is left or the form is submitted, which shows everything as before. A rule over two fields stands under the
-  one left; a refusal of the whole record stays the form's own message at once ([forms](docs/forms.md#bind-timing)).
+  one left; a refusal of the whole record stays the form's own message at once ([forms](docs/forms.md#bind-timing)). And the
+  first submit marks every required member: a row's picker left empty was told only at the second, once the form's own rules
+  had passed.
 - **`User.Create(new() { … })` compiles as the guide writes it** (Rask.Batteries.Generators; 2026-12-29). With no token passed
   it was ambiguous with `User.Create(user)` (CS0121). The account's `Create` is a member of the user now, as an aggregate's own
   is.

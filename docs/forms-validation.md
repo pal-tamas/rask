@@ -549,7 +549,8 @@ stopped: the next action for a plain field, the pause of `.Live()` or `.Debounce
 field — and once more on submit, for
 the whole model. It is never asked about a value still being typed into a field that writes every
 keystroke, and never about a value one of the field's own rules rejects; on submit it is asked only once
-every rule on the form has passed, so a known duplicate does not reach the save.
+every rule on the form has passed, so a known duplicate does not reach the save — but an entry's dry run is asked beside them,
+so the first submit marks every field the entry refuses.
 A field under a unique rule keeps the default binding, as above: the name it holds is asked with the
 reader's next action, and a taken one is told at Save.
 
