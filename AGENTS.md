@@ -50,7 +50,7 @@ matching one and follow it without being asked; the index is `.agents/skills/REA
 - **No audit trail.** Only the `rask audit` rule checks.
 - **`Program.cs` holds no configuration** — settings live in `appsettings.json` under `Rask`
   (`docs/configuration.md`).
-- **Files go to `Rask.Storage`**; the database provider is the default store (`docs/file-storage.md`).
+- **Files go to `Rask.Storage`**; the database provider is the default store (`https://rask.sh/docs/guides/file-storage/`).
 - **No `Co-Authored-By`, no `Generated with` / AI-attribution footer** — `.githooks/commit-msg` rejects them.
 - **Conventional Commits** (`type(scope): subject`, `.githooks/commit-msg`). Own work lands through a pull
   request from its `ci/<topic>` branch; the coordinator fast-forwards `main` to the green, accepted sha (no
@@ -101,10 +101,10 @@ routes, chain steps, `Key`) and the diagnostic-id ranges: `contributing/framewor
 | Public names | `contributing/api-style.md` |
 | Writing documentation | `contributing/documentation.md` |
 | Diagnostics (descriptors are the source of truth) | `docs/diagnostics.md` |
-| DDD: aggregates, value objects, writes | `docs/domain.md`, `docs/data-writes.md` |
-| Components, composition, forms | `docs/building-components.md`, `docs/composition.md`, `docs/forms.md` |
-| Routing, lifecycle, JS interop | `docs/routing.md`, `docs/lifecycle.md`, `docs/js-interop.md`, `docs/browser-apis.md` |
+| DDD: aggregates, value objects, writes | `https://rask.sh/docs/guides/domain/`, `https://rask.sh/docs/guides/data-writes/` |
+| Components, composition, forms | `https://rask.sh/docs/guides/building-components/`, `docs/composition.md`, `docs/forms.md` |
+| Routing, lifecycle, JS interop | `https://rask.sh/docs/guides/routing/`, `docs/lifecycle.md`, `docs/js-interop.md`, `docs/browser-apis.md` |
 | Live rendering internals | `contributing/live-rendering.md` |
 | Testing an app | `docs/testing.md` |
-| Deploy, configuration, storage | `docs/deployment.md`, `docs/configuration.md`, `docs/file-storage.md` |
+| Deploy, configuration, storage | `docs/deployment.md`, `docs/configuration.md`, `https://rask.sh/docs/guides/file-storage/` |
 | Repository settings | `contributing/repository.md` |

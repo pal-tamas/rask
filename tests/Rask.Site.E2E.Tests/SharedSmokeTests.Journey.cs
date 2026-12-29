@@ -757,7 +757,7 @@ public abstract partial class SharedSmokeTests
         // no demo on this page runs a timer.
     }
 
-    // Routing guide: the Routing / Route+query / Navigator example pages folded into docs/routing.md.
+    // Routing guide: the Routing / Route+query / Navigator example pages folded into https://rask.sh/docs/guides/routing/.
     // The guide is otherwise code-only (navigating the showcase itself IS the live routing); the one
     // live demo is the Navigator query mutators, which operate on this guide's own URL.
     protected async Task WalkRoutingGuideAsync()

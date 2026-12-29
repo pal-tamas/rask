@@ -51,7 +51,7 @@ questions in mind.
 - **No copied helper**: reuse it, or move it to a shared home (`Rask.Generators.Shared` for generators).
 - Refactors stay behaviour-preserving and public-API-frozen unless the change says otherwise.
 
-## Domain code — the one DDD way (`docs/domain.md`)
+## Domain code — the one DDD way (`https://rask.sh/docs/guides/domain/`)
 Apply to every change that adds or touches an aggregate, an entity, a value object, a form that saves one,
 a job or event handler that writes, or a doc/template/site snippet that shows any of these. A snippet in
 `docs/`, the tutorial, a template or `src/Rask.Site` is held to the same list: it is what readers copy.
@@ -64,7 +64,7 @@ a job or event handler that writes, or a doc/template/site snippet that shows an
   real reason (RASK178) — never silent. The load sits inside the transaction that changes it (RASK185).
 - **Refusals are typed.** An operation that cannot go ahead throws a sealed case of its own deriving
   `Conflict` (or `NotFound`, `Forbidden`, `UnprocessableContent`) with its `Sentence`, named for what happened
-  (`NotPaidYet`), and a caller reacts by catching that type (`docs/refusals.md`);
+  (`NotPaidYet`), and a caller reacts by catching that type (`https://rask.sh/docs/guides/refusals/`);
   a value under a field is a `Problem.At(() => Field, …)` in `Rules()` or a value object's rule, not a throw. An
   `InvalidOperationException`/`ArgumentException` in a rule is a finding (RASK184), and so is a
   `catch (KeyNotFoundException)`/`catch (InvalidOperationException)` around a Rask read or write (RASK298).
@@ -96,7 +96,7 @@ a job or event handler that writes, or a doc/template/site snippet that shows an
   test data through the app's own entries (no test-only factory), races with `Test.Concurrently`. No SQL Server fixture for a unit
   test, no mocked read face or `X.Find`.
 - **Data changes are migrations.** Moving stored data is `b.Data(…)` in the migration
-  (`docs/migrations.md#moving-data`); a new unique index ships with a read-only duplicate-check SQL
+  (`https://rask.sh/docs/guides/migrations/#moving-data`); a new unique index ships with a read-only duplicate-check SQL
   for the user to run before deploy.
 
 ## Hold UX, security, and performance together

@@ -123,7 +123,7 @@ around it — see [the document and the `HeadAssets` override](getting-started.m
 
 What a layout shows *about* the page inside it — the last breadcrumb, the tab title — is not passed down or
 shared through a service: the page declares `PageTitle` and the layout reads `route.Title`, right in the
-first HTML. See [A page's title](routing.md#a-pages-title--pagetitle-and-routetitle).
+first HTML. See [A page's title](routing.md#what-the-page-is-called).
 
 ---
 

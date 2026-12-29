@@ -3,7 +3,7 @@ using Rask;
 namespace Rask.Site.Features;
 
 // The complete set of repo guides surfaced on-site, in display order and grouped. Each entry's Slug is a
-// docs file's bare leaf name (docs/routing.md and docs/apis/geolocation.md -> "routing"/"geolocation"),
+// docs file's bare leaf name (https://rask.sh/docs/guides/routing/ and docs/apis/geolocation.md -> "routing"/"geolocation"),
 // which is exactly what Markdown.RewriteLinks routes an in-doc "*.md" link to (/guides/{leaf}) and what
 // the /guides/{slug} route binds. Leaf names are unique across docs/ (guarded by the build). For a guide
 // that lives in a subfolder, Source carries the real docs-relative path for the "edit on GitHub" link,

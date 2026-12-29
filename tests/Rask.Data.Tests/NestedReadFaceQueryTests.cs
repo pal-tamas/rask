@@ -4,7 +4,7 @@ using SqlCommandLog = Rask.Data.Tests.SqlCommandLog;
 // Kept out of Rask.Data.Tests on purpose: a static call on a model type (`Silo.Query(…)`) has the compiler infer the
 // generic member of EVERY model's extension block in scope before it filters by receiver, and every LINQ lambda
 // nested in one multiplies that by the models again — in the namespace of this project's ~270 models one such
-// method took two minutes to compile. https://github.com/dotnet/roslyn/issues/86684, docs/data.md.
+// method took two minutes to compile. https://github.com/dotnet/roslyn/issues/86684, https://rask.sh/docs/guides/data/.
 namespace Rask.Data.QueryHeavy.NestedReadFace;
 
 /// <summary>A group of trucks, named — what a truck list sorts by.</summary>

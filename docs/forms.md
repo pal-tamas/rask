@@ -844,7 +844,7 @@ public sealed partial class TrailerEditPage : Component
 ```
 
 The first `GET` waits for the read, so its document is the form with its record. A navigation in place
-[sends the page at once](routing.md#a-page-reached-in-place-is-sent-at-once), so the reader sees the
+[sends the page at once](navigation.md#what-the-reader-sees-while-it-loads), so the reader sees the
 loading branch first and the form when the read lands — the page is drawn again when its hook's `await`
 completes, with nothing to call. The `_read` flag is what keeps "No such trailer" for a trailer that does not
 exist: without it, every edit page reached by a link would say so until its record arrived.
@@ -1106,7 +1106,7 @@ public sealed partial class CompaniesPage : Component
   shown elsewhere — `Ui.Form.Model(Model).OnSubmit(Save)` takes one, its refusals under the fields as the lambda's.
 - **`Ui.Dialog.Flyout().Wide()`** for a form with rows ([wide flyouts](ui-kit.md#wide-flyouts)); otherwise the
   width.
-- Its address starts with the list's ([RASK268](diagnostics.md#rask268) otherwise); [routing](routing.md#a-page-over-a-list--over) has
+- Its address starts with the list's ([RASK268](diagnostics.md#rask268) otherwise); [routing](routing.md#a-page-inside-a-page) has
   the rest.
 
 ### A form over a query

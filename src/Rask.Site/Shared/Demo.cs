@@ -321,7 +321,7 @@ public sealed partial class Demo : Component
                 + "other state changes too (here, bump a counter); both ship in the same render.")
                 .Result(DownloadDemo),
 
-            // PDF guide: a Flux report and the PDF Rask.Pdf printed from it (docs/pdf.md).
+            // PDF guide: a Flux report and the PDF Rask.Pdf printed from it (https://rask.sh/docs/guides/pdf/).
             ["pdf-report"] = () => CodeSample
                 .Files(["RefundReport.cs", "PdfDemo.cs"])
                 .Notes("The report is an ordinary component written with Flux pieces. On a server, "

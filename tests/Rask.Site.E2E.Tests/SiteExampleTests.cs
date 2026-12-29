@@ -540,7 +540,7 @@ public sealed partial class SiteExampleTests
         //     was the flicker's only visible surface is asserted ABSENT rather than stable. Kept as a leg
         //     rather than deleted: the prerender still seeds a different spelling than the runtime settles
         //     on, and a readout put back into the chrome brings the flicker back with it. PathDisplay
-        //     itself survives as docs/routing.md's worked example, and SiteHeaderTests holds it out of the
+        //     itself survives as https://rask.sh/docs/guides/routing/'s worked example, and SiteHeaderTests holds it out of the
         //     bar.
         //   * <body class> arrived only with the runtime's first frame; the published page kept the shell's tag.
         //

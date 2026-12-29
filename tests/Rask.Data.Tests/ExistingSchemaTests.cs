@@ -45,7 +45,7 @@ public sealed class DomainContext(DbContextOptions<DomainContext> options) : Ras
 /// same tables, and one line says where the tenant comes from.
 /// </summary>
 /// <remarks>
-/// Wired the way <c>docs/data.md</c> tells an app to — through the container — so the test is the documentation
+/// Wired the way <c>https://rask.sh/docs/guides/data/</c> tells an app to — through the container — so the test is the documentation
 /// compiled. Every row the Rask side writes is read back through the LEGACY context, and the other way round.
 /// </remarks>
 public sealed class ExistingSchemaTests : IAsyncLifetime

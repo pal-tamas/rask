@@ -50,7 +50,7 @@ What each project is, the two roots, and the invariants the tests hold.
   indexer (no `Children:` param; `..` spread breaks — pass enumerables). A component's REQUIRED props are
   chain steps taken first (any order); `Bind` vs `Value` are mutually exclusive openings — both live on
   the ENTRY, so taking one leaves the other unreachable; type arguments are inferred from the opening
-  step, or stated with `.Of<T>()`, which hands back the state still owing any required steps. See `docs/building-components.md`.
+  step, or stated with `.Of<T>()`, which hands back the state still owing any required steps. See `https://rask.sh/docs/guides/building-components/`.
 - **Names:** elements + markup primitives are BARE (inherited by components). Markup is written in a component, a test
   or a mail — `partial class X : ComponentTest` (Rask.Testing) and `partial class X : Mail` (Rask.Mail) get the same
   entries (the tags, the project's own components, referenced libraries'); any class whose base chain reaches

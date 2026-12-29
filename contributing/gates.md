@@ -102,7 +102,7 @@ first red gate; `full.yml` runs every journey of every suite to the end.
   reports SKIPPED, never PASSED.
 - **Providers — `scripts/run-providers-local.sh`** (push set, when the data stack or its suite changed;
   daily in `full.yml`). `tests/Rask.Providers.E2E.Tests` against a real SQL Server 2022, PostgreSQL 19 and
-  PostgreSQL 18 (the floor `docs/data.md` supports, `RASK_PROVIDERS_POSTGRES=floor`), which the suite starts itself on
+  PostgreSQL 18 (the floor `https://rask.sh/docs/guides/data/` supports, `RASK_PROVIDERS_POSTGRES=floor`), which the suite starts itself on
   Testcontainers — one container per server per run, on first use, stopped
   at the end; no service container or `docker run` in any workflow. **Local policy: no Docker by default.**
   Outside CI (`CI`/`GITHUB_ACTIONS` unset) the server facts report SKIPPED ("runs in CI on Testcontainers")
@@ -112,7 +112,7 @@ first red gate; `full.yml` runs every journey of every suite to the end.
   (`RASK_PROVIDERS_SERVERS`): EF Core refuses a process its twenty-first internal service provider. Only
   what Rask writes or translates per provider is held to a server — collations, locks, sequences, the DDL
   the conventions write, decimals, constraint violations, the batteries' own SQL, migrations; everything
-  provider-independent runs on SQLite alone ([the conformance suite](../docs/tables.md)).
+  provider-independent runs on SQLite alone ([the conformance suite](https://rask.sh/docs/guides/tables/)).
   The numbered accounts have suites of their own, because an app declares one user type:
   `tests/Rask.Auth.IntKey.E2E.Tests` and `tests/Rask.Auth.LongKey.E2E.Tests` run the account flows of an `int` and of a
   `long` key (sign-in, sessions, the `auth_sessions`/`auth_passkeys` columns, the last number a key holds) on SQL Server

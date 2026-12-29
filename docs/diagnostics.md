@@ -435,7 +435,7 @@ property its initializer) or implement `System.IParsable<T>` (every built-in num
 `bool` and typed id qualify), and a `[QueryParam]` may be a `DateRange` (`?days=2026-11-01/2026-11-30`, never a path
 segment). A `[QueryParam]` may also be a list of such a type —
 `T[]`, `IReadOnlyList<T>`, `IReadOnlyCollection<T>` or `IEnumerable<T>` with a non-nullable `T`, read from its
-key repeated with brackets, `drivers[]=a&drivers[]=b` ([routing](routing.md#a-list-is-the-key-repeated-with-)); any
+key repeated with brackets, `drivers[]=a&drivers[]=b` ([routing](routing.md#a-list-in-the-query)); any
 other collection, and a list bound to a path segment, raises it.
 
 **Fix:** use a parsable type — an enum for a closed set of words, a typed id for a record.

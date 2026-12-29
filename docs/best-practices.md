@@ -178,7 +178,7 @@ mistake, the rule notes the ID.
   make a query property nullable just to keep its key out of a link. See [routing](routing.md).
 - **Navigate from event handlers only.** `Go.To`, `Go.With` and a route's `.Go()` throw if called during `Render()`
   — it would mid-render the page out from under itself. Load-time redirects belong in `OnMount` or a route
-  guard, not `Render()`. See [routing → Go](routing.md#programmatic-navigation--go).
+  guard, not `Render()`. See [routing → Go](navigation.md).
 - **Put the right work in the right hook.** `OnMount` for a one-time load; `OnUpdated`
   to reload when a route/query param changes; `OnFirstRender` / `OnRendered` for post-paint side effects (it's
   loop-safe — a re-render elsewhere won't refire it). Each `await` auto-re-renders, so mutate state

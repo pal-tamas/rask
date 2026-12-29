@@ -390,7 +390,7 @@ the override, because without one the runtime and the session id have nowhere to
 runs, so it can't observe state that render produces; keep anything reactive in the body or in `HeadAssets`.
 
 A page says what it is called, and the root's `Title` line above reads it — the same `route.Title` a layout
-puts in its breadcrumb ([a page's title](routing.md#a-pages-title--pagetitle-and-routetitle)):
+puts in its breadcrumb ([a page's title](routing.md#what-the-page-is-called)):
 
 ```csharp
 protected override string? PageTitle => "Welcome";

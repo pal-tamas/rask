@@ -7,7 +7,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Rask.Batteries.Generators.Tests;
 
 /// <summary>
-/// What a nested query costs to compile beside many models: the rule docs/data.md gives an app.
+/// What a nested query costs to compile beside many models: the rule https://rask.sh/docs/guides/data/ gives an app.
 /// </summary>
 /// <remarks>
 /// A static call on a model type (<c>Silo.Query(…)</c>, <c>Silo.OrderBy(…)</c>) has the compiler infer the generic member of

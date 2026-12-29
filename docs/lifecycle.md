@@ -99,7 +99,7 @@ too: a link, Back, `Go()` from a handler or a redirect shows the new page as soo
 placeholder where the data will be, and the data in the frame that follows when the fetch lands. So the
 placeholder is worth writing: it is what every navigation shows until its data are back. To keep the rows the
 reader already sees, keep them in the component (or read them through a `Query(…)` member, which keeps them) instead of emptying
-them. See [a page reached in place is sent at once](routing.md#a-page-reached-in-place-is-sent-at-once).
+them. See [a page reached in place is sent at once](navigation.md#what-the-reader-sees-while-it-loads).
 
 An edit page is the same page with a form where the table was: read the record in the page's hook, draw the
 form once it is there, and let a form component of your own read its model prop in `Render` — a copy taken in
@@ -215,7 +215,7 @@ quick one shows it only beside its verdict, for the indicator's own 200 ms tail.
 `StateHasChanged()` when something must be painted regardless: it is honoured when the handler ends, as
 before. The budget is `Rask:Server:HandlerQuiescenceTimeout` (`RaskWasmOptions.HandlerQuiescenceTimeout` in the
 browser); zero paints at every `await`. See
-[a handler's work reaches the screen once](routing.md#a-handlers-work-reaches-the-screen-once).
+[a handler's work reaches the screen once](navigation.md#what-the-reader-sees-while-it-loads).
 
 ## An event that arrives after a re-render
 
@@ -403,7 +403,7 @@ What the reader gets, on both hosts:
 | The hook faults | The reader sees | The first `GET` answers |
 |---|---|---|
 | before the page is sent — on the first request, or before the first `await` of a page reached in place | the error page, never the placeholder | **500** |
-| after the page was painted on its placeholder (an `await` of a page [reached in place](routing.md#a-page-reached-in-place-is-sent-at-once), a first request's read that outlasted its wait, an `OnRendered`) | the placeholder, then the error page in the frame that follows | 200 — it was already sent |
+| after the page was painted on its placeholder (an `await` of a page [reached in place](navigation.md#what-the-reader-sees-while-it-loads), a first request's read that outlasted its wait, an `OnRendered`) | the placeholder, then the error page in the frame that follows | 200 — it was already sent |
 | inside an `ErrorBoundary` you wrote | your fallback, the rest of the page as it was | 200 |
 | after its component left the page | nothing: leaving cancels the load, and what that throws is recorded at Information | — |
 
@@ -530,7 +530,7 @@ Like a refusal it is no fault and is logged at Information; unlike one, nothing 
 
 | Where it is thrown | What the person reads |
 |---|---|
-| a page's `Render` or lifecycle hook (it loads what its address names) | the app's [not-found page](routing.md#not-found-and-auth-gating), inside its layout; the first request answers **404** |
+| a page's `Render` or lifecycle hook (it loads what its address names) | the app's [not-found page](routing.md#nothing-there), inside its layout; the first request answers **404** |
 | a handler, a form's submit | nothing: the row is gone, the page stays and its lists refresh |
 | a request that is not a page, a CQRS endpoint | a **404** problem document whose `detail` is the sentence; a WASM client gets a `NotFound` back |
 | a background job | the job ends refused with the sentence, never retried |

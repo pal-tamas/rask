@@ -118,7 +118,7 @@ internal static partial class ProjectGenerator
         // migration has actually been created, and prints the manual step when it was skipped or failed.
         if (batteries.Data)
         {
-            // Keyed by a typed id over a Guid, the default docs/domain.md recommends: the id is the row's from the
+            // Keyed by a typed id over a Guid, the default https://rask.sh/docs/guides/domain/ recommends: the id is the row's from the
             // first line (Rask gives it where the entity is built, a version-7 Guid), so an event raised in a factory never carries 0 (RASK145).
             // Nothing declares ProductId: naming it as the key is enough, and Rask generates it.
             steps.Append("\nFor your first entity, declare a class deriving from Aggregate<TId> — no DbSet, no\n");

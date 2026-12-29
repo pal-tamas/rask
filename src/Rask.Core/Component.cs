@@ -54,6 +54,16 @@ namespace Rask.Core;
 ///         Ask for one in the constructor: <c>class Stock(StockLevels levels) : Component</c>. A class of your own needs no
 ///         registration.
 ///     </para>
+///     <para><b>Where names come from</b></para>
+///     <para>
+///         Tags are there by their names in a component, a mail and a test that derives from <c>ComponentTest</c>; markup is written nowhere
+///         else. The kit stands behind <c>Ui.</c>, what the browser can do behind <c>Trigger.</c>. A member of your own hides a tag of the
+///         same name, and <c>Markup.Label</c> still reaches it.
+///     </para>
+///     <para>
+///         An event is a <c>Callback</c>, <c>Callback&lt;int&gt;</c> with a value, and a part the caller draws is an
+///         <c>Fn&lt;Product, Component&gt;</c>. A property that must be given is <c>required</c>; never write <c>= null!</c> behind one.
+///     </para>
 ///     <para><b>The common mistake</b></para>
 ///     <para>
 ///         A list without keys. A row put in at the top then takes the place, and the state, of the one below it. Give every item

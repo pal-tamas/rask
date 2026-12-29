@@ -113,7 +113,7 @@ internal sealed class Navigator(RouteState routeState, IDownloadSink? downloadSi
             "page's lifecycle hooks (OnMount, OnUpdated), where it sends the reader on to another page; this " +
             "code is running outside both — a background task, or a component rendered with no host. Navigate " +
             "from a handler or a hook instead, and use [Authorize] to turn away a reader who is not signed in. " +
-            "See " + DocsSite.Guides + "routing/#programmatic-navigation--go.");
+            "See " + DocsSite.Guides + "navigation/.");
 
     /// <summary>
     ///     Navigates to <paramref name="url" /> (path + query together). Pass a type-safe
@@ -655,7 +655,7 @@ internal sealed class Navigator(RouteState routeState, IDownloadSink? downloadSi
                 $"Too many redirects: {MaxRedirects} pages in a row each sent the reader on as they mounted, and " +
                 $"'{routeState.Path}' is doing it again. Two pages that redirect to each other never settle: " +
                 "give one of them a condition under which it shows itself. See " + DocsSite.Guides +
-                "routing/#programmatic-navigation--go.");
+                "navigation/.");
         }
     }
 
@@ -667,7 +667,7 @@ internal sealed class Navigator(RouteState routeState, IDownloadSink? downloadSi
                 "This runs only while a session is handling something: in an event handler (Button.OnClick(…)), " +
                 "or — for Go() — in a page's lifecycle hooks (OnMount, OnUpdated). Here nothing is being handled, " +
                 "so there is no reader to move and no response to write to. See " +
-                DocsSite.Guides + "routing/#programmatic-navigation--go.");
+                DocsSite.Guides + "navigation/.");
         }
     }
 
