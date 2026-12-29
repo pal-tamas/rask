@@ -189,8 +189,8 @@ regard to case. `Aggregate<Guid>` and `Aggregate<string>` work too, and so does 
 **It is an [aggregate](data.md) like any other.** The generated part declares `CreatedAt` and `UpdatedAt` and opens `Delete`,
 so a `User` has the reads, the writes, a `Version` and domain events. In place of the [mapped Create and
 Update](domain.md#create-and-update-from-a-draft) it gets [account entries](#an-administrator-manages-accounts) —
-`User.Create(name, password, …)`, `User.Update(id, version, name, password, …)`, `User.Delete(id)` — that Rask.Auth
-runs, its own columns as further parameters; a profile form a person fills in for themselves is a step of your own on
+`User.Create(request)`, `User.Update(id, request)`, `User.Delete(id)` — that Rask.Auth runs, its own columns further
+members of the request; a profile form a person fills in for themselves is a step of your own on
 `User` — `Rename(…)` — never with the credentials on it. Deleting a user removes the row, so
 the account frees its address for the person to sign up again; `Session` below is no different:
 

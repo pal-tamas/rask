@@ -608,7 +608,7 @@ public sealed class User : Aggregate<string>, IBelongsTo<Tenant>
 
 using (Tenant.None())
 {
-    await User.Create("admin", password);        // TenantId = null; the factory's [Authorize] and the rules still apply
+    await User.Create(new() { Name = "admin", Password = password });   // TenantId = null; the factory's [Authorize] and the rules still apply
 }
 ```
 
