@@ -132,7 +132,7 @@ public sealed class ArchivingTests : IDisposable
         using var signedIn = Current.UsePrincipal(Signed("Dispatcher"));
         var row = (await Freighter.Where(l => l.Id == freighter)).Single();
         var page = Tests.ShownWritesTests.ShownPage.Showing(freighter, row.Version);
-        await Freighter.DeleteWhere(l => l.Id == freighter);
+        await Freighter.DeleteWhere(l => l.Id == freighter, cancellationToken: Token);
 
         var refused = await Assert.ThrowsAsync<RowMissing>(() => OnPage(page, () => Pressed(row, restore: false)));
 

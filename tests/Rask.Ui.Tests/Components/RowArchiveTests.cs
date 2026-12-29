@@ -1,5 +1,4 @@
 using System.Security.Claims;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 using Rask.Core;
 using Rask.Core.Messaging;
@@ -11,13 +10,9 @@ namespace Rask.UiTests.Components;
 
 using static Rask.Markup;
 
-/// <summary>A small boat a mate archives when it is out of use, and restores.</summary>
-[Authorize(Roles = Mate)]
+/// <summary>A small boat an administrator archives when it is out of use, and restores.</summary>
 public sealed partial class Dory : Aggregate<int>
 {
-    /// <summary>Who writes a dory.</summary>
-    public const string Mate = "Mate";
-
     private Dory() { }
 
     /// <summary>When it was archived.</summary>
@@ -71,7 +66,7 @@ public sealed class RowArchiveTests : IDisposable
     public async Task A_row_changed_meanwhile_is_told_once_and_the_second_press_goes_through(bool restore)
     {
         await using var database = await StartAsync();
-        using var signedIn = Current.UsePrincipal(AMate());
+        using var signedIn = Current.UsePrincipal(AnAdministrator());
         using var toasts = Toast.Fake();
         var dory = await DoryAsync(restore);
         var page = Rendered.Render(new DoryListPage(archived: restore));
@@ -123,8 +118,8 @@ public sealed class RowArchiveTests : IDisposable
     private static Task<bool> IsArchivedAsync(TestDatabase database) =>
         database.Context.Set<Dory>().AsNoTracking().Select(d => d.ArchivedAt != null).SingleAsync(TestContext.Current.CancellationToken);
 
-    private static ClaimsPrincipal AMate() =>
-        new(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, "7"), new Claim(ClaimTypes.Role, Dory.Mate)], "Test"));
+    private static ClaimsPrincipal AnAdministrator() =>
+        new(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, "7"), new Claim(ClaimTypes.Role, Role.Admin.Name)], "Test"));
 
     private Task<TestDatabase> StartAsync() =>
         TestDatabase.Start(o => o.UseSqlite(_store.ConnectionString), cancellationToken: TestContext.Current.CancellationToken);
