@@ -3,7 +3,7 @@ namespace Rask;
 /// <summary>
 ///     The dialog an action's <c>.Confirm("…")</c> asks in, in place of the browser's own <c>confirm</c> and
 ///     <c>prompt</c>. Put one in the layout and every <c>.Confirm</c> on every page asks through it — and so does
-///     <see cref="Ask" />, from code.
+///     <see cref="Ask" /> and <see cref="Require" />, from code.
 /// </summary>
 /// <remarks>
 ///     <code>
@@ -12,7 +12,8 @@ namespace Rask;
 ///     Ui.Confirm.Primary()                                // Yes as the primary button: no question here is a danger
 ///     Ui.Button.Danger.OnClick(Delete).Confirm("Biztosan törli a céget?", heading: "Cég törlése")   // its own title
 ///
-///     if (!await Ui.Confirm.Ask("The period overlaps another. Save it anyway?")) return;           // from code
+///     await Ui.Confirm.Require("The period overlaps another. Save it anyway?");    // from code: anything but Yes ends the work
+///     var tell = await Ui.Confirm.Ask("Tell the driver too?");                     // from code: both answers go on
 ///     </code>
 ///     <para>
 ///     Not a Flux component: a <see cref="UiDialog" /> composed as Flux's confirmation, drawn as

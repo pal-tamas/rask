@@ -9193,6 +9193,7 @@ Rask.UiFilterShown
 static Rask.UiFilterShown.Shown(this Rask.UiFilter! filter, System.Collections.Generic.IEnumerable<string!>! names) -> Rask.UiFilter!
 Rask.UiConfirm.Ask(string! question) -> System.Threading.Tasks.Task<bool>!
 Rask.UiConfirm.Primary.get -> bool?
+Rask.UiConfirm.Require(string! question) -> System.Threading.Tasks.Task!
 Rask.UiConfirm.Primary.set -> void
 static RaskBuilderSettersRask_Ui.Primary(this Rask.UiConfirm! __b) -> Rask.UiConfirm!
 static RaskBuilderSettersRask_Ui.Primary(this Rask.UiConfirm! __b, bool? value) -> Rask.UiConfirm!

@@ -358,6 +358,13 @@ public abstract partial class Component
         {
             return await DispatchAfterPicksAsync(handler, payload, owner).ConfigureAwait(false);
         }
+        catch (OperationCanceledException) when (!dispatchToken.IsCancellationRequested)
+        {
+            // Called off by the handler itself (Ui.Confirm.Require answered no), or by its component leaving: nothing is said,
+            // and the event ends as any other. The page is drawn with what the handler changed before, and the browser is
+            // answered, which is what lets the pressed control go.
+            return true;
+        }
         catch (Exception ex) when (IsCancellationOfALeftComponent(owner, ex))
         {
             ReportCancelledAfterLeaving(owner, ex);

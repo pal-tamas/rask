@@ -335,7 +335,7 @@ Which of the two a fault gets is decided by where the handler was **written**:
 | is the page's, handed to a child or a kit control (`Ui.Button.OnClick(Delete)`, `Ui.Pagination.OnPage`, a select's `OnChange`) | decided by the page that wrote it, not by where the control sits |
 | throws after an `await` | the same as before one |
 | is a form's submit | [the form's own sentence](forms-validation.md#a-save-that-fails), *The save failed. Please try again.* |
-| throws `OperationCanceledException` | nothing: the work was called off |
+| throws `OperationCanceledException`, as `Ui.Confirm.Require` does on a No | nothing: the work was called off, and the page is drawn as the handler left it |
 | runs where no toast can be drawn (a hand-wired host with no outlet) | the boundary, as before — a fault is never swallowed |
 
 A `Render` or a lifecycle hook that throws is never a toast: there is no page left to keep, so the nearest

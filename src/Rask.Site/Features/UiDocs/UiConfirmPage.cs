@@ -33,7 +33,7 @@ public sealed partial class UiConfirmPage : Component
                        + "button it asks before the submit that button makes."),
             UiDocsExample.Key("ui-confirm-ask").Heading("Ask from code").File("ConfirmAskExample.cs").Demo(ConfirmAskExample).Testid("ui-confirm-ask")
                 .Blurb("await Ui.Confirm.Ask(\"…\") asks after a check the handler made, and answers true for Yes and "
-                       + "false for every other way the dialog closes. Words and .Primary() set on that chain are the "
+                       + "false for every other way the dialog closes; await Ui.Confirm.Require(\"…\") goes on only with Yes. Words and .Primary() set on that chain are the "
                        + "question's own; the dialog is the layout's."),
             UiDocsExample.Key("ui-confirm-link").Heading("Before a link").File("ConfirmLinkExample.cs").Demo(ConfirmLinkExample).Testid("ui-confirm-link")
                 .Blurb("A menu item's link asks too, and a yes follows it. Signing out asks nothing: its menu item runs "
