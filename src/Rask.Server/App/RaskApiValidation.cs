@@ -19,7 +19,7 @@ namespace Rask;
 // members together, or has to ask the store, is the body's own IRules.Rules() — asynchronous, which is why the two
 // filters below are. The same rules a form over the type and a job's payload are asked.
 //
-// Two seams, two mechanisms, ONE failure shape — the 422 documented at docs/validation.md#rejected:
+// Two seams, two mechanisms, ONE failure shape — the 422 documented at the validation page (ProblemType):
 //
 //   controllers    ModelState (model binding's own failures) + this IAsyncActionFilter for the body's rules,
 //                  merged into one document.
@@ -40,9 +40,8 @@ namespace Rask;
 public static class RaskApiValidation
 {
     // The stable `type` a rejection carries — the point of the constant is that a client branches on it, so
-    // ApiValidationTests.The_problem_type_is_the_documented_one pins it to docs/validation.md.
-    internal const string ProblemType =
-        "https://github.com/pal-tamas/rask/blob/main/docs/validation.md#rejected";
+    // ApiValidationTests.The_problem_type_is_the_documented_one pins it.
+    internal const string ProblemType = DocsSite.Guides + "validation/#a-rejected-request";
 
     internal const string ProblemTitle = "Validation failed";
 
@@ -58,8 +57,8 @@ public static class RaskApiValidation
     ///     suppresses MVC's own <c>ModelStateInvalidFilter</c> — not to weaken the check but to move it:
     ///     that filter answers at order -2000, before any asynchronous rule could run, and its
     ///     <c>ValidationProblemDetails</c> is a second failure shape for the same event. The filter added
-    ///     here rejects the same requests, with the same <c>errors</c> map, in the shape documented at
-    ///     <c>docs/validation.md#rejected</c>.
+    ///     here rejects the same requests, with the same <c>errors</c> map, in the
+    ///     <see href="https://rask.sh/docs/guides/validation/#a-rejected-request">documented shape</see>.
     /// </remarks>
     public static IServiceCollection AddRaskApiValidation(this IServiceCollection services)
     {
@@ -102,7 +101,7 @@ public static class RaskApiValidation
 
     /// <summary>
     ///     Validates the bodies a minimal API endpoint binds with their own <c>IRules.Rules()</c>, rejecting a failure
-    ///     with the 422 documented at <c>docs/validation.md#rejected</c>.
+    ///     with the <see href="https://rask.sh/docs/guides/validation/#a-rejected-request">documented 422</see>.
     /// </summary>
     /// <typeparam name="TBuilder">The endpoint, group or route builder being conventioned.</typeparam>
     /// <param name="builder">What to attach the filter to.</param>

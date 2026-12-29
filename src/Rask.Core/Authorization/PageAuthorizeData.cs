@@ -40,5 +40,6 @@ internal sealed class PageAuthorizeData
             ? then
             : throw new InvalidOperationException(
                 $"[Guest(Then = \"{then}\")] on {page.Name} must name a page of this app: one '/' and then the path, " +
-                "like \"/app\". Another site, a scheme, '//' or '/\\' is refused. See docs/authentication.md.");
+                "like \"/app\". Another site, a scheme, '//' or '/\\' is refused. See " +
+                DocsSite.Guides + "authentication/.");
 }

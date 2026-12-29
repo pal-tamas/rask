@@ -43,4 +43,4 @@ The accounts and Entity Framework. Those live in `Rask.Auth`, on the server, and
 business in a trimmed browser publish. The two halves agree through the `AuthApi` wire contract in
 Rask.Core rather than by referencing each other.
 
-Full documentation: [rask.sh](https://rask.sh) · `docs/authentication.md`
+Full documentation: <https://rask.sh/docs/guides/authentication/>

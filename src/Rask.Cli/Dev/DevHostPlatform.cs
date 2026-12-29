@@ -89,7 +89,7 @@ internal abstract class DevHostPlatform(IProcessRunner process, IConsole console
         // one browser still showing a warning after an otherwise successful setup. Said here for the
         // platforms that cannot do anything about it; Linux can, and overrides this.
         Console.WriteLine(
-            "  Firefox keeps its own certificate store and won't trust this yet — see docs/cli.md.",
+            $"  Firefox keeps its own certificate store and won't trust this yet — see {DocsSite.Guides}cli/#httpsnametest.",
             ConsoleStyle.Dim);
 
         return Task.CompletedTask;

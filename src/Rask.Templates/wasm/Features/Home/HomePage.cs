@@ -21,7 +21,7 @@ public sealed partial class HomePage : Component
                             Li["Edit ", Chip("HomePage.cs"), " — the page updates as you save"]
                         ],
                         Div.Class("flex justify-end")[
-                            Ui.Button.Primary.Href("https://rask.sh/docs/tutorial/00-overview")["Start the tutorial"]
+                            Ui.Button.Primary.Href("https://rask.sh/docs/guides/00-overview/")["Start the tutorial"]
                         ]
                     ]
                 ]

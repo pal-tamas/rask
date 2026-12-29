@@ -50,4 +50,4 @@ Every filter lifted, untracked, for the check after a write.
 Only a project referencing this package has it; the app's own code does not. The test's tenant is set once:
 `TestDatabase.Start<AppDbContext>(tenant: acme)`, `database.InTenant(globex)`.
 
-See the [testing guide](https://github.com/pal-tamas/rask/blob/main/docs/testing.md).
+See the [testing guide](https://rask.sh/docs/guides/testing/).

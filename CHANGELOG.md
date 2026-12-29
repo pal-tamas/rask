@@ -21,6 +21,7 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 - **BREAKING** A `{Child}Row` has members, no parameters: `new StampRow { Text = "paid" }`. RASK381's quick-fix rewrites it.
 - **BREAKING** `X.New(…)` is gone: `X.Create(rows)` makes and saves many in one call.
 - The page of a record that is not there answers 404.
+- **BREAKING** The `type` of a refused body is `https://rask.sh/docs/guides/validation/#a-rejected-request`: a client that compares it takes the new address. Messages and help links open rask.sh.
 
 ### Fixed
 - A read cancelled on SQL Server ends in an `OperationCanceledException`, as on every other database, and a request whose caller has gone logs no error.

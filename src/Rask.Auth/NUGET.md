@@ -78,4 +78,4 @@ Then `rask db add AddAuth && rask db update`.
 In an app on `Rask.Server` this is already wired — auth is always registered, and quiet in an app that declares
 no `User : IUser`.
 
-Full documentation: [rask.sh](https://rask.sh) · `docs/authentication.md`
+Full documentation: <https://rask.sh/docs/guides/authentication/>

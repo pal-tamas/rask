@@ -33,4 +33,4 @@ app.MapRaskSpa();
 app.Run();
 ```
 
-Guide: [Single-page apps](https://rask.sh/docs/guides/spa)
+Guide: [Single-page apps](https://rask.sh/docs/guides/spa/)

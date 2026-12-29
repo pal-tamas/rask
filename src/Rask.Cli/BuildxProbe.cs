@@ -28,7 +28,7 @@ internal static class BuildxProbe
         + "and the scaffolded Dockerfile's `RUN --mount=type=cache` steps fail there.";
 
     /// <summary>Where the prerequisite is written down.</summary>
-    public const string DocsReference = "docs/deployment.md#scaffolding-a-dockerfile";
+    public const string DocsReference = DocsSite.Guides + "deployment/#scaffolding-a-dockerfile";
 
     /// <summary>Docker's own page for installing the plugin by hand.</summary>
     private const string DockerDocs = "https://docs.docker.com/go/buildx/";

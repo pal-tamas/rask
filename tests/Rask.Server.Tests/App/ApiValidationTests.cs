@@ -30,7 +30,7 @@ namespace Rask.Server.Tests.App;
 public sealed class ApiValidationTests
 {
     private const string DocumentedProblemType =
-        "https://github.com/pal-tamas/rask/blob/main/docs/validation.md#rejected";
+        "https://rask.sh/docs/guides/validation/#a-rejected-request";
 
     private static RaskApp NewApp(Action<RaskApp>? arrange = null)
     {
@@ -202,7 +202,7 @@ public sealed class ApiValidationTests
     public void The_problem_type_is_the_documented_one()
     {
         // Pinned as a literal on purpose: a client branching on `type` is the documented way to detect a
-        // rejection, so the string must not drift from docs/validation.md.
+        // rejection. FrameworkAddressTests holds the page to it.
         Assert.Equal(DocumentedProblemType, RaskApiValidation.ProblemType);
     }
 

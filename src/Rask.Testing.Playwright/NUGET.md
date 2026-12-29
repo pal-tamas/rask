@@ -83,4 +83,4 @@ data through the app's own entries before the first page: `protected override as
 `await using var database = await Database<ShopContext>();`. `page.Settled()`, `page.Rows(2)`, `page.FormErrors()`,
 `Controls.Tick`/`Said`/`Download` and `page.AsPhone()` with `page.ScrollingSideways()` cover the rest of a flow.
 
-Full guide: [rask.sh/docs/testing](https://rask.sh/docs/testing/). Part of [Rask](https://rask.sh).
+Full guide: [rask.sh/docs/guides/testing/](https://rask.sh/docs/guides/testing/). Part of [Rask](https://rask.sh).

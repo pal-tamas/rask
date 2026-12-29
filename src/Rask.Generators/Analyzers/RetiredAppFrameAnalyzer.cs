@@ -24,8 +24,8 @@ public sealed class RetiredAppFrameAnalyzer : DiagnosticAnalyzer
         "Ui.AppFrame is retired: lay the frame out of Flux's sidebar layout",
         "'Ui.AppFrame' is retired: lay the frame out of Flux's parts — Ui.Sidebar (Ui.SidebarBrand, Ui.SidebarNav, a "
         + "Ui.Dropdown with Ui.SidebarProfile and a Ui.MenuItem.OnClick(() => User.SignOut())), Ui.Header (Ui.SidebarToggle, "
-        + "the page's Ui.Breadcrumbs) and Ui.Main, with Ui.Toast and Ui.Confirm placed once — the recipe is in docs/ui-kit.md, "
-        + "'An app's layout'",
+        + "the page's Ui.Breadcrumbs) and Ui.Main, with Ui.Toast and Ui.Confirm placed once — the recipe is "
+        + DocsSite.Guides + "ui-kit/#an-apps-layout",
         DiagnosticHelp.Category,
         DiagnosticSeverity.Error,
         true,
