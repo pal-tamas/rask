@@ -75,7 +75,7 @@ internal static class LiveQueries
     {
         // A host's own save, as every save of an app is: one table, and nothing to gather.
         var host = HostTable(Ambient.Services);
-        return ReferenceEquals(host, database) && database is { Readers: [], IsWholeProcess: false }
+        return ReferenceEquals(host, database) && database is { Readers: [], IsWholeProcess: false } && !Process.Any
             ? database.Reading(types)
             : Reading(Told(host, database), types);
     }
@@ -83,8 +83,8 @@ internal static class LiveQueries
     private static ILiveQuery[] Reading(IEnumerable<LiveQueryTable> tables, IReadOnlyCollection<Type> types) =>
         [.. tables.SelectMany(table => table.Reading(types))];
 
-    // The saved database's own pages, the hosts' reading it, and the saving host's. A save no host's work makes — a test's
-    // own — also reaches the pages of the test's flow, and the ones nothing says the database of.
+    // The saved database's own pages, the hosts' reading it, those of the saving host — or of the test's flow, when no
+    // host's work saves — and the pages nothing says the database of, which may read any.
     private static IEnumerable<LiveQueryTable> Told(LiveQueryTable? host, LiveQueryTable? database)
     {
         if (database is null or { IsWholeProcess: true })
@@ -92,8 +92,7 @@ internal static class LiveQueries
             return Tables();
         }
 
-        IEnumerable<LiveQueryTable> told = [database, .. database.Readers];
-        return (host is not null ? told.Append(host) : told.Append(TableOf(null)).Append(Process)).Distinct();
+        return ((LiveQueryTable[])[database, .. database.Readers, host ?? TableOf(null), Process]).Distinct();
     }
 
     /// <summary>Every query whose component renders in <paramref name="session" />, whichever table holds it.</summary>

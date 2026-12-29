@@ -115,6 +115,23 @@ public sealed class LiveQueriesTests
         Assert.Equal((1, 1), (inHost.Outdates, own.Outdates));
     }
 
+    [Fact]
+    public void A_page_that_nothing_says_the_database_of_hears_a_host_s_save()
+    {
+        using var host = new ServiceCollection().AddSingleton<LiveQueryTable>().BuildServiceProvider();
+        var inNone = new Query();
+        LiveQueries.Process.Add(inNone, [typeof(Tank)]);
+
+        using (Ambient.Enter(host))
+        {
+            QueryChanges.Saved([typeof(Tank)], QueryChanges.Next(), Clock.Now, LiveQueries.TableOf(host));
+        }
+
+        Release(inNone);
+
+        Assert.Equal(1, inNone.Outdates);
+    }
+
     private static void Hold(IServiceProvider host, Query query)
     {
         using (Ambient.Enter(host))
