@@ -19,6 +19,7 @@ namespace Rask.Batteries.Generators.Analyzers;
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class PrimitiveStatePropertyAnalyzer : DiagnosticAnalyzer
 {
+    /// <summary>RASK130: An aggregate stores a bare value where a value object would hold its rules.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// public sealed partial class Product : Aggregate<ProductId>

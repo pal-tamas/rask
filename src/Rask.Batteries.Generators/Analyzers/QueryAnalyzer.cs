@@ -46,6 +46,7 @@ public sealed class QueryAnalyzer : DiagnosticAnalyzer
 
     private const int MaxDepth = 4;
 
+    /// <summary>RASK260: Data is read in Render.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// public sealed partial class Order : Aggregate<OrderId>
@@ -80,6 +81,7 @@ public sealed class QueryAnalyzer : DiagnosticAnalyzer
         + "again when what it reads is saved — or, for a service's own state, when the event its '.On<E>()' names is published — "
         + "and lets Render show the rows it has.");
 
+    /// <summary>RASK261: A component runs an aggregate's method.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// public sealed partial class Product : Aggregate<ProductId>
@@ -119,6 +121,7 @@ public sealed class QueryAnalyzer : DiagnosticAnalyzer
         "Every public method of an aggregate has a generated entry that loads it, asks the roles its Configure names, runs "
         + "the method and saves, in one transaction. A component calls the entry; the aggregate it shows is a read.");
 
+    /// <summary>RASK262: A query writes.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// public sealed partial class Product : Aggregate<ProductId>
@@ -158,6 +161,7 @@ public sealed class QueryAnalyzer : DiagnosticAnalyzer
         "A Query runs when it is first shown and again on every save it reads, so a write in it runs an unknown number of "
         + "times. Writes go in a Command(…) or a handler.");
 
+    /// <summary>RASK263: An On only reloads a query.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// public sealed partial class Order : Aggregate<OrderId>
@@ -199,6 +203,7 @@ public sealed class QueryAnalyzer : DiagnosticAnalyzer
         "A handler whose whole body reloads one query is the query naming the event it reads again on. "
         + "'.On<E>()' on the query says it where the query is declared.");
 
+    /// <summary>RASK264: A query or command reads a local.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// public sealed partial class Product : Aggregate<ProductId>
@@ -225,7 +230,7 @@ public sealed class QueryAnalyzer : DiagnosticAnalyzer
     ///
     /// public sealed partial class NewProduct : Component
     /// {
-    ///     private Command<string> Make => Command((string name) => Product.Create(name));
+    ///     private Command<string, Product> Make => Command((string name) => Product.Create(name));
     ///
     ///     protected override Component? Render() => P["Tea"];
     /// }
@@ -239,6 +244,7 @@ public sealed class QueryAnalyzer : DiagnosticAnalyzer
         + "keeps the value of the first call. Component state (a field, a property, a [QueryParam]) is read afresh, and a "
         + "change to it reads the query again.");
 
+    /// <summary>RASK265: A query listens for what is not an event.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// public sealed partial class Order : Aggregate<OrderId>

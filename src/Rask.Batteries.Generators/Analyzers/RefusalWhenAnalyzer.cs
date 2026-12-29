@@ -49,6 +49,7 @@ public sealed class RefusalWhenAnalyzer : DiagnosticAnalyzer
     /// <summary>A refusal under a field: <c>UnprocessableContent.When(cond, () =&gt; field, sentence)</c>.</summary>
     public const string FieldShape = "UnprocessableContent";
 
+    /// <summary>A refusal class that says nothing but its sentence: 'if (…) throw new {0}();' says what '{1}.When(…)' says in one line — call it, and '{0}' goes once nothing else uses it.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// public sealed class OrderClosed : Conflict

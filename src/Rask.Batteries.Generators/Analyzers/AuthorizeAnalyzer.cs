@@ -24,6 +24,7 @@ public sealed class AuthorizeAnalyzer : DiagnosticAnalyzer
     private const string AuthorizeData = "Microsoft.AspNetCore.Authorization.IAuthorizeData";
     private const string OperationParameter = "operation";
 
+    /// <summary>RASK228: An aggregate's [Authorize] names a policy nothing registers.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// using Microsoft.AspNetCore.Authorization;
@@ -63,6 +64,7 @@ public sealed class AuthorizeAnalyzer : DiagnosticAnalyzer
         helpLinkUri: DiagnosticHelp.Link("RASK228"),
         customTags: WellKnownDiagnosticTags.CompilationEnd);
 
+    /// <summary>RASK229: An authorization check names no write of the aggregate.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// public sealed partial class Product : Aggregate<ProductId>

@@ -11,6 +11,7 @@ namespace Rask.Batteries.Generators;
 /// </summary>
 internal static class AuthorizationAttributes
 {
+    /// <summary>RASK101: Authorization attribute is not read.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// using Microsoft.AspNetCore.Authorization;

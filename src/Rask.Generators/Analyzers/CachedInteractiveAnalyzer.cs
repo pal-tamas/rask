@@ -23,6 +23,7 @@ public sealed class CachedInteractiveAnalyzer : DiagnosticAnalyzer
     private const string CachedFullName = "Rask.Core.Components.Cached";
     private const string ComponentFullName = "Rask.Core.Component";
 
+    /// <summary>RASK117: A cached fragment cannot hold anything interactive.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// public sealed partial class CartPage : Component

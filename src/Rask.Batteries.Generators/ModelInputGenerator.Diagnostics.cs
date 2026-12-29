@@ -7,6 +7,7 @@ namespace Rask.Batteries.Generators;
 
 public sealed partial class ModelInputGenerator
 {
+    /// <summary>RASK087: Aggregate reaches across a boundary.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// public sealed partial class Customer : Aggregate<CustomerId> { }

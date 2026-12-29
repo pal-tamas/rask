@@ -20,6 +20,7 @@ public sealed class RedundantStateHasChangedAnalyzer : DiagnosticAnalyzer
 {
     private const string RaskCoreAssembly = "Rask.Core";
 
+    /// <summary>RASK026: Redundant StateHasChanged in a Rask callback.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// public sealed partial class Counter : Component

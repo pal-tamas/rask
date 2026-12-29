@@ -15,6 +15,7 @@ public sealed class GoToRouteAnalyzer : DiagnosticAnalyzer
     private const string GoFullName = "Rask.Core.Go";
     private const string RouteUrlFullName = "Rask.Core.Routing.RouteUrl";
 
+    /// <summary>RASK243: A route is gone to by its own Go().</summary>
     /// <example>
     ///     <code><![CDATA[
     /// [Route("/products")]

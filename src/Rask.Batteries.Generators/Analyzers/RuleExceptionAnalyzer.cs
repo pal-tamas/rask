@@ -23,6 +23,7 @@ namespace Rask.Batteries.Generators.Analyzers;
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class RuleExceptionAnalyzer : DiagnosticAnalyzer
 {
+    /// <summary>RASK184: An aggregate refuses with an exception no form can show.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// public sealed partial class Order : Aggregate<OrderId>

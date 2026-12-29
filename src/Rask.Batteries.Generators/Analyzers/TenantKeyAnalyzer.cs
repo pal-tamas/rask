@@ -29,6 +29,7 @@ public sealed class TenantKeyAnalyzer : DiagnosticAnalyzer
 {
     private const string TenantId = "TenantId";
 
+    /// <summary>RASK375: An aggregate keeps a tenant key but belongs to no tenant.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// public sealed partial class Tenant : Aggregate<Guid>, ITenant { }

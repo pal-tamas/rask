@@ -22,6 +22,7 @@ public sealed class DisplayNameAttributeAnalyzer : DiagnosticAnalyzer
 {
     private const string DisplayNameAttribute = "System.ComponentModel.DisplayNameAttribute";
 
+    /// <summary>RASK131: [DisplayName] is not read by Rask.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// using System.ComponentModel;

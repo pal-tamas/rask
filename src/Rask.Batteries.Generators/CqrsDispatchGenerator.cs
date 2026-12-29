@@ -25,6 +25,7 @@ public sealed class CqrsDispatchGenerator : IIncrementalGenerator
 {
     private const string Namespace = "Rask";
 
+    /// <summary>RASK028: Ambiguous job handler.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// public sealed record SendReceipt(int Order) : IJob;
@@ -60,6 +61,7 @@ public sealed class CqrsDispatchGenerator : IIncrementalGenerator
                      + "Events are exempt: an IEvent may have any number of handlers.",
         helpLinkUri: DiagnosticHelp.Link("RASK028"));
 
+    /// <summary>RASK029: Action cannot be registered.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// public sealed record SendReceipt(int Order) : IJob;

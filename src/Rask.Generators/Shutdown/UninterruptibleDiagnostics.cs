@@ -7,6 +7,7 @@ namespace Rask.Generators.Shutdown;
 /// <summary>RASK215, which the generator (a call it cannot hold) and the analyzer (a hold that is lost) both report.</summary>
 internal static class UninterruptibleDiagnostics
 {
+    /// <summary>RASK215: A call to an [Uninterruptible] method is not waited for at shutdown.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// using Rask.Core;

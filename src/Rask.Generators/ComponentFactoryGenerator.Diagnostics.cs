@@ -10,6 +10,7 @@ namespace Rask.Generators;
 
 public sealed partial class ComponentFactoryGenerator
 {
+    /// <summary>RASK001: Property is a required chain step.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// public sealed partial class Badge : Component
@@ -41,6 +42,7 @@ public sealed partial class ComponentFactoryGenerator
                      + "nullable instead if the value really is optional.",
         helpLinkUri: DiagnosticHelp.Link("RASK001"));
 
+    /// <summary>RASK002: 'required' property cannot be honored by the chain.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// public interface IPriceList;
@@ -85,6 +87,7 @@ public sealed partial class ComponentFactoryGenerator
                      + "sibling is fine and does not trip this.",
         helpLinkUri: DiagnosticHelp.Link("RASK002"));
 
+    /// <summary>RASK036: A chain-entry host must be partial.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// public sealed partial class SalesCard : Component
@@ -124,6 +127,7 @@ public sealed partial class ComponentFactoryGenerator
                      + "— so all that is lost is naming a non-framework component unqualified.",
         helpLinkUri: DiagnosticHelp.Link("RASK036"));
 
+    /// <summary>RASK040: Two components share a simple name, so neither can have a chain entry.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// namespace Shop.Products

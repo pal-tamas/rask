@@ -21,6 +21,7 @@ namespace Rask.Generators.Analyzers;
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class ForLoopCallbackCaptureAnalyzer : DiagnosticAnalyzer
 {
+    /// <summary>RASK120: An event callback captures a for loop's variable.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// public sealed partial class Basket : Component

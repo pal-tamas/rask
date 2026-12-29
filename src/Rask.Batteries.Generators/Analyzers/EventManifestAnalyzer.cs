@@ -33,6 +33,7 @@ public sealed class EventManifestAnalyzer : DiagnosticAnalyzer
     /// <summary>The file a project lists its stored event names in.</summary>
     internal const string FileName = "events.manifest";
 
+    /// <summary>RASK210: An event in events.manifest is gone, and its rows may still wait.</summary>
     /// <example>
     ///     <code lang="text"><![CDATA[
     /// events.manifest
@@ -68,6 +69,7 @@ public sealed class EventManifestAnalyzer : DiagnosticAnalyzer
         helpLinkUri: DiagnosticHelp.Link("RASK210"),
         customTags: WellKnownDiagnosticTags.CompilationEnd);
 
+    /// <summary>RASK211: An event is not in events.manifest.</summary>
     /// <example>
     ///     <code lang="text"><![CDATA[
     /// events.manifest

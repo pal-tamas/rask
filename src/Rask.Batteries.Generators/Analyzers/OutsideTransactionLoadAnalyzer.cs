@@ -36,6 +36,7 @@ public sealed class OutsideTransactionLoadAnalyzer : DiagnosticAnalyzer
     /// <summary>Set ("1") when the work returns a value, so an expression body becomes a <c>return</c>.</summary>
     public const string ReturnsProperty = "Returns";
 
+    /// <summary>RASK185: An aggregate is loaded outside the transaction that changes it.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// public sealed partial class Product : Aggregate<ProductId>

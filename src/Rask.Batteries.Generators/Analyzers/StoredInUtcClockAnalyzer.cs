@@ -35,6 +35,7 @@ public sealed class StoredInUtcClockAnalyzer : DiagnosticAnalyzer
 
     private const string MarkHost = "Rask.Data.StoredInUtcBuilderExtensions";
 
+    /// <summary>A moment of the app's own clock is written into a column kept as UTC: '{0}' is marked StoredInUtc(), for times that arrive as UTC from outside the app, and is given a moment of the .</summary>
     /// <example>
     ///     <code><![CDATA[
     /// using Microsoft.EntityFrameworkCore.Metadata.Builders;

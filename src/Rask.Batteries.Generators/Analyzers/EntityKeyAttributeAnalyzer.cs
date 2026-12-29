@@ -19,6 +19,7 @@ namespace Rask.Batteries.Generators.Analyzers;
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class EntityKeyAttributeAnalyzer : DiagnosticAnalyzer
 {
+    /// <summary>RASK143: [Key] on an aggregate or an entity.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// using System.ComponentModel.DataAnnotations;

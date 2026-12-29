@@ -10,6 +10,7 @@ namespace Rask.Batteries.Generators;
 // type — so the model is refused when the app starts. Said at the build instead.
 public sealed partial class ModelRegistryGenerator
 {
+    /// <summary>RASK103: A constructor-built value object holds a value object of several values.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// public sealed record Label(string Code, int Copies);

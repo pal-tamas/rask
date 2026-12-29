@@ -36,6 +36,7 @@ namespace Rask.Batteries.Generators.Analyzers;
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class EntityCollectionExposureAnalyzer : DiagnosticAnalyzer
 {
+    /// <summary>RASK085: Entity exposes a mutable collection of entities.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// public sealed partial class Order : Aggregate<OrderId>

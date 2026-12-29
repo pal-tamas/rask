@@ -27,6 +27,7 @@ namespace Rask.Batteries.Generators.Analyzers;
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class ValueObjectColumnFacetAnalyzer : DiagnosticAnalyzer
 {
+    /// <summary>RASK128: A column is configured differently from its value object.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// using System.ComponentModel.DataAnnotations;

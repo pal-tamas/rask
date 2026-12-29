@@ -32,6 +32,7 @@ public sealed class ChildListWriteAnalyzer : DiagnosticAnalyzer
 {
     private const string RaskData = "Rask.Data";
 
+    /// <summary>RASK309: A child list is written by hand.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// public sealed class OrderLine : Entity<Guid>;

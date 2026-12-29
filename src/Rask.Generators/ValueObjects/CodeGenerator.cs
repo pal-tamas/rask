@@ -27,6 +27,7 @@ namespace Rask.Generators;
 [Generator]
 public sealed class CodeGenerator : IIncrementalGenerator
 {
+    /// <summary>RASK317: A code is not declared as Rask writes one.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// public sealed record Colour : Code<string>   // RASK317
@@ -54,6 +55,7 @@ public sealed class CodeGenerator : IIncrementalGenerator
                      + "long, a short or a byte.",
         helpLinkUri: DiagnosticHelp.Link("RASK317"));
 
+    /// <summary>RASK318: Two values of a code are stored as the same value.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// public sealed partial record Colour : Code

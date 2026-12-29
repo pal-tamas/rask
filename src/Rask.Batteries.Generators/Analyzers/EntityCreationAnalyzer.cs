@@ -25,6 +25,7 @@ namespace Rask.Batteries.Generators.Analyzers;
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class EntityCreationAnalyzer : DiagnosticAnalyzer
 {
+    /// <summary>RASK107: An entity is created outside the type that guards it.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// public sealed partial record ProductName(string Value) : Text(Value, MaxLength: 200);

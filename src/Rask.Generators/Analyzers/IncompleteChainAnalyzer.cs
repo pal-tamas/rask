@@ -34,6 +34,7 @@ public sealed class IncompleteChainAnalyzer : DiagnosticAnalyzer
 
     private const string PendingPrefix = "RaskPending_";
 
+    /// <summary>RASK095: Chain skips a required step.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// public sealed partial class ProductTile : Component

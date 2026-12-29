@@ -26,6 +26,7 @@ namespace Rask.Batteries.Generators.Analyzers;
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class NeedlessConstructorAnalyzer : DiagnosticAnalyzer
 {
+    /// <summary>RASK149: A constructor Rask does not need.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// public sealed partial class Product : Aggregate<ProductId>

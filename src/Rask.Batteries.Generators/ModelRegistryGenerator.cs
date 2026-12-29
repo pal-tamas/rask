@@ -34,6 +34,7 @@ public sealed partial class ModelRegistryGenerator : IIncrementalGenerator
     private const string BuilderType = "EntityTypeBuilder";
     private const string BuilderNamespace = "Microsoft.EntityFrameworkCore.Metadata.Builders";
 
+    /// <summary>RASK072: Entity Configure method will not be called.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -79,6 +80,7 @@ public sealed partial class ModelRegistryGenerator : IIncrementalGenerator
                      + "conventions alone, and the missing index or length is discovered in production.",
         helpLinkUri: DiagnosticHelp.Link("RASK072"));
 
+    /// <summary>RASK073: Strongly-typed id has no usable value.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// public readonly record struct ProductId(Guid Value, string Label);   // RASK073
@@ -106,6 +108,7 @@ public sealed partial class ModelRegistryGenerator : IIncrementalGenerator
                      + "message names the property and not the reason.",
         helpLinkUri: DiagnosticHelp.Link("RASK073"));
 
+    /// <summary>RASK090: DbContext set name cannot be generated.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// namespace Shop.Sales

@@ -27,6 +27,7 @@ namespace Rask.Generators;
 [Generator]
 public sealed partial class ValueObjectFactoryGenerator : IIncrementalGenerator
 {
+    /// <summary>RASK129: A value object declared from a base record is not 'sealed partial'.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// public record ProductName(string Value) : Text(Value, MaxLength: 200);   // RASK129

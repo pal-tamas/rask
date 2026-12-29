@@ -19,6 +19,7 @@ public sealed class RaskModelGenerator : IIncrementalGenerator
 {
     private const string Interface = "Rask.Data.IRaskModel";
 
+    /// <summary>RASK110: More than one IRaskModel.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// public sealed class AppModel : IRaskModel { }

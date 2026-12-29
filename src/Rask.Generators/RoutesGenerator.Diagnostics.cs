@@ -8,6 +8,7 @@ namespace Rask.Generators;
 
 public sealed partial class RoutesGenerator
 {
+    /// <summary>RASK003: Malformed route template.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// [Route("/products//{Id}")]   // RASK003
@@ -41,6 +42,7 @@ public sealed partial class RoutesGenerator
                      + "text with a parameter.",
         helpLinkUri: DiagnosticHelp.Link("RASK003"));
 
+    /// <summary>RASK004: Route segment has no matching property.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// [Route("/products/{Id}")]   // RASK004
@@ -73,6 +75,7 @@ public sealed partial class RoutesGenerator
                      + "never arrives.",
         helpLinkUri: DiagnosticHelp.Link("RASK004"));
 
+    /// <summary>RASK006: [QueryParam] applied to a path-segment property.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// [Route("/products/{Id}")]
@@ -106,6 +109,7 @@ public sealed partial class RoutesGenerator
                      + "[QueryParam] describes a binding that cannot happen.",
         helpLinkUri: DiagnosticHelp.Link("RASK006"));
 
+    /// <summary>RASK007: [ParentRoute] cycle.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// [Route("/orders")]
@@ -149,6 +153,7 @@ public sealed partial class RoutesGenerator
                      + "page with no parent. A cycle has no root to compose from and would not terminate.",
         helpLinkUri: DiagnosticHelp.Link("RASK007"));
 
+    /// <summary>RASK008: [RouteParam] without matching path segment.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// [Route("/products")]
@@ -182,6 +187,7 @@ public sealed partial class RoutesGenerator
                      + "exactly.",
         helpLinkUri: DiagnosticHelp.Link("RASK008"));
 
+    /// <summary>RASK009: [RouteParam] on a non-routed class.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// public sealed partial class ProductPage : Component
@@ -214,6 +220,7 @@ public sealed partial class RoutesGenerator
                      + "silently keeps its default.",
         helpLinkUri: DiagnosticHelp.Link("RASK009"));
 
+    /// <summary>RASK010: [QueryParam] on a non-routed class.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// public sealed partial class ProductsPage : Component
@@ -245,6 +252,7 @@ public sealed partial class RoutesGenerator
                      + "class the router never instantiates.",
         helpLinkUri: DiagnosticHelp.Link("RASK010"));
 
+    /// <summary>RASK011: Route/query param type must implement IParsable&lt;T&gt;.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// public sealed class Warehouse;
@@ -284,6 +292,7 @@ public sealed partial class RoutesGenerator
                      + "(drivers[]=a&drivers[]=b); a path segment is never a list.",
         helpLinkUri: DiagnosticHelp.Link("RASK011"));
 
+    /// <summary>RASK241: Route segment carries a constraint.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// [Route("/products/{Id:guid}")]   // RASK241
@@ -317,6 +326,7 @@ public sealed partial class RoutesGenerator
                      + "':guid' or ':int' beside it is a second statement of the same thing that could only disagree.",
         helpLinkUri: DiagnosticHelp.Link("RASK241"));
 
+    /// <summary>RASK242: Route or query name repeats the property's.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// [Route("/products")]
@@ -350,6 +360,7 @@ public sealed partial class RoutesGenerator
                      + "it differs, so the one that is written says something.",
         helpLinkUri: DiagnosticHelp.Link("RASK242"));
 
+    /// <summary>RASK012: Multiple [NotFound] components.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// [NotFound]
@@ -384,6 +395,7 @@ public sealed partial class RoutesGenerator
                      + "unmatched URL would depend on registration order.",
         helpLinkUri: DiagnosticHelp.Link("RASK012"));
 
+    /// <summary>RASK031: Duplicate route template.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// [Route("/products")]
@@ -429,6 +441,7 @@ public sealed partial class RoutesGenerator
                      + "false positive on a composed path.",
         helpLinkUri: DiagnosticHelp.Link("RASK031"));
 
+    /// <summary>RASK013: [NotFound] cannot be combined with [Route].</summary>
     /// <example>
     ///     <code><![CDATA[
     /// [Route("/missing")]
@@ -457,6 +470,7 @@ public sealed partial class RoutesGenerator
                      + "well asks it to be both a specific path and the catch-all for every other one.",
         helpLinkUri: DiagnosticHelp.Link("RASK013"));
 
+    /// <summary>RASK268: A page over a list has an address outside the list's.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// [Route("/products")]
@@ -497,6 +511,7 @@ public sealed partial class RoutesGenerator
                      + "(/companies/create, /companies/{Id}/update over /companies).",
         helpLinkUri: DiagnosticHelp.Link("RASK268"));
 
+    /// <summary>RASK097: Route helper name collides.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// namespace Shop.Features.Admin

@@ -20,6 +20,7 @@ public sealed class LazyLoadingProxiesAnalyzer : DiagnosticAnalyzer
     private const string ProxiesType = "Microsoft.EntityFrameworkCore.ProxiesExtensions";
     private const string OptIn = "AllowLazyLoading";
 
+    /// <summary>RASK126: Lazy-loading proxies on a context that does not allow lazy loading.</summary>
     /// <example>
     ///     <code lang="text"><![CDATA[
     /// services.AddDbContextFactory<AppDbContext>((sp, o) => o

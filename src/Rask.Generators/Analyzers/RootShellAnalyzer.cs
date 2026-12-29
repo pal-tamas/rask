@@ -42,6 +42,7 @@ public sealed class RootShellAnalyzer : DiagnosticAnalyzer
     // Html(...), Head(), Body()).
     private static readonly string[] _shellFactories = { "Doctype", "Html", "Head", "Body" };
 
+    /// <summary>RASK021: Root component must not render the page shell.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// public sealed partial class App : Component

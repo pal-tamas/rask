@@ -19,6 +19,7 @@ namespace Rask.Batteries.Generators.Analyzers;
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class OffThreadDelegateAnalyzer : DiagnosticAnalyzer
 {
+    /// <summary>RASK350: An [OffThread] method is taken as a delegate.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// public static class Reports

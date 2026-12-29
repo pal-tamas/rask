@@ -29,6 +29,7 @@ public sealed class TenantReferenceAnalyzer : DiagnosticAnalyzer
     /// <summary>The diagnostic property naming the tenant's metadata name, for the quick-fix.</summary>
     public const string TenantProperty = "Tenant";
 
+    /// <summary>RASK238: An aggregate names a tenant's aggregate but belongs to no tenant.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// public sealed partial class Tenant : Aggregate<int>, ITenant { }

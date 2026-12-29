@@ -35,6 +35,7 @@ public sealed class CurrentRowsGenerator : IIncrementalGenerator
     private const string UserMarker = "IUser";
     private const string GuidType = "global::System.Guid";
 
+    /// <summary>RASK113: More than one aggregate says ITenant or IUser.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// public sealed partial class Tenant : Aggregate<int>, ITenant { }
@@ -59,6 +60,7 @@ public sealed class CurrentRowsGenerator : IIncrementalGenerator
                      + "needs there to be one. With two, either answer would be a guess at which row the work is for.",
         helpLinkUri: DiagnosticHelp.Link("RASK113"));
 
+    /// <summary>RASK114: The tenant's or the user's key cannot be the current one.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// public sealed partial class Tenant : Aggregate<Guid>, ITenant { }   // RASK114
@@ -90,6 +92,7 @@ public sealed class CurrentRowsGenerator : IIncrementalGenerator
                      + "(IBelongsTo<Tenant>), or a filter and the row would name different tenants.",
         helpLinkUri: DiagnosticHelp.Link("RASK114"));
 
+    /// <summary>RASK115: Tenant-scoped tables and no tenant aggregate.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// public sealed partial class Tenant : Aggregate<int> { }

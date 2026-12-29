@@ -72,6 +72,7 @@ public sealed class ImgMissingAltAnalyzer : DiagnosticAnalyzer
     private const string GeneratedClassName = "Generated";
     private const string AltParameter = "Alt";
 
+    /// <summary>RASK023: Img is missing Alt text.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// public sealed partial class Logo : Component

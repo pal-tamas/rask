@@ -11,6 +11,7 @@ public sealed partial class ReadModelGenerator
 {
     private const string Linq = "global::System.Linq.Enumerable.";
 
+    /// <summary>RASK302: A HasOne or BelongsToThrough cannot be read.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// using Microsoft.EntityFrameworkCore.Metadata.Builders;

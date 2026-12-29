@@ -32,6 +32,7 @@ public sealed class ValidationAttributeAnalyzer : DiagnosticAnalyzer
     private const string Rules =
         "write the rule in the type's Rules() (IRules, Rask.Values), or in an aggregate's Saving()";
 
+    /// <summary>RASK369: A validation attribute Rask no longer asks.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// using System.ComponentModel.DataAnnotations;

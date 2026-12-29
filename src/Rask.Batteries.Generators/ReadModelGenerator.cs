@@ -188,6 +188,7 @@ public sealed partial class ReadModelGenerator : IIncrementalGenerator
             name + "(value, cancellationToken)");
     }
 
+    /// <summary>RASK089: Id looks like a reference but no navigation was inferred.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// public sealed partial class Customer : Aggregate<Guid> { }
@@ -220,6 +221,7 @@ public sealed partial class ReadModelGenerator : IIncrementalGenerator
                      + "the only symptom is a join the author expected and never got.",
         helpLinkUri: DiagnosticHelp.Link("RASK089"));
 
+    /// <summary>RASK108: A collection of the rows that point at a read face has a name already taken.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// public sealed partial class Warehouse : Aggregate<string>

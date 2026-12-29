@@ -18,6 +18,7 @@ public sealed class ServicesAddRaskAnalyzer : DiagnosticAnalyzer
 {
     private const string HostBuilderMetadataName = "Microsoft.Extensions.Hosting.IHostApplicationBuilder";
 
+    /// <summary>RASK372: AddRask belongs on the host builder.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// var builder = WebApplication.CreateBuilder();

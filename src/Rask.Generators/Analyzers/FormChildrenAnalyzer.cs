@@ -19,6 +19,7 @@ namespace Rask.Generators.Analyzers;
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class FormChildrenAnalyzer : DiagnosticAnalyzer
 {
+    /// <summary>RASK385: A form is given children it does not draw.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// public sealed class Signup

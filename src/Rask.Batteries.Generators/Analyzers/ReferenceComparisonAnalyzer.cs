@@ -22,6 +22,7 @@ namespace Rask.Batteries.Generators.Analyzers;
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class ReferenceComparisonAnalyzer : DiagnosticAnalyzer
 {
+    /// <summary>RASK135: A query compares a BelongsTo with another reference.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// public sealed partial class Customer : Aggregate<CustomerId> { }

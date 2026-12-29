@@ -43,6 +43,7 @@ public sealed class AggregateBoundaryAnalyzer : DiagnosticAnalyzer
 
     private const string DataNamespace = "Rask.Data";
 
+    /// <summary>An aggregate holds another aggregate as its part: '{0}.{1}' is a {2}&lt;{3}&gt;, and {3} is its own aggregate: reference it with BelongsTo on the side that belongs, or hold its keys in a part (a link row).</summary>
     /// <example>
     ///     <code><![CDATA[
     /// public sealed partial class Order : Aggregate<OrderId> { }
@@ -73,6 +74,7 @@ public sealed class AggregateBoundaryAnalyzer : DiagnosticAnalyzer
                      + "belongs holds the key (BelongsTo<X>), and the other reads it back through a query.",
         helpLinkUri: DiagnosticHelp.Link(AggregateHeldId));
 
+    /// <summary>An entity is the part of more than one parent: '{0}' is held by {1} — an entity is the part of one parent: split the type, one child type per parent (rows .</summary>
     /// <example>
     ///     <code><![CDATA[
     /// public sealed class Line : Entity<Guid>;
@@ -118,6 +120,7 @@ public sealed class AggregateBoundaryAnalyzer : DiagnosticAnalyzer
         helpLinkUri: DiagnosticHelp.Link(ManyParentsId),
         customTags: WellKnownDiagnosticTags.CompilationEnd);
 
+    /// <summary>A delete cascades across aggregates: '{0}' cascades a delete between '{1}' (aggregate {2}) and '{3}' (aggregate {4}) — across aggregates a non-null .</summary>
     /// <example>
     ///     <code><![CDATA[
     /// using Microsoft.EntityFrameworkCore;

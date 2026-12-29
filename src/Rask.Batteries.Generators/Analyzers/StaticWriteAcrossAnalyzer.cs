@@ -32,6 +32,7 @@ public sealed class StaticWriteAcrossAnalyzer : DiagnosticAnalyzer
         StringComparer.Ordinal,
         "Create", "Update", "Delete", "Save", "UpdateWhere", "DeleteWhere", "Import", "FindOrCreate");
 
+    /// <summary>A static method of one aggregate writes another: A {0} static method writes only {1}; change a {2} through its own method or an event.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// public sealed partial class Product : Aggregate<ProductId>

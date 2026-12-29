@@ -42,6 +42,7 @@ public sealed class ProjectedRowWriteAnalyzer : DiagnosticAnalyzer
 
     private const string RowVersionName = "Rask.Values.RowVersion";
 
+    /// <summary>A page's write keyed by a projected row is not checked against what the page showed: '{0}' is keyed by a row of '{1}' {2}, so the page cannot check the write against the version the reader saw: {3}.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// public sealed partial class Product : Aggregate<ProductId>

@@ -10,6 +10,7 @@ namespace Rask.Batteries.Generators;
 // value as written; a plain class does not.
 public sealed partial class ModelRegistryGenerator
 {
+    /// <summary>RASK105: A value object compares by reference.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// public sealed class Money   // RASK105

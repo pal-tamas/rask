@@ -21,6 +21,7 @@ public sealed class OptionalReferenceIdAnalyzer : DiagnosticAnalyzer
 {
     internal const string Id = "RASK326";
 
+    /// <summary>The Id of an optional reference is read without proof it is set: '{0}' throws when the reference is not set — read '{1}', which is null for none.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// public sealed partial class Product : Aggregate<ProductId> { }

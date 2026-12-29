@@ -22,6 +22,7 @@ public sealed class LeftOutMemberAnalyzer : DiagnosticAnalyzer
 {
     internal const string Id = "RASK382";
 
+    /// <summary>A request leaves out a member its entry may not be called without: This {0} leaves out {1}, which may not be left out — set it, or start the property at a value (a step's parameter: give it a default).</summary>
     /// <example>
     ///     <code><![CDATA[
     /// public sealed partial record ProductName(string Value) : Text(Value, MaxLength: 100);

@@ -20,6 +20,7 @@ namespace Rask.Batteries.Generators.Analyzers;
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class BelongsToLoadAnalyzer : DiagnosticAnalyzer
 {
+    /// <summary>RASK195: A BelongsTo is loaded with the aggregate that holds it.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// using Microsoft.EntityFrameworkCore;

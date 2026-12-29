@@ -44,6 +44,7 @@ public sealed class HeldReferenceAnalyzer : DiagnosticAnalyzer
 
     private const string NotMappedAttribute = "System.ComponentModel.DataAnnotations.Schema.NotMappedAttribute";
 
+    /// <summary>RASK269: Another aggregate's or its child's typed id stored by hand.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// public sealed partial class Product : Aggregate<ProductId> { }
@@ -79,6 +80,7 @@ public sealed class HeldReferenceAnalyzer : DiagnosticAnalyzer
                      + "b.Property(x => x.X).HasColumnName(\"…\").",
         helpLinkUri: DiagnosticHelp.Link("RASK269"));
 
+    /// <summary>RASK196: Another aggregate's id held by hand.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// public sealed partial class Customer : Aggregate<int> { }

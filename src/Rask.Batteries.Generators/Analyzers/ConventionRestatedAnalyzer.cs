@@ -48,6 +48,7 @@ public sealed partial class ConventionRestatedAnalyzer : DiagnosticAnalyzer
     private const string EfCore = "Microsoft.EntityFrameworkCore";
     private const string Schema = "System.ComponentModel.DataAnnotations.Schema";
 
+    /// <summary>The configuration says what Rask's conventions already say: '{0}' says what Rask does anyway: {1} — delete it.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// using Microsoft.EntityFrameworkCore.Metadata.Builders;

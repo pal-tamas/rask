@@ -29,6 +29,7 @@ public sealed class LeftThePageAnalyzer : DiagnosticAnalyzer
     // ConfigureAwaitOptions.ContinueOnCapturedContext.
     private const int StaysOnTheContext = 1;
 
+    /// <summary>RASK384: A component's state is changed after ConfigureAwait(false).</summary>
     /// <example>
     ///     <code><![CDATA[
     /// public sealed partial class Counter : Component

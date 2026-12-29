@@ -40,6 +40,7 @@ namespace Rask.Batteries.Generators.Analyzers;
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class StoreKeyEventAnalyzer : DiagnosticAnalyzer
 {
+    /// <summary>RASK145: An event reads a key the database has not produced yet.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// public sealed record OrderPlaced(int Order) : IEvent;

@@ -29,6 +29,7 @@ public sealed class ScopedScriptCallsGenerator : IIncrementalGenerator
 {
     private const string SourceMetadataKey = "build_metadata.AdditionalFiles.RaskTsSource";
 
+    /// <summary>RASK094: Scoped TypeScript export has no typed method.</summary>
     /// <example>
     ///     <code lang="text"><![CDATA[
     /// Features/Cart/Cart.cs     public sealed partial class Cart : Component

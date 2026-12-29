@@ -20,6 +20,7 @@ namespace Rask.Batteries.Generators.Analyzers;
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class HandWrittenKeyAnalyzer : DiagnosticAnalyzer
 {
+    /// <summary>RASK239: An entity's key is written by hand.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// public sealed class OrderLine : Entity<Guid>

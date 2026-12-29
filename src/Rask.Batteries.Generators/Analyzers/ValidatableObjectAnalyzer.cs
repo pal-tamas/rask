@@ -25,6 +25,7 @@ public sealed class ValidatableObjectAnalyzer : DiagnosticAnalyzer
 
     private const string Annotations = "System.ComponentModel.DataAnnotations.";
 
+    /// <summary>RASK370: IValidatableObject, which Rask no longer asks.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// using System.ComponentModel.DataAnnotations;

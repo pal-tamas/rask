@@ -19,6 +19,7 @@ public sealed class PositionalManyAggregatesAnalyzer : DiagnosticAnalyzer
     private const string Builder = "Rask.Data.OperationBuilderExtensions";
     private const string ManyAggregates = "manyAggregates";
 
+    /// <summary>RASK227: An operation's manyAggregates argument is given in place.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// using Microsoft.EntityFrameworkCore.Metadata.Builders;

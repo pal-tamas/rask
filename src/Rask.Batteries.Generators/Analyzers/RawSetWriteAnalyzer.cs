@@ -40,6 +40,7 @@ public sealed class RawSetWriteAnalyzer : DiagnosticAnalyzer
     /// <summary>Set ("1") when a cancellation-token argument is the last additional location.</summary>
     public const string TokenProperty = "Token";
 
+    /// <summary>RASK187: A raw ExecuteUpdate or ExecuteDelete writes an aggregate's rows.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// using Microsoft.EntityFrameworkCore;

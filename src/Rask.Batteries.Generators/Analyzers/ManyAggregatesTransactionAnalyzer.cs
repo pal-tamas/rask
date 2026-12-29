@@ -32,6 +32,7 @@ public sealed class ManyAggregatesTransactionAnalyzer : DiagnosticAnalyzer
 {
     private const string Reason = "manyAggregates";
 
+    /// <summary>RASK178: A transaction writes two aggregates without saying why.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// public sealed partial class Product : Aggregate<ProductId> { }

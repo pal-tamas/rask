@@ -15,6 +15,7 @@ namespace Rask.Generators.Analyzers;
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class SortColumnsAnalyzer : DiagnosticAnalyzer
 {
+    /// <summary>RASK245: A sortable column is given nothing to order by.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// using Microsoft.EntityFrameworkCore;

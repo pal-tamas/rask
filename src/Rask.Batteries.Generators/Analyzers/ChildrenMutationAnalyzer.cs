@@ -30,6 +30,7 @@ namespace Rask.Batteries.Generators.Analyzers;
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class ChildrenMutationAnalyzer : DiagnosticAnalyzer
 {
+    /// <summary>RASK180: Children are changed outside their aggregate.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// public sealed class OrderLine : Entity<Guid>;

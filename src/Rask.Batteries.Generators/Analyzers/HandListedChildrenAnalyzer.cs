@@ -33,6 +33,7 @@ public sealed class HandListedChildrenAnalyzer : DiagnosticAnalyzer
     /// <summary>The diagnostic's property naming the backing field, for the code fix; absent for a public list.</summary>
     public const string FieldProperty = "Field";
 
+    /// <summary>RASK193: A child list exposed by hand.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// public sealed class OrderLine : Entity<Guid>;

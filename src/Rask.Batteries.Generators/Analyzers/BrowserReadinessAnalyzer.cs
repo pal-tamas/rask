@@ -27,6 +27,7 @@ public sealed partial class BrowserReadinessAnalyzer : DiagnosticAnalyzer
     /// <summary>Set on a RASK336 whose field would be carried as <c>readonly</c>: built only from constructor parameters, assigned nowhere else.</summary>
     public const string ReadonlyProperty = "Readonly";
 
+    /// <summary>RASK331: A component is handed a DbContext.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// using Microsoft.EntityFrameworkCore;
@@ -61,6 +62,7 @@ public sealed partial class BrowserReadinessAnalyzer : DiagnosticAnalyzer
         + "every host.",
         DiagnosticSeverity.Error);
 
+    /// <summary>RASK332: A component resolves a server-only service.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// public sealed class Payments(System.Net.Sockets.TcpClient client)
@@ -96,6 +98,7 @@ public sealed partial class BrowserReadinessAnalyzer : DiagnosticAnalyzer
         "A service a component is handed in its constructor is a stub in the browser, and a call on it runs on the server. "
         + "Current.Service<T>() resolves the service where the call is, and the browser has no server-only service to give.");
 
+    /// <summary>RASK333: A component holds the service container.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// public sealed class Payments(System.Net.Sockets.TcpClient client)
@@ -131,6 +134,7 @@ public sealed partial class BrowserReadinessAnalyzer : DiagnosticAnalyzer
         "The browser has its own container, which holds none of the server's services, so code that resolves from a container "
         + "it was handed cannot move there. A component names what it needs in its constructor.");
 
+    /// <summary>RASK334: A frozen call takes a value that cannot travel.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// public sealed class Payments(System.Net.Sockets.TcpClient client)
@@ -173,6 +177,7 @@ public sealed partial class BrowserReadinessAnalyzer : DiagnosticAnalyzer
         "A lambda that reaches the server (a read, an entry, a service's method) runs there, and the values it takes from where it is "
         + "written travel with the call. A value with no wire shape — a server-only type, an interface, a stream — cannot.");
 
+    /// <summary>RASK335: A frozen call takes a delegate.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// public sealed class Payments(System.Net.Sockets.TcpClient client)
@@ -213,6 +218,7 @@ public sealed partial class BrowserReadinessAnalyzer : DiagnosticAnalyzer
         + "delegate is code the browser holds: hand the server the value instead (a record of the choice, an enum). A local the "
         + "lambda changes is copied back after the call.");
 
+    /// <summary>RASK336: A component field cannot move with the page.</summary>
     /// <example>
     ///     <code lang="text"><![CDATA[
     /// <RaskRender>auto</RaskRender>

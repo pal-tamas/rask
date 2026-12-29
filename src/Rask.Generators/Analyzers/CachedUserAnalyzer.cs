@@ -22,6 +22,7 @@ public sealed class CachedUserAnalyzer : DiagnosticAnalyzer
 {
     private const string UserProviderFullName = "Rask.Core.Authentication.IUserProvider";
 
+    /// <summary>RASK122: The signed-in user is kept without following IUserProvider.Changed.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// public sealed partial class Greeting(IUserProvider users) : Component

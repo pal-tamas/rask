@@ -32,6 +32,7 @@ public sealed partial class ComponentFactoryGenerator
     private const string AppServiceRegistryFullName = "Rask.Core.AppServiceRegistry";
     private const string AppServicesClass = "__RaskAppServices";
 
+    /// <summary>RASK367: A constructor asks for an interface nothing registers.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// public interface IPriceList
@@ -52,7 +53,9 @@ public sealed partial class ComponentFactoryGenerator
     ///
     /// public sealed partial class PricePage(PriceList prices) : Component
     /// {
-    ///     protected override Component? Render() => P[prices.Of("tea").ToString()];
+    ///     private decimal _price;
+    ///
+    ///     protected override Component? Render() => Button.OnClick(() => _price = prices.Of("tea"))[$"Tea: {_price}"];
     /// }
     ///     ]]></code>
     /// </example>

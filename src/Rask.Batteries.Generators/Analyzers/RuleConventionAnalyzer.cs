@@ -24,6 +24,7 @@ public sealed class RuleConventionAnalyzer : DiagnosticAnalyzer
 
     private const string ProblemType = "Rask.Values.Problem";
 
+    /// <summary>A rule method Rask does not ask: '{0}.{1}()' is not asked — Rask asks the override '{2}'.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// public sealed partial class Order : Aggregate<OrderId>

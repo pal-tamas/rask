@@ -40,6 +40,7 @@ public sealed class DeadCatchAnalyzer : DiagnosticAnalyzer
     private const string KeyNotFound = "KeyNotFoundException";
     private const string InvalidOperation = "InvalidOperationException";
 
+    /// <summary>A catch Rask's reads and writes never reach: Rask throws NotFound for a row that is not there, so this catch of {0} catches nothing — delete the catch, or catch NotFound.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// public sealed partial class Order : Aggregate<OrderId> { }

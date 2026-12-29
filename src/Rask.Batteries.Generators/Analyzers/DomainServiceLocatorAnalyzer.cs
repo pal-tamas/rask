@@ -18,6 +18,7 @@ namespace Rask.Batteries.Generators.Analyzers;
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class DomainServiceLocatorAnalyzer : DiagnosticAnalyzer
 {
+    /// <summary>RASK141: Domain code looks up a service.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// public interface IPriceList

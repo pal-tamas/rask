@@ -17,6 +17,7 @@ public sealed class StampSetterAnalyzer : DiagnosticAnalyzer
 {
     internal const string Id = "RASK365";
 
+    /// <summary>A stamp is declared with a setter: '{0}' declares '{1}' with a setter: Rask alone writes a stamp, through its backing field — declare it '{{ get; }}'.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// public sealed partial class Product : Aggregate<ProductId>

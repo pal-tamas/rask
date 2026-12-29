@@ -23,6 +23,7 @@ public sealed class HeadChildrenAnalyzer : DiagnosticAnalyzer
     private const string HeadFullName = "Rask.Core.HTMLHeadElement";
     private const string RaskCoreAssembly = "Rask.Core";
 
+    /// <summary>RASK019: &lt;head&gt; is a framework-managed slot — declare contents via Component.HeadAssets.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// public sealed partial class OrdersPage : Component

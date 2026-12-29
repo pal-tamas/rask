@@ -21,6 +21,7 @@ public sealed class UngeneratedRequestAnalyzer : DiagnosticAnalyzer
 {
     private const string Request = "Request";
 
+    /// <summary>RASK383: The request of an entry is not generated, as the entry takes a value no request holds.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// public sealed partial class Product : Aggregate<ProductId>

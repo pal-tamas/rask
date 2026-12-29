@@ -19,6 +19,7 @@ namespace Rask.Batteries.Generators.Analyzers;
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class SecretQueryAnalyzer : DiagnosticAnalyzer
 {
+    /// <summary>RASK168: A query compares a secret.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// public sealed partial record PartnerKey(string Value) : Secret;

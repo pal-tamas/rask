@@ -22,6 +22,7 @@ namespace Rask.Batteries.Generators.Analyzers;
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class PlaceholderValueObjectAnalyzer : DiagnosticAnalyzer
 {
+    /// <summary>RASK150: A required value object starts from a placeholder.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// public sealed partial record ProductName(string Value) : Text(Value, MaxLength: 200);

@@ -27,6 +27,7 @@ namespace Rask.Generators.Analyzers;
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class FactoryNotImportedAnalyzer : DiagnosticAnalyzer
 {
+    /// <summary>RASK043: Markup is written outside a component, a test or a mail.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// public sealed partial class Spinner : Component
@@ -66,6 +67,7 @@ public sealed class FactoryNotImportedAnalyzer : DiagnosticAnalyzer
                      + "(declared 'partial'), or move the markup into one.",
         helpLinkUri: DiagnosticHelp.Link("RASK043"));
 
+    /// <summary>RASK118: A chain step is called on a component type outside a component.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// public sealed partial class Greeting : Component

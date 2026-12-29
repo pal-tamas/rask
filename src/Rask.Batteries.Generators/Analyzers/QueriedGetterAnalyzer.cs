@@ -31,6 +31,7 @@ public sealed class QueriedGetterAnalyzer : DiagnosticAnalyzer
 {
     private const string ReadModel = "Rask.Data.IReadModel";
 
+    /// <summary>RASK297: A query reads a getter whose body no query can hold.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// using Microsoft.EntityFrameworkCore;

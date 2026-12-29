@@ -24,6 +24,7 @@ public sealed class BrowserTargetsAnalyzer : DiagnosticAnalyzer
     private const string SupportAttribute = "Rask.Core." + SupportAttributeName;
     private const string Guard = "IsSupported";
 
+    /// <summary>RASK098: Web API member is missing from a browser target.</summary>
     /// <example>
     ///     <code lang="text"><![CDATA[
     /// <RaskBrowserTargets>safari >= 16; firefox >= 115</RaskBrowserTargets>   (in the project file)
@@ -51,6 +52,7 @@ public sealed class BrowserTargetsAnalyzer : DiagnosticAnalyzer
         + "the target if the app no longer supports that version.",
         DiagnosticHelp.Link("RASK098"));
 
+    /// <summary>RASK099: Browser target not understood.</summary>
     /// <example>
     ///     <code lang="xml"><![CDATA[
     /// <RaskBrowserTargets>safari >= 16; opera 90</RaskBrowserTargets>

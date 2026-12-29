@@ -28,6 +28,7 @@ public sealed class DuplicateAddRaskAnalyzer : DiagnosticAnalyzer
     private static readonly ImmutableHashSet<string> HostAssemblies =
         ImmutableHashSet.Create(StringComparer.Ordinal, "Rask.Server");
 
+    /// <summary>RASK060: AddRask is called twice on the same service collection.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// var builder = WebApplication.CreateBuilder();

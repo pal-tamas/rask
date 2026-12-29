@@ -17,6 +17,7 @@ namespace Rask.Batteries.Generators.Analyzers;
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class EventShapeAnalyzer : DiagnosticAnalyzer
 {
+    /// <summary>RASK205: An event handler changes another aggregate itself.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// public sealed record OrderPlaced(ProductId Product, int Quantity) : IEvent;

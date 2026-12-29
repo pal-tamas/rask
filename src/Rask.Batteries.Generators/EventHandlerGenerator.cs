@@ -32,6 +32,7 @@ public sealed class EventHandlerGenerator : IIncrementalGenerator
 {
     internal const string MethodName = "On";
 
+    /// <summary>RASK179: An On is not an event handler.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// public sealed record PriceChanged(Guid Product) : IEvent;
@@ -64,6 +65,7 @@ public sealed class EventHandlerGenerator : IIncrementalGenerator
                      + "instance On(E e) returning void or Task.",
         helpLinkUri: DiagnosticHelp.Link("RASK179"));
 
+    /// <summary>RASK191: An event handler cannot be registered.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// public sealed record PriceChanged(int Product) : IEvent;

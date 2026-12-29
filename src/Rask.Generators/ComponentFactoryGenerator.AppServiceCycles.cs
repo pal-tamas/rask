@@ -13,6 +13,7 @@ namespace Rask.Generators;
 // never an edge — either breaks a cycle.
 public sealed partial class ComponentFactoryGenerator
 {
+    /// <summary>RASK371: The app's own classes ask for each other.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// public sealed class Cart(Checkout checkout) { }   // RASK371

@@ -11,6 +11,7 @@ namespace Rask.Batteries.Generators;
 /// </summary>
 internal static class OffThreadWire
 {
+    /// <summary>RASK053: [OffThread] call has no wire encoding.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// public interface ISheet

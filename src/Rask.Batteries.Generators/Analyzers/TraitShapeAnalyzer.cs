@@ -35,6 +35,7 @@ public sealed class TraitShapeAnalyzer : DiagnosticAnalyzer
         StringComparer.Ordinal,
         BelongsTo);
 
+    /// <summary>RASK146: A trait the class cannot carry.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// public sealed partial class Tenant : Aggregate<int>, ITenant { }

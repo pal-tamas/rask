@@ -26,6 +26,7 @@ namespace Rask.Batteries.Generators;
 [Generator]
 public sealed class BelongsToGenerator : IIncrementalGenerator
 {
+    /// <summary>RASK194: A BelongsTo cannot be mapped.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// public sealed partial class Customer : Aggregate<CustomerId> { }
@@ -59,6 +60,7 @@ public sealed class BelongsToGenerator : IIncrementalGenerator
                      + "A form model carries it as that id.",
         helpLinkUri: DiagnosticHelp.Link("RASK194"));
 
+    /// <summary>RASK295: A computed reference cannot be computed by the database.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// public sealed partial class Warehouse : Aggregate<WarehouseId> { }

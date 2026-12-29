@@ -41,6 +41,7 @@ public sealed class ContextWriteAnalyzer : DiagnosticAnalyzer
     /// <summary>Set ("1") when the save's cancellation token is the last additional location.</summary>
     public const string TokenProperty = "Token";
 
+    /// <summary>RASK133: An aggregate is written on a DbContext around its own operations.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// using Microsoft.EntityFrameworkCore;

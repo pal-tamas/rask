@@ -41,6 +41,7 @@ public sealed class UpdateThroughOperationAnalyzer : DiagnosticAnalyzer
     /// <summary>The operation's name, which the fix calls in place of <c>Update</c>.</summary>
     public const string OperationProperty = "Operation";
 
+    /// <summary>RASK186: An update runs an operation that has a generated entry.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// public sealed partial class Product : Aggregate<ProductId>

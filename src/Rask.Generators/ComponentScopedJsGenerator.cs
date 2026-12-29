@@ -42,6 +42,7 @@ public sealed class ComponentScopedJsGenerator : IIncrementalGenerator
     /// <summary>The <c>.js</c> files found beside components, which Rask no longer compiles.</summary>
     private const string StrayJsPropertyKey = "build_property.RaskStrayScopedJs";
 
+    /// <summary>RASK017: Orphan scoped-TS file.</summary>
     /// <example>
     ///     <code lang="text"><![CDATA[
     /// Features/Cart/Cart.cs
@@ -68,6 +69,7 @@ public sealed class ComponentScopedJsGenerator : IIncrementalGenerator
                      + "a script with no component of that name beside it is registered against nothing.",
         helpLinkUri: DiagnosticHelp.Link("RASK017"));
 
+    /// <summary>RASK018: Ambiguous scoped-TS match.</summary>
     /// <example>
     ///     <code lang="text"><![CDATA[
     /// Features/Cart/Card.cs          // namespace Shop.Features.Cart, class Card
@@ -91,6 +93,7 @@ public sealed class ComponentScopedJsGenerator : IIncrementalGenerator
                      + "pairing arbitrary.",
         helpLinkUri: DiagnosticHelp.Link("RASK018"));
 
+    /// <summary>RASK020: Scoped-TS simple-name collision.</summary>
     /// <example>
     ///     <code lang="text"><![CDATA[
     /// Features/Cart/Card.cs          // namespace Shop.Features.Cart, class Card
@@ -118,6 +121,7 @@ public sealed class ComponentScopedJsGenerator : IIncrementalGenerator
                      + "<WarningsAsErrors>RASK020</WarningsAsErrors>.",
         helpLinkUri: DiagnosticHelp.Link("RASK020"));
 
+    /// <summary>RASK055: Scoped JavaScript is no longer supported.</summary>
     /// <example>
     ///     <code lang="text"><![CDATA[
     /// Features/Cart/Cart.cs

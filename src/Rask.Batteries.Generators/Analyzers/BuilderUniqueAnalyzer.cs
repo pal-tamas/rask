@@ -33,6 +33,7 @@ public sealed class BuilderUniqueAnalyzer : DiagnosticAnalyzer
     /// <summary>The property bag key naming the tenant type the quick-fix adds, when the index is over the tenant too.</summary>
     public const string TenantKey = "UniqueTenant";
 
+    /// <summary>A unique index is declared through the builder: The unique index over {0} of '{1}' is declared through the builder — {2}.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// using Microsoft.EntityFrameworkCore.Metadata.Builders;

@@ -30,6 +30,7 @@ public sealed partial class OperationGenerator
         ["Deleting"] = DeleteName,
     };
 
+    /// <summary>RASK214: A rule is given to a write the aggregate does not have, so nothing asks it.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// using Microsoft.AspNetCore.Authorization;

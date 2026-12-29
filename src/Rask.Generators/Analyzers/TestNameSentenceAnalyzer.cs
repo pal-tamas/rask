@@ -29,6 +29,7 @@ public sealed class TestNameSentenceAnalyzer : DiagnosticAnalyzer
     private static readonly ImmutableHashSet<string> Scaffolding = ImmutableHashSet.Create(
         StringComparer.Ordinal, "Should", "Given", "When", "Then", "Test", "Returns", "Throws");
 
+    /// <summary>RASK116: Test is not named as a sentence.</summary>
     /// <example>
     ///     <code lang="text"><![CDATA[
     /// <RaskStrict>true</RaskStrict>   (in the test project's file)

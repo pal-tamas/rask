@@ -26,6 +26,7 @@ public sealed class UnreadConfigurationAnalyzer : DiagnosticAnalyzer
     private const string Configure = "Configure";
     private const string OperationExtensions = "Rask.Data.OperationBuilderExtensions";
 
+    /// <summary>RASK165: A configuration call the generators read is written where they cannot see it.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// using Microsoft.EntityFrameworkCore.Metadata.Builders;

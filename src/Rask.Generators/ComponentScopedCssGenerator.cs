@@ -21,6 +21,7 @@ namespace Rask.Generators;
 [Generator(LanguageNames.CSharp)]
 public sealed class ComponentScopedCssGenerator : IIncrementalGenerator
 {
+    /// <summary>RASK015: Orphan scoped-CSS file.</summary>
     /// <example>
     ///     <code lang="text"><![CDATA[
     /// Features/Cart/Cart.cs
@@ -48,6 +49,7 @@ public sealed class ComponentScopedCssGenerator : IIncrementalGenerator
                      + "stylesheet belongs under wwwroot/ (already excluded) or opts out via RaskScopedCssAutoInclude.",
         helpLinkUri: DiagnosticHelp.Link("RASK015"));
 
+    /// <summary>RASK016: Ambiguous scoped-CSS match.</summary>
     /// <example>
     ///     <code lang="text"><![CDATA[
     /// Features/Cart/Card.cs          // namespace Shop.Features.Cart, class Card

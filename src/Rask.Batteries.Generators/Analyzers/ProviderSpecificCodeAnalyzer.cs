@@ -38,8 +38,10 @@ namespace Rask.Batteries.Generators.Analyzers;
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class ProviderSpecificCodeAnalyzer : DiagnosticAnalyzer
 {
+    /// <summary>RASK177: Code written for one database.</summary>
     /// <example>
     ///     <code><![CDATA[
+    /// using Microsoft.EntityFrameworkCore;
     /// using Microsoft.EntityFrameworkCore.Metadata.Builders;
     ///
     /// public sealed partial class Product : Aggregate<ProductId>
@@ -74,6 +76,7 @@ public sealed class ProviderSpecificCodeAnalyzer : DiagnosticAnalyzer
                      + "under <RaskStrict>.",
         helpLinkUri: DiagnosticHelp.Link("RASK177"));
 
+    /// <summary>RASK209: Raw SQL in app code.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// using Microsoft.EntityFrameworkCore;

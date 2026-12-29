@@ -20,6 +20,7 @@ namespace Rask.Batteries.Generators.Analyzers;
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class SystemClockAnalyzer : DiagnosticAnalyzer
 {
+    /// <summary>RASK140: Domain code reads the machine's clock.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// public sealed partial class Delivery : Aggregate<DeliveryId>

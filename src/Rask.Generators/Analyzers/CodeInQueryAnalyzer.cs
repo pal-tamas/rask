@@ -24,6 +24,7 @@ public sealed class CodeInQueryAnalyzer : DiagnosticAnalyzer
 {
     private const string ExpressionNamespace = "System.Linq.Expressions";
 
+    /// <summary>RASK316: A query reads a member of a code.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// public sealed partial record Colour : Code

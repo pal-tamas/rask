@@ -20,6 +20,7 @@ public sealed class ClearsOnDeleteAnalyzer : DiagnosticAnalyzer
 
     private const string Extensions = "Rask.Data.ReferenceBuilderExtensions";
 
+    /// <summary>ClearsOnDelete on a reference that cannot be empty: '{0}' cannot be empty, so a delete has nothing to clear it to — declare it BelongsTo&lt;{1}&gt;?, or drop ClearsOnDelete() and let the delete be refused while it is named.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// using Microsoft.EntityFrameworkCore.Metadata.Builders;

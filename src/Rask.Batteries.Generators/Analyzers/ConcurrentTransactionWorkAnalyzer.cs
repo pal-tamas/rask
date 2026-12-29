@@ -26,6 +26,7 @@ namespace Rask.Batteries.Generators.Analyzers;
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class ConcurrentTransactionWorkAnalyzer : DiagnosticAnalyzer
 {
+    /// <summary>RASK142: Database work run side by side inside a transaction.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// public sealed partial class Product : Aggregate<ProductId> { }

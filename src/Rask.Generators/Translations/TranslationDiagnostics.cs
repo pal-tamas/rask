@@ -10,6 +10,7 @@ namespace Rask.Generators.Translations;
 // from a dedicated id, while an .editorconfig rule still has something coherent to target.
 internal static class TranslationDiagnostics
 {
+    /// <summary>RASK051: Translation catalog is malformed.</summary>
     /// <example>
     ///     <code lang="text"><![CDATA[
     /// Resources/Strings.en.json:
@@ -40,6 +41,7 @@ internal static class TranslationDiagnostics
                      + "instead. Fix the reported cause in the file named by the message.",
         helpLinkUri: DiagnosticHelp.Link("RASK051"));
 
+    /// <summary>RASK052: Translation catalog disagrees with the neutral catalog.</summary>
     /// <example>
     ///     <code lang="text"><![CDATA[
     /// Resources/Strings.en.json:

@@ -20,6 +20,7 @@ public sealed partial class ModelRegistryGenerator
     private const int ClockOffset = 1;
     private const int ClockUtc = 2;
 
+    /// <summary>RASK304: An initializer the database cannot default to.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// public sealed partial class Product : Aggregate<ProductId>

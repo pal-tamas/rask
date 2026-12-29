@@ -453,7 +453,8 @@ void Diagnostics(PageOfCode page, StringBuilder md)
     {
         md.Append($"## {d.Id}\n\n**{Plain(d.Title)}** · {d.Severity}\n\n{Plain(d.Explained)}\n\n");
         var comment = Comment(d.Field, d.File);
-        if (comment?.Element("summary") is { } more)
+        // The title again, for the comment to have one, is not said twice.
+        if (comment?.Element("summary") is { } more && !more.Value.StartsWith(d.Id, StringComparison.Ordinal))
         {
             md.Append(Prose(page, more)).Append("\n\n");
         }

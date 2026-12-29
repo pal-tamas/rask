@@ -38,6 +38,7 @@ namespace Rask.Generators.Analyzers;
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class ChainAssignedAfterwardsAnalyzer : DiagnosticAnalyzer
 {
+    /// <summary>RASK045: Component built by a chain is assigned to afterwards.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// public sealed partial class ProductTile : Component

@@ -22,6 +22,7 @@ namespace Rask.Generators.Analyzers;
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class BuilderEntryAliasAnalyzer : DiagnosticAnalyzer
 {
+    /// <summary>RASK037: 'using' alias is hidden by a chain entry.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// using B = System.Text.StringBuilder;   // RASK037

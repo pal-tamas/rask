@@ -38,6 +38,7 @@ public sealed class TenantScopeLifetimeAnalyzer : DiagnosticAnalyzer
     private const string RaskData = "Rask.Data";
     private const string TenantScopes = "TenantScopes";
 
+    /// <summary>A tenant scope can outlive the work it was opened for: {0} — a tenant scope rides the flow, so it is opened in a using block or a using declaration and ends with the work it scopes.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// public sealed partial class Tenant : Aggregate<Guid>, ITenant { }

@@ -29,6 +29,7 @@ public sealed class ReadReferenceIdAnalyzer : DiagnosticAnalyzer
 
     private const string IdSuffix = "Id";
 
+    /// <summary>A read face's id column compared where its navigation says the same: '{0}' compares the column of the reference '{1}', which says it by its own name: '{2}'.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// public sealed partial class Customer : Aggregate<CustomerId> { }
@@ -75,6 +76,7 @@ public sealed class ReadReferenceIdAnalyzer : DiagnosticAnalyzer
                      + "column under a second name.",
         helpLinkUri: DiagnosticHelp.Link(Id));
 
+    /// <summary>RASK308: A read face's navigation compared with the default id.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// public sealed partial class Customer : Aggregate<CustomerId> { }

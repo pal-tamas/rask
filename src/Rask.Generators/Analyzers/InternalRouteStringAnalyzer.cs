@@ -28,6 +28,7 @@ public sealed class InternalRouteStringAnalyzer : DiagnosticAnalyzer
     private const string RouteUrlFullName = "Rask.Core.Routing.RouteUrl";
     private const string RaskCoreAssembly = "Rask.Core";
 
+    /// <summary>RASK033: Prefer the generated route URL over a hardcoded path.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// [Route("orders")]

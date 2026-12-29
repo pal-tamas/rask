@@ -34,6 +34,7 @@ public sealed class MigrationSqlAnalyzer : DiagnosticAnalyzer
     /// <summary>The MSBuild property naming the app's newest legacy migration, as the analyzer reads it.</summary>
     internal const string LegacyMigrationsThrough = "build_property.RaskLegacyMigrationsThrough";
 
+    /// <summary>RASK213: A migration sends hand-written SQL.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// using Microsoft.EntityFrameworkCore.Migrations;

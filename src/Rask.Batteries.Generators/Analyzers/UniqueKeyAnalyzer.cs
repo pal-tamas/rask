@@ -34,6 +34,7 @@ public sealed class UniqueKeyAnalyzer : DiagnosticAnalyzer
     /// <summary>The id of the diagnostic of a condition held by another entity.</summary>
     public const string HolderId = "RASK327";
 
+    /// <summary>A unique or exclusive value's type arguments do not say its key: '{0}.{1}' is {2}: {3}.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// public sealed partial class Warehouse : Aggregate<WarehouseId> { }
@@ -72,6 +73,7 @@ public sealed class UniqueKeyAnalyzer : DiagnosticAnalyzer
                      + "arguments alike, and a value type among them names the one property of the row that holds it.",
         helpLinkUri: DiagnosticHelp.Link(KeyId));
 
+    /// <summary>A unique or exclusive value's condition is no filter: The condition of '{0}' cannot be an index's filter: {1}.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// using System.Linq.Expressions;
@@ -122,6 +124,7 @@ public sealed class UniqueKeyAnalyzer : DiagnosticAnalyzer
                      + "read from outside the row is not one.",
         helpLinkUri: DiagnosticHelp.Link(ConditionId));
 
+    /// <summary>A unique or exclusive value's condition or refusal reads another entity: '{0}.{1}' holds {2}, whose {3}: {4}.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// using System.Linq.Expressions;

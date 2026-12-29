@@ -35,6 +35,7 @@ public sealed class AspNetRouteAttributeAnalyzer : DiagnosticAnalyzer
     private const string MvcRouteAttribute = "Microsoft.AspNetCore.Mvc.RouteAttribute";
     private const string BlazorRouteAttribute = "Microsoft.AspNetCore.Components.RouteAttribute";
 
+    /// <summary>RASK071: ASP.NET route attribute on a Rask component.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// [Microsoft.AspNetCore.Mvc.Route("/orders")]   // RASK071

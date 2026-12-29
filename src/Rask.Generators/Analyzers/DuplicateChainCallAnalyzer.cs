@@ -24,6 +24,7 @@ namespace Rask.Generators.Analyzers;
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class DuplicateChainCallAnalyzer : DiagnosticAnalyzer
 {
+    /// <summary>RASK044: Chain sets the same property twice.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// public sealed partial class ProductTile : Component

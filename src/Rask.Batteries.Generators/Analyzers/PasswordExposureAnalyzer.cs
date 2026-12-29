@@ -23,6 +23,7 @@ public sealed class PasswordExposureAnalyzer : DiagnosticAnalyzer
     private const string EventsNamespace = "Rask";
     private const int MaxDepth = 6;
 
+    /// <summary>RASK176: An event carries a password or a secret.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// public sealed partial record SignInPassword(string Value) : Password(Value, MinLength: 8);

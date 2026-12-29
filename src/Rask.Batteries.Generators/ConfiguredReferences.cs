@@ -18,6 +18,7 @@ namespace Rask.Batteries.Generators;
 /// </remarks>
 internal sealed class ConfiguredReferences
 {
+    /// <summary>RASK112: A configured relationship's read navigation has no free name.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// using Microsoft.EntityFrameworkCore.Metadata.Builders;

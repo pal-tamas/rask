@@ -29,6 +29,7 @@ public sealed class MissingKeyAnalyzer : DiagnosticAnalyzer
     private const string RaskCoreAssembly = "Rask.Core";
     private const string GeneratedClassName = "Generated";
 
+    /// <summary>RASK022: List item is missing a Key.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// public sealed partial class ProductList : Component

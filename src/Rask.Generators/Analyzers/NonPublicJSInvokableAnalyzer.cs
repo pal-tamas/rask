@@ -24,6 +24,7 @@ public sealed class NonPublicJSInvokableAnalyzer : DiagnosticAnalyzer
     // bring Microsoft.AspNetCore.Components.Analyzers — and with it BL0015.
     private const string ComponentBaseFullName = "Microsoft.AspNetCore.Components.ComponentBase";
 
+    /// <summary>RASK121: A [JSInvokable] method must be public.</summary>
     /// <example>
     ///     <code lang="text"><![CDATA[
     /// internal static class ScannerInterop

@@ -32,6 +32,7 @@ namespace Rask.Batteries.Generators;
 [Generator]
 public sealed class AuthUserGenerator : IIncrementalGenerator
 {
+    /// <summary>RASK074: More than one user type.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// public sealed partial class User : Aggregate<UserId>, IUser { }

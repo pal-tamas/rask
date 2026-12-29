@@ -25,6 +25,7 @@ namespace Rask.Generators.Analyzers;
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class LifecycleStateHasChangedAnalyzer : DiagnosticAnalyzer
 {
+    /// <summary>RASK119: Redundant StateHasChanged in a lifecycle hook.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// public sealed partial class Status : Component

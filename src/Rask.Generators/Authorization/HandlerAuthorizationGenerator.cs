@@ -25,6 +25,7 @@ namespace Rask.Generators.Authorization;
 [Generator(LanguageNames.CSharp)]
 public sealed class HandlerAuthorizationGenerator : IIncrementalGenerator
 {
+    /// <summary>RASK109: A call to an [Authorize] method cannot be checked where it is written.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// using Microsoft.AspNetCore.Authorization;

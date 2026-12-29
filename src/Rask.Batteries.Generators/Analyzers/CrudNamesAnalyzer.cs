@@ -31,6 +31,7 @@ public sealed class CrudNamesAnalyzer : DiagnosticAnalyzer
     internal const string UpdateName = "Update";
     internal const string ChangeName = "Change";
 
+    /// <summary>RASK138: An aggregate's main edit is not named Update.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// public sealed partial record ProductName(string Value) : Text(Value, MaxLength: 200);
@@ -69,6 +70,7 @@ public sealed class CrudNamesAnalyzer : DiagnosticAnalyzer
                      + "A suggestion everywhere else; an error under <RaskStrict>.",
         helpLinkUri: DiagnosticHelp.Link("RASK138"));
 
+    /// <summary>RASK351: A private factory is no entry.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// public sealed partial class Product : Aggregate<ProductId>

@@ -60,6 +60,7 @@ public sealed class NullForgivenInitializerAnalyzer : DiagnosticAnalyzer
 
     private const string OptionsSuffix = "Options";
 
+    /// <summary>A member starts as null!: '{0}' on '{1}' {2}.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// public sealed class OrderLine : Entity<Guid>
