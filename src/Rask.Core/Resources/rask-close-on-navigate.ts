@@ -2,7 +2,7 @@
 //
 // A menu, a popover, a dropdown of a navbar or a profile, a flyout or a modal of the layout: a client-side
 // navigation replaces the content, not the document, so one a layout draws — which the new page leaves as it was —
-// stayed open over the page its link had led to (eszaf, 2026-12-02: the bell's flyout over the products page its
+// stayed open over the page its link had led to (the bell's flyout over the products page its
 // "Besorolás" link opened). Flux UI's do not: a menu closes on the item that is picked, and a `wire:navigate` swaps
 // the page out from under everything else. So each one closes by itself, and the app says nothing:
 //

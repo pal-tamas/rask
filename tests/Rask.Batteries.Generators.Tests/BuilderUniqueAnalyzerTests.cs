@@ -11,7 +11,7 @@ namespace Rask.Batteries.Generators.Tests;
 /// </summary>
 public sealed class BuilderUniqueAnalyzerTests
 {
-    // TA's shapes (2026-12-18), and one a unique value does say.
+    // Indexes no unique value can say, and one it can.
     private static Task<IReadOnlyList<Diagnostic>> AnalyzedShapes() =>
         ModelStateAnalyzerHarness.RunAsync(new BuilderUniqueAnalyzer(), """
             using System;
@@ -207,7 +207,7 @@ public sealed class BuilderUniqueAnalyzerTests
         Assert.Empty(driver);
     }
 
-    // TA's shapes (2026-12-18): a record kept once over twelve columns, a pump and two chip codes, two references to one
+    // Indexes no unique value can say: a record kept once over twelve columns, a pump and two chip codes, two references to one
     // aggregate and a part, a one-to-one reference, and two values of one value object — none is a Unique<…> form's.
     [Theory]
     [InlineData("'PumpRecord'")]
@@ -236,7 +236,7 @@ public sealed class BuilderUniqueAnalyzerTests
         Assert.False(card.Properties.ContainsKey(BuilderUniqueAnalyzer.PropertyKey));
     }
 
-    // Eszaf (2026-12-19): Vin and DriverCardNumber are held by the tachograph tables too, PeriodId by many rows. Unique on the
+    // Vin and DriverCardNumber are held by the activity rows too, PeriodId by many rows. Unique on the
     // type would put a unique index on every property that holds it, so the uniqueness is this property's alone — EF Core's
     // index says it, and Rask says nothing.
     [Theory]
@@ -269,7 +269,7 @@ public sealed class BuilderUniqueAnalyzerTests
         Assert.Empty(none);
     }
 
-    // Eszaf's PeriodFiling (2026-12-19): unique only WHERE UnfiledAt IS NULL. A filtered index stays EF Core's own, its
+    // A filing unique only WHERE UnfiledAt IS NULL. A filtered index stays EF Core's own, its
     // refusal the app's with .Refused(…).
     [Theory]
     [InlineData("b.HasIndex(x => new { x.Name, x.TenantId }).IsUnique().HasFilter(\"[Badge] IS NULL\");")]
@@ -285,9 +285,9 @@ public sealed class BuilderUniqueAnalyzerTests
         Assert.Empty(none);
     }
 
-    // Eszaf's own shapes (2026-12-19), each of which RASK325 named a type to say Unique on: a VIN the tachograph rows hold
+    // Each of them RASK325 once named a type to say Unique on: a VIN the activity rows hold
     // too, a driver card number its files hold, a typed id many tables hold, and a filing unique among the unfiled only.
-    private static Task<IReadOnlyList<Diagnostic>> AnalyzedEszaf() =>
+    private static Task<IReadOnlyList<Diagnostic>> AnalyzedPartial() =>
         ModelStateAnalyzerHarness.RunAsync(new BuilderUniqueAnalyzer(), """
             using System;
             using Microsoft.EntityFrameworkCore;
@@ -302,7 +302,7 @@ public sealed class BuilderUniqueAnalyzerTests
 
             public sealed partial record DriverCardNumber(string Value) : Text(Value);
 
-            public readonly record struct GasRefundId(Guid Value);
+            public readonly record struct RebateId(Guid Value);
 
             public readonly record struct PeriodId(Guid Value);
 
@@ -317,9 +317,9 @@ public sealed class BuilderUniqueAnalyzerTests
                     b.HasIndex(v => new { v.Vin, v.TenantId }).IsUnique().Where(v => v.Vin != null);
             }
 
-            public sealed class TachographActivity : Aggregate<Guid>
+            public sealed class TripActivity : Aggregate<Guid>
             {
-                private TachographActivity() { }
+                private TripActivity() { }
                 public Vin Vin { get; private set; } = null!;
                 public DriverCardNumber Card { get; private set; } = null!;
             }
@@ -332,18 +332,18 @@ public sealed class BuilderUniqueAnalyzerTests
                 public static void Configure(EntityTypeBuilder<Driver> b) => b.HasIndex(d => new { d.CardNumber, d.TenantId }).IsUnique();
             }
 
-            public sealed class GasRefund : Aggregate<Guid>
+            public sealed class Rebate : Aggregate<Guid>
             {
-                private GasRefund() { }
-                public GasRefundId Number { get; private set; }
+                private Rebate() { }
+                public RebateId Number { get; private set; }
             }
 
-            public sealed class GasRefundInvoice : Aggregate<Guid>
+            public sealed class RebateInvoice : Aggregate<Guid>
             {
-                private GasRefundInvoice() { }
-                public GasRefundId RefundId { get; private set; }
+                private RebateInvoice() { }
+                public RebateId RefundId { get; private set; }
                 public BelongsTo<Invoice> Invoice { get; private set; }
-                public static void Configure(EntityTypeBuilder<GasRefundInvoice> b) => b.HasIndex(r => new { r.RefundId, r.Invoice }).IsUnique();
+                public static void Configure(EntityTypeBuilder<RebateInvoice> b) => b.HasIndex(r => new { r.RefundId, r.Invoice }).IsUnique();
             }
 
             public sealed class PeriodFiling : Aggregate<Guid>
@@ -363,9 +363,9 @@ public sealed class BuilderUniqueAnalyzerTests
             """);
 
     [Fact]
-    public async Task Eszafs_indexes_over_values_other_tables_hold_or_over_some_rows_only_are_no_RASK325()
+    public async Task Indexes_over_values_other_tables_hold_or_over_some_rows_only_are_no_RASK325()
     {
-        var diagnostics = await AnalyzedEszaf();
+        var diagnostics = await AnalyzedPartial();
 
         var none = diagnostics;
 

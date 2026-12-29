@@ -25,9 +25,9 @@ public class RaskModelGeneratorTests
         var run = GeneratorHarness.Run(
             Registry + """
 
-            namespace Ta
+            namespace Haul
             {
-                public sealed class TaModel : Rask.Data.IRaskModel
+                public sealed class HaulModel : Rask.Data.IRaskModel
                 {
                     public static void Model(Microsoft.EntityFrameworkCore.ModelBuilder m) => m.Ignore<string>();
                 }
@@ -39,7 +39,7 @@ public class RaskModelGeneratorTests
         Assert.Empty(run.Diagnostics);
         Assert.Empty(run.GeneratedCompileErrors());
         Assert.Contains(
-            "global::Rask.Data.ModelRegistry.UseModel<global::Ta.TaModel>();",
+            "global::Rask.Data.ModelRegistry.UseModel<global::Haul.HaulModel>();",
             run.GeneratedSource("__RaskModel"),
             StringComparison.Ordinal);
     }
@@ -50,9 +50,9 @@ public class RaskModelGeneratorTests
         var run = GeneratorHarness.Run(
             Registry + """
 
-            namespace Ta
+            namespace Haul
             {
-                public sealed class TaModel : Rask.Data.IRaskModel { }
+                public sealed class HaulModel : Rask.Data.IRaskModel { }
                 public sealed class OtherModel : Rask.Data.IRaskModel { }
             }
             """,
@@ -71,7 +71,7 @@ public class RaskModelGeneratorTests
         var run = GeneratorHarness.Run(
             Registry + """
 
-            namespace Ta
+            namespace Haul
             {
                 public abstract class BaseModel : Rask.Data.IRaskModel { }
                 public sealed class Customer : System.Exception { }

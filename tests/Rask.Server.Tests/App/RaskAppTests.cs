@@ -378,7 +378,7 @@ public sealed class RaskAppTests
     [Fact]
     public async Task A_host_wired_by_hand_believes_its_proxy_when_the_setting_says_one_is_there()
     {
-        // TA and Eszaf call AddRask()/MapRask() themselves, never RaskApp (#1285); AddRask alone must read the setting.
+        // An app may call AddRask()/MapRask() itself, never RaskApp (#1285); AddRask alone must read the setting.
         string? scheme = null;
         var builder = WebApplication.CreateBuilder();
         builder.WebHost.UseSetting("urls", "http://127.0.0.1:0");
@@ -437,7 +437,7 @@ public sealed class RaskAppTests
     public async Task A_proxy_in_another_container_is_believed_about_the_scheme_and_the_visitor()
     {
         // Caddy under `rask deploy` reaches the app from its own container's address, never loopback, which is
-        // all ASP.NET trusts by default (TA, 2026-11-04). The middleware itself, fed that request.
+        // all ASP.NET trusts by default. The middleware itself, fed that request.
         string? scheme = null;
         IPAddress? visitor = null;
         var middleware = new Microsoft.AspNetCore.HttpOverrides.ForwardedHeadersMiddleware(

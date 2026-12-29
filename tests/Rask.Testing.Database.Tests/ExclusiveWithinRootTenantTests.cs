@@ -4,7 +4,7 @@ using Rask.Testing.Fixture.Pumps;
 namespace Rask.Testing.Database.Tests;
 
 /// <summary>
-///     An <c>Exclusive&lt;BadgeCode, Ledger&gt;</c> range on a child entity — TA's chips under their driver: one holder per
+///     An <c>Exclusive&lt;BadgeCode, Ledger&gt;</c> range on a child entity — an app's chips under their driver: one holder per
 ///     code at a time within the tenant, refused under the collection naming the keeper that holds it and its period —
 ///     asked by the dry run before the save, and held by the database at it, the row it met then looked up — and an
 ///     overlap that stood before the rule left standing.

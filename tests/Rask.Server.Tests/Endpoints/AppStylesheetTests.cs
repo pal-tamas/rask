@@ -111,7 +111,7 @@ public sealed class AppStylesheetTests : IDisposable
         Assert.Equal("0123456789abcdef", defaults.AppStylesheetVersion?.Invoke());
     }
 
-    // Ta's and Eszaf's shape: AddRask, then the app's OWN UseStaticFiles() — the sheet's middleware is ahead of it.
+    // AddRask, then the app's OWN UseStaticFiles(): the sheet's middleware is ahead of it.
     private async Task<WebApplication> HostAsync()
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { WebRootPath = _webRoot });

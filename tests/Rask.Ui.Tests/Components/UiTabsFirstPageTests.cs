@@ -71,7 +71,7 @@ public sealed partial class TabbedViewsPage(RouteState route) : Component
         ];
 }
 
-/// <summary>A tab pressed above a list starts it at its first page, its filters and its sort kept (TA's PagingTests).</summary>
+/// <summary>A tab pressed above a list starts it at its first page, its filters and its sort kept.</summary>
 [Collection(FilteredOrdersCollection.Name)]
 public partial class UiTabsFirstPageTests
 {

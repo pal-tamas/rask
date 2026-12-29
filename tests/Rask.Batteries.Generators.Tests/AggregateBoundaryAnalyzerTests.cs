@@ -108,15 +108,15 @@ public class AggregateBoundaryAnalyzerTests
     {
         var diagnostics = await Run("""
             public sealed class Transaction : Aggregate<Guid> { }
-            public sealed class GasRefundClaim : Entity<Guid>
+            public sealed class RebateClaim : Entity<Guid>
             {
                 public BelongsTo<Transaction> Transaction { get; private set; }
-                public static void Configure(EntityTypeBuilder<GasRefundClaim> b) =>
+                public static void Configure(EntityTypeBuilder<RebateClaim> b) =>
                     b.Reference(c => c.Transaction).OnDelete(DeleteBehavior.Cascade);
             }
-            public sealed class GasRefund : Aggregate<Guid>
+            public sealed class Rebate : Aggregate<Guid>
             {
-                public HasMany<GasRefundClaim> Claims { get; } = [];
+                public HasMany<RebateClaim> Claims { get; } = [];
             }
             """);
 
@@ -124,7 +124,7 @@ public class AggregateBoundaryAnalyzerTests
         Assert.Equal(AggregateBoundaryAnalyzer.CascadeAcrossId, diagnostic.Id);
         Assert.Equal(DiagnosticSeverity.Error, diagnostic.Severity);
         Assert.Equal(
-            "'OnDelete(DeleteBehavior.Cascade)' cascades a delete between 'GasRefundClaim' (aggregate GasRefund) and "
+            "'OnDelete(DeleteBehavior.Cascade)' cascades a delete between 'RebateClaim' (aggregate Rebate) and "
             + "'Transaction' (aggregate Transaction) — across aggregates a non-null reference refuses the delete, and a "
             + "nullable one is cleared by the deleted aggregate's event: drop the OnDelete(DeleteBehavior.Cascade)",
             diagnostic.GetMessage());

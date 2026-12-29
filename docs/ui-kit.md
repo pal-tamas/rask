@@ -515,7 +515,7 @@ stays in the form. A correction counts once it reaches the form — with the nex
 catalog; „Javítandó mezők: 2” in Hungarian).
 
 ```csharp
-// Before (Eszaf): a FormTabs of its own, handed the form's context, field names as strings and a refusal counter.
+// Before: a FormTabs of its own, handed the form's context, field names as strings and a refusal counter.
 Form.Model(model).Context(form).OnSubmit(Save).OnInvalidSubmit(() => { _refused++; })[
     FormTabs.Form(form).Refused(_refused).Tabs([
         new("trip", "Törzs", [nameof(model.Number), nameof(model.VehicleId), nameof(model.DriverId), …], Trip(model)),
@@ -702,7 +702,7 @@ they take together (40rem at least) — each counted as wide as it really is, so
 a long label wraps, numbers and the row actions keep to the end, and on paper the widths give way. A `RowMenu`,
 `Actions` or `Buttons` heading with no words says "Actions" to a screen reader. `Ui.TableCell.Cut(text)` puts a value on one line, cut short
 with an ellipsis, the whole of it in the cell's tooltip. `.Whole()` keeps a cell on one line on
-paper too, where every other cell wraps — a day a wrap would split: `Ui.TableCell.Cut(day).Whole()`, Eszaf's
+paper too, where every other cell wraps — a day a wrap would split: `Ui.TableCell.Cut(day).Whole()`, a list's
 `ListTable.Whole(day)`. `Ui.TableColumn.Actions` heads a pencil and a bin the page
 draws itself, `Ui.Button.Ghost.Sm.Icon(…)` twice in a `Ui.TableCell.End.Class("py-0")`: 6rem is what two of Flux's
 small icon buttons and the cell's padding need, measured, not guessed.
@@ -870,7 +870,7 @@ go 16px under it. It is always the page's one `<h1>`, and keeps no room around i
 Flux's demos (the settings demo's title, the account overview's heading row). `.Beside(component)` puts something on
 the title's line, after the `<h1>` and centred with it, 8px on — a status badge, as Flux's account overview sets
 "Pending" beside a name — and the line wraps, so on a phone the badge goes 2px under a title that fills it:
-`Ui.PageHeader.Heading("Gázolaj visszaigénylés").Beside(Ui.Badge.Green["Beadva"])` (before: a hand-built
+`Ui.PageHeader.Heading("Negyedéves bevallás").Beside(Ui.Badge.Green["Beadva"])` (before: a hand-built
 `Div.Class("flex items-center gap-2")[Ui.Heading.Level(1).Xl[…], Ui.Badge…]` in place of the header).
 
 ```csharp
@@ -920,7 +920,7 @@ itself, and closing it — the cross, Escape, a press outside, a submit the entr
 ## A day and a time
 
 **A moment a form asks for, as a day and a time of that day in one row** (#1297) — Flux's typed date picker and time
-picker side by side, the way both TA and Eszaf asked for one (the one-button `Ui.DatetimePicker` was not wanted for
+picker side by side, the way apps ask for one (the one-button `Ui.DatetimePicker` was not wanted for
 it). Not one of Flux's components; the owner's, 2026-11-04.
 
 ```csharp
@@ -1287,7 +1287,7 @@ public sealed partial class Layout : Component
             Ui.Sidebar.Sticky(true).Collapsible(Ui.SidebarCollapsible.Mobile)
                 .Class("border-e border-zinc-200 bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900")[
                 Ui.SidebarHeader[
-                    Ui.SidebarBrand.Name("PPTA").Logo("/logo.svg").Href(Routes.HomePage()),
+                    Ui.SidebarBrand.Name("Fleet").Logo("/logo.svg").Href(Routes.HomePage()),
                     Ui.SidebarCollapse.Class("lg:hidden")
                 ],
                 Ui.SidebarNav[

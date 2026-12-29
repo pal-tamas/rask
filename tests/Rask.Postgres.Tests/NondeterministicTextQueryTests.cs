@@ -15,7 +15,7 @@ public sealed class Contact
     public string Raw { get; set; } = "";
 }
 
-/// <summary>A case-insensitive, accent-sensitive model, as TA's and Eszaf's are — one column keeping a collation of its own.</summary>
+/// <summary>A case-insensitive, accent-sensitive model — one column keeping a collation of its own.</summary>
 public sealed class HungarianContacts(DbContextOptions<HungarianContacts> options) : DbContext(options)
 {
     public DbSet<Contact> Contacts => Set<Contact>();

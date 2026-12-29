@@ -13,7 +13,7 @@ namespace Rask.Data;
 ///     <para>
 ///         Asked once a changed child, and more for a nested one, so a search of every tracked row each time made a save
 ///         cost the changed children times the rows tracked: an aggregate of 2,000 changed children took 19 s to save,
-///         and one of tens of thousands ran for over ten minutes (Eszaf, 2026-11-20). While a save runs (<see cref="During" />)
+///         and one of tens of thousands ran for over ten minutes. While a save runs (<see cref="During" />)
 ///         the rows are indexed by every key they have, once, when the first parent is asked for, and each answer is then
 ///         a lookup.
 ///     </para>

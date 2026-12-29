@@ -19,7 +19,7 @@ public sealed class Bake
     public RowVersion Version { get; set; } = new(1);
 }
 
-/// <summary>The hand-written model: the bake's tray id with the relationship TA writes for its pistol.</summary>
+/// <summary>The hand-written model: the bake's tray id with its relationship written out.</summary>
 public sealed class HandChildReferencedContext(DbContextOptions<HandChildReferencedContext> options) : DbContext(options)
 {
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder) =>

@@ -7,7 +7,7 @@ namespace Rask.UiTests.Components;
 
 using static Rask.Markup;
 
-/// <summary>A vehicle list filtered by a range of weights, as Eszaf's vehicles page has one.</summary>
+/// <summary>A vehicle list filtered by a range of weights, as an app's vehicles page has one.</summary>
 [Route("/ui-filter-range-tests/vehicles")]
 public sealed partial class RangedVehiclesPage(RouteState route) : Component
 {

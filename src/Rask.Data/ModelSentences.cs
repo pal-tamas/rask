@@ -10,7 +10,7 @@ namespace Rask.Data;
 ///     The templates are the strings catalog's (<c>ValidationNameTaken</c>, <c>ValidationValueTaken</c>,
 ///     <c>ValidationTakenByAnother</c>, <c>ValidationInUseBy</c>, <c>ValidationOverlaps</c>, <c>ValidationOverlapsWith</c>), read
 ///     in the app's language (<c>RaskStrings.InAppLanguage</c>) wherever the refusal is made: in a host, in a job or an outbox
-///     handler, and in an app's tests with no host, whose culture options name the language (TA, 2026-12-19: a test of a
+///     handler, and in an app's tests with no host, whose culture options name the language (a test of a
 ///     Hungarian app read "A … with this name already exists."). Hungarian when the app's language is hu, the English otherwise.
 /// </remarks>
 internal static class ModelSentences

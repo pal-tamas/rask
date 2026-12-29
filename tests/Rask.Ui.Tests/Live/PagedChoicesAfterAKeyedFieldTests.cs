@@ -9,7 +9,7 @@ using static Rask.Markup;
 
 /// <summary>
 ///     A form with a keyed field holding a paged picker and, after it, an unkeyed field holding another of the same type
-///     (Eszaf's vehicle form: the company under <c>Ui.Field.Key("company")</c>, then the category). The second picker's
+///     (an app's vehicle form: the company under <c>Ui.Field.Key("company")</c>, then the category). The second picker's
 ///     chain first runs on the instance position hands it — the keyed field's picker of the last render — before the row
 ///     claims that one back; the step it took there must not stay on it, or the second picker sees the first one's search
 ///     as its last, takes its own for a new one, asks it again, and every answer asks again: a socket that never fell

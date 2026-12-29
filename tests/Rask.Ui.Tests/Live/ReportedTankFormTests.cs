@@ -127,7 +127,7 @@ public sealed partial class TankEditorShape : Component
     protected override Task OnMount()
     {
         _pistols = [("7f1c", "Glock"), ("7f2c", "Beretta"), ("7f3c", "Walther")];
-        _companies = [("c1", "Mol"), ("c2", "Shell")];
+        _companies = [("c1", "Acme"), ("c2", "Globex")];
         _form = new Tank();
 
         return Task.CompletedTask;

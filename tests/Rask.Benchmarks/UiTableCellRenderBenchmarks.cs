@@ -8,7 +8,7 @@ using static Rask.Markup;
 // A body of kit table cells rendered to HTML: 100 rows of 14 cells, so Allocated / 1,400 is the cost of one cell.
 //
 //   Plain       Ui.TableCell[text]                               — the kit's own class list alone
-//   WithClass   Ui.TableCell.Class("truncate").Title(text)[text] — a call site's class joined to it (Eszaf's cells)
+//   WithClass   Ui.TableCell.Class("truncate").Title(text)[text] — a call site's class joined to it (an app's cells)
 //   Strong      Ui.TableCell.Variant(Strong).Align(End)[text]   — another variant, to keep every path cached
 [MemoryDiagnoser]
 public partial class UiTableCellRenderBenchmarks

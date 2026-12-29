@@ -12,9 +12,9 @@ namespace Rask.Server.E2E.Tests;
 /// <summary>
 ///     A select of hundreds or thousands of options, scrolled and nothing else, in a real browser over the real socket:
 ///     the wheel, the scrollbar and the keys reach the last option, it is in view with no blank room under it, every row
-///     drawn is exactly as tall as the window counts it, and the last option is the one picked. The lists are TA's and
-///     Eszaf's pickers: 1200 vehicles of which a few say a detail under their name and some names are very long; 480
-///     activity codes with long Hungarian names and no detail at all (Eszaf's TEÁOR picker); and a pillbox of 600 of
+///     drawn is exactly as tall as the window counts it, and the last option is the one picked. The lists are
+///     long pickers: 1200 vehicles of which a few say a detail under their name and some names are very long; 480
+///     activity codes with long Hungarian names and no detail at all; and a pillbox of 600 of
 ///     those — at a desktop's width and a phone's, where those names would wrap.
 /// </summary>
 /// <remarks>
@@ -318,7 +318,7 @@ internal static class LongSelectScroll
 }
 
 /// <summary>
-///     The long lists: TA's vehicles, a few with a detail and some with a very long name; Eszaf's activity codes; and a
+///     The long lists: vehicles, a few with a detail and some with a very long name; activity codes; and a
 ///     pillbox of those codes. The kit's own reset stands in for an app's Tailwind preflight: border-box, its line heights.
 /// </summary>
 public partial class LongSelectScrollPage : Component

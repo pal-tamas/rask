@@ -114,7 +114,8 @@ Most `src/` projects have a sibling `+ Tests` project. Deeper rationale lives in
   fail with CS1503. Run `dotnet format Rask.slnx` by hand after a Release-only build and you'll see the
   same thing — build the generators in Debug first.
 - **Do not** append `Co-Authored-By` or `Generated-with` footers to commits or PR descriptions.
-- Add a note to [`CHANGELOG.md`](../CHANGELOG.md) under `[Unreleased]` for user-visible changes.
+- Add one or two lines to [`CHANGELOG.md`](../CHANGELOG.md) under `[Unreleased]` for a user-visible change: what changed,
+  and what to write instead. No reasons, no measurements, no history.
 - User-facing changes must update `src/Rask.Site` and the relevant docs
   (`docs/`, `README.md`, `NUGET.md`). See the [development workflow](../docs/development-workflow.md).
 - The maintainer merges (squash); the branch is deleted afterwards.

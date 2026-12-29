@@ -11,7 +11,7 @@ using static Rask.Markup;
 
 /// <summary>
 ///     A live <c>Ui.Select.Bind(f).Choices(rows)</c> — <c>.Live()</c> and an <c>AfterBind</c> — lists every row it was
-///     handed, as the same select without <c>.Live()</c> does (TA, nightly .3033: the live one opened on "Nincs
+///     handed, as the same select without <c>.Live()</c> does (the live one opened on "Nincs
 ///     találat" with no row at all).
 /// </summary>
 public sealed partial class LiveChoicesListEveryRowTests
@@ -30,14 +30,14 @@ public sealed partial class LiveChoicesListEveryRowTests
 
         public List<int> VehicleIds { get; set; } = [];
 
-        // What the page has read so far: TA's editor reads its rows in OnMount, after the first render.
+        // What the page has read so far: an app's editor reads its rows in OnMount, after the first render.
         public Ui.Choice<int>[] Rows { get; set; } = Companies;
     }
 
     private static int Options(string html) =>
         Regex.Count(html, "role=\"option\"", RegexOptions.None, TimeSpan.FromSeconds(1));
 
-    // TA's Picker, step for step: the rows first, then the key, the live flag, the after-bind and the listbox's own.
+    // An app's Picker, step for step: the rows first, then the key, the live flag, the after-bind and the listbox's own.
     private static StubComponent Picker(Supply supply, bool live) => new(() =>
         Ui.Select.Bind(() => supply.CompanyId).Choices(supply.Rows)
             .Key("company").Live(live).AfterBind(_ => supply.AfterBinds++).Listbox.Searchable(true).Placeholder("Válasszon…")

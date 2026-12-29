@@ -12,7 +12,7 @@ public sealed class LedgerReturn : Aggregate<Guid>
     public new void Delete() => base.Delete();
 }
 
-// A fill a filed return may hold: while held it neither changes (but for its HeldBy) nor goes — the Eszaf shape.
+// A fill a filed return may hold: while held it neither changes (but for its HeldBy) nor goes — an app's shape.
 public sealed class HeldFill : Aggregate<Guid>
 {
     public const string Kept = "A filed return holds it: it cannot change.";

@@ -26,9 +26,9 @@ public sealed class ValueListTests
     [Fact]
     public void A_record_holding_a_value_list_compares_by_what_the_list_holds()
     {
-        var one = new Holder("ta", [new("7", 1)]);
+        var one = new Holder("hose", [new("7", 1)]);
 
-        var other = new Holder("ta", [new("7", 1)]);
+        var other = new Holder("hose", [new("7", 1)]);
 
         Assert.Equal(one, other);
     }

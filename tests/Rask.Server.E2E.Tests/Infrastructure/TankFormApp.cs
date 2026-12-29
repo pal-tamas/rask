@@ -20,7 +20,7 @@ public sealed partial class TankApp : Component
         Base.Href("/uj/"),
         Ui.AppearanceScript,
         Ui.SidebarScript,
-        Markup.Title["PPTA"],
+        Markup.Title["Fleet"],
     ];
 
     protected override Component Shell(Component head, Component body) =>
@@ -37,14 +37,14 @@ public sealed partial class TankApp : Component
 [Route("/tank")]
 public sealed partial class TankLayout(IUserProvider users, RouteState route) : Component
 {
-    protected override Component? HeadAssets => Title[route.Title is { } title ? title + " | PPTA" : "PPTA"];
+    protected override Component? HeadAssets => Title[route.Title is { } title ? title + " | Fleet" : "Fleet"];
 
     private const string Ground = "border-zinc-200 bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900";
 
     protected override Component? Render() =>
     [
         Ui.Sidebar.Sticky(true).Collapsible(Ui.SidebarCollapsible.Mobile).Class("border-e " + Ground)[
-            Ui.SidebarHeader[Ui.SidebarBrand.Name("PPTA").Href(Routes.TankListPage()), Ui.SidebarCollapse],
+            Ui.SidebarHeader[Ui.SidebarBrand.Name("Fleet").Href(Routes.TankListPage()), Ui.SidebarCollapse],
             Ui.Text.Id("partner").Class("px-2 sidebar-rail:hidden")["Partner"],
             Ui.SidebarNav.Class("min-h-0 flex-1 overflow-y-auto")[
                 Ui.SidebarItem.Key("tanks").Icon(Ui.IconName.Home).Href(Routes.TankListPage()).Current(true)["Tartályok"]
@@ -150,7 +150,7 @@ public sealed partial class TankEditorShape : Component
     {
         await Task.Yield();
         _pistols = [("7f1c", "Glock"), ("7f2c", "Beretta"), ("7f3c", "Walther")];
-        _companies = [("c1", "Mol"), ("c2", "Shell")];
+        _companies = [("c1", "Acme"), ("c2", "Globex")];
         _form = new Tank { Name = Saved ?? string.Empty };
         _missing = TankId == "none";
     }

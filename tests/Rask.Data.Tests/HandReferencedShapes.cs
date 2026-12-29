@@ -49,8 +49,8 @@ public sealed class Dig
 }
 
 /// <summary>
-///     The hand-written model: the excavator's quarry by EF Core's convention, the dig's excavator configured as the TA and
-///     Eszaf models configure theirs — <c>HasOne&lt;T&gt;().WithMany().HasForeignKey(…).OnDelete(Restrict)</c> — and its
+///     The hand-written model: the excavator's quarry by EF Core's convention, the dig's excavator configured by
+///     hand — <c>HasOne&lt;T&gt;().WithMany().HasForeignKey(…).OnDelete(Restrict)</c> — and its
 ///     dump configured with EF Core's own delete.
 /// </summary>
 public sealed class HandReferencedQuarryContext(DbContextOptions<HandReferencedQuarryContext> options) : DbContext(options)
@@ -70,7 +70,7 @@ public sealed class HandReferencedQuarryContext(DbContextOptions<HandReferencedQ
 }
 
 /// <summary>
-///     The hand-written model as TA writes it: EF Core's foreign-key index convention removed for the whole model, so each
+///     The model as an app writes it: EF Core's foreign-key index convention removed for the whole model, so each
 ///     key's index is a <c>HasIndex</c> line of the app's own.
 /// </summary>
 public sealed class OwnIndexesQuarryContext(DbContextOptions<OwnIndexesQuarryContext> options) : DbContext(options)

@@ -75,11 +75,11 @@ public abstract class JsonValueParityTests(ProviderLeg leg) : ParityTests<WellHo
         await SeedAsync();
 
         await using var db = Open();
-        var loaded = await db.Holders.SingleAsync(h => h.Name == "derby", Ct);
+        var loaded = await db.Holders.SingleAsync(h => h.Name == "quay", Ct);
 
-        Assert.Equal("ta", loaded.Wells!.Provider);
-        Assert.Equal("k-derby", loaded.Wells.Key!.Reveal());
-        Assert.Equal("t-derby", loaded.Token!.Reveal());
+        Assert.Equal("hose", loaded.Wells!.Provider);
+        Assert.Equal("k-quay", loaded.Wells.Key!.Reveal());
+        Assert.Equal("t-quay", loaded.Token!.Reveal());
         Assert.Equal([("7", 1), ("8", 2)], loaded.Wells.Links.Select(l => (l.FileId, l.DbId)));
         Assert.Equal(ValueList.Of(["A1", "B2"]), loaded.Codes);
     }
@@ -91,12 +91,12 @@ public abstract class JsonValueParityTests(ProviderLeg leg) : ParityTests<WellHo
         await SeedAsync();
 
         await using var db = Open();
-        var byProvider = await db.Holders.Where(h => h.Wells!.Provider == "mol").Select(h => h.Name).SingleAsync(Ct);
+        var byProvider = await db.Holders.Where(h => h.Wells!.Provider == "sluice").Select(h => h.Name).SingleAsync(Ct);
         var byLink = await db.Holders.Where(h => h.Wells!.Links.Any(l => l.DbId == 2)).Select(h => h.Name).SingleAsync(Ct);
         var byCode = await db.Holders.Where(h => h.Codes.Contains("C3")).Select(h => h.Name).SingleAsync(Ct);
 
         Assert.Equal("other", byProvider);
-        Assert.Equal("derby", byLink);
+        Assert.Equal("quay", byLink);
         Assert.Equal("other", byCode);
     }
 
@@ -108,11 +108,11 @@ public abstract class JsonValueParityTests(ProviderLeg leg) : ParityTests<WellHo
 
     private async Task SeedAsync()
     {
-        var derby = WellHolder.Called("derby", new WellDocument("ta", WellSecret.Create("k-derby"), [new("7", 1), new("8", 2)]), "A1", "B2");
-        var other = WellHolder.Called("other", new WellDocument("mol", null, []), "C3");
+        var quay = WellHolder.Called("quay", new WellDocument("hose", WellSecret.Create("k-quay"), [new("7", 1), new("8", 2)]), "A1", "B2");
+        var other = WellHolder.Called("other", new WellDocument("sluice", null, []), "C3");
 
         await using var db = Open();
-        db.AddRange(derby, other);
+        db.AddRange(quay, other);
         await db.SaveChangesAsync(Ct);
     }
 
@@ -141,6 +141,6 @@ public sealed class SqlServerJsonValueTranslationTests
 
         Assert.True(wells.ComplexType.IsMappedToJson());
         Assert.Equal("LocalSettings", wells.ComplexType.GetContainerColumnName());
-        Assert.Contains("LocalSettings", db.Holders.Where(h => h.Wells!.Provider == "mol").ToQueryString(), StringComparison.Ordinal);
+        Assert.Contains("LocalSettings", db.Holders.Where(h => h.Wells!.Provider == "sluice").ToQueryString(), StringComparison.Ordinal);
     }
 }

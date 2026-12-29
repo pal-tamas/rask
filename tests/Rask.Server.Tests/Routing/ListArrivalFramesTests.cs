@@ -29,7 +29,7 @@ public sealed class ListArrivalFramesTests(ITestOutputHelper output)
 
         output.WriteLine($"first GET: {Encoding.UTF8.GetByteCount(html)} B");
         Assert.Contains(LastRow, html, StringComparison.Ordinal);
-        Assert.Contains("Viszonylatok | PPTA</title>", html, StringComparison.Ordinal);
+        Assert.Contains("Viszonylatok | Fleet</title>", html, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -132,7 +132,7 @@ public sealed class ListArrivalFramesTests(ITestOutputHelper output)
 
         Assert.Equal("/destinations/3", LiveFrames.HistoryUrl(atOnce));
         Assert.DoesNotContain("Viszonylat 3", atOnce, StringComparison.Ordinal);
-        Assert.Contains("Viszonylat 3 m&#xF3;dos&#xED;t&#xE1;sa | PPTA", Assert.Single(after), StringComparison.Ordinal);
+        Assert.Contains("Viszonylat 3 m&#xF3;dos&#xED;t&#xE1;sa | Fleet", Assert.Single(after), StringComparison.Ordinal);
     }
 
     [Fact]

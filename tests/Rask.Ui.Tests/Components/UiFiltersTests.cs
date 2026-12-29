@@ -54,7 +54,7 @@ public sealed partial class FilteredOrdersPage(RouteState route) : Component
     }
 }
 
-/// <summary>Filters of one label in force together, as TA's fuelings page has them (#1257): two keyed, two not.</summary>
+/// <summary>Filters of one label in force together, as an app's fuelings page has them (#1257): two keyed, two not.</summary>
 [Route("/ui-filters-tests/same-label")]
 public sealed partial class SameLabelFiltersPage : Component
 {
@@ -90,7 +90,7 @@ public sealed partial class UnkeyedFiltersPage : Component
 }
 
 /// <summary>
-///     TA's list header:the Filters button beside a plain button and a toggle, and one badge that names forty vehicles,
+///     A list's header: the Filters button beside a plain button and a toggle, and one badge that names forty vehicles,
 ///     longer than any row it is placed in.
 /// </summary>
 [Route("/ui-filters-tests/long-badge")]

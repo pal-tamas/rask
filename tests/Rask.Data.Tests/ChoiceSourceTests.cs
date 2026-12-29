@@ -156,7 +156,7 @@ public sealed class ChoiceSourceTests : IDisposable
         Assert.NotEqual(Longer(3).Question, Longer(4).Question);
         Assert.Equal("least, in rule", Differs(Longer(4), Longer(3)));
 
-        // As TA's pickers of whoever holds a chip at a moment: the filter is an expression a method hands out.
+        // As an app's pickers of whoever holds a chip at a moment: the filter is an expression a method hands out.
         static IChoiceSource<Guid> Longer(int least)
         {
             var rule = LongerThan(least);

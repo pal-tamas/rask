@@ -10,7 +10,7 @@ using static Microsoft.Playwright.Assertions;
 namespace Rask.Server.E2E.Tests;
 
 /// <summary>
-///     TA's list header, as production drew it: the Filters button beside an Export dropdown and a toggle, a badge of
+///     A list's header: the Filters button beside an Export dropdown and a toggle, a badge of
 ///     forty vehicles, a badge of one long route — and the list under it, a sortable column of numbers kept at the end.
 ///     No badge widens the page, the three buttons are one height, and the heading of numbers stands over them.
 /// </summary>
@@ -132,7 +132,7 @@ public sealed class AListHeaderHoldsItsFiltersTests(PlaywrightFixture playwright
     }
 }
 
-/// <summary>TA's fuelings list: its header of filters, Export and a toggle, its badges, and a column of litres.</summary>
+/// <summary>An app's fuelings list: its header of filters, Export and a toggle, its badges, and a column of litres.</summary>
 public sealed partial class ListHeaderPage : Component
 {
     /// <summary>The forty vehicles the vehicles filter holds.</summary>
@@ -147,8 +147,8 @@ public sealed partial class ListHeaderPage : Component
 
     // What an app's own Tailwind build brings, which the kit's sheet leaves to it: a button with no border of the browser's.
     private const string Layout =
-        "button{border:0}.ta-page{padding:1rem}.ta-header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.5rem}"
-        + ".ta-actions{display:flex;align-items:center;gap:.5rem}.ta-row{display:flex;margin-top:1rem}.w-32{width:8rem}";
+        "button{border:0}.list-page{padding:1rem}.list-header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.5rem}"
+        + ".list-actions{display:flex;align-items:center;gap:.5rem}.list-row{display:flex;margin-top:1rem}.w-32{width:8rem}";
 
     private List<string> _vehicles = [.. Vehicles];
     private string? _route = Route;
@@ -162,10 +162,10 @@ public sealed partial class ListHeaderPage : Component
             Ui.Filter.Label("Útvonal").Shown(_route).OnRemove(() => { _route = null; })
         ];
 
-        return Div.Class("ta-page")[
-            Div.Class("ta-header")[
-                Ui.Heading["Tankolások"],
-                Div.Class("ta-actions")[
+        return Div.Class("list-page")[
+            Div.Class("list-header")[
+                Ui.Heading["Kiadások"],
+                Div.Class("list-actions")[
                     filters,
                     Ui.Dropdown[
                         Ui.Button.Id("export").IconTrailing(Ui.IconName.ChevronDown)["Export"],
@@ -174,7 +174,7 @@ public sealed partial class ListHeaderPage : Component
                     Ui.Toggle.Id("archived").Icon(Ui.IconName.ArchiveBox).Tooltip("Archivált")
                 ]
             ],
-            Div.Class("ta-row")[filters.Badges],
+            Div.Class("list-row")[filters.Badges],
             Ui.Table[
                 Ui.TableColumns[
                     Ui.TableColumn["Rendszám"],

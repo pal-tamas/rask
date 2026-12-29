@@ -17,8 +17,8 @@ namespace Rask.Server;
 /// </summary>
 /// <remarks>
 ///     <para>
-///         Eszaf, 2026-12-22: the first sign-in on a fresh host took 0.9 s with the box quiet and up to 70 s with its CPU
-///         starved: the first query compiled, the first render's code compiled, the first cookie signed, all of it on
+///         The first sign-in on a fresh host is slow, and slower by far on a starved CPU:
+///         the first query compiled, the first render's code compiled, the first cookie signed, all of it on
 ///         the first request. Done here, it adds about as much to the start, which <c>rask deploy</c> and an E2E host
 ///         already wait for.
 ///     </para>

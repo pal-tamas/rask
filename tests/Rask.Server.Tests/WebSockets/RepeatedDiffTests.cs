@@ -6,7 +6,7 @@ using Rask.Server.Tests.Infrastructure;
 
 namespace Rask.Server.Tests.WebSockets;
 
-// Eszaf #16: a row moved down and then straight back up stayed down. The two replies were the same bytes — a swap of
+// A row moved down and then straight back up stayed down. The two replies were the same bytes — a swap of
 // two neighbours is one move between the same two slots, and every attribute that follows the slot is put back the
 // same way — and the session dropped the second as a repeat of the frame it had just sent. A page is the same page
 // sent twice; a diff is a change, and the same change twice is not nothing.

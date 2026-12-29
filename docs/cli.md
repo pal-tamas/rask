@@ -930,14 +930,14 @@ the rerun). For instance a stock figure per tank, or whom each fueling is matche
 
 ```json
 "rehearsal": {
-  "migrations": "Ta/Migrations",
-  "env": { "Ta__PumpsAllowed": "", "TZ": "Europe/Budapest" },
+  "migrations": "Tracker/Migrations",
+  "env": { "Tracker__PumpsAllowed": "", "TZ": "Europe/Budapest" },
   "signingKeyEnv": "Jwt__Key",
   "awaitOutbox": ["%Rematch%"],
   "moving": ["dbo.Session"],
   "newest": { "table": "dbo.Transaction", "column": "dateTime", "timeZone": "Central Europe Standard Time" },
   "query": { "path": "/external/api/fuelings?company={result}&from={from}&to={to}", "sql": ".rask/rehearsal/query.sql",
-             "token": "key", "keyPrefix": "ta_", "expect": [200, 204] }
+             "token": "key", "keyPrefix": "tracker_", "expect": [200, 204] }
 }
 ```
 
@@ -1263,7 +1263,7 @@ row with its `file:line`; the project file is not touched. No finding is one gre
 another reason is a warning naming its first error, since the rules could not be read.
 
 ```
-  fail  RASK331             Features/Pumps/PumpsPage.cs:20: 'contexts' hands this component a IDbContextFactory<TaDomain> — …
+  fail  RASK331             Features/Pumps/PumpsPage.cs:20: 'contexts' hands this component a IDbContextFactory<TrackerDomain> — …
   fail  RASK335             Features/Pumps/PumpsPage.Admin.cs:62: The lambda runs on the server and takes 'answered' (Func<string, bool>) along — …
 ```
 

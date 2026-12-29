@@ -6,7 +6,7 @@ using Rendered = Rask.Testing.Rendered;
 namespace Rask.UiTests.Live;
 
 /// <summary>
-///     TA's vehicle form: a select of the vehicle's group, then a row per chip, each with a select of the company it fuels
+///     An app's vehicle form: a select of the vehicle's group, then a row per chip, each with a select of the company it fuels
 ///     for — two tables' rows, answered at once as a SQLite read is.
 /// </summary>
 [Route("/ui-request-form/vehicle-chips")]

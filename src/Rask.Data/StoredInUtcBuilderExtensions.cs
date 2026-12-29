@@ -10,8 +10,8 @@ namespace Rask.Data;
 public static class StoredInUtcBuilderExtensions
 {
     /// <summary>
-    ///     Keeps the column as the UTC instant its values arrive as — a tachograph's card download, whose activity times
-    ///     are UTC by regulation — whatever the app chooses for its other moments, and never rewrites it.
+    ///     Keeps the column as the UTC instant its values arrive as — a data logger's download, whose activity times
+    ///     are UTC — whatever the app chooses for its other moments, and never rewrites it.
     /// </summary>
     /// <typeparam name="TMoment">The moment's value object.</typeparam>
     /// <param name="property">The moment's builder: <c>b.Property(d =&gt; d.RecordedAt)</c>.</param>

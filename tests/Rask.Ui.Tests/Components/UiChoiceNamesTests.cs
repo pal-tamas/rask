@@ -2,7 +2,7 @@ namespace Rask.UiTests.Components;
 
 /// <summary>
 ///     <c>choices.Name(id)</c> and <c>choices.Names(ids)</c>: the words of the rows a select or a pillbox offers, by
-///     their values — what TA's and Eszaf's <c>Picker</c> wrote of their own.
+///     their values.
 /// </summary>
 public sealed class UiChoiceNamesTests
 {

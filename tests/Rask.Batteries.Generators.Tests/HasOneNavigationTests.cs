@@ -9,7 +9,7 @@ namespace Rask.Batteries.Generators.Tests;
 /// </summary>
 public class HasOneNavigationTests
 {
-    // TA's shape: a pump's pistol draws from the tank whose TankPistol row names it, one row a pistol.
+    // An app's shape: a pump's pistol draws from the tank whose TankPistol row names it, one row a pistol.
     private const string Plant = """
         using Microsoft.EntityFrameworkCore;
         using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -43,7 +43,7 @@ public class HasOneNavigationTests
         }
         """;
 
-    // Eszaf's shape: a file's content, one row a file, naming the file itself.
+    // An app's shape: a file's content, one row a file, naming the file itself.
     private const string Files = """
         using Microsoft.EntityFrameworkCore;
         using Microsoft.EntityFrameworkCore.Metadata.Builders;

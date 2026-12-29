@@ -8,7 +8,7 @@ using static Rask.Markup;
 
 /// <summary>
 ///     <c>.Choices((typed, page) =&gt; …)</c> on <c>Ui.Select</c> and <c>Ui.Pillbox</c> (#1354): a searched source that pages
-///     as the list scrolls — Eszaf's product picker over every product, where the one-list search showed its first twenty and
+///     as the list scrolls — an app's product picker over every product, where the one-list search showed its first twenty and
 ///     no more.
 /// </summary>
 /// <remarks>

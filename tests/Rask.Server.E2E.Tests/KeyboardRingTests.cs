@@ -9,9 +9,9 @@ using static Microsoft.Playwright.Assertions;
 namespace Rask.Server.E2E.Tests;
 
 /// <summary>
-///     THE KEYBOARD RING on the Server host (owner, 2026-11-10): TA's list, wider than a phone, its ⋯ held in the table's
+///     THE KEYBOARD RING on the Server host (owner, 2026-11-10): an app's list, wider than a phone, its ⋯ held in the table's
 ///     sticky last cell, drew Safari's blue ring there, cut by the table's scroll frame. Every control Tab reaches on
-///     TA's shapes is ringed in the accent and nothing around it cuts the ring — at 1280 and 390, light and dark.
+///     an app's shapes is ringed in the accent and nothing around it cuts the ring — at 1280 and 390, light and dark.
 /// </summary>
 /// <remarks>
 ///     Two journeys, one per page: the list swept at each width and scheme, and the row menu in its sticky cell — its
@@ -122,7 +122,7 @@ public sealed class KeyboardRingTests(PlaywrightFixture playwright) : IClassFixt
 }
 
 /// <summary>
-///     TA's list and what stands round it: a first column that is a link and a box, the ⋯ in the sticky last cell, the
+///     An app's list and what stands round it: a first column that is a link and a box, the ⋯ in the sticky last cell, the
 ///     tabs over it, a primary and a ghost button, a switch, a list sorted by its first and last headings, and the pages
 ///     under it — each at a scroll frame's edge.
 /// </summary>

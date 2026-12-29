@@ -209,7 +209,7 @@ public sealed partial class ModelInputGenerator
         s.AppendLine();
     }
 
-    // `Supply.CreateOrUpdate(source, externalId, create: () => Create(ta), update: s => s.TakeFromTa(ta))` for a unique key:
+    // `Supply.CreateOrUpdate(source, externalId, create: () => Create(item), update: s => s.Take(item))` for a unique key:
     // one overload for each shape of the factory (built, or awaited) and of the change (a step, or one that awaits) — and
     // `Obu.FindOrCreate(number, create: () => Obu.Create(number, vehicle))`, the same without the change.
     private static void AppendUniqueKeyWrites(StringBuilder s, Entity entity, UniqueKey key)

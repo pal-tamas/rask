@@ -247,7 +247,7 @@ public sealed partial class OperationGenerator
         return named.Count == 1 ? named[0] : null;
     }
 
-    // The members the aggregate's static Configure gates — `b.Gated(x => x.Card, Module.Tachograph)` — read as written.
+    // The members the aggregate's static Configure gates — `b.Gated(x => x.Card, Module.Cards)` — read as written.
     private static HashSet<string> GatedNames(INamedTypeSymbol aggregate)
     {
         var gated = new HashSet<string>(StringComparer.Ordinal);

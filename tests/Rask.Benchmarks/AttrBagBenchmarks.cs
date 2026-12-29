@@ -9,7 +9,7 @@ using static Rask.Markup;
 
 // RASK022 is suppressed for this file. Its rows ARE keyless, and correctly reported — but this benchmark
 // renders the bare minimum around the one attribute it measures, and giving every row a Key would add a
-// per-element write to both arms and move the absolute figures already recorded in the CHANGELOG
+// per-element write to both arms and move the absolute figures already recorded
 // (80.7 KB -> 63.52 KB). The A/B is between two spellings of Data, not a reconciliation claim, so the
 // key would buy nothing here and cost the record its meaning.
 
