@@ -6,7 +6,7 @@ namespace Rask.Flux;
 /// <summary>
 ///     Rask's runtime behaviour, for a parity page. A parity page is static markup: the kit's sheet and nothing else.
 ///     What Flux does in script the kit asks the RUNTIME for, by attribute (data-rask-tooltip, data-rask-dismiss-after,
-///     data-rask-dismiss-scope — docs/js-interop-runtime.md), so a page that is walked with pointer and keyboard needs
+///     data-rask-dismiss-scope — https://rask.sh/docs/guides/js-interop/), so a page that is walked with pointer and keyboard needs
 ///     those modules, exactly as an app has them. They are bundled here from their sources with the esbuild the build
 ///     already caches (the native binary ResolveTypeScriptToolTask fetched), and added to the page as one script: no
 ///     transport, no session — only the delegated listeners.

@@ -6,33 +6,140 @@ using Rask.Core.Live;
 namespace Rask.Core;
 
 /// <summary>
-///     A stable handle to a rendered DOM element: for calling the element's own DOM members from C#, and
-///     for handing the element to JavaScript.
+///     A handle on one rendered element, to give to a script. A chart, a code editor or a map builds its own page inside one
+///     element: render that element with no children, hand it to the library, and Rask never touches what the library put there.
 /// </summary>
 /// <remarks>
 ///     <para>
-///         Create one in a field, so its id is stable across renders, and attach it to an element with
-///         <c>.Ref(…)</c>, which stamps <c>data-rask-ref="{id}"</c> onto it. Typed to the element's MDN
-///         interface, it carries that interface's members, generated from MDN:
-///         <code>
-///         private readonly ElementRef&lt;HTMLDialogElement&gt; _dialog = new();
-///         protected override Component? Render() => Dialog.Ref(_dialog)[…];
-///         await _dialog.ShowModal();          // MDN's showModal()
-///         var open = await _dialog.Open;      // MDN's open
-///         </code>
+///         An <c>ElementRef</c> passes to <c>IJSRuntime</c> and to a component's own scoped script as the live element itself. Typed
+///         to an element, it also carries that element's members: see
+///         <see href="https://rask.sh/docs/guides/element-refs/">element refs</see>.
+///     </para>
+///     <para><b>Give the library a leaf</b></para>
+///     <para>
+///         Render the host with no children and mount the library in <c>OnFirstRender</c>, when the element is on the page
+///         (<c>OnMount</c> runs before the first render). A render touches only what your components wrote, so what the library
+///         built is safe. One thing more is needed: mark each child the library built, never the host itself, so the first page the
+///         browser takes over leaves it alone.
+///     </para>
+///     <code lang="ts"><![CDATA[
+/// for (const child of host.children) child.setAttribute("data-rask-managed", "");
+///     ]]></code>
+///     <para>
+///         A <c>&lt;style&gt;</c>, <c>&lt;link&gt;</c> or <c>&lt;script&gt;</c> the library adds to the head after the first render
+///         is kept for you.
+///     </para>
+///     <para><b>Calls in both directions</b></para>
+///     <para>
+///         New data goes in from <c>OnUpdated</c>, which runs once when the component begins as well, before the element exists, so
+///         guard it. Events come back by a callback parameter of your own script: <c>mount(host, data, onSelect: (id: string) =&gt;
+///         void)</c> is <c>Mount(_host, data, id =&gt; _selected = id)</c> in C#, and draws the component afterwards. A library you
+///         do not own can call only a <c>static</c> method marked <c>[JSInvokable]</c>: give it an unguessable token
+///         (<c>Guid.NewGuid().ToString("N")</c>), keep the components in a static <c>ConcurrentDictionary</c> under it, and take the
+///         entry out when the component leaves.
 ///     </para>
 ///     <para>
-///         An untyped <see cref="ElementRef" /> carries <c>Element</c>'s members. Either one passes to
-///         <see cref="IJSRuntime" />, and the client resolves it to the live element first:
-///         <c>await js.InvokeVoidAsync("MyChart.init", _chart, data)</c>.
+///         A wrapper that stands in a list where a sibling is written <c>cond ? node : null</c> is built again when the sibling
+///         goes: give it a <c>Key</c>. The component's own <c>.css</c> sizes the host; the inside is the library's stylesheet's.
 ///     </para>
+///     <para><b>Behaviour that runs in the browser</b></para>
 ///     <para>
-///         Wire format: an <see cref="ElementRef" /> serializes to <c>{"__raskRef__":"id"}</c>;
-///         the runtime's JSON reviver swaps that for <c>document.querySelector('[data-rask-ref="id"]')</c>.
-///         Ids are GUID hex at runtime, and <c>p{seed}-{n}</c> in a static prerender, which writes the same id
-///         on every publish; both are always selector-safe.
+///         Some behaviour cannot be a render, which only writes attributes, nor a handler, which runs a round trip after the
+///         gesture is gone. For those an element carries a <c>data-rask-*</c> attribute, and the runtime does the rest in the
+///         browser. It loads the first time one is on the page; there is nothing to register. They work on any element, a tag of
+///         yours or a node a script inserted.
+///     </para>
+///     <list type="table">
+///         <listheader><term>Attribute</term><description>What the runtime does</description></listheader>
+///         <item><term><c>data-rask-tooltip="id"</c> on the trigger's wrapper</term>
+///             <description>shows the <c>popover="manual"</c> bubble with that id on hover and focus</description></item>
+///         <item><term><c>data-rask-modal-open="true"</c> on a <c>&lt;dialog&gt;</c></term>
+///             <description>calls <c>showModal()</c>, or <c>close()</c> for <c>"false"</c></description></item>
+///         <item><term><c>data-rask-copy="id"</c> on a button</term>
+///             <description>copies that element's text in the click</description></item>
+///         <item><term><c>data-rask-view="id"</c>, <c>data-rask-clear="id"</c> on a button</term>
+///             <description>shows a password field as text; empties a field</description></item>
+///         <item><term><c>data-rask-grow="lines"</c> on a textarea</term>
+///             <description>grows with its text, up to that many lines</description></item>
+///         <item><term><c>data-rask-submit-keys="Mod+Enter"</c> around a textarea</term>
+///             <description>submits the form at that key</description></item>
+///         <item><term><c>data-rask-keys="ArrowDown Enter"</c> on an element with <c>OnKeyDown</c></term>
+///             <description>the handler hears only those keys, so no other key costs a round trip</description></item>
+///         <item><term><c>data-rask-persist="key"</c> on a checkbox</term>
+///             <description>keeps it as the reader left it, in <c>localStorage</c></description></item>
+///     </list>
+///     <para>
+///         A button whose handler has not answered after 200 ms carries <c>data-loading</c> and <c>aria-busy</c>, and a second press
+///         is dropped until it answers: style it with <c>[data-loading]</c>.
+///     </para>
+///     <para><b>The common mistake</b></para>
+///     <para>
+///         Awaiting the library's cleanup in <c>OnUnmount</c>. A session whose connection has closed has nobody to answer, and the
+///         await never ends. Start the call and do not wait for it, as the example does. In the same way, do not write in a render
+///         an attribute a hook owns (<c>data-open</c>, <c>data-copied</c>, a trigger's <c>aria-expanded</c>): the runtime writes it
+///         and holds it against the next render.
 ///     </para>
 /// </remarks>
+/// <example>
+///     <code><![CDATA[
+/// using Microsoft.JSInterop;
+///
+/// public sealed partial class Chart(IJSRuntime js) : Component
+/// {
+///     private readonly ElementRef _host = ElementRef.New();   // a field, so the id is the same in every render
+///     private bool _mounted;
+///
+///     public string Data { get; set; } = "[]";
+///
+///     // A leaf: no children here, ever. The library owns what is inside it.
+///     protected override Component? Render() => Div.Ref(_host).Class("chart");
+///
+///     protected override async Task OnFirstRender()
+///     {
+///         await js.InvokeVoidAsync("charts.mount", _host, Data);
+///         _mounted = true;
+///     }
+///
+///     // At first as well, before the element exists: push new data only to a mounted chart.
+///     protected override async Task OnUpdated()
+///     {
+///         if (_mounted)
+///         {
+///             await js.InvokeVoidAsync("charts.update", _host, Data);
+///         }
+///     }
+///
+///     // Started and not awaited: see the common mistake.
+///     protected override Task OnUnmount()
+///     {
+///         _ = DestroyQuietly();
+///         return Task.CompletedTask;
+///     }
+///
+///     private async Task DestroyQuietly()
+///     {
+///         try
+///         {
+///             await js.InvokeVoidAsync("charts.destroy", _host);
+///         }
+///         catch (JSDisconnectedException)
+///         {
+///         }
+///     }
+/// }
+///
+/// // The runtime shows the bubble in the pointer's own task: no handler, no round trip.
+/// public sealed partial class Token : Component
+/// {
+///     protected override Component? Render() =>
+///         Div.Data("rask-tooltip", "token-tip")[
+///             Button.Type(ButtonType.Button)["What is this?"],
+///             Div.Id("token-tip").Popover(Popover.Manual)["A key for the API."]
+///         ];
+/// }
+///     ]]></code>
+/// </example>
+/// <page address="js-libraries" description="Wrap a chart, editor or map in a component: render an empty element, hand it to the library in OnFirstRender, and Rask never touches what it builds." title="Wrap a JavaScript library" group="Frontend" order="16" search="Wrap a JavaScript chart or editor in a C# component" />
 // A reference type (not a struct): the only allocation is on ElementRef.New() — once per ref'd
 // element, typically a field initializer — so element refs cost nothing on the render hot path.
 // (A struct here would force every element factory to carry a struct optional parameter, which
@@ -112,10 +219,72 @@ public class ElementRef : IElementRef<Element>
 }
 
 /// <summary>
-///     An <see cref="ElementRef" /> typed to the element's MDN interface, which carries that interface's DOM members
-///     (<c>ShowModal()</c> on an <c>ElementRef&lt;HTMLDialogElement&gt;</c>, <c>Play()</c> on a video's).
+///     A handle on one rendered element, typed to its MDN interface. It carries the members of that interface, so C# can focus an
+///     input, open a dialog or measure a box. Write <c>ElementRef&lt;HTMLDialogElement&gt;</c> and <c>await _dialog.ShowModal()</c>
+///     is MDN's <c>showModal()</c>.
 /// </summary>
-/// <typeparam name="T">The element type it goes on: a ref to a <c>HTMLDialogElement</c> goes on a <c>Dialog</c>.</typeparam>
+/// <remarks>
+///     <para>
+///         Make the ref in a field, so its id stays the same through every render, and put it on the element with <c>.Ref(…)</c>.
+///         Call it from an event handler or <c>OnRendered</c>, when the element is on the page; before that the call throws.
+///     </para>
+///     <list type="bullet">
+///         <item>
+///             <description>An operation is a method and an attribute is an awaitable read, named as MDN names them:
+///                 <c>ShowModal()</c>, <c>await _dialog.Open</c>. No <c>Async</c> suffix, no <c>IJSRuntime</c>.</description></item>
+///         <item>
+///             <description>The members of the bases come with it: <c>Focus()</c> of <c>HTMLElement</c>,
+///                 <c>GetBoundingClientRect()</c> of <c>Element</c>. Each member's comment names its browsers and links to
+///                 MDN.</description></item>
+///     </list>
+///     <code source="ElementRefDemo.cs">Focus, dialog and measure: https://rask.sh/docs/guides/element-refs/</code>
+///     <para><b>What is not there</b></para>
+///     <para>
+///         The render stays in charge of the page. There is no setter for what a render writes (<c>Open</c>, <c>Id</c>, a
+///         control's <c>Value</c>), and nothing that rewrites the tree (<c>innerHTML</c>, <c>append</c>, <c>setAttribute</c>): change
+///         those from state. Keep the ref for what only the live element knows: its size, its focus, a video's position. A member
+///         that hands back a live <c>Node</c> is left out; give the element to
+///         <see href="https://rask.sh/docs/guides/js-libraries/">a script of your own</see> for that.
+///     </para>
+///     <para>
+///         A member the browser allows only during a click (<c>RequestFullscreen()</c>, an input's <c>ShowPicker()</c>) exists in a
+///         WebAssembly app only, and does not compile on a server. A
+///         <see href="https://rask.sh/docs/guides/sharing/#gesture-triggers">trigger</see> runs it in the click from markup.
+///     </para>
+///     <para><b>The common mistake</b></para>
+///     <para>
+///         A ref typed to one element and put on another. An <c>ElementRef&lt;HTMLVideoElement&gt;</c> on a <c>Div</c> throws where
+///         it is put. Type the ref to the element it is on.
+///     </para>
+/// </remarks>
+/// <example>
+///     <code><![CDATA[
+/// public sealed partial class RefDemo : Component
+/// {
+///     private readonly ElementRef<HTMLDialogElement> _dialog = new();
+///     private readonly ElementRef<HTMLInputElement> _name = new();
+///     private string _size = "";
+///
+///     protected override Component? Render() =>
+///         Div[
+///             Input.Of<string>().Ref(_name),
+///             Button.OnClick(Open)["Open"],
+///             P[_size],
+///             Dialog.Ref(_dialog)[Button.OnClick(async () => await _dialog.Close())["Close"]]
+///         ];
+///
+///     private async Task Open()
+///     {
+///         await _dialog.ShowModal();                       // MDN's showModal()
+///         var open = await _dialog.Open;                   // read from the live element
+///         await _name.Focus();
+///         var box = await _name.GetBoundingClientRect();   // a DOMRect record
+///         _size = $"{open} {box.Width}";
+///     }
+/// }
+///     ]]></code>
+/// </example>
+/// <page address="element-refs" description="Focus an input, open a dialog or measure a box from C#: a ref typed to an element carries its MDN members, named as MDN names them." title="Element refs" group="Frontend" order="15" search="Call DOM members from C#: focus, dialog, measure" />
 [JsonConverter(typeof(ElementRefJsonConverter))]
 public sealed class ElementRef<T> : ElementRef, IElementRef<T>
     where T : Element

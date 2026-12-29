@@ -261,7 +261,7 @@ public sealed class UiKitFeedbackTests(WasmExampleAppFixture app, PlaywrightFixt
         });
 
         // The hooks are not in rask.wasm.js: the runtime fetches them from beside itself when a page asks for one
-        // (docs/js-interop-runtime.md, "How the hooks load"). In a WebAssembly app that is a classic script next to
+        // . In a WebAssembly app that is a classic script next to
         // the module, and however many hooked elements and renders a page sees, it is asked for once.
         await StepAsync("the behaviour hooks were fetched once from beside the runtime", async () =>
         {

@@ -1,23 +1,51 @@
 namespace Rask.Core.Browser;
 
 /// <summary>
-///     Typed access to the Web Authentication API (WebAuthn / passkeys —
-///     <see href="https://developer.mozilla.org/en-US/docs/Web/API/Web_Authentication_API" />) — register
-///     and sign in with a passkey (platform biometric or a roaming security key) instead of a password.
-///     Inject it through a component constructor.
+///     The browser's half of passkeys: it asks for a fingerprint, a face or a security key and hands back what the authenticator
+///     signed. The challenge and the check of the answer stay with your server.
 /// </summary>
 /// <remarks>
 ///     <para>
-///         WebAuthn is a two-party protocol: your <b>backend</b> issues a random challenge and verifies the
-///         returned attestation/assertion (the security depends on that server-side verification). This
-///         wrapper covers the <b>browser</b> half — turning typed options into a
-///         <c>navigator.credentials.create</c>/<c>get</c> call and handing back the response as base64url
-///         strings ready to POST. Call from a <b>user-gesture handler</b>; gate on
-///         <see cref="IsSupported" />. A user cancellation / timeout (<c>NotAllowedError</c>) returns
-///         <c>null</c> rather than throwing. Works on <b>both transports</b>, though the authenticator UI
-///         needs a live gesture — for installed-app flows prefer WASM.
+///         For the accounts of your own app you do not need this: <c>User.AddPasskey("Laptop")</c> and
+///         <c>User.SignInWithPasskey()</c> do both ends. See
+///         <see href="https://rask.sh/docs/guides/authentication/#passkeys">Passkeys</see>. Use <c>IWebAuthn</c> when the relying
+///         party is somebody else's server, or when you check the ceremony yourself.
+///     </para>
+///     <para>
+///         Inject it through the constructor and call it from a button's handler, since a browser asks for a passkey only after a
+///         press. <c>Create</c> registers a new passkey and <c>Get</c> signs in with one, each returning what to send to your backend
+///         as base64url strings. A reader who cancels, or a prompt that times out, returns <c>null</c>. It runs
+///         <see href="https://rask.sh/docs/guides/browser-apis/">live among the browser demos</see>.
+///     </para>
+///     <para><b>The common mistake</b></para>
+///     <para>
+///         Trusting what the browser returned. The security is the server's check of the signature against a fresh random challenge
+///         your server made. Gate the button on <c>IsSupported()</c>, and ask <c>IsPlatformAuthenticatorAvailable()</c> before you
+///         say "create a passkey on this device".
 ///     </para>
 /// </remarks>
+/// <example>
+///     <code><![CDATA[
+/// public sealed partial class PasskeyButton(IWebAuthn webAuthn) : Component
+/// {
+///     private bool _can;
+///     private string _status = "";
+///
+///     protected override async Task OnFirstRender() =>
+///         _can = await webAuthn.IsSupported() && await webAuthn.IsPlatformAuthenticatorAvailable();
+///
+///     private async Task Create(PublicKeyCredentialCreationOptions options)
+///     {
+///         // The options carry the challenge your server made. A cancel is null.
+///         var attestation = await webAuthn.Create(options);
+///         _status = attestation is null ? "Cancelled" : "Send it to your server to check";
+///     }
+///
+///     protected override Component? Render() => _can ? P[_status] : P["Passkeys are not available here."];
+/// }
+///     ]]></code>
+/// </example>
+/// <page address="webauthn" description="The browser's half of passkeys in C#: ask for a fingerprint, face or key and get what the authenticator signed back." title="Passkeys in the browser" group="Browser &amp; devices" order="7" steps="none" search="WebAuthn passkeys in C# and .NET (IWebAuthn)" />
 public interface IWebAuthn
 {
     /// <summary>Whether the browser supports WebAuthn (<c>window.PublicKeyCredential</c> present).</summary>

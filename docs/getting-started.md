@@ -458,7 +458,7 @@ The snags you're most likely to hit on a fresh project:
   under a URL prefix the framework doesn't know about — set `PathBase` ([configuration](configuration.md)),
   and build any hand-written asset URL as `LiveOptions.PathBase + "/…"` ([JS interop](js-interop.md)).
   For a WASM bundle published under a prefix (GitHub Pages project sites), publish with
-  `-p:RaskPathBase=/my-repo` — see [Deploying to a sub-path](pwa.md#deploying-github-pages--sub-paths).
+  `-p:RaskPathBase=/my-repo` — see [Deploying to a sub-path](pwa.md#the-manifest).
 
 ## Next steps
 

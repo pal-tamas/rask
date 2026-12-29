@@ -847,9 +847,9 @@ public abstract partial class SharedSmokeTests
     {
         await ClearJsRuntimeStorageAsync();
 
-        // ---- hub (docs/js-interop.md) ----
-        await SideAsync("JavaScript interop", "JavaScript interop", "main .markdown-body h1");
-        await AssertGuideDemosAsync(6, "js-interop");
+        // ---- hub (https://rask.sh/docs/guides/js-interop/) ----
+        await SideAsync("Styles and scripts of a component", "Styles and scripts of a component", "main .markdown-body h1");
+        await AssertGuideDemosAsync(4, "js-interop");
         await Expect(Page.GetByRole(AriaRole.Button, new() { NameString = "Show LazyChild" })).ToBeVisibleAsync(
             new LocatorAssertionsToBeVisibleOptions { Timeout = 45_000 });
 
@@ -913,9 +913,9 @@ public abstract partial class SharedSmokeTests
         await Expect(status).ToContainTextAsync("Stopped", new LocatorAssertionsToContainTextOptions { Timeout = 10_000 });
         Assert.Equal(1, await Page.Locator(cssLinkSel).CountAsync());
 
-        // ---- runtime subpage (docs/js-interop-runtime.md) ----
-        await SideAsync("JS interop — runtime", "IJSRuntime, typed APIs & refs", "main .markdown-body h1");
-        await AssertGuideDemosAsync(2, "js-interop-runtime");
+        // ---- element refs ----
+        await SideAsync("Element refs", "Element refs", "main .markdown-body h1");
+        await AssertGuideDemosAsync(1, "element-refs");
         await Expect(Page.Locator("button:has-text('Measure the box')").First).ToBeVisibleAsync(
             new LocatorAssertionsToBeVisibleOptions { Timeout = 45_000 });
 
@@ -1606,7 +1606,7 @@ public abstract partial class SharedSmokeTests
         await TestBrowserApisAsync(opts);
     }
 
-    // Browser APIs guide: the 27 typed wrappers folded into docs/browser-apis.md. Browser APIs are
+    // Browser APIs guide: the 27 typed wrappers folded into https://rask.sh/docs/guides/browser-apis/. Browser APIs are
     // device/permission-dependent and mostly no-op headless, and co-mounting 27 live JS-interop demos on
     // one page contends for the shared JS channel — so the guide embeds each wrapper as an inline *code
     // sample* (highlighted source, no auto-mounted live result). Verify the guide renders those samples;
@@ -1659,9 +1659,9 @@ public abstract partial class SharedSmokeTests
         // set: one-shot reads, storage/clipboard round-trips, and JS→C# push. Exhaustive per-wrapper
         // behaviour is covered by the demo unit tests.
         // The demos all live on the reference subpage — the hub is prose and carries none, so walking it
-        // would assert nothing (docs/browser-apis.md has zero `<!-- demo: -->` markers).
-        await SideAsync("Browser APIs — reference & demos", "reference & live demos", "main .markdown-body h1");
-        await AssertGuideDemosAsync(35, "browser-apis-reference");
+        // would assert nothing (https://rask.sh/docs/guides/browser-apis/ has zero `<!-- demo: -->` markers).
+        await SideAsync("Browser APIs", "Browser APIs", "main .markdown-body h1");
+        await AssertGuideDemosAsync(33, "browser-apis");
         await Expect(Page.Locator("#bc-send")).ToBeVisibleAsync(
             new LocatorAssertionsToBeVisibleOptions { Timeout = 45_000 });
 
@@ -1760,6 +1760,9 @@ public abstract partial class SharedSmokeTests
         await Expect(Page.Locator("#mo-last")).ToHaveTextAsync("childList", new LocatorAssertionsToHaveTextOptions { Timeout = 10_000 });
         await Page.Locator("#mo-toggle").ClickAsync();
         await Expect(Page.Locator("#mo-last")).ToHaveTextAsync("attributes (class)", new LocatorAssertionsToHaveTextOptions { Timeout = 10_000 });
+
+        await SideAsync("Share and gesture triggers", "Share and gesture triggers", "main .markdown-body h1");
+        await AssertGuideDemosAsync(2, "sharing");
 
         // Gesture bridge (GestureBridgeDemo) — the declarative triggers stamp a data-rask-gesture attribute
         // that runs an activation-gated API inside the click, so they work on this Server host too. The
@@ -2032,7 +2035,7 @@ public abstract partial class SharedSmokeTests
 
         // Memory: a stress loop of in-SPA navigations must not balloon the JS heap.
         var baseline = await SampleJsHeapAsync();
-        var labels = new[] { "Components", "Getting started", "JavaScript interop", "Routing", "Browser APIs" };
+        var labels = new[] { "Components", "Getting started", "Element refs", "Routing", "Browser APIs" };
         for (var i = 0; i < 6; i++)
         {
             foreach (var label in labels)

@@ -1,7 +1,7 @@
 namespace Rask;
 
 /// <summary>The attributes by which a kit control tells the runtime what a part of it is to the page around it.</summary>
-/// <remarks>The runtime's side of each is in <c>docs/js-interop-runtime.md</c>.</remarks>
+/// <remarks>The runtime's side of each is in <c>https://rask.sh/docs/guides/element-refs/</c>.</remarks>
 internal static class UiRuntimeMarks
 {
     /// <summary>

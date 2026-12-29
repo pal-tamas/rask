@@ -212,7 +212,7 @@ mistake, the rule notes the ID.
 
 - **Type an element ref to its MDN interface, in a field.** `new ElementRef<HTMLDialogElement>()` keeps its id
   stable across renders (a local resets each render) and carries the element's MDN members:
-  `await _dialog.ShowModal()`, `await _name.Focus()`. See [JS interop → element refs](js-interop-runtime.md#element-refs).
+  `await _dialog.ShowModal()`, `await _name.Focus()`. See [JS interop → element refs](element-refs.md).
 - **Inject `IJSRuntime` through the constructor and call from a hook or handler** — interop is only
   live once the session is up (after `OnMount`, or inside handlers). One scoped `{Component}.css` /
   `{Component}.ts` sits next to `{Component}.cs` and is auto-included and isolated; orphan or
@@ -221,7 +221,7 @@ mistake, the rule notes the ID.
 - **Put global styles in `wwwroot`, not a scoped CSS file.** Scoped CSS has no opt-out selector, so a
   brand palette, `:root` variables or shell tags belong in a plain stylesheet linked from
   your App's `Head` (use `LiveOptions.PathBase` for the URL). See [JS interop → scoped
-  CSS](js-interop.md#scoped-css).
+  CSS](js-interop.md#styles-that-belong-to-one-component).
 
 ## Security
 

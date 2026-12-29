@@ -103,7 +103,7 @@ routes, chain steps, `Key`) and the diagnostic-id ranges: `contributing/framewor
 | Diagnostics (descriptors are the source of truth) | `docs/diagnostics.md` |
 | DDD: aggregates, value objects, writes | `https://rask.sh/docs/guides/domain/`, `https://rask.sh/docs/guides/data-writes/` |
 | Components, composition, forms | `https://rask.sh/docs/guides/building-components/`, `https://rask.sh/docs/guides/building-components/`, `https://rask.sh/docs/guides/forms/` |
-| Routing, lifecycle, JS interop | `https://rask.sh/docs/guides/routing/`, `https://rask.sh/docs/guides/lifecycle/`, `docs/js-interop.md`, `docs/browser-apis.md` |
+| Routing, lifecycle, JS interop | `https://rask.sh/docs/guides/routing/`, `https://rask.sh/docs/guides/lifecycle/`, `https://rask.sh/docs/guides/js-interop/`, `https://rask.sh/docs/guides/browser-apis/` |
 | Live rendering internals | `contributing/live-rendering.md` |
 | Testing an app | `https://rask.sh/docs/guides/testing/` |
 | Deploy, configuration, storage | `https://rask.sh/docs/guides/deployment/`, `https://rask.sh/docs/guides/configuration/`, `https://rask.sh/docs/guides/file-storage/` |

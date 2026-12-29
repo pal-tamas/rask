@@ -463,7 +463,7 @@ can't be scoped to anything.
 **Fix:** rename the file to match its component, move it next to the right component, or exclude it
 with `<RaskScopedCssAutoInclude>false</RaskScopedCssAutoInclude>` if it's a global stylesheet.
 `bin/`, `obj/`, `node_modules/` and `wwwroot/` are already excluded, so a global stylesheet under
-`wwwroot/` — the placement [js-interop.md](js-interop.md#scoped-css) recommends — never trips this.
+`wwwroot/` — the placement [js-interop.md](js-interop.md#styles-that-belong-to-one-component) recommends — never trips this.
 
 ## RASK016
 **Ambiguous scoped-CSS match** · Error
@@ -2309,7 +2309,7 @@ await sending;
 Every exported function — `export function`, or an arrow in an `export const` — and every `export class` in a
 component's scoped `.ts` becomes a typed private member
 of that component — `export function width(el: HTMLElement): number` is `await Width(_box)` — see
-[Calling your script from C#](js-interop.md#calling-your-script-from-c). An export that cannot is left
+[Calling your script from C#](js-interop.md#a-script-that-belongs-to-one-component). An export that cannot is left
 out, the rest still generate, and this names it with the reason:
 
 ```ts

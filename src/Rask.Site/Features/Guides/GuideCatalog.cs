@@ -109,23 +109,8 @@ public static class GuideCatalog
         // ---- Backend services ----
 
         // ---- Realtime ----
-        new("webrtc", "IWebRtc", "Typed browser API: IWebRtc.", "Realtime", "apis/webrtc.md")
-        {
-            SearchTitle = "WebRTC Data Channels in C# and .NET (IWebRtc)",
-            Description = "Connect two browsers peer-to-peer from C# with IWebRtc: WebRTC data channels with batched messages plus camera, microphone and screen streams.",
-        },
 
         // ---- Frontend ----
-        new("js-interop", "JavaScript interop", "Scoped CSS/TypeScript, element refs, IJSRuntime, typed APIs.", "Frontend")
-        {
-            SearchTitle = "Scoped CSS and TypeScript for C# components",
-            Description = "Ship component-scoped CSS and TypeScript with C# components, call the script's exports as typed C# methods, and see how the assets are compiled and cached.",
-        },
-        new("js-interop-runtime", "JS interop — runtime", "Calling JS, the typed browser-API layer, element refs, third-party libs.", "Frontend")
-        {
-            SearchTitle = "Calling JavaScript from C# with IJSRuntime",
-            Description = "Call JavaScript from C# with an injected IJSRuntime, use typed browser APIs and element refs, and wrap a third-party JavaScript library with TypeScript types.",
-        },
         new("ui-kit", "UI kit", "The components the framework's own surfaces are drawn with.", "Frontend")
         {
             SearchTitle = "Flux UI components as typed C# components",
@@ -137,38 +122,8 @@ public static class GuideCatalog
         // is the first thing a reader types. The list is the commands `rask --help` prints.
 
         // ---- Browser & devices ----
-        new("web-apis", "Web APIs from MDN", "Every web API the browser ships, as MDN names it, from C#.", "Browser & devices")
-        {
-            SearchTitle = "Call any browser Web API from C#, generated from MDN",
-            Description = "Every web API the browser ships, generated from MDN into C#: Navigator, Window, Document, localStorage by MDN's names, one round trip per await.",
-        },
-        new("browser-apis", "Browser APIs", "MDN's browser APIs in C#, the typed wrappers beside them, sharing and subscriptions.", "Browser & devices")
-        {
-            SearchTitle = "Browser Web APIs from C#: MDN's surface, typed",
-            Description = "Call browser Web APIs from C#: MDN's surface in Rask.Web, typed wrappers, Web Share and gesture triggers on the server host, subscriptions into C#.",
-        },
-        new("browser-apis-reference", "Browser APIs — reference & demos", "Which host each wrapper works on, and every browser API with a live demo.", "Browser & devices")
-        {
-            SearchTitle = "Browser API reference with live C# demos",
-            Description = "Which browser API wrapper works on the server host and on WebAssembly, then runnable demos with C# beside the result: storage, sensors, media, crypto and files.",
-        },
-        new("pwa", "Mobile & PWA", "Service workers, Web Push, offline, installable apps.", "Browser & devices")
-        {
-            SearchTitle = "Build a PWA in C#: offline, install and push",
-            Description = "Turn a C# WebAssembly app into an installable Progressive Web App: web app manifest, offline service worker, background sync, push notifications, device APIs.",
-        },
 
         // ---- Browser API reference ----
-        new("indexeddb", "IIndexedDb", "Typed browser API: IIndexedDb.", "Browser API reference", "apis/indexeddb.md")
-        {
-            SearchTitle = "IndexedDB in C# and .NET (IIndexedDb)",
-            Description = "Store strings and byte arrays in IndexedDB from C# through an async key/value store. Works on Server and WebAssembly; bytes are kept as a real Uint8Array.",
-        },
-        new("webauthn", "IWebAuthn", "Typed browser API: IWebAuthn.", "Browser API reference", "apis/webauthn.md")
-        {
-            SearchTitle = "WebAuthn Passkeys in C# and .NET (IWebAuthn)",
-            Description = "Register and sign in users with passkeys from C# through IWebAuthn, a typed Web Authentication API (WebAuthn) wrapper for Server and WebAssembly hosts.",
-        },
 
         // ---- Advanced ----
         new("diagnostics", "Diagnostics", "Every RASK0xx descriptor, its trigger, and the fix.", "Advanced")
@@ -209,10 +164,13 @@ public static class GuideCatalog
         ["background-sync"] = "pwa",
         // The sharing model folded into the overview, and the capability matrix became the reference's first table.
         ["browser-apis-sharing"] = "browser-apis",
-        ["browser-capabilities"] = "browser-apis-reference",
+        ["browser-capabilities"] = "browser-apis",
         // The data grid and the tree left the kit; a list of rows is the kit guide's table and pager now.
         ["aot"] = "wasm",
         ["authentication-cookie"] = "authentication",
+        ["js-interop-runtime"] = "element-refs",
+        ["browser-apis-reference"] = "browser-apis",
+        ["webrtc"] = "browser-apis",
         ["composition"] = "building-components",
         ["forms-validation"] = "form-rules",
         ["forms-advanced"] = "form-binding",
@@ -243,7 +201,7 @@ public static class GuideCatalog
         ("contributing/live-rendering.md", "live-rendering"),
         ("contributing/live-rendering-codec.md", "live-rendering-codec"),
         ("contributing/live-rendering-runtime.md", "live-rendering-runtime"),
-        ("browser-apis-reference",
+        ("browser-apis",
             "badge battery bluetooth broadcast-channel clipboard cookies crypto device-motion device-orientation eye-dropper "
             + "file-system-access fullscreen gamepad geolocation hid idle-detector install-prompt intersection-observer "
             + "media-devices media-query media-session media-streams mutation-observer navigator-info network-info "

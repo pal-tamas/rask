@@ -717,7 +717,7 @@ public static partial class RaskEndpointExtensions
         // activation, a live document/handle, or the installed-PWA instance the WebSocket round-trip loses,
         // so they are provided only by the WASM host (IShare and the rest of the WASM-only set — see
         // RaskWasmBrowserApis). Server can still reach the
-        // activation-gated APIs declaratively via Trigger.Gesture — see docs/browser-apis-reference.md.
+        // activation-gated APIs declaratively via Trigger.Gesture — see https://rask.sh/docs/guides/browser-apis/.
         services.AddCoreBrowserApis(ServiceLifetime.Scoped);
         AddSignInRelay(services);
         services.AddSingleton<IRaskRuntimeScript, ServerRuntimeScript>();

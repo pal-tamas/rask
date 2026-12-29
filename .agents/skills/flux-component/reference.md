@@ -963,7 +963,7 @@ match (`flux-parity` green in the same run) is relocked by the run itself and op
 
 ## Runtime hooks that exist (Flux does it in script; the component writes the attribute)
 The kit ships no script but the editor's (`UiEditor.ts`, which only loads the engine). Rask's RUNTIME carries generic hooks keyed on attributes
-(`src/Rask.Core/Resources/rask-hooks.ts`, one module per concern; `docs/js-interop-runtime.md#behaviour-hooks-data-rask-`
+(`src/Rask.Core/Resources/rask-hooks.ts`, one module per concern; `https://rask.sh/docs/guides/js-interop/`
 is the reference; `tests/Rask.Server.E2E.Tests/RuntimeHook*Tests.cs` pin each one to what Flux did). A
 component reaches Flux's behaviour by writing exactly these — never by a handler that round-trips:
 

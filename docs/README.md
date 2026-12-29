@@ -28,15 +28,6 @@ and reach for the [**Recipes**](recipes.md) when you need "how do I do X?".
 | [Building components](building-components.md) | How markup is written: naming a component and chaining onto it, the properties a component demands before it exists, bound versus controlled form controls, and what the IDE offers at each step. |
 | [Routing](routing.md) | `[Route]`, route/query params, nested routes, type-safe `Routes.*` URLs, `Go`, `RouteState`. |
 | [Keeping a page current](query.md#a-query) | A query is read again when anyone saves what it reads — no event, no record, nothing in `Render`. For what is genuinely an event, `.On<E>()` on the query reads it again whenever an `E` is published. `Dispatcher.Publish(…)` publishes with nothing injected. |
-| [JS interop](js-interop.md) | Scoped CSS & TypeScript conventions (a `.js` sibling is RASK055), calling JS via `IJSRuntime`, element refs (`ElementRef<T>`), typed browser APIs, asset delivery. |
-| [JS interop — runtime](js-interop-runtime.md) | Calling JavaScript through `IJSRuntime`, typed element refs, and wrapping a third-party library with TypeScript types. |
-| [Web APIs from MDN](web-apis.md) | Every web API the browser ships, generated from MDN into C# (`Rask.Web`): `await Navigator.Clipboard.WriteText("hi")`, one round trip per await, kept objects as handles. |
-| [Browser APIs](browser-apis.md) | The map of the typed Web-API wrappers and where `Rask.Web` takes over — shared vs WASM-only, declarative Web Share and gesture triggers on the server, the inject-from-ctor and push/`[JSInvokable]` subscription patterns. |
-| [Browser APIs — reference & demos](browser-apis-reference.md) | Where each typed wrapper works (Server / WASM), then a runnable demo per API with the C# beside the result: storage, environment, location, sensors, observers, media, crypto and files. |
-| [`IIndexedDb`](apis/indexeddb.md) | A large async key/value store for strings and bytes, on both hosts. |
-| [`IWebAuthn`](apis/webauthn.md) | Register and sign in with passkeys. |
-| [`IWebRtc`](apis/webrtc.md) | Peer-to-peer data channels between two browsers, with batched delivery. |
-| [📱 Mobile & PWA](pwa.md) | Build installable, offline mobile apps in C# (WASM): web app manifest, service worker, Web Push (MDN's `PushManager`), `rask new MyApp --template wasm`. |
 | [Validation](validation.md) | The type side: which rule to write — a value object, an aggregate's `Saving()`, a model's `IRules.Rules()` — and how it runs in a form, on every job payload and at an HTTP endpoint, with nothing declared (the form side is [Forms — validation](form-rules.md)). What a rejected request looks like on the wire. |
 | [Lifecycle](lifecycle.md) | `OnMount` / `OnUpdated` / `OnFirstRender` / `OnRendered` / `OnUnmount` — one hook per moment, cancellation, common gotchas. |
 | [Authentication](authentication.md) | Accounts on your own `User`: sessions you can list and end, PBKDF2 or bcrypt, `Authorize`, route guards, OIDC (Keycloak / Auth0 / Cognito / Duende). |
