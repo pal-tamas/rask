@@ -16,7 +16,7 @@ service to operate.
 | **UI across two hosts** | ✅ | Server (WebSocket live diff) and WASM (client-side + PWA) — one component. |
 | **The `rask` CLI** | ✅ | [`cli.md`](cli.md) — `new` / `dev` / `db` / `deploy`. |
 | **CRUD pattern** | ✅ | A CQRS + EF Core vertical slice — encapsulated entity, validation, pages — documented as code in [tutorial chapter 2](tutorial/02-first-feature.md), with jobs, email and cache following the same shape. |
-| **CQRS / mediator** | ✅ | [`Rask.Cqrs`](cqrs.md) — source-generated, reflection-free. |
+| **CQRS / mediator** | ✅ | [`Rask.Cqrs`](outbox.md) — source-generated, reflection-free. |
 | **Data layer** | ✅ | [`Rask.Data`](data.md) — `Aggregate<TId>` and `Entity<TId>` + interceptors (audit, opt-in archiving, concurrency, domain events), generated read faces, a generated `Create`/`Update` and the forms over them (`Ui.Form.Model`), and `Current` for the signed-in user with nothing injected. |
 | **Queries and commands** | ✅ | [`query.md`](query.md) — a component's `Query(() => …)` members keyed by what they read and read again after any save of it, `.On<E>()`, and `Command(…)` with per-row pending state. |
 | **Realtime** | ◐ | [`query.md`](query.md) — a query reloads on the events it names, so a published event refreshes every open page that reads it. **One process**: events do not yet cross between processes or hosts ([below](#events--beyond-one-process)). |
@@ -70,10 +70,10 @@ What is **not** here yet is MFA beyond what a passkey already is (TOTP codes, re
 machinery those flows need is already here — but none of them exists today.
 
 ### Another database
-The provider packages have shipped: [`Rask.Postgres`](data.md#postgresql) and
-[`Rask.SqlServer`](data.md#sql-server), and `Rask:Database:Provider` (`sqlite`, `postgres` or `sqlserver`)
+The provider packages have shipped: [`Rask.Postgres`](migrations.md#which-database) and
+[`Rask.SqlServer`](migrations.md#which-database), and `Rask:Database:Provider` (`sqlite`, `postgres` or `sqlserver`)
 picks between them for an app that opens its context with `UseRaskDatabase(sp)` — see
-[Choosing the database](data.md#choosing-the-database). What is **not** here yet is the tooling around them:
+[Choosing the database](migrations.md#which-database). What is **not** here yet is the tooling around them:
 `rask new` has no database choice — a scaffold starts on SQLite, and moving it is `Rask:Database:Provider`
 and a connection string in `appsettings.json`, plus migrations generated against the new provider; `rask deploy` points
 `Rask:ConnectionStrings:App` at a SQLite file on its volume, so a server-database app is deployed another

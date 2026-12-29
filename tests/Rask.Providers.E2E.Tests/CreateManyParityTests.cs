@@ -32,7 +32,21 @@ public sealed partial class Voucher : Aggregate<int>
     public HasMany<Stamp> Stamps { get; } = [];
 
     public static Task<Voucher> Create(VoucherLine l) => Create<Voucher>(l, before: v => v.Source = "file");
+
+    public string? Buyer { get; private set; }
+
+    public void Renumber(VoucherNumber number) => Number = number;
+
+    public void Sell(string buyer)
+    {
+        Conflict.When(Buyer is not null, "It is sold.");
+        Buyer = buyer;
+        Raise(new VoucherSold(Number.Value));
+    }
 }
+
+/// <summary>A voucher was sold.</summary>
+public sealed record VoucherSold(string Number) : IEvent;
 
 /// <summary>One stamp on a voucher.</summary>
 public sealed class Stamp : Entity<int>
@@ -122,6 +136,45 @@ public abstract class CreateManyParityTests(ProviderLeg leg) : ParityTests<Vouch
         Assert.Equal((150, "V-150"), (row.Index, row.Row.Number));
         Assert.Equal(["[150].Fare"], Assert.Single(refused.Failures).Fields);
         Assert.Equal(0, await db.Set<Voucher>().CountAsync(Ct));
+    }
+
+    // SQL Server ends the transaction with the first row it refuses, so no row after that one is tried there.
+    [Fact]
+    public async Task Every_row_of_a_step_a_database_with_savepoints_refuses_is_named_and_none_is_saved()
+    {
+        RequireServer();
+        var fare = await FareAsync();
+        var made = await OnTheSurface(() => Voucher.Create([.. Enumerable.Range(0, 4).Select(i => new VoucherLine($"V-{i}", fare))], Ct));
+
+        var refused = await OnTheSurface(() => Assert.ThrowsAsync<RowsRefused<int>>(
+            () => Voucher.Renumber([made[0].Id, made[1].Id, int.MaxValue, made[2].Id], VoucherNumber.Create("V-3"), Ct)));
+
+        await using var db = Open();
+        Assert.Equal(db.Database.IsSqlServer() ? [0] : [0, 1, 2, 3], refused.Rows.Select(static r => r.Index));
+        Assert.All(refused.Rows.Where(static r => r.Index == 2), static r => Assert.IsAssignableFrom<NotFound>(r.Refusal));
+        Assert.All(refused.Rows.Where(static r => r.Index != 2), static r => Assert.Equal(["Number"], Assert.Single(r.Refusal.Failures).Fields));
+        Assert.Equal(["V-0", "V-1", "V-2", "V-3"], (await db.Set<Voucher>().ToListAsync(Ct)).Select(static v => v.Number.Value).Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public async Task A_refused_row_of_a_step_leaves_no_other_saved_and_none_of_their_events_goes_out()
+    {
+        RequireServer();
+        using var events = Events.Fake();
+        var fare = await FareAsync();
+        var made = await OnTheSurface(() => Voucher.Create([.. Enumerable.Range(0, 3).Select(i => new VoucherLine($"V-{i}", fare))], Ct));
+        await OnTheSurface(async () =>
+        {
+            await Voucher.Sell(made[1].Id, "Ann", Ct);
+            return true;
+        });
+
+        var refused = await OnTheSurface(() => Assert.ThrowsAsync<RowsRefused<int>>(() => Voucher.Sell(made.Select(static v => v.Id), "Bob", Ct)));
+
+        await using var db = Open();
+        Assert.Equal(1, Assert.Single(refused.Rows).Index);
+        Assert.Equal(["V-1"], (await db.Set<Voucher>().Where(static v => v.Buyer != null).ToListAsync(Ct)).Select(static v => v.Number.Value));
+        Assert.Equal(["V-1"], events.Published<VoucherSold>().All.Select(static e => e.Number));
     }
 
     // One the database refuses ends the transaction itself on SQL Server, so nothing after it could commit there.

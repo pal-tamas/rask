@@ -123,7 +123,7 @@ public abstract class ImportViolationParityTests(ProviderLeg leg) : SlipParityTe
 
         await using var db = Open();
         Assert.Equal((2, 1), (result.Inserted, Assert.Single(result.Failures).Index));
-        Assert.Equal([Slip.LabelTaken], result.Failures[0].Refusal.Errors["Label"]);
+        Assert.Equal((Slip.LabelTaken, "Label"), (result.Failures[0].Refusal.Sentence, result.Failures[0].Refusal.Failures[0].Fields[0]));
         Assert.Equal(["a1", "b1", "b2"], await db.Set<Slip>().OrderBy(s => s.Label).Select(s => s.Label).ToListAsync(Ct));
     }
 }

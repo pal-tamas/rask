@@ -93,7 +93,7 @@ call with HTML:
 A WebAssembly app has one thread, and work that runs without yielding holds it. Put the work in a static method that
 returns a `Task` or a `Task<T>` and mark it `[OffThread]`: every call to it runs in a Web Worker beside the page, with a
 second .NET runtime made from the same `_framework` files, and the call site stays a plain call — see
-[CQRS](cqrs.md#off-the-pages-thread--offthread). On the server the same call runs on the thread pool. Nothing to serve:
+[CQRS](off-thread.md). On the server the same call runs on the thread pool. Nothing to serve:
 `rask-offthread.js` and `rask-worker.js` are framework files beside `rask.wasm.js`, fetched only when the first
 `[OffThread]` call is made.
 
@@ -120,5 +120,5 @@ runtime's start, from the browser's cache), and the worker's WebAssembly memory 
 ## See also
 
 - [Deployment](deployment.md#serving-a-webassembly-app) — the published layout, cache table and Dockerfile.
-- [Events and `[OffThread]`](cqrs.md) — what a page publishes, and the work it sends off its thread.
+- [Events and `[OffThread]`](outbox.md) — what a page publishes, and the work it sends off its thread.
 - [PWA](pwa.md) — making the browser app installable and offline.

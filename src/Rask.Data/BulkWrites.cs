@@ -5,26 +5,91 @@ using Microsoft.EntityFrameworkCore.Query;
 namespace Rask.Data;
 
 /// <summary>
-///     The writes over many rows of one aggregate type, on the type itself: <c>Pairing.DeleteWhere(…)</c>,
-///     <c>Period.UpdateWhere(…)</c>, <c>Card.FindOrCreate(…)</c>, <c>Transaction.Import(…)</c>.
+///     Writes over many rows. A rule decides the new value: walk the rows and let each aggregate do it. No rule does: one statement
+///     changes them all.
 /// </summary>
 /// <remarks>
+///     <list type="table">
+///         <listheader><term>Write</term><description>What happens</description></listheader>
+///         <item><term><c>.ForEach(p => p.Reprice(…))</c></term><description>each is loaded, changed by its own method and saved, one after the other, however many there are</description></item>
+///         <item><term><c>Product.Raise(ids, 3)</c>, <c>Product.Delete(ids)</c></term><description>a method of the aggregate on each of these, in one transaction: every one or none</description></item>
+///         <item><term><c>UpdateWhere</c>, <c>DeleteWhere</c></term><description>one statement; no method of the aggregate runs</description></item>
+///         <item><term><c>Product.Create(rows)</c></term><description>makes many in one save, each by its rules</description></item>
+///         <item><term><c>Product.Import(lines, line => …)</c></term><description>a long file, a batch at a time, and what it set aside</description></item>
+///         <item><term><c>FindOrCreate</c>, <c>CreateOrUpdate</c></term><description>the one with this key, or a new one, also when two ask at once</description></item>
+///         <item><term><c>db.BulkInsert(rows)</c></term><description>a seed or a copy of rows already checked: it asks no rule</description></item>
+///     </list>
 ///     <para>
-///         Two shapes, for two needs. <b>A set write</b> — <c>UpdateWhere</c>, <c>DeleteWhere</c> — is one statement over
-///         every row a predicate matches: no row is loaded, so the aggregate's own methods do not run, and it is for an
-///         aggregate no rule is about (a flag, a stamp, a session row) — one that overrides <c>Saving()</c>,
-///         <c>Updating(changed)</c> or <c>Deleting()</c> is refused, and written row by row instead. It still keeps what a save keeps:
-///         the tenant filter, <c>UpdatedAt</c> and <c>Version</c>, the declared locks (<c>LockedBy</c>),
-///         the unique and referenced-row messages, the data-changed notices. <b>A load per row</b> — <c>FindOrCreate</c>,
-///         <c>Import</c>, and <c>X.Where(…).ForEach(…)</c> over many — goes through the aggregate: its methods, its rules, its events.
+///         A single statement still keeps to the tenant, stamps <c>UpdatedAt</c> and tells the pages. What it cannot keep, a
+///         <c>Deleting()</c> of the aggregate's own for one, it refuses to write past.
 ///     </para>
+///     <para><b>The ones the reader ticked</b></para>
 ///     <para>
-///         Every one runs in a <c>Db.Transaction</c> of its own, or joins the one in progress. A set write counts as one
-///         write of its type (<c>Pairing (set)</c>) toward <see cref="RaskDataOptions.OneAggregatePerTransaction" />; a
-///         batch of <c>Import</c> counts each row as the aggregate it is, so a batch of more than one is refused as any
-///         save of two is (the batch API is going: one save is one aggregate).
+///         Every method that takes an id takes the ids of many, and so do <c>Delete</c>, <c>Archive</c> and <c>Restore</c> where the
+///         aggregate opens them. One refused row refuses them all: nothing is saved, and <see cref="RowsRefused{TRow}" /> names each
+///         that was refused and why. An id given twice runs once.
+///     </para>
+///     <para><b>Old rows</b></para>
+///     <para>
+///         A table that only grows says in its <c>Configure</c> what may go, and a job deletes it every night. <c>Rask:Jobs:Prune</c>
+///         in <c>appsettings.json</c> changes how long and when.
+///     </para>
+///     <para><b>The common mistake</b></para>
+///     <para>
+///         Reading a list and saving it in a loop of your own. Every row is in memory at once, and a page read later may skip some.
+///         <c>ForEach</c> walks by key and holds one page at a time.
 ///     </para>
 /// </remarks>
+/// <example>
+///     <code><![CDATA[
+/// using Microsoft.EntityFrameworkCore.Metadata.Builders;
+///
+/// public sealed partial record UnitPrice(decimal Value) : Number(Value, Min: 0, Scale: 2);
+///
+/// public sealed partial class Product : Aggregate<ProductId>
+/// {
+///     public UnitPrice Price { get; private set; }
+///     public bool Active { get; private set; } = true;
+///
+///     public static Task<Product> Create(CreateRequest r) => Create<Product>(r);
+///
+///     public void Raise(decimal percent) => Price = UnitPrice.Create(decimal.Round(Price.Value * (1 + (percent / 100)), 2));
+/// }
+///
+/// public sealed partial class Visit : Aggregate<VisitId>
+/// {
+///     public Moment CreatedAt { get; }
+///
+///     public static Task<Visit> Create() => Create<Visit>(() => new Visit());
+///
+///     public static void Configure(EntityTypeBuilder<Visit> b) =>
+///         b.Prune((v, keep) => v.CreatedAt < Moment.At(Clock.Now - keep), keep: 30.Days).Daily.At(3, 0);
+/// }
+///     ]]></code>
+///     <para>From a job or a handler:</para>
+///     <code><![CDATA[
+/// await Product.Where(p => p.Active).ForEach(p => p.Raise(3));
+///
+/// await Product.UpdateWhere(p => p.Price.Value == 0, s => s.SetProperty(p => p.Active, false));
+///     ]]></code>
+///     <para>On the rows picked:</para>
+///     <code><![CDATA[
+/// var picked = await Product.Where(p => p.Active).Select(p => p.Id);
+///
+/// try
+/// {
+///     await Product.Raise(picked, 3);
+/// }
+/// catch (RowsRefused<ProductId> refused)
+/// {
+///     foreach (var row in refused.Rows)
+///     {
+///         Console.WriteLine($"{row.Row}: {row.Refusal.Sentence}");
+///     }
+/// }
+///     ]]></code>
+/// </example>
+/// <page address="data-writes" title="Many rows at once" group="Data" order="9" steps="none" search="Bulk update, import and upsert in EF Core, with rules" />
 public static class BulkWrites
 {
     extension<[DynamicallyAccessedMembers(DataTrimming.Entity)] T>(T)

@@ -22,40 +22,74 @@ using Rask.Spa.Hosting;
 namespace Rask;
 
 /// <summary>
-/// A Rask application: the host and every battery, wired.
+///     The app and its host: <c>Program.cs</c> in a few lines. Everything of Rask is on; endpoints for a partner, a phone or a webhook are
+///     ASP.NET's own, written beside it.
 /// </summary>
 /// <remarks>
-/// <para>
-/// The point is what is <b>not</b> in your <c>Program.cs</c>. A scaffolded app used to carry three hundred
-/// lines describing the framework rather than the app — a middleware order whose comments were really
-/// instructions for avoiding silent failures, and one <c>AddRaskX</c> per battery. Every one of those is
-/// the same in every app, so it belongs here, and what is left is only what is true about yours.
-/// </para>
-/// <para>
-/// <b>Every battery is always on.</b> Referencing this package is what turns them on; there is nothing to opt
-/// into, and one whose external piece is not configured stays inert. An app configures the ones it wants differently:
-/// </para>
-/// <example>
-/// <code>
-/// var app = RaskApp.Create(args);
-///
-/// app.Configure(c =>
-/// {
-///     c.Mail.Configure(o => o.From = "no-reply@example.com");
-/// });
-///
-/// app.Services.AddScoped&lt;PopularProducts&gt;();
-/// app.MapEndpoints(e =&gt; e.MapRaskPush());
-///
-/// app.Run&lt;App&gt;();
-/// </code>
-/// </example>
-/// <para>
-/// It wraps <see cref="WebApplicationBuilder"/> rather than replacing it: <see cref="Services"/> is the
-/// same collection, <see cref="Create"/> hands you the builder itself, and <c>AddRask</c>/<c>MapRask</c>
-/// remain public. This is a layer over them.
-/// </para>
+///     <para>
+///         Inside an endpoint the calls of a page work: <c>Order.Where(…)</c>, <c>Order.Create(…)</c>, <c>User.Current</c>, in the
+///         caller's tenant and by the aggregate's own rules. Who may call it is said as ASP.NET says it, with
+///         <c>RequireAuthorization()</c> or <c>[Authorize]</c>.
+///     </para>
+///     <list type="table">
+///         <listheader><term>Refused with</term><description>The answer, as a problem document</description></listheader>
+///         <item><term><c>NotFound</c></term><description>404</description></item>
+///         <item><term><c>Conflict</c></term><description>409</description></item>
+///         <item><term><c>Forbidden</c></term><description>403, or 401 for nobody signed in</description></item>
+///         <item><term>a value object or a rule</term><description>422, with each sentence under its field in <c>errors</c></description></item>
+///         <item><term>anything else thrown</term><description>500, and what happened only in the log</description></item>
+///     </list>
+///     <para>
+///         Controllers work too: <c>AddControllers()</c> on the services and <c>e.MapControllers()</c> in <c>MapEndpoints</c>. Settings
+///         stand in <c>appsettings.json</c> under <c>Rask</c>; <c>Configure</c> is for what only code can say.
+///     </para>
+///     <para><b>The common mistake</b></para>
+///     <para>
+///         Handing an aggregate back as the answer. Select what the caller may see, as above: a new property is then never sent by
+///         accident.
+///     </para>
 /// </remarks>
+/// <example>
+///     <code><![CDATA[
+/// using Microsoft.AspNetCore.Builder;
+/// using Microsoft.AspNetCore.Http;
+///
+/// public sealed partial record Reference(string Value) : Text(Value, MaxLength: 20);
+///
+/// public sealed partial class Order : Aggregate<OrderId>
+/// {
+///     public Reference Reference { get; private set; }
+///     public bool Open { get; private set; } = true;
+///
+///     public static Task<Order> Create(Reference reference) => Create<Order>(() => new Order { Reference = reference });
+/// }
+///
+/// public sealed record NewOrder(Reference Reference);
+///
+/// public static class Program
+/// {
+///     public static void Main(string[] args) =>
+///         RaskApp.Create(args)
+///             .MapEndpoints(e =>
+///             {
+///                 var orders = e.MapGroup("/api/orders").RequireAuthorization();
+///                 orders.MapGet("/", async () => await Order.Where(o => o.Open).Select(o => new { o.Id, o.Reference }));
+///                 orders.MapPost("/", async (NewOrder body) =>
+///                 {
+///                     var order = await Order.Create(body.Reference);
+///                     return TypedResults.Created($"/api/orders/{order.Id}", new { order.Id });
+///                 });
+///             })
+///             .Run<App>();
+/// }
+///
+/// public sealed partial class App : Component
+/// {
+///     protected override Component? Render() => Main[Outlet];
+/// }
+///     ]]></code>
+/// </example>
+/// <page address="http-endpoints" title="Program.cs and HTTP endpoints" group="Backend services" order="6" steps="none" search="Minimal APIs over EF Core aggregates in .NET" />
 public sealed partial class RaskApp
 {
     private readonly WebApplicationBuilder _builder;

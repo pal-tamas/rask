@@ -1,6 +1,7 @@
 #:package Microsoft.CodeAnalysis.CSharp
 #:property PublishAot=false
-// Writes the documentation's pages from the /// comments of src/: one page for every type whose comment has a <page>.
+// Writes the documentation's pages from the code: one for every type of src/ whose /// comment has a <page>, and one for every
+// lesson, a folder of tests/Rask.Tutorial.Tests whose files are an app's own and whose /* */ comments are the text between them.
 //   dotnet run scripts/docs/pages.cs <out dir>
 // The site's build runs it (src/Rask.Site/DocPages.targets). <out dir> gets pages/{address}.md and sources.txt (the files the pages
 // are in, whose git dates are the pages'); the site gets their entries of its catalog, CodePages.g.cs.
@@ -14,6 +15,7 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 const string Site = "https://rask.sh/docs/guides/";
+const string Lessons = "tests/Rask.Tutorial.Tests";
 
 var root = Directory.GetCurrentDirectory();
 var output = Directory.CreateDirectory(args is [var dir, ..] ? dir : "artifacts/docs").FullName;
@@ -31,12 +33,13 @@ foreach (var twice in pages.GroupBy(static p => p.Address, StringComparer.Ordina
 }
 
 var byType = pages.ToLookup(static p => p.Type.Identifier.Text, StringComparer.Ordinal);
-var written = pages.DistinctBy(static p => p.Address).ToDictionary(static p => p.Address, Write, StringComparer.Ordinal);
-foreach (var page in pages)
-{
-    CheckLinks(page);
-}
+var entries = pages.Select(p => new Entry(p.Address, p.File, p.Page, OfType(p)))
+    .Concat(Directory.EnumerateDirectories(Path.Combine(root, Lessons)).Order(StringComparer.Ordinal).SelectMany(OfLesson))
+    .DistinctBy(static e => e.Address).ToList();
+var written = entries.ToDictionary(static e => e.Address, e => e.Text + Rest(e.Address), StringComparer.Ordinal);
+entries.ForEach(CheckLinks);
 
+var catalog = Catalog();
 if (problems.Count > 0)
 {
     // In the shape MSBuild reads as an error of the build that runs this.
@@ -55,9 +58,9 @@ foreach (var (address, markdown) in written)
     Save(Path.Combine(folder, address + ".md"), markdown);
 }
 
-Save(Path.Combine(root, "src/Rask.Site/Features/Guides/CodePages.g.cs"), Catalog());
-Save(Path.Combine(output, "sources.txt"), string.Concat(pages.Select(static p => p.File).Distinct(StringComparer.Ordinal).Select(static f => f + "\n")));
-Console.WriteLine($"{written.Count} page(s) from the comments of src/.");
+Save(Path.Combine(root, "src/Rask.Site/Features/Guides/CodePages.g.cs"), catalog);
+Save(Path.Combine(output, "sources.txt"), string.Concat(entries.Select(static e => e.File).Distinct(StringComparer.Ordinal).Select(static f => f + "\n")));
+Console.WriteLine($"{written.Count} page(s) from the code.");
 return 0;
 
 static IEnumerable<string> Sources(string folder)
@@ -80,9 +83,8 @@ IEnumerable<PageOfCode> PagesIn(string file, string text)
             continue;
         }
 
-        if (new[] { "address", "title", "group", "order", "search" }.Where(name => page.Attribute(name) is null).ToList() is [_, ..] missing)
+        if (!Says(file, page, "address", "title", "group", "order", "search"))
         {
-            problems.Add($"{file}: <page> says no {string.Join(", ", missing)}.");
             continue;
         }
 
@@ -96,26 +98,94 @@ IEnumerable<PageOfCode> PagesIn(string file, string text)
     }
 }
 
-// ---- A page's Markdown ----
-
-string Write(PageOfCode page)
+bool Says(string file, XElement page, params string[] names)
 {
-    var md = new StringBuilder($"# {page.Title}\n\n{Prose(page, page.Comment.Element("summary")!)}\n\n");
+    var missing = names.Where(name => page.Attribute(name) is null).ToList();
+    if (missing.Count > 0)
+    {
+        problems.Add($"{file}: <page> says no {string.Join(", ", missing)}.");
+    }
+
+    return missing.Count == 0;
+}
+
+// ---- A lesson: files an app has, with the text between their parts ----
+
+// The folder is the page's address. The first file's first comment begins with the <page>, whose `files` names them all in the
+// order they are read.
+IEnumerable<Entry> OfLesson(string folder)
+{
+    var files = Directory.EnumerateFiles(folder, "*.cs").ToDictionary(static f => Path.GetFileNameWithoutExtension(f), StringComparer.Ordinal);
+    var named = Path.GetRelativePath(root, folder).Replace('\\', '/');
+    var element = files.Values.Select(static f => Regex.Match(File.ReadAllText(f), @"\A/\*\s*(<page .*?/>)", RegexOptions.Singleline))
+        .Where(static m => m.Success).Select(static m => XElement.Parse(m.Groups[1].Value)).SingleOrDefault();
+    if (element is null)
+    {
+        problems.Add($"{named}: one of its files begins with /* <page … />.");
+        yield break;
+    }
+
+    if (!Says(named, element, "title", "group", "order", "search", "files"))
+    {
+        yield break;
+    }
+
+    var order = element.Attribute("files")!.Value.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+    if (!order.ToHashSet(StringComparer.Ordinal).SetEquals(files.Keys))
+    {
+        problems.Add($"{named}: files=\"{string.Join(' ', order)}\", and the folder holds {string.Join(' ', files.Keys.Order(StringComparer.Ordinal))}.");
+        yield break;
+    }
+
+    var md = new StringBuilder($"# {element.Attribute("title")!.Value}\n\n");
+    foreach (var name in order)
+    {
+        var text = File.ReadAllText(files[name]).ReplaceLineEndings("\n");
+        var space = Regex.Match(text, @"^namespace Shop\.(.+);", RegexOptions.Multiline).Groups[1].Value.Replace('.', '/');
+        var path = $"`{(space.StartsWith("Tests/", StringComparison.Ordinal) ? "Shop.Tests" + space[5..] : space)}/{name}.cs`:\n\n";
+        foreach (var part in Regex.Split(text, @"^/\*\n(.*?)^\*/\n", RegexOptions.Multiline | RegexOptions.Singleline).Index().Where(static p => p.Item.Trim().Length > 0))
+        {
+            // The comments are the odd parts, the code around them the even ones.
+            if (part.Index % 2 == 1)
+            {
+                md.Append(Regex.Replace(Regex.Replace(part.Item, @"\A\s*<page .*?/>", "", RegexOptions.Singleline), $@"\]\(({Regex.Escape(Site)}[^)]*)\)", m => $"]({Href(m.Groups[1].Value)})").Trim()).Append("\n\n");
+            }
+            else
+            {
+                md.Append(path).Append("```csharp\n").Append(part.Item.Trim('\n')).Append("\n```\n\n");
+                path = "";
+            }
+        }
+    }
+
+    yield return new Entry(Path.GetFileName(folder), named + "/" + order[0] + ".cs", element, md.ToString().TrimEnd() + "\n");
+}
+
+// ---- A type's page ----
+
+string OfType(PageOfCode page)
+{
+    var md = new StringBuilder($"# {page.Page.Attribute("title")!.Value}\n\n{Prose(page, page.Comment.Element("summary")!)}\n\n");
     foreach (var part in page.Comment.Elements().Where(static e => e.Name.LocalName is "example").Concat(page.Comment.Elements("remarks")))
     {
         Blocks(page, md, part);
     }
 
     Steps(page, md);
+    return md.ToString().TrimEnd() + "\n";
+}
 
-    // What docs/ still holds of the subject: everything under its title.
-    if (Path.Combine(root, "docs", page.Address + ".md") is var rest && File.Exists(rest))
+// What docs/ still holds of the subject: everything under its title.
+string Rest(string address)
+{
+    var file = Path.Combine(root, "docs", address + ".md");
+    if (!File.Exists(file))
     {
-        var text = File.ReadAllText(rest).ReplaceLineEndings("\n");
-        md.Append(text[(text.IndexOf('\n', StringComparison.Ordinal) + 1)..].Trim('\n')).Append('\n');
+        return "";
     }
 
-    return md.ToString().TrimEnd() + "\n";
+    var text = File.ReadAllText(file).ReplaceLineEndings("\n");
+    return "\n" + text[(text.IndexOf('\n', StringComparison.Ordinal) + 1)..].Trim('\n') + "\n";
 }
 
 void Blocks(PageOfCode page, StringBuilder md, XElement parent)
@@ -178,9 +248,14 @@ void Table(PageOfCode page, StringBuilder md, XElement list)
     string Cell(XElement row, string name) => InCell(Prose(page, row.Element(name)!));
 }
 
-// The steps of a chain: the public properties a call site sets, of every part of the type.
+// The steps of a chain: the public properties a call site sets, of every part of the type; <page steps="none"> has no table.
 void Steps(PageOfCode page, StringBuilder md)
 {
+    if (page.Page.Attribute("steps")?.Value is "none")
+    {
+        return;
+    }
+
     var name = page.Type.Identifier.Text;
     var project = string.Join('/', page.File.Split('/')[..2]) + "/";
     var steps = texts
@@ -283,20 +358,21 @@ static string Kebab(string name) =>
 // ---- What a page may not say ----
 
 // A link to a page or a section that is not there breaks the build; the links of docs/ are DocsLinkTests'.
-void CheckLinks(PageOfCode page)
+void CheckLinks(Entry page)
 {
-    foreach (var href in page.Comment.Descendants().Attributes("href").Select(static h => h.Value).Where(static h => h.StartsWith(Site, StringComparison.Ordinal)))
+    foreach (Match link in Regex.Matches(page.Text, @"\]\((?<folder>[a-z]+/)?(?<address>[a-z0-9-]+)\.md(#(?<section>[^)]+))?\)"))
     {
-        var target = Href(href).Split('#');
-        var file = Path.Combine(root, "docs", target[0]);
-        var text = written.GetValueOrDefault(Path.GetFileNameWithoutExtension(file)) ?? (File.Exists(file) ? File.ReadAllText(file) : null);
+        var address = link.Groups["address"].Value;
+        var file = Path.Combine(root, "docs", link.Groups["folder"].Value + address + ".md");
+        var text = written.GetValueOrDefault(address) ?? (File.Exists(file) ? File.ReadAllText(file) : null);
         if (text is null)
         {
-            problems.Add($"{page.File}: {href} is no page.");
+            problems.Add($"{page.File}: {Site}{address}/ is no page.");
         }
-        else if (target is [_, var section] && !Regex.Matches(text, @"^#{2,6} (.+)$", RegexOptions.Multiline).Any(h => Section(h.Groups[1].Value) == section))
+        else if (link.Groups["section"] is { Success: true, Value: var section }
+                 && !Regex.Matches(text, @"^#{2,6} (.+)$", RegexOptions.Multiline).Any(h => Section(h.Groups[1].Value) == section))
         {
-            problems.Add($"{page.File}: {href} names no section of its page.");
+            problems.Add($"{page.File}: {Site}{address}/#{section} names no section of its page.");
         }
     }
 }
@@ -321,13 +397,25 @@ string Catalog()
             [
 
         """);
-    foreach (var page in pages)
+    foreach (var page in entries)
     {
-        var plain = Regex.Replace(Prose(page, page.Comment.Element("summary")!), @"\[(.*?)\]\(.*?\)|[`*\\]", "$1").Replace("&lt;", "<", StringComparison.Ordinal);
+        // What the page opens with, without its markup.
+        var opening = page.Text.Split("\n\n")[1].Replace('\n', ' ');
+        var plain = Regex.Replace(opening, @"\[(.*?)\]\(.*?\)|[`*\\]", "$1").Replace("&lt;", "<", StringComparison.Ordinal);
         var sentences = Regex.Split(plain, @"(?<=[.!?]) (?=[A-Z<])");
         var description = page.Said("description") ?? sentences.Aggregate((all, next) => all.Length + 1 + next.Length <= 160 ? $"{all} {next}" : all);
+        if (description.Length is < 110 or > 160)
+        {
+            problems.Add($"{page.File}: a search result shows 110 to 160 characters, and the summary's first sentences are {description.Length}. Say it in <page description>.");
+        }
+
+        if (page.Said("search")!.Length > 53)
+        {
+            problems.Add($"{page.File}: a search result shows 53 characters of a title, and <page search> is {page.Said("search")!.Length}.");
+        }
+
         code.Append($$"""
-                    ({{int.Parse(page.Said("order")!)}}, new({{Text(page.Address)}}, {{Text(page.Title)}}, {{Text(sentences[0])}}, {{Text(page.Said("group")!)}})
+                    ({{int.Parse(page.Said("order")!)}}, new({{Text(page.Address)}}, {{Text(page.Said("title")!)}}, {{Text(sentences[0])}}, {{Text(page.Said("group")!)}})
                     {
                         SearchTitle = {{Text(page.Said("search")!)}},
                         Description = {{Text(description)}},
@@ -371,9 +459,11 @@ static void Save(string file, string text)
     }
 }
 
-internal sealed record PageOfCode(string Address, string File, TypeDeclarationSyntax Type, XElement Comment, XElement Page)
-{
-    public string Title => Said("title")!;
+// A type that is a page.
+internal sealed record PageOfCode(string Address, string File, TypeDeclarationSyntax Type, XElement Comment, XElement Page);
 
+// A page as the site gets it, a type's or a lesson's; its text without what docs/ still adds.
+internal sealed record Entry(string Address, string File, XElement Page, string Text)
+{
     public string? Said(string name) => Page.Attribute(name)?.Value;
 }

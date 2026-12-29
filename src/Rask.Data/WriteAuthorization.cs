@@ -62,7 +62,7 @@ internal static class WriteAuthorization
     {
         if (rule is { Length: > 0 } && !AccessRule.AdmitsNow(Current.Principal, rule))
         {
-            throw Forbidden(type, operation, rule);
+            throw Forbidden(type, operation, rule, byRole: true);
         }
     }
 
@@ -96,13 +96,13 @@ internal static class WriteAuthorization
         AccessRule.AdmitsNow(Current.Principal, [new AuthorizeAttribute { Roles = roles }]);
 
     /// <summary>The refusal of <paramref name="operation" /> to a principal <paramref name="rule" /> does not admit.</summary>
-    internal static Forbidden Forbidden(Type aggregate, string operation, IAuthorizeData[] rule)
+    internal static Forbidden Forbidden(Type aggregate, string operation, IAuthorizeData[] rule, bool byRole = false)
     {
         var signedIn = Current.Principal?.Identity?.IsAuthenticated == true;
         return new NotAdmitted(
             $"{aggregate.Name}.{operation} needs {AccessRule.Describe(rule)}, which " +
             (signedIn ? "the signed-in user does not meet." : "nobody signed in meets."),
-            signedIn);
+            signedIn) { ByRole = byRole };
     }
 
     private static IServiceProvider? Services => Db.ScopeServices ?? Ambient.Services;

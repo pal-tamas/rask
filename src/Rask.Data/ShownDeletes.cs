@@ -117,7 +117,7 @@ internal static class ShownDeletes
 
     // The version stored now, read inside the caller's transaction, when nothing shown has changed since; else the one shown,
     // which the delete is then refused at.
-    private static async Task<RowVersion?> Judged<[DynamicallyAccessedMembers(DataTrimming.Entity)] TAggregate>(
+    internal static async Task<RowVersion?> Judged<[DynamicallyAccessedMembers(DataTrimming.Entity)] TAggregate>(
         object key, IShownAggregate shown, RowVersion? at, CancellationToken cancellationToken)
         where TAggregate : class, IAggregate
     {
@@ -152,7 +152,8 @@ internal static class ShownDeletes
         throw ChangedMeanwhile.Reread(stale);
     }
 
-    private static RowMissing Gone<TAggregate>(IPageVersions page, object key, Exception cause, bool deletes)
+    // What the reader is told of a row somebody deleted, which the page reads again.
+    internal static RowMissing Gone<TAggregate>(IPageVersions page, object key, Exception cause, bool deletes)
     {
         page.Refused(typeof(TAggregate), key, current: null);
         return deletes ? Already(key, cause) : ChangedMeanwhile.Deleted(key, cause);

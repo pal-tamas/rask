@@ -61,7 +61,7 @@ only to TCP — so leave it (and `AllowStreamLocalForwarding`) at the default `y
   so the container it health-checks has nothing left to apply. One that fails stops the deploy, and the old version
   keeps serving. When a
   pipeline applies migrations instead, pass `--env Rask:Database:MigrateOnStart=false`. See
-  [migrations apply themselves on start](data.md#migrations-apply-themselves-on-start).
+  [migrations apply themselves on start](migrations.md#changing-the-model).
 - **Warm before healthy.** After its migrations and before it listens, a `RaskApp` does its first-use work: it builds
   each context's model, runs the session and sign-in reads Rask owns (they find nothing and write nothing, and run
   only once the database has its schema), seals a cookie for nobody and renders the sign-in page once, server-side.
@@ -77,8 +77,8 @@ only to TCP — so leave it (and `AllowStreamLocalForwarding`) at the default `y
   the app's start alone, never a migration: an app that migrates on start finds nothing left to apply.
 - **A migration that rewrites the rows is stop-then-start, and the old version is kept.** One marked *exclusive* —
   Rask's one-time rewrite of a SQL Server app's Guid columns into
-  [time order](data.md#guid-keys-sort-by-time-on-every-database) is one, an app's
-  [int keys moved to Guid](data.md#moving-an-apps-int-keys-to-guid) another, and a migration of your own says so with
+  [time order](tables.md) is one, an app's
+  [int keys moved to Guid](migrations.md) another, and a migration of your own says so with
   `b.Exclusive("…")` — would make the old version misread every
   row it touched once it ran, so the deploy says so (`! Stopping app-blue: 20261130082536_RaskMomentsInUtc must run
   alone …`), **stops the old version and keeps it** as `<app>-held`, runs the migration step, then starts the new one;
@@ -592,7 +592,7 @@ docker run --rm --env-file app.env my-app:v26.11.27 dotnet App.dll rask db migra
 
 `rask db migrate` builds the app's host and never starts it: no port is bound, no job, outbox or mail worker runs. It
 applies every pending migration — Rask's own steps in them included, such as the [rewrite of a moment column to
-UTC](data.md#dates-and-moments-what-each-database-keeps) — then the migrations' [data steps](data-writes.md#moving-data-in-c-with-bdata),
+UTC](time.md#in-the-database) — then the migrations' [data steps](migrations.md#moving-data),
 in the app's own zone and configuration, and exits:
 
 | Exit code | Meaning |

@@ -12,8 +12,8 @@
 </div>
 
 UI, data, auth, background work, realtime and deploy — **all in C#, in one codebase**, on standard
-ASP.NET Core and EF Core. [Rask.Data](docs/data.md) and source-generated [events](docs/cqrs.md) with a
-cached [query layer](docs/query.md); accounts, [jobs](docs/jobs.md), [email](docs/mail.md), an
+ASP.NET Core and EF Core. [Rask.Data](docs/data.md) and source-generated [events](docs/outbox.md) with a
+cached [query layer](docs/query.md); accounts, [jobs](docs/jobs.md), [email](https://rask.sh/docs/guides/mail/), an
 [outbox](docs/outbox.md), [cache](docs/cache.md) and [file storage](docs/file-storage.md) on your own
 database; [multi-tenancy](docs/multi-tenancy.md) and
 [full-text search](docs/full-text-search.md); the
@@ -88,13 +88,13 @@ and reset their password with no auth code written.
   guards, and the first account to register is the administrator.
 - **[Background jobs](docs/jobs.md)** — enqueued, delayed and recurring work on your database,
   at-least-once with exponential backoff.
-- **[Email](docs/mail.md)** — transactional mail queued in the same database and delivered over SMTP
+- **[Email](https://rask.sh/docs/guides/mail/)** — transactional mail queued in the same database and delivered over SMTP
   off the request thread; bodies are Rask components.
 - **[Outbox](docs/outbox.md)** — domain events committed in the same transaction as your data and
   relayed at-least-once, with no message broker.
 - **[Cache](docs/cache.md)** — the standard `IDistributedCache` plus `Cache.Remember(key, load).For(10.Minutes)`
   and `Cache.Forget(key)`.
-- **[Data](docs/data.md)** · **[CQRS](docs/cqrs.md)** — audit stamps, opt-in archiving, optimistic
+- **[Data](docs/data.md)** · **[CQRS](docs/outbox.md)** — audit stamps, opt-in archiving, optimistic
   concurrency and domain events on EF Core, published through a source-generated, reflection-free fan-out.
 - **[Production SQLite](docs/sqlite.md)** — WAL and busy-timeout pragmas, continuous Litestream backup,
   scheduled snapshots.
@@ -122,7 +122,7 @@ box to operate.
 | **[Building components](docs/building-components.md)** · **[Routing](docs/routing.md)** · **[Forms](docs/forms.md)** | How markup is written, the URLs it answers, and the form pipeline |
 | **[The `rask` CLI](docs/cli.md)** · **[Deployment](docs/deployment.md)** | `new` / `dev` / `db` / `deploy`; Docker over SSH, auto-HTTPS, bare-VPS setup |
 | **[DevTools](docs/devtools.md)** | A panel in the page while you develop: the wire traffic and the component tree with props. Gone from every Release build |
-| **[Data](docs/data.md)** · **[CQRS](docs/cqrs.md)** · **[Auth](docs/authentication.md)** · **[Jobs](docs/jobs.md)** · **[File storage](docs/file-storage.md)** · **[SQLite](docs/sqlite.md)** | The database-backed pillars |
+| **[Data](docs/data.md)** · **[CQRS](docs/outbox.md)** · **[Auth](docs/authentication.md)** · **[Jobs](docs/jobs.md)** · **[File storage](docs/file-storage.md)** · **[SQLite](docs/sqlite.md)** | The database-backed pillars |
 | **[HTTP endpoints](docs/http-endpoints.md)** | Plain ASP.NET minimal APIs and controllers, with the tenant, the data and typed refusals answered as problem documents inside them |
 | **[Diagnostics](docs/diagnostics.md)** | Every RASK build error and its fix |
 

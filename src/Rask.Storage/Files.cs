@@ -5,21 +5,70 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Rask.Storage;
 
 /// <summary>
-///     The app's stored files, with nothing injected — from a handler, a render, a request, a job:
+///     Files the app keeps: an upload, a report, a scan. They live in the app's own database until you name a disk, an S3 bucket or Azure,
+///     and an aggregate can hold one as a property.
 /// </summary>
 /// <remarks>
-///     <code>
-///     var saved = await Files.Save(file.OpenReadStream, file.Name, file.Size);
-///     var avatar = await Files.Save(picked.OpenReadStream, picked.Name, picked.Size).Public();
-///     var link = await Files.Share(invoice.PdfId).For(15.Minutes);
-///     await Files.Delete(saved.Id);
-///     </code>
+///     <list type="table">
+///         <listheader><term>Write</term><description>What it does</description></listheader>
+///         <item><term><c>Files.Save(file.OpenReadStream, file.Name, file.Size)</c></term><description>keeps an upload, inside its handler</description></item>
+///         <item><term><c>Files.Save(stream, "report.pdf")</c></term><description>keeps what the app made</description></item>
+///         <item><term><c>.Public()</c>, then <c>Files.Url(id)</c></term><description>an address anybody may open</description></item>
+///         <item><term><c>Files.Share(id)</c></term><description>an address that ends by itself</description></item>
+///         <item><term><c>Files.Download(id)</c></term><description>the answer of an endpoint of yours, after your own check</description></item>
+///         <item><term><c>Files.OpenRead(id)</c>, <c>Files.Delete(id)</c></term><description>its bytes, and its end</description></item>
+///     </list>
+///     <para><b>A file of a row</b></para>
 ///     <para>
-///         Each call reaches the <see cref="IFiles" /> of the work it runs in and is cancelled with that work.
-///         Outside any — a hosted service, a timer started at boot — it throws; inject <see cref="IFiles" />
-///         there instead.
+///         Declare what is accepted as a <c>FileValue</c>, take it in a method and hold an <c>Attachment</c>, as below. A form over the
+///         method shows a field for the file, the file is saved with the row, and goes when the row lets go of it.
+///     </para>
+///     <para>
+///         The type of a file is read from its bytes, not from what the browser says. A user finds the files of their own tenant alone.
+///         <c>Rask:Storage</c> in <c>appsettings.json</c> has the largest size and the types allowed.
+///     </para>
+///     <para><b>The common mistake</b></para>
+///     <para>
+///         Keeping the picked file for later. It can be read only until its handler returns: save it there and keep the id.
 ///     </para>
 /// </remarks>
+/// <example>
+///     <code><![CDATA[
+/// public sealed partial record PlateNumber(string Value) : Text(Value, MaxLength: 20);
+/// public sealed partial record Scan(Upload File) : FileValue(File, MaxSize: 10.Megabytes, Types: [".pdf", ".jpg"]);
+///
+/// public sealed partial class Vehicle : Aggregate<VehicleId>
+/// {
+///     public PlateNumber Plate { get; private set; }
+///     public Attachment? Papers { get; private set; }
+///
+///     public static Task<Vehicle> Create(CreateRequest r) => Create<Vehicle>(r);
+///
+///     public void Attach(Scan scan) => Papers = Attachment.Of(scan);
+/// }
+///
+/// public sealed partial class PhotoPicker : Component
+/// {
+///     private string? _photo;
+///
+///     protected override Component? Render() =>
+///     [
+///         Input.Of<string>().Type(InputType.File).OnFiles(Keep),
+///         _photo is null ? null : Img.Src(_photo).Alt("The photo you chose")
+///     ];
+///
+///     private async Task Keep(IReadOnlyList<IRaskFile> picked)
+///     {
+///         if (picked is [var file, ..])
+///         {
+///             var saved = await Files.Save(file.OpenReadStream, file.Name, file.Size).Public();
+///             _photo = Files.Url(saved.Id);
+///         }
+///     }
+/// }
+///     ]]></code>
+/// </example>
+/// <page address="file-storage" title="Files" group="Backend services" order="4" description="Keep an upload in one line, hold a file on an aggregate, and hand it back by an address that ends or after your own check. Kept in the database, on disk or S3." steps="none" search="File uploads and storage in .NET: database, S3, Azure" />
 public static class Files
 {
     /// <summary>

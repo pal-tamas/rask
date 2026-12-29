@@ -5,12 +5,85 @@ using System.Runtime.CompilerServices;
 namespace Rask.Values;
 
 /// <summary>
-///     One rule a value object breaks, and the member it is about: what <see cref="Value" />'s <c>Rules()</c> yields.
+///     What a rule of a save refuses, said at the field it is about. An aggregate and each of its parts may have rules; every save asks
+///     them all, and a form shows them as its fields are left.
 /// </summary>
-/// <param name="Field">
-///     The member the problem is shown under — <c>"Quantity"</c>, <c>"End"</c> — or null for the value as a whole. The
-///     generated <c>Create(…, field)</c> puts the field it is given in front: <c>"Km.End"</c>.
-/// </param>
+/// <remarks>
+///     <list type="table">
+///         <listheader><term>Override</term><description>Asked</description></listheader>
+///         <item><term><c>Saving()</c></term><description>at every save that keeps the row</description></item>
+///         <item><term><c>Creating()</c></term><description>when the row is new</description></item>
+///         <item><term><c>Updating(changed)</c></term><description>when a stored row changes; <c>changed.Has(() => Title)</c> says whether that did, <c>changed.Was(() => Title)</c> what it was</description></item>
+///         <item><term><c>Deleting()</c></term><description>before the row goes</description></item>
+///     </list>
+///     <para>
+///         They are asynchronous, so a rule may ask the database. One that a value answers alone belongs in its
+///         <see href="https://rask.sh/docs/guides/value-objects/">value object</see>, and one of a single step in that step, as a
+///         <see href="https://rask.sh/docs/guides/refusals/">refusal</see>.
+///     </para>
+///     <para><b>Where it is shown</b></para>
+///     <list type="table">
+///         <listheader><term>Write</term><description>Shown</description></listheader>
+///         <item><term><c>Problem.At(Lines, "…")</c>, <c>Problem.At(() => Title, "…")</c></term><description>under that field</description></item>
+///         <item><term><c>Problem.Whole("…")</c></term><description>over the whole form, or at the part's row</description></item>
+///         <item><term><c>Problem.When(() => Sent, "…")</c></term><description>over the form, only when it is so</description></item>
+///     </list>
+///     <para><b>Closed by another row</b></para>
+///     <para>
+///         A note of a closed month stays as it is: <c>b.LockedBy(n => n.Period, (Period p) => p.Closed, "The month is closed.")</c>
+///         in <c>Configure</c>. The parent is read in the save itself, so a month closed at the same moment counts.
+///     </para>
+///     <para><b>The common mistake</b></para>
+///     <para>
+///         Checking in the page before the save. The next page, a job and an import do not know of it; a rule here holds for them all.
+///     </para>
+/// </remarks>
+/// <example>
+///     <code><![CDATA[
+/// public sealed partial record TripTitle(string Value) : Text(Value, MaxLength: 80);
+/// public sealed partial record City(string Value) : Text(Value, MaxLength: 80);
+///
+/// public sealed partial class Trip : Aggregate<TripId>
+/// {
+///     public TripTitle Title { get; private set; }
+///     public bool Booked { get; private set; }
+///     public HasMany<Stop> Stops { get; } = [];
+///
+///     public static Task<Trip> Create(CreateRequest r) => Create<Trip>(r);
+///
+///     public void Update(UpdateRequest r) => base.Update(r);
+///
+///     public new void Delete() => base.Delete();
+///
+///     public void Book() => Booked = true;
+///
+///     protected override async IAsyncEnumerable<Problem> Saving()
+///     {
+///         if (Booked && Stops.Count == 0)
+///         {
+///             yield return Problem.At(Stops, "A booked trip needs a stop.");
+///         }
+///
+///         if (await Trip.Any(t => t.Title == Title && t.Id != Id && t.Booked))
+///         {
+///             yield return Problem.At(() => Title, "Another booked trip has this title.");
+///         }
+///     }
+///
+///     protected override async IAsyncEnumerable<Problem> Deleting()
+///     {
+///         yield return Problem.When(() => Booked, "A booked trip stays.");
+///     }
+/// }
+///
+/// public sealed partial class Stop : Entity<StopId>
+/// {
+///     public City City { get; private set; }
+/// }
+///     ]]></code>
+/// </example>
+/// <page address="rules" title="Rules of a save" group="Data" description="Rules an aggregate and its parts are asked at every save: what they refuse is said at the field it is about, in the form and in an answer over HTTP." order="4" steps="none" search="Business rules in EF Core: checked at every save" />
+/// <param name="Field">The field it is about, or null for the whole.</param>
 /// <param name="Message">What the person is told.</param>
 public readonly record struct Problem(string? Field, string Message)
 {

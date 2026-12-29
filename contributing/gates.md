@@ -112,7 +112,7 @@ first red gate; `full.yml` runs every journey of every suite to the end.
   (`RASK_PROVIDERS_SERVERS`): EF Core refuses a process its twenty-first internal service provider. Only
   what Rask writes or translates per provider is held to a server — collations, locks, sequences, the DDL
   the conventions write, decimals, constraint violations, the batteries' own SQL, migrations; everything
-  provider-independent runs on SQLite alone ([the conformance suite](../docs/data.md#the-conformance-suite)).
+  provider-independent runs on SQLite alone ([the conformance suite](../docs/tables.md)).
   The numbered accounts have suites of their own, because an app declares one user type:
   `tests/Rask.Auth.IntKey.E2E.Tests` and `tests/Rask.Auth.LongKey.E2E.Tests` run the account flows of an `int` and of a
   `long` key (sign-in, sessions, the `auth_sessions`/`auth_passkeys` columns, the last number a key holds) on SQL Server

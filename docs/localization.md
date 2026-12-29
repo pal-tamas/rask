@@ -405,7 +405,7 @@ Code may override it on the server (`AddRask(timeZone: …)`, a RaskApp's `c.Tim
 | `DateOnly.FromDateTime(…that…)` | `Clock.Today` |
 | `TimeZoneInfo.ConvertTime(moment, zone).ToString(…)` to show it | `Format.Moment(moment)` |
 | a local time typed or read from a device | `FuelingMoment.FromLocal(local)` (or `FromLocal(local, deviceZone)`) |
-| `DateTimeOffset.Parse(text, CultureInfo.InvariantCulture)` then that, for text from a file or an API | `FuelingMoment.Parse(text)` — a `Moment` value object's ([reading one from text](domain.md#declared-from-a-base-record)) |
+| `DateTimeOffset.Parse(text, CultureInfo.InvariantCulture)` then that, for text from a file or an API | `FuelingMoment.Parse(text)` — a `Moment` value object's ([reading one from text](value-objects.md#what-to-derive-from)) |
 
 There is no "wall-clock now" to compute with: `Clock.Today` and everything shown follow `Clock.Now`, so a test's
 `Clock.Fake(at: …)` freezes them too, across a change to or from summer time. `Clock.Zone` is the zone itself. Without a
@@ -453,7 +453,7 @@ Td[supply.Price]                    // 1 764,60 € · 44 514 Ft  €1,764.60 ·
 from zero, with no padding zeros — `1 200 Ft`, not `1 200,00 Ft`. A language alone is read as its main country's
 (`hu` as Hungary, `en` as the United States), so `"hu"` writes `Ft` and `"en"` writes `$`.
 
-Money of a named currency is a [`Money`](domain.md#money-prices-and-vat): `money.ToString()`, `$"{money}"` and
+Money of a named currency is a [`Money`](money.md): `money.ToString()`, `$"{money}"` and
 `Format.Money(money)` write it with Unicode CLDR's sign for the visitor's language (the narrow one where the language
 has it: `€`, `Ft`, `$`) and the places CLDR writes the currency in (its cash digits where it has them: HUF and CZK
 whole, EUR two), where and how the culture writes an amount. The names and signs are CLDR's for the app's own
@@ -489,7 +489,7 @@ after every `Cu`, `Dzs` after `Dz`, `Gy`, `Ly`, `Ny`, `Sz`, `Ty` and `Zs` after 
 every `O`, and a doubled letter as two (`kassza` after `kasza`) — where an ordinal sort puts every accented letter
 after `Z`. **In the database** every text column of SQLite and PostgreSQL is created in the language's collation, and
 on SQL Server `UseRaskSqlServer` writes it into each text `ORDER BY` of a database made before (see
-[Data](data.md#app-wide-model-rules-one-iraskmodel) for each database, and what SQL Server's equality keeps). **In
+[Data](tables.md) for each database, and what SQL Server's equality keeps). **In
 memory** a bare `OrderBy` reads the current culture, and Rask makes the app's culture the process's default as the
 host starts (`CultureInfo.DefaultThreadCurrentCulture`/`UICulture`; on the server the formatting one is the language's
 country, `hu-HU`), so a job, a handler and a page order alike. A job, an outbox handler and a queued mail run in it
@@ -1011,7 +1011,7 @@ they say when you set nothing.
 | `ValidationTaxNumber` | Validation — a value object declared from `TaxNumber`; `{0}` an example of the region's | `Enter a valid tax number, e.g. {0}.` |
 | `ValidationIban` | Validation — a value object declared from `Iban`; `{0}` an example of the region's | `Enter a valid IBAN, e.g. {0}.` |
 | `PhoneNationalPrefixAfterCountryCode` | Phone — the national prefix typed after the calling code (`+36 06 30…`); `{0}` the calling code, `{1}` the prefix, `{2}` the number meant | `Leave out the national prefix {1} after +{0}: {2}.` |
-| `ValidationCodeUnknown` | Validation — a value a [code](domain.md#a-fixed-set-in-code-code) does not declare (`FuelType.Create(9)`, a save writing one a column held); `{0}` the value as stored | `"{0}" is not one of the values.` |
+| `ValidationCodeUnknown` | Validation — a value a [code](codes.md) does not declare (`FuelType.Create(9)`, a save writing one a column held); `{0}` the value as stored | `"{0}" is not one of the values.` |
 | `ValidationCodeRetired` | Validation — a save writing a `[Retired]` value of a code to a row that did not hold it; `{0}` the value's name | `{0} is no longer in use.` |
 | `ErrorReference` | Error page | `The problem has been recorded. If it keeps happening, quote this reference: {0}` |
 | `HandlerFailed` | Toast | `That did not work. Please try again.` |
@@ -1070,8 +1070,8 @@ they say when you set nothing.
 | `ValidationInUseBy` | Validation — a delete the database refuses with no sentence written; `{0}` the deleted type's name, `{1}` the referring row's aggregate's (Rask.Data) | `The {0} cannot be deleted: a {1} refers to it. Delete or change that {1} first.` |
 | `NoSuchKey` | Not found — what the log says of a key no row has (`Find(id)`'s `NotFound`, its `Message`; Hungarian included), `{0}` the aggregate's name, `{1}` the key; a reader is told `ValidationNoSuch`, with no key (Rask.Data) | `No such {0}: {1}.` |
 | `ValidationChangedSince` | Validation — a save over an aggregate somebody else saved since it was read, about the whole form (`Find(id, version)`, `Update`, `Save()`; Rask.Data) | `Someone else changed this in the meantime. Reload it and try again.` |
-| `ChangedMeanwhileReread` | Validation — a write from a page over an aggregate somebody saved since the page showed it; the page has read it again ([the page checks what it showed](data.md#the-page-checks-what-it-showed); Rask.Data) | `Someone changed this meanwhile. We reloaded it — review it and try again.` |
-| `DeletedAlready` | Validation — a delete from a page whose record somebody deleted already; the page has read it again ([the page checks what it showed](data.md#the-page-checks-what-it-showed); Rask.Data) | `Someone deleted this in the meantime.` |
+| `ChangedMeanwhileReread` | Validation — a write from a page over an aggregate somebody saved since the page showed it; the page has read it again ([the page checks what it showed](transactions.md#two-people-at-one-record); Rask.Data) | `Someone changed this meanwhile. We reloaded it — review it and try again.` |
+| `DeletedAlready` | Validation — a delete from a page whose record somebody deleted already; the page has read it again ([the page checks what it showed](transactions.md#two-people-at-one-record); Rask.Data) | `Someone deleted this in the meantime.` |
 | `DeletedMeanwhile` | Validation — a change from a page whose record somebody deleted meanwhile; the page has read it again (Rask.Data) | `Someone deleted this meanwhile.` |
 | `ValidationDeletedSince` | Validation — a write over a row somebody else deleted since it was read, about the whole form (a versioned entry; Rask.Data) | `Someone else deleted this in the meantime.` |
 | `EditorNotFound` | Form: what `Ui.Form` over a query shows for a record that is gone | `It is not there any more.` |

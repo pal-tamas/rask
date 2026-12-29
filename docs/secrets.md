@@ -11,7 +11,7 @@ whole story for a Rask app: where they live, how they reach the server, and what
 > **A secret the app stores** — a partner's API key a user types in, kept on a row — is a different thing: declare it
 > `record PartnerKey(string Value) : Secret` and hold it on the aggregate: it is stored encrypted with the host's key
 > ring, never shown and never sent to a browser. See [Secrets the app stores](#secrets-the-app-stores) and
-> [Passwords and secrets in the data model](domain.md#passwords-and-secrets-password-and-secret).
+> [Passwords and secrets in the data model](value-objects.md).
 
 ## Reading a secret in your app
 

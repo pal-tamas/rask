@@ -7,7 +7,67 @@ using Microsoft.Extensions.Hosting;
 
 namespace Rask.Data;
 
-/// <summary>Registers Rask.Data's EF Core interceptors into an <see cref="IServiceCollection"/>.</summary>
+/// <summary>
+///     A database that is there already, with a <c>DbContext</c> and migrations of its own: put a context of Rask's beside it, over the
+///     same tables, and write the new parts of the app as aggregates.
+/// </summary>
+/// <remarks>
+///     <para>
+///         The old context goes on owning the tables and their migrations. Rask's maps the ones you declare a class for, and checks,
+///         creates and migrates nothing.
+///     </para>
+///     <para><b>A class over a table</b></para>
+///     <list type="table">
+///         <listheader><term>The table has</term><description>Say in <c>Configure</c></description></listheader>
+///         <item><term>a name of its own</term><description><c>b.ToTable("Destinations")</c></description></item>
+///         <item><term>a column of another name</term><description><c>b.Property(d => d.Name).HasColumnName("DestinationName")</c></description></item>
+///         <item><term>keys the database counts</term><description>nothing: derive from <c>Aggregate&lt;int></c></description></item>
+///         <item><term>keys the app gives</term><description><c>b.Property(d => d.Id).ValueGeneratedNever()</c></description></item>
+///         <item><term>times of creation and change</term><description>nothing: declare <c>Moment CreatedAt { get; }</c> and <c>UpdatedAt</c>, or leave them out</description></item>
+///     </list>
+///     <para>Every aggregate has a <c>Version</c>: add that column, a whole number with the default 1, in a migration of the old context.</para>
+///     <para><b>A context of your own in a new app</b></para>
+///     <para>
+///         Register an <c>IDbContextFactory</c> of it and Rask uses that one for everything. Derive it from
+///         <see cref="RaskDbContext" />, which maps the classes you declare.
+///     </para>
+///     <para><b>The common mistake</b></para>
+///     <para>
+///         Creating migrations for the second context. Two of them would own one table: only the old one migrates.
+///     </para>
+/// </remarks>
+/// <example>
+///     <code><![CDATA[
+/// using Microsoft.EntityFrameworkCore;
+/// using Microsoft.EntityFrameworkCore.Metadata.Builders;
+///
+/// public sealed partial record DestinationName(string Value) : Text(Value, MaxLength: 255);
+///
+/// public sealed partial class Destination : Aggregate<int>
+/// {
+///     public DestinationName Name { get; private set; }
+///
+///     public static Task<Destination> Create(CreateRequest r) => Create<Destination>(r);
+///
+///     public void Rename(DestinationName name) => Name = name;
+///
+///     public static void Configure(EntityTypeBuilder<Destination> b) => b.ToTable("Destinations");
+/// }
+///
+/// public sealed class DomainContext(DbContextOptions<DomainContext> options) : RaskDbContext(options);
+///     ]]></code>
+///     <para>In <c>Program.cs</c>, beside what the app has:</para>
+///     <code lang="csharp"><![CDATA[
+/// builder.AddRask();
+/// builder.Services.AddRaskData<DomainContext>(o => o.UseSqlServer(builder.Configuration.GetConnectionString("Default")));
+///
+/// var app = builder.Build();
+/// app.UseAuthentication();
+/// app.UseRaskData();
+/// app.MapRask<App>(pathBase: "/new");
+///     ]]></code>
+/// </example>
+/// <page address="existing-database" title="An existing database" group="Data" order="21" steps="none" search="Add DDD aggregates to an existing EF Core database" description="Put a context of Rask's beside the DbContext and the migrations you have, over the same tables, and write the new parts of the app as aggregates." />
 public static partial class RaskDataServiceCollectionExtensions
 {
     /// <summary>

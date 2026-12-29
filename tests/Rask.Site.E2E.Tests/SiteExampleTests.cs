@@ -616,10 +616,10 @@ public sealed partial class SiteExampleTests
 
         var index = await http.GetStringAsync("/llms.txt", TestContext.Current.CancellationToken);
         Assert.StartsWith("# Rask\n", index, StringComparison.Ordinal);
-        Assert.Contains("(https://rask.sh/docs/guides/cqrs.md): ", index, StringComparison.Ordinal);
+        Assert.Contains("(https://rask.sh/docs/guides/outbox.md): ", index, StringComparison.Ordinal);
 
         // The twin the index names is the doc itself, with its demo markers gone.
-        var twin = await http.GetStringAsync("/docs/guides/cqrs.md", TestContext.Current.CancellationToken);
+        var twin = await http.GetStringAsync("/docs/guides/outbox.md", TestContext.Current.CancellationToken);
         Assert.StartsWith("# Events", twin, StringComparison.Ordinal);
         Assert.DoesNotContain("<!-- demo:", twin, StringComparison.Ordinal);
 
@@ -627,17 +627,17 @@ public sealed partial class SiteExampleTests
         Assert.Contains("\nSource: https://rask.sh/docs/guides/getting-started/\n", full, StringComparison.Ordinal);
 
         // The prerendered guide carries its graph and advertises its twin.
-        var guide = await http.GetStringAsync("/docs/guides/cqrs/index.html", TestContext.Current.CancellationToken);
+        var guide = await http.GetStringAsync("/docs/guides/outbox/index.html", TestContext.Current.CancellationToken);
         // Written as ld&#x2B;json — the encoder escapes '+' in an attribute, and a parser decodes it.
         Assert.Matches("type=\"application/ld(\\+|&#x2B;)json\"", guide);
         Assert.Contains("\"@type\":\"TechArticle\"", guide, StringComparison.Ordinal);
         Assert.Contains("\"@type\":\"BreadcrumbList\"", guide, StringComparison.Ordinal);
-        Assert.Contains("href=\"https://rask.sh/docs/guides/cqrs.md\"", guide, StringComparison.Ordinal);
+        Assert.Contains("href=\"https://rask.sh/docs/guides/outbox.md\"", guide, StringComparison.Ordinal);
 
         // And the sitemap dates it — read back off the page's article:modified_time, which the build took
         // from git. No <lastmod> here would mean the history target, the page or the pass lost it.
         var sitemap = await http.GetStringAsync("/sitemap.xml", TestContext.Current.CancellationToken);
-        Assert.Contains("<loc>https://rask.sh/docs/guides/cqrs/</loc><lastmod>", sitemap, StringComparison.Ordinal);
+        Assert.Contains("<loc>https://rask.sh/docs/guides/outbox/</loc><lastmod>", sitemap, StringComparison.Ordinal);
 
         // The social card every page's og:image names is actually in the bundle, as a PNG.
         using var card = await http.GetAsync("/img/og-card.png", TestContext.Current.CancellationToken);

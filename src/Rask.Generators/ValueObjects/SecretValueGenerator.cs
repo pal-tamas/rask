@@ -12,7 +12,7 @@ using Rask.Generators.Shared;
 namespace Rask.Generators;
 
 /// <summary>
-/// Writes the generated half of a secret — <c>public sealed partial record AmnisApiKey(string Value) : Secret;</c>:
+/// Writes the generated half of a secret — <c>public sealed partial record CarrierApiKey(string Value) : Secret;</c>:
 /// <c>Create</c>, <c>TryCreate</c>, <c>CreateOptional</c> and <c>Check</c> (an empty value refused, the value trimmed), the
 /// password input a form draws for it (<c>__Field</c>), and the mask the debugger shows.
 /// </summary>

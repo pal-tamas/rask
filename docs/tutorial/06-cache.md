@@ -83,7 +83,7 @@ public sealed partial class Product : Aggregate<ProductId>
 - **`Raise(…)` inside the operation** puts the event on the aggregate; it is published after the save commits, and
   never for a save that rolled back. The factory raises it on the product it built.
 - **A delete needs nothing written**: every save that deletes a product raises the generated `ProductDeleted`
-  ([domain events](../domain.md#domain-events)), which the handler below hears beside `CatalogChanged`.
+  ([domain events](../outbox.md)), which the handler below hears beside `CatalogChanged`.
 
 Every write the catalog will ever have — the list's forms, its *Delete*, a job, the stock an order takes in
 chapter 7 — now says so, and none of them knows the cache exists.
@@ -295,6 +295,6 @@ Two reads, one load; one change, one forget.
 - Change a product's price, or delete one, and the list shows it at once: the event forgot the key.
 - `dotnet test` passes.
 
-**Learn more:** [cache](../cache.md) · [domain events](../domain.md#domain-events) · [tables](../ui-kit.md#tables)
+**Learn more:** [cache](../cache.md) · [domain events](../outbox.md) · [tables](../ui-kit.md#tables)
 
 Next → **[Chapter 7: Domain events + the outbox](07-outbox-events.md)**
