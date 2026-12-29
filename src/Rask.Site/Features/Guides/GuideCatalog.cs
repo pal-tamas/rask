@@ -103,16 +103,6 @@ public static class GuideCatalog
             SearchTitle = "TanStack Query-style data caching for C#",
             Description = "A TanStack Query-style cache for C# components: request dedup, staleness, background refetch, keys, invalidation and commands.",
         },
-        new("sqlite", "Production SQLite", "WAL + busy-timeout pragmas, continuous backup, snapshots.", "Data")
-        {
-            SearchTitle = "SQLite in production for .NET: WAL and pragmas",
-            Description = "Run SQLite as a production database with ADO.NET or EF Core: WAL pragmas, BEGIN IMMEDIATE retries, STRICT tables, FTS5 full-text search and Litestream backup.",
-        },
-        new("database-backups", "Database backups", "Scheduled SQL Server backups off the box, point-in-time restore, verify, deploy rehearsal.", "Data")
-        {
-            SearchTitle = "SQL Server backups for .NET apps: restore and verify",
-            Description = "Back up a .NET app's SQL Server without SQL Agent: full and log backups to Azure Blob with a create-only SAS, point-in-time restore, verification.",
-        },
 
         // ---- Auth ----
 
@@ -145,26 +135,6 @@ public static class GuideCatalog
         // ---- Deploy & operate ----
         // No "generate": that command was removed, and a card naming a verb the CLI does not have
         // is the first thing a reader types. The list is the commands `rask --help` prints.
-        new("deployment", "Deployment", "rask deploy: a bare VPS to a live HTTPS site, zero downtime.", "Deploy & operate")
-        {
-            SearchTitle = "Deploy an ASP.NET Core app with Docker and HTTPS",
-            Description = "Ship a .NET app to a single VPS with rask deploy: host setup, images built off the box, automatic HTTPS, CI-gated GitHub Actions and backups.",
-        },
-        new("scaling", "Scaling", "How far one box goes, measured — and where the wall actually is.", "Deploy & operate")
-        {
-            SearchTitle = "Scaling a single-server .NET app on SQLite",
-            Description = "How far one server goes: measured live sessions per GiB, what survives a restart, the single SQLite writer as the real wall, and running more instances.",
-        },
-        new("dashboard", "Dashboard", "An operator dashboard over every battery's table.", "Deploy & operate")
-        {
-            SearchTitle = "Operator dashboard for jobs, outbox and logs",
-            Description = "The operator dashboard a server app ships with, over your own database: outbox, job and mail queues, dead letters, cache, live logs, backups and SQLite status.",
-        },
-        new("observability", "Observability", "Logging, tracing, diagnostics.", "Deploy & operate")
-        {
-            SearchTitle = ".NET metrics, tracing and health checks",
-            Description = "Monitor a .NET web app in production with structured logging, Meter metrics, ActivitySource tracing and health checks, ready to export via OpenTelemetry.",
-        },
 
         // ---- Browser & devices ----
         new("web-apis", "Web APIs from MDN", "Every web API the browser ships, as MDN names it, from C#.", "Browser & devices")

@@ -6,28 +6,107 @@ using static Rask.Cli.Commands.ProxyCommands;
 namespace Rask.Cli.Commands;
 
 /// <summary>
-/// <c>rask deploy</c> — build the app's Docker image here (for the host's platform), stream it to a single host
-/// over SSH and run it there, and (when a <c>--domain</c> is given) front it with a shared Caddy reverse proxy that
-/// fetches an automatic Let's Encrypt certificate. Every operation on the box is <c>docker -H ssh://user@host …</c>,
-/// so there's no registry: the image goes over as <c>docker save | gzip | docker -H ssh://host load</c>
-/// (see <c>DeployCommand.Ship.cs</c>). A machine with no Linux Docker engine builds on the box instead.
-///
-/// <para>Host setup is the one exception, and it has to be: installing Docker over
-/// <c>docker -H ssh://</c> is chicken-and-egg, so <see cref="HostSetup"/> shells out to plain
-/// <c>ssh</c>. Handed a bare box, <c>rask deploy</c> installs Docker, creates a non-root deploy login,
-/// configures a firewall and hardens SSH — so a fresh VPS reaches a live HTTPS app without the user
-/// ever opening an SSH session themselves.</para>
-///
-/// <para>Multiple apps coexist on one box: each app container carries <c>rask.*</c> labels, so the box is
-/// self-describing, and the shared proxy keeps one config file per app, so a deploy writes only its own. The
-/// domain path is blue-green: the new container starts alongside the old and is waited on until its container
-/// is <c>Running</c> and answers an HTTP health check; then, under the box's deploy lock, Caddy is reloaded to
-/// point at it, the route is checked through the proxy, and only then is the old container removed — so a
-/// container that fails to start, fails its probe, or isn't reached through the proxy never keeps traffic
-/// (the previous version keeps serving). The swap gates on <c>--health-path</c>
-/// (default <c>/health</c>, the endpoint <c>rask new</c> scaffolds); <c>--no-health-check</c> falls back to
-/// the container-running gate only.</para>
+///     <c>rask deploy</c> takes a server with nothing on it but SSH to a live HTTPS site, and every later deploy is the same
+///     command. It builds the image here, sends it to the box and switches to it only when the new version answers.
 /// </summary>
+/// <remarks>
+///     <para><b>From an empty server to a live site</b></para>
+///     <para>
+///         Point the domain's DNS record at the server first, so the certificate can be issued. Docker with the buildx plugin must
+///         be on your machine (<c>rask doctor</c> checks). Then give the command a login that reaches the box by key, and the
+///         domain:
+///     </para>
+///     <code lang="bash"><![CDATA[
+/// rask deploy --host root@box --domain app.example.com
+///     ]]></code>
+///     <para>
+///         On a new box it shows what it will change and asks once: install Docker, make a <c>deploy</c> login, open the
+///         firewall for SSH, 80 and 443, and turn off SSH passwords and root login. A box that already deploys is left alone;
+///         <c>--setup-host</c> prepares one anyway and <c>--no-setup-host</c> never touches it. The image is built here, sent over
+///         SSH and started beside the old version, behind a Caddy proxy that issues the certificate. The proxy switches when the
+///         new version passes its health probe (<c>/health</c>, or <c>--health-path</c>). A version that fails is kept as
+///         <c>&lt;app&gt;-failed</c> with its log, and the old one goes on serving.
+///     </para>
+///     <para><b>The next deploy, and rollback</b></para>
+///     <para>
+///         <c>.rask/deploy.json</c> remembers the host, the domains and the settings below, so <c>rask deploy</c> alone ships
+///         again. Commit it. It holds the names of the variables the app was given, never their values: pass those with
+///         <c>--env KEY=VALUE</c> or <c>--env-file</c> (<see href="https://rask.sh/docs/guides/secrets/">Secrets</see>), and a
+///         deploy that leaves one out is refused. Every deploy is named for the UTC moment it began, which the app is given as
+///         <c>Rask:Version</c> and <c>MapRaskVersion()</c> answers. <c>rask deploy rollback</c> brings the previous image back.
+///     </para>
+///     <para><b>The database and the migrations</b></para>
+///     <para>
+///         Every deploy replaces the container, so a volume at <c>/data</c> holds the SQLite database, the log store and the key
+///         ring that keeps people signed in. Pending migrations run in a one-off container before the new version starts, and one
+///         that fails stops the deploy with the old version serving. A rollback past a migration that rewrote rows is refused
+///         unless you restored the database and say <c>--accept-rewritten-data</c>. On SQL Server and PostgreSQL
+///         <see href="https://rask.sh/docs/guides/database-backups/">a backup and a rehearsal</see> come first.
+///     </para>
+///     <para><b>From GitHub Actions</b></para>
+///     <para>
+///         <c>rask deploy --github-actions</c> writes <c>.github/workflows/deploy.yml</c>, which runs the same deploy on the
+///         commit that passed CI on <c>main</c>. Give each repository a deploy-only key of its own, so you can revoke one without
+///         the others. The command prints:
+///     </para>
+///     <code lang="bash"><![CDATA[
+/// ssh-keygen -t ed25519 -N '' -C rask-deploy-shop -f ~/.ssh/rask-deploy-shop
+/// ssh deploy@box.example.com "echo 'restrict,port-forwarding $(cat ~/.ssh/rask-deploy-shop.pub)' >> ~/.ssh/authorized_keys"
+/// gh secret set RASK_SSH_PRIVATE_KEY < ~/.ssh/rask-deploy-shop
+/// gh secret set RASK_SSH_KNOWN_HOSTS --body "$(ssh-keyscan box.example.com 2>/dev/null)"
+///     ]]></code>
+///     <para>
+///         The key can reach Docker, which is as good as root. App secrets go in the deploy step as
+///         <c>--env "Key=${{ secrets.SOMETHING }}"</c>. The workflow never sets the box up: do that once from your machine. A
+///         manual run offers <c>deploy</c> or <c>rollback</c>; keep every <c>--env</c> on the deploy step's line.
+///     </para>
+///     <para><b>Replacing the running version</b></para>
+///     <para>
+///         The old version gets <c>stopTimeout</c> to finish its jobs and exits the moment it is idle. Jobs enqueued
+///         <c>.Uninterruptible()</c> are waited for up to <c>waitForWork</c> before anything changes; <c>--force</c> deploys over
+///         them. A job cut at the end runs again from its start on the new version, so set <c>stopTimeout</c> above your longest
+///         job. Open pages come back with the state they kept
+///         (<see href="https://rask.sh/docs/guides/surviving-a-deploy/">What survives a deploy</see>).
+///     </para>
+///     <para><b>Several apps on one box</b></para>
+///     <para>
+///         Each <c>--domain</c> is an app of its own, with a proxy file that only its deploys write. Repeat <c>--domain</c> for
+///         several names, and <c>--redirect</c> for names that answer <c>308</c> to the first. Two apps deploy at once; two
+///         deploys of one app take turns, and a lock a killed job left is freed with <c>docker -H ssh://&lt;host&gt; rm -f
+///         rask-deploy-lock-&lt;app&gt;</c>. A deploy refuses below 3 GiB free; <c>rask host clean</c> cleans the disk, and
+///         <c>docker image prune -a</c> must never run on the box, or a rollback has nothing to go back to. Without
+///         <c>--domain</c> the app is published on <c>--port</c> for a proxy of your own, and then you pass
+///         <c>Rask:Auth:PublicOrigin</c> yourself, or confirm and reset mails are not sent.
+///     </para>
+///     <para><b>What is in deploy.json</b></para>
+///     <para>
+///         The first deploy writes it; edit it by hand for what has no flag. Durations read <c>30m</c> or <c>1h30m</c>, sizes
+///         <c>20GB</c>. A variable of yours replaces a default the deploy sets, such as <c>Rask__ConnectionStrings__App</c>.
+///     </para>
+///     <para><b>The common mistake</b></para>
+///     <para>
+///         Pointing a SQLite connection string somewhere other than <c>/data</c>, or dropping the volume with a Dockerfile of your
+///         own. The app starts, passes its probe, and the next deploy replaces the container and the database with it. After the
+///         first deploy restart the app once and check the data is still there, and back it up
+///         <see href="https://rask.sh/docs/guides/sqlite-backups/">off the box</see>.
+///     </para>
+/// </remarks>
+/// <example>
+///     <code lang="bash"><![CDATA[
+/// rask deploy --host root@box --domain app.example.com           # the first deploy sets the box up
+/// rask deploy --env "Rask:Mail:Smtp:Password=…"                 # later ones: host and domain are remembered
+/// rask deploy rollback                                           # the previous image, with its release name
+///     ]]></code>
+///     <code lang="json"><![CDATA[
+/// {
+///   "host": "deploy@box.example.com",
+///   "domains": ["app.example.com", "www.app.example.com"],
+///   "stopTimeout": "45m",
+///   "minFreeDisk": "5GB"
+/// }
+///     ]]></code>
+/// </example>
+/// <page address="deployment" title="Deploying to a server" group="Deploy &amp; operate" order="1" steps="none" search="Deploy a .NET app to a VPS with one command" description="Take a server with nothing on it to a live HTTPS site with rask deploy: the box setup, CI, migrations, rollback and the settings of .rask/deploy.json." />
 internal sealed partial class DeployCommand : CliCommand
 {
     /// <summary>

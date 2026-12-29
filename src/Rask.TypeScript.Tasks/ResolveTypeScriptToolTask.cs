@@ -154,7 +154,7 @@ public sealed class ResolveTypeScriptToolTask : Task
                 $"Rask.TypeScript: could not fetch {packageName}@{Version}{tried} — {ex.Message}. Unpack {tarball} "
                 + $"into '{directory}' yourself (dropping its leading package/ directory), or keep '{CacheRoot}' between "
                 + "CI runs so a registry outage never reaches the build (actions/cache: see "
-                + DocsSite.Guides + "deployment/#caching-the-builds-tools-in-ci).");
+                + DocsSite.Guides + "tailwind/#in-the-project-file).");
             return false;
         }
 

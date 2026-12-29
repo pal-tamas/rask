@@ -11,54 +11,132 @@ using Rask.Hosting.Shared;
 namespace Rask.SQLite;
 
 /// <summary>
-/// Entity Framework Core entry point: a drop-in replacement for <c>UseSqlite</c> that also wires the
-/// production pragmas onto every connection the context opens.
+///     SQLite as the database of one server: a drop-in for <c>UseSqlite</c> that gives every connection the settings a web app
+///     needs, and makes text, moments and Guids compare as they do on SQL Server. A <c>RaskApp</c> does it for you.
 /// </summary>
+/// <remarks>
+///     <para>
+///         <c>UseRaskSqlite</c> turns on write-ahead logging, foreign keys and a wait for the write lock on every connection the
+///         context opens. The settings are the table on this page, read from <c>Rask:Sqlite</c>; a callback runs after the section
+///         and wins. The file is the one named by <c>Rask:ConnectionStrings:App</c>, and <c>rask deploy</c> points the key at its
+///         volume. A host wired by hand with no key stops with its name.
+///     </para>
+///     <para><b>Tables that refuse the wrong type</b></para>
+///     <para>
+///         SQLite lets the text <c>"lots"</c> into an <c>INTEGER</c> column. With <c>Rask:Sqlite:StrictTables</c> a table is
+///         created <c>STRICT</c> and the database refuses the write; a <c>RaskApp</c> and every scaffolded app have it on. It
+///         applies to tables created from then on. A column may use only <c>INT</c>, <c>INTEGER</c>, <c>REAL</c>, <c>TEXT</c>,
+///         <c>BLOB</c> or <c>ANY</c>: <c>HasColumnType("VARCHAR(50)")</c> is refused with the column named.
+///     </para>
+///     <para><b>One writer</b></para>
+///     <para>
+///         Readers go on while a write runs, but writes take turns. A save that finds the lock held waits <c>BusyTimeout</c>,
+///         then fails with "database is locked". <c>Retry.Enabled</c> waits without holding a thread instead. Waiting does not
+///         make two people agree: two who open a row and save overwrite one another, and the <c>Version</c> of an aggregate is
+///         what makes the second save fail.
+///     </para>
+///     <para><b>How it compares</b></para>
+///     <para>
+///         <c>UseRaskSqlite</c> registers these on every connection and creates the columns to use them:
+///     </para>
+///     <list type="table">
+///         <listheader><term>Collation</term><description>Compares</description></listheader>
+///         <item><term><c>RASK_TEXT</c></term><description>text in the app's language, case aside and accents kept apart, in
+///             <c>=</c>, <c>IN</c>, <c>GROUP BY</c>, a unique index and <c>OrderBy</c></description></item>
+///         <item><term><c>RASK_MOMENT</c></term><description>two <c>DateTimeOffset</c> values by the instant: <c>10:00+01:00</c>
+///             equals <c>09:00+00:00</c></description></item>
+///         <item><term><c>RASK_SEARCH</c></term><description>case, accents, kana and width aside, for <c>x.Loosely()</c> in a
+///             query</description></item>
+///         <item><term><c>EF_DECIMAL</c></term><description>a decimal by its number</description></item>
+///     </list>
+///     <para>
+///         Keys and typed ids are <c>BINARY</c>, so an id compares byte for byte. A Guid is stored as lower-case text, the form
+///         <c>Guid.ToString()</c> writes, so a key and the column that points to it are equal in a join. A filter on a value
+///         inside a <c>ToJson()</c> column reads every row unless it is indexed: declare the path with
+///         <c>builder.HasJsonIndex(o =&gt; o.Meta.Status)</c> and a migration creates the index. Another provider refuses to
+///         start a context that declares one.
+///     </para>
+///     <para><b>Where the file lives</b></para>
+///     <para>
+///         On the local disk of the machine that runs the app, one instance: the container's layer, a bind mount or a volume. Not
+///         on NFS, SMB or an Azure Files share, where write-ahead logging corrupts the file.
+///     </para>
+///     <para><b>When it is not enough</b></para>
+///     <para>
+///         One writer and one machine are the limits. Move to <c>UseRaskPostgres</c> or <c>UseRaskSqlServer</c> and the
+///         aggregates and queries follow (<see href="https://rask.sh/docs/guides/migrations/">Databases and migrations</see>);
+///         <see href="https://rask.sh/docs/guides/sqlite-backups/">Litestream and snapshots</see> stay behind. A migration that
+///         changes a column rebuilds the table, so back the file up first. A WebAssembly app opens SQLite in its tab with a plain
+///         <c>UseSqlite("Data Source=app.db")</c> and <c>UseRaskFullTextSearch()</c>, and must not be published with
+///         <c>-p:WasmBuildNative=false</c>. Code with no EF Core is on
+///         <see href="https://rask.sh/docs/guides/sqlite-raw/">SQLite without EF Core</see>.
+///     </para>
+///     <para><b>The common mistake</b></para>
+///     <para>
+///         Opening the same file a second way, with a plain <c>UseSqlite</c> or a tool of your own. That connection has foreign
+///         keys off and no wait for the lock, and it fails or deletes without a complaint. The <c>sqlite3</c> shell also does not
+///         know <c>RASK_TEXT</c>: read the data through the app.
+///     </para>
+/// </remarks>
+/// <example>
+///     <code><![CDATA[
+/// using Microsoft.EntityFrameworkCore;
+/// using Rask.SQLite;
+///
+/// public sealed class NotesDb(DbContextOptions<NotesDb> options) : DbContext(options)
+/// {
+///     public DbSet<Note> Notes => Set<Note>();
+/// }
+///
+/// public sealed class Note
+/// {
+///     public int Id { get; set; }
+///
+///     public string Text { get; set; } = "";
+/// }
+///
+/// public static class NotesWiring
+/// {
+///     public static void Add(IServiceCollection services) =>
+///         services.AddDbContextFactory<NotesDb>((sp, o) => o.UseRaskSqlite(sp, p =>
+///         {
+///             p.BusyTimeout = TimeSpan.FromSeconds(10);
+///             p.Retry.Enabled = true;
+///         }));
+/// }
+///     ]]></code>
+///     <code lang="json"><![CDATA[
+/// { "Rask": { "ConnectionStrings": { "App": "Data Source=/data/app.db" }, "Sqlite": { "StrictTables": true } } }
+///     ]]></code>
+/// </example>
+/// <page address="sqlite" description="SQLite as the database of a live .NET app: the settings Rask makes on every connection, one writer at a time, strict tables, and how it compares text." title="SQLite in production" group="Data" order="23" steps="none" search="SQLite in production: settings, locks, text order"  />
 public static class RaskSqliteDbContextOptionsExtensions
 {
     /// <summary>
-    /// Configures the context to use SQLite with the <c>Rask:ConnectionStrings:App</c> connection string and
-    /// applies the <see cref="SqliteOptions"/> — production defaults, then the <c>Rask:Sqlite</c> configuration
-    /// section, then <paramref name="configure"/> — on every connection open.
-    /// <code>
-    /// builder.Services.AddDbContextFactory&lt;AppDbContext&gt;((sp, o) =&gt; o.UseRaskSqlite(sp));
-    /// </code>
+    ///     Configures the context to use SQLite with the <c>Rask:ConnectionStrings:App</c> connection string and the
+    ///     <see cref="SqliteOptions"/> on every connection it opens: the production defaults, then the <c>Rask:Sqlite</c> section,
+    ///     then <paramref name="configure"/>.
     /// </summary>
+    /// <remarks>
+    ///     <para>
+    ///         A missing <c>Rask:ConnectionStrings:App</c> is an error that names the key, for a host wired by hand. A design-time
+    ///         factory (<c>dotnet ef</c>) builds a small service provider with its configuration and passes that. The folder of the
+    ///         database file is created when it is missing.
+    ///     </para>
+    ///     <para>
+    ///         <c>Retry.Enabled</c> registers a strategy that asks again on <c>SQLITE_BUSY</c> and <c>SQLITE_LOCKED</c> and turns
+    ///         SQLite's own wait off, so no thread parks in native code. Every transaction EF Core opens takes the write lock at its
+    ///         first statement, so two read-then-write transactions cannot deadlock; a deferred one comes only from
+    ///         <c>IsolationLevel.ReadUncommitted</c>.
+    ///     </para>
+    ///     <para>
+    ///         <c>StrictTables</c> creates tables as <c>STRICT</c>. It applies to tables created from then on, and a
+    ///         <c>HasColumnType(...)</c> outside SQLite's six type names is refused when the migration is built.
+    ///     </para>
+    /// </remarks>
     /// <param name="optionsBuilder">The context options builder being configured.</param>
     /// <param name="services">The application's services, which carry its configuration.</param>
-    /// <param name="configure">Overrides for the pragma settings, applied after the <c>Rask:Sqlite</c> section.</param>
-    /// <remarks>
-    /// <para>
-    /// A missing <c>Rask:ConnectionStrings:App</c> is an error that names the key rather than a fallback file: a
-    /// database opened wherever the process happens to be running is how a container loses its data on the next
-    /// deploy. A design-time factory (<c>dotnet ef</c>) builds a small service provider carrying its configuration
-    /// and passes that.
-    /// </para>
-    /// <para>
-    /// The database file's directory is created if it is missing (SQLite creates the file, not the directories above
-    /// it), so <c>Data Source=/tmp/rask/app.db</c> opens on a fresh container.
-    /// </para>
-    /// <para>
-    /// Set <c>Retry.Enabled</c> to register the fair-interval <see cref="RaskSqliteExecutionStrategy"/>
-    /// so <c>SaveChanges</c> and queries retry on <c>SQLITE_BUSY</c>/<c>SQLITE_LOCKED</c>. That also turns
-    /// SQLite's native busy handler off (<c>busy_timeout=0</c>) and lowers Microsoft.Data.Sqlite's own
-    /// blocking command timeout, so the async strategy owns the waiting rather than a thread parked inside
-    /// native code. The implicit <c>SaveChanges</c> transaction remains <c>DEFERRED</c> (a write-only batch
-    /// already takes the write lock on its first statement); wrap a read-then-write transaction in
-    /// <see cref="SqliteConnectionExtensions.BeginImmediate"/> to avoid the deferred-upgrade deadlock.
-    /// </para>
-    /// <para>
-    /// Set <c>StrictTables</c> to create tables as SQLite <c>STRICT</c> tables, so the store enforces
-    /// each column's declared type rather than coercing whatever it is handed. Strictness is a property of
-    /// the table, so it affects newly created tables only, and a model with an explicit
-    /// <c>HasColumnType(...)</c> outside SQLite's six allowed type names is rejected at creation time. See
-    /// <see cref="RaskSqliteStrictMigrationsSqlGenerator"/>.
-    /// </para>
-    /// <para>
-    /// The options are read each time EF builds the context options, which <c>AddDbContextFactory</c> does once;
-    /// <c>AddDbContext</c> does it per scope by default.
-    /// </para>
-    /// </remarks>
+    /// <param name="configure">Overrides for the settings, applied after the <c>Rask:Sqlite</c> section.</param>
     // ReplaceService<,> activates its implementation through EF Core's internal container by reflection, and EF does
     // not annotate it for the trimmer — so the constructors are kept here, or a trimmed app fails at the first query.
     [DynamicDependency(DynamicallyAccessedMemberTypes.PublicConstructors, typeof(RaskSqliteStrictMigrationsSqlGenerator))]

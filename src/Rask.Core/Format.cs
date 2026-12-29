@@ -17,7 +17,7 @@ namespace Rask;
 ///         <item><term><c>Format.Money(total)</c></term><description><c>1 200 Ft</c>, <c>$1,200</c></description></item>
 ///     </list>
 ///     <para>
-///         A moment is shown on the app's clock. For readers in many countries take a <see cref="Reader" /> in the constructor: its
+///         A moment is shown on the app's clock. For readers in many countries take a <see cref="Rask.Core.Reader" /> in the constructor: its
 ///         <c>TimeZone</c>, <c>Now</c> and <c>Today</c> are the reader's own. An amount in a named currency is a
 ///         <see href="https://rask.sh/docs/guides/money/">Money</see>.
 ///     </para>

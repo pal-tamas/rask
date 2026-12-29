@@ -166,7 +166,7 @@ public sealed class ProjectGeneratorTests
     }
 
     /// <summary>
-    /// docs/observability.md tells the reader to set Logging:LogLevel:Rask.Live — which needs somewhere
+    /// https://rask.sh/docs/guides/observability/ tells the reader to set Logging:LogLevel:Rask.Live — which needs somewhere
     /// to put it. The files must also be real JSON to the provider that will load them (it skips comments).
     /// </summary>
     [Fact]

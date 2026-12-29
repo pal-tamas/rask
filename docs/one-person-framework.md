@@ -55,7 +55,7 @@ That is measured, not asserted: on one laptop, one file sustains **~99,000 opera
 90/10 read-write traffic at a p99 of 10 ms**, and with WAL a writer hammering the same file costs concurrent
 readers under half their throughput — the same reads without WAL collapse to roughly 1% of it. The full
 load-test tables, including where the defaults *don't* save you, are in
-**[Load-test numbers](sqlite.md#load-test-numbers)**.
+**[Load-test numbers](sqlite.md)**.
 
 The full reasoning — why WAL, why a busy-timeout, why single-writer is fine for a web app, and how the
 continuous backup works — is in **[Why one server, no PaaS](sqlite.md)**.
@@ -114,5 +114,5 @@ See the **[roadmap](roadmap.md)** for what's shipped and what's next along this 
 - **[Tutorial: zero to deploy](tutorial/00-overview.md)** — build a whole product, one pillar per chapter.
 - **[Getting started](getting-started.md)** — zero to a running, routed, interactive app.
 - **[The `rask` CLI](cli.md)** — scaffold and run.
-- **[Why one server, no PaaS](sqlite.md#why-one-server-no-paas)** — the SQLite production story.
+- **[Why one server, no PaaS](sqlite.md)** — the SQLite production story.
 - **[Roadmap](roadmap.md)** — the DB-backed pillars, shipped vs planned.

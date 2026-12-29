@@ -11,16 +11,83 @@ using Rask.Server.Transport;
 namespace Rask.Server;
 
 /// <summary>
-///     Every live session on this host: the component tree, DI scope and pending work behind each
-///     connected browser. Registered by <c>AddRask()</c> and driven by the WebSocket endpoint, so an app
-///     rarely touches it directly — reach for it to observe how many sessions exist, or to fan work out
-///     across them.
+///     Every live session of this host: the component tree, the scope and the pending work behind each open page. It is the
+///     memory an app spends per visitor, and this page says how to size it and what to change when one server is not enough.
 /// </summary>
 /// <remarks>
-///     Sessions are server-held state and therefore a capacity limit rather than an unbounded resource:
-///     admission is reserved before a tree is built, so a burst of connections cannot exceed the
-///     configured maximum. A rejected session is counted, not queued.
+///     <para><b>Size the limit by your largest page</b></para>
+///     <para>
+///         What a session costs depends on the page, not on the visitor: a small page is a few kilobytes, a grid of hundreds of
+///         rows is thousands of times that. Open your largest page, look at the process's memory, divide what the box can spare by
+///         it, and set <c>Rask:Live:MaxSessions</c> to that. Beyond the limit a page is answered <c>503</c> with
+///         <c>Retry-After</c>. Zero is no limit, so set one wherever anybody can reach the app. If the largest page is the
+///         problem, split it: a grid of 20 rows per page lowers the cost of every visitor. A page that was only fetched holds a
+///         session for <c>UnconnectedSessionGracePeriod</c>, so a crawler sweeping a hundred routes holds a hundred.
+///         <c>/health</c> goes <c>Degraded</c> at 80% of the limit: move traffic away then
+///         (<see href="https://rask.sh/docs/guides/observability/">Observability</see>).
+///     </para>
+///     <para><b>What a visitor sees</b></para>
+///     <list type="table">
+///         <listheader><term>Event</term><description>The visitor sees</description></listheader>
+///         <item><term>A short network drop</term><description>nothing: the socket reconnects to the same session within
+///             <c>SessionGracePeriod</c></description></item>
+///         <item><term>A tab out of sight, or gone past the grace period</term><description>nothing until it is shown: the page is
+///             rebuilt from the tab's record, at the same route</description></item>
+///         <item><term>A deploy or a restart</term><description>the browsers reconnect at once and rebuild</description></item>
+///         <item><term>The host at its limit</term><description>a new page gets <c>503</c></description></item>
+///         <item><term>The host killed</term><description>what was in flight is lost; pages rebuild if their record is still
+///             valid</description></item>
+///     </list>
+///     <para>
+///         The rebuilds need the app's data-protection keys to outlive the host: <c>rask deploy</c> keeps them on its volume.
+///         Where you keep them yourself, watch <c>rask.sessions.resume_rejected</c> after a deploy
+///         (<see href="https://rask.sh/docs/guides/surviving-a-deploy/">What survives a deploy</see>).
+///     </para>
+///     <para><b>The wall is the single writer</b></para>
+///     <para>
+///         An app on SQLite has one writer, and jobs, the outbox, the cache, mail and the log all write to it. A second replica
+///         against one file corrupts it, and <c>rask deploy</c> has no replicas option for that reason. In the order that buys
+///         most for least effort: shrink the page; take slow work off the request path with
+///         <see href="https://rask.sh/docs/guides/jobs/">jobs</see> and <see href="https://rask.sh/docs/guides/outbox/">events</see>;
+///         use a bigger box; move to PostgreSQL or SQL Server
+///         (<see href="https://rask.sh/docs/guides/sqlite/">SQLite in production</see>); only then, more than one host.
+///     </para>
+///     <para><b>More than one host</b></para>
+///     <para>
+///         Use a client-server database behind a load balancer, with one data-protection key ring for all hosts. Four things
+///         still need the same visitor on the same host: a file upload, a download (<c>/_rask/download/{token}</c>), the sign-in
+///         redeem (<c>/_rask/auth/redeem</c>) and the HTTP fallback of a browser with no WebSocket. A cookie-based affinity in
+///         the proxy covers them; Rask sets none. Keep files off local disk (use the database, S3 or Azure). An event reaches only
+///         the pages of its own process.
+///     </para>
+///     <para>
+///         <see href="https://rask.sh/docs/guides/jobs/">Jobs</see>, <see href="https://rask.sh/docs/guides/mail/">mail</see> and
+///         the outbox lease what they claim, so a job runs on one instance. A processor that dies keeps nothing: its lease,
+///         <c>LeaseDuration</c>, runs out and the work is claimable again. A lease does not make a side effect happen once: a
+///         handler slower than the lease runs twice. Set <c>LeaseDuration</c> above your slowest handler and make handlers safe to
+///         run twice; the warning <c>lost its lease mid-run</c> names the option to raise.
+///     </para>
+///     <para><b>The common mistake</b></para>
+///     <para>
+///         Sizing <c>MaxSessions</c> from the empty page. The first time somebody opens the report with a thousand rows the host
+///         is out of memory long before the limit. Size it by the largest page you ship.
+///     </para>
 /// </remarks>
+/// <example>
+///     <code lang="json"><![CDATA[
+/// { "Rask": { "Live": { "MaxSessions": 800 }, "Jobs": { "LeaseDuration": "00:15:00" } } }
+///     ]]></code>
+///     <code><![CDATA[
+/// using Rask.Server;
+///
+/// public sealed class SessionsBanner(LiveSessionStore store)
+/// {
+///     // How many people are looking at the app now, and what the host may hold.
+///     public string Text => $"{store.ConnectedCount} connected of at most {store.MaxSessions}";
+/// }
+///     ]]></code>
+/// </example>
+/// <page address="scaling" title="Scaling" group="Deploy &amp; operate" order="14" steps="none" search="How many visitors one server holds, and what next" description="Size the session limit by your largest page, know what a visitor sees when a host restarts, and what to change before a second server or a second writer." />
 public sealed class LiveSessionStore : IAsyncDisposable
 {
     private readonly RaskMetrics? _metrics;

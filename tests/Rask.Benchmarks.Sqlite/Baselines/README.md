@@ -133,7 +133,7 @@ functions, Rask or not. No safe Rask-side code fix exists: finalizing lingering 
 `ConnectionClosing` hook would break a still-live reader (you cannot tell an orphan from a live statement via
 `sqlite3_next_stmt`), and silently disabling pooling would be a per-open pragma-cost regression. The honest,
 correct guidance is `Pooling=False` on the EF connection string when this matters (verified to remove it),
-and to raise it upstream. Documented for users in [`docs/sqlite.md`](../../../docs/sqlite.md).
+and to raise it upstream. Documented for users in [`https://rask.sh/docs/guides/sqlite/`](https://rask.sh/docs/guides/sqlite/).
 
 ### Unrelated: the one-off `raw-nonblocking` burst
 

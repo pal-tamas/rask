@@ -58,7 +58,7 @@ Two layers keep the SQLite database safe, and you should understand both:
   (`Rask:ConnectionStrings:App` → `Data Source=/data/app.db`); the volume — and your data — persists across
   container replacements. The old container is stopped gracefully (SIGTERM) before removal, so in-flight
   writes are checkpointed first rather than killed — inside a
-  [budget](../deployment.md#the-shutdown-ladder) that also covers open pages, running jobs and queued
+  [budget](../deployment.md#replacing-the-running-version) that also covers open pages, running jobs and queued
   email. *(Bringing your own Dockerfile? Give the runtime a
   writable `/data`: `RUN mkdir -p /data && chown $APP_UID:$APP_UID /data`. The one `rask new`
   scaffolds already does this.)*

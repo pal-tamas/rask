@@ -16,7 +16,7 @@ namespace Rask.Jobs;
 /// <see cref="JobsOptions.MaxAttempts"/> (after which it is left as a dead letter). Also enqueues due
 /// interval-recurring jobs; completed ones are pruned by <c>Job</c>'s own <c>b.Prune(…)</c> (<c>Prune:Job</c>). A failing
 /// job never crashes the app. Each processor <b>leases</b> the batch it claims, so several instances is
-/// safe; see <c>docs/scaling.md</c> for what a lease does and does not guarantee.
+/// safe; see <c>https://rask.sh/docs/guides/scaling/</c> for what a lease does and does not guarantee.
 /// </summary>
 /// <typeparam name="TContext">The application's <see cref="DbContext"/> that owns the jobs tables.</typeparam>
 public sealed partial class JobProcessor<TContext>(

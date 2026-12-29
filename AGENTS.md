@@ -56,7 +56,7 @@ matching one and follow it without being asked; the index is `.agents/skills/REA
   request from its `ci/<topic>` branch; the coordinator fast-forwards `main` to the green, accepted sha (no
   merge button, no second CI run). Fork PRs are reviewed and merged as before.
 - **Deploy hosts:** `docker image prune` never with `-a` (it deletes the rollback images);
-  `docker builder prune` needs `-a` (`docs/deployment.md`).
+  `docker builder prune` needs `-a` (`https://rask.sh/docs/guides/deployment/`).
 - **Hold UX, security and performance together.** Prefer the BCL to a hand-rolled helper; SOLID + Clean
   Code — one responsibility per type and file, small well-named methods, no copied helper
   (`contributing/code-analysis.md#design`).
@@ -106,5 +106,5 @@ routes, chain steps, `Key`) and the diagnostic-id ranges: `contributing/framewor
 | Routing, lifecycle, JS interop | `https://rask.sh/docs/guides/routing/`, `https://rask.sh/docs/guides/lifecycle/`, `docs/js-interop.md`, `docs/browser-apis.md` |
 | Live rendering internals | `contributing/live-rendering.md` |
 | Testing an app | `https://rask.sh/docs/guides/testing/` |
-| Deploy, configuration, storage | `docs/deployment.md`, `https://rask.sh/docs/guides/configuration/`, `https://rask.sh/docs/guides/file-storage/` |
+| Deploy, configuration, storage | `https://rask.sh/docs/guides/deployment/`, `https://rask.sh/docs/guides/configuration/`, `https://rask.sh/docs/guides/file-storage/` |
 | Repository settings | `contributing/repository.md` |

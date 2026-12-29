@@ -153,7 +153,7 @@ public sealed class ResolveTailwindCliTask : Task
                 + $"{TailwindCli.DownloadUrl(Version, assetName, ReleaseBaseUrl)} and put it at '{path}' — the cache is per "
                 + "user, so seeding it once serves every project on this machine — keep '"
                 + CacheRoot + "' between CI runs so a release host's outage never reaches the build (actions/cache: "
-                + "see " + DocsSite.Guides + "deployment/#caching-the-builds-tools-in-ci), or set "
+                + "see " + DocsSite.Guides + "tailwind/#in-the-project-file), or set "
                 + "RaskTailwindPath to a Tailwind binary you already have.");
             return false;
         }

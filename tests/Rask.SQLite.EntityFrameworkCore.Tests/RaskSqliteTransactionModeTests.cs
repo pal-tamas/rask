@@ -7,7 +7,7 @@ using SQLitePCL;
 
 namespace Rask.SQLite.EntityFrameworkCore.Tests;
 
-// Pins the transaction mode EF Core actually gets from Microsoft.Data.Sqlite, because docs/sqlite.md
+// Pins the transaction mode EF Core actually gets from Microsoft.Data.Sqlite, because https://rask.sh/docs/guides/sqlite/
 // makes a claim about it and a driver change would silently invalidate that claim.
 //
 // SqliteTransaction composes its statement as
