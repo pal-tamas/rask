@@ -90,7 +90,7 @@ disk provider are covered only by `rask db backup`, not by Litestream or snapsho
 ### Rate limiting
 No general request rate limiting in the framework. The accounts battery does throttle what it owns — failed
 sign-ins per address and client (`SignInAttemptsPerMinute`), registrations and reset requests — without ever
-locking an account ([authentication.md](authentication.md#passwords-and-throttling)). Everything else is
+locking an account ([authentication.md](authentication.md#what-is-taken-care-of)). Everything else is
 yours: the docs point you at a reverse-proxy rate limit in several places, and `rask deploy` provisions a stock
 Caddy, which can't do it without a plugin — so today that means adding one yourself, or a WAF in front.
 

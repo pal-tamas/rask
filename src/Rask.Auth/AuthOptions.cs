@@ -26,7 +26,10 @@ public sealed class AuthOptions
     /// <summary>The name of the authentication cookie.</summary>
     public string CookieName { get; set; } = "rask.auth";
 
-    /// <summary>Where a visitor who is not signed in is sent. Move the page's <c>[Route]</c> with it. Default <c>/login</c>.</summary>
+    /// <summary>
+    ///     Where a first request by nobody signed in is sent. A move inside an open page goes to <c>/login</c> whatever this says, so keep
+    ///     a page there. Default <c>/login</c>.
+    /// </summary>
     public string LoginPath { get; set; } = "/login";
 
     /// <summary>Where a visitor creates an account.</summary>

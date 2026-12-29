@@ -84,7 +84,7 @@ records in the app's own SQLite database (an upload's bytes go to disk or a buck
 Redis, no second service to run. A fresh app can register somebody, sign them in, confirm their address
 and reset their password with no auth code written.
 
-- **[Auth](docs/authentication.md)** — accounts out of the box: register, sign in, sign out, route
+- **[Auth](https://rask.sh/docs/guides/authentication/)** — accounts out of the box: register, sign in, sign out, route
   guards, and the first account to register is the administrator.
 - **[Background jobs](https://rask.sh/docs/guides/jobs/)** — enqueued, delayed and recurring work on your database,
   at-least-once with exponential backoff.
@@ -122,7 +122,7 @@ box to operate.
 | **[Building components](https://rask.sh/docs/guides/building-components/)** · **[Routing](https://rask.sh/docs/guides/routing/)** · **[Forms](docs/forms.md)** | How markup is written, the URLs it answers, and the form pipeline |
 | **[The `rask` CLI](docs/cli.md)** · **[Deployment](docs/deployment.md)** | `new` / `dev` / `db` / `deploy`; Docker over SSH, auto-HTTPS, bare-VPS setup |
 | **[DevTools](docs/devtools.md)** | A panel in the page while you develop: the wire traffic and the component tree with props. Gone from every Release build |
-| **[Data](https://rask.sh/docs/guides/data/)** · **[Events](https://rask.sh/docs/guides/outbox/)** · **[Auth](docs/authentication.md)** · **[Jobs](https://rask.sh/docs/guides/jobs/)** · **[File storage](https://rask.sh/docs/guides/file-storage/)** · **[SQLite](docs/sqlite.md)** | The database-backed pillars |
+| **[Data](https://rask.sh/docs/guides/data/)** · **[Events](https://rask.sh/docs/guides/outbox/)** · **[Auth](https://rask.sh/docs/guides/authentication/)** · **[Jobs](https://rask.sh/docs/guides/jobs/)** · **[File storage](https://rask.sh/docs/guides/file-storage/)** · **[SQLite](docs/sqlite.md)** | The database-backed pillars |
 | **[HTTP endpoints](https://rask.sh/docs/guides/http-endpoints/)** | Plain ASP.NET minimal APIs and controllers, with the tenant, the data and typed refusals answered as problem documents inside them |
 | **[Diagnostics](docs/diagnostics.md)** | Every RASK build error and its fix |
 

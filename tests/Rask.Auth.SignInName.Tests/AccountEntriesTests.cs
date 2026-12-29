@@ -42,7 +42,7 @@ public sealed class AccountEntriesTests
         Assert.True((await harness.Accounts.ValidateAsync("kovacs", Password, client: null, Cancel)).Result.Succeeded);
     }
 
-    // The lines docs/authentication.md shows, with no token: `new()` names the request though a user would do as well.
+    // The lines https://rask.sh/docs/guides/authentication/ shows, with no token: `new()` names the request though a user would do as well.
     [Fact]
     public async Task The_create_and_the_update_the_guide_shows_compile_as_written_and_save()
     {

@@ -22,7 +22,7 @@ public static partial class RaskEndpointExtensions
     /// </remarks>
     internal static readonly TimeSpan PushedRenderTrusts = TimeSpan.FromSeconds(1);
 
-    private const string RevalidatorDoc = DocsSite.Guides + "authentication/#what-ties-a-live-page-to-its-user";
+    private const string RevalidatorDoc = DocsSite.Guides + "live-user/";
 
     /// <summary>
     ///     Asks who the session's user is now, before an event runs for them: the revalidator about the principal,
