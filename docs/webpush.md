@@ -22,7 +22,7 @@ await Push.Send(WebPushMessage.Text("Your order shipped")).To(order.CustomerId);
 Awaiting it returns how many browsers received the push. A subscription the push service says is gone —
 HTTP 404 or 410, because the browser unsubscribed or the app was uninstalled — is marked refused as the send finds
 it and never sent to again, and `Prune:PushSubscriber` deletes it, with every subscription past the expiry its browser
-gave, daily at 03:00 (`Rask:Jobs:Prune:PushSubscriber:Keep|At|Off`; see [jobs](jobs.md#rasks-own-retention)), so the
+gave, daily at 03:00 (`Rask:Jobs:Prune:PushSubscriber:Keep|At|Off`; see [jobs](schedules.md#rows-that-may-go)), so the
 table does not fill with dead endpoints. `Push` is reached from anything in progress: a handler, a
 render, a request, a job. Inject `IPush` where you would rather.
 

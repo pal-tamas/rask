@@ -4825,7 +4825,7 @@ or on the aggregate for every write ([who may write](domain.md#where-a-rule-goes
 **A call to an `[Uninterruptible]` method is not waited for at shutdown** · Warning
 
 A stopping host waits for every call to a method marked
-[`[Uninterruptible]`](jobs.md#uninterruptible-work-in-a-call-uninterruptible): the build writes an interceptor around
+[`[Uninterruptible]`](jobs.md#while-the-app-is-replaced): the build writes an interceptor around
 each call where it is written — the one inside `.OnClick(() => pumps.Reset(id))` too — that counts the call as running
 until it has returned. A way in that no interceptor sees runs the method unheld, and a shutdown then cuts it in the
 middle:
@@ -4856,7 +4856,7 @@ seen at all, and not reported.
 
 **Fix:** call the method inside a lambda (`.OnClick(() => pumps.Reset(id))`); mark the interface member or the base
 method too; make the method non-generic, or return a `Task`. Long work is better as a job enqueued
-[`.Uninterruptible()`](jobs.md#work-a-deploy-must-not-cut-uninterruptible).
+[`.Uninterruptible()`](jobs.md#while-the-app-is-replaced).
 
 ## RASK227
 

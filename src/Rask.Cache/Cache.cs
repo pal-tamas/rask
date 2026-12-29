@@ -54,7 +54,7 @@ namespace Rask.Caching;
 /// }
 ///     ]]></code>
 /// </example>
-/// <page address="cache" title="Cache" group="Backend services" order="3" search="Cache in .NET kept in the app's own database" />
+/// <page address="cache" title="Cache" group="Backend services" order="5" search="Cache in .NET kept in the app's own database" />
 public static class Cache
 {
     /// <summary>The value under <paramref name="key" />, or what <paramref name="load" /> returns, which is stored.</summary>

@@ -113,13 +113,13 @@ only to TCP — so leave it (and `AllowStreamLocalForwarding`) at the default `y
   page, and then at their previous scroll position, with the fields the user had edited restored. See
   [Shutdown and redeploy](configuration.md#shutdown-and-redeploy).
 - **Running jobs finish where they started.** Once traffic is on the new container the old one claims no new
-  [job](jobs.md#shutdown), but the ones it is running run to the end — the deploy waits for it to exit, up to
+  [job](jobs.md#while-the-app-is-replaced), but the ones it is running run to the end — the deploy waits for it to exit, up to
   the app's `"stopTimeout"` in `.rask/deploy.json` (default `30m`; a longer `"waitForWork"` raises it), and prints
   what it is waiting for. See [the shutdown ladder](#the-shutdown-ladder).
 - **Uninterruptible jobs are waited out first.** Before it stops or switches the running version — in domain and port
   mode alike, from a laptop or a CI runner — the deploy asks it `dotnet App.dll rask jobs busy` (a one-off container of
   the running container's own image, on the app's network and volume) and, while a job enqueued
-  [`.Uninterruptible()`](jobs.md#work-a-deploy-must-not-cut-uninterruptible) runs, waits and says which. Past the wait
+  [`.Uninterruptible()`](jobs.md#while-the-app-is-replaced) runs, waits and says which. Past the wait
   (`--wait-for-work <minutes>`, `"waitForWork"` in `.rask/deploy.json`, default `30m`; `0` not to wait) it stops with
   nothing changed and exits 1 — the running version keeps serving; `--force` deploys over the work and names what it
   cuts. A version that cannot read its jobs is never taken for idle; one from before the command is deployed over as
@@ -127,7 +127,7 @@ only to TCP — so leave it (and `AllowStreamLocalForwarding`) at the default `y
   `"waitForWork"` longer than `"stopTimeout"` is the stop's budget too — the running version claims jobs until it is
   stopped, so one claimed after the wait is given as long, never cut at the shorter `"stopTimeout"`.
 - **Uninterruptible calls are waited out at the stop.** A call to a method marked
-  [`[Uninterruptible]`](jobs.md#uninterruptible-work-in-a-call-uninterruptible) — a pump restart a button asks for —
+  [`[Uninterruptible]`](jobs.md#while-the-app-is-replaced) — a pump restart a button asks for —
   holds the old version's stop until it returns: its session, scope and services stay up, within the app's stop
   budget, and the deploy says what it waits for (`app-blue is finishing 1 call: PumpWork.Reset (12s)`). `rask jobs
   busy` does not list them: they live in the running process and last seconds; long work belongs in an
@@ -705,7 +705,7 @@ services stop **concurrently**, so each pillar's own grace overlaps the others i
 | `docker stop -t` before `SIGKILL` — the deploy waits this long | the longer of `stopTimeout` (30m) and `waitForWork` (30m) | `rask deploy`, from `.rask/deploy.json` |
 | App `HostOptions.ShutdownTimeout` | that budget − 5s | `rask deploy`, as `ASPNETCORE_SHUTDOWNTIMEOUTSECONDS`; 15s when nothing names one (`AddRask`) |
 | In-flight job | until the app's budget ends; **no new job is claimed** | `JobsOptions.ShutdownGracePeriod` (default `Timeout.InfiniteTimeSpan`) |
-| In-flight [`[Uninterruptible]`](jobs.md#uninterruptible-work-in-a-call-uninterruptible) call | until the app's budget ends; the live-session drain starts after it | the method's `[Uninterruptible]` |
+| In-flight [`[Uninterruptible]`](jobs.md#while-the-app-is-replaced) call | until the app's budget ends; the live-session drain starts after it | the method's `[Uninterruptible]` |
 | Live-session drain | 5s | `RaskServerOptions.ShutdownDrainTimeout` |
 | Litestream final WAL flush | 10s | `LitestreamOptions.ShutdownGracePeriod` |
 | In-flight email send | 10s | `MailOptions.ShutdownGracePeriod` |
@@ -749,7 +749,7 @@ saying loudly if it had to kill it — before it replaces the database, and star
 
 > **An app with no long jobs pays nothing** — its old container exits in seconds. An app whose job can run
 > longer than 30 minutes raises `"stopTimeout"` (or `"waitForWork"`, for uninterruptible work); one that would rather cut its jobs short sets
-> `JobsOptions.ShutdownGracePeriod` (see [jobs](jobs.md#shutdown)) or a smaller `"stopTimeout"`.
+> `JobsOptions.ShutdownGracePeriod` (see [jobs](jobs.md#while-the-app-is-replaced)) or a smaller `"stopTimeout"`.
 
 > **`ServicesStopConcurrently` is load-bearing, not a micro-optimisation.** Stopped one at a time — the
 > .NET default — those inner graces *sum*, so whichever hosted service stops last gets none of its grace at

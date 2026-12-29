@@ -1,19 +1,75 @@
 namespace Rask.Jobs;
 
-/// <summary>A job on a schedule, still being worded: the cadence comes next.</summary>
+/// <summary>
+///     A job that runs by the clock: every night, every Monday, every ten minutes. Written in <c>Program.cs</c>, and run once however many
+///     instances of the app there are.
+/// </summary>
 /// <remarks>
-/// <code>
-/// o.Run&lt;PurgeStaleCarts&gt;().Every(1.Hour);
-/// o.Run&lt;Backup&gt;().Daily.At(3, 0);
-/// o.Run&lt;Digest&gt;().Weekly.On(DayOfWeek.Monday).At(9, 0);
-/// o.Run&lt;CloseBooks&gt;().Monthly.On(1).At(6, 0);
-/// </code>
-/// <para>
-/// The durable name defaults to the job's type name; <see cref="Named"/> overrides it. It is what the
-/// <see cref="RecurringJobState"/> row is keyed by, so renaming the type — or the name — re-arms the job
-/// as if it had never run.
-/// </para>
+///     <para>
+///         The time is the app's own, <c>Clock.Zone</c>, summer time included. A new schedule waits for its next time. A run missed while the app was down is made up for once, when
+///         it starts. Two schedules of one job each take a name: <c>.Named("evening")</c>.
+///     </para>
+///     <para>
+///         Nobody enqueued such a job, so nobody is signed in and no tenant is set. <c>[EachTenant]</c> on its handler runs it once in
+///         every tenant, each a job of its own: one tenant's failure stops no other.
+///     </para>
+///     <para><b>Rows that may go</b></para>
+///     <para>
+///         <c>b.Prune(…)</c> in an aggregate's <c>Configure</c> is a schedule too: every night at 03:00 unless you say when. Rask keeps
+///         its own tables short in the same way.
+///     </para>
+///     <list type="table">
+///         <listheader><term>Rows of</term><description>Go</description></listheader>
+///         <item><term><c>Job</c>, <c>OutboxMessage</c></term><description>7 days after they are done; one that failed for good stays</description></item>
+///         <item><term><c>QueuedMail</c></term><description>30 days after it was sent; one that failed for good stays</description></item>
+///         <item><term><c>Session</c></term><description>a day after it ended</description></item>
+///         <item><term><c>CacheEntry</c>, <c>PushSubscriber</c></term><description>when they expire</description></item>
+///     </list>
+///     <para>
+///         The app's settings change each by its name: <c>Rask:Jobs:Prune:QueuedMail:Keep</c>, <c>:At</c>, <c>:Every</c>, or <c>:Off</c>.
+///     </para>
+///     <para><b>The common mistake</b></para>
+///     <para>
+///         Work for a thousand customers in one scheduled job: it fails for one and begins again for all. Let the schedule enqueue one job
+///         for each.
+///     </para>
 /// </remarks>
+/// <example>
+///     <code><![CDATA[
+/// public sealed record CloseDay : IJob;
+///
+/// [EachTenant]
+/// public sealed class CloseDayHandler : IJobHandler<CloseDay>
+/// {
+///     public async Task Handle(CloseDay job) => await Mail.To("office@example.com").Send(new DayClosed());
+/// }
+///
+/// public sealed partial class DayClosed : Mail
+/// {
+///     protected override string Subject => "The day is closed";
+///
+///     protected override Component Body() => P["Yesterday's figures are final."];
+/// }
+///
+/// public static class Program
+/// {
+///     public static void Main(string[] args) =>
+///         RaskApp.Create(args)
+///             .Configure(c =>
+///             {
+///                 c.Jobs.Run<CloseDay>().Daily.At(1, 30);
+///                 c.Jobs.Run<CloseDay>().Weekly.On(DayOfWeek.Monday).At(9, 0).Named("monday");
+///             })
+///             .Run<App>();
+/// }
+///
+/// public sealed partial class App : Component
+/// {
+///     protected override Component? Render() => Main[Outlet];
+/// }
+///     ]]></code>
+/// </example>
+/// <page address="schedules" title="Schedules" group="Backend services" order="3" steps="none" members="RecurringJob" search="Recurring jobs in .NET: daily, weekly, every hour" />
 public sealed class RecurringJob
 {
     private readonly List<RecurringJob> _siblings;

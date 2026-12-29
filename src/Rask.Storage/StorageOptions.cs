@@ -80,7 +80,7 @@ namespace Rask.Storage;
 /// }
 ///     </code>
 /// </example>
-/// <page address="file-providers" title="Where files are kept" group="Backend services" order="5" steps="none" description="Keep a .NET app's files in its own database, on a disk, in an S3 bucket or in Azure Blob Storage: one setting, the same calls, and what a backup holds." search="File storage in .NET: database, S3, Azure or disk" />
+/// <page address="file-providers" title="Where files are kept" group="Backend services" order="7" steps="none" description="Keep a .NET app's files in its own database, on a disk, in an S3 bucket or in Azure Blob Storage: one setting, the same calls, and what a backup holds." search="File storage in .NET: database, S3, Azure or disk" />
 /// <settings section="Rask:Storage" page="file-providers" />
 public sealed class StorageOptions
 {

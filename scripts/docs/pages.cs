@@ -188,6 +188,7 @@ string OfType(PageOfCode page)
     }
 
     Steps(page, md);
+    MembersOf(page, md);
     SettingsOf(page, md);
     return md.ToString().TrimEnd() + "\n";
 }
@@ -378,6 +379,50 @@ static string Default(PropertyDeclarationSyntax property)
     text = Regex.Replace(text, @"^(TimeSpan\.Zero)$", "00:00:00");
     text = Regex.Replace(text, @"^[A-Z]\w+\.(\w+)$", "$1").Replace("_", "", StringComparison.Ordinal);
     return text is "" or "null" or "null!" or "\"\"" or "string.Empty" or "[]" ? "" : text.StartsWith("new", StringComparison.Ordinal) ? "" : $"`{InCell(text)}`";
+}
+
+// <page members="Jobs Enqueuing">: what those types of the page's project offer, each public member with its summary.
+void MembersOf(PageOfCode page, StringBuilder md)
+{
+    var project = string.Join('/', page.File.Split('/')[..2]) + "/";
+    foreach (var name in (page.Page.Attribute("members")?.Value ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries))
+    {
+        var rows = texts.Where(s => s.File.StartsWith(project, StringComparison.Ordinal) && Regex.IsMatch(s.Text, $@"\b(class|struct|record|interface) {name}\b"))
+            .SelectMany(s => CSharpSyntaxTree.ParseText(s.Text, options).GetRoot().DescendantNodes().OfType<TypeDeclarationSyntax>()
+                .Where(t => t.Identifier.Text == name).SelectMany(static t => t.Members)
+                .Where(static m => m is MethodDeclarationSyntax or PropertyDeclarationSyntax && m.Modifiers.Any(SyntaxKind.PublicKeyword)
+                    && !m.Modifiers.Any(SyntaxKind.OverrideKeyword) && !m.AttributeLists.ToString().Contains("EditorBrowsable", StringComparison.Ordinal))
+                // How a chain is awaited, which C# does.
+                .Where(static m => m is not MethodDeclarationSyntax { Identifier.Text: "GetAwaiter" or "ConfigureAwait" or "AsTask" })
+                .Select(m => (Call: Called(name, m), Summary: Comment(m, s.File)?.Element("summary"))))
+            .Where(static m => m.Summary is not null).DistinctBy(static m => m.Call).ToList();
+        if (rows.Count == 0)
+        {
+            problems.Add($"{page.File}: <page members=\"{name}\"> has no public member with a summary in {project}.");
+            continue;
+        }
+
+        md.Append($"## `{name}`\n\n| | |\n|---|---|\n");
+        rows.ForEach(row => md.Append($"| `{InCell(row.Call)}` | {InCell(Prose(page, row.Summary!))} |\n"));
+        md.Append('\n');
+    }
+}
+
+// As a call site writes it: a step of a chain begins with its dot, a static one with its type.
+static string Called(string type, MemberDeclarationSyntax member)
+{
+    var before = member.Modifiers.Any(SyntaxKind.StaticKeyword) ? type : "";
+    return member switch
+    {
+        MethodDeclarationSyntax { ParameterList.Parameters: var all } method when all is [var first, ..] && first.Modifiers.Any(SyntaxKind.ThisKeyword) =>
+            $".{method.Identifier.Text}({Taken(all.Skip(1))})",
+        MethodDeclarationSyntax method => $"{before}.{method.Identifier.Text}({Taken(method.ParameterList.Parameters)})",
+        PropertyDeclarationSyntax property => $"{before}.{property.Identifier.Text}",
+        _ => "",
+    };
+
+    static string Taken(IEnumerable<ParameterSyntax> parameters) => string.Join(", ", parameters
+        .Where(static p => p.Type?.ToString() is not "CancellationToken").Select(static p => $"{p.Type} {p.Identifier.Text}"));
 }
 
 static string InCell(string text) => text.Replace("|", "\\|", StringComparison.Ordinal);
