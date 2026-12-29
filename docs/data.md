@@ -973,9 +973,7 @@ public sealed class Tank : Aggregate<TankId>, IBelongsTo<Partner>
   `Reference(x => x.Y).OnDelete(DeleteBehavior.Restrict)` per entity.
 
 A type's name is its `[DisplayName]` (or `[Display(Name = …)]`), a member's its `[Display(Name = …)]`, else the name in
-words; these sentences are the only wording there is, so there is nothing to override. [RASK303](diagnostics.md#rask303)
-flags a `Configure` line the initializer or these sentences already say (`b.Default`, `WhenReferenced`, `WhenMissing`
-— the methods no longer exist), and its fix removes it (Fix all for the whole project).
+words; these sentences are the only wording there is, so there is nothing to override.
 
 ### Names: Rask's own, in PostgreSQL's style
 
