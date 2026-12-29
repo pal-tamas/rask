@@ -101,7 +101,7 @@ routes, chain steps, `Key`) and the diagnostic-id ranges: `contributing/framewor
 | Public names | `contributing/api-style.md` |
 | Writing documentation | `contributing/documentation.md` |
 | Diagnostics (descriptors are the source of truth) | `docs/diagnostics.md` |
-| DDD: aggregates, value objects, writes | `docs/domain.md`, `docs/aggregate.md`, `docs/data-writes.md` |
+| DDD: aggregates, value objects, writes | `docs/domain.md`, `docs/data-writes.md` |
 | Components, composition, forms | `docs/building-components.md`, `docs/composition.md`, `docs/forms.md` |
 | Routing, lifecycle, JS interop | `docs/routing.md`, `docs/lifecycle.md`, `docs/js-interop.md`, `docs/browser-apis.md` |
 | Live rendering internals | `contributing/live-rendering.md` |

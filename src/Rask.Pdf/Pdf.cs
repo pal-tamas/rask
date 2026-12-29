@@ -9,13 +9,48 @@ using Rask.Core.Routing;
 namespace Rask.Pdf;
 
 /// <summary>
-/// A PDF of a page or a component of the app, drawn by the headless Chromium installed beside it:
-/// <c>var pdf = await Pdf.From(Routes.RefundReport(id));</c>
+///     A page of the app as a PDF, or a component written for paper: printed on the server, as the person who asks for it would see it.
 /// </summary>
 /// <remarks>
-/// The page is rendered on the server as its first GET would be — static HTML, no live session — for the user
-/// making the call, after its <c>[Authorize]</c> admits them: a page they could not open is never printed.
+///     <para>
+///         The package is <c>Rask.Pdf</c>: <c>dotnet add package Rask.Pdf</c>. <c>From(route)</c> asks the page's <c>[Authorize]</c>
+///         first, so nobody prints what they may not open. In a job it prints for the user who enqueued it.
+///     </para>
+///     <list type="table">
+///         <listheader><term>In <c>PdfOptions</c></term><description>It sets</description></listheader>
+///         <item><term><c>Page = PdfPage.A4.Landscape</c></term><description>the paper; upright A4 when nothing is said</description></item>
+///         <item><term><c>Margins = PdfMargins.Millimetres(15)</c></term><description>the margins; 10 mm</description></item>
+///         <item><term><c>Footer = "…"</c>, <c>PageNumbers = false</c></term><description>a line at the foot, and the number of the page, which is on</description></item>
+///         <item><term><c>Tagged = true</c></term><description>a file a screen reader can follow, which is larger</description></item>
+///     </list>
+///     <para>
+///         On paper a button is left out and a table repeats its heading on every sheet. Leave out a part of your own with the class
+///         <c>print:hidden</c>.
+///     </para>
+///     <para><b>The common mistake</b></para>
+///     <para>
+///         Data that arrives after the first drawing, from a timer or a click. Nobody clicks on paper: read it in <c>OnMount</c> or in a
+///         query, which the print waits for. A page that is not ready in time is refused and never printed half.
+///     </para>
 /// </remarks>
+/// <example>
+///     <code><![CDATA[
+/// using Rask.Pdf;
+///
+/// [Route("/receipts/{Number}")]
+/// public sealed partial class ReceiptPage : Component
+/// {
+///     public string Number { get; set; } = "";
+///
+///     protected override Component? Render() =>
+///         [H1[$"Receipt {Number}"], Button.Class("print:hidden").OnClick(Print)["Download"]];
+///
+///     private async Task Print() =>
+///         Download.File($"receipt-{Number}.pdf", await Pdf.From(Routes.ReceiptPage(Number)), Pdf.ContentType);
+/// }
+///     ]]></code>
+/// </example>
+/// <page address="pdf" title="PDF" group="Backend services" order="7" steps="none" search="HTML to PDF in .NET: print a page or a component" />
 [System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "MA0049:Type name should not match containing namespace", Justification = "The namespace is the package's name and the type its front door (owner, 2026-12-03); a call site imports one and calls the other.")]
 public static class Pdf
 {

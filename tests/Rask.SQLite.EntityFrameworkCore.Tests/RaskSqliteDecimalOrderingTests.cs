@@ -183,7 +183,7 @@ public sealed class RaskSqliteDecimalOrderingTests : IDisposable
         Assert.DoesNotContain("COLLATE", ddl, StringComparison.OrdinalIgnoreCase);
     }
 
-    // docs/data-access.md tells people to declare the collation on the property and index it, so the
+    // docs/data.md tells people to declare the collation on the property and index it, so the
     // ordering is served by an index scan instead of a sort full of managed comparisons. This is that
     // snippet, compiled and run: the DDL carries the collation and the planner uses the index without
     // falling back to a temp b-tree.
@@ -303,7 +303,7 @@ public sealed class RaskSqliteDecimalOrderingTests : IDisposable
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
-            // Verbatim from docs/data-access.md.
+            // Verbatim from docs/data.md.
             modelBuilder.Entity<ProbeRow>().Property(p => p.Amount).UseCollation(SqliteCollations.DecimalOrder);
             modelBuilder.Entity<ProbeRow>().HasIndex(p => p.Amount);
         }

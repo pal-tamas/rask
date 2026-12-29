@@ -4,12 +4,12 @@ namespace Rask.Values;
 
 /// <summary>
 ///     The base of a value object the app stores and uses but never shows — an API key, a token a partner issued:
-///     <c>public sealed partial record AmnisApiKey(string Value) : Secret;</c>
+///     <c>public sealed partial record CarrierApiKey(string Value) : Secret;</c>
 /// </summary>
 /// <remarks>
 ///     <para>
 ///         <b>Stored encrypted.</b> An aggregate holds one as it holds any value —
-///         <c>public AmnisApiKey? ApiKey { get; private set; }</c> — and Rask.Data writes its ciphertext, through the
+///         <c>public CarrierApiKey? ApiKey { get; private set; }</c> — and Rask.Data writes its ciphertext, through the
 ///         host's ASP.NET Core Data Protection key ring, to the column and to a JSON column that holds one inside a value
 ///         object. A dump, a backup or a log of the SQL parameters shows nothing usable. Keep the key ring as long as the
 ///         data: a ciphertext is only readable with the keys that wrote it.

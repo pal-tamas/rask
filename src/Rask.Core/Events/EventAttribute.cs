@@ -12,7 +12,7 @@ namespace Rask;
 ///     <para>
 ///         The names a project stores are listed in its <c>events.manifest</c>, one per line. An event deleted while its
 ///         name is still listed is RASK202: rows may still wait for it, so keep a no-op handler of an event with that name
-///         until the outbox is empty, then delete the line (<c>docs/outbox.md#stable-event-names</c>).
+///         until the outbox is empty, then delete the line (<c>docs/outbox.md</c>).
 ///     </para>
 /// </remarks>
 /// <param name="name">The name stored rows carry; never change it once rows may carry it.</param>

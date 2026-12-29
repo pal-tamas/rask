@@ -84,13 +84,13 @@ The table is keyed by a version-7 `Guid` the writer makes for each entry, never 
 primary key is the entry's `Guid`, made before the insert. Beside it each row has a `Sequence`, its place in the write
 order — the integer the full-text index addresses it by (FTS5 can address a row by nothing else) and what a page is
 ordered by. It is never part of an entry, and `VACUUM` never changes it.
-See [docs/data.md](data.md#rasks-own-tables-re-keyed-from-store-numbers-to-guids).
+See [docs/data.md](migrations.md).
 
 An app built with `RaskApp` gets this without writing it: when `Rask:Database:Provider` is `postgres` or
 `sqlserver`, the log store moves into the application database and `RaskAppDbContext` maps the table. On SQLite it
 stays in `logs.db`. A context of the app's own maps the table itself with `modelBuilder.AddRaskLogging()`, and is told
 the line at start if it does not; an app that calls `AddRaskLogging()` itself keeps its file store. See
-[choosing the database](data.md#choosing-the-database).
+[choosing the database](migrations.md#which-database).
 
 ### Options
 

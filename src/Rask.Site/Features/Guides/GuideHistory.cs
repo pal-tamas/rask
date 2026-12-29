@@ -76,11 +76,13 @@ public static class GuideHistory
     }
 
     // The bare leaf of a doc, because that is the slug: docs/apis/geolocation.md is /docs/guides/geolocation. A source file is
-    // the guide written in it.
+    // the guide written in it, a lesson's file its folder's.
     private static string? SlugOf(string path) =>
         path.StartsWith("docs/", StringComparison.Ordinal) && path.EndsWith(".md", StringComparison.Ordinal)
             ? Path.GetFileNameWithoutExtension(path)
-            : CodePages.All.FirstOrDefault(page => string.Equals(page.Guide.CodeFile, path, StringComparison.Ordinal)).Guide?.Slug;
+            : CodePages.All.FirstOrDefault(page =>
+                string.Equals(page.Guide.CodeFile, path, StringComparison.Ordinal)
+                || path.StartsWith($"tests/Rask.Tutorial.Tests/{page.Guide.Slug}/", StringComparison.Ordinal)).Guide?.Slug;
 
     private static IReadOnlyDictionary<string, DateOnly> Load()
     {

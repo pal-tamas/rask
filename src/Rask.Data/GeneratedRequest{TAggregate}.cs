@@ -8,23 +8,84 @@ using Rask.Wire;
 namespace Rask.Data;
 
 /// <summary>
-///     The request an entry is called with — <c>Company.Update(id, request)</c> — as the entry checks it against what is
-///     stored. Written by generated code only, not an API to write against.
+///     A form over a method of an aggregate. The build makes the form's model from the method's arguments, <c>Product.RepriceRequest</c>
+///     from <c>Reprice</c>, and the method takes it back.
 /// </summary>
 /// <remarks>
+///     <list type="table">
+///         <listheader><term>Write</term><description>What it is</description></listheader>
+///         <item><term><c>new Product.CreateRequest()</c></term><description>an empty form; its numbers and dates start empty too</description></item>
+///         <item><term><c>await Product.UpdateRequest.Of(id)</c></term><description>the form filled from the stored row</description></item>
+///         <item><term><c>r.Price</c></term><description>an argument, held as typed, however wrong, until the method makes its value object</description></item>
+///         <item><term><c>r.Lines</c></term><description>the rows of a <see cref="HasMany{TChild}">part</see>: a list you add to and remove from</description></item>
+///         <item><term><c>Product.Update(id, r)</c></term><description>runs the method and saves</description></item>
+///     </list>
 ///     <para>
-///         A request read with <c>Of(id)</c> is checked by what it held: when the aggregate was saved since and every value of
-///         the request would be read the same now, nothing its reader saw has changed and it is saved over the aggregate as
-///         it stands. When one would not, the entry is refused; on a page the reader is told, and the request is taken to be
-///         read as the aggregate stands now, so their next try is checked against that. The page's own handler is never run
-///         again for them: only the entry tries again, when a save lands between its read and its write.
+///         <c>Create(CreateRequest r)</c> and <c>Update(UpdateRequest r)</c>, written as below, take every property a form may write. A
+///         method of your own takes what it names.
 ///     </para>
+///     <para><b>What the form asks by itself</b></para>
 ///     <para>
-///         A request nobody read — built by hand, copied, off JSON — and one given another version than it was read at are the
-///         caller's word: checked against that version, or none.
+///         As a field is left, the method is tried on what the form holds, and what it would refuse is said under that field: value
+///         objects, the aggregate's rules, a name taken. For somebody its <c>[Authorize]</c> does not admit the form is disabled.
+///     </para>
+///     <para><b>Saved by somebody else meanwhile</b></para>
+///     <para>
+///         If that changed nothing the form holds, the save goes through. If it did, the reader keeps what they typed, is told, and the
+///         next press saves.
+///     </para>
+///     <para><b>The common mistake</b></para>
+///     <para>
+///         Copying the row into a class of your own for the form and back again. The request is that class, and its refusals already know
+///         their fields.
 ///     </para>
 /// </remarks>
-/// <typeparam name="TAggregate">The aggregate the entry changes.</typeparam>
+/// <example>
+///     <code><![CDATA[
+/// public sealed partial record ProductName(string Value) : Text(Value, MaxLength: 200);
+/// public sealed partial record UnitPrice(decimal Value) : Number(Value, Min: 0, Scale: 2);
+///
+/// public sealed partial class Product : Aggregate<ProductId>
+/// {
+///     public ProductName Name { get; private set; }
+///     public UnitPrice Price { get; private set; }
+///
+///     public static Task<Product> Create(CreateRequest r) => Create<Product>(r);
+///
+///     public void Update(UpdateRequest r) => base.Update(r);
+/// }
+///
+/// [Route("/products/new")]
+/// public sealed partial class NewProduct : Component
+/// {
+///     private readonly Product.CreateRequest _new = new();
+///
+///     protected override Component? Render() =>
+///         Ui.Form.Model(_new).OnSubmit(r => Product.Create(r))[r => [
+///             Ui.Field.Bind(() => r.Name).Label("Name"),
+///             Ui.Field.Bind(() => r.Price).Label("Price"),
+///             Ui.Button.Submit["Save"]
+///         ]];
+/// }
+///
+/// [Route("/products/{Id}")]
+/// public sealed partial class EditProduct : Component
+/// {
+///     public ProductId Id { get; set; }
+///
+///     private Query<Product.UpdateRequest> Model => Query(() => Product.UpdateRequest.Of(Id));
+///
+///     protected override Component? Render() =>
+///         Ui.Form.Model(Model).OnSubmit(r => Product.Update(Id, r))[r => [
+///             Ui.Field.Bind(() => r.Name).Label("Name"),
+///             Ui.Field.Bind(() => r.Price).Label("Price"),
+///             Ui.Button.Submit["Save"]
+///         ]];
+/// }
+///     ]]></code>
+/// </example>
+/// <page address="requests" title="Forms over an aggregate" group="Frontend" order="11" description="The build makes a form's model from the arguments of an aggregate's method, fills it from the stored row and says every refusal under its field." steps="none" search="Forms over EF Core entities, from C# methods" />
+/// <typeparam name="TAggregate">The aggregate the method changes.</typeparam>
 [EditorBrowsable(EditorBrowsableState.Never)]
 public sealed class GeneratedRequest<[DynamicallyAccessedMembers(DataTrimming.Entity)] TAggregate>
     where TAggregate : class, IAggregate

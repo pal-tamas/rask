@@ -56,11 +56,6 @@ public static class GuideCatalog
             SearchTitle = "Tutorial 1: scaffold an ASP.NET Core app",
             Description = "Create the Shop project with rask new, run it, and tour what the server template generates: an ASP.NET Core app with SQLite, auth and batteries wired.",
         },
-        new("02-first-feature", "Ch 2 · First feature", "An aggregate with value objects, forms over its operations, and its tests.", "Tutorial", "tutorial/02-first-feature.md")
-        {
-            SearchTitle = "Tutorial 2: an aggregate, its forms and tests in C#",
-            Description = "Build a Products catalog the DDD way: value objects, an aggregate whose methods are its writes, forms over those methods, and tests on SQLite in memory.",
-        },
         new("03-orders-and-auth", "Ch 3 · Orders & auth", "A second feature, and locking it down.", "Tutorial", "tutorial/03-orders-and-auth.md")
         {
             SearchTitle = "Tutorial 3: a second feature and login authorization",
@@ -108,40 +103,10 @@ public static class GuideCatalog
         },
 
         // ---- Data ----
-        new("aggregate", "An aggregate, all in one", "One aggregate whole: state, rules, steps, form, events, reads and its test — then the five principles.", "Data")
-        {
-            SearchTitle = "A DDD aggregate in C#, start to finish, on one page",
-            Description = "One C# aggregate whole on EF Core: value objects, rules on every save, steps as one-transaction writes, a form, outbox events, read-face queries and a test.",
-        },
-        new("domain", "Domain modelling", "Value objects, typed ids and aggregates whose methods are their writes, Refuse, events — the one way to write an app.", "Data")
-        {
-            SearchTitle = "DDD aggregates and value objects in C# with EF Core",
-            Description = "Model a C# domain the DDD way on EF Core: one-line value objects that carry their rules, typed ids, and aggregate methods that are each one transaction.",
-        },
-        new("data", "Rask.Data — storage", "Read faces, mapping rules, indexes, text order, locks and migrations, the same on every database, with no SQL.", "Data")
-        {
-            SearchTitle = "EF Core read models, indexes and migrations in C#",
-            Description = "Query generated read faces with inferred joins, map aggregates to tables, and run one model, its indexes and text order on SQLite, SQL Server and PostgreSQL.",
-        },
-        new("data-writes", "Writing many rows", "Set writes, imports and upserts through the aggregate, bulk insert, and moving existing rows.", "Data")
-        {
-            SearchTitle = "EF Core bulk insert, batch updates and imports in C#",
-            Description = "Update, delete, upsert and import many rows of an aggregate with its rules kept, load thousands with BulkInsert, and move stored rows in C# migrations.",
-        },
-        new("data-access", "Data access", "EF Core + SQLite under the domain: context lifetime, your own DbContext, decimals.", "Data")
-        {
-            SearchTitle = "Data access with EF Core and SQLite",
-            Description = "How EF Core and SQLite sit under a C# domain: a context per read and write in a long-lived session, your own DbContext, lifecycle loading and SQLite decimals.",
-        },
         new("query", "Queries and commands", "A component's reads and writes as members: keyed, cached, read again when the data moves.", "Data")
         {
             SearchTitle = "TanStack Query-style data caching for C#",
             Description = "A TanStack Query-style cache for C# components: request dedup, staleness, background refetch, keys, invalidation and commands.",
-        },
-        new("cqrs", "CQRS", "Source-generated events and [OffThread] work.", "Data")
-        {
-            SearchTitle = "Source-generated events in .NET",
-            Description = "Source-generated, reflection-free events for .NET: publish an IEvent and every handler runs, and send long work off the page with [OffThread].",
         },
         new("sqlite", "Production SQLite", "WAL + busy-timeout pragmas, continuous backup, snapshots.", "Data")
         {
@@ -153,29 +118,8 @@ public static class GuideCatalog
             SearchTitle = "SQL Server backups for .NET apps: restore and verify",
             Description = "Back up a .NET app's SQL Server without SQL Agent: full and log backups to Azure Blob with a create-only SAS, point-in-time restore, verification.",
         },
-        new("multi-tenancy", "Multi-tenancy", "One app, many customers: rows owned by a tenant, filtered on every query.", "Data")
-        {
-            SearchTitle = "Multi-tenant .NET apps with EF Core tenant filters",
-            Description = "Serve many customers from one C# app and one database: a table opts in to a tenant id, every query is filtered to the current tenant, and writes are stamped.",
-        },
-        new("full-text-search", "Full-text search", "Ranked search over your own tables — SQLite FTS5 or PostgreSQL — with highlights.", "Data")
-        {
-            SearchTitle = "Full-text search in EF Core on SQLite or PostgreSQL",
-            Description = "Add ranked full-text search to a C# app on its own database, SQLite FTS5 or PostgreSQL: declare the searched columns, query from EF Core, highlight the matches.",
-        },
-        new("outbox", "Outbox", "Crash-safe domain-event delivery on your database.",
-            "Data")
-        {
-            SearchTitle = "Transactional outbox pattern in .NET, no broker",
-            Description = "Run event handlers crash-safely with a transactional outbox on your app's database: a durable handler commits with the data and runs at-least-once, no broker.",
-        },
 
         // ---- Auth ----
-        new("authentication", "Authentication", "Accounts, passkeys, sessions and route guards on Server and WASM.", "Auth")
-        {
-            SearchTitle = "Passkeys and your own accounts in C#",
-            Description = "Add passkeys and accounts to a C# app: WebAuthn verified on the BCL, sign-in pages you own, a session row per device, PBKDF2 or bcrypt, throttling.",
-        },
         new("authentication-cookie", "Auth — cookie", "Cookie login and session on Server and on a WASM SPA with an API host.", "Auth")
         {
             SearchTitle = "Cookie authentication for server and WASM apps",
@@ -193,41 +137,6 @@ public static class GuideCatalog
         },
 
         // ---- Backend services ----
-        new("jobs", "Background jobs", "Durable enqueued / delayed / recurring work on your database.", "Backend services")
-        {
-            SearchTitle = "Durable background jobs in .NET on your database",
-            Description = "Run .NET background jobs off the request thread, stored in your app's database with no Redis or broker: enqueued, delayed and recurring, retried with backoff.",
-        },
-        new("mail", "Transactional email", "Durable email queued on your database, delivered over SMTP.", "Backend services")
-        {
-            SearchTitle = "Queued transactional email in .NET over SMTP",
-            Description = "Send transactional email from .NET off the request thread: messages queue in your database, bodies are C# components, and a worker delivers over SMTP.",
-        },
-        new("cache", "Cache", "A database-backed IDistributedCache plus a typed ICache.", "Backend services")
-        {
-            SearchTitle = "Database-backed IDistributedCache for ASP.NET Core",
-            Description = "A cache stored in your app's own database instead of Redis: it implements IDistributedCache and adds Cache.Remember(key, load).For(10.Minutes).",
-        },
-        new("file-storage", "File storage", "Uploads kept in the database, on disk, S3 or Azure, with a row per file.", "Backend services")
-        {
-            SearchTitle = "File uploads in ASP.NET Core on disk, S3 or Azure",
-            Description = "Keep user uploads in .NET on disk, S3, R2 or Azure Blob with a row in your database: sniffed content types, size limits, public and signed temporary URLs.",
-        },
-        new("xlsx", "Excel export", "An .xlsx workbook from headings and rows, and read back by heading, with no dependency.", "Backend services")
-        {
-            SearchTitle = "Write and read Excel .xlsx in C# with no library",
-            Description = "Write an Excel .xlsx workbook from .NET and read one back by heading, with no library: frozen headings, filters, dates, merged two-row headings.",
-        },
-        new("pdf", "PDF", "A page or component to PDF, as its user sees it, with headless Chromium.", "Backend services")
-        {
-            SearchTitle = "HTML to PDF in ASP.NET Core with headless Chrome",
-            Description = "Print a page of your .NET app to PDF as its signed-in user sees it: rendered on the server, drawn by a pinned headless Chrome, headings on every page.",
-        },
-        new("http-endpoints", "HTTP endpoints", "Plain minimal APIs and controllers, with the tenant, the data and typed refusals inside them.", "Backend services")
-        {
-            SearchTitle = "Minimal APIs and controllers in ASP.NET Core",
-            Description = "Write ASP.NET Core minimal APIs and controllers in a Rask app: the signed-in user's tenant, data reads and writes, and refusals answered as ProblemDetails.",
-        },
         new("http-and-files", "HTTP & files", "Fetch JSON with a DI'd HttpClient; upload and download files.", "Backend services")
         {
             SearchTitle = "HttpClient, file uploads and downloads in C#",
@@ -247,21 +156,10 @@ public static class GuideCatalog
         },
 
         // ---- Frontend ----
-        new("building-components", "Building components",
-            "Naming a component and chaining onto it; what a component demands before it exists.", "Frontend")
-        {
-            SearchTitle = "Building C# components with the markup chain",
-            Description = "Learn how C# markup chains work: required steps come first, bound versus controlled form controls, callbacks, your own components, and lists of components.",
-        },
         new("elements", "Elements & the DSL", "Primitives, tag entries, universal props, SVG, the element catalog.", "Frontend")
         {
             SearchTitle = "HTML and SVG elements as typed C# components",
             Description = "Reference for HTML in C#: Text, Raw and Doctype primitives, a typed entry for every HTML and SVG element, universal attributes and the children indexer.",
-        },
-        new("routing", "Routing", "Route attributes, params, nested layouts, type-safe URLs.", "Frontend")
-        {
-            SearchTitle = "Routing and type-safe URLs in C#",
-            Description = "Declare routes with [Route] and navigate with source-generated, type-safe URLs. Covers route and query parameters, nested layouts, Go.To and Go.With.",
         },
         new("composition", "Composition", "Children, fragments, callbacks, context, virtualize.", "Frontend")
         {
@@ -283,11 +181,6 @@ public static class GuideCatalog
             SearchTitle = "Component lifecycle hooks in C#",
             Description = "The lifecycle hooks a component can override, their order and sync vs async rules, plus disposal, cancellation tied to component lifetime and hosted services.",
         },
-        new("cached-fragments", "Cached fragments", "A region's markup drawn once and served to later requests.", "Frontend")
-        {
-            SearchTitle = "Cache a rendered page region across requests in C#",
-            Description = "Keep the markup of an expensive part of a page — a dashboard, a long option list — and serve it to later requests, keyed per tenant, user and culture.",
-        },
         new("render-modes", "Live pages", "Every page live: WebSocket or HTTP fallback, waiting for async data, status codes, redirects.", "Frontend")
         {
             SearchTitle = "Live server-rendered pages without hydration in C#",
@@ -302,11 +195,6 @@ public static class GuideCatalog
         {
             SearchTitle = "Nested form models and custom form controls",
             Description = "Bind and validate nested models and collections, build radio and checkbox groups, keep form state across a redeploy, and write your own form controls in C#.",
-        },
-        new("validation", "Validation", "Rules on the type: which to write, on a form, a request and an endpoint.", "Frontend")
-        {
-            SearchTitle = "Model validation for forms and HTTP requests",
-            Description = "Built-in validation: inline form rules, value objects that refuse a bad value, and a model's own Rules() that run again on the server for a request.",
         },
         new("js-interop", "JavaScript interop", "Scoped CSS/TypeScript, element refs, IJSRuntime, typed APIs.", "Frontend")
         {
@@ -498,6 +386,9 @@ public static class GuideCatalog
         ["tree"] = "ui-kit",
         // Rask's own HTTP API layer (Api classes, the generated client) is gone: endpoints are plain ASP.NET.
         ["api-endpoints"] = "http-endpoints",
+        ["aggregate"] = "domain",
+        ["data-access"] = "data",
+        ["cqrs"] = "outbox",
         ["upgrading"] = "installation",
         ["upgrading-to-domain"] = "domain",
         ["migration-from-blazor"] = "getting-started",
@@ -529,7 +420,7 @@ public static class GuideCatalog
             + "bootstrap-utilities data-grid-advanced data-grid-server"),
         ("building-components", "blazor-components external-components islands"),
         ("prerendering", "meta"),
-        ("data-access", "databases"),
+        ("migrations", "databases"),
         ("file-storage", "object-storage"),
         ("authentication", "authentication-jwt"),
         ("pwa", "native native-bridge native-devices sync sync-client"),

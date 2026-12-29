@@ -218,7 +218,7 @@ public sealed class PageMetaTests
     [Theory]
     [InlineData("/")]
     [InlineData("/docs")]
-    [InlineData("/docs/guides/cqrs")]
+    [InlineData("/docs/guides/outbox")]
     public async Task Every_internal_link_points_at_the_URL_the_host_serves(string path)
     {
         // GitHub Pages 301s /docs/x to /docs/x/. A link to the bare form costs a crawler a redirect on every
@@ -290,16 +290,16 @@ public sealed class PageMetaTests
     [Fact]
     public async Task A_guide_is_an_article_with_its_section_its_date_and_its_Markdown_twin()
     {
-        var head = await HeadAt((string)global::Rask.Site.Routes.GuidePage("cqrs"));
-        var guide = GuideCatalog.Find("cqrs")!;
-        var modified = GuideHistory.LastModified("cqrs");
+        var head = await HeadAt((string)global::Rask.Site.Routes.GuidePage("sqlite"));
+        var guide = GuideCatalog.Find("sqlite")!;
+        var modified = GuideHistory.LastModified("sqlite");
 
         Assert.Contains("property=\"og:type\" content=\"article\"", head, StringComparison.Ordinal);
         Assert.Equal(guide.SearchTitle + PageMeta.TitleSuffix, WebUtility.HtmlDecode(TitleOf(head)));
 
         // Where an assistant gets the same guide without the page around it.
         var alternate = Regex.Match(head, "<link[^>]*type=\"text/markdown\"[^>]*>").Value;
-        Assert.Contains($"href=\"{LlmsText.MarkdownUrl("cqrs")}\"", alternate, StringComparison.Ordinal);
+        Assert.Contains($"href=\"{LlmsText.MarkdownUrl("sqlite")}\"", alternate, StringComparison.Ordinal);
         Assert.Contains("rel=\"alternate\"", alternate, StringComparison.Ordinal);
 
         // One date, stated three times: the meta tag the sitemap reads, and the article's dateModified.

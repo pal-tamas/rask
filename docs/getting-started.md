@@ -59,7 +59,7 @@ workload — all under `$HOME`, no `sudo`. With the SDK already in place,
 Both emit the same starter pages in C#, so the rest of this guide applies whichever of them you chose.
 
 **Each arrives with every battery it can carry.** On `server` that is a SQLite database, the
-[Rask.Cqrs](cqrs.md) mediator, background jobs, transactional email, a cache, a transactional outbox,
+[Rask.Cqrs](outbox.md) mediator, background jobs, transactional email, a cache, a transactional outbox,
 [file storage](file-storage.md) for uploads, scheduled backups, a durable log store, the [operator dashboard](dashboard.md), an installable
 [PWA](pwa.md) with Web Push, a Dockerfile for [`rask deploy`](cli.md), and the localization machinery —
 wiring, not sample pages. `wasm` takes the PWA and the Dockerfile; the rest need a host to put a

@@ -70,7 +70,7 @@ public static partial class LlmsText
 
     private static string Root => PageMeta.Origin + LiveOptions.PathBase;
 
-    /// <summary>The guide's Markdown twin, as a path from the site root: <c>/docs/guides/cqrs.md</c>.</summary>
+    /// <summary>The guide's Markdown twin, as a path from the site root: <c>/docs/guides/outbox.md</c>.</summary>
     /// <remarks>
     ///     Beside the page's directory rather than inside it, so the address is the page's own with
     ///     <c>.md</c> on the end — the form the convention names, and the one a person guesses.

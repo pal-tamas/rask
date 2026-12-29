@@ -1,33 +1,67 @@
 namespace Rask.Values;
 
 /// <summary>
-///     The rules of a model that is no aggregate — a body an endpoint takes, an entry's request, a job's payload, a form's
-///     or a filter's own model — written as an aggregate writes its <c>Saving()</c>: every problem at once, each under the
-///     member it names.
+///     A rule is written once, on the type it is about, and is asked in the form, at an endpoint, by a job and at the save. This one is
+///     for a model that is no aggregate: a filter, a sign-up, the body of a request.
 /// </summary>
 /// <remarks>
+///     <para><b>Which one do I write?</b></para>
+///     <list type="table">
+///         <listheader><term>The rule is about</term><description>Write</description></listheader>
+///         <item><term>one value: a length, a range, an address</term><description>a <see href="https://rask.sh/docs/guides/value-objects/">value object</see></description></item>
+///         <item><term>a value that must be given</term><description>nothing: a type without <c>?</c> is required</description></item>
+///         <item><term>several values of one model</term><description><c>IRules</c> on it</description></item>
+///         <item><term>an aggregate, at any save</term><description><c>Saving()</c> and its like: <see cref="Problem" /></description></item>
+///         <item><term>no two alike</term><description><c>Unique</c> on the value object; the database keeps it</description></item>
+///         <item><term>this one form</term><description><c>.Validate(…)</c> on the control or on the <see href="https://rask.sh/docs/guides/forms/#rules">form</see></description></item>
+///     </list>
+///     <para><b>Where it is asked</b></para>
 ///     <para>
-///         Asked wherever the model travels, with nothing registered: by a form over it as a field is committed and on
-///         submit, by an entry called with it, by <c>Jobs.Enqueue</c> for a payload, and by a minimal API or a controller
-///         action that binds it, which answer <c>422</c> with the problems under <c>errors</c>.
+///         In a form as its fields are left and again at the submit, with the message under the field. At a controller, and at a minimal
+///         API mapped in <c>app.MapEndpoints</c>, before your code runs. By <c>Jobs.Enqueue</c>, for the job it is handed. A rule may
+///         read the database.
 ///     </para>
+///     <para><b>The common mistake</b></para>
 ///     <para>
-///         A single value's rule — a length, a range, a pattern — belongs to its value object, which refuses a bad value
-///         as it is read; write here what is about several members together, or what has to ask the store.
+///         A <c>[Required]</c> or a <c>[MaxLength]</c> on a property. Rask reads no validation attributes: the type says it.
 ///     </para>
-///     <code>
-///     public sealed class Shipment : IRules
-///     {
-///         public DateOnly Pickup { get; set; }
-///         public DateOnly Delivery { get; set; }
+/// </remarks>
+/// <example>
+///     <code><![CDATA[
+/// public sealed partial record Pieces(int Value) : Integer(Value, Min: 1, Max: 100);
 ///
-///         public async IAsyncEnumerable&lt;Problem&gt; Rules()
+/// public sealed class Shipment : IRules
+/// {
+///     public DateOnly Pickup { get; set; }
+///     public DateOnly Delivery { get; set; }
+///     public Pieces? Quantity { get; set; }
+///
+///     public async IAsyncEnumerable<Problem> Rules()
+///     {
+///         if (Delivery <= Pickup)
 ///         {
-///             if (Delivery &lt;= Pickup) yield return Problem.At(Delivery, "Delivery is after pickup.");
+///             yield return Problem.At(Delivery, "Delivery is after pickup.");
 ///         }
 ///     }
-///     </code>
-/// </remarks>
+/// }
+///
+/// public sealed partial class ShipmentPage : Component
+/// {
+///     private readonly Shipment _shipment = new();
+///
+///     protected override Component? Render() =>
+///         Form.Model(_shipment).OnSubmit(s => Send(s))[
+///             Input.Bind(() => _shipment.Pickup),
+///             Input.Bind(() => _shipment.Delivery),
+///             Validation.Message.Template(errors => P[errors[0]]).For(() => _shipment.Delivery),
+///             Button.Type(ButtonType.Submit)["Send"]
+///         ];
+///
+///     private static void Send(Shipment shipment) => Console.WriteLine(shipment.Quantity);
+/// }
+///     ]]></code>
+/// </example>
+/// <page address="validation" title="Validation" group="Frontend" order="11" steps="none" search="Validation in .NET: one rule for forms and APIs" />
 public interface IRules
 {
     /// <summary>

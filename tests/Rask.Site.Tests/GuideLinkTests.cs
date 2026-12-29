@@ -1,3 +1,5 @@
+using Rask.Site.Features;
+
 namespace Rask.Site.Tests;
 
 using static Rask.Markup;
@@ -14,10 +16,8 @@ using static Rask.Markup;
 /// framework's own front door.
 /// </para>
 /// <para>
-/// Asserted against <c>docs/</c> on disk rather than against a list kept here, for the reason every
-/// other coverage guard in this repo gives: a second hand-written list is the thing that goes stale.
-/// The docs app resolves <c>/guides/{slug}</c> to the doc with that leaf name, so a file existing is
-/// exactly the condition for the link resolving.
+/// Asserted against what the docs app itself reads, <see cref="GuideCatalog.ReadMarkdown" />: a file of
+/// <c>docs/</c> or a page written in the code. A second hand-written list is the thing that goes stale.
 /// </para>
 /// </remarks>
 public sealed partial class GuideLinkTests : ComponentTest
@@ -25,7 +25,6 @@ public sealed partial class GuideLinkTests : ComponentTest
     [Fact]
     public void Every_guide_link_on_the_page_resolves_to_a_doc_that_exists()
     {
-        var docs = DocsDirectory();
         var slugs = GuideSlugs();
 
         // Guard the extractor itself. A regex that silently matched nothing would make the assertion
@@ -36,16 +35,16 @@ public sealed partial class GuideLinkTests : ComponentTest
             + "probably not matching the markup any more, which would make this test vacuous.");
 
         var missing = slugs
-            .Where(slug => !File.Exists(Path.Combine(docs, slug + ".md")))
+            .Where(static slug => GuideCatalog.ReadMarkdown(slug) is null)
             .Distinct(StringComparer.Ordinal)
             .Order(StringComparer.Ordinal)
             .ToArray();
 
         Assert.True(
             missing.Length == 0,
-            $"The landing page links to {string.Join(", ", missing)}, which do not exist under docs/. "
-            + "Every card opens /guides/{slug} in the docs app, and that route resolves a slug to the "
-            + "doc with the same leaf name — so these render as 404s on the framework's front door.");
+            $"The landing page links to {string.Join(", ", missing)}, which are no guides. "
+            + "Every card opens /guides/{slug} in the docs app, so these render as 404s on the "
+            + "framework's front door.");
     }
 
     [Fact]
@@ -75,24 +74,6 @@ public sealed partial class GuideLinkTests : ComponentTest
             "href=\"/docs/guides/(?<slug>[a-z0-9-]+)/\"");
 
         return matches.Select(m => m.Groups["slug"].Value).ToList();
-    }
-
-    /// <summary>The repo's <c>docs/</c>, found by walking up from the test binary.</summary>
-    private static string DocsDirectory()
-    {
-        var dir = AppContext.BaseDirectory;
-        while (dir is not null)
-        {
-            var candidate = Path.Combine(dir, "docs");
-            if (Directory.Exists(candidate) && File.Exists(Path.Combine(dir, "Rask.slnx")))
-            {
-                return candidate;
-            }
-
-            dir = Path.GetDirectoryName(dir);
-        }
-
-        throw new InvalidOperationException("could not find the repository's docs/ directory.");
     }
 
     private static int Occurrences(string haystack, string needle)

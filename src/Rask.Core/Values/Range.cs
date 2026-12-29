@@ -4,21 +4,54 @@ using System.Runtime.CompilerServices;
 namespace Rask.Values;
 
 /// <summary>
-///     The base of a value object that is a start and an end:
-///     <c>public sealed partial record KmRange(int Start, int End) : Range(Start, End, Strict: true);</c>
+///     From one moment to another, the end left open if you like: a booking, a price's validity. Add <c>Exclusive</c> and the database
+///     lets no two of them overlap.
 /// </summary>
 /// <remarks>
 ///     <para>
-///         The derived record keeps its own typed members — <c>Start</c> and <c>End</c>, <c>From</c> and <c>To</c> —
-///         and the constructor checks them: the end not before the start (after it, when <c>Strict</c>), and both
-///         within <c>Min</c> and <c>Max</c>. A null end is an open range, and is not compared. A refusal is shown
-///         under the member it is about, named as the record hands it over: <c>"End"</c>, and through
-///         <c>KmRange.Create(10, 5, "Km")</c>, <c>"Km.End"</c>.
+///         The type arguments say among which rows: <c>Exclusive&lt;Room></c> is one booking at a time in each room, and
+///         <c>Exclusive&lt;Room, Tenant></c> keeps the customers apart as well. A save that overlaps is refused under the range's own
+///         field, naming the row it met, and a form says so before the save.
+///     </para>
+///     <list type="table">
+///         <listheader><term>Base</term><description>Its end</description></listheader>
+///         <item><term><c>Range</c></term><description>is not part of it: one may end at 10:00 and the next begin then</description></item>
+///         <item><term><c>DateRange</c></term><description>is its last day: the next begins the day after</description></item>
+///     </list>
+///     <para>
+///         A range may also be of numbers, with bounds: <c>record Trip(int Start, int End) : Range(Start, End, Strict: true)</c> refuses
+///         an end that is not after the start.
 ///     </para>
 ///     <para>
-///         Stored as the record's own columns, like any value object of several members; loaded as it was stored.
+///         With no end it goes on for ever. A rule for some rows only is <c>ExclusiveWhen&lt;Booking></c>, whose <c>When</c> says which.
+///     </para>
+///     <para><b>The common mistake</b></para>
+///     <para>
+///         Looking for an overlap with a query before the save. Two people pass that at the same moment; the database lets one in.
 ///     </para>
 /// </remarks>
+/// <example>
+///     <code><![CDATA[
+/// public sealed partial record RoomName(string Value) : Text(Value, MaxLength: 50);
+/// public sealed partial record Stay(DateTime From, DateTime? To) : Range(From, To), Exclusive<Room>;
+///
+/// public sealed partial class Room : Aggregate<RoomId>
+/// {
+///     public RoomName Name { get; private set; }
+///
+///     public static Task<Room> Create(CreateRequest r) => Create<Room>(r);
+/// }
+///
+/// public sealed partial class Booking : Aggregate<BookingId>
+/// {
+///     public BelongsTo<Room> Room { get; private set; }
+///     public Stay Stay { get; private set; }
+///
+///     public static Task<Booking> Create(CreateRequest r) => Create<Booking>(r);
+/// }
+///     ]]></code>
+/// </example>
+/// <page address="ranges" title="Ranges that may not overlap" group="Data" order="20" steps="none" search="No overlapping bookings: exclusive ranges in EF Core" />
 public abstract record Range : Value
 {
     // The derived record's members its ends are read from (`From`, `To`), as its constructor handed them over: what

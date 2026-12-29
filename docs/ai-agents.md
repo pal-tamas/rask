@@ -34,7 +34,7 @@ An assistant writes every Rask app in one style ([domain modelling](domain.md)),
 
 - **Every write is an aggregate's own method**, run through its generated entry (`Supply.Update(id, version, …)`),
   one aggregate per transaction. From a page's event the version-less entry (`Supply.Update(id, …)`) is checked against
-  the version the page showed ([data.md](data.md#the-page-checks-what-it-showed)), so a page passes no version. No service layer, no application or domain service, no context injected into a page
+  the version the page showed ([data.md](transactions.md#two-people-at-one-record)), so a page passes no version. No service layer, no application or domain service, no context injected into a page
   or a handler, no `SaveChanges` in app code.
 - **No queries, commands or mediator.** `IQuery`, `ICommand`, their handlers, `Dispatcher.Query`/`Send`, pipeline
   behaviors and request validators do not exist: a read is a `Query(() => …)` at the call site or a read face,
@@ -46,7 +46,7 @@ An assistant writes every Rask app in one style ([domain modelling](domain.md)),
   `public static Task<X> Create(string note) => Create<X>(() => new X { Note = note });`. Call sites are
   `X.Create(new() { Name = "Tea", Price = 9.90m })`, `X.Update(id, version, new() { … })`, `X.Delete(id, version)`,
   the form over them `Ui.Form.Model(Model).OnSubmit(r => X.Create(r))[r => [ … ]]` (plain children in its brackets are RASK385) — never the members as parameters
-  ([Create and Update from a draft](domain.md#create-and-update-from-a-draft)).
+  ([Create and Update from a draft](domain.md)).
 - **Every property is a value object or a typed id**: `public sealed partial record DriverName(string Value) : Text(Value, MaxLength: 200);`,
   a typed id Rask generates from the key that names it (`Vehicle : Aggregate<VehicleId>` with no `VehicleId` declared is
   `VehicleId(Guid Value)`; declare one only for an `int` key or to document it) — the rule is said once, in the type, made through
@@ -57,7 +57,7 @@ An assistant writes every Rask app in one style ([domain modelling](domain.md)),
 - **Reference data that ships with the app is a `Code`, never a table**: `public sealed partial record FuelType : Code { [Display(Name = "Gázolaj")] public static readonly FuelType Diesel = new(1, "D"); [Retired] public static readonly FuelType Leaded = new(3, "L"); }`
   (or `: Code<string>` stored as its value). No seed, no `BelongsTo<FuelType>`, no FK: the property is `FuelType`, its
   column `fuel_type_id`. `All`/`Every`/`Create`/`Name` are generated; pickers bound to it need no options; never order
-  or filter by `.Name` in a query (RASK316) — compare the code itself ([a fixed set in code](domain.md#a-fixed-set-in-code-code)).
+  or filter by `.Name` in a query (RASK316) — compare the code itself ([a fixed set in code](codes.md)).
 - **A stored secret is a value object too**: `record PartnerKey(string Value) : Secret` (encrypted, `Reveal()` where it
   is sent), `record UserPassword(string Value) : Password(…)` (hashed, `Matches(typed)`), a lookup token a Rask.Auth
   `SecretToken`. A `Secret` is never compared in a query ([RASK168](diagnostics.md#rask168)) and never read from JSON;
@@ -87,10 +87,10 @@ An assistant writes every Rask app in one style ([domain modelling](domain.md)),
 - **The one row that names this one is a `HasOne<X>`** (`public HasOne<Content> Content { get; }`), or a
   `BelongsToThrough<X, Via>` through a link (`public BelongsToThrough<Tank, TankPistol> Tank { get; }`) — never a hand-written
   `TankPistol.Where(l => l.Pistol == id).Select(l => l.Tank)`: the read face reads `pistol.Tank?.Name`, a query
-  `f.Pistol.Tank` ([the one row that belongs here](data.md#the-one-row-that-belongs-here-hasone-and-belongstothrough)).
+  `f.Pistol.Tank` ([the one row that belongs here](references.md#which-word)).
 - **Never ask whether a referenced row exists first.** A reference to no row — or to another tenant's — is refused by
   the save under the reference ("No such vehicle."), and an id an entry is handed is asked by the entry, one query per
-  aggregate ([what a missing reference says](data.md#what-a-missing-reference-says));
+  aggregate ([what a missing reference says](references.md#when-the-other-is-deleted));
   there is no other wording to write.
 - **Name a member once, with `[Display(Name = "…")]`** on the aggregate property or the entry's parameter (a reference
   too: `[Display(Name = "Jármű")] public BelongsTo<Vehicle>? Vehicle`). The form field's label, the read face's
@@ -109,17 +109,17 @@ An assistant writes every Rask app in one style ([domain modelling](domain.md)),
   `<RaskRender>wasm|auto</RaskRender>` — is RASK332–RASK336, an Info while the app is `server`; `rask doctor
   --render auto` lists it ([render modes](render-modes.md#getting-an-app-ready)).
 - **Another aggregate changes from a domain event** (`Raise` + a one-line handler calling that aggregate's entry);
-  two in one `Db.Transaction(…, manyAggregates: "why")` is [going](domain.md#the-transaction-boundary) — one save is one
+  two in one `Db.Transaction(…, manyAggregates: "why")` is [going](transactions.md) — one save is one
   aggregate; write no new one.
 - **The border is the build's**: `HasMany` only of the aggregate's own parts, one parent per entity, no
   `OnDelete(Cascade)` between aggregates, one aggregate per save — RASK319–321 and a `ManyAggregatesException` in tests
-  ([aggregate boundaries](domain.md#aggregate-boundaries)). Every reference, nullable too, refuses its target's delete
+  ([aggregate boundaries](references.md#which-word)). Every reference, nullable too, refuses its target's delete
   naming who uses it; a nullable one that should let go says `b.Reference(f => f.Vehicle).ClearsOnDelete()` (each
   referencing aggregate raises its `XUpdated`; on a non-null reference RASK363).
 - **No SQL and no provider API** — a bare `OrderBy` (in the app's language on every database), `Db.Lock`, `.Covering(…)`, a value object's `Scale`
-  ([code written for one database](data.md#code-written-for-one-database)). A migration that must run alone says
+  ([code written for one database](tables.md#the-common-mistake)). A migration that must run alone says
   `b.Exclusive("why")`; an app's `int` keys move to Guid with the migration `rask db add` writes, nothing edited
-  ([moving an app's int keys to Guid](data.md#moving-an-apps-int-keys-to-guid)).
+  ([moving an app's int keys to Guid](migrations.md)).
 - **An app class a page or component asks for needs no registration**: `OpsPage(OpsStats stats) : Component` — the build
   registers `OpsStats` scoped, and what it asks for in turn; never write `app.Services.AddScoped<OpsStats>()`. Only an
   interface or abstract class is registered in `Program.cs` ([RASK367](diagnostics.md#rask367);
@@ -150,35 +150,35 @@ the user aggregate says `IUser` (`rask new`'s `User` already does), are typed as
 (`TenantRead`, `UserRead`), are read-only, and cost no query — the framework reads them ahead of each request, live
 event and job. The tenant is a row: compare `Tenant.Current?.Id`, and to change the tenant load
 the aggregate (`await Tenant.Find(Tenant.Current!.Id)`) and save it. See
-[your tenant row](multi-tenancy.md#your-tenant-row-tenantcurrent). For the ids, read `User.Current?.Id` and
+[your tenant row](multi-tenancy.md). For the ids, read `User.Current?.Id` and
 `Tenant.Current?.Id` — typed as the aggregate's key, so an app whose users are `int`s gets an `int?` — never
-`int.Parse` a claim by hand ([numbered users](data.md#an-app-whose-users-are-numbered)).
+`int.Parse` a claim by hand ([numbered users](current.md)).
 
 An administrator (a user of no tenant) who switches partner calls `await User.ActInTenant(id, returnUrl)` —
 never a hand-written "chosen partner" cookie or `GET /partner/{id}` endpoint. The choice lives on the sign-in's
 session, so `Tenant.Current` answers it on every later request, reconnect and live event, and sign-out drops it
-([acting in a tenant](multi-tenancy.md#acting-in-a-tenant)). To sign everybody out at a time of day it sets
+([acting in a tenant](multi-tenancy.md#working-in-another-tenant)). To sign everybody out at a time of day it sets
 `"Rask": { "Auth": { "ExpireDailyAt": "00:00" } }` (wall clock of `Clock.Zone`) — never a midnight job that deletes
-session rows ([everybody signed out at a time of day](authentication.md#everybody-signed-out-at-a-time-of-day)). An app with its own sign-in maps
+session rows ([everybody signed out at a time of day](authentication.md#configuration)). An app with its own sign-in maps
 `app.MapRaskTenantChoice(find, o => o.Cookie(user => user.FindFirst("sid")?.Value))` and Rask keeps the choice in its
 own cookie (open tabs of the sign-in follow; `Current.MayChooseTenant` gates the picker), or
 `app.MapRaskTenantChoice(find, onChosen)` to write it into its own cookie or token; the
-page then chooses with `Auth.ActInTenant(id, returnUrl)`, which reaches it ([with your own sign-in](multi-tenancy.md#with-your-own-sign-in)).
+page then chooses with `Auth.ActInTenant(id, returnUrl)`, which reaches it ([with your own sign-in](multi-tenancy.md)).
 
 Background work needs no tenant scope of its own. A domain event's handlers run in the tenant of the row that raised
 it — never `using var t = Tenant.Use(e.TenantId)` inside `On(E e)` — and a job every tenant gets says `[EachTenant]`
 on its handler instead of looping `foreach (var t in tenants) using (Tenant.Use(t))`
-([background work runs in its tenant](multi-tenancy.md#background-work-runs-in-its-tenant)). Pages that need a tenant
+([background work runs in its tenant](multi-tenancy.md)). Pages that need a tenant
 are one line, `builder.Services.RequireTenant(chooseAt: Routes.TenantsPage())`, with `[WithoutTenant]` on the pages that
 open with none (`administration: <key>` when the administrator works in a built-in tenant) — never a `Tenant.Current is null` callout per page or a menu list of its own
-([pages that need a tenant](multi-tenancy.md#pages-that-need-a-tenant-requiretenant)).
+([pages that need a tenant](multi-tenancy.md)).
 
 To show a button only to whoever may press it, an assistant should ask the write itself, never restate its roles:
 `Authorize(product, nameof(Product.Mark))[markButton]` reads the aggregate's own `[Authorize]` (a resource policy
 asked about `product`), `Authorize<Supplier>(nameof(Supplier.Create))[…]` the same with no instance, and
 `Authorize(Roles.Admin)[…]` / `Authorize()[…]` gate by role or sign-in. Its slots are `.NotSignedIn[…]`,
 `.Forbidden[…]` and `.Checking[…]`; the same question in code is `await user.IsAuthorized(…)`
-([declarative gating](authentication.md#declarative-gating)).
+([declarative gating](authorization.md#showing-a-part)).
 
 ## HTTP endpoints
 
@@ -200,7 +200,7 @@ message. What is not there needs no code either: `await Order.Find(id)` / `First
 page answers with the app's not-found page and a 404, an endpoint with a 404 problem, a handler with nothing (the row is gone);
 `FindOrDefault(id)` / `FirstOrDefault()` for "maybe". Never write `?? throw new …NotFound…`. See
 [a refusal is shown](lifecycle.md#a-refusal-is-shown-conflict). A test asserts a refusal by its type
-(`Assert.ThrowsAsync<NotPaidYet>(…)`, [refusing an operation](domain.md#refusing-an-operation-a-conflict-of-its-own));
+(`Assert.ThrowsAsync<NotPaidYet>(…)`, [refusing an operation](refusals.md));
 a value refused under one field of a form is a rule (`Problem.At(() => Parts[i].Quantity, "…")`), asserted with
 `Test.Refuses(…).At("Parts[2].Quantity")`. Success says nothing — no "Saved" toast unless the page writes one.
 
@@ -211,13 +211,13 @@ An assistant should not re-check a rule in a page or a handler before saving. A 
 by **every** save — an operation's entry, `X.Create(rows)`, `Save()`, `Delete` — and a refusal reaches the form as an
 `UnprocessableContent` with each message under its field (`Deleting()`: an `InUse`). A stored row is asked only about the properties the
 save changes, so old data that a rule tightened since still saves for its other fields. See
-[what every save asks](domain.md#what-every-save-asks).
+[what every save asks](rules.md).
 
 Children edited from a form are the framework's too: the `Update` opener's `base.Update(draft)` adds, writes
 and lets go of them by `Id` from its rows — the one write of a whole list (a hand-written one is RASK309) — a child's own `Saving()`, `Creating()`, `Updating(changed)` and `Deleting()` say what may
 not happen to a stored one, and a unique index on a child holds among the rows of one save — told under the later row.
 No hand add/change/remove loop, no `_touched` list, no duplicate check over the posted rows
-([children](domain.md#children)).
+([children](children.md)).
 
 ## How to use it
 

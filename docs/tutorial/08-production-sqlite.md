@@ -23,7 +23,7 @@ processor (jobs, mail, outbox), every page, and every `Product.Where(…)` and e
 connection that won't spuriously fail under load. `StrictTables` makes SQLite enforce each column's declared
 type rather than quietly storing the text `"lots"` in an `INTEGER` column — see
 [STRICT tables](../sqlite.md#strict-tables--making-the-store-enforce-your-types). An app that writes its own
-context gets the same by registering it with `UseRaskDatabase(sp)` ([Rask.Data](../data.md#choosing-the-database)).
+context gets the same by registering it with `UseRaskDatabase(sp)` ([Rask.Data](../migrations.md#which-database)).
 
 See [production SQLite](../sqlite.md) for the full pragma table, the load-test numbers, and the
 non-blocking write-retry story.

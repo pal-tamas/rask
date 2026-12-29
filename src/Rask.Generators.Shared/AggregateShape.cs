@@ -290,7 +290,7 @@ internal static partial class AggregateShape
 
     /// <summary>
     ///     Whether <paramref name="type" /> is a value object declared from Rask.Values' <c>Secret</c>
-    ///     (<c>record AmnisApiKey(string Value) : Secret</c>): a column of its ciphertext, never read back to a page.
+    ///     (<c>record CarrierApiKey(string Value) : Secret</c>): a column of its ciphertext, never read back to a page.
     /// </summary>
     public static bool IsSecretKind(ITypeSymbol type)
     {

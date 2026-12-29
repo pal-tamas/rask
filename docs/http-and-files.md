@@ -11,7 +11,7 @@ wiring differs. This guide walks the three, each with a live demo.
 - [Downloading files](#downloading-files) — hand the browser a file with `Download.File`
 
 For **server-side persistence** (EF Core + SQLite, `IDbContextFactory`, vertical slices), see the
-[Data access](data-access.md) guide — this one is about data and file *transfer*.
+[Data access](data.md) guide — this one is about data and file *transfer*.
 
 ---
 
@@ -107,5 +107,5 @@ counter); both ship in the same render:
 
 ---
 
-See also: [Data access](data-access.md) for EF Core persistence, [Forms & validation](forms.md) for the
+See also: [Data access](data.md) for EF Core persistence, [Forms & validation](forms.md) for the
 `HTMLFormElement<T>` pipeline and typed inputs, and [Lifecycle](lifecycle.md) for `OnMount` and cancellation.
