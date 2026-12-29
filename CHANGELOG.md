@@ -1223,6 +1223,19 @@ them until tagged releases begin.
   `ConfirmLeaveLeave` read "Elveti a módosításokat?", "Mégse" and "Elvetés" now.
 
 ### Fixed
+- **Leaving the first field of a new form no longer marks the ones nobody has been to** (Rask.Core; 2026-12-29). A form over an
+  entry's request asks the entry's dry run as each field is left, and showed all of its answer: a name typed on a new record
+  turned every other required field red. Only what it says of the fields the reader has been to is shown now; the rest waits
+  until its field is left or the form is submitted, which shows everything as before. A rule over two fields stands under the
+  one left; a refusal of the whole record stays the form's own message at once ([forms](docs/forms.md#bind-timing)). And the
+  first submit marks every required member: a row's picker left empty was told only at the second, once the form's own rules
+  had passed.
+- **A refused field keeps its mark for as long as it is refused** (Rask.Core; 2026-12-29). `aria-invalid`, and with it the red
+  frame, and `aria-required` went from a bound control at the third render after they were set, and a field's own message went
+  when another field's check that had said the same words was asked again.
+- **`User.Create(new() { … })` compiles as the guide writes it** (Rask.Batteries.Generators; 2026-12-29). With no token passed
+  it was ambiguous with `User.Create(user)` (CS0121). The account's `Create` is a member of the user now, as an aggregate's own
+  is.
 - **A page that asks for a render after every render is slowed and named too** (Rask.Core; 2026-12-29). An `OnRendered` that
   awaited and then called `StateHasChanged()` looped at full speed where the call came between two renders, and any hook that
   did so counted as something outside the page asking, which kept a loop from ever being stopped. A page drawn by a poll of

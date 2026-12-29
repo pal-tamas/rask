@@ -80,6 +80,10 @@ public sealed partial class OperationGenerator
         foreach (var operation in requested)
         {
             AppendRequest(s, aggregate, operation);
+            if (operation is { Account: true, Factory: true, RequestOnly: false })
+            {
+                AppendAccountCreate(s, aggregate, operation);
+            }
         }
 
         s.AppendLine("}");

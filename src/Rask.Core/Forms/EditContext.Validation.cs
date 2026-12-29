@@ -74,6 +74,7 @@ public sealed partial class EditContext
             if (_states.TryGetValue(pair.Key, out var s) && s.Messages.Length > pair.Value)
             {
                 s.Messages = s.Messages[..pair.Value];
+                s.ByRules = Array.FindAll(s.ByRules, said => Array.IndexOf(s.Messages, said) >= 0);
             }
         }
     }
