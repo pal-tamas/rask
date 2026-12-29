@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using ShownPage = Rask.Data.Tests.ShownWritesTests.ShownPage;
 
 namespace Rask.Data.Tests;
@@ -98,7 +99,7 @@ public sealed class StepManyTests : IDisposable
     public async Task A_row_of_many_costs_the_commands_it_costs_in_a_loop_in_a_transaction()
     {
         var sent = new CommandCount();
-        await using var database = await TestDatabase.Start(o => o.UseSqlite(_sqlite.ConnectionString).AddInterceptors(sent));
+        await using var database = await StartDatabaseAsync(sent);
         WherryId[] ids = [await Built("Trinity"), await Built("Clare"), await Built("Girton")];
         WherryId[] others = [await Built("Newnham"), await Built("Darwin"), await Built("Jesus")];
 
@@ -293,5 +294,6 @@ public sealed class StepManyTests : IDisposable
     private static ClaimsPrincipal Signed(string role) =>
         new(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, Guid.NewGuid().ToString()), new Claim(ClaimTypes.Role, role)], "Test"));
 
-    private Task<TestDatabase> StartDatabaseAsync() => TestDatabase.Start(o => o.UseSqlite(_sqlite.ConnectionString));
+    private Task<TestDatabase> StartDatabaseAsync(params IInterceptor[] interceptors) =>
+        TestDatabase.Start(o => o.UseSqlite(_sqlite.ConnectionString).AddInterceptors(interceptors));
 }
