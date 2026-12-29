@@ -11,18 +11,18 @@ public class DoctorRenderTests
     private const string ProjectDir = "/proj";
 
     private const string Built = """
-        /proj/Features/Pumps/PumpsPage.cs(20,40): error RASK331: 'contexts' hands this component a IDbContextFactory<TaDomain> — read through the read face [/proj/Ta.csproj]
-        /proj/Features/Pumps/PumpsPage.cs(20,40): error RASK331: 'contexts' hands this component a IDbContextFactory<TaDomain> — read through the read face [/proj/Ta.csproj]
-        /proj/Features/Pumps/PumpsPage.Admin.cs(62,17): error RASK335: The lambda runs on the server and takes 'answered' (Func<string, bool>) along [/proj/Ta.csproj]
-        /proj/Features/Pumps/PumpNotices.cs(69,40): error RASK260: 'board.SilenceOf(pump.Key)' reads data while 'Render' renders [/proj/Ta.csproj]
-        /proj/Program.cs(3,1): error CS0103: The name 'x' does not exist in the current context [/proj/Ta.csproj]
+        /proj/Features/Pumps/PumpsPage.cs(20,40): error RASK331: 'contexts' hands this component a IDbContextFactory<TrackerDomain> — read through the read face [/proj/Tracker.csproj]
+        /proj/Features/Pumps/PumpsPage.cs(20,40): error RASK331: 'contexts' hands this component a IDbContextFactory<TrackerDomain> — read through the read face [/proj/Tracker.csproj]
+        /proj/Features/Pumps/PumpsPage.Admin.cs(62,17): error RASK335: The lambda runs on the server and takes 'answered' (Func<string, bool>) along [/proj/Tracker.csproj]
+        /proj/Features/Pumps/PumpNotices.cs(69,40): error RASK260: 'board.SilenceOf(pump.Key)' reads data while 'Render' renders [/proj/Tracker.csproj]
+        /proj/Program.cs(3,1): error CS0103: The name 'x' does not exist in the current context [/proj/Tracker.csproj]
         """;
 
     private static (StringConsole Console, FakeProcessRunner Process, DoctorCommand Command) Build(string buildOutput, int buildExit)
     {
         var console = new StringConsole();
         var fs = new FakeFileSystem();
-        fs.Seed($"{ProjectDir}/Ta.csproj", "<Project Sdk=\"Microsoft.NET.Sdk\"></Project>");
+        fs.Seed($"{ProjectDir}/Tracker.csproj", "<Project Sdk=\"Microsoft.NET.Sdk\"></Project>");
         var process = new FakeProcessRunner
         {
             CaptureByExecutable = (executable, arguments) => executable == "dotnet" && arguments.FirstOrDefault() == "build"
@@ -65,7 +65,7 @@ public class DoctorRenderTests
     [Fact]
     public async Task A_build_that_fails_for_another_reason_is_a_warning_naming_the_first_error()
     {
-        var (console, _, command) = Build("/proj/Program.cs(3,1): error CS0103: The name 'x' does not exist [/proj/Ta.csproj]", buildExit: 1);
+        var (console, _, command) = Build("/proj/Program.cs(3,1): error CS0103: The name 'x' does not exist [/proj/Tracker.csproj]", buildExit: 1);
 
         var exit = await command.ExecuteAsync(["--render", "wasm"], CancellationToken.None);
 
@@ -104,7 +104,7 @@ public class DoctorRenderTests
     {
         var console = new StringConsole();
         var fs = new FakeFileSystem();
-        fs.Seed($"{ProjectDir}/Ta.csproj", "<Project Sdk=\"Microsoft.NET.Sdk\"></Project>");
+        fs.Seed($"{ProjectDir}/Tracker.csproj", "<Project Sdk=\"Microsoft.NET.Sdk\"></Project>");
         var process = new FakeProcessRunner
         {
             CaptureByExecutable = (executable, arguments) => arguments.FirstOrDefault() == "build"

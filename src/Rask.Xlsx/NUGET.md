@@ -31,7 +31,7 @@ return Results.File(file, Xlsx.ContentType, "invoices.xlsx");
 foreach (var row in Xlsx.Read(file).Rows)                     // first sheet, headings on row 1
     total += (decimal)row["Amount"]!;
 
-var fuel = Xlsx.Read(file, "Tankolás").HeadingsOn(3, 4);     // title above, two-row merged headings → "Tankolás Liter"
+var fuel = Xlsx.Read(file, "Kiadás").HeadingsOn(3, 4);     // title above, two-row merged headings → "Kiadás Liter"
 ```
 
 Reading is bounded against zip bombs (a cap on each unpacked part and on the cells) and never processes a DTD.

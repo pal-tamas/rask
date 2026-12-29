@@ -103,7 +103,7 @@ public sealed class ShownWritesTests : IDisposable
         Assert.Equal([(id, (RowVersion?)null)], page.Refusals);
     }
 
-    // TA, 2026-12-28: the row menu's try said "Nincs ilyen …" and its delete "Ezt közben valaki már törölte." of one row.
+    // The row menu's try said "Nincs ilyen …" and its delete "Ezt közben valaki már törölte." of one row.
     [Theory]
     [InlineData("en", "Someone deleted this in the meantime.")]
     [InlineData("hu", "Ezt közben valaki már törölte.")]

@@ -2,7 +2,7 @@ using Rask.Data;
 
 namespace Rask.Auth.TypedId.Tests;
 
-/// <summary>The tenant's id: a typed id over a Guid, as TA's and Eszaf's are once they move off their own.</summary>
+/// <summary>The tenant's id: a typed id over a Guid.</summary>
 /// <param name="Value">The Guid it holds.</param>
 public readonly partial record struct TenantId(Guid Value);
 

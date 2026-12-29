@@ -24,8 +24,8 @@ public sealed class CreateOrUpdateTests : IDisposable
         using var tenant = TenantInFlight.Use(_acme);
         var updated = false;
 
-        var (puncheon, created) = await Puncheon.CreateOrUpdate(PuncheonSource.Ta, "T-1",
-            create: () => Puncheon.Taken(PuncheonSource.Ta, "T-1", "Oak"), update: _ => updated = true, Token);
+        var (puncheon, created) = await Puncheon.CreateOrUpdate(PuncheonSource.Depot, "T-1",
+            create: () => Puncheon.Taken(PuncheonSource.Depot, "T-1", "Oak"), update: _ => updated = true, Token);
 
         Assert.True(created);
         Assert.False(updated);
@@ -37,14 +37,14 @@ public sealed class CreateOrUpdateTests : IDisposable
     {
         await using var database = await StartAsync();
         using var tenant = TenantInFlight.Use(_acme);
-        var (first, _) = await Puncheon.CreateOrUpdate(PuncheonSource.Ta, "T-1",
-            create: () => Puncheon.Taken(PuncheonSource.Ta, "T-1", "Oak"), update: c => c.Refill(1), Token);
+        var (first, _) = await Puncheon.CreateOrUpdate(PuncheonSource.Depot, "T-1",
+            create: () => Puncheon.Taken(PuncheonSource.Depot, "T-1", "Oak"), update: c => c.Refill(1), Token);
         var built = false;
 
-        var (puncheon, created) = await Puncheon.CreateOrUpdate(PuncheonSource.Ta, "T-1", create: () =>
+        var (puncheon, created) = await Puncheon.CreateOrUpdate(PuncheonSource.Depot, "T-1", create: () =>
         {
             built = true;
-            return Puncheon.Taken(PuncheonSource.Ta, "T-1", "Elm");
+            return Puncheon.Taken(PuncheonSource.Depot, "T-1", "Elm");
         }, update: async c =>
         {
             await Task.Yield();
@@ -62,12 +62,12 @@ public sealed class CreateOrUpdateTests : IDisposable
     {
         await using var database = await StartAsync();
         using var tenant = TenantInFlight.Use(_acme);
-        var (retired, _) = await Puncheon.CreateOrUpdate(PuncheonSource.Mol, "M-1",
-            create: () => Puncheon.Taken(PuncheonSource.Mol, "M-1", "Old"), update: _ => { }, Token);
+        var (retired, _) = await Puncheon.CreateOrUpdate(PuncheonSource.Port, "M-1",
+            create: () => Puncheon.Taken(PuncheonSource.Port, "M-1", "Old"), update: _ => { }, Token);
         await Puncheon.Update(retired.Id, c => c.Retire(), cancellationToken: Token);
 
-        var (puncheon, created) = await Puncheon.CreateOrUpdate(PuncheonSource.Mol, "M-1",
-            create: () => Puncheon.Taken(PuncheonSource.Mol, "M-1", "New"), update: c => c.Refill(5), Token);
+        var (puncheon, created) = await Puncheon.CreateOrUpdate(PuncheonSource.Port, "M-1",
+            create: () => Puncheon.Taken(PuncheonSource.Port, "M-1", "New"), update: c => c.Refill(5), Token);
 
         Assert.True(created);
         Assert.NotEqual(retired.Id, puncheon.Id);
@@ -81,17 +81,17 @@ public sealed class CreateOrUpdateTests : IDisposable
         Puncheon acme;
         using (TenantInFlight.Use(_acme))
         {
-            (acme, _) = await Puncheon.CreateOrUpdate(PuncheonSource.Ta, "T-1",
-                create: () => Puncheon.Taken(PuncheonSource.Ta, "T-1", "Acme's"), update: _ => { }, Token);
+            (acme, _) = await Puncheon.CreateOrUpdate(PuncheonSource.Depot, "T-1",
+                create: () => Puncheon.Taken(PuncheonSource.Depot, "T-1", "Acme's"), update: _ => { }, Token);
         }
 
         bool first, again;
         using (TenantInFlight.Use(_globex))
         {
-            (_, first) = await Puncheon.CreateOrUpdate(PuncheonSource.Ta, "T-1",
-                create: () => Puncheon.Taken(PuncheonSource.Ta, "T-1", "Globex's"), update: c => c.Refill(9), Token);
-            (_, again) = await Puncheon.CreateOrUpdate(PuncheonSource.Ta, "T-1",
-                create: () => Puncheon.Taken(PuncheonSource.Ta, "T-1", "Globex's"), update: c => c.Refill(9), Token);
+            (_, first) = await Puncheon.CreateOrUpdate(PuncheonSource.Depot, "T-1",
+                create: () => Puncheon.Taken(PuncheonSource.Depot, "T-1", "Globex's"), update: c => c.Refill(9), Token);
+            (_, again) = await Puncheon.CreateOrUpdate(PuncheonSource.Depot, "T-1",
+                create: () => Puncheon.Taken(PuncheonSource.Depot, "T-1", "Globex's"), update: c => c.Refill(9), Token);
         }
 
         Assert.Equal((true, false), (first, again));
@@ -107,12 +107,12 @@ public sealed class CreateOrUpdateTests : IDisposable
         Puncheon? rival = null;
         var updates = 0;
 
-        var (mine, created) = await Puncheon.CreateOrUpdate(PuncheonSource.Ta, "T-1", create: async () =>
+        var (mine, created) = await Puncheon.CreateOrUpdate(PuncheonSource.Depot, "T-1", create: async () =>
         {
             // Another caller finds none either and saves first, between this one's read and its insert.
-            (rival, _) = await Puncheon.CreateOrUpdate(PuncheonSource.Ta, "T-1",
-                create: () => Puncheon.Taken(PuncheonSource.Ta, "T-1", "Theirs"), update: _ => { }, Token);
-            return Puncheon.Taken(PuncheonSource.Ta, "T-1", "Mine");
+            (rival, _) = await Puncheon.CreateOrUpdate(PuncheonSource.Depot, "T-1",
+                create: () => Puncheon.Taken(PuncheonSource.Depot, "T-1", "Theirs"), update: _ => { }, Token);
+            return Puncheon.Taken(PuncheonSource.Depot, "T-1", "Mine");
         }, update: c =>
         {
             updates++;
@@ -130,9 +130,9 @@ public sealed class CreateOrUpdateTests : IDisposable
     {
         await using var database = await StartAsync();
         using var tenant = TenantInFlight.Use(_acme);
-        var (made, madeNow) = await Puncheon.FindOrCreate(PuncheonSource.Ta, "T-1", create: () => Puncheon.Taken(PuncheonSource.Ta, "T-1", "Oak"), Token);
+        var (made, madeNow) = await Puncheon.FindOrCreate(PuncheonSource.Depot, "T-1", create: () => Puncheon.Taken(PuncheonSource.Depot, "T-1", "Oak"), Token);
 
-        var (found, created) = await Puncheon.FindOrCreate(PuncheonSource.Ta, "T-1", create: () => Puncheon.Taken(PuncheonSource.Ta, "T-1", "Elm"), Token);
+        var (found, created) = await Puncheon.FindOrCreate(PuncheonSource.Depot, "T-1", create: () => Puncheon.Taken(PuncheonSource.Depot, "T-1", "Elm"), Token);
 
         Assert.Equal((true, false), (madeNow, created));
         Assert.Equal((made.Id, "Oak", made.Version), (found.Id, found.Name, found.Version));
@@ -144,15 +144,15 @@ public sealed class CreateOrUpdateTests : IDisposable
     {
         await using var database = await StartAsync();
         using var tenant = TenantInFlight.Use(_acme);
-        var (archived, _) = await Puncheon.CreateOrUpdate(PuncheonSource.Ta, "T-1",
-            create: () => Puncheon.Taken(PuncheonSource.Ta, "T-1", "Oak"), update: _ => { }, Token);
+        var (archived, _) = await Puncheon.CreateOrUpdate(PuncheonSource.Depot, "T-1",
+            create: () => Puncheon.Taken(PuncheonSource.Depot, "T-1", "Oak"), update: _ => { }, Token);
         await Puncheon.Archive(archived.Id, archived.Version, Token);
         var built = false;
 
-        var refused = await Assert.ThrowsAsync<Archived>(() => Puncheon.CreateOrUpdate(PuncheonSource.Ta, "T-1", create: () =>
+        var refused = await Assert.ThrowsAsync<Archived>(() => Puncheon.CreateOrUpdate(PuncheonSource.Depot, "T-1", create: () =>
         {
             built = true;
-            return Puncheon.Taken(PuncheonSource.Ta, "T-1", "Elm");
+            return Puncheon.Taken(PuncheonSource.Depot, "T-1", "Elm");
         }, update: c => c.Refill(40), Token));
 
         Assert.NotNull(refused);
@@ -167,10 +167,10 @@ public sealed class CreateOrUpdateTests : IDisposable
     {
         await using var database = await StartAsync();
         using var tenant = TenantInFlight.Use(_acme);
-        var (made, _) = await Puncheon.FindOrCreate(PuncheonSource.Ta, "T-1", create: () => Puncheon.Taken(PuncheonSource.Ta, "T-1", "Oak"), Token);
+        var (made, _) = await Puncheon.FindOrCreate(PuncheonSource.Depot, "T-1", create: () => Puncheon.Taken(PuncheonSource.Depot, "T-1", "Oak"), Token);
         await Puncheon.Archive(made.Id, made.Version, Token);
 
-        var (found, created) = await Puncheon.FindOrCreate(PuncheonSource.Ta, "T-1", create: () => Puncheon.Taken(PuncheonSource.Ta, "T-1", "Elm"), Token);
+        var (found, created) = await Puncheon.FindOrCreate(PuncheonSource.Depot, "T-1", create: () => Puncheon.Taken(PuncheonSource.Depot, "T-1", "Elm"), Token);
 
         Assert.Equal((false, made.Id, true), (created, found.Id, found.ArchivedAt is not null));
         Assert.Equal(1, await database.Context.Set<Puncheon>().IgnoreQueryFilters().CountAsync(Token));
@@ -181,13 +181,13 @@ public sealed class CreateOrUpdateTests : IDisposable
     {
         await using var database = await StartAsync();
         using var tenant = TenantInFlight.Use(_acme);
-        var (retired, _) = await Puncheon.FindOrCreate(PuncheonSource.Mol, "M-1", create: () => Puncheon.Taken(PuncheonSource.Mol, "M-1", "Old"), Token);
+        var (retired, _) = await Puncheon.FindOrCreate(PuncheonSource.Port, "M-1", create: () => Puncheon.Taken(PuncheonSource.Port, "M-1", "Old"), Token);
         await Puncheon.Update(retired.Id, c => c.Retire(), cancellationToken: Token);
 
-        var (puncheon, created) = await Puncheon.FindOrCreate(PuncheonSource.Mol, "M-1", create: async () =>
+        var (puncheon, created) = await Puncheon.FindOrCreate(PuncheonSource.Port, "M-1", create: async () =>
         {
             await Task.Yield();
-            return Puncheon.Taken(PuncheonSource.Mol, "M-1", "New");
+            return Puncheon.Taken(PuncheonSource.Port, "M-1", "New");
         }, Token);
 
         Assert.True(created);
@@ -201,10 +201,10 @@ public sealed class CreateOrUpdateTests : IDisposable
         using var tenant = TenantInFlight.Use(_acme);
         Puncheon? rival = null;
 
-        var (mine, created) = await Puncheon.FindOrCreate(PuncheonSource.Ta, "T-1", create: async () =>
+        var (mine, created) = await Puncheon.FindOrCreate(PuncheonSource.Depot, "T-1", create: async () =>
         {
-            (rival, _) = await Puncheon.FindOrCreate(PuncheonSource.Ta, "T-1", create: () => Puncheon.Taken(PuncheonSource.Ta, "T-1", "Theirs"), Token);
-            return Puncheon.Taken(PuncheonSource.Ta, "T-1", "Mine");
+            (rival, _) = await Puncheon.FindOrCreate(PuncheonSource.Depot, "T-1", create: () => Puncheon.Taken(PuncheonSource.Depot, "T-1", "Theirs"), Token);
+            return Puncheon.Taken(PuncheonSource.Depot, "T-1", "Mine");
         }, Token);
 
         Assert.Equal((false, rival!.Id, "Theirs"), (created, mine.Id, mine.Name));

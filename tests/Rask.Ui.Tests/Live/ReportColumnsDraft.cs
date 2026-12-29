@@ -6,7 +6,7 @@ using Rask.Core;
 namespace Rask.UiTests.Live;
 
 /// <summary>
-///     Eszaf's report form, its columns tab as the app writes it: the columns shown, the grouped ones first, each a kit row
+///     An app's report form, its columns tab as the app writes it: the columns shown, the grouped ones first, each a kit row
 ///     keyed by its column, moved up and down among those of its kind by buttons that are disabled at its ends.
 /// </summary>
 internal sealed partial class ReportColumnsDraft : Component

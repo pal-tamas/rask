@@ -14,7 +14,7 @@ namespace Rask.Generators.CodeFixes;
 /// <summary>
 ///     <c>b.Operation(c =&gt; c.Update, forUpdate: true)</c> where <c>c.Update</c> is a group of two — the aggregate's own
 ///     <c>Update(…)</c> and the base's <c>Update(object)</c> — so no lambda can name it (CS8917, CS1662): this writes the
-///     request form, <c>b.Operation&lt;GasRefundCase.UpdateRequest&gt;(forUpdate: true)</c>, which names the one entry.
+///     request form, <c>b.Operation&lt;RebateCase.UpdateRequest&gt;(forUpdate: true)</c>, which names the one entry.
 /// </summary>
 /// <remarks>
 ///     A child collection's lock (<c>forUpdate: c =&gt; c.Parts</c>) has no request form, so such a call is not offered it.
@@ -65,7 +65,7 @@ public sealed class OperationRequestFormCodeFixProvider : CodeFixProvider
             arguments[0] is { NameColon: null, Expression: SimpleLambdaExpressionSyntax { Body: MemberAccessExpressionSyntax { Expression: IdentifierNameSyntax } } } &&
             !arguments.Skip(1).Any(static a => a.Expression is LambdaExpressionSyntax));
 
-    // The aggregate whose builder the call is made on: `EntityTypeBuilder<GasRefundCase>`.
+    // The aggregate whose builder the call is made on: `EntityTypeBuilder<RebateCase>`.
     private static INamedTypeSymbol? AggregateOf(SemanticModel model, InvocationExpressionSyntax call, CancellationToken cancellationToken) =>
         call.Expression is MemberAccessExpressionSyntax access &&
         model.GetTypeInfo(access.Expression, cancellationToken).Type is INamedTypeSymbol { Name: "EntityTypeBuilder", TypeArguments.Length: 1 } builder &&

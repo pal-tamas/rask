@@ -57,7 +57,7 @@ public sealed partial class DeployCommandTests
     }
 
     /// <summary>
-    /// TA, 2026-12-01: the exclusive rewrite of a production table took ~268 s. The app ran it inside its own start, the
+    /// The exclusive rewrite of a production table took ~268 s. The app ran it inside its own start, the
     /// deploy's health wait (one minute, from the container's start) ran out first, and the container was removed in the
     /// middle of its migration. Now the migration is its own step, as long as it takes, and the minute is the app's start alone.
     /// </summary>
@@ -68,7 +68,7 @@ public sealed partial class DeployCommandTests
         var clock = new SteppedClock();
         var runner = new FakeProcessRunner
         {
-            CaptureHandler = Migrating(Captures("ta-blue\tta\tppta.hu\tblue\n"), _ => "20261130132842_RaskMomentsInUtc exclusive\n", migrateExit: 0, container: "ta-migrate"),
+            CaptureHandler = Migrating(Captures("tracker-blue\ttracker\tfleet.example\tblue\n"), _ => "20261130132842_RaskMomentsInUtc exclusive\n", migrateExit: 0, container: "tracker-migrate"),
             // Following the step's output lasts as long as the migration: 268 seconds on the deploy's clock.
             DuringRunAsync = _ => clock.Pause(TimeSpan.FromSeconds(268), CancellationToken.None),
         };
@@ -77,18 +77,18 @@ public sealed partial class DeployCommandTests
         command.Clock = clock;
         command.ReadinessTimeout = TimeSpan.FromSeconds(60);
 
-        var exit = await command.ExecuteAsync(["--host", "deploy@box", "--domain", "ppta.hu", "--app", "ta"], CancellationToken.None);
+        var exit = await command.ExecuteAsync(["--host", "deploy@box", "--domain", "fleet.example", "--app", "tracker"], CancellationToken.None);
 
         Assert.Equal(0, exit);
         Assert.True(clock.Elapsed > command.ReadinessTimeout, "the migration outlasted the health window");
         var all = runner.Invocations.ToList();
-        var exited = all.FindIndex(static i => i.Arguments.Contains("{{.State.ExitCode}}") && i.Arguments.Contains("ta-migrate"));
-        var started = all.FindIndex(static i => i.Arguments.Contains("-d") && i.Arguments.Contains("ta-green"));
+        var exited = all.FindIndex(static i => i.Arguments.Contains("{{.State.ExitCode}}") && i.Arguments.Contains("tracker-migrate"));
+        var started = all.FindIndex(static i => i.Arguments.Contains("-d") && i.Arguments.Contains("tracker-green"));
         var probed = all.FindIndex(static i => i.Arguments.Contains(Curl));
         Assert.True(exited >= 0 && exited < started && started < probed, "migrated, then started, then health-checked");
-        Assert.DoesNotContain(all.Skip(started), static i => i.Arguments is [.., "rm", "-f", "ta-green"]);
-        Assert.DoesNotContain(all, static i => i.Arguments is [.., "stop", _, _, "ta-migrate"]);
-        Assert.Contains("Migrated ta: 20261130132842_RaskMomentsInUtc.", console.OutText, StringComparison.Ordinal);
+        Assert.DoesNotContain(all.Skip(started), static i => i.Arguments is [.., "rm", "-f", "tracker-green"]);
+        Assert.DoesNotContain(all, static i => i.Arguments is [.., "stop", _, _, "tracker-migrate"]);
+        Assert.Contains("Migrated tracker: 20261130132842_RaskMomentsInUtc.", console.OutText, StringComparison.Ordinal);
         Assert.Contains("Deployed.", console.OutText, StringComparison.Ordinal);
     }
 
@@ -200,7 +200,7 @@ public sealed partial class DeployCommandTests
     }
 
     [Theory]
-    [InlineData(1, "", "rask db pending could not read the database: Login failed for user 'ta'.", "it exited 1")]
+    [InlineData(1, "", "rask db pending could not read the database: Login failed for user 'tracker'.", "it exited 1")]
     [InlineData(134, "", "Unhandled exception. System.InvalidOperationException: Applying 20261130082536_RaskMomentsInUtc failed", "it exited 134")]
     public async Task A_new_image_that_cannot_say_what_it_would_migrate_stops_the_deploy_before_anything_moves(
         int exitCode, string output, string error, string said)

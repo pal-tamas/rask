@@ -9,7 +9,7 @@ namespace Rask.Providers.E2E.Tests;
 /// The no-migration condition for moving a hand-written reference to another aggregate — an id, a navigation, a configured
 /// <c>HasOne&lt;T&gt;().WithMany()</c> — to one <c>BelongsTo</c>, on the two server databases: the same create script, and
 /// nothing for EF Core's migration differ — also for an app that removed EF Core's foreign-key index convention and wrote
-/// each key's index by hand, as TA does.
+/// each key's index by hand, as an app does.
 /// </summary>
 /// <remarks>Proved without a server — a model needs a provider but no connection.</remarks>
 public sealed class BelongsToMappingDiffTests

@@ -396,8 +396,8 @@ The first word names the aggregate boundary: `Has…` is inside this aggregate (
 another one — `BelongsTo<X>` through a key this row holds, `BelongsToThrough<X, Via>` read-only through a link.
 
 ```csharp
-public sealed class TransactionFile : Aggregate<TransactionFileId> { public HasOne<TransactionFileContent> Content { get; } }   // Eszaf
-public sealed class Pistol : Entity<PistolId> { public BelongsToThrough<Tank, TankPistol> Tank { get; } }                         // TA
+public sealed class TransactionFile : Aggregate<TransactionFileId> { public HasOne<TransactionFileContent> Content { get; } }
+public sealed class Pistol : Entity<PistolId> { public BelongsToThrough<Tank, TankPistol> Tank { get; } }
 
 PistolRead? pistol = await Pistol.Where(p => p.Id == id).Include(p => p.Tank).FirstOrDefault();
 var name = pistol?.Tank?.Name;
@@ -531,7 +531,7 @@ public static Task Lock<TRefund>(DbContext db, int id) where TRefund : class, IR
 await Db.Transaction(async () =>
 {
     await using var db = await contexts.CreateDbContextAsync();
-    await Lock<GasRefund>(db, id);
+    await Lock<Rebate>(db, id);
     …
 });
 ```
@@ -994,7 +994,7 @@ says nothing about names, and `ToTable`, `HasColumnName` and `HasDatabaseName` a
 | an [`Exclusive`](#non-overlapping-ranges) range | `xc_{table}_{key columns}_{start column}` | `xc_bookings_room_id_starts_at` |
 | a column default (SQL Server names it) | `df_{table}_{column}` | `df_jobs_awaited` |
 
-- **The table is the class's, never the `DbSet`'s**: `public DbSet<Fueling> Tankolasok` still maps `fuelings`. A
+- **The table is the class's, never the `DbSet`'s**: `public DbSet<Fueling> FuelingRows` still maps `fuelings`. A
   hierarchy in one table is named once, after its root, and its discriminator is `discriminator`; an owned type in a
   table of its own (`OwnsMany`) after its class (`legs`); a many-to-many's join table after EF Core's join type, its two
   classes in order (`vehicle_vehicle_categories`, columns `vehicle_categories_id`, `vehicles_id`); a shadow foreign key like any column
@@ -1324,7 +1324,7 @@ other says `ValidationValueTaken` ("A vehicle with this plate already exists.").
 this — `Save()`, `Create`, `Update`, plain `SaveChangesAsync`, and an `ExecuteUpdateAsync` that writes a duplicate,
 whose rows are no form's, so its failure is the root's.
 
-**The app's own sentence.** Where the catalog's sentence is not the app's wording — TA's VAT number, its pump host — the
+**The app's own sentence.** Where the catalog's sentence is not the app's wording — an app's VAT number, its pump host — the
 value object says `UniqueRefused` and its static `Refused`, which is read as each refusal is made, so a resource string
 follows the reader's culture (an index's `.Refused(() => …)` does the same):
 
@@ -1335,7 +1335,7 @@ public sealed partial record VatNumber(string Value) : Text(Value, MaxLength: 13
 }
 ```
 
-**Naming the row that holds it.** Where the sentence names the clashing row — Eszaf's "Ez az adószám már XY Kft.-é." —
+**Naming the row that holds it.** Where the sentence names the clashing row — an app's "Ez az adószám már XY Kft.-é." —
 the value object says `UniqueRefused<THolder>` instead, `THolder` the read face of the entity holding the value, and its
 static `Refused` takes the stored row:
 
@@ -1356,7 +1356,7 @@ has not committed yet. `Refused` runs per refusal, so a resource string follows 
 only by the entity whose read face `THolder` is; held by any other it is [RASK327](diagnostics.md#rask327).
 
 **A type held by more than one property** says `Unique<…>` only if every one of them is unique: the type's index is made
-on each property that holds it. A VIN a vehicle holds once but the tachograph rows hold many times is unique on the
+on each property that holds it. A VIN a vehicle holds once but the activity rows hold many times is unique on the
 vehicle alone — that property's own EF Core index, `HasIndex(v => new { v.Vin, v.TenantId }).IsUnique()`, which
 [RASK325](diagnostics.md#rask325) leaves alone, as it does a filtered one.
 
@@ -1606,7 +1606,7 @@ table already holds. An `int` or `long` key, or a strongly-typed id over one.
 ### A member behind a gate: `Gated`
 
 ```csharp
-static void Configure(EntityTypeBuilder<Driver> b) => b.Gated(d => d.Card, Module.Tachograph);
+static void Configure(EntityTypeBuilder<Driver> b) => b.Gated(d => d.Card, Module.Cards);
 
 services.AddRaskGate<Module>((scope, module) => scope.GetRequiredService<Modules>().IsOn(module));
 ```
@@ -1946,7 +1946,7 @@ constants, else from `Rask:TimeZone`/`Rask:StoredTimes` in the configuration, as
 `Test.StoredTimes(…)` for a test of the other mode).
 
 **A column whose values arrive as UTC.** Under `Local` a column is UTC only when its values really come in as UTC from
-an external source — a tachograph's card download, whose activity times are UTC by regulation. Mark it, and it keeps the
+an external source — a data logger's download, whose activity times are UTC. Mark it, and it keeps the
 instant (read, written, compared and its `.Day` read as a UTC column's), never rewritten:
 
 ```csharp

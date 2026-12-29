@@ -10,7 +10,7 @@ namespace Rask.Generators.Tests;
 /// </summary>
 public class RenamedApiCodeFixTests
 {
-    // An app's code as it was written against Rask.Cqrs (TA's PumpBoard, Eszaf's loaders), under the global using of
+    // An app's code as it was written against Rask.Cqrs (a handler, a loader), under the global using of
     // Rask every Rask app has.
     private const string Events = """
         global using Rask;

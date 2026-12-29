@@ -135,7 +135,7 @@ public static class RaskSqlServerDbContextOptionsExtensions
 
         // A list in a query (ids.Contains(x.Id)) is one OPENJSON parameter, so every length shares one cached plan.
         // EF Core's default sends a parameter per value, padded to buckets (6–150 values by tens, up to 750 by
-        // fifties, …): still a plan per bucket per statement, and on Eszaf 2,870 prepared plans held 1.3 GB.
+        // fifties, …): still a plan per bucket per statement, thousands of prepared plans in an app of some size.
         // OPENJSON is SQL Server 2016's (level 130); below it EF Core cannot read a list from JSON and keeps the default.
         if (compatibilityLevel is not < 130)
         {

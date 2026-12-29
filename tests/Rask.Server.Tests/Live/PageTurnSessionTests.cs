@@ -124,7 +124,7 @@ public sealed class PageTurnSessionTests
         Assert.DoesNotContain(heard, static e => e.Message.Contains("without its turn", StringComparison.Ordinal));
     }
 
-    // Eszaf lost the toast in 26 of 48 of these (2026-12-29): with the budget an app has, on a host that has answered nothing.
+    // The toast was lost in half of these: with the budget an app has, on a host that has answered nothing.
     [Fact]
     public async Task The_first_press_on_a_cold_host_outlasts_its_budget_and_its_toast_is_on_the_page_it_goes_to()
     {

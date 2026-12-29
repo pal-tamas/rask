@@ -32,7 +32,7 @@ public sealed partial class FluxThemeOnlyTests
     [Fact]
     public void An_apps_own_accent_wins_over_the_kits_in_light_and_dark()
     {
-        // Flux's theming docs, as an app writes them, after the kit's import (TA's amber theme).
+        // Flux's theming docs, as an app writes them, after the kit's import.
         const string Theme = """
             @theme {
               --color-accent: var(--color-amber-400);

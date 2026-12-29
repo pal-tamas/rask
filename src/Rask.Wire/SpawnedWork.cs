@@ -39,7 +39,7 @@ internal static class SpawnedWork
     ///     Runs <paramref name="work" /> once the unit of work in progress has ended, committed or rolled back — at once when
     ///     there is none. What a refusal does to a page is such work: it reads the page's rows again beside the transaction,
     ///     and a read there waits for the rows the transaction locked — on SQLite in memory it held the very thread that
-    ///     was to roll it back (TA, 2026-12-28).
+    ///     was to roll it back.
     /// </summary>
     /// <param name="work">What to run; true when the unit of work was committed, or there was none.</param>
     internal static void OnceOver(Action<bool> work)

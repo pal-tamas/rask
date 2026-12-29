@@ -32,7 +32,7 @@ public sealed partial class LoginPage : Component
 
     protected override Component? Render() =>
         Ui.Card.Class("mx-auto mt-24 w-full max-w-sm")[
-            Ui.Heading.Level(1).Xl["PPTA"],
+            Ui.Heading.Level(1).Xl["Fleet"],
             _error is AuthError.None ? null : Ui.Callout.Danger.Role("alert").Id("login-error")[
                 Ui.CalloutHeading["Wrong name or password."]],
             Form.Model(_model).OnSubmit(Submit).Class("flex flex-col gap-6")[

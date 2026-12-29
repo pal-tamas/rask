@@ -18,7 +18,7 @@ public sealed class Warden : Aggregate<Guid>, IBelongsTo<GuidShop>
 }
 
 /// <summary>
-///     A row of no tenant — TA's administrator, a <see cref="Clerk" /> with no partner — is inserted inside
+///     A row of no tenant — an app's administrator, a <see cref="Clerk" /> with no partner — is inserted inside
 ///     <c>Tenant.None()</c>: its nullable <c>TenantId</c> stays NULL. A required one is refused, and <c>Tenant.Across()</c>
 ///     still says which tenant a new row belongs to for nobody.
 /// </summary>

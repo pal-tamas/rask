@@ -7,7 +7,7 @@ namespace Rask.Providers.E2E.Tests;
 /// <summary>When a chip is held: from a day, to a day before which it is given back, or open.</summary>
 public sealed record HoldPeriod(DateOnly From, DateOnly? To);
 
-/// <summary>A chip held by a driver for a while — TA's rule: a chip is one driver's at a time.</summary>
+/// <summary>A chip held by a driver for a while — an app's rule: a chip is one driver's at a time.</summary>
 public sealed class ChipHold
 {
     public int Id { get; set; }

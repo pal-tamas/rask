@@ -5,8 +5,8 @@ namespace Rask.Data.Tests;
 // Where a puncheon was taken over from: the first column of its key.
 public enum PuncheonSource
 {
-    Ta,
-    Mol,
+    Depot,
+    Port,
 }
 
 // A puncheon a shop takes over from another system, keyed by where it came from and that system's id — a key only a puncheon with

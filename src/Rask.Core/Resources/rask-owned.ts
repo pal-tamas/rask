@@ -610,7 +610,7 @@ function setDetails(details: Element, open: boolean): void {
 // change refused while the reader's word stood, a showModal() or hidePopover() the browser threw at mid-transition,
 // a dialog the morph moved out of the top layer, a tab in the background when the render landed. Each left the
 // browser showing what the server had already taken away — a modal the server closed stayed open, its "run"
-// button now pressing on a page that no longer had it open (eszaf, 2026-11-11).
+// button now pressing on a page that no longer had it open.
 //
 // So every such hook also hands over a SWEEP: a pass over its elements that brings each one's live state to what
 // its attribute says, and leaves alone one that already matches. The sweeps run a frame after the page stops

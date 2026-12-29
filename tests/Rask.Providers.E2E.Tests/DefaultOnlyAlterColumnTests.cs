@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore.Storage;
 
 namespace Rask.Providers.E2E.Tests;
 
-/// <summary>A tank move: its state read by a filtered index, as TA's <c>Transaction.state</c> is by <c>Transaction_moved_tank_idx</c>.</summary>
+/// <summary>A tank move: its state read by a filtered index, as an app's <c>Transaction.state</c> is by <c>Transaction_moved_tank_idx</c>.</summary>
 public sealed class TankMove
 {
     public int Id { get; set; }
@@ -42,14 +42,14 @@ internal static class TankMoves
     }
 }
 
-/// <summary>Before: the state defaults to 0, its constraint named as TA's production names it.</summary>
+/// <summary>Before: the state defaults to 0, its constraint named as a database made by another tool names it.</summary>
 public sealed class TankMovesBefore(DbContextOptions<TankMovesBefore> options) : DbContext(options)
 {
     protected override void OnModelCreating(ModelBuilder modelBuilder) =>
         TankMoves.Map(modelBuilder, Database, static state => state.HasDefaultValue(0).Metadata.SetDefaultConstraintName("tank_moves_state_df"));
 }
 
-/// <summary>After TA's migration: the default dropped (the C# initializer says it now).</summary>
+/// <summary>After the migration: the default dropped (the C# initializer says it now).</summary>
 public sealed class TankMovesDefaultDropped(DbContextOptions<TankMovesDefaultDropped> options) : DbContext(options)
 {
     protected override void OnModelCreating(ModelBuilder modelBuilder) => TankMoves.Map(modelBuilder, Database, static _ => { });
@@ -64,7 +64,7 @@ public sealed class TankMovesDefaultChanged(DbContextOptions<TankMovesDefaultCha
 
 /// <summary>
 ///     A migration that changes only a column's default, with a filtered index reading that column, runs on every provider
-///     (TA, 2026-12-19: SQL Server's <c>ALTER COLUMN</c> of <c>Transaction.state</c> failed under
+///     (SQL Server's <c>ALTER COLUMN</c> of <c>Transaction.state</c> failed under
 ///     <c>Transaction_moved_tank_idx</c>): the default goes or changes, and the index stays as it was.
 /// </summary>
 /// <param name="leg">The provider.</param>

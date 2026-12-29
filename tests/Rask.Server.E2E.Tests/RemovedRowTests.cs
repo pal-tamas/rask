@@ -13,7 +13,7 @@ namespace Rask.Server.E2E.Tests;
 ///     not show is on the screen all the same.
 /// </summary>
 /// <remarks>
-///     TA, 2026-12-28: a permit added to a driver and deleted again kept its rule, and no save went through, with nothing to read.
+///     A permit added to a driver and deleted again kept its rule, and no save went through, with nothing to read.
 ///     One journey over one page; which rules are asked is RemovedRowTests' of Rask.Core.Tests.
 /// </remarks>
 public sealed class RemovedRowTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>

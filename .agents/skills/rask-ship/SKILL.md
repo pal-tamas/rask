@@ -74,7 +74,8 @@ log in the commit body (the `run-benchmarks` skill).
 
 ## 5. CHANGELOG
 Add an entry under `## [Unreleased]` in `CHANGELOG.md` (Keep a Changelog format: `### Added/
-Changed/Fixed/Security/Performance/...`) in the same commit.
+Changed/Fixed/Security/Performance/...`) in the same commit. **One or two lines**: what changed, and what to write
+instead (`**BREAKING**` first when a call site breaks). Reasons and measurements belong in the commit message.
 
 ## 6. Review — security / performance / memory
 Run the **`rask-review`** skill on the diff and address findings before submitting.

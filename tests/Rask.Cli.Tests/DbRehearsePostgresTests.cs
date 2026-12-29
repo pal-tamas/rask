@@ -13,18 +13,18 @@ public sealed class DbRehearsePostgresTests
 {
     private const string First = "20261214090000_Init";
     private const string Second = "20261215100000_AddRefunds";
-    private const string Where = "provider=postgres server=pg-rask database=eszaf";
+    private const string Where = "provider=postgres server=pg-rask database=billing";
 
     private static readonly string[] Steps = ["restore", "snapshot", "start", "verify", "again", "query", "cleanup"];
 
-    private static FakeFileSystem Release(string deployJson = """{"host":"deploy@box","name":"eszaf"}""", string model = "NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);")
+    private static FakeFileSystem Release(string deployJson = """{"host":"deploy@box","name":"billing"}""", string model = "NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);")
     {
         var fs = new FakeFileSystem();
         fs.Seed("/proj/.rask/deploy.json", deployJson);
-        fs.Seed($"/proj/Eszaf/DomainMigrations/{First}.Designer.cs", $"[Migration(\"{First}\")]\npartial class Init {{ void Build() {{ {model} }} }}");
-        fs.Seed($"/proj/Eszaf/DomainMigrations/{First}.cs", "partial class Init;");
-        fs.Seed($"/proj/Eszaf/DomainMigrations/{Second}.Designer.cs", $"[Migration(\"{Second}\")]\npartial class AddRefunds {{ void Build() {{ {model} }} }}");
-        fs.Seed($"/proj/Eszaf/DomainMigrations/{Second}.cs", "// Rehearsal: rows change in public.refunds\n// Rehearsal: runs again\npartial class AddRefunds;");
+        fs.Seed($"/proj/Billing/DomainMigrations/{First}.Designer.cs", $"[Migration(\"{First}\")]\npartial class Init {{ void Build() {{ {model} }} }}");
+        fs.Seed($"/proj/Billing/DomainMigrations/{First}.cs", "partial class Init;");
+        fs.Seed($"/proj/Billing/DomainMigrations/{Second}.Designer.cs", $"[Migration(\"{Second}\")]\npartial class AddRefunds {{ void Build() {{ {model} }} }}");
+        fs.Seed($"/proj/Billing/DomainMigrations/{Second}.cs", "// Rehearsal: rows change in public.refunds\n// Rehearsal: runs again\npartial class AddRefunds;");
         return fs;
     }
 
@@ -38,8 +38,8 @@ public sealed class DbRehearsePostgresTests
     private static FakeProcessRunner Box(string? where = Where, Func<string?, int>? step = null) => new()
     {
         CaptureHandler = args =>
-            args.Contains("ps") && args.Contains("label=rask.app=eszaf") ? new ProcessResult(0, where is null ? string.Empty : "eszaf-green\n", string.Empty)
-            : args.Contains("{{json .Config.Entrypoint}}") ? new ProcessResult(0, """["dotnet","Eszaf.dll"]""" + "\n", string.Empty)
+            args.Contains("ps") && args.Contains("label=rask.app=billing") ? new ProcessResult(0, where is null ? string.Empty : "billing-green\n", string.Empty)
+            : args.Contains("{{json .Config.Entrypoint}}") ? new ProcessResult(0, """["dotnet","Billing.dll"]""" + "\n", string.Empty)
             : args.Contains("exec") ? new ProcessResult(0, where + "\n", string.Empty)
             : args[^1].Contains(" rehearse 'pending'", StringComparison.Ordinal) ? new ProcessResult(0, Second + "\n", string.Empty)
             : new ProcessResult(0, string.Empty, string.Empty),
@@ -62,8 +62,8 @@ public sealed class DbRehearsePostgresTests
         Assert.Contains("pg_dump -Fc", restore, StringComparison.Ordinal);
         Assert.DoesNotContain("sqlcmd", restore, StringComparison.Ordinal);
         Assert.Contains("server='\\''pg-rask'\\''", restore, StringComparison.Ordinal);
-        Assert.Contains("home='\\''/srv/postgres/eszaf'\\''", restore, StringComparison.Ordinal);
-        Assert.EndsWith(" rehearse 'restore' 'eszaf_rehearsal_7_1'", restore, StringComparison.Ordinal);
+        Assert.Contains("home='\\''/srv/postgres/billing'\\''", restore, StringComparison.Ordinal);
+        Assert.EndsWith(" rehearse 'restore' 'billing_rehearsal_7_1'", restore, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -85,7 +85,7 @@ public sealed class DbRehearsePostgresTests
     [Fact]
     public async Task A_release_on_postgres_whose_production_is_on_sql_server_is_a_cutover_and_is_refused()
     {
-        var runner = Box(where: "provider=sqlserver server=mssql-eszaf database=eszaf");
+        var runner = Box(where: "provider=sqlserver server=mssql-billing database=billing");
         var console = new StringConsole();
         var command = Create(Release(), runner, console);
 
@@ -114,7 +114,7 @@ public sealed class DbRehearsePostgresTests
     public async Task Without_a_running_app_the_settings_say_where_production_is()
     {
         var runner = Box(where: null);
-        var command = Create(Release("""{"host":"deploy@box","name":"eszaf","rehearsal":{"server":"pg-rask","database":"eszaf"}}"""), runner, new StringConsole());
+        var command = Create(Release("""{"host":"deploy@box","name":"billing","rehearsal":{"server":"pg-rask","database":"billing"}}"""), runner, new StringConsole());
 
         var exit = await command.ExecuteAsync(["rehearse", "--pending"], CancellationToken.None);
 
@@ -146,7 +146,7 @@ public sealed class DbRehearsePostgresTests
         Assert.DoesNotContain(runner.Invocations, static i => i.FileName == "docker");
         var asked = Assert.Single(runner.Invocations, static i => i.FileName == "ssh");
         Assert.Contains("sqlcmd", asked.Arguments[^1], StringComparison.Ordinal);
-        Assert.Contains("server='\\''mssql-eszaf'\\''", asked.Arguments[^1], StringComparison.Ordinal);
+        Assert.Contains("server='\\''mssql-billing'\\''", asked.Arguments[^1], StringComparison.Ordinal);
     }
 
     [Fact]
@@ -170,7 +170,7 @@ public sealed class DbRehearsePostgresTests
     {
         var fs = Release(model: model);
 
-        Assert.Equal(postgres ? RehearsalProvider.Postgres : RehearsalProvider.SqlServer, RehearsalSource.Provider(fs, "/proj", "Eszaf/DomainMigrations"));
+        Assert.Equal(postgres ? RehearsalProvider.Postgres : RehearsalProvider.SqlServer, RehearsalSource.Provider(fs, "/proj", "Billing/DomainMigrations"));
     }
 
     [Fact]
@@ -184,15 +184,15 @@ public sealed class DbRehearsePostgresTests
                 Moving = ["public.login_sessions"],
             },
         };
-        Assert.True(RehearsalBox.TryResolve(config, "eszaf", RehearsalProvider.Postgres, new BoxDatabase("postgres", "pg-rask", "eszaf"), out var box, out _));
+        Assert.True(RehearsalBox.TryResolve(config, "billing", RehearsalProvider.Postgres, new BoxDatabase("postgres", "pg-rask", "billing"), out var box, out _));
 
         var settings = MigrationRehearsal.Settings(box, new RehearsalRelease([], [], string.Empty), []).ToDictionary(static s => s.Key, static s => s.Value);
 
         Assert.Equal("\"public\".\"transactions\"", settings["newest_table"]);
         Assert.Equal("Europe/Budapest", settings["newest_zone"]);
         Assert.Equal("pg-rask", settings["server"]);
-        Assert.Equal("eszaf", settings["db"]);
-        Assert.Equal("/srv/postgres/eszaf", settings["home"]);
+        Assert.Equal("billing", settings["db"]);
+        Assert.Equal("/srv/postgres/billing", settings["home"]);
         Assert.StartsWith("public\\.jobs|public\\.outbox_messages|", (string)settings["moving"], StringComparison.Ordinal);
         Assert.Contains("|public\\.__EFMigrationsHistory|", (string)settings["moving"], StringComparison.Ordinal);
         Assert.EndsWith("|public\\.login_sessions", (string)settings["moving"], StringComparison.Ordinal);
@@ -212,7 +212,7 @@ public sealed class DbRehearsePostgresTests
     {
         var config = new DeployConfig { Rehearsal = new RehearsalSettings { Newest = new RehearsalNewest { Table = "public.t", Column = "c", TimeZone = "Europe/Budapest" } } };
 
-        Assert.True(RehearsalBox.TryResolve(config, "eszaf", out _, out var error), error);
+        Assert.True(RehearsalBox.TryResolve(config, "billing", out _, out var error), error);
     }
 
     [Fact]

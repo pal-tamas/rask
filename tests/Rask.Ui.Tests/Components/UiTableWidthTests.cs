@@ -109,7 +109,7 @@ public partial class UiTableWidthTests
     [Fact]
     public void The_least_width_counts_each_column_as_wide_as_it_really_is()
     {
-        // Eszaf's ListTable: a code and two buttons sized by the app's own class beside the kit's widths.
+        // An app's ListTable: a code and two buttons sized by the app's own class beside the kit's widths.
         var table = Ui.Table[Ui.TableColumns[
             Ui.TableColumn.Day["Day"], Ui.TableColumn.Name["Partner"], Ui.TableColumn.Class("w-32")["Code"],
             Ui.TableColumn.Class("w-24 print:w-auto"), Ui.TableColumn.Width(Ui.ColumnWidth.Code)["Plate"], Ui.TableColumn["Note"]]];

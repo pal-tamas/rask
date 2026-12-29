@@ -199,7 +199,7 @@ public partial class RaskStringsTests : IDisposable
             refused);
     }
 
-    // TA (2026-12-18): an app that names its language but lets no visitor choose another (no Rask:Cultures list, as in its
+    // An app that names its language but lets no visitor choose another (no Rask:Cultures list, as in its
     // tests) read Rask's own text in English — a library spoke only the languages a culture service lists. With no
     // language to choose, the reader's is the app's.
     [Fact]

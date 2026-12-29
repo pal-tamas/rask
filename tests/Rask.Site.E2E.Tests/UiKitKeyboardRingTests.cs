@@ -4,7 +4,7 @@ namespace Rask.Site.E2E.Tests;
 
 /// <summary>
 ///     THE KEYBOARD RING (owner, 2026-11-10) on the showcase: Tab through every control of the kit's pages, on a desktop
-///     and a phone, light and dark, and every ring is the app's accent and none of it is cut by a box around it — TA's ⋯
+///     and a phone, light and dark, and every ring is the app's accent and none of it is cut by a box around it — an app's ⋯
 ///     in a table's sticky last cell drew Safari's blue ring, cut by the table's scroll frame.
 /// </summary>
 /// <remarks>

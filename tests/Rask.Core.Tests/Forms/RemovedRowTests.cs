@@ -7,7 +7,7 @@ namespace Rask.Core.Tests.Forms;
 
 using static Rask.Markup;
 
-// TA, 2026-12-28: a row added to a driver's permits and deleted again kept its rule, "required" of a name nobody could see any
+// A row added to a driver's permits and deleted again kept its rule, "required" of a name nobody could see any
 // more, and every save was refused without a word. What a removed row's fields were asked, said and waited for goes with it; and
 // a refusal is always on the page: under its field, or in the form's own alert where no part of the page draws it.
 public sealed class RemovedRowTests

@@ -33,43 +33,12 @@ A save now checks a bare column too: a string past `HasMaxLength`, a decimal wit
 `HasPrecision(p, s)` leaves, and a null in a NOT NULL string column are refused under the field before anything is
 written — where SQLite used to keep such a value.
 
-### What TA and Eszaf change at the bump
-
-Checked against their `main` on 2026-12-15:
-
-- **TA** (`main` 0d14ec8f)
-  - `Ta/Features/Supplies/SupplyForm.cs:21-22` — `[Required] public DateTime? Delivered { get; set; } = LocalTime.NowToTheMinute();`
-    → `public DeliveryMoment Delivered { get; set; } = DeliveryMoment.Create(LocalTime.NowToTheMinute());`, and
-    `SupplySave.cs:22` `DeliveryMoment.Create(form.Delivered!.Value, nameof(form.Delivered))` → `form.Delivered`.
-  - `Ta/Features/Supplies/Supply.cs:64` and `:77` — `[DataType(DataType.Date)] InvoiceMoment? dateOfInvoice,
-    [DataType(DataType.Date)] InvoiceMoment? dateOfPayment` → an `InvoiceDay(DateOnly Value) : Day(Value)` value object
-    for both parameters and their properties (owner V8): a column change and a migration, after a prod pre-check that
-    every stored invoice and payment moment is at midnight.
-  - `[Display]` stays everywhere. Its bare columns (`HasMaxLength(1000)` ids and codes) are now also checked by the save,
-    as SQL Server already did.
-- **Eszaf** (`main` 359c0512)
-  - `Eszaf/Features/Vehicles/VehicleDetails.cs:26-27` — `[StringLength(17, MinimumLength = 17, ErrorMessage = "Az
-    alvázszám 17 karakter.")] public string? Vin` → `public sealed partial record FullVin(string Value) : Text(Value,
-    MinLength: 17, MaxLength: 17, Upper: true, Message: "Az alvázszám 17 karakter.");` and `public FullVin? Vin`
-    (the plan's conversion); `Vehicle.cs:150` `Vin.CreateOptional(details.Vin?.ToUpperInvariant(), nameof(Vin))` →
-    `Vin.CreateOptional(details.Vin?.Value, nameof(Vin))`.
-  - `Features/Loaders/LoaderPage.cs:20-21`, `Features/ManualTransactions/ManualTransactionInput.cs:17-26`,
-    `Features/Supplies/SupplyDistribution.cs:19-20` — delete the static-constructor `RaskValidation.RegisterFieldRules` /
-    `RegisterRequiredFields` calls and hold the members as typed ids without `?` (owner V7; they still compile, but are
-    generated-code only).
-  - `Features/Shared/Endpoints/Rules.cs` (`ApiRules`, a 400 with FluentValidation's English) and
-    `Features/DeliveryNotes/Request.cs:13` (`Broken()`) → the request implements `IRules` and the endpoint answers the
-    422 problem (owner V10; may ship without prior partner notice). `Eszaf.Tests/Features/Shared/MachineFormatsTests.cs:50`
-    follows.
 ## Hosting (on `main`, next release)
 
 | Changed | Use instead |
 | --- | --- |
 | `builder.Services.AddRask(…)` on a host wired by hand | `builder.AddRask(…)`, every argument the same. The old form still works and is warning [RASK372](diagnostics.md#rask372), whose quick-fix rewrites it. The builder's registers the app's own classes its pages ask for when the host is built, so a class `Program.cs` registers itself is registered once. |
 | `app.Services.AddScoped<OpsStats>()` for a class a page or component asks for | Nothing: the build registers it ([app services](getting-started.md#app-services)). An explicit line still wins. |
-
-Downstream hand-wired hosts switch with one line each at their next Rask bump: TA `Program.cs:48`, Eszaf `Program.cs:91`,
-and Eszaf's `SignInNetworksTests.cs:80` and `HansaSignInTests.cs:75`.
 
 ## The CLI
 

@@ -8,12 +8,12 @@ namespace Rask.UiTests.Components;
 using static Rask.Markup;
 
 /// <summary>
-///     Two selects beside each other, each handed rows the page asks for anew in every render — TA's fueling editor, whose
+///     Two selects beside each other, each handed rows the page asks for anew in every render — an app's fueling editor, whose
 ///     drivers and vehicles are those holding a chip at the fueling's moment. An answer draws the page, and the page hands
 ///     both selects a new source: one that asks the same thing is not asked again, and one that asks something else in every
 ///     render stops being asked, with the select and what differs named.
 /// </summary>
-/// <remarks>TA, 2026-12-17: 55 renders a second from one page, each reading both lists, until the database had no connection left.</remarks>
+/// <remarks>55 renders a second from one page, each reading both lists, until the database had no connection left.</remarks>
 public sealed class UiSelectAsksWithoutEndTests
 {
     private const int MostInARow = 5;
@@ -132,7 +132,7 @@ public sealed class UiSelectAsksWithoutEndTests
         Assert.Contains("step 3", page.Html, StringComparison.Ordinal);
     }
 
-    // TA, 2026-12-29: with each read taking 1.5 s one page had 832 of them at the database at once, and its pickers stood
+    // With each read taking 1.5 s one page had 832 of them at the database at once, and its pickers stood
     // empty, since every answer was out of date as it came.
     [Fact]
     public async Task A_question_asked_since_cancels_the_read_of_the_one_before_and_the_last_answer_stays_until_the_next()

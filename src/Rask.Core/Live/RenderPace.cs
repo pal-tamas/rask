@@ -26,8 +26,8 @@ namespace Rask.Core.Live;
 ///     <para>
 ///         A page also loops through its hooks: a render hands a child a new question, the child's hook reads the
 ///         answer, and the render that shows it hands out another question. Each such render is asked for after the
-///         one before has ended, so no scope leaves it behind and no row of the kind above ever holds it back (TA,
-///         2026-12-17: 55 renders a second, each reading the database, until no connection was left). Those are
+///         one before has ended, so no scope leaves it behind and no row of the kind above ever holds it back
+///         (dozens of renders a second, each reading the database, until no connection is left). Those are
 ///         counted by what caused them: a render a hook of another render asked for is one deeper than that render
 ///         (<see cref="Depth" />), however long the hook took. From <see cref="Streak" /> deep, when so many came
 ///         <see cref="Within" /> a few seconds, every render asked for between events waits its <see cref="Pause" />, and <see cref="Most" /> renders on with nothing from outside asking for one, the page is

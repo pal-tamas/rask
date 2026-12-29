@@ -5,7 +5,7 @@ using Rask.Wire;
 namespace Rask.Data;
 
 /// <summary>
-///     Whether a member gated with <c>b.Gated(x =&gt; x.Card, Module.Tachograph)</c> is shut for the work in flight — what a
+///     Whether a member gated with <c>b.Gated(x =&gt; x.Card, Module.Cards)</c> is shut for the work in flight — what a
 ///     generated form asks to leave its field out, and its value unread.
 /// </summary>
 /// <remarks>Called by generated code, which lives in the application's assembly. Not an API to write against.</remarks>

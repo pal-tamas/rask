@@ -190,7 +190,7 @@ public sealed class Wagon : Aggregate<Guid>, IBelongsTo<GuidShop>
 }
 
 /// <summary>
-///     A radio's callsign: unique within the tenant, and refused in the app's own words (TA's VAT number, 2026-12-19) — read
+///     A radio's callsign: unique within the tenant, and refused in the app's own words — read
 ///     as each refusal is made, so in the reader's language.
 /// </summary>
 public sealed partial record RadioCallsign(string Value) : Text(Value, MaxLength: 16), Unique<GuidShop>, UniqueRefused
@@ -210,8 +210,8 @@ public sealed class Radio : Aggregate<Guid>, IBelongsTo<GuidShop>
 }
 
 /// <summary>
-///     A station's VAT number: unique within the tenant, and refused naming the station that holds it (Eszaf's VAT number,
-///     2026-12-20) — read off the holder's read face as each refusal is made, so in the reader's language.
+///     A station's VAT number: unique within the tenant, and refused naming the station that holds it —
+///     read off the holder's read face as each refusal is made, so in the reader's language.
 /// </summary>
 public sealed partial record StationVat(string Value) : Text(Value, MaxLength: 16), Unique<GuidShop>, UniqueRefused<StationRead>
 {

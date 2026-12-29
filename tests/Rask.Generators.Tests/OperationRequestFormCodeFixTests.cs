@@ -18,12 +18,12 @@ public class OperationRequestFormCodeFixTests
         using Microsoft.EntityFrameworkCore.Metadata.Builders;
         using Rask.Data;
         namespace Shop;
-        public sealed class GasRefundCase : Aggregate<Guid>
+        public sealed class RebateCase : Aggregate<Guid>
         {
-            private GasRefundCase() { }
+            private RebateCase() { }
             public string Terms { get; private set; } = "";
             public void Update(string terms) => Terms = terms;
-            public static void Configure(EntityTypeBuilder<GasRefundCase> builder)
+            public static void Configure(EntityTypeBuilder<RebateCase> builder)
             {
                 {{configure}}
             }
@@ -36,7 +36,7 @@ public class OperationRequestFormCodeFixTests
         var fixed_ = await CodeFixHarness.ApplyCompilerFixForAnyAsync(
             new OperationRequestFormCodeFixProvider(), Unbound, Source("builder.Operation(c => c.Update, forUpdate: true);"), Assemblies);
 
-        Assert.Contains("builder.Operation<GasRefundCase.UpdateRequest>(forUpdate: true);", fixed_, StringComparison.Ordinal);
+        Assert.Contains("builder.Operation<RebateCase.UpdateRequest>(forUpdate: true);", fixed_, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -46,6 +46,6 @@ public class OperationRequestFormCodeFixTests
             new OperationRequestFormCodeFixProvider(), Unbound,
             Source("builder.Operation(c => c.Update, \"A refund files its invoices\", forUpdate: true);"), Assemblies);
 
-        Assert.Contains("builder.Operation<GasRefundCase.UpdateRequest>(\"A refund files its invoices\", forUpdate: true);", fixed_, StringComparison.Ordinal);
+        Assert.Contains("builder.Operation<RebateCase.UpdateRequest>(\"A refund files its invoices\", forUpdate: true);", fixed_, StringComparison.Ordinal);
     }
 }

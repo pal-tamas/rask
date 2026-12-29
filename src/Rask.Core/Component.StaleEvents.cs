@@ -53,7 +53,7 @@ public abstract partial class Component
         // not a move: the slot keeps the page it has held it since, so a press read from any page of that run reaches
         // it, however many renders a page that renders on its own (progress ticks every few dozen ms) made meanwhile.
         // A slot remembers only the handlers it held before a real change, so without this a press read more than two
-        // renders back ran nothing though nothing it reads had changed (TA, 2026-12-17: page 18, now 37).
+        // renders back ran nothing though nothing it reads had changed (page 18, now 37).
         var next = root.Version + 1;
         if (sameItem && HandlerSameness.Same(held, handler))
         {

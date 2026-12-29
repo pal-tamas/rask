@@ -3748,8 +3748,8 @@ a factory's object initializer is **CS0200** — give it `private set`, since a 
 
 In an app that keeps its moments as the wall clock (`AddRask(timeZone: …, storedTimes: StoredTimes.Local)`,
 [the two modes](data.md#how-moments-are-stored-utc-or-the-wall-clock)), `b.Property(x => x.At).StoredInUtc()` marks a
-column whose values really ARRIVE as UTC from an external source — a tachograph's card download, whose activity times
-are UTC by regulation. Everything the app makes itself — `Clock.Now`, a time a person typed, a wall time read off a file
+column whose values really ARRIVE as UTC from an external source — a data logger's download, whose activity times
+are UTC. Everything the app makes itself — `Clock.Now`, a time a person typed, a wall time read off a file
 — is stored as its other moments are, on the wall clock. A write into a marked member whose value reads the app's own
 clock (`Clock.Now`, or the machine's `DateTime.UtcNow`/`Now`) is flagged:
 
@@ -4769,8 +4769,8 @@ was RASK177 until it got its own id; a `#pragma warning disable RASK177` around 
 The outbox stores an event under its stable name — its [`[Event("…")]`](outbox.md#stable-event-names), or its full type
 name — and reads it back by that name. A project that keeps an `events.manifest` (one name per line, committed beside
 the `.csproj`) lists every name it has stored; a listed name no event answers to any more is reported on its line.
-Deleting or renaming the type strands every row still waiting under the old name: each fails until it dead-letters,
-exactly what TA's `FuelingsToNumber` did.
+Deleting or renaming the type strands every row still waiting under the old name: each fails until it
+dead-letters.
 
 ```text
 # events.manifest
@@ -5862,7 +5862,7 @@ value object, said with no fix). An index no one property says stays EF's own an
 object), two keys to the same aggregate, or a reference alone (a one-to-one `HasIndex(t => t.Vehicle).IsUnique()`).
 
 It does not fire where `Unique<…>` on the type would say more than the index: when another property holds the same value
-object or typed id — another entity's (a VIN the tachograph rows hold too, a period id many rows hold) or a second one of
+object or typed id — another entity's (a VIN the activity rows hold too, a period id many rows hold) or a second one of
 the same entity — since the type's `Unique<…>` would index every property that holds it; and on a filtered index
 (`HasFilter(…)` or `.Where(…)`, before `IsUnique()` or after it), which is unique among some rows only. Both stay EF Core's
 own, refused in the app's words with `.Refused(…)`.
@@ -5964,12 +5964,12 @@ one aggregate the cascade stays: it is how the parts go with their root. An enti
 `HasMany`/`HasOne` holds it; one no part holds is left alone. Reported as the build ends.
 
 ```csharp
-public sealed class GasRefundClaim : Entity<GasRefundClaimId>   // a part of GasRefund
+public sealed class RebateClaim : Entity<RebateClaimId>   // a part of Rebate
 {
     public BelongsTo<Transaction> Transaction { get; private set; }
 
-    public static void Configure(EntityTypeBuilder<GasRefundClaim> b) =>
-        b.Reference(c => c.Transaction).OnDelete(DeleteBehavior.Cascade);   // ✗ RASK321: GasRefund → Transaction
+    public static void Configure(EntityTypeBuilder<RebateClaim> b) =>
+        b.Reference(c => c.Transaction).OnDelete(DeleteBehavior.Cascade);   // ✗ RASK321: Rebate → Transaction
 }
 ```
 
@@ -6290,13 +6290,13 @@ the kit's own, not one of Flux UI's components, and is gone: an app lays its fra
 layout does. The name binds to nothing (CS0117); RASK362 stands beside it and says what to write instead.
 
 ```text
-Ui.AppFrame.Brand("PPTA").User(name).SignOut("/kilepes")[nav, Outlet]          // ✗ RASK362 — the kit no longer has it
+Ui.AppFrame.Brand("Fleet").User(name).SignOut("/kilepes")[nav, Outlet]          // ✗ RASK362 — the kit no longer has it
 ```
 
 ```csharp
 Div.Class("min-h-screen bg-white dark:bg-zinc-800")[                            // ✓ the recipe
     Ui.Sidebar.Sticky(true).Collapsible(Ui.SidebarCollapsible.Mobile)[
-        Ui.SidebarHeader[Ui.SidebarBrand.Name("PPTA").Href(Routes.HomePage()), Ui.SidebarCollapse.Class("lg:hidden")],
+        Ui.SidebarHeader[Ui.SidebarBrand.Name("Fleet").Href(Routes.HomePage()), Ui.SidebarCollapse.Class("lg:hidden")],
         nav,
         Ui.SidebarSpacer,
         Ui.Dropdown.Position(Ui.DropdownPosition.Top).Align(Ui.DropdownAlign.Start)[

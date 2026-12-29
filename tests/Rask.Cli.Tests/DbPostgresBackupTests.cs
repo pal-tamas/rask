@@ -10,13 +10,13 @@ namespace Rask.Cli.Tests;
 /// </summary>
 public sealed class DbPostgresBackupTests
 {
-    private const string Entrypoint = """["dotnet","Eszaf.dll"]""";
-    private const string Where = "provider=postgres server=pg-rask database=eszaf";
+    private const string Entrypoint = """["dotnet","Billing.dll"]""";
+    private const string Where = "provider=postgres server=pg-rask database=billing";
 
     private static (DbCommand Command, FakeFileSystem Fs) Create(FakeProcessRunner runner, StringConsole console, Dictionary<string, string>? environment = null)
     {
         var fs = new FakeFileSystem();
-        fs.Seed("/proj/.rask/deploy.json", """{"host":"deploy@box","name":"eszaf"}""");
+        fs.Seed("/proj/.rask/deploy.json", """{"host":"deploy@box","name":"billing"}""");
         var command = new DbCommand(console, fs, runner, "/proj") { ReadEnvironment = name => environment?.GetValueOrDefault(name) };
         return (command, fs);
     }
@@ -24,7 +24,7 @@ public sealed class DbPostgresBackupTests
     private static FakeProcessRunner App(Func<IReadOnlyList<string>, ProcessResult> exec, Func<IReadOnlyList<string>, int>? run = null) => new()
     {
         CaptureHandler = args =>
-            args.Contains("ps") && args.Contains("label=rask.app=eszaf") ? new ProcessResult(0, "eszaf-green\n", string.Empty)
+            args.Contains("ps") && args.Contains("label=rask.app=billing") ? new ProcessResult(0, "billing-green\n", string.Empty)
             : args.Contains("{{json .Config.Entrypoint}}") ? new ProcessResult(0, Entrypoint + "\n", string.Empty)
             : args.Contains("exec") ? exec(args)
             : new ProcessResult(0, string.Empty, string.Empty),
@@ -46,7 +46,7 @@ public sealed class DbPostgresBackupTests
 
         Assert.Equal(0, exit);
         var step = Step(runner, "dump");
-        Assert.EndsWith(" pg-backup 'dump' 'eszaf' 'copy' '-'", step.Arguments[^1], StringComparison.Ordinal);
+        Assert.EndsWith(" pg-backup 'dump' 'billing' 'copy' '-'", step.Arguments[^1], StringComparison.Ordinal);
         Assert.StartsWith("sudo bash -c '#!/usr/bin/env bash\nserver='\\''pg-rask'\\''", step.Arguments[^1], StringComparison.Ordinal);
         Assert.DoesNotContain("script_b64=", step.Arguments[^1], StringComparison.Ordinal);
         Assert.DoesNotContain(runner.Invocations, static i => i.Arguments.Any(static a => a.Contains("VACUUM INTO", StringComparison.Ordinal)));
@@ -64,7 +64,7 @@ public sealed class DbPostgresBackupTests
         var scp = Assert.Single(runner.Invocations, static i => i.FileName == "scp");
         var name = scp.Arguments[^1]["deploy@box:".Length..];
         Assert.Matches("^\\.rask-pg-backup-[0-9a-f]{32}\\.env$", name);
-        Assert.EndsWith($" pg-backup 'list' 'eszaf' '{name}'", Step(runner, "list").Arguments[^1], StringComparison.Ordinal);
+        Assert.EndsWith($" pg-backup 'list' 'billing' '{name}'", Step(runner, "list").Arguments[^1], StringComparison.Ordinal);
         var ssh = runner.Invocations.Where(static i => i.FileName is "ssh" or "scp").SelectMany(static i => i.Arguments);
         Assert.DoesNotContain(ssh, static a => a.Contains("sig=secret", StringComparison.Ordinal));
         Assert.Contains(fs.SecretFiles, path => path.EndsWith(name, StringComparison.Ordinal));
@@ -82,7 +82,7 @@ public sealed class DbPostgresBackupTests
         var exit = await command.ExecuteAsync(["verify-backup", "--remote"], CancellationToken.None);
 
         Assert.Equal(0, exit);
-        Assert.EndsWith(" pg-backup 'verify' 'eszaf' '-'", Step(runner, "verify").Arguments[^1], StringComparison.Ordinal);
+        Assert.EndsWith(" pg-backup 'verify' 'billing' '-'", Step(runner, "verify").Arguments[^1], StringComparison.Ordinal);
         Assert.DoesNotContain(runner.Invocations, static i => i.FileName == "scp");
     }
 
@@ -113,7 +113,7 @@ public sealed class DbPostgresBackupTests
         Assert.Equal(["rask", "db", "where"], exec.Arguments.Skip(6));
         var name = Assert.Single(runner.Invocations, static i => i.FileName == "scp").Arguments[^1]["deploy@box:".Length..];
         var step = Step(runner, "setup").Arguments[^1];
-        Assert.EndsWith($" pg-backup 'setup' 'eszaf' 'yes' '{name}'", step, StringComparison.Ordinal);
+        Assert.EndsWith($" pg-backup 'setup' 'billing' 'yes' '{name}'", step, StringComparison.Ordinal);
         Assert.Contains("script_b64=", step, StringComparison.Ordinal);
         Assert.DoesNotContain("sig=create", step, StringComparison.Ordinal);
         Assert.Contains(fs.Written.Values, static text =>
@@ -128,7 +128,7 @@ public sealed class DbPostgresBackupTests
 
         await command.ExecuteAsync(["backup", "--remote", "--setup"], CancellationToken.None);
 
-        Assert.EndsWith(" pg-backup 'setup' 'eszaf' 'no' '-'", Step(runner, "setup").Arguments[^1], StringComparison.Ordinal);
+        Assert.EndsWith(" pg-backup 'setup' 'billing' 'no' '-'", Step(runner, "setup").Arguments[^1], StringComparison.Ordinal);
         Assert.DoesNotContain(runner.Invocations, static i => i.FileName == "scp");
     }
 
@@ -136,7 +136,7 @@ public sealed class DbPostgresBackupTests
     public async Task Setup_of_an_app_on_sql_server_is_refused_and_takes_no_backup()
     {
         var runner = App(static args => args.Contains("where")
-            ? new ProcessResult(0, "provider=sqlserver server=mssql-eszaf database=eszaf\n", string.Empty)
+            ? new ProcessResult(0, "provider=sqlserver server=mssql-billing database=billing\n", string.Empty)
             : new ProcessResult(0, "Backed up", string.Empty));
         var console = new StringConsole();
         var (command, _) = Create(runner, console);
@@ -160,8 +160,8 @@ public sealed class DbPostgresBackupTests
         Assert.Equal(0, exit);
         var steps = runner.Invocations.Where(static i => i.FileName == "ssh" && i.Arguments[^1].Contains(" pg-backup 'restore'", StringComparison.Ordinal)).ToList();
         Assert.Equal(2, steps.Count);
-        Assert.EndsWith(" pg-backup 'restore' 'eszaf' '2026-12-03T09:15:00Z' 'plan'", steps[0].Arguments[^1], StringComparison.Ordinal);
-        Assert.EndsWith(" pg-backup 'restore' 'eszaf' '2026-12-03T09:15:00Z' 'go'", steps[1].Arguments[^1], StringComparison.Ordinal);
+        Assert.EndsWith(" pg-backup 'restore' 'billing' '2026-12-03T09:15:00Z' 'plan'", steps[0].Arguments[^1], StringComparison.Ordinal);
+        Assert.EndsWith(" pg-backup 'restore' 'billing' '2026-12-03T09:15:00Z' 'go'", steps[1].Arguments[^1], StringComparison.Ordinal);
         Assert.DoesNotContain(runner.Invocations, static i => i.FileName == "scp");
     }
 
@@ -174,7 +174,7 @@ public sealed class DbPostgresBackupTests
         var exit = await command.ExecuteAsync(["restore", "--remote", "--yes"], CancellationToken.None);
 
         Assert.Equal(0, exit);
-        Assert.Contains(runner.Invocations, static i => i.FileName == "ssh" && i.Arguments[^1].EndsWith(" pg-backup 'restore' 'eszaf' '-' 'go'", StringComparison.Ordinal));
+        Assert.Contains(runner.Invocations, static i => i.FileName == "ssh" && i.Arguments[^1].EndsWith(" pg-backup 'restore' 'billing' '-' 'go'", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -246,10 +246,10 @@ public sealed class DbPostgresBackupTests
     }
 
     [Theory]
-    [InlineData("provider=postgres server=pg-rask database=eszaf", true)]
-    [InlineData("noise\nprovider=postgres server=pg-rask database=eszaf\n", true)]
-    [InlineData("provider=sqlserver server=mssql-ta database=ta", true)]
-    [InlineData("provider=postgres server=pg rask database=eszaf", false)]
+    [InlineData("provider=postgres server=pg-rask database=billing", true)]
+    [InlineData("noise\nprovider=postgres server=pg-rask database=billing\n", true)]
+    [InlineData("provider=sqlserver server=mssql-tracker database=tracker", true)]
+    [InlineData("provider=postgres server=pg rask database=billing", false)]
     [InlineData("provider=postgres server=pg-rask database=es'zaf", false)]
     [InlineData("provider=oracle server=x database=y", false)]
     [InlineData("", false)]
@@ -262,7 +262,7 @@ public sealed class DbPostgresBackupTests
     public void The_box_script_ships_with_the_cli_and_fits_one_ssh_command_with_itself_inside()
     {
         var box = new PostgresBox(new StringConsole(), new FakeProcessRunner(), new FakeFileSystem(), "deploy@box",
-            new BoxDatabase("postgres", "pg-rask", "eszaf"), static _ => null);
+            new BoxDatabase("postgres", "pg-rask", "billing"), static _ => null);
 
         var rendered = box.Render(withScript: true);
 

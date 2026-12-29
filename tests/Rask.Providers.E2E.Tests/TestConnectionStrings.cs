@@ -8,7 +8,7 @@ using Rask.SqlServer;
 /// <c>UseRaskPostgres</c>, <c>UseRaskSqlServer</c> and <c>UseRaskSqlite</c> read their connection string from
 /// <c>Rask:ConnectionStrings:App</c>, and the app's language from its culture options. These tests point every context
 /// at the server the gate started, so this hands the real overloads a service provider carrying exactly that one key —
-/// and the app's language: Hungarian, as TA's and Eszaf's, unless a test names another.
+/// and the app's language: Hungarian, unless a test names another.
 /// </summary>
 /// <remarks>
 /// One language for the whole suite matters on PostgreSQL: <c>rask_text</c> is one collation per schema the search

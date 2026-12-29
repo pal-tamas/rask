@@ -16,7 +16,7 @@ public sealed class AzureBlobBackupDestinationTests
     private const string ReadSas = "?sv=2023-11-03&sp=rl&sig=read";
 
     private static AzureBlobAddress Address() =>
-        AzureBlobAddress.Parse("https://acct.blob.core.windows.net/backups/ta", out _)!;
+        AzureBlobAddress.Parse("https://acct.blob.core.windows.net/backups/tracker", out _)!;
 
     [Fact]
     public async Task A_backup_is_created_in_one_put_that_refuses_to_write_over_anything()
@@ -24,11 +24,11 @@ public sealed class AzureBlobBackupDestinationTests
         var handler = new RecordingHandler(_ => new HttpResponseMessage(HttpStatusCode.Created));
         var destination = new AzureBlobBackupDestination(Address(), WriteSas, null, new HttpClient(handler));
 
-        await destination.Add("ta/2026/12/ta_full_20261203T023000Z.bak.gz", new MemoryStream([1, 2, 3]), CancellationToken.None);
+        await destination.Add("tracker/2026/12/tracker_full_20261203T023000Z.bak.gz", new MemoryStream([1, 2, 3]), CancellationToken.None);
 
         var put = Assert.Single(handler.Requests);
         Assert.Equal(HttpMethod.Put, put.Method);
-        Assert.Equal("https://acct.blob.core.windows.net/backups/ta/ta/2026/12/ta_full_20261203T023000Z.bak.gz?sv=2023-11-03&sp=c&sig=write", put.Uri);
+        Assert.Equal("https://acct.blob.core.windows.net/backups/tracker/tracker/2026/12/tracker_full_20261203T023000Z.bak.gz?sv=2023-11-03&sp=c&sig=write", put.Uri);
         Assert.Equal("*", put.Headers["If-None-Match"]);
         Assert.Equal("BlockBlob", put.Headers["x-ms-blob-type"]);
         Assert.Equal(3, put.Body.Length);
@@ -40,7 +40,7 @@ public sealed class AzureBlobBackupDestinationTests
         var handler = new RecordingHandler(_ => new HttpResponseMessage(HttpStatusCode.Conflict));
         var destination = new AzureBlobBackupDestination(Address(), WriteSas, null, new HttpClient(handler));
 
-        var added = await Record.ExceptionAsync(() => destination.Add("ta/x.bak", new MemoryStream([1]), CancellationToken.None));
+        var added = await Record.ExceptionAsync(() => destination.Add("tracker/x.bak", new MemoryStream([1]), CancellationToken.None));
 
         Assert.Null(added);
     }
@@ -56,7 +56,7 @@ public sealed class AzureBlobBackupDestinationTests
         });
         var destination = new AzureBlobBackupDestination(Address(), WriteSas, null, new HttpClient(handler));
 
-        var failed = await Assert.ThrowsAsync<HttpRequestException>(() => destination.Add("ta/x.bak", new MemoryStream([1]), CancellationToken.None));
+        var failed = await Assert.ThrowsAsync<HttpRequestException>(() => destination.Add("tracker/x.bak", new MemoryStream([1]), CancellationToken.None));
 
         Assert.Contains("HTTP 403 AuthorizationPermissionMismatch", failed.Message, StringComparison.Ordinal);
         Assert.DoesNotContain("sig=", failed.Message, StringComparison.Ordinal);
@@ -68,7 +68,7 @@ public sealed class AzureBlobBackupDestinationTests
         var handler = new RecordingHandler(_ => new HttpResponseMessage(HttpStatusCode.OK));
         var destination = new AzureBlobBackupDestination(Address(), WriteSas, null, new HttpClient(handler));
 
-        var refused = await Assert.ThrowsAsync<InvalidOperationException>(() => destination.List("ta/", CancellationToken.None));
+        var refused = await Assert.ThrowsAsync<InvalidOperationException>(() => destination.List("tracker/", CancellationToken.None));
 
         Assert.Contains("RASK_BACKUP_READ_SAS", refused.Message, StringComparison.Ordinal);
         Assert.Empty(handler.Requests);
@@ -78,17 +78,17 @@ public sealed class AzureBlobBackupDestinationTests
     public async Task A_listing_follows_every_page_and_answers_paths_under_the_folder()
     {
         var pages = new Queue<string>([
-            "<EnumerationResults><Blobs><Blob><Name>ta/ta/2026/12/b.bak</Name></Blob></Blobs><NextMarker>m2</NextMarker></EnumerationResults>",
-            "<EnumerationResults><Blobs><Blob><Name>ta/ta/2026/12/a.trn</Name></Blob></Blobs><NextMarker/></EnumerationResults>",
+            "<EnumerationResults><Blobs><Blob><Name>tracker/tracker/2026/12/b.bak</Name></Blob></Blobs><NextMarker>m2</NextMarker></EnumerationResults>",
+            "<EnumerationResults><Blobs><Blob><Name>tracker/tracker/2026/12/a.trn</Name></Blob></Blobs><NextMarker/></EnumerationResults>",
         ]);
         var handler = new RecordingHandler(_ => new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(pages.Dequeue()) });
         var destination = new AzureBlobBackupDestination(Address(), WriteSas, ReadSas, new HttpClient(handler));
 
-        var listed = await destination.List("ta/", CancellationToken.None);
+        var listed = await destination.List("tracker/", CancellationToken.None);
 
-        Assert.Equal(["ta/2026/12/a.trn", "ta/2026/12/b.bak"], listed);
+        Assert.Equal(["tracker/2026/12/a.trn", "tracker/2026/12/b.bak"], listed);
         Assert.Equal(2, handler.Requests.Count);
-        Assert.Contains("prefix=ta%2Fta%2F", handler.Requests[0].Uri, StringComparison.Ordinal);
+        Assert.Contains("prefix=tracker%2Ftracker%2F", handler.Requests[0].Uri, StringComparison.Ordinal);
         Assert.Contains("marker=m2", handler.Requests[1].Uri, StringComparison.Ordinal);
         Assert.EndsWith("&sv=2023-11-03&sp=rl&sig=read", handler.Requests[1].Uri, StringComparison.Ordinal);
     }
@@ -99,7 +99,7 @@ public sealed class AzureBlobBackupDestinationTests
         var handler = new RecordingHandler(_ => new HttpResponseMessage(HttpStatusCode.OK));
         var destination = new AzureBlobBackupDestination(Address(), WriteSas, ReadSas, new HttpClient(handler));
 
-        var pruned = await destination.Prune("ta/", DateTimeOffset.MaxValue, CancellationToken.None);
+        var pruned = await destination.Prune("tracker/", DateTimeOffset.MaxValue, CancellationToken.None);
 
         Assert.Equal(0, pruned);
         Assert.False(destination.Prunes);
@@ -113,7 +113,7 @@ public sealed class AzureBlobBackupDestinationTests
         var destination = new AzureBlobBackupDestination(Address(), WriteSas, null, new HttpClient(handler));
         var unseekable = new UnseekableStream(new byte[AzureBlobBackupDestination.BlockSize + 10]);
 
-        await destination.Add("ta/big.bak", unseekable, CancellationToken.None);
+        await destination.Add("tracker/big.bak", unseekable, CancellationToken.None);
 
         Assert.Equal(3, handler.Requests.Count);
         Assert.Contains("comp=block&blockid=", handler.Requests[0].Uri, StringComparison.Ordinal);
@@ -130,11 +130,11 @@ public sealed class AzureBlobBackupDestinationTests
         var destination = new AzureBlobBackupDestination(Address(), WriteSas, ReadSas, new HttpClient(handler));
         using var into = new MemoryStream();
 
-        await destination.Download("ta/2026/12/ta_full_20261203T023000Z.bak.gz", into, TestContext.Current.CancellationToken);
+        await destination.Download("tracker/2026/12/tracker_full_20261203T023000Z.bak.gz", into, TestContext.Current.CancellationToken);
 
         Assert.Equal([7, 8, 9], into.ToArray());
-        Assert.Equal("https://acct.blob.core.windows.net/backups/ta/ta/2026/12/ta_full_20261203T023000Z.bak.gz?sv=2023-11-03&sp=rl&sig=read", handler.Requests[0].Uri);
-        Assert.Equal("https://acct.blob.core.windows.net/backups/ta", destination.Describe);
+        Assert.Equal("https://acct.blob.core.windows.net/backups/tracker/tracker/2026/12/tracker_full_20261203T023000Z.bak.gz?sv=2023-11-03&sp=rl&sig=read", handler.Requests[0].Uri);
+        Assert.Equal("https://acct.blob.core.windows.net/backups/tracker", destination.Describe);
     }
 
     [Fact]
@@ -142,14 +142,14 @@ public sealed class AzureBlobBackupDestinationTests
     {
         var destination = new AzureBlobBackupDestination(Address(), null, ReadSas, new HttpClient(new RecordingHandler(_ => new HttpResponseMessage(HttpStatusCode.Created))));
 
-        var refused = await Assert.ThrowsAsync<InvalidOperationException>(() => destination.Add("ta/x.bak", new MemoryStream([1]), TestContext.Current.CancellationToken));
+        var refused = await Assert.ThrowsAsync<InvalidOperationException>(() => destination.Add("tracker/x.bak", new MemoryStream([1]), TestContext.Current.CancellationToken));
 
         Assert.Contains("Rask:Backups:Sas", refused.Message, StringComparison.Ordinal);
     }
 
     [Theory]
     [InlineData("https://acct.blob.core.windows.net/backups", "https://acct.blob.core.windows.net/backups", "")]
-    [InlineData("https://acct.blob.core.windows.net/backups/ta/prod", "https://acct.blob.core.windows.net/backups", "ta/prod/")]
+    [InlineData("https://acct.blob.core.windows.net/backups/tracker/prod", "https://acct.blob.core.windows.net/backups", "tracker/prod/")]
     [InlineData("http://127.0.0.1:10000/devstoreaccount1/backups", "http://127.0.0.1:10000/devstoreaccount1/backups", "")]
     public void An_address_splits_into_the_container_and_the_folder(string destination, string container, string prefix)
     {

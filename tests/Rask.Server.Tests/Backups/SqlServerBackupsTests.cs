@@ -29,10 +29,10 @@ public sealed class SqlServerBackupsTests : IDisposable
 
         var taken = await Backups(sql).BackUp(BackupKind.Log, null, TestContext.Current.CancellationToken);
 
-        Assert.Equal("ta_log_20261203T091500Z.trn", taken.File);
+        Assert.Equal("tracker_log_20261203T091500Z.trn", taken.File);
         var backup = Assert.Single(sql.Statements, static s => s.Sql.StartsWith("BACKUP", StringComparison.Ordinal));
         Assert.Equal("BACKUP LOG @db TO DISK = @file WITH CHECKSUM, INIT, FORMAT, COMPRESSION", backup.Sql);
-        Assert.Equal("ta", backup.Database);
+        Assert.Equal("tracker", backup.Database);
         Assert.Equal(("@file", (object?)Path.Combine(_staging, taken.File)), backup.Parameters[1]);
         Assert.True(File.Exists(Path.Combine(_staging, taken.File)));
     }
@@ -44,7 +44,7 @@ public sealed class SqlServerBackupsTests : IDisposable
 
         var taken = await Backups(sql).BackUp(BackupKind.Full, null, TestContext.Current.CancellationToken);
 
-        Assert.Equal("ta_full_20261203T091500Z.bak.gz", taken.File);
+        Assert.Equal("tracker_full_20261203T091500Z.bak.gz", taken.File);
         Assert.DoesNotContain(sql.Statements, static s => s.Sql.Contains("COMPRESSION", StringComparison.Ordinal));
         Assert.True(File.Exists(Path.Combine(_staging, taken.File)));
         Assert.False(File.Exists(Path.Combine(_staging, taken.ServerFile)));
@@ -98,13 +98,13 @@ public sealed class SqlServerBackupsTests : IDisposable
         var sql = new FakeSql(_staging) { ServerAheadMinutes = 60 };
 
         await Backups(sql).Restore(
-            [Path.Combine(_staging, "ta_full.bak.restore"), Path.Combine(_staging, "ta_log.trn.restore")], "ta_restore_20261203091500", Now, TestContext.Current.CancellationToken);
+            [Path.Combine(_staging, "tracker_full.bak.restore"), Path.Combine(_staging, "tracker_log.trn.restore")], "tracker_restore_20261203091500", Now, TestContext.Current.CancellationToken);
 
         var restore = sql.Statements.Where(static s => s.Sql.StartsWith("RESTORE", StringComparison.Ordinal) && !s.Sql.Contains("FILELISTONLY", StringComparison.Ordinal)).ToList();
         Assert.Equal(3, restore.Count);
         Assert.Equal("RESTORE DATABASE @target FROM DISK = @file WITH MOVE @logical0 TO @physical0, MOVE @logical1 TO @physical1, CHECKSUM, NORECOVERY", restore[0].Sql);
-        Assert.Contains(("@physical0", (object?)"/var/opt/mssql/data/ta_restore_20261203091500_1.mdf"), restore[0].Parameters);
-        Assert.Contains(("@physical1", (object?)"/var/opt/mssql/log/ta_restore_20261203091500_2.ldf"), restore[0].Parameters);
+        Assert.Contains(("@physical0", (object?)"/var/opt/mssql/data/tracker_restore_20261203091500_1.mdf"), restore[0].Parameters);
+        Assert.Contains(("@physical1", (object?)"/var/opt/mssql/log/tracker_restore_20261203091500_2.ldf"), restore[0].Parameters);
         Assert.Equal("RESTORE LOG @target FROM DISK = @file WITH CHECKSUM, NORECOVERY, STOPAT = @at", restore[1].Sql);
         Assert.Contains(("@at", (object?)new DateTime(2026, 12, 3, 10, 15, 0)), restore[1].Parameters);
         Assert.Equal("RESTORE DATABASE @target WITH RECOVERY", restore[2].Sql);
@@ -117,7 +117,7 @@ public sealed class SqlServerBackupsTests : IDisposable
         var sql = new FakeSql(_staging);
 
         await Backups(sql).Restore(
-            [Path.Combine(_staging, "a.bak.restore"), Path.Combine(_staging, "b.trn.restore")], "ta_verify_20261203091500", null, TestContext.Current.CancellationToken);
+            [Path.Combine(_staging, "a.bak.restore"), Path.Combine(_staging, "b.trn.restore")], "tracker_verify_20261203091500", null, TestContext.Current.CancellationToken);
 
         Assert.Contains(sql.Statements, static s => s.Sql == "RESTORE LOG @target FROM DISK = @file WITH CHECKSUM, NORECOVERY");
         Assert.DoesNotContain(sql.Statements, static s => s.Sql.Contains("DATEDIFF", StringComparison.Ordinal));
@@ -128,7 +128,7 @@ public sealed class SqlServerBackupsTests : IDisposable
     {
         var sql = new FakeSql(_staging);
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() => Backups(sql).Restore(["x"], "ta]; DROP DATABASE [ta", null, TestContext.Current.CancellationToken));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => Backups(sql).Restore(["x"], "tracker]; DROP DATABASE [tracker", null, TestContext.Current.CancellationToken));
 
         Assert.Empty(sql.Statements);
     }
@@ -138,12 +138,12 @@ public sealed class SqlServerBackupsTests : IDisposable
     {
         var sql = new FakeSql(_staging);
 
-        await Backups(sql).Swap("ta_restore_20261203091500", "ta_before_20261203091500", TestContext.Current.CancellationToken);
+        await Backups(sql).Swap("tracker_restore_20261203091500", "tracker_before_20261203091500", TestContext.Current.CancellationToken);
 
         var swap = Assert.Single(sql.Statements);
-        Assert.Contains("ALTER DATABASE [ta] SET SINGLE_USER WITH ROLLBACK IMMEDIATE;", swap.Sql, StringComparison.Ordinal);
-        Assert.Contains("ALTER DATABASE [ta] MODIFY NAME = [ta_before_20261203091500];", swap.Sql, StringComparison.Ordinal);
-        Assert.Contains("ALTER DATABASE [ta_restore_20261203091500] MODIFY NAME = [ta];", swap.Sql, StringComparison.Ordinal);
+        Assert.Contains("ALTER DATABASE [tracker] SET SINGLE_USER WITH ROLLBACK IMMEDIATE;", swap.Sql, StringComparison.Ordinal);
+        Assert.Contains("ALTER DATABASE [tracker] MODIFY NAME = [tracker_before_20261203091500];", swap.Sql, StringComparison.Ordinal);
+        Assert.Contains("ALTER DATABASE [tracker_restore_20261203091500] MODIFY NAME = [tracker];", swap.Sql, StringComparison.Ordinal);
         Assert.Contains("THROW;", swap.Sql, StringComparison.Ordinal);
     }
 
@@ -152,7 +152,7 @@ public sealed class SqlServerBackupsTests : IDisposable
     {
         var sql = new FakeSql(_staging);
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() => Backups(sql).Swap("other", "ta_before_20261203091500", TestContext.Current.CancellationToken));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => Backups(sql).Swap("other", "tracker_before_20261203091500", TestContext.Current.CancellationToken));
 
         Assert.Empty(sql.Statements);
     }
@@ -162,12 +162,12 @@ public sealed class SqlServerBackupsTests : IDisposable
     {
         var sql = new FakeSql(_staging);
 
-        await Backups(sql).Copy("ta_rehearsal_20261203091500", TestContext.Current.CancellationToken);
+        await Backups(sql).Copy("tracker_rehearsal_20261203091500", TestContext.Current.CancellationToken);
 
         Assert.Contains(sql.Statements, static s => s.Sql == "BACKUP DATABASE @db TO DISK = @file WITH CHECKSUM, INIT, FORMAT, COPY_ONLY");
         Assert.Contains(sql.Statements, static s => s.Sql.StartsWith("RESTORE DATABASE @target FROM DISK", StringComparison.Ordinal)
-                                                    && s.Parameters.Contains(("@target", "ta_rehearsal_20261203091500")));
-        Assert.Contains(sql.Statements, static s => s.Sql == "ALTER DATABASE [ta_rehearsal_20261203091500] SET RECOVERY SIMPLE");
+                                                    && s.Parameters.Contains(("@target", "tracker_rehearsal_20261203091500")));
+        Assert.Contains(sql.Statements, static s => s.Sql == "ALTER DATABASE [tracker_rehearsal_20261203091500] SET RECOVERY SIMPLE");
         Assert.Empty(Directory.EnumerateFiles(_staging));
     }
 
@@ -176,11 +176,11 @@ public sealed class SqlServerBackupsTests : IDisposable
     {
         var sql = new FakeSql(_staging);
 
-        await Backups(sql).Drop("ta_verify_20261203091500", TestContext.Current.CancellationToken);
-        await Assert.ThrowsAsync<InvalidOperationException>(() => Backups(sql).Drop("ta", TestContext.Current.CancellationToken));
+        await Backups(sql).Drop("tracker_verify_20261203091500", TestContext.Current.CancellationToken);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => Backups(sql).Drop("tracker", TestContext.Current.CancellationToken));
 
         var drop = Assert.Single(sql.Statements);
-        Assert.Contains("DROP DATABASE [ta_verify_20261203091500]", drop.Sql, StringComparison.Ordinal);
+        Assert.Contains("DROP DATABASE [tracker_verify_20261203091500]", drop.Sql, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -193,7 +193,7 @@ public sealed class SqlServerBackupsTests : IDisposable
             BrokenPages = ["Table error: page (1:42) is out of its range."],
         };
 
-        var check = await Backups(sql).Check("ta_verify_20261203091500", TestContext.Current.CancellationToken);
+        var check = await Backups(sql).Check("tracker_verify_20261203091500", TestContext.Current.CancellationToken);
 
         Assert.False(check.Whole);
         Assert.Equal([("dbo.Orders", 3L), ("dbo.Shops", 1L)], check.Rows);
@@ -208,15 +208,15 @@ public sealed class SqlServerBackupsTests : IDisposable
     {
         var sql = new FakeSql(_staging) { Counts = [["dbo.Shops", 1L]] };
 
-        var check = await Backups(sql).Check("ta_verify_20261203091500", TestContext.Current.CancellationToken);
+        var check = await Backups(sql).Check("tracker_verify_20261203091500", TestContext.Current.CancellationToken);
 
         Assert.True(check.Whole);
         Assert.Single(check.Lines());
     }
 
     [Theory]
-    [InlineData("Server=db;Database=ta;User ID=a;Password=b", "ta")]
-    [InlineData("Data Source=db;Initial Catalog=eszaf;Integrated Security=true", "eszaf")]
+    [InlineData("Server=db;Database=tracker;User ID=a;Password=b", "tracker")]
+    [InlineData("Data Source=db;Initial Catalog=billing;Integrated Security=true", "billing")]
     public void The_database_is_the_one_the_connection_string_names(string connectionString, string database)
     {
         Assert.Equal(database, SqlServerBackups.DatabaseOf(connectionString));
@@ -233,13 +233,13 @@ public sealed class SqlServerBackupsTests : IDisposable
     [Fact]
     public void A_restored_file_on_a_windows_server_is_named_with_its_separator()
     {
-        var path = SqlServerBackups.PhysicalPath(@"C:\Data\", "ta_restore_20261203091500", 1, isLog: false);
+        var path = SqlServerBackups.PhysicalPath(@"C:\Data\", "tracker_restore_20261203091500", 1, isLog: false);
 
         Assert.Equal(@"C:\Data\ta_restore_20261203091500_1.mdf", path);
     }
 
     private SqlServerBackups Backups(FakeSql sql) =>
-        new(sql, "ta", new BackupStaging(_staging, _staging), new ManualClock(Now));
+        new(sql, "tracker", new BackupStaging(_staging, _staging), new ManualClock(Now));
 
     private sealed record Statement(string Database, string Sql, IReadOnlyList<(string Name, object? Value)> Parameters);
 
@@ -300,7 +300,7 @@ public sealed class SqlServerBackupsTests : IDisposable
         {
             Statements.Add(new Statement(database, sql, parameters));
             IReadOnlyList<object?[]> rows = sql.Contains("FILELISTONLY", StringComparison.Ordinal)
-                ? [["ta", "/var/opt/mssql/data/ta.mdf", "D", "PRIMARY", 0L, 0L, 1L], ["ta_log", "/var/opt/mssql/data/ta_log.ldf", "L", null, 0L, 0L, 2L]]
+                ? [["tracker", "/var/opt/mssql/data/tracker.mdf", "D", "PRIMARY", 0L, 0L, 1L], ["tracker_log", "/var/opt/mssql/data/tracker_log.ldf", "L", null, 0L, 0L, 2L]]
                 : sql.Contains("CHECKCONSTRAINTS", StringComparison.Ordinal) ? BrokenKeys
                 : Counts;
             return Task.FromResult(rows);

@@ -20,7 +20,7 @@ public sealed class NumberedFueling : Aggregate<NumberedFuelingId>
 
     public bool Merged { get; private set; }
 
-#pragma warning disable RASK269 // TA's numbering shape as it stands: the hand-held id is what the parity numbers past
+#pragma warning disable RASK269 // An app's numbering shape as it stands: the hand-held id is what the parity numbers past
     public NumberedFuelingId? FillId { get; private set; }
 #pragma warning restore RASK269
 
@@ -91,7 +91,7 @@ public sealed class NumberedShare : Aggregate<Guid>
 {
     private NumberedShare() { } // EF materialization
 
-#pragma warning disable RASK269 // TA's numbering shape as it stands: the hand-held id is what the parity numbers past
+#pragma warning disable RASK269 // An app's numbering shape as it stands: the hand-held id is what the parity numbers past
     public NumberedFuelingId FromId { get; private set; }
 #pragma warning restore RASK269
 

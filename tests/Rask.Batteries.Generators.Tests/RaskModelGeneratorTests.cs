@@ -39,7 +39,7 @@ public class RaskModelGeneratorTests
         Assert.Empty(run.Diagnostics);
         Assert.Empty(run.GeneratedCompileErrors());
         Assert.Contains(
-            "global::Rask.Data.ModelRegistry.UseModel<global::Ta.TaModel>();",
+            "global::Rask.Data.ModelRegistry.UseModel<global::Haul.TaModel>();",
             run.GeneratedSource("__RaskModel"),
             StringComparison.Ordinal);
     }

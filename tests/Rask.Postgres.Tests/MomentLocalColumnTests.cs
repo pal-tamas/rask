@@ -7,7 +7,7 @@ using Shop.Deliveries;
 
 namespace Rask.Postgres.Tests;
 
-/// <summary>A delivery and when its tachograph recorded it, a time that arrives as UTC.</summary>
+/// <summary>A delivery and when its data logger recorded it, a time that arrives as UTC.</summary>
 public sealed class RecordedDelivery : IEntity
 {
     public int Id { get; set; }

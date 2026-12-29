@@ -32,7 +32,7 @@ public sealed class LargeReportTests
     private static string Report(int rows)
     {
         var html = new StringBuilder(
-            "<h1>Gázolaj-visszatérítés — 2026. III. negyedév</h1><table><thead><tr><th>Dátum</th><th>Számlaszám</th>"
+            "<h1>Költség-visszatérítés — 2026. III. negyedév</h1><table><thead><tr><th>Dátum</th><th>Számlaszám</th>"
             + "<th>Rendszám</th><th>Kút</th><th>Liter</th><th>Nettó</th><th>Visszatérítés</th></tr></thead><tbody>");
         var day = new DateOnly(2026, 7, 1);
         for (var row = 1; row <= rows; row++)

@@ -356,7 +356,7 @@ public sealed partial class RefusedTextPage(RefusedTextShown shown) : Component
         System.Linq.Expressions.Expression<Func<TTax>> tax, System.Linq.Expressions.Expression<Func<DateOnly?>> sailed,
         System.Linq.Expressions.Expression<Func<TimeOnly?>> at) =>
     Div[
-        // As an app writes a number of its own label and message (Eszaf's supplies).
+        // As an app writes a number of its own label and message.
         Ui.Field[Ui.Label["Litres"], Ui.Input.Bind(litres).Id("litres").Step("any").ShowValidation(false), Ui.Error],
         Ui.Input.Bind(spare).Id("litres-kit").Label("Spare"),
         Ui.Input.Bind(hold).Id("litres-text").Type(InputType.Text).Label("Hold"),

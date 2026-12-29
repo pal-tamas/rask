@@ -148,9 +148,9 @@ public class HandlerAuthorizationGeneratorTests
             using Microsoft.AspNetCore.Authorization;
             using Rask.Core;
             using Rask.Data;
-            using Ta.Data;
+            using Haul.Data;
 
-            namespace Ta.Data
+            namespace Haul.Data
             {
                 public sealed class Company : Aggregate<Guid>
                 {
@@ -159,7 +159,7 @@ public class HandlerAuthorizationGeneratorTests
                 }
             }
 
-            namespace Ta.Features.Companies
+            namespace Haul.Features.Companies
             {
                 public sealed class CompaniesPage : Component
                 {
@@ -178,8 +178,8 @@ public class HandlerAuthorizationGeneratorTests
             [new Rask.Batteries.Generators.ReadModelGenerator()],
             "Rask.Data", "Microsoft.EntityFrameworkCore");
 
-        Assert.Contains("global::Ta.Data.CompanyRead @company, global::Ta.Data.CompanyRead? @other", generated, StringComparison.Ordinal);
-        Assert.Contains("typeof(global::Ta.Data.CompanyRead), typeof(global::Ta.Data.CompanyRead)", generated, StringComparison.Ordinal);
+        Assert.Contains("global::Haul.Data.CompanyRead @company, global::Haul.Data.CompanyRead? @other", generated, StringComparison.Ordinal);
+        Assert.Contains("typeof(global::Haul.Data.CompanyRead), typeof(global::Haul.Data.CompanyRead)", generated, StringComparison.Ordinal);
         Assert.Empty(Errors(output));
         Assert.Equal("Remove0", InterceptorOf(output, "Remove"));
     }
@@ -192,7 +192,7 @@ public class HandlerAuthorizationGeneratorTests
             using Microsoft.AspNetCore.Authorization;
             using Rask.Core;
 
-            namespace Ta.Features.Companies;
+            namespace Haul.Features.Companies;
 
             public sealed class CompaniesPage : Component
             {
@@ -205,9 +205,9 @@ public class HandlerAuthorizationGeneratorTests
             }
             """;
 
-        var (generated, output) = Run(source, [new ForeignTypeGenerator("Ta.Features.Companies", "record CompanyRow(int Id)")]);
+        var (generated, output) = Run(source, [new ForeignTypeGenerator("Haul.Features.Companies", "record CompanyRow(int Id)")]);
 
-        Assert.Contains("using global::Ta.Features.Companies;", generated, StringComparison.Ordinal);
+        Assert.Contains("using global::Haul.Features.Companies;", generated, StringComparison.Ordinal);
         Assert.Empty(Errors(output));
         Assert.Equal("Remove0", InterceptorOf(output, "Remove"));
     }
@@ -220,9 +220,9 @@ public class HandlerAuthorizationGeneratorTests
             using System.Threading.Tasks;
             using Microsoft.AspNetCore.Authorization;
             using Rask.Core;
-            using Ta.Rows;
+            using Haul.Rows;
 
-            namespace Ta.Features.Companies
+            namespace Haul.Features.Companies
             {
                 public sealed class CompaniesPage : Component
                 {
@@ -240,9 +240,9 @@ public class HandlerAuthorizationGeneratorTests
             }
             """;
 
-        var (generated, output) = Run(source, [new ForeignTypeGenerator("Ta.Rows", "record CompanyRow(int Id)")]);
+        var (generated, output) = Run(source, [new ForeignTypeGenerator("Haul.Rows", "record CompanyRow(int Id)")]);
 
-        Assert.Contains("using global::Ta.Rows;", generated, StringComparison.Ordinal);
+        Assert.Contains("using global::Haul.Rows;", generated, StringComparison.Ordinal);
         Assert.Empty(Errors(output));
         Assert.Equal("Remove0", InterceptorOf(output, "Remove"));
     }
@@ -254,9 +254,9 @@ public class HandlerAuthorizationGeneratorTests
             using System.Threading.Tasks;
             using Microsoft.AspNetCore.Authorization;
             using Rask.Core;
-            using Ta.Rows;
+            using Haul.Rows;
 
-            namespace Ta.Features.Companies;
+            namespace Haul.Features.Companies;
 
             public sealed class CompaniesPage : Component
             {
@@ -272,8 +272,8 @@ public class HandlerAuthorizationGeneratorTests
         var (_, output) = Run(
             source,
             [
-                new ForeignTypeGenerator("Ta.Rows", "record CompanyRow(int Id)"),
-                new ForeignTypeGenerator("Ta.Features", "record CompanyRow(string Name)"),
+                new ForeignTypeGenerator("Haul.Rows", "record CompanyRow(int Id)"),
+                new ForeignTypeGenerator("Haul.Features", "record CompanyRow(string Name)"),
             ]);
 
         Assert.Empty(Errors(output));
@@ -287,7 +287,7 @@ public class HandlerAuthorizationGeneratorTests
             using Microsoft.AspNetCore.Authorization;
             using Rask.Core;
 
-            namespace Ta.Features.Companies;
+            namespace Haul.Features.Companies;
 
             public sealed class CompaniesPage : Component
             {
@@ -300,7 +300,7 @@ public class HandlerAuthorizationGeneratorTests
             }
             """;
 
-        var run = Run(source, [new ForeignTypeGenerator("Ta.Features.Companies", "record CompanyRow(int Id)")]);
+        var run = Run(source, [new ForeignTypeGenerator("Haul.Features.Companies", "record CompanyRow(int Id)")]);
 
         Assert.DoesNotContain("\"Remove\"", run.Generated, StringComparison.Ordinal);
         Assert.Empty(Errors(run.Output));

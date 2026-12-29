@@ -11,8 +11,8 @@ using static Microsoft.Playwright.Assertions;
 namespace Rask.Server.E2E.Tests;
 
 /// <summary>
-///     TA's supply editor (nightly .3033): two pickers over the same seven rows the editor reads in its
-///     <c>OnMount</c>, keyed after <c>.Choices(rows)</c> as TA's <c>Picker</c> keys them — one <c>.Live()</c> with an
+///     An app's supply editor (nightly .3033): two pickers over the same seven rows the editor reads in its
+///     <c>OnMount</c>, keyed after <c>.Choices(rows)</c> as an app's <c>Picker</c> keys them — one <c>.Live()</c> with an
 ///     <c>AfterBind</c>, one not. Each opens on all seven, picks one, and opens on all seven again; the live one opened
 ///     on "Nincs találat" with no row at all, because the rows read after the first render landed on the instance the
 ///     key set aside.
@@ -105,7 +105,7 @@ public sealed partial class ChoicesEditorApp : Component
     protected override Component? Render() => Router;
 }
 
-/// <summary>The list the editor opens from, as TA's supplies page opens its editor.</summary>
+/// <summary>The list the editor opens from, as an app's supplies page opens its editor.</summary>
 [Route("/choices-after-mount")]
 public sealed partial class ChoicesAfterMountPage : Component
 {
@@ -117,7 +117,7 @@ public sealed partial class ChoicesAfterMountPage : Component
     ];
 }
 
-/// <summary>TA's <c>SupplyEditor</c>: the rows read in <c>OnMount</c>, after an await, and a picker over them each.</summary>
+/// <summary>An app's <c>SupplyEditor</c>: the rows read in <c>OnMount</c>, after an await, and a picker over them each.</summary>
 public sealed partial class ChoicesEditor : Component
 {
     internal static readonly Ui.Choice<int>[] Rows =

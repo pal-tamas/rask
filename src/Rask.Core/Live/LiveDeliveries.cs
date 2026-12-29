@@ -11,8 +11,8 @@ namespace Rask.Core.Live;
 /// <remarks>
 ///     <para>
 ///         One delivery per lock and render fell behind without end once a render took longer than the events came:
-///         TA, 2026-12-22, a 4000-record pump download published a record every few milliseconds, each render of the
-///         pumps page took 1-2.6 s, and an event that mattered reached the page 45 s after it was published. A batch
+///         a download that publishes thousands of records a few milliseconds apart, a page that takes a second to render,
+///         and an event that matters reaches the page most of a minute after it was published. A batch
 ///         draws what its handlers changed once, so a page is never more than one batch behind what was published.
 ///     </para>
 ///     <para>

@@ -71,7 +71,7 @@ matching one and follow it without being asked; the index is `.agents/skills/REA
   `run-providers-local.sh`). Owner, 2026-12-10; `docs/testing.md` §7. Every `src/Rask.Site` change still
   updates its area's journey. A framework / render-hot-path change carries benchmark evidence.
 - **User-facing change → update** `src/Rask.Site`, `docs/`, `README.md`, `NUGET.md`, `llms.txt` and
-  `docs/ai-agents.md`, plus a `CHANGELOG.md` `[Unreleased]` entry.
+  `docs/ai-agents.md`, plus one or two lines in `CHANGELOG.md` `[Unreleased]`: what changed, what to write instead.
 - **A new RASK diagnostic id:** grep `src/` for it before you claim it and again before you land — several
   assemblies allocate in that space (`add-diagnostic`).
 - **Zero Node/npm** for users, maintainers and CI: native binaries the build fetches and verifies;

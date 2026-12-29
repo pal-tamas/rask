@@ -8,7 +8,7 @@ using static Rask.Markup;
 
 /// <summary>
 ///     A long list of options draws only the rows its scroll shows (<c>data-rask-list-window</c>): a select, a combobox and
-///     a pillbox over the rows of a table — TA's 1098 vehicles, 873 drivers — scrolled through without typing.
+///     a pillbox over the rows of a table — a thousand vehicles, 873 drivers — scrolled through without typing.
 /// </summary>
 /// <remarks>
 ///     The browser's part — the box that scrolls, the keys that walk past the rows drawn — is played here by the events it

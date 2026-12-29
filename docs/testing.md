@@ -1318,7 +1318,7 @@ public sealed class Site : RaskSite<Program>
         Environment["Rask__ConnectionStrings__App"] = System.Environment.GetEnvironmentVariable("TA_TEST_DATABASE_URL");
         HostLog = Path.Combine("artifacts", "host.log");     // survives a run that is cut short
         Health = "/version";                                  // an app that maps its own health check
-        Password = System.Environment.GetEnvironmentVariable("TA_SMOKE_PASSWORD") ?? "";  // its test accounts' password
+        Password = System.Environment.GetEnvironmentVariable("SMOKE_PASSWORD") ?? "";  // its test accounts' password
         Contexts.ViewportSize = new() { Width = 1600, Height = 1000 };
         Contexts.Locale = "hu-HU";
         SignIn = async (page, name) =>                        // an app that signs in its own way

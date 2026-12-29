@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 namespace Rask.Data;
 
 /// <summary>
-///     <c>b.Gated(d =&gt; d.Card, Module.Tachograph)</c> — a member only the work a gate is open for may write: with the gate
+///     <c>b.Gated(d =&gt; d.Card, Module.Cards)</c> — a member only the work a gate is open for may write: with the gate
 ///     shut, a save keeps the value it holds.
 /// </summary>
 public static class GatedBuilderExtensions
@@ -19,7 +19,7 @@ public static class GatedBuilderExtensions
     /// <typeparam name="TGate">The app's own kind of gate — a module, a licence, a feature.</typeparam>
     /// <param name="entity">The entity's builder, in its <c>Configure</c>.</param>
     /// <param name="member">The member: <c>d =&gt; d.Card</c>.</param>
-    /// <param name="gate">The gate it is behind: <c>Module.Tachograph</c>.</param>
+    /// <param name="gate">The gate it is behind: <c>Module.Cards</c>.</param>
     /// <returns>The same builder.</returns>
     /// <remarks>
     ///     <para>

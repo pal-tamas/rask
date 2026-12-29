@@ -171,7 +171,7 @@ public class LiveEventListenerTests
         Assert.Equal(["alice", "bob", "bob"], log.HeardBy.Order(StringComparer.Ordinal));
     }
 
-    // TA, 2026-12-21: pages whose listeners re-render them several times a second, on a host with a few sessions, took
+    // Pages whose listeners re-render them several times a second, on a host with a few sessions, took
     // a press 17-44 s to start, or none within 70 s: every delivery waited in the clicks' own queue, each with its whole
     // render, and the press sat behind all of them. A press waits for the render the page is making when it comes —
     // never for the deliveries queued behind that one. Counted in deliveries, not timed: the first delivery is held
@@ -202,7 +202,7 @@ public class LiveEventListenerTests
         Assert.True(before <= 2, $"the press started after {before} of {ticks} deliveries: {string.Join(", ", log.Order)}");
     }
 
-    // TA, 2026-12-22: a pump download saved a record and told the pumps page of it every few milliseconds, and every
+    // A pump download saved a record and told the pumps page of it every few milliseconds, and every
     // delivery's render read the page's query again — 1-2.6 s each — so the page fell further behind with every record.
     // The deliveries queued while one runs are handled as one batch, and the batch's render reads once. Counted, not
     // timed: the first delivery is held while the rest are published, so all of them wait behind it, every run.
