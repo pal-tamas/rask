@@ -457,7 +457,7 @@ identity-map entry to buy nothing.
 **The consequence is now in the type system.** A `ProductRead` has no behaviour and is not in the write
 context, so there is nothing on it to change and nothing that could save it. A change goes back through
 the aggregate — [an operation's entry](domain.md#an-operation-run-as-one-write), [`Find` and
-`Save`](domain.md#find-change-save) or [a write on the type](domain.md#crud-names-create-update-delete) — and each loads
+`Save`](domain.md#find-change-save) or [a write on the type](domain.md) — and each loads
 the aggregate it is about to change.
 
 For a shape this does not wrap — a group-by, a join, an aggregate — `Query` hands you the live
@@ -1401,7 +1401,7 @@ it would with a plain unique index. On a database somebody else made, the index 
 the rule to hold — create it ([taking over an existing schema](#taking-over-an-existing-schema)).
 
 What DOES ask the rule as a query is a form, before anything is saved — a form's dry run as a field is left
-([F-47](domain.md#where-each-rule-lives)) and a generated form's field check — so "already taken" shows at the field:
+([F-47](domain.md#where-a-rule-goes)) and a generated form's field check — so "already taken" shows at the field:
 
 - over exactly the index's columns: the row's tenant for a `Unique<Tenant>` value, every
   tenant's rows for a `Unique` one ([an index is what you write](multi-tenancy.md#an-index-is-what-you-write))

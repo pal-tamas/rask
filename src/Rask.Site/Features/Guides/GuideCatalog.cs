@@ -106,16 +106,6 @@ public static class GuideCatalog
         },
 
         // ---- Data ----
-        new("aggregate", "An aggregate, all in one", "One aggregate whole: state, rules, steps, form, events, reads and its test — then the five principles.", "Data")
-        {
-            SearchTitle = "A DDD aggregate in C#, start to finish, on one page",
-            Description = "One C# aggregate whole on EF Core: value objects, rules on every save, steps as one-transaction writes, a form, outbox events, read-face queries and a test.",
-        },
-        new("domain", "Domain modelling", "Value objects, typed ids and aggregates whose methods are their writes, Refuse, events — the one way to write an app.", "Data")
-        {
-            SearchTitle = "DDD aggregates and value objects in C# with EF Core",
-            Description = "Model a C# domain the DDD way on EF Core: one-line value objects that carry their rules, typed ids, and aggregate methods that are each one transaction.",
-        },
         new("data", "Rask.Data — storage", "Read faces, mapping rules, indexes, text order, locks and migrations, the same on every database, with no SQL.", "Data")
         {
             SearchTitle = "EF Core read models, indexes and migrations in C#",
@@ -496,6 +486,7 @@ public static class GuideCatalog
         ["tree"] = "ui-kit",
         // Rask's own HTTP API layer (Api classes, the generated client) is gone: endpoints are plain ASP.NET.
         ["api-endpoints"] = "http-endpoints",
+        ["aggregate"] = "domain",
         ["upgrading"] = "installation",
         ["upgrading-to-domain"] = "domain",
         ["migration-from-blazor"] = "getting-started",

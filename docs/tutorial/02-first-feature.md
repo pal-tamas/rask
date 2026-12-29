@@ -112,14 +112,14 @@ extension members. The class is `partial` so that their requests can nest in it 
 - `Update` is the **main edit**, and being public gives it the entry `await Product.Update(id, version, name, price,
   stock)`, which loads the product at the version you read, runs the method and saves it in one transaction.
   `Discontinue` and `Picture` are **steps** of their own, and get entries the same way
-  ([operations](../domain.md#operations-what-the-aggregate-does), [CRUD names](../domain.md#crud-names-create-update-delete)).
+  ([operations](../domain.md#operations-what-the-aggregate-does), [CRUD names](../domain.md)).
 
 **A refusal in one line.** `Conflict.When(Discontinued && price != Price, KeepsItsPrice)` is how a method says no:
 while the condition holds it refuses with a `Conflict` (namespace `Rask`, a 409 to an API caller) saying that sentence,
 and otherwise the method goes on. The whole operation is rolled back, and the sentence stands at the top of whatever
-form called it ([refusing in one line](../domain.md#refusing-in-one-line-conflictwhen-and-unprocessablecontentwhen)).
+form called it ([refusing in one line](../refusals.md)).
 A refusal that carries more than its sentence — values to say, a type a caller catches — is a class of its own
-deriving `Conflict` ([refusing an operation](../domain.md#refusing-an-operation-a-conflict-of-its-own)). A value that
+deriving `Conflict` ([refusing an operation](../refusals.md)). A value that
 is wrong on its own — a price below zero — is the value object's rule instead, shown under its field.
 
 **A file the product holds.** `Attachment? Photo` is a file stored with the row — the bytes in the app's file

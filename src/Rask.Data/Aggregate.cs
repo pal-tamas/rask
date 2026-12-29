@@ -5,42 +5,99 @@ using Rask.Values;
 namespace Rask.Data;
 
 /// <summary>
-/// The root of a consistency boundary: the one entity outside code loads, changes and saves, together with
-/// everything it holds.
+///     An aggregate is a thing of your business with everything it holds: loaded, changed and saved as one. Each of its public
+///     methods is a write the app can call.
 /// </summary>
 /// <remarks>
-/// <para>
-/// Only an aggregate is read and written off its type — <c>Product.Where(…)</c>,
-/// <c>Product.Create(…)</c> — and only an aggregate gets the generated entries. What it holds is part
-/// of it: a property of another composite type is a value object, stored as columns on the aggregate's row.
-/// </para>
-/// <para>
-/// Every aggregate has a <see cref="Version" />. A table carries the stamps the class declares —
-/// <c>public Moment CreatedAt { get; }</c>, <c>public Moment UpdatedAt { get; }</c>, which Rask writes on save — and
-/// what it says, read like a sentence: <see cref="IBelongsTo{TTenant}" />. What it may be asked is what it declares: a public
-/// <c>Update(…)</c> gets <c>X.Update(id, version, …)</c>, and a public <c>Delete()</c> — <c>public new void Delete() =&gt;
-/// base.Delete();</c> — gets <c>X.Delete(id)</c> and an editor's Delete. Without one it is never deleted. One that may be
-/// archived declares when it was — <c>public Moment? ArchivedAt { get; }</c> — and opens
-/// <see cref="Entity{TId}.Archive" /> / <see cref="Entity{TId}.Restore" />. Every aggregate has a domain-events buffer that the
-/// <see cref="DomainEventInterceptor"/> publishes after the change commits.
-/// </para>
-/// <example>
-/// <code>
-/// public sealed class Product : Aggregate&lt;Guid&gt;
-/// {
-///     private Product() { }
-///
-///     public new void Delete() =&gt; base.Delete();   // it may be deleted: X.Delete(id), the editor's Delete
-///
-///     public Moment CreatedAt { get; }
-///
-///     public string Name { get; private set; } = "";
-///     public Money Price { get; private set; } = new(0m, "EUR");   // value object: Price_Amount, Price_Currency
-/// }
-/// </code>
-/// </example>
+///     <para>You write no id type, no table, no service and no registration. The build makes, beside the class:</para>
+///     <list type="table">
+///         <listheader><term>Call</term><description>What it does</description></listheader>
+///         <item><term><c>Product.Create(…)</c></term><description>makes one, saves it, hands it back with its id</description></item>
+///         <item><term><c>Product.Reprice(id, version, …)</c></term><description>loads it, runs the method, saves it, in one transaction</description></item>
+///         <item><term><c>Product.Reprice(product, …)</c></term><description>the same, for the version of the one you have read</description></item>
+///         <item><term><c>Product.Reprice(id, …)</c></term><description>the same on the latest version, for a job or an event handler</description></item>
+///         <item><term><c>Product.Where(…)</c>, <c>OrderBy</c>, <c>Count</c></term><description>reads rows, with no behaviour and nothing to save</description></item>
+///         <item><term><c>Product.Find(id, version)</c></term><description>the aggregate itself, for several steps and one <c>Save()</c></description></item>
+///         <item><term><c>Product.RepriceRequest</c></term><description>what a form over <c>Reprice</c> fills in</description></item>
+///     </list>
+///     <para><b>Where a rule goes</b></para>
+///     <list type="table">
+///         <listheader><term>The rule</term><description>Where it is written</description></listheader>
+///         <item><term>one value: a length, a range</term><description>its value object: <c>Number(Value, Min: 0)</c></description></item>
+///         <item><term>one step: a discontinued product keeps its price</term><description>the method: <c>Conflict.When(…)</c></description></item>
+///         <item><term>every save: two values that must agree</term><description><c>protected override IAsyncEnumerable&lt;Problem&gt; Saving()</c></description></item>
+///         <item><term>may it go</term><description><c>protected override IAsyncEnumerable&lt;Problem&gt; Deleting()</c></description></item>
+///         <item><term>a name taken</term><description>its value object, <see href="https://rask.sh/docs/guides/data/#unique-values">unique in the database</see></description></item>
+///         <item><term>who may</term><description><c>[Authorize(Roles = "admin")]</c> on the class or on the method</description></item>
+///     </list>
+///     <para>A form asks every one of them as its fields are left, so no page repeats a rule.</para>
+///     <para><b>What the class opens</b></para>
+///     <para>
+///         An aggregate cannot be deleted until it says so: <c>public new void Delete() => base.Delete();</c>. Declare
+///         <c>public Moment CreatedAt { get; }</c> or <c>UpdatedAt</c> and Rask fills it in. Every aggregate has a
+///         <see cref="Version" />: a save over a newer one is refused, and the reader is told.
+///     </para>
+///     <para><b>Another aggregate</b></para>
+///     <para>
+///         One write changes one aggregate. What follows elsewhere follows from an event: <see cref="Raise" /> it in the method, and
+///         the other aggregate hears it after the save, in its own transaction.
+///         <see href="https://rask.sh/docs/guides/outbox/">Events</see> has the rest.
+///     </para>
+///     <para><b>The common mistake</b></para>
+///     <para>
+///         <c>product.Reprice(price)</c> on an aggregate you have found changes the one in your hand and stores nothing. Call
+///         <c>await product.Save()</c> after the last step, or <c>Product.Reprice(product, price)</c>, which does all of it.
+///     </para>
 /// </remarks>
-/// <typeparam name="TId">The key type (e.g. <see cref="Guid"/>, <see cref="int"/>, a strongly-typed id).</typeparam>
+/// <example>
+///     <code><![CDATA[
+/// public sealed partial record ProductName(string Value) : Text(Value, MaxLength: 200);
+/// public sealed partial record UnitPrice(decimal Value) : Number(Value, Min: 0, Scale: 2);
+///
+/// public sealed partial class Product : Aggregate<ProductId>
+/// {
+///     public ProductName Name { get; private set; }
+///     public UnitPrice Price { get; private set; }
+///     public bool Discontinued { get; private set; }
+///
+///     public static Task<Product> Create(ProductName name, UnitPrice price) =>
+///         Create<Product>(() => new Product { Name = name, Price = price });
+///
+///     public void Reprice(UnitPrice price)
+///     {
+///         Conflict.When(Discontinued, "A discontinued product keeps its last price.");
+///         Price = price;
+///     }
+///
+///     public void Discontinue() => Discontinued = true;
+/// }
+///     ]]></code>
+///     <para>Anywhere in the app:</para>
+///     <code><![CDATA[
+/// var product = await Product.Create(ProductName.Create("Anvil"), UnitPrice.Create(9.90m));
+/// await Product.Reprice(product, UnitPrice.Create(12.50m));
+///
+/// var cheap = await Product.Where(p => p.Price.Value < 10).OrderBy(p => p.Name);
+///     ]]></code>
+///     <para>And a form over one of its methods:</para>
+///     <code><![CDATA[
+/// [Route("/products/{Id}/price")]
+/// public sealed partial class ProductPrice : Component
+/// {
+///     public ProductId Id { get; set; }
+///
+///     private Query<Product.RepriceRequest> Model => Query(() => Product.RepriceRequest.Of(Id));
+///
+///     protected override Component? Render() =>
+///         Ui.Form.Model(Model).OnSubmit(r => Product.Reprice(Id, r))[r => [
+///             Ui.Field.Bind(() => r.Price).Label("Price"),
+///             Ui.Button.Submit["Save"]
+///         ]];
+/// }
+///     ]]></code>
+/// </example>
+/// <typeparam name="TId">The key. A name nothing declares, <c>ProductId</c>, is made for you.</typeparam>
+/// <page address="domain" title="Aggregates" group="Data" order="1" search="DDD aggregates in C# with EF Core, without services" />
 public abstract class Aggregate<TId> : Entity<TId>, IAggregate, IHasDomainEvents, IStoredAggregate, IAttemptState, IProjectionCarrier
 {
     // Made on the first Raise: a row that is only read never raises one, and a queue or a list page reads thousands.

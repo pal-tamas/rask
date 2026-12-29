@@ -37,6 +37,7 @@ foreach (var page in pages)
     CheckLinks(page);
 }
 
+var catalog = Catalog();
 if (problems.Count > 0)
 {
     // In the shape MSBuild reads as an error of the build that runs this.
@@ -55,7 +56,7 @@ foreach (var (address, markdown) in written)
     Save(Path.Combine(folder, address + ".md"), markdown);
 }
 
-Save(Path.Combine(root, "src/Rask.Site/Features/Guides/CodePages.g.cs"), Catalog());
+Save(Path.Combine(root, "src/Rask.Site/Features/Guides/CodePages.g.cs"), catalog);
 Save(Path.Combine(output, "sources.txt"), string.Concat(pages.Select(static p => p.File).Distinct(StringComparer.Ordinal).Select(static f => f + "\n")));
 Console.WriteLine($"{written.Count} page(s) from the comments of src/.");
 return 0;
@@ -315,6 +316,11 @@ string Catalog()
         var plain = Regex.Replace(Prose(page, page.Comment.Element("summary")!), @"\[(.*?)\]\(.*?\)|[`*\\]", "$1").Replace("&lt;", "<", StringComparison.Ordinal);
         var sentences = Regex.Split(plain, @"(?<=[.!?]) (?=[A-Z<])");
         var description = page.Said("description") ?? sentences.Aggregate((all, next) => all.Length + 1 + next.Length <= 160 ? $"{all} {next}" : all);
+        if (description.Length is < 110 or > 160)
+        {
+            problems.Add($"{page.File}: a search result shows 110 to 160 characters, and the summary's first sentences are {description.Length}. Say it in <page description>.");
+        }
+
         code.Append($$"""
                     ({{int.Parse(page.Said("order")!)}}, new({{Text(page.Address)}}, {{Text(page.Title)}}, {{Text(sentences[0])}}, {{Text(page.Said("group")!)}})
                     {

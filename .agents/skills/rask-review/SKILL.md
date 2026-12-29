@@ -64,7 +64,7 @@ a job or event handler that writes, or a doc/template/site snippet that shows an
   real reason (RASK178) — never silent. The load sits inside the transaction that changes it (RASK185).
 - **Refusals are typed.** An operation that cannot go ahead throws a sealed case of its own deriving
   `Conflict` (or `NotFound`, `Forbidden`, `UnprocessableContent`) with its `Sentence`, named for what happened
-  (`NotPaidYet`), and a caller reacts by catching that type (`docs/domain.md#refusing-an-operation-a-conflict-of-its-own`);
+  (`NotPaidYet`), and a caller reacts by catching that type (`docs/refusals.md`);
   a value under a field is a `Problem.At(() => Field, …)` in `Rules()` or a value object's rule, not a throw. An
   `InvalidOperationException`/`ArgumentException` in a rule is a finding (RASK184), and so is a
   `catch (KeyNotFoundException)`/`catch (InvalidOperationException)` around a Rask read or write (RASK298).

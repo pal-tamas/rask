@@ -3,29 +3,65 @@ using Rask.Wire;
 namespace Rask;
 
 /// <summary>
-///     The request cannot be done as things stand — HTTP's <c>409 Conflict</c>: a step's precondition, a record in
-///     use, a save over a newer one (<see cref="Stale" />). Derive one per business case and say why.
+///     A refusal is how the app says no: the reader is told why in one sentence, and nothing is saved. It is an answer, not a
+///     fault, so no page has to catch it.
 /// </summary>
 /// <remarks>
-///     <code>
-///     public sealed class AlreadyFiled(Day on) : Conflict
-///     {
-///         public override string Sentence => $"Már beadva: {on}.";
-///     }
-///
-///     public void Close(Day on)
-///     {
-///         if (FiledOn is { } filed) throw new AlreadyFiled(filed);
-///         ClosedOn = on;
-///     }
-///     </code>
+///     <para>One line refuses, and the method goes on when the condition does not hold.</para>
+///     <para><b>Which one</b></para>
+///     <list type="table">
+///         <listheader><term>Refusal</term><description>When, and what an endpoint answers</description></listheader>
+///         <item><term><see cref="Conflict" /></term><description>it cannot be done as things stand: 409</description></item>
+///         <item><term><see cref="UnprocessableContent" /></term><description>something entered is wrong, each under its field: 422</description></item>
+///         <item><term><see cref="NotFound" /></term><description>it is not there: 404</description></item>
+///         <item><term><see cref="Forbidden" /></term><description>this user may not: 403</description></item>
+///     </list>
+///     <para><b>Where the sentence shows</b></para>
+///     <list type="table">
+///         <listheader><term>The request came from</term><description>The reader sees it</description></listheader>
+///         <item><term>a form</term><description>under the field it names, or above the form</description></item>
+///         <item><term>a button</term><description>in a toast</description></item>
+///         <item><term>an endpoint</term><description>in the problem's <c>detail</c></description></item>
+///         <item><term>a job</term><description>on the dashboard; it is not tried again</description></item>
+///     </list>
 ///     <para>
-///         It is a business answer, not a fault: nothing is saved and the transaction rolls back, and Rask says the
-///         <see cref="Sentence" /> wherever the request came from — a toast after a handler, the form's own messages,
-///         a <c>409</c> problem from an endpoint, <c>Elutasítva</c> on a job — and logs it at Information. Catch it only
-///         where the page does something else.
+///         Give a refusal a class of its own when a caller catches it, or when its sentence says a value. Rask's own are
+///         <see cref="Stale" />, a save over a newer one, and <see cref="InUse" />, a delete of what something still needs.
+///     </para>
+///     <para><b>The common mistake</b></para>
+///     <para>
+///         Refusing what no reader can do anything about. A state the code should never reach is a bug: throw
+///         <c>UnreachableException</c>, so it is logged as one.
 ///     </para>
 /// </remarks>
+/// <example>
+///     <code><![CDATA[
+/// public sealed partial class Period : Aggregate<PeriodId>
+/// {
+///     public bool Closed { get; private set; }
+///     public DateOnly FirstDay { get; private set; }
+///     public DateOnly LastDay { get; private set; }
+///
+///     public void SetDays(DateOnly firstDay, DateOnly lastDay)
+///     {
+///         Conflict.When(Closed, "A closed period keeps its days.");
+///         UnprocessableContent.When(lastDay < firstDay, () => lastDay, "The last day is before the first.");
+///         (FirstDay, LastDay) = (firstDay, lastDay);
+///     }
+/// }
+///     ]]></code>
+///     <para>
+///         Several things wrong at once are a list of <c>Problem</c>s: <c>UnprocessableContent.When(problems)</c> says each under
+///         its field. And a refusal with a class of its own:
+///     </para>
+///     <code><![CDATA[
+/// public sealed class AlreadyClosed(DateOnly on) : Conflict
+/// {
+///     public override string Sentence => $"This was closed on {on:d}.";
+/// }
+///     ]]></code>
+/// </example>
+/// <page address="refusals" title="Refusals" group="Data" order="3" search="Business errors in C#: refuse with one sentence" />
 #pragma warning disable CA1710 // named by HTTP, as the web says it (contributing/api-style.md); an Exception suffix would read worse at every throw and catch
 #pragma warning disable RCS1194 // a refusal is built from its sentence and failures, never from a bare message
 #pragma warning disable S3376 // named by its HTTP answer, as an app's own case is (owner decision, write-unions)

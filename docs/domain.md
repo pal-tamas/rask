@@ -1,125 +1,4 @@
-# Domain modelling — aggregates, entities and value objects
-
-> **All on one page:** [an aggregate, all in one](aggregate.md) — one aggregate whole, then the five principles.
-> **In practice:** [Tutorial Ch 2](tutorial/02-first-feature.md) · [forms](forms.md#an-entrys-request-and-uiformmodel) · [testing the domain](testing.md#testing-the-domain) · [cheat sheet](cheatsheet.md).
-> **The rest of Rask.Data:** [storage — queries, conventions and the database](data.md) · [writing many rows](data-writes.md).
-
-A Rask app's business code is its **domain**: aggregates, the entities they hold and the value objects their
-properties are. Every write is one of the aggregate's own methods, and everything else — the form that calls it,
-the save, the transaction, the check that a field is valid — is Rask's. There is one way to write it:
-
-- **A write is an aggregate method.** `supply.Change(…)`, `order.Ship(…)`. There is no service layer, no
-  application service and no domain service: a rule that decides something is on the aggregate it is about, and
-  another aggregate is read through its [read face](data.md#reading-the-read-face), never changed from here.
-- **The aggregate is the transaction boundary.** One aggregate is loaded whole, changed and saved in one
-  transaction — the operation's generated entry does exactly that. A change to a second aggregate follows from a
-  [domain event](#keeping-state-inside-the-aggregate); a save of two at once is
-  [the last resort](#the-transaction-boundary).
-- **A value object carries its rule.** Required, length, format and range are said once, in the type —
-  `public sealed partial record DriverName(string Value) : Text(Value, MaxLength: 200);` — and every form, every
-  save and every message reads it from there ([value objects](#value-objects)).
-- **Properties are value objects or typed ids.** `DriverName`, `Litres`, `VehicleId` — only a `bool` and an `enum`
-  stay primitive ([strongly-typed ids](#strongly-typed-ids)).
-- **A domain refusal is a type.** A step that cannot go ahead throws a case of its own deriving `Conflict` (or
-  `NotFound`, `Forbidden`), named for what happened; a form shows its sentence, a test asserts its type
-  ([refusing an operation](#refusing-an-operation-a-conflict-of-its-own)). One that says nothing but its sentence
-  needs no class: `Conflict.When(cond, sentence)`, or `UnprocessableContent.When(cond, () => field, sentence)` under a
-  field ([refusing in one line](#refusing-in-one-line-conflictwhen-and-unprocessablecontentwhen)).
-- **A form fills in the operation's request.** `Supply.UpdateRequest` has a member per parameter, checked by the method's own
-  rules as each field is left, and the form's submit is the call `Supply.Update(id, request)`
-  ([an entry's request](forms.md#an-entrys-request-and-uiformmodel)).
-- **No SQL and no provider API.** The app names what it means — a bare `OrderBy`, `Db.Lock`, `.Covering(…)` — and
-  Rask writes it for SQLite, SQL Server and PostgreSQL alike ([provider neutrality](data.md#code-written-for-one-database)).
-- **Tests run on SQLite in memory**, a database per test, in parallel — `TestDatabase.Start<T>()`,
-  `Test.Refuses`, `Test.Concurrently` ([testing a model](#testing-a-model)).
-
-> Included in [`Rask.Server`](../README.md), so there is nothing to install. The value-object bases
-> (`Rask.Values`) are the `Rask` package's, so a library on `Rask` alone declares its values the same way.
-
-## The whole of it
-
-```csharp
-public sealed partial record ProductName(string Value) : Text(Value, MaxLength: 200);    // a value object: one line
-public sealed partial record UnitPrice(decimal Value) : Number(Value, Min: 0, Scale: 2);
-
-public sealed class Product : Aggregate<ProductId> // ProductId: generated
-{
-    public new void Delete() => base.Delete();
-
-    public Moment CreatedAt { get; }
-    public Moment UpdatedAt { get; }
-
-    public ProductName Name { get; private set; }
-    public UnitPrice Price { get; private set; }
-    public bool Discontinued { get; private set; }
-
-    public static Task<Product> Create(ProductName name, UnitPrice price) =>  // the opener IS the entry: Product.Create(…)
-        Create<Product>(() => new Product { Name = name, Price = price });
-
-    public void Reprice(UnitPrice price)                                     // an operation: Product.Reprice(id, version, …)
-    {
-        if (Discontinued) throw new KeepsItsPrice();
-        Price = price;
-    }
-
-    public void Discontinue() => Discontinued = true;
-}
-
-public sealed class KeepsItsPrice : Conflict                                // a refusal: its type is its name
-{
-    public override string Sentence => "A discontinued product keeps its last price.";
-}
-```
-
-That is the whole declaration — no `partial`. The build turns it into a mapped table, a read face to query, and a
-static entry per operation that runs it as one write:
-
-```csharp
-var product = await Product.Create(ProductName.Create("Anvil"), UnitPrice.Create(9.90m)); // the factory, saved
-await Product.Reprice(product, UnitPrice.Create(12.50m));                                // Find(id, version) → Reprice → Save()
-
-var cheap = await Product.Where(p => p.Price.Value < 10).OrderBy(p => p.Name);            // the read face, in SQL
-```
-
-A page binds a form to the operation's request — a member per parameter, checked by `UnitPrice`'s rule and by
-the `KeepsItsPrice` `Reprice` throws as each field is left — and its submit calls the entry:
-
-```csharp
-private Query<Product.RepriceRequest> Model => Query(() => Product.RepriceRequest.Of(Id));
-
-Ui.Form.Model(Model).OnSubmit(r => Product.Reprice(Id, r))[r => [
-    Ui.Field.Bind(() => r.Price).Label("Price"),
-    Ui.Button.Submit["Save"],
-]]
-```
-
-And a test proves the rule on SQLite in memory, a database of its own:
-
-```csharp
-[Fact]
-public async Task A_discontinued_product_keeps_its_price()
-{
-    await using var database = await TestDatabase.Start();
-    var product = await Product.Create(ProductName.Create("Tea"), UnitPrice.Create(9.90m));   // the saved product
-    product.Discontinue();
-    await product.Save();
-
-    var refusal = await Test.Refuses(() => Product.Reprice(product.Id, product.Version, UnitPrice.Create(5m)));
-
-    refusal.Only("Price");
-}
-```
-
-`TestDatabase.Start()` is a SQLite database in memory for this test alone (`TestDatabase.Start<AppDbContext>()` for an
-app with a context of its own), so tests run side by side; [testing a model](#testing-a-model) has the rest.
-
-Note `p.Price.Value < 10`: the read face holds **the value objects the aggregate holds** — `p.Price` is the
-`UnitPrice` itself, and a value object of several values is itself too — and a query reads what one holds straight
-from its column ([the read face](data.md#what-the-read-face-is)).
-
-**Generated, never reflected.** A source generator finds every aggregate at build time and hands it to
-`RaskAppDbContext`; no assembly is scanned and no method is found by name, so a trimmed publish cannot quietly drop
-an aggregate and leave you a missing table with a green build.
+# Aggregates
 
 ## Aggregates, entities and value objects
 
@@ -2112,66 +1991,6 @@ that keeps its own rules. That method is the whole of a write — there is no ha
 to call it from. Rask gives each one a static entry that loads the aggregate, runs the method and saves it in one
 transaction, a dry run a form asks while it is filled in, and a rule — its `[Authorize]` — that says who may run it.
 
-### CRUD names: Create, Update, Delete
-
-**The rule: an entry is ONE step** — the load, the
-step and the save in one call, called by the type's name — and **several steps in one save are the aggregate flow**:
-`Find`, the steps on the aggregate in hand, then `Save()`.
-
-| What | Rask |
-|---|---|
-| make and save | `var s = await Supply.Create(…)` — the saved aggregate, its `Id` and `Version` set |
-| make and save many | `var all = await Supply.Create(rows)` — the saved aggregates, in the order of the rows; one save, one transaction |
-| read | `var s = await Supply.Find(id, version)` |
-| edit, one call | `await Supply.Update(id, version, …)` or `await Supply.Update(s, …)` |
-| a step, one call | `await Supply.Close(id, version)` or `await Supply.Close(s)` |
-| delete, one call | `await Supply.Delete(id, version)` or `await Supply.Delete(s)` |
-| several steps, one save | `s.Update(…); s.Close(); await s.Save();` |
-
-- **Every step entry also takes the aggregate** in place of `(id, version)`: `Supply.Close(supply)` is
-  `Supply.Close(supply.Id, supply.Version)` — the stored aggregate is loaded at the version the one in hand was read
-  at, so a save somebody made since is refused as stale. The one in hand is not changed; read it again for what was
-  saved.
-- **`Supply.Create(…)` hands back the saved aggregate**: its id and version set and its state
-  remembered, so a step of its own and `Save()` write only what changed — `var s = await Supply.Create(…);
-  s.Close(); await s.Save();` — and `Supply.Close(s)` works on it as well.
-- **`Supply.Update(id, version, …)` hands back the saved aggregate too** — its state after the save, the new
-  `Version` included — so `var saved = await Supply.Update(id, version, …)` needs no second read (what a toast after it says). A step's entry returns what its method returns: a `void` step's is a `Task`, a
-  step that returns its own aggregate (`T`, `Task<T>` or `ValueTask<T>`) gives a `Task<T>`, the saved one.
-  `Supply.Delete(id, version)` is a `Task`.
-- **`Supply.Create(rows)`** — every create that takes a draft also takes a list of them, under the opener's own name
-  ([many at once](#many-at-once-createrows)).
-- **Several `Create`s.** An aggregate may write several public `Create(…)` openers — the form's, and a
-  loader's `Create(FuelFileRow row)` — and each gets its `Supply.Create(…)`, one and many. `Supply.CreateRequest`
-  is made over the first declared overload. A loader hands its rows over,
-  `Supply.Create(rows)`: each asks what `Supply.Create(row)` asks — its rules, its tenant, `Create`'s roles, its events —
-  a refusal of any row saves none, and the events go out once each after the commit. `db.BulkInsert(…)` is not that: it
-  asks no `Create` roles, and its fast path no `Saving()`
-  ([what bulk insert asks](data-writes.md#what-it-asks--and-what-it-does-not)).
-- **There is no `Supply.New(…)`.** An aggregate is made by its opener and by nothing else, so what the opener's `before:`
-  sets is never left out ([RASK379](diagnostics.md#rask379)). What was done between `New` and `Save()` goes into the
-  opener, and `FindOrCreate` takes `create: () => Supply.Create(…)`.
-- **`Create`** is the aggregate's own public static opener — **a public `Create` is the entry**, and the only one. It
-  maps a draft, `public static Task<Supply> Create(CreateRequest r) => Create<Supply>(r);`
-  ([Create and Update from a draft](#create-and-update-from-a-draft)), or builds the aggregate by hand,
-  `public static Task<Supply> Create(string note) => Create<Supply>(() => new Supply { Note = note });`. A
-  `private static Supply Create(…)` is no entry any more ([RASK351](diagnostics.md#rask351); the quick-fix makes it
-  the opener, same name and parameters, so no call site changes). An aggregate with no opener has no `Supply.Create`.
-- **`Update`** is the aggregate's own `public void Update(…)` — the main edit, the one a form over the whole aggregate
-  makes — written out, or the one-liner `public void Update(UpdateRequest r) => base.Update(r);`. A public `Update`
-  always gets its entry `Supply.Update(id, version, …)`; there is no marker to say so.
-- **`Delete`** is `public new void Delete() => base.Delete();` (or the same with checks before `base.Delete()`).
-  `Supply.Delete(id, version)` exists only for an aggregate that declares it; without it calling it is a compile error.
-- **Every other public step** — `Distribute`, `Close`, `Submit` — keeps its own name and gets its entry
-  whatever the aggregate says: an aggregate that is never edited as a whole may still have steps.
-- **Two shapes side by side.** `Supply.Update(id, version, …)` (the static extension entry, by the type's name) and
-  `supply.Update(…)` (the aggregate's own method, on an instance) never meet: called by the type, the entry; on an
-  instance, the method — which changes the aggregate in hand and saves nothing until `Save()`. From inside the
-  aggregate a bare `Update(…)` is always the method.
-- **A form names them too:** `Supply.CreateRequest`, `Supply.UpdateRequest`. A main edit named `Change` is
-  [RASK138](diagnostics.md#rask138) — a suggestion, an error under `<RaskStrict>` — whose quick-fix renames the method,
-  its entries, its request and every call (Fix all).
-
 ### Create and Update from a draft
 
 An aggregate that is its fields — a category, a destination, a tank — needs no factory body and no edit written out. It
@@ -2375,34 +2194,6 @@ editor and the row menu alike — so `public new void Delete() { …checks…; b
 internal `Delete()` inside an aggregate that did not opt in binds to the protected base, which marks the aggregate; the
 save then refuses, as it is not deletable.
 
-### Where each rule lives
-
-Every rule has one home, and every write — an entry, a form, `Find → step → Save()`, `New → Save()` — asks it there.
-The line between the homes is one principle: **every business rule lives in the aggregate's code** — its value
-objects, its steps, its `Saving()`, `Creating()`, `Updating(changed)` and `Deleting()` — and **`Configure` holds only what the store enforces**:
-uniqueness, existence, references, the column's shape, and the one cross-aggregate lock read under the save's own
-transaction, [`LockedBy`](#a-row-closed-by-its-parent-lockedby), which is of the same family as a unique index (the
-store answers it, with no race). A rule that depends on another aggregate's business state — a filed return holding
-its transactions — is not a lock declared in `Configure` but state the held aggregate carries:
-[`HeldBy`](#a-row-held-by-another-aggregate-heldby), set by its own step and asked by its own rules.
-
-| The rule | Where it is written | When it is asked | Where its refusal lands |
-|---|---|---|---|
-| A value's own shape — a length, a range, a pattern | the [value object](#value-objects) (`record Litres(decimal Value) : Number(Value, Min: 1)`) | as it is made: `Litres.Create(…)`, a form field as it is committed | under that field (`Litres`, `Parts[1].Quantity`) |
-| Rules across members of the aggregate | its `protected override async IAsyncEnumerable<Problem> Saving()` — and `Creating()` for a save that inserts it, `Updating(changed)` for one that changes a stored one, told what changes ([what every save asks](#what-every-save-asks)) | by every save, before anything is written; by a form's dry run as it is filled — every problem at once | under the member each `Problem.At(…)` names, or the whole form |
-| Whether it may go | its `protected override async IAsyncEnumerable<Problem> Deleting()` | by every delete — `X.Delete(id, version)`, `x.Delete(); await x.Save();` — and an editor's Delete before it asks | under the member it names, or the whole form |
-| Held by another aggregate's state — a filed return's transactions | a `HeldBy` the held aggregate carries, set by its own steps from the other's event, asked in its `Saving()` / `Updating(changed)` / `Deleting()` ([`HeldBy`](#a-row-held-by-another-aggregate-heldby)) | as any rule of the aggregate: by every save and delete | the whole form |
-| What a delete announces | its generated `XDeleted` ([domain events](#domain-events)) | in the save that deletes it | — (raises events, refuses nothing) |
-| What one step allows | the step itself: `throw new AlreadyClosed()` (a `Conflict` of its own) in `Close()`, `Update(…)` | when the step runs, in an entry or on the aggregate in hand | its sentence above the form (409) |
-| Who may | `[Authorize]` — on the aggregate for every write, on a step or a factory for that one ([who may write it](#who-may-write-it)) | by every write — the entry, and the writes that are no entry: a save, `X.Update(id, x => …)`, `X.Delete(id)`; roles before anything is read, a policy of the aggregate itself | a `Forbidden` (403) |
-| What only the store knows — a name taken, a row missing, a row still referenced | a value object saying `Unique<…>` ([data.md](data.md#unique-values)); a refused delete and a missing row say Rask's own sentence, nothing to write ([data.md](data.md#defaults-in-the-initializer-sentences-from-the-names)) — never a query in `Saving()`, which a second save could slip past | by the save (the database decides), and as queries by a dry run | under that field |
-| That a row named is there — a reference, an id handed to a step | nothing: Rask's own "No such vehicle." ([what a missing reference says](data.md#what-a-missing-reference-says)) | by the save's foreign key, no query before it; an id an entry is handed by one query per aggregate before the step; a dry run asks both | under the reference (`Vehicle`), the parameter (`Products[2]`, `Parts[1].Tank`) |
-| Closed by its parent's state, read under the save's lock — a note of a closed period | `b.LockedBy(…)` in `Configure` ([`LockedBy`](#a-row-closed-by-its-parent-lockedby)) | by every save and every set write, the parent read in the same transaction | under the parent field, or the whole form |
-
-A thrown `Conflict` is for a step that cannot run at all — a precondition, the first refusal ends it; `Saving()`,
-`Creating()` and `Updating(changed)` (an `UnprocessableContent`, 422) and `Deleting()` (an `InUse`, 409) tell every
-problem at once, as a value object's do.
-
 ### An operation, run as one write
 
 An aggregate's public methods are its **operations**, and each gets a static entry of the same name that runs it as
@@ -2436,7 +2227,7 @@ if (await Current.IsAuthorized(supply, nameof(Supply.SetOpening))) { … }   // 
   the rest; an `Update` entry always hands back the saved aggregate. A method that returns anything else
   (an `int`, a `bool`) answers a question and gets no entry; neither do `Saving`, `Creating`, `Updating`, `Deleting`, `On` or a
   method named like a write (`Create`, `Find`, `Delete`, `Save`, `Model`). `Update` gets its entry only on an
-  [public `Update`](#crud-names-create-update-delete); every other step gets one whatever the aggregate says.
+  [public `Update`](#aggregates); every other step gets one whatever the aggregate says.
 - **A `Create` opener** is a public static method that goes through the base `Create<Supply>(…)` — a draft, a
   draft with a `before` callback, or a build (`Func<Supply>` / `Func<Task<Supply>>`): `await Supply.Create(…)` asks the
   opener's `[Authorize]`, takes the tenant, then in one `Db.Transaction` builds the aggregate, asks `Creating()` and
@@ -2596,95 +2387,6 @@ public sealed class OwnsSupplierHandler : AuthorizationHandler<OwnsSupplier, Sup
   (`Current.UsePrincipal(…)`), or open the write it needs with `[AllowAnonymous]`.
 - **On a method that is no write it is an error** — a question, `Save`, the `Deleting()` of an aggregate that cannot
   be deleted ([RASK214](diagnostics.md#rask214)).
-
-### Refusing an operation: a `Conflict` of its own
-
-An operation that cannot go ahead throws a refusal of its own: a small sealed class deriving one of Rask's four
-bases, each named by the HTTP status it answers — `Conflict` (409: the state says no), `NotFound` (404),
-`Forbidden` (403) and `UnprocessableContent` (422: values under fields, which `Saving()` and a value object throw for
-you). It says its `Sentence`; a form shows that above itself, a toast shows it on a click, an API caller gets it as
-the problem's `detail`, and a test asserts the type.
-
-```csharp
-public void Ship(TrackingNumber tracking)
-{
-    if (Status != OrderStatus.Paid) throw new NotPaidYet(Status);
-    (Status, Tracking) = (OrderStatus.Shipped, tracking);
-}
-
-public sealed class NotPaidYet(OrderStatus status) : Conflict
-{
-    public override string Sentence => $"A {status} order cannot ship.";
-}
-
-await Assert.ThrowsAsync<NotPaidYet>(() => Order.Ship(order, tracking));   // the test names what happened
-```
-
-- **The type is the name.** A refusal is named for what happened (`NotPaidYet`, `MonthClosed`), never for the step
-  that refused, and a caller that wants to react to one catches that type. Rask's own are `Stale` (changed since it
-  was read) and `InUse` (a delete `Deleting()` or a referencing row refuses), both `Conflict`s.
-- **A value under a field is a rule, not a throw.** "An order ships after it is paid", about the date typed, is a
-  `Problem.At(() => ShippedOn, …)` in `Saving()` or the value object's own rule: the form shows it under the field as it
-  is typed, every problem at once ([what every save asks](#what-every-save-asks)).
-- **Every problem of a step at once** is `UnprocessableContent.When(problems)`: it refuses with each `Problem` under its
-  field, and lets the step go on when none holds. The step writes the problems as an `IEnumerable<Problem>` of its own,
-  the way a `Saving()` does, and `throw UnprocessableContent.Of(problems)` is the same refusal for a step that has
-  already decided:
-
-  ```csharp
-  public void Move(DateOnly from, DateOnly to)
-  {
-      UnprocessableContent.When(Problems(from, to));   // both problems at once, each under its field
-      (From, To) = (from, to);
-  }
-
-  private IEnumerable<Problem> Problems(DateOnly from, DateOnly to)
-  {
-      if (to < from) yield return Problem.At(() => To, "To is before From.");
-      if (from < Clock.Today) yield return Problem.At(() => From, "From is in the past.");
-  }
-  ```
-- **A broken invariant is no refusal.** A refusal is for what the person at the screen can act on. A state the
-  aggregate's own methods never let it reach is a programming error: throw `System.Diagnostics.UnreachableException`,
-  which [RASK184](diagnostics.md#rask184) leaves alone, and it reaches the logs as the bug it is.
-- **Nothing retries a refusal.** A job ends `Refused: <sentence>`, a durable handler is settled with it and logged, a
-  migration's data step stops with it ([a refusal is shown](lifecycle.md#a-refusal-is-shown-conflict)).
-- **Success says nothing.** An entry that went through returns; a page that wants a toast writes it after the await.
-- A child row's own key, rather than its index, is `Problem.At(child)`'s to give, from a value object's rules.
-- **A problem inside a list a value or an aggregate holds** names its path from the lambda, positions evaluated:
-  `yield return Problem.At(() => LocalWells[i].Companies[j].DbId, Texts.NotThisPartners)` is under
-  `LocalWells[2].Companies[0].DbId` — where the form shows that row's field. `Problem.At(member, …)` without a lambda
-  keeps the member as written.
-
-### Refusing in one line: `Conflict.When` and `UnprocessableContent.When`
-
-A refusal that carries nothing but its sentence needs no class of its own. `Conflict.When(cond, sentence)` refuses the
-request as a whole while `cond` holds, and lets the step go on otherwise; `UnprocessableContent.When(cond, () => field,
-sentence)` refuses it under one field. Each is the refusal a thrown case is — nothing saved, a `409` or a `422` with
-`errors`, the sentence above the form or under the field's input, a toast after a click — so the step reads as its rules:
-
-```csharp
-public void SetDays(DateOnly firstDay, DateOnly lastDay)
-{
-    Conflict.When(Closed, Texts.Closed);                                                     // the whole row: 409
-    UnprocessableContent.When(lastDay < firstDay, () => lastDay, Texts.EndsBeforeStart);     // under LastDay: 422
-    (FirstDay, LastDay) = (firstDay, lastDay);
-}
-```
-
-- **The field is named as `Problem.At` names one.** A parameter or a local is capitalised (`() => lastDay` is
-  `LastDay`, the field a [form over the operation](forms.md#an-entrys-request-and-uiformmodel) shows it under), a member keeps its
-  name (`() => LastDay`), a row of a list is its path, positions evaluated (`() => parts[i].Quantity` is
-  `Parts[2].Quantity`).
-- **A `null` check narrows** as the `throw` did: both are `[DoesNotReturnIf(true)]`, so after
-  `Conflict.When(vehicle is null, Texts.NoVehicle);` the compiler knows `vehicle` is set. A condition that declares a
-  variable (`x is Foo f`) stays an `if` — only a `throw` leaves `f` assigned after it.
-- **A test asserts the sentence**, since there is no type to name: `var refusal = await Assert.ThrowsAnyAsync<Conflict>(…);
-  Assert.Equal(Texts.Closed, refusal.Sentence);`. A refusal a caller catches by its type (`catch (MonthClosed)`), or one
-  that carries values (`NotPaidYet(status)`), stays a class.
-- A blank sentence is a bug, refused with an `ArgumentException` even while the condition does not hold.
-- [RASK373](diagnostics.md#rask373) points at `if (cond) throw new X();` over a class that says only its sentence, and
-  its quick-fix (Fix all over the solution) writes the call and deletes the class once nothing uses it.
 
 ### Find, change, Save
 
@@ -3330,7 +3032,7 @@ public sealed partial class ProductUpdate : Component
   (`r.Wheels[i].Pressure`, `r.Wheels.Add(new())`), a `BelongsTo` as the id a select picks — is a type Rask
   nests in the aggregate; what the page shows is markup the page writes.
 - **Different forms, different entries.** A short "quick add" and a full create are two public `Create(…)`
-  openers, each with its form ([several `Create`s](#crud-names-create-update-delete)); a form that edits one part is
+  openers, each with its form ([several `Create`s](#aggregates)); a form that edits one part is
   a step of its own (`Rename(…)`, `Reprice(…)`), whose form is over `Product.RepriceRequest`.
 - **What the form must not carry is a parameter, or a step before the save.** The signed-in user, a parent from the
   route: `Create(ProjectId project, string title)` takes it as a parameter the page fills (`Model.Project = ProjectId`),

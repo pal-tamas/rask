@@ -4095,7 +4095,7 @@ supply.Take(part);                                           // ✓
 
 `throw new InvalidOperationException(…)` or `throw new ArgumentException(…)` inside an aggregate or an entity (and any
 type nested in one). A rule that says no is a sentence for the person at the screen, and a form shows a
-[refusal of its own](domain.md#refusing-an-operation-a-conflict-of-its-own) — a `Conflict` the aggregate declares —
+[refusal of its own](refusals.md) — a `Conflict` the aggregate declares —
 above the form; those two exceptions are a
 failed request instead — an error toast that says nothing useful, or an error page. Only those two exact types are
 reported: `ArgumentNullException`, `ArgumentOutOfRangeException` and the other subclasses guard against a caller's
@@ -6488,7 +6488,7 @@ is left as written. `using Rask.Values;` is added where it is missing. Fix all s
 `if (cond) throw new X();` where `X` is a refusal of the app's own that carries nothing but its sentence. One line says the
 same, with no class to name: `Conflict.When(cond, sentence)` refuses the request as a whole (`409`, a toast, the form's
 own message), `UnprocessableContent.When(cond, () => field, sentence)` refuses it under one field (`422`, the message
-under that input) — [refusing in one line](domain.md#refusing-in-one-line-conflictwhen-and-unprocessablecontentwhen).
+under that input) — [refusing in one line](refusals.md).
 
 ```csharp
 public sealed class PeriodClosed : Conflict
