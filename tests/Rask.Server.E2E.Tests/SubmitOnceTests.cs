@@ -13,6 +13,7 @@ namespace Rask.Server.E2E.Tests;
 ///     A press while a save of a second or so runs is <c>FormSubmitInFlightTests</c>'. What the host does with a submit the
 ///     browser should have held is <c>LateSubmitTests</c>' in Rask.Server.Tests.
 /// </remarks>
+[Collection("SubmitOncePage")] // its held save and its count are the process's: one class at a time
 public sealed class SubmitOnceTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
 {
     [Fact]

@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Playwright;
 using Rask.Server.E2E.Tests.Infrastructure;
 using Rask.Site.E2E.Tests.Infrastructure;
@@ -11,6 +12,7 @@ namespace Rask.Server.E2E.Tests;
 ///     submit again and cannot know what became of it. It runs nothing, and the form takes the reader's next press.
 /// </summary>
 /// <remarks>What the page kept is what a rebuilt page keeps (docs/live): its count of saves starts again there.</remarks>
+[Collection("SubmitOncePage")] // its held save and its count are the process's: one class at a time
 public sealed class SubmitAcrossADeployTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
 {
     [Theory]
