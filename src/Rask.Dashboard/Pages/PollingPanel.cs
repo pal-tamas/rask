@@ -25,7 +25,9 @@ namespace Rask.Dashboard.Pages;
 ///   </item>
 ///   <item>
 ///     <b>No <c>ConfigureAwait(false)</c>.</b> Every await comes back to the page, so a repaint never draws
-///     the counts of one reading over the rows of another (RASK384).
+///     the counts of one reading over the rows of another (RASK384). Coming back draws nothing by itself here
+///     (<see cref="RedrawnAfterAwaits" />): a reading of several awaits, each drawn, redrew an unchanged page
+///     at every poll.
 ///   </item>
 /// </list>
 /// </summary>
@@ -36,6 +38,8 @@ public abstract partial class PollingPanel : Component
 
     /// <summary>The dashboard options. Inject them and return them.</summary>
     protected abstract OpsOptions Options { get; }
+
+    internal override bool RedrawnAfterAwaits => false;
 
     /// <summary>
     /// Reads the panel's data into fields and returns a value used purely for change detection — return a

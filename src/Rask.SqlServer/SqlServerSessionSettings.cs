@@ -1,3 +1,4 @@
+using System.Data.Common;
 using System.Globalization;
 using System.Text;
 using Microsoft.Data.SqlClient;
@@ -82,17 +83,29 @@ internal static class SqlServerSessionSettings
     }
 
     /// <summary>Applies <paramref name="options"/> to an open connection.</summary>
-    internal static async Task ApplyAsync(SqlConnection connection, SqlServerOptions options, CancellationToken cancellationToken)
+    internal static Task ApplyAsync(SqlConnection connection, SqlServerOptions options, CancellationToken cancellationToken)
     {
         var script = BuildScript(options);
-        if (script.Length == 0)
-        {
-            return;
-        }
+        return script.Length == 0 ? Task.CompletedTask : SendAsync(connection, script, cancellationToken);
+    }
 
+    /// <summary>Sends <paramref name="script"/>; a caller who no longer waits for it gets a cancellation.</summary>
+    /// <remarks>
+    /// SqlClient says a cancelled command as a <c>SqlException</c> ("Operation cancelled by user."), which EF Core, opening
+    /// the connection, logs as an error of it and every caller takes for a fault: a reader who closed a page mid-read.
+    /// </remarks>
+    internal static async Task SendAsync(DbConnection connection, string script, CancellationToken cancellationToken)
+    {
         var command = connection.CreateCommand();
         await using var _ = command.ConfigureAwait(false);
         command.CommandText = script;
-        await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (DbException cancelled) when (cancellationToken.IsCancellationRequested)
+        {
+            throw new OperationCanceledException(cancelled.Message, cancelled, cancellationToken);
+        }
     }
 }

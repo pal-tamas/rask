@@ -248,7 +248,7 @@ public sealed partial class UiEditor : Component, IUiFieldControl, IUiLockable, 
                 await Binding.NotifyAndValidateField(context, bound.Field);
                 if (Consumer(bind) is { } consumer)
                 {
-                    await consumer.StateHasChangedAsync();
+                    await consumer.Redraw();
                 }
             }
         }

@@ -37,9 +37,10 @@ public sealed partial class StoragePage(
             return null;
         }
 
-        _stats = await storage.Stats(cancellationToken);
+        var stats = await storage.Stats(cancellationToken);
         (_rows, _total) = await storage
             .Page(Search, _page * options.PageSize, options.PageSize, cancellationToken);
+        _stats = stats;
 
         if (_rows.Count == 0 && _page > DashboardParts.LastPageIndex(_total, options.PageSize))
         {
