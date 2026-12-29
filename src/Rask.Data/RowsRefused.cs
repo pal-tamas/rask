@@ -13,6 +13,11 @@ namespace Rask.Data;
 ///         value names every row that holds one, a foreign key the rows of the statement the database refused.
 ///     </para>
 ///     <para>
+///         A step on many tries each row, whichever refusal the one before met — a rule's, a stale version's, the database's. SQL
+///         Server alone ends the transaction with the first row it refuses itself, so there <see cref="Rows" /> holds the rows
+///         up to that one, and those after it were not tried.
+///     </para>
+///     <para>
 ///         <see cref="UnprocessableContent.Failures" /> says them all, each field under its row as a form names a list's:
 ///         <c>[17].Number</c>; a failure about a row as a whole is under <c>[17]</c>. <see cref="Message" />, for the log,
 ///         says the rows too.

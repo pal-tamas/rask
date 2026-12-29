@@ -333,7 +333,7 @@ public static class GeneratedOperations
     /// <param name="rule">What its <c>[Authorize]</c> asks, or <see langword="null" /> for nothing.</param>
     /// <param name="manyAggregates">Why the operation writes a second aggregate type, or <see langword="null" />.</param>
     /// <param name="forUpdate">Locks the rows the operation reads before it changes them, or <see langword="null" />.</param>
-    /// <param name="ids">The aggregates' ids; one given twice is run once, and none runs nothing.</param>
+    /// <param name="ids">The aggregates' ids; one given twice is run once, and none runs nothing, in no transaction.</param>
     /// <param name="apply">Calls the method on a loaded aggregate.</param>
     /// <param name="given">The ids of other aggregates the operation is handed; <see langword="null" /> for none.</param>
     /// <param name="cancellationToken">Cancels the operation; unset, the work this call belongs to does.</param>
