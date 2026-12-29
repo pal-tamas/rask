@@ -81,7 +81,7 @@ namespace Rask.Storage;
 /// }
 ///     ]]></code>
 /// </example>
-/// <page address="file-storage" title="Files" group="Backend services" order="6" description="Keep an upload in one line, hold a file on an aggregate, and hand it back by an address that ends or after your own check. Kept in the database, on disk or S3." steps="none" search="File uploads and storage in .NET: database, S3, Azure" />
+/// <page address="file-storage" title="Files" group="Backend services" order="6" description="Keep an upload in one line, hold a file on an aggregate, and hand it back by an address that ends or after your own check. Kept in the database, on disk or S3." steps="none" members="Files" search="File uploads and storage in .NET: database, S3, Azure" />
 public static class Files
 {
     /// <summary>

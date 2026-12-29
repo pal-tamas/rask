@@ -61,7 +61,7 @@ namespace Rask.Mailing;
 /// await Mail.To("ada@example.com", "Ada").Send(new WelcomeMail("Ada"));
 ///     ]]></code>
 /// </example>
-/// <page address="mail" title="Mail" group="Backend services" order="4" search="Send email from .NET: C# templates and a queue" />
+/// <page address="mail" title="Mail" group="Backend services" order="4" members="Message" search="Send email from .NET: C# templates and a queue" />
 public abstract partial class Mail : RaskMarkup
 {
     /// <summary>The subject line.</summary>

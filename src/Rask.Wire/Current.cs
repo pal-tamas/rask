@@ -47,7 +47,7 @@ namespace Rask;
 /// var rates = await new HttpClient().GetStringAsync("https://example.com/rates", Current.Cancellation);
 ///     ]]></code>
 /// </example>
-/// <page address="current" title="The current user" group="Data" order="16" steps="none" search="The current user and tenant in .NET, from anywhere" />
+/// <page address="current" title="The current user" group="Data" order="16" steps="none" members="Current" search="The current user and tenant in .NET, from anywhere" />
 public static class Current
 {
     /// <summary>

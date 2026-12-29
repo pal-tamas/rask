@@ -82,7 +82,7 @@ namespace Rask.Values;
 /// }
 ///     ]]></code>
 /// </example>
-/// <page address="rules" title="Rules of a save" group="Data" description="Rules an aggregate and its parts are asked at every save: what they refuse is said at the field it is about, in the form and in an answer over HTTP." order="4" steps="none" search="Business rules in EF Core: checked at every save" />
+/// <page address="rules" title="Rules of a save" group="Data" description="Rules an aggregate and its parts are asked at every save: what they refuse is said at the field it is about, in the form and in an answer over HTTP." order="4" steps="none" members="Problem" search="Business rules in EF Core: checked at every save" />
 /// <param name="Field">The field it is about, or null for the whole.</param>
 /// <param name="Message">What the person is told.</param>
 public readonly record struct Problem(string? Field, string Message)

@@ -384,12 +384,14 @@ static string Default(PropertyDeclarationSyntax property)
     return text is "" or "null" or "null!" or "\"\"" or "string.Empty" or "[]" ? "" : text.StartsWith("new", StringComparison.Ordinal) ? "" : $"`{InCell(text)}`";
 }
 
-// <page members="Jobs Enqueuing">: what those types of the page's project offer, each public member with its summary.
+// <page members="Jobs Enqueuing">: what those types of the page's project offer, each public member with its summary; "Db.Lock" is
+// one of a type's members alone.
 void MembersOf(PageOfCode page, StringBuilder md)
 {
     var project = string.Join('/', page.File.Split('/')[..2]) + "/";
-    foreach (var name in (page.Page.Attribute("members")?.Value ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries))
+    foreach (var asked in (page.Page.Attribute("members")?.Value ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries))
     {
+        var (name, only) = asked.Split('.') is [var type, var member] ? (type, member) : (asked, null);
         var rows = texts.Where(s => s.File.StartsWith(project, StringComparison.Ordinal) && Regex.IsMatch(s.Text, $@"\b(class|struct|record|interface) {name}\b"))
             .SelectMany(s => CSharpSyntaxTree.ParseText(s.Text, options).GetRoot().DescendantNodes().OfType<TypeDeclarationSyntax>()
                 .Where(t => t.Identifier.Text == name).SelectMany(static t => t.Members)
@@ -397,15 +399,16 @@ void MembersOf(PageOfCode page, StringBuilder md)
                     && !m.Modifiers.Any(SyntaxKind.OverrideKeyword) && !m.AttributeLists.ToString().Contains("EditorBrowsable", StringComparison.Ordinal))
                 // How a chain is awaited, which C# does.
                 .Where(static m => m is not MethodDeclarationSyntax { Identifier.Text: "GetAwaiter" or "ConfigureAwait" or "AsTask" })
+                .Where(m => only is null || Called("", m).StartsWith($".{only}(", StringComparison.Ordinal))
                 .Select(m => (Call: Called(name, m), Summary: Comment(m, s.File)?.Element("summary"))))
             .Where(static m => m.Summary is not null).DistinctBy(static m => m.Call).ToList();
         if (rows.Count == 0)
         {
-            problems.Add($"{page.File}: <page members=\"{name}\"> has no public member with a summary in {project}.");
+            problems.Add($"{page.File}: <page members=\"{asked}\"> has no public member with a summary in {project}.");
             continue;
         }
 
-        md.Append($"## `{name}`\n\n| | |\n|---|---|\n");
+        md.Append($"## `{asked}`\n\n| | |\n|---|---|\n");
         rows.ForEach(row => md.Append($"| `{InCell(row.Call)}` | {InCell(Prose(page, row.Summary!))} |\n"));
         md.Append('\n');
     }
