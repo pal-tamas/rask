@@ -51,7 +51,7 @@ Server, via JS chunked reads on WASM. The same component code runs unchanged on 
 
 The kit draws the same input two ways, both reporting through `OnFiles`. A plain file field is
 `Ui.Input.Of<string>().Type(InputType.File).Label("Logo")`. An area to drop files on is
-[`Ui.FileUpload`](ui-kit.md) — Flux UI's file upload — with a `Ui.FileItem` for each file the page kept:
+[`Ui.FileUpload`](ui-kit.md) with a `Ui.FileItem` for each file the page kept:
 
 ```csharp
 Ui.FileUpload.Label("Upload files").Multiple().OnFiles(Keep)[

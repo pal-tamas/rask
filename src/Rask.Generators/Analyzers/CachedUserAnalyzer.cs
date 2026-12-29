@@ -14,7 +14,7 @@ namespace Rask.Generators.Analyzers;
 ///         check) is who was signed in when the copy was taken. Signing in, out or as someone else changes the
 ///         provider and raises <c>Changed</c>, and a type that keeps the copy without listening shows the old user.
 ///         Reading <c>users.Current</c> where it is used — in <c>Render</c>, in a handler — is never reported, nor is
-///         a copy in a local or one kept by a type that subscribes. Rask's counterpart of Blazor's BL0013.
+///         a copy in a local or one kept by a type that subscribes.
 ///     </para>
 /// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]

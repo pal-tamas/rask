@@ -7,8 +7,8 @@ using Microsoft.Extensions.Primitives;
 namespace Rask.Core.Routing;
 
 /// <summary>
-///     A <c>[QueryParam]</c> list: its key repeated with empty brackets, as Laravel and Rails write it —
-///     <c>?drivers[]=ada&amp;drivers[]=theo</c>. Laravel's indexed <c>drivers[0]=ada&amp;drivers[1]=theo</c> reads
+///     A <c>[QueryParam]</c> list: its key repeated with empty brackets,
+///     <c>?drivers[]=ada&amp;drivers[]=theo</c>. The indexed <c>drivers[0]=ada&amp;drivers[1]=theo</c> reads
 ///     in the order of its indexes, and a plain <c>drivers=ada</c> as a list of one.
 /// </summary>
 internal static class QueryList

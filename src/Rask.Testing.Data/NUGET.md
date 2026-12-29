@@ -46,7 +46,7 @@ var rows = await Company.IgnoreQueryFilters().OrderBy(c => c.Name);         // e
 var acme = await Company.Where(c => c.Name == name).IgnoreQueryFilters().Single();
 ```
 
-Every filter lifted, untracked — Rails' `unscoped`, Laravel's `withoutGlobalScopes()` — for the check after a write.
+Every filter lifted, untracked, for the check after a write.
 Only a project referencing this package has it; the app's own code does not. The test's tenant is set once:
 `TestDatabase.Start<AppDbContext>(tenant: acme)`, `database.InTenant(globex)`.
 

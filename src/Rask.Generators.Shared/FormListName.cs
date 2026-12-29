@@ -8,7 +8,7 @@ namespace Rask.Generators.Shared;
 /// </summary>
 /// <remarks>
 ///     <para>
-///         Rails' rules, the few that matter for a collection's name: a short list of irregular plurals
+///         The few rules that matter for a collection's name: a short list of irregular plurals
 ///         (<c>People</c> → <c>Person</c>, <c>Children</c> → <c>Child</c>), then <c>ies</c> → <c>y</c>, then <c>es</c>
 ///         dropped where it was added (after x/ch/sh/ss/zz, and <c>Statuses</c>, <c>Buses</c>, <c>Aliases</c> and their
 ///         kin — never a plain <c>ses</c>, so <c>Houses</c> → <c>House</c>), then a final <c>s</c>. A name none of them
@@ -30,7 +30,7 @@ internal static class FormListName
     ];
 
     // Where "es" was added rather than "s": after x/ch/sh/ss/zz, and after a word that ends in "us" or "as". A plain "ses"
-    // is not one — Houses, Cases and Courses only took an "s" — so those words are named, as Rails names them.
+    // is not one — Houses, Cases and Courses only took an "s" — so those words are named.
     private static readonly string[] EsEndings =
     [
         "xes", "ches", "shes", "sses", "zzes",

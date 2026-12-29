@@ -154,9 +154,7 @@ its principal from `/api/me`.
 
 > **By hand, and unexercised.** No template scaffolds this two-project shape, so the pieces below are yours to write: the host's `/api/login` + `/api/me` +
 > `/auth/logout`, and the browser client's `ApiUserProvider`, login page and protected `/members` page.
-> A pair of sample projects used to hold exactly this arrangement, kept building and covered by a browser
-> E2E; they are gone, so this page is now the whole of it and nothing verifies it end to end. Read it as
-> a design, not as tested code.
+> No test covers it end to end: read it as a design, not as tested code.
 >
 > Building something new? A browser app served by its own host (`RaskApp.Create(args).Serve()`) is on the same
 > origin, so the cookie is simply the host's, as in the section above. Rask.Auth's sign-in pages are
@@ -256,7 +254,7 @@ public sealed class WasmLoginService(HttpClient http, IUserProvider users)
 }
 ```
 
-**`Program.cs` (client)** — note `WasmHostBuilder.BaseAddress` (not Blazor's `HostEnvironment`):
+**`Program.cs` (client)** — the server's address is `WasmHostBuilder.BaseAddress`:
 
 ```csharp
 var host = WasmHostBuilder.CreateDefault();

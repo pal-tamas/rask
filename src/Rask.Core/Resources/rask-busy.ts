@@ -1,5 +1,5 @@
 // Whether the page is still settling, said on <html> as `data-rask-busy` — what a browser test waits on
-// (`await page.WaitForRask()`, Rask.Testing.Playwright), the way a Laravel Dusk test waits on `waitForLivewire()`.
+// (`await page.WaitForRask()`, Rask.Testing.Playwright).
 //
 // The page is BUSY while the runtime holds anything it has not finished, and IDLE when it holds nothing:
 //

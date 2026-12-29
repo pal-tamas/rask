@@ -26,7 +26,7 @@ namespace Rask;
 ///         where the page does something else.
 ///     </para>
 /// </remarks>
-#pragma warning disable CA1710 // named by HTTP, as the web says it (docs/api-style.md); an Exception suffix would read worse at every throw and catch
+#pragma warning disable CA1710 // named by HTTP, as the web says it (contributing/api-style.md); an Exception suffix would read worse at every throw and catch
 #pragma warning disable RCS1194 // a refusal is built from its sentence and failures, never from a bare message
 #pragma warning disable S3376 // named by its HTTP answer, as an app's own case is (owner decision, write-unions)
 public abstract class Conflict : Exception, IRefusal

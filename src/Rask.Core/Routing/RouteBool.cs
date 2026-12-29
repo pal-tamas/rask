@@ -2,7 +2,7 @@ namespace Rask.Core.Routing;
 
 /// <summary>
 ///     How a route segment or a query value reads as a <see cref="bool" />: <c>true</c>/<c>false</c> in any case, and
-///     <c>1</c>/<c>0</c>, as Laravel's <c>boolean</c> rule reads them. Nothing else — not <c>on</c>, not <c>yes</c>.
+///     <c>1</c>/<c>0</c>. Nothing else — not <c>on</c>, not <c>yes</c>.
 /// </summary>
 internal static class RouteBool
 {

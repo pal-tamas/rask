@@ -74,8 +74,8 @@ app.Run<App>();
 
 `rask new` writes it for you: `RaskApp.Create(args).Run<App>();` with every battery on, and the
 `Configure` line above when you scaffold with `--no-data`. There is no `DbContext` to write either —
-`RaskAppDbContext` maps every aggregate you declare and every battery's tables. An aggregate changes the way a
-Rails or Laravel model does — `var order = await Order.Find(id); order.Ship("1Z999"); await order.Save();` reads the
+`RaskAppDbContext` maps every aggregate you declare and every battery's tables. An aggregate changes in
+three steps — `var order = await Order.Find(id); order.Ship("1Z999"); await order.Save();` reads the
 row once and writes only what changed, refusing a row someone else changed or deleted since; showing a row reads the
 read face (`Order.Where(…)`) or the form model (`Order.Model(id)`) instead.
 
@@ -127,8 +127,7 @@ dotnet add package Rask.Testing.Playwright            # await page.WaitForRask()
 
 ## Why Rask
 
-After 15+ years building full-stack .NET apps — WebForms, MVC, Angular and React over a C# API — I wanted the front end
-back in C# without `.razor` mixing markup and code. So Rask makes a component a plain C# class that returns a tree, runs
+I wanted the whole web app in C#, front end included. So Rask makes a component a plain C# class that returns a tree, runs
 the *same* code on Server or WASM, and treats the network as the bottleneck (a state change ships a minimal diff, not
 the page). It's a craft project built in the open, deep on Roslyn source generators and tree diffing.
 

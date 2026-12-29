@@ -4,7 +4,6 @@
 
 | Query a developer types | Page |
 | --- | --- |
-| blazor alternative / migrate from blazor | `migration-from-blazor` |
 | serve a C# WebAssembly app from ASP.NET Core | `spa` |
 | CQRS .NET source generator, mediator without reflection | `cqrs` |
 | SQLite in production .NET, WAL, Litestream | `sqlite`, `08-production-sqlite` |

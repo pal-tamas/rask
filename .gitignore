@@ -198,3 +198,6 @@ __pycache__/
 # A deploy target belongs to the app it deploys, never to the framework repo: a committed one made every
 # `rask deploy` / `rask host` run from a Rask checkout reach that app's real box.
 /.rask/
+
+# The catalog entries of the guides written in the comments of src/ (scripts/docs/pages.cs)
+src/Rask.Site/Features/Guides/CodePages.g.cs

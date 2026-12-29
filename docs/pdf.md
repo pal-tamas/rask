@@ -96,7 +96,7 @@ var receipt = await Pdf.From(Receipt.Order(order));
 The component is rendered as a whole document of the app: its shell, its stylesheet, its fonts. There is no route,
 so no `[Authorize]` to run: the caller already holds the data it was given.
 
-## Write the report with Flux pieces
+## Write the report with the kit's pieces
 
 A report is an ordinary component, and the kit already knows what paper is:
 

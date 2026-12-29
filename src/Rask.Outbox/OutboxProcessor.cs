@@ -201,7 +201,7 @@ public sealed partial class OutboxProcessor<TContext>(
         {
             if (IsMissingColumn(ex, nameof(OutboxMessage.Handler)))
             {
-                HandlerColumnMissing(logger, ex, "outbox.md#upgrading");
+                HandlerColumnMissing(logger, ex, "outbox.md#configure");
                 return;
             }
 
@@ -224,7 +224,7 @@ public sealed partial class OutboxProcessor<TContext>(
             if (IsMissingColumn(ex, nameof(OutboxMessage.Stream), nameof(OutboxMessage.NextAttemptAt)))
             {
                 // Checked last: the newest columns.
-                StreamColumnsMissing(logger, ex, "outbox.md#upgrading");
+                StreamColumnsMissing(logger, ex, "outbox.md#configure");
                 return;
             }
 

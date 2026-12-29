@@ -58,15 +58,14 @@ meant to keep only for old bookmarks. Read the current URL from `RouteState` to 
 `[ParentRoute]`, each template composes onto the parent's first template rather than every combination of the
 two.
 
-Routes use Blazor-style `{Param}` placeholders and optional segments (`{Name?}`). **A segment fills the property of its
+Routes use `{Param}` placeholders and optional segments (`{Name?}`). **A segment fills the property of its
 own name, and that property's type is what the segment must be** — there is no attribute and no `{id:int}` constraint
 to write (a constraint is [RASK241](diagnostics.md#rask241)). **A segment that is not its property's type does not
 match**: `/users/abc` and `/users/99999999999999999999` are not `/users/{Id}` over an `int Id`, so the next route is
 tried and the [not-found page](#not-found-and-auth-gating) answers — with a 404 on a first request — when none takes it:
 `/on/2026-13-45` is not a `DateOnly`, and `/drivers/new` is not a `DriverId`, so `[Route("/drivers/new")]` and
 `[Route("/drivers/{Id}")]` live side by side. A number is read as .NET reads it, culture-invariant: `007` and `+5` are numbers, `1,000` and
-`1.5` are not an `int`. A `bool` reads `true`/`false` in any case and `1`/`0` (as Laravel's `boolean` rule
-does) — never `on`/`off` or `yes`/`no` — and a generated URL always writes `true`/`false`. The generator validates the template at compile time:
+`1.5` are not an `int`. A `bool` reads `true`/`false` in any case and `1`/`0` — never `on`/`off` or `yes`/`no` — and a generated URL always writes `true`/`false`. The generator validates the template at compile time:
 
 - A malformed template raises [RASK003](diagnostics.md#rask003).
 - A segment with no property of its name raises [RASK004](diagnostics.md#rask004).
@@ -170,11 +169,7 @@ name), so code anywhere under it reaches every page with no `using` — a page i
 one in `Features.Home` directly:
 
 ```csharp
-// before: Routes was per-namespace, so another folder needed an alias
-using HomeRoutes = MyApp.Features.Home.Routes;
-NavLink.Href(HomeRoutes.HomePage())["Home"];
-
-// after: one Routes for the whole project
+// One Routes for the whole project
 NavLink.Href(Routes.HomePage())["Home"];
 ```
 
@@ -269,7 +264,7 @@ value. (A path *segment* the page cannot read is different: it [does not match](
 ### A list is the key repeated with `[]`
 
 A `[QueryParam]` of type `T[]`, `IReadOnlyList<T>`, `IReadOnlyCollection<T>` or `IEnumerable<T>` is written and
-read as Laravel and Rails do it — the key repeated with empty brackets, one pair per element — `T` being any type a
+read as the key repeated with empty brackets, one pair per element, `T` being any type a
 single query value can be (`string`, `bool`, any `IParsable<T>`):
 
 ```csharp
@@ -283,8 +278,8 @@ public sealed partial class FleetPage : Component
 // Routes.FleetPage(Drivers: [])               → /fleet        (nothing to write: the key is left out)
 ```
 
-- **Read:** `drivers[]=ada&drivers[]=theo` (Rails' `to_query`, PHP's form arrays), Laravel's indexed
-  `drivers[0]=ada&drivers[1]=theo` (what `http_build_query` writes — read in the order of the indexes), and,
+- **Read:** `drivers[]=ada&drivers[]=theo`, the indexed
+  `drivers[0]=ada&drivers[1]=theo` (read in the order of the indexes), and,
   leniently, a plain `drivers=ada` as a list of one. The key matches without regard to case, as a single query
   parameter's does, and a comma is part of its element (`drivers[]=Lovelace%2C%20Ada` is one driver).
 - **Each element is read as a single value is**, and one that cannot be read is left out —
@@ -294,8 +289,7 @@ public sealed partial class FleetPage : Component
 - **A key with no element left keeps the initializer**, as an absent one does, and going back to an address
   without the key puts the initializer back.
 - **Write:** `Routes.FleetPage(…)` writes the elements in order, invariant culture, each under `drivers%5B%5D`. A `null` or empty list, or one whose every element writes as nothing,
-  leaves the key out. From a handler, `Go.With("drivers", drivers)` sets the list — like Laravel's
-  `route(…, ['drivers' => [...]])` or Rails' `url_for(drivers: [...])` — replacing the key in every form it had
+  leaves the key out. From a handler, `Go.With("drivers", drivers)` sets the list, replacing the key in every form it had
   (`drivers`, `drivers[]`, `drivers[0]`); an empty list removes it, as `Go.Without("drivers[]")` would.
 - A list whose binding reads the same elements again is no change: the page keeps the list it holds and
   `OnUpdated` does not fire for it. A path segment is never a list ([RASK011](diagnostics.md#rask011)).
@@ -498,14 +492,12 @@ private async Task Save()
 - **A save's own repaint waits for the address.** A handler that has called `Go()` is not repainted while it is
   still running, so the destination never appears before the address bar says it.
 
-There is no setting: `NavigationQuiescenceTimeout`, which once held the page back for up to 150 ms so it
-arrived in one frame with its reads, was removed. Measured in production, holding the page back showed the
-reader nothing for 250–480 ms per click; sent at once, the new page is on screen in 110–160 ms.
+There is no setting.
 
 ### A handler's work reaches the screen once
 
 The same holds for a page that stays where it is. **Nothing changes on screen until the handler has
-answered** — as in Livewire — so paging, sorting and filtering arrive as one frame, the pager and the rows
+answered**, so paging, sorting and filtering arrive as one frame, the pager and the rows
 together, however the page loads them:
 
 ```csharp
@@ -538,8 +530,7 @@ Query<RowPage<OrderRead>> Orders => Query(async () => await Order.OrderBy(o => o
   user and services — the same as the render after the handler.
 - **The reader is told the event is done only when the rows are there.** The pressed control's busy mark
   (200 ms) and the bar across the top (150 ms) end with the server's acknowledgement, and that is sent after
-  the reads the page went without — so a slow sort by `Go.With` is busy until its rows arrive, where the mark
-  used to end at the budget. The next event is not held up by it, and the wait lasts **at most two seconds**
+  the reads the page went without — so a slow sort by `Go.With` is busy until its rows arrive. The next event is not held up by it, and the wait lasts **at most two seconds**
   from that frame: a read that takes longer, or never returns, is told done then, and what it brings later is
   an ordinary frame.
 - **A handler with nothing to wait for is answered at once.** A keystroke, a toggle, a counter: there is no
@@ -611,7 +602,7 @@ Key behaviours:
   `null` value takes the key out. A component that writes `route.With(...)` renders again when the address moves.
 - `Go.With` / `Go.Without` operate on the **current** path and leave it unchanged — they're for
   partial query updates (`?page=2&sort=asc`). A move that changes only the query **replaces** the current history
-  entry, as Livewire's `#[Url]` does, so a live search adds no Back stop at every pause; follow it with `.Pushing()`
+  entry, so a live search adds no Back stop at every pause; follow it with `.Pushing()`
   (`Go.With("page", "2").Pushing()`) when the move is a place the reader should be able to go Back to.
 
 ### Replacing the history entry
@@ -719,7 +710,7 @@ router subtree.)
 **404 / catch-all.** An address no page answers shows the built-in not-found page **inside the app's root layout** —
 the one route at `/` with no parent that other pages nest under through `[ParentRoute]` — so the menu stays in reach
 and the app writes no not-found page of its own. With the UI kit on it is [`Ui.NotFound`](ui-kit.md#not-found-and-forbidden):
-Flux's warning callout with one sentence from the catalog (`PageNotFound`, „A kért oldal nem található.” in Hungarian)
+a warning callout with one sentence from the catalog (`PageNotFound`, „A kért oldal nem található.” in Hungarian)
 and a button home. An app with no such layout (or two of them) gets the page on its own, as before.
 
 Mark a component `[NotFound]` to replace it; yours always wins, and is placed where its own `[ParentRoute]` says:
@@ -741,9 +732,8 @@ the request is shown.
 Only one `[NotFound]` component is allowed ([RASK012](diagnostics.md#rask012)), and `[NotFound]` cannot be combined
 with `[Route]` on the same class ([RASK013](diagnostics.md#rask013)).
 
-On the Server host that page is served with a real **404** status. It used to answer `200`, which
-told every cache, crawler and uptime check that a missing page was fine. The body is unchanged — the
-page still renders and the live session still attaches — so navigating away from it still works.
+On the Server host that page is served with a real **404** status. The
+page renders and the live session attaches, so navigating away from it still works.
 
 An app that declares its **own** catch-all `[Route("/{**rest}")]` is deliberately serving those
 paths, so it stays `200`.

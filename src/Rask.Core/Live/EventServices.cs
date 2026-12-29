@@ -15,7 +15,7 @@ namespace Rask.Core.Live;
 ///         leaves nothing running opens no scope and allocates nothing.
 ///     </para>
 ///     <para>
-///         As a Livewire component's action is a request of its own, each component's part of an event has its own
+///         Each component's part of an event has its own
 ///         scope (<see cref="EventLives" />): the hooks of three components loading at once never share a
 ///         <c>DbContext</c>. Within one component the event's instance is one — its handler, its hooks, what they call.
 ///         What no component runs (a render, a read it started) gets the event's own.
@@ -28,7 +28,7 @@ namespace Rask.Core.Live;
 ///         <see cref="TeardownGrace" /> more at most; the session's end disposes every one.
 ///     </para>
 ///     <para>
-///         The scope is the hook's, as a request's is in Laravel: what the hook awaits keeps it, as the hook is not done
+///         The scope is the hook's: what the hook awaits keeps it, as the hook is not done
 ///         yet; work it detached and did not await gets no more of it. Asking its part for a service once the part is
 ///         done — through the provider the hook took, or by coming back through the hook's context — throws, naming
 ///         the fix: await the work, or open a scope of its own.

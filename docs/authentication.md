@@ -80,7 +80,7 @@ hosts that carry one — `Rask.Server` and `Rask.Wasm`. The wire contract (`/api
 response shapes, `AuthResult`) lives in `Rask.Wire`, which `Rask.Auth.Client` also takes.
 
 A host that renders no Rask components and needs its own accounts API writes it as ordinary
-[HTTP endpoints](http-endpoints.md) — the `Rask.Auth.Api` package was removed with Rask's own HTTP API layer.
+[HTTP endpoints](http-endpoints.md).
 
 ```csharp
 public sealed partial class SignIn : Component
@@ -269,17 +269,7 @@ An app moving onto Rask often has a users table already: keyed by a Guid kept as
 name, passwords hashed with bcrypt. Key the user by `string` and mark the name `[SignInName]`:
 
 ```csharp
-// Before: the app's own User, and its own sign-in, sessions, cookie and throttle beside it.
-public sealed partial class User : Aggregate<string>
-{
-    public static Task<User> Create(CreateRequest r) => Create<User>(r);
-    public new void Delete() => base.Delete();
-
-    public Username Username { get; private set; }
-    public string Password { get; private set; } = "";   // bcrypt
-}
-
-// After: Rask.Auth's accounts, keyed by the same text, signing in by the same name.
+// Rask.Auth's accounts, keyed by the same text, signing in by the same name.
 public sealed record Username(string Value);
 
 public sealed partial class User : Aggregate<string>, IUser
@@ -742,7 +732,7 @@ registration at all.
 ## Passwords and tokens outside sign-in
 
 An app that keeps a token on an aggregate of its own — a PIN, an API key, an invitation link — holds `SecretToken` from
-Rask.Auth (in every Rask.Server app), the way Rails holds `has_secure_token`. It is never shown: `ToString()`, the
+Rask.Auth (in every Rask.Server app). It is never shown: `ToString()`, the
 debugger and JSON say `"••••"`, a log line `logger.LogInformation("{Hash}", token)` writes the mask, and no generated
 form has a field for one.
 
@@ -893,8 +883,6 @@ predictable rather than reading it from the log, set `Rask:Auth:FirstRunToken` (
 An app whose accounts an administrator hands out closes sign-up in one line:
 
 ```csharp
-// Before: the app had to unmap /api/auth/register itself, or anybody could register once the first account existed.
-// After:
 app.Configure(c => c.Auth.Configure(o => o.Registration = Registration.Closed));   // or Rask:Auth:Registration=Closed
 ```
 
@@ -986,16 +974,7 @@ build generates them onto the `User` that says `IUser`, as it generates every ag
 a request that holds the name, the password and the app's own columns:
 
 ```csharp
-// Before: the app called Rask.Auth by hand — three calls, three results to check, and no field to show them under.
-var result = UserId is { } id
-    ? await Accounts.Rename(id.Value, Name)
-    : await Accounts.Create<User>(Name, Password, u => u.Rename(FullName));   // AuthError.DuplicateAccount, WeakPassword
-if (result.Succeeded && UserId is { } changed)
-{
-    await Accounts.SetPassword(changed.Value, Password);
-}
-
-// After: an entry like any other — its [Authorize] asked, refusals typed and under the member they are about.
+// An entry like any other — its [Authorize] asked, refusals typed and under the member they are about.
 User user = await User.Create(new() { Name = "kovacs", Password = password, FullName = "Kovács Anna" });
 await User.Update(id, new() { FullName = "Kovács Anna Mária" });   // what is not said stays: the name, the password, …
 
@@ -1286,7 +1265,7 @@ A page whose `[Authorize]` refuses a **signed-in** user is not left: the address
 render as usual, and its outlet says *You do not have permission to view this page.* (`PageForbidden`) — on
 the first request (answered 403), on an in-app navigation, and on a page whose role was taken away while it
 was open. The layouts' own buttons keep working. Someone **not signed in** is still sent to sign in, as before.
-With the UI kit on, the sentence is `Ui.Forbidden` — Flux's danger callout, an alert — and a page that decides for
+With the UI kit on, the sentence is `Ui.Forbidden`, a danger callout, and a page that decides for
 itself who may see it draws the same in place of its content, with the same words in a refused save's toast:
 
 ```csharp
@@ -1326,15 +1305,13 @@ public sealed partial class RegisterPage : AuthPage { … }
   address — Back does not return to the sign-in page. On the Server host and in WebAssembly alike.
 - **The same reader `[Authorize]` sees**: the request's user on a first request, the session's user as last
   revalidated in an open one — so a sign-in that has ended is a guest again and sees the page.
-- **`Then` is a page of this app**, written from its root as `Go.To` takes one (`"/"` by default, Laravel's
-  `HOME`); under a path base it is that app's page. Anything that could lead off the site — another site, a
+- **`Then` is a page of this app**, written from its root as `Go.To` takes one (`"/"` by default); under a path base it is that app's page. Anything that could lead off the site — another site, a
   scheme, `//host` — throws `InvalidOperationException` naming the page, the rule of `LocalUrl.Sanitize`.
 - **On a layout** it covers every page under it; a page's own `[Guest(Then = …)]` says where instead.
 - Keep `[AllowAnonymous]` beside it where a fallback policy asks every page for a user: `[Guest]` says who is
   sent away, not who is let in.
 
-`rask new` writes it on the sign-in, registration, forgotten-password and reset-password pages, as
-Laravel Breeze's `guest` middleware covers them; the email-confirmation, sign-out and devices pages stay open
+`rask new` writes it on the sign-in, registration, forgotten-password and reset-password pages; the email-confirmation, sign-out and devices pages stay open
 to a signed-in reader.
 
 ---

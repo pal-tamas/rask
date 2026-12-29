@@ -8,7 +8,7 @@ using Rask.Generators.Shared;
 namespace Rask.Batteries.Generators.Analyzers;
 
 /// <summary>
-///     The CRUD names of an aggregate's writes, as Rails and Laravel name them: the factory is a private <c>Create</c>, the
+///     The CRUD names of an aggregate's writes: the factory is a private <c>Create</c>, the
 ///     main edit a public <c>Update</c>, the removal a public <c>Delete()</c>.
 /// </summary>
 /// <remarks>
@@ -34,7 +34,7 @@ public sealed class CrudNamesAnalyzer : DiagnosticAnalyzer
     internal static readonly DiagnosticDescriptor Rask138 = new(
         "RASK138",
         "An aggregate's main edit is not named Update",
-        "'{0}.{1}' is the main edit of the aggregate — name it '{2}', as Rails and Laravel do",
+        "'{0}.{1}' is the main edit of the aggregate — name it '{2}'",
         DiagnosticHelp.Category,
         DiagnosticSeverity.Info,
         isEnabledByDefault: true,

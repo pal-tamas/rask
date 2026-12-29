@@ -1,7 +1,7 @@
 namespace Rask.Core.Forms;
 
 // When a bound field writes what was typed back to the model. Unset, it waits for the next action — a press on
-// a button, a submit, Enter — as Livewire's `wire:model` does. `Live` types through after a short pause,
+// a button, a submit, Enter. `Live` types through after a short pause,
 // `Debounce` names the pause, `Blur` waits for the field to be left.
 //
 // One int, so the three steps cost a control one field: a bit for Live, a bit for Blur, and the pause in
@@ -19,7 +19,7 @@ internal struct BindTiming
     private const int DeferBit = 1 << 28;
     private const int PauseMask = DeferBit - 1;
 
-    // Livewire's own pause for `wire:model.live`.
+    // How long `.Live()` waits after the last key, in milliseconds.
     private const int LivePause = 150;
 
     private int _steps;

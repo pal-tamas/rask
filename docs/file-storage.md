@@ -227,7 +227,7 @@ place — `Pistols[1].Photo`, `Filed[2]`.
 
 **In a form.** An operation that takes a file value object or an `Attachment` gets a form field for it:
 `Vehicle.AttachRequest` holds an `Upload` there, and `Ui.Field.Bind(() => r.Scan)` draws
-[Flux's file upload](ui-kit.md) — the dropzone while it is empty, the file and its remove button once one is picked. Over a
+[the kit's file upload](ui-kit.md) — the dropzone while it is empty, the file and its remove button once one is picked. Over a
 file value object the field is told its rules: `accept` is its `Types`, and a file over its `MaxSize` or of another type
 is refused before it is read, in the value object's words. The file is read into memory as it is picked (up to the value
 object's `MaxSize`, else 50 MB), so the form still has it on submit; the submit makes the value
@@ -235,7 +235,7 @@ object (`RegistrationScan.Create(upload, "Scan")`), whose refusal is told under 
 handed on as `Attachment.Of(Files.Save(picked.OpenRead(), picked.Name), "Registration")`, and a file the store then
 refuses (too large, a type `AllowedTypes` does not name) is told under that field. An `Attachment` parameter named
 after a property of the aggregate (`Attach(Attachment? photo)` over `Attachment? Photo`) starts empty and keeps the
-stored file unless another is picked; a nullable one with a file stored gets Flux's × beside the dropzone, and once
+stored file unless another is picked; a nullable one with a file stored gets a × beside the dropzone, and once
 clicked the field says "Cleared on save" with an Undo, and the save hands the method `null`.
 
 ### Size limits along the way
@@ -405,8 +405,7 @@ avatar picker does.
 Every option can come from configuration under `Rask:Storage`, like every other Rask area, which is how a
 deployed app picks its store without a code change. In `appsettings.json` that is
 `"Rask": { "Storage": { "Provider": "S3", … } }`; in the environment, `Rask__Storage__Provider`. Code in the
-configure delegate wins over configuration. A top-level `Storage` section is no longer read — see
-[migrating from the old keys](configuration.md#raskapps-development-defaults).
+configure delegate wins over configuration.
 
 | Key | Default | Meaning |
 | --- | --- | --- |

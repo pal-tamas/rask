@@ -11,7 +11,7 @@ one. Nothing is ever restored from the cache: the marker IS its key, found with 
 (`actions/caches?key=<prefix>`), which sees every branch's entries — `actions/cache/restore` sees only this
 branch's and main's, and a train is a new branch every time.
 
-Inputs of a key (docs/development-workflow.md, "The test-result cache"):
+Inputs of a key (contributing/ci.md, "The test-result cache"):
 
   files     every tracked (and untracked, unignored) file that can reach the project, by content: the answer
             scripts/lib/affected_projects.py gives, asked the other way round — a file reaches a project when a

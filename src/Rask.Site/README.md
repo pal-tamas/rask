@@ -47,5 +47,5 @@ same run by hand.
 | `Shared/`   | The layouts (`SiteLayout`, `ShowcaseLayout`), the demo registry, code samples and SEO metadata.    |
 | `Styles/`   | The site's Tailwind stylesheet.                                                                  |
 
-The guides are the repository's `docs/*.md`, rendered at `/docs/guides/<slug>` from the entries in
-`Features/Guides/GuideCatalog.cs`.
+The guides are the comments of the types in `src/` ([how](../../contributing/documentation.md)) and, until they have moved there,
+the repository's `docs/*.md`, whose entries are in `Features/Guides/GuideCatalog.cs`. Both are at `/docs/guides/<slug>`.

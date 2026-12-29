@@ -11,7 +11,7 @@ namespace Rask.Auth;
 /// </summary>
 /// <remarks>
 /// <para>
-/// Stateless, like Rails' <c>generates_token_for</c>: nothing is stored. The token is a Data Protection payload carrying
+/// Stateless: nothing is stored. The token is a Data Protection payload carrying
 /// its purpose, the user's id, when it expires, and a fingerprint of the state it is allowed to change: the password hash
 /// for a reset, the address and its confirmation for a confirm. Using the token changes that state, so the same link does
 /// not work twice, and a password changed any other way kills every outstanding reset link too.

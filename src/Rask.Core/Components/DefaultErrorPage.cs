@@ -66,7 +66,7 @@ public sealed class DefaultErrorPage : Component
     ///     succeed: the tree is intact, so clearing the error puts the app straight back with its state
     ///     and scroll position, where the reload button costs a full round trip and all of it. A render
     ///     that faults deterministically simply throws again and lands back here, which is the honest
-    ///     outcome and is what React's boundary does too.
+    ///     outcome.
     /// </remarks>
     public DefaultErrorPage(Exception error, Action recover)
         : this(error, IsDevelopmentEnvironment(), recover)

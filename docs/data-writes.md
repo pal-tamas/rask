@@ -11,7 +11,7 @@ knowing it.
 
 A change to many aggregates is the change to one, run on each — one save per aggregate, its rules, events and notices
 as for one, in a transaction of its own. The query's `ForEach` loads them whole, a page at a time, and saves each one
-after the step (Rails' `find_each`, Laravel's `chunkById`):
+after the step:
 
 ```csharp
 await Fueling.Where(f => f.Code == code && f.FueledAt >= from).ForEach(f => f.Rematch());
@@ -105,7 +105,7 @@ await Db.Transaction(async () =>
 > [`X.Create(rows)`](domain.md#many-at-once-createrows), which counts as one write of the set, or run one step on many with
 > [`X.Step(ids, …)`](domain.md#a-step-on-many-at-once-stepids-); move data that is no write of the domain in a data step.
 
-**`FindOrCreate` is the one-root "find it, or make it"** — Rails' `find_or_create_by`, Laravel's `firstOrCreate`: the
+**`FindOrCreate` is the one-root "find it, or make it"**: the
 one aggregate the predicate matches is handed back as it is stored, loaded whole and with nothing written, or the
 factory makes a new one and it is saved through its rules. It returns the pair `(T Row, bool Created)`, as the keyed
 `FindOrCreate` does: `Created` is false for a row found, and for one a race lost to the index handed back. A predicate that matches two is refused. A change after it is
@@ -116,10 +116,6 @@ var (fueling, _) = await Fueling.FindOrCreate(f => f.Pump == r.Pump && f.Number 
 fueling.AsThePumpHoldsIt(r.Moment);
 await fueling.Save();
 ```
-
-| Rails | Laravel | Rask |
-|---|---|---|
-| `Card.find_or_create_by(number: n)` | `Card::firstOrCreate(['number' => $n])` | `var (card, _) = await Card.FindOrCreate(c => c.Number == n, () => Card.FromFile(n))` |
 
 Back the predicate with a unique index. Two callers that both find none both build one; the index lets the first insert
 through and refuses the second — and FindOrCreate takes that refusal as the race lost, reads the match again and hands
@@ -145,11 +141,6 @@ var (supply, created) = await Supply.CreateOrUpdate(SupplySource.Depot, item.Id,
 
 var (obu, made) = await Obu.FindOrCreate(number, create: () => Obu.Create(number, vehicle.Id));
 ```
-
-| Rails | Laravel | Rask |
-|---|---|---|
-| `Supply.find_or_initialize_by(source:, external_id:).tap { … }.save!` | `Supply::updateOrCreate([…], […])` | `await Supply.CreateOrUpdate(source, externalId, create: …, update: …)` |
-| `Obu.find_or_create_by(number: n)` | `Obu::firstOrCreate(['number' => $n])` | `await Obu.FindOrCreate(n, create: () => Obu.Create(n, vehicle))` |
 
 `CreateOrUpdate` reads the key, then either loads that aggregate whole, runs `update` — an `Action<T>`, or a
 `Func<T, Task>` that awaits reads of its own — and saves it, or runs `create` — a factory, or an awaited one — and saves
@@ -187,8 +178,7 @@ the import part of that transaction.
 ## Pruning old rows
 
 A table that only grows — sign-in sessions, processed files, a queue's done rows — is cleared by a **prune**: declared
-in the aggregate's own `Configure`, run by [Rask.Jobs](jobs.md#pruning-old-rows) on a schedule, as Laravel's `Prunable`
-is.
+in the aggregate's own `Configure`, run by [Rask.Jobs](jobs.md#pruning-old-rows) on a schedule.
 
 ```csharp
 public sealed class LoginSession : Aggregate<Guid>

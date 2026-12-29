@@ -26,7 +26,7 @@
       making this packable: every one of its ~3,100 public members is a page, a demo or a component
       that exists to be rendered, and recording those in PublicAPI.Unshipped.txt would turn "a demo
       was added" into a reviewable API diff, which is the opposite of what that diff is for.
-      See docs/api-style.md.
+      See contributing/api-style.md.
     -->
     <IsPackable>false</IsPackable>
     <RaskPublicApiTracked>false</RaskPublicApiTracked>
@@ -184,6 +184,9 @@
       <Link>Docs/%(RecursiveDir)%(Filename)%(Extension)</Link>
     </EmbeddedResource>
   </ItemGroup>
+
+  <!-- The guides written in the comments of src/: their Markdown, and their entries of the catalog. Also shared with the tests. -->
+  <Import Project="DocPages.targets"/>
 
   <!-- When each guide last changed, from git — shared with Rask.Site.Tests, which compiles these sources too.
        See the file for why it is embedded, and why a shallow clone dates nothing. -->

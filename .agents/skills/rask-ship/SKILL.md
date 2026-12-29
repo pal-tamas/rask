@@ -11,7 +11,7 @@ Steps fire based on what changed (step 0 classifies). For the slnx use `Rask.sln
 **Principles** (apply throughout): do your best on every change; weigh **user experience, security,
 and performance together**, never one at the cost of another; prefer **standard .NET / BCL APIs
 over hand-rolled code** (don't reinvent the wheel); **refactor opportunistically** when you touch
-code that's duplicated or unclear, holding **SOLID + Clean Code** (`docs/code-analysis.md#design`); **automate** whatever can be automated; **ask only when truly
+code that's duplicated or unclear, holding **SOLID + Clean Code** (`contributing/code-analysis.md#design`); **automate** whatever can be automated; **ask only when truly
 blocked** — otherwise pick the sensible default and proceed.
 
 ## 0. Classify the change
@@ -39,9 +39,9 @@ Before you start: `gh run list --workflow ci --branch main --limit 3`, and the s
 ## 1–2. Format, analyzers, public API — written right, checked by CI
 Follow the `.editorconfig` by hand (import order too — only the formatter catches it). Zero warnings:
 CA/Meziantou/Roslynator/Sonar/RS0030/IDE/nullable/RASK0xx; FIX a finding, silence one only when
-unfixable, at that site, with a `#pragma` reason (docs/code-analysis.md). Anything public you add, rename
+unfixable, at that site, with a `#pragma` reason (contributing/code-analysis.md). Anything public you add, rename
 or remove goes into `src/<Project>/PublicAPI/<tfm>/PublicAPI.Unshipped.txt` in the same commit (RS0016/RS0017
-quote the exact line) — that diff IS the API review, against `docs/api-style.md`. Reflection-adjacent code
+quote the exact line) — that diff IS the API review, against `contributing/api-style.md`. Reflection-adjacent code
 keeps `src/Rask.Site`'s trimmed publish IL-warning-free (the `site publish` job).
 
 ## 3. Tests — unit-first; E2E for site changes

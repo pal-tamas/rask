@@ -12,9 +12,6 @@ namespace Rask.Jobs;
 ///         retried, dead-lettered and logged on its own and stops no other tenant's. Enqueued inside a tenant, it runs for that
 ///         tenant alone, as any job does.
 ///     </para>
-///     <para>
-///         Rails: <c>ActsAsTenant.with_tenant</c> in a loop of jobs; Laravel: <c>tenancy()-&gt;runForMultiple(null, …)</c>.
-///     </para>
 /// </remarks>
 [AttributeUsage(AttributeTargets.Class, AllowMultiple = false, Inherited = false)]
 public sealed class EachTenantAttribute : Attribute;
