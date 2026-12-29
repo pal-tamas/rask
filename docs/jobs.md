@@ -26,8 +26,7 @@ build time, nothing to register. The worker hands each job it takes off the tabl
 
 > **A job stands alone.** The build registers each `IJobHandler<TJob>` with the job registry, and the processor
 > hands a job straight to it — no dispatcher, no pipeline, no reflection. One handler per job type
-> ([RASK028](diagnostics.md#rask028)). A job is no command: an `ICommandHandler<TJob>` never runs it and is the
-> error [RASK349](diagnostics.md#rask349), whose quick-fix writes `IJobHandler<TJob>`. A job is never reachable
+> ([RASK028](diagnostics.md#rask028)). A job is never reachable
 > over HTTP — nothing but `Jobs.Enqueue` / `Jobs.Run` in the app's own code writes one.
 >
 > **Its payload is checked when it is enqueued.** A job's value objects refuse a bad value as they are made, and its

@@ -973,7 +973,7 @@ tests hold. The rules for working in the repository are in the root `AGENTS.md`.
   or a mail — `partial class X : ComponentTest` (Rask.Testing) and `partial class X : Mail` (Rask.Mail) get the same
   entries (the tags, the project's own components, referenced libraries'); any class whose base chain reaches
   `RaskMarkup` is a host and needs `partial` (RASK036). A static helper or job handler writes no markup (RASK043/RASK118);
-  `: RaskMarkup` / `[RaskMarkup]` on other classes is retired, RASK134; `Markup.Footer` (the framework's `Rask.Markup`)
+  nothing outside Rask derives from `RaskMarkup`; `Markup.Footer` (the framework's `Rask.Markup`)
   when a member hides a tag; `<html>` is `Html`). Families are GROUPED, never bare — `Ui.Button`/`Ui.Tone`
   (kit, namespace `Rask`), `Trigger.*`, `Validation.*` — via `[RaskChainGroup]`.
 - **The chain's receiver IS the component** — one shape, and a step hands back exactly what it was called
@@ -1009,7 +1009,7 @@ started / migration / testing / architecture (`docs/`). Trimming: `src/Rask.Site
 - **HTML elements are GENERATED from MDN** (`src/Rask.Core/Dom/mdn.snapshot.json`, moved daily by the `mdn` follower in `upstream.yml`, never by the build): MDN type names
   (`HTMLAnchorElement`), entries named after tags (`A`), IDL attribute names (`ColSpan`). Missing/behaviour → `add-html-tag` skill.
 - **New diagnostic** → `add-diagnostic` skill. Diagnostic IDs RASK001–133, RASK140–150, RASK165–167, RASK184–188 and RASK202–208 (the aggregate-write analyzers) are documented in `docs/diagnostics.md`
-  (RASK025/027/030/032/034/042/046–050/054/056–059/061–070/075–083/086/088/091/100/102/125/136/137/280–286 are retired and never recycled, and so is RASK357, folded into RASK351; RASK351–356 and RASK361 are taken (the retired markers and the draft mapping, `Rask.Batteries.Generators`), RASK363 the nullable reference's delete, RASK365 the storage-marker retirement, RASK368 the one instant type, RASK366 is reserved for the near-miss stamp, archive and tenant names; the next free id is RASK367 (RASK189/190 are retired too; RASK349 is the Rask.Cqrs retirement, RASK350 the `[OffThread]` delegate); RASK140–149 is the domain analyzers' block, full since RASK149; RASK150–159 is the value-object/forms block, RASK152 its next; RASK165–169 is the value-object/data block, full since RASK168). **Grep `src/`
+  (RASK025/027/030/032/034/042/046–050/054/056–059/061–070/075–083/086/088/091/100/102/125/136/137/280–286 are retired and never recycled, and so are RASK357, folded into RASK351, and RASK134/207/208/230/337/349/362/364/368/379/381; RASK351–356 and RASK361 are taken (the private factory and the draft mapping, `Rask.Batteries.Generators`), RASK363 the nullable reference's delete, RASK365 a stamp's setter, RASK366 is reserved for the near-miss stamp, archive and tenant names; the next free id is RASK367 (RASK189/190 are retired too; RASK350 is the `[OffThread]` delegate); RASK140–149 is the domain analyzers' block, full since RASK149; RASK150–159 is the value-object/forms block, RASK152 its next; RASK165–169 is the value-object/data block, full since RASK168). **Grep `src/`
   for the id before you claim it, AND again before you merge** — THREE assemblies allocate in this space
   (`Rask.Generators`, `Rask.Batteries.Generators`, and `Rask.Generators.Shared`'s
   source-linked `RegistryGeneratorBase`) and

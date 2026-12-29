@@ -2235,6 +2235,11 @@ them until tagged releases begin.
     controllers sets `Rask:Api:Controllers` to `true`; a program that called an inside `/api/…` moves to `/external/api/…`.
 
 ### Removed
+- **What only served code written against an older Rask is gone**: RASK134, 207, 208, 230, 337, 349, 362, 364, 368, 379 and
+  381 with their quick-fixes, those of RASK203 and of `X.MayY` (CS0117), the marker halves of RASK351 and RASK365, `rask new`'s
+  answers to retired flags and the startup warnings for retired settings. An old name is now the compiler's own error.
+- **BREAKING: nothing outside Rask derives from `RaskMarkup`** (Rask.Core): markup is written in a `Component`, a
+  `ComponentTest` or a `Mail`.
 - **`browser/auth.ts` and `browser/index.ts`** (Rask.Core; 2026-12-26): a hand-copied TypeScript client of `AuthApi` for
   the JavaScript front ends Rask no longer has, imported by nothing but its own test fixture. Rask's pages sign in through
   `AuthClient`/`BrowserAuth` in C#.

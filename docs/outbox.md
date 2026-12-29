@@ -247,8 +247,7 @@ for hosted services, so a longer grace silently does not happen. `TimeSpan.Zero`
 - **Server-side.** The processor is a hosted service and the store is your EF Core database; this is not a
   browser/WASM concern.
 - **An event is published only where it happened.** Nothing carries an event across a process, so a browser cannot
-  publish `OrderPlaced` for an order nobody placed; `[LocalOnly]`, which once kept an event off a transport, is
-  retired (RASK349 deletes it).
+  publish `OrderPlaced` for an order nobody placed.
 - **An event with a durable handler is stored as JSON**, so it should be a plain record of values. It is read back
   by the name of its type, so keep that name, or register the old one when you rename it (above).
 - **Running more than one instance is safe.** Each processor *leases* the batch it claims, so a message is run by

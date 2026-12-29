@@ -4,14 +4,13 @@ namespace Rask.Generators.Tests;
 
 // src/Rask.Mail/NUGET.md — the README nuget.org shows for Rask.Mail, and docs/mail.md, which teaches the same component.
 // Both still taught the factory call (`Div()[…]`, `WelcomeEmail(Name: …)`) long after the chain replaced it, and nothing
-// compiled either (#1082). The component and the body are mirrored here character-for-character; the sending code around
-// the body needs Rask.Mail's Mail base, which this reference set does not carry, so a base of the same shape stands in for
-// it — and proves a class deriving from RaskMarkup through a base of its own gets the project's entries.
+// compiled either (#1082). The component and the body are mirrored here character-for-character, over the real Mail base.
 public sealed class MailSnippetTests
 {
     [Fact]
     public void The_welcome_email_component_and_its_body_compile() => AssertCompiles("""
         using Rask.Core;
+        using Rask.Mailing;
 
         namespace TestAssembly;
 
@@ -23,13 +22,6 @@ public sealed class MailSnippetTests
                 Div[H1[$"Welcome, {Name}!"], P["Thanks for signing up."]];
         }
 
-        public abstract partial class Mail : RaskMarkup
-        {
-            protected abstract string Subject { get; }
-
-            protected abstract new Component Body();
-        }
-
         public sealed partial class WelcomeMail(string name) : Mail
         {
             protected override string Subject => "Welcome";
@@ -38,12 +30,24 @@ public sealed class MailSnippetTests
         }
         """);
 
+    [Fact]
+    public void Only_a_component_a_test_or_a_mail_is_a_markup_host()
+    {
+        var errors = Errors("""
+            namespace TestAssembly;
+
+            public sealed partial class Letters : Rask.Core.RaskMarkup;
+            """);
+
+        Assert.Equal("CS0122", Assert.Single(errors).Id);
+    }
+
+    private static Diagnostic[] Errors(string source) =>
+        [.. BuilderGeneratorHarness.Compile(source).GetDiagnostics().Where(static d => d.Severity == DiagnosticSeverity.Error)];
+
     private static void AssertCompiles(string source)
     {
-        var errors = BuilderGeneratorHarness.Compile(source)
-            .GetDiagnostics()
-            .Where(d => d.Severity == DiagnosticSeverity.Error)
-            .ToArray();
+        var errors = Errors(source);
 
         Assert.True(
             errors.Length == 0,
