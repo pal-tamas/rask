@@ -108,7 +108,8 @@ A refusal (`throw UnprocessableContent.Of(Problem.Whole("…"))`, or `Unprocessa
 command makes reads the queries over what it wrote again by itself — there is nothing to invalidate.
 
 A lambda written straight into a handler (`.OnClick(() => Period.Delete(id))`) is the same thing without a name: it
-has no pending state to show.
+has no pending state to show. A plain `OnClick` counts every press, so a double click runs either of them twice; a
+write that must run once per press belongs in a [form](forms.md), which takes one submit at a time.
 
 ## Try it
 

@@ -1222,6 +1222,15 @@ them until tagged releases begin.
   rendered, each other's pages again. A test's database (`TestDatabase`, `Db.Use(app.Services)`) now keeps its own pages:
   a save is heard by every page of the same test, and of a host over that database, and by no other test's. Nothing to
   write ([testing](docs/testing.md#testing-the-domain)).
+- **A form submits once at a time, however long the save takes** (Rask.Core, Rask.Server, Rask.Wasm; 2026-12-29). The
+  browser held a submitting form, but let it go after thirty seconds, or as soon as the connection dropped: pressed again
+  while the first save was still running, the form saved a second time behind it. It is held until the save is answered now,
+  its button's spinner with it, over a dropped connection too, and the server drops a submit that comes for a form whose
+  submit is still running (events typed ahead of it are kept). A save faster than the hand — the form stays on the page and
+  is free again before the second click of a double click, or while Enter is still down — saved twice for one gesture; that
+  second click and the key's repeats submit nothing. Two presses are still two submits, a screen reader's or a script's
+  click among them, and a refused or failed save can be sent again at once. Nothing to write in an app. A plain `OnClick`
+  still counts every press ([forms](docs/forms.md)).
 - **Leaving the first field of a new form no longer marks the ones nobody has been to** (Rask.Core; 2026-12-29). A form over an
   entry's request asks the entry's dry run as each field is left, and showed all of its answer: a name typed on a new record
   turned every other required field red. Only what it says of the fields the reader has been to is shown now; the rest waits

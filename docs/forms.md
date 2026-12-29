@@ -515,15 +515,22 @@ no cast, no `…Async` twin.
 While a submit is in flight the form takes no second one, as Livewire's `wire:submit` does: at the press,
 before anything is sent, the runtime disables the form's submit buttons (a `<button form="…">` outside it
 too) and makes its text fields `readonly`, and it gives them back when the handler and the render it caused
-are done — on the Server host with that submit's ack, in a WebAssembly app when the dispatch returns. A
+are done — on the Server host with that submit's ack, in a WebAssembly app when the dispatch returns. However long
+that takes: a save of a minute holds its form for a minute with the button's spinner turning, and a connection
+that drops meanwhile comes back to a form still held. A
 double click, a second Enter or a script's `requestSubmit()` meanwhile is dropped in the browser and never
-sent, so a non-repeatable save (an upload, a payment) runs once. The fields stay in what is sent:
+sent, so a non-repeatable save (an upload, a payment) runs once; the Server host does not rely on that, and a
+submit that reaches it while its form's is still running is answered and runs nothing. A save faster than the
+hand is over before the gesture is, so the second click of a double click and an Enter held down submit
+nothing more either. Two presses of the reader's own are two submits, and so are two activations by a screen
+reader. The fields stay in what is sent:
 `readonly`, unlike `disabled`, keeps a value in the form data. A render meanwhile does not hand the
 controls back early, and what it says of them (`.Disabled(f.Submitting)` below) is what they are left with —
 except a field it shows a message under: a submit whose rule awaits a lookup draws what it already knows at
 that await, and the field it calls wrong is handed back then, so the first key of the correction is heard.
 The button's spinner still waits its 200 ms, so a fast save never flashes one. A plain button's `OnClick`
-is not held: Livewire disables nothing for `wire:click`.
+is not held: Livewire disables nothing for `wire:click`, and every press counts — a write that must not run twice
+belongs in a form.
 
 ### Children that follow the submit
 
