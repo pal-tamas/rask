@@ -77,6 +77,8 @@ them until tagged releases begin.
   running, `ThreadPool.QueueUserWorkItem`) is an error.
 
 ### Added
+- **`await Ui.Confirm.Require("…")`** (Rask.Ui): Yes goes on, any other answer ends the handler, and a form stays open as typed and
+  unsaved. Write it instead of `if (!await Ui.Confirm.Ask("…")) return;` in a submit handler, where a `return` counts as saved.
 - **RASK385: a form given children it does not draw** (Rask.Generators, Rask.Generators.CodeFixes; 2026-12-29).
   `Ui.Form.Model(m)[a, b]`, and Core's `Form.Model(query)[a, b]`, compiled and drew an empty form: only what
   `[r => [ … ]]` returns is drawn. It is an error now, and its quick-fix (Fix all) writes the function, with `r.Name` for
@@ -1236,6 +1238,8 @@ them until tagged releases begin.
   `ConfirmLeaveLeave` read "Elveti a módosításokat?", "Mégse" and "Elvetés" now.
 
 ### Fixed
+- A handler that throws `OperationCanceledException` is drawn and answered like any other (Rask.Core), and leaves a form's `f.Error`
+  and a command's `Error` empty.
 - **A save draws a page once, and never slows it** (Rask.Core; 2026-12-29). A query that answers inside the render that asks it, as
   one over SQLite does, had its page and the table that draws its rows render twice for every save: the second time with the same
   rows. Those second renders were also counted as a page that asks for its own renders: ten saves less than a second apart were

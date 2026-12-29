@@ -109,6 +109,49 @@ public sealed class UiConfirmAskTests
         Assert.Null(js.Identifier);
     }
 
+    [Fact]
+    public async Task Require_asks_the_same_question_in_the_same_words_and_goes_on_with_yes()
+    {
+        var js = new AnsweringJs(true);
+        using var work = Ambient.Enter(Services(js));
+
+        await Ui.Confirm.Heading("Km").No("Nem").Yes("Igen").Primary().Require("Rögzíti a km-t?");
+
+        Assert.Equal("__raskConfirm.ask", js.Identifier);
+        Assert.Equal(["Rögzíti a km-t?", "Km", "Nem", "Igen", "primary"], js.Arguments);
+    }
+
+    // No, Escape, the close button and a press outside are one answer: false.
+    [Fact]
+    public async Task Require_calls_the_work_off_on_any_answer_but_yes()
+    {
+        using var work = Ambient.Enter(Services(new AnsweringJs(false)));
+
+        await Assert.ThrowsAsync<OperationCanceledException>(() => Ui.Confirm.Require("Save it anyway?"));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Require_left_unanswered_is_never_yes(bool cancelled)
+    {
+        using var work = Ambient.Enter(Services(new AnsweringJs(true) { Cancels = cancelled, Disconnects = !cancelled }));
+
+        await Assert.ThrowsAsync<OperationCanceledException>(() => Ui.Confirm.Require("Save it anyway?"));
+    }
+
+    [Fact]
+    public async Task Require_where_nobody_can_be_asked_throws_and_names_itself()
+    {
+        using var nothing = Ambient.Enter((IServiceProvider?)null);
+        var nowhere = await Assert.ThrowsAsync<InvalidOperationException>(() => Ui.Confirm.Require("Save it anyway?"));
+        using var page = Ambient.Enter(Services(new AnsweringJs(null)));
+        var noDialog = await Assert.ThrowsAsync<InvalidOperationException>(() => Ui.Confirm.Require("Save it anyway?"));
+
+        Assert.Contains("Ui.Confirm.Require was called outside", nowhere.Message, StringComparison.Ordinal);
+        Assert.Contains("Ui.Confirm.Require found no Ui.Confirm", noDialog.Message, StringComparison.Ordinal);
+    }
+
     private static ServiceProvider Services(IJSRuntime js) =>
         new ServiceCollection().AddSingleton(js).BuildServiceProvider();
 

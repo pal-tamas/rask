@@ -355,19 +355,21 @@ public sealed partial class HTMLFormElement<[DynamicallyAccessedMembers(Dynamica
                     return;
                 }
 
+                // Called off — the reader said no to a question of the handler's (Ui.Confirm.Require), or the
+                // component went away — is no failure: the form stays as typed, unsaved, with nothing said.
+                if (ex is OperationCanceledException)
+                {
+                    return;
+                }
+
                 // Held for the children to render — `f.Error` — INSTEAD of leaving the handler to fault.
                 // A save that fails is an ordinary thing for a form to show, and a page that draws nothing
                 // for it is still told: SaveFault says it once, below.
                 _submitError = ex;
 
                 // And still reported, so catching it here does not cost the dev overlay or the log entry.
-                // A cancelled submit is not a failure to report: the work was called off, usually because
-                // the component went away, and there is no one left to read a log line about it.
-                if (ex is not OperationCanceledException)
-                {
-                    ReportSubmitFault(ex);
-                    SaveFault.Tell(ctx, ex);
-                }
+                ReportSubmitFault(ex);
+                SaveFault.Tell(ctx, ex);
             }
             finally
             {
