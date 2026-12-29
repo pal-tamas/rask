@@ -47,6 +47,12 @@ public abstract class UnprocessableContent : Exception, IRefusal
     public IReadOnlyList<FieldFailure> Failures => _failures is { Count: > 0 } named ? named : [new FieldFailure(Sentence, [])];
 
     /// <summary>
+    ///     Whether something in it changed since the page showed it, and the page has read it again
+    ///     (<see cref="Stale.Reread" />): one row of several may have.
+    /// </summary>
+    internal virtual bool Reread => false;
+
+    /// <summary>
     ///     The failures grouped by field, each sentence under every field its failure names; the empty key holds what is
     ///     about the request as a whole. The shape that crosses the wire.
     /// </summary>

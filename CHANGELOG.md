@@ -77,13 +77,8 @@ them until tagged releases begin.
   running, `ThreadPool.QueueUserWorkItem`) is an error.
 
 ### Added
-- **A step takes the ids of many** (Rask.Data, Rask.Batteries.Generators; owner, 2026-12-29). `await Fueling.MoveTo(ids, tank)` runs
-  the step on each in one transaction: every one of them, or none. Every row refused is named, not the first alone:
-  `RowsRefused<FuelingId>` gives its place, its id and why. An id given twice runs once, a page tells its reader once of rows
-  changed meanwhile, and the call is one write of the set, so a loop over one aggregate type inside
-  `Db.Transaction(…, manyAggregates: "…")` becomes it ([a step on many at once](docs/domain.md#a-step-on-many-at-once-stepids-)).
-- **`IRefusal`** (Rask.Wire; owner, 2026-12-29): what `UnprocessableContent`, `Conflict`, `NotFound` and `Forbidden` all are, a
-  `Sentence` and `Failures`.
+- **`await Fueling.MoveTo(ids, tank)`**: every step takes the ids of many, in one transaction, every one or none
+  (Rask.Data). Write it instead of a loop of `MoveTo(id, tank)` inside `Db.Transaction(…, manyAggregates: "…")`.
 - **`await Ui.Confirm.Require("…")`** (Rask.Ui): Yes goes on, any other answer ends the handler, and a form stays open as typed and
   unsaved. Write it instead of `if (!await Ui.Confirm.Ask("…")) return;` in a submit handler, where a `return` counts as saved.
 - **RASK385: a form given children it does not draw** (Rask.Generators, Rask.Generators.CodeFixes; 2026-12-29).
@@ -155,11 +150,8 @@ them until tagged releases begin.
   again; the app catches nothing. On no page (a job, an API call, a test's own call) it stays a `NotFound`.
 
 ### Changed
-- **BREAKING: a refused row may be refused for anything** (Rask.Data; owner, 2026-12-29). `RefusedRow<TRow>.Refusal` is an `IRefusal`, not an
-  `UnprocessableContent`: a row of `X.Create(rows)` an opener or `Saving()` answers with a `Conflict`, a `NotFound` or a `Forbidden`
-  is named in `RowsRefused<TRow>` with the others, where it ended the call with that refusal alone, and `X.Import` with
-  `ImportFailure.Collect` sets it aside, where it stopped the import. **Upgrading:** a `catch (Conflict)` around `X.Create(rows)` becomes
-  `catch (RowsRefused<TRow>)`; `row.Refusal.Errors["Name"]` becomes `row.Refusal.Failures`; `Sentence` is as it was.
+- **BREAKING: `RefusedRow<TRow>.Refusal` is an `IRefusal`** (Rask.Data, Rask.Wire): a row a `Conflict`, a `NotFound` or a
+  `Forbidden` refuses is named in `RowsRefused<TRow>` too. Catch that around `X.Create(rows)`, and read `Refusal.Failures`.
 - **A list of ids an entry takes is one member of its request** (Rask.Batteries.Generators, Rask.Core; 2026-12-29).
   `Tank.Update(TankName name, IReadOnlyList<PistolId> pistols)` gave its request a list of `PistolsRow`, each holding a bare
   `Value` no control could bind; it is `List<PistolId> Pistols` now, as a list of links already was, so

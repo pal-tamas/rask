@@ -14,7 +14,9 @@ namespace Rask.Data;
 ///     <para>
 ///         A row is run as <c>X.Step(id, …)</c> runs it: loaded, its policy asked, the step called, saved with its rules. One
 ///         refused refuses the call and the transaction rolls back, but the others are still tried, so
-///         <see cref="RowsRefused{TRow}" /> names every row and why: gone, not the caller's, not to be done now, not valid.
+///         <see cref="RowsRefused{TRow}" /> names every row and why: gone, not the caller's, not to be done now, not valid. A
+///         save the database refuses is undone alone, to EF Core's savepoint. SQL Server has none to go back to
+///         (<c>XACT_ABORT</c>): it ends the transaction there, and the rows found so far are the ones named.
 ///         What is wrong with the call itself — roles the caller does not hold, an argument that names no row — is no row's,
 ///         and ends it with its own refusal. So does a fault.
 ///     </para>
@@ -48,16 +50,18 @@ internal static class ManySteps
             return [];
         }
 
-        var tried = new Tried();
         List<(TAggregate Saved, TResult Result)> done;
         try
         {
-            done = await InOne(from: 0).ConfigureAwait(false);
+            done = await GeneratedOperations.InTransaction(manyAggregates, async () =>
+            {
+                await GeneratedOperations.Asked(given, cancellationToken).ConfigureAwait(false);
+                return await Attempt(rows, Step, cancellationToken).ConfigureAwait(false);
+            }, cancellationToken).ConfigureAwait(false);
         }
         catch (RowsRefused<TId> refused) when (!AmbientTransaction.HasEnded)
         {
-            var all = await TheRest(refused, rows, tried, InOne).ConfigureAwait(false);
-            throw await Told(page, rows, all, apply, cancellationToken).ConfigureAwait(false);
+            throw await Told(page, rows, refused, apply, cancellationToken).ConfigureAwait(false);
         }
 
         for (var i = 0; page is not null && i < rows.Length; i++)
@@ -66,12 +70,6 @@ internal static class ManySteps
         }
 
         return [.. done.Select(static row => row.Result)];
-
-        Task<List<(TAggregate Saved, TResult Result)>> InOne(int from) => GeneratedOperations.InTransaction(manyAggregates, async () =>
-        {
-            await GeneratedOperations.Asked(given, cancellationToken).ConfigureAwait(false);
-            return await Attempt(rows, from, tried, Step, cancellationToken).ConfigureAwait(false);
-        }, cancellationToken);
 
         async Task<(TAggregate, TResult)> Step(Row<TId> row)
         {
@@ -88,19 +86,15 @@ internal static class ManySteps
         }
     }
 
-    // Every row in order; those refused thrown together once the last was tried, which rolls all of them back. The rows from
-    // `from` on are only asked: the call is refused already.
-    private static async Task<List<T>> Attempt<TId, T>(
-        Row<TId>[] rows, int from, Tried tried, Func<Row<TId>, Task<T>> step, CancellationToken cancellationToken)
+    // Every row in order; those refused thrown together once the last was tried, which rolls all of them back.
+    private static async Task<List<T>> Attempt<TId, T>(Row<TId>[] rows, Func<Row<TId>, Task<T>> step, CancellationToken cancellationToken)
         where TId : notnull
     {
         var done = new List<T>(rows.Length);
         var refused = new List<RefusedRow<TId>>();
-        for (var i = from; i < rows.Length; i++)
+        foreach (var row in rows)
         {
-            var row = rows[i];
             cancellationToken.ThrowIfCancellationRequested();
-            tried.Rows = i + 1;
             try
             {
                 done.Add(await step(row).ConfigureAwait(false));
@@ -110,35 +104,13 @@ internal static class ManySteps
                 refused.Add(new RefusedRow<TId>(row.Index, row.Id, refusal));
             }
 
-            // The database ended the transaction with a refusal, as SQL Server does with its own: the rest are asked in another.
             if (refused.Count > 0 && AmbientTransaction.HasEnded)
             {
                 break;
             }
         }
 
-        return refused.Count == 0 && from == 0 ? done : throw new RowsRefused<TId>(refused);
-    }
-
-    // The rows a transaction the database ended left untried, asked in transactions of their own, each rolled back. In one of
-    // the caller's there is no other to ask them in.
-    private static async Task<RowsRefused<TId>> TheRest<TId, T>(RowsRefused<TId> refused, Row<TId>[] rows, Tried tried, Func<int, Task<T>> ask)
-        where TId : notnull
-    {
-        var all = refused.Rows.ToList();
-        while (tried.Rows < rows.Length && AmbientTransaction.Current is null)
-        {
-            try
-            {
-                await ask(tried.Rows).ConfigureAwait(false);
-            }
-            catch (RowsRefused<TId> more)
-            {
-                all.AddRange(more.Rows);
-            }
-        }
-
-        return all.Count == refused.Rows.Count ? refused : new RowsRefused<TId>(all, refused);
+        return refused.Count == 0 ? done : throw new RowsRefused<TId>(refused);
     }
 
     // As one row's press is told (StaleExplanation, ShownWrites), for each of those the page showed otherwise.
@@ -187,12 +159,6 @@ internal static class ManySteps
             showing.Refused(typeof(TAggregate), id, current: null);
             return ChangedMeanwhile.Deleted(id, missing);
         }
-    }
-
-    // How many of the rows were tried; a retried attempt counts them again.
-    private sealed class Tried
-    {
-        internal int Rows { get; set; }
     }
 
     // One id, where it was given first, and the version the page showed of it.

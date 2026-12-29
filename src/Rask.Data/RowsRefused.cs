@@ -45,6 +45,9 @@ public sealed class RowsRefused<TRow> : UnprocessableContent
     public IReadOnlyList<RefusedRow<TRow>> Rows { get; }
 
     /// <inheritdoc />
+    internal override bool Reread => Rows.Any(static row => row.Refusal is Stale { Reread: true });
+
+    /// <inheritdoc />
     public override string Sentence => RefusalSentences.Said(Failures, "");
 
     /// <summary>Which rows were refused and why, for the log: <c>Row 17: That number is taken.</c></summary>

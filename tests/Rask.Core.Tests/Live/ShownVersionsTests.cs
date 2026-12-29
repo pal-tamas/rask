@@ -119,11 +119,13 @@ public sealed class ShownVersionsTests
         Assert.Equal((new RowVersion(7), (RowVersion?)null), (alone.Answer, several.Answer));
     }
 
-    [Fact]
-    public async Task A_refusal_reads_the_pages_queries_again_and_the_toasts_reload_runs_the_hand_loads_again()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_refusal_reads_the_pages_queries_again_and_the_toasts_reload_runs_the_hand_loads_again(bool ofManyRows)
     {
         using var toasts = Toast.Fake();
-        var editor = new CrateEditor();
+        var editor = new CrateEditor(ofManyRows ? new SomeRows() : new Stale("Someone changed this meanwhile.") { Reread = true });
         var page = Rendered.Render(editor);
         page.Shows("editor");
         var mounts = editor.Mounts;
@@ -250,7 +252,7 @@ public sealed class ShownVersionsTests
     }
 
     /// <summary>A component that loads a crate by hand: in its hook, and in a handler; and one handler refused over it.</summary>
-    private sealed partial class CrateEditor : Component
+    private sealed partial class CrateEditor(Exception? refusal = null) : Component
     {
         private int _version = 2;
 
@@ -286,8 +288,18 @@ public sealed class ShownVersionsTests
             _version = 12;
             PageVersions.Page!.Refused(typeof(Crate), 1, new RowVersion(12));
             Answers.Add(Ask(1));
-            return Task.FromException(new Stale("Someone changed this meanwhile.") { Reread = true });
+            return Task.FromException(refusal!);
         }
+    }
+
+#pragma warning disable CA1710, S3376, RCS1194 // a refusal, named by what it says
+    /// <summary>Rows refused together, one of them changed since the page showed it.</summary>
+    private sealed class SomeRows : UnprocessableContent
+#pragma warning restore CA1710, S3376, RCS1194
+    {
+        public override string Sentence => "Someone changed this meanwhile.";
+
+        internal override bool Reread => true;
     }
 
     /// <summary>A query whose lambda loads a crate by hand, as UpdateRequest.Of does.</summary>

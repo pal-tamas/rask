@@ -2328,11 +2328,12 @@ await Fueling.MoveTo(ids, tank);                 // the step on each of them, in
   all back, in that order.
 - **One refused row refuses the call**, and nothing is saved. All of them are tried, and `RowsRefused<FuelingId>` names each one
   refused, by its place among the ids (`Index`, the first when one was given twice), its id (`Row`) and why (`Refusal`): gone
-  meanwhile, not the caller's, not to be done now, not valid.
+  meanwhile, not the caller's, not to be done now, not valid. SQL Server ends the transaction with the first row it refuses
+  itself (a unique index, a foreign key), so there the rows after that one are not tried, and not named.
 - **Pressed on a page**, each row is checked against what the page showed, as one row is: the reader is told once of those
   changed or deleted meanwhile, the page reads them again, and the next press is judged by them as they stand.
-- **It is one write of the set**, so it needs no `manyAggregates:`. A loop of entries over one type inside
-  `Db.Transaction(…, manyAggregates: "…")` is this one call.
+- **It is one write of the set**, so it needs no `manyAggregates:`. Rows that each get something of their own — another tank
+  each — are no such write: several entries in one `Db.Transaction(…, manyAggregates: "…")`.
 - An aggregate that writes a static method of that name over a list of its ids keeps it: nothing is generated beside it.
 
 **The mapping rules.** A draft member counts when it is a settable or `init` property or a positional record
@@ -3897,8 +3898,8 @@ builder.Services.AddRaskData(o => o.OneAggregatePerTransaction = AggregatePolicy
   Rask's own tables — outbox, jobs, mail, sessions, passkeys, stored files, cache, push subscribers — are no aggregate
   of the app's and never count; an app table of the same kind is not an aggregate, so it never counts either. A
   [set write](data-writes.md#writes-over-many-rows) (`X.UpdateWhere`, `X.DeleteWhere`) counts once, as `Pairing (set)`,
-  whatever rows it touched, and so does [`X.Create(rows)`](#many-at-once-createrows), one operation over many of one
-  type; a batch of `X.Import` counts each row as the aggregate it is, so a batch of more than one is
+  whatever rows it touched, and so do [`X.Create(rows)`](#many-at-once-createrows) and
+  [`X.Step(ids, …)`](#a-step-on-many-at-once-stepids-), one operation over many of one type; a batch of `X.Import` counts each row as the aggregate it is, so a batch of more than one is
   refused as any save of two is (the batch is going), and `X.Where(…).ForEach(…)` saves each aggregate on its own. A raw `ExecuteUpdate` and a `BulkInsert` are not saves and are not counted
   ([RASK187](diagnostics.md#rask187) points at the first). A save refused for another reason counts nothing.
 - **Nested blocks are one transaction.** The outermost counts, and a nested `Db.Transaction(…, manyAggregates: …)`
