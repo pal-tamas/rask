@@ -874,8 +874,6 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
     // which this one does not take, so the call still reaches it.
     private static void AppendDelete(StringBuilder s, OperatedAggregate aggregate, DeleteEntry delete)
     {
-        var version = aggregate.Versioned ? "global::Rask.Values.RowVersion version, " : "";
-        var given = aggregate.Versioned ? "version" : "null";
         var rule = RuleReference(aggregate, delete.Rule);
 
         if (aggregate.Versioned)
