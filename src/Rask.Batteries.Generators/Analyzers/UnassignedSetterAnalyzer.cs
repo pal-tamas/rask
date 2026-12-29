@@ -41,7 +41,7 @@ public sealed class UnassignedSetterAnalyzer : DiagnosticAnalyzer
     ///     <code><![CDATA[
     /// public sealed partial record DestinationName(string Value) : Text(Value, MaxLength: 100);
     ///
-    /// public sealed partial class Destination : Aggregate<DestinationId>
+    /// public sealed class Destination : Entity<Guid>
     /// {
     ///     public DestinationName Name { get; private set; }   // RASK166
     ///
@@ -55,7 +55,7 @@ public sealed class UnassignedSetterAnalyzer : DiagnosticAnalyzer
     ///     <code><![CDATA[
     /// public sealed partial record DestinationName(string Value) : Text(Value, MaxLength: 100);
     ///
-    /// public sealed partial class Destination : Aggregate<DestinationId>
+    /// public sealed class Destination : Entity<Guid>
     /// {
     ///     public DestinationName Name { get; }
     ///
