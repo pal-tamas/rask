@@ -500,6 +500,9 @@ public static class GuideCatalog
         ["tree"] = "ui-kit",
         // Rask's own HTTP API layer (Api classes, the generated client) is gone: endpoints are plain ASP.NET.
         ["api-endpoints"] = "http-endpoints",
+        ["upgrading"] = "installation",
+        ["upgrading-to-domain"] = "domain",
+        ["migration-from-blazor"] = "getting-started",
     };
 
     /// <summary>The slug a guide answers at now: <paramref name="slug" /> itself, or where it moved to.</summary>
