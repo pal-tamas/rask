@@ -101,21 +101,24 @@ if [ "$status" -eq 0 ]; then
   # while the gate reported success. Every class it now selects gates itself on its own env var and
   # skips when that is unset, so widening it costs nothing. CliGateFilterTests keeps this honest.
   #
-  # RASK_CLI_SHARD=1|2 (2026-12-19, CI under five minutes): two jobs. Shard 1 runs the classes named here, shard 2 every
-  # E2ETests class but those, so a new or renamed class lands in 2 by itself and cannot fall between them. The tutorial
+  # RASK_CLI_SHARD=1|2|3 (2026-12-19, CI under five minutes): a job each. Shards 1 and 3 run the classes named here, shard 2
+  # every E2ETests class but those, so a new or renamed class lands in 2 by itself and cannot fall between them. The tutorial
   # walk is minutes of one build after another, so it gets the classes that leave it the cores.
   cli_shard_one="TutorialChapterBuildE2ETests TemplateImagePdfShellE2ETests TemplateImageRestoreE2ETests"
   # The classes shard 2 runs that read RASK_CLI_BUILD_E2E: each must pass a test (rask_opted_in_ran, below).
-  cli_shard_two="ProjectGeneratorBuildE2ETests TailwindPublishBuildE2ETests ReleasePublishDebuggerE2ETests TemplateImageStartsE2ETests"
+  cli_shard_two="ProjectGeneratorBuildE2ETests TailwindPublishBuildE2ETests ReleasePublishDebuggerE2ETests"
+  # Shard 3 publishes the scaffold inside its own image, minutes that only a whole run has (gates.yml, "when": "whole").
+  cli_shard_three="TemplateImageStartsE2ETests"
   filter="FullyQualifiedName~E2ETests"
-  opted_in="$cli_shard_one $cli_shard_two"
+  opted_in="$cli_shard_one $cli_shard_two $cli_shard_three"
   case "${RASK_CLI_SHARD:-}" in
     "") ;;
     1) filter="$(printf 'FullyQualifiedName~.%s.|' $cli_shard_one)"; filter="${filter%|}"; opted_in="$cli_shard_one" ;;
-    2) filter="FullyQualifiedName~E2ETests$(printf '&FullyQualifiedName!~.%s.' $cli_shard_one)"; opted_in="$cli_shard_two" ;;
-    *) echo "run-cli-build-e2e: RASK_CLI_SHARD must be 1, 2 or unset — not '$RASK_CLI_SHARD'." >&2; exit 2 ;;
+    2) filter="FullyQualifiedName~E2ETests$(printf '&FullyQualifiedName!~.%s.' $cli_shard_one $cli_shard_three)"; opted_in="$cli_shard_two" ;;
+    3) filter="FullyQualifiedName~.$cli_shard_three."; opted_in="$cli_shard_three" ;;
+    *) echo "run-cli-build-e2e: RASK_CLI_SHARD must be 1, 2, 3 or unset — not '$RASK_CLI_SHARD'." >&2; exit 2 ;;
   esac
-  [ -z "${RASK_CLI_SHARD:-}" ] || echo "    shard ${RASK_CLI_SHARD} of 2: $filter"
+  [ -z "${RASK_CLI_SHARD:-}" ] || echo "    shard ${RASK_CLI_SHARD} of 3: $filter"
   NUGET_PACKAGES="$gate_packages" \
   dotnet test tests/Rask.Cli.E2E.Tests/Rask.Cli.E2E.Tests.csproj -c Release --no-build \
     --filter "$filter" \
