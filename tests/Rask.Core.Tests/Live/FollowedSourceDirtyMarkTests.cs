@@ -224,6 +224,33 @@ public sealed partial class FollowedSourceDirtyMarkTests
         Assert.Equal(RenderPace.Turn.AfterAPause, pace.Ask(null));
     }
 
+    // Twenty components that each ask after every render, one by one between renders. They share the context their walk gave
+    // them: counted there, the eleventh ask passed for a poll's, the row began again at zero, and no pause ever came.
+    [Fact]
+    public void A_page_of_many_components_that_ask_after_every_render_is_slowed()
+    {
+        var pace = new RenderPace(new ManualClock());
+        var turn = new PageTurn();
+        List<RenderPace.Turn> turns = [];
+        Walk(pace);
+
+        for (var round = 1; round <= RenderPace.Most && !turns.Contains(RenderPace.Turn.AfterAPause); round++)
+        {
+            IHookContext hooks = new RenderedHooksContext(turn, pace.Depth);
+            for (var component = 1; component <= 20; component++)
+            {
+                pace.AskedAfter(hooks.Depth, hooks.Polls());
+                turns.Add(pace.Ask(null));
+                if (turns[^1] == RenderPace.Turn.Now)
+                {
+                    Walk(pace);
+                }
+            }
+        }
+
+        Assert.Contains(RenderPace.Turn.AfterAPause, turns);
+    }
+
     // Two hooks a render, each answered on its own: the renders double at every step, and the row is short.
     [Fact]
     public void Renders_a_few_deep_are_slowed_once_there_are_too_many_of_them()
