@@ -199,7 +199,12 @@ public static class AccountEntries
         }
         catch (NotFound gone)
         {
-            return gone.Failures;
+            // An account that is there but not the caller's to reach is no account to them. One that is gone is said as every
+            // aggregate's delete says it, by the try below.
+            if (await GeneratedModelWrites.FindUnnoted<TUser>(id, cancellationToken).ConfigureAwait(false) is not null)
+            {
+                return gone.Failures;
+            }
         }
 
         return await GeneratedOperations.TryRemove<TUser>("Delete", rule, id, version, static user => user.Delete(), cancellationToken).ConfigureAwait(false);

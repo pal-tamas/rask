@@ -25,8 +25,10 @@ namespace Rask;
 ///     search field over the list; <c>.Combobox</c> puts the input among the pills.
 ///     </para>
 /// </remarks>
-public sealed partial class UiPillbox<T> : Component, IFormControl<ICollection<T>>, IDeferredBind, ICarriesHandSteps
+public sealed partial class UiPillbox<T> : Component, IFormControl<ICollection<T>>, IUiFieldControl, IDeferredBind, ICarriesHandSteps
 {
+    private readonly int _instance = UiInstanceCounter.Next();
+
     /// <summary>The answers, when the page holds them. Pair it with <see cref="OnChange" />.</summary>
     public ICollection<T>? Value { get; set; }
 
@@ -35,6 +37,15 @@ public sealed partial class UiPillbox<T> : Component, IFormControl<ICollection<T
 
     /// <summary>The collection the pillbox reads and writes: Flux's <c>wire:model</c>.</summary>
     public Expression<Func<ICollection<T>>>? Bind { get; set; }
+
+    /// <inheritdoc />
+    // The id of the select it draws, which it hands on: a field around it finds the pillbox, not that select.
+    string IUiFieldControl.ControlId => Id is null && Bind is null && Label is null
+        ? UiFieldId.Own(_instance)
+        : UiFieldId.Derive(this, Id, Bind, Label);
+
+    /// <inheritdoc />
+    LambdaExpression? IUiFieldControl.Bound => Bind;
 
     /// <summary>A rule for this field, run with the form's own.</summary>
     public Validator<ICollection<T>>? Validate { get; set; }
@@ -155,7 +166,7 @@ public sealed partial class UiPillbox<T> : Component, IFormControl<ICollection<T
             .Search(Search ?? Choosing?.Find)
             .Disabled(Disabled)
             .Invalid(Invalid)
-            .Id(Id)
+            .Id(((IUiFieldControl)this).ControlId)
             .ShowValidation(ShowValidation)
             .AriaRequired(AriaRequired)
             .Class(Class)
