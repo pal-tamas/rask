@@ -54,11 +54,6 @@ public static class GuideCatalog
             SearchTitle = "Tutorial 1: scaffold an ASP.NET Core app",
             Description = "Create the Shop project with rask new, run it, and tour what the server template generates: an ASP.NET Core app with SQLite, auth and batteries wired.",
         },
-        new("02-first-feature", "Ch 2 · First feature", "An aggregate with value objects, forms over its operations, and its tests.", "Tutorial", "tutorial/02-first-feature.md")
-        {
-            SearchTitle = "Tutorial 2: an aggregate, its forms and tests in C#",
-            Description = "Build a Products catalog the DDD way: value objects, an aggregate whose methods are its writes, forms over those methods, and tests on SQLite in memory.",
-        },
         new("03-orders-and-auth", "Ch 3 · Orders & auth", "A second feature, and locking it down.", "Tutorial", "tutorial/03-orders-and-auth.md")
         {
             SearchTitle = "Tutorial 3: a second feature and login authorization",

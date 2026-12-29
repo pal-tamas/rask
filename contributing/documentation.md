@@ -41,3 +41,23 @@ line in `GuideCatalog.Moved` or `Elsewhere` (`GuidesTests` reads every address t
 
 How Rask is used today: an example, the rule, the common mistake. No history, dates, measurements or internals, no other
 framework, no app by name. Whoever changes Rask reads `//` comments and this folder; `///` is for whoever uses it.
+
+## A lesson
+
+What a reader types into an app over several files (first steps, a tutorial chapter, a deploy) is a folder of
+`tests/Rask.Tutorial.Tests`, named as the page's address. Its files are the app's own: they build, and their tests run. What
+stands in a `/* … */` of its own lines is the page's text, in Markdown; what is between is shown as code, under the file's path.
+
+```csharp
+/*
+<page title="Ch 2 · First feature" group="Tutorial" order="3" search="…" files="Product ProductsPage ProductTests" />
+
+You build a products catalog …
+
+## The aggregate
+*/
+
+namespace Shop.Features.Products;
+```
+
+`files` names the folder's files in the order they are read. Break a file with text only between its types.
