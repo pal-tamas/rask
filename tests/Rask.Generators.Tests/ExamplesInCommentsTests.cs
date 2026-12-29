@@ -51,7 +51,7 @@ public sealed class ExamplesInCommentsTests
     public void An_example_written_in_a_comment_compiles(string where, string code)
     {
         var errors = BuilderGeneratorHarness.Compile(Usings + code)
-            .GetDiagnostics()
+            .GetDiagnostics(TestContext.Current.CancellationToken)
             .Where(static d => d.Severity == DiagnosticSeverity.Error)
             .ToArray();
 
