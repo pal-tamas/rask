@@ -1236,18 +1236,10 @@ them until tagged releases begin.
   `ConfirmLeaveLeave` read "Elveti a módosításokat?", "Mégse" and "Elvetés" now.
 
 ### Fixed
-- **A read nobody waits for any more is a cancellation on SQL Server too, not an error** (Rask.SqlServer, Rask.Server; 2026-12-29).
-  A reader who closed the page, or a select whose question another took the place of, cancels the read made for it. SqlClient says
-  that as a `SqlException` ("Operation cancelled by user."), which EF Core logged as "An error occurred using the connection" when it
-  hit the settings Rask sends as a connection opens, and which ended a request as an unhandled exception. It is an
-  `OperationCanceledException` now, as on SQLite and PostgreSQL, and a request whose caller has gone answers 499 with no error logged.
-  **Upgrading:** code that caught the `SqlException` of its own cancelled read catches `OperationCanceledException`.
-- **A freshly started host's first pages are not reported for being compiled** (Rask.Core; 2026-12-29). A render that took over two
-  seconds because its code was being compiled was logged as an error, "… has held its page for 2 s … went on without its turn", and
-  the hook that waited went on beside it. While half the time or more goes into compiling, it waits on.
-- **An idle dashboard page is not drawn at every poll** (Rask.Dashboard; 2026-12-29). A panel was drawn after every await of every
-  reading, and the overview showed "No batteries registered", or some of its queues, for a moment at each. It is drawn when what it
-  read changed, whole.
+- A read cancelled on SQL Server ends in an `OperationCanceledException`, as on SQLite and PostgreSQL, not in a `SqlException`
+  (Rask.SqlServer), and a request whose caller has gone answers 499 with no error logged (Rask.Server).
+- A page whose code is still being compiled on a freshly started host is not reported as holding its page (Rask.Core).
+- A dashboard panel is drawn when what it reads changed, not at every poll (Rask.Dashboard).
 - **A page that loops is slowed from its first pause on, and named** (Rask.Core; 2026-12-29). A page whose components go on asking
   for renders is slowed to one every 250 ms. One slowed for what it asked during its renders made another burst at full speed after
   the first pause, when its hooks asked between them as well; and the first request made during a render could have the warning

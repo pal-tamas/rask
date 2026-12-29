@@ -19,8 +19,8 @@ namespace Rask.Core.Live;
 ///         Code that blocks instead — <c>.Result</c>, <c>.Wait()</c> on work that comes back through the page — would keep
 ///         the turn from the very work it waits for. Whoever has waited <see cref="Patience" /> goes on without it, as
 ///         every render did before there was a turn, and the log names the component that holds it and what waits: a page
-///         is never stuck for good. A freshly started process whose first pages are still being compiled is no such code: while
-///         half the time or more went into compiling, the wait goes on.
+///         is never stuck for good. A freshly started process whose first pages are still being compiled is no such code: while its
+///         holder runs, and half the time or more went into compiling, the wait goes on.
 ///     </para>
 ///     <para>
 ///         THE TURN COMES FIRST. Whoever waits for it holds nothing the page's code may be waiting for, or the two wait for
@@ -194,18 +194,22 @@ internal sealed class PageTurn(IServiceProvider? services = null)
             {
                 (since, stint) = (Stopwatch.GetTimestamp(), _stint);
             }
-            else if (Compiled() - compiled < Patience / 2)
+            else if (Waits(_thread) || Compiled() - compiled < Patience / 2)
             {
                 return _overdue = Said(by, doing, Stopwatch.GetElapsedTime(since), stint);
             }
         }
     }
 
+    // A thread whose code is being compiled runs; one that blocks on a task waits.
+    private static bool Waits(Thread? thread) =>
+        thread?.ThreadState.HasFlag(System.Threading.ThreadState.WaitSleepJoin) == true;
+
     // Says what holds the turn, and whether its thread is itself waiting: for a handler to throw where it is.
     private Overdue Said(Type? by, string doing, TimeSpan waited, int stint)
     {
         var (holder, held, thread) = (_holder?.Name ?? "The page", _doing ?? "work", _thread);
-        var waiting = thread is { } other && other.ThreadState.HasFlag(System.Threading.ThreadState.WaitSleepJoin);
+        var waiting = Waits(thread);
         var who = by is null ? doing : $"{doing} of {by.Name}";
         var said = $"{holder} has held its page for {waited.TotalSeconds:0.#} s in {held} without awaiting"
             + $"{(waiting ? ", and its thread is itself waiting" : string.Empty)}: {who} went on without its turn, and may draw or read "
