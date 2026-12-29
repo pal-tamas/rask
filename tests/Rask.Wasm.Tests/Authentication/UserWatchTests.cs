@@ -5,6 +5,7 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.JSInterop;
+using Rask.Auth.Client;
 using Rask.Core;
 using Rask.Core.Authentication;
 using Rask.Core.Live;
@@ -176,6 +177,19 @@ public sealed class UserWatchTests() : ResettingTestBase(LiveDiffMode.DisabledFu
     }
 
     [Fact]
+    public async Task A_tab_whose_sign_in_ended_goes_to_the_sign_in_page_the_app_names()
+    {
+        var (session, users, watch, route) = Open("/uw/desk", signIn: "/uw/signin");
+        await session.InitialRenderAsync();
+        users.Next = Nobody();
+
+        await watch.Ask();
+        await WaitFor.True(() => route.Path != "/uw/desk", "the render the ended sign-in asked for");
+
+        Assert.Equal(("/uw/signin", "/uw/desk"), (route.Path, route.Query["returnUrl"].ToString()));
+    }
+
+    [Fact]
     public async Task An_event_on_a_page_whose_sign_in_ended_runs_nothing_and_answers_with_the_sign_in_page()
     {
         var (session, users, watch, _) = Open("/uw/desk");
@@ -218,11 +232,12 @@ public sealed class UserWatchTests() : ResettingTestBase(LiveDiffMode.DisabledFu
         Assert.False(watch.HasEnded);
     }
 
-    private (WasmLiveSession Session, Users Users, WasmUserWatch Watch, RouteState Route) Open(string path)
+    private (WasmLiveSession Session, Users Users, WasmUserWatch Watch, RouteState Route) Open(string path, string signIn = "/login")
     {
         var users = new Users(Person("ana")) { Next = Person("ana") };
         var (session, services) = WasmSessionHarness.NewSession<UserWatchApp>(
             configure: s => s.AddLogging().AddAuthorizationCore()
+                .AddRaskAuthClient(o => o.LoginPath = signIn)
                 .AddSingleton<IUserProvider>(users)
                 .AddSingleton<IJSRuntime>(new TestJSRuntime())
                 .AddSingleton<WasmUserWatch>(),
@@ -338,4 +353,10 @@ internal sealed partial class UserWatchDesk(IUserProvider users) : Component
 internal sealed partial class UserWatchSignIn : Component
 {
     protected override Component? Render() => P["sign-in-here"];
+}
+
+[Route("/uw/signin")]
+internal sealed partial class UserWatchNamedSignIn : Component
+{
+    protected override Component? Render() => P["sign-in-there"];
 }

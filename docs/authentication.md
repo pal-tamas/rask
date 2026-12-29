@@ -177,16 +177,16 @@ HTTP fallback needs none of it: each post carries the cookie, and the session ad
 
 One behaviour on every page, guarded or not. A session that **had** a user and has none any more — the
 revalidator answered `null`, the cookie expired, they signed out elsewhere — goes to the sign-in page with the
-way back: `/login?returnUrl=…`, the address the route guard has always used. No message is shown; the page says
+way back: `/login?returnUrl=…`, or wherever the app says its sign-in page is. No message is shown; the page says
 what is needed. An open page is navigated there in place. A tab whose connection was refused loads its page again
 and is redirected there by that request: the tab marks the reload with a cookie that lasts thirty seconds and
 names the app it is for — `__Host-rask-ended` over https, which a browser takes from this host alone, so a
 neighbouring subdomain cannot plant it — and the server believes it once, for an anonymous request to that app,
 and removes it.
 
-The sign-in page need not be the app's. With a page of its own at `/login` the app shows it in place — at
-`/uj/login` under `MapRask<App>(pathBase: "/uj")` — and the way back is the page's address inside the app
-(`returnUrl=%2Fdestinations…`). Without one, Rask goes where the host's authentication says its sign-in page is:
+The sign-in page need not be the app's. With a page of its own at `Rask:Auth:LoginPath` (`/login` unless set) the app
+shows it in place — at `/uj/login` under `MapRask<App>(pathBase: "/uj")` — and the way back is the page's address
+inside the app (`returnUrl=%2Fdestinations…`). Without one, Rask goes where the host's authentication says its sign-in page is:
 the `LoginPath` of the default challenge scheme, when that is a cookie scheme (`.AddCookie(o => o.LoginPath =
 "/login")`). Its router has nothing there to show, so the page is *loaded* from there instead of navigated in
 place, the reloading tab is redirected there just the same, and the way back is the page's full address under the
@@ -199,8 +199,8 @@ front end that serves `/login` beside the mounted app:
 builder.AddRask(configureServer: o => o.SignInPath = "/login");
 ```
 
-The way back there is `/login?returnUrl=%2Fuj%2Fdestinations%3Fpage%3D2`. The order is fixed: the app's own page at
-`/login` first, then the cookie scheme's `LoginPath` — which wins over `SignInPath` when both are set — then
+The way back there is `/login?returnUrl=%2Fuj%2Fdestinations%3Fpage%3D2`. The order is fixed: the app's own sign-in
+page first, then the cookie scheme's `LoginPath` — which wins over `SignInPath` when both are set — then
 `SignInPath`. An app with none of them has nowhere to send them: Rask cannot know who serves an address
 outside its routes, so it does not guess — the open page is drawn again for nobody under its own guard, and the
 reloading tab is served the page it asked for.
@@ -583,8 +583,7 @@ A few framework defaults are fixed (not configurable knobs):
 
 | Behaviour | Value |
 |---|---|
-| Initial HTTP GET challenge | the cookie scheme's `LoginPath` (`AuthOptions.LoginPath`) |
-| Client-side route-guard redirect (an in-app nav to a protected route, nobody signed in) | `/login` — name your login route `/login` to match |
+| A protected page, nobody signed in: a first request, or a navigation in an open page | the cookie scheme's `LoginPath` (`Rask:Auth:LoginPath`), with the way back in `returnUrl`; a WebAssembly app says it in `AddRaskAuthClient(o => o.LoginPath = …)` |
 | A signed-in user the route forbids | stays on the address: [the page says so inside its layout](authorization.md), answered 403 |
 | Sign-in/out redeem ticket lifetime | 30 seconds, single use, bound to the live session |
 | [Session cookie](#your-own-token-in-a-session-cookie) flags | `HttpOnly`, `Secure`, `SameSite=Lax`, `Path=/` |
@@ -596,7 +595,7 @@ minimal API); a Rask page answers that request itself, in its layout:
 ```csharp
 app.Configure(c => c.Auth.Configure(o =>
 {
-    o.LoginPath = "/login";          // ← where unauthenticated users are challenged (HTTP GET)
+    o.LoginPath = "/login";          // ← where a reader nobody signed in is sent
     o.AccessDeniedPath = "/forbidden";  // ← a forbidden non-page endpoint
     o.CookieName = "rask.auth";      // Secure + HttpOnly + SameSite=Lax are not knobs
 }));

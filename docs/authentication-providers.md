@@ -39,7 +39,8 @@ builder.Services.AddAuthentication()
 builder.Services.Configure<AuthenticationOptions>(
     o => o.DefaultChallengeScheme = OpenIdConnectDefaults.AuthenticationScheme);
 
-builder.AddRask();   // the route guard challenges to /login (RouteAuthorizationGuard.ChallengePath, fixed)
+// The endpoint below is the sign-in page: an open page loads it when its reader has to sign in.
+builder.AddRask(configureServer: o => o.SignInPath = "/login");
 // app: UseAuthentication(); UseAuthorization(); MapRask<App>();
 ```
 
@@ -57,8 +58,8 @@ app.MapPost("/logout", (HttpContext ctx) =>
 ```
 
 A "Sign in" link (`A.Href("/login?returnUrl=/secure")`) sends the user through Keycloak; on return the
-cookie is set and the next Rask GET/WS sees the authenticated `User`. Route `[Authorize]` pages now
-challenge to `/login` (`RouteAuthorizationGuard.ChallengePath`), which hands off to Keycloak.
+cookie is set and the next Rask GET/WS sees the authenticated `User`. An `[Authorize]` page sends a reader nobody
+signed in through Keycloak too: by its first request, and when it is opened from another page.
 
 ---
 

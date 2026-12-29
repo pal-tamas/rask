@@ -67,6 +67,9 @@ public sealed class AuthSignIn : IAuthSignIn
         return new HandlerScope(this);
     }
 
+    /// <summary>Whether the handler started a sign-in or a sign-out nobody has taken yet.</summary>
+    internal bool IsPending => _pending is not null;
+
     internal bool TryConsume(out PendingAuth pending)
     {
         if (_pending is null)

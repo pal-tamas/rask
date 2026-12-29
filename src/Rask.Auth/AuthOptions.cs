@@ -26,11 +26,11 @@ public sealed class AuthOptions
     public string CookieName { get; set; } = "rask.auth";
 
     /// <summary>
-    /// Where an unauthenticated visitor is sent. Defaults to <c>/login</c>, which is also
-    /// <c>RouteAuthorizationGuard.ChallengePath</c> — the path the route guard has always redirected to.
+    /// The sign-in page: where a visitor nobody signed in is sent from a page they may not open, by a first request and
+    /// inside an open page alike, with the way back in <c>returnUrl</c>. <c>/login</c> unless set.
     /// </summary>
     /// <remarks>
-    /// <b>This moves the redirect, not the page.</b> The sign-in page <c>rask new</c> writes into
+    /// <b>This moves where they are sent, not the page.</b> The sign-in page <c>rask new</c> writes into
     /// <c>Features/Auth</c> is routed at <c>/login</c>; point this somewhere else and move its <c>[Route]</c> with it.
     /// </remarks>
     public string LoginPath { get; set; } = "/login";
@@ -41,7 +41,11 @@ public sealed class AuthOptions
     /// <summary>Where a signed-in visitor signs out.</summary>
     public string LogoutPath { get; set; } = "/logout";
 
-    /// <summary>Where an authenticated but unauthorized visitor is sent.</summary>
+    /// <summary>Where a signed-in visitor is sent by an endpoint that is no page — a controller, a minimal API — and may not call it.</summary>
+    /// <remarks>
+    /// A page never sends them there: it stays at its address and says so inside its layout, answered 403 when it was
+    /// requested, and the same when it is opened from another page.
+    /// </remarks>
     public string AccessDeniedPath { get; set; } = "/forbidden";
 
     /// <summary>Where a confirmation link lands.</summary>

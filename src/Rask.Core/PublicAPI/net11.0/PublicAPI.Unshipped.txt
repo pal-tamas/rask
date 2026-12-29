@@ -4842,7 +4842,6 @@ RaskBuilderSettersRask_Core.extension<T>(Rask.Core.HTMLInputElement<T>!).Time.ge
 RaskBuilderSettersRask_Core.extension<T>(Rask.Core.HTMLInputElement<T>!).Url.get -> Rask.Core.HTMLInputElement<T>!
 RaskBuilderSettersRask_Core.extension<T>(Rask.Core.HTMLInputElement<T>!).Week.get -> Rask.Core.HTMLInputElement<T>!
 RaskEntriesRask_Core
-const Rask.Core.Authorization.RouteAuthorizationGuard.ChallengePath = "/login" -> string!
 const Rask.Core.BuilderRuntime.OwnPendingBit = 32 -> int
 const Rask.Core.BuilderRuntime.SharedComponentPending = 0 -> ulong
 const Rask.Core.Diagnostics.DevTools.PropsDescriber.MaxLength = 256 -> int

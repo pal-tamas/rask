@@ -1,4 +1,3 @@
-using Rask.Core.Authorization;
 using Rask.Core.Routing;
 
 namespace Rask.Core.Tests.Routing;
@@ -7,12 +6,14 @@ namespace Rask.Core.Tests.Routing;
 // is the sign-in page itself, and the root past LocalUrl.MaxLength — so a challenge loop cannot grow into a 431.
 public class ChallengeReturnUrlTests
 {
+    private const string SignIn = "/login";
+
     [Fact]
     public void A_challenge_carries_the_page_and_its_query_escaped_once()
     {
         const string page = "/orders?tab=2";
 
-        var query = ChallengeReturnUrl.Query(page);
+        var query = ChallengeReturnUrl.Query(page, SignIn);
 
         Assert.Equal("?returnUrl=%2Forders%3Ftab%3D2", query);
     }
@@ -20,12 +21,12 @@ public class ChallengeReturnUrlTests
     [Fact]
     public void A_sign_in_page_challenged_round_and_round_keeps_the_same_address()
     {
-        var first = RouteAuthorizationGuard.ChallengePath + ChallengeReturnUrl.Query("/orders?tab=2");
+        var first = SignIn + ChallengeReturnUrl.Query("/orders?tab=2", SignIn);
 
         var again = first;
         for (var i = 0; i < 10; i++)
         {
-            again = RouteAuthorizationGuard.ChallengePath + ChallengeReturnUrl.Query(again);
+            again = SignIn + ChallengeReturnUrl.Query(again, SignIn);
         }
 
         Assert.Equal(first, again);
@@ -36,9 +37,19 @@ public class ChallengeReturnUrlTests
     {
         const string page = "/login";
 
-        var wayBack = ChallengeReturnUrl.For(page);
+        var wayBack = ChallengeReturnUrl.For(page, SignIn);
 
         Assert.Equal("/", wayBack);
+    }
+
+    [Fact]
+    public void A_sign_in_page_is_the_one_the_app_names()
+    {
+        const string page = "/signin?returnUrl=%2Forders";
+
+        var wayBack = ChallengeReturnUrl.For(page, "/signin");
+
+        Assert.Equal("/orders", wayBack);
     }
 
     [Fact]
@@ -46,7 +57,7 @@ public class ChallengeReturnUrlTests
     {
         static string RoutePathOf(string path) => path.StartsWith("/de/", StringComparison.Ordinal) ? path[3..] : path;
 
-        var wayBack = ChallengeReturnUrl.For("/de/login?returnUrl=%2Fde%2Fkonto", RoutePathOf);
+        var wayBack = ChallengeReturnUrl.For("/de/login?returnUrl=%2Fde%2Fkonto", SignIn, RoutePathOf);
 
         Assert.Equal("/de/konto", wayBack);
     }
@@ -56,7 +67,7 @@ public class ChallengeReturnUrlTests
     {
         const string page = "/login?returnUrl=%2F%2Fevil.com";
 
-        var wayBack = ChallengeReturnUrl.For(page);
+        var wayBack = ChallengeReturnUrl.For(page, SignIn);
 
         Assert.Equal("/", wayBack);
     }
@@ -66,7 +77,7 @@ public class ChallengeReturnUrlTests
     {
         var page = "/orders?q=" + new string('a', LocalUrl.MaxLength);
 
-        var query = ChallengeReturnUrl.Query(page);
+        var query = ChallengeReturnUrl.Query(page, SignIn);
 
         Assert.Equal("?returnUrl=%2F", query);
     }

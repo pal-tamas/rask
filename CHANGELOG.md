@@ -25,6 +25,7 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 - The page of a record that is not there answers 404.
 
 ### Fixed
+- `Rask:Auth:LoginPath` is where an open page sends a reader to sign in as well, not only a first request; a WebAssembly app says it in `AddRaskAuthClient(o => o.LoginPath = "/signin")`. **BREAKING** `RouteAuthorizationGuard.ChallengePath` is gone.
 - A bare `Ui.Error` and a `Ui.Label` in a `Ui.Field` belong to its `Ui.Pillbox`, as they do to a select.
 - `User.DryRunDelete(id)` of an account deleted meanwhile says what every aggregate's does.
 - `Form.Model(request)[a, b]` over an entry the reader may not run is drawn with its controls disabled, as `[r => [a, b]]` is.

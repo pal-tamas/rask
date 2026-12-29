@@ -239,8 +239,8 @@ public sealed class RaskServerOptions
     ///     JWT-bearer host with an old front end that owns <c>/login</c>, mounted beside it with
     ///     <c>MapRask&lt;App&gt;(pathBase: "/uj")</c>. <c>null</c> by default.
     ///     <para>
-    ///         A page whose user is gone (the revalidator answered <c>null</c>, signed out elsewhere) is sent to the
-    ///         sign-in page. The app's own page at <c>/login</c> is shown in place; with none, Rask goes to this
+    ///         A page whose user is gone (the revalidator answered <c>null</c>, signed out elsewhere), and a protected one
+    ///         opened with nobody signed in, send the reader to the sign-in page. The app's own is shown in place; with none, Rask goes to this
     ///         address as a page load, with the page's full address (<c>/uj/…</c>) as <c>returnUrl</c>, so the
     ///         sign-in there can send the reader back. A reloading tab is redirected there too. Left unset, an app
     ///         with no page of its own sends nobody anywhere: Rask cannot know who serves an address outside its

@@ -515,38 +515,45 @@ public static partial class RaskEndpointExtensions
 
     // Where a session whose sign-in ended goes instead of the page it is on, guarded or not: the sign-in page,
     // with the way back. Null once it is there, or when there is none to go to — the page's own guard then decides.
-    //
-    // The app's own sign-in page is reached in place, and another application's on this mapping is loaded as a page.
-    // Without one, the sign-in page the host's authentication names (HostSignInPage) is loaded as a page, with the
-    // page's full address as the way back, and the session stays one whose sign-in ended until the browser has gone.
+    // Sent to the host's page, the session stays one whose sign-in ended until the browser has gone.
     private static async ValueTask<GuardRedirect?> SignInAgainAsync(
         LiveSession session, string path, Rask.Core.Routing.IQueryCollection query)
     {
-        var pageUrl = Rask.Core.Routing.QueryString.Build(path, query);
-        var route = session.Services.GetRequiredService<RouteState>();
-        var signInRoutes = session.SignInRoutes?.Invoke() ?? route.CurrentTable;
-        if (!HasSignInPage(signInRoutes))
+        var signIn = await SignInPlaceOfAsync(session).ConfigureAwait(false);
+        if (!signIn.IsInTheApp)
         {
-            if (await HostSignInPage.FindAsync(session.Services).ConfigureAwait(false) is { } host)
-            {
-                return new GuardRedirect(host.For(LiveOptions.PathBaseOf(session.Services) + pageUrl), string.Empty, AsPage: true, Outside: true);
-            }
-
-            session.SignInEnded = false;
-            return null;
+            session.SignInEnded = signIn.Host is not null;
+            return signIn.Host is null ? null : ToSignIn(session, signIn, path, query);
         }
 
         session.SignInEnded = false;
-        if (string.Equals(route.RoutePathOf(path), RouteAuthorizationGuard.ChallengePath, StringComparison.OrdinalIgnoreCase))
+        var route = session.Services.GetRequiredService<RouteState>();
+        return signIn.IsAt(route.RoutePathOf(path)) ? null : ToSignIn(session, signIn, path, query);
+    }
+
+    // The app's own sign-in page is reached in place, in the language of the page the reader was on, and another
+    // application's on this mapping is loaded as a page. Without one, the sign-in page the host's authentication names
+    // (HostSignInPage) is loaded as a page, with the page's full address as the way back.
+    private static GuardRedirect ToSignIn(
+        LiveSession session, SignInPlace signIn, string path, Rask.Core.Routing.IQueryCollection query)
+    {
+        var pageUrl = Rask.Core.Routing.QueryString.Build(path, query);
+        if (!signIn.IsInTheApp && signIn.Host is { } host)
         {
-            return null;
+            return new GuardRedirect(host.For(LiveOptions.PathBaseOf(session.Services) + pageUrl), string.Empty, AsPage: true, Outside: true);
         }
 
-        // The sign-in page in the language of the page the reader was on.
-        var signIn = InLanguageOf(route, path, RouteAuthorizationGuard.ChallengePath);
-        var anotherApplications = session.OwnsPath is { } owns && !owns(signIn);
-        return new GuardRedirect(signIn, ChallengeReturnUrl.Query(pageUrl, route.RoutePathOf), AsPage: anotherApplications);
+        var route = session.Services.GetRequiredService<RouteState>();
+        var address = InLanguageOf(route, path, signIn.Path);
+        var anotherApplications = session.OwnsPath is { } owns && !owns(address);
+        return new GuardRedirect(address, ChallengeReturnUrl.Query(pageUrl, signIn.Path, route.RoutePathOf), AsPage: anotherApplications);
     }
+
+    private static async ValueTask<SignInPlace> SignInPlaceOfAsync(LiveSession session) =>
+        session.SignIn ??= await SignInPlace.FindAsync(
+            session.Services,
+            session.TableFor ?? (_ => () => session.Services.GetRequiredService<RouteState>().CurrentTable),
+            LiveOptions.PathBaseOf(session.Services)).ConfigureAwait(false);
 
     // Said once, as the app's live endpoints are mapped: with sign-in and nothing to ask, an open page keeps whatever its connection
     // carried for as long as that connection lasts.
@@ -683,9 +690,7 @@ public static partial class RaskEndpointExtensions
 
         ForgetEnded(ctx, name);
 
-        var languages = ctx.RequestServices.GetRequiredService<ServerUrlLanguages>();
-        if (PrincipalRights.IsSignedIn(user)
-            || string.Equals(languages.RoutePathOf(path), RouteAuthorizationGuard.ChallengePath, StringComparison.OrdinalIgnoreCase))
+        if (PrincipalRights.IsSignedIn(user))
         {
             return false;
         }
@@ -693,14 +698,21 @@ public static partial class RaskEndpointExtensions
         // The app's own sign-in page, or else the one the host's authentication names, as an open page goes to them
         // (SignInAgainAsync). With neither there is nowhere to send them: the page is served, as to any anonymous visitor.
         // The app's own is in the language of the page asked for.
+        var languages = ctx.RequestServices.GetRequiredService<ServerUrlLanguages>();
+        var signIn = await SignInPlace.FindAsync(ctx.RequestServices, selector.TableFor, pathBase).ConfigureAwait(false);
+        if (signIn.IsAt(languages.RoutePathOf(path)))
+        {
+            return false;
+        }
+
         var pageUrl = path + ctx.Request.QueryString.Value;
         string location;
-        if (HasSignInPage(selector))
+        if (signIn.IsInTheApp)
         {
-            location = pathBase + languages.Keep(path, RouteAuthorizationGuard.ChallengePath)
-                       + ChallengeReturnUrl.Query(pageUrl, languages.RoutePathOf);
+            location = pathBase + languages.Keep(path, signIn.Path)
+                       + ChallengeReturnUrl.Query(pageUrl, signIn.Path, languages.RoutePathOf);
         }
-        else if (await HostSignInPage.FindAsync(ctx.RequestServices).ConfigureAwait(false) is { } host)
+        else if (signIn.Host is { } host)
         {
             location = host.For(pathBase + pageUrl);
         }
@@ -714,16 +726,6 @@ public static partial class RaskEndpointExtensions
         ctx.Response.Headers.CacheControl = "no-store";
         return true;
     }
-
-    private static bool HasSignInPage(RaskRootSelector selector) =>
-        HasSignInPage(selector.RoutesFor(RouteAuthorizationGuard.ChallengePath));
-
-    /// <summary>
-    ///     Whether <paramref name="routes" /> has a page at the one address a reader with no sign-in is sent to, by
-    ///     the route guard and here alike. A catch-all that answers "nothing here" is not one.
-    /// </summary>
-    internal static bool HasSignInPage(IReadOnlyList<Route> routes) =>
-        RouteResolver.TryResolve(routes, RouteAuthorizationGuard.ChallengePath, out _, out var notFound) && !notFound;
 
     // The tab wrote it from script; the answer that removes it has no reason to stay readable by one.
     private static void ForgetEnded(HttpContext ctx, string name)

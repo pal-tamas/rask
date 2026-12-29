@@ -951,7 +951,7 @@ public static partial class RaskEndpointExtensions
         var notFoundPage = isNotFound && matched && chain.Count > 0 ? chain[^1] : null;
 
         var (proceeds, forbidden) = matched
-            ? await AuthorizeRouteAsync(httpContext, chain, user, pathBaseNormalized, languages, path).ConfigureAwait(false)
+            ? await AuthorizeRouteAsync(httpContext, chain, user, pathBaseNormalized, languages, path, selector).ConfigureAwait(false)
             : (true, null);
         if (!proceeds)
         {
@@ -1042,7 +1042,7 @@ public static partial class RaskEndpointExtensions
     // The 302 keeps the language of the address asked for: a [Guest] page on /de/... sends on to its Then in German.
     private static async Task<(bool Proceeds, Type? Forbidden)> AuthorizeRouteAsync(
         HttpContext httpContext, IReadOnlyList<Type> chain, ClaimsPrincipal user, string pathBase,
-        ServerUrlLanguages languages, string path)
+        ServerUrlLanguages languages, string path, RaskRootSelector selector)
     {
         var authResult = await RouteAuthorizationGuard
             .Evaluate(httpContext.RequestServices, chain, user)
@@ -1051,7 +1051,7 @@ public static partial class RaskEndpointExtensions
         switch (authResult.Outcome)
         {
             case RouteAuthorizationOutcome.Challenge:
-                await ChallengeAsync(httpContext, authResult.AuthenticationScheme, pathBase, languages, path).ConfigureAwait(false);
+                await ChallengeAsync(httpContext, authResult.AuthenticationScheme, pathBase, languages, path, selector).ConfigureAwait(false);
                 return (false, null);
             case RouteAuthorizationOutcome.Forbid:
                 return (true, authResult.FailedOnPage);
@@ -1289,14 +1289,15 @@ public static partial class RaskEndpointExtensions
 
     // The way back is the page asked for — or, when that is the sign-in page, the way back it already carries — so a
     // challenge of the sign-in page itself sends the same address each time instead of a longer one (ChallengeReturnUrl).
-    private static Task ChallengeAsync(
-        HttpContext ctx, string? scheme, string pathBase, ServerUrlLanguages languages, string path)
+    private static async Task ChallengeAsync(
+        HttpContext ctx, string? scheme, string pathBase, ServerUrlLanguages languages, string path, RaskRootSelector selector)
     {
+        var signIn = await SignInPlace.FindAsync(ctx.RequestServices, selector.TableFor, pathBase).ConfigureAwait(false);
         var properties = new AuthenticationProperties
         {
-            RedirectUri = pathBase + ChallengeReturnUrl.For(path + ctx.Request.QueryString.Value, languages.RoutePathOf),
+            RedirectUri = pathBase + ChallengeReturnUrl.For(path + ctx.Request.QueryString.Value, signIn.Path, languages.RoutePathOf),
         };
-        return scheme is null ? ctx.ChallengeAsync(properties) : ctx.ChallengeAsync(scheme, properties);
+        await (scheme is null ? ctx.ChallengeAsync(properties) : ctx.ChallengeAsync(scheme, properties)).ConfigureAwait(false);
     }
 
 
@@ -3755,8 +3756,10 @@ public static partial class RaskEndpointExtensions
                 return;
             }
 
+            // A sign-in is not sent back to the sign-in page.
+            var signIn = authSignIn.IsPending ? await SignInPlaceOfAsync(session).ConfigureAwait(false) : null;
             var authInstruction = TakeNavigation(
-                session, navigator, authSignIn, ticketStore, out var historyUrl, out var historyReplace);
+                session, navigator, authSignIn, ticketStore, signIn, out var historyUrl, out var historyReplace);
 
             // More of a batch follows, and this handler asked the browser to go nowhere: its render is left to the
             // one the batch makes later. A navigation or a sign-in is sent now, as it always was.
@@ -3802,6 +3805,7 @@ public static partial class RaskEndpointExtensions
         Navigator navigator,
         AuthSignIn authSignIn,
         IAuthTicketStore ticketStore,
+        SignInPlace? signIn,
         out string? historyUrl,
         out bool historyReplace)
     {
@@ -3809,9 +3813,9 @@ public static partial class RaskEndpointExtensions
         historyReplace = false;
         AuthInstruction? authInstruction = null;
 
-        if (authSignIn.TryConsume(out var pending))
+        if (signIn is not null && authSignIn.TryConsume(out var pending))
         {
-            var safeReturn = AuthReturnUrl.For(pending.Action, pending.ReturnUrl, session.Services.GetService<RouteState>());
+            var safeReturn = AuthReturnUrl.For(pending.Action, pending.ReturnUrl, signIn.Path, session.Services.GetService<RouteState>());
             var ticketId = ticketStore.Issue(
                 pending.Action,
                 pending.Principal,
@@ -3960,7 +3964,7 @@ public static partial class RaskEndpointExtensions
     {
         session.Services.GetRequiredService<RouteState>().Table = selector.TableFor(path);
         session.OwnsPath = other => selector.SameApplication(path, other);
-        session.SignInRoutes = selector.TableFor(RouteAuthorizationGuard.ChallengePath);
+        session.TableFor = selector.TableFor;
         session.Resumable = selector.CanResume;
     }
 
@@ -4458,9 +4462,7 @@ public static partial class RaskEndpointExtensions
             RouteAuthorizationOutcome.Allow => (null, null),
             RouteAuthorizationOutcome.Forbid => (null, result.FailedOnPage),
             RouteAuthorizationOutcome.Redirect => (GuardRedirect.To(InLanguageOf(routeState, path, LocalUrl.Sanitize(result.RedirectTo))), null),
-            _ => (new GuardRedirect(
-                InLanguageOf(routeState, path, RouteAuthorizationGuard.ChallengePath),
-                ChallengeReturnUrl.Query(QueryString.Build(path, query), routeState.RoutePathOf)), null),
+            _ => (ToSignIn(session, await SignInPlaceOfAsync(session).ConfigureAwait(false), path, query), null),
         };
     }
 
