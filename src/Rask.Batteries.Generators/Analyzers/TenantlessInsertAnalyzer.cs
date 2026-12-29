@@ -40,7 +40,7 @@ public sealed class TenantlessInsertAnalyzer : DiagnosticAnalyzer
     private const string TenantScopes = "TenantScopes";
     private const string ModelSet = "ModelSet";
 
-    /// <summary>A row whose TenantId is required is written inside Tenant.None(): '{0}' is written inside {1}.None(), which gives a new row no tenant, and its TenantId is required ({2}) — open .</summary>
+    /// <summary>RASK267: A row whose TenantId is required is written inside Tenant.None().</summary>
     /// <example>
     ///     <code><![CDATA[
     /// using Microsoft.EntityFrameworkCore.Metadata.Builders;

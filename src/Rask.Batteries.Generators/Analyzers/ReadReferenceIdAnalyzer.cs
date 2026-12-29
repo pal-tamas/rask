@@ -29,7 +29,7 @@ public sealed class ReadReferenceIdAnalyzer : DiagnosticAnalyzer
 
     private const string IdSuffix = "Id";
 
-    /// <summary>A read face's id column compared where its navigation says the same: '{0}' compares the column of the reference '{1}', which says it by its own name: '{2}'.</summary>
+    /// <summary>RASK300: A read face's id column compared where its navigation says the same.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// public sealed partial class Customer : Aggregate<CustomerId> { }

@@ -31,7 +31,7 @@ public sealed class ReadByIdAnalyzer : DiagnosticAnalyzer
 
     private const string ReadModel = "Rask.Data.IReadModel";
 
-    /// <summary>A row read by its id can be X.Single(id): '{0}' reads one row by its id, which the read face says by itself: '{1}'.</summary>
+    /// <summary>RASK299: A row read by its id can be X.Single(id).</summary>
     /// <example>
     ///     <code><![CDATA[
     /// public sealed partial class Order : Aggregate<OrderId> { }

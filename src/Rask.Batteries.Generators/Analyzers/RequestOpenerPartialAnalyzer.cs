@@ -17,7 +17,7 @@ public sealed class RequestOpenerPartialAnalyzer : DiagnosticAnalyzer
 {
     internal const string Id = "RASK361";
 
-    /// <summary>A request opener on an aggregate that is not partial: '{0}.{1}' takes the generated {2}, which is nested in {0}, but {0} is not declared partial, so it is never written — declare it 'partial class {0}'.</summary>
+    /// <summary>RASK361: A request opener on an aggregate that is not partial.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// public sealed class Order : Aggregate<OrderId>   // RASK361 at the opener below

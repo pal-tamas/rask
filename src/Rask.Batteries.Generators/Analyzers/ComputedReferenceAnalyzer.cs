@@ -24,7 +24,7 @@ public sealed class ComputedReferenceAnalyzer : DiagnosticAnalyzer
 {
     internal const string Id = "RASK296";
 
-    /// <summary>A computed reference can be its getter: '{0}' computes a reference to {1}, which the getter says by itself: 'public BelongsTo&lt;{1}&gt;{2} {3} =&gt; {4};'.</summary>
+    /// <summary>RASK296: A computed reference can be its getter.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// using Microsoft.EntityFrameworkCore.Metadata.Builders;

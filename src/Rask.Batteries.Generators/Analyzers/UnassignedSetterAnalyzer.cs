@@ -36,7 +36,7 @@ public sealed class UnassignedSetterAnalyzer : DiagnosticAnalyzer
     /// <summary>The diagnostic's id.</summary>
     public const string Id = "RASK166";
 
-    /// <summary>A property only its constructors set can be { get; }: '{0}.{1}' is set only where the {2} is built: declare it '{{ get; }}'.</summary>
+    /// <summary>RASK166: A property only its constructors set can be { get; }.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// public sealed partial record DestinationName(string Value) : Text(Value, MaxLength: 100);

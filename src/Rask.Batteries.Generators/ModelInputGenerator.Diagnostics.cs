@@ -47,6 +47,7 @@ public sealed partial class ModelInputGenerator
                      + "expression — it just cannot be reached from the side that saves.",
         helpLinkUri: DiagnosticHelp.Link("RASK087"));
 
+    /// <summary>RASK132: A value object's Validate is never asked: declare it from a base record.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// public readonly record struct ProductName(string Value)

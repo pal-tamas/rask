@@ -71,6 +71,7 @@ public sealed class UnreadConfigurationAnalyzer : DiagnosticAnalyzer
                      + "the call were never made.",
         helpLinkUri: DiagnosticHelp.Link("RASK165"));
 
+    /// <summary>RASK172: How an operation runs is written where its generated entry cannot read it.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// using Microsoft.EntityFrameworkCore.Metadata.Builders;

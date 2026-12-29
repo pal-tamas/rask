@@ -25,7 +25,7 @@ public sealed class InitializedHasManyAnalyzer : DiagnosticAnalyzer
 
     private const string MetadataName = "Rask.Data.HasMany`1";
 
-    /// <summary>A HasMany not declared with = []: '{0}.{1}' declares its children another way — declare 'HasMany&lt;{2}&gt; {1} {{ get; }} = [];'.</summary>
+    /// <summary>RASK201: A HasMany not declared with = [].</summary>
     /// <example>
     ///     <code><![CDATA[
     /// public sealed class OrderLine : Entity<Guid>;

@@ -62,8 +62,18 @@ public sealed class DiagnosticExamplesTests
         let codes = XElement.Parse($"<doc>{string.Join('\n', lines.Select(static l => l[3..]))}</doc>", LoadOptions.PreserveWhitespace)
             .Element("example")?.Elements("code").ToList()
         where codes is { Count: 2 } && codes.All(static c => !c.HasAttributes)
-        select (field.DescendantNodes().OfType<LiteralExpressionSyntax>().First(static l => l.IsKind(SyntaxKind.StringLiteralExpression)).Token.ValueText,
-            codes[0].Value, codes[1].Value);
+        select (Id(field), codes[0].Value, codes[1].Value);
+
+    // The first argument, or what the constant it names says.
+    private static string Id(FieldDeclarationSyntax field)
+    {
+        var said = field.DescendantNodes().OfType<ArgumentSyntax>().First().Expression;
+        var id = said is IdentifierNameSyntax name
+            ? field.Parent!.ChildNodes().OfType<FieldDeclarationSyntax>().SelectMany(static f => f.Declaration.Variables)
+                .First(v => v.Identifier.Text == name.Identifier.Text).Initializer!.Value
+            : said;
+        return ((LiteralExpressionSyntax)id).Token.ValueText;
+    }
 
     private static string RepoRoot()
     {

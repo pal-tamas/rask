@@ -27,7 +27,7 @@ public sealed class ValueInQueryAnalyzer : DiagnosticAnalyzer
 
     private const string Value = "Value";
 
-    /// <summary>A query reads .Value where the value object says it: '{0}' reads the value object's .Value, which the query needs no more: '{1}'.</summary>
+    /// <summary>RASK301: A query reads .Value where the value object says it.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// public sealed partial record ProductName(string Value) : Text(Value, MaxLength: 100);
