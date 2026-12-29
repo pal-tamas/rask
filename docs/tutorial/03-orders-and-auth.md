@@ -420,7 +420,8 @@ var admin = User.SignIn("admin", Role.Admin);
 It is the same principal the app's sign-in issues for that row, so `User.Current` is the row and every entry sees its
 roles, until the next `User.SignIn` signs in someone else. Only the test package has this overload: the app itself signs
 in with `User.SignIn(email, password)`, which checks the password and never writes a row. Here are the product tests
-again, with the admin signed in wherever a test calls an entry that asks — and one more, that a shopper may not:
+again, with the admin signed in wherever a test calls an entry that asks, or fills in its form — and one more, that a
+shopper may not:
 
 ```csharp
 using Shop.Features.Products;
@@ -466,8 +467,13 @@ public sealed class ProductTests
     }
 
     [Fact]
-    public Task The_new_product_form_says_a_name_is_too_long() =>
-        Test.FormShows<Product.CreateRequest>(m => m.Name, new string('x', 201), "Enter at most 200 characters.");
+    public async Task The_new_product_form_says_a_name_is_too_long()
+    {
+        await using var database = await TestDatabase.Start();
+        User.SignIn("admin", Role.Admin);
+
+        await Test.FormShows<Product.CreateRequest>(m => m.Name, new string('x', 201), "Enter at most 200 characters.");
+    }
 
     [Fact]
     public async Task Two_edits_of_one_version_keep_one_and_refuse_the_other()
