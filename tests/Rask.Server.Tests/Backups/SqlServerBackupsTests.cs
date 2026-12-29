@@ -235,7 +235,7 @@ public sealed class SqlServerBackupsTests : IDisposable
     {
         var path = SqlServerBackups.PhysicalPath(@"C:\Data\", "tracker_restore_20261203091500", 1, isLog: false);
 
-        Assert.Equal(@"C:\Data\ta_restore_20261203091500_1.mdf", path);
+        Assert.Equal(@"C:\Data\tracker_restore_20261203091500_1.mdf", path);
     }
 
     private SqlServerBackups Backups(FakeSql sql) =>
