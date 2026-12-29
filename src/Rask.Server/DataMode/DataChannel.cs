@@ -7,6 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Rask.Core.Diagnostics;
 using Rask.Core.Messaging;
 using Rask.Hosting.Shared;
+using Rask.Server.Http;
 using Rask.Server.Transport;
 
 namespace Rask.Server.DataMode;
@@ -120,6 +121,8 @@ internal sealed class DataChannel(
     /// <summary>Takes one frame the page sent: a call, a query, or a cancel.</summary>
     public DataFrameStatus Take(DataSession session, JsonElement frame, int payloadLength, CancellationToken stopping)
     {
+        // A call is the channel's: the POST that brought it ends without waiting for it.
+        using var outside = RequestAmbient.Leave();
         if (IdOf(frame) is not { } id || !frame.TryGetProperty("type"u8, out var type) || type.ValueKind != JsonValueKind.String)
         {
             return DataFrameStatus.Handled;

@@ -46,6 +46,7 @@ internal sealed class DataProbe
             return ValueTask.FromResult<DataReply>(DataReply.Done);
         })
         .AddDataCall("Held", DataCallKind.Read, HeldAsync)
+        .AddDataCall("InARequest", DataCallKind.Read, static _ => ValueTask.FromResult(Json(Ambient.Services is not null)))
         .AddDataCall("Saved", DataCallKind.Read, _ => ValueTask.FromResult(Json(Counted)))
         .AddDataCall("Trail", DataCallKind.Read, _ => ValueTask.FromResult(Json(Trail.ToArray())))
         .AddDataCall("Big", DataCallKind.Read, call =>

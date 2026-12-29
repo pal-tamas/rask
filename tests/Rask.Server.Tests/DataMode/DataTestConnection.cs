@@ -5,6 +5,7 @@ using System.Security.Claims;
 using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Rask.Server.DataMode;
 using Rask.Server.Tests.Infrastructure;
@@ -68,10 +69,24 @@ internal sealed class DataTestConnection : IAsyncDisposable
     public HttpStatusCode? Status { get; private set; }
 
     /// <summary>A host with the test user's header turned into a principal, and the probe's calls registered.</summary>
-    public static RaskTestHost Host(DataProbe probe, Action<RaskServerOptions>? server = null) =>
+    public static RaskTestHost Host(DataProbe probe, Action<RaskServerOptions>? server = null, Task? postsLastUntil = null) =>
         RaskTestHost.Create<NoOpApp>(
             configureServices: probe.Register,
-            configureMiddleware: StampUser,
+            configureMiddleware: app =>
+            {
+                StampUser(app);
+                if (postsLastUntil is not null)
+                {
+                    app.Use(async (ctx, next) =>
+                    {
+                        await next(ctx);
+                        if (HttpMethods.IsPost(ctx.Request.Method))
+                        {
+                            await postsLastUntil;
+                        }
+                    });
+                }
+            },
             configureServer: server);
 
     /// <summary>The contract the host answers.</summary>
