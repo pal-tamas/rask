@@ -1,8 +1,4 @@
-using System.Diagnostics.CodeAnalysis;
 using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp;
-using Microsoft.CodeAnalysis.Diagnostics;
-using Rask.Batteries.Generators;
 using Rask.Cli.Scaffolding;
 
 namespace Rask.Generators.Tests;
@@ -30,7 +26,7 @@ public class TemplatesCompileTests
     {
         var files = ProjectGenerator.GenerateServer("/app", "Shop", new ServerBatteries(), "9.9.9").Files;
 
-        var errors = Errors(files, ServerUsings);
+        var errors = Errors(files, AppCompilation.ServerUsings);
 
         Assert.True(errors.Count == 0, Describe(errors));
     }
@@ -40,7 +36,7 @@ public class TemplatesCompileTests
     {
         var files = ProjectGenerator.GenerateServer("/app", "Shop", Everything, "9.9.9").Files;
 
-        var errors = Errors(files, ServerUsings);
+        var errors = Errors(files, AppCompilation.ServerUsings);
 
         Assert.True(errors.Count == 0, Describe(errors));
     }
@@ -55,111 +51,18 @@ public class TemplatesCompileTests
         Assert.True(errors.Count == 0, Describe(errors));
     }
 
-    // What a real app is handed without writing it: the SDK's ImplicitUsings, and the usings each
-    // package's build/*.props adds. A scaffold's own GlobalUsings.cs carries the rest.
-    private const string SharedUsings = """
-        global using System;
-        global using System.Collections.Generic;
-        global using System.IO;
-        global using System.Linq;
-        global using System.Net.Http;
-        global using System.Threading;
-        global using System.Threading.Tasks;
-        global using Rask.Core;
-        global using Virtualize = Rask.Core.Components.Virtualize;
-        global using Rask.Web;
-        global using Types = Rask.Web.Types;
-        global using EditContext = Rask.Core.Forms.EditContext;
-        global using FormData = Rask.Core.Live.FormData;
-        global using DataTransfer = Rask.Core.DataTransfer;
-        global using EventTarget = Rask.Core.EventTarget;
-        global using Touch = Rask.Core.Touch;
-        global using Rask.Wire;
-        global using Rask;
-
-        """;
-
-    private const string ServerUsings = SharedUsings + """
-        global using System.Net.Http.Json;
-        global using Microsoft.AspNetCore.Builder;
-        global using Microsoft.AspNetCore.Hosting;
-        global using Microsoft.AspNetCore.Http;
-        global using Microsoft.AspNetCore.Routing;
-        global using Microsoft.Extensions.Configuration;
-        global using Microsoft.Extensions.DependencyInjection;
-        global using Microsoft.Extensions.Hosting;
-        global using Microsoft.Extensions.Logging;
-        global using Rask.Auth;
-        global using Rask.Data;
-        global using Rask.Values;
-        global using Range = Rask.Values.Range;
-        global using Rask.Logging;
-        global using Rask.Mailing;
-        global using Rask.Caching;
-        global using Rask.Outbox;
-        global using Rask.Jobs;
-        global using Rask.Storage;
-        """;
-
-    private const string BrowserUsings = SharedUsings + """
+    private const string BrowserUsings = AppCompilation.SharedUsings + """
         global using Rask.Auth.Client;
         """;
 
-    private static List<Diagnostic> Errors(IEnumerable<ScaffoldFile> files, string usings)
-    {
-        var parse = new CSharpParseOptions(LanguageVersion.Latest);
-
+    private static List<Diagnostic> Errors(IEnumerable<ScaffoldFile> files, string usings) =>
         // The app's own sources, not its test project.
-        var trees = files
-            .Where(f => f.Path.EndsWith(".cs", StringComparison.Ordinal)
-                        && !f.Path.Contains(".Tests/", StringComparison.Ordinal))
-            .Select(f => CSharpSyntaxTree.ParseText(f.Content, parse, f.Path))
-            .Append(CSharpSyntaxTree.ParseText(usings, parse, "ImplicitUsings.g.cs"))
-            .ToArray();
-
-        var compilation = CSharpCompilation.Create(
-            "Shop",
-            trees,
-            GeneratorDriverFixture.BuildReferences(),
-            new CSharpCompilationOptions(OutputKind.ConsoleApplication, nullableContextOptions: NullableContextOptions.Enable));
-
-        CSharpGeneratorDriver
-            .Create(
-                new ComponentFactoryGenerator().AsSourceGenerator(),
-                new RoutesGenerator().AsSourceGenerator(),
-                new ValueObjectFactoryGenerator().AsSourceGenerator(),
-                // The scaffold's UserId(Guid) gets its Create() from here, and the form model's insert calls it.
-                new TypedIdGenerator().AsSourceGenerator(),
-                new ReadModelGenerator().AsSourceGenerator(),
-                new ModelRegistryGenerator().AsSourceGenerator(),
-                new ModelInputGenerator().AsSourceGenerator(),
-                new AuthUserGenerator().AsSourceGenerator(),
-                new CqrsDispatchGenerator().AsSourceGenerator())
-            .WithUpdatedParseOptions(parse)
-            .WithUpdatedAnalyzerConfigOptions(new AppOptions())
-            .RunGeneratorsAndUpdateCompilation(compilation, out var generated, out _);
-
-        return generated.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error).ToList();
-    }
+        AppCompilation.Errors(
+            files.Where(f => f.Path.EndsWith(".cs", StringComparison.Ordinal) && !f.Path.Contains(".Tests/", StringComparison.Ordinal))
+                .Select(f => (f.Path, f.Content)),
+            usings,
+            OutputKind.ConsoleApplication);
 
     private static string Describe(List<Diagnostic> errors) =>
         $"{errors.Count} error(s) in the scaffold:\n" + string.Join('\n', errors.Take(25).Select(e => e.ToString()));
-
-    private sealed class AppOptions : AnalyzerConfigOptionsProvider
-    {
-        public override AnalyzerConfigOptions GlobalOptions { get; } = new Properties();
-
-        public override AnalyzerConfigOptions GetOptions(SyntaxTree tree) => GlobalOptions;
-
-        public override AnalyzerConfigOptions GetOptions(AdditionalText textFile) => GlobalOptions;
-
-        private sealed class Properties : AnalyzerConfigOptions
-        {
-            public override bool TryGetValue(string key, [NotNullWhen(true)] out string? value)
-            {
-                value = key == "build_property.RootNamespace" ? "Shop" : null;
-                return value is not null;
-            }
-        }
-    }
 }

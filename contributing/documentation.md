@@ -1,0 +1,43 @@
+# The documentation is written in the code
+
+A guide on rask.sh is the `///` comment of the type it is about. `scripts/docs/pages.cs` makes the pages from it; the site's
+build runs it, and the same text is the IDE's help, the search copy, the page's `.md` twin and `llms-full.txt`. What is still
+in `docs/` moves type by type: until a subject is done, the rest of `docs/{address}.md` follows the type's own text on one page.
+
+## A page
+
+The comment of the type a reader starts from. In this order: the summary, the examples, the rules, the common mistake.
+
+```csharp
+/// <summary>What it is, in two or three sentences. The first is its card, as many as fit 160 characters its search result.</summary>
+/// <remarks>
+///     <para><b>A heading</b></para>
+///     <para>A paragraph. <see cref="HTMLFormElement{TModel}" /> is a link when the type is a page.</para>
+/// </remarks>
+/// <example>
+///     <code><![CDATA[
+/// Form.Model(_account).OnSubmit(a => Save(a))[ … ]
+///     ]]></code>
+/// </example>
+/// <page address="forms" title="Forms" group="Frontend" order="10" search="Forms in C#: binding, validation and submit" />
+```
+
+| Element | On the page |
+|---|---|
+| `<page>` | `address` under `/docs/guides/`; `group` and `order` in the sidebar (1 is first); `search` is the title of a search result; `description` when the summary's sentences are not 110 to 160 characters |
+| `<para><b>…</b></para>` | a heading |
+| `<code>` | C#, compiled as an app with the page's other examples (`ExamplesInCommentsTests`). Write it in CDATA: `=>` stays readable. Statements may stand alone, beside types |
+| `<code lang="bash">` | another language, not compiled |
+| `<code source="XDemo.cs">` | the site's demo of that name, running. Say its page's address inside, for the IDE |
+| `<list type="table">`, `bullet`, `number` | a table, a list |
+| `<see href="https://rask.sh/docs/guides/forms/#rules">` | a link to a page of another package: the whole address, which an IDE opens |
+| `<img src="img/x.webp" alt="…">` | a picture of `src/Rask.Site/wwwroot` |
+| the summaries of settable properties | the table of steps |
+
+A link to no page or section, an unknown element and a missing picture fail the site's build. An address that goes away needs a
+line in `GuideCatalog.Moved` or `Elsewhere` (`GuidesTests` reads every address there ever was from git).
+
+## The text
+
+How Rask is used today: an example, the rule, the common mistake. No history, dates, measurements or internals, no other
+framework, no app by name. Whoever changes Rask reads `//` comments and this folder; `///` is for whoever uses it.

@@ -1,30 +1,4 @@
-# Forms & validation
-
-Rask binds inputs two-way with a strongly-typed `Bind` expression and tracks per-field state (touched / modified /
-messages / in-flight validation) on an `EditContext`. The same component code runs server-rendered or on WASM.
-
-**A form that writes hands an entry its request.** `Company.CreateRequest Model = new();` is what `Company.Create` takes, a
-member per parameter, and `Ui.Form.Model(Model).OnSubmit(r => Company.Create(r))[r => [Ui.Field.Bind(() => r.Name), …]]`
-is the form: the submit is the call, visible where it is written, and the entry's refusals land under the fields that bind the members
-they name ([an entry's request and `Ui.Form.Model`](#an-entrys-request-and-uiformmodel), [in a flyout over its
-list](#an-entrys-form-in-a-flyout)).
-
-**There is one form.** A create, an edit and a step of an aggregate are all `Form.Model(request)` (in the kit's look
-`Ui.Form.Model(…)`) over the entry's request; a search box, a sign-up or any form that is no entry's is the same
-`Form.Model` over a model of your own. The rules live in the domain — each value object's, the aggregate's own, a unique
-name the store finds taken — so the form repeats none of them ([domain modelling](domain.md)).
-
-This guide builds up in layers: binding → forms → the form over an entry's request → inline validation for a form that
-writes nothing (a search box, a filter) → nested models → radio/checkbox groups.
-
-For the analyzer IDs referenced here (`RASK001`, `RASK022`, …) see [diagnostics.md](diagnostics.md).
-
-## On this page
-
-- [Validation](forms-validation.md) — inline `.Validate(…)` on a field or the form, async rules, rules in a value object, a model's own `Rules()`.
-- [Nested models & control groups](forms-advanced.md) — complex models, radio/checkbox groups, custom controls.
-
----
+# Forms
 
 ## 1. Two-way binding
 
@@ -546,8 +520,6 @@ Form.Model(_model).OnSubmit(Save)[f => [
 The flag is true from the moment the submit handler starts until it returns — including when it
 throws — and the form re-renders on both edges. Only an `async` handler can be observed in that
 state: a synchronous one returns before there is a frame to paint.
-
-<!-- demo:form-submit-state -->
 
 A handler that throws tells the reader by itself: an error toast, *The save failed. Please try again.*,
 in the reader's language (`RaskString.FormSaveFailed`). Their values stay in the fields and the submit is

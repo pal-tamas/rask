@@ -9,6 +9,7 @@ For whoever changes Rask itself. An app built on Rask needs [`docs/`](../docs/RE
 | [CI](ci.md) | which gate runs when, how a red run is read, cars and trains, the caches |
 | [Gate scripts](gates.md) | what each gate proves, how it is run and narrowed, coverage, journeys |
 | [Releases and dependencies](releases.md) | versions, nightlies, nuget.org, what follows upstream |
+| [Documentation](documentation.md) | how a type's comment becomes a guide, what a page says |
 | [Public API style](api-style.md) | how a public name is chosen, and the gate that records it |
 | [Code analysis](code-analysis.md) | the analyzers, when a finding may be silenced, the design standard |
 | [Testing gaps](testing-gaps.md) | where Rask's own tests are thin |
@@ -32,7 +33,7 @@ formatted on the owner's machine: the commands below are what CI runs.
      tests before it.
 4. **Benchmarks** for a render or live-runtime hot path (`run-benchmarks`): move a budget on purpose, in the same commit,
    and quote the delta in its message.
-5. **Docs and site**: `src/Rask.Site`, `docs/`, `README.md`, `NUGET.md`, `llms.txt`, `docs/ai-agents.md`; one or two lines
+5. **Docs and site**: the comment of the type ([documentation](documentation.md)), `src/Rask.Site`, `docs/`, `README.md`, `NUGET.md`, `llms.txt`, `docs/ai-agents.md`; one or two lines
    in `CHANGELOG.md` `[Unreleased]`: what changed, what to write instead.
 6. **Review**: security, performance, memory (`rask-review`).
 7. **Land**: a Conventional Commit, `origin/main` merged in, pushed to `ci/<topic>`, green.

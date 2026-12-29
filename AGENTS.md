@@ -73,6 +73,8 @@ matching one and follow it without being asked; the index is `.agents/skills/REA
   updates its area's journey. A framework / render-hot-path change carries benchmark evidence.
 - **User-facing change → update** `src/Rask.Site`, `docs/`, `README.md`, `NUGET.md`, `llms.txt` and
   `docs/ai-agents.md`, plus one or two lines in `CHANGELOG.md` `[Unreleased]`: what changed, what to write instead.
+- **The code is the documentation.** A public type's `///` comment is its guide and its IDE help: an example that compiles, the
+  rule, the common mistake, as it is today (`contributing/documentation.md`).
 - **A new RASK diagnostic id:** grep `src/` for it before you claim it and again before you land — several
   assemblies allocate in that space (`add-diagnostic`).
 - **Zero Node/npm** for users, maintainers and CI: native binaries the build fetches and verifies;
@@ -97,6 +99,7 @@ routes, chain steps, `Key`) and the diagnostic-id ranges: `contributing/framewor
 | Projects, invariants, diagnostic ids | `contributing/framework-map.md` |
 | Analyzers, design standard | `contributing/code-analysis.md` |
 | Public names | `contributing/api-style.md` |
+| Writing documentation | `contributing/documentation.md` |
 | Diagnostics (descriptors are the source of truth) | `docs/diagnostics.md` |
 | DDD: aggregates, value objects, writes | `docs/domain.md`, `docs/aggregate.md`, `docs/data-writes.md` |
 | Components, composition, forms | `docs/building-components.md`, `docs/composition.md`, `docs/forms.md` |

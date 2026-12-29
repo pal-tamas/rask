@@ -119,6 +119,11 @@
     overflow-x: auto;
   }
 
+  /* A name in a table keeps its column as wide as it is: `anywhere` lets the column shrink to a letter. */
+  & :where(:is(td, th) > code) {
+    overflow-wrap: break-word;
+  }
+
   & :where(blockquote) {
     background: color-mix(in oklab, var(--color-accent) 8%, transparent);
     border-radius: 0 0.4rem 0.4rem 0;

@@ -51,34 +51,34 @@ namespace Rask.Core;
 ///     </para>
 /// </remarks>
 /// <example>
-///     <code>
+///     <code><![CDATA[
 /// public sealed partial class SignUp : Component
 /// {
 ///     private readonly Account _account = new();
 ///     private string _done = "";
 ///
-///     protected override Component? Render() =&gt;
+///     protected override Component? Render() =>
 ///         Form.Model(_account).OnSubmit(Save)[
-///             Input.Bind(() =&gt; _account.Name).Validate(name =&gt; name.Length &gt;= 3 ? [] : ["At least 3 characters."]),
-///             Validation.Message.Template(errors =&gt; Div[errors[0]]).For(() =&gt; _account.Name),
+///             Input.Bind(() => _account.Name).Validate(name => name.Length >= 3 ? [] : ["At least 3 characters."]),
+///             Validation.Message.Template(errors => Div[errors[0]]).For(() => _account.Name),
 ///             Button.Type(ButtonType.Submit)["Sign up"],
 ///             P[_done]
 ///         ];
 ///
-///     private void Save(Account account) =&gt; _done = $"Welcome, {account.Name}.";
+///     private void Save(Account account) => _done = $"Welcome, {account.Name}.";
 ///
 ///     private sealed class Account
 ///     {
 ///         public string Name { get; set; } = "";
 ///     }
 /// }
-///     </code>
+///     ]]></code>
 /// </example>
 /// <example>
 ///     <para>The children may be a function of the submit, to draw it while it runs:</para>
-///     <code source="FormSubmitStateDemo.cs" />
+///     <code source="FormSubmitStateDemo.cs">// FormSubmitStateDemo.cs, running at https://rask.sh/docs/guides/forms/</code>
 /// </example>
-/// <page address="forms" title="Forms" group="Frontend" search="Forms in C#: binding, validation and submit" />
+/// <page address="forms" title="Forms" group="Frontend" order="10" search="Forms in C#: binding, validation and submit" />
 public sealed partial class HTMLFormElement<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] TModel>
     : HTMLFormElement, IGuardedForm
 {

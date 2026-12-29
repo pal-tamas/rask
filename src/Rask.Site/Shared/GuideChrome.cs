@@ -23,14 +23,16 @@ public sealed partial class GuideChrome : Component
 
     protected override Component? Render()
     {
-        if (GuideCatalog.InRepository.TryGetValue(Slug, out var file))
+        if (GuideCatalog.Elsewhere.TryGetValue(Slug, out var place))
         {
             return
             [
                 BackLink(),
                 P[
-                    "This text is for whoever changes Rask itself. It is in the repository: ",
-                    A.Href($"{SiteIdentity.Repository}/blob/main/{file}")[file],
+                    "This page is gone. Its subject is in ",
+                    GuideCatalog.Find(place) is { } guide
+                        ? NavLink.Href(PageMeta.LinkTo(Routes.GuidePage(place)))[guide.Title]
+                        : A.Href($"{SiteIdentity.Repository}/blob/main/{place}")[place],
                     "."
                 ]
             ];
@@ -77,7 +79,7 @@ public sealed partial class GuideChrome : Component
             Ui.Icon.Name(Ui.IconName.InformationCircle).Class("size-5 me-2"),
             Span[$"You're reading the Rask v{RaskVersion.Current} guides.", Updated()],
             A
-                .Href($"https://github.com/pal-tamas/rask/blob/main/docs/{Features.GuideCatalog.SourcePath(Slug)}")
+                .Href($"{SiteIdentity.Repository}/blob/main/{Features.GuideCatalog.RepositoryPath(Slug)}")
                 .Target("_blank")
                 .Rel("noopener")
                 .Class("guide-banner-src")[

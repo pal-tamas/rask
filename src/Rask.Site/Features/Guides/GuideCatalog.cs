@@ -2,7 +2,8 @@ namespace Rask.Site.Features;
 
 public static class GuideCatalog
 {
-    public static readonly GuideEntry[] All =
+    /// <summary>Every guide: the ones of <c>docs/</c>, named here, and the ones written in the comments of <c>src/</c>, which name themselves.</summary>
+    public static readonly GuideEntry[] All = WithPagesOfCode(
     [
         // ---- Start here ----
         new("installation", "Installing Rask", "One line to the CLI and everything it needs — options, upgrade, uninstall.", "Start here")
@@ -290,11 +291,6 @@ public static class GuideCatalog
             SearchTitle = "Live server-rendered pages without hydration in C#",
             Description = "Server-rendered HTML with no hydration, a live session per page over a WebSocket or an automatic HTTP fallback, async data, status codes and redirects.",
         },
-        new("forms", "Forms & validation", "A form over an entry's request, two-way binding, Form.Model(m).", "Frontend")
-        {
-            SearchTitle = "Forms over domain operations and binding in C#",
-            Description = "Bind a form to an aggregate's write through its request: the fields are the entry's parameters, checked by their value objects as each is left. Two-way binding.",
-        },
         new("forms-validation", "Forms — validation", "Inline Validate rules, sync or async, and a model's own Rules().", "Frontend")
         {
             SearchTitle = "Form validation with inline rules in C#",
@@ -468,7 +464,7 @@ public static class GuideCatalog
             SearchTitle = "Building .NET apps with AI coding assistants",
             Description = "Point an AI coding assistant at llms.txt and the published guides so it scaffolds and extends C# apps following the framework's conventions and diagnostics.",
         },
-    ];
+    ]);
 
     public static readonly string[] GroupOrder =
         ["Start here", "Tutorial", "Data", "Auth", "Backend services", "Realtime", "Frontend",
@@ -506,19 +502,42 @@ public static class GuideCatalog
     };
 
     /// <summary>
-    ///     Slugs of the texts for whoever changes Rask itself, and the file in the repository each one is now. The old
-    ///     address still answers, with a link there (<see cref="GuideChrome" />).
+    ///     Slugs whose page is gone, and where its subject is now: another guide's slug, or a file in the repository for the
+    ///     texts of whoever changes Rask itself. The old address says so with a link (<see cref="GuideChrome" />).
     /// </summary>
-    public static IReadOnlyDictionary<string, string> InRepository { get; } = new Dictionary<string, string>(StringComparer.Ordinal)
-    {
-        ["development-workflow"] = "contributing/README.md",
-        ["testing-gaps"] = "contributing/testing-gaps.md",
-        ["repo-administration"] = "contributing/repository.md",
-        ["api-style"] = "contributing/api-style.md",
-        ["live-rendering"] = "contributing/live-rendering.md",
-        ["live-rendering-codec"] = "contributing/live-rendering-codec.md",
-        ["live-rendering-runtime"] = "contributing/live-rendering-runtime.md",
-    };
+    public static IReadOnlyDictionary<string, string> Elsewhere { get; } = Leading(
+        ("contributing/README.md", "development-workflow"),
+        ("contributing/testing-gaps.md", "testing-gaps"),
+        ("contributing/repository.md", "repo-administration"),
+        ("contributing/api-style.md", "api-style"),
+        ("contributing/live-rendering.md", "live-rendering"),
+        ("contributing/live-rendering-codec.md", "live-rendering-codec"),
+        ("contributing/live-rendering-runtime.md", "live-rendering-runtime"),
+        ("browser-apis-reference",
+            "badge battery bluetooth broadcast-channel clipboard cookies crypto device-motion device-orientation eye-dropper "
+            + "file-system-access fullscreen gamepad geolocation hid idle-detector install-prompt intersection-observer "
+            + "media-devices media-query media-session media-streams mutation-observer navigator-info network-info "
+            + "notifications origin-private-file-system page-visibility performance permissions picture-in-picture printing "
+            + "resize-observer screen-info screen-orientation serial share signaling speech-recognition speech-synthesis "
+            + "storage storage-estimator usb vibration visual-viewport wake-lock web-locks"),
+        ("webpush", "web-push"),
+        ("ui-kit",
+            "bootstrap bootstrap-buttons bootstrap-cards bootstrap-disclosure bootstrap-feedback bootstrap-forms bootstrap-icons "
+            + "bootstrap-layout bootstrap-navigation bootstrap-overlays bootstrap-pickers bootstrap-select bootstrap-toasts "
+            + "bootstrap-utilities data-grid-advanced data-grid-server"),
+        ("building-components", "blazor-components external-components islands"),
+        ("prerendering", "meta"),
+        ("data-access", "databases"),
+        ("file-storage", "object-storage"),
+        ("authentication", "authentication-jwt"),
+        ("pwa", "native native-bridge native-devices sync sync-client"),
+        ("sqlite", "sqlite-crdt sqlite-crdt-sync"),
+        ("getting-started", "playground"),
+        ("11-deploy", "09-deploy"));
+
+    private static Dictionary<string, string> Leading(params (string To, string From)[] pages) =>
+        pages.SelectMany(static page => page.From.Split(' '), static (page, from) => (from, page.To))
+            .ToDictionary(StringComparer.Ordinal);
 
     /// <summary>The slug a guide answers at now: <paramref name="slug" /> itself, or where it moved to.</summary>
     public static string Resolve(string slug) => Moved.TryGetValue(slug, out var moved) ? moved : slug;
@@ -535,8 +554,24 @@ public static class GuideCatalog
         return Find(slug)?.Source ?? $"{slug}.md";
     }
 
+    /// <summary>The file a guide is written in, from the repository's root: a type's, or a doc's.</summary>
+    public static string RepositoryPath(string slug) => Find(slug)?.CodeFile ?? "docs/" + SourcePath(slug);
+
+    // Each page of the code at the place in its group it asks for (1 is the first).
+    private static GuideEntry[] WithPagesOfCode(List<GuideEntry> guides)
+    {
+        foreach (var (order, page) in CodePages.All.OrderBy(static page => page.Order))
+        {
+            var group = guides.Index().Where(guide => guide.Item.Group == page.Group).Select(static guide => guide.Index).ToList();
+            guides.Insert(group.Count == 0 ? guides.Count : order <= group.Count ? group[order - 1] : group[^1] + 1, page);
+        }
+
+        return [.. guides];
+    }
+
     // Reads the verbatim markdown for a guide. Every docs/**/*.md is embedded as raskdoc/{leaf}.md (see
-    // the EmbeddedResource glob in Rask.Site.csproj), so the slug — the bare leaf — is the key.
+    // the EmbeddedResource glob in Rask.Site.csproj) and every page of the code as raskdoc/{address}.md
+    // (DocPages.targets), so the slug — the bare leaf — is the key.
     // Returns null for an unknown slug, so GuidePage can render a not-found state instead of a blank page.
     public static string? ReadMarkdown(string slug)
     {

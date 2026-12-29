@@ -160,16 +160,35 @@ public sealed partial class GuidesTests : ComponentTest
     }
 
     [Fact]
-    public void A_text_that_is_in_the_repository_now_is_linked_from_its_old_address()
+    public void A_page_that_is_gone_says_where_its_subject_is()
     {
-        foreach (var (slug, file) in GuideCatalog.InRepository)
+        foreach (var (slug, place) in GuideCatalog.Elsewhere)
         {
             var html = Rendered.Render(new GuidePage { Slug = slug }, TestServices.Default()).Html;
 
-            Assert.Contains($"href=\"https://github.com/pal-tamas/rask/blob/main/{file}\"", html);
-            Assert.True(File.Exists(Path.Combine(RepoPaths.Root, file)), $"{file} is not in the repository.");
+            var isGuide = GuideCatalog.Find(place) is not null;
+            Assert.Contains(isGuide ? $"href=\"/docs/guides/{place}/\"" : $"href=\"https://github.com/pal-tamas/rask/blob/main/{place}\"", html);
+            Assert.True(isGuide || File.Exists(Path.Combine(RepoPaths.Root, place)), $"{slug} leads to {place}, which is not there.");
         }
     }
+
+    [Fact]
+    public void Every_address_a_guide_ever_had_still_answers()
+    {
+        using var stream = typeof(GuideHistory).Assembly.GetManifestResourceStream(GuideHistory.ResourceName);
+        using var history = new StreamReader(stream!);
+
+        var ever = history.ReadToEnd().Split('\n').Select(static line => line.Trim())
+            .Where(static line => line.StartsWith("docs/", StringComparison.Ordinal) && line.EndsWith(".md", StringComparison.Ordinal))
+            .Select(static line => Path.GetFileNameWithoutExtension(line)).Where(static slug => slug != "README").Distinct(StringComparer.Ordinal);
+        var dead = ever.Where(static slug => GuideCatalog.Find(GuideCatalog.Resolve(slug)) is null && !GuideCatalog.Elsewhere.ContainsKey(slug)).ToArray();
+
+        Assert.True(dead.Length == 0, "Say where these pages' subjects are now, in GuideCatalog.Moved or Elsewhere: " + string.Join(", ", dead));
+    }
+
+    [Fact]
+    public void No_two_guides_have_one_address() =>
+        Assert.Equal(GuideCatalog.All.Select(static guide => guide.Slug).Distinct(StringComparer.Ordinal), GuideCatalog.All.Select(static guide => guide.Slug));
 
     [Fact]
     public void A_moved_guide_leads_to_one_that_is_there()

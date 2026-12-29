@@ -185,6 +185,9 @@
     </EmbeddedResource>
   </ItemGroup>
 
+  <!-- The guides written in the comments of src/: their Markdown, and their entries of the catalog. Also shared with the tests. -->
+  <Import Project="DocPages.targets"/>
+
   <!-- When each guide last changed, from git — shared with Rask.Site.Tests, which compiles these sources too.
        See the file for why it is embedded, and why a shallow clone dates nothing. -->
   <Import Project="GuideHistory.targets"/>
