@@ -4,21 +4,47 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Rask.Caching;
 
 /// <summary>
-///     The app's cache, with nothing injected — from a handler, a render, a request, a job:
+///     Keeps the answer to a question that is slow to ask: a report, a call to somebody else's service. It is kept in the app's own
+///     database, with nothing to install and nothing to run.
 /// </summary>
 /// <remarks>
-///     <code>
-///     var products = await Cache.Remember("products", LoadProducts).For(10.Minutes);
-///     await Cache.Set("banner", text).Until(midnight);
-///     var banner = await Cache.Get&lt;string&gt;("banner");
-///     await Cache.Forget("products");
-///     </code>
+///     <para>How long an answer is kept stands at the end of the line; without a word about it, 24 hours.</para>
+///     <list type="table">
+///         <listheader><term>Write</term><description>Kept</description></listheader>
+///         <item><term><c>.For(10.Minutes)</c></term><description>that long from now</description></item>
+///         <item><term><c>.Sliding(20.Minutes)</c></term><description>that long after it was last read</description></item>
+///         <item><term><c>.Until(midnight)</c></term><description>until that moment</description></item>
+///         <item><term><c>.Forever()</c></term><description>until <c>Cache.Forget(key)</c></description></item>
+///     </list>
 ///     <para>
-///         Each call reaches the <see cref="ICache" /> of the work it runs in and is cancelled with that work.
-///         Outside any — a hosted service, a timer started at boot — it throws; inject <see cref="ICache" />
-///         there instead.
+///         Every tenant has its own answers under the same key. An answer that differs from user to user has the user in its key.
+///     </para>
+///     <para>
+///         A list a page shows is better read through a query, which asks again by itself after a save. To keep what a part of a page
+///         draws, wrap it in <see href="https://rask.sh/docs/guides/cached-fragments/">Cached</see>.
+///     </para>
+///     <para><b>The common mistake</b></para>
+///     <para>
+///         Taking it for a lock. Two readers who miss at the same moment may both ask, so what <c>Remember</c> runs must do no harm when
+///         it runs twice.
 ///     </para>
 /// </remarks>
+/// <example>
+///     <code><![CDATA[
+/// var rates = await Cache.Remember("rates", Rates.Load).For(10.Minutes);
+///
+/// await Cache.Set("greeting", "hello").For(1.Hour);
+/// var greeting = await Cache.Get<string>("greeting");
+/// await Cache.Forget("greeting");
+///
+/// public static class Rates
+/// {
+///     public static Task<Dictionary<string, decimal>> Load() =>
+///         Task.FromResult(new Dictionary<string, decimal> { ["EUR"] = 1m });
+/// }
+///     ]]></code>
+/// </example>
+/// <page address="cache" title="Cache" group="Backend services" order="3" search="Cache in .NET kept in the app's own database" />
 public static class Cache
 {
     /// <summary>The value under <paramref name="key" />, or what <paramref name="load" /> returns, which is stored.</summary>

@@ -178,11 +178,6 @@ public static class GuideCatalog
         },
 
         // ---- Backend services ----
-        new("cache", "Cache", "A database-backed IDistributedCache plus a typed ICache.", "Backend services")
-        {
-            SearchTitle = "Database-backed IDistributedCache for ASP.NET Core",
-            Description = "A cache stored in your app's own database instead of Redis: it implements IDistributedCache and adds Cache.Remember(key, load).For(10.Minutes).",
-        },
         new("file-storage", "File storage", "Uploads kept in the database, on disk, S3 or Azure, with a row per file.", "Backend services")
         {
             SearchTitle = "File uploads in ASP.NET Core on disk, S3 or Azure",
