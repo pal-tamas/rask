@@ -243,11 +243,22 @@ string Reference(PageOfCode page, string cref, XElement see)
     return $"[{text ?? $"`{member}`"}]({target.Address}.md)";
 }
 
-// A comment names another page by its whole address, which an IDE opens; the page links it like any other.
-static string Href(string href) =>
-    Regex.Match(href, $"^{Regex.Escape(Site)}(?<address>[a-z0-9-]+)/?(?<section>#.*)?$") is { Success: true } page
-        ? $"{page.Groups["address"].Value}.md{page.Groups["section"].Value}"
-        : href;
+// A comment names another page by its whole address, which an IDE opens; the page links it like any other, by its file.
+string Href(string href)
+{
+    if (Regex.Match(href, $"^{Regex.Escape(Site)}(?<address>[a-z0-9-]+)/?(?<section>#.*)?$") is not { Success: true } page)
+    {
+        return href;
+    }
+
+    var file = Path.Combine(root, "docs", page.Groups["address"].Value + ".md");
+    if (!File.Exists(file) && Directory.EnumerateFiles(Path.Combine(root, "docs"), Path.GetFileName(file), SearchOption.AllDirectories).FirstOrDefault() is { } inFolder)
+    {
+        file = inFolder;
+    }
+
+    return Path.GetRelativePath(Path.Combine(root, "docs"), file).Replace('\\', '/') + page.Groups["section"].Value;
+}
 
 string Image(PageOfCode page, XElement img)
 {
@@ -278,8 +289,8 @@ void CheckLinks(PageOfCode page)
     foreach (var href in page.Comment.Descendants().Attributes("href").Select(static h => h.Value).Where(static h => h.StartsWith(Site, StringComparison.Ordinal)))
     {
         var target = Href(href).Split('#');
-        var file = Directory.EnumerateFiles(Path.Combine(root, "docs"), target[0], SearchOption.AllDirectories).FirstOrDefault();
-        var text = written.GetValueOrDefault(target[0].Replace(".md", "", StringComparison.Ordinal)) ?? (file is null ? null : File.ReadAllText(file));
+        var file = Path.Combine(root, "docs", target[0]);
+        var text = written.GetValueOrDefault(Path.GetFileNameWithoutExtension(file)) ?? (File.Exists(file) ? File.ReadAllText(file) : null);
         if (text is null)
         {
             problems.Add($"{page.File}: {href} is no page.");
