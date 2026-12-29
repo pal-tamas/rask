@@ -295,11 +295,9 @@ public sealed class Authorize : Component
 
     private async Task AskPolicyThenRender()
     {
-#pragma warning disable S6966 // request the paint, never wait for the frame: nothing after this needs it sent
         StateHasChanged(); // paint the Checking slot now
         await AskPolicy(CurrentUser).ConfigureAwait(false);
         StateHasChanged(); // paint the verdict
-#pragma warning restore S6966
     }
 
     // AccessRule is the one evaluation a write's [Authorize] gets too; it refuses on a policy that throws or on no

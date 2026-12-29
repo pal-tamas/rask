@@ -63,6 +63,9 @@ own, as is any query with a key. A result is never handed to another tenant (or 
 handed to the pages waiting for it but kept by none, and a tenant's result is dropped once no open page holds it.
 Every page gets the same instance of the rows: read them, do not change them in place.
 
+A read nobody waits for any more — the component left the page, or another question took its place — is cancelled down to the
+database. That is no error: it ends in an `OperationCanceledException` on every provider, and nothing is logged above Debug.
+
 The lambda may return the rows (`Func<T>`), a task of them (`Func<Task<T>>`, `Func<CancellationToken, Task<T>>`), or
 a read face (`Order.Where(…)`, `Order.All.Select(…)`), which is run for you. A method group is the same query:
 `Query(Read)` is keyed and read again exactly as `Query(() => Read())` — the generator follows `Read`'s body.

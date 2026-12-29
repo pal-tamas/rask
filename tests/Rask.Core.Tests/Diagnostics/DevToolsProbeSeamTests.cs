@@ -81,14 +81,14 @@ public partial class DevToolsProbeSeamTests : IDisposable
     }
 
     [Fact]
-    public async Task StateHasChangedAsync_is_reported_just_as_the_sync_call_is()
+    public async Task Redraw_is_reported_just_as_the_sync_call_is()
     {
         var inner = new StubComponent(() => Span["x"]);
         var view = new StubComponent(() => Div[inner]);
         view.RenderAsLiveRoot();
         _probe.Events.Clear();
 
-        await inner.StateHasChangedAsync();
+        await inner.Redraw();
 
         Assert.Contains(_probe.Events, e => e.Name == "state-requested" && ReferenceEquals(e.Component, inner));
     }

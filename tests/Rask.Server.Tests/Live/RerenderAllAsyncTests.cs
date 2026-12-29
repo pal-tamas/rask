@@ -11,7 +11,7 @@ namespace Rask.Server.Tests.Live;
 ///     <see cref="LiveSessionStore.RerenderAll" /> is the dev-time repaint the debounced
 ///     asset-change subscriber drives.
 ///     <para>
-///         It used to call only <c>View.StateHasChangedAsync()</c>, which dirties the root and
+///         It used to call only <c>View.Redraw()</c>, which dirties the root and
 ///         nothing else — so any component whose subtree was cached replayed its previous frame and
 ///         an edit inside it never appeared. That made this path strictly weaker than the
 ///         MetadataUpdateHandler one, in a way nothing caught.

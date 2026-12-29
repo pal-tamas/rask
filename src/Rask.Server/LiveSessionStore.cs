@@ -586,7 +586,7 @@ public sealed class LiveSessionStore : IAsyncDisposable
     ///     Re-render every live session from scratch. Used by <see cref="ScopedAssetRepaint" /> when a scoped asset a
     ///     page may be showing is replaced.
     ///     <para>
-    ///         Marks each tree dirty before requesting the render: <c>StateHasChangedAsync</c> alone
+    ///         Marks each tree dirty before requesting the render: <c>Redraw</c> alone
     ///         only dirties the root, so a cached child subtree replays its previous frame and an edit
     ///         inside it never appears. A module initializer's FIRST registration never gets here — an
     ///         assembly loaded lazily mid-run registers assets no page can be showing yet — so in production
@@ -613,7 +613,7 @@ public sealed class LiveSessionStore : IAsyncDisposable
                 try
                 {
                     Component.MarkSubtreeDirtyInternal(session.View);
-                    await session.View.StateHasChangedAsync().ConfigureAwait(false);
+                    await session.View.Redraw().ConfigureAwait(false);
                 }
                 catch
                 {

@@ -18,10 +18,10 @@ public partial class StateHasChangedTests
     }
 
     [Fact]
-    public async Task StateHasChangedAsync_without_a_handle_gives_a_completed_task()
+    public async Task Redraw_without_a_handle_gives_a_completed_task()
     {
         var c = new StubComponent(Span);
-        await c.StateHasChangedAsync();
+        await c.Redraw();
     }
 
     [Fact]
