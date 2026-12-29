@@ -112,20 +112,6 @@ public sealed class AuthorizeWritesTests : IDisposable
     }
 
     [Fact]
-    public async Task A_dry_run_writes_nothing_so_asks_nothing()
-    {
-        await using var database = await StartDatabaseAsync();
-        var lantern = await KeptAsync();
-
-        using var signedIn = Current.UsePrincipal(Signed("Sailor"));
-        var polish = await Lantern.DryRunPolish(lantern.Id, new RowVersion(1), Token);
-        var create = await Lantern.DryRunCreate("Pier", 1, Token);
-
-        Assert.Empty(polish);
-        Assert.Empty(create);
-    }
-
-    [Fact]
     public async Task An_authorize_on_an_interface_closes_every_write_of_an_aggregate_that_carries_it()
     {
         await using var database = await StartDatabaseAsync();

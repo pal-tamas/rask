@@ -215,7 +215,8 @@ public static partial class GeneratedModelWrites
             ReplacedChildren.Match(context);
 
             return entity;
-        }, cancellationToken), () => StaleExplanation.Step(key, apply, cancellationToken));
+        }, cancellationToken), () => StaleExplanation.Step<TEntity>(
+            key, fresh => WriteAuthorization.Demand(typeof(TEntity), fresh, WriteAuthorization.Update, cancellationToken), apply, cancellationToken));
     }
 
     /// <summary>
@@ -314,7 +315,8 @@ public static partial class GeneratedModelWrites
             }
 
             return entity;
-        }, cancellationToken), () => StaleExplanation.Deletion<TEntity>(key, cancellationToken));
+        }, cancellationToken), () => StaleExplanation.Deletion<TEntity>(
+            key, fresh => WriteAuthorization.Demand(typeof(TEntity), fresh, WriteAuthorization.Delete, cancellationToken), cancellationToken));
 
     /// <summary>
     ///     Loads the aggregate with <paramref name="key" /> whole — what <c>Product.Find(id)</c> returns, to change

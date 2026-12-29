@@ -157,7 +157,7 @@ public sealed partial class OperationGenerator
         AppendParameters(s, operation);
         s.AppendLine("global::System.Threading.CancellationToken cancellationToken = default) =>");
         s.Append("        global::Rask.Data.GeneratedOperations.TryBuild<").Append(aggregate.FullyQualifiedName)
-            .Append(">(() => global::Rask.Data.GeneratedDrafts.Unsaved(() => ").Append(aggregate.FullyQualifiedName).Append('.').Append(operation.Name)
+            .Append(">(").Append(RuleArguments(aggregate, operation)).Append("() => global::Rask.Data.GeneratedDrafts.Unsaved(() => ").Append(aggregate.FullyQualifiedName).Append('.').Append(operation.Name)
             .Append('(').Append(string.Join(", ", operation.Parameters.Select(static p => p.Name))).Append("))")
             .Append(GivenArgument(operation)).AppendLine(", cancellationToken);");
         s.AppendLine();

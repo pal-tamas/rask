@@ -61,7 +61,7 @@ internal static class ManySteps
         }
         catch (RowsRefused<TId> refused) when (!AmbientTransaction.HasEnded)
         {
-            throw await Told(page, rows, refused, apply, cancellationToken).ConfigureAwait(false);
+            throw await Told(page, rows, refused, Admitted, apply, cancellationToken).ConfigureAwait(false);
         }
 
         for (var i = 0; page is not null && i < rows.Length; i++)
@@ -79,11 +79,14 @@ internal static class ManySteps
             }
 
             var aggregate = await GeneratedOperations.Found<TAggregate>(row.Id, row.Shown, cancellationToken).ConfigureAwait(false);
-            await WriteAuthorization.Demand(typeof(TAggregate), rule, aggregate, operation, cancellationToken).ConfigureAwait(false);
+            await Admitted(aggregate).ConfigureAwait(false);
+            WriteAuthorization.Admit(aggregate);
             var result = await apply(aggregate).ConfigureAwait(false);
             await ManyCreate.SaveAlone(aggregate, row.Index, cancellationToken).ConfigureAwait(false);
             return (aggregate, result);
         }
+
+        ValueTask Admitted(TAggregate aggregate) => WriteAuthorization.Demand(typeof(TAggregate), rule, aggregate, operation, cancellationToken);
     }
 
     // Every row in order; those refused thrown together once the last was tried, which rolls all of them back.
@@ -115,7 +118,8 @@ internal static class ManySteps
 
     // As one row's press is told (StaleExplanation, ShownWrites), for each of those the page showed otherwise.
     private static async Task<RowsRefused<TId>> Told<[DynamicallyAccessedMembers(DataTrimming.Entity)] TAggregate, TId, TResult>(
-        IPageVersions? page, Row<TId>[] rows, RowsRefused<TId> refused, Func<TAggregate, Task<TResult>> apply, CancellationToken cancellationToken)
+        IPageVersions? page, Row<TId>[] rows, RowsRefused<TId> refused, Func<TAggregate, ValueTask> admitted, Func<TAggregate, Task<TResult>> apply,
+        CancellationToken cancellationToken)
         where TAggregate : class, IAggregate
         where TId : notnull
     {
@@ -140,9 +144,18 @@ internal static class ManySteps
 
         return new RowsRefused<TId>(told, refused);
 
-        async Task<Stale> Reread(Stale stale, TId id)
+        async Task<IRefusal> Reread(Stale stale, TId id)
         {
-            var failures = await StaleExplanation.Step<TAggregate>(id, apply, cancellationToken).ConfigureAwait(false);
+            IReadOnlyList<FieldFailure> failures;
+            try
+            {
+                failures = await StaleExplanation.Step(id, admitted, apply, cancellationToken).ConfigureAwait(false);
+            }
+            catch (Forbidden kept)
+            {
+                return kept;
+            }
+
             var said = failures.Count == 0 ? stale : new Stale(RefusalSentences.Said(failures, StaleWrite.Sentence()), failures, stale);
             var current = await GeneratedModelWrites.FindUnnoted<TAggregate>(id, cancellationToken).ConfigureAwait(false);
             showing.Refused(typeof(TAggregate), id, (current as IStoredAggregate)?.Version);
