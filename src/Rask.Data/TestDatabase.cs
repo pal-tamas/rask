@@ -265,18 +265,7 @@ public partial class TestDatabase : IAsyncDisposable
         var keeper = new FixtureContextKeeper();
         var queries = new Core.Querying.LiveQueryTable { IsWholeProcess = processWide }; // the open pages reading this database
 
-        TContext Create()
-        {
-            queries.Opening();
-            var builder = OptionsLayout.LikeAddDbContext<TContext>();
-            configure(builder);
-
-            // Said up front, as a Rask host says it: options the context's OnConfiguring would change get EF Core's
-            // internal services built twice, and a test run that builds more than twenty sets is refused.
-            RaskDbContext.WithSharedWarnings(builder);
-            builder.AddInterceptors(interceptors);
-            return construct(builder.Options);
-        }
+        TContext Create() => construct(OptionsFor<TContext>(configure, interceptors, queries));
 
         // One delegate each, handed to every place that opens a context.
         Func<TContext> write = Create;
@@ -311,6 +300,22 @@ public partial class TestDatabase : IAsyncDisposable
         var schemaOwner = keeper.Keep(write());
         return new TestDatabase<TContext>(schemaOwner, read, write, configure, services, Holding(services, lease), fakes, processWide, tenant)
             .WithSchema(createSchema, cancellationToken);
+    }
+
+    // What every context of the app's opens on, told to the pages' queries: a host opening one in its work reads this database.
+    private static DbContextOptions<TContext> OptionsFor<[DynamicallyAccessedMembers(DataTrimming.Context)] TContext>(
+        Action<DbContextOptionsBuilder> configure, IInterceptor[] interceptors, Core.Querying.LiveQueryTable queries)
+        where TContext : DbContext
+    {
+        queries.Opening();
+        var builder = OptionsLayout.LikeAddDbContext<TContext>();
+        configure(builder);
+
+        // Said up front, as a Rask host says it: options the context's OnConfiguring would change get EF Core's
+        // internal services built twice, and a test run that builds more than twenty sets is refused.
+        RaskDbContext.WithSharedWarnings(builder);
+        builder.AddInterceptors(interceptors);
+        return builder.Options;
     }
 
     // The read side is the same database through a context of its own, so `Order.Where(…)` works in a test exactly as it
