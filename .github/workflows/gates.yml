@@ -642,7 +642,6 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 25   # about four
     permissions:
-      actions: read   # a site an earlier run published
       contents: read
     steps:
       - uses: actions/checkout@v7
@@ -664,17 +663,13 @@ jobs:
           sdk-version: ${{ needs.plan.outputs.sdk || '11.0.x' }}
           workloads: wasm-tools
 
-      - id: key
-        if: steps.verdict.outputs.go == 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REUSE: ${{ steps.verdict.outputs.reuse }}
-        run: scripts/lib/site_key.sh >> "$GITHUB_OUTPUT"
-
+      # Whether the site was published before is asked once, by the plan (this job's `if`). Asked again here, a run of the same
+      # inputs beside this one may have published it meanwhile: this job built nothing, and the `site` job, told "no"
+      # earlier, waited for a companion that never came.
       - name: Build the prerender companion
-        if: steps.verdict.outputs.go == 'true' && steps.key.outputs.run == ''
+        if: steps.verdict.outputs.go == 'true'
         run: scripts/lib/build_prerender_companion.sh "$RUNNER_TEMP/prerender-companion"
-      - if: steps.verdict.outputs.go == 'true' && steps.key.outputs.run == ''
+      - if: steps.verdict.outputs.go == 'true'
         uses: actions/upload-artifact@v7
         with:
           name: prerender-companion

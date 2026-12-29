@@ -91,6 +91,7 @@ check "the companion job needs the plan too, and runs when the site job does" "2
   "$(grep -cE "^    needs: plan$|^    if: needs.plan.outputs.site_gates != '\[\]' && needs.plan.outputs.site_run == ''$" <<<"$companion")"
 check "...is named as the site waits for it" "1" "$(grep -c '^    name: prerender companion$' <<<"$companion")"
 check "...and hands the companion over as the artifact the site downloads" "2" "$(grep -c 'name: prerender-companion$' "$gates")"
+check "...without asking again whether the site was published: the plan's answer is both jobs'" "0" "$(grep -c 'site_key.sh' <<<"$companion")"
 check "the site's publish renders no page itself" "1" "$(grep -c "RASK_PRERENDER_LATER: '1'" <<<"$site")"
 check "...and the pages are proven the same bytes after they are rendered" "1" \
   "$(awk '/name: Prerender the pages/ { p = NR } /name: Prove the publish reproducible/ && p { print "after"; exit }' <<<"$site" | grep -c after)"
