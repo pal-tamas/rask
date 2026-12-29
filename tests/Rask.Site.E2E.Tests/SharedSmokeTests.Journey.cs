@@ -693,7 +693,7 @@ public abstract partial class SharedSmokeTests
     }
 
     // Lifecycle guide: the Lifecycle / Disposal / Cancellation / Background-service example pages were
-    // folded into docs/lifecycle.md as inline live demos, so the whole cluster is one guide page now.
+    // folded into https://rask.sh/docs/guides/lifecycle/ as inline live demos, so the whole cluster is one guide page now.
     // Open it once and drive each demo in place — locators are scoped by unique #id.
     protected async Task WalkLifecycleGuideAsync()
     {

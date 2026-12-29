@@ -849,7 +849,7 @@ loading branch first and the form when the read lands — the page is drawn agai
 completes, with nothing to call. The `_read` flag is what keeps "No such trailer" for a trailer that does not
 exist: without it, every edit page reached by a link would say so until its record arrived.
 
-A read that **throws** shows the [built-in error page](lifecycle.md#gotcha-a-faulted-async-hook-takes-the-page-not-the-component)
+A read that **throws** shows the [built-in error page](errors.md)
 in place of the page (the first `GET` answers 500). To say a sentence of your own instead, wrap the read in
 `try`/`catch` and draw it from `Render`.
 

@@ -9,15 +9,74 @@ namespace Rask.Core;
 public abstract partial class Component
 {
     /// <summary>
-    ///     Runs once, before this component first renders — load what it shows:
-    ///     <c>protected override async Task OnMount() =&gt; _items = await Cache.Remember("catalog", Load).For(5.Minutes);</c>
+    ///     The moments of a component. <c>OnMount</c> runs once, before it is first drawn, and reads what it shows; the first HTML waits for
+    ///     it. Override a moment, make it <c>async</c>, and what it sets is drawn.
     /// </summary>
     /// <remarks>
-    ///     Everything before the first <c>await</c> runs before the first render; the component renders again
-    ///     when the rest completes, with nothing to call. A server page waits for it before answering, so the
-    ///     first HTML already carries the data. Static calls inside it are cancelled with this component.
-    ///     A body with no <c>await</c> is written <c>async</c> all the same; the compiler no longer warns about it.
+    ///     <list type="table">
+    ///         <listheader><term>Override</term><description>Runs</description></listheader>
+    ///         <item><term><c>OnMount</c></term><description>once, before the first drawing</description></item>
+    ///         <item><term><c>OnUpdated</c></term><description>at first, and when a caller or the address hands it another value; not for a change of its own</description></item>
+    ///         <item><term><c>OnFirstRender</c></term><description>once, when its elements are in the page: for work in the browser that needs them</description></item>
+    ///         <item><term><c>OnRendered</c></term><description>after every drawing</description></item>
+    ///         <item><term><c>OnUnmount</c></term><description>once, as it leaves the page, its children first: let go of what it took</description></item>
+    ///     </list>
+    ///     <para>
+    ///         What stands before the first <c>await</c> runs before the first drawing. After each <c>await</c> of a moment the component is
+    ///         drawn again. A handler differs: the page is sent when it is done, or after 150 ms.
+    ///     </para>
+    ///     <code source="LifecycleHooks.cs">Every moment counted: https://rask.sh/docs/guides/lifecycle/</code>
+    ///     <code source="LifecycleCycle.cs">A component put in and taken out: https://rask.sh/docs/guides/lifecycle/</code>
+    ///     <para><b>How long it lives</b></para>
+    ///     <para>
+    ///         A component stays the same one while its parent goes on writing it in the same place, or under the same <c>Key</c>. A page
+    ///         whose address changes in one of its values stays too, and gets <c>OnUpdated</c>. A tab out of sight for five minutes lets its
+    ///         page go, and opens it anew when it is looked at.
+    ///     </para>
+    ///     <para>
+    ///         <c>CancellationToken</c> ends with the component. Rask's own calls end with it by themselves; hand it to <c>HttpClient</c>
+    ///         and its like. A component that is <c>IDisposable</c> or <c>IAsyncDisposable</c> is disposed after <c>OnUnmount</c>.
+    ///     </para>
+    ///     <code source="Cancellation.cs">Work cancelled as its component leaves: https://rask.sh/docs/guides/lifecycle/</code>
+    ///     <code source="DisposalSync.cs">Dispose as a component leaves: https://rask.sh/docs/guides/lifecycle/</code>
+    ///     <code source="DisposalAsync.cs">The same, awaited: https://rask.sh/docs/guides/lifecycle/</code>
+    ///     <code source="DisposalUnmount.cs">OnUnmount beside Dispose: https://rask.sh/docs/guides/lifecycle/</code>
+    ///     <para><b>Services in an event</b></para>
+    ///     <para>
+    ///         Each click gets the app's scoped services fresh, as a request does. <c>Current.Service&lt;ShopDb&gt;()</c> in a handler or a
+    ///         moment is this event's; what the constructor takes is the page's, for as long as the page is open. Never keep one of an event
+    ///         in a field: at the next click it is disposed.
+    ///     </para>
+    ///     <para><b>Not before it is seen</b></para>
+    ///     <para><c>Lazy.Placeholder(P["Loading"])[SalesFigures]</c> begins a component when the reader has scrolled to it.</para>
+    ///     <para><b>The common mistake</b></para>
+    ///     <para>
+    ///         A loop in <c>OnMount</c>. The page waits for it to end. Data that must stay fresh is a
+    ///         <see href="https://rask.sh/docs/guides/query/">query</see>, which reads again by itself after a save.
+    ///     </para>
     /// </remarks>
+    /// <example>
+    ///     <code><![CDATA[
+    /// [Route("/forecast/{Town}")]
+    /// public sealed partial class ForecastPage : Component
+    /// {
+    ///     private string? _forecast;
+    ///
+    ///     public string Town { get; set; } = "";
+    ///
+    ///     protected override async Task OnUpdated()
+    ///     {
+    ///         _forecast = null;
+    ///         _forecast = await Cache.Remember($"forecast-{Town}", () => Load(Town)).For(10.Minutes);
+    ///     }
+    ///
+    ///     protected override Component? Render() => _forecast is null ? P["Loading"] : P[_forecast];
+    ///
+    ///     private static Task<string> Load(string town) => Task.FromResult($"Sun over {town}");
+    /// }
+    ///     ]]></code>
+    /// </example>
+    /// <page address="lifecycle" title="Lifecycle" group="Frontend" order="5" steps="none" search="Component lifecycle in C#: load, update, clean up" />
     protected virtual Task OnMount() => Task.CompletedTask;
 
     /// <summary>

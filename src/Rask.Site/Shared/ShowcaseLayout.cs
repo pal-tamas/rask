@@ -29,7 +29,7 @@ public sealed partial class ShowcaseLayout(RouteState route, IEnumerable<Showcas
         // upload / download → HTTP & files (docs/http-and-files.md); typed browser-API wrappers → Browser
         // APIs (docs/browser-apis.md); Events + Toast messages → Composition (docs/composition.md); the
         // User & auth → Authentication (docs/authentication.md); User components → Getting started
-        // (docs/getting-started.md); Live ticker → Lifecycle (docs/lifecycle.md); Master-detail →
+        // (docs/getting-started.md); Live ticker → Lifecycle (https://rask.sh/docs/guides/lifecycle/); Master-detail →
         // Composition (docs/composition.md keyed lists). See DemoRegistry.
     ];
 

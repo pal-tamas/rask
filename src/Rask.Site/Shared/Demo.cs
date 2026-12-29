@@ -199,7 +199,7 @@ public sealed partial class Demo : Component
             ["refused-handler"] = () => CodeSample.Files(["RefusedHandlerDemo.cs"]).Result(RefusedHandlerDemo),
 
             // --- Lifecycle guide: hooks, mount/unmount cycle, disposal, cancellation (their standalone
-            //     example pages folded into docs/lifecycle.md). The demos embed the probe source — the
+            //     example pages folded into https://rask.sh/docs/guides/lifecycle/). The demos embed the probe source — the
             //     teaching artifact — while Result mounts the live widget. ---
             //
             // Two demos that ran a CONTINUOUS loop have been removed: a live ticker whose poll loop was

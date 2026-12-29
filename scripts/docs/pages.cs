@@ -1,6 +1,6 @@
 #:package Microsoft.CodeAnalysis.CSharp
 #:property PublishAot=false
-// Writes the documentation's pages from the code: one for every type of src/ whose /// comment has a <page>, and one for every
+// Writes the documentation's pages from the code: one for every type of src/, or method of one, whose /// comment has a <page>, and one for every
 // lesson, a folder of tests/Rask.Tutorial.Tests whose files are an app's own and whose /* */ comments are the text between them.
 //   dotnet run scripts/docs/pages.cs <out dir>
 // The site's build runs it (src/Rask.Site/DocPages.targets). <out dir> gets pages/{address}.md and sources.txt (the files the pages
@@ -41,7 +41,7 @@ foreach (var twice in pages.GroupBy(static p => p.Address, StringComparer.Ordina
     problems.Add($"{string.Join(" and ", twice.Select(static p => p.File))} are both the page \"{twice.Key}\".");
 }
 
-var byType = pages.ToLookup(static p => p.Type.Identifier.Text, StringComparer.Ordinal);
+var byType = pages.ToLookup(static p => p.Name, StringComparer.Ordinal);
 var entries = pages.Select(p => new Entry(p.Address, p.File, p.Page, OfType(p)))
     .Concat(Directory.EnumerateDirectories(Path.Combine(root, Lessons)).Order(StringComparer.Ordinal).SelectMany(OfLesson))
     .DistinctBy(static e => e.Address).ToList();
@@ -85,9 +85,10 @@ static IEnumerable<string> Sources(string folder)
 
 IEnumerable<PageOfCode> PagesIn(string file, string text)
 {
-    foreach (var type in CSharpSyntaxTree.ParseText(text, options).GetRoot().DescendantNodes().OfType<TypeDeclarationSyntax>())
+    foreach (var member in CSharpSyntaxTree.ParseText(text, options).GetRoot().DescendantNodes()
+                 .Where(static n => n is TypeDeclarationSyntax or MethodDeclarationSyntax))
     {
-        if (Comment(type, file) is not { } comment || comment.Element("page") is not { } page)
+        if (Comment(member, file) is not { } comment || comment.Element("page") is not { } page)
         {
             continue;
         }
@@ -103,7 +104,9 @@ IEnumerable<PageOfCode> PagesIn(string file, string text)
             continue;
         }
 
-        yield return new PageOfCode(page.Attribute("address")!.Value, file, type, comment, page);
+        yield return new PageOfCode(page.Attribute("address")!.Value, file,
+            member is MethodDeclarationSyntax method ? method.Identifier.Text : ((TypeDeclarationSyntax)member).Identifier.Text,
+            member.AncestorsAndSelf().OfType<TypeDeclarationSyntax>().First(), comment, page);
     }
 }
 
@@ -602,8 +605,8 @@ static void Save(string file, string text)
     }
 }
 
-// A type that is a page.
-internal sealed record PageOfCode(string Address, string File, TypeDeclarationSyntax Type, XElement Comment, XElement Page);
+// A type that is a page, or a method that is one and its type.
+internal sealed record PageOfCode(string Address, string File, string Name, TypeDeclarationSyntax Type, XElement Comment, XElement Page);
 
 // The options class of one section of appsettings.json, and the page its table stands on.
 internal sealed record Settings(string Section, string Page, string File, TypeDeclarationSyntax Type, XElement Comment);

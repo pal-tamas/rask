@@ -243,7 +243,7 @@ guide in one file is https://rask.sh/llms-full.txt, and each guide's Markdown is
   Bindable types are `string`, an enum and `IParsable<T>` (typed ids included).
   A `[QueryParam]` LIST (`T[]`/`IReadOnlyList<T>`/`IReadOnlyCollection<T>`/`IEnumerable<T>`) is the key repeated with `[]`: `IReadOnlyList<int> Tanks` is `[3, 2]` at `?tanks[]=3&tanks[]=abc&tanks[]=2` (`tanks[0]=3&tanks[1]=2` and a plain `tanks=3` read too; an unreadable element is left out, no element left = the initializer; a comma is part of its element), `Routes.FleetPage(Tanks: [3, 2])` writes `?tanks%5B%5D=3&tanks%5B%5D=2` (null/empty list = no key), and `Go.With("tanks", tanks)` sets it from a handler.
   A QUERY VALUE THE PAGE CANNOT READ IS ABSENT: `?weightFrom=abc` on `[QueryParam] public int? WeightFrom` binds as a URL without it, the page answers 200 and the address is not rewritten — whereas a path SEGMENT the page cannot read does not match and not-found answers.
-- [Lifecycle](docs/lifecycle.md): OnMount/OnUpdated/OnFirstRender/OnRendered/OnUnmount — five hooks, one per moment, each a `Task`.
+- [Lifecycle](https://rask.sh/docs/guides/lifecycle/): OnMount/OnUpdated/OnFirstRender/OnRendered/OnUnmount — five hooks, one per moment, each a `Task`.
   A page reached IN PLACE (NavLink, Back, `Go()` from a handler, a redirect, a sign-in's return page;
   both hosts, WASM's first render too) is SENT AT ONCE with its address, and what its `OnMount`/`OnUpdated` read follows in the next frame — nothing is waited for, nothing is cancelled.
   So a page renders a loading state until its data are back, and an edit page says "no such record" only once the read has answered (a `_read` flag beside the null check);

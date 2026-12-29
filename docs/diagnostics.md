@@ -5405,7 +5405,7 @@ Fueling.Where(f => f.Counts);                            // ✓ the two comparis
 Rask's `NotFound` derives from `Exception`, not from `KeyNotFoundException`, and Rask's `First()` and `Find(id)` throw it
 rather than `InvalidOperationException`. So a `catch (KeyNotFoundException)` around an awaited Rask read or write, or a
 `catch (InvalidOperationException)` around an awaited Rask `First` or `Find`, compiles and catches nothing: the missing
-row goes on to where Rask answers it by itself ([not there](lifecycle.md#not-there-notfound)) — a page's not-found
+row goes on to where Rask answers it by itself ([not there](routing.md#nothing-there)) — a page's not-found
 page and 404, an endpoint's 404 problem, nothing for a handler, since the row is gone and the page stays.
 
 A Rask read or write is a static member of an aggregate or an entity (the generated `Find`, `Delete`, `Where`, an
@@ -6729,7 +6729,7 @@ told the same by [RASK172](#rask172).
 **A component's state is changed after `ConfigureAwait(false)`** · Warning
 
 Between two awaits a handler or a lifecycle hook has the page to itself, so the members it writes there are one change to the
-reader ([what a repaint sees of a handler at work](lifecycle.md#what-a-repaint-sees-of-a-handler-at-work)). An
+reader ([what a repaint sees of a handler at work](lifecycle.md)). An
 `await x.ConfigureAwait(false)` gives that up for the rest of the method: what follows runs beside the page's repaints, and
 one of them can draw the first of two members and not the second.
 

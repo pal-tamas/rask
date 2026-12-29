@@ -176,11 +176,6 @@ public static class GuideCatalog
             SearchTitle = "Virtualized lists, toasts and drag and drop",
             Description = "Render windowed lists with Virtualize, keep list identity with keys, and add toast messages, drag-and-drop and error boundaries to C# web components.",
         },
-        new("lifecycle", "Lifecycle", "Mount, updated, first render, rendered, unmount, cancellation.", "Frontend")
-        {
-            SearchTitle = "Component lifecycle hooks in C#",
-            Description = "The lifecycle hooks a component can override, their order and sync vs async rules, plus disposal, cancellation tied to component lifetime and hosted services.",
-        },
         new("render-modes", "Live pages", "Every page live: WebSocket or HTTP fallback, waiting for async data, status codes, redirects.", "Frontend")
         {
             SearchTitle = "Live server-rendered pages without hydration in C#",

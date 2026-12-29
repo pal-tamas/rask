@@ -610,7 +610,7 @@ public static partial class RaskEndpointExtensions
         services.AddScoped<PageVisibility>();
         services.AddScoped<ServerPageResponse>();
         services.AddScoped<IPageResponse>(sp => sp.GetRequiredService<ServerPageResponse>());
-        // The declared state bag (docs/lifecycle.md). Scoped = one per live session, like RouteState. A
+        // The declared state bag (https://rask.sh/docs/guides/lifecycle/). Scoped = one per live session, like RouteState. A
         // session's component tree can't be serialized, so it can't be moved or saved; what an app names
         // here is what survives the session being rebuilt somewhere else.
         services.AddScoped<PersistentState>();

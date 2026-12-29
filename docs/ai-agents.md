@@ -199,7 +199,7 @@ hidden, and a request that is not a page answers an RFC 9457 problem by default,
 message. What is not there needs no code either: `await Order.Find(id)` / `First()` throw `NotFound`, which a
 page answers with the app's not-found page and a 404, an endpoint with a 404 problem, a handler with nothing (the row is gone);
 `FindOrDefault(id)` / `FirstOrDefault()` for "maybe". Never write `?? throw new …NotFound…`. See
-[a refusal is shown](lifecycle.md#a-refusal-is-shown-conflict). A test asserts a refusal by its type
+[a refusal is shown](refusals.md). A test asserts a refusal by its type
 (`Assert.ThrowsAsync<NotPaidYet>(…)`, [refusing an operation](refusals.md));
 a value refused under one field of a form is a rule (`Problem.At(() => Parts[i].Quantity, "…")`), asserted with
 `Test.Refuses(…).At("Parts[2].Quantity")`. Success says nothing — no "Saved" toast unless the page writes one.
