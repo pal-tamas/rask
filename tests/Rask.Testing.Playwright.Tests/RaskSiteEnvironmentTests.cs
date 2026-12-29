@@ -22,11 +22,11 @@ public sealed class RaskSiteEnvironmentTests
     public async Task An_app_given_a_database_of_its_own_runs_over_it_and_keeps_the_run_s_log_store()
     {
         await using var site = new RaskSite<Program>();
-        site.Environment[App] = "Server=sql;Database=ta_test";
+        site.Environment[App] = "Server=sql;Database=shop_test";
 
         var start = site.StartInfo(Address);
 
-        Assert.Equal("Server=sql;Database=ta_test", start.Environment[App]);
+        Assert.Equal("Server=sql;Database=shop_test", start.Environment[App]);
         Assert.Equal($"Data Source={Path.Combine(site.Folder, "logs.db")}", start.Environment[Logs]);
     }
 

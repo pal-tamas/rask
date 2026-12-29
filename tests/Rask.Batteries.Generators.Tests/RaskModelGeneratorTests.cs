@@ -27,7 +27,7 @@ public class RaskModelGeneratorTests
 
             namespace Ta
             {
-                public sealed class TaModel : Rask.Data.IRaskModel
+                public sealed class HaulModel : Rask.Data.IRaskModel
                 {
                     public static void Model(Microsoft.EntityFrameworkCore.ModelBuilder m) => m.Ignore<string>();
                 }
@@ -39,7 +39,7 @@ public class RaskModelGeneratorTests
         Assert.Empty(run.Diagnostics);
         Assert.Empty(run.GeneratedCompileErrors());
         Assert.Contains(
-            "global::Rask.Data.ModelRegistry.UseModel<global::Haul.TaModel>();",
+            "global::Rask.Data.ModelRegistry.UseModel<global::Haul.HaulModel>();",
             run.GeneratedSource("__RaskModel"),
             StringComparison.Ordinal);
     }
@@ -52,7 +52,7 @@ public class RaskModelGeneratorTests
 
             namespace Ta
             {
-                public sealed class TaModel : Rask.Data.IRaskModel { }
+                public sealed class HaulModel : Rask.Data.IRaskModel { }
                 public sealed class OtherModel : Rask.Data.IRaskModel { }
             }
             """,
