@@ -47,6 +47,17 @@ public sealed class DryRunAuthorizeTests : IDisposable
         Assert.Contains("<fieldset disabled", page.Html, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task A_form_assertion_that_nobody_admitted_is_signed_in_for_says_so()
+    {
+        await using var database = await StartDatabaseAsync();
+        using var sailor = Current.UsePrincipal(Named("ann", "Sailor"));
+
+        var error = await Assert.ThrowsAsync<FormAssertionException>(() => Test.FormShows<Beacon.CreateRequest>(m => m.Name, "Harbour", "Taken."));
+
+        Assert.EndsWith("may not run the entry the form is over: sign in a user who may.", error.Message, StringComparison.Ordinal);
+    }
+
     // The policy is the row's to ask, so the form is drawn open; what it asks as a field is left tells nothing either.
     [Fact]
     public async Task A_form_over_a_row_its_policy_keeps_from_the_reader_says_nothing_of_the_other_rows()
