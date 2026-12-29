@@ -83,7 +83,6 @@ public static class RaskEventsServiceCollectionExtensions
             return;
         }
 
-        Retired(configuration.GetSection("Rask:Cqrs"));
         var section = configuration.GetSection("Rask:Events");
 
         if (section[nameof(EventOptions.EventPublishStrategy)] is { Length: > 0 } strategy)
@@ -95,18 +94,6 @@ public static class RaskEventsServiceCollectionExtensions
         if (section[nameof(EventOptions.StopOnFirstEventException)] is { Length: > 0 } stop)
         {
             options.StopOnFirstEventException = ParseBool(stop, nameof(EventOptions.StopOnFirstEventException));
-        }
-    }
-
-    // Rask.Cqrs' section, retired with the package: left in place it would read as if it still decided something. Its
-    // event keys are read from Rask:Events now; the request keys (HandlerLifetime, ValidateRequests) decide nothing.
-    private static void Retired(IConfigurationSection section)
-    {
-        if (section.GetChildren().FirstOrDefault() is { } key)
-        {
-            throw new InvalidOperationException(
-                $"Rask:Cqrs:{key.Key} is retired with Rask.Cqrs: move an event setting (EventPublishStrategy, "
-                + "StopOnFirstEventException) to Rask:Events, and delete the rest from the configuration.");
         }
     }
 

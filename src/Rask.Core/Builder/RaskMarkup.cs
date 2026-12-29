@@ -13,9 +13,8 @@ namespace Rask.Core;
 ///     <para>
 ///         Not a base for anything else. Code that is not a component — a test, a fixture, a mail or job handler, a
 ///         static helper — writes markup through the project's generated <c>Markup</c> class:
-///         <c>using static &lt;Root&gt;.Markup;</c> below the file's <c>namespace</c> line. Deriving from this class
-///         anywhere else is RASK134, an error: the constructor stays <c>protected</c> only because a public
-///         <see cref="Component" /> has to be able to call it.
+///         <c>using static &lt;Root&gt;.Markup;</c> below the file's <c>namespace</c> line. A class of yours that derives
+///         from this one does not compile (<see cref="IsWrittenInAComponentATestOrAMail" />).
 ///     </para>
 /// </remarks>
 public abstract partial class RaskMarkup
@@ -24,4 +23,10 @@ public abstract partial class RaskMarkup
     protected RaskMarkup()
     {
     }
+
+    /// <summary>
+    ///     What only <see cref="Component" />, <c>ComponentTest</c> and <c>Mail</c> answer, as only Rask's own assemblies can: a
+    ///     class of an app that derives from this one instead is told by the compiler (CS0534), in this name's words.
+    /// </summary>
+    internal abstract bool IsWrittenInAComponentATestOrAMail { get; }
 }

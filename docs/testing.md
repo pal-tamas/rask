@@ -598,6 +598,8 @@ public Task The_km_end_comes_after_its_start_on_the_form() =>
   against it, and only the field under test changes. A `new Supply.UpdateRequest()` starts every field empty.
 - The message not shown fails the test with a `FormAssertionException` that says what the field showed instead, what
   the top of the form showed, and why the store's rules could not be asked when they threw.
+- A form over an entry with an `[Authorize]` asks its rules only for whoever may run it, so sign that user in first:
+  `User.SignIn("admin", Role.Admin)`.
 
 ### Asserting a refusal: `Test.Refuses`
 

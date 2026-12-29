@@ -32,7 +32,6 @@
     <Compile Include="..\Rask.Generators.Shared\ReadFaceName.cs" Link="Shared\ReadFaceName.cs"/>
     <Compile Include="..\Rask.Generators.Shared\AggregateShape.cs" Link="Shared\AggregateShape.cs"/>
     <Compile Include="..\Rask.Generators.Shared\AggregateShape.Root.cs" Link="Shared\AggregateShape.Root.cs"/>
-    <Compile Include="..\Rask.Generators.Shared\RetiredForm.cs" Link="Shared\RetiredForm.cs"/>
     <Compile Include="..\Rask.Generators.Shared\AggregateShape.Codes.cs" Link="Shared\AggregateShape.Codes.cs"/>
     <Compile Include="..\Rask.Generators.Shared\HasOneShape.cs" Link="Shared\HasOneShape.cs"/>
     <Compile Include="..\Rask.Generators.Shared\ComponentFilledProperty.cs" Link="Shared\ComponentFilledProperty.cs"/>

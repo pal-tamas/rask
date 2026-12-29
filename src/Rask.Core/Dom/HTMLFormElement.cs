@@ -256,8 +256,18 @@ public sealed partial class HTMLFormElement<[DynamicallyAccessedMembers(Dynamica
     //
     // The factory IS the children when one was given. Materialised the same way the IEnumerable indexer
     // does it, so a `yield`/LINQ body runs here rather than later during serialization.
-    protected override IEnumerable<Component?> RenderChildren() =>
-        RaskValidation.Admits(typeof(TModel)) ? Content() : [Markup.Fieldset.Disabled(true)[Content()]];
+    internal override Component?[]? ChildrenArray => RaskValidation.AsksWho(typeof(TModel)) ? null : base.ChildrenArray;
+
+    protected override IEnumerable<Component?> RenderChildren()
+    {
+        if (RaskValidation.AsksWho(typeof(TModel)))
+        {
+            // Who is signed in changes with nothing of the page's told: drawn anew at every walk, so a role taken away shuts it.
+            LiveRenderContext.CurrentSync?.MarkCurrentReadsAmbientState();
+        }
+
+        return RaskValidation.Admits(typeof(TModel)) ? Content() : [Markup.Fieldset.Disabled(true)[Content()]];
+    }
 
     private IEnumerable<Component?> Content()
     {

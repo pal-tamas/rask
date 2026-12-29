@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
 
 namespace Rask.Data.Tests;
@@ -86,6 +87,7 @@ public sealed class DryRunTests : IDisposable
     public async Task A_factory_tried_tells_what_its_rules_refuse_and_inserts_nothing()
     {
         await using var database = await StartDatabaseAsync();
+        using var signedIn = Current.UsePrincipal(Admiral());
 
         var failures = await Expedition.DryRunPlan("Far too long a name", 2, Token);
 
@@ -101,6 +103,7 @@ public sealed class DryRunTests : IDisposable
         var stored = (await Expedition.Find(expedition.Id, Token))!;
         stored.Seal();
         await stored.Save(cancellationToken: Token);
+        using var signedIn = Current.UsePrincipal(Admiral());
 
         var failures = await Expedition.DryRunDelete(expedition.Id, new RowVersion(2), Token);
 
@@ -113,12 +116,17 @@ public sealed class DryRunTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
         var expedition = await PlannedAsync();
+        using var signedIn = Current.UsePrincipal(Admiral());
 
         var failures = await Expedition.DryRunDelete(expedition.Id, new RowVersion(1), Token);
 
         Assert.Empty(failures);
         Assert.NotNull(await database.Load<Expedition>(expedition.Id, Token));
     }
+
+    // Who may plan an expedition and delete one.
+    private static ClaimsPrincipal Admiral() =>
+        new(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, Guid.NewGuid().ToString()), new Claim(ClaimTypes.Role, "Admiral")], "Test"));
 
     private static async Task<Expedition> PlannedAsync()
     {

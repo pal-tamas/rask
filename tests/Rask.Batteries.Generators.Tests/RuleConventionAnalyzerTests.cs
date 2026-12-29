@@ -4,12 +4,12 @@ using Rask.Batteries.Generators.Analyzers;
 namespace Rask.Batteries.Generators.Tests;
 
 // An entity's hooks (Saving, Creating, Updating(changed), Deleting) are async so they may ask the store, and one that asks
-// nothing yields with no await and no warning; a rule method under a retired name — Rules(), ChangeRules(),
-// DeletionRules(), Validate(), ValidateDelete() — is RASK203, and a retired IsNew / IsChanged(…) is RASK230.
-public class RetiredRuleConventionAnalyzerTests
+// nothing yields with no await and no warning; a rule method under a name nobody asks — Rules(), ChangeRules(),
+// DeletionRules(), Validate(), ValidateDelete() — is RASK203.
+public class RuleConventionAnalyzerTests
 {
-    // A method that overrides what the base no longer has, and a name that binds to nothing: what the retired code meets.
-    private static readonly string[] Retired = ["CS0115", "CS0103"];
+    // An override of what the base does not have, and so is handed no `changed`.
+    private static readonly string[] NothingToOverride = ["CS0115", "CS0103"];
 
     private const string Voyage = """
         using System.Collections.Generic;
@@ -79,17 +79,15 @@ public class RetiredRuleConventionAnalyzerTests
         """;
 
     [Fact]
-    public async Task Every_hook_override_compiles_with_no_warning_and_is_no_RASK203_or_RASK230()
+    public async Task Every_hook_override_compiles_with_no_warning_and_is_no_RASK203()
     {
         var compilation = ModelStateAnalyzerHarness.Compile(Voyage);
 
         var warnings = compilation.GetDiagnostics(TestContext.Current.CancellationToken).Where(static d => d.Severity >= DiagnosticSeverity.Warning);
-        var rask203 = await ModelStateAnalyzerHarness.RunAsync(new RetiredRuleConventionAnalyzer(), Voyage);
-        var rask230 = await ModelStateAnalyzerHarness.RunAsync(new RetiredChangeQuestionAnalyzer(), Voyage);
+        var rask203 = await ModelStateAnalyzerHarness.RunAsync(new RuleConventionAnalyzer(), Voyage);
 
         Assert.Empty(warnings);
         Assert.Empty(rask203);
-        Assert.Empty(rask230);
     }
 
     [Fact]
@@ -119,7 +117,7 @@ public class RetiredRuleConventionAnalyzerTests
             }
             """;
 
-        var diagnostics = await ModelStateAnalyzerHarness.RunAsync(new RetiredRuleConventionAnalyzer(), source);
+        var diagnostics = await ModelStateAnalyzerHarness.RunAsync(new RuleConventionAnalyzer(), source);
 
         Assert.Equal(["Validate", "ValidateDelete"], diagnostics.Select(static d => d.Flagged()));
         Assert.Contains("'protected override async IAsyncEnumerable<Problem> Saving()'", diagnostics[0].GetMessage(), StringComparison.Ordinal);
@@ -131,15 +129,14 @@ public class RetiredRuleConventionAnalyzerTests
     [InlineData("Saving()", "Rules()", "Saving()")]
     [InlineData("Updating(Changes changed)", "ChangeRules()", "Updating(Changes changed)")]
     [InlineData("Deleting()", "DeletionRules()", "Deleting()")]
-    public async Task An_old_override_of_an_aggregate_and_of_a_child_is_RASK203_named_after_its_hook(string hook, string old, string becomes)
+    public async Task An_override_by_another_name_of_an_aggregate_and_of_a_child_is_RASK203_named_after_its_hook(string hook, string old, string becomes)
     {
         var source = Voyage.Replace("IAsyncEnumerable<Problem> " + hook, "IAsyncEnumerable<Problem> " + old, StringComparison.Ordinal);
 
-        var diagnostics = await ModelStateAnalyzerHarness.RunAsync(new RetiredRuleConventionAnalyzer(), source, unbound: Retired);
+        var diagnostics = await ModelStateAnalyzerHarness.RunAsync(new RuleConventionAnalyzer(), source, unbound: NothingToOverride);
 
         Assert.Equal([old[..^2], old[..^2]], diagnostics.Select(static d => d.Flagged()));
         Assert.All(diagnostics, d => Assert.Contains("'protected override async IAsyncEnumerable<Problem> " + becomes + "'", d.GetMessage(), StringComparison.Ordinal));
-        Assert.Equal(becomes[..becomes.IndexOf('(', StringComparison.Ordinal)], diagnostics[0].Properties["Hook"]);
     }
 
     [Fact]
@@ -160,42 +157,7 @@ public class RetiredRuleConventionAnalyzerTests
             }
             """;
 
-        var diagnostics = await ModelStateAnalyzerHarness.RunAsync(new RetiredRuleConventionAnalyzer(), source);
-
-        Assert.Empty(diagnostics);
-    }
-
-    [Fact]
-    public async Task An_IsNew_or_an_IsChanged_left_in_an_aggregate_or_a_child_is_RASK230_pointing_at_the_hooks()
-    {
-        var source = Voyage
-            .Replace("if (Berth < 0)", "if (IsNew && IsChanged(() => Berth))", StringComparison.Ordinal)
-            .Replace("if (Days < 0)", "if (IsChanged(except: () => Days))", StringComparison.Ordinal);
-
-        var diagnostics = await ModelStateAnalyzerHarness.RunAsync(new RetiredChangeQuestionAnalyzer(), source, unbound: Retired);
-
-        Assert.Equal(["IsNew", "IsChanged", "IsChanged"], diagnostics.Select(static d => d.Flagged()));
-        Assert.All(diagnostics, static d => Assert.Contains("'Updating(Changes changed)'", d.GetMessage(), StringComparison.Ordinal));
-        Assert.All(diagnostics, static d => Assert.Equal(DiagnosticSeverity.Error, d.Severity));
-    }
-
-    [Fact]
-    public async Task An_IsNew_of_the_entitys_own_or_of_another_object_is_no_RASK230()
-    {
-        var source = Voyage
-            .Replace("public int Berth { get; private set; }", "public int Berth { get; private set; }\n\n    public bool IsNew { get; private set; }", StringComparison.Ordinal)
-            .Replace("if (Berth < 0)", "if (IsNew && new Draft().IsChanged)", StringComparison.Ordinal)
-            + """
-
-            public sealed class Draft
-            {
-                public bool IsChanged { get; set; }
-
-                public bool Ask() => IsChanged;
-            }
-            """;
-
-        var diagnostics = await ModelStateAnalyzerHarness.RunAsync(new RetiredChangeQuestionAnalyzer(), source);
+        var diagnostics = await ModelStateAnalyzerHarness.RunAsync(new RuleConventionAnalyzer(), source);
 
         Assert.Empty(diagnostics);
     }

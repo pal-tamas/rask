@@ -1274,8 +1274,7 @@ follows it to the far end of a row or a column.
 ### An app's layout
 
 An app's layout is Flux's sidebar layout written out of the kit's Flux parts — the recipe below, in the root layout
-every page nests under. (`Ui.AppFrame`, which drew it in one line, is retired: it was not Flux's, and
-[RASK362](diagnostics.md#rask362) points here.)
+every page nests under.
 
 ```csharp
 [Authorize]
@@ -1502,8 +1501,7 @@ places one, beside its `Outlet`.
 
 A menu item's link asks before it is followed, and a yes follows it — an in-app route in the app, a string as the
 browser follows any link: a GET and a page load. Signing out is never a link and never asks: the menu item runs
-`User.SignOut()`, one press ([an app's layout](#an-apps-layout)). The retired `.SignOut()` step, which asked first, is
-[RASK364](diagnostics.md#rask364), and its quick-fix writes the item.
+`User.SignOut()`, one press ([an app's layout](#an-apps-layout)).
 
 `Ui.ConfirmLeave` is where a form's [`ConfirmLeave("…")`](forms.md#ask-before-leaving-unsaved-changes) asks, in
 place of `confirm` — the form's message as the heading. Every example, live, with its steps:

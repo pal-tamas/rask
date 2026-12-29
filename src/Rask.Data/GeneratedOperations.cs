@@ -346,7 +346,8 @@ public static class GeneratedOperations
             saved[0] = aggregate;
 
             return result;
-        }, cancellationToken), () => StaleExplanation.Step<TAggregate>(key, apply, cancellationToken));
+        }, cancellationToken), () => StaleExplanation.Step<TAggregate>(
+            key, fresh => WriteAuthorization.Demand(typeof(TAggregate), rule, fresh, operation, cancellationToken), apply, cancellationToken));
 
     /// <summary>
     ///     Builds a new <typeparamref name="TAggregate" /> and saves it as one write — what a generated
@@ -567,7 +568,8 @@ public static class GeneratedOperations
             delete(aggregate);
             await GeneratedModelWrites.Save(aggregate, cancellationToken: cancellationToken).ConfigureAwait(false);
             return true;
-        }, cancellationToken: cancellationToken), () => StaleExplanation.Deletion<TAggregate>(key, cancellationToken));
+        }, cancellationToken: cancellationToken), () => StaleExplanation.Deletion<TAggregate>(
+            key, fresh => WriteAuthorization.Demand(typeof(TAggregate), rule, fresh, operation, cancellationToken), cancellationToken));
 
     /// <summary>
     ///     Tries the delete of one aggregate without doing it — what a generated <c>Supply.DryRunDelete(id, version)</c>
@@ -575,53 +577,42 @@ public static class GeneratedOperations
     ///     nothing deleted.
     /// </summary>
     /// <typeparam name="TAggregate">The aggregate to try the delete of.</typeparam>
+    /// <param name="operation">The entry's name, for the refusal a principal the rule does not admit gets.</param>
+    /// <param name="rule">What its <c>[Authorize]</c> asks, as the entry asks it, or <see langword="null" /> for nothing.</param>
     /// <param name="key">The id of the aggregate.</param>
     /// <param name="version">The version the caller read, or <see langword="null" /> for an aggregate with none.</param>
     /// <param name="delete">Calls the aggregate's own public <c>Delete()</c> on the copy — <c>static x =&gt; x.Delete()</c>.</param>
     /// <param name="cancellationToken">Cancels the try; unset, the work this call belongs to does.</param>
     /// <returns>Every failure the delete would be refused for; empty when it would go through.</returns>
-    public static Task<IReadOnlyList<FieldFailure>> TryRemove<[DynamicallyAccessedMembers(DataTrimming.Entity)] TAggregate>(
+    /// <exception cref="Forbidden"><paramref name="rule" /> does not admit the principal.</exception>
+    public static async Task<IReadOnlyList<FieldFailure>> TryRemove<[DynamicallyAccessedMembers(DataTrimming.Entity)] TAggregate>(
+        string operation,
+        IAuthorizeData[]? rule,
         object key,
         RowVersion? version,
         Action<TAggregate> delete,
         CancellationToken cancellationToken = default)
         where TAggregate : class, IAggregate
     {
+        ArgumentException.ThrowIfNullOrWhiteSpace(operation);
         ArgumentNullException.ThrowIfNull(key);
         ArgumentNullException.ThrowIfNull(delete);
         cancellationToken = Ambient.Or(cancellationToken);
+        WriteAuthorization.DemandNow(typeof(TAggregate), rule, operation);
         var page = PageVersions.Page;
-        return DryRun.OfDelete(async () =>
+        return await DryRun.OfDelete(async () =>
         {
             var aggregate = await ShownDeletes.Found(page, key, version, () => Found<TAggregate>(key, version, cancellationToken)).ConfigureAwait(false);
+            await WriteAuthorization.Demand(typeof(TAggregate), rule, aggregate, operation, cancellationToken).ConfigureAwait(false);
+            WriteAuthorization.Admit(aggregate);
             delete(aggregate);
             return aggregate;
-        }, cancellationToken);
-    }
-
-    /// <summary>
-    ///     Tries the delete of one aggregate as it is stored now — what the editor dialog's Delete asks before it confirms:
-    ///     its <c>Deleting()</c>, and a row somebody deleted since the dialog opened, with
-    ///     nothing deleted.
-    /// </summary>
-    /// <typeparam name="TAggregate">The aggregate to try the delete of.</typeparam>
-    /// <param name="key">The id of the aggregate.</param>
-    /// <param name="cancellationToken">Cancels the try; unset, the work this call belongs to does.</param>
-    /// <returns>Every failure the delete would be refused for — a row gone among them; empty when it would go through.</returns>
-    public static Task<IReadOnlyList<FieldFailure>> TryRemoveAsStored<[DynamicallyAccessedMembers(DataTrimming.Entity)] TAggregate>(
-        object key,
-        CancellationToken cancellationToken = default)
-        where TAggregate : class, IAggregate
-    {
-        ArgumentNullException.ThrowIfNull(key);
-        cancellationToken = Ambient.Or(cancellationToken);
-        var page = PageVersions.Page;
-        return DryRun.OfDelete(() => ShownDeletes.Found(page, key, version: null, () => Stored<TAggregate>(key, cancellationToken)), cancellationToken);
+        }, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
     ///     Loads one aggregate as it is stored now, refusing a row deleted meanwhile with the whole-form sentence a form
-    ///     shows — what the editor dialog's Delete reads the version to delete at with.
+    ///     shows.
     /// </summary>
     /// <typeparam name="TAggregate">The aggregate.</typeparam>
     /// <param name="key">The id of the aggregate.</param>
@@ -668,6 +659,8 @@ public static class GeneratedOperations
     ///     announced.
     /// </summary>
     /// <typeparam name="TAggregate">The aggregate the operation belongs to.</typeparam>
+    /// <param name="operation">The entry's name, for the refusal a principal the rule does not admit gets.</param>
+    /// <param name="rule">What its <c>[Authorize]</c> asks, as the entry asks it, or <see langword="null" /> for nothing.</param>
     /// <param name="key">The id of the aggregate.</param>
     /// <param name="version">
     ///     The version the caller read, or <see langword="null" /> to try it on the aggregate as it now stands: what a form
@@ -681,7 +674,10 @@ public static class GeneratedOperations
     ///     that names no row — each under the field it names; empty when it would go through.
     /// </returns>
     /// <exception cref="NotFound">No aggregate has <paramref name="key" />.</exception>
-    public static Task<IReadOnlyList<FieldFailure>> Try<[DynamicallyAccessedMembers(DataTrimming.Entity)] TAggregate>(
+    /// <exception cref="Forbidden"><paramref name="rule" /> does not admit the principal.</exception>
+    public static async Task<IReadOnlyList<FieldFailure>> Try<[DynamicallyAccessedMembers(DataTrimming.Entity)] TAggregate>(
+        string operation,
+        IAuthorizeData[]? rule,
         object key,
         RowVersion? version,
         Func<TAggregate, Task> apply,
@@ -689,19 +685,23 @@ public static class GeneratedOperations
         CancellationToken cancellationToken = default)
         where TAggregate : class, IAggregate
     {
+        ArgumentException.ThrowIfNullOrWhiteSpace(operation);
         ArgumentNullException.ThrowIfNull(key);
         ArgumentNullException.ThrowIfNull(apply);
         cancellationToken = Ambient.Or(cancellationToken);
+        WriteAuthorization.DemandNow(typeof(TAggregate), rule, operation);
 
-        return Tried(given, () => DryRun.Of(async () =>
+        return await Tried(given, () => DryRun.Of(async () =>
         {
             // With no version it is tried as stored now; a form's row is gone then, not one that never was.
             var aggregate = version is null
                 ? await Stored<TAggregate>(key, cancellationToken).ConfigureAwait(false)
                 : await Found<TAggregate>(key, version, cancellationToken).ConfigureAwait(false);
+            await WriteAuthorization.Demand(typeof(TAggregate), rule, aggregate, operation, cancellationToken).ConfigureAwait(false);
+            WriteAuthorization.Admit(aggregate);
             await apply(aggregate).ConfigureAwait(false);
             return aggregate;
-        }, cancellationToken), cancellationToken);
+        }, cancellationToken), cancellationToken).ConfigureAwait(false);
     }
 
     // A dry run that is handed ids asks them first: one that names no row is what the form hears, the step not tried.
@@ -725,19 +725,27 @@ public static class GeneratedOperations
     ///     aggregate built and the rules a save would ask asked of it, with nothing written, locked or announced.
     /// </summary>
     /// <typeparam name="TAggregate">The aggregate the factory builds.</typeparam>
+    /// <param name="operation">The entry's name, for the refusal a principal the rule does not admit gets.</param>
+    /// <param name="rule">What its <c>[Authorize]</c> asks, as the entry asks it, or <see langword="null" /> for nothing.</param>
     /// <param name="build">Calls the factory.</param>
     /// <param name="cancellationToken">Cancels the try; unset, the work this call belongs to does.</param>
     /// <param name="given">The ids of other aggregates the factory is handed; <see langword="null" /> for none.</param>
     /// <returns>Every failure the save would be refused for, each under the field it names; empty when none.</returns>
-    public static Task<IReadOnlyList<FieldFailure>> TryBuild<[DynamicallyAccessedMembers(DataTrimming.Entity)] TAggregate>(
+    /// <exception cref="Forbidden"><paramref name="rule" /> does not admit the principal.</exception>
+    public static async Task<IReadOnlyList<FieldFailure>> TryBuild<[DynamicallyAccessedMembers(DataTrimming.Entity)] TAggregate>(
+        string operation,
+        IAuthorizeData[]? rule,
         Func<Task<TAggregate>> build,
         GivenIds? given,
         CancellationToken cancellationToken = default)
         where TAggregate : class, IAggregate
     {
+        ArgumentException.ThrowIfNullOrWhiteSpace(operation);
         ArgumentNullException.ThrowIfNull(build);
         cancellationToken = Ambient.Or(cancellationToken);
-        return Tried(given, () => DryRun.Of(build, cancellationToken), cancellationToken);
+        WriteAuthorization.DemandNow(typeof(TAggregate), rule, operation);
+        return await Tried(
+            given, () => DryRun.Of(() => Built(operation, rule, build, cancellationToken), cancellationToken), cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>

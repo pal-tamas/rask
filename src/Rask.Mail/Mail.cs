@@ -64,6 +64,8 @@ namespace Rask.Mailing;
 /// <page address="mail" title="Mail" group="Backend services" order="4" members="Message" search="Send email from .NET: C# templates and a queue" />
 public abstract partial class Mail : RaskMarkup
 {
+    internal sealed override bool IsWrittenInAComponentATestOrAMail => true;
+
     /// <summary>The subject line.</summary>
     protected abstract string Subject { get; }
 

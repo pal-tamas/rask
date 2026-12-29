@@ -437,15 +437,21 @@ public abstract partial class Component
         {
             ReportLifecycleFault(comp, t.Exception);
             NoteFaultedLoad(comp, ctx.IsLoad);
+        }
+
+        // Drawn after none of its awaits: once then, as it ends, however it ends.
+        if (!comp.RedrawnAfterAwaits)
+        {
+            comp.StateHasChangedAfter(ctx, ended: true);
             return;
         }
 
-        if (t.IsCanceled)
+        if (t.IsFaulted || t.IsCanceled)
         {
             return;
         }
 
-        if (ctx.PostFired && comp.RedrawnAfterAwaits)
+        if (ctx.PostFired)
         {
             // Post's own StateHasChanged comes once the continuation returns, but the paint this callback ends is
             // complete before then, and what waits on it may walk in that gap: a session's render on another thread,
@@ -459,7 +465,7 @@ public abstract partial class Component
             return;
         }
 
-        comp.StateHasChangedAfter(ctx, ended: true);
+        comp.StateHasChangedAfter(ctx);
     }
 
     private static void NoteFaultedLoad(Component comp, bool isLoad)

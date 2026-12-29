@@ -31,6 +31,10 @@ namespace Rask.Core.Components;
 ///         <item><term><c>Authorize&lt;Product>(nameof(Product.Create))[…]</c></term><description>whoever that write admits, so that button and rule cannot disagree</description></item>
 ///         <item><term><c>.NotSignedIn[…]</c>, <c>.Forbidden[…]</c></term><description>the others: signed out, or signed in and refused</description></item>
 ///     </list>
+///     <para>
+///         The rule of a write is asked first, also by its dry run and by a form over it: whoever may not run it sees the form disabled and
+///         learns nothing of the values, such as a name that is taken. A test of such a form signs in somebody who may run the write.
+///     </para>
 ///     <para><b>The common mistake</b></para>
 ///     <para>
 ///         Only hiding the button. What is not shown can still be called. Put the attribute on the write and take the button's rule from

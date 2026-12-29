@@ -55,7 +55,7 @@ What each project is, the two roots, and the invariants the tests hold.
   or a mail — `partial class X : ComponentTest` (Rask.Testing) and `partial class X : Mail` (Rask.Mail) get the same
   entries (the tags, the project's own components, referenced libraries'); any class whose base chain reaches
   `RaskMarkup` is a host and needs `partial` (RASK036). A static helper or job handler writes no markup (RASK043/RASK118);
-  `: RaskMarkup` / `[RaskMarkup]` on other classes is RASK134; `Markup.Footer` (the framework's `Rask.Markup`)
+  nothing outside Rask derives from `RaskMarkup`; `Markup.Footer` (the framework's `Rask.Markup`)
   when a member hides a tag; `<html>` is `Html`). Families are GROUPED, never bare — `Ui.Button`/`Ui.Tone`
   (kit, namespace `Rask`), `Trigger.*`, `Validation.*` — via `[RaskChainGroup]`.
 - **The chain's receiver IS the component** — one shape, and a step hands back exactly what it was called
@@ -96,6 +96,6 @@ you claim it, and again before you land**: a merge from `main` invalidates every
 
 **Retired, never recycled:** RASK005, RASK025, RASK027, RASK030, RASK032, RASK034, RASK042, RASK046, RASK047, RASK048,
 RASK049, RASK050, RASK054, RASK056, RASK057, RASK058, RASK059, RASK061, RASK062, RASK063, RASK064, RASK065, RASK066, RASK067, RASK068, RASK069, RASK070,
-RASK075, RASK076, RASK077, RASK078, RASK079, RASK080, RASK081, RASK082, RASK083, RASK086, RASK088, RASK091, RASK100, RASK102, RASK124, RASK125, RASK136, RASK137, RASK139, RASK144, RASK148, RASK170, RASK174, RASK175, RASK181, RASK182, RASK183, RASK189,
-RASK190, RASK197, RASK200, RASK204, RASK206, RASK222, RASK223, RASK224, RASK280–RASK286, RASK357,
+RASK075, RASK076, RASK077, RASK078, RASK079, RASK080, RASK081, RASK082, RASK083, RASK086, RASK088, RASK091, RASK100, RASK102, RASK124, RASK125, RASK134, RASK136, RASK137, RASK139, RASK144, RASK148, RASK170, RASK174, RASK175, RASK181, RASK182, RASK183, RASK189,
+RASK190, RASK197, RASK200, RASK204, RASK206, RASK207, RASK208, RASK222, RASK223, RASK224, RASK230, RASK280–RASK286, RASK337, RASK349, RASK357, RASK362, RASK364, RASK368, RASK379, RASK381,
 RASKISLAND001–019, RASKSPA001–005, RASKSPA007, RASKVAL001–002.

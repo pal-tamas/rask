@@ -70,7 +70,7 @@ public sealed class HeldValueCodeFixProvider : CodeFixProvider
             return null;
         }
 
-        var read = RequestValue.Primary(given.WithoutTrivia()) + (optional ? "?." : ".") + member;
+        var read = Primary(given.WithoutTrivia()) + (optional ? "?." : ".") + member;
         return SyntaxFactory.ParseExpression(read).WithTriviaFrom(given);
     }
 
@@ -125,4 +125,11 @@ public sealed class HeldValueCodeFixProvider : CodeFixProvider
     };
 
     private static IEnumerable<ITypeSymbol> Known(ITypeSymbol? type) => type is null or IErrorTypeSymbol ? [] : [type];
+
+    // The expression as a member is read off it: in brackets, unless it stands alone.
+    private static string Primary(ExpressionSyntax given) =>
+        given is IdentifierNameSyntax or MemberAccessExpressionSyntax or InvocationExpressionSyntax or ElementAccessExpressionSyntax or
+            ParenthesizedExpressionSyntax or ThisExpressionSyntax or ObjectCreationExpressionSyntax
+            ? given.ToString()
+            : "(" + given + ")";
 }
