@@ -32,7 +32,14 @@ internal static class FieldFailurePlacement
         {
             var named = Bound(form, failure.Fields ?? []);
             var marked = Bound(form, failure.Marked ?? []);
-            var under = Visited(form, named, left);
+            var visited = Visited(form, named, left);
+            var under = Array.FindAll(visited, field => !form.IsRefusedByItsOwnRule(field));
+            if (under.Length == 0 && visited.Length > 0)
+            {
+                // Its own rule speaks for each of them already: one sentence a field, the first.
+                continue;
+            }
+
             var marks = Visited(form, marked, left);
             if (under.Length == 0 && marks.Length > 0)
             {
@@ -55,8 +62,8 @@ internal static class FieldFailurePlacement
     }
 
     /// <summary>
-    ///     What an entry's dry run said of a submit the form's own rules refuse already: under the fields those say nothing of.
-    ///     What it refuses of the whole waits for a request that passes them.
+    ///     What an entry's dry run said of a submit the form's own rules refuse already: under the fields those say nothing of,
+    ///     one sentence a field, the first. What it refuses of the whole waits for a request that passes them.
     /// </summary>
     internal static void PlaceBeside(EditContext form, IReadOnlyList<FieldFailure> failures)
     {
@@ -68,6 +75,7 @@ internal static class FieldFailurePlacement
             {
                 var marked = Bound(form, failure.Marked ?? []);
                 form.AddFailure(failure.Message, under, marked, waiting: named);
+                said.UnionWith(under);
             }
         }
     }

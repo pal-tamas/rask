@@ -19,6 +19,10 @@ public sealed partial class EditContext
     /// <summary>Whether a render has drawn the messages that belong to the form and to no field.</summary>
     internal bool ShowsFormMessages => _showsFormMessages;
 
+    /// <summary>Whether a rule of <paramref name="field" />'s own says what is wrong with it, whatever a check of the whole says too.</summary>
+    internal bool IsRefusedByItsOwnRule(FieldIdentifier field) =>
+        _states.TryGetValue(field, out var state) && state.ByRules.Length > 0;
+
     /// <summary>Whether a control on the form is bound to <paramref name="field" />.</summary>
     internal bool IsBound(FieldIdentifier field) =>
         _bindingOwners.ContainsKey(field) || _fieldDelegates.ContainsKey(field);

@@ -233,6 +233,37 @@ public sealed class UntouchedFieldTests
         Assert.Equal([Closed], Summary(closed));
     }
 
+    [Fact]
+    public async Task A_submit_asks_the_entry_once_whether_the_forms_own_rules_refuse_it_or_not()
+    {
+        var (refused, passed) = (new Booking(), new Booking());
+        var byOwn = Drawn(refused, static name => name.Length < 3 ? ["Too short."] : []);
+        var byEntry = Drawn(passed);
+
+        await byOwn.On("form").Submit();
+        await byEntry.On("form").Submit();
+
+        Assert.Equal([null], refused.Asked);
+        Assert.Equal([null], passed.Asked);
+    }
+
+    // The name is refused by its own rule and by the entry, in other words: the first sentence stands, alone.
+    [Fact]
+    public async Task A_field_its_own_rule_refuses_says_one_sentence_as_another_is_left_and_at_the_submit()
+    {
+        var page = Drawn(new Booking(), static name => name.Length < 3 ? ["Too short."] : []);
+        await page.On("#name").Change("Al");
+        await page.On("#name").Change("");
+
+        await page.On("#city").Change("Győr");
+        var asLeft = Summary(page);
+        await page.On("form").Submit();
+
+        Assert.Equal(["Too short."], asLeft);
+        Assert.Equal(["name", "zip", "number-0", "kind"], Invalid(page));
+        Assert.Equal(4, Summary(page).Count);
+    }
+
     // The mark went at the third render after it was made, with the field as wrong as before.
     [Fact]
     public async Task The_invalid_and_the_required_mark_stay_for_as_many_renders_as_the_field_is_so()
@@ -302,6 +333,8 @@ public sealed class UntouchedFieldTests
 
         internal int Saves { get; set; }
 
+        internal List<string?> Asked { get; } = [];
+
         public bool IsUnset(string member) => false;
     }
 
@@ -328,8 +361,12 @@ public sealed class UntouchedFieldTests
     {
         internal static readonly BookingRules Instance = new();
 
-        public ValueTask<IReadOnlyList<FieldFailure>> Check(object model, string? field, CancellationToken cancellationToken) =>
-            new([.. Refused((Booking)model)]);
+        public ValueTask<IReadOnlyList<FieldFailure>> Check(object model, string? field, CancellationToken cancellationToken)
+        {
+            var booking = (Booking)model;
+            booking.Asked.Add(field);
+            return new([.. Refused(booking)]);
+        }
 
         private static IEnumerable<FieldFailure> Refused(Booking booking)
         {
