@@ -50,7 +50,7 @@ public sealed class LeftThePageAnalyzer : DiagnosticAnalyzer
         context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
         context.RegisterCompilationStartAction(static start =>
         {
-            // Rask.Core's own components take the page's turn themselves (PageTurn).
+            // Rask.Core's own components take the page's turn themselves where they write more than one member (PageTurn).
             if (!string.Equals(start.Compilation.AssemblyName, RaskCoreAssembly, StringComparison.Ordinal)
                 && start.Compilation.GetTypeByMetadataName(ComponentFullName) is { } component)
             {

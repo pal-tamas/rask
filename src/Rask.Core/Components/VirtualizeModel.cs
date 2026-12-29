@@ -643,14 +643,18 @@ public sealed class VirtualizeModel : Component
             return;
         }
 
-        _cache ??= new Dictionary<int, object?>();
-        for (var i = 0; i < result.Items.Count; i++)
+        // In the page's turn: a repaint reads the rows and how many there are, and is not made between the two.
+        using (PageTurn.Take(RenderHandle?.Turn, GetType(), "the rows fetched"))
         {
-            _cache[startIndex + i] = result.Items[i];
-        }
+            _cache ??= new Dictionary<int, object?>();
+            for (var i = 0; i < result.Items.Count; i++)
+            {
+                _cache[startIndex + i] = result.Items[i];
+            }
 
-        _totalCount = result.TotalItemCount;
-        _totalCountKnown = true;
+            _totalCount = result.TotalItemCount;
+            _totalCountKnown = true;
+        }
 
 #pragma warning disable S6966 // request the paint, never wait for the frame: nothing after this needs it sent
         StateHasChanged();
