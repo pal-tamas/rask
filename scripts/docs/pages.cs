@@ -258,7 +258,7 @@ void Steps(PageOfCode page, StringBuilder md)
             .Where(t => t.Identifier.Text == name && t.Arity == page.Type.Arity)
             .SelectMany(static t => t.Members.OfType<PropertyDeclarationSyntax>())
             .Where(static p => p.Modifiers.Any(SyntaxKind.PublicKeyword) && !p.Modifiers.Any(SyntaxKind.StaticKeyword)
-                && p.AccessorList?.Accessors.Any(SyntaxKind.SetAccessorDeclaration) == true)
+                && p.AccessorList?.Accessors.Any(static a => a.IsKind(SyntaxKind.SetAccessorDeclaration) && a.Modifiers.Count == 0) == true)
             .Select(p => (Name: p.Identifier.Text, Takes: p.Type.ToString(), Summary: Comment(p, s.File)?.Element("summary"))))
         .Where(static p => p.Summary is not null)
         .ToList();

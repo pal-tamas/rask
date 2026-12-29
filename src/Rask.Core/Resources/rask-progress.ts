@@ -1,7 +1,7 @@
 // The thin bar along the top of the viewport that says the page is working on what the reader asked: a handler
 // whose answer is slow, a page that takes a moment to arrive. Both hosts draw it from here.
 //
-// It shows only once something has been waited on for PROGRESS_DELAY_MS — Livewire's measured value — so an
+// It shows only once something has been waited on for PROGRESS_DELAY_MS, so an
 // answer that comes quickly never flashes it. On the WASM host the page renders in the tab, so it is rarely seen
 // there at all; that is the point.
 //

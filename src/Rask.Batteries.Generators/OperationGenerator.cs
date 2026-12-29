@@ -20,7 +20,7 @@ namespace Rask.Batteries.Generators;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The names are the CRUD ones Rails and Laravel use: the create is opened by a public one-liner that goes through the
+/// The names are the CRUD ones: the create is opened by a public one-liner that goes through the
 /// base <c>Create</c> — <c>public static Task&lt;Supply&gt; Create(CreateRequest r) =&gt; Create&lt;Supply&gt;(r);</c> — and
 /// that opener IS the entry <c>Supply.Create(…)</c>, which builds, checks and saves it, handing it back; the main edit is
 /// the aggregate's own public <c>Update(…)</c>, whose entry is <c>Supply.Update(id, version, …)</c>; and

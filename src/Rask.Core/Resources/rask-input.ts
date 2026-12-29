@@ -103,7 +103,7 @@ function sendInput(el: ValueElement): void {
 }
 
 // A BOUND CONTROL SAYS NOTHING UNTIL THE NEXT ACTION. That is `data-rask-bind-on="action"` beside
-// data-rask-on-change, and it is what a plain `.Bind(…)` renders, as Livewire's `wire:model` does: typing into
+// data-rask-on-change, and it is what a plain `.Bind(…)` renders: typing into
 // it, choosing in it and leaving it send nothing. The control is remembered here instead, and the next thing a
 // host sends for the READER — a click, a submit, a key a handler hears, another control's change, a
 // navigation, what a behaviour hook dispatches for a key or a press — is preceded by the change of every

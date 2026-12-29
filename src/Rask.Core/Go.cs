@@ -56,7 +56,7 @@ public static class Go
 
     /// <summary>Stays on this page with <paramref name="key" /> set in its query; a <c>null</c> value removes it.</summary>
     /// <remarks>
-    ///     A move that changes only the query replaces the current history entry, as Livewire's <c>#[Url]</c> does, so a
+    ///     A move that changes only the query replaces the current history entry, so a
     ///     live search does not leave a Back stop at every pause; <c>.Pushing()</c> adds one instead.
     /// </remarks>
     /// <param name="key">The query parameter, matched without regard to case.</param>
@@ -71,7 +71,7 @@ public static class Go
     }
 
     /// <summary>
-    ///     Stays on this page with <paramref name="key" /> set to a list, as Laravel and Rails write one — the key
+    ///     Stays on this page with <paramref name="key" /> set to a list, the key
     ///     repeated with brackets: <c>Go.With("drivers", ["ada", "theo"])</c> is <c>?drivers[]=ada&amp;drivers[]=theo</c>,
     ///     what a <c>[QueryParam] IReadOnlyList&lt;string&gt; Drivers</c> reads. A list with nothing to write removes
     ///     the key.

@@ -855,7 +855,7 @@ internal static class HtmlSerializer
         using (LiveRenderContext.EnterParentScopeOrNone(liveCtx, component))
         using (component.EnterChildrenScopeInternal())
         {
-            // Component-level Key (Blazor @key parity): a transparent user component
+            // Component-level Key: a transparent user component
             // emits no tag, so forward its Key onto the first element of its rendered
             // body (the component's root element), which Consumes it in WriteAttributes.
             // Only the first element claims it; Clear in finally stops it leaking to a

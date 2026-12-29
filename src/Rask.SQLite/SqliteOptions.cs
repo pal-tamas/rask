@@ -4,8 +4,7 @@ namespace Rask.SQLite;
 /// The SQLite pragmas <see cref="ISqlite"/> (for raw ADO.NET) — and the Entity
 /// Framework Core interceptor in the <c>Rask.SQLite.EntityFrameworkCore</c> package — apply to every
 /// connection they open.
-/// Every property defaults to a tuned production value
-/// (reference: <a href="https://github.com/rails/rails/pull/49349">https://github.com/rails/rails/pull/49349</a>); set any property to
+/// Every property defaults to a tuned production value; set any property to
 /// <see langword="null"/> to leave that pragma unset and fall back to SQLite's own default.
 /// </summary>
 /// <remarks>
