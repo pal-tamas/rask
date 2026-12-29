@@ -827,7 +827,7 @@ public sealed partial class AisleApp : Component
         ];
 }
 
-public sealed record HawserSlipped;
+public sealed record HawserSlipped : IEvent;
 
 public sealed class HawserRow;
 
