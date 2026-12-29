@@ -137,7 +137,7 @@ public sealed class DryRunAuthorizeTests : IDisposable
 
         protected override Rask.Core.Component? Render() =>
             Form.Model(_beacon).OnSubmit(r => Beacon.Create(r))[
-                Input.Bind(() => _beacon.Name).Id("name"), Validation.Message.For(() => _beacon.Name)];
+                Input.Bind(() => _beacon.Name).Id("name"), Validation.Message.Template(static messages => P[messages[0]]).For(() => _beacon.Name)];
     }
 
     private sealed class CutterForm(Guid id) : Rask.Core.Component
@@ -145,7 +145,7 @@ public sealed class DryRunAuthorizeTests : IDisposable
         private Rask.Core.Query<Cutter.UpdateRequest> Request => Query(() => Cutter.UpdateRequest.Of(id));
 
         protected override Rask.Core.Component? Render() =>
-            Form.Model(Request).OnSubmit(r => Cutter.Update(id, r))[r => [Input.Bind(() => r.Name).Id("name"), Validation.Message.For(() => r.Name)]];
+            Form.Model(Request).OnSubmit(r => Cutter.Update(id, r))[r => [Input.Bind(() => r.Name).Id("name"), Validation.Message.Template(static messages => P[messages[0]]).For(() => r.Name)]];
     }
 
     private static ServiceProvider Policies() =>
