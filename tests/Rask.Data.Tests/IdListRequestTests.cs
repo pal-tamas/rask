@@ -56,7 +56,8 @@ public sealed class IdListRequestTests : IDisposable
 
         Assert.Equal(Sorted([south, east]), Sorted(after.Select(static row => row.Sprinkler)));
         Assert.Contains(before.Single(row => row.Sprinkler == south), after);
-        Assert.Equal(["Sprinklers"], Assert.Single(refused.Failures).Fields);
+        // Named by the parameter the step refused: a form finds the member it is, case aside.
+        Assert.Equal(["sprinklers"], Assert.Single(refused.Failures).Fields);
         Assert.Equal(after, await RowsOf(database, made.Id));
     }
 
@@ -86,12 +87,24 @@ public sealed class IdListRequestTests : IDisposable
         using var tenant = TenantInFlight.Use(Acme);
         var north = await Fitted("north");
 
-        var nobodys = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => Manifold.Create(new() { Name = "One", Sprinklers = [north, SprinklerId.Create()] }, Token));
-        var another = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => Manifold.Create(new() { Name = "One", Sprinklers = [north, theirs] }, Token));
+        var made = await Manifold.Create(new() { Name = "One", Sprinklers = [north] }, Token);
 
-        Assert.Equal(["No such sprinkler."], nobodys.Errors["Sprinklers[1]"]);
-        Assert.Equal(["No such sprinkler."], another.Errors["Sprinklers[1]"]);
-        Assert.Equal(0, await database.Context.Set<Manifold>().CountAsync(Token));
+        // An update's entry asks for the ids it is handed; a create's are asked for as the rows made of them are saved.
+        foreach (var id in new[] { SprinklerId.Create(), theirs })
+        {
+            var update = await Manifold.UpdateRequest.Of(made.Id, Token);
+            update.Sprinklers.Add(id);
+            var updated = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => Manifold.Update(made.Id, update, Token));
+            var created = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => Manifold.Create(new() { Name = "Two", Sprinklers = [north, id] }, Token));
+
+            Assert.Equal(["No such sprinkler."], updated.Errors["Sprinklers[1]"]);
+            var refused = Assert.Single(created.Errors);
+            Assert.StartsWith("Sprinklers[1]", refused.Key, StringComparison.Ordinal);
+            Assert.Equal(["No such sprinkler."], refused.Value);
+        }
+
+        Assert.Equal([north], (await RowsOf(database, made.Id)).Select(static row => row.Sprinkler));
+        Assert.Equal(1, await database.Context.Set<Manifold>().CountAsync(Token));
     }
 
     [Fact]
@@ -125,7 +138,7 @@ public sealed class IdListRequestTests : IDisposable
         var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => Manifold.Create(none, Token));
 
         Assert.Equal([north], (await RowsOf(database, made.Id)).Select(static row => row.Sprinkler));
-        Assert.Equal(["Sprinklers"], Assert.Single(refused.Failures).Fields);
+        Assert.Equal(["sprinklers"], Assert.Single(refused.Failures).Fields);
     }
 
     private static IEnumerable<Guid> Sorted(IEnumerable<SprinklerId> ids) => ids.Select(static id => id.Value).Order();
