@@ -114,7 +114,7 @@ namespace Rask.Core;
 /// }
 ///     ]]></code>
 /// </example>
-/// <page address="building-components" title="Components" group="Frontend" order="1" steps="none" search="C# web components: markup, properties and events" />
+/// <page address="building-components" title="Writing components" group="Frontend" order="1" steps="none" search="C# web components: markup, properties and events" />
 [CollectionBuilder(typeof(Component), "RaskFragment")]
 public abstract partial class Component : RaskMarkup
 {

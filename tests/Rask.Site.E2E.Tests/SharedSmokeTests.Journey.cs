@@ -454,7 +454,7 @@ public abstract partial class SharedSmokeTests
     {
         var contains = new LocatorAssertionsToContainTextOptions { Timeout = 10_000 };
 
-        await SideAsync("Components", "Components", "main .markdown-body h1");
+        await SideAsync("Writing components", "Writing components", "main .markdown-body h1");
         await AssertGuideDemosAsync(1, "building-components");
 
         // Component tiers: the three ways to author a unit (static method · stateless · stateful) side
@@ -2035,7 +2035,7 @@ public abstract partial class SharedSmokeTests
 
         // Memory: a stress loop of in-SPA navigations must not balloon the JS heap.
         var baseline = await SampleJsHeapAsync();
-        var labels = new[] { "Components", "Getting started", "Element refs", "Routing", "Browser APIs" };
+        var labels = new[] { "Writing components", "Getting started", "Element refs", "Routing", "Browser APIs" };
         for (var i = 0; i < 6; i++)
         {
             foreach (var label in labels)
