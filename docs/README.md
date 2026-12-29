@@ -25,16 +25,11 @@ and reach for the [**Recipes**](recipes.md) when you need "how do I do X?".
 |-------|----------------|
 | [Installing Rask](installation.md) | The one-line installer — what it puts where, every option, upgrading, uninstalling, and the manual path if you would rather not run a script from the internet. |
 | [Getting started](getting-started.md) | Prerequisites, scaffold an app, a tour of the generated files, your first component, interactivity, routing, and troubleshooting. |
-| [The `rask` CLI](cli.md) | The `Rask.Cli` .NET tool — the whole lifecycle: `rask new` (scaffold), `rask db` (migrations), `rask dev` (hot-reload run), `rask deploy` (bare box → live HTTPS site), `rask info`, `rask doctor`, `rask completion`. |
 | [Best practices](best-practices.md) | Production patterns and common pitfalls across component design, state, forms, data access, security, accessibility, performance and testing — each linking to the deep dive. |
 | [Building components](building-components.md) | How markup is written: naming a component and chaining onto it, the properties a component demands before it exists, bound versus controlled form controls, and what the IDE offers at each step. |
 | [Building form controls](building-form-controls.md) | Author your own `IFormControl<T>`: two-way binding, per-field validation and a controlled mode, with a full example. |
-| [Elements & the DSL](elements.md) | The primitives every component is built from: tag entries, universal attributes, the children indexer, `Text`/`Raw`, SVG, and the element catalog. |
 | [Routing](routing.md) | `[Route]`, route/query params, nested routes, type-safe `Routes.*` URLs, `Go`, `RouteState`. |
 | [Keeping a page current](query.md#a-query) | A query is read again when anyone saves what it reads — no event, no record, nothing in `Render`. For what is genuinely an event, `.On<E>()` on the query reads it again whenever an `E` is published. `Dispatcher.Publish(…)` publishes with nothing injected. |
-| [Composition](composition.md) | Children & fragments, callbacks (child→parent), context (provide/consume), built-in toasts (`Toast.Success("Saved")`), `VirtualizeModel`, drag-and-drop. |
-| [Composition — callbacks & context](composition-callbacks-context.md) | `Callback` properties that re-render the owner, and values passed down with context instead of prop drilling. |
-| [Composition — lists & more](composition-lists.md) | `Virtualize`, keyed lists, toasts, drag-and-drop and error boundaries. |
 | [JS interop](js-interop.md) | Scoped CSS & TypeScript conventions (a `.js` sibling is RASK055), calling JS via `IJSRuntime`, element refs (`ElementRef<T>`), typed browser APIs, asset delivery. |
 | [JS interop — runtime](js-interop-runtime.md) | Calling JavaScript through `IJSRuntime`, typed element refs, and wrapping a third-party library with TypeScript types. |
 | [Web APIs from MDN](web-apis.md) | Every web API the browser ships, generated from MDN into C# (`Rask.Web`): `await Navigator.Clipboard.WriteText("hi")`, one round trip per await, kept objects as handles. |

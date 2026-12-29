@@ -590,7 +590,7 @@ public static partial class RaskEndpointExtensions
     {
         services.AddSingleton<RaskLiveMarker>();
 
-        // Each live event gets the app's scoped services fresh, as a request would (docs/composition-callbacks-context.md).
+        // Each live event gets the app's scoped services fresh, as a request would (https://rask.sh/docs/guides/callbacks/).
         EventScopeCatalog.Add(services);
 
         // Outside an event, a render and a job, a static call reaches the HTTP request in progress (Current.Service<T>()).

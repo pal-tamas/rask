@@ -3,40 +3,73 @@ using Rask.Core.Authorization;
 namespace Rask.Core;
 
 /// <summary>
-///     A handler slot: the sync or the async form of one event, held as one property.
+///     What runs when something happens: a click on a tag, or an event of a component of yours. A caller gives it a method or a lambda,
+///     waiting or not, and the page is drawn again when it is done.
 /// </summary>
 /// <remarks>
 ///     <para>
-///         Two jobs, and the second is what earns the type. First, it collapses a pair — an event used to
-///         be exposed as <c>OnClick</c> (<c>Action?</c>) beside <c>OnClickAsync</c> (<c>Func&lt;Task&gt;?</c>)
-///         over ONE storage slot, with a "sync wins" tiebreak at runtime and an error diagnostic to stop
-///         you setting both. One property makes that unrepresentable rather than diagnosed.
+///         Declare it as a property, never nullable, and raise it with <c>Invoke</c>. Where the caller gave nothing, nothing happens. With a
+///         value it is a <c>Callback&lt;int&gt;</c>, with two a <c>Callback&lt;int, string&gt;</c>.
 ///     </para>
+///     <code source="CallbackRatingDemo.cs">https://rask.sh/docs/guides/callbacks/</code>
+///     <para><b>The events of a tag</b></para>
 ///     <para>
-///         Second, it is NOT a delegate type, and that is what lets a chain step keep the property's name.
-///         C# member lookup stops at a delegate-typed property when it resolves <c>x.OnClick(fn)</c> and
-///         reads the call as a delegate INVOCATION (CS1593), so extension methods are never considered.
-///         A non-invocable, non-delegate member falls through to extension lookup instead — which is what
-///         lets the chain receive on the COMPONENT rather than on a wrapper over it.
+///         Every tag has every event the browser has, under the web's own name: <c>click</c> is <c>OnClick</c>, <c>dblclick</c> is
+///         <c>OnDblClick</c>. The handler may take the event, with the web's names in it.
 ///     </para>
+///     <code><![CDATA[
+/// public sealed partial class Pad : Component
+/// {
+///     private double _x;
+///     private string _key = "";
+///
+///     protected override Component? Render() =>
+///         Div.TabIndex(0)
+///             .OnMouseMove(e => _x = e.OffsetX)
+///             .OnKeyDown(e => _key = e.Key is Keys.Escape ? "" : e.Key)
+///             .OnPaste(e => _key = e.ClipboardData?.GetData("text/plain") ?? "")
+///             [$"{_x} {_key}"];
+/// }
+///     ]]></code>
+///     <para>What has scrolled, played or been typed is read from the target: <c>e.Target.ScrollTop</c>, <c>e.Target.CurrentTime</c>.</para>
+///     <code source="EventsDemo.cs">https://rask.sh/docs/guides/callbacks/</code>
+///     <code source="EventsClickDemo.cs">https://rask.sh/docs/guides/callbacks/</code>
+///     <code source="EventsInputDemo.cs">https://rask.sh/docs/guides/callbacks/</code>
+///     <code source="EventsSelectDemo.cs">https://rask.sh/docs/guides/callbacks/</code>
+///     <code source="EventsFormDemo.cs">https://rask.sh/docs/guides/callbacks/</code>
+///     <para><b>Whose work it is</b></para>
 ///     <para>
-///         Declare an event non-nullable and fire it with a plain await:
-///         <c>public Callback OnClick { get; set; }</c> … <c>await OnClick.Invoke();</c>. An unset slot is
-///         a no-op, and it is never a required chain step — the chain setter stays optional.
+///         A lambda belongs to the component that wrote it, however far it was handed down. An editor may be gone from the page while the
+///         page that opened it is still saving: the save goes on. When the page itself is left, what its handlers wait for is cancelled.
 ///     </para>
+///     <para><b>The common mistake</b></para>
 ///     <para>
-///         <see cref="Invoke" /> returns a <see cref="ValueTask" /> that is already complete when there is
-///         nothing to wait for, so a synchronous handler runs inline and never acquires an asynchronous
-///         hop it did not have: no <c>Task</c>, no closure, no state machine. That is the whole reason it
-///         does not always hand back a
-///         <c>Task</c>.
-///     </para>
-///     <para>
-///         The delegate is stored bare rather than adapted, so the runtime's handler dispatch keeps
-///         type-switching on the shape it always did, and a sync handler stays a <c>System.Action</c> all
-///         the way down.
+///         An <c>Action&lt;int&gt;</c> or a <c>Func&lt;Task&gt;</c> as the property. The caller cannot chain it, and the page is not drawn
+///         again when it ran. A part the caller draws is another thing, an <c>Fn&lt;Product, Component&gt;</c>.
 ///     </para>
 /// </remarks>
+/// <example>
+///     <code><![CDATA[
+/// public sealed partial class Stars : Component
+/// {
+///     public int Value { get; set; }
+///     public Callback<int> OnRate { get; set; }
+///
+///     protected override Component? Render() =>
+///         Div[Enumerable.Range(1, 5).Select(i => Button.Key(i).OnClick(() => Rate(i))[i <= Value ? "★" : "☆"])];
+///
+///     private async Task Rate(int stars) => await OnRate.Invoke(stars);
+/// }
+///
+/// public sealed partial class Review : Component
+/// {
+///     private int _stars;
+///
+///     protected override Component? Render() => [Stars.Value(_stars).OnRate(n => _stars = n), P[$"{_stars} of 5"]];
+/// }
+///     ]]></code>
+/// </example>
+/// <page address="callbacks" description="Handle a click or any browser event in C#, and give a component events of its own with Callback: declaring, raising, typed event data and cancellation." steps="none" title="Handlers and callbacks" group="Frontend" order="2" search="Event handlers and callbacks of C# components" />
 public readonly struct Callback
 {
     private readonly Delegate? _handler;

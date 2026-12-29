@@ -212,7 +212,7 @@ guide in one file is https://rask.sh/llms-full.txt, and each guide's Markdown is
   **Short forms every chain has:** a flag step needs no argument (`Ui.Button.Square().Disabled()` — `Disabled(false)` still turns it off);
   `Class` takes parts and joins them with one space, skipping null and blank ones (`Div.Class("p-4 rounded", wide ? "w-full" : null)`), and a second `Class` — or a kit `ContainerClass`/`InputClass` — adds to the first instead of replacing it (`Ui.Table.Class("w-full").Class("mb-8")` is `w-full mb-8`);
   and a handler that only forwards an event returns the call instead of awaiting it (`.OnClick(() => OnRate.Invoke(i))`).
-- [Elements & the DSL](docs/elements.md): the render surface — the primitives (`Text` HTML-encodes, `Raw` is verbatim, `Doctype` — for documents you build by hand, since an app's own shell is the framework's) and the `[...]` collection expression for sibling fragments;
+- [Elements & the DSL](https://rask.sh/docs/guides/elements/): the render surface — the primitives (`Text` HTML-encodes, `Raw` is verbatim, `Doctype` — for documents you build by hand, since an app's own shell is the framework's) and the `[...]` collection expression for sibling fragments;
   a generator-emitted chain entry for every HTML and SVG element;
   the universal props on every tag (`Id`/`Class`/`Style`/`Title`/`Data`/`Role`/`TabIndex`/`Aria`, the rest of HTML's global attributes — `Lang`/`Dir`/`Hidden`/`Inert`/`Popover`/`ContentEditable`/`Spellcheck`/`Translate`/`Draggable` — and `Attributes`, the verbatim escape hatch for anything unnamed, in a fixed attribute render order);
   INLINE STYLE IS TYPED CSS — `Style` takes text or a `Css` value, which has a step for every CSS property two engines ship, generated from MDN's data: `Div.Style(Css.Position().Sticky.Top(0.Px).Width(50.Percent))`;
@@ -380,7 +380,7 @@ guide in one file is https://rask.sh/llms-full.txt, and each guide's Markdown is
   A tab switches when the socket errors before open, is not open within 5 s, or dies within 5 s of opening three times running, and remembers HTTP in sessionStorage only once an HTTP stream actually opened.
   Multi-host: the stream and its POSTs need affinity.
   A WebAssembly app is a separate SPA served by `MapRaskSpa()`.
-- [Composition](docs/composition.md): the three component tiers (static method vs stateless vs stateful component), children, context (provide/consume), callbacks, toast messages (`Toast.Success("Saved")`, nothing injected — scoped-per-session, consumed-once transient messages that survive a client-side navigation;
+- [Composition](https://rask.sh/docs/guides/building-components/): the three component tiers (static method vs stateless vs stateful component), children, context (provide/consume), callbacks, toast messages (`Toast.Success("Saved")`, nothing injected — scoped-per-session, consumed-once transient messages that survive a client-side navigation;
   drained by a headless `ToastOutlet`, which a toast outlet of your own renders), every element event GENERATED FROM MDN (MDN's `GlobalEventHandlers`, one `OnX` per event named as MDN names it — `OnDblClick`, not OnDoubleClick — carrying MDN's event type with its inheritance: `OnClick(e => e.ShiftKey)` gets a `PointerEvent : MouseEvent`, `OnKeyDown` a `KeyboardEvent` (`Key`, `CtrlKey`) whose values are the generated `Keys`/`Codes` constants from UI Events (`e.Key is Keys.Escape`, `case Keys.ArrowDown:`, `e.Code is Codes.KeyQ`;
   a printable key reports its character, which no constant names), `OnToggle` a `ToggleEvent` (`NewState == "open"`);
   every event also takes `() => …`, sync or async;
@@ -1919,8 +1919,8 @@ guide in one file is https://rask.sh/llms-full.txt, and each guide's Markdown is
 - [Auth — cookie](docs/authentication-cookie.md): Wire cookie-based login and sessions by hand, for the server-rendered WebSocket host and for a WebAssembly SPA backed by your own ASP.NET Core API.
 - [Auth — providers](docs/authentication-providers.md): Sign in through Keycloak, Auth0, AWS Cognito or Duende IdentityServer over OpenID Connect, with Rask still owning the session cookie.
 - [Auth — hardening](docs/authentication-hardening.md): Harden authentication for production: session trust model, CSRF protection, reverse proxy forwarded headers, Content-Security-Policy and a security checklist.
-- [Composition — callbacks & context](docs/composition-callbacks-context.md): Send events from a child component to its parent with Callback properties that re-render the owner, and pass values down with context, not prop drilling.
-- [Composition — lists & more](docs/composition-lists.md): Render windowed lists with Virtualize, keep list identity with keys, and add toast messages, drag-and-drop and error boundaries to C# web components.
+- [Composition — callbacks & context](https://rask.sh/docs/guides/callbacks/): Send events from a child component to its parent with Callback properties that re-render the owner, and pass values down with context, not prop drilling.
+- [Composition — lists & more](https://rask.sh/docs/guides/long-lists/): Render windowed lists with Virtualize, keep list identity with keys, and add toast messages, drag-and-drop and error boundaries to C# web components.
 - [Forms — validation](docs/forms-validation.md): Validate a form with inline rules on a field or the form, sync or async, with the rules in value objects and a model's own `Rules()`.
   A database unique-constraint error shows under its field.
 - [Forms — advanced](docs/forms-advanced.md): Bind and validate nested models and collections, build radio and checkbox groups, keep form state across a redeploy, and write your own form controls in C#.

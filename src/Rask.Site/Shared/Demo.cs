@@ -177,7 +177,7 @@ public sealed partial class Demo : Component
             // --- Forms guide: radio/checkbox groups + multi-select example components. ---
 
             // --- Composition guide: context, callbacks, virtualize, keyed lists, drag & drop, error
-            //     boundaries (their standalone example pages folded into docs/composition.md). ---
+            //     boundaries (their standalone example pages folded into https://rask.sh/docs/guides/building-components/). ---
             // The three ways to author a reusable unit — static method, stateless component, stateful
             // component — shown side by side; the three code tabs are the tiers themselves.
             ["component-tiers"] = () => CodeSample
@@ -263,7 +263,7 @@ public sealed partial class Demo : Component
                 .Result(CultureFormatsDemo),
 
             // --- Elements & the DSL guide: primitives, tag factories, universal props, SVG, and the
-            //     HTML element catalog (their standalone example pages folded into docs/elements.md).
+            //     HTML element catalog (their standalone example pages folded into https://rask.sh/docs/guides/elements/).
             //     Each demo already lived in its own *Demo.cs. ---
             ["primitives-text"] = () => CodeSample.Files(["PrimitivesTextDemo.cs"]).Result(PrimitivesTextDemo),
             ["primitives-raw"] = () => CodeSample.Files(["PrimitivesRawDemo.cs"]).Result(PrimitivesRawDemo),

@@ -485,7 +485,7 @@ Read **[the doctrine](one-person-framework.md)** for the why. Reference guides f
 - **Query and store it** → [Rask.Data — storage](data.md) — the read face, mapping rules, indexes, migrations, the
   same model on SQLite, SQL Server and PostgreSQL.
 - **Run code on mount / after render** → [lifecycle](lifecycle.md) — `OnMount`, `OnUpdated`, `OnFirstRender`, `OnRendered`, `OnUnmount`.
-- **Share state without prop-drilling** → [composition](composition.md) — context, callbacks, `VirtualizeModel`.
+- **Share state without prop-drilling** → [composition](building-components.md) — context, callbacks, `VirtualizeModel`.
 - **Add a login** → [authentication](authentication.md) — cookie sessions and OIDC on Server and WASM.
 - **Test it** → [testing](testing.md) — the domain on SQLite in memory (`TestDatabase.Start<T>()`,
   `Test.Refuses`), components and rendered HTML.

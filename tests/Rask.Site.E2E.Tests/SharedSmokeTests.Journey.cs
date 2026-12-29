@@ -282,7 +282,7 @@ public abstract partial class SharedSmokeTests
         await filter.FillAsync("Getting started");
         await Expect(Page.Locator(".side-nav a.side-nav-link:has-text(\"Getting started\")").First)
             .ToBeVisibleAsync(new LocatorAssertionsToBeVisibleOptions { Timeout = 10_000 });
-        await Expect(Page.Locator(".side-nav a.side-nav-link:has-text(\"Composition\")"))
+        await Expect(Page.Locator(".side-nav a.side-nav-link:has-text(\"Long lists\")"))
             .ToHaveCountAsync(0);
         await filter.FillAsync("");
 
@@ -442,29 +442,20 @@ public abstract partial class SharedSmokeTests
         catch (PlaywrightException)
         {
             Assert.Fail(
-                $"docs/{page}.md declares {atLeast} <!-- demo: --> markers but only " +
+                $"The page {page} has {atLeast} demos but only " +
                 $"{await cards.CountAsync()} rendered as live demos. Either a demo lost its DemoRegistry " +
                 "key, or the markers moved to another page and this walk needs to follow them.");
         }
     }
 
-    // Composition guide. The demos live across THREE pages since the guide was split into a hub plus
-    // subpages: the hub carries the component tiers, "callbacks & context" carries the folded events,
-    // callback and context demos, and "lists & more" carries virtualize, keyed lists, toasts, drag &
-    // drop and the error boundaries. Walk each in turn and drive its demos in place; locators are
-    // scoped by unique #id or by the enclosing .guide-demo (badges/result panes repeat within a page).
-    //
-    // The per-page counts below are the `<!-- demo: -->` markers in the matching docs/composition*.md.
-    // Keep them in step: a demo that moves between pages without the walk following it is exactly how
-    // this check went stale last time — it asserted 14 demos on a hub the split had left with one, and
-    // failed every run on every transport until someone read past "flaky".
+    // What a component is made of: each subject is a page, and its demos are driven there. Locators are scoped to a demo's own id or
+    // .guide-demo where its content repeats.
     protected async Task TestCompositionGuideAsync()
     {
         var contains = new LocatorAssertionsToContainTextOptions { Timeout = 10_000 };
 
-        // ---- hub (docs/composition.md) ----
-        await SideAsync("Composition", "Composition", "main .markdown-body h1");
-        await AssertGuideDemosAsync(1, "composition");
+        await SideAsync("Components", "Components", "main .markdown-body h1");
+        await AssertGuideDemosAsync(1, "building-components");
 
         // Component tiers: the three ways to author a unit (static method · stateless · stateful) side
         // by side. Tier 0's inlined badge and Tier 1's stateless greeting render statically; only the
@@ -478,9 +469,8 @@ public abstract partial class SharedSmokeTests
         await tierCounter.ClickAsync();
         await Expect(tierCounter).ToContainTextAsync("Clicked 2 times", contains);
 
-        // ---- callbacks & context (docs/composition-callbacks-context.md) ----
-        await SideAsync("Composition — callbacks & context", "callbacks & context", "main .markdown-body h1");
-        await AssertGuideDemosAsync(7, "composition-callbacks-context");
+        await SideAsync("Values for everything below", "Values for everything below", "main .markdown-body h1");
+        await AssertGuideDemosAsync(1, "context");
 
         // Context: toggling a provider updates a deep consumer straight through a render-cached
         // intermediate. Scope to this demo — badges appear in other demos on the page too.
@@ -489,6 +479,9 @@ public abstract partial class SharedSmokeTests
         await Expect(ctxBadge).ToContainTextAsync("Light", contains);
         await ctxDemo.Locator("button:has-text('Toggle theme')").ClickAsync();
         await Expect(ctxBadge).ToContainTextAsync("Dark", contains);
+
+        await SideAsync("Handlers and callbacks", "Handlers and callbacks", "main .markdown-body h1");
+        await AssertGuideDemosAsync(6, "callbacks");
 
         // Action: a child's click invokes the parent's plain delegate and the framework auto-wraps it
         // to re-render the parent. Scoped by the demo's #callback-rating container.
@@ -542,13 +535,8 @@ public abstract partial class SharedSmokeTests
             """);
         await Expect(eSurface).ToContainTextAsync("pasted: from MDN", contains);
 
-        // ---- lists, toasts, drag & error boundaries (docs/composition-lists.md) ----
-        await SideAsync("Composition — lists & more", "lists, toasts, drag", "main .markdown-body h1");
-        await AssertGuideDemosAsync(12, "composition-lists");
-        // Wait for a LATE demo's control (the error-boundary trigger, near the end) before driving any
-        // interaction, so a fill/click never races the page still hydrating on the slower transports.
-        await Expect(Page.Locator("#boom-throw")).ToBeVisibleAsync(
-            new LocatorAssertionsToBeVisibleOptions { Timeout = 45_000 });
+        await SideAsync("Toasts", "Toasts", "main .markdown-body h1");
+        await AssertGuideDemosAsync(2, "toasts");
 
         // Built-in toasts: the demo mounts nothing — pressing Save shows "Saved" through the outlet the host
         // mounts after the app, in the kit's look; the sticky error stays until its dismiss control is pressed.
@@ -570,6 +558,9 @@ public abstract partial class SharedSmokeTests
         var refusal = Page.Locator("[data-ui-toast-dialog][data-variant=danger]:has-text(\"The invoice is already closed.\")");
         await Expect(refusal).ToBeVisibleAsync(new LocatorAssertionsToBeVisibleOptions { Timeout = 10_000 });
         await Expect(Page.Locator("#refused-state")).ToHaveTextAsync("Closed");
+
+        await SideAsync("Long lists", "Long lists", "main .markdown-body h1");
+        await AssertGuideDemosAsync(5, "long-lists");
 
         // Virtualize: the windowed list pins its sticky header on the <th> cells (static check).
         var thPosition = await Page.Locator("[data-testid=virtualize-scroller] thead th").First
@@ -634,6 +625,9 @@ public abstract partial class SharedSmokeTests
         await Expect(Page.Locator("#md-orders tbody tr.md-row").First).ToContainTextAsync("Tony Hoare", contains);
         Assert.Equal(widthsBefore, await Page.EvaluateAsync<string>(orderColumnWidths));
 
+        await SideAsync("Drag and drop", "Drag and drop", "main .markdown-body h1");
+        await AssertGuideDemosAsync(2, "drag-and-drop");
+
         // Drag & drop: native HTML5 drag events fire the C# handlers; the live diff morphs the DOM.
         await Expect(Page.Locator("#dd-fruit-list .dd-item")).ToHaveCountAsync(5,
             new LocatorAssertionsToHaveCountOptions { Timeout = 10_000 });
@@ -642,6 +636,12 @@ public abstract partial class SharedSmokeTests
         await HtmlDragDropAsync("[data-testid='card-2']", "[data-testid='card-5']");
         await Expect(Page.Locator("[data-testid='col-done'] [data-testid='card-2']")).ToBeVisibleAsync(
             new LocatorAssertionsToBeVisibleOptions { Timeout = 10_000 });
+
+        await SideAsync("When something fails", "When something fails", "main .markdown-body h1");
+        await AssertGuideDemosAsync(3, "errors");
+        // Wait for the first trigger before the click, so it never races the page still hydrating on the slower transports.
+        await Expect(Page.Locator("#boom-throw")).ToBeVisibleAsync(
+            new LocatorAssertionsToBeVisibleOptions { Timeout = 45_000 });
 
         // Error boundaries: a handler-throw and a render-throw each trip the nearest boundary's fallback
         // — the error is contained, the navbar (outside the user boundary) survives, Recover restores.
@@ -1075,7 +1075,7 @@ public abstract partial class SharedSmokeTests
 
     protected async Task WalkElementsGuideAsync()
     {
-        await SideAsync("Elements & the DSL", "Elements & the DSL", "main .markdown-body h1");
+        await SideAsync("Tags", "Tags", "main .markdown-body h1");
         await AssertGuideDemosAsync(29, "elements");
         // Gate on a late demo's distinctive element (the Interactive-elements demo, near the end).
         await Expect(Page.Locator(".guide-demo .sample-result-body details[open] summary").First)
@@ -2032,7 +2032,7 @@ public abstract partial class SharedSmokeTests
 
         // Memory: a stress loop of in-SPA navigations must not balloon the JS heap.
         var baseline = await SampleJsHeapAsync();
-        var labels = new[] { "Composition", "Getting started", "JavaScript interop", "Routing", "Browser APIs" };
+        var labels = new[] { "Components", "Getting started", "JavaScript interop", "Routing", "Browser APIs" };
         for (var i = 0; i < 6; i++)
         {
             foreach (var label in labels)

@@ -261,5 +261,5 @@ the bundle, so it paints the instant it mounts — no per-component fetch, no FO
 
 ---
 
-See also: [Composition](composition.md) for component-to-component communication, and the
+See also: [Composition](building-components.md) for component-to-component communication, and the
 [architecture notes](../contributing/live-rendering.md) for how the live runtime ships these.

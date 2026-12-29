@@ -353,7 +353,7 @@ variant. A variant is its icon's **shape** as well as its colour. A timed toast 
 it — or, in a stack, over any toast of the stack — and then runs out what it had left; focus inside it holds
 nothing, so one that must not be missed is raised with `.UntilDismissed()`. A toast on its own closes on Escape — the same press that closes a modal under it; its
 close button and any action or link are ordinary controls in the tab order. See
-[ui-kit.md](ui-kit.md) and [Toast messages](composition-lists.md#toast-messages).
+[ui-kit.md](ui-kit.md) and [Toast messages](toasts.md).
 
 ## Navigation
 

@@ -1118,7 +1118,7 @@ A child WITHOUT a `Key` beside keyed ones of its type keeps its instance, by its
 (#1215) — there is no need to key every sibling. A component's `Key` names one component of its type among
 everything its owner writes, NOT among the children of one element: the same rows written into two menus of
 one demo need keys that differ per menu (`Key($"{menu}-{row}")`). A repeat still gets an instance and values
-of its own, told apart by order, and is reported once as a `Rask.Live` warning (`docs/composition.md`).
+of its own, told apart by order, and is reported once as a `Rask.Live` warning (`https://rask.sh/docs/guides/building-components/`).
 
 - File upload (2026-10-08): `Ui.FileUpload` is a `<label>` around the real, `sr-only` input, and writes
   `data-rask-dropzone` and `data-rask-loading` on itself. Its states are the plain idiom (`in-data-dragging:`,

@@ -21,6 +21,77 @@ namespace Rask.Core.Components;
 // import in simple-name lookup, and every call site failed with CS1744 as overload resolution landed
 // on the entry. Renaming the method to `Items` is what removes the collision, so this class can be
 // static-imported on its own without dragging the factory class along with it.
+/// <summary>
+///     A list of any length of which only the rows in view are drawn. You draw the box and its rows; this says which ones, and
+///     keeps the scrollbar right.
+/// </summary>
+/// <remarks>
+///     <para>
+///         Draw the rows between <c>ctx.Above</c> and <c>ctx.Below</c>, each with its index as its key, and give the box a height and
+///         <c>ctx.OnScroll</c>. Rows may have any height; <c>ItemSize</c> is a first guess. In a table the two are <c>ctx.AboveRow</c> and
+///         <c>ctx.BelowRow</c>.
+///     </para>
+///     <code source="VirtualizeItemsDemo.cs">https://rask.sh/docs/guides/long-lists/</code>
+///     <para><b>Rows read as they are needed</b></para>
+///     <para>
+///         Give an <c>ItemsProvider</c> in place of the rows. Until a row is there, <c>row.IsPlaceholder</c> is true.
+///         <c>InitialTotalCount</c>, a guess, keeps the page from jumping before the first answer.
+///     </para>
+///     <code><![CDATA[
+/// public sealed partial class Archive : Component
+/// {
+///     protected override Component? Render() =>
+///         Virtualize.Items<string>(
+///             ctx => Div.Style("height: 20rem; overflow: auto").OnScroll(ctx.OnScroll)[
+///                 ctx.Above,
+///                 ctx.VisibleItems.Select(row => P.Key(row.Index)[row.IsPlaceholder ? "…" : row.Value!]),
+///                 ctx.Below
+///             ],
+///             ItemsProvider: Read,
+///             InitialTotalCount: 500);
+///
+///     private static ValueTask<ItemsProviderResult<string>> Read(ItemsProviderRequest asked) =>
+///         new(new ItemsProviderResult<string>([.. Enumerable.Range(asked.StartIndex, asked.Count).Select(i => $"Line {i}")], 10_000));
+/// }
+///     ]]></code>
+///     <code source="VirtualizeProviderDemo.cs">https://rask.sh/docs/guides/long-lists/</code>
+///     <para><b>A log that follows its end</b></para>
+///     <para>
+///         <c>Anchor: VirtualAnchor.End</c> opens the list at its last row and stays there as rows are added, until the reader scrolls up.
+///         A <c>VirtualScroller</c> in a field scrolls from code: <c>await _scroller.ScrollTo(0)</c>.
+///     </para>
+///     <code source="VirtualizeLogDemo.cs">https://rask.sh/docs/guides/long-lists/</code>
+///     <para><b>Keys</b></para>
+///     <para>
+///         In any list a <c>Key</c> says which row is which. A row that moves then keeps its focus, what was typed in it and what its
+///         components remember, and a row put in between takes nothing from its neighbours.
+///     </para>
+///     <code source="KeyedListsReorderDemo.cs">https://rask.sh/docs/guides/long-lists/</code>
+///     <code source="MasterDetailDemo.cs">https://rask.sh/docs/guides/long-lists/</code>
+///     <para><b>The common mistake</b></para>
+///     <para>
+///         A box without a height of its own. It grows with its rows, so all of them are in view. For a hundred rows none of this is
+///         needed: draw them.
+///     </para>
+/// </remarks>
+/// <example>
+///     <code><![CDATA[
+/// public sealed partial class Numbers : Component
+/// {
+///     private readonly List<string> _rows = [.. Enumerable.Range(1, 100_000).Select(i => $"Row {i}")];
+///
+///     protected override Component? Render() =>
+///         Virtualize.Items<string>(
+///             ctx => Div.Style("height: 20rem; overflow: auto").OnScroll(ctx.OnScroll)[
+///                 ctx.Above,
+///                 ctx.VisibleItems.Select(row => P.Key(row.Index)[row.Value!]),
+///                 ctx.Below
+///             ],
+///             _rows);
+/// }
+///     ]]></code>
+/// </example>
+/// <page address="long-lists" steps="none" title="Long lists" group="Frontend" order="7" search="Long lists in C#: draw only the rows in view" />
 public static partial class Virtualize
 {
     // Wrapper-cache: dedup erased-provider closures per typed user delegate. Without this,

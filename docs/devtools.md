@@ -93,7 +93,7 @@ the page that uses the card is the one that built them. Each row shows what its 
   trimmed WASM app too.
 
 Select a row to see the component in full beside the tree: its key, every prop with its type and value, and its
-[context](composition.md):
+[context](building-components.md):
 
 - **Provides**: each value its markup provides with `Context.Provide`, with its type, name and value.
 - **Reads**: each value it read while rendering, through `Context.Get`, `Required` or `Has`, and where it came from.

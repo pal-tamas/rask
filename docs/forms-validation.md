@@ -526,7 +526,7 @@ Only a refusal with nowhere at all to be read — no bound field, no summary, an
 layout draws no toasts — fails as any other submit does: see [a save that fails](#a-save-that-fails).
 
 The same exception thrown by a handler that is not a form's submit — the confirm button of a list's bin —
-is a toast too: see [a handler that refuses](composition-lists.md#a-handler-that-refuses).
+is a toast too: see [a handler that refuses](errors.md#saying-no-is-no-fault).
 
 It is not logged as an error: the reader was told, and nothing is broken.
 

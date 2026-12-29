@@ -18,6 +18,9 @@ namespace Rask.Core.Components;
 ///         Each names a reference of eight characters, and the log has it beside the exception, under <c>Rask.Errors</c>: ask the reader for
 ///         it. In Development the page shows the exception itself. "Try again" begins the part anew, its loading too.
 ///     </para>
+///     <code source="BoomHandlerDemo.cs">https://rask.sh/docs/guides/errors/</code>
+///     <code source="BoomRenderDemo.cs">https://rask.sh/docs/guides/errors/</code>
+///     <code source="BoomNestedDemo.cs">https://rask.sh/docs/guides/errors/</code>
 ///     <para><b>Saying no is no fault</b></para>
 ///     <para>
 ///         A <see href="https://rask.sh/docs/guides/refusals/">refusal</see> shows its own sentence instead, and a page whose record is

@@ -146,26 +146,6 @@ public static class GuideCatalog
         },
 
         // ---- Frontend ----
-        new("elements", "Elements & the DSL", "Primitives, tag entries, universal props, SVG, the element catalog.", "Frontend")
-        {
-            SearchTitle = "HTML and SVG elements as typed C# components",
-            Description = "Reference for HTML in C#: Text, Raw and Doctype primitives, a typed entry for every HTML and SVG element, universal attributes and the children indexer.",
-        },
-        new("composition", "Composition", "Children, fragments, callbacks, context, virtualize.", "Frontend")
-        {
-            SearchTitle = "Component composition: children and fragments",
-            Description = "How C# components compose: children and fragments through the indexer, static vs stateless vs stateful components, and hosting components built at runtime.",
-        },
-        new("composition-callbacks-context", "Composition — callbacks & context", "Child→parent callbacks and provide/consume context.", "Frontend")
-        {
-            SearchTitle = "Child-to-parent callbacks and context in C#",
-            Description = "Send events from a child component to its parent with Callback properties that re-render the owner, and pass values down with context, not prop drilling.",
-        },
-        new("composition-lists", "Composition — lists & more", "Virtualize, keyed lists, toasts, drag-and-drop, error boundaries.", "Frontend")
-        {
-            SearchTitle = "Virtualized lists, toasts and drag and drop",
-            Description = "Render windowed lists with Virtualize, keep list identity with keys, and add toast messages, drag-and-drop and error boundaries to C# web components.",
-        },
         new("render-modes", "Live pages", "Every page live: WebSocket or HTTP fallback, waiting for async data, status codes, redirects.", "Frontend")
         {
             SearchTitle = "Live server-rendered pages without hydration in C#",
@@ -341,6 +321,9 @@ public static class GuideCatalog
         ["browser-apis-sharing"] = "browser-apis",
         ["browser-capabilities"] = "browser-apis-reference",
         // The data grid and the tree left the kit; a list of rows is the kit guide's table and pager now.
+        ["composition"] = "building-components",
+        ["composition-callbacks-context"] = "callbacks",
+        ["composition-lists"] = "long-lists",
         ["data-grid"] = "ui-kit",
         ["tree"] = "ui-kit",
         // Rask's own HTTP API layer (Api classes, the generated client) is gone: endpoints are plain ASP.NET.

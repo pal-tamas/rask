@@ -685,7 +685,7 @@ row shows when it has no rows.
 
 A table is not windowed as a [long select](#select) is: `PageIn` already bounds what is on the page to one page of rows
 (15 unless said), read from the database a page at a time, and a page's rows are the page's own markup, of any height.
-For one long scroll of fixed-height rows, draw them with [`Virtualize.Items`](composition-lists.md#virtualize--windowed-lists).
+For one long scroll of fixed-height rows, draw them with [`Virtualize.Items`](long-lists.md).
 
 ### Column widths, row actions and a form's buttons
 
@@ -1890,7 +1890,7 @@ Ui.Filter.Label("Vehicles").Shown(vehicles, filter.VehicleIds)
 
 **A long list draws only the rows in view** (not Flux's, which draws every option). Up to a hundred options a drawn
 list — listbox, combobox, pillbox, `.Choices(…)`, the rows a `Search` answers — is drawn whole, as Flux draws it; past
-a hundred it is windowed on [Core's virtualization](composition-lists.md#virtualize--windowed-lists): the rows its
+a hundred it is windowed on [Core's virtualization](long-lists.md): the rows its
 scroll shows and ten either side, between two spacers that keep the box as tall as the whole list, so the reader
 scrolls through all 1098 vehicles without typing. Every row of a windowed list is one height (the taller one for all
 of them once any option has a description) and one line: a name or a description too long for it is cut short with an
@@ -1954,7 +1954,7 @@ Form.Model(_order)[
 ```
 
 **Toasts are raised, not placed** — this is [Flux's toast](https://fluxui.dev/components/toast), with its
-group. `Toast.Success("Saved")` from any handler raises one ([Toast messages](composition-lists.md#toast-messages));
+group. `Toast.Success("Saved")` from any handler raises one ([Toast messages](toasts.md));
 `Ui.Toast` in the layout is where they appear — one at a time, as Flux's; `Ui.ToastGroup[Ui.Toast]` stacks every one
 raised, three showing at rest — and an app that places none gets the host's. A navigation takes the toasts showing
 away, as `wire:navigate` does, but for the ones the event that navigates has raised itself; `Ui.Toast.Persist()` keeps them, as `@persist('toast')`. Each goes after five seconds

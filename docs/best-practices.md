@@ -54,7 +54,7 @@ mistake, the rule notes the ID.
   reorder. A keyless list item is **RASK022**; duplicate sibling keys make the diff fall back to a
   positional walk (and report a one-time `data-rask-key` error via the diagnostics seam — treat it as
   a bug). Use
-  entity IDs, not loop indices. See [composition](composition.md#children--fragments).
+  entity IDs, not loop indices. See [composition](building-components.md#writing-markup).
 - **Trust `Text` for anything user-supplied; reserve `Raw` for markup you control.** A plain string
   becomes a `Text` node and is **HTML-encoded**; `Raw(...)` emits verbatim. User input through `Raw`
   is an XSS hole. See [getting started → your first component](getting-started.md#4-your-first-component).
@@ -85,7 +85,7 @@ mistake, the rule notes the ID.
   ```
   A lambda over only a local (`var rows = Rows; … rows.Add(row)`) re-renders the component whose `Render`
   set it; a static method, or one set outside any render, isn't wrapped and won't trigger a re-render. See
-  [composition → callbacks](composition-callbacks-context.md#callbacks-child--parent).
+  [composition → callbacks](callbacks.md).
 - **Don't expect a handler-only re-render to refire `OnUpdated`.** Auto-wrapped handlers are
   excluded from the `propsChanged` diff — changing only the lambda's identity doesn't refire it.
   `Updated*` fires when a *bound* value (a prop, a route/query param) actually changes. See
@@ -101,7 +101,7 @@ mistake, the rule notes the ID.
   ```csharp
   Button.OnClick(async () => _rows = await _api.Load(CancellationToken))["Load"]
   ```
-  See [composition → cancelling async work](composition-callbacks-context.md#callbacks-child--parent) and
+  See [composition → cancelling async work](callbacks.md) and
   [lifecycle → cancellation](lifecycle.md#how-long-it-lives).
 
 ## Context & dependency injection
@@ -110,7 +110,7 @@ mistake, the rule notes the ID.
   near the top, then `Context.Get<T>()` / `Required<T>()` / `Has<T>()` *inside `Render()`* below.
   Reading a context value keeps the consumer out of the render cache while it reads, so it stays reactive even
   through a render-cached intermediate — that's the point. Provide a concrete type and consume by an
-  interface if you like. See [composition → context](composition-callbacks-context.md#context-provide--consume).
+  interface if you like. See [composition → context](context.md).
 - **Always pair a manual subscription with its teardown.** If a component *above* the `Router` (a
   sidebar, breadcrumb) needs to react to navigation or a store, subscribe in `OnMount` and
   unsubscribe in `OnUnmount` — otherwise the publisher keeps a strong reference to the unmounted

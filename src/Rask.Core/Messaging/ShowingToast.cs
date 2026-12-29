@@ -58,7 +58,7 @@ public readonly struct ShowingToast
 
     /// <summary>
     ///     How long this one shows, instead of the app's default: <c>.For(30.Seconds)</c>. Zero keeps it until it is
-    ///     dismissed, as Flux's <c>duration: 0</c>.
+    ///     dismissed.
     /// </summary>
     /// <param name="duration">How long; zero for until dismissed.</param>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="duration" /> is negative.</exception>

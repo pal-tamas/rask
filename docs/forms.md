@@ -530,7 +530,7 @@ its type and message — and it is logged as an error. The same value's `Error` 
 
 To handle it yourself, catch it in the handler. What the handler catches never reaches the form, so
 there is no toast. A handler outside a form that throws gets a sentence of its own
-([a handler that fails](composition-lists.md#a-handler-that-fails)):
+([a handler that fails](errors.md)):
 
 ```csharp
 async Task Save(SignUp model)

@@ -27,10 +27,10 @@ public sealed partial class ShowcaseLayout(RouteState route, IEnumerable<Showcas
         (Routes.TodosPage(), "Todos", Ui.IconName.CheckCircle, "Apps", null)
         // Many example pages are now folded into their guides as inline live demos: HttpClient+DI /
         // upload / download → HTTP & files (https://rask.sh/docs/guides/http-and-files/); typed browser-API wrappers → Browser
-        // APIs (docs/browser-apis.md); Events + Toast messages → Composition (docs/composition.md); the
+        // APIs (docs/browser-apis.md); Events + Toast messages → Composition (https://rask.sh/docs/guides/building-components/); the
         // User & auth → Authentication (https://rask.sh/docs/guides/authentication/); User components → Getting started
         // (docs/getting-started.md); Live ticker → Lifecycle (https://rask.sh/docs/guides/lifecycle/); Master-detail →
-        // Composition (docs/composition.md keyed lists). See DemoRegistry.
+        // Composition (https://rask.sh/docs/guides/building-components/ keyed lists). See DemoRegistry.
     ];
 
     // The search filter text, and the set of expanded sidebar groups (keyed by section + group): plain
