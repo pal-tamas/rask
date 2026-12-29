@@ -22,7 +22,11 @@ public sealed class ExamplesInCommentsTests
     [MemberData(nameof(Pages))]
     public void The_examples_of_a_page_compile_as_an_app(string file)
     {
-        var examples = Examples(File.ReadAllText(Path.Combine(RepoRoot(), file))).Select(static (code, index) => (Path: $"Example{index + 1}.cs", Text: InAnApp(code)));
+        // What `rask new` gives every file of an app.
+        var usings = (Path: "GlobalUsings.cs", Text: File.ReadAllText(Path.Combine(RepoRoot(), "src/Rask.Templates/server/GlobalUsings.cs")));
+        var examples = Examples(File.ReadAllText(Path.Combine(RepoRoot(), file)))
+            .Select(static (code, index) => (Path: $"Example{index + 1}.cs", Text: InAnApp(code)))
+            .Append(usings);
 
         var errors = AppCompilation.Errors(examples, AppCompilation.ServerUsings, OutputKind.DynamicallyLinkedLibrary);
 
