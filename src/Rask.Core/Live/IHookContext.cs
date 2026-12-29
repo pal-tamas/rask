@@ -7,8 +7,8 @@ internal interface IHookContext
     int Depth { get; }
 
     /// <summary>
-    ///     Notes that the hook asks for a render, and answers whether it may have before: one that asks again and again from
-    ///     long ago polls, as a timer does, where a loop's hooks each ask as they end.
+    ///     Notes that the hook asks for a render, and answers whether it has asked so often that it polls, as a timer does: a
+    ///     hook a loop goes through asks a few times, at its awaits, and ends.
     /// </summary>
-    bool AsksAgain();
+    bool Polls();
 }

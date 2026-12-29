@@ -71,16 +71,20 @@ internal sealed class LifecycleSyncContext : SynchronizationContext, ICancelling
 
     int IHookContext.Depth => Depth;
 
-    // The last byte of the padding. Not for two threads at once: a hook's stretches come one after another, and two that
-    // a WhenAll let overlap at worst both ask for the first time.
-    private bool _hasAsked;
+    // How often the hook has asked for a render, up to where it polls: the last byte of the padding. A hook's stretches come
+    // one after another; two that a WhenAll let overlap may count as one, which only makes a poll of it a moment later.
+    private byte _asked;
 
     /// <inheritdoc />
-    public bool AsksAgain()
+    public bool Polls()
     {
-        var before = _hasAsked;
-        _hasAsked = true;
-        return before;
+        if (_asked >= RenderPace.Streak)
+        {
+            return true;
+        }
+
+        _asked++;
+        return false;
     }
 
     /// <summary>

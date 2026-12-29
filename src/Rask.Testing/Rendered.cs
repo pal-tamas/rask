@@ -69,6 +69,9 @@ public partial class Rendered : IRenderHandle
     // session's waves and a server's first response do.
     private string RenderNow(bool publishOnly)
     {
+        // The turn before the lock, in this order everywhere: code of the page has its turn as it asks for a render, which
+        // takes the lock.
+        using var turn = PageTurn.Take(_turn, by: null, "a render");
         lock (_renderLock)
         {
             _renderRequested = false;
@@ -103,7 +106,6 @@ public partial class Rendered : IRenderHandle
     // Settled waits on. Entered rather than begun: the walk never awaits, and the test's own flow carries no scope after.
     private string Walk(bool publishOnly)
     {
-        using var turn = PageTurn.Take(_turn, by: null, "a render");
         _pace.WalkStarts();
         using var collecting = QuiescenceScope.Enter(_work);
         if (_watch is null)
@@ -132,7 +134,7 @@ public partial class Rendered : IRenderHandle
 
     int IRenderHandle.RendersInARow => _pace.Depth;
 
-    void IRenderHandle.AskedAfter(Component by, IHookContext hook) => _pace.AskedAfter(hook.Depth, hook.AsksAgain());
+    void IRenderHandle.AskedAfter(Component by, IHookContext hook) => _pace.AskedAfter(hook.Depth, hook.Polls());
 
     private static readonly TimeSpan PollInterval = TimeSpan.FromMilliseconds(5);
 

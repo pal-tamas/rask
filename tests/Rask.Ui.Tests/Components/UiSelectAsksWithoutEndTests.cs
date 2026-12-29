@@ -166,7 +166,7 @@ public sealed class UiSelectAsksWithoutEndTests
     {
         public int Depth => 3;
 
-        public bool AsksAgain() => true;
+        public bool Polls() => true;
     }
 
     private sealed class Order
