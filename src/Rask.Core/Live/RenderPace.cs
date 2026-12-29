@@ -235,7 +235,7 @@ internal sealed class RenderPace(TimeProvider clock, IServiceProvider? services 
 
         // While a row goes on whatever asks waits with it: another row begun beside it would run at full speed.
         var next = Math.Max(_asked, _depth);
-        if (!RunsAway() && !(next > 1 && SlowedLately()))
+        if (!RunsAway() && !(next > 1 && SlowedLately() && !IsFromOutsideAlone()))
         {
             return Turn.Now;
         }
@@ -286,6 +286,9 @@ internal sealed class RenderPace(TimeProvider clock, IServiceProvider? services 
     // Whether the hooks that ask now are those of a row Next slows. They answer between its renders as well as during them, and
     // asked for renders at full speed there until they had made a row of their own.
     private bool SlowedLately() => _slowed && clock.GetElapsedTime(_lastAt) <= Quiet;
+
+    // A save, an event, the reader or a source asks, and no hook: the page is drawn for somebody, so the row is over at once.
+    private bool IsFromOutsideAlone() => _outside && _asked == 0;
 
     private bool Lately(long at) => at != 0 && clock.GetElapsedTime(at) <= Within;
 

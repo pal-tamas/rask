@@ -317,6 +317,7 @@ public sealed partial class FollowedSourceDirtyMarkTests
         else
         {
             pace.AskedFromOutside();
+            Assert.Equal(RenderPace.Turn.Now, pace.Ask(null));
             Walk(pace);
         }
 
