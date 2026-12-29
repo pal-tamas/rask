@@ -1224,6 +1224,9 @@ them until tagged releases begin.
   one left; a refusal of the whole record stays the form's own message at once ([forms](docs/forms.md#bind-timing)). And the
   first submit marks every required member: a row's picker left empty was told only at the second, once the form's own rules
   had passed.
+- **A refused field keeps its mark for as long as it is refused** (Rask.Core; 2026-12-29). `aria-invalid`, and with it the red
+  frame, and `aria-required` went from a bound control at the third render after they were set, and a field's own message went
+  when another field's check that had said the same words was asked again.
 - **`User.Create(new() { … })` compiles as the guide writes it** (Rask.Batteries.Generators; 2026-12-29). With no token passed
   it was ambiguous with `User.Create(user)` (CS0121). The account's `Create` is a member of the user now, as an aggregate's own
   is.

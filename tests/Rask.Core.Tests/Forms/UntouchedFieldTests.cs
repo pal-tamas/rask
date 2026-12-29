@@ -233,6 +233,31 @@ public sealed class UntouchedFieldTests
         Assert.Equal([Closed], Summary(closed));
     }
 
+    // The mark went at the third render after it was made, with the field as wrong as before.
+    [Fact]
+    public async Task The_invalid_and_the_required_mark_stay_for_as_many_renders_as_the_field_is_so()
+    {
+        var berth = new Berth();
+        var page = Rendered.Render(() => Form.Model(berth)[
+            Input.Bind(() => berth.Name).Id("name").Validate(static name => name.Length < 3 ? ["Too short."] : []),
+            Input.Bind(() => berth.Floor).Id("floor")
+        ]);
+        var drawn = new List<(int Required, int Invalid)>();
+        await page.On("form").Submit();
+
+        for (var i = 0; i < 5; i++)
+        {
+            page.Render();
+            drawn.Add((page.FindAll("#floor[aria-required=\"true\"]").Count, page.FindAll("#name[aria-invalid=\"true\"]").Count));
+        }
+
+        await page.On("#name").Change("North");
+        page.Render();
+
+        Assert.All(drawn, static marks => Assert.Equal((1, 1), marks));
+        Assert.Empty(page.FindAll("[aria-invalid]"));
+    }
+
     private static Rendered Drawn(Booking booking, Func<string, IEnumerable<string>>? own = null) =>
         Rendered.Render(() => Form.Model(booking).OnSubmit(_ => booking.Saves++)[
             Input.Bind(() => booking.Name).Id("name").Validate(name => own?.Invoke(name) ?? []),
@@ -278,6 +303,13 @@ public sealed class UntouchedFieldTests
         internal int Saves { get; set; }
 
         public bool IsUnset(string member) => false;
+    }
+
+    private sealed class Berth
+    {
+        public string Name { get; set; } = "";
+
+        public int Floor { get; set; }
     }
 
     private sealed class Address
