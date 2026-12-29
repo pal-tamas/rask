@@ -40,6 +40,23 @@ public partial class UiErrorBesideTests
         Assert.Equal("true", page.Find("input#f-size").Attribute("aria-invalid"));
     }
 
+    // The pillbox is the field's control, as a select is: the label names it, and a bare error speaks for it.
+    [Fact]
+    public async Task A_bare_error_in_a_field_says_what_its_pillbox_was_refused_for_and_the_label_names_the_pillbox()
+    {
+        var trip = new Trip();
+        var page = Rendered.Render(() => Form.Model(trip).OnSubmit(_ => Task.FromException(new Refused("Pick one.", "Drivers")))[
+            Ui.Field[Ui.Label["Drivers"], Ui.Pillbox.Bind(() => trip.Drivers)[Ui.PillboxOption.Value("Ann")["Ann"]], Ui.Error],
+            Ui.Button.Submit["Save"]
+        ]);
+
+        await page.On("form").Submit();
+
+        Assert.Contains("Pick one.", page.TextOf("[data-ui-error]"), StringComparison.Ordinal);
+        Assert.Equal("f-drivers", page.Find("label").Attribute("for"));
+        Assert.True(page.Exists("#f-drivers"));
+    }
+
     [Fact]
     public void An_error_beside_a_valid_control_is_hidden()
     {
@@ -49,6 +66,11 @@ public partial class UiErrorBesideTests
 
         Assert.True(page.Exists("[data-ui-error].hidden"));
         Assert.Null(page.Find("input#f-size").Attribute("aria-invalid"));
+    }
+
+    private sealed class Trip
+    {
+        public List<string> Drivers { get; } = [];
     }
 
     private sealed class Row

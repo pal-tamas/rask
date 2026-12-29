@@ -12,7 +12,7 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 - `await Ui.Confirm.Require("…")`: Yes goes on, any other answer ends the handler and a form stays open as typed. Write it instead of `if (!await Ui.Confirm.Ask("…")) return;`.
 
 ### Changed
-- **BREAKING** What only served code written against an older Rask is gone: RASK134, 207, 208, 230, 337, 349, 362, 364, 368, 379 and 381, the quick-fixes that moved old code, and `rask new`'s answers to retired flags. An old name is now the compiler's own error.
+- **BREAKING** What only served code written against an older Rask is gone: RASK134, 207, 208, 230, 303, 337, 349, 362, 364, 368, 379 and 381, the quick-fixes that moved old code, and `rask new`'s answers to retired flags. An old name is now the compiler's own error.
 - **BREAKING** Nothing of an app derives from `RaskMarkup`: markup is written in a `Component`, a `ComponentTest` or a `Mail`.
 - **BREAKING** A list of ids an entry takes is `List<TId>` on its request: `new() { Pistols = [id] }`, not `[new() { Value = id.Value }]`.
 - **BREAKING** `Form.For`, `X.Editor(…)` and `XInput` are gone: `Ui.Form.Model(Model).OnSubmit(r => X.Create(r))[r => …]`.
@@ -25,6 +25,8 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 - The page of a record that is not there answers 404.
 
 ### Fixed
+- A bare `Ui.Error` and a `Ui.Label` in a `Ui.Field` belong to its `Ui.Pillbox`, as they do to a select.
+- `User.DryRunDelete(id)` of an account deleted meanwhile says what every aggregate's does.
 - `Form.Model(request)[a, b]` over an entry the reader may not run is drawn with its controls disabled, as `[r => [a, b]]` is.
 - A dry run asks the entry's `[Authorize]` first: a form open while its reader's rights change no longer says a name is taken, and `DryRunX(…)` throws the entry's `Forbidden`.
 - A read cancelled on SQL Server ends in an `OperationCanceledException`, as on every other database, and a request whose caller has gone logs no error.
