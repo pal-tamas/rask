@@ -8,30 +8,62 @@ using Rask.Core.Live;
 namespace Rask.Core.Components;
 
 /// <summary>
-///     Shows its content to the user an <c>[Authorize]</c> rule admits, and one of three other slots otherwise,
-///     with <b>no markup of its own</b> (transparent like
-///     <see cref="Fragment" />):
-///     <list type="bullet">
-///         <item><c>Authorize()[…]</c> — anyone signed in.</item>
-///         <item><c>Authorize(Roles.Admin)[…]</c> — a user in one of the comma-separated roles.</item>
-///         <item>
-///             <c>Authorize(product, nameof(Product.Mark))[…]</c> — whoever the aggregate's own write admits, its
-///             <c>[Authorize]</c> asked of that product; <c>Authorize&lt;Supplier&gt;(nameof(Supplier.Create))[…]</c>
-///             asks it of no instance. Hiding and refusing read one rule, so the button shows exactly when the write runs.
-///         </item>
+///     Who may do what. <c>[Authorize]</c> stands on the page, on the aggregate and on the method, and is asked wherever that is reached;
+///     this component shows a part of a page only to whom it admits.
+/// </summary>
+/// <remarks>
+///     <list type="table">
+///         <listheader><term>On</term><description>What a user it refuses meets</description></listheader>
+///         <item><term>a page</term><description>the sign-in page, or "you do not have permission" when signed in already</description></item>
+///         <item><term>an aggregate</term><description>every write is refused, whoever calls it</description></item>
+///         <item><term>one method of it</term><description>that write alone, in the aggregate's place</description></item>
+///         <item><term>a component's method</term><description>the event does not run, and a message says so</description></item>
 ///     </list>
 ///     <para>
-///         The outcomes are steps: the content (or <see cref="Authorized" />, handed the user) when the rule admits;
-///         <see cref="NotSignedIn" /> for an anonymous visitor it refuses; <see cref="Forbidden" /> for a signed-in user it
-///         refuses; <see cref="Checking" /> while the user provider is loading or a policy is being asked. An omitted
-///         slot renders nothing; <see cref="NotAuthorized" /> answers both refusals where its own slot is not given.
+///         <c>[Authorize]</c> alone asks for a signed-in user, <c>Roles = "admin,office"</c> for one of these roles, <c>Policy</c> for
+///         ASP.NET's policy of that name. <c>[Guest]</c> on a page sends on whoever is signed in already.
 ///     </para>
+///     <para><b>Showing a part</b></para>
+///     <list type="table">
+///         <listheader><term>Write</term><description>Shown to</description></listheader>
+///         <item><term><c>Authorize()[…]</c></term><description>anyone signed in</description></item>
+///         <item><term><c>Authorize("admin")[…]</c></term><description>one of these roles</description></item>
+///         <item><term><c>Authorize&lt;Product>(nameof(Product.Create))[…]</c></term><description>whoever that write admits, so that button and rule cannot disagree</description></item>
+///         <item><term><c>.NotSignedIn[…]</c>, <c>.Forbidden[…]</c></term><description>the others: signed out, or signed in and refused</description></item>
+///     </list>
+///     <para><b>The common mistake</b></para>
 ///     <para>
-///         Roles and the sign-in are answered in <see cref="Render" />, with no flicker. A policy — the rule's, or one
-///         named with <see cref="Policy" /> — is asked through <c>IAuthorizationService</c> with the resource, in
-///         <see cref="OnUpdated" /> and again whenever the user changes (<see cref="IUserProvider.Changed" />).
+///         Only hiding the button. What is not shown can still be called. Put the attribute on the write and take the button's rule from
+///         it, as above.
 ///     </para>
-/// </summary>
+/// </remarks>
+/// <example>
+///     <code><![CDATA[
+/// using Microsoft.AspNetCore.Authorization;
+///
+/// public sealed partial record ProductName(string Value) : Text(Value, MaxLength: 200);
+///
+/// [Authorize(Roles = "admin")]
+/// public sealed partial class Product : Aggregate<ProductId>
+/// {
+///     public ProductName Name { get; private set; }
+///
+///     public static Task<Product> Create(CreateRequest r) => Create<Product>(r);
+/// }
+///
+/// [Route("/stock"), Authorize]
+/// public sealed partial class StockPage : Component
+/// {
+///     protected override Component? Render() =>
+///     [
+///         H1["Stock"],
+///         Authorize<Product>(nameof(Product.Create))[A.Href("/products/new")["New product"]],
+///         Authorize("admin").Forbidden[P["Ask an administrator for a new product."]]
+///     ];
+/// }
+///     ]]></code>
+/// </example>
+/// <page address="authorization" title="Who may do what" group="Auth" order="2" description="Say who may open a page, call a write or run an event with one attribute, and show a part of the page only to whom that same rule admits." steps="none" search="Authorization in .NET: roles on pages and on writes" />
 public sealed class Authorize : Component
 {
     // What a bare Authorize() asks: anyone signed in, as a bare [Authorize] does.

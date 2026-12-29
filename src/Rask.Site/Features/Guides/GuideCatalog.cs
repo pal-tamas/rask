@@ -125,11 +125,6 @@ public static class GuideCatalog
         },
 
         // ---- Auth ----
-        new("authentication", "Authentication", "Accounts, passkeys, sessions and route guards on Server and WASM.", "Auth")
-        {
-            SearchTitle = "Passkeys and your own accounts in C#",
-            Description = "Add passkeys and accounts to a C# app: WebAuthn verified on the BCL, sign-in pages you own, a session row per device, PBKDF2 or bcrypt, throttling.",
-        },
         new("authentication-cookie", "Auth — cookie", "Cookie login and session on Server and on a WASM SPA with an API host.", "Auth")
         {
             SearchTitle = "Cookie authentication for server and WASM apps",

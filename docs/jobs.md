@@ -565,7 +565,7 @@ and `rask deploy`, stopping it, repeats it: `app-blue is finishing 1 call: PumpW
   begins after the stop began — a click that arrived a moment before the socket closed, a request still in flight —
   still runs and is waited for in the same budget: it is someone's, and short. Nothing new is refused.
 - **How.** The build writes a C# interceptor around every call to a marked method the project compiles, in a lambda
-  or not — the same mechanism that holds an [`[Authorize]` handler](authentication.md#authorize-on-an-event-handler)
+  or not — the same mechanism that holds an [`[Authorize]` handler](authorization.md)
   to its rule. No wrapper type, no registration, no decorator: the method stays what it was, and a call to it from a
   test runs it as before.
 - **What it cannot reach.** An interceptor holds a call *where it is written*. The method **taken as a delegate**

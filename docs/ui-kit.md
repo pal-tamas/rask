@@ -1082,7 +1082,7 @@ their elements and take every element step.
 **What an address no page answers and a page the reader may not open say** (owner-approved, not Flux): one sentence
 in a Flux callout, inside the app's frame. They are the built-in 404 and 403 of an app on the kit — the not-found page
 lands in the root layout by itself ([routing](routing.md#not-found-and-auth-gating)), and a page whose `[Authorize]`
-refuses a signed-in reader shows `Ui.Forbidden` in its outlet ([authentication](authentication.md#a-page-the-user-may-not-open)).
+refuses a signed-in reader shows `Ui.Forbidden` in its outlet ([authentication](authorization.md)).
 An app draws them itself where it decides on its own:
 
 ```csharp

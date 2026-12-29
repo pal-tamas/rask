@@ -406,7 +406,7 @@ Authorize<Product>(nameof(Product.Update)).Forbidden[Ui.TableCell][Ui.RowActions
 The first account to register is the administrator, so sign in as that one to see them. For markup that is no
 operation's, the `Authorize(…)` gate does the same: `Authorize(Role.Admin)[…]` renders its content for that
 role only, and `Authorize(product, nameof(Product.Mark))[…]` for whoever that write itself admits
-([authentication](../authentication.md#declarative-gating)).
+([authentication](../authorization.md#showing-a-part)).
 
 ## 4. Prove it
 

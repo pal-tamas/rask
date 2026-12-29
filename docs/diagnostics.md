@@ -2067,7 +2067,7 @@ way. Two ids that cannot be told apart are reported on both, each naming the oth
 
 **A call to an `[Authorize]` component method cannot be checked where it is written** · Warning
 
-A component method with `[Authorize]` is checked wherever it is called ([handlers](authentication.md#authorize-on-an-event-handler)):
+A component method with `[Authorize]` is checked wherever it is called ([handlers](authorization.md)):
 a method group handed to a callback at run time, and every direct call — the one inside `.OnClick(() => Remove(id))`
 too — by an interceptor the build writes. An interceptor cannot be written for a generic method or a method of a
 generic component, a call through `base`, a method whose signature names a private type, or a call inside an
