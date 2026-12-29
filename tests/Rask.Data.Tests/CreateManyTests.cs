@@ -237,6 +237,8 @@ public sealed class CreateManyTests : IDisposable
         Assert.Equal(0, await Coracle.Count(Token));
     }
 
+    private static Wherry.CreateRequest Taken(string name, bool leaking) => new() { Name = name, Hours = 1, IsSunk = false, IsLeaking = leaking };
+
     // The save asks every row's rules at once: a Conflict names no field, so the rows are asked again, each alone.
     [Fact]
     public async Task Rows_a_Conflict_of_Saving_refuses_are_all_named()
@@ -244,7 +246,7 @@ public sealed class CreateManyTests : IDisposable
         await using var database = await StartDatabaseAsync();
 
         var refused = await Assert.ThrowsAsync<RowsRefused<Wherry.CreateRequest>>(() => Wherry.Create(
-            [new() { Name = "Clare", Hours = 1 }, new() { Name = "Sieve", Hours = 1, IsLeaking = true }, new() { Name = "Colander", Hours = 1, IsLeaking = true }], Token));
+            [Taken("Clare", leaking: false), Taken("Sieve", leaking: true), Taken("Colander", leaking: true)], Token));
 
         Assert.Equal([1, 2], refused.Rows.Select(static row => row.Index));
         Assert.All(refused.Rows, static row => Assert.Equal(Wherry.Leaks, row.Refusal.Sentence));
