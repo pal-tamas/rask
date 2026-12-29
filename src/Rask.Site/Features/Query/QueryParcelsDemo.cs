@@ -7,7 +7,7 @@ namespace Rask.Site.Features;
 //   1. a query that follows the URL's ?page=, keeping the old page on screen while the next loads,
 //   2. a query that reads nothing until a parcel is picked,
 //   3. a query over a search box's word,
-//   4. a command whose pending state is per row, and which reads the page and the pick again once a parcel ships.
+//   4. a command whose state is per row, and which reads the page and the pick again once a parcel ships.
 public sealed partial class QueryParcelsDemo(RouteState route, ParcelStore store) : Component
 {
     private int? _picked;
@@ -22,7 +22,7 @@ public sealed partial class QueryParcelsDemo(RouteState route, ParcelStore store
     // 3. Read again whenever the word changes.
     private Query<IReadOnlyList<Parcel>> Search => Query(ct => store.SearchAsync(_contents, ct));
 
-    // 4. One command for every row: IsPendingFor(id) is that row's own state.
+    // 4. One command for every row: IsRunning(id) is that row's own.
     private Command<int> Ship => Command(async (int id) =>
     {
         await store.ShipAsync(id);
@@ -46,10 +46,10 @@ public sealed partial class QueryParcelsDemo(RouteState route, ParcelStore store
                 Span.Id("query-page")[$"Page {PageNumber} of {pages}"],
                 Ui.Button.Id("query-next").Disabled(PageNumber >= pages).OnClick(() => GoTo(PageNumber + 1))["Next"],
                 Span.Id("query-status").Class("text-zinc-500 dark:text-white/70 text-sm")[
-                    parcels switch
+                    parcels.State switch
                     {
-                        { IsLoading: true } => "loading…",
-                        { IsPlaceholderData: true } => "showing the previous page",
+                        Loading => "loading…",
+                        Loaded<ParcelPage> { IsPlaceholder: true } => "showing the previous page",
                         _ => "fresh",
                     }]
             ],
@@ -57,10 +57,10 @@ public sealed partial class QueryParcelsDemo(RouteState route, ParcelStore store
                 parcels.Data is { } page ? page.Rows.Select(Row) : Enumerable.Range(0, ParcelStore.PageSize).Select(Placeholder)]],
             Div.Class("flex flex-col gap-1")[
                 Strong["Picked parcel"],
-                P.Id("query-picked").Class("mb-0")[Picked switch
+                P.Id("query-picked").Class("mb-0")[Picked.State switch
                 {
                     _ when _picked is null => "Nothing picked — pick a parcel to load it.",
-                    { IsPlaceholderData: false, Data: { } p } => $"#{p.Id} to {p.Recipient}: {p.Contents}, {(p.Shipped ? "shipped" : "waiting")}",
+                    Loaded<Parcel?> { IsPlaceholder: false, Data: { } p } => $"#{p.Id} to {p.Recipient}: {p.Contents}, {(p.Shipped ? "shipped" : "waiting")}",
                     _ => "loading…",
                 }]
             ],
@@ -70,7 +70,7 @@ public sealed partial class QueryParcelsDemo(RouteState route, ParcelStore store
                     Ui.Button.Id("query-search-books").OnClick(() => _contents = "book")["books"],
                     Ui.Button.Id("query-search-tea").OnClick(() => _contents = "tea")["tea"]
                 ],
-                P.Id("query-search").Class("mb-0")[Search is { IsPlaceholderData: false, Data: { } hits }
+                P.Id("query-search").Class("mb-0")[Search.State is Loaded<IReadOnlyList<Parcel>> { IsPlaceholder: false, Data: var hits }
                     ? $"{_contents}: " + string.Join(", ", hits.Select(p => $"#{p.Id}"))
                     : "loading…"]
             ]
@@ -79,7 +79,7 @@ public sealed partial class QueryParcelsDemo(RouteState route, ParcelStore store
 
     private Component Row(Parcel parcel)
     {
-        var shipping = Ship.IsPendingFor(parcel.Id);
+        var shipping = Ship.IsRunning(parcel.Id);
         var shipLabel = shipping ? "shipping…" : "Ship";
         return Ui.TableRow.Key(parcel.Id).Class("query-row")[
             Ui.TableCell[$"#{parcel.Id} {parcel.Recipient} — {parcel.Contents}"],
@@ -87,7 +87,7 @@ public sealed partial class QueryParcelsDemo(RouteState route, ParcelStore store
                 parcel.Shipped
                     ? Ui.Badge.Sm.Color(Ui.Color.Green).Class("query-shipped")["shipped"]
                     : Ui.Button.Sm.Class("query-ship").Disabled(shipping)
-                        .OnClick(() => Ship.Send(parcel.Id))[shipLabel],
+                        .OnClick(() => Ship.Run(parcel.Id))[shipLabel],
                 " ",
                 Ui.Button.Sm.Class("query-pick").OnClick(() => _picked = parcel.Id)["Details"]
             ]

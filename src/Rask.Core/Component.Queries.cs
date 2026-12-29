@@ -53,7 +53,7 @@ public partial class Component
     }
 
     /// <summary>
-    ///     A write this component sends, with its state to show: <c>Command Close =&gt; Command(() =&gt; Periods.StartClosing(Id, v));</c>.
+    ///     A write this component runs, with its state to show: <c>Command Close =&gt; Command(() =&gt; Period.Close(Id));</c>.
     ///     The same call site gives the same command for the component's life.
     /// </summary>
     /// <param name="run">The write — an entry.</param>
@@ -66,8 +66,8 @@ public partial class Component
         return Site<Command>(member, line) ?? Remember(member, line, new Command(run));
     }
 
-    /// <summary>A write this component sends per argument: <c>Command&lt;PeriodId&gt; Delete =&gt; Command((PeriodId id) =&gt; Periods.Delete(id));</c>.</summary>
-    /// <typeparam name="TArg">What each send is about.</typeparam>
+    /// <summary>A write this component runs per argument: <c>Command&lt;PeriodId&gt; Delete =&gt; Command((PeriodId id) =&gt; Period.Delete(id));</c>.</summary>
+    /// <typeparam name="TArg">What each run is about.</typeparam>
     /// <inheritdoc cref="Command(Func{Task}, string, int)" />
     protected Command<TArg> Command<TArg>(Func<TArg, Task> run, [CallerMemberName] string member = "", [CallerLineNumber] int line = 0)
         where TArg : notnull
@@ -76,9 +76,9 @@ public partial class Component
         return Site<Command<TArg>>(member, line) ?? Remember(member, line, new Command<TArg>(run));
     }
 
-    /// <summary>A write this component sends per argument that answers with what it made.</summary>
-    /// <typeparam name="TArg">What each send is about.</typeparam>
-    /// <typeparam name="TResult">What a send answers with.</typeparam>
+    /// <summary>A write this component runs per argument that answers with what it made.</summary>
+    /// <typeparam name="TArg">What each run is about.</typeparam>
+    /// <typeparam name="TResult">What a run answers with.</typeparam>
     /// <inheritdoc cref="Command(Func{Task}, string, int)" />
     [OverloadResolutionPriority(1)]
     protected Command<TArg, TResult> Command<TArg, TResult>(Func<TArg, Task<TResult>> run, [CallerMemberName] string member = "", [CallerLineNumber] int line = 0)

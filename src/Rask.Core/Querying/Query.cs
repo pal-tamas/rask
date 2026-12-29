@@ -11,7 +11,10 @@ namespace Rask.Core;
 ///     <para>
 ///         Read <see cref="Data" /> in <c>Render</c>. The first read fetches; reading it again costs nothing. A value the
 ///         lambda reads — a <c>[QueryParam]</c>, a filter field — that changes reads again under the new value, and the
-///         rows before stay on screen (<see cref="IsPlaceholderData" />) until the new ones land.
+///         rows before stay on screen (<see cref="Loaded{T}.IsPlaceholder" />) until the new ones land.
+///     </para>
+///     <para>
+///         <see cref="State" /> tells a query still loading from one that failed: <c>Rows.State is Loading ? P["Loading…"] : …</c>.
 ///     </para>
 ///     <para>
 ///         A save of an aggregate the lambda reads — by this session or any other — reads it again. A query over a
@@ -19,7 +22,7 @@ namespace Rask.Core;
 ///     </para>
 /// </remarks>
 /// <typeparam name="T">What the query reads.</typeparam>
-public sealed class Query<T> : IQueryState, ILiveQuery
+public sealed class Query<T> : IQueryLoad, ILiveQuery
 {
     private const int Attempts = 3;
 
@@ -51,6 +54,7 @@ public sealed class Query<T> : IQueryState, ILiveQuery
     private object? _shownBefore;
     private ShownNote[]? _notes;
     private List<ShownNote>? _reading;
+    private LoadedFrom? _loaded;
 
     internal Query(Component owner, QuerySite site, Func<CancellationToken, Task<T>> read)
     {
@@ -86,49 +90,46 @@ public sealed class Query<T> : IQueryState, ILiveQuery
         }
     }
 
-    /// <summary>What is on screen is the rows before: the read for the new values is on its way.</summary>
-    public bool IsPlaceholderData
+    /// <summary>
+    ///     What it holds: <see cref="Loading" /> until the first read lands, then <see cref="Loaded{T}" /> — the rows before
+    ///     (<see cref="Loaded{T}.IsPlaceholder" />) while a new key loads — or <see cref="Failed" /> when there are none to show.
+    /// </summary>
+    public QueryState<T> State
     {
         get
         {
             var cell = Touch();
-            return !cell.HasData && _previous is { HasData: true };
+            if (cell.HasData)
+            {
+                Showing(cell.Data);
+                return LoadedOf(cell.Data, isPlaceholder: false, cell.Error);
+            }
+
+            if (_previous is { HasData: true } previous)
+            {
+                Showing(previous.Data);
+                return LoadedOf(previous.Data, isPlaceholder: true, cell.Error);
+            }
+
+            return cell.Error is { } error ? new Failed(error) : Loading.Instance;
         }
     }
+
+    bool IQueryLoad.IsLoading => Touch() is { HasData: false, Error: null } && _previous is not { HasData: true };
+
+    bool IQueryLoad.IsPlaceholder => IsPlaceholder;
+
+    /// <summary>What is on screen is the rows before: the read for the new values is on its way.</summary>
+    internal bool IsPlaceholder => !Touch().HasData && _previous is { HasData: true };
 
     // The values the lambda read, as one object while they stay: another one is another question, and so another answer.
     internal object Question => _cell;
 
     /// <summary>Whatever the last read threw, or null. A failed reread keeps the rows it had beside it.</summary>
-    public Exception? Error => Touch().Error;
-
-    /// <summary>Nothing read yet, a failure, or rows.</summary>
-    public QueryStatus Status
-    {
-        get
-        {
-            var cell = Touch();
-            return cell switch
-            {
-                { Error: not null } => QueryStatus.Error,
-                { HasData: true } => QueryStatus.Success,
-                _ when _previous is { HasData: true } => QueryStatus.Success,
-                _ => QueryStatus.Pending,
-            };
-        }
-    }
-
-    /// <summary>The first read, with nothing to show yet — the one state worth a skeleton or a spinner.</summary>
-    public bool IsLoading => Status == QueryStatus.Pending;
+    internal Exception? Error => Touch().Error;
 
     /// <summary>A read is on its way — the first, or one refreshing rows already on screen.</summary>
     public bool IsFetching => Touch().InFlight is not null;
-
-    /// <summary>Rows have landed and the last read did not fail.</summary>
-    public bool IsSuccess => Status == QueryStatus.Success;
-
-    /// <summary>The last read threw; any earlier rows are still on <see cref="Data" />.</summary>
-    public bool IsError => Status == QueryStatus.Error;
 
     /// <summary>
     ///     Reads again when <typeparamref name="TEvent" /> is published — the events that change what a service
@@ -244,6 +245,21 @@ public sealed class Query<T> : IQueryState, ILiveQuery
             (_reading ??= []).Add(note);
         }
     }
+
+    // The same case as long as it says the same, so a render that reads it again makes nothing.
+    private Loaded<T> LoadedOf(object? data, bool isPlaceholder, Exception? error)
+    {
+        if (_loaded is { } made && ReferenceEquals(made.From, data) && made.Case.IsPlaceholder == isPlaceholder && ReferenceEquals(made.Case.Error, error))
+        {
+            return made.Case;
+        }
+
+        var loaded = new Loaded<T>((T)data!) { IsPlaceholder = isPlaceholder, Error = error };
+        _loaded = new LoadedFrom(data, loaded);
+        return loaded;
+    }
+
+    private sealed record LoadedFrom(object? From, Loaded<T> Case);
 
     // Drawn in a render: the rows the page shows now. Written only when they change, so a render of the same rows pays a
     // reference compare.
