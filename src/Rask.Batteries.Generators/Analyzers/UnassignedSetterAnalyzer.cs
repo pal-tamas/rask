@@ -36,6 +36,32 @@ public sealed class UnassignedSetterAnalyzer : DiagnosticAnalyzer
     /// <summary>The diagnostic's id.</summary>
     public const string Id = "RASK166";
 
+    /// <example>
+    ///     <code><![CDATA[
+    /// public sealed partial record DestinationName(string Value) : Text(Value, MaxLength: 100);
+    ///
+    /// public sealed partial class Destination : Aggregate<DestinationId>
+    /// {
+    ///     public DestinationName Name { get; private set; }   // RASK166: no step of the type sets it
+    ///
+    ///     public bool Closed { get; private set; }
+    ///
+    ///     public void Close() => Closed = true;
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed partial record DestinationName(string Value) : Text(Value, MaxLength: 100);
+    ///
+    /// public sealed partial class Destination : Aggregate<DestinationId>
+    /// {
+    ///     public DestinationName Name { get; }
+    ///
+    ///     public bool Closed { get; private set; }
+    ///
+    ///     public void Close() => Closed = true;
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rule = new(
         Id,
         "A property only its constructors set can be { get; }",

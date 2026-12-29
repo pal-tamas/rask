@@ -24,6 +24,38 @@ namespace Rask.Generators.Analyzers;
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class DuplicateChainCallAnalyzer : DiagnosticAnalyzer
 {
+    /// <example>
+    ///     <code><![CDATA[
+    /// public sealed partial class ProductTile : Component
+    /// {
+    ///     public string? Label { get; set; }
+    ///
+    ///     public string? Hint { get; set; }
+    ///
+    ///     protected override Component? Render() => P[Label ?? ""];
+    /// }
+    ///
+    /// public sealed partial class Shelf : Component
+    /// {
+    ///     protected override Component? Render() => ProductTile.Label("Coffee").Hint("Dark roast").Label("Tea");   // RASK044
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed partial class ProductTile : Component
+    /// {
+    ///     public string? Label { get; set; }
+    ///
+    ///     public string? Hint { get; set; }
+    ///
+    ///     protected override Component? Render() => P[Label ?? ""];
+    /// }
+    ///
+    /// public sealed partial class Shelf : Component
+    /// {
+    ///     protected override Component? Render() => ProductTile.Label("Tea").Hint("Dark roast");
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask044 = new(
         "RASK044",
         "Chain sets the same property twice",

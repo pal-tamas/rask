@@ -27,6 +27,20 @@ namespace Rask.Generators.Analyzers;
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class FactoryNotImportedAnalyzer : DiagnosticAnalyzer
 {
+    /// <example>
+    ///     <code><![CDATA[
+    /// public static class Spinners
+    /// {
+    ///     public static Component Loading() => Div.Class("spinner")["Loading"];   // RASK043
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed partial class Loading : Component
+    /// {
+    ///     protected override Component? Render() => Div.Class("spinner")["Loading"];
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask043 = new(
         "RASK043",
         "Markup is written outside a component, a test or a mail",
@@ -42,6 +56,34 @@ public sealed class FactoryNotImportedAnalyzer : DiagnosticAnalyzer
                      + "(declared 'partial'), or move the markup into one.",
         helpLinkUri: DiagnosticHelp.Link("RASK043"));
 
+    /// <example>
+    ///     <code><![CDATA[
+    /// public sealed partial class Greeting : Component
+    /// {
+    ///     public string? Who { get; set; }
+    ///
+    ///     protected override Component? Render() => P["Hello, ", Who];
+    /// }
+    ///
+    /// public static class Reminders
+    /// {
+    ///     public static string Draw() => Greeting.Who("Ada").ToHtml();   // RASK118
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed partial class Greeting : Component
+    /// {
+    ///     public string? Who { get; set; }
+    ///
+    ///     protected override Component? Render() => P["Hello, ", Who];
+    /// }
+    ///
+    /// public sealed partial class Reminders : Component
+    /// {
+    ///     protected override Component? Render() => Greeting.Who("Ada");
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask118 = new(
         "RASK118",
         "A chain step is called on a component type outside a component",

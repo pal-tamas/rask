@@ -29,6 +29,20 @@ public sealed class TestNameSentenceAnalyzer : DiagnosticAnalyzer
     private static readonly ImmutableHashSet<string> Scaffolding = ImmutableHashSet.Create(
         StringComparer.Ordinal, "Should", "Given", "When", "Then", "Test", "Returns", "Throws");
 
+    /// <example>
+    ///     <code lang="text"><![CDATA[
+    /// <RaskStrict>true</RaskStrict>   (in the test project's file)
+    ///
+    /// [Fact]
+    /// public void AddItem() { }   // RASK116
+    ///     ]]></code>
+    ///     <code lang="text"><![CDATA[
+    /// <RaskStrict>true</RaskStrict>   (in the test project's file)
+    ///
+    /// [Fact]
+    /// public void Add_puts_the_item_in_the_cart() { }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask116 = new(
         "RASK116",
         "Test is not named as a sentence",

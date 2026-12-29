@@ -29,6 +29,24 @@ public sealed class MissingKeyAnalyzer : DiagnosticAnalyzer
     private const string RaskCoreAssembly = "Rask.Core";
     private const string GeneratedClassName = "Generated";
 
+    /// <example>
+    ///     <code><![CDATA[
+    /// public sealed partial class ProductList : Component
+    /// {
+    ///     private readonly string[] _names = ["Tea", "Coffee"];
+    ///
+    ///     protected override Component? Render() => Ul[_names.Select(name => Li[name])];   // RASK022
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed partial class ProductList : Component
+    /// {
+    ///     private readonly string[] _names = ["Tea", "Coffee"];
+    ///
+    ///     protected override Component? Render() => Ul[_names.Select(name => Li.Key(name)[name])];
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask022 = new(
         "RASK022",
         "List item is missing a Key",

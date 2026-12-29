@@ -10,6 +10,22 @@ namespace Rask.Generators.Translations;
 // from a dedicated id, while an .editorconfig rule still has something coherent to target.
 internal static class TranslationDiagnostics
 {
+    /// <example>
+    ///     <code lang="text"><![CDATA[
+    /// Resources/Strings.en.json:
+    /// { "Greeting": "Hello, {name}!" }
+    ///
+    /// Resources/Strings.hu.json:
+    /// { "Greeting": "Szia, {nev}!" }   // RASK051: {nev} is not {name}
+    ///     ]]></code>
+    ///     <code lang="text"><![CDATA[
+    /// Resources/Strings.en.json:
+    /// { "Greeting": "Hello, {name}!" }
+    ///
+    /// Resources/Strings.hu.json:
+    /// { "Greeting": "Szia, {name}!" }
+    ///     ]]></code>
+    /// </example>
     public static readonly DiagnosticDescriptor Malformed = new(
         "RASK051",
         "Translation catalog is malformed",
@@ -24,6 +40,22 @@ internal static class TranslationDiagnostics
                      + "instead. Fix the reported cause in the file named by the message.",
         helpLinkUri: DiagnosticHelp.Link("RASK051"));
 
+    /// <example>
+    ///     <code lang="text"><![CDATA[
+    /// Resources/Strings.en.json:
+    /// { "Save": "Save", "Cancel": "Cancel" }
+    ///
+    /// Resources/Strings.hu.json:
+    /// { "Save": "Mentés" }   // RASK052: no translation for Cancel
+    ///     ]]></code>
+    ///     <code lang="text"><![CDATA[
+    /// Resources/Strings.en.json:
+    /// { "Save": "Save", "Cancel": "Cancel" }
+    ///
+    /// Resources/Strings.hu.json:
+    /// { "Save": "Mentés", "Cancel": "Mégse" }
+    ///     ]]></code>
+    /// </example>
     public static readonly DiagnosticDescriptor Disagrees = new(
         "RASK052",
         "Translation catalog disagrees with the neutral catalog",

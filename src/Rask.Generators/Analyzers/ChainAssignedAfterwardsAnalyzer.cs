@@ -38,6 +38,39 @@ namespace Rask.Generators.Analyzers;
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class ChainAssignedAfterwardsAnalyzer : DiagnosticAnalyzer
 {
+    /// <example>
+    ///     <code><![CDATA[
+    /// public sealed partial class ProductTile : Component
+    /// {
+    ///     public string? Hint { get; set; }
+    ///
+    ///     protected override Component? Render() => P[Hint ?? ""];
+    /// }
+    ///
+    /// public sealed partial class Shelf : Component
+    /// {
+    ///     protected override Component? Render()
+    ///     {
+    ///         var tile = ProductTile.Hint("Dark roast");
+    ///         tile.Hint = "Light roast";   // RASK045
+    ///         return tile;
+    ///     }
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed partial class ProductTile : Component
+    /// {
+    ///     public string? Hint { get; set; }
+    ///
+    ///     protected override Component? Render() => P[Hint ?? ""];
+    /// }
+    ///
+    /// public sealed partial class Shelf : Component
+    /// {
+    ///     protected override Component? Render() => ProductTile.Hint("Light roast");
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask045 = new(
         "RASK045",
         "Component built by a chain is assigned to afterwards",

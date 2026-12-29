@@ -26,6 +26,37 @@ public sealed class UnreadConfigurationAnalyzer : DiagnosticAnalyzer
     private const string Configure = "Configure";
     private const string OperationExtensions = "Rask.Data.OperationBuilderExtensions";
 
+    /// <example>
+    ///     <code><![CDATA[
+    /// using Microsoft.EntityFrameworkCore.Metadata.Builders;
+    ///
+    /// public sealed partial record VatNumber(string Value) : Text(Value, MaxLength: 13);
+    ///
+    /// public static class Columns
+    /// {
+    ///     public static void Keep(EntityTypeBuilder<Company> b) => b.KeepEmpty(c => c.Vat);   // RASK165
+    /// }
+    ///
+    /// public sealed partial class Company : Aggregate<CompanyId>
+    /// {
+    ///     public VatNumber? Vat { get; private set; }
+    ///
+    ///     public static void Configure(EntityTypeBuilder<Company> b) => Columns.Keep(b);
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// using Microsoft.EntityFrameworkCore.Metadata.Builders;
+    ///
+    /// public sealed partial record VatNumber(string Value) : Text(Value, MaxLength: 13);
+    ///
+    /// public sealed partial class Company : Aggregate<CompanyId>
+    /// {
+    ///     public VatNumber? Vat { get; private set; }
+    ///
+    ///     public static void Configure(EntityTypeBuilder<Company> b) => b.KeepEmpty(c => c.Vat);
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask165 = new(
         "RASK165",
         "A configuration call the generators read is written where they cannot see it",

@@ -20,6 +20,24 @@ namespace Rask.Batteries.Generators.Analyzers;
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class SystemClockAnalyzer : DiagnosticAnalyzer
 {
+    /// <example>
+    ///     <code><![CDATA[
+    /// public sealed partial class Delivery : Aggregate<DeliveryId>
+    /// {
+    ///     public DateTime Stamped { get; private set; }
+    ///
+    ///     public void Stamp() => Stamped = DateTime.Now;   // RASK140
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed partial class Delivery : Aggregate<DeliveryId>
+    /// {
+    ///     public DateTime Stamped { get; private set; }
+    ///
+    ///     public void Stamp() => Stamped = Clock.Now.UtcDateTime;
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask140 = new(
         "RASK140",
         "Domain code reads the machine's clock",

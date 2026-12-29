@@ -36,6 +36,38 @@ namespace Rask.Batteries.Generators.Analyzers;
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class EntityCollectionExposureAnalyzer : DiagnosticAnalyzer
 {
+    /// <example>
+    ///     <code><![CDATA[
+    /// public sealed partial class Order : Aggregate<OrderId>
+    /// {
+    ///     public HasMany<OrderLine> Lines { get; } = [];
+    /// }
+    ///
+    /// public sealed partial class OrderLine : Entity<OrderLineId>
+    /// {
+    ///     public List<Part> Parts { get; private set; } = new();   // RASK085
+    /// }
+    ///
+    /// public sealed partial class Part : Entity<PartId> { }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed partial class Order : Aggregate<OrderId>
+    /// {
+    ///     public HasMany<OrderLine> Lines { get; } = [];
+    /// }
+    ///
+    /// public sealed partial class OrderLine : Entity<OrderLineId>
+    /// {
+    ///     private readonly List<Part> _parts = [];
+    ///
+    ///     public IReadOnlyCollection<Part> Parts => _parts;
+    ///
+    ///     public void Fit(Part part) => _parts.Add(part);
+    /// }
+    ///
+    /// public sealed partial class Part : Entity<PartId> { }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask085 = new(
         "RASK085",
         "Entity exposes a mutable collection of entities",

@@ -72,6 +72,20 @@ public sealed class ImgMissingAltAnalyzer : DiagnosticAnalyzer
     private const string GeneratedClassName = "Generated";
     private const string AltParameter = "Alt";
 
+    /// <example>
+    ///     <code><![CDATA[
+    /// public sealed partial class Logo : Component
+    /// {
+    ///     protected override Component? Render() => Img.Src("/logo.png");   // RASK023
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed partial class Logo : Component
+    /// {
+    ///     protected override Component? Render() => Img.Src("/logo.png").Alt("Shop logo");
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask023 = new(
         "RASK023",
         "Img is missing Alt text",

@@ -19,6 +19,27 @@ namespace Rask.Batteries.Generators.Analyzers;
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class EntityKeyAttributeAnalyzer : DiagnosticAnalyzer
 {
+    /// <example>
+    ///     <code><![CDATA[
+    /// using System.ComponentModel.DataAnnotations;
+    ///
+    /// public sealed partial record OrderNumber(string Value) : Text(Value, MaxLength: 20);
+    ///
+    /// public sealed partial class Order : Aggregate<OrderId>
+    /// {
+    ///     [Key]   // RASK143
+    ///     public OrderNumber Number { get; private set; }
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed partial record OrderNumber(string Value) : Text(Value, MaxLength: 20);
+    ///
+    /// public sealed partial class Order : Aggregate<OrderId>
+    /// {
+    ///     public OrderNumber Number { get; private set; }
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask143 = new(
         "RASK143",
         "[Key] on an aggregate or an entity",

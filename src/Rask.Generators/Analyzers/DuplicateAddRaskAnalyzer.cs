@@ -28,6 +28,21 @@ public sealed class DuplicateAddRaskAnalyzer : DiagnosticAnalyzer
     private static readonly ImmutableHashSet<string> HostAssemblies =
         ImmutableHashSet.Create(StringComparer.Ordinal, "Rask.Server");
 
+    /// <example>
+    ///     <code><![CDATA[
+    /// var builder = WebApplication.CreateBuilder();
+    /// builder.Services.AddRask();
+    /// builder.Services.AddRask(configureCulture: c => c.SupportedCultures.Add(Culture.Hu));   // RASK060
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// var builder = WebApplication.CreateBuilder();
+    /// builder.Services.AddRask(configureCulture: c =>
+    /// {
+    ///     c.SupportedCultures.Add(Culture.En);
+    ///     c.SupportedCultures.Add(Culture.Hu);
+    /// });
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask060 = new(
         "RASK060",
         "AddRask is called twice on the same service collection",

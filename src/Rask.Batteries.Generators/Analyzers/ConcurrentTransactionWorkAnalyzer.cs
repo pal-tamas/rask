@@ -26,6 +26,29 @@ namespace Rask.Batteries.Generators.Analyzers;
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class ConcurrentTransactionWorkAnalyzer : DiagnosticAnalyzer
 {
+    /// <example>
+    ///     <code><![CDATA[
+    /// public sealed partial class Product : Aggregate<ProductId> { }
+    ///
+    /// public sealed partial class Customer : Aggregate<CustomerId> { }
+    ///
+    /// await Db.Transaction(async () =>
+    /// {
+    ///     await Task.WhenAll(Product.Count(), Customer.Count());   // RASK142
+    /// });
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed partial class Product : Aggregate<ProductId> { }
+    ///
+    /// public sealed partial class Customer : Aggregate<CustomerId> { }
+    ///
+    /// await Db.Transaction(async () =>
+    /// {
+    ///     var products = await Product.Count();
+    ///     var customers = await Customer.Count();
+    /// });
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask142 = new(
         "RASK142",
         "Database work run side by side inside a transaction",

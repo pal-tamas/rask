@@ -11,6 +11,30 @@ namespace Rask.Batteries.Generators;
 /// </summary>
 internal static class AuthorizationAttributes
 {
+    /// <example>
+    ///     <code><![CDATA[
+    /// using Microsoft.AspNetCore.Authorization;
+    ///
+    /// public sealed record PurgeLogs : IJob;
+    ///
+    /// public sealed class PurgeLogsHandler : IJobHandler<PurgeLogs>
+    /// {
+    ///     [Authorize(Roles = "admin")]   // RASK101
+    ///     public Task Handle(PurgeLogs job) => Task.CompletedTask;
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// using Microsoft.AspNetCore.Authorization;
+    ///
+    /// public sealed record PurgeLogs : IJob;
+    ///
+    /// [Authorize(Roles = "admin")]
+    /// public sealed class PurgeLogsHandler : IJobHandler<PurgeLogs>
+    /// {
+    ///     public Task Handle(PurgeLogs job) => Task.CompletedTask;
+    /// }
+    ///     ]]></code>
+    /// </example>
     internal static readonly DiagnosticDescriptor Rask101 = new(
         "RASK101",
         "Authorization attribute is not read",

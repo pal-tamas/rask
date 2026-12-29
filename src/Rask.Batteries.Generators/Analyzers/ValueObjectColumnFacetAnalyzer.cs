@@ -27,6 +27,31 @@ namespace Rask.Batteries.Generators.Analyzers;
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class ValueObjectColumnFacetAnalyzer : DiagnosticAnalyzer
 {
+    /// <example>
+    ///     <code><![CDATA[
+    /// using System.ComponentModel.DataAnnotations;
+    ///
+    /// public sealed partial record ProductName(string Value) : Text(Value, MaxLength: 1000);
+    ///
+    /// public sealed partial class Product : Aggregate<ProductId>
+    /// {
+    ///     [MaxLength(200)]   // RASK128: the rule allows 1000
+    ///     public ProductName Name { get; private set; }
+    ///
+    ///     public static Task<Product> Create(ProductName name) => Create<Product>(() => new Product { Name = name });
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed partial record ProductName(string Value) : Text(Value, MaxLength: 1000);
+    ///
+    /// public sealed partial class Product : Aggregate<ProductId>
+    /// {
+    ///     public ProductName Name { get; private set; }
+    ///
+    ///     public static Task<Product> Create(ProductName name) => Create<Product>(() => new Product { Name = name });
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask128 = new(
         "RASK128",
         "A column is configured differently from its value object",

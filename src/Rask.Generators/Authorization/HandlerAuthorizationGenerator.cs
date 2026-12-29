@@ -25,6 +25,30 @@ namespace Rask.Generators.Authorization;
 [Generator(LanguageNames.CSharp)]
 public sealed class HandlerAuthorizationGenerator : IIncrementalGenerator
 {
+    /// <example>
+    ///     <code><![CDATA[
+    /// using Microsoft.AspNetCore.Authorization;
+    ///
+    /// public sealed partial class TrailersPage : Component
+    /// {
+    ///     protected override Component? Render() => Button.OnClick(() => Remove<int>(3))["Remove"];   // RASK109
+    ///
+    ///     [Authorize(Roles = "admin")]
+    ///     private void Remove<T>(T id) { }
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// using Microsoft.AspNetCore.Authorization;
+    ///
+    /// public sealed partial class TrailersPage : Component
+    /// {
+    ///     protected override Component? Render() => Button.OnClick(() => Remove(3))["Remove"];
+    ///
+    ///     [Authorize(Roles = "admin")]
+    ///     private void Remove(int id) { }
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask109 = new(
         "RASK109",
         "A call to an [Authorize] method cannot be checked where it is written",

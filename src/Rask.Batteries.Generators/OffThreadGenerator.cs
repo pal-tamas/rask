@@ -31,6 +31,22 @@ namespace Rask.Batteries.Generators;
 [Generator(LanguageNames.CSharp)]
 public sealed class OffThreadGenerator : IIncrementalGenerator
 {
+    /// <example>
+    ///     <code><![CDATA[
+    /// public sealed class Sheets
+    /// {
+    ///     [OffThread]
+    ///     public Task<int> Count(byte[] file) => Task.FromResult(file.Length);   // RASK123: not static
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed class Sheets
+    /// {
+    ///     [OffThread]
+    ///     public static Task<int> Count(byte[] file) => Task.FromResult(file.Length);
+    /// }
+    ///     ]]></code>
+    /// </example>
     internal static readonly DiagnosticDescriptor Rask123 = new(
         "RASK123",
         "[OffThread] method cannot run in a Web Worker",

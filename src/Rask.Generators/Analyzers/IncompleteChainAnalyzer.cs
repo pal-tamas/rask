@@ -34,6 +34,38 @@ public sealed class IncompleteChainAnalyzer : DiagnosticAnalyzer
 
     private const string PendingPrefix = "RaskPending_";
 
+    /// <example>
+    ///     <code><![CDATA[
+    /// public sealed partial class ProductTile : Component
+    /// {
+    ///     public required string Label { get; set; }
+    ///
+    ///     public string? Hint { get; set; }
+    ///
+    ///     protected override Component? Render() => P[Label];
+    /// }
+    ///
+    /// public sealed partial class Shelf : Component
+    /// {
+    ///     protected override Component? Render() => ProductTile.Hint("Dark roast");   // RASK095
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed partial class ProductTile : Component
+    /// {
+    ///     public required string Label { get; set; }
+    ///
+    ///     public string? Hint { get; set; }
+    ///
+    ///     protected override Component? Render() => P[Label];
+    /// }
+    ///
+    /// public sealed partial class Shelf : Component
+    /// {
+    ///     protected override Component? Render() => ProductTile.Label("Coffee").Hint("Dark roast");
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask095 = new(
         "RASK095",
         "Chain skips a required step",

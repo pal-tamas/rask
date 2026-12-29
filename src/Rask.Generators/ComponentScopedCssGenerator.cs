@@ -21,6 +21,19 @@ namespace Rask.Generators;
 [Generator(LanguageNames.CSharp)]
 public sealed class ComponentScopedCssGenerator : IIncrementalGenerator
 {
+    /// <example>
+    ///     <code lang="text"><![CDATA[
+    /// Features/Cart/Cart.cs
+    /// Features/Cart/Cart.css
+    /// Features/Cart/Summary.css      // RASK015: no component named Summary in this folder
+    ///     ]]></code>
+    ///     <code lang="text"><![CDATA[
+    /// Features/Cart/Cart.cs
+    /// Features/Cart/Cart.css
+    /// Features/Cart/CartSummary.cs
+    /// Features/Cart/CartSummary.css
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask015 = new(
         "RASK015",
         "Orphan scoped-CSS file",
@@ -35,6 +48,18 @@ public sealed class ComponentScopedCssGenerator : IIncrementalGenerator
                      + "stylesheet belongs under wwwroot/ (already excluded) or opts out via RaskScopedCssAutoInclude.",
         helpLinkUri: DiagnosticHelp.Link("RASK015"));
 
+    /// <example>
+    ///     <code lang="text"><![CDATA[
+    /// Features/Cart/Card.cs          // namespace Shop.Features.Cart, class Card
+    /// Features/Cart/PaymentCard.cs   // namespace Shop.Features.Payment, class Card
+    /// Features/Cart/Card.css         // RASK016: two components named Card in this folder
+    ///     ]]></code>
+    ///     <code lang="text"><![CDATA[
+    /// Features/Cart/Card.cs          // namespace Shop.Features.Cart, class Card
+    /// Features/Cart/Card.css
+    /// Features/Payment/Card.cs       // namespace Shop.Features.Payment, class Card
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask016 = new(
         "RASK016",
         "Ambiguous scoped-CSS match",

@@ -25,6 +25,32 @@ namespace Rask.Generators.Analyzers;
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class LifecycleStateHasChangedAnalyzer : DiagnosticAnalyzer
 {
+    /// <example>
+    ///     <code><![CDATA[
+    /// public sealed partial class Status : Component
+    /// {
+    ///     private string _text = "";
+    ///
+    ///     protected override async Task OnMount()
+    ///     {
+    ///         _text = await Task.FromResult("ready");
+    ///         StateHasChanged();   // RASK119
+    ///     }
+    ///
+    ///     protected override Component? Render() => P[_text];
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed partial class Status : Component
+    /// {
+    ///     private string _text = "";
+    ///
+    ///     protected override async Task OnMount() => _text = await Task.FromResult("ready");
+    ///
+    ///     protected override Component? Render() => P[_text];
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask119 = new(
         "RASK119",
         "Redundant StateHasChanged in a lifecycle hook",

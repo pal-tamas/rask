@@ -35,6 +35,22 @@ public sealed class TraitShapeAnalyzer : DiagnosticAnalyzer
         StringComparer.Ordinal,
         BelongsTo);
 
+    /// <example>
+    ///     <code><![CDATA[
+    /// public sealed partial class Tenant : Aggregate<int>, ITenant { }
+    ///
+    /// public sealed partial class Branch : Aggregate<int> { }
+    ///
+    /// public sealed partial class Invoice : Aggregate<int>, IBelongsTo<Branch> { }   // RASK146
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed partial class Tenant : Aggregate<int>, ITenant { }
+    ///
+    /// public sealed partial class Branch : Aggregate<int> { }
+    ///
+    /// public sealed partial class Invoice : Aggregate<int>, IBelongsTo<Tenant> { }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask146 = new(
         "RASK146",
         "A trait the class cannot carry",

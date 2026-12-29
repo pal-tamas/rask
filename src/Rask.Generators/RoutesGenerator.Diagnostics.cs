@@ -8,6 +8,26 @@ namespace Rask.Generators;
 
 public sealed partial class RoutesGenerator
 {
+    /// <example>
+    ///     <code><![CDATA[
+    /// [Route("/products//{Id}")]   // RASK003
+    /// public sealed partial class ProductPage : Component
+    /// {
+    ///     public required string Id { get; init; }
+    ///
+    ///     protected override Component? Render() => P[Id];
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// [Route("/products/{Id}")]
+    /// public sealed partial class ProductPage : Component
+    /// {
+    ///     public required string Id { get; init; }
+    ///
+    ///     protected override Component? Render() => P[Id];
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask003 = new(
         "RASK003",
         "Malformed route template",
@@ -21,6 +41,24 @@ public sealed partial class RoutesGenerator
                      + "text with a parameter.",
         helpLinkUri: DiagnosticHelp.Link("RASK003"));
 
+    /// <example>
+    ///     <code><![CDATA[
+    /// [Route("/products/{Id}")]   // RASK004
+    /// public sealed partial class ProductPage : Component
+    /// {
+    ///     protected override Component? Render() => P["A product"];
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// [Route("/products/{Id}")]
+    /// public sealed partial class ProductPage : Component
+    /// {
+    ///     public required string Id { get; init; }
+    ///
+    ///     protected override Component? Render() => P[Id];
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask004 = new(
         "RASK004",
         "Route segment has no matching property",
@@ -35,6 +73,26 @@ public sealed partial class RoutesGenerator
                      + "never arrives.",
         helpLinkUri: DiagnosticHelp.Link("RASK004"));
 
+    /// <example>
+    ///     <code><![CDATA[
+    /// [Route("/products/{Id}")]
+    /// public sealed partial class ProductPage : Component
+    /// {
+    ///     [QueryParam] public int Id { get; set; }   // RASK006
+    ///
+    ///     protected override Component? Render() => P[Id.ToString()];
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// [Route("/products/{Id}")]
+    /// public sealed partial class ProductPage : Component
+    /// {
+    ///     public int Id { get; set; }
+    ///
+    ///     protected override Component? Render() => P[Id.ToString()];
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask006 = new(
         "RASK006",
         "[QueryParam] applied to a path-segment property",
@@ -48,6 +106,37 @@ public sealed partial class RoutesGenerator
                      + "[QueryParam] describes a binding that cannot happen.",
         helpLinkUri: DiagnosticHelp.Link("RASK006"));
 
+    /// <example>
+    ///     <code><![CDATA[
+    /// [Route("/orders")]
+    /// [ParentRoute(typeof(NewOrderPage))]   // RASK007
+    /// public sealed partial class OrdersPage : Component
+    /// {
+    ///     protected override Component? Render() => P["Orders"];
+    /// }
+    ///
+    /// [Route("/orders/new")]
+    /// [ParentRoute(typeof(OrdersPage))]
+    /// public sealed partial class NewOrderPage : Component
+    /// {
+    ///     protected override Component? Render() => P["New order"];
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// [Route("/orders")]
+    /// public sealed partial class OrdersPage : Component
+    /// {
+    ///     protected override Component? Render() => P["Orders"];
+    /// }
+    ///
+    /// [Route("/orders/new")]
+    /// [ParentRoute(typeof(OrdersPage))]
+    /// public sealed partial class NewOrderPage : Component
+    /// {
+    ///     protected override Component? Render() => P["New order"];
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask007 = new(
         "RASK007",
         "[ParentRoute] cycle",
@@ -60,6 +149,26 @@ public sealed partial class RoutesGenerator
                      + "page with no parent. A cycle has no root to compose from and would not terminate.",
         helpLinkUri: DiagnosticHelp.Link("RASK007"));
 
+    /// <example>
+    ///     <code><![CDATA[
+    /// [Route("/products")]
+    /// public sealed partial class ProductPage : Component
+    /// {
+    ///     [RouteParam("slug")] public string? Handle { get; set; }   // RASK008
+    ///
+    ///     protected override Component? Render() => P[Handle ?? "none"];
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// [Route("/products/{slug}")]
+    /// public sealed partial class ProductPage : Component
+    /// {
+    ///     [RouteParam("slug")] public string? Handle { get; set; }
+    ///
+    ///     protected override Component? Render() => P[Handle ?? "none"];
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask008 = new(
         "RASK008",
         "[RouteParam] without matching path segment",
@@ -73,6 +182,25 @@ public sealed partial class RoutesGenerator
                      + "exactly.",
         helpLinkUri: DiagnosticHelp.Link("RASK008"));
 
+    /// <example>
+    ///     <code><![CDATA[
+    /// public sealed partial class ProductPage : Component
+    /// {
+    ///     [RouteParam("key")] public int Id { get; set; }   // RASK009
+    ///
+    ///     protected override Component? Render() => P[Id.ToString()];
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// [Route("/products/{key}")]
+    /// public sealed partial class ProductPage : Component
+    /// {
+    ///     [RouteParam("key")] public int Id { get; set; }
+    ///
+    ///     protected override Component? Render() => P[Id.ToString()];
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask009 = new(
         "RASK009",
         "[RouteParam] on a non-routed class",
@@ -86,6 +214,25 @@ public sealed partial class RoutesGenerator
                      + "silently keeps its default.",
         helpLinkUri: DiagnosticHelp.Link("RASK009"));
 
+    /// <example>
+    ///     <code><![CDATA[
+    /// public sealed partial class ProductsPage : Component
+    /// {
+    ///     [QueryParam] public string? Search { get; set; }   // RASK010
+    ///
+    ///     protected override Component? Render() => P[Search ?? "all"];
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// [Route("/products")]
+    /// public sealed partial class ProductsPage : Component
+    /// {
+    ///     [QueryParam] public string? Search { get; set; }
+    ///
+    ///     protected override Component? Render() => P[Search ?? "all"];
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask010 = new(
         "RASK010",
         "[QueryParam] on a non-routed class",
@@ -98,6 +245,28 @@ public sealed partial class RoutesGenerator
                      + "class the router never instantiates.",
         helpLinkUri: DiagnosticHelp.Link("RASK010"));
 
+    /// <example>
+    ///     <code><![CDATA[
+    /// public sealed class Warehouse;
+    ///
+    /// [Route("/products")]
+    /// public sealed partial class ProductsPage : Component
+    /// {
+    ///     [QueryParam] public Warehouse? From { get; set; }   // RASK011
+    ///
+    ///     protected override Component? Render() => P["Products"];
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// [Route("/products")]
+    /// public sealed partial class ProductsPage : Component
+    /// {
+    ///     [QueryParam] public string? From { get; set; }
+    ///
+    ///     protected override Component? Render() => P[From ?? "everywhere"];
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask011 = new(
         "RASK011",
         "Route/query param type must implement IParsable<T>",
@@ -141,6 +310,28 @@ public sealed partial class RoutesGenerator
                      + "it differs, so the one that is written says something.",
         helpLinkUri: DiagnosticHelp.Link("RASK242"));
 
+    /// <example>
+    ///     <code><![CDATA[
+    /// [NotFound]
+    /// public sealed partial class MissingPage : Component
+    /// {
+    ///     protected override Component? Render() => P["Not found"];
+    /// }
+    ///
+    /// [NotFound]   // RASK012
+    /// public sealed partial class GoneErrorPage : Component
+    /// {
+    ///     protected override Component? Render() => P["Gone"];
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// [NotFound]
+    /// public sealed partial class MissingPage : Component
+    /// {
+    ///     protected override Component? Render() => P["Not found"];
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask012 = new(
         "RASK012",
         "Multiple [NotFound] components",
@@ -153,6 +344,34 @@ public sealed partial class RoutesGenerator
                      + "unmatched URL would depend on registration order.",
         helpLinkUri: DiagnosticHelp.Link("RASK012"));
 
+    /// <example>
+    ///     <code><![CDATA[
+    /// [Route("/products")]
+    /// public sealed partial class ProductList : Component
+    /// {
+    ///     protected override Component? Render() => P["List"];
+    /// }
+    ///
+    /// [Route("/Products")]   // RASK031: the same address as ProductList
+    /// public sealed partial class ProductGrid : Component
+    /// {
+    ///     protected override Component? Render() => P["Grid"];
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// [Route("/products")]
+    /// public sealed partial class ProductList : Component
+    /// {
+    ///     protected override Component? Render() => P["List"];
+    /// }
+    ///
+    /// [Route("/products/grid")]
+    /// public sealed partial class ProductGrid : Component
+    /// {
+    ///     protected override Component? Render() => P["Grid"];
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask031 = new(
         "RASK031",
         "Duplicate route template",
@@ -170,6 +389,23 @@ public sealed partial class RoutesGenerator
                      + "false positive on a composed path.",
         helpLinkUri: DiagnosticHelp.Link("RASK031"));
 
+    /// <example>
+    ///     <code><![CDATA[
+    /// [Route("/missing")]
+    /// [NotFound]   // RASK013
+    /// public sealed partial class MissingPage : Component
+    /// {
+    ///     protected override Component? Render() => P["Not found"];
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// [NotFound]
+    /// public sealed partial class MissingPage : Component
+    /// {
+    ///     protected override Component? Render() => P["Not found"];
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask013 = new(
         "RASK013",
         "[NotFound] cannot be combined with [Route]",
@@ -193,6 +429,64 @@ public sealed partial class RoutesGenerator
                      + "(/companies/create, /companies/{Id}/update over /companies).",
         helpLinkUri: DiagnosticHelp.Link("RASK268"));
 
+    /// <example>
+    ///     <code><![CDATA[
+    /// namespace Shop.Features.Admin
+    /// {
+    ///     [Route("/admin")]
+    ///     public sealed partial class HomePage : Component
+    ///     {
+    ///         protected override Component? Render() => P["Admin"];
+    ///     }
+    /// }
+    ///
+    /// namespace Shop.Features.Storefront
+    /// {
+    ///     [Route("/shop")]
+    ///     public sealed partial class HomePage : Component
+    ///     {
+    ///         protected override Component? Render() => P["Shop"];
+    ///     }
+    /// }
+    ///
+    /// namespace Shop.Features.Settings
+    /// {
+    ///     [Route("/settings")]
+    ///     public sealed partial class Admin : Component   // RASK097: Routes.Admin() would clash with the folder's Routes.Admin
+    ///     {
+    ///         protected override Component? Render() => P["Settings"];
+    ///     }
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// namespace Shop.Features.Admin
+    /// {
+    ///     [Route("/admin")]
+    ///     public sealed partial class HomePage : Component
+    ///     {
+    ///         protected override Component? Render() => P["Admin"];
+    ///     }
+    /// }
+    ///
+    /// namespace Shop.Features.Storefront
+    /// {
+    ///     [Route("/shop")]
+    ///     public sealed partial class HomePage : Component
+    ///     {
+    ///         protected override Component? Render() => P["Shop"];
+    ///     }
+    /// }
+    ///
+    /// namespace Shop.Features.Settings
+    /// {
+    ///     [Route("/settings")]
+    ///     public sealed partial class AdminSettingsPage : Component
+    ///     {
+    ///         protected override Component? Render() => P["Settings"];
+    ///     }
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask097 = new(
         "RASK097",
         "Route helper name collides",

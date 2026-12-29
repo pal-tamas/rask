@@ -35,6 +35,36 @@ public sealed class StoredInUtcClockAnalyzer : DiagnosticAnalyzer
 
     private const string MarkHost = "Rask.Data.StoredInUtcBuilderExtensions";
 
+    /// <example>
+    ///     <code><![CDATA[
+    /// using Microsoft.EntityFrameworkCore.Metadata.Builders;
+    ///
+    /// public sealed partial record ActivityAt(DateTime Value) : Moment(Value);
+    ///
+    /// public sealed partial class Activity : Aggregate<ActivityId>
+    /// {
+    ///     public ActivityAt StartedAt { get; private set; }
+    ///
+    ///     public static void Configure(EntityTypeBuilder<Activity> b) => b.Property(a => a.StartedAt).StoredInUtc();
+    ///
+    ///     public void Load() => StartedAt = ActivityAt.Create(Clock.Now.UtcDateTime);   // RASK167
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// using Microsoft.EntityFrameworkCore.Metadata.Builders;
+    ///
+    /// public sealed partial record ActivityAt(DateTime Value) : Moment(Value);
+    ///
+    /// public sealed partial class Activity : Aggregate<ActivityId>
+    /// {
+    ///     public ActivityAt StartedAt { get; private set; }
+    ///
+    ///     public static void Configure(EntityTypeBuilder<Activity> b) => b.Property(a => a.StartedAt).StoredInUtc();
+    ///
+    ///     public void Load(DateTime utcOnTheCard) => StartedAt = ActivityAt.Create(utcOnTheCard);
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rule = new(
         Id,
         "A moment of the app's own clock is written into a column kept as UTC",

@@ -26,6 +26,26 @@ namespace Rask.Batteries.Generators.Analyzers;
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class NeedlessConstructorAnalyzer : DiagnosticAnalyzer
 {
+    /// <example>
+    ///     <code><![CDATA[
+    /// public sealed partial class Product : Aggregate<ProductId>
+    /// {
+    ///     private Product() { }   // RASK149
+    ///
+    ///     public string Name { get; private set; } = "";
+    ///
+    ///     public static Product For(string name) => new() { Name = name };
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed partial class Product : Aggregate<ProductId>
+    /// {
+    ///     public string Name { get; private set; } = "";
+    ///
+    ///     public static Product For(string name) => new() { Name = name };
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask149 = new(
         "RASK149",
         "A constructor Rask does not need",

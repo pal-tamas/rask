@@ -33,6 +33,22 @@ public sealed class DomainTimeAnalyzer : DiagnosticAnalyzer
     /// <summary>The property bag key that says the member reads as a day, so the quick-fix offers a <c>Day</c> first.</summary>
     public const string ReadsAsDay = "ReadsAsDay";
 
+    /// <example>
+    ///     <code><![CDATA[
+    /// public sealed partial class Delivery : Aggregate<DeliveryId>
+    /// {
+    ///     public DateTime ArrivedAt { get; private set; }   // RASK147
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed partial record DeliveryArrivedAt(DateTime Value) : Moment(Value);
+    ///
+    /// public sealed partial class Delivery : Aggregate<DeliveryId>
+    /// {
+    ///     public DeliveryArrivedAt ArrivedAt { get; private set; }
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask146 = new(
         "RASK147",
         "The domain holds a bare DateTime",

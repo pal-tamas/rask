@@ -22,6 +22,24 @@ namespace Rask.Generators.Analyzers;
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class BuilderEntryAliasAnalyzer : DiagnosticAnalyzer
 {
+    /// <example>
+    ///     <code><![CDATA[
+    /// using B = System.Text.StringBuilder;   // RASK037
+    ///
+    /// public sealed partial class Report : Component
+    /// {
+    ///     protected override Component? Render() => P[new B().Append("Totals").ToString()];
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// using Buffer = System.Text.StringBuilder;
+    ///
+    /// public sealed partial class Report : Component
+    /// {
+    ///     protected override Component? Render() => P[new Buffer().Append("Totals").ToString()];
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask037 = new(
         "RASK037",
         "'using' alias is hidden by a chain entry",

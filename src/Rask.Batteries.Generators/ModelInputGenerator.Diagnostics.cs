@@ -7,6 +7,28 @@ namespace Rask.Batteries.Generators;
 
 public sealed partial class ModelInputGenerator
 {
+    /// <example>
+    ///     <code><![CDATA[
+    /// public sealed partial class Customer : Aggregate<CustomerId> { }
+    ///
+    /// public sealed partial class Order : Aggregate<OrderId>
+    /// {
+    ///     public Customer Customer { get; private set; }   // RASK087
+    ///
+    ///     public static Task<Order> Create(CreateRequest r) => Create<Order>(r);
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed partial class Customer : Aggregate<CustomerId> { }
+    ///
+    /// public sealed partial class Order : Aggregate<OrderId>
+    /// {
+    ///     public BelongsTo<Customer> Customer { get; private set; }
+    ///
+    ///     public static Task<Order> Create(CreateRequest r) => Create<Order>(r);
+    /// }
+    ///     ]]></code>
+    /// </example>
     internal static readonly DiagnosticDescriptor Rask087 = new(
         "RASK087",
         "Aggregate reaches across a boundary",
@@ -24,6 +46,27 @@ public sealed partial class ModelInputGenerator
                      + "expression — it just cannot be reached from the side that saves.",
         helpLinkUri: DiagnosticHelp.Link("RASK087"));
 
+    /// <example>
+    ///     <code><![CDATA[
+    /// public readonly record struct ProductName(string Value)
+    /// {
+    ///     public static IEnumerable<string> Validate(string value) => value.Length > 100 ? ["Too long"] : [];   // RASK132
+    /// }
+    ///
+    /// public sealed partial class Product : Aggregate<ProductId>
+    /// {
+    ///     public ProductName Name { get; private set; }
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed partial record ProductName(string Value) : Text(Value, MaxLength: 100);
+    ///
+    /// public sealed partial class Product : Aggregate<ProductId>
+    /// {
+    ///     public ProductName Name { get; private set; }
+    /// }
+    ///     ]]></code>
+    /// </example>
     // RASK102 said a value object's Validate was not the shape of a rule while that convention was read; it is
     // retired with the convention, and this rule says the convention itself is gone.
     internal static readonly DiagnosticDescriptor Rask132 = new(

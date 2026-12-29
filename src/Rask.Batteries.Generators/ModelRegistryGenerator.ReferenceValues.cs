@@ -10,6 +10,29 @@ namespace Rask.Batteries.Generators;
 // value as written; a plain class does not.
 public sealed partial class ModelRegistryGenerator
 {
+    /// <example>
+    ///     <code><![CDATA[
+    /// public sealed class Money   // RASK105
+    /// {
+    ///     public decimal Amount { get; private set; }
+    ///
+    ///     public string Currency { get; private set; } = "";
+    /// }
+    ///
+    /// public sealed partial class Order : Aggregate<OrderId>
+    /// {
+    ///     public Money Total { get; private set; }
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed record Money(decimal Amount, string Currency);
+    ///
+    /// public sealed partial class Order : Aggregate<OrderId>
+    /// {
+    ///     public Money Total { get; private set; }
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask105 = new(
         "RASK105",
         "A value object compares by reference",
