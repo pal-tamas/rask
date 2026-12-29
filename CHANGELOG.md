@@ -174,7 +174,7 @@ them until tagged releases begin.
   - `Form.For(X.Create)` and `Form.For(X.Update, id)` read the same and hand the entry its request, so a field of a create
     its reader never touched keeps the aggregate's own initializer.
   - Unchanged: an opener or a step written with parameters of its own (`Create(ProductName name)`, `Rename(ProductName name)`)
-    and its entries, drafts of the app's own, and the app's user (`User.Create(name, password, …)`).
+    and its entries, and drafts of the app's own.
   - **Upgrading:** every old call is **RASK381** (error), beside the compiler's own. Its quick-fix (Fix all) writes the
     request: positional and named arguments under their members, a value object as the value it holds, rows written in place
     as the request's own, an update's id and version kept, a parameter left out still left out. Rows held in a variable of
@@ -1227,6 +1227,11 @@ them until tagged releases begin.
 - **A toast goes where its event sends the reader, whichever render drew it first** (Rask.Core; 2026-12-29). One shown while
   its handler awaited was taken away by the `Go()` that followed. A navigation takes only the toasts from before the
   reader's last press or link ([toasts](docs/composition-lists.md#toast-messages)).
+- **A test's save no longer reads the pages of the tests beside it again** (Rask.Core, Rask.Data, Rask.Server; 2026-12-29).
+  A save outside a host's work reached every open page of the process, so page tests running in parallel read, and
+  rendered, each other's pages again. A test's database (`TestDatabase`, `Db.Use(app.Services)`) now keeps its own pages:
+  a save is heard by every page of the same test, and of a host over that database, and by no other test's. Nothing to
+  write ([testing](docs/testing.md#testing-the-domain)).
 - **A form submits once at a time, however long the save takes** (Rask.Core, Rask.Server, Rask.Wasm; 2026-12-29). The
   browser held a submitting form, but let it go after thirty seconds, or as soon as the connection dropped: pressed again
   while the first save was still running, the form saved a second time behind it. It is held until the save is answered now,

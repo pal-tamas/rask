@@ -66,6 +66,7 @@ public partial class TestDatabase : IAsyncDisposable
     private readonly IAsyncDisposable? _lease;
     private readonly Db.FlowDatabase _flow;
     private readonly TestDatabaseFakes _fakes;
+    private readonly Core.Querying.LiveQueryTable _queries;
     private readonly bool _processWide;
     private readonly Guid? _tenant;
     private readonly Guid? _tenantBefore;
@@ -84,6 +85,7 @@ public partial class TestDatabase : IAsyncDisposable
         bool processWide,
         Guid? tenant)
     {
+        _queries = services.GetRequiredService<Core.Querying.LiveQueryTable>();
         _fakes = fakes;
         _schemaOwner = schemaOwner;
 
@@ -261,26 +263,17 @@ public partial class TestDatabase : IAsyncDisposable
         IInterceptor[] interceptors = [];
         var fakes = new TestDatabaseFakes(); // filled in the caller's flow, so each fake takes its battery's place for the test
         var keeper = new FixtureContextKeeper();
+        var queries = new Core.Querying.LiveQueryTable { IsTestDatabase = true, IsWholeProcess = processWide }; // the open pages reading this database
 
-        TContext Create()
-        {
-            var builder = OptionsLayout.LikeAddDbContext<TContext>();
-            configure(builder);
-
-            // Said up front, as a Rask host says it: options the context's OnConfiguring would change get EF Core's
-            // internal services built twice, and a test run that builds more than twenty sets is refused.
-            RaskDbContext.WithSharedWarnings(builder);
-            builder.AddInterceptors(interceptors);
-            return construct(builder.Options);
-        }
+        TContext Create() => construct(OptionsFor<TContext>(configure, interceptors, queries));
 
         // One delegate each, handed to every place that opens a context.
         Func<TContext> write = Create;
-        Func<RaskReadDbContext> read = ReadOpener(configure);
+        Func<RaskReadDbContext> read = ReadOpener(configure, queries);
 
         ServiceProvider Wired(IModel? model)
         {
-            var wired = TestDatabaseServices.For(clock, model, write, read, addServices, fakes);
+            var wired = TestDatabaseServices.For(clock, model, write, read, addServices, fakes, queries);
             interceptors = [.. TestDatabaseServices.Interceptors(wired), keeper];
             return wired;
         }
@@ -309,13 +302,30 @@ public partial class TestDatabase : IAsyncDisposable
             .WithSchema(createSchema, cancellationToken);
     }
 
+    // What every context of the app's opens on, told to the pages' queries: a host opening one in its work reads this database.
+    private static DbContextOptions<TContext> OptionsFor<[DynamicallyAccessedMembers(DataTrimming.Context)] TContext>(
+        Action<DbContextOptionsBuilder> configure, IInterceptor[] interceptors, Core.Querying.LiveQueryTable queries)
+        where TContext : DbContext
+    {
+        queries.Opening();
+        var builder = OptionsLayout.LikeAddDbContext<TContext>();
+        configure(builder);
+
+        // Said up front, as a Rask host says it: options the context's OnConfiguring would change get EF Core's
+        // internal services built twice, and a test run that builds more than twenty sets is refused.
+        RaskDbContext.WithSharedWarnings(builder);
+        builder.AddInterceptors(interceptors);
+        return builder.Options;
+    }
+
     // The read side is the same database through a context of its own, so `Order.Where(…)` works in a test exactly as it
     // does in an app — and it is configured AFTER Db, because building the read model mirrors the write model and so needs
     // the write side already pointed somewhere.
     [RequiresUnreferencedCode(DataTrimming.EfCoreUnreferencedCode)]
-    private static Func<RaskReadDbContext> ReadOpener(Action<DbContextOptionsBuilder> configure) =>
+    private static Func<RaskReadDbContext> ReadOpener(Action<DbContextOptionsBuilder> configure, Core.Querying.LiveQueryTable queries) =>
         () =>
         {
+            queries.Opening();
             var builder = OptionsLayout.LikeAddDbContext<RaskReadDbContext>();
             configure(builder);
             RaskReadDbContext.Prepare(builder);
@@ -441,6 +451,7 @@ public partial class TestDatabase : IAsyncDisposable
     public DbContextOptionsBuilder<TOther> Options<TOther>()
         where TOther : DbContext
     {
+        _queries.Opening();
         var builder = OptionsLayout.LikeAddDbContext<TOther>();
         _configure(builder);
         return builder;

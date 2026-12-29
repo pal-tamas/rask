@@ -25,7 +25,8 @@ internal static class TestDatabaseServices
         Func<TContext> openWrite,
         Func<RaskReadDbContext> openRead,
         Action<IServiceCollection>? addServices,
-        TestDatabaseFakes fakes)
+        TestDatabaseFakes fakes,
+        Core.Querying.LiveQueryTable queries)
         where TContext : RaskDbContext
     {
         var services = new ServiceCollection();
@@ -33,6 +34,9 @@ internal static class TestDatabaseServices
 
         // Before AddRaskData, whose TryAdd would otherwise register Rask's clock in place of the test's own.
         services.AddSingleton(clock);
+
+        // As surely before it: whose pages a save reads again is this database's own, whatever the flow had before it.
+        services.AddSingleton(queries);
 
         services.AddSingleton<IDbContextFactory<TContext>>(new TestContextFactory<TContext>(openWrite));
         services.AddScoped(static sp => sp.GetRequiredService<IDbContextFactory<TContext>>().CreateDbContext());
