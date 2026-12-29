@@ -406,7 +406,7 @@ public static class GeneratedOperations
         where TId : notnull =>
         Pressing(ManyKind.Press, operation, rule, ids, apply, cancellationToken);
 
-    private static Task Pressing<[DynamicallyAccessedMembers(DataTrimming.Entity)] TAggregate, TId>(
+    private static Task<IReadOnlyList<bool>> Pressing<[DynamicallyAccessedMembers(DataTrimming.Entity)] TAggregate, TId>(
         ManyKind kind, string operation, IAuthorizeData[]? rule, IEnumerable<TId> ids, Action<TAggregate> apply, CancellationToken cancellationToken)
         where TAggregate : class, IAggregate
         where TId : notnull
