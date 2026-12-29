@@ -216,7 +216,10 @@ public abstract partial class SharedSmokeTests : IAsyncLifetime
         // control on a page it was never on.
         var example = Page.Locator(
             $".side-nav a.side-nav-link:has-text(\"{escaped}\"):not([href^=\"{Docs}/guides/\"])");
-        var link = await example.CountAsync() > 0 ? example.First : any.First;
+        // A label may stand inside another one: "Events" is in "Ch 7 · Outbox & events" too.
+        var exact = Page.Locator(".side-nav a.side-nav-link")
+            .Filter(new LocatorFilterOptions { HasTextRegex = new System.Text.RegularExpressions.Regex($@"^\s*{System.Text.RegularExpressions.Regex.Escape(label)}\s*$") });
+        var link = await example.CountAsync() > 0 ? example.First : await exact.CountAsync() > 0 ? exact.First : any.First;
         await link.ClickAsync();
     }
 
