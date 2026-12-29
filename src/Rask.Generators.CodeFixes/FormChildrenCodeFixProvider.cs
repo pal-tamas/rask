@@ -116,8 +116,8 @@ public sealed class FormChildrenCodeFixProvider : RaskCodeFixProvider<BracketedA
             if (string.Equals(step.Name.Identifier.ValueText, "Model", StringComparison.Ordinal) && call.ArgumentList.Arguments.Count == 1)
             {
                 var given = call.ArgumentList.Arguments[0].Expression;
-                return IsNamed(given) && semantics.GetTypeInfo(call, cancellationToken).Type is INamedTypeSymbol { TypeArguments: [var content] }
-                    && SymbolEqualityComparer.Default.Equals(semantics.GetTypeInfo(given, cancellationToken).Type, content)
+                return IsNamed(given) && semantics.GetTypeInfo(call, cancellationToken).Type is INamedTypeSymbol { TypeArguments.Length: 1 } over
+                    && SymbolEqualityComparer.Default.Equals(semantics.GetTypeInfo(given, cancellationToken).Type, over.TypeArguments[0])
                         ? semantics.GetSymbolInfo(given, cancellationToken).Symbol
                         : null;
             }
