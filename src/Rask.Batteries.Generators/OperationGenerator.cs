@@ -784,16 +784,19 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         {
             AppendDelete(s, aggregate, delete);
             AppendAggregateDelete(s, aggregate, delete);
+            AppendManyVerb(s, aggregate, DeleteName, "Deletes", "RemoveMany", delete.Rule);
         }
 
         if (aggregate.Archive is { Archive: true } archive)
         {
             AppendArchive(s, aggregate, archive, ArchiveName, "Archives", "archived: read-only, left out of lists and pickers");
+            AppendManyVerb(s, aggregate, ArchiveName, "Archives", "RunPressedMany", archive.Rule);
         }
 
         if (aggregate.Archive is { Restore: true } restore)
         {
             AppendArchive(s, aggregate, restore, RestoreName, "Restores", "back in use, as it was before it was archived");
+            AppendManyVerb(s, aggregate, RestoreName, "Restores", "RunPressedMany", restore.Rule);
         }
 
         if (aggregate.Account is { } account)
@@ -843,6 +846,8 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
             {
                 AppendUnversionedEntry(s, aggregate, operation);
             }
+
+            AppendManySteps(s, aggregate, operation);
         }
 
         AppendDryRun(s, aggregate, operation);

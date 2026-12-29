@@ -581,3 +581,5 @@ static Rask.Values.RowVersion.operator <=(Rask.Values.RowVersion left, Rask.Valu
 static Rask.Values.RowVersion.operator ==(Rask.Values.RowVersion left, Rask.Values.RowVersion right) -> bool
 static Rask.Values.RowVersion.operator >(Rask.Values.RowVersion left, Rask.Values.RowVersion right) -> bool
 static Rask.Values.RowVersion.operator >=(Rask.Values.RowVersion left, Rask.Values.RowVersion right) -> bool
+Rask.IRefusal
+Rask.IRefusal.Sentence.get -> string!

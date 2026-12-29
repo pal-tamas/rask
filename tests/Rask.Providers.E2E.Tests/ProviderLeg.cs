@@ -19,7 +19,7 @@ public abstract class ProviderLeg
     // The provider they come from lives as long as they do: the domain-event interceptor publishes through a scope of
     // it, and a disposed one opens none.
     private static readonly Lazy<ServiceProvider> RaskServices = new(static () =>
-        new ServiceCollection().AddRaskData().BuildServiceProvider());
+        new ServiceCollection().AddLogging().AddRaskEvents().AddRaskData().BuildServiceProvider());
 
     private static readonly Lazy<IReadOnlyList<IInterceptor>> RaskInterceptors = new(static () =>
         [.. RaskServices.Value.GetServices<ISaveChangesInterceptor>()]);

@@ -291,6 +291,25 @@ internal sealed class WasmLiveSession : LiveSessionBase
         }
     }
 
+    // One reader and one thread, and still behind the handler in progress: it may be halfway through what the reads look at.
+    private protected override async Task RunReadsAsync(Func<Task> read, Action leave)
+    {
+        if (!await EnterAsync(requested: true).ConfigureAwait(false))
+        {
+            return;
+        }
+
+        try
+        {
+            await read().ConfigureAwait(false);
+        }
+        finally
+        {
+            InHandlerScope = false;
+            _lock.Release();
+        }
+    }
+
     private void OnUserChanged(object? sender, EventArgs e) => _ = RequestRender();
 
     // A published event a component of this page handles, as an event of the page's own: under the lock, rendered once.

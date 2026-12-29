@@ -50,13 +50,13 @@ internal static class ChangedMeanwhile
     /// <returns>Whether it was said.</returns>
     internal static bool Say(Component on, Exception thrown)
     {
-        if (Refusal.Of<Stale>(thrown) is not { Reread: true } stale || !Toast.IsDrawn
+        if (RereadSentence(thrown) is not { } sentence || !Toast.IsDrawn
             || ShownVersions.TakeReread(Forms.DispatchServicesScope.Dispatching?.Owner ?? on) is not { Count: > 0 } loaded)
         {
             return false;
         }
 
-        _ = Toast.Error(stale.Sentence).Action(RaskStrings.Get(RaskString.FormReload, "Reload"), () =>
+        _ = Toast.Error(sentence).Action(RaskStrings.Get(RaskString.FormReload, "Reload"), () =>
         {
             foreach (var component in loaded)
             {
@@ -64,5 +64,16 @@ internal static class ChangedMeanwhile
             }
         });
         return true;
+    }
+
+    // Of one row's write, or of several's when one of them was changed meanwhile.
+    private static string? RereadSentence(Exception thrown)
+    {
+        if (Refusal.Of<Stale>(thrown) is { Reread: true } stale)
+        {
+            return stale.Sentence;
+        }
+
+        return Refusal.Of<UnprocessableContent>(thrown) is { Reread: true } rows ? rows.Sentence : null;
     }
 }
