@@ -1,111 +1,4 @@
-# Rask.Jobs — durable background jobs on your database
-
-> **In practice:** [Tutorial Ch 4](tutorial/04-background-jobs.md) · recipe [run work off the request thread](recipes.md#run-work-off-the-request-thread) · [cheat sheet](cheatsheet.md).
-
-`Rask.Jobs` runs **background work off the request thread**, stored in the app's own database — no message
-broker, no Redis. Enqueue a job and a hosted worker runs it later, **at-least-once**, with exponential-backoff
-retries; it also runs **delayed** and durable **interval-recurring** jobs. [Tutorial chapter
-4](tutorial/04-background-jobs.md) builds one end to end.
-
-> Included in [`Rask.Server`](../README.md) — nothing to install, and **always on** while the app has a database:
-> every `b.Prune(…)`, Rask's own retention among them, is one of its recurring jobs, so there is no `c.Jobs.Off()`.
-> `c.Jobs` configures it (`c.Jobs.Run<T>()`, `c.Jobs.Configure(o => …)`); only `c.Data.Off()` leaves it out.
-> `RaskAppDbContext` maps its `Job` and `RecurringJobState` tables; an app's own context calls
-> `modelBuilder.AddRaskJobs()`. A hand-wired host — or the browser's SQLite — registers it with
-> `AddRaskJobs<AppDbContext>()`, the one call that names the context.
-
-## Why background jobs
-
-Some work shouldn't happen inline with a request — sending a welcome email, generating a report, calling a
-slow third-party API. You want to return to the user immediately and do the work in the background, **durably**:
-if the process restarts, the work isn't lost, and a transient failure is retried rather than dropped.
-
-`Rask.Jobs` persists each job to a table in your database and a hosted worker polls it, so there's nothing else
-to run. A job is a record marked `IJob`, and the work is an `IJobHandler<TJob>` — one per job type, found at
-build time, nothing to register. The worker hands each job it takes off the table to its handler.
-
-> **A job stands alone.** The build registers each `IJobHandler<TJob>` with the job registry, and the processor
-> hands a job straight to it — no dispatcher, no pipeline, no reflection. One handler per job type
-> ([RASK028](diagnostics.md#rask028)). A job is no command: an `ICommandHandler<TJob>` never runs it and is the
-> error [RASK349](diagnostics.md#rask349), whose quick-fix writes `IJobHandler<TJob>`. A job is never reachable
-> over HTTP — nothing but `Jobs.Enqueue` / `Jobs.Run` in the app's own code writes one.
->
-> **Its payload is checked when it is enqueued.** A job's value objects refuse a bad value as they are made, and its
-> own `IRules.Rules()` run at `Jobs.Enqueue` and `Jobs.Run` — the same rules a form over it asks — so an invalid job
-> throws `UnprocessableContent` at the call, field by field, with no row written:
->
-> ```csharp
-> public sealed record PrintLabels(int Quantity, int Copies) : IJob, IRules
-> {
->     public async IAsyncEnumerable<Problem> Rules()
->     {
->         if (Quantity * Copies > 500) yield return Problem.At(Copies, "At most 500 labels at once.");
->     }
-> }
->
-> await Jobs.Enqueue(new PrintLabels(300, 2));    // throws UnprocessableContent { Copies: "…" } — nothing is queued
-> ```
->
-> The handler's `[Authorize]` decides who sees the job's work on the bell; the job itself runs as the user who
-> enqueued it, with the rights they still hold, and is never refused for them.
-
-## Use
-
-```csharp
-public sealed record SendWelcomeEmail(string Email, string Name) : IJob;
-
-public sealed class SendWelcomeEmailHandler : IJobHandler<SendWelcomeEmail>
-{
-    public async Task Handle(SendWelcomeEmail job) =>
-        await Mail.To(job.Email).Send(new WelcomeMail(job.Name));   // WelcomeMail : Mail builds the body
-}
-
-// Program.cs
-builder.Services.AddRaskJobs<AppDbContext>(o =>
-{
-    o.Run<PurgeStaleCarts>().Every(1.Hour);
-    o.Run<NightlyBackup>().Daily.At(3, 0);
-    o.Run<WeeklyDigest>().Weekly.On(DayOfWeek.Monday).At(9, 0);
-    o.Run<CloseBooks>().Monthly.On(1).At(6, 0);
-});
-
-builder.Services.AddDbContextFactory<AppDbContext>(o => o.UseSqlite("Data Source=app.db"));
-```
-
-With `RaskApp` the same steps go straight on the battery — `app.Configure(c => c.Jobs.Run<PurgeStaleCarts>().Every(1.Hour))`.
-A schedule is code, so `Run<TJob>()` stays in the callback. The plain values live in `Rask:Jobs`, which the
-callback runs after:
-
-```jsonc
-// appsettings.json
-{
-  "Rask": {
-    "Jobs": {
-      "PollInterval": "00:00:05",
-      "MaxAttempts": 25,
-      "TimeZone": "Europe/Budapest"   // what ".Daily.At(3, 0)" means; the app's Clock.Zone unless you say otherwise
-    }
-  }
-}
-```
-
-```csharp
-protected override void OnModelCreating(ModelBuilder modelBuilder)
-{
-    modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
-    modelBuilder.AddRaskJobs();   // maps the Job + RecurringJobState tables
-}
-```
-
-Add a migration for the new tables before running — `rask db add AddJobs && rask db update`
-(or `dotnet ef migrations add AddJobs` directly). Then enqueue from anywhere — a handler, a render, a
-request, another job — with nothing injected:
-
-```csharp
-await Jobs.Enqueue(new SendWelcomeEmail(user.Email, user.Name));   // as soon as the processor polls
-await Jobs.Enqueue(new SendReminder(order.Id)).In(24.Hours);       // tomorrow
-await Jobs.Enqueue(new CloseBooks()).At(monthEnd);                 // at a moment you name
-```
+# Background jobs
 
 ## Lanes
 
@@ -309,9 +202,7 @@ public sealed class AtPumpHandler : IJobHandler<AtPump, Done>
 var done = await Jobs.Run(new AtPump(pump.Id, settings)).InLane(pump.Id);        // waits for this pump's turn, then for the answer
 ```
 
-Before, the same thing took a named lock and a queue of your own — `sp_getapplock` on a raw connection, held while the
-work ran, and a second mechanism for the work that did not wait. Now it is one lane: the awaited job and the enqueued
-ones for that pump take turns, on every host.
+The awaited job and the enqueued ones for that pump take turns, on every host.
 
 - **It is a job.** A row in the `Job` table, in its lane, one at a time with every other job of that lane on every host,
   run as the user and tenant who awaited it. A job of `IJob<TResult>` answers a `TResult`; one of plain `IJob` can be
@@ -488,22 +379,6 @@ Jobs.Note($"{kept:N0} rows kept");                 // a line under a job that is
 It needs the `Shared`, `Batch`, `Outcome` and `Detail` columns and an index on `(TenantId, ProcessedAt)`:
 `rask db add AddJobOutcomes && rask db update` (SQLite, SQL Server and PostgreSQL alike). Until the migration runs, the
 processor logs exactly that command.
-
-## Inside `Db.Transaction`
-
-A job enqueued inside [`Db.Transaction`](domain.md#a-check-and-the-writes-it-guards-dbtransaction) is a row in
-that transaction: the processor cannot see it before the commit, and a rollback leaves no job to run.
-
-```csharp
-await Db.Transaction(async () =>
-{
-    var order = await Order.Create(customer, lines);
-    await Jobs.Enqueue(new ChargeCard(order.Id));   // runs only if the order commits
-});
-```
-
-The jobs table must live in the same database as the transaction; otherwise the enqueue throws rather than
-write a job for work that may roll back.
 
 ## How it works
 

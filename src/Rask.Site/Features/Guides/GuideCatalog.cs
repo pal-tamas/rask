@@ -183,11 +183,6 @@ public static class GuideCatalog
         },
 
         // ---- Backend services ----
-        new("jobs", "Background jobs", "Durable enqueued / delayed / recurring work on your database.", "Backend services")
-        {
-            SearchTitle = "Durable background jobs in .NET on your database",
-            Description = "Run .NET background jobs off the request thread, stored in your app's database with no Redis or broker: enqueued, delayed and recurring, retried with backoff.",
-        },
         new("mail", "Transactional email", "Durable email queued on your database, delivered over SMTP.", "Backend services")
         {
             SearchTitle = "Queued transactional email in .NET over SMTP",
