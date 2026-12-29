@@ -61,7 +61,7 @@ An assistant writes every Rask app in one style ([domain modelling](domain.md)),
 - **A stored secret is a value object too**: `record PartnerKey(string Value) : Secret` (encrypted, `Reveal()` where it
   is sent), `record UserPassword(string Value) : Password(…)` (hashed, `Matches(typed)`), a lookup token a Rask.Auth
   `SecretToken`. A `Secret` is never compared in a query ([RASK168](diagnostics.md#rask168)) and never read from JSON;
-  a plain-text column becomes one with a data step, `Secrets.Encrypt((Partner p) => p.ApiKey)` ([secrets](secrets.md#secrets-the-app-stores)).
+  a plain-text column becomes one with a data step, `Secrets.Encrypt((Partner p) => p.ApiKey)` ([secrets](secrets.md)).
 - **A refusal is a type**: a sealed class deriving `Conflict` (or `NotFound`, `Forbidden`) with its `Sentence`,
   thrown by the step and asserted by type in a test; a value under a field is a rule (`Saving()`, a value object).
   One that says nothing but its sentence is one line, no class: `Conflict.When(cond, Texts.Closed);`, or
