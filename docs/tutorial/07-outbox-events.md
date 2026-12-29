@@ -163,13 +163,13 @@ public sealed partial class Product
 
 - **`static Task On(OrderPlaced e)`** is a durable handler: an outbox row in the transaction that placed the order, run
   from there after the commit, retried alone. No class, no registration, and it stays private
-  ([a handler on the aggregate](../outbox.md#a-handler-on-the-aggregate)). The build checks its shape
+  ([a handler on the aggregate](../outbox.md)). The build checks its shape
   ([RASK179](../diagnostics.md#rask179)).
 - **It runs in a transaction of its own**, never the order's: one aggregate per transaction, and the event is how a
-  change reaches the next one ([the transaction boundary](../domain.md#the-transaction-boundary)).
+  change reaches the next one ([the transaction boundary](../transactions.md)).
 - **`Product.Where(…).ForEach(apply)`** loads every product the order names, runs `Sell` on each and saves it — its
   rules, its version and its events (the `CatalogChanged` that forgets the cache) as for one
-  ([changing many aggregates](../data-writes.md#changing-many-aggregates-foreach)).
+  ([changing many aggregates](../data-writes.md)).
 - **It decides nothing it cannot decide alone.** A product that has sold out is the shop's to restock: the sale stands,
   and the stock stops at zero. A handler that refused would be retried forever.
 
@@ -204,11 +204,11 @@ An event can have any number of handlers, and **each chooses** how it is run:
 The log line is a `[LoggerMessage]` method, .NET's own way to log without formatting a message nobody reads (CA1848
 asks for it over `logger.LogInformation(…)`). It takes the `Guid` the id holds: `OrderId` is generated, and .NET's
 logging generator, like any source generator not Rask's, cannot see a type another generator writes
-([strongly-typed ids](../domain.md#strongly-typed-ids)).
+([strongly-typed ids](../ids.md)).
 
 A handler can be run twice — a retry after a failure, a process that died mid-run. For work in the database that
 is harmless: the outbox commits a handler's writes and its mark together, so a second `Sell` never takes the stock
-twice ([exactly once](../outbox.md#exactly-once-for-the-database-the-inbox-on-by-default)).
+twice ([exactly once](../outbox.md)).
 For a call outside the database, `DurableEvent.Current?.MessageId` is the same on every attempt — hand it to the other
 side as an idempotency key.
 
@@ -285,6 +285,6 @@ product's entry asks that role, and the order is placed as a shopper.
   ([Chapter 10](10-ops.md)).
 - `dotnet test` passes.
 
-**Learn more:** [outbox](../outbox.md) · [domain events](../domain.md#domain-events) · [background jobs](../jobs.md)
+**Learn more:** [outbox](../outbox.md) · [domain events](../outbox.md) · [background jobs](../jobs.md)
 
 Next → **[Chapter 8: Production SQLite](08-production-sqlite.md)**

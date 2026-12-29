@@ -60,7 +60,9 @@ internal static class AppCompilation
 
     internal static List<Diagnostic> Errors(IEnumerable<(string Path, string Text)> files, string usings, OutputKind output)
     {
-        var parse = new CSharpParseOptions(LanguageVersion.Latest);
+        // An app's own build lets Rask answer the calls it intercepts (src/Rask.Core/build/Rask.Core.targets).
+        var parse = new CSharpParseOptions(LanguageVersion.Latest)
+            .WithFeatures([new KeyValuePair<string, string>("InterceptorsNamespaces", "Rask.Generated.Authorization;Rask.Generated.Uninterruptible;Rask.Generated.OffThread")]);
         var trees = files.Select(f => CSharpSyntaxTree.ParseText(f.Text, parse, f.Path))
             .Append(CSharpSyntaxTree.ParseText(usings, parse, "ImplicitUsings.g.cs"))
             .ToArray();

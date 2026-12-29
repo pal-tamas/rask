@@ -22,7 +22,7 @@ That is all: `MarkReceiptSent` is an operation like `Ship`, so the build gives i
 `await Order.MarkReceiptSent(id, version)` — and a second one with no version, because every aggregate has a `Version`:
 `await Order.MarkReceiptSent(id)`. That one loads the order as it now stands and runs the method on that. It is the
 **system's** call, for a job or an event handler that read no version, never a form's: a person changes what they
-read ([operations](../domain.md#operations-what-the-aggregate-does)).
+read ([operations](../domain.md)).
 
 ## 2. Write a job
 
@@ -190,6 +190,6 @@ public sealed class ReceiptTests
 - Throw from the handler once and watch it retry (up to `MaxAttempts`) rather than losing the work.
 - `dotnet test` passes.
 
-**Learn more:** [background jobs](../jobs.md) · [operations](../domain.md#operations-what-the-aggregate-does)
+**Learn more:** [background jobs](../jobs.md) · [operations](../domain.md)
 
 Next → **[Chapter 5: Transactional email](05-email.md)**

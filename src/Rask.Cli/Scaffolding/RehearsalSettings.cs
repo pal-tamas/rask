@@ -2,7 +2,7 @@ namespace Rask.Cli.Scaffolding;
 
 /// <summary>
 /// <c>.rask/deploy.json</c>'s <c>"rehearsal"</c>: how <c>rask db rehearse</c> rehearses this app's migrations on a fresh copy
-/// of production (docs/cli.md#rask-db-rehearse). Every field is optional; the defaults follow the database-server layout
+/// of production (docs/cli.md). Every field is optional; the defaults follow the database-server layout
 /// of docs/database-backups.md (<c>/srv/mssql/&lt;name&gt;</c>, the <c>mssql-&lt;name&gt;</c> container).
 /// </summary>
 internal sealed class RehearsalSettings

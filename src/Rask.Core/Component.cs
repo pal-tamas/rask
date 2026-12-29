@@ -17,6 +17,87 @@ namespace Rask.Core;
 // does NOT implement IEnumerable<Component>, because that would make the `this[IEnumerable<Component>]`
 // children indexer applicable to a bare component and silently rebind `Div()[Span()[...]]` from
 // "one child" to "the span's own children", collapsing nesting.
+/// <summary>
+///     Everything on a page is a component: a tag, a button of the kit, a class of your own. You name it and chain onto it, and
+///     its children stand in brackets. It is all C#, checked by the compiler.
+/// </summary>
+/// <remarks>
+///     <para>
+///         A component of yours is a <c>partial</c> class with a <see cref="Render" />. Its public properties are the steps a caller
+///         chains: one that is <c>required</c> is asked for first, a nullable one may be left out. A change in a handler draws the
+///         component again; there is nothing to call.
+///     </para>
+///     <para><b>Writing markup</b></para>
+///     <list type="table">
+///         <listheader><term>Write</term><description>For</description></listheader>
+///         <item><term><c>Div.Class("panel")["Hi"]</c></term><description>a tag, its attributes, its children</description></item>
+///         <item><term><c>Div.Class("item", active ? "active" : null)</c></term><description>a class that comes and goes</description></item>
+///         <item><term><c>Button.Disabled(saving)["Save"]</c></term><description>an attribute decided at run time</description></item>
+///         <item><term><c>[H1["Title"], P["Text"]]</c></term><description>several things side by side, from <c>Render</c> too</description></item>
+///         <item><term><c>rows.Select(r => Tr.Key(r.Id)[Td[r.Name]])</c></term><description>a list; every item has a <c>Key</c></description></item>
+///         <item><term><c>loading ? P["Loading"] : null</c></term><description>something or nothing</description></item>
+///         <item><term><c>Ui.Button.Primary["Save"]</c></term><description>a component of the <see href="https://rask.sh/docs/guides/ui-kit/">kit</see></description></item>
+///     </list>
+///     <para>A text is always written as text: what a user typed cannot become markup.</para>
+///     <para><b>Its moments</b></para>
+///     <list type="table">
+///         <listheader><term>Override</term><description>Runs</description></listheader>
+///         <item><term><c>OnMount</c></term><description>once, before it is first drawn: read what it needs</description></item>
+///         <item><term><c>OnUpdated</c></term><description>at first, and when a caller or the address hands it something new</description></item>
+///         <item><term><c>OnFirstRender</c></term><description>once, when its elements are in the page</description></item>
+///         <item><term><c>OnRendered</c></term><description>after every drawing</description></item>
+///         <item><term><c>OnUnmount</c></term><description>once, as it leaves the page</description></item>
+///     </list>
+///     <para>Each is <c>async</c>, and what it sets after an <c>await</c> is drawn by itself.</para>
+///     <para><b>Services</b></para>
+///     <para>
+///         Ask for one in the constructor: <c>class Stock(StockLevels levels) : Component</c>. A class of your own needs no
+///         registration.
+///     </para>
+///     <para><b>The common mistake</b></para>
+///     <para>
+///         A list without keys. A row put in at the top then takes the place, and the state, of the one below it. Give every item
+///         <c>.Key(…)</c> of what it is, never of its number in the list; the build says so where it is missing.
+///     </para>
+/// </remarks>
+/// <example>
+///     <code><![CDATA[
+/// public sealed partial class Counter : Component
+/// {
+///     public required string Label { get; set; }
+///     public int Step { get; set; } = 1;
+///     public Callback<int> OnCount { get; set; }
+///
+///     private int _count;
+///
+///     protected override Component? Render() =>
+///         Div.Class("panel")[
+///             H2[Label],
+///             Button.OnClick(Add)[$"{_count}"]
+///         ];
+///
+///     private async Task Add()
+///     {
+///         _count += Step;
+///         await OnCount.Invoke(_count);
+///     }
+/// }
+///     ]]></code>
+///     <para>Another component writes it by its name:</para>
+///     <code><![CDATA[
+/// public sealed partial class Shelf : Component
+/// {
+///     private int _apples;
+///
+///     protected override Component? Render() =>
+///         Div[
+///             Counter.Label("Apples").Step(6).OnCount(count => _apples = count),
+///             P[$"{_apples} apples"]
+///         ];
+/// }
+///     ]]></code>
+/// </example>
+/// <page address="building-components" title="Components" group="Frontend" order="1" steps="none" search="C# web components: markup, properties and events" />
 [CollectionBuilder(typeof(Component), "RaskFragment")]
 public abstract partial class Component : RaskMarkup
 {

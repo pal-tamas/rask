@@ -1028,18 +1028,18 @@ public class OperationGeneratorTests
             {
                 public sealed partial record UserName(string Value) : Text(Value, MaxLength: 50);
                 public sealed partial record UserPassword(string Value) : Password(Value, MaxLength: 64, New: true);
-                public sealed partial record AmnisApiKey(string Value) : Secret;
+                public sealed partial record CarrierApiKey(string Value) : Secret;
 
                 public sealed partial class User : Aggregate<Guid>
                 {
                     public UserName Name { get; private set; } = null!;
                     public UserPassword Password { get; private set; } = null!;
-                    public AmnisApiKey? ApiKey { get; private set; }
+                    public CarrierApiKey? ApiKey { get; private set; }
                     public Rask.Storage.Attachment? Photo { get; private set; }
 
                     public static User Create(UserName name, UserPassword password) => new() { Name = name, Password = password };
 
-                    public void Revise(UserName name, UserPassword password, AmnisApiKey? apiKey, Rask.Storage.Attachment? photo) =>
+                    public void Revise(UserName name, UserPassword password, CarrierApiKey? apiKey, Rask.Storage.Attachment? photo) =>
                         (Name, Password, ApiKey, Photo) = (name, password, apiKey, photo);
                 }
             }
@@ -1047,7 +1047,7 @@ public class OperationGeneratorTests
 
         var forms = run.GeneratedSource("Shop.User.OperationForms");
         var operations = run.GeneratedSource("Shop.User.Operations");
-        var key = run.GeneratedSource("AmnisApiKey.Secret.g.cs");
+        var key = run.GeneratedSource("CarrierApiKey.Secret.g.cs");
 
         Assert.Empty(run.GeneratedCompileErrors());
         const string Unwritten = "[global::System.Text.Json.Serialization.JsonIgnore(Condition = global::System.Text.Json.Serialization.JsonIgnoreCondition.WhenWriting)]\n        ";
@@ -1059,7 +1059,7 @@ public class OperationGeneratorTests
         Assert.DoesNotContain("PasswordCleared", forms, StringComparison.Ordinal);
         Assert.Contains("public bool ApiKeyCleared { get; set; }", forms, StringComparison.Ordinal);
         Assert.Contains("ApiKeyStored = aggregate.ApiKey is not null", forms, StringComparison.Ordinal);
-        Assert.Contains("\"ApiKey\" => global::Shop.AmnisApiKey.__Field", forms, StringComparison.Ordinal);
+        Assert.Contains("\"ApiKey\" => global::Shop.CarrierApiKey.__Field", forms, StringComparison.Ordinal);
         Assert.Contains("global::Rask.Values.Change<global::Shop.UserPassword> password", operations, StringComparison.Ordinal);
         Assert.Contains("password.Applied(__aggregate.Password)!", operations, StringComparison.Ordinal);
         Assert.Contains("apiKey.Applied(__aggregate.ApiKey)", operations, StringComparison.Ordinal);
@@ -1069,7 +1069,7 @@ public class OperationGeneratorTests
         Assert.Contains("unread.Add(this.ApiKey);", forms, StringComparison.Ordinal);
         Assert.Contains("unread.Add(this.ApiKeyCleared);", forms, StringComparison.Ordinal);
         Assert.Contains("shown.Add(this.ApiKeyStored);", forms, StringComparison.Ordinal);
-        Assert.Contains("global::Shop.UserPassword password, global::Shop.AmnisApiKey? apiKey", operations, StringComparison.Ordinal);
+        Assert.Contains("global::Shop.UserPassword password, global::Shop.CarrierApiKey? apiKey", operations, StringComparison.Ordinal);
         Assert.Contains("Input = global::Rask.Core.InputType.Password", key, StringComparison.Ordinal);
     }
 

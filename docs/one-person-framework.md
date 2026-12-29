@@ -33,7 +33,7 @@ component code runs on two hosts — you pick per project, not per component:
 - **Server** — rendered server-side, updated live over a WebSocket with a minimal diff.
 - **WASM** — the same component running fully client-side in the browser (and installable as an offline PWA).
 
-Behind the UI, features are **vertical slices**: [`Rask.Cqrs`](cqrs.md) gives you source-generated
+Behind the UI, features are **vertical slices**: [`Rask.Cqrs`](outbox.md) gives you source-generated
 commands/queries/events, and [`Rask.Data`](data.md) gives every aggregate a base with identity,
 audit stamps, opt-in archiving, optimistic concurrency, and domain events — driven by EF Core interceptors, not
 boilerplate you copy into each feature. You don't wire a mediator or write a repository; you describe the
@@ -69,7 +69,7 @@ Everything a solo developer needs to go from empty folder to shipped, in the box
 | **[The `rask` CLI](cli.md)** | `rask new` (scaffold), `rask dev` (watch + hot reload), `rask db`, `rask deploy`. The front door. |
 | **[A CRUD vertical slice](tutorial/02-first-feature.md)** | Encapsulated entity, forms over its entries (`Ui.Form.Model`), EF mapping, CQRS commands/queries, and list/create/edit pages — written once in the tutorial and repeated per feature. |
 | **[`Rask.Data`](data.md)** | `Aggregate<TId>` + EF interceptors: audit stamps, opt-in archiving, optimistic concurrency, domain events. |
-| **[`Rask.Cqrs`](cqrs.md)** | Source-generated, reflection-free CQRS/mediator — trim/AOT-safe, zero runtime scanning. |
+| **[`Rask.Cqrs`](outbox.md)** | Source-generated, reflection-free CQRS/mediator — trim/AOT-safe, zero runtime scanning. |
 | **[`Rask.Jobs`](jobs.md)** | Durable background jobs on the app's own database — enqueue, delayed, and recurring, run by a hosted worker. |
 | **[`Rask.Mail`](mail.md)** | Transactional email queued in the same database and delivered by a background worker (SMTP/MailKit). |
 | **[`Rask.Cache`](cache.md)** | A database-backed cache: the standard `IDistributedCache` plus a typed `ICache` with `Cache.Remember(…).For(…)` and absolute/sliding expiry. |

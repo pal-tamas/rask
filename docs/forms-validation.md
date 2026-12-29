@@ -2,7 +2,7 @@
 
 **A rule that decides what may be saved lives in the domain**, and a form that writes asks it there: a value object's
 own rule, the aggregate's `Saving()` and a unique index are shown under their field by
-[a form over the entry's request](forms.md#an-entrys-request-and-uiformmodel) with nothing written on the form
+[a form over the entry's request](requests.md) with nothing written on the form
 ([rules in a value object](#rules-in-a-value-object), [domain modelling](domain.md)); an operation's own refusal (a `Conflict` it throws) is shown above the form. This page is also how a form
 that writes nothing — a search box, a filter, a sign-in — says its rules: `.Validate(…)` on an input, or on the form
 for a rule that spans fields, and `Rules()` on a model of its own. There are no validation attributes and no
@@ -88,7 +88,7 @@ Form.Model(_model).OnSubmit(m => Ship(m))[
 
 The same `Rules()` is asked wherever the model travels: by an entry called with it, by `Jobs.Enqueue` for a job's
 payload, and by a minimal API or a controller that binds it, which answer the [422 problem](validation.md#a-rejected-request) with each
-problem under its field ([a model's own rules](validation.md#a-models-own-rules-irules)). Unlike `.Validate(…)` on the
+problem under its field ([a model's own rules](validation.md)). Unlike `.Validate(…)` on the
 form, which only that form asks, the rule is written once, on the type.
 
 <!-- demo:validation-model-rules -->
@@ -101,11 +101,11 @@ A registration form whose model's `Rules()` say what each field needs, each mess
 ### Rules in a value object
 
 A field's simple rules — required, length, format — belong to the value, not to one form. Declare the
-value object from one of Rask's [base records](domain.md#declared-from-a-base-record) (`Rask.Values`, in the `Rask` package, so
+value object from one of Rask's [base records](value-objects.md#what-to-derive-from) (`Rask.Values`, in the `Rask` package, so
 a browser app has them too) and its constructor
 checks them — `public sealed partial record DestinationName(string Value) : Text(Value, MinLength: 2, MaxLength: 255);`
 — and a form over the aggregate's entry (`Destination.CreateRequest`) asks the same rules
-[by itself](domain.md#what-a-form-over-an-entry-asks-by-itself), with nothing written on the field.
+[by itself](forms.md), with nothing written on the field.
 
 **A form over a model of your own holds the value object itself.** Give the model's property the value object's
 type, and bind it as you would a `string` or an `int` — no primitive beside it, no `.Validate(…)` on the field:
@@ -129,7 +129,7 @@ Form.Model(_form).OnSubmit(Save)[
 ]
 ```
 
-It behaves as a field of [an entry's request](forms.md#an-entrys-request-and-uiformmodel) does, on a model you wrote:
+It behaves as a field of [an entry's request](requests.md) does, on a model you wrote:
 
 - **The control holds the value the value object holds** — the text, the number, the day — and is drawn from its
   rules: `maxlength`, `min`, `max`, `step`, a number input for a number and a date input for a day, *required* for a
@@ -201,9 +201,9 @@ tightened since; every member emptied, it is a **Clear** (a `Change<T>` of a val
 Keep); a value its rules take is a **Set**.
 
 **A password, a secret or a file needs no `Change<T>`.** An operation parameter of a
-[`Password` or `Secret`](domain.md#passwords-and-secrets-password-and-secret) kind, or an `Attachment`, named after a
+[`Password` or `Secret`](value-objects.md) kind, or an `Attachment`, named after a
 property of the aggregate is a field that starts empty: left empty it keeps the stored value, typed (or picked) it
-replaces it, and the method gets the final value — `Update(UserName name, UserPassword password, AmnisApiKey? apiKey)`.
+replaces it, and the method gets the final value — `Update(UserName name, UserPassword password, CarrierApiKey? apiKey)`.
 `Ui.Input.Bind(() => _form.ApiKey)` is the same call as any field. A nullable one with a value stored draws a ×
 inside the field; clicked, the field says "Cleared on save" with an Undo, and the save hands the method `null`.
 
@@ -233,7 +233,7 @@ works the same way; one named `Validate` on a value object an aggregate holds is
 
 <!-- demo:validation-value-object -->
 
-**A range of days is one field.** A property that holds a [`DateRange`](domain.md#ranges-of-days-daterange) — or a
+**A range of days is one field.** A property that holds a [`DateRange`](ranges.md) — or a
 range of your own derived from it — is two date pickers under one label from one call,
 `Ui.Field.Bind(() => _model.Holiday)`. A last day before the first is said under the second picker, and so is a rule of
 the derived range that names `To`:
@@ -273,7 +273,7 @@ Ui.Select.Bind(() => _model.Country).Validate(Rules.Given)  // a Country (a clas
 | `Rules.TooLong(max)` | *Enter at most 100 characters.* | *Maximum 100 karakter hosszúnak kell lennie.* |
 
 A value object's `MaxLength` and a field required by its type say the same sentences, and so does a save past a text
-column's `HasMaxLength` ([validation](validation.md#a-writes-rules-are-the-domains)).
+column's `HasMaxLength` ([validation](rules.md)).
 
 A model whose data layer has registered its properties' rules needs no step at all: the field runs the
 rule its property's type carries, first, and the steps written on the field run after it, only for a
@@ -288,13 +288,13 @@ Input.Bind(() => _model.Name)             // DestinationName's rules run, on thi
 This belongs to the form and the bound field, so a plain `Input`, `Select` or `Textarea` has it exactly
 as `Ui.Input` does.
 
-**A [form over an aggregate's entry](domain.md#what-a-form-over-an-entry-asks-by-itself) asks them by itself.**
+**A [form over an aggregate's entry](forms.md) asks them by itself.**
 `Delivery.CreateRequest` holds each parameter as a member, and a value object of one value is required when the
 parameter cannot be null; a number, a day, an enum
 or an id the parameter cannot be null for is held empty until one is typed and refused as required when left so,
 in the framework's one sentence — *This field is required.*, in the reader's language.
 
-A value object declared from one of Rask's [base records](domain.md#declared-from-a-base-record) —
+A value object declared from one of Rask's [base records](value-objects.md#what-to-derive-from) —
 `public sealed partial record DriverName(string Value) : Text(Value, MaxLength: 1000)` — is held as its value on the
 form (`f.Driver` a `string?`) and made through its `Create` as the field is committed, every refusal under the field:
 its rules are the base's arguments and its own `Rules()`. The messages (*Enter at most 1000 characters.*, *Enter 1 or
@@ -319,13 +319,13 @@ characters instead of the save refusing the 1001st; a `.MaxLength(…)`/`.MinLen
 A value object declared `Text(Value, Upper: true)` has `Upper`, and every input or textarea bound to it draws what is typed in capitals
 (`uppercase`, the text-transform only: the value object puts the value in capitals as it is made); `Lower: true` has
 `Lower` and draws `lowercase`. One that overrides `Normalize` ([a text that tidies
-itself](domain.md#a-text-that-tidies-itself-normalize)) has `Normalize`, the text as the value object keeps it: a text
+itself](domain.md)) has `Normalize`, the text as the value object keeps it: a text
 field bound to it holds the tidied text once the reader leaves it (on the change, never at a keystroke), and the
 next render shows it — the record's C# runs where the handler does, never in the browser.
 
 **What a member's attributes tell its control.** Beside the rules, a `FieldShape` carries the hints a property's
 display attributes give, read at compile time for a form over an entry — off the parameter, or for a
-[`Create`/`Update` from a draft](domain.md#create-and-update-from-a-draft) the property it was made from — and off the
+[`Create`/`Update` from a draft](domain.md) the property it was made from — and off the
 property itself for a model written by hand (a model type that registered shapes answers for itself; a property it
 answers `null` for is read off its attributes):
 
@@ -340,7 +340,7 @@ A step written on the control wins over each hint — `.Type(…)`, `.MaxLength(
 `.Autocomplete(…)`, `.InputMode(…)`, `.Min(…)`/`.Max(…)`/`.Step(…)`, `Ui.Field.Bind(…).Multiline(false)` — except
 `[Editable(false)]`, which a control cannot be talked out of.
 
-**The value object says what its field is.** Declare it from the [kind of text](domain.md#kinds-of-text-email-phone-url-password-multiline-taxnumber-iban)
+**The value object says what its field is.** Declare it from the [kind of text](value-objects.md#what-to-derive-from)
 or number it holds, and the bound control follows; the value object also carries the rule to every place the value is
 made, and gives its column the length. Each row says what replaces the DataAnnotations attribute an app may still
 have ([RASK369](diagnostics.md#rask369)'s quick-fix writes it):
@@ -562,15 +562,15 @@ The save can still be refused — someone else took the name in between — and 
 If the store cannot be asked, the form says nothing and the save decides; the failed check is logged as a
 warning.
 
-**Rask.Data registers them for every [form over an aggregate's entry](forms.md#an-entrys-request-and-uiformmodel)**:
+**Rask.Data registers them for every [form over an aggregate's entry](requests.md)**:
 a form over `Destination.CreateRequest` asks the entry's dry run as each field is committed and on submit, [shown for the
 fields the reader has been to](forms.md#bind-timing), so every unique value it holds is asked this way — for the rows the index covers
 (the current tenant's for a `Unique<Tenant>` one), and an edit form's dry run runs over the row it was filled from, so
 it never collides with itself. A tenant's aggregate also asks, as an id's field is left, whether the id names a row
 of the tenant in flight — the save's
-[reference check](multi-tenancy.md#a-reference-names-a-row-of-the-same-tenant), in Rask's own "No such company." sentence.
+[reference check](multi-tenancy.md), in Rask's own "No such company." sentence.
 A model written by hand is not asked about; its save still is. See
-[what a form over an entry asks by itself](domain.md#what-a-form-over-an-entry-asks-by-itself).
+[what a form over an entry asks by itself](forms.md).
 
 A store announces its rules for a model with `RaskValidation.RegisterStoreRules(typeof(Destination.CreateRequest),
 services => rules)`, where `rules` is an `IStoreRules`: one method, given the model and the path of the

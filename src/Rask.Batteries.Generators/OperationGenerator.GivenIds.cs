@@ -76,7 +76,7 @@ public sealed partial class OperationGenerator
         return held;
     }
 
-    // A typed id, nullable or not: a record struct named …Id holding one Value (docs/domain.md#strongly-typed-ids).
+    // A typed id, nullable or not: a record struct named …Id holding one Value (docs/ids.md).
     private static bool IsTypedId(ITypeSymbol type)
     {
         var bare = type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } nullable

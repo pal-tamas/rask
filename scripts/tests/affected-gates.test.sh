@@ -62,7 +62,8 @@ expect_has   "the core reaches the Rask.Server journeys"           server    src
 expect_has   "any change reaches the build and the unit tests"     code      src/Rask.Mail/Mail.cs
 
 # A battery nobody draws with does not pay for a browser.
-expect_lacks "a mail change does not publish the site"             site      src/Rask.Mail/Mail.cs
+expect_lacks "a mail change does not publish the site"             site      src/Rask.Mail/MailProcessor.cs
+expect_has   "a comment that is a page of the site publishes it"   site      src/Rask.Mail/Mail.cs
 expect_lacks "a site page does not pack the CLI feed"              packaging src/Rask.Site/Program.cs
 
 # The site, and only the site's own journeys.

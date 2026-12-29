@@ -675,7 +675,7 @@ Ui.Table.Of(Listed)
     Ui.TableRows[(Listed.Data?.Rows ?? []).Select(s => Ui.TableRow.Key(s.Id)[Ui.TableCell[s.Name], Ui.TableCell[s.Vat]])]
 ]
 
-// and the read (docs/data.md#lists-paging-sorting-filters-totals):
+// and the read (docs/data.md#a-list-with-filters):
 // Supplier.SortBy(Sort, Dir, (SupplierSort.Name, s => s.Name), (SupplierSort.Vat, s => s.Vat))
 //     .Paginate(Page ?? 1, UiPaginator.DefaultPerPage)
 ```
@@ -895,7 +895,7 @@ fold-out row on **[rask.sh/ui/table](https://rask.sh/ui/table/)**.
 **A form over an entry's request, its submit the visible call** (not Flux's, which leaves the form to the page: the
 owner's, 2026-12-07). `Ui.Form.Model(Model).OnSubmit(r => Company.Create(r))[r => [Ui.Field.Bind(() => r.Name), Ui.Button.Submit["Mentés"]]]`
 — a required number left unset is refused under its field, the entry's refusals land under the fields bound to the
-members they name, rows included. See [an entry's request and `Ui.Form.Model`](forms.md#an-entrys-request-and-uiformmodel).
+members they name, rows included. See [an entry's request and `Ui.Form.Model`](requests.md).
 
 ### A form over a query: `Ui.Form.Model(query)`
 
@@ -1082,7 +1082,7 @@ their elements and take every element step.
 **What an address no page answers and a page the reader may not open say** (owner-approved, not Flux): one sentence
 in a Flux callout, inside the app's frame. They are the built-in 404 and 403 of an app on the kit — the not-found page
 lands in the root layout by itself ([routing](routing.md#not-found-and-auth-gating)), and a page whose `[Authorize]`
-refuses a signed-in reader shows `Ui.Forbidden` in its outlet ([authentication](authentication.md#a-page-the-user-may-not-open)).
+refuses a signed-in reader shows `Ui.Forbidden` in its outlet ([authentication](authorization.md)).
 An app draws them itself where it decides on its own:
 
 ```csharp
@@ -1683,7 +1683,7 @@ day); a moment a `Ui.DayAndTime` (ending now for a `Moment` value object's `NotA
 `Ui.Select` over its options in their order, with an empty one for a nullable member; another row's id a `Ui.Select`
 over the `.Choices(…)` you give (the shapes `Ui.Select.Choices` takes — without them it throws, naming the member); a
 range two controls of its ends' kind under one label, `Km.Start` and `Km.End` each with its own message.
-`[Editable(false)]` makes an input or textarea read-only and every other control disabled; so does a member of the generated `Update` under its own `[Authorize]`, for a user its rule does not admit ([who may write a member](data-writes.md#who-may-write-a-member)). The steps `Label`,
+`[Editable(false)]` makes an input or textarea read-only and every other control disabled; so does a member of the generated `Update` under its own `[Authorize]`, for a user its rule does not admit ([who may write a member](domain.md#where-a-rule-goes)). The steps `Label`,
 `Description`, `Placeholder` and `Badge` win over the attributes, `Disabled`, `ShowValidation` and `Live` reach every
 control, and `Blur` and `Debounce` the text ones. The first step says which of the two the chain is.
 
@@ -2064,7 +2064,7 @@ is empty, the file and its remove button once picked, read as it is picked and r
 it is what an operation's file value object or `Attachment` parameter is drawn as. Over a file value
 object (`FileValue(File, MaxSize: 10.Megabytes, Types: [".pdf"])`) it is told the rules: `accept` is the types, and a
 file too large or of another type is refused before it is uploaded, in the value object's words
-([a file the row holds](domain.md#a-file-the-row-holds-attachment)).
+([a file the row holds](file-storage.md)).
 
 **A field with no value yet opens on its type alone**: `Ui.Input.Of<string>().Label("Search")`. A form
 control's openings are its mode pins, so a step like `Label` never gets to pin `T` — without

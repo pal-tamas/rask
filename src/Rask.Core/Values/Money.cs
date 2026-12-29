@@ -4,23 +4,48 @@ using Rask.Core.Globalization;
 namespace Rask.Values;
 
 /// <summary>
-///     An amount of a currency: <c>new Money(121.45m, Currency.EUR)</c>. Written as the visitor's language writes it —
-///     <c>121,45 €</c>, <c>44 514 Ft</c> in Hungarian — by <see cref="ToString()" /> and in an interpolated string.
+///     An amount and its currency, together: euros are never added to dollars. It is stored as two columns and written as the reader's
+///     language writes it.
 /// </summary>
 /// <remarks>
+///     <list type="table">
+///         <listheader><term>Type</term><description>Holds</description></listheader>
+///         <item><term><c>Money</c></term><description>an amount in a <c>Currency</c></description></item>
+///         <item><term><c>VatRate</c></term><description>a percentage, 0 to 100</description></item>
+///         <item><term><c>Pricing</c></term><description>gross, net, the tax and both unit prices, worked out from the one you have</description></item>
+///         <item><term><c>Currency</c>, <c>Country</c></term><description>the ISO lists: <c>Currency.EUR</c>, <c>Country.Of("at")</c></description></item>
+///     </list>
 ///     <para>
-///         The amount is kept exactly as given: money never rounds by itself (a unit price keeps its digits).
-///         <see cref="Rounded" /> rounds it to the currency's ISO 4217 minor unit, half away from zero; what is WRITTEN is
-///         rounded to the places CLDR writes the currency in (HUF 0, EUR 2).
+///         An amount keeps every digit until you say <c>Rounded()</c>, which rounds to the currency's own places. An app with a single
+///         currency holds a <c>Number</c> with two places and writes it with <c>Format.Money</c>.
 ///     </para>
 ///     <para>
-///         Arithmetic and comparison take one currency: adding euros to forints throws <see cref="CurrencyMismatch" />
-///         (a <see cref="Conflict" />). Stored as two columns, <c>Price_Amount</c> and <c>Price_Currency</c>; one that
-///         is always one currency is stored in one column with
-///         <c>builder.Money(s =&gt; s.TotalSumEur, Currency.EUR)</c>.
+///         In <c>Configure</c>, <c>b.Money(i => i.Total, Currency.EUR)</c> keeps a sum that is always in one currency in one column.
+///     </para>
+///     <para><b>The common mistake</b></para>
+///     <para>
+///         Dividing a total and rounding each part: the parts no longer make the total. <c>Allocation.Split</c> hands the last cent to one
+///         of them.
 ///     </para>
 /// </remarks>
-/// <param name="Amount">The amount, exactly as given.</param>
+/// <example>
+///     <code><![CDATA[
+/// public sealed partial class Bill : Aggregate<BillId>
+/// {
+///     public Pricing Price { get; private set; }
+///
+///     public static Task<Bill> Of(Money gross, VatRate vat) =>
+///         Create<Bill>(() => new Bill { Price = Pricing.FromGross(gross, vat, quantity: 1) });
+/// }
+///     ]]></code>
+///     <para>Anywhere in the app:</para>
+///     <code><![CDATA[
+/// var bill = await Bill.Of(new Money(119m, Currency.EUR), VatRate.Create(19m));
+/// var text = $"{bill.Price.Net} and {bill.Price.Vat} tax";
+///     ]]></code>
+/// </example>
+/// <page address="money" title="Money" group="Data" order="18" steps="none" search="Money, currency and VAT as value objects in C#" />
+/// <param name="Amount">The amount, exact.</param>
 /// <param name="Currency">Its currency.</param>
 public sealed record Money(decimal Amount, Currency Currency) : IComparable<Money>, IFormattable
 {

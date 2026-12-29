@@ -8,7 +8,7 @@ namespace Rask.Data;
 ///     Stores a <see cref="Secret" /> as the ciphertext of the text it holds, wherever it is held — a column of its own,
 ///     or a member of a value object inside a JSON column. Registered for each secret type a model holds by generated code.
 /// </summary>
-/// <typeparam name="T">The secret: <c>record AmnisApiKey(string Value) : Secret</c>.</typeparam>
+/// <typeparam name="T">The secret: <c>record CarrierApiKey(string Value) : Secret</c>.</typeparam>
 [EditorBrowsable(EditorBrowsableState.Never)]
 public sealed class SecretConverter<[DynamicallyAccessedMembers(OneTextValue.Built)] T>()
     : ValueConverter<T, string>(secret => Protect(secret), stored => Unprotect(stored))
