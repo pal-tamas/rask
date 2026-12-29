@@ -68,11 +68,11 @@ public sealed class UntouchedFieldTests(PlaywrightFixture playwright) : IClassFi
             var before = await page.EvaluateAsync<int>("() => window.__kept.length");
             await page.Keyboard.PressAsync("Tab");
             await Expect(page.Locator("#length")).ToBeFocusedAsync();
-            await page.Locator("#length").FillAsync("0");
+            await page.Locator("#length").FillAsync("30");
             await page.Keyboard.PressAsync("Tab");
 
-            await Expect(page.Locator("#length")).ToHaveAttributeAsync("aria-invalid", "true");
-            await Expect(page.Locator(Invalid)).ToHaveCountAsync(1);
+            await Expect(page.Locator("#long")).ToHaveTextAsync("30");
+            await Expect(page.Locator(Invalid)).ToHaveCountAsync(0);
             Assert.Equal(before + 1, await page.EvaluateAsync<int>("() => window.__kept.length"));
         });
 
@@ -84,14 +84,14 @@ public sealed class UntouchedFieldTests(PlaywrightFixture playwright) : IClassFi
             await page.Keyboard.PressAsync("Tab");
 
             await Expect(page.Locator("#quay")).ToHaveAttributeAsync("aria-invalid", "true");
-            await Expect(page.Locator(Invalid)).ToHaveCountAsync(2);
+            await Expect(page.Locator(Invalid)).ToHaveCountAsync(1);
         });
 
         await session.StepAsync("Save says every field and the focus goes to the first refused", async () =>
         {
             await page.ClickAsync("#save");
 
-            await Expect(page.Locator(Invalid)).ToHaveCountAsync(3);
+            await Expect(page.Locator(Invalid)).ToHaveCountAsync(2);
             await Expect(page.Locator("#quay")).ToBeFocusedAsync();
             await Expect(page.Locator("#depth")).ToHaveAttributeAsync("aria-invalid", "true");
         });
@@ -99,7 +99,6 @@ public sealed class UntouchedFieldTests(PlaywrightFixture playwright) : IClassFi
         await session.StepAsync("filled in, it is saved", async () =>
         {
             await page.Locator("#quay").FillAsync("A");
-            await page.Locator("#length").FillAsync("30");
             await page.Locator("#depth").FillAsync("6");
             await page.ClickAsync("#save");
 
@@ -162,6 +161,7 @@ public sealed partial class PontoonPage : Component
         Button.Id("ready").OnClick(() => _ready = true)["ready"],
         P.Id("saves")[_saves.ToString(CultureInfo.InvariantCulture)],
         P.Id("heard")[Model.Name],
+        P.Id("long")[string.Create(CultureInfo.InvariantCulture, $"{Model.Length}")],
         Ui.Form.Model(Model).OnSubmit(Save)[r => [
             Ui.Input.Bind(() => r.Name).Label("Name").Id("name"),
             Ui.Input.Bind(() => r.Quay).Label("Quay").Id("quay"),
