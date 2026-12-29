@@ -12,9 +12,12 @@ public sealed partial class UiConfirm
     /// </summary>
     /// <remarks>
     ///     <code>
-    ///     if (!await Ui.Confirm.Ask("The period overlaps another. Save it anyway?")) return;
+    ///     var tellDriver = await Ui.Confirm.Ask("Tell the driver too?");
     ///     if (await Ui.Confirm.Heading("Km").No("Nem").Yes("Igen").Primary().Ask("Rögzíti a km-t?")) …
     ///     </code>
+    ///     <para>
+    ///     For a question whose No is the end of the work, <see cref="Require" />: a form's handler that returns has saved.
+    ///     </para>
     ///     <para>
     ///     The words and the tone set on this chain are this question's alone; what it leaves unset is the layout's
     ///     dialog's. Asked while the dialog is already asking, the question waits its turn and opens once the one
@@ -30,11 +33,47 @@ public sealed partial class UiConfirm
     /// <exception cref="InvalidOperationException">
     ///     Called outside an event handler or a lifecycle hook, or the page has no <c>Ui.Confirm</c> to ask in.
     /// </exception>
-    public async Task<bool> Ask(string question)
+    public Task<bool> Ask(string question) => Answered(question, nameof(Ask));
+
+    /// <summary>
+    ///     Asks <paramref name="question" /> as <see cref="Ask" /> does, and goes on only with Yes: any other answer calls the
+    ///     work off where it stands. A form stays open as typed and unsaved, nothing is said and nothing is logged.
+    /// </summary>
+    /// <remarks>
+    ///     <code>
+    ///     if (await Periods.Overlapping(period))
+    ///     {
+    ///         await Ui.Confirm.Require("The period overlaps another. Save it anyway?");
+    ///     }
+    ///
+    ///     await Periods.Save(period);
+    ///     </code>
+    ///     <para>
+    ///     The words and the tone are set as for <see cref="Ask" />. It ends the work by throwing
+    ///     <see cref="OperationCanceledException" />, so it does so from any method the handler awaits, and whatever was
+    ///     saved before it in a <c>Db.Transaction</c> is rolled back. Unanswered is never yes: the same is thrown once the
+    ///     work that asked is cancelled or its page is gone.
+    ///     </para>
+    /// </remarks>
+    /// <param name="question">The sentence asked beneath the heading.</param>
+    /// <returns>A task that completes once the reader said yes.</returns>
+    /// <exception cref="OperationCanceledException">The reader said anything but yes, or nobody is left to answer.</exception>
+    /// <exception cref="InvalidOperationException">
+    ///     Called outside an event handler or a lifecycle hook, or the page has no <c>Ui.Confirm</c> to ask in.
+    /// </exception>
+    public async Task Require(string question)
+    {
+        if (!await Answered(question, nameof(Require)).ConfigureAwait(false))
+        {
+            throw new OperationCanceledException($"The reader did not say yes to: {question}");
+        }
+    }
+
+    private async Task<bool> Answered(string question, string asked)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(question);
         var js = Ambient.Services?.GetService<IJSRuntime>() ?? throw new InvalidOperationException(
-            "Ui.Confirm.Ask was called outside an event handler or a lifecycle hook, so there is no page to ask on. "
+            $"Ui.Confirm.{asked} was called outside an event handler or a lifecycle hook, so there is no page to ask on. "
             + "Ask from the handler of the press that needs the answer.");
         bool? answer;
         try
@@ -49,7 +88,7 @@ public sealed partial class UiConfirm
         }
 
         return answer ?? throw new InvalidOperationException(
-            "Ui.Confirm.Ask found no Ui.Confirm on the page to ask in. Place Ui.Confirm once in the layout, beside its "
+            $"Ui.Confirm.{asked} found no Ui.Confirm on the page to ask in. Place Ui.Confirm once in the layout, beside its "
             + "Outlet.");
     }
 
