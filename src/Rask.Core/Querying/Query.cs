@@ -271,7 +271,7 @@ public sealed class Query<T> : IQueryState, ILiveQuery
     {
         if (!_gone && _cell.Outdate(change, at))
         {
-            _readers.RenderAll();
+            _readers.RenderAll(saved: true);
         }
     }
 
@@ -335,10 +335,16 @@ public sealed class Query<T> : IQueryState, ILiveQuery
             return cell;
         }
 
-        _readers.Observe();
+        var reader = _readers.Reading(out var pass);
         if (cell.Stale && cell.InFlight is null)
         {
             _ = Fetch(cell);
+        }
+
+        // Only now: rows that came back inside the fetch are the ones this very render draws, and need no other render.
+        if (reader is not null)
+        {
+            reader.LastReadIn = pass;
         }
 
         if ((!cell.HasData || cell.Stale) && cell.InFlight is { } reading)
@@ -438,7 +444,7 @@ public sealed class Query<T> : IQueryState, ILiveQuery
             _previous = null;
         }
 
-        _readers.RenderAll();
+        _readers.RenderAll(cell.ForASave);
     }
 
     // One attempt: the tenant's shared result when the site's read depends on the tenant alone and there is one to

@@ -15,6 +15,9 @@ internal sealed class RenderedHooksContext(PageTurn turn, int depth) : Synchroni
     public int Depth { get; } = depth;
 
     /// <inheritdoc />
+    public PageTurn Turn { get; } = turn;
+
+    /// <inheritdoc />
     // Never: one context serves all the hooks of a walk, and of the next one as deep, so asks counted here are not one
     // hook's. What a poll begun in OnFirstRender asks for stays one deeper than that render, which grows into no row.
     public bool Polls() => false;
@@ -31,7 +34,7 @@ internal sealed class RenderedHooksContext(PageTurn turn, int depth) : Synchroni
 
     private void Continue(SendOrPostCallback d, object? state)
     {
-        using var mine = PageTurn.Take(turn, by: null, "an OnRendered hook");
+        using var mine = PageTurn.Take(Turn, by: null, "an OnRendered hook");
         var previous = Current;
         SetSynchronizationContext(this);
         try { d(state); }
