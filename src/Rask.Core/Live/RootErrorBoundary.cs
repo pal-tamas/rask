@@ -177,8 +177,7 @@ internal sealed class RootErrorBoundary : Component
         // The full-document swap is right in production and wrong in development, where a handler
         // that throws is the common case rather than the exceptional one: it takes the scroll
         // position, the form input, the expanded panels and the route with it, so the developer
-        // loses the state that produced the bug at the moment they most want to look at it. React's
-        // and Next's dev overlays leave the app mounted for exactly this reason.
+        // loses the state that produced the bug at the moment they most want to look at it.
         //
         // Only for a HANDLER's fault, which the tree survived. After a render fault, re-rendering the
         // subtree that just threw would only throw again, and a lifecycle hook that faulted left its

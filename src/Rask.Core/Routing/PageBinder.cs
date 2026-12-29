@@ -411,7 +411,7 @@ internal static class PageBinder
             return false;
         }
 
-        // A list is its key repeated with brackets, as Laravel and Rails write it: drivers[]=a&drivers[]=b.
+        // A list is its key repeated with brackets: drivers[]=a&drivers[]=b.
         return info.ElementType is null
             ? TryFind(query, info.BindingName, out found)
             : QueryList.TryFind(query, info.BindingName, out found);

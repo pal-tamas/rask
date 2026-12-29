@@ -167,8 +167,8 @@ public abstract partial class Element : Component
     // the client reviver resolves an ElementRef arg to this element via [data-rask-ref="..."].
     // Storage is hoisted into the lazy LiveState (ElementRefInternal) so a ref-less element keeps
     // `_live` null and adds zero footprint — direct fields on Element are what the LiveState hoist
-    // exists to avoid. The generator special-cases ElementRef to an optional factory parameter
-    // (Blazor @ref parity, available on every element).
+    // exists to avoid. The generator special-cases ElementRef to an optional factory parameter,
+    // available on every element.
     /// <summary>
     ///     A stable handle on the rendered DOM node, for the cases that genuinely need one — focusing an
     ///     input, measuring a box, handing the element to a JS library. Create it once in a field
@@ -192,7 +192,7 @@ public abstract partial class Element : Component
     }
 
     // Native HTML5 drag-and-drop attribute, available on every element. `Draggable` emits
-    // draggable="true" (nullable so it stays an optional factory param — Blazor-parity with the other
+    // draggable="true" (nullable so it stays an optional factory param, as the other
     // HTML attrs). The drag *handlers* (OnDragStart/Over/Drop/End plus drag/dragenter/dragleave) live on
     // the unified GlobalEventHandlers surface in Element.Events.cs, like every other event.
     // Backed by two bits of the base Component flags byte (present + value) instead of a dedicated
