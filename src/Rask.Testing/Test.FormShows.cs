@@ -23,6 +23,9 @@ public static partial class Test
     ///         path names that the list does not have yet is added, and a sub-object nobody filled is made.
     ///     </para>
     ///     <para>
+    ///         A form over an entry with an <c>[Authorize]</c> asks its rules only for whoever may run it: sign that user in first.
+    ///     </para>
+    ///     <para>
     ///         One line per feature keeps the form and the domain saying the same thing: the rule's own test proves the
     ///         domain refuses, this one proves the reader is told so where they type.
     ///     </para>
@@ -130,8 +133,13 @@ public static partial class Test
             + (form.GetValidationMessages(form.FormSlot) is { Count: > 0 } whole
                 ? $", and at the top of the form {Said([.. whole])}."
                 : ".")
-            + Unchecked(diagnostics, typeof(TModel).Name));
+            + Unchecked(diagnostics, typeof(TModel).Name)
+            + Unasked(typeof(TModel)));
     }
+
+    // The entry's [Authorize] keeps the user of the test out, so the form is drawn disabled and asks no rule of the entry.
+    private static string Unasked(Type model) =>
+        RaskValidation.Admits(model) ? "" : " Whoever is signed in may not run the entry the form is over: sign in a user who may.";
 
     // What the form could not ask — the store's rules throwing — which is why it showed nothing.
     private static string Unchecked(CapturingDiagnostics diagnostics, string model) =>
