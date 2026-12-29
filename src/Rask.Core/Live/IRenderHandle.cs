@@ -18,7 +18,9 @@ public interface IRenderHandle
     Task RequestPublishRender() => RequestRender();
 
     /// <summary>Told which component asked for the render being requested, so a session that is asked without end can say who.</summary>
-    internal void Asked(Component by)
+    /// <param name="by">The component.</param>
+    /// <param name="saved">Whether it asks because a save changed what it reads.</param>
+    internal void Asked(Component by, bool saved = false)
     {
     }
 

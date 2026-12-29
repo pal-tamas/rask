@@ -71,6 +71,8 @@ internal sealed class LifecycleSyncContext : SynchronizationContext, ICancelling
 
     int IHookContext.Depth => Depth;
 
+    PageTurn? IHookContext.Turn => _component.RenderHandle?.Turn;
+
     // How often the hook has asked for a render, up to where it polls: the last byte of the padding. A hook's stretches come
     // one after another; two that a WhenAll let overlap may count as one, which only makes a poll of it a moment later.
     private byte _asked;
