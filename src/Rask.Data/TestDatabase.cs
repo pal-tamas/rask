@@ -66,6 +66,7 @@ public partial class TestDatabase : IAsyncDisposable
     private readonly IAsyncDisposable? _lease;
     private readonly Db.FlowDatabase _flow;
     private readonly TestDatabaseFakes _fakes;
+    private readonly Core.Querying.LiveQueryTable _queries;
     private readonly bool _processWide;
     private readonly Guid? _tenant;
     private readonly Guid? _tenantBefore;
@@ -84,6 +85,7 @@ public partial class TestDatabase : IAsyncDisposable
         bool processWide,
         Guid? tenant)
     {
+        _queries = services.GetRequiredService<Core.Querying.LiveQueryTable>();
         _fakes = fakes;
         _schemaOwner = schemaOwner;
 
@@ -261,9 +263,11 @@ public partial class TestDatabase : IAsyncDisposable
         IInterceptor[] interceptors = [];
         var fakes = new TestDatabaseFakes(); // filled in the caller's flow, so each fake takes its battery's place for the test
         var keeper = new FixtureContextKeeper();
+        var queries = new Core.Querying.LiveQueryTable { IsWholeProcess = processWide }; // the open pages reading this database
 
         TContext Create()
         {
+            queries.Opening();
             var builder = OptionsLayout.LikeAddDbContext<TContext>();
             configure(builder);
 
@@ -276,11 +280,11 @@ public partial class TestDatabase : IAsyncDisposable
 
         // One delegate each, handed to every place that opens a context.
         Func<TContext> write = Create;
-        Func<RaskReadDbContext> read = ReadOpener(configure);
+        Func<RaskReadDbContext> read = ReadOpener(configure, queries);
 
         ServiceProvider Wired(IModel? model)
         {
-            var wired = TestDatabaseServices.For(clock, model, write, read, addServices, fakes);
+            var wired = TestDatabaseServices.For(clock, model, write, read, addServices, fakes, queries);
             interceptors = [.. TestDatabaseServices.Interceptors(wired), keeper];
             return wired;
         }
@@ -313,9 +317,10 @@ public partial class TestDatabase : IAsyncDisposable
     // does in an app — and it is configured AFTER Db, because building the read model mirrors the write model and so needs
     // the write side already pointed somewhere.
     [RequiresUnreferencedCode(DataTrimming.EfCoreUnreferencedCode)]
-    private static Func<RaskReadDbContext> ReadOpener(Action<DbContextOptionsBuilder> configure) =>
+    private static Func<RaskReadDbContext> ReadOpener(Action<DbContextOptionsBuilder> configure, Core.Querying.LiveQueryTable queries) =>
         () =>
         {
+            queries.Opening();
             var builder = OptionsLayout.LikeAddDbContext<RaskReadDbContext>();
             configure(builder);
             RaskReadDbContext.Prepare(builder);
@@ -441,6 +446,7 @@ public partial class TestDatabase : IAsyncDisposable
     public DbContextOptionsBuilder<TOther> Options<TOther>()
         where TOther : DbContext
     {
+        _queries.Opening();
         var builder = OptionsLayout.LikeAddDbContext<TOther>();
         _configure(builder);
         return builder;

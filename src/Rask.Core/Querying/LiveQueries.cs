@@ -2,7 +2,8 @@ namespace Rask.Core.Querying;
 
 /// <summary>
 ///     The queries of the open pages, per host (<see cref="LiveQueryTable" />): a query is held in the table of the host
-///     whose work built it, and a save in a host's work reaches that host's — a save no host's work makes, every one.
+///     whose work built it, else of the database a test bound to its flow, and a save reaches the pages reading the
+///     database it wrote.
 /// </summary>
 internal static class LiveQueries
 {
@@ -10,7 +11,7 @@ internal static class LiveQueries
     private static WeakReference<LiveQueryTable>[] _tables = [];
     private static int _total;
 
-    /// <summary>The table of the pages no host's services built.</summary>
+    /// <summary>The table of the pages no host's services built, in a flow no test bound a database to.</summary>
     internal static LiveQueryTable Process { get; } = new();
 
     /// <summary>Whether any page of any host holds a query: false, and a save walks nothing for them.</summary>
@@ -19,9 +20,27 @@ internal static class LiveQueries
     /// <summary>How many queries are held, in every table.</summary>
     internal static int Count => Volatile.Read(ref _total);
 
-    /// <summary>The table of the host whose services are <paramref name="services" />, else the process's.</summary>
-    internal static LiveQueryTable TableOf(IServiceProvider? services) =>
-        services?.GetService(typeof(LiveQueryTable)) as LiveQueryTable ?? Process;
+    /// <summary>
+    ///     The table of the database a test bound to the flow in progress, or null outside such a test. Set once by
+    ///     Rask.Data, which knows; null without it.
+    /// </summary>
+    internal static Func<LiveQueryTable?> OfTestDatabase { get; set; } = static () => null;
+
+    /// <summary>
+    ///     The table of the host whose services are <paramref name="services" />, else of the database the flow's test bound,
+    ///     else the process's.
+    /// </summary>
+    internal static LiveQueryTable TableOf(IServiceProvider? services) => HostTable(services) ?? OfTestDatabase() ?? Process;
+
+    /// <summary>
+    ///     The table a host being built holds its pages' queries in: its own, or — built in the flow of a test that started a
+    ///     database — that database's, so what the test saves reaches the host's pages, however the host opens it.
+    /// </summary>
+    internal static LiveQueryTable ForHost() => OfTestDatabase() ?? new LiveQueryTable();
+
+    /// <summary>The table <paramref name="services" /> hold, or null when they are no host's.</summary>
+    internal static LiveQueryTable? HostTable(IServiceProvider? services) =>
+        services?.GetService(typeof(LiveQueryTable)) as LiveQueryTable;
 
     /// <summary>Whether a query on an open page of any host reads <paramref name="aggregate" />.</summary>
     internal static bool IsRead(Type aggregate) => Tables().Any(table => table.IsRead(aggregate));
@@ -43,13 +62,38 @@ internal static class LiveQueries
         }
     }
 
+    /// <summary>The queries that read any of <paramref name="types" />, in every table, and those whose reads are not known.</summary>
+    internal static ILiveQuery[] Reading(IReadOnlyCollection<Type> types) => Reading(Tables(), types);
+
     /// <summary>
-    ///     The queries that read any of <paramref name="types" /> — in <paramref name="only" />'s table, or in every one when
-    ///     null — and those whose reads are not known.
+    ///     The queries a save of <paramref name="types" /> outdates, made in the work in progress through a context of
+    ///     <paramref name="database" />'s.
     /// </summary>
-    internal static ILiveQuery[] Reading(IReadOnlyCollection<Type> types, LiveQueryTable? only = null)
+    /// <param name="types">The aggregates written.</param>
+    /// <param name="database">The table of the container whose context saved, or null for every page of the process.</param>
+    internal static ILiveQuery[] ReadingSaved(IReadOnlyCollection<Type> types, LiveQueryTable? database)
     {
-        return only is not null ? only.Reading(types) : [.. Tables().SelectMany(table => table.Reading(types))];
+        // A host's own save, as every save of an app is: one table, and nothing to gather.
+        var host = HostTable(Ambient.Services);
+        return ReferenceEquals(host, database) && database is { Readers: [], IsWholeProcess: false }
+            ? database.Reading(types)
+            : Reading(Told(host, database), types);
+    }
+
+    private static ILiveQuery[] Reading(IEnumerable<LiveQueryTable> tables, IReadOnlyCollection<Type> types) =>
+        [.. tables.SelectMany(table => table.Reading(types))];
+
+    // The saved database's own pages, the hosts' reading it, and the saving host's. A save no host's work makes — a test's
+    // own — also reaches the pages of the test's flow, and the ones nothing says the database of.
+    private static IEnumerable<LiveQueryTable> Told(LiveQueryTable? host, LiveQueryTable? database)
+    {
+        if (database is null or { IsWholeProcess: true })
+        {
+            return Tables();
+        }
+
+        IEnumerable<LiveQueryTable> told = [database, .. database.Readers];
+        return (host is not null ? told.Append(host) : told.Append(TableOf(null)).Append(Process)).Distinct();
     }
 
     /// <summary>Every query whose component renders in <paramref name="session" />, whichever table holds it.</summary>

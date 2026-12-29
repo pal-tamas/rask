@@ -434,8 +434,8 @@ public static partial class RaskEndpointExtensions
         services.TryAddSingleton(RouteTable.ForHost());
         // And who hears which event in it, on the same terms.
         services.TryAddSingleton(EventTable.ForHost());
-        // The queries of this host's open pages: a save in its work reads them again, and no other host's.
-        services.TryAddSingleton<Rask.Core.Querying.LiveQueryTable>();
+        // The queries of this host's open pages: a save in its database reads them again, and no other host's.
+        services.TryAddSingleton(Rask.Core.Querying.LiveQueries.ForHost());
         // Which host this is: what its work publishes reaches its own live pages alone.
         services.TryAddSingleton<LiveHost>();
     }
