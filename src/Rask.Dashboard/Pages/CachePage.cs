@@ -37,9 +37,10 @@ public sealed partial class CachePage(
             return null;
         }
 
-        _stats = await cache.Stats(cancellationToken);
+        var stats = await cache.Stats(cancellationToken);
         (_rows, _total) = await cache
             .Page(Search, _page * options.PageSize, options.PageSize, cancellationToken);
+        _stats = stats;
 
         if (_rows.Count == 0 && _page > DashboardParts.LastPageIndex(_total, options.PageSize))
         {

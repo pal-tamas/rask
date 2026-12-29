@@ -88,7 +88,7 @@ public sealed partial class NestedRenderScopeTests
             Button.OnClick(async () =>
             {
                 _shown = !_shown;
-                await StateHasChangedAsync();
+                await Redraw();
             })["shown:" + _shown];
     }
 }
