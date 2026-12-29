@@ -100,7 +100,7 @@ public sealed class ArchiveDbContext(DbContextOptions<ArchiveDbContext> options)
 }
 
 /// <summary>One crate as a list reads it, in use or archived, and a button that archives or restores it as a row's menu does.</summary>
-public sealed class ArchivedCratesPage(Guid id, bool archived) : Component
+public sealed partial class ArchivedCratesPage(Guid id, bool archived) : Component
 {
     private Query<List<CrateRead>> Crates => Query(() => Crate.Where(c => c.Id == id).Archived(archived));
 
