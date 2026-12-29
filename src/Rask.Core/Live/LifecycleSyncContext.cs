@@ -2,7 +2,7 @@ using System.Runtime.CompilerServices;
 
 namespace Rask.Core.Live;
 
-internal sealed class LifecycleSyncContext : SynchronizationContext, ICancellingContext
+internal sealed class LifecycleSyncContext : SynchronizationContext, ICancellingContext, IHookContext
 {
     private readonly Component _component;
 
@@ -68,6 +68,8 @@ internal sealed class LifecycleSyncContext : SynchronizationContext, ICancelling
     ///     one the hook asks for is one more. Two bytes in the context's padding.
     /// </summary>
     internal ushort Depth { get; init; }
+
+    int IHookContext.Depth => Depth;
 
     /// <summary>
     ///     Whether the walk that started the hook has yet to hold the hook's part of its event: until it has

@@ -22,6 +22,9 @@ public interface IRenderHandle
     {
     }
 
+    /// <summary>Where the <c>OnRendered</c> hooks of the walk in progress go on after an await; null leaves them where they are.</summary>
+    internal SynchronizationContext? RenderedHooks => null;
+
     /// <summary>Whose turn it is on the page; null for a handle that draws nothing beside its handlers.</summary>
     internal PageTurn? Turn => null;
 

@@ -1196,6 +1196,10 @@ them until tagged releases begin.
   `ConfirmLeaveLeave` read "Elveti a módosításokat?", "Mégse" and "Elvetés" now.
 
 ### Fixed
+- **A page that asks for a render after every render is slowed and named too** (Rask.Core; 2026-12-29). An `OnRendered` that
+  awaited and then called `StateHasChanged()` looped at full speed where the call came between two renders, and any hook that
+  did so counted as something outside the page asking, which kept a loop from ever being stopped. A page drawn by a poll of
+  its own, started as it mounted, is never stopped, as one a timer draws never was.
 - **A repaint never draws what a handler is halfway through changing** (Rask.Core, Rask.Server, Rask.Wasm, Rask.Testing;
   2026-12-28). A handler past its 150 ms is repainted while it works, and the repaint ran beside it: it could draw one of
   two fields a handler writes together, and a form whose messages a check cleared as `Ui.Error` read them turned the page

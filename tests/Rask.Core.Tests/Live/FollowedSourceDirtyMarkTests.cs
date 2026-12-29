@@ -287,6 +287,32 @@ public sealed partial class FollowedSourceDirtyMarkTests
         Assert.DoesNotContain(reported, static e => e.Message.Contains("is left as it stands", StringComparison.Ordinal));
     }
 
+    // The same page drawn by a poll of its own instead of a push: a hook that has asked since its mount.
+    [Fact]
+    public void A_page_whose_every_render_shows_both_a_read_and_a_poll_from_its_mount_is_slowed_and_never_stopped()
+    {
+        var pace = new RenderPace(new ManualClock());
+        var turns = new List<RenderPace.Turn>();
+        Walk(pace);
+        var mountedIn = pace.Depth;
+
+        for (var poll = 1; poll <= RenderPace.Most * 5; poll++)
+        {
+            pace.AskedAfter(pace.Depth);
+            pace.AskedAfter(mountedIn);
+            turns.Add(pace.Ask(null));
+            if (turns[^1] == RenderPace.Turn.AfterAPause)
+            {
+                LetThrough(pace);
+            }
+
+            Walk(pace);
+        }
+
+        Assert.DoesNotContain(RenderPace.Turn.Taken, turns);
+        Assert.Contains(RenderPace.Turn.AfterAPause, turns);
+    }
+
     [Fact]
     public void A_row_that_goes_on_is_stopped_and_said_once_and_goes_on_once_something_outside_asks()
     {

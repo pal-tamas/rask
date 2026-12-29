@@ -211,17 +211,27 @@ public abstract partial class Component
         // Mounts and unmounts are the difference between these two sets; the devtools work that out themselves.
         RaskDevToolsHook.Active?.TreeCommitted(this, aliveNow, alivePrev);
 
-#pragma warning disable S3267 // hot path: no enumerator/closure allocation
-        foreach (var child in aliveNow)
-#pragma warning restore S3267
+        // Set once for the walk rather than around each hook: this runs for every component on every render.
+        var previous = SynchronizationContext.Current;
+        SynchronizationContext.SetSynchronizationContext(RenderHandle?.RenderedHooks ?? previous);
+        try
         {
-            if (!ReferenceEquals(child, this))
+#pragma warning disable S3267 // hot path: no enumerator/closure allocation
+            foreach (var child in aliveNow)
+#pragma warning restore S3267
             {
-                child.RaiseOnRendered(publishOnly);
+                if (!ReferenceEquals(child, this))
+                {
+                    child.RaiseOnRendered(publishOnly);
+                }
             }
-        }
 
-        RaiseOnRendered(publishOnly);
+            RaiseOnRendered(publishOnly);
+        }
+        finally
+        {
+            SynchronizationContext.SetSynchronizationContext(previous);
+        }
     }
 
     private static void CollectAlive(Component root, HashSet<Component> seen)

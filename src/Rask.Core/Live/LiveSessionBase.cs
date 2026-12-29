@@ -661,10 +661,15 @@ internal abstract class LiveSessionBase : IRenderHandle, ILiveJsHost, ILiveEvent
     void IRenderHandle.Asked(Component by)
     {
         // Asked for by the walk itself — from a Render, or a hook before its first await —, it is a render of that walk's
-        // making; anything else is from outside the page's own renders.
+        // making; asked for in so many words by a hook that has awaited, of the one that started the hook. Anything else is
+        // from outside the page's own renders.
         if (LiveRenderContext.CurrentSync is not null)
         {
             _pace.AskedAfter(_pace.Depth);
+        }
+        else if (SynchronizationContext.Current is IHookContext hook)
+        {
+            _pace.AskedAfter(hook.Depth);
         }
         else
         {
@@ -678,6 +683,12 @@ internal abstract class LiveSessionBase : IRenderHandle, ILiveJsHost, ILiveEvent
     private readonly PageTurn _turn;
 
     PageTurn? IRenderHandle.Turn => _turn;
+
+    // The last walk's, for the next one as deep: most are the first of their row.
+    private RenderedHooksContext? _renderedHooks;
+
+    SynchronizationContext? IRenderHandle.RenderedHooks =>
+        _renderedHooks is { } kept && kept.Depth == _pace.Depth ? kept : _renderedHooks = new RenderedHooksContext(_turn, _pace.Depth);
 
     int IRenderHandle.RendersInARow => _pace.Depth;
 

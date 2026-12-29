@@ -148,6 +148,14 @@ internal sealed class RenderPace(TimeProvider clock, IServiceProvider? services 
     {
         lock (_gate)
         {
+            // A hook many renders old is no part of the row: it polls, or listens, from its mount, as a timer does, and
+            // what it asks for is asked for from outside the page's own renders.
+            if (depth < _depth - Streak)
+            {
+                FromOutside();
+                return;
+            }
+
             _asked = Math.Max(_asked, Math.Min(depth + 1, ushort.MaxValue));
         }
     }
@@ -160,10 +168,15 @@ internal sealed class RenderPace(TimeProvider clock, IServiceProvider? services 
     {
         lock (_gate)
         {
-            _from = Math.Max(_asked, _depth);
-            _stopped = false;
-            _outside = true;
+            FromOutside();
         }
+    }
+
+    private void FromOutside()
+    {
+        _from = Math.Max(_asked, _depth);
+        _stopped = false;
+        _outside = true;
     }
 
     /// <summary>Says when a render asked for outside any scope is made: now, or folded into one that waits out a pause.</summary>

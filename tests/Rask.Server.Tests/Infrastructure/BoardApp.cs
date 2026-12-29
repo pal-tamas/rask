@@ -271,6 +271,9 @@ public sealed partial class BoardEcho(PumpBoard board) : Component
             await Task.Delay(1);
         }
         while (session.InHandlerScope);
+
+        // Asked for in so many words as well, as pages do: it is the hook's asking all the same, and nobody else's.
+        StateHasChanged();
     }
 
     protected override Component? Render() => P["read"];
@@ -312,4 +315,25 @@ public sealed partial class BoardTick : Component
     }
 
     protected override Component? Render() => P.Id("tick")[$"read {_read}."];
+}
+
+/// <summary>A page that waits a moment after every render and then asks for the next, in so many words.</summary>
+[Route("after-render")]
+[ParentRoute(typeof(BoardLayout))]
+public sealed partial class BoardAfterRenderPage(PumpBoard board) : Component
+{
+    protected override async Task OnRendered()
+    {
+        // Between renders, inside none: what it asks for is left behind by no scope.
+        var session = (LiveSessionBase)RenderHandle!;
+        do
+        {
+            await Task.Delay(1);
+        }
+        while (session.InHandlerScope);
+
+        StateHasChanged();
+    }
+
+    protected override Component? Render() => P.Id("after")[$"after {Interlocked.Increment(ref board.EchoRenders)}."];
 }
