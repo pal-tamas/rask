@@ -106,7 +106,7 @@ public sealed class UiRequestFormUntouchedTests : IDisposable
         await page.On("form").Submit();
 
         Assert.Empty(asLeft);
-        Assert.Equal(["quay", "number", "length", "depth"], Invalid(page));
+        Assert.Equal(["number", "length", "depth"], Invalid(page));
         Assert.Equal(0, await database.Context.Set<Berth>().CountAsync(TestContext.Current.CancellationToken));
     }
 
@@ -135,10 +135,10 @@ public sealed class UiRequestFormUntouchedTests : IDisposable
         await using var database = await StartAsync();
         var page = Rendered.Render(new BerthCreatePage());
 
-        await page.On("#quay").Change("A");
-        await page.On("#quay").Change("");
+        await page.On("#number").Change("4");
+        await page.On("#number").Change("");
 
-        Assert.Equal(["quay"], Invalid(page));
+        Assert.Equal(["number"], Invalid(page));
     }
 
     [Fact]

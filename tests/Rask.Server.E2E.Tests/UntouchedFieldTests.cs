@@ -144,19 +144,7 @@ public sealed partial class Pontoon : Aggregate<int>
 }
 
 /// <summary>The pontoons' database.</summary>
-public sealed class PontoonDbContext(DbContextOptions<PontoonDbContext> options) : DbContext(options)
-{
-    /// <inheritdoc />
-    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder) =>
-        ModelRegistry.ApplyConventions(configurationBuilder);
-
-    /// <inheritdoc />
-    protected override void OnModelCreating(ModelBuilder modelBuilder)
-    {
-        modelBuilder.Entity<Pontoon>();
-        modelBuilder.ApplyRaskConventions(this);
-    }
-}
+public sealed class PontoonDbContext(DbContextOptions<PontoonDbContext> options) : RaskDbContext(options);
 
 /// <summary>The page: a new pontoon's form.</summary>
 public sealed partial class PontoonPage : Component
