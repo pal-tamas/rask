@@ -106,7 +106,11 @@ public sealed class PageTurnSessionTests
         var heard = new ConcurrentQueue<RaskDiagnosticEvent>();
         using var capture = RaskDiagnostics.Capture(heard.Enqueue);
         using var host = RaskTestHost.Create<LockedFeedApp>(
-            configureServices: services => services.AddSingleton(feed), diffMode: LiveDiffMode.DisabledFull);
+            configureServices: services => services.AddSingleton(feed),
+
+            // The page's mount waits for the test: its first response is not to wait for it.
+            configureServer: static options => options.QuiescenceTimeout = TimeSpan.FromMilliseconds(50),
+            diffMode: LiveDiffMode.DisabledFull);
         Assert.True(RaskDiagnostics.UseForHost(host.Services, heard.Enqueue));
         var session = MarkupAssert.SessionId(await host.Http.GetStringAsync("/", TestContext.Current.CancellationToken));
         using var ws = await host.WebSockets.ConnectAsync(host.WebSocketUri, CancellationToken.None);
@@ -128,18 +132,19 @@ public sealed class PageTurnSessionTests
         await using var page = await Page.Open(board, budget: TimeSpan.FromTicks(1));
         using var stop = new CancellationTokenSource();
         var beside = page.RenderWithoutEnd(stop.Token);
+        var lost = 0;
 
         for (var round = 1; round <= rounds; round++)
         {
             await page.Click("round");
             var list = await page.At($"/list/{round}");
-            Assert.Contains($"Round {round} saved.", list, StringComparison.Ordinal);
+            lost += list.Contains($"Round {round} saved.", StringComparison.Ordinal) ? 0 : 1;
         }
 
         await stop.CancelAsync();
         await beside;
-        Assert.DoesNotContain(page.Heard, static e => e.Message.Contains("without its turn", StringComparison.Ordinal));
-        Assert.Equal(0, board.Torn);
+        var withoutTurn = page.Heard.Count(static e => e.Message.Contains("without its turn", StringComparison.Ordinal));
+        Assert.Equal((Lost: 0, WithoutTurn: 0, HalfDrawn: 0), (lost, withoutTurn, board.Torn));
     }
 
     private sealed class Page(RaskTestHost host, WebSocket ws, string html, ConcurrentQueue<RaskDiagnosticEvent> heard, IDisposable capture) : IAsyncDisposable
