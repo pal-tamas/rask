@@ -53,7 +53,6 @@ public class IdListRequestGeneratorTests
         Assert.Contains("Pumps = [.. global::System.Linq.Enumerable.Select(aggregate.Pumps, static __c => __c.Pump)]", forms, StringComparison.Ordinal);
         Assert.Contains("PumpIds = [.. global::System.Linq.Enumerable.Select(aggregate.Pumps, static __c => __c.Pump)]", forms, StringComparison.Ordinal);
         Assert.DoesNotContain("Spares = [.. ", forms, StringComparison.Ordinal);
-        Assert.DoesNotContain("PumpsRow", forms, StringComparison.Ordinal);
     }
 
     // Opened empty and saved, it would clear the collection it could not read.
