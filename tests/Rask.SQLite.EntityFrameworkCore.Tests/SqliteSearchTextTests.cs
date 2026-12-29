@@ -5,7 +5,7 @@ using Rask.Values;
 
 namespace Rask.SQLite.EntityFrameworkCore.Tests;
 
-/// <summary>An app's model on Rask's conventions, its order Hungarian, as TA's is.</summary>
+/// <summary>An app's model on Rask's conventions, its order Hungarian.</summary>
 public sealed class SearchContext(DbContextOptions<SearchContext> options) : DbContext(options)
 {
     public DbSet<Driver> Drivers => Set<Driver>();

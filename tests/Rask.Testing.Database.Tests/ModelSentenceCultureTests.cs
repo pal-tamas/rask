@@ -6,8 +6,8 @@ using Rask.Values;
 namespace Rask.Testing.Database.Tests;
 
 // The sentences Rask.Data makes of the model's names — a value taken, a row that is not there — follow the app's culture in
-// a test that starts no host (TA, 2026-12-19: a Hungarian app's tests, registering AddRaskCulture with "hu", read "A … with
-// this … already exists." — the Hungarian came only from a running host). Hungarian when the app's culture is hu, the
+// a test that starts no host (a Hungarian app's tests, registering AddRaskCulture with "hu", never read "A … with
+// this … already exists."). Hungarian when the app's culture is hu, the
 // default text otherwise. A host says them the same way (FormStoreFailureTests, FormUniqueValueTests in Rask.Server.Tests).
 public sealed class ModelSentenceCultureTests
 {

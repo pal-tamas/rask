@@ -7,8 +7,8 @@ namespace Rask.Core;
 /// <remarks>
 ///     A step written before <c>Key</c> runs on the instance the entry handed over; when the key keeps another, the
 ///     generated copy replays the props (#1118) and this hands over the rest. Without it a select keyed after its rows
-///     drew the rows of the render that first filed it, for good: TA's pickers read their rows after the first render
-///     and opened on "No results found" (2026-11-11).
+///     drew the rows of the render that first filed it, for good: pickers that read their rows after the first render
+///     opened on "No results found".
 /// </remarks>
 internal interface ICarriesHandSteps
 {

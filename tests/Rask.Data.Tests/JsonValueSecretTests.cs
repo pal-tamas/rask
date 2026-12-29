@@ -70,8 +70,8 @@ public sealed class JsonValueSecretTests : IDisposable
     public async Task A_value_object_kept_as_json_holds_its_list_and_its_secret_in_one_column()
     {
         await using var database = await StartDatabaseAsync();
-        var partner = WellPartner.Called("Derby");
-        partner.Settle(new WellSettings("ta", WellKey.Create("k-123"), [new WellPair("7", 1), new WellPair("8", 2)]));
+        var partner = WellPartner.Called("Quay");
+        partner.Settle(new WellSettings("hose", WellKey.Create("k-123"), [new WellPair("7", 1), new WellPair("8", 2)]));
         database.Context.Add(partner);
         await database.Context.SaveChangesAsync(Cancel);
 
@@ -90,7 +90,7 @@ public sealed class JsonValueSecretTests : IDisposable
     public async Task A_secret_on_the_row_is_its_ciphertext_and_handing_it_back_unchanged_keeps_it()
     {
         await using var database = await StartDatabaseAsync();
-        var partner = WellPartner.Called("Derby");
+        var partner = WellPartner.Called("Quay");
         partner.Connect(WellToken.Create("s3cr3t"));
         database.Context.Add(partner);
         await database.Context.SaveChangesAsync(Cancel);
@@ -110,7 +110,7 @@ public sealed class JsonValueSecretTests : IDisposable
     public async Task A_secret_cleared_is_stored_as_null()
     {
         await using var database = await StartDatabaseAsync();
-        var partner = WellPartner.Called("Derby");
+        var partner = WellPartner.Called("Quay");
         partner.Connect(WellToken.Create("s3cr3t"));
         database.Context.Add(partner);
         await database.Context.SaveChangesAsync(Cancel);
@@ -127,21 +127,21 @@ public sealed class JsonValueSecretTests : IDisposable
     public async Task Value_lists_are_columns_filtered_in_the_database()
     {
         await using var database = await StartDatabaseAsync();
-        var derby = WellPartner.Called("Derby");
-        derby.Code("A1", "B2");
-        derby.Pair(new WellPair("7", 1));
+        var quay = WellPartner.Called("Quay");
+        quay.Code("A1", "B2");
+        quay.Pair(new WellPair("7", 1));
         var other = WellPartner.Called("Other");
         other.Code("C3");
-        database.Context.AddRange(derby, other);
+        database.Context.AddRange(quay, other);
         await database.Context.SaveChangesAsync(Cancel);
 
         await using var fresh = Fresh();
         var byCode = await fresh.Set<WellPartner>().Where(p => p.Codes.Contains("B2")).Select(p => p.Name).SingleAsync(Cancel);
         var byPair = await fresh.Set<WellPartner>().Where(p => p.Pairs.Any(x => x.FileId == "7")).Select(p => p.Name).SingleAsync(Cancel);
-        var loaded = await fresh.Set<WellPartner>().SingleAsync(p => p.Name == "Derby", Cancel);
+        var loaded = await fresh.Set<WellPartner>().SingleAsync(p => p.Name == "Quay", Cancel);
 
-        Assert.Equal("Derby", byCode);
-        Assert.Equal("Derby", byPair);
+        Assert.Equal("Quay", byCode);
+        Assert.Equal("Quay", byPair);
         Assert.Equal(ValueList.Of(["A1", "B2"]), loaded.Codes);
     }
 
@@ -149,7 +149,7 @@ public sealed class JsonValueSecretTests : IDisposable
     public async Task A_changed_value_list_is_saved_and_an_unchanged_one_writes_nothing()
     {
         await using var database = await StartDatabaseAsync();
-        var partner = WellPartner.Called("Derby");
+        var partner = WellPartner.Called("Quay");
         partner.Code("A1");
         database.Context.Add(partner);
         await database.Context.SaveChangesAsync(Cancel);

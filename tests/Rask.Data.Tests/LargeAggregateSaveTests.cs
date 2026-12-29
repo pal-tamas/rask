@@ -6,7 +6,7 @@ namespace Rask.Data.Tests;
 
 /// <summary>
 ///     An aggregate of thousands of children, saved whole: every changed child is walked to its root by the save's checks,
-///     which find each parent by its key in the rows tracked (TrackedPrincipals) — the walk that made Eszaf's supply of
+///     which find each parent by its key in the rows tracked (TrackedPrincipals) — the walk that made a supply of
 ///     thousands of fuelings take minutes to save (2026-11-20). The time is printed, never asserted: a runner's clock
 ///     proves nothing.
 /// </summary>

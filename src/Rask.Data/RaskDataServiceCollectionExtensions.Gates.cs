@@ -6,7 +6,7 @@ public static partial class RaskDataServiceCollectionExtensions
 {
     /// <summary>
     ///     Says when a gate of the app's own kind is open — a module the tenant bought, a licence, a feature — for the
-    ///     members its entities gate with <c>b.Gated(x =&gt; x.Card, Module.Tachograph)</c>.
+    ///     members its entities gate with <c>b.Gated(x =&gt; x.Card, Module.Cards)</c>.
     /// </summary>
     /// <typeparam name="TGate">The kind of gate: <c>Module</c>.</typeparam>
     /// <param name="services">The service collection.</param>

@@ -15,7 +15,7 @@ namespace Rask.Server.E2E.Tests;
 ///     out the one change the runtime was handed (<see cref="BrowserRefuses" />), on a slow processor and a slow line.
 /// </summary>
 /// <remarks>
-///     Found as a modal the server had closed staying open in production (eszaf, 2026-11-11): the runtime acted on
+///     Found as a modal the server had closed staying open in production: the runtime acted on
 ///     the attribute's change alone, so a change lost once was lost for good. The runtime now sweeps the page back to
 ///     the server's word once the page has its answers (rask-owned.ts, <c>converges</c>).
 ///     <para>
@@ -64,7 +64,7 @@ public sealed class ServerOpenStateConvergesTests(PlaywrightFixture playwright) 
                 });
             }
 
-            // eszaf, 2026-11-11, on nightly .3126: the server closed its modal, a script opened it again with showModal(), and
+            // The server closed its modal, a script opened it again with showModal(), and
             // it stayed open through a press on its submit and the render that answered it. The runtime held the open as the
             // reader's own, since nothing told the page of it. An open against the server's word is nobody's to keep.
             foreach (var after in new[] { "left alone", "then pressed" })

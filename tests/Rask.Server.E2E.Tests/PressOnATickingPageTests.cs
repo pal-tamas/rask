@@ -17,7 +17,7 @@ namespace Rask.Server.E2E.Tests;
 /// </summary>
 /// <remarks>
 ///     <para>
-///         Proven in TA (2026-12-17, PumpsJourneyTests): a menu item pressed on page 18 reached a host at page 37, and a
+///         A menu item pressed on page 18 reached a host at page 37, and a
 ///         slot remembers only the two handlers before its last change, so "an event for handler 0 of UiMenuItem ran
 ///         nothing" though the item's handler was the same one made again on every tick; a dialog's close was dropped the
 ///         same way. A handler made again the same (the same method over what it reads, for the same item) is no change:

@@ -9,10 +9,10 @@ using static Microsoft.Playwright.Assertions;
 namespace Rask.Server.E2E.Tests;
 
 /// <summary>
-///     A row's checkbox in a kit table takes a real click (TA's stock list, nightly .2537): with every cell made
+///     A row's checkbox in a kit table takes a real click: with every cell made
 ///     <c>relative</c>, the cell after a narrow checkbox column painted over the box and took the click instead.
 /// <remarks>
-///     One journey over one load: the real clicks first, on the column as TA leaves it with no width, then that column
+///     One journey over one load: the real clicks first, on the column with no width, then that column
 ///     given one.
 /// </remarks>
 public sealed class TableCheckboxClickTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
@@ -36,7 +36,7 @@ public sealed class TableCheckboxClickTests(PlaywrightFixture playwright) : ICla
             Assert.Empty(session.PageErrors);
         });
 
-        // A `table-fixed` table gives a column with no width what the others leave, and TA's leave nothing: the ticking
+        // A `table-fixed` table gives a column with no width what the others leave, and these leave nothing: the ticking
         // column shrank to its padding and the box reached 6px over the date. That is the table's own layout, as Flux's:
         // the column takes a width that holds its box and badges, as every column but one does.
         await session.StepAsync("a ticking column given a width draws each box clear of the next cell's text", async () =>
@@ -62,9 +62,9 @@ public sealed class TableCheckboxClickTests(PlaywrightFixture playwright) : ICla
 }
 
 /// <summary>
-///     TA's stock list as it writes it: a ticking column of its own with no width, badges beside the box, and fixed widths
-///     elsewhere that leave it nothing (TA writes them as <c>w-40</c>, <c>w-60</c>, <c>w-24</c>, <c>w-full min-w-160</c>,
-///     which only an app's Tailwind build compiles, so they are stated here as styles).
+///     A stock list: a ticking column of its own with no width, badges beside the box, and fixed widths
+///     elsewhere that leave it nothing (an app writes them as <c>w-40</c>, <c>w-60</c>, <c>w-24</c>, <c>w-full min-w-160</c>,
+///     which only its Tailwind build compiles, so they are stated here as styles).
 /// </summary>
 public sealed partial class StockListPage : Component
 {

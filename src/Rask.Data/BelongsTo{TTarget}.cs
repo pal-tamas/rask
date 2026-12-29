@@ -31,7 +31,7 @@ namespace Rask.Data;
 ///         own write. A query of the aggregate compares it with an id: <c>Where(f =&gt; f.Vehicle == vehicleId)</c>.
 ///     </para>
 ///     <para>
-///         The target may be a child of another aggregate — <c>BelongsTo&lt;GasRefund&gt;? HeldBy</c>, a refund its case
+///         The target may be a child of another aggregate — <c>BelongsTo&lt;Rebate&gt;? HeldBy</c>, a refund its case
 ///         holds — and is mapped the same way: a foreign key to the child's table that refuses the delete of a row still
 ///         named. Changing that child stays its own aggregate's write; reading it is its read face's <c>Include</c>.
 ///     </para>

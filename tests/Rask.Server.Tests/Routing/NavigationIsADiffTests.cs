@@ -31,7 +31,7 @@ public sealed class NavigationIsADiffTests(ITestOutputHelper output)
         Assert.Contains("[8,[1,1,3],\"<", frame, StringComparison.Ordinal);
         Assert.DoesNotContain(Menu, frame, StringComparison.Ordinal);
         Assert.Contains("\"head\":\"<head", frame, StringComparison.Ordinal);
-        Assert.Contains("&#xDA;j viszonylat | PPTA</title>", frame, StringComparison.Ordinal);
+        Assert.Contains("&#xDA;j viszonylat | Fleet</title>", frame, StringComparison.Ordinal);
         Assert.Equal("/destinations/new", LiveFrames.HistoryUrl(frame));
         Assert.InRange(Encoding.UTF8.GetByteCount(frame), 1, 8_000);
     }

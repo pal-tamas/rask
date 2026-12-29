@@ -53,7 +53,7 @@ public sealed class RequestFormEntryTests : IDisposable
         Assert.Contains("Trucks[1].Load", Fields(failures));
     }
 
-    // TA, 2026-12-28: a row added and deleted again kept its "required", and no save went through, with nothing to read.
+    // A row added and deleted again kept its "required", and no save went through, with nothing to read.
     [Fact]
     public async Task A_row_added_to_a_form_and_removed_again_does_not_refuse_its_save()
     {

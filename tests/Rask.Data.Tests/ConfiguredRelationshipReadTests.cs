@@ -123,7 +123,7 @@ public sealed class ConfiguredRelationshipReadTests : IAsyncLifetime
             INSERT INTO "ForeignTaxCategories" VALUES (1, 'Excise duty'), (2, 'Road tax');
             INSERT INTO "TaxedGoods" VALUES (10, 7, 'Diesel', 1, 2), (11, 8, 'Petrol', 2, 1);
             INSERT INTO "Countries" VALUES (19), (23);
-            INSERT INTO "TransactionTypes" VALUES (1, 7, 'DKV'), (3, 7, 'Shell'), (4, 8, 'OMV');
+            INSERT INTO "TransactionTypes" VALUES (1, 7, 'Card'), (3, 7, 'Cash'), (4, 8, 'Transfer');
             INSERT INTO "TransactionTypeCountries" VALUES
                 (1, 19, '30048650'), (1, 23, 'DE119375450'), (3, 19, '10891810'), (4, 19, '10542925');
             """,
@@ -173,7 +173,7 @@ public sealed class ConfiguredRelationshipReadTests : IAsyncLifetime
                 .Select(c => c.Provider.Name);
         }
 
-        Assert.Equal(["DKV", "Shell"], providers);
+        Assert.Equal(["Card", "Cash"], providers);
     }
 
     [Fact]

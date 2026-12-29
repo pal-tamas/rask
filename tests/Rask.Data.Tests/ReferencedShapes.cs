@@ -68,7 +68,7 @@ public sealed class ReferencedQuarryContext(DbContextOptions<ReferencedQuarryCon
 }
 
 /// <summary>
-///     <see cref="ReferencedQuarryContext" /> under TA's rule — EF Core's foreign-key index convention removed for the whole
+///     <see cref="ReferencedQuarryContext" /> under an app's rule — EF Core's foreign-key index convention removed for the whole
 ///     model — after the move to <c>BelongsTo</c> (RASK269) deleted each lone <c>HasIndex(x =&gt; x.ExcavatorId)</c>: the
 ///     references' columns are indexed all the same.
 /// </summary>

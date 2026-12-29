@@ -6,7 +6,7 @@ namespace Rask.Core.Tests.Live;
 
 using static Rask.Markup;
 
-// Eszaf, nightly .425: keyed rows whose buttons swap a row with the one before it. Clicking the second row's
+// Keyed rows whose buttons swap a row with the one before it. Clicking the second row's
 // button left the page showing the old order, or the old row's text under the new handlers, so the next click
 // acted on the wrong row. Every render here is diffed and the ops are REPLAYED onto the page the browser holds,
 // and every click is read from that page — the way a browser reads it.
@@ -62,7 +62,7 @@ public partial class KeyedRowSwapTests
         Assert.Equal(["7", "9"], Ids(browser));
     }
 
-    // Eszaf #16: a swap of two neighbours and the swap back are the same ops, byte for byte. Each is a change all the
+    // A swap of two neighbours and the swap back are the same ops, byte for byte. Each is a change all the
     // same, which is why a session may never drop a diff for repeating the one before it (RepeatedDiffTests).
     [Fact]
     public void Swapping_two_keyed_rows_back_writes_the_very_ops_that_swapped_them()

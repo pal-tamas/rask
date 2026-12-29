@@ -12,7 +12,7 @@ namespace Rask.Server.Tests.App;
 
 /// <summary>
 ///     A <see cref="RaskApp" /> does its first-use work as it starts, before it listens, so its health check answers once
-///     that is done and the first person after a deploy does not pay for it (Eszaf, 2026-12-22: 0.9 s quiet, up to 70 s
+///     that is done and the first person after a deploy does not pay for it (0.9 s quiet, up to 70 s
 ///     with the CPU starved).
 /// </summary>
 [Collection(RaskAppCollection.Name)]

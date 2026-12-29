@@ -39,12 +39,12 @@ public sealed class PageTitleTests(PlaywrightFixture playwright) : IClassFixture
             await page.ClickAsync("#rename");
             await Expect(page.Locator("#heading")).ToHaveTextAsync("Renamed módosítása");
 
-            await Expect(page).ToHaveTitleAsync("Renamed módosítása | ESZAF");
+            await Expect(page).ToHaveTitleAsync("Renamed módosítása | Fleet");
             Assert.True(await page.EvaluateAsync<bool>("() => window.__stayed === true"), "the navigation reloaded the document");
             Assert.Equal(
                 [
-                    "Third módosítása ~ Third módosítása | ESZAF",
-                    "Renamed módosítása ~ Renamed módosítása | ESZAF",
+                    "Third módosítása ~ Third módosítása | Fleet",
+                    "Renamed módosítása ~ Renamed módosítása | Fleet",
                 ],
                 await page.EvaluateAsync<string[]>(Seen));
             Assert.Empty(session.PageErrors);
@@ -126,7 +126,7 @@ public sealed partial class CrumbLayout(RouteState route) : Component
     // The layout's own state, as a menu's or a modal's is: what the first press after the title settles changes (#1303).
     private int _presses;
 
-    protected override Component? HeadAssets => Title[route.Title is { } t ? $"{t} | ESZAF" : "ESZAF"];
+    protected override Component? HeadAssets => Title[route.Title is { } t ? $"{t} | Fleet" : "Fleet"];
 
     protected override Component? Render() =>
     [

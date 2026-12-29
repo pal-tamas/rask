@@ -12,7 +12,7 @@ namespace Rask.Server.E2E.Tests;
 
 /// <summary>
 ///     A select whose search the page answers, in a list's filters over rows a query reads, opened without typing on a
-///     server page: it offers what an empty search finds. TA's vehicle filter (2026-11-10) opened on "No results found"
+///     server page: it offers what an empty search finds. A vehicle filter opened on "No results found"
 ///     — the filter was in force, so the page built its select before the rows had been read, and the select's one
 ///     question had been put to a search over no rows. One journey on one host: the list's address with no filter in
 ///     force, then a load of the address that holds one.
@@ -59,7 +59,7 @@ public sealed partial class SearchedFiltersApp : Component
 }
 
 /// <summary>
-///     TA's transactions filters as they were: the vehicles a query reads, narrowed by a second query to those that
+///     An app's transactions filters as they were: the vehicles a query reads, narrowed by a second query to those that
 ///     occur, offered while there are two or while one is chosen, searched by the page with the chosen rows as children.
 /// </summary>
 [Route("/searched-filters")]

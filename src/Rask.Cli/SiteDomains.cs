@@ -4,7 +4,7 @@ namespace Rask.Cli;
 /// The host names one app is served on — every <c>--domain</c> given, in order, the first being the primary.
 ///
 /// <para>Carried through a deploy as one canonical string, the hosts joined by <c>,</c>
-/// (<c>ppta.hu,www.ppta.hu</c>): that is the <c>rask.domain</c> label on the app's container, read back from
+/// (<c>fleet.example,www.fleet.example</c>): that is the <c>rask.domain</c> label on the app's container, read back from
 /// <c>docker ps</c> to regenerate the proxy's Caddyfile, so a box deployed by an older Rask — one host, no
 /// comma — reads exactly as before. A comma can't occur inside a host (<see cref="DomainName.TryParse"/>
 /// admits letters, digits, <c>-</c>, <c>.</c> and a leading <c>*.</c>), so the join is unambiguous.</para>
@@ -60,7 +60,7 @@ internal static class SiteDomains
     /// <summary>The host the app names itself by: the first one given.</summary>
     public static string Primary(string site) => Hosts(site) is [var first, ..] ? first : site;
 
-    /// <summary>The site's address line in a Caddyfile: <c>ppta.hu, www.ppta.hu</c>.</summary>
+    /// <summary>The site's address line in a Caddyfile: <c>fleet.example, www.fleet.example</c>.</summary>
     public static string CaddyAddress(string site) => string.Join(", ", Hosts(site));
 
     /// <summary>A site for people to read: the primary host, and how many more there are.</summary>

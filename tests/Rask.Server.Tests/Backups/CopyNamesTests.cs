@@ -10,22 +10,22 @@ public sealed class CopyNamesTests
     [Fact]
     public void A_copy_is_named_after_the_database_its_purpose_and_the_second()
     {
-        var name = CopyNames.For("ta", "rehearsal", Now);
+        var name = CopyNames.For("tracker", "rehearsal", Now);
 
-        Assert.Equal("ta_rehearsal_20261203091542", name);
-        Assert.True(CopyNames.IsCopyOf("ta", name));
+        Assert.Equal("tracker_rehearsal_20261203091542", name);
+        Assert.True(CopyNames.IsCopyOf("tracker", name));
     }
 
     [Theory]
-    [InlineData("ta")]
-    [InlineData("ta_app")]
-    [InlineData("ta_rehearsal_")]
-    [InlineData("ta_rehearsal_2026120309154")]
-    [InlineData("tax_rehearsal_20261203091542")]
-    [InlineData("ta_rehearsal_20261203091542]; DROP DATABASE [ta")]
+    [InlineData("tracker")]
+    [InlineData("tracker_app")]
+    [InlineData("tracker_rehearsal_")]
+    [InlineData("tracker_rehearsal_2026120309154")]
+    [InlineData("trackers_rehearsal_20261203091542")]
+    [InlineData("tracker_rehearsal_20261203091542]; DROP DATABASE [tracker")]
     public void Anything_but_a_copy_of_the_database_is_refused(string name)
     {
-        var refused = Assert.Throws<InvalidOperationException>(() => CopyNames.Ensure("ta", name));
+        var refused = Assert.Throws<InvalidOperationException>(() => CopyNames.Ensure("tracker", name));
 
         Assert.Contains("refused", refused.Message, StringComparison.Ordinal);
     }
@@ -33,15 +33,15 @@ public sealed class CopyNamesTests
     [Fact]
     public void A_purpose_that_is_not_a_copys_is_refused()
     {
-        Assert.Throws<ArgumentOutOfRangeException>(() => CopyNames.For("ta", "prod", Now));
+        Assert.Throws<ArgumentOutOfRangeException>(() => CopyNames.For("tracker", "prod", Now));
     }
 
     [Theory]
-    [InlineData("ta_app", true)]
+    [InlineData("tracker_app", true)]
     [InlineData("Shop2", true)]
-    [InlineData("ta]app", false)]
-    [InlineData("ta app", false)]
-    [InlineData("2ta", false)]
+    [InlineData("tracker]app", false)]
+    [InlineData("tracker app", false)]
+    [InlineData("2tracker", false)]
     public void Only_a_plain_name_is_written_into_sql(string name, bool plain)
     {
         Assert.Equal(plain, CopyNames.IsPlain(name));

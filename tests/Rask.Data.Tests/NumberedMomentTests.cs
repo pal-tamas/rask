@@ -6,7 +6,7 @@ namespace Rask.Data.Tests;
 /// <summary>When a pistol was read: a moment, whose own DateTime is protected and whose order is its UTC instant.</summary>
 public sealed partial record PistolReadAt(DateTime Value) : Moment(Value);
 
-/// <summary>A fueling numbered at its pistol by its moment — a value object — then its id: TA's <c>Fueling</c> shape.</summary>
+/// <summary>A fueling numbered at its pistol by its moment — a value object — then its id: an app's <c>Fueling</c> shape.</summary>
 public sealed class TimedFueling : Aggregate<Guid>
 {
     private TimedFueling() { } // EF materialization

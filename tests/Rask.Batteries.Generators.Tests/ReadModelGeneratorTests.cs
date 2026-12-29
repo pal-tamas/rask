@@ -175,7 +175,7 @@ public class ReadModelGeneratorTests
         Assert.Empty(run.GeneratedCompileErrors());
     }
 
-    // TA's stock move: two typed ids of a child, each named after where the move goes, both ending in the aggregate Tank.
+    // An app's stock move: two typed ids of a child, each named after where the move goes, both ending in the aggregate Tank.
     private const string StockMoves = """
         using System;
         using System.Collections.Generic;

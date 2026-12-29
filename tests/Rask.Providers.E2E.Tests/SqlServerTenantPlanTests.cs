@@ -6,7 +6,7 @@ namespace Rask.Providers.E2E.Tests;
 
 /// <summary>
 /// SQL Server, proved without a server: the tenant in flight is a typed PARAMETER, and Across names none. Until EF
-/// Core 11 it was a literal, so each tenant got a plan of its own instead of the first tenant's sniffed plan (TA, A11);
+/// Core 11 it was a literal, so each tenant got a plan of its own instead of the first tenant's sniffed plan;
 /// EF Core 11 refuses EF.Constant in a query filter, and getting per-tenant plans back is #1321. Execution needs a host
 /// that can run the image, which Apple Silicon cannot — <see cref="SqlServerTenantPlanExecutionTests" /> runs on
 /// ci/release.

@@ -80,7 +80,7 @@ public sealed partial class UiFilters : Component
             }
 
             // Never wider than the row it is placed in, nor kept from narrowing by its words: a badge that says a long
-            // list (TA's forty vehicles) is cut off with an ellipsis instead of giving the page a sideways scrollbar.
+            // list (forty vehicles) is cut off with an ellipsis instead of giving the page a sideways scrollbar.
             return Div.Class("flex min-w-0 max-w-full flex-wrap items-center gap-2").Data(BadgesMarker.With(null))[
                 KeyedBadges(active),
                 clearAll?[RaskStrings.Get(RaskString.FiltersClearAll, "Clear all")]

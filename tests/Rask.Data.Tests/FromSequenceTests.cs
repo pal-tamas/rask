@@ -52,8 +52,8 @@ public sealed class FromSequenceTests : IDisposable
     public async Task Added_rows_take_the_sequence_from_its_start_before_their_insert()
     {
         await using var database = await StartDatabaseAsync();
-        var first = SequencedProvider.Named("MOL");
-        var second = SequencedProvider.Named("OMV");
+        var first = SequencedProvider.Named("Acme");
+        var second = SequencedProvider.Named("Globex");
 
         database.Context.Add(first);
         first.TakeCode();
@@ -71,7 +71,7 @@ public sealed class FromSequenceTests : IDisposable
         database.Context.Add(SequencedProvider.Imported(1500, "Shell"));
         await database.Context.SaveChangesAsync(Token);
 
-        var added = SequencedProvider.Named("MOL");
+        var added = SequencedProvider.Named("Acme");
         database.Context.Add(added);
         await database.Context.SaveChangesAsync(Token);
 

@@ -6,10 +6,10 @@ namespace Rask.Data.Tests;
 /// <summary>The app's own kind of gate.</summary>
 public enum TruckModule
 {
-    Tachograph,
+    Cards,
 }
 
-/// <summary>A driver whose card only the tachograph module may write.</summary>
+/// <summary>A driver whose card only the cards module may write.</summary>
 public sealed class Trucker : Aggregate<Guid>
 {
     private Trucker() { }
@@ -22,7 +22,7 @@ public sealed class Trucker : Aggregate<Guid>
 
     public void Describe(string name, string? card) => (Name, Card) = (name, card);
 
-    public static void Configure(EntityTypeBuilder<Trucker> builder) => builder.Gated(h => h.Card, TruckModule.Tachograph);
+    public static void Configure(EntityTypeBuilder<Trucker> builder) => builder.Gated(h => h.Card, TruckModule.Cards);
 }
 
 /// <summary>

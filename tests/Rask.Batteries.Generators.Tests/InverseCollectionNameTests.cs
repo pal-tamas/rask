@@ -9,7 +9,7 @@ namespace Rask.Batteries.Generators.Tests;
 /// </summary>
 public partial class InverseCollectionNameTests
 {
-    // Eszaf's shape: two keys to one catalog column, neither ending in the target's whole name.
+    // An app's shape: two keys to one catalog column, neither ending in the target's whole name.
     private const string Totals = """
         using Microsoft.EntityFrameworkCore;
         using Microsoft.EntityFrameworkCore.Metadata.Builders;

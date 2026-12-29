@@ -51,7 +51,7 @@ public sealed class Ferry : Aggregate<string>
     public new void Delete() => base.Delete();
 }
 
-/// <summary>A child of two aggregates, holding one parent's key and NULL in the other (TA's Chip under a Driver or a Vehicle).</summary>
+/// <summary>A child of two aggregates, holding one parent's key and NULL in the other (an app's Chip under a Driver or a Vehicle).</summary>
 public sealed class BoardingPass : Entity<string>
 {
     private BoardingPass() { }

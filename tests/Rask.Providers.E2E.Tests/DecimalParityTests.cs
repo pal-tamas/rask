@@ -2,7 +2,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Rask.Providers.E2E.Tests;
 
-/// <summary>A payment: an amount of cents and a rate of nine places, as Eszaf's litres and prices are declared.</summary>
+/// <summary>A payment: an amount of cents and a rate of nine places, as an app's litres and prices are declared.</summary>
 public sealed class Payment
 {
     public int Id { get; set; }

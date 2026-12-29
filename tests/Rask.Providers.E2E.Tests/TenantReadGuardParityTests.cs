@@ -150,7 +150,7 @@ public abstract class TenantReadGuardParityTests(ProviderLeg leg) : ParityTests<
         });
     }
 
-    // TA (2026-12-18): a Contains over an empty list is folded by EF to a WHERE that is false, and the tenant's parameter
+    // A Contains over an empty list is folded by EF to a WHERE that is false, and the tenant's parameter
     // goes with the rest of the predicate. Nothing can be read, so nothing can leak: the read returns nothing and the
     // guard stands aside — on every path.
     [Fact]

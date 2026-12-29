@@ -28,9 +28,9 @@ public sealed class BackupNameTests
     [Fact]
     public void A_name_parses_back_to_what_it_was_made_from_even_with_underscores_in_the_database()
     {
-        var made = BackupName.At("ta_app", BackupKind.Full, Taken, "pre-deploy", "bak", gzipped: true);
+        var made = BackupName.At("tracker_app", BackupKind.Full, Taken, "pre-deploy", "bak", gzipped: true);
 
-        var parsed = BackupName.Parse("ta_app/2026/12/" + made.File);
+        var parsed = BackupName.Parse("tracker_app/2026/12/" + made.File);
 
         Assert.Equal(made, parsed);
     }

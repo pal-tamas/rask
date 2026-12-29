@@ -9,7 +9,7 @@ using static Microsoft.Playwright.Assertions;
 namespace Rask.Server.E2E.Tests;
 
 /// <summary>
-///     What the TA migration asked of the kit's sizes (#1283): a time picker is as wide as the class an app gives it, and
+///     The kit's sizes under an app's classes (#1283): a time picker is as wide as the class an app gives it, and
 ///     a heading said to a screen reader only scrolls nothing — no second scrollbar, sideways or down, under a list that
 ///     fits, nor under one a phone scrolls sideways with its actions held at the edge. Two journeys, one a page, each
 ///     over one load resized from a desktop's width to a phone's: the time pickers, and the list.
@@ -62,7 +62,7 @@ public sealed class AnAppSizesTheKitTests(PlaywrightFixture playwright) : IClass
     }
 }
 
-/// <summary>Both of a time picker's triggers, each given the width TA's day-and-time pair gave its own (<c>w-28</c>).</summary>
+/// <summary>Both of a time picker's triggers, each given the width an app's day-and-time pair gave its own (<c>w-28</c>).</summary>
 public sealed partial class SizedTimePickersPage : Component
 {
     protected override Component? HeadAssets => [Markup.Title["time pickers an app sizes"], Markup.Style[Raw.Value(UiStylesheet.Css + ".w-28{width:7rem}.p-4{padding:1rem}")]];
@@ -75,7 +75,7 @@ public sealed partial class SizedTimePickersPage : Component
 }
 
 /// <summary>
-///     TA's list: wider than a phone, so it scrolls sideways there, its ⋯ held at the end (the kit's sticky cell, on the
+///     An app's list: wider than a phone, so it scrolls sideways there, its ⋯ held at the end (the kit's sticky cell, on the
 ///     page's surface), under a heading only a screen reader says.
 /// </summary>
 public sealed partial class StickyActionsPage : Component

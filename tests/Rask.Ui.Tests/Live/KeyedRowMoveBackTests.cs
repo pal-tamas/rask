@@ -2,7 +2,7 @@ using Rask.Core.Tests.Live;
 
 namespace Rask.UiTests.Live;
 
-// Eszaf #16, nightly .427: the report form's columns, kit rows keyed "column-<id>". After the columns are added and two
+// The report form's columns, kit rows keyed "column-<id>". After the columns are added and two
 // are grouped to the front, a row moved down and then up again lost the second move: the page kept the row where the
 // first had put it. Every render is diffed and REPLAYED onto the page the browser holds (LiveBrowser), and every click
 // is read from that page.

@@ -27,9 +27,8 @@ dotnet list Rask.slnx package --vulnerable --include-transitive
 dotnet list Rask.slnx package --deprecated
 ```
 
-> **This is the only vulnerability scan that runs anywhere.** CI used to run one; that job went with
-> `ci.yml` in #923, and `CHANGELOG.md`'s "CI now scans for vulnerable and deprecated dependencies"
-> line is stale. Nothing will tell you but this command.
+> **This is the only vulnerability scan that runs anywhere.** No CI job does it, so
+> nothing will tell you but this command.
 
 ### Do NOT bump these without reading why
 

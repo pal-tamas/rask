@@ -7,7 +7,7 @@ namespace Rask.UiTests.Live;
 
 using static Rask.Markup;
 
-// TA, first seen on .246: a keyed bar of actions above a kit table, whose count text comes while a row is ticked
+// A keyed bar of actions above a kit table, whose count text comes while a row is ticked
 // and goes when none is. Ticking a row shifted the column headings' texts onto the wrong columns, and unticking
 // shifted them again. Every render is diffed and REPLAYED onto the page the browser holds (LiveBrowser).
 //

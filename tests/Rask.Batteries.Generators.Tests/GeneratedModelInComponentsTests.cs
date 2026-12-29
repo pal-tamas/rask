@@ -26,9 +26,9 @@ public class GeneratedModelInComponentsTests
             using System.Collections.Generic;
             using Rask.Core;
             using Rask.Data;
-            using Ta.Data;
+            using Haul.Data;
 
-            namespace Ta.Data
+            namespace Haul.Data
             {
                 public sealed class Company : Aggregate<Guid>
                 {
@@ -37,7 +37,7 @@ public class GeneratedModelInComponentsTests
                 }
             }
 
-            namespace Ta.Features.Companies
+            namespace Haul.Features.Companies
             {
                 public partial class CompanyRow : Component
                 {
@@ -55,9 +55,9 @@ public class GeneratedModelInComponentsTests
         Assert.Empty(run.GeneratedCompileErrors());
 
         var setters = run.GeneratedSource("RaskBuilderSetters");
-        Assert.Contains("global::Ta.Data.CompanyRead value)", setters, StringComparison.Ordinal);
-        Assert.Contains("global::Ta.Data.CompanyRead? value)", setters, StringComparison.Ordinal);
-        Assert.Contains("global::System.Collections.Generic.IReadOnlyList<global::Ta.Data.CompanyRead>? value)", setters, StringComparison.Ordinal);
-        Assert.Contains("global::Rask.Core.Callback<global::Ta.Data.CompanyRead>", setters, StringComparison.Ordinal);
+        Assert.Contains("global::Haul.Data.CompanyRead value)", setters, StringComparison.Ordinal);
+        Assert.Contains("global::Haul.Data.CompanyRead? value)", setters, StringComparison.Ordinal);
+        Assert.Contains("global::System.Collections.Generic.IReadOnlyList<global::Haul.Data.CompanyRead>? value)", setters, StringComparison.Ordinal);
+        Assert.Contains("global::Rask.Core.Callback<global::Haul.Data.CompanyRead>", setters, StringComparison.Ordinal);
     }
 }

@@ -15,8 +15,8 @@ namespace Rask.Batteries.Generators.Analyzers;
 /// </summary>
 /// <remarks>
 ///     <para>
-///         <c>StoredInUtc()</c> is for values that ARRIVE as UTC from outside the app — a tachograph's card download, whose
-///         activity times are UTC by regulation — in an app that keeps its moments as the wall clock
+///         <c>StoredInUtc()</c> is for values that ARRIVE as UTC from outside the app — a data logger's download, whose
+///         activity times are UTC — in an app that keeps its moments as the wall clock
 ///         (<c>StoredTimes.Local</c>). What the app makes itself, from its own clock, is stored as its other moments are;
 ///         a column that mixes the two is one nobody can read by eye. A warning; an error under <c>&lt;RaskStrict&gt;</c>.
 ///     </para>
@@ -44,7 +44,7 @@ public sealed class StoredInUtcClockAnalyzer : DiagnosticAnalyzer
         DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
         description: "In an app that keeps its moments as the wall clock (StoredTimes.Local), b.Property(x => x.At).StoredInUtc() "
-                     + "marks a column whose values really arrive as UTC from an external source, such as a tachograph's card "
+                     + "marks a column whose values really arrive as UTC from an external source, such as a data logger's "
                      + "download. Everything the app makes — Clock.Now, a time a person typed, a wall time read off a file — "
                      + "is stored as its other moments are. A warning; an error under <RaskStrict>.",
         helpLinkUri: DiagnosticHelp.Link(Id),

@@ -44,7 +44,7 @@ public sealed class JobTableShapeTests
         Assert.Equal(512, property.GetMaxLength());
     }
 
-    // A plain DbContext, as TA's is: every string 1000 long unless it says otherwise, and the queue mapped by hand.
+    // A plain DbContext, as an app's is: every string 1000 long unless it says otherwise, and the queue mapped by hand.
     private sealed class BoundedStringsContext(DbContextOptions<BoundedStringsContext> options) : DbContext(options)
     {
         protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder) =>

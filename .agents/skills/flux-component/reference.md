@@ -44,7 +44,7 @@ departure in behaviour carries none.
   `TablistKeyboardTests`, `UiKitAccessibilityTests`, `UiTableChartAccessibilityTests`.
 - **2026-10-14 — `Ui.Table`'s scroll frame is `relative`.** Flux's is static, so an absolutely placed child of a
   cell (a `Ui.Checkbox`'s hidden input, an `sr-only` heading, a badge) escapes the frame and the whole page
-  scrolls sideways on a phone — both apps hit it. One class, nothing else visible changes. `flux parity` lets
+  scrolls sideways on a phone. One class, nothing else visible changes. `flux parity` lets
   `position` go on that node only (`Departed`); `UiTableTests.The_scroll_area_holds_what_its_cells_place_absolutely`.
   What that costs, and how it is paid without a second departure (#1260, 2026-11-02): Flux keeps an absolutely placed
   box out of its scroll area because nothing between the cell and the page is positioned (measured: an `sr-only`
@@ -52,7 +52,7 @@ departure in behaviour carries none.
   `relative` frame that box counts, and an `sr-only` heading at a column's end hung a pixel past the table's edge. The
   cells stay STATIC as Flux's: an `sr-only` box inside a table takes `inset-inline-start: 0` (`ui.css`, at no weight),
   the frame's start edge, in its own row. Never `position: relative` on the cells — parity reds.
-  `TableFitsItsBoxTests` (Server E2E) holds the TA/Eszaf shape to `scrollWidth == clientWidth`.
+  `TableFitsItsBoxTests` (Server E2E) holds a list that fits its box to `scrollWidth == clientWidth`.
 - **2026-10-21 — `Ui.Modal.Lazy()`.** Flux renders a modal's content always. A lazy modal sends it only while it is
   open: closed, the dialog, its id, marks, focus placeholder and close button; the trigger opens it in the browser,
   `rask-overlay.ts` reports the opening through the shell's `data-rask-modal-shown` field, and one frame brings the
@@ -63,7 +63,7 @@ departure in behaviour carries none.
   kit leaves off `Ui.Button` (every variant), a badge's ×, `Ui.Pagination`, `Ui.Sidebar` (+ toggle, backdrop),
   `Ui.Header`, toasts, tooltips, menu/popover panels and a modal's backdrop; `Ui.Main` loses its padding and scroll;
   `Ui.Table` wraps its cells, lets its frame run on, repeats `thead` and keeps a row on one page; `Ui.Accordion`
-  prints open with no chevron. Reason: Rask.Pdf (Eszaf's reports) prints app pages. Print media only, so parity
+  prints open with no chevron. Reason: Rask.Pdf prints app pages. Print media only, so parity
   (screen) is untouched; an app hides its own parts with `print:hidden`. `UiPrintTests` holds every rule to print.
 - **2026-11-02 — the hand over what can be pressed.** Flux keeps the arrow over its buttons, menu rows, options, tabs
   and the rest. The kit shows `cursor: pointer` over every pressable part (buttons of every variant, menu and
@@ -104,7 +104,7 @@ departure in behaviour carries none.
   restyling, context-menu blocking, overscroll in a browser tab. `UiNativeFeelTests`, `UiKitNativeFeelTests` (E2E).
 - **2026-11-03 — a focused field is ringed in the ACCENT (`A FOCUSED FIELD` in `Styles/ui.css`, `@layer
   rask-ui-corrections`).** Flux leaves a focused field to the browser: Chrome's thin blue ring, Safari's thick blue
-  glow, which a table's scroll frame or a flyout cuts in half (TA, Safari). The kit's text input (any text or number
+  glow, which a table's scroll frame or a flyout cuts in half (Safari). The kit's text input (any text or number
   type, OTP cells), textarea, native select and the triggers that stand for a field (listbox, date, time, datetime,
   colour picker, pillbox) draw `outline: none`, `border-color: var(--color-accent)` and an INSET 1px ring in the
   accent at `:focus-visible` — inside their own box, so no `overflow` around them clips it; red stays red when
@@ -116,7 +116,7 @@ departure in behaviour carries none.
   (Server E2E: a field in a table row in a flyout, unclipped).
 - **2026-11-10 — THE KEYBOARD RING (`THE KEYBOARD RING` in `Styles/ui.css`, `@layer rask`, `:where(:focus-visible)`).**
   Flux leaves keyboard focus on a button, tab, link, nav item, checkbox, radio or switch to the browser: a blue `auto`
-  ring drawn OUTSIDE the control, which an `overflow` frame cuts (TA, Safari: `Ui.RowActions`' ⋯ in a table's sticky
+  ring drawn OUTSIDE the control, which an `overflow` frame cuts (Safari: `Ui.RowActions`' ⋯ in a table's sticky
   last cell). The kit draws `outline: 2px solid var(--color-accent)` at `outline-offset: -2px` — the app's accent, inside
   the control's box, never clipped — on every element the keyboard focuses (an app's own too; any utility wins, so menu
   rows and options keep Flux's `outline-hidden`). A box, radio or switch (a label round a hidden input) draws the
@@ -193,7 +193,7 @@ departure in behaviour carries none.
   md:w-[min(84rem,100vw)]`), and a heading `Ui.Heading.Level(2).Lg` with `mb-6 pe-8` to clear the cross; nothing of its
   own is drawn, so `flux parity-modal` holds the look. Approved type in `FluxConformanceTests`. Replaced 2026-12-28 by plain pages over the list,
   `[Route("/x/create"), Over<XPage>]` drawing `Ui.Dialog.Flyout()`, the same box and flyout; `FlyoutTests`.
-- **2026-11-18 — `Ui.Modal.Heading("…")` / `.Text("…")` (#1367).** Eszaf hand-built the block every Flux modal example
+- **2026-11-18 — `Ui.Modal.Heading("…")` / `.Text("…")` (#1367).** Apps hand-built the block every Flux modal example
   opens with. The steps write it from the kit's own parts: `Div.mb-6` (none when nothing follows) holding
   `Ui.Heading.Level(2).Lg` with `pe-8` to clear the cross (none with `Closable(false)`) and `Ui.Text.mt-2`; the dialog
   takes `aria-labelledby` the heading. A modal without them renders as before, so `flux parity-modal`'s Flux-shaped
@@ -205,7 +205,7 @@ departure in behaviour carries none.
   (inset, container); a `<main>` draws as a `<div>`, so nothing visible changes. Never put another `Main` inside it.
   `ParityComparer.NativePart` pairs the marker `main` with the tag; `UiHeaderTests` (one landmark).
 
-- **2026-11-06 — `.Choices(…)` on `Ui.Select` and `Ui.Pillbox` (TA + Eszaf `Picker`/`PickerMany`/`MultiPicker`).** Flux's
+- **2026-11-06 — `.Choices(…)` on `Ui.Select` and `Ui.Pillbox`.** Flux's
   select is handed options the page writes. The kit also takes `Ui.Choice<T>(Value, Name, Detail)` rows: options in the
   app's alphabet (`TextOrder.App`, the order its database puts text in), `Detail` as the option's `Description` and `Keywords`, and DEFAULTS only — a
   listbox with a search field, the catalog's `SelectChoose` placeholder, `Clearable` where the bound member may hold
@@ -218,7 +218,7 @@ departure in behaviour carries none.
   `/components/select`: `ui-option` is `white-space: normal`, 32px, 60px with a description, no ellipsis anywhere).
   A windowed list counts its spacers by one row height, so a row that grew (a wrapped name at 390, or padding added to
   the inline height on a page with no preflight) left blank room at the bottom and the last options out of the
-  scroll's reach (TA, Eszaf). Owner: "I like the flux way" — one height per list: 32px, or 60px for EVERY row once any
+  scroll's reach. Owner: "I like the flux way" — one height per list: 32px, or 60px for EVERY row once any
   option has a description; `box-border *:self-center` on the row (the kit sheet, keyed on its `aria-posinset`), its words and its
   description each `truncate` (a pillbox's words `truncate min-w-0`), and the whole text in the row's `title` (name,
   then the description on a line of its own). A list of up to 100 options is untouched, so every Flux example keeps

@@ -95,7 +95,7 @@ every row finds a cell by its heading:
 using Rask.Xlsx;
 
 Xlsx.Sheet sheet = Xlsx.Read(file);                 // the first sheet, headings on row 1
-Xlsx.Sheet fuel = Xlsx.Read(file, "Tankolás");      // a sheet by its name (without regard to case, as Excel compares them)
+Xlsx.Sheet fuel = Xlsx.Read(file, "Kiadás");      // a sheet by its name (without regard to case, as Excel compares them)
 
 foreach (var row in sheet.Rows)
 {
@@ -120,11 +120,11 @@ across the columns it covers. `HeadingsOn` reads the headings from those rows (n
 1) and the rows from the one after the last of them:
 
 ```csharp
-// rows 1-2: a title; rows 3-4: headings, "Tankolás" merged over C3:E3; the data from row 5
+// rows 1-2: a title; rows 3-4: headings, "Kiadás" merged over C3:E3; the data from row 5
 var sheet = Xlsx.Read(file).HeadingsOn(3, 4);
 
-sheet.Headings;   // ["Rendszám", "Dátum", "Tankolás Liter", "Tankolás Összeg", "Tankolás Km", "Megjegyzés"]
-var litres = (decimal?)row["Tankolás Liter"];
+sheet.Headings;   // ["Rendszám", "Dátum", "Kiadás Liter", "Kiadás Összeg", "Kiadás Km", "Megjegyzés"]
+var litres = (decimal?)row["Kiadás Liter"];
 ```
 
 A column's heading is its cells on those rows, top to bottom, **joined by a space**: each part trimmed, an empty one

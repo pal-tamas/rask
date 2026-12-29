@@ -117,7 +117,7 @@ public sealed class ModelConventionsTests
     [InlineData("DeliveryNote", "DeliveryNotes")]
     [InlineData("Supply", "Supplies")]
     [InlineData("Person", "People")]
-    [InlineData("TachographActivity", "TachographActivities")]
+    [InlineData("TripActivity", "TripActivities")]
     [InlineData("Obu", "Obus")]
     public void A_class_s_plural_is_its_last_word_s_cased_as_the_class(string @class, string plural)
     {

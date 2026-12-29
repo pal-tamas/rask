@@ -5,8 +5,7 @@
 **Please do not report security vulnerabilities through public GitHub issues.**
 
 Instead, use **[GitHub private vulnerability reporting](https://github.com/pal-tamas/rask/security/advisories/new)**
-(Security → Advisories → "Report a vulnerability"). If you can't use that, email
-**pal.tamas@pptgateway.hu** with details.
+(Security → Advisories → "Report a vulnerability"). Only you and the maintainer can read the report.
 
 Please include:
 

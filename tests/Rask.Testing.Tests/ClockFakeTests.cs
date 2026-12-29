@@ -73,7 +73,7 @@ public sealed class ClockFakeTests
     }
 }
 
-// An app's type that takes the clock it reads, as TA's pump lanes do.
+// An app's type that takes the clock it reads.
 internal sealed class Lanes(TimeProvider time)
 {
     public DateTimeOffset Now => time.GetUtcNow();

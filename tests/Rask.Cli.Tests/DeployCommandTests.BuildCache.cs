@@ -270,11 +270,11 @@ public sealed partial class DeployCommandTests
     {
         const string dockerfile = """
             FROM mcr.microsoft.com/dotnet/sdk:11.0 AS build
-            RUN --mount=type=cache,id=ta-nuget,target=/root/.nuget/packages dotnet restore Ta/Ta.csproj
-            COPY Ta/ Ta/
-            RUN --mount=type=cache,id=ta-nuget,target=/root/.nuget/packages \
-                --mount=type=cache,id=ta-tailwind,target=/root/.rask/tailwind \
-                dotnet publish Ta/Ta.csproj --configuration Release --output /app
+            RUN --mount=type=cache,id=tracker-nuget,target=/root/.nuget/packages dotnet restore Tracker/Tracker.csproj
+            COPY Tracker/ Tracker/
+            RUN --mount=type=cache,id=tracker-nuget,target=/root/.nuget/packages \
+                --mount=type=cache,id=tracker-tailwind,target=/root/.rask/tailwind \
+                dotnet publish Tracker/Tracker.csproj --configuration Release --output /app
             """;
 
         var unkept = UnkeptDownloads.In(dockerfile);

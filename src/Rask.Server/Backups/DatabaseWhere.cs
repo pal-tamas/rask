@@ -5,7 +5,7 @@ namespace Rask.Backups;
 
 /// <summary>
 /// Where the app's database is — its provider, its server and its name, read from <c>Rask:ConnectionStrings:App</c> — as
-/// <c>rask db where</c> says it on one line: <c>provider=postgres server=pg-rask database=eszaf</c>. The CLI reads it to
+/// <c>rask db where</c> says it on one line: <c>provider=postgres server=pg-rask database=billing</c>. The CLI reads it to
 /// know which backups an app has: on PostgreSQL the box takes them (the cluster's WAL archive, the server's own tools), so
 /// the app only says where it is. Never the password, nor any other key.
 /// </summary>
@@ -42,7 +42,7 @@ internal sealed record DatabaseWhere(RaskDatabaseProvider Provider, string Serve
                 "Rask:ConnectionStrings:App names no server (Host=… / Server=…) or no database (Database=…), so there is nothing to back up.");
         }
 
-        // "tcp:mssql-ta,1433" and "pg-rask:5432" are the server pg-rask / mssql-ta.
+        // "tcp:mssql-tracker,1433" and "pg-rask:5432" are the server pg-rask / mssql-tracker.
         server = server.Split(',')[0].Trim();
         server = server.StartsWith("tcp:", StringComparison.OrdinalIgnoreCase) ? server[4..] : server;
         server = server.Split(':')[0];

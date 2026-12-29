@@ -2,7 +2,7 @@ namespace Rask.UiTests;
 
 /// <summary>
 ///     THE KEYBOARD RING (owner, 2026-11-10): every element the keyboard focuses is ringed in the app's accent, 2px laid
-///     inside its own box so no frame around it clips it — not the browser's blue ring Flux leaves, which TA's table cut
+///     inside its own box so no frame around it clips it — not the browser's blue ring Flux leaves, which an app's table cut
 ///     in half round its ⋯. Read from the COMPILED sheet and the markup.
 /// </summary>
 public sealed class UiKeyboardRingTests
