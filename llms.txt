@@ -1085,7 +1085,7 @@ guide in one file is https://rask.sh/llms-full.txt, and each guide's Markdown is
   MAIL IS UNTAGGED ON PURPOSE (subject/recipient are unbounded → a time series per email).
   Queue-depth gauges are sampled on the processor's existing poll and ONLY while `metrics.WantsQueueDepth` (i.e. a listener subscribed) — never `COUNT(*)` inside the gauge callback, which a 1s collector would turn into continuous DB read load.
   `dotnet-counters monitor --counters Rask.Server,Rask.Jobs,Rask.Outbox,Rask.Mail`.
-- [A WebAssembly app on its host](docs/spa.md): a Rask WebAssembly app in `Client/`, inside the server's own project, whose `Program.cs` is `RaskApp.Create(args).Serve()` (every battery, the operator console at `/_rask`, and `MapRaskSpa()` last);
+- [A WebAssembly app on its host](https://rask.sh/docs/guides/spa/): a Rask WebAssembly app in `Client/`, inside the server's own project, whose `Program.cs` is `RaskApp.Create(args).Serve()` (every battery, the operator console at `/_rask`, and `MapRaskSpa()` last);
   `dotnet publish` copies the client's bundle into the host's `wwwroot`, where `MapRaskSpa()` (package `Rask.Spa.Hosting`, with `AddRaskSpaHost()` for wasm compression) serves it: `/_rask/a/*` and fingerprinted `/_framework/*` cached for ever, `index.html` never, a missing asset or a non-HTML `Accept` a 404 rather than the index, precompressed `.br`/`.gz` siblings, the app's own endpoints winning over the fallback.
   By hand: reference the client project with `ReferenceOutputAssembly="false"` and map the API BEFORE `MapRaskSpa()`;
   `Rask:Spa:ImmutablePathPrefixes` adds cache-forever prefixes, `ExcludeFromFallback`/`OnPrepareResponse` are set in code.
@@ -1938,7 +1938,7 @@ guide in one file is https://rask.sh/llms-full.txt, and each guide's Markdown is
   Authentication is on by default.
   WASM-only;
   needs a service worker and runs while a tab is open.
-- [Secrets](docs/secrets.md): Keep secrets out of source control: put them in .env.production, deploy with rask deploy --env-file, read them via IConfiguration, and know the limits.
+- [Secrets](https://rask.sh/docs/guides/secrets/): Keep secrets out of source control: put them in .env.production, deploy with rask deploy --env-file, read them via IConfiguration, and know the limits.
 - [Scaling](docs/scaling.md): How far one server goes: measured live sessions per GiB, what survives a restart, the single SQLite writer as the real wall, and running more instances.
 
 ## Contributing to Rask itself

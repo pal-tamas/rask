@@ -1260,7 +1260,7 @@ Or silence it while translation is in progress with `= none`.
 
 **An `[OffThread]` call has no wire encoding** · Error
 
-An [`[OffThread]`](spa.md#work-off-the-pages-thread) call reaches its Web Worker by being *encoded*, and Rask generates
+An [`[OffThread]`](off-thread.md) call reaches its Web Worker by being *encoded*, and Rask generates
 that encoder at compile time rather than discovering it by reflection — which is what lets it publish clean under the
 WASM/AOT trimmer. The cost of that choice is that the set of shapes a carried parameter or a result may take is fixed,
 and a shape outside it has to be reported now rather than failing on the wire.

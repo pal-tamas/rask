@@ -191,11 +191,6 @@ public static class GuideCatalog
             SearchTitle = "Calling JavaScript from C# with IJSRuntime",
             Description = "Call JavaScript from C# with an injected IJSRuntime, use typed browser APIs and element refs, and wrap a third-party JavaScript library with TypeScript types.",
         },
-        new("spa", "WebAssembly app on its host", "A Rask WebAssembly app built, published and served by its ASP.NET host.", "Frontend")
-        {
-            SearchTitle = "Serve a C# WebAssembly app from ASP.NET Core",
-            Description = "Host a Rask WebAssembly app on the ASP.NET Core server that answers its API: one publish ships both, MapRaskSpa() serves the bundle cached and pre-compressed.",
-        },
         new("tailwind", "Tailwind CSS", "Tailwind v4 compiled by dotnet build — no npm, no config file.", "Frontend")
         {
             SearchTitle = "Tailwind CSS in .NET without npm or Node.js",
@@ -235,11 +230,6 @@ public static class GuideCatalog
         {
             SearchTitle = "Scaling a single-server .NET app on SQLite",
             Description = "How far one server goes: measured live sessions per GiB, what survives a restart, the single SQLite writer as the real wall, and running more instances.",
-        },
-        new("secrets", "Secrets", "Where passwords and API keys live, and how they reach the server.", "Deploy & operate")
-        {
-            SearchTitle = "Managing secrets in a deployed ASP.NET Core app",
-            Description = "Keep secrets out of source control: put them in .env.production, deploy with rask deploy --env-file, read them via IConfiguration, and know the limits.",
         },
         new("dashboard", "Dashboard", "An operator dashboard over every battery's table.", "Deploy & operate")
         {
