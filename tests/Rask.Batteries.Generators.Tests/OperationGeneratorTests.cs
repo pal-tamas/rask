@@ -1446,6 +1446,8 @@ public class OperationGeneratorTests
         Assert.Contains("public static global::System.Threading.Tasks.Task Restore(global::System.Guid id) =>", generated, StringComparison.Ordinal);
         Assert.Contains("__aggregate.Archive(); return global::System.Threading.Tasks.Task.CompletedTask;", generated, StringComparison.Ordinal);
         Assert.Contains("__aggregate.Restore(); return global::System.Threading.Tasks.Task.CompletedTask;", generated, StringComparison.Ordinal);
+        Assert.Contains("RunPressed<global::Shop.Bay>(\"Archive\", ", generated, StringComparison.Ordinal);
+        Assert.Contains("RunPressed<global::Shop.Bay>(\"Restore\", ", generated, StringComparison.Ordinal);
     }
 
     [Fact]

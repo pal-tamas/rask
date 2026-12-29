@@ -1217,6 +1217,12 @@ them until tagged releases begin.
   `ConfirmLeaveLeave` read "Elveti a módosításokat?", "Mégse" and "Elvetés" now.
 
 ### Fixed
+- **Archive and Restore in a row's menu tell once, and the second press goes through** (Rask.Batteries.Generators, Rask.Data;
+  2026-12-29). The menu ran `X.Archive(id, version)` at the version its row was read at: a save since refused every press, and
+  the page never read the row again. It runs `X.Archive(id)` now, and that entry is judged on a page as `X.Delete(id)` is: a
+  save that changed nothing the reader sees goes through, one that did is told once and the page reads the row again, and a
+  row deleted meanwhile says so. In a job or an event handler, and with a version given, both entries are as they were
+  ([archiving](docs/domain.md#archiving-archivedat)).
 - **A page that asks for a render after every render is slowed and named too** (Rask.Core; 2026-12-29). An `OnRendered` that
   awaited and then called `StateHasChanged()` looped at full speed where the call came between two renders, and any hook that
   did so counted as something outside the page asking, which kept a loop from ever being stopped. A page drawn by a poll of
