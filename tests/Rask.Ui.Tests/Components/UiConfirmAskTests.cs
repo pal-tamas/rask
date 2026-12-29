@@ -12,7 +12,7 @@ namespace Rask.UiTests.Components;
 ///     <c>Rask.Server.E2E.Tests</c> and <c>ConfirmWasmTests</c> in <c>Rask.Site.E2E.Tests</c>. These hold the call
 ///     the runtime is made, and what each of its outcomes becomes.
 /// </remarks>
-public sealed class UiConfirmAskTests
+public sealed partial class UiConfirmAskTests : Rask.Testing.ComponentTest
 {
     [Fact]
     public async Task Ask_hands_the_runtime_the_question_and_leaves_the_words_to_the_layouts_dialog()
@@ -152,8 +152,41 @@ public sealed class UiConfirmAskTests
         Assert.Contains("Ui.Confirm.Require found no Ui.Confirm", noDialog.Message, StringComparison.Ordinal);
     }
 
+    // A page written at build time has no reader: whether a question reaches a runtime that never answers, as the browser
+    // host's does there, or finds none at all, the work behind it does not go on.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_page_rendered_with_no_reader_does_not_go_on_behind_a_required_question(bool runtime)
+    {
+        var services = new ServiceCollection().AddScoped<Rask.Core.Routing.RouteState>();
+        if (runtime)
+        {
+            services.AddSingleton<IJSRuntime>(new SilentJs());
+        }
+
+        await using var provider = services.BuildServiceProvider();
+        var page = await Rask.Core.Live.RaskPrerender.RenderDocument(
+            new StubComponent(() => ConfirmingPage), provider, TimeSpan.FromMilliseconds(200),
+            cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.DoesNotContain("went on", page.Html, StringComparison.Ordinal);
+        Assert.Equal(runtime, page.TimedOut);
+        Assert.Equal(!runtime, page.Faulted);
+    }
+
     private static ServiceProvider Services(IJSRuntime js) =>
         new ServiceCollection().AddSingleton(js).BuildServiceProvider();
+
+    // Takes the call and never answers it.
+    private sealed class SilentJs : IJSRuntime
+    {
+        public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args) =>
+            InvokeAsync<TValue>(identifier, CancellationToken.None, args);
+
+        public ValueTask<TValue> InvokeAsync<TValue>(string identifier, CancellationToken cancellationToken, object?[]? args) =>
+            new(new TaskCompletionSource<TValue>().Task.WaitAsync(cancellationToken));
+    }
 
     // The runtime's side of the call: records it, and answers as the page would.
     private sealed class AnsweringJs(bool? answer) : IJSRuntime
@@ -189,4 +222,18 @@ public sealed class UiConfirmAskTests
             return ValueTask.FromResult((TValue)(object?)answer!);
         }
     }
+}
+
+/// <summary>A page that asks as it is mounted, and says whether it went on.</summary>
+internal sealed partial class ConfirmingPage : Rask.Core.Component
+{
+    private string _said = "waits";
+
+    protected override async Task OnMount()
+    {
+        await Ui.Confirm.Require("Save it anyway?");
+        _said = "went on";
+    }
+
+    protected override Rask.Core.Component? Render() => P[_said];
 }
