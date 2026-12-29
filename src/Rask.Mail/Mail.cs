@@ -4,31 +4,64 @@ using Rask.Core;
 namespace Rask.Mailing;
 
 /// <summary>
-///     An email the app sends, and the app's outgoing mail, with nothing injected — from a handler, a render, a
-///     request, a job:
+///     A mail is a class with a subject and a body, the body written like a page. Sending takes no time: the app's own
+///     database keeps it until the mail server has it.
 /// </summary>
 /// <remarks>
-///     <code>
-///     public sealed partial class OrderReceiptMail(Order order) : Mail
-///     {
-///         protected override string Subject => $"Order #{order.Number}";
-///         protected override Component Body() => OrderReceipt.Order(order.Id).Lines(order.Lines.Count);
-///     }
-///
-///     await Mail.To(customer.Email).Send(new OrderReceiptMail(order));
-///     await Mail.To(user.Email).Send(new ReminderMail(user)).In(24.Hours);
-///     await Mail.Send(Mail.Message.To(user.Email).Subject("Hi").PlainText("…"));   // no markup
-///     </code>
 ///     <para>
-///         Markup is written in a component, a test or a mail: a mail derives from this class and is declared
-///         <c>partial</c>, as a component is, so its <see cref="Body" /> names the app's components by their chain.
+///         Mails go out a few seconds later. When the server refuses one or is down, it is tried again, ten times unless
+///         <c>Rask:Mail:MaxAttempts</c> says otherwise, and then stays on the dashboard. Sent inside <c>Db.Transaction</c>, a mail
+///         goes out only when the transaction commits.
 ///     </para>
+///     <list type="table">
+///         <listheader><term>Write</term><description>For</description></listheader>
+///         <item><term><c>Mail.To(a).AndTo(b).Cc(c).Bcc(d)</c></term><description>more readers</description></item>
+///         <item><term><c>.ReplyTo(address)</c>, <c>.From(address)</c></term><description>another sender than the app's</description></item>
+///         <item><term><c>.Send(mail).In(24.Hours)</c>, <c>.At(moment)</c></term><description>later</description></item>
+///         <item><term><c>override Attachments</c></term><description>files, each an <see cref="EmailAttachment" /></description></item>
+///         <item><term><c>override PlainText</c></term><description>the same in plain text, for readers that show no HTML</description></item>
+///     </list>
+///     <para><b>The mail server</b></para>
 ///     <para>
-///         Each send reaches the <see cref="IMail" /> of the work it runs in and is cancelled with that work.
-///         Outside any — a hosted service, a timer started at boot — it throws; inject <see cref="IMail" />
-///         there instead.
+///         Without one nothing fails: a new app writes its mails to a folder, <c>mail-pickup</c>, where you open them. Say the server
+///         in the environment of the deployed app and the sender in <c>appsettings.json</c>:
+///     </para>
+///     <code lang="json"><![CDATA[
+/// {
+///   "Rask": {
+///     "Mail": {
+///       "From": "hello@example.com",
+///       "Smtp": { "Host": "smtp.example.com", "User": "hello@example.com" }
+///     }
+///   }
+/// }
+///     ]]></code>
+///     <code lang="bash">Rask__Mail__Smtp__Password=…</code>
+///     <para><b>The common mistake</b></para>
+///     <para>
+///         Taking "sent" for "arrived once". A server that drops the line at the last moment may have the mail and get it again. Do
+///         not count on a mail for what may happen only once; keep that in the database.
 ///     </para>
 /// </remarks>
+/// <example>
+///     <code><![CDATA[
+/// public sealed partial class WelcomeMail(string name) : Mail
+/// {
+///     protected override string Subject => "Welcome";
+///
+///     protected override Component Body() =>
+///         Div[
+///             H1[$"Welcome, {name}!"],
+///             P["Thanks for signing up."]
+///         ];
+/// }
+///     ]]></code>
+///     <para>From a page, an endpoint or a job:</para>
+///     <code><![CDATA[
+/// await Mail.To("ada@example.com", "Ada").Send(new WelcomeMail("Ada"));
+///     ]]></code>
+/// </example>
+/// <page address="mail" title="Mail" group="Backend services" order="2" search="Send email from .NET: C# templates and a queue" />
 public abstract partial class Mail : RaskMarkup
 {
     /// <summary>The subject line.</summary>

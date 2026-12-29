@@ -178,11 +178,6 @@ public static class GuideCatalog
         },
 
         // ---- Backend services ----
-        new("mail", "Transactional email", "Durable email queued on your database, delivered over SMTP.", "Backend services")
-        {
-            SearchTitle = "Queued transactional email in .NET over SMTP",
-            Description = "Send transactional email from .NET off the request thread: messages queue in your database, bodies are C# components, and a worker delivers over SMTP.",
-        },
         new("cache", "Cache", "A database-backed IDistributedCache plus a typed ICache.", "Backend services")
         {
             SearchTitle = "Database-backed IDistributedCache for ASP.NET Core",

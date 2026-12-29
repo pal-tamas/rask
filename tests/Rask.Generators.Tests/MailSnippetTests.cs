@@ -2,9 +2,9 @@ using Microsoft.CodeAnalysis;
 
 namespace Rask.Generators.Tests;
 
-// src/Rask.Mail/NUGET.md — the README nuget.org shows for Rask.Mail, and docs/mail.md, which teaches the same component.
-// Both still taught the factory call (`Div()[…]`, `WelcomeEmail(Name: …)`) long after the chain replaced it, and nothing
-// compiled either (#1082). The component and the body are mirrored here character-for-character; the sending code around
+// src/Rask.Mail/NUGET.md — the README nuget.org shows for Rask.Mail.
+// It still taught the factory call (`Div()[…]`, `WelcomeEmail(Name: …)`) long after the chain replaced it, and nothing
+// compiled it (#1082). The component and the body are mirrored here character-for-character; the sending code around
 // the body needs Rask.Mail's Mail base, which this reference set does not carry, so a base of the same shape stands in for
 // it — and proves a class deriving from RaskMarkup through a base of its own gets the project's entries.
 public sealed class MailSnippetTests
