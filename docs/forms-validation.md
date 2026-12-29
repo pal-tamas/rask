@@ -568,7 +568,7 @@ fields the reader has been to](forms.md#bind-timing), so every unique value it h
 (the current tenant's for a `Unique<Tenant>` one), and an edit form's dry run runs over the row it was filled from, so
 it never collides with itself. A tenant's aggregate also asks, as an id's field is left, whether the id names a row
 of the tenant in flight — the save's
-[reference check](multi-tenancy.md#a-reference-names-a-row-of-the-same-tenant), in Rask's own "No such company." sentence.
+[reference check](multi-tenancy.md), in Rask's own "No such company." sentence.
 A model written by hand is not asked about; its save still is. See
 [what a form over an entry asks by itself](domain.md#what-a-form-over-an-entry-asks-by-itself).
 

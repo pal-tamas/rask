@@ -221,7 +221,7 @@ durable handler runs in memory like any other.
   tenant-scoped table sees the same tenant the change was made in, even though no one is signed in on the
   processor's thread, and never opens `Tenant.Use(e.TenantId)` itself. A partner's row saved under `Tenant.Across()`
   still records the partner; an event of a shared row raised by the host itself, or inside `Tenant.Across()`, records
-  none. An `[Immediate]` handler runs in the same tenant ([multi-tenancy](multi-tenancy.md#an-event-is-handled-in-the-tenant-it-was-raised-in)).
+  none. An `[Immediate]` handler runs in the same tenant ([multi-tenancy](multi-tenancy.md)).
 - **So does the user.** Each row records the signed-in user when the change was saved, and the handler reads the same
   value. A handler is work in progress like a request, so `Jobs.Enqueue(…)`, `Mail.Send(…)` and the model's reads
   work inside it with nothing injected.

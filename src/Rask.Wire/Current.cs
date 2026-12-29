@@ -1,19 +1,53 @@
 namespace Rask;
 
 /// <summary>
-///     The work in flight — its services, who it is for and when it should stop — read from anywhere, with nothing
-///     injected: <c>Current.Service&lt;T&gt;()</c> and <c>Current.Cancellation</c> here, and with Rask.Data referenced <c>Current.Principal</c>
-///     and — once the app says <c>ITenant</c> and <c>IUser</c> — <c>Tenant.Current</c> and <c>User.Current</c> too.
+///     Who the work in flight is for, from anywhere and with nothing injected: the signed-in user, their claims, the services and the
+///     moment it should stop.
 /// </summary>
 /// <remarks>
-///     A handler, a lifecycle hook and a static call like <c>Cache.Remember(…)</c> take no token: they run inside a
-///     handler dispatch, a render, a request or a job, and stop with it. Code that is not Rask — an
-///     <c>HttpClient</c>, a payment SDK — only stops if it is handed a token, and this is the one to hand it:
-///     <code>
-///     public async Task Handle(SyncStock job) =&gt;
-///         await http.GetAsync(job.Url, Current.Cancellation);
-///     </code>
+///     <list type="table">
+///         <listheader><term>Write</term><description>You get</description></listheader>
+///         <item><term><c>User.Current</c></term><description>the user's row, or <see langword="null" /> for nobody; it is no query</description></item>
+///         <item><term><c>User.Current?.Id</c></term><description>their id</description></item>
+///         <item><term><c>Current.IsInRole("admin")</c>, <c>Current.Claim(type)</c></term><description>what the sign-in says of them</description></item>
+///         <item><term><c>Current.Service&lt;T>()</c></term><description>a service of this event, request or job</description></item>
+///         <item><term><c>Current.Cancellation</c></term><description>stops when the page is left, the request ends or the app closes; Rask's own calls listen to it already</description></item>
+///         <item><term><c>Clock.Now</c>, <c>Clock.Today</c></term><description>the moment and the day; a test sets them</description></item>
+///     </list>
+///     <para>It is the same on a page, in an endpoint and in a job, which runs as the user who enqueued it.</para>
+///     <para><b>The common mistake</b></para>
+///     <para>
+///         Hiding a button and taking that for a rule. Who may do something is said where it is done, with <c>[Authorize]</c> on the
+///         aggregate's method; <c>IsInRole</c> only decides what a page draws.
+///     </para>
 /// </remarks>
+/// <example>
+///     <code><![CDATA[
+/// public sealed partial record NoteText(string Value) : Text(Value, MaxLength: 500);
+///
+/// public sealed partial class User : Aggregate<UserId>, IUser;
+///
+/// public sealed partial class Note : Aggregate<NoteId>
+/// {
+///     public NoteText Text { get; private set; }
+///     public BelongsTo<User> Author { get; private set; }
+///
+///     public static Task<Note> Create(NoteText text) =>
+///         Create<Note>(() => new Note { Text = text, Author = User.Current!.Id });
+/// }
+///
+/// public sealed partial class Greeting : Component
+/// {
+///     protected override Component? Render() =>
+///         User.Current is { } me ? P[$"Signed in as {me.Email}."] : A.Href("/login")["Sign in"];
+/// }
+///     ]]></code>
+///     <para>A call that is not Rask's stops with the page when you hand it the token:</para>
+///     <code><![CDATA[
+/// var rates = await new HttpClient().GetStringAsync("https://example.com/rates", Current.Cancellation);
+///     ]]></code>
+/// </example>
+/// <page address="current" title="The current user" group="Data" order="12" steps="none" search="The current user and tenant in .NET, from anywhere" />
 public static class Current
 {
     /// <summary>

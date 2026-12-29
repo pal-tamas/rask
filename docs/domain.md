@@ -612,7 +612,7 @@ public static void Configure(EntityTypeBuilder<Customer> builder)
 ```
 
 A value that no two rows may share says so in its type, and the type adds the index
-([unique values](data.md#unique-values)): the value object says it of itself —
+([unique values](tables.md#what-needs-no-line)): the value object says it of itself —
 `public sealed partial record Email(string Value) : Text(Value), Unique<Tenant>;`, so every property holding an `Email`
 is unique within its tenant; the column is the same. A condition (unique among the waiting rows only) is the value object's `UniqueWhen<TEntity>`, and
 only `TEntity` may hold it ([RASK327](diagnostics.md#rask327)).
@@ -944,10 +944,10 @@ primary-key index stays append-only as an identity's does, and unique without as
 save: an event raised in the factory, a child pointing at its parent, a log line, a redirect to `/orders/{id}` all name
 the row that will be written. `rask new`'s first-entity example and a [generated `Create`](#create-and-update-from-a-draft) use it. `ORDER BY
 Id` and paging by it (`Where(o => o.Id > last)`) follow that time on SQL Server, PostgreSQL and SQLite alike — see
-[Guid keys sort by time on every database](data.md#guid-keys-sort-by-time-on-every-database).
+[Guid keys sort by time on every database](tables.md).
 
 An integer identity is for a table the database must number — one an existing schema owns, or one whose number is the
-business's (an invoice's, which [`Numbered`](data-writes.md#a-running-number) keeps gap-free). Its `Id` is `0` until
+business's (an invoice's, which [`Numbered`](tables.md#what-a-table-says-for-itself) keeps gap-free). Its `Id` is `0` until
 the insert, and so is anything that read it first: an event raised in the factory with `Id` carries `0` for good, which
 the build reports as [RASK145](diagnostics.md#rask145) (an error under `<RaskStrict>`).
 
@@ -1576,7 +1576,7 @@ parameter; a get-only computed member is ignored.
   `Configure` says is never generated — which is the draft's `Id`), the framework's columns, the `TenantId` (the tenant
   in flight's), a computed getter, a secret and a hashed value, and a member under an `[Authorize]` the principal is
   refused (the stored value stays, no error; the generated form and editor show it read-only —
-  [who may write a member](data-writes.md#who-may-write-a-member)). A draft that names one is
+  [who may write a member](domain.md#where-a-rule-goes)). A draft that names one is
   [RASK356](diagnostics.md#rask356).
 - **Every rule is asked** as for a written write — the value objects as they are made, the bare columns' limits, `Saving()` and
   `Creating()`, the store's rules — and a refusal is under the draft member's field.
@@ -1681,7 +1681,7 @@ if (await Current.IsAuthorized(supply, nameof(Supply.SetOpening))) { … }   // 
   `VehicleId vehicle`, `IReadOnlyList<ProductId> products`, the `TankId` of each row of a list — is asked before the step
   runs: one query per aggregate they name, through its tenant's filter and without archived rows, and a failure under the
   parameter for each that is not there (`Products[2]`, `Parts[1].Tank`), in the sentence a
-  [missing reference](data.md#what-a-missing-reference-says) says. A null is not asked, nor a child's own id. The save
+  [missing reference](references.md#when-the-other-is-deleted) says. A null is not asked, nor a child's own id. The save
   does not ask again for an id found here, so an id the step writes into a reference costs that one query.
 - **A stale version says why, when it can.** Refused because the version moved on, the entry runs the same step as a
   dry run on the aggregate as it now stands, saving nothing: when the step refuses there — a `Conflict` it throws,
@@ -1696,7 +1696,7 @@ if (await Current.IsAuthorized(supply, nameof(Supply.SetOpening))) { … }   // 
   form asks: its save compares the version. It asks what only the store would refuse too, as queries and never as a
   write: each unique value a new or changed column touches (one query per rule, none for a column the
   operation leaves as it was), each reference it sets to another tenant-scoped table
-  ([the same-tenant check](multi-tenancy.md#a-reference-names-a-row-of-the-same-tenant), one query per table) — so "Már van
+  ([the same-tenant check](multi-tenancy.md), one query per table) — so "Már van
   ilyen név" is shown as the name is left — and, for `DryRunDelete`, a row that still points at the aggregate through
   a relationship the model maps (its `OnDelete(behavior, "…")` sentence, else the two types' names). Nothing is written, no version
   bumped, no event published, and a `Db.Lock` inside the rules is not taken. It is what a form over the operation asks while it is filled in, so the
@@ -1807,7 +1807,7 @@ public sealed class OwnsSupplierHandler : AuthorizationHandler<OwnsSupplier, Sup
   aggregate's rule, as a save cannot tell which steps ran.
 - **A dry run asks nothing.** `DryRun…` and a form's checks write nothing; the entry asks when it runs. A form over a
   write the roles do not admit is drawn with its controls disabled.
-- **Not asked:** `BulkInsert` (a seed or a migration, [data-writes](data-writes.md#what-it-asks--and-what-it-does-not)),
+- **Not asked:** `BulkInsert` (a seed or a migration, [data-writes](data-writes.md)),
   a row `FindOrCreate` makes of a shared aggregate, and the raw `DbContext`, which
   [RASK133](diagnostics.md#rask133) keeps out of app code.
 - **A job has no principal**, so it is refused a write `[Authorize]` guards: run it as the user it acts for
@@ -1966,7 +1966,7 @@ asked first of every save step, so a refused save has been stamped and versioned
 error [RASK369](diagnostics.md#rask369) or [RASK370](diagnostics.md#rask370), whose quick-fixes move it into a value
 object or `Saving()`. `BulkInsert` is not a
 `Create`: it never asks `Create`'s roles, and its fast path (`SkipChangeTracking`) runs no interceptor, so it asks no
-`Saving()` either ([what bulk insert asks](data-writes.md#what-it-asks--and-what-it-does-not)).
+`Saving()` either ([what bulk insert asks](data-writes.md)).
 
 ### A row closed by its parent: `LockedBy`
 
@@ -2070,7 +2070,7 @@ public sealed partial class Transaction : Aggregate<TransactionId>
   child (`changed` counts `Lines`) is a change too.
 - **A set write cannot skip it**: `X.UpdateWhere` on an aggregate that overrides `Saving()` or `Updating(changed)`, and `X.DeleteWhere` on
   one that overrides `Deleting()`, are refused and name the path that asks — `Where(…).ForEach(…)`, `Delete(id)`
-  ([writes over many rows](data-writes.md#writes-over-many-rows)).
+  ([writes over many rows](data-writes.md)).
 - **It reads as the domain says it**: `HeldBy` is a column a page can show and a query can filter
   (`Transaction.Where(t => t.HeldBy == null)`), with no join through the other aggregate's tables.
 - **When to choose [`LockedBy`](#a-row-closed-by-its-parent-lockedby) instead**: the row's parent already says it
@@ -2371,7 +2371,7 @@ public sealed partial class SupplyList : Component
   `OnDelete()` hook are retired: a handler is `static Task On(E e, …)`, and a delete is heard as `On(XDeleted e)`.
 - **State made *from* rows** — a running number, a total another table keeps — is declared rather than handled: a
   [`Projects(…)`](outbox.md) raises the event in the save that changed the rows, and
-  [`Numbered(…)`](data-writes.md#a-running-number) keeps a running number with no event at all.
+  [`Numbered(…)`](tables.md#what-a-table-says-for-itself) keeps a running number with no event at all.
 - **Live pages refresh by themselves**: a save of an aggregate a live query reads refetches it on every page reading it
   ([staying fresh](query.md#a-query)) — nothing to declare.
 - **In a test**, `using var events = Events.Fake();` records what the saves raised — every lifecycle event too, heard or
@@ -2530,16 +2530,16 @@ a `Conflict` the step throws, the bare columns' limits and `Saving()` that
 an id no row of the tenant's has (the reference check). A field typed into is committed as it is left, unless it says
 `.Live()`, `.Debounce(…)` or `.Defer()` ([bind timing](forms.md#bind-timing)).
 
-**The aggregate's unique rules.** Hold the value as a value object saying [`Unique<…>`](data.md#unique-values): an index
+**The aggregate's unique rules.** Hold the value as a value object saying [`Unique<…>`](tables.md#what-needs-no-line): an index
 declared in a helper method or an `IEntityTypeConfiguration`, a plain `IsUnique()`, and one on a row inside an aggregate
 without the type are enforced by the save and not asked beforehand. The sentence shows under the field:
 
 - over **exactly the index's columns**: a `Unique<Tenant>` value about the current tenant's rows — the tenant is the
   one in flight, never the form's to say — and a `Unique` value about **every tenant's rows**
-  ([an index is what you write](multi-tenancy.md#an-index-is-what-you-write))
+  ([an index is what you write](multi-tenancy.md))
 - an edit form does not collide with **the row it was filled from**: its dry run runs over that stored aggregate, as
   its save does
-- the same indexes are asked as [by a dry run](data.md#the-database-decides-a-save-asks-nothing-first): an index
+- the same indexes are asked as [by a dry run](tables.md): an index
   filter other than its own columns being `NOT NULL` is skipped
 
 It is a courtesy, never the rule: two people can pass it at the same moment, and the save — the index itself, which a
@@ -2556,7 +2556,7 @@ moves the rule into a value object.
 | --- | --- | --- | --- |
 | `[Editable(false)]` | a read-only input, which wires no write | – | – |
 | `[UIHint]` | the kit control `Ui.Field.Bind` draws where one fits (`FieldHints.Switch`, `FieldHints.RadioGroup`, `FieldHints.MultilineText`) | – | – |
-| `[Display]` | the label (`Name`), help text (`Description`) and placeholder (`Prompt`) `Ui.Field.Bind` and a `Ui.Field` holding a bound control draw — a `.Label(…)` still wins | the name a [missing reference](data.md#what-a-missing-reference-says) is called by | – |
+| `[Display]` | the label (`Name`), help text (`Description`) and placeholder (`Prompt`) `Ui.Field.Bind` and a `Ui.Field` holding a bound control draw — a `.Label(…)` still wins | the name a [missing reference](references.md#when-the-other-is-deleted) is called by | – |
 
 **One name, written once.** `[Display(Name = "Jármű")]` on the parameter — else on the aggregate property of its name,
 which the entry writes (`VehicleId vehicle` → `Vehicle`) — is copied onto the form's field, so
@@ -2601,7 +2601,7 @@ face, the operations it opens, `X.Update(id, x => …)`, and [`Find` and `Save`]
 | the class says | what the table gets |
 |---|---|
 | `public Moment CreatedAt { get; }` / `UpdatedAt` | the column, stamped on save — [below](#timestamps-by-declaration) |
-| `IBelongsTo<Tenant>` | a `TenantId` in the tenant's key type, a filter, a stamp and a foreign key to the tenant — see [Multi-tenancy](multi-tenancy.md). Its children belong to the same tenant at any depth; an aggregate that names a tenant's row says it too ([RASK238](diagnostics.md#rask238)). One read past the tenant is `X.Across("why")` ([one read across tenants](multi-tenancy.md#one-read-across-tenants-xacrossreason)) |
+| `IBelongsTo<Tenant>` | a `TenantId` in the tenant's key type, a filter, a stamp and a foreign key to the tenant — see [Multi-tenancy](multi-tenancy.md). Its children belong to the same tenant at any depth; an aggregate that names a tenant's row says it too ([RASK238](diagnostics.md#rask238)). One read past the tenant is `X.Across("why")` ([one read across tenants](multi-tenancy.md#working-in-another-tenant)) |
 
 Archiving is no trait: the class declares `public Moment? ArchivedAt { get; }` and opens `Archive()` / `Restore()` — see [Archiving](#archiving-archivedat).
 
@@ -2828,7 +2828,7 @@ The words are Rask's localisation strings with Hungarian defaults — `RowAction
 **The tenant.** When the app's `ITenant` aggregate declares an `ArchivedAt`, archiving a tenant closes the whole of it:
 its users cannot sign in, a live session of theirs is signed out at its next request, and every write in it is refused,
 whichever way it comes. Rask's tenant guard does it, so nothing is copied onto the rows and restoring the tenant brings
-everything back exactly as before. See [an archived tenant](multi-tenancy.md#an-archived-tenant).
+everything back exactly as before. See [an archived tenant](multi-tenancy.md).
 
 ### Announcing a save
 
@@ -2849,7 +2849,7 @@ compile time and can never quietly miss it, and a trait in the wrong place is a 
 declaration. Nothing is reflected over at run time, so a trimmed publish has the same shape as a debug build.
 
 **The traits are the whole family.** Anything per-property or expression-shaped — a column name, an index, a value
-converter, a length — stays in [`static Configure`](data.md#mapping-rules-the-conventions-dont-cover), which is where
+converter, a length — stays in [`static Configure`](tables.md), which is where
 it can actually be expressed.
 
 #### Why the scaffold checks the version and archives nothing
@@ -2929,9 +2929,9 @@ public async Task Two_edits_from_one_version_keep_one()
   millisecond.
 - **The same answers as production.** It is configured through `UseRaskSqlite`, so text compares as the app's
   app's language says, a decimal orders as a number, `end - start` is a duration and `Db.Lock` holds — what
-  the app writes is neutral ([code written for one database](data.md#code-written-for-one-database)), and Rask's own
+  the app writes is neutral ([code written for one database](tables.md#the-common-mistake)), and Rask's own
   conformance suite proves each of those behaves the same on SQLite, SQL Server and PostgreSQL
-  ([the conformance suite](data.md#the-conformance-suite)). An app's tests need no SQL Server of their own.
+  ([the conformance suite](tables.md)). An app's tests need no SQL Server of their own.
 - **`Events.Fake()`** records what a save published; **`Test.Concurrently`** proves exactly one of two writers wins —
   a version check, a unique index, a `LockRead.ForUpdate` lock or a `Db.Lock`.
 

@@ -489,7 +489,7 @@ after every `Cu`, `Dzs` after `Dz`, `Gy`, `Ly`, `Ny`, `Sz`, `Ty` and `Zs` after 
 every `O`, and a doubled letter as two (`kassza` after `kasza`) — where an ordinal sort puts every accented letter
 after `Z`. **In the database** every text column of SQLite and PostgreSQL is created in the language's collation, and
 on SQL Server `UseRaskSqlServer` writes it into each text `ORDER BY` of a database made before (see
-[Data](data.md#app-wide-model-rules-one-iraskmodel) for each database, and what SQL Server's equality keeps). **In
+[Data](tables.md) for each database, and what SQL Server's equality keeps). **In
 memory** a bare `OrderBy` reads the current culture, and Rask makes the app's culture the process's default as the
 host starts (`CultureInfo.DefaultThreadCurrentCulture`/`UICulture`; on the server the formatting one is the language's
 country, `hu-HU`), so a job, a handler and a page order alike. A job, an outbox handler and a queued mail run in it

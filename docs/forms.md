@@ -969,7 +969,7 @@ Another row's id — a form over an entry holds a typed id as itself, `CompanyId
 `.Choices(Vehicle.Find)`, or a read face's rows, `.Choices(Vehicle.Choices(v => v.Plate))` — searched and paged in the database, the picked row named whatever page it is on ([ui-kit.md](ui-kit.md)); without them rendering throws and says so. `[Editable(false)]` makes a text or
 number input read-only and any other control disabled, and so does a member of the generated `Update` under its own
 `[Authorize]` for a user its rule does not admit — the save keeps its stored value
-([who may write a member](data-writes.md#who-may-write-a-member)). Each `Label`, `Description`, `Placeholder` or `Badge`
+([who may write a member](domain.md#where-a-rule-goes)). Each `Label`, `Description`, `Placeholder` or `Badge`
 step wins over the attribute; `Live` reaches every control, `Blur` and `Debounce` the text ones.
 
 To choose the control and tune it, bind the control and put it in a `Ui.Field` with no `Ui.Label` of its own: the

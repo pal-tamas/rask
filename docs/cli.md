@@ -252,7 +252,7 @@ pages and components to taste — the [tutorial](tutorial/00-overview.md) shows 
 ### It runs before you touch it
 
 `rask new` doesn't stop at writing files. After the restore it **creates the first migration** for
-you, and a `RaskApp` [applies its pending migrations when it starts](data.md#migrations-apply-themselves-on-start),
+you, and a `RaskApp` [applies its pending migrations when it starts](migrations.md#changing-the-model),
 so:
 
 ```bash
@@ -768,7 +768,7 @@ override with `--project`), and if the EF Core tools aren't installed it install
 | `add <Name>` | `dotnet ef migrations add` | `--output <dir>` sets the migrations folder |
 | `remove` | `dotnet ef migrations remove` | undo the last migration |
 | `list` | `dotnet ef migrations list` | show migrations and applied state |
-| `update [<target>]` | `dotnet ef database update` | apply pending, or migrate to a named point. A `RaskApp` applies pending migrations itself on start, so this is for rolling back, for a hand-wired host, and for an app that [turned that off](data.md#migrations-apply-themselves-on-start). A whole update of a `RaskApp` whose migrations declare a [data step](data-writes.md#moving-data-in-c-with-bdata) then runs `dotnet run --no-build -- rask db migrate`, so the app runs the steps in C# |
+| `update [<target>]` | `dotnet ef database update` | apply pending, or migrate to a named point. A `RaskApp` applies pending migrations itself on start, so this is for rolling back, for a hand-wired host, and for an app that [turned that off](migrations.md#changing-the-model). A whole update of a `RaskApp` whose migrations declare a [data step](migrations.md#moving-data) then runs `dotnet run --no-build -- rask db migrate`, so the app runs the steps in C# |
 | `drop` | `dotnet ef database drop` | drops the database; prompts unless `--yes` |
 | `backup` | — | a consistent copy; `--output/-o` a file or directory, `--remote` for the deployed one |
 | `restore <file>` | — | replaces the database with a copy; prompts unless `--yes`. On SQL Server and PostgreSQL: `restore --remote [--at <time>]` restores from the backups to a moment, beside the database, checks it and swaps it in, keeping the one it replaced |
@@ -781,7 +781,7 @@ that configures it; defaults to `--project`), and `--context/-c` (when the app h
 
 It hands EF no provider and no connection string of its own — the app's configuration says both — so plain
 `dotnet ef migrations add Name` does exactly what `rask db add Name` does. See
-[Migrations with plain `dotnet ef`](data.md#migrations-with-plain-dotnet-ef).
+[Migrations with plain `dotnet ef`](migrations.md).
 
 The EF Core tools need the startup project to reference `Microsoft.EntityFrameworkCore.Design`, and
 `rask db` adds it for you (via `dotnet add package`) if it's missing, at the EF Core version Rask itself is

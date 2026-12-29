@@ -56,7 +56,7 @@ o.Run<SendDigest>().Daily.At(7, 0);   // enqueued by nobody, so it runs in every
 Enqueued with no tenant in flight (a schedule, startup, `Tenant.Across()`), the job enqueues itself once in every
 tenant of the app's `ITenant` aggregate — each its own job, retried and dead-lettered on its own, so one tenant's
 failure stops no other — and is done; enqueued in a tenant it runs there alone. See
-[work for every tenant](multi-tenancy.md#work-for-every-tenant-eachtenant).
+[work for every tenant](multi-tenancy.md#working-in-another-tenant).
 
 ### Unless the same work already waits
 
@@ -153,7 +153,7 @@ or `Rask:Jobs:Prune:QueuedMail:Keep=60.00:00:00`, with `…:At` (`04:00`), `…:
 (`true`) beside it. `Keep` is read at each run, so an edited setting applies on the next one; the schedule and `Off`
 are read at start. A name no prune answers to, or a `Keep` for a prune that reads none, fails the start. What it
 deletes, what it refuses at boot (`Deleting()`, a heard `XDeleted`, `LockedBy`) and what it does to an archived
-aggregate: [Pruning old rows](data-writes.md#pruning-old-rows).
+aggregate: [Pruning old rows](data-writes.md#old-rows).
 
 ### Rask's own retention
 
@@ -419,14 +419,14 @@ identity, `INTEGER` rowid). Its next migration (`rask db add RaskGuidKeys && ras
 to run while a job is pending — waiting, running or a dead letter: let the queue drain, retry or delete the dead
 letters on the dashboard, then deploy. Processed jobs are kept, each with the deterministic id of its `CreatedAt` and
 old number, so recently ended work and the dashboard's history survive. See
-[docs/data.md](data.md#rasks-own-tables-re-keyed-from-store-numbers-to-guids).
+[docs/data.md](migrations.md).
 
 ## The user and tenant a job runs for
 
 A job runs later, on another thread, with nobody signed in — but its handler usually needs to know whom the
 work is for. So the `Job` row records the user in flight when it was enqueued (into
 `Job.UserId`) and, in an app with [multi-tenancy](multi-tenancy.md), the tenant. The processor re-enters both
-before it calls the handler, so the handler reads [`User.Current`](data.md#the-current-user--current) and
+before it calls the handler, so the handler reads [`User.Current`](current.md) and
 filters tenant-scoped tables exactly as the page that enqueued it would have. A job enqueued by the host
 itself — a recurring job, work at startup — records nobody, and runs for nobody — unless its handler says
 [`[EachTenant]`](#once-per-tenant-eachtenant), which runs it once in every tenant.

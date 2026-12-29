@@ -42,7 +42,7 @@ namespace Rask.Data;
 /// {
 ///     public PersonName Name { get; private set; }
 ///
-///     public static Task<Customer> Create(CreateRequest r) => Create<Customer>(r);
+///     public static Task<Customer> Create(PersonName name) => Create<Customer>(() => new Customer { Name = name });
 ///
 ///     public new void Delete() => base.Delete();
 /// }

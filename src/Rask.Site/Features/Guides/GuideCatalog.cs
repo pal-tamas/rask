@@ -103,21 +103,6 @@ public static class GuideCatalog
         },
 
         // ---- Data ----
-        new("data", "Rask.Data — storage", "Read faces, mapping rules, indexes, text order, locks and migrations, the same on every database, with no SQL.", "Data")
-        {
-            SearchTitle = "EF Core read models, indexes and migrations in C#",
-            Description = "Query generated read faces with inferred joins, map aggregates to tables, and run one model, its indexes and text order on SQLite, SQL Server and PostgreSQL.",
-        },
-        new("data-writes", "Writing many rows", "Set writes, imports and upserts through the aggregate, bulk insert, and moving existing rows.", "Data")
-        {
-            SearchTitle = "EF Core bulk insert, batch updates and imports in C#",
-            Description = "Update, delete, upsert and import many rows of an aggregate with its rules kept, load thousands with BulkInsert, and move stored rows in C# migrations.",
-        },
-        new("data-access", "Data access", "EF Core + SQLite under the domain: context lifetime, your own DbContext, decimals.", "Data")
-        {
-            SearchTitle = "Data access with EF Core and SQLite",
-            Description = "How EF Core and SQLite sit under a C# domain: a context per read and write in a long-lived session, your own DbContext, lifecycle loading and SQLite decimals.",
-        },
         new("query", "Queries and commands", "A component's reads and writes as members: keyed, cached, read again when the data moves.", "Data")
         {
             SearchTitle = "TanStack Query-style data caching for C#",
@@ -137,11 +122,6 @@ public static class GuideCatalog
         {
             SearchTitle = "SQL Server backups for .NET apps: restore and verify",
             Description = "Back up a .NET app's SQL Server without SQL Agent: full and log backups to Azure Blob with a create-only SAS, point-in-time restore, verification.",
-        },
-        new("multi-tenancy", "Multi-tenancy", "One app, many customers: rows owned by a tenant, filtered on every query.", "Data")
-        {
-            SearchTitle = "Multi-tenant .NET apps with EF Core tenant filters",
-            Description = "Serve many customers from one C# app and one database: a table opts in to a tenant id, every query is filtered to the current tenant, and writes are stamped.",
         },
         new("full-text-search", "Full-text search", "Ranked search over your own tables — SQLite FTS5 or PostgreSQL — with highlights.", "Data")
         {
@@ -458,6 +438,7 @@ public static class GuideCatalog
         // Rask's own HTTP API layer (Api classes, the generated client) is gone: endpoints are plain ASP.NET.
         ["api-endpoints"] = "http-endpoints",
         ["aggregate"] = "domain",
+        ["data-access"] = "data",
         ["upgrading"] = "installation",
         ["upgrading-to-domain"] = "domain",
         ["migration-from-blazor"] = "getting-started",

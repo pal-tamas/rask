@@ -96,7 +96,7 @@ a job or event handler that writes, or a doc/template/site snippet that shows an
   test data through the app's own entries (no test-only factory), races with `Test.Concurrently`. No SQL Server fixture for a unit
   test, no mocked read face or `X.Find`.
 - **Data changes are migrations.** Moving stored data is `b.Data(…)` in the migration
-  (`docs/data-writes.md#moving-data-in-c-with-bdata`); a new unique index ships with a read-only duplicate-check SQL
+  (`docs/migrations.md#moving-data`); a new unique index ships with a read-only duplicate-check SQL
   for the user to run before deploy.
 
 ## Hold UX, security, and performance together

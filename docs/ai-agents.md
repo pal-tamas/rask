@@ -90,7 +90,7 @@ An assistant writes every Rask app in one style ([domain modelling](domain.md)),
   `f.Pistol.Tank` ([the one row that belongs here](references.md#which-word)).
 - **Never ask whether a referenced row exists first.** A reference to no row — or to another tenant's — is refused by
   the save under the reference ("No such vehicle."), and an id an entry is handed is asked by the entry, one query per
-  aggregate ([what a missing reference says](data.md#what-a-missing-reference-says));
+  aggregate ([what a missing reference says](references.md#when-the-other-is-deleted));
   there is no other wording to write.
 - **Name a member once, with `[Display(Name = "…")]`** on the aggregate property or the entry's parameter (a reference
   too: `[Display(Name = "Jármű")] public BelongsTo<Vehicle>? Vehicle`). The form field's label, the read face's
@@ -117,9 +117,9 @@ An assistant writes every Rask app in one style ([domain modelling](domain.md)),
   naming who uses it; a nullable one that should let go says `b.Reference(f => f.Vehicle).ClearsOnDelete()` (each
   referencing aggregate raises its `XUpdated`; on a non-null reference RASK363).
 - **No SQL and no provider API** — a bare `OrderBy` (in the app's language on every database), `Db.Lock`, `.Covering(…)`, a value object's `Scale`
-  ([code written for one database](data.md#code-written-for-one-database)). A migration that must run alone says
+  ([code written for one database](tables.md#the-common-mistake)). A migration that must run alone says
   `b.Exclusive("why")`; an app's `int` keys move to Guid with the migration `rask db add` writes, nothing edited
-  ([moving an app's int keys to Guid](data.md#moving-an-apps-int-keys-to-guid)).
+  ([moving an app's int keys to Guid](migrations.md)).
 - **An app class a page or component asks for needs no registration**: `OpsPage(OpsStats stats) : Component` — the build
   registers `OpsStats` scoped, and what it asks for in turn; never write `app.Services.AddScoped<OpsStats>()`. Only an
   interface or abstract class is registered in `Program.cs` ([RASK367](diagnostics.md#rask367);
@@ -150,28 +150,28 @@ the user aggregate says `IUser` (`rask new`'s `User` already does), are typed as
 (`TenantRead`, `UserRead`), are read-only, and cost no query — the framework reads them ahead of each request, live
 event and job. The tenant is a row: compare `Tenant.Current?.Id`, and to change the tenant load
 the aggregate (`await Tenant.Find(Tenant.Current!.Id)`) and save it. See
-[your tenant row](multi-tenancy.md#your-tenant-row-tenantcurrent). For the ids, read `User.Current?.Id` and
+[your tenant row](multi-tenancy.md). For the ids, read `User.Current?.Id` and
 `Tenant.Current?.Id` — typed as the aggregate's key, so an app whose users are `int`s gets an `int?` — never
-`int.Parse` a claim by hand ([numbered users](data.md#an-app-whose-users-are-numbered)).
+`int.Parse` a claim by hand ([numbered users](current.md)).
 
 An administrator (a user of no tenant) who switches partner calls `await User.ActInTenant(id, returnUrl)` —
 never a hand-written "chosen partner" cookie or `GET /partner/{id}` endpoint. The choice lives on the sign-in's
 session, so `Tenant.Current` answers it on every later request, reconnect and live event, and sign-out drops it
-([acting in a tenant](multi-tenancy.md#acting-in-a-tenant)). To sign everybody out at a time of day it sets
+([acting in a tenant](multi-tenancy.md#working-in-another-tenant)). To sign everybody out at a time of day it sets
 `"Rask": { "Auth": { "ExpireDailyAt": "00:00" } }` (wall clock of `Clock.Zone`) — never a midnight job that deletes
 session rows ([everybody signed out at a time of day](authentication.md#everybody-signed-out-at-a-time-of-day)). An app with its own sign-in maps
 `app.MapRaskTenantChoice(find, o => o.Cookie(user => user.FindFirst("sid")?.Value))` and Rask keeps the choice in its
 own cookie (open tabs of the sign-in follow; `Current.MayChooseTenant` gates the picker), or
 `app.MapRaskTenantChoice(find, onChosen)` to write it into its own cookie or token; the
-page then chooses with `Auth.ActInTenant(id, returnUrl)`, which reaches it ([with your own sign-in](multi-tenancy.md#with-your-own-sign-in)).
+page then chooses with `Auth.ActInTenant(id, returnUrl)`, which reaches it ([with your own sign-in](multi-tenancy.md)).
 
 Background work needs no tenant scope of its own. A domain event's handlers run in the tenant of the row that raised
 it — never `using var t = Tenant.Use(e.TenantId)` inside `On(E e)` — and a job every tenant gets says `[EachTenant]`
 on its handler instead of looping `foreach (var t in tenants) using (Tenant.Use(t))`
-([background work runs in its tenant](multi-tenancy.md#background-work-runs-in-its-tenant)). Pages that need a tenant
+([background work runs in its tenant](multi-tenancy.md)). Pages that need a tenant
 are one line, `builder.Services.RequireTenant(chooseAt: Routes.TenantsPage())`, with `[WithoutTenant]` on the pages that
 open with none (`administration: <key>` when the administrator works in a built-in tenant) — never a `Tenant.Current is null` callout per page or a menu list of its own
-([pages that need a tenant](multi-tenancy.md#pages-that-need-a-tenant-requiretenant)).
+([pages that need a tenant](multi-tenancy.md)).
 
 To show a button only to whoever may press it, an assistant should ask the write itself, never restate its roles:
 `Authorize(product, nameof(Product.Mark))[markButton]` reads the aggregate's own `[Authorize]` (a resource policy

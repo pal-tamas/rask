@@ -201,9 +201,9 @@ mistake, the rule notes the ID.
   See [domain modelling](domain.md).
 - **Load in a lifecycle hook, store in a field, render the field** — never query in `Render()`
   (which runs on every event the page hears). For an event-handler mutation, do the work and reload; the awaited
-  handler re-renders on completion automatically. See [data access](data-access.md).
+  handler re-renders on completion automatically. See [data access](data.md).
 - **Keep EF Core on the Server.** The SQLite provider isn't a fit for the trimmed WASM runtime — a
-  WASM app should reach data through an API. A [`decimal` is safe to use](data-access.md#does-sqlite-support-decimal):
+  WASM app should reach data through an API. A [`decimal` is safe to use](data.md):
   `UseRaskSqlite` fixes the upstream collation bug that otherwise mis-sorts it on `de-DE` and crashes
   the process on `en-HU`. Model money as integer minor units when the table is large and often sorted,
   for the native `INTEGER` index — not to dodge a correctness problem.

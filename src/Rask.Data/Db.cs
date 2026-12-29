@@ -55,7 +55,7 @@ namespace Rask.Data;
 ///     public Guest Guest { get; private set; }
 ///     public bool Confirmed { get; private set; }
 ///
-///     public static Task<Booking> Create(CreateRequest r) => Create<Booking>(r);
+///     public static Task<Booking> Create(Guest guest) => Create<Booking>(() => new Booking { Guest = guest });
 ///
 ///     public void Confirm() => Confirmed = true;
 ///

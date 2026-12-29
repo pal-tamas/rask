@@ -374,7 +374,7 @@ the test alone, through `UseRaskSqlite` (it comes with `Rask.SQLite.EntityFramew
   a 54-table model took ~0.7 ms (median) after the first, against ~74 ms when every test ran `EnsureCreated`;
 - a decimal orders as a number, and text compares in the app's language — case aside, accents apart — as on every
   database: `"csaba"` finds `Csaba`, `Contains("árv")` finds `Árvíztűrő`, a unique index refuses `CSABA` beside it,
-  and a bare `OrderBy` is the language's alphabet ([data](data.md#app-wide-model-rules-one-iraskmodel)). A test that
+  and a bare `OrderBy` is the language's alphabet ([data](tables.md)). A test that
   starts no host is in the app's language, English where the app names none;
 - a second context type of the app's — one that reads the tables as the database has them, a host's context with
   interceptors of its own — opens on the same database with **`database.Options<TOther>()`**: the provider exactly as
@@ -679,8 +679,8 @@ published instead.
 ### A real database server, in CI
 
 An app's tests run on **SQLite in memory**, and need no Docker and no database server on the machine: what the app
-writes is neutral ([code written for one database](data.md#code-written-for-one-database)), and Rask's conformance
-suite proves it behaves the same on SQL Server and PostgreSQL ([in Rask's CI, on Testcontainers](data.md#the-conformance-suite)).
+writes is neutral ([code written for one database](tables.md#the-common-mistake)), and Rask's conformance
+suite proves it behaves the same on SQL Server and PostgreSQL ([in Rask's CI, on Testcontainers](tables.md)).
 A test of the database itself — a migration against the production engine, a schema another tool made — is the
 exception, and it belongs in CI, where the pipeline provides the server (a Testcontainers fixture, or a database the
 CI job owns). Name it with an environment variable that CI sets, and the tests run there and are **skipped** (not
@@ -838,7 +838,7 @@ clock.Advance(2.Hours);             // lanes and Clock.Now both read monday 11:0
 ### Time and text, as the app keeps them
 
 **The tests keep time and text as the app does.** An app's language, its zone and how its database keeps moments
-([UTC or the wall clock](data.md#how-moments-are-stored-utc-or-the-wall-clock)) are the tests' too, though its
+([UTC or the wall clock](time.md#in-the-database)) are the tests' too, though its
 `Program.cs` never runs for them: Rask.Testing reads them as the test assembly loads — before theory data, a static
 field or a fixture runs, on any test framework — and `TestDatabase.Start()` and the per-test hook again, as the app does —
 `Rask:Cultures`, `Rask:TimeZone` and `Rask:StoredTimes` from the environment (`Rask__StoredTimes`, `Rask__Cultures__0`),

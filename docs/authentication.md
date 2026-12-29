@@ -285,7 +285,7 @@ await User.SignIn(username, password);
   signed-in user as that Guid — a session's `UserId`, the claims, the events. Any other key (a typed id over text)
   stops the host starting; a row whose text is not a Guid cannot sign in.
 - **`[SignInName]`** goes on a `string` or on a value object holding one string (read and written through its
-  column's own mapping). It is unique within a tenant, as an address is — unless its value object says [`Unique`](data.md#unique-values), whose index (global) is then the only one and Rask.Auth adds none of its own — and compared as stored after trimming, so the
+  column's own mapping). It is unique within a tenant, as an address is — unless its value object says [`Unique`](tables.md#what-needs-no-line), whose index (global) is then the only one and Rask.Auth adds none of its own — and compared as stored after trimming, so the
   column's collation decides whether `Admin` and `admin` are one name. Without it the account signs in with `Email`;
   a user with nothing marked signs in by address, so an existing app changes nothing.
 - **No address, so no mail.** A name account's `Email` is empty. A reset link, a confirmation link and passkeys need
@@ -308,7 +308,7 @@ when it was last seen, when it expires, whether it is remembered) and the cookie
 sealed. Every request loads the session and rebuilds the user's claims from it, so a role granted or removed shows
 up without signing in again. Signing out ends the row — it sets `ExpiresAt` to now and the row stays until the prune, so
 the device list can still say "signed out yesterday". `Session`'s own
-[`b.Prune(…)`](data-writes.md#pruning-old-rows) removes the rows of sessions that ended or expired more than a day ago,
+[`b.Prune(…)`](data-writes.md#old-rows) removes the rows of sessions that ended or expired more than a day ago,
 once an hour (`Prune:Session`; `Rask:Jobs:Prune:Session:Keep` moves the day), a batch at a time.
 
 ```csharp
@@ -461,13 +461,13 @@ the decision is made — in the handler that saves, in `Render` — and gate a p
 
 **The tenant is the user's current one too.** A tenant read from the principal's `rask:tenant` claim follows the
 principal. One named by an `AddRaskTenant` resolver is asked again at each event, and as the page's address moves
-— see [the resolver](multi-tenancy.md#from-the-request-a-resolver). A tab opened before its user chose another
+— see [the resolver](multi-tenancy.md). A tab opened before its user chose another
 tenant works in the chosen one from its next action. A row the page still holds from before does not come along:
-it [belongs to the tenant it was loaded in](multi-tenancy.md#writes-stamp-it-and-it-never-moves), and saving it
+it [belongs to the tenant it was loaded in](multi-tenancy.md), and saving it
 in the new one is refused — load it again.
 
 **A tenant chosen with your own sign-in is not yours to revalidate.** With
-[`MapRaskTenantChoice`](multi-tenancy.md#with-your-own-sign-in) and `o.Cookie(…)` (or `o.SignIn`), Rask puts the
+[`MapRaskTenantChoice`](multi-tenancy.md) and `o.Cookie(…)` (or `o.SignIn`), Rask puts the
 chosen tenant back on whatever principal your revalidator answers, and swaps it when another tab of the same sign-in
 chose again. A revalidator that rebuilds the principal from the store need not compare tenants, and must not treat
 the `rask:tenant` claim as out of date.
@@ -841,7 +841,7 @@ app.Configure(c => c.Auth.Configure(o => o.Passkeys = false));
 | `IAuth` | The flows: `Register` / `SignIn` / `SignOut`, `SignOutOtherDevices` / `SignOutEverywhere`, `AddPasskey` / `SignInWithPasskey` / `RemovePasskey`, `ActInTenant` / `LeaveTenant`, plus `SendPasswordReset` / `ResetPassword` / `ConfirmEmail`. The same injected type on every host, or the static `Auth` facade with nothing injected (`await Auth.SignIn(email, password)`) — the server implementation validates against the account store and drives the handshake below; the browser one posts to `/api/auth`. |
 | `IUserProvider` | Scoped source of the current `ClaimsPrincipal` (`Current`), a `Changed` event, `EnsureLoaded`/`Refresh`, and `IsLoading`. Server: `SessionUserProvider` (seeded from `HttpContext.User`). WASM: `HttpUserProvider`, from `AddRaskAuthClient()`. |
 | Injecting `IUserProvider` | Inject it via the constructor and read `.Current` — the never-null `ClaimsPrincipal` for the active render scope. Gate in `Render()` on `provider.Current.Identity?.IsAuthenticated` / `provider.Current.IsInRole(...)`. |
-| `Current` (Rask.Data) | The signed-in user with nothing injected — `User.Current`, the user's own row (its read face, `UserRead`), which `IUser` gives your `User` with no line of its own, and its `Id` (your user's own number in an app whose users are [numbered](data.md#an-app-whose-users-are-numbered)); `Current.Principal`, `Current.Claim("department")` (the first such claim's value, or `null`) and `Current.IsInRole(Role.Admin)` (`false` when nobody is signed in) — answered the same on the first GET and inside a live event, from the principal the session revalidated for it — for code with no constructor to inject into, like a `Product.Create(…)` factory. Set for a live session, every HTTP request and a background job (which runs for the user who enqueued it). See [data.md](data.md#the-current-user--current). |
+| `Current` (Rask.Data) | The signed-in user with nothing injected — `User.Current`, the user's own row (its read face, `UserRead`), which `IUser` gives your `User` with no line of its own, and its `Id` (your user's own number in an app whose users are [numbered](current.md)); `Current.Principal`, `Current.Claim("department")` (the first such claim's value, or `null`) and `Current.IsInRole(Role.Admin)` (`false` when nobody is signed in) — answered the same on the first GET and inside a live event, from the principal the session revalidated for it — for code with no constructor to inject into, like a `Product.Create(…)` factory. Set for a live session, every HTTP request and a background job (which runs for the user who enqueued it). See [data.md](current.md). |
 | `Authorize(…)` gate | Headless declarative gate — `Authorize()`, `Authorize(Roles.Admin)`, `Authorize(product, nameof(Product.Mark))` — with `Authorized` / `NotSignedIn` / `Forbidden` / `Checking` slots (see below). |
 | `user.IsAuthorized(…)` | The same question in code: `await user.IsAuthorized(Roles.Admin)`, `await user.IsAuthorized(product, nameof(Product.Mark))`, `await user.IsAuthorized<Supplier>(nameof(Supplier.Create))` — `Task<bool>`, the rule the gate and the write ask. |
 | `ClaimsPrincipal.UserId()` / `SessionId()` | The signed-in user's id (to load the row: `User.Where(u => u.Id == id)`) and the session's id (to mark "this device"). |
@@ -933,7 +933,7 @@ user **follows the tenant in flight** like every table of the tenant, on the wri
 `User.OrderBy(…)` / `User.Where(…)` inside a partner lists that partner's users, `User.Find(id)` /
 `User.FindOrDefault(id)` and an edit form opened on another partner's user answer `NotFound` / null, `Tenant.Across()`
 reads everyone (the administrators of no tenant included), and `Tenant.None()` the users of no tenant — where a table of
-the tenant refuses. The [read guard](multi-tenancy.md#fails-closed) watches the accounts table: an account row of another
+the tenant refuses. The [read guard](multi-tenancy.md#when-something-goes-wrong) watches the accounts table: an account row of another
 tenant read outside `Tenant.Across()` throws `TenantLeakBlocked`. `UserRead.TenantId` reads the column when `User`
 declares it. A new account joins the tenant in flight.
 
@@ -956,7 +956,7 @@ That shapes three rules:
 - **An administrator carries no tenant claim**, so a tenant-scoped read throws until they say which tenant
   they are acting in. `await User.ActInTenant(partnerId)` says it for the whole sign-in: the choice is kept on
   the session row, so the next request, a reconnect and the user's other live pages carry it as the claim, and
-  signing out drops it — see [acting in a tenant](multi-tenancy.md#acting-in-a-tenant). Only a user of no
+  signing out drops it — see [acting in a tenant](multi-tenancy.md#working-in-another-tenant). Only a user of no
   tenant who holds `AuthOptions.ActInTenantRole` (`admin`) may; `null` turns it off. A tenant the app's `ITenant`
   aggregate has no row for is refused (`AuthError.NotAllowed`, `400` from the endpoint). `Tenant.Use(id)` scopes
   one piece of work instead, and reading across every tenant is a deliberate `Tenant.Across()`.
@@ -964,7 +964,7 @@ That shapes three rules:
 **An archived tenant** (its `ITenant` aggregate declares an [`ArchivedAt`](domain.md#archiving-archivedat)) cannot be signed
 in to: its users get `AuthError.AccountArchived` ("A fiók archiválva."), and a live session of theirs is signed out at its
 next request. An administrator can still act in it, read-only —
-[an archived tenant](multi-tenancy.md#an-archived-tenant).
+[an archived tenant](multi-tenancy.md).
 
 ## An administrator manages accounts
 
@@ -1044,7 +1044,7 @@ await User.Delete(id);                                             // with their
   An address is sent the link that confirms it, on `Create` and on a `Rename` that changes it — and a renamed address
   is unconfirmed until that link is used.
 - **The tenant in flight, and never an administrator.** A new account belongs to the tenant the administrator
-  [acts in](multi-tenancy.md#acting-in-a-tenant) (`Tenant.Current`), or to none in an app without tenants. `Rename`,
+  [acts in](multi-tenancy.md#working-in-another-tenant) (`Tenant.Current`), or to none in an app without tenants. `Rename`,
   `SetPassword` and `Remove` reach only that tenant's accounts: another tenant's, an administrator's and an id
   nobody has are all a `KeyNotFoundException`, and nothing changes. An id is the `Guid` the account's key holds:
   `user.Id.Value` for a `UserId`, the key itself for a `Guid`, the `Guid` its text spells for a `string` — or, for a

@@ -15,29 +15,55 @@ using Rask.WebPush;
 namespace Rask;
 
 /// <summary>
-/// The database a Rask app gets when it does not write a <see cref="DbContext" /> of its own: your
-/// entities, plus every battery's tables.
+///     The app's database. Which one it is stands in <c>appsettings.json</c>, its tables come from your classes, and a pending migration
+///     is applied as the app starts.
 /// </summary>
 /// <remarks>
-/// <para>
-/// The entities come from <see cref="ModelRegistry" /> — everything deriving from <see cref="Aggregate{TId}" />
-/// that the source generator found, with Rask's conventions applied and each entity's own static
-/// <c>Configure</c> run last. Declaring the entity is the whole of what an app
-/// does: there is no context to write, no <c>DbSet</c> property to remember, and no
-/// <see cref="IEntityTypeConfiguration{TEntity}" /> class.
-/// </para>
-/// <para>
-/// <b>Every battery's tables are mapped</b>, because every battery is always on — the accounts' only when the app declares
-/// a user type. The model is cached per migrations assembly and user type, so two apps in one process (a test suite)
-/// never share one built for the other. The log's table follows the database: mapped on PostgreSQL or SQL Server, where RaskApp keeps the log in this
-/// database, and left out on SQLite, where the log keeps a file of its own.
-/// </para>
-/// <para>
-/// An app that outgrows this writes its own context; registering an
-/// <c>IDbContextFactory&lt;YourContext&gt;</c> is enough for Rask to bind everything to that one instead,
-/// and this type is then never constructed. Copy the <c>OnModelCreating</c> below as the starting point.
-/// </para>
+///     <para><b>Changing the model</b></para>
+///     <para>
+///         Change the class, then write the migration and commit it with the code. The next start applies it, in development and on
+///         the server. An app whose model has no migration for its last change does not start, and says so.
+///     </para>
+///     <para>
+///         A deploy starts the new release beside the old one. So a column you delete is kept, unused, until the migration after:
+///         <c>rask db add</c> writes both halves in turn.
+///     </para>
+///     <para><b>Moving data</b></para>
+///     <para>
+///         A step in the migration's <c>Up</c>, <c>b.Data(async () => …)</c>, runs once, after the tables have changed, over the
+///         app's own aggregates. Write it so that a second run does no harm.
+///     </para>
+///     <para><b>Which database</b></para>
+///     <list type="table">
+///         <listheader><term><c>Rask:Database:Provider</c></term><description>Needs</description></listheader>
+///         <item><term><c>sqlite</c>, or nothing said</term><description>nothing: the file is <c>app.db</c></description></item>
+///         <item><term><c>postgres</c>, 18 or newer</term><description><c>dotnet add package Rask.Postgres</c> and <c>Rask:ConnectionStrings:App</c></description></item>
+///         <item><term><c>sqlserver</c></term><description><c>Rask:ConnectionStrings:App</c></description></item>
+///     </list>
+///     <para>
+///         A password belongs in a <see href="https://rask.sh/docs/guides/secrets/">secret</see>, not in this file. The code is the same
+///         on all three.
+///     </para>
+///     <para><b>The common mistake</b></para>
+///     <para>
+///         Editing a migration that has run somewhere. The database has it already and will not run it again: add another one.
+///     </para>
 /// </remarks>
+/// <example>
+///     <code lang="bash">
+/// rask db add AddProducts     # writes the migration from what changed in the classes
+/// dotnet run                  # applies it, then starts
+///     </code>
+///     <code lang="json"><![CDATA[
+/// {
+///   "Rask": {
+///     "Database": { "Provider": "postgres" },
+///     "ConnectionStrings": { "App": "Host=db;Database=shop;Username=shop" }
+///   }
+/// }
+///     ]]></code>
+/// </example>
+/// <page address="migrations" title="Databases and migrations" group="Data" order="10" steps="none" search="EF Core migrations applied at start: SQLite, PostgreSQL, SQL Server" />
 public class RaskAppDbContext : RaskDbContext
 {
     private readonly string? _migrationsAssembly;

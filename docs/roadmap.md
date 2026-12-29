@@ -70,10 +70,10 @@ What is **not** here yet is MFA beyond what a passkey already is (TOTP codes, re
 machinery those flows need is already here — but none of them exists today.
 
 ### Another database
-The provider packages have shipped: [`Rask.Postgres`](data.md#postgresql) and
-[`Rask.SqlServer`](data.md#sql-server), and `Rask:Database:Provider` (`sqlite`, `postgres` or `sqlserver`)
+The provider packages have shipped: [`Rask.Postgres`](migrations.md#which-database) and
+[`Rask.SqlServer`](migrations.md#which-database), and `Rask:Database:Provider` (`sqlite`, `postgres` or `sqlserver`)
 picks between them for an app that opens its context with `UseRaskDatabase(sp)` — see
-[Choosing the database](data.md#choosing-the-database). What is **not** here yet is the tooling around them:
+[Choosing the database](migrations.md#which-database). What is **not** here yet is the tooling around them:
 `rask new` has no database choice — a scaffold starts on SQLite, and moving it is `Rask:Database:Provider`
 and a connection string in `appsettings.json`, plus migrations generated against the new provider; `rask deploy` points
 `Rask:ConnectionStrings:App` at a SQLite file on its volume, so a server-database app is deployed another

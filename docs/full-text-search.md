@@ -81,7 +81,7 @@ declares an index, rather than letting the first search fail.
 
 `UseRaskSqlite(...)` registers the migration SQL, the query translation and the `highlight`/`snippet`
 functions. All of it is inert until an entity declares an index, and it composes with `STRICT` tables and
-[non-overlapping ranges](data.md#non-overlapping-ranges). A search is a ranked join over the FTS5 index (its
+[non-overlapping ranges](ranges.md). A search is a ranked join over the FTS5 index (its
 `bm25` ranking): the index is scanned first and each match reaches its row by primary key, so the cost follows
 the number of matches, not the size of the table.
 
@@ -131,7 +131,7 @@ Rask.Data and Rask.SQLite.EntityFrameworkCore are trim-safe and need nothing —
 ## PostgreSQL
 
 The same `HasFullTextSearch`, `Search(text)`, `FullText.Highlight` and `Snippet` work through
-`UseRaskPostgres` from [`Rask.Postgres`](data.md#postgresql):
+`UseRaskPostgres` from [`Rask.Postgres`](migrations.md#which-database):
 
 - **The index is a stored generated `tsvector` column with a GIN index** — no triggers; PostgreSQL keeps it
   current itself, and Npgsql's own migrations create it.

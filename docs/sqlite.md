@@ -189,12 +189,12 @@ converting an existing table means rebuilding it. `rask new` therefore scaffolds
 `appsettings.json`, and a `RaskApp` defaults it on, where it is free; an existing database is the case where you have to weigh it.
 
 `decimal` is unaffected: it is `TEXT` in SQLite, which STRICT allows, and it still orders through the
-[invariant collation](data-access.md#does-sqlite-support-decimal).
+[invariant collation](data.md).
 
 ## Text in the app's language
 
 The app's culture decides how its text compares — `AddRask(culture: Culture.Hu)`, a `RaskApp`'s `c.Cultures`, a browser
-app's `UseCulture`; English when it names none ([Data](data.md#app-wide-model-rules-one-iraskmodel)). Through
+app's `UseCulture`; English when it names none ([Data](tables.md)). Through
 `UseRaskSqlite(...)` nothing more is said, and the database compares as the language does — case aside, accents kept
 apart, in its alphabet — so the app's tests on SQLite mean what they would on SQL Server or PostgreSQL:
 
@@ -225,7 +225,7 @@ browser app's plain `UseSqlite(…)`, which reads the language the browser host 
 with, so every Rask SQLite compares alike (the invariant decimal order and `end - start` come with it there too). A
 `UseSqlite` with neither leaves the columns as they are.
 
-A search beside that order, [`x.Loosely()`](data.md#app-wide-model-rules-one-iraskmodel), compares case and accents
+A search beside that order, [`x.Loosely()`](tables.md), compares case and accents
 aside under a second collation every Rask connection registers, `RASK_SEARCH` (the invariant culture, ignoring case,
 accents, kana and width — SQL Server's `Latin1_General_100_CI_AI`). It is written into the query alone, never the
 schema, and `Contains`/`StartsWith`/`EndsWith` on it become `rask_search(text, value, how)`, a function registered with
@@ -240,7 +240,7 @@ UTC instant, so `OrderBy`, `=`, `<`, `Min`/`Max`, `GROUP BY` and a unique index 
 `datetimeoffset` does — `10:00+01:00` equals `09:00+00:00`. The stored text is EF Core's own, every tick and the offset
 kept; a property with a converter of the app's own keeps its column. Like `RASK_TEXT`, the name is in the schema, a
 tool without it answers `no such collation sequence: RASK_MOMENT`, and a plain `UseSqlite` leaves the columns as they
-are. What each database keeps of a date: [Dates and moments](data.md#dates-and-moments-what-each-database-keeps).
+are. What each database keeps of a date: [Dates and moments](time.md#in-the-database).
 
 ## One Guid text
 
@@ -314,7 +314,7 @@ EF Core's SQLite provider cannot translate `end - start` between two dates, so `
 `(n.EndDate - n.StartDate).TotalHours` run in the database, as whole microseconds from
 `unixepoch(x, 'subsec')`. EF Core stores a date as text and SQLite reads three fractional digits of it, so the
 length is exact to the millisecond; a `DateTimeOffset`'s stored offset is read, so lengths are measured in UTC. The
-same query runs on SQL Server and PostgreSQL: [How long between two dates, in a query](data.md#how-long-between-two-dates-in-a-query).
+same query runs on SQL Server and PostgreSQL: [How long between two dates, in a query](time.md).
 
 ## Why it hooks connection-open (not startup)
 
@@ -984,10 +984,10 @@ not just asserted in prose.
   registers on the connection; ordering translates to `ORDER BY "x" COLLATE EF_DECIMAL`. **EF's own
   `EF_DECIMAL` parses that invariant text under `CurrentCulture`**, so on `de-DE` it mis-sorts and on
   `en-HU` it throws inside a native callback and kills the process — [`UseRaskSqlite` replaces it with an
-  invariant one](data-access.md#does-sqlite-support-decimal), changing nothing in the file. Correct is
+  invariant one](data.md), changing nothing in the file. Correct is
   not free, though: each comparison is a managed callback, so sorting 100k decimals costs ~156 ms and
   125 MB against ~4.5 ms and 768 B for an indexed `INTEGER` column — [index the collation, or count
-  minor units](data-access.md#does-sqlite-support-decimal). The text also keeps every digit it was given, where a
+  minor units](data.md). The text also keeps every digit it was given, where a
   server's `decimal(p, s)` rounds to its scale and refuses a number too large for it, so `UseRaskSqlite` holds a
   column with a declared precision (`HasPrecision(18, 2)`, a value object's `Scale`) the same way: `1.005m` is
   stored `1.01m` (half away from zero, as SQL Server and PostgreSQL round), and a number with more whole digits
@@ -999,7 +999,7 @@ not just asserted in prose.
   which is slower and briefly locks the table.
 - **No exclusion constraints.** There is no `EXCLUDE … WITH &&`, and a `UNIQUE` index cannot express
   "these two ranges must not overlap" — it only stops *identical* rows. Rask closes this one:
-  a range value object saying [`Exclusive`](data.md#non-overlapping-ranges) declares the rule on the model and the
+  a range value object saying [`Exclusive`](ranges.md) declares the rule on the model and the
   migration emits the trigger pair that enforces it, re-emitting it after the table rebuilds above (which
   would otherwise drop it along with the original table).
 - **No server-side surface.** It's an in-process library, not a server: no network endpoint, no
@@ -1009,8 +1009,8 @@ not just asserted in prose.
 **Outgrowing it is cheap.** Moving to a client-server database when you genuinely need multi-writer
 scale-out or managed HA is a provider + connection-string change you make yourself: the
 [`Rask.Data`](data.md) aggregates, [`Rask.Cqrs`](cqrs.md) handlers and generated slices are
-provider-agnostic, so swap `UseRaskSqlite` for `UseRaskPostgres` ([`Rask.Postgres`](data.md#postgresql)) or
-`UseRaskSqlServer` ([`Rask.SqlServer`](data.md#sql-server)), both included in `Rask.Server`, and they follow.
+provider-agnostic, so swap `UseRaskSqlite` for `UseRaskPostgres` ([`Rask.Postgres`](migrations.md#which-database)) or
+`UseRaskSqlServer` ([`Rask.SqlServer`](migrations.md#which-database)), both included in `Rask.Server`, and they follow.
 SQLite stays the default the framework wires. What you leave behind is everything on this page that treats the
 database as a *file* — Litestream, snapshots, `rask db backup` — and you are off the framework's happy
 path. See **[Scaling](scaling.md)** for where the wall actually is and what running more than one instance

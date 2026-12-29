@@ -116,7 +116,7 @@ public static Note Create(string text) => new() { Text = text, OwnerId = User.Cu
 `User.Current` is `null` when nobody is signed in, so `User.Current!.Id` throws. A component that
 must re-render on sign-in injects `IUserProvider` instead.
 
-→ Reference: [`Current`](data.md#the-current-user--current)
+→ Reference: [`Current`](current.md)
 
 ## Keep each customer's data apart
 

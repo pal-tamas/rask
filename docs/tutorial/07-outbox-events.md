@@ -169,7 +169,7 @@ public sealed partial class Product
   change reaches the next one ([the transaction boundary](../transactions.md)).
 - **`Product.Where(…).ForEach(apply)`** loads every product the order names, runs `Sell` on each and saves it — its
   rules, its version and its events (the `CatalogChanged` that forgets the cache) as for one
-  ([changing many aggregates](../data-writes.md#changing-many-aggregates-foreach)).
+  ([changing many aggregates](../data-writes.md)).
 - **It decides nothing it cannot decide alone.** A product that has sold out is the shop's to restock: the sale stands,
   and the stock stops at zero. A handler that refused would be retried forever.
 
