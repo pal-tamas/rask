@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Runtime;
 using Rask.Core.Diagnostics;
 
 namespace Rask.Core.Live;
@@ -18,7 +19,8 @@ namespace Rask.Core.Live;
 ///         Code that blocks instead — <c>.Result</c>, <c>.Wait()</c> on work that comes back through the page — would keep
 ///         the turn from the very work it waits for. Whoever has waited <see cref="Patience" /> goes on without it, as
 ///         every render did before there was a turn, and the log names the component that holds it and what waits: a page
-///         is never stuck for good.
+///         is never stuck for good. A freshly started process whose first pages are still being compiled is no such code: while
+///         half the time or more went into compiling, the wait goes on.
 ///     </para>
 ///     <para>
 ///         THE TURN COMES FIRST. Whoever waits for it holds nothing the page's code may be waiting for, or the two wait for
@@ -75,6 +77,9 @@ internal sealed class PageTurn(IServiceProvider? services = null)
 
     /// <summary><see cref="DefaultPatience" />, settable so a test need not sit it out.</summary>
     internal TimeSpan Patience { get; set; } = DefaultPatience;
+
+    /// <summary>How long the process has compiled code so far, on all its threads; settable so a test need not start one afresh.</summary>
+    internal Func<TimeSpan> Compiled { get; set; } = static () => JitInfo.GetCompilationTime();
 
     /// <summary>Whether the calling thread has the turn.</summary>
     internal bool IsMine => _lock.IsHeldByCurrentThread;
@@ -171,21 +176,25 @@ internal sealed class PageTurn(IServiceProvider? services = null)
     // Waits for the turn, and has it when this answers null; what is said of its holder when that one kept it too long.
     private Overdue? WaitedInVain(Type? by, string doing)
     {
+        var (since, stint) = (Stopwatch.GetTimestamp(), _stint);
         while (true)
         {
-            var stint = _stint;
             if (_overdue is { } said && said.Stint == stint)
             {
                 return said;
             }
 
-            var since = Stopwatch.GetTimestamp();
+            var compiled = Compiled();
             if (_lock.TryEnter(Patience))
             {
                 return null;
             }
 
-            if (_stint == stint)
+            if (_stint != stint)
+            {
+                (since, stint) = (Stopwatch.GetTimestamp(), _stint);
+            }
+            else if (Compiled() - compiled < Patience / 2)
             {
                 return _overdue = Said(by, doing, Stopwatch.GetElapsedTime(since), stint);
             }

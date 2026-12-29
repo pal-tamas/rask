@@ -76,6 +76,48 @@ public sealed class PageTurnTests
         Assert.False(turn.IsMine);
     }
 
+    // The first pages of a host started a moment ago: the render holds the turn while its code is compiled (Eszaf, 2026-12-29).
+    [Fact]
+    public async Task A_turn_held_while_the_process_compiles_is_waited_for_and_nobody_is_blamed()
+    {
+        using var taken = new ManualResetEventSlim();
+        using var over = new ManualResetEventSlim();
+        var looks = 0;
+        var turn = new PageTurn { Patience = TimeSpan.FromMilliseconds(20) };
+        turn.Compiled = () =>
+        {
+            // Two looks a lap: each lap was spent compiling, and after the third the page is drawn.
+            if (++looks > 6)
+            {
+                over.Set();
+            }
+
+            return looks * turn.Patience;
+        };
+        List<RaskDiagnosticEvent> reported = [];
+        using var capture = RaskDiagnostics.Capture(reported.Add);
+
+        var drawing = Task.Factory.StartNew(
+            () =>
+            {
+                using var mine = PageTurn.Take(turn, by: null, "a render");
+                taken.Set();
+                over.Wait(TestContext.Current.CancellationToken);
+            },
+            TestContext.Current.CancellationToken, TaskCreationOptions.LongRunning, TaskScheduler.Default);
+        taken.Wait(TestContext.Current.CancellationToken);
+        bool missed;
+        using (var hook = PageTurn.Take(turn, by: null, "a lifecycle hook"))
+        {
+            missed = hook.Missed;
+        }
+
+        await drawing;
+
+        Assert.False(missed);
+        Assert.Empty(reported);
+    }
+
     [Fact]
     public async Task A_page_whose_turn_was_waited_for_in_vain_gives_it_to_the_next_as_ever()
     {
