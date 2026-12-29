@@ -38,7 +38,7 @@ public sealed partial class ProductUpdate : Component
 No form states a rule. As a field is left, the entry is tried without saving, and what it refuses stands under the field, or at
 the top of the form when the refusal names none. [Forms](https://rask.sh/docs/guides/forms/) has the rest.
 
-## The table
+## The migration
 
 ```bash
 rask db add AddProduct
