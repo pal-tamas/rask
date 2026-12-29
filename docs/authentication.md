@@ -984,7 +984,7 @@ await User.Delete(id);                                             // with their
 | Entry | What it does |
 |---|---|
 | `User.Create(request)` | an account in the tenant in flight, holding `Role.User`, its own columns set before the one save; hands back the saved `User` |
-| `User.Update(id, request)` | one transaction: the own columns the request says, then the name when it changed, then the password unless it is `null` or blank. A request read with `User.UpdateRequest.Of(id)` is [refused](forms.md#a-request-whose-record-was-saved-meanwhile) when something it holds was saved since; one with no `Version` changes the user as it now stands. Hands back the saved `User` |
+| `User.Update(id, request)` | one transaction: the own columns the request says, then the name when it changed, then the password unless it is `null` or blank. A request read with `User.UpdateRequest.Of(id)` is [refused](requests.md#saved-by-somebody-else-meanwhile) when something it holds was saved since; one with no `Version` changes the user as it now stands. Hands back the saved `User` |
 | `User.Delete(id)` | the account, its sessions and its passkeys, in one transaction |
 | `User.DryRunDelete(id)` | nothing: what the delete would be refused for, for a page that asks before it confirms |
 

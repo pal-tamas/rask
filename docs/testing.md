@@ -572,7 +572,7 @@ public Task The_km_end_comes_after_its_start_on_the_form() =>
 
 - **A real form.** The model is put in a `Form.Model(model)`, so the rules asked are the ones the page asks: the
   attributes, the validators found for the model, and the store's rules — on a form over
-  [an entry's request](forms.md#an-entrys-request-and-uiformmodel) that is the entry's dry run, its `Saving()` among
+  [an entry's request](requests.md) that is the entry's dry run, its `Saving()` among
   it, so it needs the test's database (`TestDatabase.Start`).
 - **The value is put in, then the field is left** — its rules asked as a control's commit asks them — and, when that
   showed nothing of the kind, the form is **submitted**, so a rule over several fields counts too.

@@ -895,7 +895,7 @@ fold-out row on **[rask.sh/ui/table](https://rask.sh/ui/table/)**.
 **A form over an entry's request, its submit the visible call** (not Flux's, which leaves the form to the page: the
 owner's, 2026-12-07). `Ui.Form.Model(Model).OnSubmit(r => Company.Create(r))[r => [Ui.Field.Bind(() => r.Name), Ui.Button.Submit["Mentés"]]]`
 — a required number left unset is refused under its field, the entry's refusals land under the fields bound to the
-members they name, rows included. See [an entry's request and `Ui.Form.Model`](forms.md#an-entrys-request-and-uiformmodel).
+members they name, rows included. See [an entry's request and `Ui.Form.Model`](requests.md).
 
 ### A form over a query: `Ui.Form.Model(query)`
 

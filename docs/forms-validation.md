@@ -2,7 +2,7 @@
 
 **A rule that decides what may be saved lives in the domain**, and a form that writes asks it there: a value object's
 own rule, the aggregate's `Saving()` and a unique index are shown under their field by
-[a form over the entry's request](forms.md#an-entrys-request-and-uiformmodel) with nothing written on the form
+[a form over the entry's request](requests.md) with nothing written on the form
 ([rules in a value object](#rules-in-a-value-object), [domain modelling](domain.md)); an operation's own refusal (a `Conflict` it throws) is shown above the form. This page is also how a form
 that writes nothing — a search box, a filter, a sign-in — says its rules: `.Validate(…)` on an input, or on the form
 for a rule that spans fields, and `Rules()` on a model of its own. There are no validation attributes and no
@@ -88,7 +88,7 @@ Form.Model(_model).OnSubmit(m => Ship(m))[
 
 The same `Rules()` is asked wherever the model travels: by an entry called with it, by `Jobs.Enqueue` for a job's
 payload, and by a minimal API or a controller that binds it, which answer the [422 problem](validation.md#a-rejected-request) with each
-problem under its field ([a model's own rules](validation.md#a-models-own-rules-irules)). Unlike `.Validate(…)` on the
+problem under its field ([a model's own rules](validation.md)). Unlike `.Validate(…)` on the
 form, which only that form asks, the rule is written once, on the type.
 
 <!-- demo:validation-model-rules -->
@@ -129,7 +129,7 @@ Form.Model(_form).OnSubmit(Save)[
 ]
 ```
 
-It behaves as a field of [an entry's request](forms.md#an-entrys-request-and-uiformmodel) does, on a model you wrote:
+It behaves as a field of [an entry's request](requests.md) does, on a model you wrote:
 
 - **The control holds the value the value object holds** — the text, the number, the day — and is drawn from its
   rules: `maxlength`, `min`, `max`, `step`, a number input for a number and a date input for a day, *required* for a
@@ -273,7 +273,7 @@ Ui.Select.Bind(() => _model.Country).Validate(Rules.Given)  // a Country (a clas
 | `Rules.TooLong(max)` | *Enter at most 100 characters.* | *Maximum 100 karakter hosszúnak kell lennie.* |
 
 A value object's `MaxLength` and a field required by its type say the same sentences, and so does a save past a text
-column's `HasMaxLength` ([validation](validation.md#a-writes-rules-are-the-domains)).
+column's `HasMaxLength` ([validation](rules.md)).
 
 A model whose data layer has registered its properties' rules needs no step at all: the field runs the
 rule its property's type carries, first, and the steps written on the field run after it, only for a
@@ -562,7 +562,7 @@ The save can still be refused — someone else took the name in between — and 
 If the store cannot be asked, the form says nothing and the save decides; the failed check is logged as a
 warning.
 
-**Rask.Data registers them for every [form over an aggregate's entry](forms.md#an-entrys-request-and-uiformmodel)**:
+**Rask.Data registers them for every [form over an aggregate's entry](requests.md)**:
 a form over `Destination.CreateRequest` asks the entry's dry run as each field is committed and on submit, [shown for the
 fields the reader has been to](forms.md#bind-timing), so every unique value it holds is asked this way — for the rows the index covers
 (the current tenant's for a `Unique<Tenant>` one), and an edit form's dry run runs over the row it was filled from, so

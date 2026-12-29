@@ -231,11 +231,6 @@ public static class GuideCatalog
             SearchTitle = "Nested form models and custom form controls",
             Description = "Bind and validate nested models and collections, build radio and checkbox groups, keep form state across a redeploy, and write your own form controls in C#.",
         },
-        new("validation", "Validation", "Rules on the type: which to write, on a form, a request and an endpoint.", "Frontend")
-        {
-            SearchTitle = "Model validation for forms and HTTP requests",
-            Description = "Built-in validation: inline form rules, value objects that refuse a bad value, and a model's own Rules() that run again on the server for a request.",
-        },
         new("js-interop", "JavaScript interop", "Scoped CSS/TypeScript, element refs, IJSRuntime, typed APIs.", "Frontend")
         {
             SearchTitle = "Scoped CSS and TypeScript for C# components",

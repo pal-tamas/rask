@@ -56,7 +56,7 @@ namespace Rask.Data;
 ///     public static Task<Visit> Create() => Create<Visit>(() => new Visit());
 ///
 ///     public static void Configure(EntityTypeBuilder<Visit> b) =>
-///         b.Prune((v, keep) => v.CreatedAt < Clock.Now - keep, keep: 30.Days).Daily.At(3, 0);
+///         b.Prune((v, keep) => v.CreatedAt < Moment.At(Clock.Now - keep), keep: 30.Days).Daily.At(3, 0);
 /// }
 ///     ]]></code>
 ///     <para>From a job or a handler:</para>
