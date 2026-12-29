@@ -113,6 +113,30 @@ public sealed partial class OperationGenerator
         s.AppendLine();
     }
 
+    // `Supply.Delete(ids)`, `Lorry.Archive(ids)`, `Lorry.Restore(ids)`: the aggregate's own method on each, all of them saved in
+    // one transaction or none.
+    private static void AppendManyVerb(StringBuilder s, OperatedAggregate aggregate, string name, string does, string run, WriteRule? rule)
+    {
+        if (aggregate.Many.Own.Contains(RowKey(name, aggregate.IdType), StringComparer.Ordinal))
+        {
+            return;
+        }
+
+        s.Append("    /// <summary>").Append(does).Append(" each <c>").Append(aggregate.Name)
+            .AppendLine("</c> whose id is given, as one write: every one of them, or none.</summary>");
+        s.AppendLine("    /// <param name=\"ids\">The ids; one given twice counts once, and none writes nothing.</param>");
+        s.AppendLine("    /// <param name=\"cancellationToken\">Cancels the write.</param>");
+        s.AppendLine("    /// <returns>A task that completes once all of them have committed.</returns>");
+        s.AppendLine("    /// <exception cref=\"global::Rask.Data.RowsRefused{TRow}\">Some were refused, so none was written: which, and why each.</exception>");
+        s.Append("    [global::System.CodeDom.Compiler.GeneratedCode(\"").Append(Tool).AppendLine("\", \"1\")]");
+        s.Append("    public static ").Append(TaskFqn).Append(' ').Append(name).Append("(global::System.Collections.Generic.IEnumerable<")
+            .Append(aggregate.IdType).AppendLine("> ids, global::System.Threading.CancellationToken cancellationToken = default) =>");
+        s.Append("        global::Rask.Data.GeneratedOperations.").Append(run).Append('<').Append(aggregate.FullyQualifiedName).Append(", ")
+            .Append(aggregate.IdType).Append(">(\"").Append(name).Append("\", ").Append(RuleReference(aggregate, rule)).Append(", ids, static ")
+            .Append(Self).Append(" => ").Append(Self).Append('.').Append(name).AppendLine("(), cancellationToken);");
+        s.AppendLine();
+    }
+
     private static string RowKey(string name, string row) => name + ":" + row;
 
     // `Product.Create(rows)`: the opener of its name run for each row, and all of them saved in one save.

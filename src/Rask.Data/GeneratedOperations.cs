@@ -354,7 +354,71 @@ public static class GeneratedOperations
         ArgumentException.ThrowIfNullOrWhiteSpace(operation);
         ArgumentNullException.ThrowIfNull(ids);
         ArgumentNullException.ThrowIfNull(apply);
-        return ManySteps.Run(operation, rule, manyAggregates, forUpdate, ids, apply, given, cancellationToken);
+        return ManySteps.Run(
+            new ManyOperation(ManyKind.Step, operation, rule) { ManyAggregates = manyAggregates, ForUpdate = forUpdate, Given = given },
+            ids, apply, cancellationToken);
+    }
+
+    /// <summary>
+    ///     Deletes each aggregate whose id is given, as one write — what a generated <c>await Supply.Delete(ids)</c> does: every
+    ///     row, or none, each as <see cref="Remove{TAggregate}" /> deletes one. Written by generated code only.
+    /// </summary>
+    /// <typeparam name="TAggregate">The aggregate to delete.</typeparam>
+    /// <typeparam name="TId">Its id.</typeparam>
+    /// <param name="operation">The entry's name, for the refusal a principal the rule does not admit gets.</param>
+    /// <param name="rule">What its <c>[Authorize]</c> asks, or <see langword="null" /> for nothing.</param>
+    /// <param name="ids">The aggregates' ids; one given twice is deleted once, and none deletes nothing.</param>
+    /// <param name="delete">Calls the aggregate's own public <c>Delete()</c> — <c>static x =&gt; x.Delete()</c>.</param>
+    /// <param name="cancellationToken">Cancels the delete; unset, the work this call belongs to does.</param>
+    /// <returns>A task that completes once all of them have committed.</returns>
+    /// <exception cref="RowsRefused{TRow}">Rows were refused, so nothing was deleted: each of them, and why.</exception>
+    public static Task RemoveMany<[DynamicallyAccessedMembers(DataTrimming.Entity)] TAggregate, TId>(
+        string operation,
+        IAuthorizeData[]? rule,
+        IEnumerable<TId> ids,
+        Action<TAggregate> delete,
+        CancellationToken cancellationToken = default)
+        where TAggregate : class, IAggregate
+        where TId : notnull =>
+        Pressing(ManyKind.Delete, operation, rule, ids, delete, cancellationToken);
+
+    /// <summary>
+    ///     Runs an operation that takes nothing but the row it is pressed on for each aggregate whose id is given, as one write —
+    ///     what a generated <c>await Lorry.Archive(ids)</c> and <c>Lorry.Restore(ids)</c> do: every row, or none, each as
+    ///     <see cref="RunPressed{TAggregate}" /> runs one. Written by generated code only.
+    /// </summary>
+    /// <typeparam name="TAggregate">The aggregate.</typeparam>
+    /// <typeparam name="TId">Its id.</typeparam>
+    /// <param name="operation">The entry's name, for the refusal a principal the rule does not admit gets.</param>
+    /// <param name="rule">What its <c>[Authorize]</c> asks, or <see langword="null" /> for nothing.</param>
+    /// <param name="ids">The aggregates' ids; one given twice is run once, and none runs nothing.</param>
+    /// <param name="apply">Calls the aggregate's own method — <c>static x =&gt; x.Archive()</c>.</param>
+    /// <param name="cancellationToken">Cancels the operation; unset, the work this call belongs to does.</param>
+    /// <returns>A task that completes once all of them have committed.</returns>
+    /// <exception cref="RowsRefused{TRow}">Rows were refused, so nothing was saved: each of them, and why.</exception>
+    public static Task RunPressedMany<[DynamicallyAccessedMembers(DataTrimming.Entity)] TAggregate, TId>(
+        string operation,
+        IAuthorizeData[]? rule,
+        IEnumerable<TId> ids,
+        Action<TAggregate> apply,
+        CancellationToken cancellationToken = default)
+        where TAggregate : class, IAggregate
+        where TId : notnull =>
+        Pressing(ManyKind.Press, operation, rule, ids, apply, cancellationToken);
+
+    private static Task Pressing<[DynamicallyAccessedMembers(DataTrimming.Entity)] TAggregate, TId>(
+        ManyKind kind, string operation, IAuthorizeData[]? rule, IEnumerable<TId> ids, Action<TAggregate> apply, CancellationToken cancellationToken)
+        where TAggregate : class, IAggregate
+        where TId : notnull
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(operation);
+        ArgumentNullException.ThrowIfNull(ids);
+        ArgumentNullException.ThrowIfNull(apply);
+        return ManySteps.Run(new ManyOperation(kind, operation, rule), ids, (TAggregate aggregate) =>
+        {
+            apply(aggregate);
+            return Task.FromResult(true);
+        }, cancellationToken);
     }
 
     // The entry run for the page whose event called it, if one did; `saved` is handed the aggregate it saved.

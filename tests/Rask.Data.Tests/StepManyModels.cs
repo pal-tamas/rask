@@ -21,6 +21,7 @@ public sealed partial class Punt : Aggregate<PuntId>
     public const string Sunk = "It has sunk.";
     public const string TooLong = "Eight hours at most.";
     public const string Leaks = "It leaks.";
+    public const string Kept = "A leaking punt is kept until it is mended.";
 
     private Punt() { }
 
@@ -62,6 +63,8 @@ public sealed partial class Punt : Aggregate<PuntId>
     [Authorize(Roles = "Boatman")]
     public void Scuttle() => IsSunk = true;
 
+    public new void Delete() => base.Delete();
+
     /// <summary>No refusal: a fault.</summary>
     public void Break() => throw new InvalidOperationException("The pole broke.");
 
@@ -70,5 +73,14 @@ public sealed partial class Punt : Aggregate<PuntId>
         await Task.CompletedTask;
         Conflict.When(IsLeaking && Hours > 0, Leaks);
         yield break;
+    }
+
+    protected override async IAsyncEnumerable<Problem> Deleting()
+    {
+        await Task.CompletedTask;
+        if (IsLeaking)
+        {
+            yield return Problem.Whole(Kept);
+        }
     }
 }

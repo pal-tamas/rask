@@ -77,6 +77,8 @@ them until tagged releases begin.
   running, `ThreadPool.QueueUserWorkItem`) is an error.
 
 ### Added
+- **`X.Delete(ids)`, `X.Archive(ids)`, `X.Restore(ids)`** (Rask.Data): many in one transaction, every one or none, each refused row
+  named. Write them instead of a loop over the ids.
 - **`await Fueling.MoveTo(ids, tank)`**: every step takes the ids of many, in one transaction, every one or none
   (Rask.Data). Write it instead of a loop of `MoveTo(id, tank)` inside `Db.Transaction(…, manyAggregates: "…")`.
 - **`await Ui.Confirm.Require("…")`** (Rask.Ui): Yes goes on, any other answer ends the handler, and a form stays open as typed and

@@ -165,6 +165,37 @@ public class CreateManyGeneratorTests
     }
 
     [Fact]
+    public void An_opened_delete_archive_and_restore_take_the_ids_of_many()
+    {
+        var run = Run("""
+            public Rask.Values.Moment? ArchivedAt { get; }
+            public new void Delete() => base.Delete();
+            public new void Archive() => base.Archive();
+            public new void Restore() => base.Restore();
+            """, """
+            var ids = new List<Guid>();
+            await Truck.Delete(ids);
+            await Truck.Delete([Guid.Empty], ct);
+            await Truck.Delete(Guid.Empty);
+            await Truck.Archive(ids);
+            await Truck.Restore(ids.Where(id => id != Guid.Empty), ct);
+            """);
+
+        Assert.Empty(run.GeneratedCompileErrors());
+        Assert.Contains(
+            "global::Rask.Data.GeneratedOperations.RemoveMany<global::Fleet.Truck, global::System.Guid>(\"Delete\", ",
+            run.GeneratedSource("Fleet.Truck.Operations"), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void An_aggregate_that_opens_no_delete_has_none_over_many()
+    {
+        var run = Run("public void Park(string bay) => Note = bay;");
+
+        Assert.DoesNotContain("RemoveMany", run.GeneratedSource("Fleet.Truck.Operations"), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void None_is_generated_beside_the_aggregates_own_method_over_a_list_of_its_ids()
     {
         var run = Run("""

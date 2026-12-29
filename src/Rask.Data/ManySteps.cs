@@ -7,8 +7,9 @@ using Rask.Wire;
 namespace Rask.Data;
 
 /// <summary>
-///     The generated <c>X.Step(ids, …)</c>: the step run on each aggregate, one after another, and each saved, in one
-///     <c>Db.Transaction</c> — its own, or the one in progress. Every row, or none.
+///     The generated <c>X.Step(ids, …)</c>, <c>X.Delete(ids)</c>, <c>X.Archive(ids)</c> and <c>X.Restore(ids)</c>: the step run
+///     on each aggregate, one after another, and each saved, in one <c>Db.Transaction</c> — its own, or the one in progress.
+///     Every row, or none.
 /// </summary>
 /// <remarks>
 ///     <para>
@@ -26,24 +27,25 @@ namespace Rask.Data;
 ///     </para>
 ///     <para>
 ///         Called from a page's event, each row is checked at the version the page showed (<see cref="ShownWrites" />): the
-///         reader is told once of those changed or deleted meanwhile, and the next press is judged by them as they stand.
+///         reader is told once of those changed or deleted meanwhile, and the next press is judged by them as they stand. A
+///         delete, an archive and a restore are judged by what the page shows of the row (<see cref="ShownDeletes" />), as one
+///         row's are.
 ///     </para>
 /// </remarks>
 internal static class ManySteps
 {
     internal static async Task<IReadOnlyList<TResult>> Run<[DynamicallyAccessedMembers(DataTrimming.Entity)] TAggregate, TId, TResult>(
-        string operation, IAuthorizeData[]? rule, string? manyAggregates, Func<object, CancellationToken, Task>? forUpdate,
-        IEnumerable<TId> ids, Func<TAggregate, Task<TResult>> apply, GivenIds? given, CancellationToken cancellationToken)
+        ManyOperation operation, IEnumerable<TId> ids, Func<TAggregate, Task<TResult>> apply, CancellationToken cancellationToken)
         where TAggregate : class, IAggregate
         where TId : notnull
     {
         cancellationToken = Ambient.Or(cancellationToken);
-        WriteAuthorization.DemandNow(typeof(TAggregate), rule, operation);
+        WriteAuthorization.DemandNow(typeof(TAggregate), operation.Rule, operation.Name);
 
         // Read once, and while the flow is still the event's: a retried attempt runs the same rows again.
         var page = PageVersions.Page;
         var rows = ids.Select(static (id, index) => (Id: id, Index: index)).DistinctBy(static row => row.Id)
-            .Select(row => new Row<TId>(row.Index, row.Id, ShownWrites.Checked<TAggregate>(page, row.Id, given: null)))
+            .Select(row => Shown<TAggregate, TId>(page, operation.Kind, row.Index, row.Id))
             .ToArray();
         if (rows.Length == 0)
         {
@@ -53,38 +55,54 @@ internal static class ManySteps
         List<(TAggregate Saved, TResult Result)> done;
         try
         {
-            done = await GeneratedOperations.InTransaction(manyAggregates, async () =>
+            done = await GeneratedOperations.InTransaction(operation.ManyAggregates, async () =>
             {
-                await GeneratedOperations.Asked(given, cancellationToken).ConfigureAwait(false);
+                await GeneratedOperations.Asked(operation.Given, cancellationToken).ConfigureAwait(false);
                 return await Attempt(rows, Step, cancellationToken).ConfigureAwait(false);
             }, cancellationToken).ConfigureAwait(false);
         }
-        catch (RowsRefused<TId> refused) when (!AmbientTransaction.HasEnded)
+        catch (RowsRefused<TId> refused) when (page is not null && !AmbientTransaction.HasEnded)
         {
-            throw await Told(page, rows, refused, apply, cancellationToken).ConfigureAwait(false);
+            throw await Told(page, operation.Kind, rows, refused, apply, cancellationToken).ConfigureAwait(false);
         }
 
         for (var i = 0; page is not null && i < rows.Length; i++)
         {
-            page.Saved(typeof(TAggregate), rows[i].Id, ((IStoredAggregate)done[i].Saved).Version);
+            if ((IStoredAggregate)done[i].Saved is { DeleteMarked: false } saved)
+            {
+                page.Saved(typeof(TAggregate), rows[i].Id, saved.Version);
+            }
         }
 
         return [.. done.Select(static row => row.Result)];
 
         async Task<(TAggregate, TResult)> Step(Row<TId> row)
         {
-            if (forUpdate is not null)
+            if (operation.ForUpdate is { } forUpdate)
             {
                 await forUpdate(row.Id, cancellationToken).ConfigureAwait(false);
             }
 
-            var aggregate = await GeneratedOperations.Found<TAggregate>(row.Id, row.Shown, cancellationToken).ConfigureAwait(false);
-            await WriteAuthorization.Demand(typeof(TAggregate), rule, aggregate, operation, cancellationToken).ConfigureAwait(false);
+            // A press over a save that changed nothing shown goes through, at the version stored now.
+            var at = row.Pressed is { } pressed
+                ? await ShownDeletes.Judged<TAggregate>(row.Id, pressed, pressed.Version, cancellationToken).ConfigureAwait(false)
+                : row.Shown;
+            var aggregate = await GeneratedOperations.Found<TAggregate>(row.Id, at, cancellationToken).ConfigureAwait(false);
+            await WriteAuthorization.Demand(typeof(TAggregate), operation.Rule, aggregate, operation.Name, cancellationToken).ConfigureAwait(false);
             var result = await apply(aggregate).ConfigureAwait(false);
             await ManyCreate.SaveAlone(aggregate, row.Index, cancellationToken).ConfigureAwait(false);
             return (aggregate, result);
         }
     }
+
+    // The row and what the page showed of it, asked before anything is awaited.
+    private static Row<TId> Shown<[DynamicallyAccessedMembers(DataTrimming.Entity)] TAggregate, TId>(IPageVersions? page, ManyKind kind, int index, TId id)
+        where TAggregate : class, IAggregate
+        where TId : notnull =>
+        kind == ManyKind.Step
+            ? new Row<TId>(index, id, ShownWrites.Checked<TAggregate>(page, id, given: null), Pressed: null)
+            : new Row<TId>(index, id, Shown: null,
+                page?.ShownToDelete(typeof(TAggregate), ReadModelRegistry.ReadTypeOf(typeof(TAggregate)), id, held: null));
 
     // Every row in order; those refused thrown together once the last was tried, which rolls all of them back.
     private static async Task<List<T>> Attempt<TId, T>(Row<TId>[] rows, Func<Row<TId>, Task<T>> step, CancellationToken cancellationToken)
@@ -113,26 +131,20 @@ internal static class ManySteps
         return refused.Count == 0 ? done : throw new RowsRefused<TId>(refused);
     }
 
-    // As one row's press is told (StaleExplanation, ShownWrites), for each of those the page showed otherwise.
+    // As one row's press is told (StaleExplanation, ShownWrites, ShownDeletes), for each of those the page showed otherwise.
     private static async Task<RowsRefused<TId>> Told<[DynamicallyAccessedMembers(DataTrimming.Entity)] TAggregate, TId, TResult>(
-        IPageVersions? page, Row<TId>[] rows, RowsRefused<TId> refused, Func<TAggregate, Task<TResult>> apply, CancellationToken cancellationToken)
+        IPageVersions page, ManyKind kind, Row<TId>[] rows, RowsRefused<TId> refused, Func<TAggregate, Task<TResult>> apply,
+        CancellationToken cancellationToken)
         where TAggregate : class, IAggregate
         where TId : notnull
     {
-        if (page is null)
-        {
-            return refused;
-        }
-
-        // A local of its own, which the two functions below know is one.
-        var showing = page;
-        var shown = rows.Where(static row => row.Shown is not null).Select(static row => row.Index).ToHashSet();
+        var shown = rows.Where(static row => row.Shown is not null || row.Pressed is not null).ToDictionary(static row => row.Index);
         var told = new List<RefusedRow<TId>>(refused.Rows.Count);
         foreach (var row in refused.Rows)
         {
             told.Add(row.Refusal switch
             {
-                Stale stale when shown.Contains(row.Index) => row with { Refusal = await Reread(stale, row.Row).ConfigureAwait(false) },
+                Stale stale when shown.TryGetValue(row.Index, out var given) => row with { Refusal = await Reread(stale, given).ConfigureAwait(false) },
                 NotFound missing and not RowMissing { Reread: true } => row with { Refusal = await Gone(missing, row.Row).ConfigureAwait(false) },
                 _ => row,
             });
@@ -140,27 +152,36 @@ internal static class ManySteps
 
         return new RowsRefused<TId>(told, refused);
 
-        async Task<Stale> Reread(Stale stale, TId id)
+        async Task<IRefusal> Reread(Stale stale, Row<TId> row)
         {
-            var failures = await StaleExplanation.Step<TAggregate>(id, apply, cancellationToken).ConfigureAwait(false);
+            var failures = kind == ManyKind.Delete
+                ? await StaleExplanation.Deletion<TAggregate>(row.Id, cancellationToken).ConfigureAwait(false)
+                : await StaleExplanation.Step<TAggregate>(row.Id, apply, cancellationToken).ConfigureAwait(false);
             var said = failures.Count == 0 ? stale : new Stale(RefusalSentences.Said(failures, StaleWrite.Sentence()), failures, stale);
-            var current = await GeneratedModelWrites.FindUnnoted<TAggregate>(id, cancellationToken).ConfigureAwait(false);
-            showing.Refused(typeof(TAggregate), id, (current as IStoredAggregate)?.Version);
+            if (await GeneratedModelWrites.FindUnnoted<TAggregate>(row.Id, cancellationToken).ConfigureAwait(false) is not { } current)
+            {
+                return Deleted(row.Id, stale);
+            }
+
+            var version = ((IStoredAggregate)current).Version;
+            if (row.Pressed is { } pressed)
+            {
+                pressed.Told(current, version);
+            }
+            else
+            {
+                page.Refused(typeof(TAggregate), row.Id, version);
+            }
+
             return ChangedMeanwhile.Reread(said);
         }
 
-        async Task<NotFound> Gone(NotFound missing, TId id)
-        {
-            if (await GeneratedModelWrites.FindUnnoted<TAggregate>(id, cancellationToken).ConfigureAwait(false) is not null)
-            {
-                return missing;
-            }
+        async Task<IRefusal> Gone(NotFound missing, TId id) =>
+            await GeneratedModelWrites.FindUnnoted<TAggregate>(id, cancellationToken).ConfigureAwait(false) is null ? Deleted(id, missing) : missing;
 
-            showing.Refused(typeof(TAggregate), id, current: null);
-            return ChangedMeanwhile.Deleted(id, missing);
-        }
+        RowMissing Deleted(TId id, Exception cause) => ShownDeletes.Gone<TAggregate>(page, id, cause, deletes: kind == ManyKind.Delete);
     }
 
-    // One id, where it was given first, and the version the page showed of it.
-    private sealed record Row<TId>(int Index, TId Id, RowVersion? Shown);
+    // One id, where it was given first, and what the page showed of it: its version, or for a press the row itself.
+    private sealed record Row<TId>(int Index, TId Id, RowVersion? Shown, IShownAggregate? Pressed);
 }

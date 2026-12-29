@@ -2334,6 +2334,14 @@ await Fueling.MoveTo(ids, tank);                 // the step on each of them, in
   changed or deleted meanwhile, the page reads them again, and the next press is judged by them as they stand.
 - **It is one write of the set**, so it needs no `manyAggregates:`. Rows that each get something of their own — another tank
   each — are no such write: several entries in one `Db.Transaction(…, manyAggregates: "…")`.
+- **`Delete(ids)`, `Archive(ids)` and `Restore(ids)`** are the same call, for an aggregate that opens them:
+
+  ```csharp
+  await Fueling.Delete(ids);
+  ```
+
+  Pressed on a page each row is judged as one row's delete is: a save since that changed nothing shown goes through, one
+  that did is told once.
 - An aggregate that writes a static method of that name over a list of its ids keeps it: nothing is generated beside it.
 
 **The mapping rules.** A draft member counts when it is a settable or `init` property or a positional record

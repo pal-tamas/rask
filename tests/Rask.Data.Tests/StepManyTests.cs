@@ -147,6 +147,57 @@ public sealed class StepManyTests : IDisposable
         Assert.Equal(30, (await database.Load<Galleon>(still, Token))!.Guns);
     }
 
+    [Fact]
+    public async Task Many_are_deleted_in_one_write_or_none_with_each_that_may_not_go_named()
+    {
+        await using var database = await StartDatabaseAsync();
+        var (clare, sieve, trinity) = (await Built("Clare"), await Built("Sieve", leaking: true), await Built("Trinity"));
+
+        var refused = await Assert.ThrowsAsync<RowsRefused<PuntId>>(() => Punt.Delete([clare, sieve, PuntId.Create(), trinity], Token));
+        var left = await Punt.Count(Token);
+        using var recorded = Db.Record();
+        await Punt.Delete([clare, trinity, clare], Token);
+
+        Assert.Equal([1, 2], refused.Rows.Select(static row => row.Index));
+        Assert.Equal(Punt.Kept, refused.Rows[0].Refusal.Sentence);
+        Assert.IsAssignableFrom<NotFound>(refused.Rows[1].Refusal);
+        Assert.Equal(3, left);
+        Assert.Equal(["Punt (set)"], Assert.Single(recorded.Transactions).Aggregates);
+        Assert.Equal([sieve], await Punt.Select(static punt => punt.Id));
+    }
+
+    // Judged as one row's delete is: by what the page shows of it.
+    [Fact]
+    public async Task A_press_that_deletes_many_tells_the_reader_once_of_what_they_see_changed_and_the_next_one_deletes()
+    {
+        await using var database = await StartDatabaseAsync();
+        var (changed, still, gone) = (await Armed("Revenge"), await Armed("Triumph"), await Armed("Vanguard"));
+        await Galleon.Arm(changed, 9, Token);
+        await Galleon.Delete(gone, Token);
+        var page = ShownPage.Showing(changed, new RowVersion(1));
+
+        var refused = await Assert.ThrowsAsync<RowsRefused<Guid>>(() => OnPage(page, () => Galleon.Delete([changed, still, gone], Token)));
+        var left = await Galleon.Count(Token);
+        await OnPage(page, () => Galleon.Delete([changed, still], Token));
+
+        Assert.Equal([ShownWrites.Message, ShownWrites.DeletedAlreadyMessage], refused.Rows.Select(static row => row.Refusal.Sentence));
+        Assert.Equal((2, 1, 0), (left, page.Tellings, await Galleon.Count(Token)));
+        Assert.Equal([(gone, null)], page.Refusals);
+    }
+
+    [Fact]
+    public async Task A_press_that_deletes_many_goes_through_at_once_when_nothing_shown_changed()
+    {
+        await using var database = await StartDatabaseAsync();
+        var changed = await Armed("Revenge");
+        await Galleon.Arm(changed, 9, Token);
+        var page = ShownPage.Showing(changed, new RowVersion(1), stillShows: static _ => true);
+
+        await OnPage(page, () => Galleon.Delete([changed], Token));
+
+        Assert.Equal((0, 0), (page.Tellings, await Galleon.Count(Token)));
+    }
+
     private static async Task OnPage(ShownPage page, Func<Task> write)
     {
         using (ShownPage.Use(page))
