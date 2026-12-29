@@ -94,6 +94,28 @@ public sealed class StepManyTests : IDisposable
         Assert.Equal(["Clare", "Trinity"], bailed.Select(static wherry => wherry.Name.Value));
     }
 
+    [Fact]
+    public async Task A_row_of_many_costs_the_commands_it_costs_in_a_loop_in_a_transaction()
+    {
+        var sent = new CommandCount();
+        await using var database = await TestDatabase.Start(o => o.UseSqlite(_sqlite.ConnectionString).AddInterceptors(sent));
+        WherryId[] ids = [await Built("Trinity"), await Built("Clare"), await Built("Girton")];
+        WherryId[] others = [await Built("Newnham"), await Built("Darwin"), await Built("Jesus")];
+
+        var stepped = (InALoop: await SentBy(() => InALoop(ids, id => Wherry.Take(id, 1, Token))), AsMany: await SentBy(() => Wherry.Take(others, 1, Token)));
+        var deleted = (InALoop: await SentBy(() => InALoop(ids, id => Wherry.Delete(id, Token))), AsMany: await SentBy(() => Wherry.Delete(others, Token)));
+
+        Assert.InRange(stepped.AsMany, ids.Length, stepped.InALoop);
+        Assert.InRange(deleted.AsMany, ids.Length, deleted.InALoop);
+
+        async Task<int> SentBy(Func<Task> work)
+        {
+            var before = sent.Sent;
+            await work();
+            return sent.Sent - before;
+        }
+    }
+
     // What is wrong with the call is no row's: it ends as one row's does.
     [Fact]
     public async Task Roles_the_caller_does_not_hold_and_a_fault_end_the_call_as_they_are()
@@ -166,6 +188,24 @@ public sealed class StepManyTests : IDisposable
         Assert.Equal([sieve], await Wherry.Select(static wherry => wherry.Id));
     }
 
+    // Each kept a copy of its row, and the context it was saved through, until the last was deleted.
+    [Fact]
+    public async Task What_was_deleted_is_not_remembered_for_a_next_save()
+    {
+        await using var database = await StartDatabaseAsync();
+        WherryId[] ids = [await Built("Clare"), await Built("Trinity")];
+        var deleted = new List<Wherry>();
+
+        await GeneratedOperations.RemoveMany<Wherry, WherryId>("Delete", rule: null, ids, wherry =>
+        {
+            wherry.Delete();
+            deleted.Add(wherry);
+        }, Token);
+
+        Assert.Equal(2, deleted.Count);
+        Assert.All(deleted, static wherry => Assert.Null(AggregateSave.ReadOf(wherry)));
+    }
+
     // Judged as one row's delete is: by what the page shows of it.
     [Fact]
     public async Task A_press_that_deletes_many_tells_the_reader_once_of_what_they_see_changed_and_the_next_one_deletes()
@@ -197,6 +237,14 @@ public sealed class StepManyTests : IDisposable
 
         Assert.Equal((0, 0), (page.Tellings, await Galleon.Count(Token)));
     }
+
+    private static Task InALoop(WherryId[] ids, Func<WherryId, Task> step) => Db.Transaction(async () =>
+    {
+        foreach (var id in ids)
+        {
+            await step(id);
+        }
+    }, "one after another, to measure against", cancellationToken: Token);
 
     private static async Task OnPage(ShownPage page, Func<Task> write)
     {

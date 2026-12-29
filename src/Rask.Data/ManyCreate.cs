@@ -162,7 +162,11 @@ internal static class ManyCreate
             throw new FieldsRefused(own, refusal);
         }
 
-        AggregateSave.RememberUnlessKnown(context, aggregate);
+        // What was deleted has no next save to compare with.
+        if (aggregate is not IStoredAggregate { DeleteMarked: true })
+        {
+            AggregateSave.RememberUnlessKnown(context, aggregate);
+        }
     }
 
     // Each opener's own end, in order: what it does with the aggregate saved, and what it hands back.
