@@ -124,7 +124,7 @@ public class DoctorRenderTests
     {
         var output = string.Join(
             "\r\n",
-            @"C:\src\Ta\Pages\A.cs(1,2,1,9): info RASK332: 'Current.Service<PumpTalk>()' resolves [C:\src\Ta\Ta.csproj]",
+            @"C:\src\Tracker\Pages\A.cs(1,2,1,9): info RASK332: 'Current.Service<PumpTalk>()' resolves [C:\src\Tracker\Tracker.csproj]",
             "/proj/B.cs(7,3): warning RASK336: '_rows' (IRefundRows) cannot be carried",
             "/proj/C.cs(9,1): error RASK999: not a readiness rule",
             "not a diagnostic line at all");
