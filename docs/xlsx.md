@@ -110,7 +110,7 @@ matched **without regard to case and with the whitespace around it trimmed**; on
 `KeyNotFoundException` that lists the headings it does, and one two columns share throws rather than guessing.
 
 Reading a large workbook takes a while, and `Xlsx.Read` does not yield while it works. In a browser app, read it in a
-static method marked [`[OffThread]`](cqrs.md#off-the-pages-thread--offthread) and the page keeps painting while a Web
+static method marked [`[OffThread]`](off-thread.md) and the page keeps painting while a Web
 Worker reads it; the bytes reach the worker as binary, and cancelling the call stops the read.
 
 ### Headings lower on the sheet

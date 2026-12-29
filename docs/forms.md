@@ -347,7 +347,7 @@ that fits — see [what a number field says when it cannot read what was typed](
 **Controls over a value type bind its nullable too.** `Ui.Checkbox` and `Ui.Switch` are over `bool`,
 `Ui.Slider` over a number and `Ui.Calendar` over `DateOnly`, and each also binds the nullable
 form: `Ui.Checkbox.Bind(() => model.InStock)` compiles whether `InStock` is a `bool` or a `bool?`, which is what a
-[form over an aggregate's entry](domain.md#forms-over-an-aggregates-entries) holds for a value it starts empty. A `null` draws as the control's empty state
+[form over an aggregate's entry](forms.md) holds for a value it starts empty. A `null` draws as the control's empty state
 (unchecked, no day picked, a slider at its lowest value), and a change writes a value. `Value` and `OnChange` stay over the plain type. The
 date controls go one further: `Ui.Calendar` binds a `DateOnly`, and behind its mode steps a collection of days
 (`Ui.Calendar.Multiple.Bind(…)`) or a `UiDateRange` (`Ui.Calendar.Range.Bind(…)`); `Ui.DatePicker` a `DateOnly` or,
@@ -795,7 +795,7 @@ Form.Model(_model).OnSubmit(m => _submission = "Saved").Context(_ctx)[
 
 The form that changes an aggregate is over [its entry's request](#an-entrys-request-and-uiformmodel). An aggregate with no
 steps of its own — a category, a setting — writes no factory body and no `Update` body either: it opens both with a one-liner
-([mapped from what it stores](domain.md#create-and-update-from-a-draft)), and its forms hand over those entries' requests:
+([mapped from what it stores](domain.md)), and its forms hand over those entries' requests:
 
 ```csharp
 Category.CreateRequest Model = new();
@@ -1123,7 +1123,7 @@ What its entry would refuse, told before the save is tried, with nothing written
   value object made through its rules (a `Text`'s length, a `Number`'s range and scale, an `Email`'s format, a
   `DateRange` whose end comes before its start — under the second — and a `Rules()` of its own), each required
   parameter, a `Conflict` the entry throws (at the top), `Saving()`, and what only the store refuses — a name a unique value
-  finds taken, an id that names no row of the tenant's — asked as queries, [nothing written](domain.md#an-operation-run-as-one-write).
+  finds taken, an id that names no row of the tenant's — asked as queries, [nothing written](domain.md).
   An update's request is tried on the stored aggregate it was read off with `Of`.
 - **Who may.** For a user the entry's `[Authorize]` does not admit the form is drawn with every control disabled, the
   submit among them; a member under an `[Authorize]` of its own is read-only to whom that one does not admit, and a save

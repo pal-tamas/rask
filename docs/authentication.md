@@ -175,20 +175,20 @@ read: it has no public constructor or factory, its hash text is internal, and `T
 `PasswordHash` — so a users table made under it needs no migration. Add the columns your app needs, then
 `rask db add AddUserColumns` — the app applies it when it starts.
 
-**It is keyed by a [typed id](domain.md#strongly-typed-ids) over a `Guid`**, as every other aggregate is by default —
+**It is keyed by a [typed id](ids.md) over a `Guid`**, as every other aggregate is by default —
 generated, since nothing declares `UserId`:
 `User.Id` is a `UserId`, and so are `User.Current?.Id` and `Current.UseUser(id)`. Rask carries the signed-in user as the
 `Guid` the id holds — the `NameIdentifier` claim (its text, as `UserId.ToString()` writes it), a session's and a
 passkey's `UserId`, the events, `Accounts.Remove(user.Id.Value)` — and stores the id as that `Guid`, so moving a users
 table from `Aggregate<Guid>` to `Aggregate<UserId>` changes no column. On SQLite, where a `Guid`
-is text, a typed id is [written lower-case](domain.md#choosing-the-key-a-typed-id-over-a-guid) and EF Core's own `Guid`
+is text, a typed id is [written lower-case](ids.md) and EF Core's own `Guid`
 upper-case: lower-case the users' `Id` once (`UPDATE users SET id = lower(id)`) unless the column compares without
 regard to case. `Aggregate<Guid>` and `Aggregate<string>` work too, and so does a number — see
 [A users table numbered by the store](#a-users-table-numbered-by-the-store).
 
 **It is an [aggregate](data.md) like any other.** The generated part declares `CreatedAt` and `UpdatedAt` and opens `Delete`,
 so a `User` has the reads, the writes, a `Version` and domain events. In place of the [mapped Create and
-Update](domain.md#create-and-update-from-a-draft) it gets [account entries](#an-administrator-manages-accounts) —
+Update](domain.md) it gets [account entries](#an-administrator-manages-accounts) —
 `User.Create(request)`, `User.Update(id, request)`, `User.Delete(id)` — that Rask.Auth runs, its own columns further
 members of the request; a profile form a person fills in for themselves is a step of your own on
 `User` — `Rename(…)` — never with the credentials on it. Deleting a user removes the row, so
@@ -961,7 +961,7 @@ That shapes three rules:
   aggregate has no row for is refused (`AuthError.NotAllowed`, `400` from the endpoint). `Tenant.Use(id)` scopes
   one piece of work instead, and reading across every tenant is a deliberate `Tenant.Across()`.
 
-**An archived tenant** (its `ITenant` aggregate declares an [`ArchivedAt`](domain.md#archiving-archivedat)) cannot be signed
+**An archived tenant** (its `ITenant` aggregate declares an [`ArchivedAt`](archiving.md)) cannot be signed
 in to: its users get `AuthError.AccountArchived` ("A fiók archiválva."), and a live session of theirs is signed out at its
 next request. An administrator can still act in it, read-only —
 [an archived tenant](multi-tenancy.md).
@@ -997,7 +997,7 @@ await User.Delete(id);                                             // with their
   first, as for any aggregate; on top of it the account must be managed by an administrator (below).
 - **What the request holds.** `Name` — the address, or what the property marked `[SignInName]` holds, labelled as its
   `[Display]` — `Password`, and every other stored member of `User`, with the defaults the
-  [draft mapping](domain.md#create-and-update-from-a-draft) gives them; the tenant is the one in flight. A user that writes its own
+  [draft mapping](domain.md) gives them; the tenant is the one in flight. A user that writes its own
   `Create` or `Update` keeps it and gets no account entry of that name; one with a member named `name`, `password`,
   `id` or `version` gets no Create or Update (rename the member).
 - **A password goes in and never comes out.** `User.UpdateRequest.Of(id)` leaves `Password` empty, a page never holds what

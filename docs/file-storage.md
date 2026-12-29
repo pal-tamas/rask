@@ -202,7 +202,7 @@ public sealed partial class Vehicle : Aggregate<VehicleId>, IBelongsTo<Tenant>
 }
 ```
 
-- **Checked before it is stored.** The [file value object](domain.md#a-file-the-row-holds-attachment) refuses an empty
+- **Checked before it is stored.** The [file value object](file-storage.md) refuses an empty
   file, one over its `MaxSize`, one whose extension its `Types` does not name and one whose bytes are not of that type,
   as it is made — and its form's picker refuses the first three in the browser, before the upload.
   `Rask:Uploads:RegistrationScan:MaxSize` and `:Types` override what it declares.

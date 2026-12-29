@@ -6,7 +6,7 @@ using System.Runtime.InteropServices;
 
 namespace Rask.Core.Forms;
 
-// A typed id (`readonly partial record struct CompanyId(int Value)`, docs/domain.md#strongly-typed-ids) a hand-written
+// A typed id (`readonly partial record struct CompanyId(int Value)`, docs/ids.md) a hand-written
 // model holds without `?`. A struct cannot be null, so it starts at its default — CompanyId(0), Guid.Empty, a null
 // string — which names no row: no store numbers a row 0 and no factory mints Guid.Empty. That default is read as unset:
 // a control bound to it shows nothing, and its field, required by its type, says so until something is picked. A

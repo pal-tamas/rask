@@ -1008,7 +1008,7 @@ not just asserted in prose.
 
 **Outgrowing it is cheap.** Moving to a client-server database when you genuinely need multi-writer
 scale-out or managed HA is a provider + connection-string change you make yourself: the
-[`Rask.Data`](data.md) aggregates, [`Rask.Cqrs`](cqrs.md) handlers and generated slices are
+[`Rask.Data`](data.md) aggregates, [`Rask.Cqrs`](outbox.md) handlers and generated slices are
 provider-agnostic, so swap `UseRaskSqlite` for `UseRaskPostgres` ([`Rask.Postgres`](migrations.md#which-database)) or
 `UseRaskSqlServer` ([`Rask.SqlServer`](migrations.md#which-database)), both included in `Rask.Server`, and they follow.
 SQLite stays the default the framework wires. What you leave behind is everything on this page that treats the

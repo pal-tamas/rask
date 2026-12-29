@@ -108,11 +108,6 @@ public static class GuideCatalog
             SearchTitle = "TanStack Query-style data caching for C#",
             Description = "A TanStack Query-style cache for C# components: request dedup, staleness, background refetch, keys, invalidation and commands.",
         },
-        new("cqrs", "CQRS", "Source-generated events and [OffThread] work.", "Data")
-        {
-            SearchTitle = "Source-generated events in .NET",
-            Description = "Source-generated, reflection-free events for .NET: publish an IEvent and every handler runs, and send long work off the page with [OffThread].",
-        },
         new("sqlite", "Production SQLite", "WAL + busy-timeout pragmas, continuous backup, snapshots.", "Data")
         {
             SearchTitle = "SQLite in production for .NET: WAL and pragmas",
@@ -127,12 +122,6 @@ public static class GuideCatalog
         {
             SearchTitle = "Full-text search in EF Core on SQLite or PostgreSQL",
             Description = "Add ranked full-text search to a C# app on its own database, SQLite FTS5 or PostgreSQL: declare the searched columns, query from EF Core, highlight the matches.",
-        },
-        new("outbox", "Outbox", "Crash-safe domain-event delivery on your database.",
-            "Data")
-        {
-            SearchTitle = "Transactional outbox pattern in .NET, no broker",
-            Description = "Run event handlers crash-safely with a transactional outbox on your app's database: a durable handler commits with the data and runs at-least-once, no broker.",
         },
 
         // ---- Auth ----
@@ -439,6 +428,7 @@ public static class GuideCatalog
         ["api-endpoints"] = "http-endpoints",
         ["aggregate"] = "domain",
         ["data-access"] = "data",
+        ["cqrs"] = "outbox",
         ["upgrading"] = "installation",
         ["upgrading-to-domain"] = "domain",
         ["migration-from-blazor"] = "getting-started",

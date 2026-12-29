@@ -162,7 +162,7 @@ mistake, the rule notes the ID.
   declare it from a base record — `public sealed partial record ProductName(string Value) : Text(Value, MaxLength: 100);`
   — and its constructor checks them, the aggregate makes it with `ProductName.Create(…)`, and a form over its entry's request
   (`Product.CreateRequest`) asks the same rules with nothing written on the field. One source of truth. See
-  [declared from a base record](domain.md#declared-from-a-base-record).
+  [declared from a base record](value-objects.md#what-to-derive-from).
 
 ## Routing & lifecycle
 

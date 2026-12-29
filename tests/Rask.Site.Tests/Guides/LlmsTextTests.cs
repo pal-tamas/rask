@@ -79,7 +79,7 @@ public sealed partial class LlmsTextTests
 
         // Absolute links are the author's and stay as written; reference definitions are links too.
         Assert.Contains("](https://example.com/x.md)", twin, StringComparison.Ordinal);
-        Assert.Contains("[ref]: https://rask.sh/docs/guides/cqrs/#behaviors", twin, StringComparison.Ordinal);
+        Assert.Contains("[ref]: https://rask.sh/docs/guides/outbox/", twin, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -179,9 +179,9 @@ public sealed partial class LlmsTextTests
             Assert.Equal(LlmsText.Index(), File.ReadAllText(Path.Combine(root, "llms.txt")));
             Assert.True(File.Exists(Path.Combine(root, "llms-full.txt")));
 
-            // /docs/guides/cqrs/ is the page; /docs/guides/cqrs.md is the twin beside its directory.
-            Assert.Equal("/docs/guides/cqrs.md", LlmsText.MarkdownPath("cqrs"));
-            Assert.True(File.Exists(Path.Combine(root, "docs", "guides", "cqrs.md")));
+            // /docs/guides/outbox/ is the page; /docs/guides/outbox.md is the twin beside its directory.
+            Assert.Equal("/docs/guides/outbox.md", LlmsText.MarkdownPath("outbox"));
+            Assert.True(File.Exists(Path.Combine(root, "docs", "guides", "outbox.md")));
         }
         finally
         {

@@ -405,7 +405,7 @@ Code may override it on the server (`AddRask(timeZone: …)`, a RaskApp's `c.Tim
 | `DateOnly.FromDateTime(…that…)` | `Clock.Today` |
 | `TimeZoneInfo.ConvertTime(moment, zone).ToString(…)` to show it | `Format.Moment(moment)` |
 | a local time typed or read from a device | `FuelingMoment.FromLocal(local)` (or `FromLocal(local, deviceZone)`) |
-| `DateTimeOffset.Parse(text, CultureInfo.InvariantCulture)` then that, for text from a file or an API | `FuelingMoment.Parse(text)` — a `Moment` value object's ([reading one from text](domain.md#declared-from-a-base-record)) |
+| `DateTimeOffset.Parse(text, CultureInfo.InvariantCulture)` then that, for text from a file or an API | `FuelingMoment.Parse(text)` — a `Moment` value object's ([reading one from text](value-objects.md#what-to-derive-from)) |
 
 There is no "wall-clock now" to compute with: `Clock.Today` and everything shown follow `Clock.Now`, so a test's
 `Clock.Fake(at: …)` freezes them too, across a change to or from summer time. `Clock.Zone` is the zone itself. Without a
@@ -453,7 +453,7 @@ Td[supply.Price]                    // 1 764,60 € · 44 514 Ft  €1,764.60 ·
 from zero, with no padding zeros — `1 200 Ft`, not `1 200,00 Ft`. A language alone is read as its main country's
 (`hu` as Hungary, `en` as the United States), so `"hu"` writes `Ft` and `"en"` writes `$`.
 
-Money of a named currency is a [`Money`](domain.md#money-prices-and-vat): `money.ToString()`, `$"{money}"` and
+Money of a named currency is a [`Money`](money.md): `money.ToString()`, `$"{money}"` and
 `Format.Money(money)` write it with Unicode CLDR's sign for the visitor's language (the narrow one where the language
 has it: `€`, `Ft`, `$`) and the places CLDR writes the currency in (its cash digits where it has them: HUF and CZK
 whole, EUR two), where and how the culture writes an amount. The names and signs are CLDR's for the app's own
@@ -1011,7 +1011,7 @@ they say when you set nothing.
 | `ValidationTaxNumber` | Validation — a value object declared from `TaxNumber`; `{0}` an example of the region's | `Enter a valid tax number, e.g. {0}.` |
 | `ValidationIban` | Validation — a value object declared from `Iban`; `{0}` an example of the region's | `Enter a valid IBAN, e.g. {0}.` |
 | `PhoneNationalPrefixAfterCountryCode` | Phone — the national prefix typed after the calling code (`+36 06 30…`); `{0}` the calling code, `{1}` the prefix, `{2}` the number meant | `Leave out the national prefix {1} after +{0}: {2}.` |
-| `ValidationCodeUnknown` | Validation — a value a [code](domain.md#a-fixed-set-in-code-code) does not declare (`FuelType.Create(9)`, a save writing one a column held); `{0}` the value as stored | `"{0}" is not one of the values.` |
+| `ValidationCodeUnknown` | Validation — a value a [code](codes.md) does not declare (`FuelType.Create(9)`, a save writing one a column held); `{0}` the value as stored | `"{0}" is not one of the values.` |
 | `ValidationCodeRetired` | Validation — a save writing a `[Retired]` value of a code to a row that did not hold it; `{0}` the value's name | `{0} is no longer in use.` |
 | `ErrorReference` | Error page | `The problem has been recorded. If it keeps happening, quote this reference: {0}` |
 | `HandlerFailed` | Toast | `That did not work. Please try again.` |

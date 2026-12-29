@@ -2,31 +2,56 @@
 namespace Rask.Data;
 
 /// <summary>
-/// An object with an identity, persisted with Entity Framework Core: the base of <see cref="Aggregate{TId}" />,
-/// and of every child entity an aggregate holds.
+///     Something with an identity. Name its id and Rask writes the type: <c>Aggregate&lt;OrderId></c> makes an <c>OrderId</c>, and a
+///     customer's id handed over by mistake does not compile.
 /// </summary>
 /// <remarks>
-/// <para>
-/// An entity always has an <see cref="Id" />. Rask gives a <see cref="Guid" /> key — and a typed id over one — where the
-/// entity is constructed (<c>Uuid.Create()</c>, see <see cref="NewKeys" />), so <c>new Order { Reference = r }</c> holds its
-/// key before the save and nothing writes <c>Id = …</c> (RASK239). An integer key is the database's, produced on insert, and a
-/// text key is the caller's.
-/// </para>
-/// <para>
-/// Derive an aggregate root from <see cref="Aggregate{TId}" />. Derive from <see cref="Entity{TId}" /> directly
-/// for a child the aggregate holds, such as the lines of an order.
-/// </para>
-/// <para>
-/// A stamp is declared, not inherited: <c>public Moment CreatedAt { get; }</c> and
-/// <c>public Moment UpdatedAt { get; }</c> give the table those columns, and Rask stamps them on save —
-/// <c>CreatedAt</c> when the row is added, <c>UpdatedAt</c> whenever a save changes it.
-/// </para>
-/// <para>
-/// Two entities are equal when they are of the same type and have the same <see cref="Id" />, however they were
-/// loaded. One with no id yet — an integer key before its insert — is equal only to itself.
-/// </para>
+///     <list type="table">
+///         <listheader><term>The key</term><description>Who gives it</description></listheader>
+///         <item><term><c>OrderId</c>, declared nowhere</term><description>Rask, as the object is made: a <c>Guid</c> that sorts by time</description></item>
+///         <item><term><c>readonly partial record struct TicketId(int Value);</c></term><description>the database, as the row is saved</description></item>
+///         <item><term><c>readonly partial record struct PlateId(string Value);</c></term><description>you, as the first argument of <c>Create</c></description></item>
+///     </list>
+///     <para>
+///         An id is written as its bare value in an address, in JSON and in text. <c>OrderId.Parse(text)</c> reads one back, a route
+///         binds it, and <c>OrderId.Create()</c> makes a new one.
+///     </para>
+///     <para>
+///         Declare <c>public Moment CreatedAt { get; }</c> or <c>UpdatedAt</c> and Rask fills it in. Two entities are equal when type and
+///         id are.
+///     </para>
+///     <para><b>The common mistake</b></para>
+///     <para>
+///         Using another system's number as the id. Keep it in a property of its own, unique, so that a second source or a new
+///         numbering does not touch your rows.
+///     </para>
 /// </remarks>
-/// <typeparam name="TId">The key type (e.g. <see cref="Guid"/>, <see cref="int"/>, a strongly-typed id).</typeparam>
+/// <example>
+///     <code><![CDATA[
+/// public sealed partial record Subject(string Value) : Text(Value, MaxLength: 100);
+///
+/// public readonly partial record struct TicketId(int Value);
+///
+/// public sealed partial class Ticket : Aggregate<TicketId>
+/// {
+///     public Subject Subject { get; private set; }
+///
+///     public static Task<Ticket> Create(Subject subject) => Create<Ticket>(() => new Ticket { Subject = subject });
+/// }
+///
+/// [Route("/tickets/{Id}")]
+/// public sealed partial class TicketPage : Component
+/// {
+///     public TicketId Id { get; set; }
+///
+///     private Query<TicketRead> Shown => Query(() => Ticket.Single(Id));
+///
+///     protected override Component? Render() => H1[$"Ticket {Id}: ", Shown.Data?.Subject];
+/// }
+///     ]]></code>
+/// </example>
+/// <page address="ids" title="Ids" group="Data" description="Name the id of an aggregate and Rask writes its type: who gives the key, how an address and JSON carry it, and why another id does not compile." order="8" steps="none" search="Strongly typed ids in C#, generated, for EF Core and routes" />
+/// <typeparam name="TId">The key: a typed id, or a <see cref="Guid" />, an <see cref="int" />, a <see cref="string" />.</typeparam>
 #pragma warning disable S4035 // a base by design: Equals compares GetType(), so a derived type never equals its base
 public abstract class Entity<TId> : IEntity, IEquatable<Entity<TId>>, IGeneratedKey, IKeyedEntity, IRuled
 #pragma warning restore S4035

@@ -372,7 +372,7 @@ write yourself, and every one of them is documented as code you can copy:
 | What you want | Where the code is |
 | --- | --- |
 | A routed page, a reusable component | [Composition](composition.md), [Routing](routing.md) |
-| A CRUD slice — entity, commands, queries, pages | [Tutorial ch.2](tutorial/02-first-feature.md), [Rask.Data](data.md), [CQRS](cqrs.md) |
+| A CRUD slice — entity, commands, queries, pages | [Tutorial ch.2](tutorial/02-first-feature.md), [Rask.Data](data.md), [CQRS](outbox.md) |
 | A background job | [Tutorial ch.4](tutorial/04-background-jobs.md), [Jobs](jobs.md) |
 | A transactional email | [Tutorial ch.5](tutorial/05-email.md), [Mail](mail.md) |
 | A cached read | [Tutorial ch.6](tutorial/06-cache.md), [Cache](cache.md) |

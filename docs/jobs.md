@@ -106,7 +106,7 @@ pass over the table. Until the migration runs, the processor logs exactly that c
 
 ### An event handler as a job
 
-A [`static Task On(E e)`](outbox.md#one-event-one-way-to-hear-it) runs where the outbox runs it, right after the commit.
+A [`static Task On(E e)`](outbox.md) runs where the outbox runs it, right after the commit.
 One that runs long — an import, a pull from a partner — or that one lane must run one at a time says `[Job(…)]`:
 
 ```csharp
@@ -458,7 +458,7 @@ context of your own — `Job.Where(j => j.ProcessedAt == null).Count()` for the 
 [dashboard](dashboard.md) shows the same table, with retry.
 
 A job's times — `RunAt`, `ProcessedAt`, `ClaimedUntil`, `StartedAt`, and a recurring job's `LastEnqueuedAt` — are
-[`Moment`](domain.md#moment-and-day)s: each column holds the UTC instant, on every provider and on a plain
+[`Moment`](time.md)s: each column holds the UTC instant, on every provider and on a plain
 `DbContext` too, so the two `02:30`s of an October night stay two times. A query compares them as moments —
 `Set<Job>().Where(j => j.RunAt <= Moment.At(Clock.Now))` — and `.Utc` reads the UTC instant back.
 

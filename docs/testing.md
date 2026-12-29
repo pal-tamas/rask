@@ -672,7 +672,7 @@ no handler, no subscription, no open page. `await events.Run()` publishes every 
 what its handlers publish in turn; a durable handler the outbox stored in the save's transaction stays the
 outbox's to run (`Outbox.Fake()`). **`await Events.Deliver()`** runs every recorded event's handlers, its durable ones
 included, inline — the way to test what a save sets off, end to end. While a fake is open every
-[lifecycle event](domain.md#domain-events) a save makes is recorded, whether or not anything handles it.
+[lifecycle event](outbox.md) a save makes is recorded, whether or not anything handles it.
 `Published<T>()` is the older name of `Raised<T>()`. `.Twice()`, `.None()` and `.Exactly(n)` count as every fake does; a failed count names every event that was
 published instead.
 

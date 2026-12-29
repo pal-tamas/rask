@@ -69,7 +69,7 @@ public sealed partial class GuidesTests : ComponentTest
     public void A_repository_link_is_rewritten_to_the_file_on_GitHub_resolved_from_its_own_folder()
     {
         // Two ways a link out of docs/ went wrong. A target that was not Markdown was left RELATIVE, so on
-        // /docs/guides/cqrs it pointed at /docs/tests/…, which does not exist. And a "../" link kept only its
+        // /docs/guides/outbox it pointed at /docs/tests/…, which does not exist. And a "../" link kept only its
         // file NAME, so a benchmark's own README became the repository's README.
         var html = Markdown
             .Source("[tests](../tests/Rask.Tests) and [baselines](../tests/Rask.Benchmarks.Sqlite/Baselines/README.md)")

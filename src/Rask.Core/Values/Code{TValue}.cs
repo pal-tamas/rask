@@ -3,32 +3,52 @@ using System.Globalization;
 namespace Rask.Values;
 
 /// <summary>
-///     The base of a fixed set of values declared in code, stored as the value itself — reference data that lives only
-///     in the code, with no table, no seed and no foreign key:
-///     <code>
-///     public sealed partial record CorrectionKind : Code&lt;string&gt;
-///     {
-///         [Display(Name = "Helyesbítés")]  public static readonly CorrectionKind Correction   = new("H");
-///         [Display(Name = "Önellenőrzés")] public static readonly CorrectionKind SelfRevision = new("O");
-///     }
-///     </code>
+///     A fixed list that changes with a release and not with a user: fuel types, kinds of a correction. It is written in the code, with a
+///     name for people and a value for the column.
 /// </summary>
 /// <remarks>
+///     <list type="table">
+///         <listheader><term>Write</term><description>You get</description></listheader>
+///         <item><term><c>Fuel.All</c></term><description>what may be chosen, in the order written</description></item>
+///         <item><term><c>Fuel.Diesel.Name</c></term><description>the name for people, in the reader's language when the app has more</description></item>
+///         <item><term><c>Fuel.Create(1)</c></term><description>the one with that value; an unknown one is refused under its field</description></item>
+///         <item><term><c>Vehicle.Where(v => v.Fuel == Fuel.Diesel)</c></term><description>a comparison in the database</description></item>
+///     </list>
 ///     <para>
-///         The values are the record's <c>static readonly</c> fields of its own type, in the order they are declared
-///         (or as <c>[Display(Order = …)]</c> says). Rask writes the rest: <c>All</c> (every value not
-///         <see cref="RetiredAttribute">[Retired]</see>), <c>Every</c> (the retired ones too), <c>Create</c>,
-///         <c>TryCreate</c> and <c>Check</c>, which accept only a declared value, <c>Code</c>, <see cref="Name" /> from
-///         <c>[Display(Name = …)]</c>, and equality by <see cref="Value" />.
+///         <c>: Code</c> stores a whole number, <c>: Code&lt;string></c> a text. A select or a radio group bound to one offers <c>All</c>
+///         by itself. A list without values of its own may stay an <c>enum</c>.
 ///     </para>
+///     <para><b>The common mistake</b></para>
 ///     <para>
-///         A column holds <see cref="Value" />; JSON and the wire carry it bare. A value read that the code does not
-///         declare is never a failed read: it is a value of the code that is not <see cref="IsKnown" />, shown as it was
-///         stored and refused for a new write, as a retired one is. <see cref="Code" /> is the same over an <c>int</c>
-///         id with a code of its own.
+///         Deleting a value that rows still hold. Mark it <c>[Retired]</c>: it is read and shown as before, and no longer offered.
 ///     </para>
 /// </remarks>
-/// <typeparam name="TValue">What it is stored as: <c>string</c>, <c>int</c>, <c>long</c>, <c>short</c> or <c>byte</c>.</typeparam>
+/// <example>
+///     <code><![CDATA[
+/// using System.ComponentModel.DataAnnotations;
+///
+/// public sealed partial record Fuel : Code
+/// {
+///     [Display(Name = "Diesel")]
+///     public static readonly Fuel Diesel = new(1, "D");
+///
+///     [Display(Name = "Electricity")]
+///     public static readonly Fuel Electric = new(2, "E");
+///
+///     [Retired, Display(Name = "Leaded petrol")]
+///     public static readonly Fuel Leaded = new(3, "L");
+/// }
+///
+/// public sealed partial class Vehicle : Aggregate<VehicleId>
+/// {
+///     public Fuel Fuel { get; private set; } = Fuel.Diesel;
+///
+///     public static Task<Vehicle> Create(CreateRequest r) => Create<Vehicle>(r);
+/// }
+///     ]]></code>
+/// </example>
+/// <page address="codes" title="Fixed lists" group="Data" description="A fixed list that changes with a release and not with a user: written in code, with a name for people, a value for the column, and offered by every select." order="12" steps="none" search="Reference data in C# code: typed lists with a name and value" />
+/// <typeparam name="TValue">What the column holds: an <see cref="int" /> or a <see cref="string" />.</typeparam>
 public abstract record Code<TValue> : ICode
     where TValue : notnull
 {

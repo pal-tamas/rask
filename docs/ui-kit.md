@@ -2066,7 +2066,7 @@ is empty, the file and its remove button once picked, read as it is picked and r
 it is what an operation's file value object or `Attachment` parameter is drawn as. Over a file value
 object (`FileValue(File, MaxSize: 10.Megabytes, Types: [".pdf"])`) it is told the rules: `accept` is the types, and a
 file too large or of another type is refused before it is uploaded, in the value object's words
-([a file the row holds](domain.md#a-file-the-row-holds-attachment)).
+([a file the row holds](file-storage.md)).
 
 **A field with no value yet opens on its type alone**: `Ui.Input.Of<string>().Label("Search")`. A form
 control's openings are its mode pins, so a step like `Label` never gets to pin `T` — without

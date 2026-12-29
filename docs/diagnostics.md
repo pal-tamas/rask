@@ -1281,9 +1281,9 @@ renaming a member does not break the wire), `byte[]` (base64), `Nullable<T>` of 
 and `List`/`IReadOnlyList`/`IEnumerable`/`ICollection`/`IList` of them, `Dictionary` keyed by `string`,
 and records, record structs or classes composed of the same. A composite needs either a public constructor whose
 parameters all match properties — which every positional record has — or a public parameterless
-constructor with settable properties. A one-value [value object](domain.md#value-objects)
+constructor with settable properties. A one-value [value object](value-objects.md)
 (`record DriverName(string Value) : Text(Value, MaxLength: 1000)`) and a record struct of one value
-(`record struct VehicleId(int Value)`) travel as that value — see [the wire codecs](cqrs.md#wire-codecs-and-rask053).
+(`record struct VehicleId(int Value)`) travel as that value — see [the wire codecs](off-thread.md).
 
 **Not supported, and why.** An interface or abstract type names no single thing to construct.
 `object` has no shape at all. An open generic has no single wire shape. A type that refers back to
@@ -1913,7 +1913,7 @@ public static Component Spacer => Div.Class("gap");
 
 **A value object compares by reference** · Error
 
-What an aggregate holds that is not an entity is a [value object](domain.md#value-objects): it is its values, so two
+What an aggregate holds that is not an entity is a [value object](value-objects.md): it is its values, so two
 with the same values are the same. A `record` or a `record struct` compares that way as written. A plain class
 compares by reference, so the app's own code would find two equal amounts different — EF Core still saves it right,
 which is why nothing else would notice.
@@ -1950,7 +1950,7 @@ and a `TransactionId` of those aggregates' own key types, and an `Id` that is th
 must be `partial`, each part must have a name, and nothing else may hold those names. A grandchild names the child
 that holds it — `Entity<(ReportColumn, int TotalColumnId)>` — and gets one generated property per part of that
 child's key (`ReportColumnReportId`, `ReportColumnColumnId`). See
-[A key of several columns](domain.md#a-key-of-several-columns).
+[A key of several columns](children.md).
 
 ```csharp
 public sealed class DeliveryNoteTransaction : Entity<(DeliveryNote, Transaction)> { }   // ✗ RASK106: not partial
@@ -1973,7 +1973,7 @@ Reported when:
 
 **Fix:** declare the class `partial`, name each value part and declare its property. A child keyed this way is
 written through a method of the aggregate that holds it — a generated `Create` or `Update` does not guess at it
-([link tables and child rows on the form](domain.md#link-tables-and-child-rows-on-the-form)):
+([link tables and child rows on the form](children.md)):
 
 ```csharp
 public sealed class Report : Aggregate<int>, IBelongsTo<Tenant>
@@ -1999,7 +1999,7 @@ await Report.Update(id, r => r.Lay([(1, [100, 101]), (2, [])]));   // matched by
 **An aggregate or a child entity is made with `new` outside the type that guards it** · Error
 
 An aggregate keeps its invariants by being born in one place: a member of its own type — its `Create` opener, whether it
-builds the aggregate itself or maps a [draft](domain.md#create-and-update-from-a-draft). A child is made by its own type or by the entity that holds it. This is
+builds the aggregate itself or maps a [draft](domain.md). A child is made by its own type or by the entity that holds it. This is
 what a `private` parameterless constructor used to say, so that constructor need not be written.
 
 ```csharp
@@ -2120,9 +2120,9 @@ read becomes nullable (`VehicleId?`); where a call site needs the id, prove the 
 
 `IUpdatable`, `IDeletable`, `IDeletes` and `ISoftDeletes` are gone. They bind to nothing now (matched by name, so an old
 class still parses), and an aggregate opens each operation with a public one-liner over the base's protected member —
-`Create`, `Update`, `Delete` ([Create and Update from a draft](domain.md#create-and-update-from-a-draft)). Soft delete is
+`Create`, `Update`, `Delete` ([Create and Update from a draft](domain.md)). Soft delete is
 gone with `ISoftDeletes`: every `Delete` is a real delete, and a row that must be kept is
-[archived](domain.md#archiving-archivedat). This is reported for `IUpdatable`, `IDeletable` or `ISoftDeletes` in a base
+[archived](archiving.md). This is reported for `IUpdatable`, `IDeletable` or `ISoftDeletes` in a base
 list, on a root or a child, and for a `private static` factory: a public `Create` is the entry — the only one — so a
 private method that returns the aggregate, which used to get a generated entry of its name, gets none now (one id for
 every retired shape, so one Fix-all pass moves an app; it was RASK357). A private builder the opener calls itself —
@@ -2177,7 +2177,7 @@ did not opt in binds to the protected base: it marks the aggregate, and the save
 **A draft names a member the aggregate does not store** · Error
 
 A `Create` / `Update` opener maps its draft onto what the aggregate stores, by name
-([the mapping rules](domain.md#create-and-update-from-a-draft)). A settable member of the draft that no stored member
+([the mapping rules](domain.md)). A settable member of the draft that no stored member
 answers to is a typo or a field that was renamed, and would be dropped silently, so the build stops on the draft member.
 
 ```csharp
@@ -2677,7 +2677,7 @@ naming both.
 
 **A collection of value objects with no list behind it is a NULL column** · Warning
 
-A [collection of value objects](domain.md#collections-of-values) is one JSON column, `NOT NULL` where the property is
+A [collection of value objects](children.md) is one JSON column, `NOT NULL` where the property is
 non-nullable. EF Core reads and writes that column through an `IList<T>`, so the property needs one behind it. A get-only
 `IReadOnlyList<T>` auto-property has none: its backing field is the same read-only view. Rask then maps it the old way,
 as an owned collection, and EF Core makes that column NULL whatever the model says.
@@ -3059,7 +3059,7 @@ private void OnUserChanged(object? sender, EventArgs e)
 
 **An `[OffThread]` method cannot run in a Web Worker** · Error
 
-In a browser app a call to an [`[OffThread]`](cqrs.md#off-the-pages-thread--offthread) method runs in a Web Worker
+In a browser app a call to an [`[OffThread]`](off-thread.md) method runs in a Web Worker
 beside the page: a second .NET runtime with nothing of the page — no DOM, no `IJSRuntime`, no `ElementRef`, no
 `Rask.Ui` service, no signed-in user, nothing Program.cs registered. The call is intercepted where it is written and
 its arguments cross in the generated wire encoding. So what would only fail once the worker ran the method — or what
@@ -3191,7 +3191,7 @@ public sealed partial record DriverName(string Value) : Text(Value, MaxLength: 1
 A public property of an aggregate or entity typed `string`, a number, `DateOnly`, `TimeOnly` or `Guid` (nullable or
 not) holds whatever it is given, and every place that sets it has to remember the rules. A `DateTime` or
 `DateTimeOffset` is [RASK147](#rask147)'s instead — one report, one fix, a `Moment` or a `Day` — wherever the app has
-`Rask.Values` to hold it; only a project without them gets RASK130 for one. A value object declared from a [base record](domain.md#declared-from-a-base-record) checks them as it is made,
+`Rask.Values` to hold it; only a project without them gets RASK130 for one. A value object declared from a [base record](value-objects.md#what-to-derive-from) checks them as it is made,
 gives its column its length and a bound input its `maxlength`. The framework's own members (`Id`, `Version`,
 `CreatedAt`, `UpdatedAt`, `ArchivedAt`, `TenantId`) are not reported, nor a `bool`, an enum, a strongly-typed id, a
 value object, a collection, or a property computed from others.
@@ -3232,7 +3232,7 @@ file, or a DataAnnotations attribute no argument carries (`[EmailAddress]`, one 
 fix answers [RASK369](#rask369).
 
 **A `Guid` is a reference, not a value.** No base record holds one, so a bare `Guid` — the id of another row, the
-signed-in user's — is told to take a [strongly-typed id](domain.md#strongly-typed-ids) instead, and the quick-fix is
+signed-in user's — is told to take a [strongly-typed id](ids.md) instead, and the quick-fix is
 not offered: `public readonly partial record struct AccountId(Guid Value);`, held as `public AccountId? Account { get;
 private set; }` and made with `new AccountId(id)`. A typed id over the key of an aggregate keyed by a bare `Guid` —
 a `User : Aggregate<Guid>, IUser` — is how another aggregate names it.
@@ -3268,10 +3268,10 @@ as `[Display(Name = "X")]`, adds `using System.ComponentModel.DataAnnotations;` 
 
 **A value object's `Validate` is never asked: declare it from a base record** · Warning
 
-A value object states its rules in its constructor: one [declared from a base record](domain.md#declared-from-a-base-record)
+A value object states its rules in its constructor: one [declared from a base record](value-objects.md#what-to-derive-from)
 — `Text`, `Number`, `Integer`, `Day`, `Range`, or `Value` with its own `Rules()` — is checked as it is made, and a
 form over the aggregate's entry asks the same rules
-[with nothing written on the field](domain.md#what-a-form-over-an-entry-asks-by-itself). A `public static Validate`
+[with nothing written on the field](forms.md). A `public static Validate`
 beside the value it holds was the earlier way to say it, and nothing reads it any more: no form asks it, and
 neither does any entry, generated or written. A rule that is never asked looks exactly like one
 that was asked and passed, so a one-value value object an aggregate holds, not declared from a base record, with a
@@ -3323,8 +3323,8 @@ RASK102 said a `Validate` was not the shape of a rule while that convention was 
 
 App code hands an aggregate to a `DbContext` — `db.Products.Add(p)`, `db.Update(order)`, `db.Remove(supply)`, their
 `Range` and `Async` forms — and the same method saves the context (`SaveChanges`, `SaveChangesAsync`). That write goes
-around everything the aggregate was drawn for: its [factory and operations](domain.md#operations-what-the-aggregate-does),
-the roles their generated entries ask, and [the rules every save asks](domain.md#what-every-save-asks) of a `Find` and
+around everything the aggregate was drawn for: its [factory and operations](domain.md),
+the roles their generated entries ask, and [the rules every save asks](rules.md) of a `Find` and
 `Save()`. The aggregate is [the transaction boundary](transactions.md), so the write goes through it:
 
 ```csharp
@@ -3376,10 +3376,10 @@ await Db.Transaction(async () =>
 **Domain code reads the machine's clock** · Info (Warning under `<RaskStrict>`) · quick-fix
 
 `DateTime.Now`, `DateTime.Today`, `DateTime.UtcNow`, `DateTimeOffset.Now`, `DateTimeOffset.UtcNow` or `.ToLocalTime()`
-inside an aggregate, an entity or a value object declared from a [base record](domain.md#declared-from-a-base-record)
+inside an aggregate, an entity or a value object declared from a [base record](value-objects.md#what-to-derive-from)
 (and any type nested in one). The machine's clock is not the app's: a test's `Clock.Fake(at: …)` does not freeze it,
 and its zone is the server's — a container's is UTC — not the one the app named with `AddRask(timeZone: …)` or
-`c.TimeZone`. Rask's [`Clock`](domain.md#time-in-the-domain) is both.
+`c.TimeZone`. Rask's [`Clock`](time.md) is both.
 
 ```csharp
 public sealed class Delivery : Aggregate<Guid>
@@ -3458,7 +3458,7 @@ public sealed class Order : Aggregate<Guid>
 **Fix:** remove the attribute. A value that may not repeat is a value object saying so of itself
 (`record OrderNumber(string Value) : Text(Value), Unique<Tenant>;`, see
 [unique values](tables.md#what-needs-no-line)); a child keyed by the pair of
-aggregates it joins is [a key of several columns](domain.md#a-key-of-several-columns).
+aggregates it joins is [a key of several columns](children.md).
 
 ## RASK145
 
@@ -3495,7 +3495,7 @@ public sealed class Order : Aggregate<int>
 > save, it carries 0 — give 'Order' a client-generated key (a typed id over a Guid, made with Create())
 
 **Fix:** key the entity on the client — a typed id over a `Guid`, which Rask gives where the entity is constructed (a
-time-ordered version-7 `Guid`, so the primary-key index stays append-only), [the default Rask recommends](domain.md#choosing-the-key-a-typed-id-over-a-guid):
+time-ordered version-7 `Guid`, so the primary-key index stays append-only), [the default Rask recommends](ids.md):
 
 ```csharp
 public sealed class Order : Aggregate<OrderId>   // OrderId(Guid Value): generated
@@ -3540,7 +3540,7 @@ public sealed class Invoice : Aggregate<int>, IBelongsTo<Branch> { }   // ✗ RA
 
 **The domain holds a bare `DateTime`** · Warning (Error under `<RaskStrict>`) · quick-fix
 
-Rask holds time one way: a [`Moment`](domain.md#moment-and-day) for an instant — stored as UTC on every database —
+Rask holds time one way: a [`Moment`](time.md) for an instant — stored as UTC on every database —
 and a `Day` for a calendar day. A bare `DateTime` or `DateTimeOffset` says neither which it is nor which clock it was
 read on (the app's wall clock, UTC, the machine's), and PostgreSQL refuses a `DateTime` that is not UTC only when the
 row is saved. Reported for the state of an aggregate, an entity, a value object, a domain event (an `IEvent`) or a read
@@ -3579,7 +3579,7 @@ entity is also refused as the model is built ([data.md](time.md#in-the-database)
 
 **A constructor Rask does not need** · Info
 
-An aggregate or an entity [declares no constructor](domain.md#aggregates-entities-and-value-objects). The empty `private X() { }` that used to
+An aggregate or an entity [declares no constructor](domain.md). The empty `private X() { }` that used to
 keep `new X()` out of the code outside the type is [RASK107](#rask107)'s job now — `new Chip()` outside `Chip` is an
 error — and EF Core materialises a row through the implicit parameterless constructor just as it did through the
 private one.
@@ -3635,13 +3635,13 @@ init setter Rask suppresses CS8618 (RASKSUP004, EF Core fills the member on a lo
 factory sets it. The quick-fix deletes the initializer, or writes `= null!` on a public setter.
 A placeholder that stands for "none" — `Opening Start = Opening.None` over `Opening(DateTime? Date, decimal? Quantity)`
 — is an optional value: declare it `Opening? Start` with no initializer. A row with every one of its columns `NULL`
-loads it as `null` ([domain.md](domain.md#declared-from-a-base-record)).
+loads it as `null` ([domain.md](value-objects.md#what-to-derive-from)).
 
 ## RASK151
 
 **One value object is stored at different sizes** · Warning
 
-Every column of a value object takes the length, precision and scale it declares ([value objects](domain.md#declared-from-a-base-record)).
+Every column of a value object takes the length, precision and scale it declares ([value objects](value-objects.md#what-to-derive-from)).
 When its columns are given different ones — a `HasMaxLength` of 100 on one property and of 200 on another, or one
 sized in `Configure` beside one left at the value object's own size — they hold different values: a name that fits one
 does not fit the other, and the one rule the value object asks cannot say both.
@@ -3832,7 +3832,7 @@ method takes; any other type is RASK172 too ("its request names no operation"). 
 operation that takes something no request holds (a `Stream`), or an aggregate that is not `partial` — with the parameter named.
 
 **Fix:** write the call directly in the aggregate's own static `Configure`, the operation as a lambda (or its request)
-and the reason as a `const string` or a literal. Who may run it is its `[Authorize]` ([who may write](domain.md#who-may-write-it)).
+and the reason as a `const string` or a literal. Who may run it is its `[Authorize]` ([who may write](domain.md#where-a-rule-goes)).
 
 ## RASK173
 
@@ -3944,7 +3944,7 @@ public void Change(SupplyDetails details) => …;        // ℹ RASK138: name it
 **A password or a secret is sent back** · Error
 
 A `Password` or a `Secret` value object comes in: a form brings it to the server, and an aggregate stores it as a hash
-or as ciphertext ([passwords and secrets](domain.md#passwords-and-secrets-password-and-secret)). An event (`IEvent`) is
+or as ciphertext ([passwords and secrets](value-objects.md)). An event (`IEvent`) is
 written outward — to every page that hears it, the outbox, a log — so it may not hold one, at any depth.
 
 ```csharp
@@ -4033,7 +4033,7 @@ counts them by key — and a write in a method the work calls, which the analyze
 
 **An `On` is not an event handler** · Error
 
-A method named `On` is how an event is heard ([domain events](domain.md#domain-events)). On an aggregate or a static class
+A method named `On` is how an event is heard ([domain events](outbox.md)). On an aggregate or a static class
 it is `static`, returns `Task`, and takes the event first; any parameters after it are services, resolved per call, and
 a `CancellationToken`. On a component it is an instance `On(E e)` returning `void` or `Task`.
 
@@ -4162,7 +4162,7 @@ a load that awaits needs an `async` work. A suggestion by default; a warning und
 
 **An update runs an operation that has a generated entry** · Info (Warning under `<RaskStrict>`) · quick-fix
 
-`X.Update(id, x => x.M(…))` where `M` is an [operation](domain.md#an-operation-run-as-one-write) of a `partial`
+`X.Update(id, x => x.M(…))` where `M` is an [operation](domain.md) of a `partial`
 aggregate, which has a generated entry `X.M(id, version, …)`. The entry loads, runs and saves in one transaction just
 as the update does — and also asks the roles the aggregate's `Configure` names for the operation, which the update
 does not. It is the call the operation's form makes, so code and form go through the same door.
@@ -4353,7 +4353,7 @@ when:
 - the entity already has a member named like the column (`VehicleId`) — remove it, the `BelongsTo` is mapped to that column.
 
 An aggregate with a generated `Create` or `Update` may declare one: the entry takes it as the id it holds,
-`VehicleId? vehicle`, and a form over it holds that id ([Create and Update from a draft](domain.md#create-and-update-from-a-draft)).
+`VehicleId? vehicle`, and a form over it holds that id ([Create and Update from a draft](domain.md)).
 
 ```csharp
 public sealed class Fueling : Aggregate<FuelingId>
@@ -4557,7 +4557,7 @@ public sealed class Table : Aggregate<TableId>
 **A type takes the name of an aggregate's lifecycle event** · Info
 
 Rask generates `XCreated(XId Id)`, `XUpdated(XId Id, Changes<X> Changed)` and `XDeleted(XId Id, XRead Was)` beside every
-aggregate `X` ([domain events](domain.md#domain-events)). A type the app declares under one of those names in the same
+aggregate `X` ([domain events](outbox.md)). A type the app declares under one of those names in the same
 namespace keeps it, and that lifecycle event is not generated — so no save raises it, and the app's own type is raised
 only where the app raises it.
 
@@ -4568,7 +4568,7 @@ only where the app raises it.
 **A rule method Rask no longer asks** · Error · quick-fix
 
 An aggregate's and an entity's rules are hooks named as the lifecycle events are, `-ing` before the save as `XCreated`,
-`XUpdated` and `XDeleted` are what it did after ([what every save asks](domain.md#what-every-save-asks)):
+`XUpdated` and `XDeleted` are what it did after ([what every save asks](rules.md)):
 `Saving()` on every save that keeps the row, `Creating()` only when the save inserts it, `Updating(Changes changed)` only
 when it changes a stored one — told what changes — and `Deleting()` when it goes. A rule method under an older name —
 `Rules()`, `ChangeRules()`, `DeletionRules()`, or the `Validate()` / `ValidateDelete()` Rask once found by name — is asked
@@ -4637,9 +4637,9 @@ aggregate.
 `IHasForm`, `IHasCreateForm` and `IHasUpdateForm` made a form model of every property an aggregate stored —
 `ProductModel`, `Product.Create(model)`, `Product.Update(id, model)`, `Product.Model(id)`, `product.ToModel()`. None of
 that is generated any more: a form fills in an entry's request and its layout is the page's markup —
-over `Product.CreateRequest`, or `Product.UpdateRequest.Of(id)` ([forms over an aggregate's entries](domain.md#forms-over-an-aggregates-entries)) —
+over `Product.CreateRequest`, or `Product.UpdateRequest.Of(id)` ([forms over an aggregate's entries](forms.md)) —
 and an aggregate opens `Create` and `Update` with one-liners that
-[map from what it stores](domain.md#create-and-update-from-a-draft).
+[map from what it stores](domain.md).
 
 ```csharp
 public sealed class Product : Aggregate<ProductId>, IHasForm      // ⛔ RASK207
@@ -4647,7 +4647,7 @@ public sealed partial class Product : Aggregate<ProductId>    // ✓ with the Cr
 ```
 
 **Fix:** take the trait off (**quick-fix available**: it takes the trait off; **Fix all** does a document, a project or the solution). Then write the `Create` and `Update` openers and move each page to its
-entry — the table in [moving off `IHasForm`](domain.md#moving-off-ihasform).
+entry — the table in [moving off `IHasForm`](domain.md).
 
 ## RASK208
 
@@ -4696,7 +4696,7 @@ was RASK177 until it got its own id; a `#pragma warning disable RASK177` around 
 
 **An event in `events.manifest` is gone, and its rows may still wait** · Warning
 
-The outbox stores an event under its stable name — its [`[Event("…")]`](outbox.md#stable-event-names), or its full type
+The outbox stores an event under its stable name — its [`[Event("…")]`](outbox.md), or its full type
 name — and reads it back by that name. A project that keeps an `events.manifest` (one name per line, committed beside
 the `.csproj`) lists every name it has stored; a listed name no event answers to any more is reported on its line.
 Deleting or renaming the type strands every row still waiting under the old name: each fails until it
@@ -4817,7 +4817,7 @@ public sealed class Supplier : Aggregate<SupplierId>
 ```
 
 **Fix:** put `[Authorize]` on the write that is meant — a step, a factory, `Creating()`, `Updating()` or `Deleting()` —
-or on the aggregate for every write ([who may write](domain.md#who-may-write-it)); for `Delete`, open it with
+or on the aggregate for every write ([who may write](domain.md#where-a-rule-goes)); for `Delete`, open it with
 `public new void Delete() => base.Delete();`.
 
 ## RASK215
@@ -4863,7 +4863,7 @@ method too; make the method non-generic, or return a `Task`. Long work is better
 **An operation's `manyAggregates` argument is given in place** · Error
 
 `b.Operation(…, roles: …)` once took the roles of a write as its second argument; who may write an aggregate is ASP.NET's
-own `[Authorize]` now ([who may write](domain.md#who-may-write-it)), and that argument is `manyAggregates`, the reason an
+own `[Authorize]` now ([who may write](domain.md#where-a-rule-goes)), and that argument is `manyAggregates`, the reason an
 operation writes more than one aggregate. A roles list left in place would bind to it and leave the write open, so the
 reason is always named:
 
@@ -4918,7 +4918,7 @@ await Current.IsAuthorized(product, nameof(Product.IsMarked)); // ⛔ RASK229 �
 
 An entity's rules no longer ask what the save writes. `Creating()` is asked only when the save inserts the row and
 `Updating(Changes changed)` only when it changes a stored one, told what changes; a rule about one path goes in that
-path's hook ([what every save asks](domain.md#what-every-save-asks)). Reported where `IsNew` or `IsChanged` binds to
+path's hook ([what every save asks](rules.md)). Reported where `IsNew` or `IsChanged` binds to
 nothing — an entity's own member of that name is left alone. [RASK203](#rask203)'s quick-fix moves what is mechanical;
 this is what it left.
 
@@ -4997,7 +4997,7 @@ public static Supply Imported(Guid theirs) => new() { Id = theirs };   // ⛔ RA
 > 'Order' sets its own key 'Id = OrderId.Create()', which Rask gives every new 'Order' where it is constructed — delete the assignment; an outside system's id goes into a column of its own (ExternalId)
 
 **Fix:** delete the assignment (**quick-fix available**, Fix all included). An outside system's id goes into a column
-of its own — `Source` + `ExternalId`, unique together ([an outside system's id](domain.md#choosing-the-key-a-typed-id-over-a-guid)):
+of its own — `Source` + `ExternalId`, unique together ([an outside system's id](ids.md)):
 
 ```csharp
 public static Order Place(string reference) => new() { Reference = reference };                              // ✓
@@ -5089,7 +5089,7 @@ public DateOnly? ValidFrom { get; private set; }   // ℹ RASK244
 public DateOnly? ValidTo { get; private set; }
 ```
 
-**Fix:** hold them as one [`DateRange`](domain.md#ranges-of-days-daterange). It is stored in the same two columns,
+**Fix:** hold them as one [`DateRange`](ranges.md). It is stored in the same two columns,
 `ValidFrom` and `ValidTo`, so no data moves:
 
 ```csharp
@@ -5608,7 +5608,7 @@ rows name each child by `Id` — or change the children one at a time with the a
 
 **A query reads a member of a code** · Error
 
-A code — a record deriving from `Rask.Values.Code` or `Code<TValue>` ([a fixed set in code](domain.md#a-fixed-set-in-code-code))
+A code — a record deriving from `Rask.Values.Code` or `Code<TValue>` ([a fixed set in code](codes.md))
 — is stored as its value alone. Its `Name`, its `Code`, whether it is retired and any data the record carries live in
 the code, so no database compares, orders or selects by them. Reported for a member of a code read inside a lambda
 that becomes an expression tree: a LINQ query, Rask's or EF Core's. A lambda over rows already read is a delegate and is
@@ -6105,7 +6105,7 @@ An aggregate that is not `partial` has no request: make it `partial`. See
 
 **An `[OffThread]` method is taken as a delegate** · Warning
 
-An [`[OffThread]`](cqrs.md#off-the-pages-thread--offthread) method leaves the page's thread through an interceptor
+An [`[OffThread]`](off-thread.md) method leaves the page's thread through an interceptor
 the build writes around each **call**. A method group is not a call: the delegate is invoked later, where no
 interceptor reaches, so the method runs on whatever thread invokes it — in a browser the page's own, which it then
 holds.
@@ -6193,7 +6193,7 @@ delete is then refused while a fueling names it, in Rask's sentence naming who u
 **`Timestamp` is `Moment` now** · Error · quick-fix
 
 Rask held its own times — `CreatedAt`, `UpdatedAt`, `DeletedAt`, a job's `RunAt`, a session's `ExpiresAt` — as a
-`Timestamp`, a `Moment` of its own. There is one instant type now: [`Moment`](domain.md#moment-and-day), held as it is and still
+`Timestamp`, a `Moment` of its own. There is one instant type now: [`Moment`](time.md), held as it is and still
 derived from with rules of an app's own. It has the same members (`Now`, `At`, `Create`, `Parse`, `FromLocal`, `Utc`, …),
 its column is the same UTC instant on every database and its wire the same ISO 8601 text, so a model that held a
 `Timestamp` migrates to nothing. The name is not "Timestamp" because SQL Server's `timestamp` is a row version and
@@ -6579,7 +6579,7 @@ Rask.Values;` where the file cannot name `RowVersion` yet), or give the version 
 
 `X.New(…)` mapped a draft onto a new aggregate and saved nothing — without running the opener, so what its `before:` sets
 was left out, and one built with it could differ from one made with `X.Create(…)`. Every aggregate is made by its opener
-now; a list of rows is made and saved in one save ([many at once](domain.md#many-at-once-createrows)). Reported beside the
+now; a list of rows is made and saved in one save ([many at once](domain.md)). Reported beside the
 compiler's CS0117 wherever `New` is asked of an aggregate that declares none itself.
 
 ```csharp
@@ -6609,7 +6609,7 @@ opener's `[Authorize]`, which `New` then `Save()` did not: work with nobody sign
 **A box is drawn unticked where the aggregate may start it ticked** · Warning
 
 The generated `CreateRequest` starts each member where the aggregate does, when generated code can say the initializer
-again: a constant, a `static readonly` value ([the mapping rules](domain.md#create-and-update-from-a-draft)). Any other —
+again: a constant, a `static readonly` value ([the mapping rules](domain.md)). Any other —
 a computed static, a call — leaves the request's member empty, and a member nothing set keeps the aggregate's own value. A
 text or a day drawn empty says that nothing was given; a `bool` drawn unticked says *no*. The reader who leaves the box
 alone may then store *yes*.
@@ -6639,7 +6639,7 @@ is drawn over the request, silence it at the line (`#pragma warning disable RASK
 
 The overloads that listed a generated `CreateRequest`'s or `UpdateRequest`'s members as parameters are gone: an optional
 parameter left out was `null`, and wrote `null` over what the member starts at, or over what is stored. On the request a
-member nothing set is known to be unset ([Create and Update from a draft](domain.md#create-and-update-from-a-draft)). Reported beside the
+member nothing set is known to be unset ([Create and Update from a draft](domain.md)). Reported beside the
 compiler's own error (CS1501, CS1503, CS1739, …), which does not say what to write instead.
 A value object left as a raw member's value, `Name = name`, is the compiler's own CS0029: the lightbulb **Take the value it holds**
 reads it (`name.Value`, `name?.Value`, `paidAt.Utc.UtcDateTime`; Fix all supported), there and wherever else a value is taken.

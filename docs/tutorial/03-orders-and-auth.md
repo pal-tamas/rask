@@ -129,7 +129,7 @@ What is new since chapter 2:
   required under its own name, and `Problem.At(PostCode, …)` puts a message under the post code's field.
 - **Kinds of text.** `CustomerEmail` derives from `Email`, a `Text` that also checks the address's form and tells a
   bound input it is an email. `Phone`, `Url`, `Password` and `Multiline` are its siblings
-  ([kinds of text](../domain.md#kinds-of-text-email-phone-url-password-multiline-taxnumber-iban)).
+  ([kinds of text](../value-objects.md#what-to-derive-from)).
 - **Children: `HasMany<OrderLine> Lines { get; } = [];`.** The lines are entities inside the order — each has its own
   `OrderLineId`, and none stands on its own. `Lines.Add(…)` adds them as the order is placed, one per spec. They load
   and save with the order, so a change to a line bumps the order's `Version` ([children](../children.md)).
@@ -143,7 +143,7 @@ What is new since chapter 2:
   `gift.Applied(Gift)` is the one line that does all three.
 - **A rule about deleting: `Deleting()`.** An override of the aggregate base, asked by every delete. A shipped
   order stays, and the reader is told why
-  ([what every save asks](../domain.md#what-every-save-asks)).
+  ([what every save asks](../rules.md)).
 - **Refusals in one line.** `Conflict.When(…, AlreadyShipped)` and `Conflict.When(…, NoLines)` each say their
   sentence at the top of the form, and a test asserts that sentence.
 - **An enum stays an enum.** `OrderStatus` is a column of its own, read and compared as it is.

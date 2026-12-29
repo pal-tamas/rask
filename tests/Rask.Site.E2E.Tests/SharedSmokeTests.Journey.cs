@@ -94,7 +94,7 @@ public abstract partial class SharedSmokeTests
         await WalkElementsGuideAsync();
         await WalkHttpAndFilesGuideAsync();
         await WalkPdfGuideAsync();
-        await WalkCqrsGuideAsync();
+        await WalkEventsGuideAsync();
         await WalkQueryGuideAsync();
         await WalkAuthGuideAsync();
         await WalkFormsPagesAsync();
@@ -355,10 +355,9 @@ public abstract partial class SharedSmokeTests
         await AssertNoGlobalCrashAsync();
     }
 
-    protected async Task WalkCqrsGuideAsync()
+    protected async Task WalkEventsGuideAsync()
     {
-        // The guide's slug and sidebar entry stay "cqrs" / "CQRS" until the page goes; its heading names what it holds now.
-        await ClickSidebar("CQRS");
+        await ClickSidebar("Events");
         await Expect(Page.Locator("main .markdown-body h1").First).ToContainTextAsync("Events",
             new LocatorAssertionsToContainTextOptions { Timeout = 15_000 });
 

@@ -46,7 +46,7 @@ An assistant writes every Rask app in one style ([domain modelling](domain.md)),
   `public static Task<X> Create(string note) => Create<X>(() => new X { Note = note });`. Call sites are
   `X.Create(new() { Name = "Tea", Price = 9.90m })`, `X.Update(id, version, new() { … })`, `X.Delete(id, version)`,
   the form over them `Ui.Form.Model(Model).OnSubmit(r => X.Create(r))[r => [ … ]]` (plain children in its brackets are RASK385) — never the members as parameters (RASK381)
-  ([Create and Update from a draft](domain.md#create-and-update-from-a-draft)).
+  ([Create and Update from a draft](domain.md)).
 - **Every property is a value object or a typed id**: `public sealed partial record DriverName(string Value) : Text(Value, MaxLength: 200);`,
   a typed id Rask generates from the key that names it (`Vehicle : Aggregate<VehicleId>` with no `VehicleId` declared is
   `VehicleId(Guid Value)`; declare one only for an `int` key or to document it) — the rule is said once, in the type, made through
@@ -57,7 +57,7 @@ An assistant writes every Rask app in one style ([domain modelling](domain.md)),
 - **Reference data that ships with the app is a `Code`, never a table**: `public sealed partial record FuelType : Code { [Display(Name = "Gázolaj")] public static readonly FuelType Diesel = new(1, "D"); [Retired] public static readonly FuelType Leaded = new(3, "L"); }`
   (or `: Code<string>` stored as its value). No seed, no `BelongsTo<FuelType>`, no FK: the property is `FuelType`, its
   column `fuel_type_id`. `All`/`Every`/`Create`/`Name` are generated; pickers bound to it need no options; never order
-  or filter by `.Name` in a query (RASK316) — compare the code itself ([a fixed set in code](domain.md#a-fixed-set-in-code-code)).
+  or filter by `.Name` in a query (RASK316) — compare the code itself ([a fixed set in code](codes.md)).
 - **A stored secret is a value object too**: `record PartnerKey(string Value) : Secret` (encrypted, `Reveal()` where it
   is sent), `record UserPassword(string Value) : Password(…)` (hashed, `Matches(typed)`), a lookup token a Rask.Auth
   `SecretToken`. A `Secret` is never compared in a query ([RASK168](diagnostics.md#rask168)) and never read from JSON;
@@ -211,7 +211,7 @@ An assistant should not re-check a rule in a page or a handler before saving. A 
 by **every** save — an operation's entry, `X.Create(rows)`, `Save()`, `Delete` — and a refusal reaches the form as an
 `UnprocessableContent` with each message under its field (`Deleting()`: an `InUse`). A stored row is asked only about the properties the
 save changes, so old data that a rule tightened since still saves for its other fields. See
-[what every save asks](domain.md#what-every-save-asks).
+[what every save asks](rules.md).
 
 Children edited from a form are the framework's too: the `Update` opener's `base.Update(draft)` adds, writes
 and lets go of them by `Id` from its rows — the one write of a whole list (a hand-written one is RASK309) — a child's own `Saving()`, `Creating()`, `Updating(changed)` and `Deleting()` say what may

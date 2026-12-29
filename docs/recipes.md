@@ -30,7 +30,7 @@ open alongside.
 
 Declare the aggregate under `Features/Orders/` and its pages beside it. Nothing goes on the context — no
 `DbSet`, no configuration class: `RaskDbContext` maps every aggregate you declare, and the build generates —
-from the traits the class says — its read face (`OrderRead`, queried as `Order.Where(…)`), `Order.Find(id)` + `order.Save()`, and, from the two one-liners that open them, `Order.Create(new() { Reference = "R-1" })` and `Order.Update(id, version, request)` — whose requests, `Order.CreateRequest` and `Order.UpdateRequest`, are what a form fills in ([Create and Update from a draft](domain.md#create-and-update-from-a-draft)).
+from the traits the class says — its read face (`OrderRead`, queried as `Order.Where(…)`), `Order.Find(id)` + `order.Save()`, and, from the two one-liners that open them, `Order.Create(new() { Reference = "R-1" })` and `Order.Update(id, version, request)` — whose requests, `Order.CreateRequest` and `Order.UpdateRequest`, are what a form fills in ([Create and Update from a draft](domain.md)).
 
 ```csharp
 public sealed partial class Order : Aggregate<Guid>
@@ -85,9 +85,9 @@ public sealed class Order : Aggregate<Guid> { } // no Delete opener, no Order.De
 
 Then `rask db add OrderDeletes && rask db update`. `Order.Where(…).WithArchived()` brings archived rows
 back into a read, and a test sees every row with `Order.IgnoreQueryFilters()` from Rask.Testing.Data;
-[archiving](domain.md#archiving-archivedat) has the rest.
+[archiving](archiving.md) has the rest.
 
-→ Reference: [choosing what a table carries](domain.md#choosing-what-a-table-carries)
+→ Reference: [choosing what a table carries](domain.md)
 
 ## Add a search box
 
