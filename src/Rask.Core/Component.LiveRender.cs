@@ -449,7 +449,19 @@ public abstract partial class Component
     ///     deeper in its row than the one that started it, which is how a page that loops through its hooks is told from one
     ///     that is busy (<see cref="RenderPace" />).
     /// </summary>
-    internal void StateHasChangedAfter(IHookContext hook) => AskForRender(hook);
+    internal void StateHasChangedAfter(IHookContext hook)
+    {
+        if (RedrawnAfterAwaits)
+        {
+            AskForRender(hook);
+        }
+    }
+
+    /// <summary>
+    ///     Whether each await of this component's hooks draws it again, as their end does. A component that watches something
+    ///     for as long as it is shown, and mostly finds it as it was, says no and asks when there is something new to draw.
+    /// </summary>
+    internal virtual bool RedrawnAfterAwaits => true;
 
     /// <summary>Whether this component is ever served from the render it has, rather than drawn at every walk.</summary>
     internal bool MayKeepItsRenderInternal => !BypassRenderCache;
