@@ -90,10 +90,12 @@ public partial class RaskTestMountTests
 
         protected override async Task OnMount()
         {
-            // ConfigureAwait(false) throughout, like the dashboard's PollingPanel: LifecycleSyncContext's
+            // ConfigureAwait(false) throughout: LifecycleSyncContext's
             // Post never fires, so the repaint can only come from the terminal StateHasChanged — which
             // needs the render handle this fix gives the component.
+#pragma warning disable RASK384 // a hook that never comes back to the page is the case under test
             await Gate.Task.ConfigureAwait(false);
+#pragma warning restore RASK384
             _loaded = "loaded";
         }
 
