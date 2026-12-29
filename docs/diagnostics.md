@@ -6022,7 +6022,7 @@ A read goes in a `Query` over the read face, a write through an entry or a servi
 every mode. Unlike the other readiness rules this one is an Error whatever `<RaskRender>` says.
 
 ```csharp
-public sealed partial class PumpsPage(IDbContextFactory<TaDomain> contexts) : Component   // ⛔ RASK331
+public sealed partial class PumpsPage(IDbContextFactory<ShopDomain> contexts) : Component   // ⛔ RASK331
 {
     private Query<Shown> Listed => Query(async () => await PumpStore.History(contexts, …));
 }
