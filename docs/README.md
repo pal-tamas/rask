@@ -107,28 +107,9 @@ in the [Tutorial](tutorial/00-overview.md); the reference for each is here.
 
 | Reference | What it covers |
 |-----------|----------------|
-| [Diagnostics (RASK001–122)](diagnostics.md) | Every analyzer/generator diagnostic and build error, what triggers it, and how to fix it. |
-| [Code analysis](code-analysis.md) | Analyzers, warnings-as-errors, and the per-PR adoption procedure. |
-| [Public API style](api-style.md) | How every public name is chosen, and the gate that records the surface. |
+| [Strict mode](code-analysis.md) | `<RaskStrict>`: an app's opt-in gate of nullable, analyzers and warnings as errors. |
+| [Diagnostics](diagnostics.md) | Every analyzer/generator diagnostic and build error, what triggers it, and how to fix it. |
 
-## Contributing
-
-| Doc | What it covers |
-|-----|----------------|
-| [Development workflow](development-workflow.md) | The format → warnings-as-errors → tests → benchmarks → docs → review gate, landing on `main`, CI, nightly, releases. |
-| [Testing gaps](testing-gaps.md) | Coverage per package, what each test layer proves, the riskiest untested behaviours and the tests that would close them. |
-| [Repo administration](repo-administration.md) | Branch protection, required checks, secrets, and the settings this repository expects. |
-
-## Architecture
-
-| Doc | What it covers |
-|-----|----------------|
-| [Live rendering & the diff codec](architecture/live-rendering.md) | How the render walk, frame stream, edit-op diff, keyed reconciliation, and the two transports (Server WS / WASM JSImport) work. |
-| [Live rendering — the render walk & diff codec](architecture/live-rendering-codec.md) | How the render produces a frame stream alongside HTML, and how the diff codec turns two frame streams into a minimal edit-op list. |
-| [Live rendering — cache, head & dispatch](architecture/live-rendering-runtime.md) | The per-session diff baseline, head/query-only navigations, handler ordering, and slow-connection affordances. |
-
----
-
-The in-repo map for contributors is the [framework map](development-workflow.md#framework-map); AI assistants start at [AGENTS.md](../AGENTS.md). Every feature demo runs live at
+Working on Rask itself starts at [`contributing/`](../contributing/README.md); AI assistants start at [AGENTS.md](../AGENTS.md). Every feature demo runs live at
 [rask.sh/docs](https://rask.sh/docs), out of [`src/Rask.Site`](../src/Rask.Site) — one app, published
 to the domain, so a demo you read here is the one you can click.

@@ -332,15 +332,6 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK384](#rask384) | Warning | A component's state is changed after `ConfigureAwait(false)` |
 | [RASK385](#rask385) | Error · quick-fix | A form is given children it does not draw |
 
-**Retired, never recycled:** RASK005, RASK025, RASK027, RASK030, RASK032, RASK034, RASK042, RASK046, RASK047, RASK048,
-RASK049, RASK050, RASK054, RASK056, RASK057, RASK058, RASK059, RASK061, RASK062, RASK063, RASK064, RASK065, RASK066, RASK067, RASK068, RASK069, RASK070,
-RASK075, RASK076, RASK077, RASK078, RASK079, RASK080, RASK081, RASK082, RASK083, RASK086, RASK088, RASK091, RASK100, RASK102, RASK124, RASK125, RASK136, RASK137, RASK139, RASK144, RASK148, RASK170, RASK174, RASK175, RASK181, RASK182, RASK183, RASK189,
-RASK190, RASK200, RASK204, RASK206, RASK222, RASK223, RASK224, RASK280–RASK286 (Rask's own HTTP API layer, removed), RASK357
-(folded into RASK351), the islands build's
-RASKISLAND001–019, the npm front-end build's RASKSPA001–005 and RASKSPA007, and the FluentValidation integration's
-RASKVAL001–002. Each guarded a mistake that can no
-longer be written; a suppression that names one is dead and can be deleted.
-
 ---
 
 ## RASK001
@@ -597,7 +588,7 @@ orders.Select(o => OrderRow.Order(o).Key(o.Id))
 **Fix:** add a stable `.Key(row.Id)` — an entity id, never the loop index (an index is the position
 again). A list that is meant to be positional (a demo of exactly this, a benchmark) keeps building under
 `#pragma warning disable RASK022` with a comment saying why. See [keyed lists](getting-started.md) and
-the [live-rendering architecture](architecture/live-rendering.md) for why identity beats position.
+the [live-rendering architecture](../contributing/live-rendering.md) for why identity beats position.
 
 ## RASK023
 **`Img` is missing `Alt` text** · Warning
@@ -2830,7 +2821,7 @@ by underscores, most of them lower-case prose, and none of the scaffolding words
 `Test`, `Returns`, `Throws`. Names the test is about (`Cart`, `OnMount`) keep their casing and stay the minority. It
 checks every xUnit `[Fact]`/`[Theory]`, NUnit `[Test]`/`[TestCase]`/`[TestCaseSource]` and MSTest `[TestMethod]`.
 
-The rule ships switched off. [`<RaskStrict>`](code-analysis.md#strict-mode-for-your-app-raskstrict) turns it on in an
+The rule ships switched off. [`<RaskStrict>`](code-analysis.md) turns it on in an
 app's test projects; `dotnet_diagnostic.RASK116.severity = warning` in an `.editorconfig` turns it on anywhere.
 
 ```csharp

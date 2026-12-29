@@ -115,4 +115,4 @@ Every pillar above is built up one chapter at a time in the [tutorial](tutorial/
 single app you scaffold with `rask new`.
 
 Want to shape the direction? The framework is developed in the open — see
-[the development workflow](development-workflow.md).
+[the development workflow](../contributing/README.md).

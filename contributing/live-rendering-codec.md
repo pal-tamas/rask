@@ -350,5 +350,5 @@ accumulated as a flat `[dst0, src0, dst1, src1, …]` array and shipped as a **s
 load-bearing: each dst/src pair is computed against the live DOM as mutated by all
 preceding pairs, so the client replays it strictly left-to-right. This is what
 collapsed a 200-row reverse-sort from ~3.9 KB to ~1.1 KB (see the *Performance*
-section of the [README](../../README.md)). Like `MoveSubtree`, it only ever comes from
+section of the [README](../README.md)). Like `MoveSubtree`, it only ever comes from
 the keyed path and is always `Trusted`.

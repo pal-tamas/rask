@@ -11,7 +11,7 @@ namespace Rask.Server;
 
 // The data channel on the live endpoints: a socket whose hello says `mode:"data"`, and an HTTP stream or POST marked
 // `Rask-Mode: data`. Same connections, same caps; calls and their answers instead of a render session
-// (docs/architecture/live-rendering.md, "Data mode").
+// (contributing/live-rendering.md, "Data mode").
 public static partial class RaskEndpointExtensions
 {
     private static async Task RunDataSocketAsync(

@@ -195,7 +195,7 @@ shows `Attempts = 1`.
 ### The request path is a separate question
 
 This is about the *background processors*. Serving traffic from several instances is its own problem:
-[live sessions](architecture/live-rendering.md) hold an open WebSocket, a DI scope and a component tree in
+[live sessions](../contributing/live-rendering.md) hold an open WebSocket, a DI scope and a component tree in
 one process, so a reconnect must reach the same instance — see [above](#if-you-run-more-than-one-host-anyway).
 
 ### Upgrading an existing app

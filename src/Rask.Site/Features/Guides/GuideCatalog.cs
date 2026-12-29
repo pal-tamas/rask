@@ -451,15 +451,10 @@ public static class GuideCatalog
             SearchTitle = "Prerender a .NET WebAssembly app to static HTML",
             Description = "Render each route of a .NET WebAssembly app to HTML at publish time, so crawlers see content, not a spinner. Also writes sitemap.xml and robots.txt.",
         },
-        new("code-analysis", "Code analysis", "The analyzers, warnings as errors, an app's opt-in RaskStrict gate, and the SOLID + Clean Code standard.", "Advanced")
+        new("code-analysis", "Strict mode", "RaskStrict: nullable, the .NET analyzers and warnings as errors, with one property.", "Advanced")
         {
             SearchTitle = ".NET analyzers and warnings-as-errors setup",
-            Description = "How Rask builds with .NET analyzers and warnings as errors, how an app opts into a strict gate with RaskStrict, and the SOLID and Clean Code standard.",
-        },
-        new("api-style", "Public API style", "How every public name is chosen, and the gate that records the surface.", "Advanced")
-        {
-            SearchTitle = "Public API naming guidelines for .NET libraries",
-            Description = "The naming rules every public API in the framework follows: short nouns, BCL verbs, no Async suffix, an ambient token, no bare bool, and the RS0016/RS0017 gate.",
+            Description = "Hold a Rask app to nullable, the .NET analyzers and warnings as errors with one property, RaskStrict: what each level turns on and how to start with it.",
         },
         new("diagnostics", "Diagnostics", "Every RASK0xx descriptor, its trigger, and the fix.", "Advanced")
         {
@@ -468,41 +463,11 @@ public static class GuideCatalog
         },
 
         // ---- Contributing & internals ----
-        new("development-workflow", "Development workflow", "How the repo builds, tests, and ships.", "Contributing & internals")
-        {
-            SearchTitle = "Contributor workflow: build, test and release gates",
-            Description = "How changes to the framework are built, tested and shipped: warnings-as-errors builds, CI gates on every push, MinVer tags and NuGet releases.",
-        },
-        new("testing-gaps", "Testing gaps", "Where the test pyramid is thin, ranked by risk.", "Contributing & internals")
-        {
-            SearchTitle = "Test coverage gaps by package, ranked by risk",
-            Description = "Where the framework's own tests are thin: coverage per package, what each test layer proves, the riskiest untested behaviours and the tests that close them.",
-        },
-        new("repo-administration", "Repo administration", "Governance, CODEOWNERS, releases, automation.", "Contributing & internals")
-        {
-            SearchTitle = "GitHub branch protection and repository settings",
-            Description = "The GitHub settings behind the repository: branch protection on main, required code owner review, why no status checks are required, and workflow secrets.",
-        },
         new("ai-agents", "Building with AI assistants", "llms.txt and the published guides, for an assistant building on Rask.", "Contributing & internals")
         {
             SearchTitle = "Building .NET apps with AI coding assistants",
             Description = "Point an AI coding assistant at llms.txt and the published guides so it scaffolds and extends C# apps following the framework's conventions and diagnostics.",
         },
-        new("live-rendering", "Live-rendering internals", "The diff codec and the live-render pipeline.", "Contributing & internals", "architecture/live-rendering.md")
-        {
-            SearchTitle = "Live rendering over WebSocket and WebAssembly",
-            Description = "How one C# component tree stays live after first paint: a shared render and diff pipeline, sent over a WebSocket on ASP.NET Core or JSImport on WebAssembly.",
-        },
-        new("live-rendering-codec", "Live rendering — walk & codec", "Parallel HTML+frame walk, the edit-op diff codec, keyed reconciliation.", "Contributing & internals", "architecture/live-rendering-codec.md")
-        {
-            SearchTitle = "DOM diff codec and keyed list reconciliation",
-            Description = "How a render emits HTML and a frame stream together, how FrameDiffer turns two renders into minimal edit ops, the JSON wire format, and LIS-based keyed moves.",
-        },
-        new("live-rendering-runtime", "Live rendering — cache & dispatch", "SessionRenderCache, head/query-nav, handler ordering, slow-connection.", "Contributing & internals", "architecture/live-rendering-runtime.md")
-        {
-            SearchTitle = "Render cache, event ordering and slow connections",
-            Description = "Inside a live session: the two-buffer diff baseline, head and query-only navigations, handler ordering on WebSocket and WASM, and slow-connection indicators.",
-        }
     ];
 
     public static readonly string[] GroupOrder =

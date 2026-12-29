@@ -48,7 +48,7 @@ everything after `--` becomes the script's arguments.
 | Option | Environment equivalent | Effect |
 |---|---|---|
 | `--version <v>` | | install a specific `Rask.Cli` version |
-| `--prerelease` | | install the latest [nightly](development-workflow.md) prerelease |
+| `--prerelease` | | install the latest [nightly](#nightly-builds-from-github-packages) prerelease |
 | `--no-sdk` | | never install the .NET SDK, even when none is found |
 | `--no-ef` | | skip `dotnet-ef` (`rask db` installs it on first use anyway) |
 | `--no-wasm-tools` | | skip the workload — a server-only app never needs it |

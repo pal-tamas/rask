@@ -231,5 +231,5 @@ No hand add/change/remove loop, no `_touched` list, no duplicate check over the 
 ## Keeping it accurate
 
 The repo-root `llms.txt` and this guide are part of the public API surface: when a user-facing
-behavior changes, they're updated in the same commit (see `docs/development-workflow.md`). GitHub is
+behavior changes, they're updated in the same commit (see `contributing/ci.md`). GitHub is
 the single source of truth — these files are committed, not local-only.

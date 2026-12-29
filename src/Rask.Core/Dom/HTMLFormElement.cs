@@ -335,7 +335,7 @@ public sealed partial class HTMLFormElement<[DynamicallyAccessedMembers(Dynamica
             StateHasChanged();
             try
             {
-                // On the handler's own context (docs/code-analysis.md): OnSubmit never runs beside the page's repaints.
+                // On the handler's own context (contributing/code-analysis.md): OnSubmit never runs beside the page's repaints.
                 var isValid = await Validated(ctx);
                 await RunSubmitHandler(isValid, ctx, formData);
 

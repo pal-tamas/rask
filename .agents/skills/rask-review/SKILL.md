@@ -105,7 +105,7 @@ Good developer/user experience (clear APIs, helpful errors, no flicker), safe de
 lean hot path are co-equal acceptance criteria, not trade-offs to make quietly.
 
 ## Rask invariants
-- Attribute render order (`docs/development-workflow.md#the-load-bearing-invariants`): id, class, style,
+- Attribute render order (`contributing/framework-map.md#the-load-bearing-invariants`): id, class, style,
   title, the plain globals, data-*, role, tabindex, aria-*, `Attributes`, then tag-specific.
 - Root renders into `<body>`, never the shell itself — RASK021. Keyed lists in projections — RASK022.
 - Components constructed via the chain, never `new` — RASK014.

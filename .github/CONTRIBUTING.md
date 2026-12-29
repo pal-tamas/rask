@@ -7,7 +7,7 @@ generators for chain markup and routes, scoped CSS/TypeScript, routing, and a li
 **Contributions are open.** Anyone can [open an issue](https://github.com/pal-tamas/rask/issues/new/choose)
 or send a pull request (fork → branch → PR). Review and merge are handled by the maintainer
 (@pal-tamas) — see [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md) and the
-[full development workflow](../docs/development-workflow.md).
+[contributor pages](../contributing/README.md).
 
 ## Prerequisites
 
@@ -58,7 +58,7 @@ a `[DynamicallyAccessedMembers]` annotation or a justified `[UnconditionalSuppre
 | `tests/` | Test suites, and the `tests/Rask.Benchmarks*` render hot-path baselines. |
 
 Most `src/` projects have a sibling `+ Tests` project. Deeper rationale lives in
-[`docs/`](../docs/README.md) and the [architecture notes](../docs/architecture/live-rendering.md).
+[`docs/`](../docs/README.md) and the [architecture notes](../contributing/live-rendering.md).
 
 ## Conventions
 
@@ -117,5 +117,5 @@ Most `src/` projects have a sibling `+ Tests` project. Deeper rationale lives in
 - Add one or two lines to [`CHANGELOG.md`](../CHANGELOG.md) under `[Unreleased]` for a user-visible change: what changed,
   and what to write instead. No reasons, no measurements, no history.
 - User-facing changes must update `src/Rask.Site` and the relevant docs
-  (`docs/`, `README.md`, `NUGET.md`). See the [development workflow](../docs/development-workflow.md).
+  (`docs/`, `README.md`, `NUGET.md`). See the [development workflow](../contributing/README.md).
 - The maintainer merges (squash); the branch is deleted afterwards.

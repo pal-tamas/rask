@@ -109,7 +109,7 @@
     The .NET analyzers run at latest-recommended for everything under src/ — the shipped code. Tests and
     benchmarks keep the SDK default. A finding is fixed; one the code genuinely cannot satisfy is silenced at
     that one site with a #pragma giving the reason. The third-party analyzers are wired in
-    Directory.Build.targets (docs/code-analysis.md).
+    Directory.Build.targets (contributing/code-analysis.md).
   -->
   <PropertyGroup Condition=" $(MSBuildProjectDirectory.StartsWith('$(MSBuildThisFileDirectory)src')) ">
     <AnalysisLevel>latest-recommended</AnalysisLevel>

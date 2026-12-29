@@ -53,8 +53,8 @@ public sealed partial class GuidesTests : ComponentTest
     public void Fragment_and_subdirectory_links_are_rewritten()
     {
         Assert.Contains($"href=\"{Rask.Site.Routes.GuidePage("forms")}/#binding\" data-rask-nav", Markdown.Source("[x](forms.md#binding)").ToHtml());
-        Assert.Contains($"href=\"{Rask.Site.Routes.GuidePage("live-rendering")}/\" data-rask-nav",
-            Markdown.Source("[x](architecture/live-rendering.md)").ToHtml());
+        Assert.Contains($"href=\"{Rask.Site.Routes.GuidePage("indexeddb")}/\" data-rask-nav",
+            Markdown.Source("[x](apis/indexeddb.md)").ToHtml());
     }
 
     [Fact]

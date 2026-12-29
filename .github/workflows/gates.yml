@@ -169,7 +169,7 @@ jobs:
           # formatter had five jobs of their own until 2026-11-03, each building the solution again, and
           # then one job with the analyzers ahead of the tests. run-unit-local.sh says why at
           # RASK_UNIT_PART. Restore at 1.0: one job, analyzers on, and the whole tree formatted in the
-          # daily full run (docs/development-workflow.md, "Loosened until 1.0").
+          # daily full run (contributing/ci.md, "Loosened until 1.0").
           # The analyzer build is cut by project into shards, "analyzers K/N" (part analyzers-K), dealt
           # by measured analyzer seconds in scripts/lib/analyzer-shards.txt — one job per shard number it
           # uses, N the highest (scripts/tests/affected-gates.test.sh holds the two together). Each builds
@@ -380,7 +380,7 @@ jobs:
             echo "analyze=$analyze"
           } >> "$GITHUB_OUTPUT"
 
-      # THE TEST-RESULT CACHE (owner, 2026-12-10; docs/development-workflow.md, "The test-result cache"): a suite whose
+      # THE TEST-RESULT CACHE (owner, 2026-12-10; contributing/ci.md, "The test-result cache"): a suite whose
       # exact inputs already passed is not run again on main, a train or a release. Every run records what it passes;
       # the daily full run (full.yml), a pull request, a car, `no_cache` and a commit saying [no-cache] skip nothing.
       - id: policy
@@ -612,7 +612,7 @@ jobs:
       # whatever its jobs concluded, and a red gate then read like a run cancelled from outside and was rerun
       # instead of fixed (until 2026-12-03). The red gate's job and the run end `failure`. A gate that passed
       # before the stop keeps its success, which is all nightly.yml reads (scripts/lib/nightly_wait.sh waits for
-      # the analyzer and unit shards). docs/development-workflow.md, "Fail fast".
+      # the analyzer and unit shards). contributing/ci.md, "Fail fast".
       - name: Name the red gate
         id: red
         if: failure()
@@ -1044,7 +1044,7 @@ jobs:
       # whatever its jobs concluded, and a red gate then read like a run cancelled from outside and was rerun
       # instead of fixed (until 2026-12-03). The red gate's job and the run end `failure`. A gate that passed
       # before the stop keeps its success, which is all nightly.yml reads (scripts/lib/nightly_wait.sh waits for
-      # the analyzer and unit shards). docs/development-workflow.md, "Fail fast".
+      # the analyzer and unit shards). contributing/ci.md, "Fail fast".
       - name: Name the red gate
         id: red
         if: failure()

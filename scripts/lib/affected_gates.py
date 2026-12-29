@@ -30,7 +30,7 @@ lets a break through until the next full run. The changed files are a run's OWN 
 (scripts/lib/green_base.sh): on main, since the newest earlier run that started its gates, green or red;
 on a ci/** branch, since its merge-base with main. A push to main is scoped, and publishing follows that
 scoped run; the full set runs once a day (.github/workflows/full.yml). Until 2026-11-03 it ran behind
-every push and publishing followed it — restore at 1.0 (docs/development-workflow.md, "Loosened until 1.0").
+every push and publishing followed it — restore at 1.0 (contributing/ci.md, "Loosened until 1.0").
 
 THE FAST LANE (`--lane fast`, owner 2026-12-10): a car branch — a ci/** branch that is neither a train
 (ci/train-*) nor a release (ci/release/**) — proves the area it touched, fast, and the train proves every

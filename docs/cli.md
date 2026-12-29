@@ -161,7 +161,7 @@ automatically inside an existing repository.
 Every project starts strict: its `Directory.Build.props` says `<RaskStrict>errors</RaskStrict>`, so the app and its
 tests build with nullable on, the .NET analyzers, the `.editorconfig`'s style rules and RASK116 (a test named as a
 sentence), every warning an error. Write `warnings` there to see the list without failing the build
-([strict mode](code-analysis.md#strict-mode-for-your-app-raskstrict)).
+([strict mode](code-analysis.md)).
 
 A `server` or `wasm` app also gets a test project, `<Name>.Tests/`, listed in the `.slnx` beside the app,
 with one passing test — so `dotnet test` is green before you have written anything. `--no-tests` leaves
@@ -1286,5 +1286,5 @@ their `--options`. Re-run it after upgrading `rask` to pick up new commands and 
 ## Roadmap
 
 The CLI is the front door to the whole Rask stack — from `rask new` through `rask db` to `rask deploy`,
-the whole lifecycle lives here. See the [development workflow](development-workflow.md) for how the
+the whole lifecycle lives here. See the [development workflow](../contributing/README.md) for how the
 framework is built.

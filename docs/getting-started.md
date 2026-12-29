@@ -166,7 +166,7 @@ WASM templates differ mainly in `Program.cs`):
 
 - **`Directory.Build.props`** — `<RaskStrict>errors</RaskStrict>`, for the app and its tests: nullable on, the .NET
   analyzers, the `.editorconfig`'s style rules in the build, test names that read as sentences, and every warning an
-  error. A clean build stays clean; `warnings` or `false` loosens it ([strict mode](code-analysis.md#strict-mode-for-your-app-raskstrict)).
+  error. A clean build stays clean; `warnings` or `false` loosens it ([strict mode](code-analysis.md)).
 
 That's the whole starter app — no example `Counter` or `Weather` pages to clean up. You'll add your own
 screens next; a **scoped `.css`** or **`.ts`** file is as easy as dropping `{Component}.css` next to a

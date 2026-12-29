@@ -1,6 +1,6 @@
 ---
 name: rename-public-member
-description: Rename a public type member (method, property) across the whole repository in one pass. Use for any rename of a Rask-owned public name — dropping an Async suffix, aligning a verb with docs/api-style.md. Runs scripts/tools/RaskRename (a Roslyn symbol rename over Rask.slnx), then the public-API baselines, the templates test, docs and CHANGELOG.
+description: Rename a public type member (method, property) across the whole repository in one pass. Use for any rename of a Rask-owned public name — dropping an Async suffix, aligning a verb with contributing/api-style.md. Runs scripts/tools/RaskRename (a Roslyn symbol rename over Rask.slnx), then the public-API baselines, the templates test, docs and CHANGELOG.
 ---
 
 # rename-public-member
@@ -34,7 +34,7 @@ and the only errors should be RS0016/RS0017 — fix them from the exact line the
 ## 3. What no build covers
 - Templates: `TemplatesCompileTests` (unit gate) compiles their C#. A template project file or MSBuild
   target that names the member needs the `CLI build` gate (`gh workflow run ci.yml --ref ci/<topic> -f only='CLI build'`).
-- `docs/api-style.md` if the rename changes a rule or the vocabulary table.
+- `contributing/api-style.md` if the rename changes a rule or the vocabulary table.
 
 ## 4. Ship
 CHANGELOG `[Unreleased]` with the before → after call site, under a breaking heading when the member
