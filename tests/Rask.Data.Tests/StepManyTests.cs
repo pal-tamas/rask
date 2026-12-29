@@ -153,17 +153,17 @@ public sealed class StepManyTests : IDisposable
         await using var database = await StartDatabaseAsync();
         var (clare, sieve, trinity) = (await Built("Clare"), await Built("Sieve", leaking: true), await Built("Trinity"));
 
-        var refused = await Assert.ThrowsAsync<RowsRefused<PuntId>>(() => Punt.Delete([clare, sieve, PuntId.Create(), trinity], Token));
-        var left = await Punt.Count(Token);
+        var refused = await Assert.ThrowsAsync<RowsRefused<WherryId>>(() => Wherry.Delete([clare, sieve, WherryId.Create(), trinity], Token));
+        var left = await Wherry.Count(Token);
         using var recorded = Db.Record();
-        await Punt.Delete([clare, trinity, clare], Token);
+        await Wherry.Delete([clare, trinity, clare], Token);
 
         Assert.Equal([1, 2], refused.Rows.Select(static row => row.Index));
-        Assert.Equal(Punt.Kept, refused.Rows[0].Refusal.Sentence);
+        Assert.Equal(Wherry.Kept, refused.Rows[0].Refusal.Sentence);
         Assert.IsAssignableFrom<NotFound>(refused.Rows[1].Refusal);
         Assert.Equal(3, left);
-        Assert.Equal(["Punt (set)"], Assert.Single(recorded.Transactions).Aggregates);
-        Assert.Equal([sieve], await Punt.Select(static punt => punt.Id));
+        Assert.Equal(["Wherry (set)"], Assert.Single(recorded.Transactions).Aggregates);
+        Assert.Equal([sieve], await Wherry.Select(static wherry => wherry.Id));
     }
 
     // Judged as one row's delete is: by what the page shows of it.

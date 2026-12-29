@@ -21,7 +21,7 @@ public sealed partial class Wherry : Aggregate<WherryId>
     public const string Sunk = "It has sunk.";
     public const string TooLong = "Eight hours at most.";
     public const string Leaks = "It leaks.";
-    public const string Kept = "A leaking punt is kept until it is mended.";
+    public const string Kept = "A leaking wherry is kept until it is mended.";
 
     private Wherry() { }
 
