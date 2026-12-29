@@ -82,14 +82,21 @@ internal sealed class QueryReaders
     {
         var rendering = LiveRenderContext.RenderOwner(out var pass);
         var collected = false;
-        foreach (var reader in Volatile.Read(ref _readers))
+        var readers = Volatile.Read(ref _readers);
+        if (rendering is null)
+        {
+            // Every reader first: the first one asked may be drawn before this returns, and the walk that draws it is to
+            // draw the others with it, not leave each a render of its own.
+            MarkAll(readers);
+        }
+
+        foreach (var reader in readers)
         {
             if (!reader.Component.TryGetTarget(out var component))
             {
                 collected = true;
             }
-            else if (rendering is null
-                     || (ReferenceEquals(component, rendering) ? reader.LastReadIn == pass : !component.OwesItsRender))
+            else if (rendering is null ? component.OwesItsRender : Shows(reader, component, rendering, pass))
             {
                 component.StateHasChangedBecause(saved);
             }
@@ -100,6 +107,21 @@ internal sealed class QueryReaders
             DropCollected();
         }
     }
+
+    private static void MarkAll(Reader[] readers)
+    {
+        foreach (var reader in readers)
+        {
+            if (reader.Component.TryGetTarget(out var component))
+            {
+                component.MarkDirtyForFrame();
+            }
+        }
+    }
+
+    // Told inside a walk: whether the reader is left showing what was there before once the walk is over.
+    private static bool Shows(Reader reader, Component component, Component rendering, long pass) =>
+        ReferenceEquals(component, rendering) ? reader.LastReadIn == pass : !component.OwesItsRender;
 
     public void Clear()
     {
