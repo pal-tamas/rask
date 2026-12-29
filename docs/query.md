@@ -75,7 +75,7 @@ What a query says:
 | Member | |
 |---|---|
 | `Data` | The rows, or the previous key's rows while the new ones load, or `default` before the first land. |
-| `State` | `Loading`, `Loaded<T>` or `Failed` — below. |
+| `State` | `Pending`, `Loaded<T>` or `Failed` — below. |
 | `IsFetching` | A read is under way, the first or a later one. |
 | `await Periods` | The rows, once read. |
 
@@ -84,7 +84,7 @@ What a query says:
 ```csharp
 Periods.State switch
 {
-    Loading => P["Loading…"],
+    Pending => P["Loading…"],
     Failed => P["The periods could not be read."],              // no rows at all: tried three times, except a refusal or a missing row
     Loaded<List<Period>> rows => Ul[rows.Data.Select(p => Li[p.Name])],
 }

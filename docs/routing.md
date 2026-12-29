@@ -477,7 +477,7 @@ private async Task Save()
 ```
 
 - **So a page says what it shows while it loads.** A list whose rows are not back yet renders its loading
-  state — a placeholder, a skeleton, `Orders.State is Loading ? Spinner() : …` — and then its rows; an edit page
+  state — a placeholder, a skeleton, `Orders.State is Pending ? Spinner() : …` — and then its rows; an edit page
   renders a loading state until its record is there, and says "No such relation" only once the read has
   answered that there is none (`_loaded && _relation is null`), never before.
 - **To keep the rows the reader already sees**, keep them in the component instead of emptying them: a page

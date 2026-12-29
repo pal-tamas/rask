@@ -35,5 +35,5 @@ public sealed partial class QueryPageApp : Component
     protected override Component? HeadAssets => Title["query-page"];
 
     protected override Component? Render() =>
-        Div[Orders.State is Loading ? "orders-loading" : Orders.Data ?? "no-data"];
+        Div[Orders.State is Pending ? "orders-loading" : Orders.Data ?? "no-data"];
 }

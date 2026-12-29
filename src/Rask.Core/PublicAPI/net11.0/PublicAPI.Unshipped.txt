@@ -22213,15 +22213,15 @@ static Rask.Values.Culture.Zu.get -> Rask.Values.Culture!
 static Rask.Values.Culture.ZuZA.get -> Rask.Values.Culture!
 Rask.Core.Globalization.CldrData
 static Rask.Core.Globalization.CldrData.Register(string! language, System.Func<System.ReadOnlySpan<byte>>! money, System.Func<System.ReadOnlySpan<byte>>! text) -> void
-override Rask.Core.Loading.Equals(object? obj) -> bool
-override Rask.Core.Loading.GetHashCode() -> int
-override Rask.Core.Loading.ToString() -> string!
-Rask.Core.Loading
-Rask.Core.Loading.<Clone>$() -> Rask.Core.Loading!
-Rask.Core.Loading.Equals(Rask.Core.Loading? other) -> bool
-Rask.Core.Loading.Loading() -> void
-static Rask.Core.Loading.operator !=(Rask.Core.Loading? left, Rask.Core.Loading? right) -> bool
-static Rask.Core.Loading.operator ==(Rask.Core.Loading? left, Rask.Core.Loading? right) -> bool
+override Rask.Core.Pending.Equals(object? obj) -> bool
+override Rask.Core.Pending.GetHashCode() -> int
+override Rask.Core.Pending.ToString() -> string!
+Rask.Core.Pending
+Rask.Core.Pending.<Clone>$() -> Rask.Core.Pending!
+Rask.Core.Pending.Equals(Rask.Core.Pending? other) -> bool
+Rask.Core.Pending.Pending() -> void
+static Rask.Core.Pending.operator !=(Rask.Core.Pending? left, Rask.Core.Pending? right) -> bool
+static Rask.Core.Pending.operator ==(Rask.Core.Pending? left, Rask.Core.Pending? right) -> bool
 override Rask.Core.Loaded<T>.Equals(object? obj) -> bool
 override Rask.Core.Loaded<T>.GetHashCode() -> int
 override Rask.Core.Loaded<T>.ToString() -> string!
@@ -22330,7 +22330,7 @@ Rask.Core.Faulted.Error.init -> void
 Rask.Core.QueryState<T>
 Rask.Core.QueryState<T>.QueryState() -> void
 Rask.Core.QueryState<T>.Value.get -> object?
-Rask.Core.QueryState<T>.QueryState(Rask.Core.Loading! value) -> void
+Rask.Core.QueryState<T>.QueryState(Rask.Core.Pending! value) -> void
 Rask.Core.QueryState<T>.QueryState(Rask.Core.Loaded<T>! value) -> void
 Rask.Core.QueryState<T>.QueryState(Rask.Core.Failed! value) -> void
 Rask.Core.CommandState

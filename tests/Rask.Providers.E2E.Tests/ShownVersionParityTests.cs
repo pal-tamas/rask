@@ -599,7 +599,7 @@ public abstract class ShownVersionParityTests(ProviderLeg leg) : ParityTests<Sho
         private Query<ShownCrate?> Crate => Query(() => ShownCrate.FindOrDefault(id));
 
         protected override Component? Render() =>
-            Crate.State is Loading
+            Crate.State is Pending
                 ? P["loading"]
                 : Crate.Data is { } crate
                     ? Div[

@@ -71,7 +71,7 @@ public sealed class QueryStateTests
         var first = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
         stock.Answer(_ => first.Task);
         var rendered = Rendered.Render(stock);
-        rendered.Shows("Loading fetching:True");
+        rendered.Shows("Pending fetching:True");
         first.SetResult("aisle:1");
         rendered.Shows("Loaded(aisle:1) fetching:False");
 
@@ -170,7 +170,7 @@ public sealed class QueryStateTests
 
         Assert.Equal(1, stock.Reads);
         Assert.False(stock.Level.IsFetching);
-        Assert.True(stock.Level.State is Loading);
+        Assert.True(stock.Level.State is Pending);
     }
 
     [Fact]
@@ -187,7 +187,7 @@ public sealed class QueryStateTests
         await reading.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
 
         Assert.Equal(1, stock.Reads);
-        Assert.True(stock.Level.State is Loading);
+        Assert.True(stock.Level.State is Pending);
     }
 
     [Fact]
@@ -390,7 +390,7 @@ public sealed class QueryStateTests
 
         private string Shown => Level.State switch
         {
-            Loading => "Loading",
+            Pending => "Pending",
             Failed failed => $"Failed({failed.Error.Message})",
             Loaded<string> loaded => $"Loaded({loaded.Data}{(loaded.IsPlaceholder ? ", placeholder" : "")}"
                                      + $"{(loaded.Error is { } error ? $", error {error.Message}" : "")})",

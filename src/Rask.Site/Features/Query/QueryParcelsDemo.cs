@@ -48,7 +48,7 @@ public sealed partial class QueryParcelsDemo(RouteState route, ParcelStore store
                 Span.Id("query-status").Class("text-zinc-500 dark:text-white/70 text-sm")[
                     parcels.State switch
                     {
-                        Loading => "loading…",
+                        Pending => "loading…",
                         Loaded<ParcelPage> { IsPlaceholder: true } => "showing the previous page",
                         _ => "fresh",
                     }]

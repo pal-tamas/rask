@@ -189,7 +189,7 @@ var page     = await Product.OrderBy(p => p.Name).Skip(20).Take(20);  // a table
 
 // A component's read, as a member — read again by itself after any Product save:
 private Query<int> Count => Query(() => Product.Count());
-Count.State is Loading ? Ui.Text.Role("status")["Loading…"] : Text[$"{Count.Data} products"]
+Count.State is Pending ? Ui.Text.Role("status")["Loading…"] : Text[$"{Count.Data} products"]
 private Command<Guid> Delete => Command((Guid id) => Product.Delete(id));  // Delete.IsRunning(id) disables the row's button
 
 // Cache an expensive read; invalidate on write:

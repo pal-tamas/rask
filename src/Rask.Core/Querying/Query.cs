@@ -14,7 +14,7 @@ namespace Rask.Core;
 ///         rows before stay on screen (<see cref="Loaded{T}.IsPlaceholder" />) until the new ones land.
 ///     </para>
 ///     <para>
-///         <see cref="State" /> tells a query still loading from one that failed: <c>Rows.State is Loading ? P["Loading…"] : …</c>.
+///         <see cref="State" /> tells a query still loading from one that failed: <c>Rows.State is Pending ? P["Loading…"] : …</c>.
 ///     </para>
 ///     <para>
 ///         A save of an aggregate the lambda reads — by this session or any other — reads it again. A query over a
@@ -91,7 +91,7 @@ public sealed class Query<T> : IQueryLoad, ILiveQuery
     }
 
     /// <summary>
-    ///     What it holds: <see cref="Loading" /> until the first read lands, then <see cref="Loaded{T}" /> — the rows before
+    ///     What it holds: <see cref="Pending" /> until the first read lands, then <see cref="Loaded{T}" /> — the rows before
     ///     (<see cref="Loaded{T}.IsPlaceholder" />) while a new key loads — or <see cref="Failed" /> when there are none to show.
     /// </summary>
     public QueryState<T> State
@@ -111,7 +111,7 @@ public sealed class Query<T> : IQueryLoad, ILiveQuery
                 return LoadedOf(previous.Data, isPlaceholder: true, cell.Error);
             }
 
-            return cell.Error is { } error ? new Failed(error) : Loading.Instance;
+            return cell.Error is { } error ? new Failed(error) : Pending.Instance;
         }
     }
 

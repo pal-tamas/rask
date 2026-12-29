@@ -115,7 +115,7 @@ listening when it unmounts ([Queries and commands](query.md#a-query)):
 private Query<int> Sold => Query(() => Sale.Count()).On<SalesClosed>();
 
 protected override Component? Render() =>
-    Sold.State is Loading ? P["Loading..."] : P[$"{Sold.Data} sold"];
+    Sold.State is Pending ? P["Loading..."] : P[$"{Sold.Data} sold"];
 ```
 
 ## Load when in view
