@@ -48,7 +48,7 @@ public sealed class StepManyTests : IDisposable
         Assert.IsType<NotYourWherry>(refused.Rows[2].Refusal);
         Assert.IsAssignableFrom<UnprocessableContent>(refused.Rows[3].Refusal);
         Assert.Equal((Wherry.Sunk, Wherry.TooLong, Wherry.Leaks), (refused.Rows[0].Refusal.Sentence, refused.Rows[3].Refusal.Sentence, refused.Rows[4].Refusal.Sentence));
-        Assert.Equal(["[4].hours"], refused.Failures.Single(static failure => string.Equals(failure.Message, Wherry.TooLong, StringComparison.Ordinal)).Fields);
+        Assert.Equal(["[4].Hours"], refused.Failures.Single(static failure => string.Equals(failure.Message, Wherry.TooLong, StringComparison.Ordinal)).Fields);
         Assert.Equal([0, 7], await HoursOf([clare, worn]));
     }
 
