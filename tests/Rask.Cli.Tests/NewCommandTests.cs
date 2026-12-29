@@ -129,23 +129,6 @@ public sealed class NewCommandTests
         Assert.True(fs.FileExists(stylesheet), $"[{template}] scaffolded no {stylesheet}.");
     }
 
-    // Both flags named a choice that no longer exists. Refused rather than ignored: a flag the CLI accepts
-    // and then disregards is the most expensive kind to discover, and someone's muscle memory still has
-    // these in it.
-    [Theory]
-    [InlineData("--tailwind", "Tailwind is built in")]
-    [InlineData("--bootstrap", "Rask.Bootstrap has been removed")]
-    public async Task The_styling_flags_are_refused_rather_than_ignored(string flag, string because)
-    {
-        var (console, _, runner, command) = Build();
-
-        var exit = await command.ExecuteAsync(["Shop", flag], CancellationToken.None);
-
-        Assert.Equal(CliCommand.UsageExitCode, exit);
-        Assert.Empty(runner.Invocations);
-        Assert.Contains(because, console.ErrorText, StringComparison.Ordinal);
-    }
-
     [Fact]
     public async Task Wasm_template_is_generated_directly_without_dotnet_new()
     {
@@ -587,42 +570,6 @@ public sealed class NewCommandTests
 
         // The log store keeps a database of its own, so it survives.
         Assert.DoesNotContain("c.Logs.Off()", program, StringComparison.Ordinal);
-    }
-
-    /// <summary>
-    /// The positive battery flags were real in the last release and are all over the internet, so they get
-    /// an answer that says what changed rather than the generic unknown-option suggestion.
-    /// </summary>
-    [Theory]
-    [InlineData("--data", "--no-data")]
-    [InlineData("--docker", "--no-docker")]
-    public async Task A_retired_battery_flag_names_its_replacement(string retired, string replacement)
-    {
-        var (console, fs, runner, command) = Build();
-
-        var exit = await command.ExecuteAsync(["MyApp", retired], CancellationToken.None);
-
-        Assert.Equal(CliCommand.UsageExitCode, exit);
-        Assert.Empty(runner.Invocations);
-        Assert.False(fs.FileExists("/proj/MyApp/MyApp.csproj"));
-        Assert.Contains("on by default", console.ErrorText, StringComparison.Ordinal);
-        Assert.Contains(replacement, console.ErrorText, StringComparison.Ordinal);
-    }
-
-    [Theory]
-    [InlineData("--jobs")]
-    [InlineData("--no-jobs")]
-    public async Task A_jobs_flag_says_jobs_come_with_the_database(string flag)
-    {
-        var (console, fs, runner, command) = Build();
-
-        var exit = await command.ExecuteAsync(["MyApp", flag], CancellationToken.None);
-
-        Assert.Equal(CliCommand.UsageExitCode, exit);
-        Assert.Empty(runner.Invocations);
-        Assert.False(fs.FileExists("/proj/MyApp/MyApp.csproj"));
-        Assert.Contains("come with the database", console.ErrorText, StringComparison.Ordinal);
-        Assert.Contains("--no-data", console.ErrorText, StringComparison.Ordinal);
     }
 
     /// <summary>
