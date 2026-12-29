@@ -17,38 +17,38 @@ public sealed class StepManyTests : IDisposable
     public void Dispose() => _sqlite.Dispose();
 
     [Fact]
-    public async Task Every_punt_is_taken_in_one_write_of_the_set()
+    public async Task Every_wherry_is_taken_in_one_write_of_the_set()
     {
         await using var database = await StartDatabaseAsync();
-        PuntId[] ids = [await Built("Trinity"), await Built("Clare")];
+        WherryId[] ids = [await Built("Trinity"), await Built("Clare")];
         using var recorded = Db.Record();
 
-        await Punt.Take(ids, 3, Token);
+        await Wherry.Take(ids, 3, Token);
 
         var transaction = Assert.Single(recorded.Transactions);
-        Assert.Equal(["Punt (set)"], transaction.Aggregates);
+        Assert.Equal(["Wherry (set)"], transaction.Aggregates);
         Assert.Null(transaction.ManyAggregates);
         Assert.Equal([3, 3], await HoursOf(ids));
     }
 
     [Fact]
-    public async Task Each_punt_refused_is_named_by_its_place_whichever_refusal_it_is_and_none_is_saved()
+    public async Task Each_wherry_refused_is_named_by_its_place_whichever_refusal_it_is_and_none_is_saved()
     {
         await using var database = await StartDatabaseAsync();
         var (clare, worn) = (await Built("Clare"), await Built("Worn"));
-        await Punt.Take(worn, 7, Token);
-        PuntId[] ids = [clare, await Built("Old", sunk: true), PuntId.Create(), await Built("Queens"), worn, await Built("Sieve", leaking: true)];
+        await Wherry.Take(worn, 7, Token);
+        WherryId[] ids = [clare, await Built("Old", sunk: true), WherryId.Create(), await Built("Queens"), worn, await Built("Sieve", leaking: true)];
 
-        var refused = await Assert.ThrowsAsync<RowsRefused<PuntId>>(() => Punt.Take(ids, 3, Token));
+        var refused = await Assert.ThrowsAsync<RowsRefused<WherryId>>(() => Wherry.Take(ids, 3, Token));
 
         Assert.Equal([1, 2, 3, 4, 5], refused.Rows.Select(static row => row.Index));
         Assert.Equal(ids[1..], refused.Rows.Select(static row => row.Row));
         Assert.IsAssignableFrom<Conflict>(refused.Rows[0].Refusal);
         Assert.IsAssignableFrom<NotFound>(refused.Rows[1].Refusal);
-        Assert.IsType<NotYourPunt>(refused.Rows[2].Refusal);
+        Assert.IsType<NotYourWherry>(refused.Rows[2].Refusal);
         Assert.IsAssignableFrom<UnprocessableContent>(refused.Rows[3].Refusal);
-        Assert.Equal((Punt.Sunk, Punt.TooLong, Punt.Leaks), (refused.Rows[0].Refusal.Sentence, refused.Rows[3].Refusal.Sentence, refused.Rows[4].Refusal.Sentence));
-        Assert.Equal(["[4].hours"], refused.Failures.Single(static failure => string.Equals(failure.Message, Punt.TooLong, StringComparison.Ordinal)).Fields);
+        Assert.Equal((Wherry.Sunk, Wherry.TooLong, Wherry.Leaks), (refused.Rows[0].Refusal.Sentence, refused.Rows[3].Refusal.Sentence, refused.Rows[4].Refusal.Sentence));
+        Assert.Equal(["[4].hours"], refused.Failures.Single(static failure => string.Equals(failure.Message, Wherry.TooLong, StringComparison.Ordinal)).Fields);
         Assert.Equal([0, 7], await HoursOf([clare, worn]));
     }
 
@@ -56,9 +56,9 @@ public sealed class StepManyTests : IDisposable
     public async Task What_only_the_database_refuses_is_named_by_its_row_and_the_rows_after_it_are_tried()
     {
         await using var database = await StartDatabaseAsync();
-        PuntId[] ids = [await Built("Trinity"), await Built("Clare"), PuntId.Create()];
+        WherryId[] ids = [await Built("Trinity"), await Built("Clare"), WherryId.Create()];
 
-        var refused = await Assert.ThrowsAsync<RowsRefused<PuntId>>(() => Punt.Rename(ids, PuntName.Create("Kings"), Token));
+        var refused = await Assert.ThrowsAsync<RowsRefused<WherryId>>(() => Wherry.Rename(ids, WherryName.Create("Kings"), Token));
 
         Assert.Equal([1, 2], refused.Rows.Select(static row => row.Index));
         Assert.Equal(["Name"], Assert.Single(refused.Rows[0].Refusal.Failures).Fields);
@@ -71,8 +71,8 @@ public sealed class StepManyTests : IDisposable
         await using var database = await StartDatabaseAsync();
         var (clare, old) = (await Built("Clare"), await Built("Old", sunk: true));
 
-        await Punt.Take([clare, clare], 3, Token);
-        var refused = await Assert.ThrowsAsync<RowsRefused<PuntId>>(() => Punt.Take([clare, old, clare, old], 3, Token));
+        await Wherry.Take([clare, clare], 3, Token);
+        var refused = await Assert.ThrowsAsync<RowsRefused<WherryId>>(() => Wherry.Take([clare, old, clare, old], 3, Token));
 
         Assert.Equal(1, Assert.Single(refused.Rows).Index);
         Assert.Equal([3], await HoursOf([clare]));
@@ -82,16 +82,16 @@ public sealed class StepManyTests : IDisposable
     public async Task What_a_step_hands_back_comes_back_in_the_order_of_the_ids_and_no_ids_run_nothing()
     {
         await using var database = await StartDatabaseAsync();
-        PuntId[] ids = [await Built("Trinity"), await Built("Clare")];
+        WherryId[] ids = [await Built("Trinity"), await Built("Clare")];
         using var recorded = Db.Record();
 
-        var none = await Punt.Bail(Array.Empty<PuntId>(), Token);
+        var none = await Wherry.Bail(Array.Empty<WherryId>(), Token);
         var opened = recorded.Transactions.Count;
-        IReadOnlyList<Punt> bailed = await Punt.Bail(ids.Reverse(), Token);
+        IReadOnlyList<Wherry> bailed = await Wherry.Bail(ids.Reverse(), Token);
 
         Assert.Empty(none);
         Assert.Equal(0, opened);
-        Assert.Equal(["Clare", "Trinity"], bailed.Select(static punt => punt.Name.Value));
+        Assert.Equal(["Clare", "Trinity"], bailed.Select(static wherry => wherry.Name.Value));
     }
 
     // What is wrong with the call is no row's: it ends as one row's does.
@@ -99,27 +99,27 @@ public sealed class StepManyTests : IDisposable
     public async Task Roles_the_caller_does_not_hold_and_a_fault_end_the_call_as_they_are()
     {
         await using var database = await StartDatabaseAsync();
-        PuntId[] ids = [await Built("Trinity"), await Built("Clare")];
+        WherryId[] ids = [await Built("Trinity"), await Built("Clare")];
         using var deckhand = Current.UsePrincipal(Signed("Deckhand"));
 
-        var forbidden = await Assert.ThrowsAnyAsync<Forbidden>(() => Punt.Scuttle(ids, Token));
-        var broken = await Assert.ThrowsAsync<InvalidOperationException>(() => Punt.Break(ids, Token));
+        var forbidden = await Assert.ThrowsAnyAsync<Forbidden>(() => Wherry.Scuttle(ids, Token));
+        var broken = await Assert.ThrowsAsync<InvalidOperationException>(() => Wherry.Break(ids, Token));
 
-        Assert.IsNotType<NotYourPunt>(forbidden);
-        Assert.Equal("The pole broke.", broken.Message);
+        Assert.IsNotType<NotYourWherry>(forbidden);
+        Assert.Equal("The oar broke.", broken.Message);
         using var boatman = Current.UsePrincipal(Signed("Boatman"));
-        await Punt.Scuttle(ids, Token);
+        await Wherry.Scuttle(ids, Token);
     }
 
     [Fact]
     public async Task Inside_a_transaction_it_joins_it_and_beside_another_aggregate_it_still_needs_a_reason()
     {
         await using var database = await StartDatabaseAsync();
-        PuntId[] ids = [await Built("Trinity"), await Built("Clare")];
+        WherryId[] ids = [await Built("Trinity"), await Built("Clare")];
 
         await Assert.ThrowsAsync<ManyAggregatesException>(() => Db.Transaction(async () =>
         {
-            await Punt.Take(ids, 3, Token);
+            await Wherry.Take(ids, 3, Token);
             await CoracleName.Create("Swift");
         }, cancellationToken: Token));
 
@@ -162,30 +162,30 @@ public sealed class StepManyTests : IDisposable
         return galleon.Id;
     }
 
-    private static async Task<PuntId> Built(string name, bool sunk = false, bool leaking = false)
+    private static async Task<WherryId> Built(string name, bool sunk = false, bool leaking = false)
     {
-        var punt = Punt.Built(name, sunk, leaking);
-        await punt.Save(cancellationToken: Token);
-        return punt.Id;
+        var wherry = Wherry.Built(name, sunk, leaking);
+        await wherry.Save(cancellationToken: Token);
+        return wherry.Id;
     }
 
-    private static async Task<List<int>> HoursOf(IEnumerable<PuntId> ids)
+    private static async Task<List<int>> HoursOf(IEnumerable<WherryId> ids)
     {
         var hours = new List<int>();
         foreach (var id in ids)
         {
-            hours.Add((await Punt.Find(id, Token)).Hours);
+            hours.Add((await Wherry.Find(id, Token)).Hours);
         }
 
         return hours;
     }
 
-    private static async Task<List<string>> NamesOf(IEnumerable<PuntId> ids)
+    private static async Task<List<string>> NamesOf(IEnumerable<WherryId> ids)
     {
         var names = new List<string>();
         foreach (var id in ids)
         {
-            names.Add((await Punt.Find(id, Token)).Name.Value);
+            names.Add((await Wherry.Find(id, Token)).Name.Value);
         }
 
         return names;
