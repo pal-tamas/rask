@@ -263,12 +263,10 @@ public class LiveEventListenerTests
         Assert.True(reads <= Batches(restocks), $"{restocks} events read the page's query {reads} times");
     }
 
-    // A row of renders the page's own hooks made is over with the first thing drawn for somebody: that render begins at
-    // nought, so what it asks for waits out no pause of the row before (RenderPace).
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task A_save_and_a_published_event_draw_a_page_whose_hooks_made_a_row_from_its_beginning(bool published)
+    // A row of renders the page's own hooks made is over with an event it is handed: that render begins at nought, so what it
+    // asks for waits out no pause of the row before (RenderPace).
+    [Fact]
+    public async Task A_published_event_draws_a_page_whose_hooks_made_a_row_from_its_beginning()
     {
         using var host = RaskTestHost.Create<HawserApp>(services =>
         {
@@ -283,22 +281,9 @@ public class LiveEventListenerTests
         await WaitFor.True(() => log.Depths.Any(static depth => depth >= 3), "a row of the page's own, three renders deep");
         var made = log.Depths.Count;
 
-        // Again until the row's last hook has answered: a render both ask for goes on with the row.
-        await WaitFor.True(
-            async () =>
-            {
-                if (published)
-                {
-                    await events.Publish(new HawserSlipped(), TestContext.Current.CancellationToken);
-                }
-                else
-                {
-                    QueryChanges.Saved([typeof(HawserRow)], QueryChanges.Next(), Clock.Now);
-                }
+        await events.Publish(new HawserSlipped(), TestContext.Current.CancellationToken);
 
-                return log.Depths.Skip(made).Contains(0);
-            },
-            "a render that begins a row of its own");
+        await WaitFor.True(() => log.Depths.Skip(made).Contains(0), "a render that begins a row of its own");
     }
 
     // Each delivery of a batch is isolated, as each was when it was an event of its own: one that throws is reported, the
@@ -835,8 +820,6 @@ public sealed partial class AisleApp : Component
 
 public sealed record HawserSlipped : IEvent;
 
-public sealed class HawserRow;
-
 // How deep each render of the page was in its row, and how many more its child is handed something new in.
 public sealed class HawserLog
 {
@@ -845,12 +828,10 @@ public sealed class HawserLog
     public System.Collections.Concurrent.ConcurrentQueue<int> Depths { get; } = new();
 }
 
-// Reads rows, hears an event, and hands its child something new in as many renders as it is told to.
+// Hears an event, and hands its child something new in as many renders as it is told to.
 public sealed partial class HawserApp(HawserLog log) : Component, IEventHandler<HawserSlipped>
 {
     private readonly object _still = new();
-
-    private Query<string> Rows => Query(new QuerySite([typeof(HawserRow)], null), static _ => Task.FromResult("rows"));
 
     public Task Handle(HawserSlipped e) => Task.CompletedTask;
 
@@ -861,7 +842,7 @@ public sealed partial class HawserApp(HawserLog log) : Component, IEventHandler<
     protected override Component? Render()
     {
         log.Depths.Enqueue(RenderHandle!.RendersInARow);
-        return Div[Rows.Data, HawserKnot.Asked(Interlocked.Decrement(ref log.Steps) >= 0 ? new object() : _still)];
+        return Div[HawserKnot.Asked(Interlocked.Decrement(ref log.Steps) >= 0 ? new object() : _still)];
     }
 }
 

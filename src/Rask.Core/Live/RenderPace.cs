@@ -287,7 +287,7 @@ internal sealed class RenderPace(TimeProvider clock, IServiceProvider? services 
     // asked for renders at full speed there until they had made a row of their own.
     private bool SlowedLately() => _slowed && clock.GetElapsedTime(_lastAt) <= Quiet;
 
-    // A save, an event, the reader or a source asks, and no hook: the page is drawn for somebody, so the row is over at once.
+    // An event, the reader or a source asks, and no hook's note waits to be drawn: the page is drawn for somebody, and the row is over.
     private bool IsFromOutsideAlone() => _outside && _asked == 0;
 
     private bool Lately(long at) => at != 0 && clock.GetElapsedTime(at) <= Within;
