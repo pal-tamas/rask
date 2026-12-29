@@ -281,7 +281,7 @@ internal sealed partial class FollowRowsPage(SessionStaysItsUsersTests.Ledger le
 {
     private Query<int> Rows => Query(new QuerySite([typeof(FollowRow)], null), _ => Task.FromResult(Interlocked.Increment(ref ledger.Reads)));
 
-    protected override Component? Render() => P[$"rows {Rows.Data}"];
+    protected override Component? Render() => Div[P[$"rows {Rows.Data}"], Button.OnClick(static () => { })["stay"]];
 }
 
 [Route("/kept")]

@@ -92,7 +92,7 @@ internal abstract partial class LiveSessionBase
             return false;
         }
 
-        StartReads();
+        BeginReads();
         return true;
     }
 
@@ -100,10 +100,10 @@ internal abstract partial class LiveSessionBase
     {
         await Task.CompletedTask.ConfigureAwait(ConfigureAwaitOptions.ForceYielding);
         using var turn = PageTurn.Take(_turn, by: null, "a read");
-        StartReads();
+        BeginReads();
     }
 
-    private void StartReads()
+    private void BeginReads()
     {
         // The saver's context is no place for what the reads go on to do: another page's handler would take its turn for them.
         var saver = SynchronizationContext.Current;
