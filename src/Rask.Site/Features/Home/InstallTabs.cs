@@ -10,7 +10,7 @@ public sealed partial class InstallTabs : Component
 
     /// <summary>
     /// The install command, spelled once. It is the same string in the README, NUGET.md, https://rask.sh/docs/guides/cli/,
-    /// docs/getting-started.md, https://rask.sh/docs/guides/installation/, the tutorial and llms.txt, and
+    /// https://rask.sh/docs/guides/getting-started/, https://rask.sh/docs/guides/installation/, the tutorial and llms.txt, and
     /// <c>scripts/tests/install-script.test.sh</c> fails the build if any of them drifts — a wrong URL
     /// on the landing page is a broken front door that nothing else would catch.
     /// </summary>

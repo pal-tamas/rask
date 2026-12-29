@@ -61,7 +61,7 @@ If the change is visible to app authors (new/changed component, API, prop, defau
   `tests/Rask.Site.E2E.Tests` — every `src/Rask.Site` change needs E2E).
 - **Update the docs**: the relevant `docs/*.md` guide, the matching section of `README.md`, and
   `https://rask.sh/docs/guides/diagnostics/` if a RASK0xx changed. Keep the AI guides current too
-  (`docs/ai-agents.md`, root `llms.txt`, and the `AGENTS.md` in the repo root).
+  (`https://rask.sh/docs/guides/ai-agents/`, root `llms.txt`, and the `AGENTS.md` in the repo root).
 - Nothing user-facing ships without a runnable demo on the site + updated docs.
 - **Discoverability**: a change to `src/Rask.Site`, `docs/`, `README.md`/`NUGET.md` or a package's
   `Description`/`PackageTags` → run the **`rask-seo`** skill. A new guide needs its `SearchTitle` and

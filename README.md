@@ -118,7 +118,7 @@ box to operate.
 | | |
 |---|---|
 | **[Philosophy: the One Person Framework](docs/one-person-framework.md)** | One codebase, one server, the batteries — and why that lets one developer or a whole team ship fast |
-| **[Getting started](docs/getting-started.md)** · **[Tutorial](docs/tutorial/00-overview.md)** | The UI end to end; then a whole product, one pillar per chapter |
+| **[Getting started](https://rask.sh/docs/guides/getting-started/)** · **[Tutorial](docs/tutorial/00-overview.md)** | The UI end to end; then a whole product, one pillar per chapter |
 | **[Building components](https://rask.sh/docs/guides/building-components/)** · **[Routing](https://rask.sh/docs/guides/routing/)** · **[Forms](https://rask.sh/docs/guides/forms/)** | How markup is written, the URLs it answers, and the form pipeline |
 | **[The `rask` CLI](https://rask.sh/docs/guides/cli/)** · **[Deployment](https://rask.sh/docs/guides/deployment/)** | `new` / `dev` / `db` / `deploy`; Docker over SSH, auto-HTTPS, bare-VPS setup |
 | **[DevTools](https://rask.sh/docs/guides/devtools/)** | A panel in the page while you develop: the wire traffic and the component tree with props. Gone from every Release build |

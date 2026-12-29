@@ -51,7 +51,7 @@ var commands = tool.SelectMany(s => CSharpSyntaxTree.ParseText(s.Text, options).
 
 var byType = pages.ToLookup(static p => p.Name, StringComparer.Ordinal);
 var entries = pages.Select(p => new Entry(p.Address, p.File, p.Page, OfType(p)))
-    .Concat(Directory.EnumerateDirectories(Path.Combine(root, Lessons)).Order(StringComparer.Ordinal).SelectMany(OfLesson))
+    .Concat(Directory.EnumerateDirectories(Path.Combine(root, Lessons)).Where(static f => Path.GetFileName(f) is not ("bin" or "obj")).Order(StringComparer.Ordinal).SelectMany(OfLesson))
     .DistinctBy(static e => e.Address).ToList();
 var written = entries.ToDictionary(static e => e.Address, e => e.Text + Rest(e.Address), StringComparer.Ordinal);
 entries.ForEach(CheckLinks);

@@ -30,8 +30,15 @@ public sealed partial class ProductUpdate : Component
                 Ui.Field.Bind(() => r.Photo).Label("Photo"),
                 Ui.Button.Submit["Upload"]
             ]],
-            Ui.Button.Danger.OnClick(() => Product.Discontinue(Id))["Discontinue"]
+            Ui.Button.OnClick(() => Product.Discontinue(Id))["Discontinue"],
+            Ui.Button.Danger.OnClick(Delete)["Delete"]
         ];
+
+    private async Task Delete()
+    {
+        await Product.Delete(Id);
+        Routes.ProductsPage().Go();
+    }
 }
 
 /*

@@ -19,7 +19,7 @@
 Rask requires the .NET 11 SDK and C# 15 (the net11.0 default): leave `<LangVersion>` unset — a project pinning one
 below 15 fails the build with `RASKLANG001`.
 
-This file helps AI coding assistants build apps with Rask. Start with [docs/ai-agents.md](docs/ai-agents.md)
+This file helps AI coding assistants build apps with Rask. Start with [https://rask.sh/docs/guides/ai-agents/](https://rask.sh/docs/guides/ai-agents/)
 for app-authoring conventions, then the docs below (the repo-root AGENTS.md is for contributors to Rask itself).
 
 **Write Rask apps in ONE style** ([domain modelling](https://rask.sh/docs/guides/domain/); one aggregate whole, every part in its current form: [an aggregate, all in one](https://rask.sh/docs/guides/domain/)): every write is an aggregate's own method,
@@ -63,11 +63,11 @@ guide in one file is https://rask.sh/llms-full.txt, and each guide's Markdown is
   The kit lives in namespace `Rask`, not `Rask.Ui`.
   A COMPONENT ROW MADE FROM A LIST TAKES `.Key(row.Id)` — `orders.Select(o => OrderRow.Order(o).Key(o.Id))`, a stable id, never the index: without it the parent reuses row instances by position, so an event already sent runs on whichever record sits there now, and the build refuses it (RASK022, an error for a component row, a warning for a plain element like `Li`).
   A PRESS ACTS ONLY ON THE ITEM IT WAS PRESSED ON: an event read from an older page reaches the same handler rendered for the same keyed item (the `Key` of the nearest keyed element, fragment or provider around it), or nothing — never another row's, even when another row took its place and both are one delegate. A lone unkeyed button over "the current item" runs nothing once its item was replaced. When nothing runs the person gets the built-in toast "This changed meanwhile." ("Közben megváltozott.", `RaskString.HandlerChangedMeanwhile`). A toggle-like press that must act on what it holds as it lands reads that state inside the handler (`() => Set(!_on)`), never a value captured from the render ([https://rask.sh/docs/guides/element-refs/](https://rask.sh/docs/guides/js-interop/#a-script-that-belongs-to-one-component)).
-- [Getting started](docs/getting-started.md): install, first app, project layout;
+- [Getting started](https://rask.sh/docs/guides/getting-started/): install, first app, project layout;
   the root component (`TApp`) renders into `<body>` and Rask composes the document around it — doctype, `<html lang>` from the `HtmlLang` override, a `<head>` collected from every mounted component's `HeadAssets` override plus the charset, viewport, kit stylesheet, `Styles/app.css` and scoped CSS/JS, and a `<body>` (class from `BodyClass`) holding the render output and the auto-appended runtime `<script>`;
   `Shell(head, body)` is the escape hatch for a custom document (it takes the framework's `<head>` and the rendered body as parameters, runs once per render BEFORE `Render()`, and dropping `head` loses every head asset).
   A root that renders `Doctype`/`Html`/`Head`/`Body` itself is RASK021 — the nested document is silently unwrapped by the parser, so there is no runtime check, only the analyzer.
-- **[`Rask.Server` + `RaskApp`](docs/getting-started.md)**: the ONE reference a server application takes.
+- **[`Rask.Server` + `RaskApp`](https://rask.sh/docs/guides/getting-started/)**: the ONE reference a server application takes.
   `Rask.Server` is the ASP.NET host PLUS every battery (data, cqrs+query, auth, jobs, mail, cache, storage, outbox, dashboard, logging, webpush, sqlite snapshots+litestream), and it carries `RaskApp`/`RaskAppOptions`;
   `Rask.Wasm` is the browser host plus the client halves;
   `Rask` is the shared core both depend on (components, the chain, routing, forms, browser APIs, the generators) — a component library references `Rask` alone.
@@ -1942,7 +1942,7 @@ guide in one file is https://rask.sh/llms-full.txt, and each guide's Markdown is
 - [Scaling](https://rask.sh/docs/guides/scaling/): How far one server goes: measured live sessions per GiB, what survives a restart, the single SQLite writer as the real wall, and running more instances.
 
 ## Contributing to Rask itself
-- [AGENTS.md](AGENTS.md): conventions for AI assistants CONTRIBUTING to Rask + the `.agents/skills/` workflows (app guidance is docs/ai-agents.md).
+- [AGENTS.md](AGENTS.md): conventions for AI assistants CONTRIBUTING to Rask + the `.agents/skills/` workflows (app guidance is https://rask.sh/docs/guides/ai-agents/).
 - [Strict mode](https://rask.sh/docs/guides/code-analysis/): `<RaskStrict>`, an app's opt-in quality gate made of what the .NET SDK and Rask ship.
   **An app's opt-in gate: `<RaskStrict>warnings</RaskStrict>`** in its `Directory.Build.props` (Rask package targets, no third-party analyzers):
   Nullable enable, .NET analyzers `latest-recommended`, `EnforceCodeStyleInBuild`, RASK116 (test named as a sentence) in `*.Tests` projects — as warnings;

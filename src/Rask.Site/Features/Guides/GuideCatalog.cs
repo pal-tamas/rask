@@ -8,94 +8,8 @@ public static class GuideCatalog
     public static readonly ImmutableArray<GuideEntry> All = WithPagesOfCode(
     [
         // ---- Start here ----
-        new("getting-started", "Getting started", "Scaffold a project and build your first component.", "Start here")
-        {
-            SearchTitle = "Getting started: a full-stack C# web app in .NET",
-            Description = "Scaffold and run your first app, then write a C# component, handle events and add a route. Components render on the server over WebSocket or in WebAssembly.",
-        },
-        new("cheatsheet", "Cheat sheet", "Every CLI command, flag, and wiring one-liner on one page.", "Start here")
-        {
-            SearchTitle = "Cheat sheet: CLI commands and .NET wiring lines",
-            Description = "One dense page of every rask CLI command and flag, a CRUD slice in one place, and the idioms for data, CQRS, jobs, mail, cache, outbox, auth and routing.",
-        },
-        new("recipes", "Recipes", "Task-first: how do I add a feature, gate a page, run a job, deploy?", "Start here")
-        {
-            SearchTitle = "Recipes: common tasks in a .NET web app",
-            Description = "Task-first answers for an existing app: add a CRUD feature, relate entities, require login, run background work, send email, cache queries, deploy and test.",
-        },
-        new("best-practices", "Best practices", "Production patterns for state, forms, security, and perf.", "Start here")
-        {
-            SearchTitle = "C# web component best practices: security and perf",
-            Description = "Patterns that keep a C# component app correct, secure and fast: keys and encoding, state and callbacks, forms, routing, JS interop, accessibility and testing.",
-        },
-        new("one-person-framework", "Philosophy: the One Person Framework",
-            "Why one codebase and one server carry a whole product — for one developer or a team.", "Start here")
-        {
-            SearchTitle = "The .NET One Person Framework: one codebase, one app",
-            Description = "The philosophy behind Rask: one C# codebase on one server, SQLite-first data, built-in batteries and a one-command deploy, for one developer or a team.",
-        },
-        new("roadmap", "Roadmap", "The full-stack pillars — shipped and planned.", "Start here")
-        {
-            SearchTitle = "Roadmap: shipped and planned framework pillars",
-            Description = "What is shipped and what is next for the full-stack .NET web framework: UI hosts, CLI, CQRS, data, jobs, mail, cache, outbox and SQLite, plus known gaps.",
-        },
 
         // ---- Tutorial ----
-        new("00-overview", "Ch 0 · Overview", "What you'll build: a whole product, one pillar per chapter.", "Tutorial", "tutorial/00-overview.md")
-        {
-            SearchTitle = "Tutorial: build and deploy a full .NET web app",
-            Description = "Build Shop, a .NET app, chapter by chapter: value objects, aggregates and forms over their operations, tests on SQLite, auth, jobs, email, events and deploy.",
-        },
-        new("01-scaffold", "Ch 1 · Scaffold", "Scaffold the app with rask new.", "Tutorial", "tutorial/01-scaffold.md")
-        {
-            SearchTitle = "Tutorial 1: scaffold an ASP.NET Core app",
-            Description = "Create the Shop project with rask new, run it, and tour what the server template generates: an ASP.NET Core app with SQLite, auth and batteries wired.",
-        },
-        new("03-orders-and-auth", "Ch 3 · Orders & auth", "A second feature, and locking it down.", "Tutorial", "tutorial/03-orders-and-auth.md")
-        {
-            SearchTitle = "Tutorial 3: a second feature and login authorization",
-            Description = "Add an Orders feature on the same DbContext and SQLite database, then lock down catalog edits with [Authorize] pages and the Authorize component in C#.",
-        },
-        new("04-background-jobs", "Ch 4 · Background jobs", "Run work off the request thread.", "Tutorial", "tutorial/04-background-jobs.md")
-        {
-            SearchTitle = "Tutorial 4: durable background jobs in .NET",
-            Description = "Move order processing off the request thread with a durable background job stored in SQLite: write a job and handler, enqueue it, and let it retry on failure.",
-        },
-        new("05-email", "Ch 5 · Email", "Transactional email off the request thread.", "Tutorial", "tutorial/05-email.md")
-        {
-            SearchTitle = "Tutorial 5: transactional email in a .NET app",
-            Description = "Email customers an order receipt whose body is a C# component. Mail is queued in SQLite and sent over SMTP by a background worker, triggered from a job.",
-        },
-        new("06-cache", "Ch 6 · Cache", "Cache the catalog on your own database.", "Tutorial", "tutorial/06-cache.md")
-        {
-            SearchTitle = "Tutorial 6: cache database queries in .NET",
-            Description = "Cache the product list in a typed, SQLite-backed cache: write an accessor around Cache.Remember, read through it, and forget it when the catalog changes.",
-        },
-        new("07-outbox-events", "Ch 7 · Outbox & events", "Domain events with the transactional outbox.", "Tutorial", "tutorial/07-outbox-events.md")
-        {
-            SearchTitle = "Tutorial 7: domain events and a transactional outbox",
-            Description = "Raise a domain event when an order is placed; each handler runs in memory, or durably through a transactional outbox that survives a crash. C# and EF Core.",
-        },
-        new("08-production-sqlite", "Ch 8 · Production SQLite", "WAL, pragmas, and continuous backup.", "Tutorial", "tutorial/08-production-sqlite.md")
-        {
-            SearchTitle = "Tutorial 8: production SQLite, WAL and Litestream",
-            Description = "Make one SQLite file production-safe for a .NET app: WAL, busy-timeout and foreign-key pragmas, scheduled snapshots and off-box backup with Litestream.",
-        },
-        new("09-web-push", "Ch 9 · Push", "Send Web Push from your own server, on your own keys.", "Tutorial", "tutorial/09-web-push.md")
-        {
-            SearchTitle = "Tutorial 9: Web Push notifications from .NET",
-            Description = "Send Web Push from your own ASP.NET Core server with VAPID keys: the scaffolded wiring, subscribing a browser, and pushing from an outbox handler.",
-        },
-        new("10-ops", "Ch 10 · Watching it run", "An ops page over every pillar's own table.", "Tutorial", "tutorial/10-ops.md")
-        {
-            SearchTitle = "Tutorial 10: monitor background workers in .NET",
-            Description = "Build an /ops page that reads each pillar's SQLite table to show outbox, job, mail and cache state, make it live, check pragmas, and meet the dashboard.",
-        },
-        new("11-deploy", "Ch 11 · Deploy", "Ship to one box with rask deploy.", "Tutorial", "tutorial/11-deploy.md")
-        {
-            SearchTitle = "Tutorial 11: deploy a .NET app to a VPS with HTTPS",
-            Description = "Ship the app to one Linux server with rask deploy: an image built off the box, automatic Let's Encrypt HTTPS via Caddy, health-checked swaps, CI deploys.",
-        },
 
         // ---- Data ----
         new("query", "Queries and commands", "A component's reads and writes as members: keyed, cached, read again when the data moves.", "Data")
@@ -127,11 +41,6 @@ public static class GuideCatalog
         // ---- Advanced ----
 
         // ---- Contributing & internals ----
-        new("ai-agents", "Building with AI assistants", "llms.txt and the published guides, for an assistant building on Rask.", "Contributing & internals")
-        {
-            SearchTitle = "Building .NET apps with AI coding assistants",
-            Description = "Point an AI coding assistant at llms.txt and the published guides so it scaffolds and extends C# apps following the framework's conventions and diagnostics.",
-        },
     ]);
 
     public static readonly string[] GroupOrder =
@@ -165,6 +74,11 @@ public static class GuideCatalog
         ["js-interop-runtime"] = "element-refs",
         ["browser-apis-reference"] = "browser-apis",
         ["webrtc"] = "browser-apis",
+        ["roadmap"] = "getting-started",
+        ["one-person-framework"] = "getting-started",
+        ["cheatsheet"] = "cli",
+        ["recipes"] = "00-overview",
+        ["best-practices"] = "building-components",
         ["composition"] = "building-components",
         ["forms-validation"] = "form-rules",
         ["forms-advanced"] = "form-binding",

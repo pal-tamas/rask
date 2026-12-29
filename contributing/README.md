@@ -33,7 +33,7 @@ formatted on the owner's machine: the commands below are what CI runs.
      tests before it.
 4. **Benchmarks** for a render or live-runtime hot path (`run-benchmarks`): move a budget on purpose, in the same commit,
    and quote the delta in its message.
-5. **Docs and site**: the comment of the type ([documentation](documentation.md)), `src/Rask.Site`, `docs/`, `README.md`, `NUGET.md`, `llms.txt`, `docs/ai-agents.md`; one or two lines
+5. **Docs and site**: the comment of the type ([documentation](documentation.md)), `src/Rask.Site`, `docs/`, `README.md`, `NUGET.md`, `llms.txt`, `https://rask.sh/docs/guides/ai-agents/`; one or two lines
    in `CHANGELOG.md` `[Unreleased]`: what changed, what to write instead.
 6. **Review**: security, performance, memory (`rask-review`).
 7. **Land**: a Conventional Commit, `origin/main` merged in, pushed to `ci/<topic>`, green.

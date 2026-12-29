@@ -39,7 +39,7 @@ public static class ExampleServiceCollectionExtensions
 
         // The query showcase's parcels (docs/query.md) are not registered here: ParcelStore is the site's own class, asked
         // for by QueryParcelsDemo's constructor, so the build registers it (scoped, each live session ships its own —
-        // docs/getting-started.md#app-services). One host-agnostic AddRaskEvents call registers the source-generated
+        // https://rask.sh/docs/guides/getting-started/#app-services). One host-agnostic AddRaskEvents call registers the source-generated
         // handlers on both hosts.
         services.AddRaskEvents();
 
