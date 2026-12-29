@@ -229,9 +229,12 @@ public abstract partial class UiSelectControl<T>
         }
 
         return Div.Key("ui:empty").Class(UiListboxLook.Empty, HidesRows ? null : UiListboxLook.EmptyWhileAsked, slot?.Class).Attributes(marks)[
-            Busy ? [Loading(slot)] : slot?.Children ?? [Empty ?? RaskStrings.Get(RaskString.SelectEmpty, "No results found")]
+            Busy || AwaitsFirstAnswer ? [Loading(slot)] : slot?.Children ?? [Empty ?? RaskStrings.Get(RaskString.SelectEmpty, "No results found")]
         ];
     }
+
+    // Nothing has been found yet, and nothing was looked for in vain either: the first answer is still on its way.
+    private bool AwaitsFirstAnswer => _found is null && Volatile.Read(ref _unanswered) > 0;
 
     private static string Loading(UiSelectOptionEmpty? slot) =>
         slot?.WhenLoading ?? RaskStrings.Get(RaskString.SelectLoading, "Loading...");

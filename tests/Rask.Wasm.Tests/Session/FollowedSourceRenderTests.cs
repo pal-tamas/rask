@@ -86,7 +86,27 @@ public sealed class FollowedSourceRenderTests : ResettingTestBase, IDisposable
         Assert.Contains("clicks 2.", LastPaint(), StringComparison.Ordinal);
     }
 
-    // The dispatch's three, and three for each request after it until the session is slowed.
+    // What each render asked for reads again: the page that loops through its children's hooks, not through its Render.
+    [Fact]
+    public async Task A_page_whose_children_read_again_for_every_render_is_slowed_and_its_session_still_answers()
+    {
+        var app = new EchoingApp();
+        var (session, _) = NewSession(_ => app, diffMode: DiffMode);
+        await session.InitialRenderAsync();
+        await WaitFor.True(() => app.Renders >= AtFullSpeed, "the renders a runaway makes before it is slowed");
+
+        var slowedAt = app.Renders;
+        var started = TimeProvider.System.GetTimestamp();
+        await WaitFor.True(() => app.Renders >= slowedAt + (2 * RendersARequestMayMake) + 1, "renders from three more requests");
+        var theyTook = TimeProvider.System.GetElapsedTime(started);
+        app.Stop();
+        await WaitFor.True(() => LastPaint().Contains("stopped", StringComparison.Ordinal), "the page as it was left");
+
+        Assert.True(theyTook >= RenderPace.Pause, $"a runaway's further renders took {theyTook}, which is not slowed to one request every {RenderPace.Pause}.");
+    }
+
+    // A dispatch, and a render asked for, renders at most three times; the session is slowed at the streak or before
+    // three requests more.
     private const int RendersARequestMayMake = 3;
     private const int AtFullSpeed = RendersARequestMayMake * RenderPace.Streak;
 
@@ -162,4 +182,52 @@ internal sealed class FollowingApp : Component
         Volatile.Read(ref _onWalk)?.Invoke(Interlocked.Increment(ref _walks));
         return drawn;
     }
+}
+
+/// <summary>A page that hands its two children something new to read by in every render, until it is told to stop.</summary>
+internal sealed partial class EchoingApp : Component
+{
+    private volatile object? _always;
+    private int _renders;
+
+    /// <summary>How many times the page has rendered.</summary>
+    public int Renders => Volatile.Read(ref _renders);
+
+    /// <summary>Hands the children the same thing from now on, and draws that.</summary>
+    public void Stop()
+    {
+        _always = new object();
+        StateHasChanged();
+    }
+
+    protected override string? HtmlLang => null;
+
+    protected override Component? Render()
+    {
+        Interlocked.Increment(ref _renders);
+        return Main[
+            P[_always is null ? "going" : "stopped"],
+            Echoing.Key("driver").Asked(_always ?? new object()),
+            Echoing.Key("vehicle").Asked(_always ?? new object())
+        ];
+    }
+}
+
+/// <summary>Reads again whenever it is handed something new.</summary>
+internal sealed partial class Echoing : Component
+{
+    public object? Asked { get; set; }
+
+    // As an answer mostly does, it comes once the render that asked is over: between renders, inside none.
+    protected override async Task OnUpdated()
+    {
+        var session = (LiveSessionBase)RenderHandle!;
+        do
+        {
+            await Task.Delay(1);
+        }
+        while (session.InHandlerScope);
+    }
+
+    protected override Component? Render() => P["read"];
 }

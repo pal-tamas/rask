@@ -1,4 +1,5 @@
 using Rask.Core;
+using Rask.Core.Live;
 using Rask.Core.Routing;
 
 #pragma warning disable RASK019 // a small test app; its <head> is not what is under test
@@ -45,6 +46,12 @@ public sealed class PumpBoard
 
     /// <summary>How many times the page that asks for a render from every render has rendered.</summary>
     public int RunawayRenders;
+
+    /// <summary>How many times the page whose children read again for every render has rendered.</summary>
+    public int EchoRenders;
+
+    /// <summary>How many reads its children have made.</summary>
+    public int EchoReads;
 
     /// <summary>Run by the filter's handler before it navigates.</summary>
     public Action? InHandler { get; set; }
@@ -227,5 +234,110 @@ public sealed partial class BoardRunawayPage(PumpBoard board) : Component
         var renders = Interlocked.Increment(ref board.RunawayRenders);
         StateHasChanged();
         return P.Id("runaway")[$"runaway {renders}."];
+    }
+}
+
+/// <summary>
+///     A page that hands each of its two children something new in every render, and is drawn whenever one of them is: TA's
+///     fueling editor, whose two selects were handed another filter by every render their own answers made.
+/// </summary>
+[Route("echo")]
+[ParentRoute(typeof(BoardLayout))]
+public sealed partial class BoardEchoPage(PumpBoard board) : Component
+{
+    protected override bool BypassRenderCache => true;
+
+    protected override Component? Render()
+    {
+        var renders = Interlocked.Increment(ref board.EchoRenders);
+        return [P.Id("echo")[$"echo {renders}."], BoardEcho.Key("driver").Asked(new object()), BoardEcho.Key("vehicle").Asked(new object())];
+    }
+}
+
+/// <summary>Reads again whenever it is handed something new, and is drawn once its read is back.</summary>
+public sealed partial class BoardEcho(PumpBoard board) : Component
+{
+    /// <summary>What it reads by.</summary>
+    public object? Asked { get; set; }
+
+    protected override async Task OnUpdated()
+    {
+        Interlocked.Increment(ref board.EchoReads);
+
+        // As a database's answer mostly does, it comes once the render that asked is over: between renders, inside none.
+        await BetweenRenders.Of(RenderHandle!);
+
+        // Asked for in so many words as well, as pages do: it is the hook's asking all the same, and nobody else's.
+        StateHasChanged();
+        await Task.Yield();
+    }
+
+    protected override Component? Render() => P["read"];
+}
+
+/// <summary>A live page: drawn by every push of a source it follows, each of which its child reads.</summary>
+[Route("ticks")]
+[ParentRoute(typeof(BoardLayout))]
+public sealed partial class BoardTicksPage(PumpBoard board) : Component
+{
+    protected override Task OnMount()
+    {
+        board.Changed += StateHasChanged;
+        return Task.CompletedTask;
+    }
+
+    protected override Task OnUnmount()
+    {
+        board.Changed -= StateHasChanged;
+        return Task.CompletedTask;
+    }
+
+    protected override Component? Render() => BoardTick.Key("tick").Value(board.Value);
+}
+
+/// <summary>Reads each push it is handed, and shows it once read.</summary>
+public sealed partial class BoardTick : Component
+{
+    private int _read;
+
+    /// <summary>The push.</summary>
+    public int? Value { get; set; }
+
+    protected override async Task OnUpdated()
+    {
+        var value = Value ?? 0;
+        await Task.Yield();
+        _read = value;
+    }
+
+    protected override Component? Render() => P.Id("tick")[$"read {_read}."];
+}
+
+/// <summary>A page that waits a moment after every render and then asks for the next, in so many words.</summary>
+[Route("after-render")]
+[ParentRoute(typeof(BoardLayout))]
+public sealed partial class BoardAfterRenderPage(PumpBoard board) : Component
+{
+    protected override async Task OnRendered()
+    {
+        // Between renders, inside none: what it asks for is left behind by no scope.
+        await BetweenRenders.Of(RenderHandle!);
+        StateHasChanged();
+    }
+
+    protected override Component? Render() => P.Id("after")[$"after {Interlocked.Increment(ref board.EchoRenders)}."];
+}
+
+/// <summary>Waits until a session has nothing in hand: what a page awaits to be answered between its renders.</summary>
+internal static class BetweenRenders
+{
+    /// <summary>Completes, on a thread of its own, once the page's session is neither rendering nor handling anything.</summary>
+    public static async Task Of(IRenderHandle page)
+    {
+        do
+        {
+            await Task.Delay(1).ConfigureAwait(false);
+        }
+        while (((LiveSessionBase)page).InHandlerScope);
     }
 }

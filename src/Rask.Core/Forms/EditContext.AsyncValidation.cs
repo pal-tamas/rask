@@ -14,12 +14,7 @@ public sealed partial class EditContext
         cancellationToken = Ambient.Or(cancellationToken);
 
         // Supersede every in-flight per-field run before we re-validate from scratch.
-#pragma warning disable S6966 // cancel synchronously: a superseded run must see it before this call returns
-        foreach (var s in _states.Values)
-        {
-            s.Cts?.Cancel();
-        }
-#pragma warning restore S6966
+        CancelFieldRuns();
 
         // A row removed since the last render, in the same batch as this submit, is asked nothing.
         ForgetRemoved();
@@ -28,7 +23,7 @@ public sealed partial class EditContext
 
         // Inline per-field delegates first: sync invoked, async awaited. Each one isolates
         // its own exception so one bad delegate doesn't kill the whole submit pipeline.
-        foreach (var pair in _fieldDelegates)
+        foreach (var pair in FieldRules())
         {
             // A rule is not asked about a value the field never read.
             if (IsUnread(pair.Key))
@@ -51,7 +46,7 @@ public sealed partial class EditContext
         // Registered validators (a store's rules, the model's own Rules()) follow,
         // in registration order — sync first, then async. First-error-wins gates each
         // validator so a field that's already flagged stays tied to the earliest rule.
-        foreach (var v in _validators)
+        foreach (var v in Registered(_validators))
         {
             var pre = SnapshotMessageCounts();
             v.Validate(this);
@@ -64,9 +59,31 @@ public sealed partial class EditContext
         return !HasValidationMessages();
     }
 
+    private void CancelFieldRuns()
+    {
+        using var turn = Writing();
+        foreach (var s in _states.Values)
+        {
+            s.Cts?.Cancel();
+        }
+    }
+
+    // As they stand now: a repaint made while a check awaits registers the fields it draws, and may draw one more.
+    private KeyValuePair<FieldIdentifier, DelegateRegistration>[] FieldRules()
+    {
+        using var turn = Writing();
+        return [.. _fieldDelegates];
+    }
+
+    private T[] Registered<T>(List<T> validators)
+    {
+        using var turn = Writing();
+        return [.. validators];
+    }
+
     private async ValueTask RunAsyncValidatorsAsync(CancellationToken cancellationToken)
     {
-        foreach (var v in _asyncValidators)
+        foreach (var v in Registered(_asyncValidators))
         {
             var pre = SnapshotMessageCounts();
             try
@@ -98,6 +115,22 @@ public sealed partial class EditContext
     public async ValueTask<bool> ValidateField(FieldIdentifier field,
         CancellationToken cancellationToken = default)
     {
+        return CheckedAtOnce(field, cancellationToken, out var run) is { } answer
+            ? answer
+            : await ValidateFieldPendingAsync(
+                field, run.State, run.Rule, run.HasRule, run.RuleIsAsync, run.Committed, run.Cts).ConfigureAwait(false);
+    }
+
+    // What a check that awaits goes on with.
+    private readonly record struct FieldRun(
+        FieldState State, DelegateRegistration Rule, bool HasRule, bool RuleIsAsync, bool Committed, CancellationTokenSource Cts);
+
+    // Everything of a field's check up to its first await, in one turn of the page: whether it passed, or null with what
+    // the rest of it needs when something of it awaits.
+    private bool? CheckedAtOnce(FieldIdentifier field, CancellationToken cancellationToken, out FieldRun run)
+    {
+        run = default;
+        using var turn = Writing();
         var state = GetOrCreate(field);
 
         // A value the reader has committed — a change, a blur, the pause of a debounced field — unless a
@@ -150,11 +183,11 @@ public sealed partial class EditContext
             }
 
             cts.Dispose();
-            return state.Messages.Count == 0;
+            return state.Messages.Length == 0;
         }
 
-        return await ValidateFieldPendingAsync(
-            field, state, fieldReg, hasFieldDelegate, fieldDelegateIsAsync, committed, cts).ConfigureAwait(false);
+        run = new FieldRun(state, fieldReg, hasFieldDelegate, fieldDelegateIsAsync, committed, cts);
+        return null;
     }
 
     // Whether checking this field awaits a registered validator. A value still being typed is not put to the store, nor
@@ -189,12 +222,7 @@ public sealed partial class EditContext
         // Async path. Enter the pending bookkeeping up front so the inline delegate (async
         // or sync) runs ahead of the attribute-driven validators — same order as the sync
         // path above.
-        var wasZero = state.PendingCount == 0;
-        state.PendingCount++;
-        if (wasZero)
-        {
-            ValidationStateChanged?.Invoke(this, EventArgs.Empty);
-        }
+        Pending(state);
 
         try
         {
@@ -211,30 +239,43 @@ public sealed partial class EditContext
             }
 
             RunSyncFieldValidators(field, state);
-            if (state.Messages.Count == 0 && !await RunAsyncFieldValidatorsAsync(field, state, committed, cts).ConfigureAwait(false))
+            if (state.Messages.Length == 0 && !await RunAsyncFieldValidatorsAsync(field, state, committed, cts).ConfigureAwait(false))
             {
                 return false;
             }
 
-            return state.Messages.Count == 0;
+            return state.Messages.Length == 0;
         }
         finally
         {
             // This run's token source is disposed below, so the field lets go of it now, whether or not an older run is
             // still pending: kept, the next commit cancelled a disposed source and threw.
-            if (ReferenceEquals(state.Cts, cts))
-            {
-                state.Cts = null;
-            }
-
-            state.PendingCount--;
-            if (state.PendingCount == 0)
-            {
-                ArmStickyDismissal(field, state);
-                ValidationStateChanged?.Invoke(this, EventArgs.Empty);
-            }
-
+            Ended(field, state, cts);
             cts.Dispose();
+        }
+    }
+
+    private void Pending(FieldState state)
+    {
+        using var turn = Writing();
+        if (++state.PendingCount == 1)
+        {
+            ValidationStateChanged?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    private void Ended(FieldIdentifier field, FieldState state, CancellationTokenSource cts)
+    {
+        using var turn = Writing();
+        if (ReferenceEquals(state.Cts, cts))
+        {
+            state.Cts = null;
+        }
+
+        if (--state.PendingCount == 0)
+        {
+            ArmStickyDismissal(field, state);
+            ValidationStateChanged?.Invoke(this, EventArgs.Empty);
         }
     }
 
@@ -267,7 +308,7 @@ public sealed partial class EditContext
     private async ValueTask<bool> RunAsyncFieldValidatorsAsync(
         FieldIdentifier field, FieldState state, bool committed, CancellationTokenSource cts)
     {
-        foreach (var v in _asyncValidators)
+        foreach (var v in Registered(_asyncValidators))
         {
             if (!Asks(v, field, committed))
             {
@@ -292,7 +333,7 @@ public sealed partial class EditContext
                 return false;
             }
 
-            if (state.Messages.Count > 0)
+            if (state.Messages.Length > 0)
             {
                 break;
             }

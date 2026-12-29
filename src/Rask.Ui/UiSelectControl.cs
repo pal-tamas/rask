@@ -211,6 +211,7 @@ public abstract partial class UiSelectControl<T> : Component, IUiFormControl, ID
     protected override Component? Render()
     {
         _choices?.Drawn();
+        AnswerStands();
         if (NoneMeansAll == true && !MayHoldNothing)
         {
             throw new InvalidOperationException(UiChoices.NoneMeansAllNeedsNothing);

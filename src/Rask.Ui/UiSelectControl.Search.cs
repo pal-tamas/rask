@@ -1,3 +1,4 @@
+using Rask.Core.Diagnostics;
 using Rask.Core.Live;
 
 namespace Rask;
@@ -47,7 +48,63 @@ public abstract partial class UiSelectControl<T>
     // something was typed (TA, 2026-11-10). The same search (a method, a lambda over nothing that changed) is not
     // asked again.
     protected override Task OnUpdated() =>
-        Asks && !UiAskedSearch.Same(Asked, _askedOf) ? AnswerOutsideTheWalk(_question) : Task.CompletedTask;
+        Asks && !UiAskedSearch.Same(Asked, _askedOf) && MayAskAgain() ? AnswerOutsideTheWalk(_question) : Task.CompletedTask;
+
+    // How many times in a row another search is asked before one answer has stood. An answer stands once a render made
+    // after it hands over the search it answered; a page that reads in steps — ids, then what they name — gets there in a
+    // few. One that hands over another in every render (a filter by the time it is, a lambda over a render's own list)
+    // never does: each answer draws the page, and the page asks the next question, a read of the database for each select
+    // in every render, without end (TA, 2026-12-17).
+    //
+    // So between two renders from outside the page a select asks at most 1 + MostInARow questions — the first, and these —
+    // whatever the other controls of the page do and however its answers and the renders interleave: every question it
+    // asks is counted, and only an answer that stood takes the count back.
+    private const int MostInARow = 5;
+
+    private int _inARow;
+
+    // How deep in its row of renders the one was that asked last (IRenderHandle.RendersInARow), and how
+    // many answers are out: counted down on whatever thread one comes back.
+    private int _askedIn;
+    private int _unanswered;
+
+    // Whether another search is asked at once. No: the select keeps the last answer until a render from outside the page's
+    // own row — its reader's, an event's, a timer's — hands it another search, which is asked like the first.
+    private bool MayAskAgain()
+    {
+        if (Depth == 0)
+        {
+            _inARow = 0;
+            return true;
+        }
+
+        if (_inARow > MostInARow)
+        {
+            return false;
+        }
+
+        if (++_inARow <= MostInARow)
+        {
+            return true;
+        }
+
+        var page = LiveRenderContext.RenderOwner(out _)?.GetType().Name ?? nameof(Component);
+        var select = Bound is { } bound ? UiAskedSearch.Written(bound) : Key?.ToString();
+        RaskDiagnostics.Report(RaskLogLevel.Warning, "Rask.Ui", UiAskedSearch.AskedWithoutEnd(page, select, Choosing?.Differs));
+        return false;
+    }
+
+    private int Depth => RenderHandle?.RendersInARow ?? 0;
+
+    // The select is being drawn: a render after the one that asked, with every answer in and nothing else handed over
+    // since, is the one its answer stands in. Not the render that asked, whose answer may come back before it gets here.
+    private void AnswerStands()
+    {
+        if (_inARow > 0 && Volatile.Read(ref _unanswered) == 0 && Depth > _askedIn && UiAskedSearch.Same(Asked, _askedOf))
+        {
+            _inARow = 0;
+        }
+    }
 
     // A hook runs inside the walk, and a search answered at once (a SQLite read) builds its rows there too: filed under
     // the walk's parent by position, they were the instances its next render handed to another select's options, and
@@ -60,13 +117,30 @@ public abstract partial class UiSelectControl<T>
 
     private async Task AnswerAsync(string typed, int asked)
     {
-        if (Asked is not { } search)
+        // A later question took its place before this one was asked: nobody would look at the answer.
+        if (Asked is not { } search || asked != _asked)
         {
             return;
         }
 
-        // Resumed on the component's own context (docs/code-analysis.md): what follows writes the select's rows.
-        var answer = search.Invoke(typed.Trim()) is { } pending ? await pending : null;
+        var reading = Supersede();
+        Interlocked.Increment(ref _unanswered);
+        IEnumerable<Component?>? answer;
+        try
+        {
+            // Resumed on the component's own context (docs/code-analysis.md): what follows writes the select's rows.
+            answer = await ReadUnder(reading, () => search.Invoke(typed.Trim()));
+        }
+        catch (Exception) when (reading.IsCancellationRequested)
+        {
+            // Stopped for the question asked since, however the provider says so: that one's answer is the list.
+            return;
+        }
+        finally
+        {
+            Interlocked.Decrement(ref _unanswered);
+        }
+
         if (asked != _asked)
         {
             return;
@@ -77,12 +151,40 @@ public abstract partial class UiSelectControl<T>
         FirstPage(asked, typed, _found.Length, answer);
     }
 
+    // What the question asked last reads under, its further pages included. Never disposed: it has no timer and no wait
+    // handle, and a read may still be coming back under one that was superseded.
+    private CancellationTokenSource? _reading;
+
+    // The question asked now reads alone: the read of the one before it is cancelled down to the database, so a select
+    // whose reader types, or whose page hands over one search after another, holds one connection and not one a question.
+    private CancellationTokenSource Supersede()
+    {
+        var reading = new CancellationTokenSource();
+        Interlocked.Exchange(ref _reading, reading)?.Cancel();
+        return reading;
+    }
+
+    // Asks under the question's own cancellation as well as that of the work asking — the component's life, the handler's
+    // time —, which every read the search makes takes for its own (Ambient): no search has to be handed a token.
+    private static async Task<IEnumerable<Component?>?> ReadUnder(CancellationTokenSource reading, Func<Task<IEnumerable<Component?>>?> ask)
+    {
+        using var both = CancellationTokenSource.CreateLinkedTokenSource(Ambient.CancellationToken, reading.Token);
+        Task<IEnumerable<Component?>>? asking;
+        using (Ambient.Enter(both.Token))
+        {
+            asking = ask();
+        }
+
+        return asking is null ? null : await asking.ConfigureAwait(false);
+    }
+
     // Takes the question's place in line, at once: whatever is awaited before the answer is asked for, a later
     // question is later, and its answer is the one kept.
     private int Ask(string typed)
     {
         _question = typed;
         _askedOf = Asked;
+        _askedIn = Depth;
         return ++_asked;
     }
 

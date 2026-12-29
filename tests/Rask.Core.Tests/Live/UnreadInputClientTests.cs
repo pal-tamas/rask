@@ -163,6 +163,18 @@ public sealed class UnreadInputClientTests
     }
 
     [Fact]
+    public void A_step_the_framework_wrote_from_the_fields_rule_is_submitted_for_the_page_to_judge()
+    {
+        var root = Run();
+
+        var calledOff = root.GetProperty("ownStepCalledOff").GetBoolean();
+        var sent = Sent(root, "ownStepSubmitted");
+
+        Assert.True(calledOff);
+        Assert.Equal(["change:12.34", "submit:form"], sent);
+    }
+
+    [Fact]
     public void A_pattern_the_author_wrote_stays_the_browsers_to_refuse()
     {
         var root = Run();

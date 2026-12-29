@@ -1217,6 +1217,47 @@ them until tagged releases begin.
   `ConfirmLeaveLeave` read "Elveti a módosításokat?", "Mégse" and "Elvetés" now.
 
 ### Fixed
+- **A page that asks for a render after every render is slowed and named too** (Rask.Core; 2026-12-29). An `OnRendered` that
+  awaited and then called `StateHasChanged()` looped at full speed where the call came between two renders, and any hook that
+  did so counted as something outside the page asking, which kept a loop from ever being stopped. A page drawn by a poll of
+  its own, started as it mounted, is never stopped, as one a timer draws never was.
+- **A repaint never draws what a handler is halfway through changing** (Rask.Core, Rask.Server, Rask.Wasm, Rask.Testing;
+  2026-12-28). A handler past its 150 ms is repainted while it works, and the repaint ran beside it: it could draw one of
+  two fields a handler writes together, and a form whose messages a check cleared as `Ui.Error` read them turned the page
+  into "Something went wrong". Between two awaits a handler or a lifecycle hook now has the page to itself, and so has
+  every write Rask makes to a form; a form's `OnSubmit` comes back to it after a rule that asked the database. A handler
+  that blocks on a task (`.Result`) is named on `Rask.Live` after two seconds and the page goes on; in Development it
+  faults ([lifecycle](docs/lifecycle.md#what-a-repaint-sees-of-a-handler-at-work)).
+- **A select reads one question at a time** (Rask.Ui; 2026-12-29). A search typed over, or a `.Choices(…)` handed anew
+  before the last one answered, left the earlier read running to its end: one page held 832 reads at a slow database. The
+  read of a superseded question is cancelled now, down to the database and in an app's own `.Search(…)` too, with no token to
+  pass; the last answer stays in the list until the next, and a list whose first answer is still out says "Loading..."
+  rather than "No results found".
+- **A page no longer reads the database without end through its selects** (Rask.Core, Rask.Data, Rask.Ui, Rask.Server,
+  Rask.Wasm, Rask.Testing; 2026-12-28; TA, 2026-12-17: 55 renders a second from one page, until no connection was left).
+  A `.Choices(…)` over a read face whose filter is an `Expression<Func<…>>` a method hands out was another question in
+  every render, so each answer's own render asked the database again. A captured expression, a tuple and a query are now
+  compared by what they ask. A filter that does ask something else in every render (`x.At < Clock.Now`) is asked at most
+  five times more before an answer stands: the select then keeps its answer until its reader or an event changes the page, and a warning
+  on `Rask.Ui` names the page, the bound member and what differs. The 250 ms pause of a page that asks for its own renders
+  without end now holds for one that loops through its hooks, which it never did, and after 240 such renders with nothing
+  outside asking for one the page is left as it stands until something does; one a timer or events draw never is ([lifecycle](docs/lifecycle.md#following-a-plain-net-event)).
+- **A number corrected after its field refused it can be saved** (Rask.Core; 2026-12-28). A browser counts a number's steps
+  from the value rendered, and after a refusal that is the text refused: from 12.345 by hundredths it called the corrected
+  12.34 invalid and kept the submit to itself. The step of a value object's `Scale` is the page's to check now, as its
+  `Pattern` is; a `.Step(…)` of your own stays the browser's.
+- **A page test that uses a control its reader cannot use fails, and says why** (Rask.Testing; Eszaf, 2026-12-28).
+  `page.Type(…).Into(…)`, `Pick`, `Check` and `Click` on a control that is disabled, or in a disabled fieldset, went on as if
+  nothing were wrong: the text was refused by the page and read back as lost, and a disabled Save submitted its form.
+  A form drawn disabled for a user its entry does not admit says so: sign the test in as one it does. `page.On("…")` raises
+  what it is told, as before.
+- **A write from a handler is checked against the page its reader has, also while that page is being drawn again** (Rask.Core;
+  Eszaf, 2026-12-28). A handler past its budget (150 ms by default) is repainted while it runs, and its write read the page's
+  component tree beside that render. It failed with "Collection was modified" — its work before the write done and the write
+  not, an uploaded file stored and never put on its invoice — or met a half-drawn page and was checked against the newer row
+  of the list behind its dialog, so a colleague's save could be overwritten unseen. A write and a delete are answered now by
+  the page as it stood before the render; a batch of published events, which read the tree the same way and could lose an
+  event (TA, 2026-12-23), waits for it.
 - **A request's form shows a member the reader may not write as read-only, and money of one currency in that currency**
   (Rask.Batteries.Generators; 2026-12-28). Only a `Form.For` was told of a member's own `[Authorize]` and of
   `builder.Money(x => x.Total, Currency.EUR)`: over `X.UpdateRequest` the member could be typed into, and the save then kept

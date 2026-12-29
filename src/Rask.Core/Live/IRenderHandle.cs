@@ -22,6 +22,25 @@ public interface IRenderHandle
     {
     }
 
+    /// <summary>Where the <c>OnRendered</c> hooks of the walk in progress go on after an await; null leaves them where they are.</summary>
+    internal SynchronizationContext? RenderedHooks => null;
+
+    /// <summary>Whose turn it is on the page; null for a handle that draws nothing beside its handlers.</summary>
+    internal PageTurn? Turn => null;
+
+    /// <summary>
+    ///     How many renders in a row, each asked for by a hook of the one before it, the page's last render was: zero for
+    ///     one an event or the reader asked for (<see cref="RenderPace.Depth" />).
+    /// </summary>
+    internal int RendersInARow => 0;
+
+    /// <summary>Told that the render being requested is asked for by <paramref name="hook" />, one of <paramref name="by" />'s.</summary>
+    /// <param name="by">The component whose hook asks.</param>
+    /// <param name="hook">Which render started it, and whether it has asked before.</param>
+    internal void AskedAfter(Component by, IHookContext hook)
+    {
+    }
+
     internal Task RenderInScopeAsync() => Task.CompletedTask;
 
     /// <summary>

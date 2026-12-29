@@ -184,7 +184,8 @@ internal abstract class LiveSessionBase : IRenderHandle, ILiveJsHost, ILiveEvent
         // render it is asked for is made for this, never for the flow that asked (SpawnedWork.StartFor).
         _who = SpawnedWork.Who?.Invoke();
         _clock = services.GetService<TimeProvider>() ?? TimeProvider.System;
-        _pace = new RenderPace(_clock);
+        _pace = new RenderPace(_clock, services);
+        _turn = new PageTurn(services);
 
         // Only when an app actually configured cultures — otherwise this costs nothing and the whole
         // subsystem stays inert (see RaskCulture.IsEnabled).
@@ -553,6 +554,7 @@ internal abstract class LiveSessionBase : IRenderHandle, ILiveJsHost, ILiveEvent
             {
                 // Where the scope starts: the quiet that ends a row of renders is measured up to here (RenderPace).
                 _pace.Began();
+                _pace.AskedFromOutside();
                 return;
             }
 
@@ -564,6 +566,38 @@ internal abstract class LiveSessionBase : IRenderHandle, ILiveJsHost, ILiveEvent
 
     // Volatile for the handoff described at _pendingRenderInScope.
     private volatile bool _inHandlerScope;
+
+    /// <summary>
+    ///     Enters the scope for a render the page was asked for, not for an event: as <see cref="InHandlerScope" />, but the
+    ///     row of renders it may belong to goes on (<see cref="RenderPace.AskedFromOutside" />).
+    /// </summary>
+    protected void EnterRequestedRender()
+    {
+        _inHandlerScope = true;
+        _pace.Began();
+    }
+
+    /// <summary>
+    ///     Whether a render asked for outside any scope is not to be made now: the page has been asking for its own renders
+    ///     without end, so this one is folded into the render that waits out the pause, or — once the page is left as it
+    ///     stands — waits for an event. Asked by a host before it takes its lock.
+    /// </summary>
+    protected bool RenderIsHeldBack()
+    {
+        switch (_pace.Ask(DevToolsSessionId))
+        {
+            case RenderPace.Turn.Now:
+                return false;
+            case RenderPace.Turn.AfterAPause:
+                _ = RenderAfterAPauseAsync();
+                return true;
+            default:
+                return true;
+        }
+    }
+
+    /// <summary>A walk of the page begins: what a row of renders is counted in.</summary>
+    protected void PageIsWalked() => _pace.WalkStarts();
 
     // Every render is the session's, never the work that asked for it: a StateHasChanged said inside a Db.Transaction
     // must not render, and read, on that transaction's connection (SpawnedWork).
@@ -624,7 +658,57 @@ internal abstract class LiveSessionBase : IRenderHandle, ILiveJsHost, ILiveEvent
         await RequestPublishRender().ConfigureAwait(false);
     }
 
-    void IRenderHandle.Asked(Component by) => _pace.Asked(by);
+    void IRenderHandle.Asked(Component by)
+    {
+        // Asked for by the walk itself — from a Render, or a hook before its first await —, it is a render of that walk's
+        // making; asked for in so many words by a hook that has awaited, of the one that started the hook. Anything else is
+        // from outside the page's own renders.
+        if (LiveRenderContext.CurrentSync is not null)
+        {
+            _pace.AskedAfter(_pace.Depth);
+        }
+        else if (SynchronizationContext.Current is IHookContext hook)
+        {
+            _pace.AskedAfter(hook.Depth, hook.Polls());
+        }
+        else
+        {
+            _pace.AskedFromOutside();
+        }
+
+        _pace.Asked(by);
+    }
+
+    // A walk's, a handler's or a hook's between two awaits, or a form's check: one at a time (PageTurn).
+    private readonly PageTurn _turn;
+
+    PageTurn? IRenderHandle.Turn => _turn;
+
+    // The last walk's, for the next one as deep: most are the first of their row.
+    private RenderedHooksContext? _renderedHooks;
+
+    SynchronizationContext? IRenderHandle.RenderedHooks
+    {
+        get
+        {
+            var depth = _pace.Depth;
+            if (_renderedHooks is not { } kept || kept.Depth != depth)
+            {
+                kept = new RenderedHooksContext(_turn, depth);
+                _renderedHooks = kept;
+            }
+
+            return kept;
+        }
+    }
+
+    int IRenderHandle.RendersInARow => _pace.Depth;
+
+    void IRenderHandle.AskedAfter(Component by, IHookContext hook)
+    {
+        _pace.AskedAfter(hook.Depth, hook.Polls());
+        _pace.Asked(by);
+    }
 
     /// <summary>
     ///     Set while a batch of events is being handled and one of them has changed the page without rendering it:
@@ -655,16 +739,31 @@ internal abstract class LiveSessionBase : IRenderHandle, ILiveJsHost, ILiveEvent
     ///     Whether the handler <paramref name="id" /> names may run ahead of the render its batch owes — see
     ///     <see cref="Component.HandlerOutlivesRender(string, System.Text.Json.JsonElement, Dictionary{Component, Component})" />. When it may not, the host renders first.
     /// </summary>
-    internal bool HandlerOutlivesRender(string id, System.Text.Json.JsonElement sent) =>
-        View.HandlerOutlivesRender(id, sent, Parents());
+    internal bool HandlerOutlivesRender(string id, System.Text.Json.JsonElement sent)
+    {
+        lock (_treeGate)
+        {
+            return View.HandlerOutlivesRender(id, sent, Parents());
+        }
+    }
 
     /// <summary>
     ///     Whether <paramref name="listener" /> is sure to be on the page after the render the batch of published events
     ///     in progress owes — see <see cref="Component.StaysThroughRender" />. When it may not be, the batch ends and
     ///     the render decides.
     /// </summary>
-    internal bool ListenerStaysThroughRender(Component listener) => View.StaysThroughRender(listener, Parents());
+    internal bool ListenerStaysThroughRender(Component listener)
+    {
+        lock (_treeGate)
+        {
+            return View.StaysThroughRender(listener, Parents());
+        }
+    }
 
+    // Asked, and its answer read, holding the tree (_treeGate): a repaint on another thread drops this map as it begins
+    // (RenderOwedIsThisWalk). It is asked what will stand after the render the batch owes, and a walk under way is that
+    // render — so unlike a write, which asks what its reader has before them (Component.MapParents), it waits for the walk
+    // and is answered by the page it made, whose dirty marks it reads as well.
     private Dictionary<Component, Component> Parents()
     {
         _parents ??= new Dictionary<Component, Component>(ReferenceEqualityComparer.Instance);
@@ -822,6 +921,9 @@ internal abstract class LiveSessionBase : IRenderHandle, ILiveJsHost, ILiveEvent
     /// </summary>
     protected ReadOnlyMemory<char> RenderTreeToHtml(bool publishOnly, out FrameWriter? frameWriter)
     {
+        // Before the tree, in this order everywhere: no handler of the page is halfway through a change it draws.
+        using var turn = PageTurn.Take(_turn, by: null, "a render");
+
         // The walk is the only writer of the tree's child maps, so it holds the tree for its whole length.
         lock (_treeGate)
         {
@@ -837,12 +939,12 @@ internal abstract class LiveSessionBase : IRenderHandle, ILiveJsHost, ILiveEvent
         }
     }
 
-    // Who holds the tree: a render walk, or the teardown (DisposeTree). A render rotates and refills every component's
-    // child maps as it goes, and the teardown copies and walks those same maps; on a host with more than one thread —
-    // a published event's render, a host's Dispose on another — the two would overlap, the copy would meet a map
-    // mid-write ("Destination array is not long enough"), and a child mounted after the copy would never be torn
-    // down. A plain lock, never held across an await: the walk and the teardown are both synchronous, and in a
-    // browser's single thread it is never contended.
+    // Who holds the tree: a render walk, the teardown (DisposeTree), or a batch of events asking about it (Parents). A
+    // render rotates and refills every component's child maps as it goes, and the others walk those same maps; on a host
+    // with more than one thread — a published event's render, a host's Dispose on another — they would overlap: the
+    // teardown's copy would meet a map mid-write ("Destination array is not long enough"), a child mounted after the copy
+    // would never be torn down, and a batch would read a map being cleared. A plain lock, never held across an await: all
+    // of them are synchronous, and in a browser's single thread it is never contended.
     private readonly Lock _treeGate = new();
     private bool _treeTornDown;
 
@@ -852,6 +954,7 @@ internal abstract class LiveSessionBase : IRenderHandle, ILiveJsHost, ILiveEvent
     /// </summary>
     internal void DisposeTree()
     {
+        using var turn = PageTurn.Take(_turn, by: null, "the page's teardown");
         lock (_treeGate)
         {
             // Set first: an unmount hook that renders on this thread re-enters the gate and must find no page.
@@ -862,6 +965,7 @@ internal abstract class LiveSessionBase : IRenderHandle, ILiveJsHost, ILiveEvent
 
     private ReadOnlyMemory<char> WalkTree(bool publishOnly, out FrameWriter? frameWriter)
     {
+        PageIsWalked();
         OnBeforeRenderWalk();
         RenderOwedIsThisWalk();
         RaskDevToolsHook.Active?.WalkStarted(this, publishOnly);

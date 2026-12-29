@@ -1,4 +1,6 @@
+using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
+using Rask.Core;
 
 namespace Rask.Data.Tests;
 
@@ -145,6 +147,94 @@ public sealed class ChoiceSourceTests : IDisposable
 
         Assert.NotEqual(before.Question, after.Question);
         Assert.Equal(after.Question, again.Question);
+    }
+
+    [Fact]
+    public void An_expression_built_again_in_every_render_asks_the_same_question()
+    {
+        Assert.Equal(Longer(3).Question, Longer(3).Question);
+        Assert.NotEqual(Longer(3).Question, Longer(4).Question);
+        Assert.Equal("least, in rule", Differs(Longer(4), Longer(3)));
+
+        // As TA's pickers of whoever holds a chip at a moment: the filter is an expression a method hands out.
+        static IChoiceSource<Guid> Longer(int least)
+        {
+            var rule = LongerThan(least);
+            return RefCompany.Where(c => Names.AsQueryable().Any(rule)).Choices(c => c.Id, c => c.Name);
+        }
+    }
+
+    [Fact]
+    public void An_expression_inside_another_in_a_list_and_in_a_tuple_is_compared_by_what_it_asks()
+    {
+        Assert.Equal(Nested(3).Question, Nested(3).Question);
+        Assert.NotEqual(Nested(3).Question, Nested(4).Question);
+        Assert.Equal(Listed(3).Question, Listed(3).Question);
+        Assert.NotEqual(Listed(3).Question, Listed(4).Question);
+        Assert.Equal(Paired(3).Question, Paired(3).Question);
+        Assert.NotEqual(Paired(3).Question, Paired(4).Question);
+
+        static IChoiceSource<Guid> Nested(int least)
+        {
+            var inner = LongerThan(least);
+            Expression<Func<string, bool>> outer = name => Names.AsQueryable().Where(inner).Contains(name);
+            return RefCompany.Where(c => Names.AsQueryable().Any(outer)).Choices(c => c.Id, c => c.Name);
+        }
+
+        static IChoiceSource<Guid> Listed(int least)
+        {
+            List<Expression<Func<string, bool>>> rules = [LongerThan(least), LongerThan(9)];
+            return RefCompany.Where(c => rules.Equals(null) || c.Name != "").Choices(c => c.Id, c => c.Name);
+        }
+
+        static IChoiceSource<Guid> Paired(int least)
+        {
+            var pair = (LongerThan(least), least);
+            return RefCompany.Where(c => pair.Equals(null) || c.Name != "").Choices(c => c.Id, c => c.Name);
+        }
+    }
+
+    [Fact]
+    public void A_moment_read_once_asks_the_same_and_the_clock_in_the_filter_is_named_as_what_differs()
+    {
+        var moment = new DateTime(2026, 12, 17, 8, 30, 0, DateTimeKind.Utc);
+        Assert.Equal(At(moment).Question, At(moment).Question);
+        Assert.NotEqual(At(moment).Question, At(moment.AddMinutes(1)).Question);
+
+        var before = RefCompany.Where(c => Ticker.Now > 0).Choices(c => c.Id, c => c.Name);
+        var after = RefCompany.Where(c => Ticker.Now > 0).Choices(c => c.Id, c => c.Name);
+
+        Assert.NotEqual(before.Question, after.Question);
+        Assert.Equal("Ticker.Now", Differs(after, before));
+
+        static IChoiceSource<Guid> At(DateTime moment) =>
+            RefCompany.Where(c => moment > DateTime.MinValue).Choices(c => c.Id, c => c.Name);
+    }
+
+    [Fact]
+    public void An_expression_that_closes_over_itself_is_asked_without_end_of_the_stack()
+    {
+        Expression<Func<string, bool>>? itself = null;
+        itself = name => Names.AsQueryable().Any(itself!);
+
+        var source = RefCompany.Where(c => Names.AsQueryable().Any(itself)).Choices(c => c.Id, c => c.Name);
+
+        Assert.Equal(source.Question, source.Question);
+    }
+
+    private static readonly string[] Names = ["Alfa"];
+
+    private static Expression<Func<string, bool>> LongerThan(int least) => name => name.Length > least;
+
+    private static string? Differs(IChoiceSource<Guid> after, IChoiceSource<Guid> before) =>
+        Assert.IsAssignableFrom<IComparedQuestion>(after.Question).DiffersFrom(before.Question);
+
+    // A clock that never says the same twice, as the wall clock in two renders.
+    private static class Ticker
+    {
+        private static int _now;
+
+        public static int Now => Interlocked.Increment(ref _now);
     }
 
     [Fact]

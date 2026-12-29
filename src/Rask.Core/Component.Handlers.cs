@@ -553,30 +553,18 @@ public abstract partial class Component
     // pumped through InvokeWithRenderingAsync so mid-await state renders and a fault reaches the boundary.
     private async ValueTask<bool> DispatchAsync(Delegate handler, JsonElement payload, Component owner)
     {
-        // A DOM event handler (e => … over MDN's MouseEvent, KeyboardEvent, …): the generated dispatch reads the
-        // typed argument and runs a synchronous handler itself; an asynchronous one comes back as a Func<Task> and
-        // takes the Func<Task> arm below — no await of its own, so this state machine stays the size it was.
-        if (DomEventDispatch.TryInvoke(handler, payload, out var pendingDomEvent))
-        {
-            if (pendingDomEvent is null)
-            {
-                return true;
-            }
-
-            handler = pendingDomEvent;
-        }
-
-        if (TryInvokeSync(handler, payload))
+        if (RanAtOnce(handler, payload, owner, out var pendingDomEvent))
         {
             return true;
         }
 
+        handler = pendingDomEvent ?? handler;
         if (handler is Func<IReadOnlyList<IRaskFile>, Task> filesHandler)
         {
             var files = FileListReader.Read(payload);
             try
             {
-                await InvokeWithRenderingAsync(() => filesHandler(files)).ConfigureAwait(false);
+                await InvokeWithRenderingAsync(() => filesHandler(files), owner).ConfigureAwait(false);
             }
             finally { ReleaseFiles(files); }
 
@@ -584,10 +572,10 @@ public abstract partial class Component
             return true;
         }
 
-        var pending = AsyncInvocation(handler, payload) ?? ReflectiveInvocation(handler);
+        var pending = AsyncInvocation(handler, payload) ?? ReflectiveInvocation(handler, owner);
         if (pending is not null)
         {
-            await InvokeWithRenderingAsync(pending).ConfigureAwait(false);
+            await InvokeWithRenderingAsync(pending, owner).ConfigureAwait(false);
 
             // The mid-await render inside InvokeWithRenderingAsync resets Live.StateDirty
             // to false when it walks the owner's subtree. Re-mark dirty here so the
@@ -680,8 +668,9 @@ public abstract partial class Component
     // exceptions reach the ErrorBoundary and post-await state changes re-render — matching the explicit
     // Func<…, Task> cases. Without this, a returned Task is fire-and-forget: a fault is unobserved and
     // post-await mutations never render.
-    private static Func<Task>? ReflectiveInvocation(Delegate handler)
+    private Func<Task>? ReflectiveInvocation(Delegate handler, Component owner)
     {
+        using var turn = PageTurn.Take(RenderHandle?.Turn, owner.GetType(), "a handler");
         Task? pending = handler.DynamicInvoke() switch
         {
             Task t => t,
@@ -691,7 +680,7 @@ public abstract partial class Component
         return pending is null ? null : () => pending;
     }
 
-    private async Task InvokeWithRenderingAsync(Func<Task> invoke)
+    private async Task InvokeWithRenderingAsync(Func<Task> invoke, Component owner)
     {
         var handle = RenderHandle;
         if (handle is null)
@@ -707,7 +696,8 @@ public abstract partial class Component
         var prev = SynchronizationContext.Current;
         var ctx = new HandlerSyncContext(
             handle.RenderInScopeAsync,
-            withheld ? Stopwatch.GetTimestamp() + (long)(budget.TotalSeconds * Stopwatch.Frequency) : 0);
+            withheld ? Stopwatch.GetTimestamp() + (long)(budget.TotalSeconds * Stopwatch.Frequency) : 0,
+            handle.Turn, owner.GetType());
 
         // The flow the handler is dispatched in, before it opens a scope of its own: every repaint made while it runs
         // is made in this one, never in the flow of the continuation that asked for it (SpawnedWork.StartIn).
@@ -716,7 +706,7 @@ public abstract partial class Component
         SynchronizationContext.SetSynchronizationContext(ctx);
         try
         {
-            var userTask = invoke();
+            var userTask = Started(invoke, owner);
             var repaintFault = userTask.IsCompleted
                 ? null
                 : await RepaintAtTheBudgetAsync(handle, ctx, prev, userTask, budget).ConfigureAwait(false);
@@ -736,6 +726,28 @@ public abstract partial class Component
                 handle.HandlerEnded(dispatchedIn);
             }
         }
+    }
+
+    // A handler up to its first await, in the page's turn: an earlier one past its budget may still be being repainted.
+    private Task Started(Func<Task> invoke, Component owner)
+    {
+        Task running;
+        using (PageTurn.Take(RenderHandle?.Turn, owner.GetType(), "a handler"))
+        {
+            running = invoke();
+        }
+
+        return running;
+    }
+
+    private bool RanAtOnce(Delegate handler, JsonElement payload, Component owner, out Func<Task>? pending)
+    {
+        using var turn = PageTurn.Take(RenderHandle?.Turn, owner.GetType(), "a handler");
+
+        // A DOM event handler (e => … over MDN's MouseEvent, KeyboardEvent, …): the generated dispatch reads the
+        // typed argument and runs a synchronous handler itself; an asynchronous one comes back as a Func<Task> and
+        // takes the Func<Task> arm of AsyncInvocation.
+        return DomEventDispatch.TryInvoke(handler, payload, out pending) ? pending is null : TryInvokeSync(handler, payload);
     }
 
     // The repaint of a handler still running when its budget is spent (at once for a budget of zero), and the fault

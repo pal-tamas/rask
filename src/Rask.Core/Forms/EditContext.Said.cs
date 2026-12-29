@@ -27,7 +27,7 @@ public sealed partial class EditContext
 
         foreach (var (field, state) in _states)
         {
-            if (state.Messages.Count > 0 && _readIn?.GetValueOrDefault(field) != walk)
+            if (state.Messages.Length > 0 && _readIn?.GetValueOrDefault(field) != walk)
             {
                 unsaid.AddRange(state.Messages.Select(message => field.FieldName.Length == 0 ? message : $"{NameOf(field)}: {message}"));
             }

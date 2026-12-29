@@ -270,12 +270,23 @@ public abstract partial class Component
 
         // A hook a session's walk starts is part of that walk's event, held below once the hook has started; what comes
         // back through its context before then waits for the hold (LifecycleSyncContext.AwaitsHold).
-        var render = LiveRenderContext.CurrentSync is { Handle: LiveSessionBase } live ? live : null;
-        var ctx = new LifecycleSyncContext(this, quiescence) { IsLoad = isLoad, AwaitsHold = render is not null };
+        var walk = LiveRenderContext.CurrentSync;
+        var render = walk is { Handle: LiveSessionBase } ? walk : null;
+        var ctx = new LifecycleSyncContext(this, quiescence)
+        {
+            IsLoad = isLoad,
+            AwaitsHold = render is not null,
+            Depth = (ushort)(walk?.Handle?.RendersInARow ?? 0),
+        };
         var carried = EventServices.Carried;
         SynchronizationContext.SetSynchronizationContext(ctx);
         Task task;
-        try { task = invoke(); }
+        try
+        {
+            // The walk's own turn when a walk starts it; a script's callback starts it on a thread of its own.
+            using var turn = PageTurn.Take(RenderHandle?.Turn, GetType(), "a lifecycle hook");
+            task = invoke();
+        }
         catch
         {
             // Work the hook detached before it threw still comes back: nothing will be held for it to wait on.
@@ -389,7 +400,7 @@ public abstract partial class Component
             return;
         }
 
-        comp.StateHasChanged();
+        comp.StateHasChangedAfter(ctx);
     }
 
     private static void NoteFaultedLoad(Component comp, bool isLoad)

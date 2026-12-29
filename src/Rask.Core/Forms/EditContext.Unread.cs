@@ -21,6 +21,7 @@ public sealed partial class EditContext
     /// </summary>
     internal void NoteUnread(FieldIdentifier field, string said)
     {
+        using var turn = Writing();
         (_unread ??= [])[field] = said;
         var state = GetOrCreate(field);
         state.Modified = true;
@@ -50,6 +51,7 @@ public sealed partial class EditContext
     // What validating the form starts with: every unread field says its sentence before any rule runs.
     private void SayUnread()
     {
+        using var turn = Writing();
         if (_unread is not { Count: > 0 } unread)
         {
             return;

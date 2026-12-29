@@ -30,7 +30,7 @@ public sealed partial class EditContext
     internal bool IsInvalid(FieldIdentifier field)
     {
         MarkReader();
-        if (_states.TryGetValue(field, out var state) && state.Messages.Count > 0)
+        if (_states.TryGetValue(field, out var state) && state.Messages.Length > 0)
         {
             return true;
         }
@@ -61,6 +61,7 @@ public sealed partial class EditContext
     internal void AddFailure(
         string message, FieldIdentifier[] under, FieldIdentifier[] marked, FieldIdentifier? checkedFor = null)
     {
+        using var turn = Writing();
         (_failures ??= []).Add(new PlacedFailure(message, under, marked, checkedFor));
         foreach (var field in under)
         {
@@ -117,18 +118,15 @@ public sealed partial class EditContext
     // handler threw is not one of them: that stays until the value changes or the form is submitted.
     private void ClearRuleMessages(FieldIdentifier field)
     {
-        if (!_states.TryGetValue(field, out var state) || state.Messages.Count == 0)
+        using var turn = Writing();
+        if (!_states.TryGetValue(field, out var state) || state.Messages.Length == 0)
         {
             return;
         }
 
-        state.Messages.Clear();
-        if (_failures is { Count: > 0 } failures)
-        {
-            state.Messages.AddRange(failures
-                .Where(failure => Array.IndexOf(failure.Under, field) >= 0)
-                .Select(failure => failure.Message));
-        }
+        state.Messages = _failures is { Count: > 0 } failures
+            ? [.. failures.Where(failure => Array.IndexOf(failure.Under, field) >= 0).Select(static failure => failure.Message)]
+            : [];
 
         ValidationStateChanged?.Invoke(this, EventArgs.Empty);
     }
@@ -138,6 +136,7 @@ public sealed partial class EditContext
 
     private void RemoveFailures(FieldIdentifier field, bool checkedOnly)
     {
+        using var turn = Writing();
         if (_failures is not { Count: > 0 } failures)
         {
             return;
@@ -157,7 +156,7 @@ public sealed partial class EditContext
             failures.RemoveAt(i);
             foreach (var under in failure.Under)
             {
-                _states.GetValueOrDefault(under)?.Messages.Remove(failure.Message);
+                TakeOff(under, failure.Message);
             }
 
             cleared = true;
@@ -166,6 +165,15 @@ public sealed partial class EditContext
         if (cleared)
         {
             ValidationStateChanged?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    // The first message of those words, as a list's Remove takes it.
+    private void TakeOff(FieldIdentifier field, string message)
+    {
+        if (_states.GetValueOrDefault(field) is { } state && Array.IndexOf(state.Messages, message) is >= 0 and var at)
+        {
+            state.Messages = [.. state.Messages[..at], .. state.Messages[(at + 1)..]];
         }
     }
 

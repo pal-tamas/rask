@@ -52,6 +52,7 @@ public sealed partial class EditContext
 
     private void ForgetUnreached()
     {
+        using var turn = Writing();
         List<FieldIdentifier>? removed = null;
         Collect(_states.Keys, ref removed);
         Collect(_fieldDelegates.Keys, ref removed);
@@ -106,7 +107,7 @@ public sealed partial class EditContext
         state.Cts = null;
         state.StickyTimer?.Dispose();
         state.StickyTimer = null;
-        if (state.Messages.Count > 0)
+        if (state.Messages.Length > 0)
         {
             ValidationStateChanged?.Invoke(this, EventArgs.Empty);
         }

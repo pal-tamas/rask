@@ -28,6 +28,7 @@ public sealed partial class EditContext
 #pragma warning disable S8969 // the compiler needs it: unboxing an object? is CS8605 without it
             var (ctx, fid) = ((EditContext, FieldIdentifier))s!;
 #pragma warning restore S8969
+            using var turn = ctx.Writing();
             if (!ctx._states.TryGetValue(fid, out var inner))
             {
                 return;

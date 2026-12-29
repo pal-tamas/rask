@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
+using Rask.Core.Live;
 
 namespace Rask.Core.Forms;
 
@@ -126,6 +127,15 @@ public sealed partial class EditContext : IDisposable
     /// </summary>
     internal Action? RequestRender { get; set; }
 
+    /// <summary>
+    ///     The page's turn, taken for every write to the form: the framework's own checks go on past a
+    ///     <c>ConfigureAwait(false)</c>, on a thread of their own, while a repaint may be reading what they change. Null
+    ///     for a form no live page draws.
+    /// </summary>
+    internal PageTurn? Turn { get; set; }
+
+    private PageTurn.Held Writing() => PageTurn.Take(Turn, by: null, "a form's check");
+
     // True once Dispose has released this context's per-field timers/CTS. Set by the live render
     // when the backing form unmounts. Purely diagnostic — nothing gates behaviour on it, and a
     // disposed context re-arms its resources cleanly if the same instance is re-mounted.
@@ -144,6 +154,7 @@ public sealed partial class EditContext : IDisposable
     /// </summary>
     public void Dispose()
     {
+        using var turn = Writing();
         IsDisposed = true;
         RequestRender = null;
         foreach (var s in _states.Values)
@@ -383,7 +394,7 @@ public sealed partial class EditContext : IDisposable
     {
         MarkReader();
         NoteMessagesRead(field);
-        return _states.TryGetValue(field, out var s) ? s.Messages : Array.Empty<string>();
+        return _states.TryGetValue(field, out var s) ? s.Messages : [];
     }
 
     /// <summary>
@@ -392,20 +403,11 @@ public sealed partial class EditContext : IDisposable
     /// </summary>
     public IEnumerable<string> GetValidationMessages()
     {
-        // Mark before returning the iterator: MarkReader() inside the yield body would only run on
-        // first MoveNext (deferred), missing a render that enumerates lazily or not at all.
         MarkReader();
         NoteFormMessagesRead();
-        return Enumerate();
 
-        IEnumerable<string> Enumerate()
-        {
-            foreach (var s in _states.Values)
-                foreach (var m in s.Messages)
-                {
-                    yield return m;
-                }
-        }
+        // Read now, not as the caller enumerates: a list in hand is not changed by the next check.
+        return [.. _states.Values.SelectMany(static state => state.Messages)];
     }
 
     /// <summary>
@@ -434,7 +436,8 @@ public sealed partial class EditContext : IDisposable
     public bool HasValidationMessages()
     {
         MarkReader();
-        return _states.Values.Any(s => s.Messages.Count > 0);
+        using var turn = Writing();
+        return _states.Values.Any(static s => s.Messages.Length > 0);
     }
 
     // Records the consumer that owns a field's bind expression so a write can re-render it. Idempotent per
@@ -450,6 +453,7 @@ public sealed partial class EditContext : IDisposable
     /// <param name="field">The field whose value changed.</param>
     public void NotifyFieldChanged(FieldIdentifier field)
     {
+        using var turn = Writing();
         var s = GetOrCreate(field);
         s.Modified = true;
         Edits++;
@@ -480,6 +484,7 @@ public sealed partial class EditContext : IDisposable
     // is announced and nobody is drawn again.
     internal void NoteEdited(FieldIdentifier field)
     {
+        using var turn = Writing();
         GetOrCreate(field).Modified = true;
         Edits++;
         ClearMessages(field);
@@ -490,8 +495,11 @@ public sealed partial class EditContext : IDisposable
     ///     <see cref="IsTouched" /> for why that gates error display.
     /// </summary>
     /// <param name="field">The field the user left.</param>
-    public void NotifyFieldTouched(FieldIdentifier field) =>
+    public void NotifyFieldTouched(FieldIdentifier field)
+    {
+        using var turn = Writing();
         GetOrCreate(field).Touched = true;
+    }
 
     /// <summary>
     ///     Removes the validation messages on one field, raising <see cref="ValidationStateChanged" /> only
@@ -500,9 +508,10 @@ public sealed partial class EditContext : IDisposable
     /// <param name="field">The field to clear.</param>
     public void ClearMessages(FieldIdentifier field)
     {
-        if (_states.TryGetValue(field, out var s) && s.Messages.Count > 0)
+        using var turn = Writing();
+        if (_states.TryGetValue(field, out var s) && s.Messages.Length > 0)
         {
-            s.Messages.Clear();
+            s.Messages = [];
             ValidationStateChanged?.Invoke(this, EventArgs.Empty);
         }
 
@@ -515,10 +524,11 @@ public sealed partial class EditContext : IDisposable
     /// </summary>
     public void ClearAllMessages()
     {
+        using var turn = Writing();
         var any = ClearFailures();
-        foreach (var s in _states.Values.Where(s => s.Messages.Count > 0))
+        foreach (var s in _states.Values.Where(static s => s.Messages.Length > 0))
         {
-            s.Messages.Clear();
+            s.Messages = [];
             any = true;
         }
 
@@ -546,13 +556,14 @@ public sealed partial class EditContext : IDisposable
     /// <param name="message">The message, written for the person reading it.</param>
     public void AddValidationMessage(FieldIdentifier field, string message)
     {
+        using var turn = Writing();
         var state = GetOrCreate(field);
         if (state.Messages.Contains(message, StringComparer.Ordinal))
         {
             return;
         }
 
-        state.Messages.Add(message);
+        state.Messages = [.. state.Messages, message];
         ValidationStateChanged?.Invoke(this, EventArgs.Empty);
     }
 
@@ -563,6 +574,7 @@ public sealed partial class EditContext : IDisposable
     /// </summary>
     public void TouchAllRegisteredFields()
     {
+        using var turn = Writing();
         foreach (var s in _states.Values)
         {
             s.Touched = true;
@@ -582,7 +594,7 @@ public sealed partial class EditContext : IDisposable
 
     // The fields a message stands on, with the object each belongs to: a request's checks place a row's under its index.
     internal IEnumerable<FieldIdentifier> FieldsWithMessages() =>
-        [.. _states.Where(static pair => pair.Value.Messages.Count > 0).Select(static pair => pair.Key)];
+        [.. _states.Where(static pair => pair.Value.Messages.Length > 0).Select(static pair => pair.Key)];
 
     internal FieldState GetOrCreate(FieldIdentifier field)
     {
@@ -598,7 +610,9 @@ public sealed partial class EditContext : IDisposable
     internal sealed class FieldState
     {
         public CancellationTokenSource? Cts;
-        public List<string> Messages = new();
+
+        // Never changed in place: a render that was handed them, and has counted them, finds them as they were.
+        public string[] Messages = [];
         public bool Modified;
         public int PendingCount;
 

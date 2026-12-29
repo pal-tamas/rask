@@ -2,7 +2,7 @@ using System.Runtime.CompilerServices;
 
 namespace Rask.Core.Live;
 
-internal sealed class LifecycleSyncContext : SynchronizationContext, ICancellingContext
+internal sealed class LifecycleSyncContext : SynchronizationContext, ICancellingContext, IHookContext
 {
     private readonly Component _component;
 
@@ -64,6 +64,30 @@ internal sealed class LifecycleSyncContext : SynchronizationContext, ICancelling
     internal bool IsLoad { get; init; }
 
     /// <summary>
+    ///     How many renders in a row the walk that started the hook was (<see cref="IRenderHandle.RendersInARow" />): the
+    ///     one the hook asks for is one more. Two bytes in the context's padding.
+    /// </summary>
+    internal ushort Depth { get; init; }
+
+    int IHookContext.Depth => Depth;
+
+    // How often the hook has asked for a render, up to where it polls: the last byte of the padding. A hook's stretches come
+    // one after another; two that a WhenAll let overlap may count as one, which only makes a poll of it a moment later.
+    private byte _asked;
+
+    /// <inheritdoc />
+    public bool Polls()
+    {
+        if (_asked >= RenderPace.Streak)
+        {
+            return true;
+        }
+
+        _asked++;
+        return false;
+    }
+
+    /// <summary>
     ///     Whether the walk that started the hook has yet to hold the hook's part of its event: until it has
     ///     (<see cref="Held" />), what comes back through this context waits. A bool in the context's padding: the
     ///     context is no bigger for it.
@@ -99,7 +123,7 @@ internal sealed class LifecycleSyncContext : SynchronizationContext, ICancelling
     // along the await chains we care about. A fresh copy with PostFired=false is safe —
     // but it must carry the same pass, or a copy would lose the gate exactly as Post used to.
     public override SynchronizationContext CreateCopy() =>
-        new LifecycleSyncContext(_component, _quiescence) { IsLoad = IsLoad };
+        new LifecycleSyncContext(_component, _quiescence) { IsLoad = IsLoad, Depth = Depth };
 
     public override void Post(SendOrPostCallback d, object? state)
     {
@@ -236,12 +260,8 @@ internal sealed class LifecycleSyncContext : SynchronizationContext, ICancelling
             // suppression in Post exists to keep InHandlerScope from crossing, and undoing it
             // would reintroduce the lock-bypassing re-entrant render it was added to prevent.
             using var scope = QuiescenceScope.Enter(quiescence);
-            var prev = Current;
-            SetSynchronizationContext(this);
-            try { d(state); }
-            finally { SetSynchronizationContext(prev); }
-
-            _component.StateHasChanged();
+            Continue(d, state);
+            _component.StateHasChangedAfter(this);
         }
         finally
         {
@@ -250,6 +270,16 @@ internal sealed class LifecycleSyncContext : SynchronizationContext, ICancelling
             // the nearest ErrorBoundary by the caller.
             rendered?.TrySetResult();
         }
+    }
+
+    // One stretch of the hook, up to its next await, in the page's turn: no repaint draws what it is halfway through.
+    private void Continue(SendOrPostCallback d, object? state)
+    {
+        using var turn = PageTurn.Take(_component.RenderHandle?.Turn, _component.GetType(), "a lifecycle hook");
+        var prev = Current;
+        SetSynchronizationContext(this);
+        try { d(state); }
+        finally { SetSynchronizationContext(prev); }
     }
 
     public override void Send(SendOrPostCallback d, object? state) => d(state);

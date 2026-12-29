@@ -105,7 +105,8 @@ public sealed partial class UiPillbox<T>
         Choose((before, leading) =>
         {
             var rows = UiSourceChoices<T>.Of(before, source, Picked);
-            return (UiChoices.Paged(rows.Find, rows.Held(), UiChoices.Lead<T>(leading), mayBeEmpty: false, before, out var changed, pills: true), changed);
+            var made = UiChoices.Paged(rows.Find, rows.Held(), UiChoices.Lead<T>(leading), mayBeEmpty: false, before, out var changed, pills: true);
+            return (changed && rows.Differs is { } differs ? made with { Differs = differs } : made, changed);
         });
         return this;
     }

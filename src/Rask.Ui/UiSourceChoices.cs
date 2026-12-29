@@ -38,6 +38,9 @@ internal sealed class UiSourceChoices<TKey>
         Find = Page;
     }
 
+    /// <summary>What this one's question asks otherwise than the one it took the place of; null when neither can say.</summary>
+    internal string? Differs { get; private init; }
+
     /// <summary>The paging search the select asks: the same delegate every render, so it is not asked again for nothing.</summary>
     internal Func<string, Ui.ChoicePage, Task<IReadOnlyList<Ui.Choice<TKey>>>> Find { get; }
 
@@ -59,7 +62,10 @@ internal sealed class UiSourceChoices<TKey>
 
         if (!Equals(kept._question, question))
         {
-            return new UiSourceChoices<TKey>(source, question, picked, kept.Known());
+            return new UiSourceChoices<TKey>(source, question, picked, kept.Known())
+            {
+                Differs = (question as IComparedQuestion)?.DiffersFrom(kept._question),
+            };
         }
 
         (kept._source, kept._picked) = (source, picked);

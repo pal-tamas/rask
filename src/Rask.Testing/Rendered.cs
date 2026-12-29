@@ -58,12 +58,20 @@ public partial class Rendered : IRenderHandle
     private string? _parsedFrom;
 
     /// <summary>Re-renders the component (e.g. after mutating state it reads) and refreshes <see cref="Html" />.</summary>
-    public string Render() => RenderNow(publishOnly: false);
+    public string Render()
+    {
+        // The test asks, as a reader or a timer would: not a render the page asked for itself.
+        _pace.AskedFromOutside();
+        return RenderNow(publishOnly: false);
+    }
 
     // publishOnly: a wave of Settled, which re-fires no OnRendered on a component that has rendered before — as a live
     // session's waves and a server's first response do.
     private string RenderNow(bool publishOnly)
     {
+        // The turn before the lock, in this order everywhere: code of the page has its turn as it asks for a render, which
+        // takes the lock.
+        using var turn = PageTurn.Take(_turn, by: null, "a render");
         lock (_renderLock)
         {
             _renderRequested = false;
@@ -98,6 +106,7 @@ public partial class Rendered : IRenderHandle
     // Settled waits on. Entered rather than begun: the walk never awaits, and the test's own flow carries no scope after.
     private string Walk(bool publishOnly)
     {
+        _pace.WalkStarts();
         using var collecting = QuiescenceScope.Enter(_work);
         if (_watch is null)
         {
@@ -114,6 +123,18 @@ public partial class Rendered : IRenderHandle
 
         return html;
     }
+
+    // How many renders in a row the page has asked for itself, counted as a live session counts them: a control that
+    // stops asking after so many (a select handed another question by every render) stops here too.
+    private readonly RenderPace _pace = new();
+
+    private readonly PageTurn _turn = new();
+
+    PageTurn? IRenderHandle.Turn => _turn;
+
+    int IRenderHandle.RendersInARow => _pace.Depth;
+
+    void IRenderHandle.AskedAfter(Component by, IHookContext hook) => _pace.AskedAfter(hook.Depth, hook.Polls());
 
     private static readonly TimeSpan PollInterval = TimeSpan.FromMilliseconds(5);
 

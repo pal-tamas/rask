@@ -335,8 +335,9 @@ public sealed partial class HTMLFormElement<[DynamicallyAccessedMembers(Dynamica
             StateHasChanged();
             try
             {
-                var isValid = await Validated(ctx).ConfigureAwait(false);
-                await RunSubmitHandler(isValid, ctx, formData).ConfigureAwait(false);
+                // On the handler's own context (docs/code-analysis.md): OnSubmit never runs beside the page's repaints.
+                var isValid = await Validated(ctx);
+                await RunSubmitHandler(isValid, ctx, formData);
 
                 // Only here: a refused submit and a handler that threw both leave the form unsaved.
                 if (isValid)

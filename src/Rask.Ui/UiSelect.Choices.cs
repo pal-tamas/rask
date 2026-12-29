@@ -152,7 +152,8 @@ public sealed partial class UiSelect<T>
         Choose((before, leading) =>
         {
             var rows = UiSourceChoices<TValue>.Of(before, source, Picked<TValue>);
-            return (UiChoices.Paged(rows.Find, rows.Held(), UiChoices.Lead<TValue>(leading), mayBeEmpty, before, out var changed), changed);
+            var made = UiChoices.Paged(rows.Find, rows.Held(), UiChoices.Lead<TValue>(leading), mayBeEmpty, before, out var changed);
+            return (changed && rows.Differs is { } differs ? made with { Differs = differs } : made, changed);
         });
         return this;
     }
