@@ -25,7 +25,7 @@ public class RaskModelGeneratorTests
         var run = GeneratorHarness.Run(
             Registry + """
 
-            namespace Ta
+            namespace Haul
             {
                 public sealed class HaulModel : Rask.Data.IRaskModel
                 {
@@ -50,7 +50,7 @@ public class RaskModelGeneratorTests
         var run = GeneratorHarness.Run(
             Registry + """
 
-            namespace Ta
+            namespace Haul
             {
                 public sealed class HaulModel : Rask.Data.IRaskModel { }
                 public sealed class OtherModel : Rask.Data.IRaskModel { }
@@ -71,7 +71,7 @@ public class RaskModelGeneratorTests
         var run = GeneratorHarness.Run(
             Registry + """
 
-            namespace Ta
+            namespace Haul
             {
                 public abstract class BaseModel : Rask.Data.IRaskModel { }
                 public sealed class Customer : System.Exception { }
