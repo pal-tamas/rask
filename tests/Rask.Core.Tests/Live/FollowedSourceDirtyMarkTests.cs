@@ -461,10 +461,9 @@ public sealed partial class FollowedSourceDirtyMarkTests
     }
 
     [Theory]
-    [InlineData(false, RaskLogLevel.Information, "what Follower read is saved faster than the page can show it")]
-    [InlineData(true, RaskLogLevel.Warning, "Asked by: FollowerHost, and saves of what Follower read.")]
-    public void A_page_slowed_for_saves_from_elsewhere_blames_no_component_that_only_reads_them(
-        bool oneAsksItself, RaskLogLevel level, string said)
+    [InlineData(false, "what Follower read is saved faster than the page can show it")]
+    [InlineData(true, "Asked by: FollowerHost, and saves of what Follower read.")]
+    public void A_page_slowed_for_saves_from_elsewhere_blames_no_component_that_only_reads_them(bool oneAsksItself, string said)
     {
         var pace = new RenderPace(new ManualClock());
         var reported = Reported(() =>
@@ -484,7 +483,7 @@ public sealed partial class FollowedSourceDirtyMarkTests
         });
 
         var report = Assert.Single(reported);
-        Assert.Equal(level, report.Level);
+        Assert.Equal(oneAsksItself ? RaskLogLevel.Warning : RaskLogLevel.Information, report.Level);
         Assert.Contains(said, report.Message, StringComparison.Ordinal);
     }
 
