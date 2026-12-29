@@ -1,4 +1,4 @@
-// Load when in view (data-rask-lazy): Livewire's lazy component.
+// Load when in view (data-rask-lazy).
 //
 // `Lazy.Placeholder(…)[Widget]` renders its placeholder inside an element carrying data-rask-lazy and a
 // data-rask-on-load handler, and mounts the widget only once that handler is heard. This hook raises it: the

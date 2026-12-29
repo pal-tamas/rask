@@ -8,8 +8,8 @@ using Rask.Core.Live;
 namespace Rask.Core.Components;
 
 /// <summary>
-///     Shows its content to the user an <c>[Authorize]</c> rule admits, and one of three other slots otherwise — the
-///     headless analogue of Blazor's <c>AuthorizeView</c>, with <b>no markup of its own</b> (transparent like
+///     Shows its content to the user an <c>[Authorize]</c> rule admits, and one of three other slots otherwise,
+///     with <b>no markup of its own</b> (transparent like
 ///     <see cref="Fragment" />):
 ///     <list type="bullet">
 ///         <item><c>Authorize()[…]</c> — anyone signed in.</item>

@@ -2,19 +2,19 @@ namespace Rask.Core.Components;
 
 /// <summary>
 ///     Mounts what it wraps once it is scrolled into view, and shows a placeholder until then:
-///     <c>Lazy.Placeholder(Ui.Skeleton)[SalesWidget]</c>. Livewire's lazy component, on both hosts.
+///     <c>Lazy.Placeholder(Ui.Skeleton)[SalesWidget]</c>.
 /// </summary>
 /// <remarks>
 ///     <para>
 ///         Until the reader scrolls to it, the wrapped component is not mounted: its <c>OnMount</c> and the reads it
 ///         starts do not run, on the first <c>GET</c> or after it. What is drawn in its place is
-///         <see cref="Placeholder" /> inside a <c>div</c> the browser watches — an empty <c>div</c> when there is none,
-///         as Livewire's. The moment any of it is in the viewport the browser says so, once, and the page answers
+///         <see cref="Placeholder" /> inside a <c>div</c> the browser watches — an empty <c>div</c> when there is none.
+///         The moment any of it is in the viewport the browser says so, once, and the page answers
 ///         with the wrapped component mounted in the placeholder's place. A lazy inside it waits for its own turn.
 ///     </para>
 ///     <para>
 ///         The browser's word is nobody's action: it carries no bound value ahead of it. Each lazy is a frame of its
-///         own, so a slow one does not hold a quick one back — what Livewire calls isolated.
+///         own, so a slow one does not hold a quick one back.
 ///     </para>
 /// </remarks>
 public sealed class Lazy : Component

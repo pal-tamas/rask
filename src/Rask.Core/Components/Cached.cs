@@ -6,8 +6,7 @@ namespace Rask.Core.Components;
 
 /// <summary>
 ///     Draws what it wraps once and serves that markup to every later request that would draw the same:
-///     <c>Cached.Name("sales-summary").For(10.Minutes)[SalesSummary]</c>. ASP.NET's <c>&lt;cache&gt;</c> and
-///     Blazor's <c>CacheView</c>, for a Rask page.
+///     <c>Cached.Name("sales-summary").For(10.Minutes)[SalesSummary]</c>.
 /// </summary>
 /// <remarks>
 ///     <para>
