@@ -3,7 +3,6 @@
 > **All on one page:** [an aggregate, all in one](aggregate.md) — one aggregate whole, then the five principles.
 > **In practice:** [Tutorial Ch 2](tutorial/02-first-feature.md) · [forms](forms.md#an-entrys-request-and-uiformmodel) · [testing the domain](testing.md#testing-the-domain) · [cheat sheet](cheatsheet.md).
 > **The rest of Rask.Data:** [storage — queries, conventions and the database](data.md) · [writing many rows](data-writes.md).
-> **An app written before this?** [Upgrading to the domain way](upgrading-to-domain.md), step by step.
 
 A Rask app's business code is its **domain**: aggregates, the entities they hold and the value objects their
 properties are. Every write is one of the aggregate's own methods, and everything else — the form that calls it,
@@ -355,7 +354,7 @@ Ui.Field.Bind(() => m.Email)    // <input type="email" maxlength="200" autocompl
 | `TaxNumber` | an EU-27 (or Northern Irish, `XI`) tax number's form and check digits ([below](#tax-numbers-taxnumber)) | 16 | drawn in capitals, no `maxlength` (separators may be typed) | — |
 | `Iban` | an IBAN's country form and check digits; in Hungary a GIRO number too ([below](#bank-accounts-iban)) | 34 | drawn in capitals, no `maxlength` (spaces may be typed) | — |
 
-The attributes in the last column are no longer asked by Rask: one left on a property is
+Rask does not ask the attributes in the last column: one on a property is
 [RASK369](diagnostics.md#rask369), and its quick-fix declares the value object.
 
 The two paths give the identical `FieldShape` (`Input`, `AutoComplete`, `InputMode`, `Hint`, the lengths), so a
@@ -451,25 +450,12 @@ PartnerTaxNumber.Create("12345678");        // refused: "Enter a valid tax numbe
   language names no EU country (English, unconfigured) is told, as the value is made, to declare `Region:`.
 
 ```csharp
-// Before: the app's own check, and the HU prefix stripped or kept by hand at each door
-public sealed partial record PartnerTaxNumber(string Value) : Text(Value, MaxLength: 11, Pattern: @"^\d{8}(\d{3})?$")
-{
-    protected override string Normalize(string text) => new(text.Where(char.IsAsciiDigit).ToArray());
-}
-
-// After: Rask:Cultures is ["hu-HU", …], so the region is HU without saying so
+// Rask:Cultures is ["hu-HU", …], so the region is HU without saying so
 public sealed partial record PartnerTaxNumber(string Value) : TaxNumber(Value);
 ```
 
 A row stored before the column held the country (`12345676`) is loaded as it was stored and still read in its region:
 `.Country` is HU, `.Community` `HU12345676`. Move such rows with a data migration that prefixes the region's code.
-
-| | Rails | Laravel | Rask |
-|---|---|---|---|
-| Check digits | `valvat` gem's `valid_checksum?` | a package rule (`ibericode/vat`) | `TaxNumber`'s own rules, every door |
-| Kept form | as typed, unless the app normalizes | as typed | country + compact national number |
-| A domestic number without its prefix | the app adds it | the app adds it | the declared or home `Region` |
-| Registered? (VIES) | `valvat` `exists?` | `ibericode/vat` `validateVatNumber` | not built in yet |
 
 #### Bank accounts: Iban
 
@@ -507,27 +493,17 @@ PayoutAccount.Create("11773016-11111019");                  // refused: "Enter a
   form from it. Its daily follower run asks for a new download once the pinned one is a year old.
 
 ```csharp
-// Before: a GIRO number in one column, an IBAN in another, each checked by hand
-public sealed partial record AccountNumber(string Value) : Text(Value, MaxLength: 26, Pattern: @"^\d{8}-\d{8}(-\d{8})?$");
-
-// After: Rask:Cultures is ["hu-HU", …], so a GIRO number is read without saying so
+// Rask:Cultures is ["hu-HU", …], so a GIRO number is read without saying so
 public sealed partial record AccountNumber(string Value) : Iban(Value);
 ```
 
 A row stored before the column held the IBAN (`11773016-11111018`, or an IBAN with spaces) is loaded as it was stored
 and still read: `.Country` is HU, `.Domestic` `11773016-11111018`. Move such rows with a data migration.
 
-| | Rails | Laravel | Rask |
-|---|---|---|---|
-| Check digits and country form | `ibandit` gem (its own copy of the registry) | a package rule (e.g. `iban` validation packages) | `Iban`'s own rules, every door |
-| Kept form | as typed, unless the app normalizes | as typed | electronic form |
-| A domestic account number | `ibandit`'s pseudo-IBANs, by country | the app converts | the declared or home `Region` (HU GIRO) |
-
 #### A text that tidies itself: Normalize
 
 A text that arrives with marks around it — a card number a fuel card file writes as `="AB12"`, a tax number with its
-spaces — tidies itself: the record overrides `Normalize`, and every way the value is made keeps the same text. Like
-Rails' `normalizes`, it is the value's own rule, written once beside its other rules:
+spaces — tidies itself: the record overrides `Normalize`, and every way the value is made keeps the same text. It is the value's own rule, written once beside its other rules:
 
 ```csharp
 public sealed partial record CardNumber(string Value) : Text(Value, MaxLength: 50, Upper: true)
@@ -556,7 +532,7 @@ It is called from the constructor, so it reads only the text it is given, never 
 
 **`Round: true` rounds a number to its `Scale` instead of refusing its extra digits** — half away from zero, as SQL
 Server rounds what it stores — before the bounds and the precision are checked. It is for a number nobody typed: a
-unit price or a share of a total computed in the domain, which used to be rounded silently by the column and would
+unit price or a share of a total computed in the domain, which would
 otherwise be refused for its fourteenth decimal. `UnitPrice.Create(1.0000000005m)` holds `1.000000001m`. A `Round`
 with no `Scale` throws as the value is made.
 
@@ -985,12 +961,6 @@ from another code or is stored as another type is [RASK317](diagnostics.md#rask3
 value are [RASK318](diagnostics.md#rask318). Currencies and countries are not codes: they are
 [`Currency` and `Country`](#money-prices-and-vat) — ISO 4217 and ISO 3166-1 from CLDR (plus `Country.XI`, Northern Ireland in the EU VAT area), stored as their code.
 
-**Compared with other frameworks.** Rails' [ActiveHash](https://github.com/active-hash/active_hash) keeps such rows in
-a Ruby array and lets a model `belongs_to` one; Laravel's backed enums (`enum FuelType: string { case Diesel = 'D'; }`)
-cast a column to a case. A `Code` is the two together: a backed value stored as itself, like Laravel's case, with
-the extra data and display names ActiveHash rows carry — and the compiler, not a runtime lookup, catches a query
-that orders by a name the database does not have.
-
 ## Strongly-typed ids
 
 **The id type is generated; declare it only to choose `int` (or `long`, or `string`) or to document it.** Name it as
@@ -1139,27 +1109,25 @@ stores a `Guid` natively (`uniqueidentifier`, `uuid`) is untouched.
 ## Relationships: `HasMany`, `BelongsTo` and `HasOne`
 
 A relationship says which side of the border the other row is on. Inside the boundary are the aggregate's own parts,
-loaded and saved with it; across it is another aggregate, which this one only names. Rask has one word for each, and
-they read as the Rails and Laravel ones do:
+loaded and saved with it; across it is another aggregate, which this one only names. Rask has one word for each:
 
-| Rails | Laravel | Rask | The other row |
-|---|---|---|---|
-| `has_many :lines` | `hasMany(Line::class)` | `public HasMany<OrderLine> Lines { get; } = [];` | a **child**, inside the boundary: loaded, saved and deleted with the root ([Children](#children)) |
-| `has_many :transactions, dependent: :destroy` | `hasMany(Transaction::class)` + `cascadeOnDelete()` | each `Transaction` holding `BelongsTo<TransactionFile>?`, deleted first by `Transaction.DeleteOf(file)` | **another aggregate's rows that belong to this one**: read as a query, and deleted before the parent, each through its own delete — the parent's delete is refused while one names it ([below](#another-aggregates-rows-that-belong-to-this-one-deleted-first-through-their-own-type)) |
-| `belongs_to :vehicle` | `belongsTo(Vehicle::class)` | `public BelongsTo<Vehicle>? Vehicle { get; private set; }` | **another aggregate**, across it: the row stores its id, and nothing loads, tracks or saves it from here ([below](#another-aggregate-belongsto)) |
-| `belongs_to :rebate` (a row nested in another record) | `belongsTo(Rebate::class)` | `public BelongsTo<Rebate>? HeldBy { get; private set; }` | **a child of another aggregate**, across the border the same way: its id, its foreign key ([below](#a-child-of-another-aggregate)) |
-| `fueling.vehicle = vehicle` / `vehicle_id = id` | `->associate($vehicle)` | `Vehicle = vehicle;` / `Vehicle = vehicleId;` | only the id is kept |
-| `fueling.vehicle_id` | `$fueling->vehicle_id` | `fueling.Vehicle?.Id` | the id, typed, with no query |
-| `Fueling.where(vehicle: v)` | `Fueling::whereBelongsTo($v)` | `Where(f => f.Vehicle == vehicleId)` | the column compared with the id |
-| `fueling.vehicle.plate` | `$fueling->vehicle->plate` | `Fueling.Include(f => f.Vehicle)` on the read face | read, never loaded with the aggregate |
-| `belongs_to :vehicle, optional: true` | `->nullable()` foreign key | `BelongsTo<Vehicle>?` — required without the `?` | — |
-| `has_one :address` | `hasOne(Address::class)` | a [value object](#value-objects) (`Address Address`), its columns on the row | a part with no identity of its own |
-| `has_one :content` | `hasOne(Content::class)` | `public HasOne<TransactionFileContent> Content { get; }` | **the one row of another entity that names this one**, its reference uniquely indexed: read on the read face, never written from here ([data.md](data.md#the-one-row-that-belongs-here-hasone-and-belongstothrough)) |
-| `belongs_to_through :tank, through: :tank_pistol` (gem) | `belongsToThrough(Tank::class, TankPistol::class)` (staudenmeir/belongs-to-through) | `public BelongsToThrough<Tank, TankPistol> Tank { get; }` | **another aggregate's row, reached through a link entity**: across the boundary, read-only, read the same way |
-| `has_many :through`, `has_and_belongs_to_many` | `belongsToMany(...)` | a link child — `HasMany<DriverVehicle>` on ONE side, the generated `Update`'s `vehicleIds` ([Children](#children)) | the other side reads it on its read face |
+| Rask | The other row |
+|---|---|
+| `public HasMany<OrderLine> Lines { get; } = [];` | a **child**, inside the boundary: loaded, saved and deleted with the root ([Children](#children)) |
+| each `Transaction` holding `BelongsTo<TransactionFile>?`, deleted first by `Transaction.DeleteOf(file)` | **another aggregate's rows that belong to this one**: read as a query, and deleted before the parent, each through its own delete — the parent's delete is refused while one names it ([below](#another-aggregates-rows-that-belong-to-this-one-deleted-first-through-their-own-type)) |
+| `public BelongsTo<Vehicle>? Vehicle { get; private set; }` | **another aggregate**, across it: the row stores its id, and nothing loads, tracks or saves it from here ([below](#another-aggregate-belongsto)) |
+| `public BelongsTo<Rebate>? HeldBy { get; private set; }` | **a child of another aggregate**, across the border the same way: its id, its foreign key ([below](#a-child-of-another-aggregate)) |
+| `Vehicle = vehicle;` / `Vehicle = vehicleId;` | only the id is kept |
+| `fueling.Vehicle?.Id` | the id, typed, with no query |
+| `Where(f => f.Vehicle == vehicleId)` | the column compared with the id |
+| `Fueling.Include(f => f.Vehicle)` on the read face | read, never loaded with the aggregate |
+| `BelongsTo<Vehicle>?` — required without the `?` | — |
+| a [value object](#value-objects) (`Address Address`), its columns on the row | a part with no identity of its own |
+| `public HasOne<TransactionFileContent> Content { get; }` | **the one row of another entity that names this one**, its reference uniquely indexed: read on the read face, never written from here ([data.md](data.md#the-one-row-that-belongs-here-hasone-and-belongstothrough)) |
+| `public BelongsToThrough<Tank, TankPistol> Tank { get; }` | **another aggregate's row, reached through a link entity**: across the boundary, read-only, read the same way |
+| a link child — `HasMany<DriverVehicle>` on ONE side, the generated `Update`'s `vehicleIds` ([Children](#children)) | the other side reads it on its read face |
 
-The difference from Rails and Laravel is the border. There, `fueling.vehicle` hands back a live `Vehicle` you can change
-and save along with the fueling; here an aggregate is a consistency boundary, so the other one is **read** — from its read
+An aggregate is a consistency boundary, so the other one is **read** — from its read
 face, explicitly — and changed only by its own write. There is no lazy loading behind a property and no graph save across
 aggregates. A one-to-one part is a value object; the one row of another entity that names this one — a file's
 content — is a [`HasOne<X>`](data.md#the-one-row-that-belongs-here-hasone-and-belongstothrough), and the tank a pistol
@@ -1188,8 +1156,7 @@ mert rendelés hivatkozik rá. …*). A **nullable** reference may say that it l
 `Configure`: `b.Reference(f => f.Vehicle).ClearsOnDelete()`. Deleting the vehicle then sets `Vehicle` to null on every
 fueling that names it, in the same save: each fueling is loaded whole, its rules asked (`Updating(changed)` is told
 `Vehicle` changed), its `Version` moved, and it raises its `FuelingUpdated` — as an update of its own would. The
-delete's permission covers the cleared references: clearing does not ask the fueling's own `[Authorize]`, as Rails'
-`dependent: :nullify` does not. The
+delete's permission covers the cleared references: clearing does not ask the fueling's own `[Authorize]`. The
 key stays `NoAction` in the database (no migration), so a row the save did not clear — another tenant's, or one written
 meanwhile — still refuses the delete. `DeleteWhere` of a type a clearing reference names is refused (one statement
 raises no event per row); archiving keeps the row and clears nothing. A reference to a **part** the
@@ -1204,10 +1171,6 @@ and on a Development host, off on a Production host, and off for a migration's d
 only valid together, the reason is written where the decision is made: `Db.Transaction(async () => …, manyAggregates:
 "why")`. **That escape hatch is going:** one save is one aggregate, always — move each use to a domain event, a data step
 or a child, and a later release removes `Db.Transaction` and `manyAggregates:`.
-
-**Rails and Laravel enforce none of this.** `has_many`, `dependent: :destroy`, `cascadeOnDelete()` and a save that walks
-the whole graph all cross the border freely; keeping one aggregate per transaction is a DDD rule (Evans, Vernon's
-"Effective Aggregate Design") that those frameworks leave to discipline. Rask makes the build and the tests say it.
 
 ### Another aggregate: `BelongsTo`
 
@@ -1556,8 +1519,7 @@ people edit by place — and expect back as they left it — is one to declare `
 
 **Children made from a form's rows: `base.Update(draft)`, and only it.** When the children are whatever a list of
 rows says — a delivery's parts, a driver's chips — the aggregate opens `public void Update(UpdateRequest r) => base.Update(r);`
-and writes no `Update` body of its own: the mapping takes the children as rows of a generated `{Child}Row` and does the add/change/remove loop, as Rails'
-`accepts_nested_attributes_for` does ([Create and Update from a draft](#create-and-update-from-a-draft)):
+and writes no `Update` body of its own: the mapping takes the children as rows of a generated `{Child}Row` and does the add/change/remove loop ([Create and Update from a draft](#create-and-update-from-a-draft)):
 
 ```csharp
 public sealed partial class Supply : Aggregate<SupplyId>
@@ -1842,7 +1804,7 @@ public sealed partial class CompanyActivity : Entity<(Company, Teaor)> { }    //
 added for an id it does not hold yet, removed for one no longer listed, never updated, and the same set in another
 order writes nothing. `Company` writes no `Create` or `Update`, so the [generated ones](#create-and-update-from-a-draft)
 take it, named after the collection, made singular, plus `Ids` (`Activities` → `activityIds`, `Statuses` →
-`statusIds`, `People` → `personIds`); the singular follows Rails' rules — `ies` → `y`, `es` dropped where it was added
+`statusIds`, `People` → `personIds`); the singular follows English — `ies` → `y`, `es` dropped where it was added
 (after x/ch/sh/ss/zz, and `Statuses`, `Buses`, `Aliases`), a final `s`, and a short list of irregular plurals — and a
 name no rule makes singular keeps the collection's own (`staffIds`). On the form it is one field holding the ids,
 filled from the links the aggregate holds:
@@ -1856,8 +1818,6 @@ Ui.Form.Model(Model).OnSubmit(r => Company.Update(Id, r))[r => [
 
 await Company.Update(id, version, "Acme", activityIds: [teaorA.Id, teaorB.Id]);   // INSERT the new link, DELETE the dropped one
 ```
-
-Laravel's `$company->teaors()->sync($ids)` and Rails' `company.teaor_ids = ids`.
 
 **A row with fields of its own** — the parts of the key the holder does not give (`ColumnId` here, `TransactionId` for
 `Entity<(DeliveryNote, Transaction)>`) and the row's own fields — is keyed by the caller, so a
@@ -1933,7 +1893,7 @@ aggregate holds afterwards, and an empty list clears the collection.
 
 **The column is NULL only where the model says it may be.** `Tags` and `Stops` above are `NOT NULL`, and an empty
 collection is stored as `[]`, never as NULL. A nullable one, `List<Stop>? Detours { get; private set; }`, is a NULL
-column. This works the same way as Laravel's `$table->json('stops')` and Rails' `t.json :stops, null: false`. An
+column. An
 adopted `Stops nvarchar(max) NOT NULL` column is mapped as it is, with no migration.
 
 The column is the database's own text of any length: `nvarchar(max)` on SQL Server at **every** compatibility level
@@ -1956,8 +1916,7 @@ public List<Stop> Stops { get; private set; } = [];                          // 
 The first shape is mapped the old way, as an owned collection, and EF Core makes an owned collection's column NULL and
 refuses `IsRequired()` on it.
 
-**Moving an existing app onto `NOT NULL` is one migration, with no edit.** Every value-object collection used to be a
-NULL column, so the next `rask db add` writes an `AlterColumn` to `NOT NULL` for each non-nullable one, with
+**Moving a NULL column onto `NOT NULL` is one migration, with no edit.** `rask db add` writes an `AlterColumn` to `NOT NULL` for each non-nullable one, with
 `defaultValue: "[]"`. SQLite, SQL Server and PostgreSQL fill every NULL row with `[]` before the column turns
 `NOT NULL`, and an `AddColumn` of a new collection fills the rows already there the same way. EF Core on its own would
 write `"{}"`, an object that no collection can read back, so a context writes its migrations through Rask's differ
@@ -2095,7 +2054,7 @@ var key = user.ApiKey?.Reveal();   // the one place the key is used: the request
   of plain tokens into a `SecretToken`'s hashes ([secrets](secrets.md#secrets-the-app-stores)).
 - **A form field starts empty.** An operation that takes one gets a password input that is never prefilled and never
   sent the stored value. Left empty, the stored value is kept; typed, it replaces it; the operation gets the final
-  value either way. A **nullable** member with a value stored also gets Flux's ×: clicking it shows "Cleared on save"
+  value either way. A **nullable** member with a value stored also gets a ×: clicking it shows "Cleared on save"
   ("Törölve a mentéskor") with an Undo ("Visszavonás"), and the save sets it to `null`. A non-nullable member never
   shows a ×.
 - **A host wired by hand** registers its own `ISecrets` and `IPasswordHashes`; a test sets `SecretKeeping.Default`
@@ -2136,7 +2095,7 @@ Ui.Field.Bind(() => f.Scan).Label("Számla")
   alone. Every check reads the `Upload` already in hand — its bytes are in memory — so nothing awaits. `Message:` puts
   every refusal but a missing file in the app's own words; otherwise Rask's catalog says them (in Hungarian too).
 - **In the browser, before it is uploaded.** A form over `Invoice.Attach` holds the file as an `Upload?` field and
-  draws Flux's file upload (`Ui.Field.Bind`) told the value object's rules: its input's `accept` is `.pdf,.jpg,.jpeg`, and a file too
+  draws the kit's file upload (`Ui.Field.Bind`) told the value object's rules: its input's `accept` is `.pdf,.jpg,.jpeg`, and a file too
   large or of another type is refused from its name and size before a byte is read, with the value object's own
   message under the field. The bytes' signature is asked when the form makes the value object, on submit.
 - **Configured per value object.** `Rask:Uploads:InvoiceScan:MaxSize` (bytes) and `Rask:Uploads:InvoiceScan:Types`
@@ -2155,25 +2114,25 @@ transaction, a dry run a form asks while it is filled in, and a rule — its `[A
 
 ### CRUD names: Create, Update, Delete
 
-An aggregate's writes carry the names Rails and Laravel give them. **The rule: an entry is ONE step** — the load, the
+**The rule: an entry is ONE step** — the load, the
 step and the save in one call, called by the type's name — and **several steps in one save are the aggregate flow**:
 `Find`, the steps on the aggregate in hand, then `Save()`.
 
-| What | Rails | Laravel | Rask |
-|---|---|---|---|
-| make and save | `Supply.create(attrs)` | `Supply::create($attrs)` | `var s = await Supply.Create(…)` — the saved aggregate, its `Id` and `Version` set |
-| make and save many | `Supply.create([a, b])` | `Supply::createMany([$a, $b])` | `var all = await Supply.Create(rows)` — the saved aggregates, in the order of the rows; one save, one transaction |
-| read | `s = Supply.find(id)` | `$s = Supply::find($id)` | `var s = await Supply.Find(id, version)` |
-| edit, one call | `s.update(attrs)` | `$s->update($attrs)` | `await Supply.Update(id, version, …)` or `await Supply.Update(s, …)` |
-| a step, one call | `s.close!` | `$s->close()` | `await Supply.Close(id, version)` or `await Supply.Close(s)` |
-| delete, one call | `s.destroy` | `$s->delete()` | `await Supply.Delete(id, version)` or `await Supply.Delete(s)` |
-| several steps, one save | `s.assign_attributes(…); s.close; s.save` | `$s->fill(…); $s->close(); $s->save()` | `s.Update(…); s.Close(); await s.Save();` |
+| What | Rask |
+|---|---|
+| make and save | `var s = await Supply.Create(…)` — the saved aggregate, its `Id` and `Version` set |
+| make and save many | `var all = await Supply.Create(rows)` — the saved aggregates, in the order of the rows; one save, one transaction |
+| read | `var s = await Supply.Find(id, version)` |
+| edit, one call | `await Supply.Update(id, version, …)` or `await Supply.Update(s, …)` |
+| a step, one call | `await Supply.Close(id, version)` or `await Supply.Close(s)` |
+| delete, one call | `await Supply.Delete(id, version)` or `await Supply.Delete(s)` |
+| several steps, one save | `s.Update(…); s.Close(); await s.Save();` |
 
 - **Every step entry also takes the aggregate** in place of `(id, version)`: `Supply.Close(supply)` is
   `Supply.Close(supply.Id, supply.Version)` — the stored aggregate is loaded at the version the one in hand was read
   at, so a save somebody made since is refused as stale. The one in hand is not changed; read it again for what was
   saved.
-- **`Supply.Create(…)` hands back the saved aggregate** (as Rails' `create` does): its id and version set and its state
+- **`Supply.Create(…)` hands back the saved aggregate**: its id and version set and its state
   remembered, so a step of its own and `Save()` write only what changed — `var s = await Supply.Create(…);
   s.Close(); await s.Save();` — and `Supply.Close(s)` works on it as well.
 - **`Supply.Update(id, version, …)` hands back the saved aggregate too** — its state after the save, the new
@@ -2263,7 +2222,7 @@ until it is picked, and refused as required while it is, unless the parameter ma
 
 #### Many at once: `Create(rows)`
 
-Every create that is made of one draft takes many of them too, as Rails' `create([…])` does: the generated
+Every create that is made of one draft takes many of them too: the generated
 `CreateRequest`, and a draft of the app's own.
 
 ```csharp
@@ -2388,8 +2347,7 @@ public static Task<Note> Create(CreateRequest r) => Create<Note>(r, n => n.Autho
 
 **A hand-built create: `Create<T>(() => …)`.** When the mapping is not the whole of it — or there is no draft at all —
 the opener builds the aggregate itself, inside the entry's transaction, and the save follows. The build is a
-`Func<T>` or a `Func<Task<T>>`; it is what a `private static` factory used to be, now the entry itself, with the same
-name and parameters:
+`Func<T>` or a `Func<Task<T>>`; it is the entry itself:
 
 ```csharp
 public static Task<Supply> Create(string note) => Create<Supply>(() => new Supply { Note = note });
@@ -2637,9 +2595,6 @@ public sealed class OwnsSupplierHandler : AuthorizationHandler<OwnsSupplier, Sup
   (`Current.UsePrincipal(…)`), or open the write it needs with `[AllowAnonymous]`.
 - **On a method that is no write it is an error** — a question, `Save`, the `Deleting()` of an aggregate that cannot
   be deleted ([RASK214](diagnostics.md#rask214)).
-- **The roles `Configure` named are gone.** `b.Operation(…, roles: …)`, `b.Writes(roles: …)`, `[WrittenBy]` and the
-  generated `X.May…` no longer compile: say `[Authorize]` or `await Current.IsAuthorized(…)`. A second `b.Operation` argument given in place,
-  where the roles once were, is [RASK227](diagnostics.md#rask227): name it `manyAggregates:`.
 
 ### Refusing an operation: a `Conflict` of its own
 
@@ -2742,7 +2697,7 @@ await order.Save();
 await Order.Place("A-1001").Save();   // a new aggregate is inserted
 ```
 
-It works the way Rails' and Laravel's models do: `Find` reads the row once and remembers what it read, and `Save()`
+`Find` reads the row once and remembers what it read, and `Save()`
 writes what changed since — it never reads the row again.
 
 - **Read once.** `Find` loads the aggregate whole, through a context of its own, and hands it back detached with a
@@ -2768,7 +2723,7 @@ writes what changed since — it never reads the row again.
   taken when that context's `SaveChangesAsync` succeeds.
 - **Delete what you found: `file.Delete(); await file.Save();`** — `var file = await QueuedFile.Find(id); if (file.Expired)
   { file.Delete(); await file.Save(); }`. `Delete()` marks it and the save deletes it, its `Deleting()` asked then.
-  Like Rails' `record.destroy` and Laravel's `$model->delete()` it works from what `Find` read, with no
+  It works from what `Find` read, with no
   read first: its row and its children are removed. The
   `Version` read is compared, so a row changed or deleted since is the same whole-form refusal; one never saved is
   `InvalidOperationException`. It takes `db:` like `Save`, and inside `Db.Transaction` it is written in the
@@ -3291,19 +3246,6 @@ public sealed partial class SupplyList : Component
   not — `events.Raised<SupplyClosed>().Once()`, and `await Events.Deliver()` runs the handlers, the durable ones inline
   ([testing](testing.md#asserting-what-was-published-eventsfake)).
 
-**Compared:**
-
-| | Rails | Laravel | Rask |
-|---|---|---|---|
-| lifecycle | callbacks `after_create/update/destroy` | model events `created/updated/deleted` | generated `XCreated`/`XUpdated`/`XDeleted` |
-| custom | Wisper / RES gems | `event(new X)` | `Raise(new X(Id))` in an operation |
-| subscribe | callbacks / subscribers | Listener, Observer, Subscriber (auto-discovered) | `static On(E, services)` anywhere |
-| delivery | `after_commit` + job (can be lost) | `ShouldDispatchAfterCommit` + `ShouldQueue` (can be lost) | outbox, never lost |
-| dedup / order | none | none | inbox by default, per-aggregate order |
-| what changed | `saved_change_to_x?` | `wasChanged('x')` | `e.Changed.Has(s => s.X)` / `Was(…)` |
-| live UI | Turbo `broadcasts_refreshes` | Echo broadcasting | automatic from the saves |
-| test | `assert_enqueued_jobs` | `Event::fake` | `Events.Fake()` / `Events.Deliver()` |
-
 ## Forms over an aggregate's entries
 
 **An entry's request.** Every entry of an aggregate declared `partial` — generated or written — has a request nested in
@@ -3557,8 +3499,7 @@ Every aggregate has a `Version`, an optimistic-concurrency token, with nothing t
 every save that changes the row bumps it; a save from a stale copy is refused. A
 migration adds the column to a table that had none and seeds its rows with 1. Rask's own plumbing tables (the
 outbox, jobs, mail, sessions, passkeys, stored files, the cache, push subscribers) are Rask's, and know themselves.
-An app table that is truly plumbing is not an aggregate, so it needs no marker either: `IInfrastructure` is no longer
-public.
+An app table that is truly plumbing is not an aggregate, and needs no marker.
 
 Every entry comes in two overloads:
 
@@ -3949,8 +3890,7 @@ public static void Configure(EntityTypeBuilder<Fueling> b) =>
 A read face (`Pistol.Count`, `Tank.Any`) opens a context of its own, so a check made with one outside the write runs
 outside the save it guards, and two requests can both see "free" and both take it. A check like that belongs in the
 operation itself — its `Rules(…)` or a `Conflict` thrown on reading the read face runs in the entry's transaction. Where the check
-and the write must still be put together by hand, `Db.Transaction` holds them — Laravel's `DB::transaction`, Rails'
-`transaction(isolation:)`:
+and the write must still be put together by hand, `Db.Transaction` holds them:
 
 ```csharp
 await Db.Transaction(async () =>

@@ -31,8 +31,7 @@ public abstract partial class Component
         // StateHasChanged from another thread — an async lifecycle hook resuming on the thread pool while this
         // render runs — sets StateDirty only after it has changed that state, so clearing first keeps a request
         // that lands mid-render alive to force the next render. Clearing at the end wiped it, cached the output
-        // that had missed it, and every later render replayed that output (#1067). Blazor orders it the same
-        // way, clearing its pending-render flag before BuildRenderTree.
+        // that had missed it, and every later render replayed that output (#1067).
         //
         // A render that does not complete has not rendered, so whatever asked for it is put back and the next
         // walk retries instead of serving the cache: OR-ed in, so a request that arrived meanwhile is kept too.

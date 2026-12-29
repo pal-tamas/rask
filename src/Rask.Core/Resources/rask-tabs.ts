@@ -3,7 +3,7 @@
 // Which tab is selected, and which panel shows, is only what is DRAWN — so a press on a tab selects it here, in
 // the press, and the page is sent nothing for it (Flux UI's tabs, measured: its script writes `aria-selected`,
 // `tabindex` and `data-selected` on the tabs, `hidden`, `tabindex` and `data-selected` on the panels each tab's
-// `aria-controls` names, and Livewire hears only a model). A tablist asks for it with `data-rask-tabs`, each
+// `aria-controls` names). A tablist asks for it with `data-rask-tabs`, each
 // tab says what it is called in `data-rask-tab`, and everything that paints a selected tab reads
 // `[data-selected]`. All of it is held against the morph (rask-owned.ts).
 //

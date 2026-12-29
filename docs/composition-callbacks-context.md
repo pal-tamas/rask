@@ -6,7 +6,7 @@ Sending events up from a child and passing values down to deep consumers without
 
 ## Callbacks: child → parent
 
-**For parent callbacks, Rask has no Blazor-style `EventCallback` wrapper to thread through.** A child
+A child
 raises an event up to its parent with a `Callback` property (or `Callback<T>` when the event carries a
 value), and the caller hands it **either** a synchronous or an asynchronous handler — `Action`/`Action<T>`
 or `Func<Task>`/`Func<T, Task>` — through one step. DOM event handlers further down use the same type.
@@ -207,8 +207,8 @@ the parent's handler so the click re-renders the owning parent — no `StateHasC
 
 ## Context: provide / consume
 
-Context passes a value from high in the tree to a deep consumer **without prop
-drilling** — React's provide/consume, type-erased so it stays trim-safe.
+Context passes a value from high in the tree to a deep consumer **without handing
+it through every component between**.
 
 ```csharp
 // Provide near the top. `Provide<T>` is a transparent node; children render under it.

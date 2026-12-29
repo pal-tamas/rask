@@ -253,7 +253,7 @@ public static class Warehouse
 `busy_timeout` on every open). Add Litestream for continuous off-box backup.
 
 ```csharp
-.UseRaskSqlite(sp)                         // was .UseSqlite("Data Source=app.db"); reads Rask:ConnectionStrings:App
+.UseRaskSqlite(sp)                         // reads Rask:ConnectionStrings:App
 builder.Services.AddRaskSqliteLitestream();   // reads Rask:Litestream — set ReplicaUrl to turn it on
 ```
 

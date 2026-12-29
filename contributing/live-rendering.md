@@ -5,9 +5,9 @@ possible payload on every state change.
 
 For what happens *before* that first paint — waiting for a page's async data, deciding whether the
 page needs a live connection at all, and what status and cache headers the response carries — see
-[Render modes](../render-modes.md). This document picks up once a session exists.
+[Render modes](../docs/render-modes.md). This document picks up once a session exists.
 
-It expands the *live diff runtime* line of the [framework map](../development-workflow.md#framework-map) with code
+It expands the *live diff runtime* line of the [framework map](framework-map.md) with code
 grounding. File references point at `src/Rask.Core/Live/`, `src/Rask.Server/`, and
 `src/Rask.Wasm/`.
 
@@ -152,9 +152,9 @@ component).
 
 ## See also
 
-- [`../diagnostics.md`](../diagnostics.md) — **RASK022** (warning) flags a keyless list
+- [`../diagnostics.md`](../docs/diagnostics.md) — **RASK022** (warning) flags a keyless list
   item that would reconcile positionally; add a `.Key(…)` to get trusted keyed structural
   ops instead of a full-HTML morph.
-- [Framework map](../development-workflow.md#the-load-bearing-invariants) — the load-bearing invariants (the authoritative summary).
-- [`../authentication.md`](../authentication.md) — the auth handshake that forces full
+- [Framework map](framework-map.md#the-load-bearing-invariants) — the load-bearing invariants (the authoritative summary).
+- [`../authentication.md`](../docs/authentication.md) — the auth handshake that forces full
   HTML (the `auth` out-of-band instruction the diff path gates out).

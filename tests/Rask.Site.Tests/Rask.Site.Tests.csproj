@@ -104,6 +104,9 @@
     </EmbeddedResource>
   </ItemGroup>
 
+  <!-- The guides written in the comments of src/, as the site gets them. -->
+  <Import Project="..\..\src\Rask.Site\DocPages.targets"/>
+
   <!-- The guides' git dates, embedded exactly as the site embeds them: GuideHistory is one of the linked
        sources, and without this every guide is undated in the one assembly that asserts they are not. -->
   <Import Project="..\..\src\Rask.Site\GuideHistory.targets"/>
@@ -144,6 +147,7 @@
        that starts reading a new file outside this project must add it here. -->
   <ItemGroup Condition="false">
     <RaskTestReads Include="..\..\docs\**" />
+    <RaskTestReads Include="..\..\contributing\**" />
     <RaskTestReads Include="..\..\llms.txt" />
     <RaskTestReads Include="..\Rask.Testing.Database.Tests\Hero\**" />
     <RaskTestReads Include="..\..\README.md" />

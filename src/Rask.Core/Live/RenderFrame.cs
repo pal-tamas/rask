@@ -7,8 +7,7 @@ namespace Rask.Core.Live;
 ///     element / attribute / text / component-marker; consumers walk a contiguous
 ///     <see cref="Span{T}" /> of frames and use <see cref="SubtreeLength" /> on
 ///     <see cref="RenderFrameKind.Element" /> / <see cref="RenderFrameKind.Component" />
-///     frames to skip subtrees without recursion. Modelled on Blazor's
-///     <c>RenderTreeFrame</c> but trimmed to the variants Rask actually diffs.
+///     frames to skip subtrees without recursion. It has only the variants Rask diffs.
 /// </summary>
 public struct RenderFrame
 {

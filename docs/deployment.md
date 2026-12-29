@@ -321,16 +321,6 @@ Removed billing-blue. The deploy failed; nothing that served before was changed.
 If even putting the routes back fails, the new colour is **left running** (the proxy may still send
 traffic to it) and the message names the file to check — deploy again once the cause is fixed.
 
-**Moving an older box.** A box an older Rask deployed has one Caddyfile naming every app. The first deploy
-of any app with this version moves it — under the lock, once: every other app gets its own file, routed
-to the container that serves it *now* (the one the old Caddyfile names; with two colours of one app running
-and neither named, the newest, with a warning), then the base Caddyfile is swapped for the import and
-Caddy reloads. Nothing restarts and no app changes colour. If the reload or the check fails, the old
-Caddyfile is put back. Global options you add above the `import` line are kept by later deploys. Every
-machine that deploys to one box must use this version: an older `rask deploy` still rewrites the whole
-Caddyfile, and the next new deploy moves the box again. The move writes a file only for an app that has none
-yet; it never edits one that exists.
-
 **Another app's file is never touched.** A deploy writes its own app's file and nothing else's — not even
 when an app has no running container left (stopped by hand, or moved to a bare `--port`): its file stays,
 and so do its names. A deploy that asks for a name another app's file still holds is refused before anything
@@ -341,7 +331,7 @@ starts, naming the file; if that app is gone for good, remove it:
 
 Every deploy moves `<app>:current` to `<app>:previous` and loads (or builds) a new `:current`, so the image that
 was `:previous` loses its last tag. It is left behind *dangling* — and on a box that builds, the build cache it
-was made from stays with it. Nothing used to remove them: a box deploying two apps a few times a day filled a 368 GB disk.
+was made from stays with it.
 
 **Once a deploy serves** — its health gate passed, and with `--domain` the check through the proxy too —
 it cleans up, under the box's deploy lock (so never while another app's deploy is switching the proxy),
@@ -1022,11 +1012,8 @@ object-storage static host instead of a container. For GitHub Pages / sub-path h
 
 ### When the app doesn't start
 
-A misconfigured static host is the commonest way a WASM bundle fails, and the symptom used to be the
-worst possible one: the splash screen, spinning, for ever. Nothing in the console, nothing on the page.
-A 404 on `_framework`, the wrong MIME type, and a genuinely slow connection all looked identical.
-
-They no longer do. **A Rask app that cannot start replaces its splash screen with what went wrong** —
+A misconfigured static host is the commonest way a WASM bundle fails: a 404 on `_framework`, or the wrong MIME type.
+**A Rask app that cannot start replaces its splash screen with what went wrong** —
 which step failed, and the exception, verbatim:
 
 > **This app failed to start.**

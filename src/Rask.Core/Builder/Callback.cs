@@ -28,7 +28,7 @@ namespace Rask.Core;
 ///         <see cref="Invoke" /> returns a <see cref="ValueTask" /> that is already complete when there is
 ///         nothing to wait for, so a synchronous handler runs inline and never acquires an asynchronous
 ///         hop it did not have: no <c>Task</c>, no closure, no state machine. That is the whole reason it
-///         is not modelled on Blazor's <c>EventCallback</c>, whose <c>InvokeAsync</c> always hands back a
+///         does not always hand back a
 ///         <c>Task</c>.
 ///     </para>
 ///     <para>

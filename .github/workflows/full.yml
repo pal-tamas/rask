@@ -7,7 +7,7 @@ name: full
 # could see is found within a day. It ran behind every push until 2026-11-03, which put two runs on every
 # commit of main (ci and this); it no longer gates publishing either — nightly.yml and pages.yml follow
 # main's ci. Restore at 1.0: the push trigger, and publishing from a commit this workflow passed
-# (docs/development-workflow.md, "Loosened until 1.0").
+# (contributing/ci.md, "Loosened until 1.0").
 #
 # A red run here with green pushes on top of it means exactly that: something a scoped run does not
 # cover is broken on main. Fix it forward; `gh run list --workflow full --branch main` is where to look.

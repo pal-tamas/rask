@@ -283,8 +283,7 @@ b.HasIndex(f => f.Plate).IsUnique("…").Where(f => f.Counts);                //
 
 A relationship your entity's own `Configure` declares is followed as written: the navigation points at the
 `HasOne<T>()` you named, on the `HasForeignKey` you gave, and the id's name is never guessed at — the name rules above
-apply only to an id nothing is configured on. (Laravel's `belongsTo(Category::class, 'fk')` and Rails'
-`belongs_to :x, class_name:, foreign_key:` work the same way.)
+apply only to an id nothing is configured on.
 
 ```csharp
 public sealed class Product : Aggregate<int>, IBelongsTo<Tenant>
@@ -383,14 +382,14 @@ the forward navigation is still there. `Include(f => f.DistributionsTo)` loads o
 
 ### The one row that belongs here: `HasOne` and `BelongsToThrough`
 
-The words that say how another row relates to this one read as Rails' and Laravel's do:
+Four words say how another row relates to this one:
 
-| Rails | Laravel | Rask | The other row |
-|---|---|---|---|
-| `belongs_to :vehicle` | `belongsTo(Vehicle::class)` | `public BelongsTo<Vehicle>? Vehicle { get; private set; }` | this row holds its id ([domain.md](domain.md#another-aggregate-belongsto)) |
-| `has_many :lines` | `hasMany(Line::class)` | `public HasMany<OrderLine> Lines { get; } = [];` | children, or another aggregate's rows that belong here ([domain.md](domain.md#relationships-hasmany-belongsto-and-hasone)) |
-| `has_one :content` | `hasOne(Content::class)` | `public HasOne<TransactionFileContent> Content { get; }` | the one child inside this aggregate whose reference names this one |
-| `belongs_to_through :tank, through: :tank_pistol` (the `belongs_to_through` gem) | `belongsToThrough(Tank::class, TankPistol::class)` ([staudenmeir/belongs-to-through](https://github.com/staudenmeir/belongs-to-through)) | `public BelongsToThrough<Tank, TankPistol> Tank { get; }` | another aggregate's row, reached read-only through a link entity |
+| Rask | The other row |
+|---|---|
+| `public BelongsTo<Vehicle>? Vehicle { get; private set; }` | this row holds its id ([domain.md](domain.md#another-aggregate-belongsto)) |
+| `public HasMany<OrderLine> Lines { get; } = [];` | children, or another aggregate's rows that belong here ([domain.md](domain.md#relationships-hasmany-belongsto-and-hasone)) |
+| `public HasOne<TransactionFileContent> Content { get; }` | the one child inside this aggregate whose reference names this one |
+| `public BelongsToThrough<Tank, TankPistol> Tank { get; }` | another aggregate's row, reached read-only through a link entity |
 
 The first word names the aggregate boundary: `Has…` is inside this aggregate (owned), `BelongsTo…` reaches across to
 another one — `BelongsTo<X>` through a key this row holds, `BelongsToThrough<X, Via>` read-only through a link.
@@ -543,7 +542,7 @@ and a `Count`, `LongCount`, `Any` or `All` of it is refused as the query is comp
 
 ### A reusable query: a scope
 
-A filter several pages share — Rails' `scope :in_stock`, Laravel's `#[Scope]` — is a static on the aggregate
+A filter several pages share is a static on the aggregate
 that returns the query, unrun. `Product.Where(…)` returns a `ModelQuery<ProductRead>`, so that is the type:
 
 ```csharp
@@ -619,27 +618,26 @@ IReadOnlyDictionary<int, string> names = await Company.ToDictionary(c => c.Id, c
   read straight from its column; `Min` and `Max` take any value the database orders (a `DateOnly`, a `DateTime`). Like
   `Count`, they are refused on a query read `ForUpdate()`.
 
-From Rails or Laravel:
+At a glance:
 
-| Rails (ActiveRecord) | Laravel (Eloquent) | Rask |
-|---|---|---|
-| `.page(n).per(15)` (kaminari) | `->paginate(15)` | `.Paginate(n, 15)` → `RowPage<T>` |
-| `.order(name: dir)` | `->orderBy('name', $dir)` | `.OrderBy(s => s.Name, Dir)` |
-| `.where(...) if params[:q].present?` | `->when($q, fn ($q, $v) => ...)` | `.When(Q, (q, v) => q.Where(…))` |
-| `.pluck(:id, :name).to_h` | `->pluck('name', 'id')` | `.ToDictionary(c => c.Id, c => c.Name)` |
-| `.sum(:total)`, `.maximum(:day)` | `->sum('total')`, `->max('day')` | `.Sum(o => o.Total.Value)`, `.Max(o => o.Day.Value)` |
-| `.average(:x)`, `.minimum(:x)` | `->avg('x')`, `->min('x')` | `.Average(…)`, `.Min(…)` |
-| `.left_joins(:orders).group(:id).count` | `->withCount('orders')` | `.Select(c => new { c.Name, Orders = c.Orders.Count })` — the read face's [collection of the rows that point here](#the-rows-that-point-here) |
-| `.where(...).sum` through an association | `->withSum('orders', 'total')` | `.Select(c => new { c.Name, Owed = c.Orders.Sum(o => o.Total.Value) })` |
-| `.includes(:lines).where(lines: …)` | `->with(['lines' => fn ($q) => $q->where(…)])` | `.Include(o => o.Lines.Where(l => l.Open))` — EF Core's filtered include |
-| `.exists?` | `->exists()` | `.Any()` |
+| On a query |
+|---|
+| `.Paginate(n, 15)` → `RowPage<T>` |
+| `.OrderBy(s => s.Name, Dir)` |
+| `.When(Q, (q, v) => q.Where(…))` |
+| `.ToDictionary(c => c.Id, c => c.Name)` |
+| `.Sum(o => o.Total.Value)`, `.Max(o => o.Day.Value)` |
+| `.Average(…)`, `.Min(…)` |
+| `.Select(c => new { c.Name, Orders = c.Orders.Count })` — the read face's [collection of the rows that point here](#the-rows-that-point-here) |
+| `.Select(c => new { c.Name, Owed = c.Orders.Sum(o => o.Total.Value) })` |
+| `.Include(o => o.Lines.Where(l => l.Open))` — EF Core's filtered include |
+| `.Any()` |
 
 ### Lists: FilterBetween, FilterIn, SortBy, Paginate
 
 A list page with a dozen filters says each one in one step on the aggregate's own query — no store class of its own,
 no `if` around a filter, no hand-made order switch. A `Filter…` step is the user's OPTIONAL filter: a value
-the address left out — null, or an empty list — filters nothing, so the step needs no `if` around it. That is the
-opposite of Rails' `where(id: [])` and Laravel's `whereIn('id', [])`, where an empty list matches no row; write
+the address left out — null, or an empty list — filters nothing, so the step needs no `if` around it. Write
 `.Where(f => ids.Contains(f.Id))` when an empty list must mean none:
 
 ```csharp
@@ -695,7 +693,7 @@ var drivers = await Fueling.All.Distinct(f => f.DriverId);    // the drivers a f
   shows the rows that are there, not an empty table. Below one is the first.
 - **`Distinct(key)`** is the values the column holds over the rows, each once (`SELECT DISTINCT`), a null left out:
   what a filter offers to choose from. It runs where the query does, so `Fueling.Where(…).Distinct(…)` offers only what
-  those rows hold. Rails' `distinct.pluck(:driver_id)`, Laravel's `distinct()->pluck('driver_id')`. It is keyed: it
+  those rows hold. It is keyed: it
   reads that one column and hands back its values (an `IReadOnlySet<TKey>`), never rows — a model query has no
   parameterless `Distinct()` of rows, and LINQ's own on an `IQueryable` (`AsQueryable().Distinct()`) is untouched.
 
@@ -836,13 +834,7 @@ public sealed class User : Aggregate<int>, IBelongsTo<Tenant>, IUser { … }
 | `User.Current!.Id` | `int`, or a throw when nobody is signed in |
 | `Current.UseUser(12)` | a scope that runs the work for user 12 |
 
-Before, the number was read off the principal by hand; now it is the same `User.Current` every other app reads:
-
 ```csharp
-// before
-var me = int.Parse(Current.Principal!.FindFirst("id")!.Value);
-
-// after
 var me = User.Current!.Id;
 ```
 
@@ -982,7 +974,7 @@ says nothing about names, and `ToTable`, `HasColumnName` and `HasDatabaseName` a
 
 | | Rask names it | e.g. |
 |---|---|---|
-| a table | its class in snake case, plural (Rails' plural, of the last word) | `Fueling` → `fuelings`, `DeliveryNote` → `delivery_notes`, `Company` → `companies`, `Person` → `people` |
+| a table | its class in snake case, plural | `Fueling` → `fuelings`, `DeliveryNote` → `delivery_notes`, `Company` → `companies`, `Person` → `people` |
 | a column | its property in snake case, after the value objects and owned types holding it | `PistolId` → `pistol_id`, `Km.Start` → `km_start`, `Address.Street` → `address_street` |
 | a primary key | `pk_{table}` | `pk_fuelings` |
 | a foreign key | `fk_{table}_{columns}` | `fk_fuelings_pistol_id` |
@@ -997,7 +989,7 @@ says nothing about names, and `ToTable`, `HasColumnName` and `HasDatabaseName` a
   table of its own (`OwnsMany`) after its class (`legs`); a many-to-many's join table after EF Core's join type, its two
   classes in order (`vehicle_vehicle_categories`, columns `vehicle_categories_id`, `vehicles_id`); a shadow foreign key like any column
   (`pistol_id`). A JSON column is named, what is inside it keeps its JSON names.
-- **The plural is Rails'**, as Laravel's is: `-y` after a consonant → `-ies`, `-s`/`-x`/`-ch`/`-sh`/`-ss` → `-es`,
+- **The plural**: `-y` after a consonant → `-ies`, `-s`/`-x`/`-ch`/`-sh`/`-ss` → `-es`,
   `-f`/`-fe` → `-ves`, `-sis` → `-ses`, `-um` → `-a`, a word already ending in `s` kept (`stored_file_bytes`), the
   irregulars (`person`, `child`, `man`, `woman`, `foot`, `tooth`, `goose`, `mouse`, `ox`, …) and the uncountables
   (`equipment`, `information`, `series`, `species`, `money`, …). It is built in — EF Core's own pluralizer is in its
@@ -1042,7 +1034,7 @@ Every other table keeps Rask's names. A project that states `TableNames` or `Col
 ### App-wide model rules: one `IRaskModel`
 
 What holds for every table — a string length, a decimal's precision, how a constraint is named, what a delete does —
-goes in **one class** implementing `IRaskModel`, the way Rails puts it in `ApplicationRecord`. The source generator
+goes in **one class** implementing `IRaskModel`. The source generator
 finds it; there is nothing to register:
 
 ```csharp
@@ -1206,14 +1198,10 @@ public sealed class AppModel : IRaskModel
   none.
 
   ```csharp
-  // before — the collation named in the model, and asked for in every query
-  c.OrderTextBy("Hungarian_100_CI_AS");
-  .OrderBy(x => x.Name.InTextOrder())
-  // after — the app's culture says it, once, for everything: appsettings.json's "Rask": { "Cultures": [ "hu" ] }
+  // The app's culture says it, once, for everything: appsettings.json's "Rask": { "Cultures": [ "hu" ] }
   .OrderBy(x => x.Name)
   ```
 
-  `OrderTextBy` and `InTextOrder()` are gone: there is one way to say it, the app's culture.
 - **`x.Loosely()`** is the text compared **case and accents aside**, in no one language's order — what a search box
   wants beside the app's own order: `Driver.Where(d => d.Name.Loosely().Contains(typed))` finds `Kovács` for
   `"kovacs"`, and `"c"` in `Csaba`, which the Hungarian order (where `cs` is one letter) would not. It needs no
@@ -1230,9 +1218,6 @@ public sealed class AppModel : IRaskModel
   every migration (and `EnsureCreated`); a database migrated before Rask had it gets it with its next migration.
 
   ```csharp
-  // before — one database's collation, which SQLite has never heard of
-  .Where(d => EF.Functions.Collate(d.Name, "Latin1_General_100_CI_AI").Contains(typed))
-  // after
   .Where(d => d.Name.Loosely().Contains(typed))
   ```
 - `ConstraintNames` and `DeleteBehavior` are applied as the model is finalized, so they see every table — **and an
@@ -1531,10 +1516,6 @@ computes with no column behind it, a private member or another computed referenc
 [RASK296](diagnostics.md#rask296), whose quick-fix turns it into the getter — the same column, so no migration:
 
 ```csharp
-// before
-public BelongsTo<Pistol> CountedAt { get; private set; }
-b.Computed(f => f.CountedAt, f => f.ModifiedPistol ?? f.Pistol);
-// after (RASK296's quick-fix)
 public BelongsTo<Pistol> CountedAt => ModifiedPistol ?? Pistol;
 ```
 
@@ -1595,8 +1576,7 @@ static void Configure(EntityTypeBuilder<Provider> b) => b.Property(p => p.Id).Fr
 ```
 
 The key of each new row is taken from a database sequence as the row is added — before its insert — so an aggregate
-that derives something from its own key (`"p" + Id`) saves once, and a key the app worked out as `MAX + 1` and
-retried on a collision is no longer needed. It is a real sequence on SQL Server and PostgreSQL, made by the
+that derives something from its own key (`"p" + Id`) saves once. It is a real sequence on SQL Server and PostgreSQL, made by the
 migration (the name defaults to the entity's and `Ids`); SQLite has none, so there it is a row of Rask's own
 `__RaskSequences` table, advanced in one statement under SQLite's writer lock and started above the highest key the
 table already holds. An `int` or `long` key, or a strongly-typed id over one.
@@ -1746,9 +1726,7 @@ await Fueling.Create(vehicleId, litres);   // a vehicle somebody deleted a momen
 compare it with a `TimeSpan` and read its `TotalHours` the same way on every database:
 
 ```csharp
-// before — SQL Server's own function, which SQLite and PostgreSQL do not have
-.OrderBy(n => EF.Functions.DateDiffSecond(n.StartDate, n.EndDate))
-// after — the length of the trip, on every provider
+// The length of the trip, on every provider
 .OrderBy(n => n.EndDate - n.StartDate)
 
 var slow = await DeliveryNote.Where(n => n.EndDate - n.StartDate > 90.Minutes);
@@ -1853,17 +1831,17 @@ instead: for each wall day the column holds, how far SQL Server's own `AT TIME Z
 and its last (`23:59:59.9999999`). A day whose two agree
 is in one offset, and its rows move by it in one set-based `DATEADD`; a day whose two differ is a day the clocks change,
 and its rows go through `AT TIME ZONE` itself — so the hour shown twice is its first occurrence and the hour skipped
-moves forward, exactly as before, and NULLs stay NULL. Every offset is SQL Server's (`sys.time_zone_info`), never the
+moves forward, and NULLs stay NULL. Every offset is SQL Server's (`sys.time_zone_info`), never the
 applying machine's .NET zone data, so a historical year the two disagree on is rewritten as SQL Server reads it. A
 column of a million moments takes seconds rather than tens of minutes (the provider suite measures both forms on a
 million rows and writes the times to its output). It stays ONE statement in the migration's transaction, not batches:
 an open transaction keeps its log anyway, and a rewrite stopped half way could not be told from one not begun — so
 leave the log room for one row version per moment (roughly 100 bytes a row). The SQL is written as the migration
-APPLIES, from the zone in the step: a migration added by an older Rask gets the faster form without being added again. **The zone of the process applying it never counts**: `TZ=UTC dotnet ef migrations script` and a
+APPLIES, from the zone in the step: **The zone of the process applying it never counts**: `TZ=UTC dotnet ef migrations script` and a
 UTC container write the same `UPDATE`s as the laptop that added it. An app that names a zone of its own
 (`c.TimeZone`, `AddRask(timeZone: …)`) other than the migration's is refused, naming both, rather than rewritten an
 hour off; a step added by an older Rask, which names no zone, is rewritten in the app's named zone and refused where
-none is named and the machine runs on UTC. The step marks the migration exclusive (`rask db pending` says so): an older
+none is named and the machine runs on UTC. The step marks the migration exclusive (`rask db pending` says so): a running
 release beside it would go on writing wall-clock times into the UTC column, so stop it first. Apply it at the app's
 start, or with `dotnet App.dll rask db migrate` ([a one-off migration](deployment.md#migrations-as-a-one-off-step)). PostgreSQL kept
 moments as UTC from the start and owes nothing.
@@ -2325,7 +2303,7 @@ without: the context factory with Rask's interceptors on it (the tenant stamp li
 the same database, who is signed in — for an HTTP request and for a live session — the scope a live page's
 work runs in, and the mediator and query cache a save refreshes. An `(sp, o) => …` overload hands the callback
 the app's services. `app.UseRaskData()` makes each request's services ambient and points the model surface at
-the context — the `Db.Configure(app.Services)` a host used to call.
+the context.
 
 **Neither creates, migrates or checks anything** — until you say the context's migrations own the schema. No
 connection is opened until the first read, and `Rask:Database` is not read: the database is the one the callback
@@ -2429,7 +2407,7 @@ takes more than its options. Two saves at the same moment never both get through
   or whether the rule holds it at all — in the dry run and in the database alike. On SQL Server and SQLite, overlaps a
   table held before the rule was added stay — two rows of one key and one start too, which a new row could never be —
   and an edit of another column of such a row goes through; moving its range is asked. PostgreSQL's exclusion constraint cannot be added over an existing overlap at all (below): clean those first.
-- **A row with a still-empty tenant copy** (an older release wrote it during a deploy) conflicts with nothing until its
+- **A row with a still-empty tenant copy** (written while a deploy was switching) conflicts with nothing until its
   aggregate saves it again.
 
 What counts as an overlap is PostgreSQL's, on all three databases, and follows the range's own meaning:
@@ -2684,12 +2662,6 @@ app.Configure(c => c.Data.OwnsSchema(s => s.TakesOverFrom("Init").WhenTable("Use
 or on the context a hand-wired host registered — the same word and the same `s => …` steps:
 
 ```csharp
-// Before: a SchemaOwner class of the app's own — sp_getapplock, a raw OBJECT_ID check, a hand-built history row,
-// SetCommandTimeout — called from Program.cs after Build(), and an *AtDesignTime factory beside it.
-builder.Services.AddRaskData<ShopContext>(o => o.UseSqlServer(connection));
-await SchemaOwner.Take(app.Services.GetRequiredService<IDbContextFactory<ShopContext>>(), app.Logger);
-
-// After
 builder.Services.AddRaskData<ShopContext>(o => o.UseSqlServer(connection))
     .OwnsSchema(s => s.TakesOverFrom("WallClockMoments").WhenTable("Tenant").Patience(20.Minutes));
 ```
@@ -2779,17 +2751,7 @@ A host wired by hand chooses its provider in code — `AddRaskData<ShopContext>(
 `dotnet ef` does not run that code. So there the factory requires the setting, and stops naming it rather than
 writing SQLite migrations for a SQL Server database:
 
-```csharp
-// Before: a factory of the app's own, beside the context
-public sealed class ShopContextAtDesignTime : IDesignTimeDbContextFactory<ShopContext>
-{
-    public ShopContext CreateDbContext(string[] args) =>
-        new(new DbContextOptionsBuilder<ShopContext>().UseSqlServer("Server=nobody;Database=nothing").Options);
-}
-```
-
 ```jsonc
-// After: the class is deleted, and appsettings.json says what it said
 {
   "Rask": {
     "Database": { "Provider": "sqlserver" },
@@ -3059,8 +3021,7 @@ battery marks such a table, and **the migration you add after upgrading rebuilds
 
 The SQLite **file** log store (`logs.db`) is not part of any migration, and it is keyed by a `Guid` too: a
 `WITHOUT ROWID` table whose primary key is the version-7 `Guid` made before the insert, with a `Sequence` column beside
-it that the full-text index addresses the row by. A `logs.db` from an earlier release is rebuilt into that shape when it
-is opened, every entry kept under the id it was shown with before ([docs/logging.md](logging.md)).
+it that the full-text index addresses the row by.
 
 The migration is **exclusive** (its SQL opens with `-- rask:exclusive`): `rask db pending` marks it, and
 [`rask deploy`](deployment.md#one-command-deploy--rask-deploy) stops the old version before the new one applies it,
@@ -3078,13 +3039,7 @@ An app whose own aggregates were numbered by the store — `Tenant : Aggregate<i
 them to Guid keys **in place**, every row kept, with one migration and no SQL of its own:
 
 ```csharp
-// Before
-public sealed class Tenant : Aggregate<int>, ITenant { … }
-public sealed partial class User : Aggregate<int>, IUser, IBelongsTo<Tenant> { public int? TenantId { get; private set; } … }
-public sealed class DeliveryNote : Aggregate<int>, IBelongsTo<Tenant> { public int UserId { get; private set; } … }
-public sealed class QueuedFile : Aggregate<Guid>, IBelongsTo<Tenant> { public int? UserId { get; private set; } … }   // no foreign key
-
-// After: the keys are Guids, typed or not, and every column that holds one of their numbers says so
+// The keys are Guids, typed or not, and every column that holds one of their numbers says so
 public sealed class Tenant : Aggregate<TenantId>, ITenant { … }
 public sealed partial class User : Aggregate<UserId>, IUser, IBelongsTo<Tenant> { public TenantId? TenantId { get; private set; } … }
 public sealed class DeliveryNote : Aggregate<int>, IBelongsTo<Tenant> { public BelongsTo<User> User { get; private set; } … }

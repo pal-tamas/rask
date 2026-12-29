@@ -31,11 +31,15 @@ public sealed partial class GuidePage : Component
                 guide.Description,
                 Routes.GuidePage(Current),
                 new PageArticle(guide.Group, GuideHistory.LastModified(Current), LlmsText.MarkdownUrl(Current)))
-            : PageMeta.For(
-                Slug + PageMeta.TitleSuffix,
-                "There is no guide by this name. The Rask guides cover components, routing, forms, data, auth, "
-                + "background work and deployment in C#.",
-                Routes.GuidePage(Slug));
+            :
+            [
+                PageMeta.For(
+                    Slug + PageMeta.TitleSuffix,
+                    "There is no guide by this name. The Rask guides cover components, routing, forms, data, auth, "
+                    + "background work and deployment in C#.",
+                    Routes.GuidePage(Slug)),
+                Meta.Name("robots").Content("noindex, follow")
+            ];
 
     protected override Component? Render() => GuideChrome.Slug(Current);
 

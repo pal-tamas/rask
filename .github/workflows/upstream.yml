@@ -39,7 +39,7 @@ on:
     - cron: '41 3 * * *'   # daily, off the hour (the top of the hour is when Actions queues): every follower
     # Weekly, Mondays: flux and flux-parity alone. They ran daily until 2026-11-03 — two hours of browsers a
     # day for a catalogue that moves a few times a month. Restore at 1.0: daily, with the followers
-    # (docs/development-workflow.md, "Loosened until 1.0"). The jobs below name this exact string.
+    # (contributing/ci.md, "Loosened until 1.0"). The jobs below name this exact string.
     - cron: '41 4 * * 1'
   workflow_run:
     workflows: [ci]

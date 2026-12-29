@@ -427,7 +427,7 @@ internal sealed class Navigator(RouteState routeState, IDownloadSink? downloadSi
         _replace = false;
     }
 
-    // A move of the query alone takes the place of the entry it is made from, as Livewire's #[Url] does, so a live
+    // A move of the query alone takes the place of the entry it is made from, so a live
     // search leaves no Back stop at every pause — unless this dispatch already moved the path, whose entry it joins.
     private void MovedTheQuery()
     {

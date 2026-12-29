@@ -9,8 +9,8 @@ How the render produces a frame stream alongside HTML, and how the diff codec tu
 `HtmlSerializer.Serialize(Component?, StringBuilder)` (or its `HtmlWriter` overload) does the work.
 It always produces the HTML string. When `FrameSinkScope.Current` is set to a
 `FrameWriter`, it *also* records a parallel `RenderFrame` stream — a compact
-tagged-union modelled on Blazor's `RenderTreeFrame` but trimmed to the variants
-Rask actually diffs (`Live/RenderFrame.cs`):
+tagged-union of the variants
+Rask diffs (`Live/RenderFrame.cs`):
 
 | `RenderFrameKind` | Role |
 |-------------------|------|
@@ -196,7 +196,7 @@ gone with it.
 
 ## Keyed reconciliation: trusted structural ops
 
-Give list items a stable `.Key(…)` (Blazor `@key` parity — an ordinary chain step)
+Give list items a stable `.Key(…)`
 and the diff reconciles them by *identity* instead of position. This unlocks
 **trusted** Insert/Remove/Move ops that preserve focus, selection, scroll, IDL
 property state, and event listeners on surviving nodes. The client relocates a moved
@@ -318,7 +318,7 @@ When a keyed list reorders, the keyed branch (`DiffKeyedSiblings` in
 `Live/FrameDiffer.cs`) computes the permutation mapping each surviving item to its new
 position and finds the **longest-increasing-subsequence (LIS)** of that permutation.
 Items *on* the LIS are already in the right relative order and never move; everything
-else is repositioned. This is the same minimal-moves strategy React/Vue/Inferno use:
+else is repositioned. This makes the fewest moves:
 
 ```csharp
 // targets[i] = new position of surviving[i]; lis = its longest increasing subsequence
@@ -350,5 +350,5 @@ accumulated as a flat `[dst0, src0, dst1, src1, …]` array and shipped as a **s
 load-bearing: each dst/src pair is computed against the live DOM as mutated by all
 preceding pairs, so the client replays it strictly left-to-right. This is what
 collapsed a 200-row reverse-sort from ~3.9 KB to ~1.1 KB (see the *Performance*
-section of the [README](../../README.md)). Like `MoveSubtree`, it only ever comes from
+section of the [README](../README.md)). Like `MoveSubtree`, it only ever comes from
 the keyed path and is always `Trusted`.

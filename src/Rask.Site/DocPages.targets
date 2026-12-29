@@ -1,0 +1,29 @@
+<Project>
+
+  <!--
+    The guides written in the comments of src/ (a type whose /// has a <page>), made into Markdown and into entries of the
+    guide catalog by scripts/docs/pages.cs. A page takes the place of the docs/ file of its name, whose text it ends with
+    until that is in the code too. A link to nothing fails here.
+  -->
+  <Target Name="RaskSiteDocPages" BeforeTargets="PrepareForBuild;RaskSiteGuideHistory" Condition=" '$(DesignTimeBuild)' != 'true' Or !Exists('$(MSBuildThisFileDirectory)Features/Guides/CodePages.g.cs') ">
+    <!-- Without the asking project's own properties, or each asker would be another build of it. -->
+    <MSBuild Projects="$(MSBuildThisFileDirectory)../../scripts/docs/Pages.proj" Targets="WritePages"
+             RemoveProperties="TargetFramework;RuntimeIdentifier;Configuration;Platform;SelfContained;PublishDir;OutputPath;OutDir"/>
+  </Target>
+
+  <Target Name="RaskSiteDocPageItems" AfterTargets="RaskSiteDocPages" BeforeTargets="PrepareForBuild">
+    <PropertyGroup>
+      <_RaskDocPages>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)../../artifacts/docs'))</_RaskDocPages>
+    </PropertyGroup>
+    <ItemGroup>
+      <_RaskDocPage Include="$(_RaskDocPages)/pages/*.md"/>
+      <_RaskDocPage LogicalName="raskdoc/%(Filename)%(Extension)"/>
+      <EmbeddedResource Remove="@(_RaskDocPage)" MatchOnMetadata="LogicalName"/>
+      <EmbeddedResource Include="@(_RaskDocPage)"/>
+      <!-- In the project's folder, where the prerender companion finds the site's sources; there already in every build but the first. -->
+      <Compile Remove="$(MSBuildThisFileDirectory)Features/Guides/CodePages.g.cs"/>
+      <Compile Include="$(MSBuildThisFileDirectory)Features/Guides/CodePages.g.cs"/>
+    </ItemGroup>
+  </Target>
+
+</Project>

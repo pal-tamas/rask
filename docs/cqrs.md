@@ -5,9 +5,9 @@ wired by a source generator at compile time, so publishing does **no runtime ref
 It publishes clean under the WASM/AOT trimmer. It is standalone — it depends only on the `Microsoft.Extensions` DI,
 configuration and hosting abstractions plus `Rask.Wire` — and works in any .NET app, not just Rask.
 
-> **There are no queries or commands here.** A read is a `Query(() => …)` at the call site or a read face
-> ([queries](query.md)); a write is the aggregate's entry (`Supply.Add(form)`, [domain modelling](domain.md)), or a
-> page's `Command(() => …)`; an outside caller uses a plain [minimal API](http-endpoints.md).
+> A read is a `Query(() => …)` at the call site or a read face ([queries](query.md)); a write is the aggregate's entry
+> ([domain modelling](domain.md)), or a page's `Command(() => …)`; an outside caller uses a plain
+> [minimal API](http-endpoints.md).
 
 > Included in [`Rask.Server`](../README.md) and [`Rask.Wasm`](../README.md) — nothing to install. A `RaskApp` always has
 > it; a WebAssembly host that does without it says so:
@@ -103,10 +103,9 @@ A page does not subscribe to an event: the query it reads names the events it re
 
 ## Configuration
 
-`EventPublishStrategy` and `StopOnFirstEventException` can also be set in `Rask:Cqrs` in `appsettings.json`, and the
-`AddRaskCqrs(o => …)` callback runs after them. `Rask:Cqrs` is read while `AddRaskCqrs` itself runs; it comes from the
-host builder's configuration, so a container that is not a host reads none. `Rask:Cqrs:HandlerLifetime` and
-`Rask:Cqrs:ValidateRequests` are retired with the requests and refuse to start the app — delete them.
+`EventPublishStrategy` and `StopOnFirstEventException` can also be set in `Rask:Events` in `appsettings.json`, and the
+`AddRaskEvents(o => …)` callback runs after them. `Rask:Events` is read while `AddRaskEvents` itself runs; it comes from
+the host builder's configuration, so a container that is not a host reads none.
 
 ## Off the page's thread — `[OffThread]`
 
@@ -245,6 +244,4 @@ compile-time closed-generic map, so a WASM app using `Rask.Cqrs` publishes with 
 ## Testing
 
 Handlers are plain code — unit-test them directly. To test wiring, register `AddRaskCqrs` into a `ServiceCollection`,
-build the provider, and publish; `Events.Fake()` records what a test published instead ([testing.md](testing.md)). See
-[`tests/Rask.Cqrs.Tests`](../tests/Rask.Cqrs.Tests) and the generator tests in
-[`tests/Rask.Batteries.Generators.Tests`](../tests/Rask.Batteries.Generators.Tests).
+build the provider, and publish; `Events.Fake()` records what a test published instead ([testing.md](testing.md)).

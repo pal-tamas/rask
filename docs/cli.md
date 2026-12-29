@@ -129,8 +129,7 @@ Each one is configured in one place, under `Rask` in `appsettings.json` (or in c
 
 **One thing is left to you**, because it changes what the app *is* rather than what it can do:
 **where the UI runs** — that is the **template**, not a flag. `server` renders pages live; `wasm` runs them in the browser as a
-WebAssembly app with no backend at all. It used to be a `--wasm` flag on `server`, which asked the same question twice — once as a project
-type and again as a yes/no afterwards.
+WebAssembly app with no backend at all.
 
 ```csharp
 var app = RaskApp.Create(args);
@@ -162,7 +161,7 @@ automatically inside an existing repository.
 Every project starts strict: its `Directory.Build.props` says `<RaskStrict>errors</RaskStrict>`, so the app and its
 tests build with nullable on, the .NET analyzers, the `.editorconfig`'s style rules and RASK116 (a test named as a
 sentence), every warning an error. Write `warnings` there to see the list without failing the build
-([strict mode](code-analysis.md#strict-mode-for-your-app-raskstrict)).
+([strict mode](code-analysis.md)).
 
 A `server` or `wasm` app also gets a test project, `<Name>.Tests/`, listed in the `.slnx` beside the app,
 with one passing test — so `dotnet test` is green before you have written anything. `--no-tests` leaves
@@ -204,11 +203,9 @@ inside the host package, so the build compiles `Styles/app.css` into `wwwroot/cs
 the project's own source (see [Tailwind](tailwind.md)), and the classes the kit's components write
 arrive with `Rask.Ui` — so a C# project gets the whole component vocabulary with **no npm and no
 `node_modules`**. There is no
-config file and no property that turns it off. `--bootstrap` and `--tailwind` are gone, and both are
-*refused* rather than ignored, because a flag the CLI accepts and then disregards is the most expensive
-kind to discover.
+config file and no property that turns it off.
 
-**Every C# template draws the same starter page**, with the [UI kit](ui-kit.md)'s Flux components and
+**Every C# template draws the same starter page**, with the [UI kit](ui-kit.md)'s components and
 plain Tailwind around them — a `Ui.Header` with the `Ui.Brand`, a `Ui.Heading`, a `Ui.Card` holding the
 next steps and a primary `Ui.Button`, and a footer — so a project looks the same whether it runs on the
 server or in WebAssembly.
@@ -289,10 +286,8 @@ failing: the files on disk are correct either way.
 
 The batteries wire a feature up; they don't scaffold sample pages for you to delete.
 
-**The battery flags are gone.** `--no-mail`, `--no-cache`, `--no-storage`, `--no-push`, `--no-snapshots`,
-`--no-logs`, `--no-ops`, `--no-cqrs` and, on `server`, `--no-pwa` switched a battery that is always on now; the
-positive `--data`, `--mail`, `--all-batteries` and the rest turned on something that is already on. A flag the CLI
-accepted and then disregarded would be the most expensive kind to discover, so each is rejected, with the answer:
+**There are no battery flags.** Every server battery is always on, and one whose external piece is not configured
+stays inert. A flag that would switch one is refused, with the answer:
 
 ```console
 $ rask new Shop --no-mail
@@ -568,10 +563,8 @@ back to `http://localhost:5000` with a note. It is also skipped by design when:
 | `--dry-run` | Print the `dotnet` command that would run, where, and the environment it sets — and start nothing. |
 | `--json` | With `--dry-run`: print that plan as JSON — `command`, `arguments`, `workingDirectory`, `environment` — and nothing else. |
 
-> **Changed in this release.** `--no-hot-reload` used to mean "a plain `dotnet run`" — it stopped watching
-> altogether, and cleared `DOTNET_WATCH`, which is what the framework keys its own dev-time behaviour off.
-> It now means what it says: keep watching, restart instead of applying edits live. Use **`--once`** for
-> the old behaviour.
+> `--no-hot-reload` keeps watching and restarts instead of applying edits live. For a plain `dotnet run`, use
+> **`--once`**.
 
 ### What hot-reloads
 
@@ -1230,15 +1223,9 @@ through, having already done some of the work.
                             Until it parses, its remembered settings are silently ignored.
 ```
 
-**Everything the CLI shells out to, not three things.** It used to probe `dotnet`, `dotnet-ef` and
-Docker; the `wasm-tools` workload, `git` and `ssh` were each discovered by failure instead
-([#883](https://github.com/pal-tamas/rask/issues/883)). The workload was the worst of them: nothing
-checked for it anywhere, and a missing one surfaces as `NETSDK1147`, which reads like a broken machine
-rather than a missing install.
+**Everything the CLI shells out to**: `dotnet`, `dotnet-ef`, Docker, the `wasm-tools` workload, `git` and `ssh`.
 
-**The SDK row compares a version, rather than echoing one.** A .NET 9 box used to show a green
-`dotnet sdk` row and then fail at the first build, because the row printed whatever string the tool
-returned.
+**The SDK row compares the version** with the one Rask needs.
 
 **Docker is asked for buildx too.** Every scaffolded Dockerfile keeps its package caches in
 `RUN --mount=type=cache` steps, which only BuildKit reads; a docker CLI without the buildx plugin
@@ -1267,9 +1254,7 @@ another reason is a warning naming its first error, since the rules could not be
   fail  RASK335             Features/Pumps/PumpsPage.Admin.cs:62: The lambda runs on the server and takes 'answered' (Func<string, bool>) along — …
 ```
 
-One thing it exists to catch: a corrupt `.rask/deploy.json` used to be swallowed — the loader falls
-back to defaults, so a typo'd file looked exactly like no file, and the remembered host vanished with
-nothing said. It now says so in passing, and `doctor` reports it as a failure.
+A `.rask/deploy.json` that does not parse is a failure here; other commands go on with the defaults and say so.
 
 ## `rask info` — environment report
 
@@ -1301,5 +1286,5 @@ their `--options`. Re-run it after upgrading `rask` to pick up new commands and 
 ## Roadmap
 
 The CLI is the front door to the whole Rask stack — from `rask new` through `rask db` to `rask deploy`,
-the whole lifecycle lives here. See the [development workflow](development-workflow.md) for how the
+the whole lifecycle lives here. See the [development workflow](../contributing/README.md) for how the
 framework is built.

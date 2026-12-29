@@ -23,8 +23,8 @@ namespace Rask.Data;
 /// await Supply.Update(id, version, …, parts: [new SupplyPartRow(…, Id: kept), new SupplyPartRow(…)]);
 ///     </code>
 ///     <para>
-///         The generated <c>Update</c> takes the children as rows of a generated <c>{Child}Row</c>, as Rails'
-///         <c>accepts_nested_attributes_for</c> does: a row whose <c>Id</c> is a child's writes that child, a row with none
+///         The generated <c>Update</c> takes the children as rows of a generated <c>{Child}Row</c>:
+///         a row whose <c>Id</c> is a child's writes that child, a row with none
 ///         adds one, a child no row names goes (its <c>Deleting</c> asked), and no rows at all keep them. Nothing else writes the whole list — a hand-written one is RASK309.
 ///     </para>
 ///     <para>

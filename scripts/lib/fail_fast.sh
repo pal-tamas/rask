@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Fail fast WITHOUT cancelling the run: gates.yml's gate steps run under this (docs/development-workflow.md,
+# Fail fast WITHOUT cancelling the run: gates.yml's gate steps run under this (contributing/ci.md,
 # "Fail fast").
 #
 #   fail_fast.sh run <command>   Runs a gate's command (bash -c), its output also kept in $RUNNER_TEMP/gate.log

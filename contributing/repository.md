@@ -1,4 +1,4 @@
-# Repository administration
+# Repository settings
 
 One-time GitHub settings that back the committed governance files. These are repo **settings**
 (not files), so apply them in the GitHub UI or with `gh`. Goal: **contributions are open** —
@@ -22,27 +22,8 @@ anyone can open issues and PRs — but **only the owner (@pal-tamas) can merge**
 
 ### Why the required-checks list is empty
 
-**CI runs the gates after the push, and blocks nothing.** The owner's own work lands on `main` by a
-direct push, so a required check would have nothing to hold: by the time `ci.yml` runs, the commit is
-already there. It runs the gates each change can reach — the warnings-as-errors build and unit suite,
-the analyzer and format shards, the browser E2E journeys, the CLI build and the template gate — on every
-push to `main` and on every pull request (`full.yml` runs all of them once a day), and a red `main` is
-fixed forward. See [development-workflow.md](development-workflow.md#ci).
-
-**What a red run does stop is publishing.** `pages.yml` publishes only from a commit a push run of `ci` on
-`main` passed, and `nightly.yml` only from one whose run has a green `build` job (until 1.0; see
-[Loosened until 1.0](development-workflow.md#loosened-until-10)); `release.yml` runs every gate, the release-only
-ones included, before it packs. That is in the workflows, not in a branch setting, so it needs
-nothing configured here.
-
-`commitlint.yml` covers the one path a local hook cannot reach: an **external** contribution, where
-the **PR title** becomes the squash commit on `main` and no `commit-msg` hook ever sees it. It
-triggers `on: pull_request` only, so it says nothing about the maintainer's own work — that is linted
-by `.githooks/commit-msg` instead (which also refuses AI-attribution trailers).
-
-An unrequired check on a pull request is advisory: a red `ci` run does not disable the merge button
-([#919](https://github.com/pal-tamas/rask/issues/919) is a gate that rode red through three merges
-that way). Read the run before merging an external PR.
+The gates run after the push and block nothing; what a red run stops is publishing ([CI](ci.md#what-a-red-main-stops)).
+An unrequired check on a pull request is advisory: a red `ci` run does not disable the merge button. Read the run before merging an external PR.
 
 If a required check is ever added, read the live state back — `contexts: []` means nothing is
 enforced, whatever this file claims:

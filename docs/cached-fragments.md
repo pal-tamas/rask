@@ -1,7 +1,6 @@
 # Cached fragments
 
-`Cached` draws what it wraps once and hands that markup to every later request that would draw the same —
-ASP.NET's `<cache>` tag helper and Blazor's `CacheView`, for a Rask page. It is for the expensive part of a page
+`Cached` draws what it wraps once and hands that markup to every later request that would draw the same. It is for the expensive part of a page
 that changes rarely: a dashboard's aggregates, a filter's long option list, a price table.
 
 ```csharp

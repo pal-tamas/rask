@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The test-result cache, as scripts/run-unit-local.sh asks it (sourced). scripts/lib/test_cache.py computes the keys
-# and talks to GitHub; this decides, logs and records. docs/development-workflow.md, "The test-result cache".
+# and talks to GitHub; this decides, logs and records. contributing/ci.md, "The test-result cache".
 #
 #   RASK_CACHE          skip | record | (unset: off — a hand run neither skips nor records anything)
 #                       test_cache.py policy says which: skip on main, a train, a release; record everywhere else.
