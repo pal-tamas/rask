@@ -86,14 +86,14 @@ public class CrudNamesAnalyzerTests
     }
 
     [Fact]
-    public async Task A_private_factory_is_RASK351_as_it_is_no_entry_any_more()
+    public async Task A_private_factory_is_RASK351_as_it_is_no_entry()
     {
         var diagnostics = await Analyze(Source("", "private static Supply Create(string note) => new() { Note = note };"));
 
         var diagnostic = Assert.Single(diagnostics, static d => d.Id == "RASK351");
         Assert.Equal(DiagnosticSeverity.Error, diagnostic.Severity);
         Assert.Equal(
-            "'Supply' says 'private static Create': a private factory is no entry any more — make it the public opener: 'public static Task<Supply> Create(…) => Create<Supply>(() => …);'",
+            "'Supply.Create' is a private factory, which nothing can call — make it the public opener: 'public static Task<Supply> Create(…) => Create<Supply>(() => …);'",
             diagnostic.GetMessage());
     }
 
