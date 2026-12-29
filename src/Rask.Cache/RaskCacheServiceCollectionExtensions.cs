@@ -81,14 +81,17 @@ public static class RaskCacheServiceCollectionExtensions
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<CacheOptions>, CacheOptionsValidator>());
         services.AddRaskOptions<CacheOptions>("Rask:Cache", static (section, o) =>
         {
-            var bound = new FromConfiguration { DefaultSlidingExpiration = o.DefaultSlidingExpiration };
+            var bound = new FromConfiguration { DefaultSlidingExpiration = o.DefaultSlidingExpiration, DefaultLifetime = o.DefaultLifetime };
             section.Bind(bound);
             o.DefaultSlidingExpiration = bound.DefaultSlidingExpiration;
+            o.DefaultLifetime = bound.DefaultLifetime;
         }, configure, validate: null);
     }
 
     internal sealed class FromConfiguration
     {
         public TimeSpan? DefaultSlidingExpiration { get; set; }
+
+        public TimeSpan DefaultLifetime { get; set; }
     }
 }

@@ -24,6 +24,7 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 - **BREAKING** The `type` of a refused body is `https://rask.sh/docs/guides/validation/#a-rejected-request`: a client that compares it takes the new address. Messages and help links open rask.sh.
 
 ### Fixed
+- `Rask:Cache:DefaultLifetime` in `appsettings.json` is read.
 - A read cancelled on SQL Server ends in an `OperationCanceledException`, as on every other database, and a request whose caller has gone logs no error.
 - A page whose code is still being compiled on a freshly started host is not reported as holding its page.
 - A dashboard panel is drawn when what it reads changed, not at every poll.
