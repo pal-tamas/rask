@@ -20,6 +20,8 @@ namespace Rask.Core;
 [CollectionBuilder(typeof(Component), "RaskFragment")]
 public abstract partial class Component : RaskMarkup
 {
+    internal sealed override bool IsWrittenInAComponentATestOrAMail => true;
+
     // Pre-built "h0".."h1023" so minting a handler slot's id in the common case (small forms, typical
     // pages) doesn't pay a string allocation. A slot past the table falls back to CreateLargeHandlerId
     // — once, because the id string is then cached on the slot for the component's lifetime.

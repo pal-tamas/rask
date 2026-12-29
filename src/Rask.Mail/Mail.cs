@@ -31,6 +31,8 @@ namespace Rask.Mailing;
 /// </remarks>
 public abstract partial class Mail : RaskMarkup
 {
+    internal sealed override bool IsWrittenInAComponentATestOrAMail => true;
+
     /// <summary>The subject line.</summary>
     protected abstract string Subject { get; }
 
