@@ -12,6 +12,7 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 - RASK384 (warning): a component's state set after `ConfigureAwait(false)`. Await without it; the quick-fix does it.
 - `Ui.Form` and `Form.Model(query)` take `.Class("…")` and every other step of a plain form.
 - `await Ui.Confirm.Require("…")`: Yes goes on, any other answer ends the handler and a form stays open as typed. Write it instead of `if (!await Ui.Confirm.Ask("…")) return;`.
+- The Dockerfile `rask new` writes compiles the app ahead of time, so a deployed app starts sooner; the image takes longer to build. In an app you have, add `-p:PublishReadyToRun=true --use-current-runtime --self-contained false` to its `dotnet publish`.
 
 ### Changed
 - **BREAKING** `Query.State` is `Pending | Loaded<T> | Failed` and `Command.State` is `Idle | Running | Done | Refused | Faulted`. Write `Rows.State is Pending` for `Rows.IsLoading`, `Run` for `Send`, `IsRunning(id)` for `IsPendingFor(id)`.

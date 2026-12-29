@@ -21,11 +21,15 @@ COPY . .
 # /chrome cache mount once per pin, after checking its SHA-256, and copies this pin's shell to /chrome-shell —
 # inside this RUN, because a cache mount is not part of the image. For any other app the folder stays empty
 # and costs nothing.
+# Compiled ahead of time (ReadyToRun) for the processor this image is built for, so the app starts, and answers its first
+# pages, without compiling them first. The compiler is a package of its own (microsoft.netcore.app.crossgen2), fetched
+# from nuget.org once; delete the line that asks for it to publish faster and start slower.
 RUN --mount=type=cache,id=rask-nuget,target=/root/.nuget/packages \
     --mount=type=cache,id=rask-tailwind,target=/root/.rask/tailwind \
     --mount=type=cache,id=rask-typescript,target=/root/.rask/typescript \
     --mount=type=cache,id=rask-chrome,target=/chrome,sharing=locked \
     dotnet publish "Company.RaskServer.csproj" -c Release -o /app \
+      -p:PublishReadyToRun=true --use-current-runtime --self-contained false \
       -p:RaskPdfChromiumCache=/chrome -p:RaskPdfChromiumCopyTo=/chrome-shell \
  && mkdir -p /chrome-shell
 

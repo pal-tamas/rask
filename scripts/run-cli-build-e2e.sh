@@ -106,7 +106,7 @@ if [ "$status" -eq 0 ]; then
   # walk is minutes of one build after another, so it gets the classes that leave it the cores.
   cli_shard_one="TutorialChapterBuildE2ETests TemplateImagePdfShellE2ETests TemplateImageRestoreE2ETests"
   # The classes shard 2 runs that read RASK_CLI_BUILD_E2E: each must pass a test (rask_opted_in_ran, below).
-  cli_shard_two="ProjectGeneratorBuildE2ETests TailwindPublishBuildE2ETests ReleasePublishDebuggerE2ETests"
+  cli_shard_two="ProjectGeneratorBuildE2ETests TailwindPublishBuildE2ETests ReleasePublishDebuggerE2ETests TemplateImageStartsE2ETests"
   filter="FullyQualifiedName~E2ETests"
   opted_in="$cli_shard_one $cli_shard_two"
   case "${RASK_CLI_SHARD:-}" in

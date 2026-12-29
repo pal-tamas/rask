@@ -88,7 +88,7 @@ gate() {
 
 echo "==> each gate that owns a variable"
 cli_one="TutorialChapterBuildE2ETests TemplateImagePdfShellE2ETests TemplateImageRestoreE2ETests"
-cli_two="ProjectGeneratorBuildE2ETests TailwindPublishBuildE2ETests ReleasePublishDebuggerE2ETests"
+cli_two="ProjectGeneratorBuildE2ETests TailwindPublishBuildE2ETests ReleasePublishDebuggerE2ETests TemplateImageStartsE2ETests"
 gate run-cli-build-e2e.sh RASK_CLI_BUILD_E2E "$cli_one $cli_two"
 gate run-cli-build-e2e.sh RASK_CLI_BUILD_E2E "$cli_one" RASK_CLI_SHARD=1
 gate run-cli-build-e2e.sh RASK_CLI_BUILD_E2E "$cli_two" RASK_CLI_SHARD=2
