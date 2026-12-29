@@ -687,8 +687,20 @@ internal abstract class LiveSessionBase : IRenderHandle, ILiveJsHost, ILiveEvent
     // The last walk's, for the next one as deep: most are the first of their row.
     private RenderedHooksContext? _renderedHooks;
 
-    SynchronizationContext? IRenderHandle.RenderedHooks =>
-        _renderedHooks is { } kept && kept.Depth == _pace.Depth ? kept : _renderedHooks = new RenderedHooksContext(_turn, _pace.Depth);
+    SynchronizationContext? IRenderHandle.RenderedHooks
+    {
+        get
+        {
+            var depth = _pace.Depth;
+            if (_renderedHooks is not { } kept || kept.Depth != depth)
+            {
+                kept = new RenderedHooksContext(_turn, depth);
+                _renderedHooks = kept;
+            }
+
+            return kept;
+        }
+    }
 
     int IRenderHandle.RendersInARow => _pace.Depth;
 
