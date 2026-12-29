@@ -4,6 +4,7 @@ using System.Text.RegularExpressions;
 using Microsoft.Extensions.DependencyInjection;
 using Rask.Core;
 using Rask.Core.Authentication;
+using Rask.Core.Live;
 using Rask.Core.Querying;
 using Rask.Server.Tests.Infrastructure;
 
@@ -263,16 +264,14 @@ public class LiveEventListenerTests
         Assert.True(reads <= Batches(restocks), $"{restocks} events read the page's query {reads} times");
     }
 
-    // A row of renders the page's own hooks made is over with an event it is handed: that render begins at nought, so what it
-    // asks for waits out no pause of the row before (RenderPace).
-    [Fact]
-    public async Task A_published_event_draws_a_page_whose_hooks_made_a_row_from_its_beginning()
+    // A row of renders the page's own hooks made is over with the first thing drawn for somebody: that render begins at
+    // nought (RenderPace).
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_save_and_a_published_event_draw_a_page_whose_hooks_made_a_row_from_its_beginning(bool published)
     {
-        using var host = RaskTestHost.Create<HawserApp>(services =>
-        {
-            services.AddRaskEvents();
-            services.AddSingleton<HawserLog>();
-        });
+        using var host = HawserHost();
         await using var page = await OpenAsync(host, "alice");
         var log = host.Server.Services.GetRequiredService<HawserLog>();
         var events = host.Server.Services.GetRequiredService<IEvents>();
@@ -286,11 +285,75 @@ public class LiveEventListenerTests
         await WaitFor.True(
             async () =>
             {
-                await events.Publish(new HawserSlipped(), TestContext.Current.CancellationToken);
+                if (published)
+                {
+                    await events.Publish(new HawserSlipped(), TestContext.Current.CancellationToken);
+                }
+                else
+                {
+                    SaveARow();
+                }
+
                 return log.Depths.Skip(made).Contains(0);
             },
             "a render that begins a row of its own");
     }
+
+    // The page's query answers inside the render that asks it, as a read of a database in memory does. The page and its list
+    // both draw it: neither has shown what was there before, so neither asks for another render.
+    [Fact]
+    public async Task A_save_draws_a_page_whose_query_answers_at_once_once_and_from_the_beginning_of_a_row()
+    {
+        using var host = HawserHost();
+        await using var page = await OpenAsync(host, "alice");
+        var log = host.Server.Services.GetRequiredService<HawserLog>();
+        await page.Ws.SettledAsync();
+        var (made, read) = (log.Depths.Count, Volatile.Read(ref log.Reads));
+        const int saves = RenderPace.Streak * 2;
+
+        for (var save = 1; save <= saves; save++)
+        {
+            SaveARow();
+            await page.Ws.SettledAsync();
+        }
+
+        Assert.Equal(Enumerable.Repeat(0, saves), log.Depths.Skip(made));
+        Assert.Equal(read + saves, log.Reads);
+    }
+
+    // The save's notice runs in the hook that saved: the other page's own hooks asked for nothing.
+    [Fact]
+    public async Task A_save_made_in_a_hook_of_one_page_begins_a_row_on_another()
+    {
+        using var host = HawserHost();
+        await using var saving = await OpenAsync(host, "alice");
+        await using var reading = await OpenAsync(host, "bob");
+        var log = host.Server.Services.GetRequiredService<HawserLog>();
+        await reading.Ws.SettledAsync();
+        log.Watched = reading.Session;
+        log.Depths.Clear();
+        const int saves = 3;
+
+        for (var save = 1; save <= saves; save++)
+        {
+            log.SavesFrom = saving.Session;
+            await saving.Session.RequestRender();
+            var drawn = save;
+            await WaitFor.True(() => log.Depths.Count >= drawn, $"the other page is drawn for save {save}");
+        }
+
+        await reading.Ws.SettledAsync();
+
+        Assert.Equal(Enumerable.Repeat(0, saves), log.Depths);
+    }
+
+    private static RaskTestHost HawserHost() => RaskTestHost.Create<HawserApp>(services =>
+    {
+        services.AddRaskEvents();
+        services.AddSingleton<HawserLog>();
+    });
+
+    private static void SaveARow() => QueryChanges.Saved([typeof(HawserRow)], QueryChanges.Next(), Clock.Now);
 
     // Each delivery of a batch is isolated, as each was when it was an event of its own: one that throws is reported, the
     // ones after it in the same batch still run, in the order published, and the page draws the last.
@@ -826,18 +889,32 @@ public sealed partial class AisleApp : Component
 
 public sealed record HawserSlipped : IEvent;
 
-// How deep each render of the page was in its row, and how many more its child is handed something new in.
+public sealed class HawserRow;
+
+// How deep each render of the page was in its row, how often its rows were read, and how many more its child is handed
+// something new in.
 public sealed class HawserLog
 {
     public int Steps;
 
+    public int Reads;
+
     public System.Collections.Concurrent.ConcurrentQueue<int> Depths { get; } = new();
+
+    /// <summary>The one page whose renders are noted; every page's when null.</summary>
+    public object? Watched { get; set; }
+
+    /// <summary>The page whose child saves a row in a hook once it is drawn next.</summary>
+    public object? SavesFrom;
 }
 
-// Hears an event, and hands its child something new in as many renders as it is told to.
+// Reads rows, hears an event, and hands its child something new in as many renders as it is told to.
 public sealed partial class HawserApp(HawserLog log) : Component, IEventHandler<HawserSlipped>
 {
     private readonly object _still = new();
+
+    private Query<int> Rows =>
+        Query(new QuerySite([typeof(HawserRow)], null), _ => Task.FromResult(Interlocked.Increment(ref log.Reads)));
 
     public Task Handle(HawserSlipped e) => Task.CompletedTask;
 
@@ -847,9 +924,26 @@ public sealed partial class HawserApp(HawserLog log) : Component, IEventHandler<
 
     protected override Component? Render()
     {
-        log.Depths.Enqueue(RenderHandle!.RendersInARow);
-        return Div[HawserKnot.Asked(Interlocked.Decrement(ref log.Steps) >= 0 ? new object() : _still)];
+        if (log.Watched is null || ReferenceEquals(log.Watched, RenderHandle))
+        {
+            log.Depths.Enqueue(RenderHandle!.RendersInARow);
+        }
+
+        var saves = Interlocked.CompareExchange(ref log.SavesFrom, null, RenderHandle) == RenderHandle;
+        return Div[
+            $"page {Rows.Data}.",
+            HawserList.Of(Rows),
+            HawserKnot.Saves(saves).Asked(saves || Interlocked.Decrement(ref log.Steps) >= 0 ? new object() : _still)
+        ];
     }
+}
+
+// Draws the page's rows too, as a table handed the query does.
+public sealed partial class HawserList : Component
+{
+    public Query<int>? Of { get; set; }
+
+    protected override Component? Render() => Span[$"list {Of?.Data}."];
 }
 
 // Reads again whenever it is handed something new; the answer comes between renders.
@@ -857,7 +951,17 @@ public sealed partial class HawserKnot : Component
 {
     public object? Asked { get; set; }
 
-    protected override Task OnUpdated() => BetweenRenders.Of(RenderHandle!);
+    public bool? Saves { get; set; }
+
+    protected override async Task OnUpdated()
+    {
+        var saves = Saves == true;
+        await BetweenRenders.Of(RenderHandle!);
+        if (saves)
+        {
+            QueryChanges.Saved([typeof(HawserRow)], QueryChanges.Next(), Clock.Now);
+        }
+    }
 
     protected override Component? Render() => Span["knot"];
 }

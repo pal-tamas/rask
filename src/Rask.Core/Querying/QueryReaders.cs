@@ -32,50 +32,73 @@ internal sealed class QueryReaders
     /// </remarks>
     public void Observe()
     {
-        if (LiveRenderContext.RenderOwner(out var pass) is not { } component)
+        if (Reading(out var pass) is { } reader)
         {
-            return;
+            reader.LastReadIn = pass;
+        }
+    }
+
+    /// <summary>
+    ///     The component currently rendering as a reader, registered, for a read that may change the state before it is
+    ///     drawn: it has read it once <see cref="Reader.LastReadIn" /> says so. Null outside a render.
+    /// </summary>
+    /// <param name="pass">The render pass it reads in.</param>
+    public Reader? Reading(out long pass)
+    {
+        if (LiveRenderContext.RenderOwner(out pass) is not { } component)
+        {
+            return null;
         }
 
         if (Find(Volatile.Read(ref _readers), component) is { } known)
         {
-            known.LastReadIn = pass;
-            return;
+            return known;
         }
 
         lock (_gate)
         {
             if (Find(_readers, component) is { } added)
             {
-                added.LastReadIn = pass;
-                return;
+                return added;
             }
 
             // Weak, so a component that leaves the tree without this being disposed — because it lives in
             // a longer-lived field — cannot be held alive by the cache.
-            Volatile.Write(ref _readers, [.. _readers, new Reader(new WeakReference<Component>(component)) { LastReadIn = pass }]);
+            var reader = new Reader(new WeakReference<Component>(component));
+            Volatile.Write(ref _readers, [.. _readers, reader]);
+            return reader;
         }
     }
 
     /// <summary>Re-renders every live reader, dropping any that has been collected.</summary>
     /// <remarks>
-    ///     All but the component rendering now when it has not read this yet in that render: it will read the state as
-    ///     it stands, and asking it to render again would only buy a second, identical frame. One that already read it
-    ///     is told like any other — it is showing what this held before the change.
+    ///     All but the component rendering now when it has not read this yet in that render, and those the same walk has
+    ///     yet to come to because they are owed a render already: each will read the state as it stands, and asking for
+    ///     another render would only buy a second, identical frame. One that already read it is told like any other — it
+    ///     is showing what this held before the change.
     /// </remarks>
-    public void RenderAll()
+    /// <param name="saved">Whether a save changed it: from outside the page, unless the page's own hook made it.</param>
+    public void RenderAll(bool saved = false)
     {
         var rendering = LiveRenderContext.RenderOwner(out var pass);
         var collected = false;
-        foreach (var reader in Volatile.Read(ref _readers))
+        var readers = Volatile.Read(ref _readers);
+        if (rendering is null)
+        {
+            // Every reader first: the first one asked may be drawn before this returns, and the walk that draws it is to
+            // draw the others with it, not leave each a render of its own.
+            MarkAll(readers);
+        }
+
+        foreach (var reader in readers)
         {
             if (!reader.Component.TryGetTarget(out var component))
             {
                 collected = true;
             }
-            else if (!ReferenceEquals(component, rendering) || reader.LastReadIn == pass)
+            else if (rendering is null ? component.OwesItsRender : Shows(reader, component, rendering, pass))
             {
-                component.StateHasChanged();
+                component.StateHasChangedBecause(saved);
             }
         }
 
@@ -84,6 +107,21 @@ internal sealed class QueryReaders
             DropCollected();
         }
     }
+
+    private static void MarkAll(Reader[] readers)
+    {
+        foreach (var reader in readers)
+        {
+            if (reader.Component.TryGetTarget(out var component))
+            {
+                component.MarkDirtyForFrame();
+            }
+        }
+    }
+
+    // Told inside a walk: whether the reader is left showing what was there before once the walk is over.
+    private static bool Shows(Reader reader, Component component, Component rendering, long pass) =>
+        ReferenceEquals(component, rendering) ? reader.LastReadIn == pass : !component.OwesItsRender;
 
     public void Clear()
     {
@@ -115,7 +153,7 @@ internal sealed class QueryReaders
     }
 
     /// <summary>One reading component, and the render pass it last read this in.</summary>
-    private sealed class Reader(WeakReference<Component> component)
+    internal sealed class Reader(WeakReference<Component> component)
     {
         public WeakReference<Component> Component { get; } = component;
 

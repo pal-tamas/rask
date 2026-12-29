@@ -226,6 +226,16 @@ public partial class FormSubmitFaultTests
     }
 
     [Fact]
+    public async Task A_cancelled_save_leaves_a_form_that_reads_the_error_with_none()
+    {
+        var page = new PartnerPage(new OperationCanceledException(), readsError: true);
+
+        await page.Submit();
+
+        Assert.DoesNotContain("id=\"failed\"", page.Html, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task A_form_that_reads_the_error_itself_is_handed_the_exception_as_thrown_beside_the_toast()
     {
         var thrown = new MissingTenantException();

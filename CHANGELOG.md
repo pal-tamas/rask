@@ -77,6 +77,8 @@ them until tagged releases begin.
   running, `ThreadPool.QueueUserWorkItem`) is an error.
 
 ### Added
+- **`await Ui.Confirm.Require("…")`** (Rask.Ui): Yes goes on, any other answer ends the handler, and a form stays open as typed and
+  unsaved. Write it instead of `if (!await Ui.Confirm.Ask("…")) return;` in a submit handler, where a `return` counts as saved.
 - **RASK385: a form given children it does not draw** (Rask.Generators, Rask.Generators.CodeFixes; 2026-12-29).
   `Ui.Form.Model(m)[a, b]`, and Core's `Form.Model(query)[a, b]`, compiled and drew an empty form: only what
   `[r => [ … ]]` returns is drawn. It is an error now, and its quick-fix (Fix all) writes the function, with `r.Name` for
@@ -1240,6 +1242,10 @@ them until tagged releases begin.
   (Rask.SqlServer), and a request whose caller has gone answers 499 with no error logged (Rask.Server).
 - A page whose code is still being compiled on a freshly started host is not reported as holding its page (Rask.Core).
 - A dashboard panel is drawn when what it reads changed, not at every poll (Rask.Dashboard).
+- A handler that throws `OperationCanceledException` is drawn and answered like any other (Rask.Core), and leaves a form's `f.Error`
+  and a command's `Error` empty.
+- A save draws a page once, at once, also when its query answers inside the render, and saves and a page's first reads are no longer
+  taken for a page that asks for its own renders. Saves faster than a page can be drawn are logged at Information (Rask.Core).
 - **A page that loops is slowed from its first pause on, and named** (Rask.Core; 2026-12-29). A page whose components go on asking
   for renders is slowed to one every 250 ms. One slowed for what it asked during its renders made another burst at full speed after
   the first pause, when its hooks asked between them as well; and the first request made during a render could have the warning

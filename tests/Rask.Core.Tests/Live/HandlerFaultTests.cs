@@ -210,12 +210,12 @@ public partial class HandlerFaultTests
     }
 
     [Fact]
-    public async Task A_cancelled_handler_under_the_hosts_boundary_stays_silent_and_goes_to_the_host()
+    public async Task A_handler_that_calls_its_work_off_under_the_hosts_boundary_stays_silent_and_ends_as_any_other()
     {
         var page = new TrailerApp(new OperationCanceledException());
         using var toasts = Toast.Fake();
 
-        var reported = await Reported(async () => await Assert.ThrowsAsync<OperationCanceledException>(page.Delete));
+        var reported = await Reported(page.Delete);
 
         Assert.Empty(reported);
         Assert.DoesNotContain("rask-error-boundary", page.Html, StringComparison.Ordinal);
