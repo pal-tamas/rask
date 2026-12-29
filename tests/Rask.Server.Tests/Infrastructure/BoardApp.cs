@@ -238,8 +238,8 @@ public sealed partial class BoardRunawayPage(PumpBoard board) : Component
 }
 
 /// <summary>
-///     A page that hands each of its two children something new in every render, and is drawn whenever one of them is: TA's
-///     fueling editor, whose two selects were handed another filter by every render their own answers made.
+///     A page that hands each of its two children something new in every render, and is drawn whenever one of them is: an
+///     editor whose two selects are handed another filter by every render their own answers make.
 /// </summary>
 [Route("echo")]
 [ParentRoute(typeof(BoardLayout))]

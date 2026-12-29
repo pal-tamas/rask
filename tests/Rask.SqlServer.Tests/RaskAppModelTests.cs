@@ -17,7 +17,7 @@ public sealed class CappedStringsContext(DbContextOptions<RaskAppDbContext> opti
     }
 }
 
-/// <summary>Rask's context under TA's rules, with one battery table renamed past SQL Server's identifier limit.</summary>
+/// <summary>Rask's context under an app's rules, with one battery table renamed past SQL Server's identifier limit.</summary>
 public sealed class RuledAppContext(DbContextOptions<RaskAppDbContext> options) : RaskAppDbContext(options)
 {
     internal static readonly string LongTable = new('c', 125);

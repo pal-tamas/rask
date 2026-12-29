@@ -75,7 +75,7 @@ internal static class LiveEvents
     /// <summary>
     ///     The tenants' shared results a query reads again on <paramref name="e" />, outdated before any page is handed it,
     ///     for every session at once: a page handed the event next, or one opening before its session is, must not be
-    ///     handed the result read before it (TA, 2026-12-19).
+    ///     handed the result read before it.
     /// </summary>
     /// <param name="e">The event published.</param>
     internal static void Outdate(object e) => Rask.Core.Querying.SharedQueries.Published(e, Clock.Now);

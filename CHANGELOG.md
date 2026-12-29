@@ -1,9 +1,7 @@
 # Changelog
 
-All notable changes to Rask are documented here. The format is based on
-[Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions are stamped at pack
-time (`$(PackageVersion)`); this log groups changes by the pull request that introduced
-them until tagged releases begin.
+One or two lines a change: what changed, and what to write instead. The commit holds the reasons, the guide the use.
+A change that breaks a call site starts with **BREAKING**. What came before is in git (`git log -- CHANGELOG.md`).
 
 ## [Unreleased]
 
@@ -36324,277 +36322,34 @@ references these packages itself, pin them beside the Rask packages:
 ## [0.8.0] - 2026-06-15
 
 ### Added
-- **Background-service showcase (`/background`).** A new example page demonstrating an app-wide
-  background process driving the UI: a DI **singleton** `IMetricsFeed` runs its own loop and raises
-  an event each tick, and two independent components (`MetricsGauge`, `MetricsChart`) subscribe via
-  `feed.Updated += StateHasChanged` in `OnMount` / `-=` in `OnUnmount`. Unlike the existing Live
-  ticker — whose poll loop lives inside one component — this producer is decoupled from the
-  component tree (it keeps ticking across navigations and, on the Server, across sessions). State is
-  published as a single immutable snapshot swapped by reference so cross-thread reads are consistent.
-  Runs in both the Server and WASM sample apps. `Sparkline` gains an optional `ValueFormat` so its
-  axis labels can render as percentages (default unchanged).
-- **Slow-connection affordances on both transports.** WASM boot now renders a determinate
-  download-progress bar on the splash (driven by the runtime's `onDownloadResourceProgress`
-  resource count, not bytes — so Brotli/gzip-precompressed assets don't skew it), replacing the
-  indefinite spinner so a slow link shows movement instead of an apparent hang; it falls back to
-  the spinner when the total is unknown. Server mode adds a subtle top-of-viewport **pending-action
-  bar** that appears when a handler round-trip outlives a ~300ms latency threshold and clears when
-  the reply lands — so a high-latency user sees their click registered. It is backed by an opt-in
-  WebSocket ack: a client tags handler events with a monotonic `seq` and the server replies
-  `{type:"ack",seq}` once the dispatch completes, **even when the render dedupes and ships no
-  frame** (otherwise a no-op click would wedge the bar). Seq-less clients are unaffected — the prior
-  frame contract is byte-for-byte unchanged.
+- `await Fueling.MoveTo(ids, tank)`: every step takes the ids of many, in one transaction, every one or none, each refused row named. Write it instead of a loop in `Db.Transaction(…, manyAggregates: "…")`.
+- RASK385 (error): `Ui.Form.Model(m)[a, b]` draws nothing. Write `[r => [a, b]]`; the quick-fix does it.
+- RASK384 (warning): a component's state set after `ConfigureAwait(false)`. Await without it; the quick-fix does it.
+- `Ui.Form` and `Form.Model(query)` take `.Class("…")` and every other step of a plain form.
+- `await Ui.Confirm.Require("…")`: Yes goes on, any other answer ends the handler and a form stays open as typed. Write it instead of `if (!await Ui.Confirm.Ask("…")) return;`.
 
 ### Changed
-- **`Authorize`'s `Authorized` slot now receives the current user** — its type changed from `Child` to
-  `Func<ClaimsPrincipal, Child>`, so authorized markup can greet the signed-in user
-  (`Authorized: user => H1()[$"Hi {user.Identity!.Name}"]`, the headless analogue of Blazor's
-  `AuthorizeView` `@context.User`) without injecting `IUserProvider` or subscribing to
-  `IUserProvider.Changed` — the delegate re-runs with the fresh principal whenever the gate
-  re-renders. **Breaking:** static authorized content moves to the children-indexer shorthand —
-  `Authorize(Authorized: Panel())` becomes `Authorize()[ Panel() ]`. `NotAuthorized`/`Authorizing`
-  are unchanged.
-- **WASM build migrated to `Microsoft.NET.Sdk.WebAssembly`** so framework assets are
-  content-fingerprinted (`dotnet.<hash>.js`, `App.<hash>.wasm`) and `index.html` carries an
-  SDK-generated import map with integrity hashes. This fixes the GitHub Pages (and any static
-  host) failure where a redeploy paired a stale, browser-cached integrity manifest with freshly
-  served assemblies and tripped a subresource-integrity error on every `_framework/*.wasm` until
-  the cache expired — fingerprinted URLs change per release, so a stale asset can never collide
-  with a new manifest. **Breaking for downstream WASM consumers:** set
-  `<Project Sdk="Microsoft.NET.Sdk.WebAssembly">`, replace `<WasmGenerateAppBundle>true` with
-  `<RaskWasm>true</RaskWasm>` + `<OverrideHtmlAssetPlaceholders>true</OverrideHtmlAssetPlaceholders>`,
-  and add a `wwwroot/index.html` shell (the `dotnet new rask-wasm*` templates already include
-  one). Published output moves from `bin/<cfg>/net10.0-browser/browser-wasm/AppBundle/` to
-  `bin/<cfg>/net10.0-browser/publish/wwwroot/`; `Rask.Wasm.Hosting`'s `UseRask()` follows it
-  automatically. Sub-path deploys keep `/p:RaskPathBase=/<repo>` (now a post-publish `<base href>`
-  rewrite; every other asset URL is document-relative).
-- **Showcase code samples are now copy-pasteable and multi-language.** Every `CodeSample` card in
-  the example apps gains a copy-to-clipboard button (scoped JS, with an `execCommand` fallback for
-  non-secure/headless contexts), and samples that have a JavaScript or CSS side render a **C# / JS /
-  CSS tab strip** — tab state is component state switched through the live diff, and each pane is
-  highlighted server-side by ColorCode. The Element-refs and Scoped-CSS pages now show the **real,
-  verbatim source** of their demo components (`ElementRefDemo.cs` + `.js`, `ScopedRed/Blue.cs` +
-  `.css`), embedded from the actual files via a new `EmbeddedSource` reader so the snippet always
-  compiles and matches the live result. Samples-only — no framework API change.
-
-### Removed
-- **`:global(...)` scoped-CSS escape hatch removed.** A scoped `{Component}.css` no longer has a
-  per-selector opt-out. Global styles — brand palettes, `:root` variables, shell tags (`body`/`html`),
-  and framework classes like Bootstrap's — now belong in a plain `wwwroot/global.css` linked from your
-  App component's `<Head>` (`Link(Rel: "stylesheet", Href: LiveOptions.PathBase + "/global.css")`),
-  exactly like any other static stylesheet; user `<Head>` contributions already load before the
-  framework's scoped links. This drops the special-case selector rewriting and removes a source of
-  confusion about scoping semantics. **Breaking:** move `:global(...)` rules out of `{Component}.css`
-  files into a `wwwroot` stylesheet — all sample apps have been migrated as the worked example. See
-  [scoped CSS](docs/js-interop.md).
-
-### Documentation
-- EF Core data-access guide: clarified that an awaited event handler re-renders automatically on
-  completion (like an async lifecycle hook), and removed the misleading explicit `StateHasChanged()`
-  from the delete example — it's only needed for out-of-band changes (timers, fire-and-forget,
-  external event subscriptions). The `Rask.Example.EfCore` sample's `DeleteAsync` drops the call.
+- **BREAKING** `RefusedRow<TRow>.Refusal` is an `IRefusal`: a `Conflict`, a `NotFound` or a `Forbidden` names its row in `RowsRefused<TRow>` too. Catch that around `X.Create(rows)`, and read `Refusal.Failures`.
+- **BREAKING** What only served code written against an older Rask is gone: RASK134, 207, 208, 230, 337, 349, 362, 364, 368, 379 and 381, the quick-fixes that moved old code, and `rask new`'s answers to retired flags. An old name is now the compiler's own error.
+- **BREAKING** Nothing of an app derives from `RaskMarkup`: markup is written in a `Component`, a `ComponentTest` or a `Mail`.
+- **BREAKING** A list of ids an entry takes is `List<TId>` on its request: `new() { Pistols = [id] }`, not `[new() { Value = id.Value }]`.
+- **BREAKING** `Form.For`, `X.Editor(…)` and `XInput` are gone: `Ui.Form.Model(Model).OnSubmit(r => X.Create(r))[r => …]`.
+- **BREAKING** `X.Create` and `X.Update` take their request: `X.Create(new() { Name = "Tea" })`.
+- **BREAKING** `User.Create` and `User.Update` take their request: `User.Update(id, new() { FullName = "…" })`.
+- **BREAKING** An `UpdateRequest` keeps what it does not say. To clear a member, set it: `Note = null`.
+- **BREAKING** A create written in the call says every member the aggregate may not be without (RASK382).
+- **BREAKING** A `{Child}Row` has members, no parameters: `new StampRow { Text = "paid" }`.
+- **BREAKING** `X.New(…)` is gone: `X.Create(rows)` makes and saves many in one call.
+- The page of a record that is not there answers 404.
 
 ### Fixed
-- **Scoped JS now supports `export async function`.** The module wrapper that exposes a sibling
-  `{Component}.js` on `window.Rask["{Type}"]` only recognised `export function` / `export const`,
-  so an `export async function name(...)` kept its `export` keyword inside the (non-module) IIFE —
-  a `SyntaxError` that silently prevented the *entire* file from loading, leaving `Rask.{Type}`
-  undefined and every invoke into it failing with "Could not find … on target". The export-strip
-  and export-collection now accept the optional `async` modifier (sync and async exports may be
-  mixed in one file). Affects both the Server runtime and the WASM publish bake (both go through
-  the same `ScopedAssetRegistry` wrapping).
-- **Navigation now scrolls to the top of the new page.** Forward client-side navigation (a `NavLink`
-  click or `Navigator.Navigate`) previously left the window at the previous page's scroll position, so
-  users could land mid-page on a new route. It now resets the scroll to the top on a history *push*,
-  matching a server-rendered page load. Back/Forward and in-place URL changes (`SetQuery`, auth
-  redirects — history *replace*) are left to the browser's native scroll restoration. When a
-  `NavLink`'s `Href` carries a `#fragment` that matches an element on the destination page, the runtime
-  scrolls to that element (and preserves the fragment in the address bar) instead of jumping to the
-  top. Fixed in the shared client runtime, so both the Server (WebSocket) and WASM transports get it.
-- **Showcase side navigation no longer overflows the page.** On desktop the long sidebar link list
-  was an unconstrained `position-sticky` block, so when it exceeded the viewport its bottom entries
-  fell below the fold and were only reachable by scrolling the whole page. The sidebar is now pinned
-  under the navbar, capped at the available viewport height, and scrolls on its own. The navbar
-  height — previously a `56px` literal duplicated across the sidebar `min-height`, the mobile-drawer
-  offset, and the sticky `top` — is centralised in a single `--nav-h` custom property (samples only).
-- **`Rask.Wasm.Hosting` now serves precompressed static assets with their real MIME type.** When a
-  request for a `wwwroot` file (e.g. `global.css`) was satisfied from its publish-time `.br`/`.gz`
-  sibling, `UseStaticFiles` keyed the content type off the `.br`/`.gz` extension and fell back to
-  `application/octet-stream` — which browsers refuse to apply as a stylesheet (or execute as a
-  module), so a linked `global.css` silently had no effect on a hosted WASM app. The host now
-  re-derives the type from the underlying asset name for any known extension (`.css`/`.json`/`.svg`/…),
-  alongside the existing `.wasm`/`.js` handling; genuinely unknown extensions still serve as
-  `application/octet-stream`.
-- **Keyed reorders now preserve the survivors' focus, text selection, and caret position**, not
-  just their uncommitted input *value*. Applying a trusted structural diff (`MoveSubtree` /
-  `PermutationBatch`) — and the keyed branch of the untrusted morph — relocated each surviving
-  node with `removeChild` + `insertBefore`. Detaching a node blurs any focused descendant, so the
-  typed text travelled with its row (the same DOM node is reused) but focus, selection, and caret
-  silently did not — contradicting the "survivors keep their DOM state" contract the Keyed lists
-  demo advertises. The runtime now relocates with the Atomic Move API (`Node.moveBefore`,
-  Chromium 133+), which moves a node without disconnecting it, and falls back to `insertBefore`
-  where it is unavailable. Affects `Rask.Server` (`rask.js`), `Rask.Wasm` (`rask.wasm.js`), and
-  the shared morph runtime (`rask-morph.js`); covered by the Keyed lists step of every host's E2E
-  journey, which now reverses a list with a focused, mid-string caret and asserts it survives.
-- GitHub Pages demo showed `v1.0.0` instead of the released version in the navbar badge. The
-  `pages` workflow checked out a shallow clone, so MinVer couldn't read the git tags and the
-  assembly kept the .NET default informational version. The workflow now fetches full history
-  (`fetch-depth: 0`), matching the CI/release/nightly workflows, so `RaskVersion.Current`
-  reflects the real tag.
-- `LiveSessionStore` no longer throws `ObjectDisposedException` while retiring pending session
-  removals under contention. `ScheduleRemoval` disposed the prior `CancellationTokenSource` from
-  inside an `AddOrUpdate` factory — i.e. while it was still reachable through `_pendingRemovals` —
-  so a concurrent `CancelPendingRemoval` / `CancelAllPending` (e.g. two sockets detaching at host
-  shutdown) could `TryRemove` the same instance in that window and call `Cancel()` on an
-  already-disposed source. The install now swaps atomically (`TryUpdate`/`TryAdd`) and retires the
-  prior source only after the CAS has made it unreachable, so exactly one thread owns its disposal.
-  Fixes flaky `Reconnect_WhileExistingSocketAttached_NewSocketBecomesAuthoritative`.
-- `LiveSession` disposal no longer throws `InvalidOperationException: Collection was modified`
-  while tearing down the component tree. `Dispose`/`DisposeAsync` walked the tree (enumerating
-  each component's persisted children) without holding `_renderLock`, so a render still draining on
-  a thread-pool thread at host shutdown could rebuild those same child dictionaries (the swap+clear
-  in `BuildRenderTree`) mid-enumeration. Teardown now takes `_renderLock` around the walk — the
-  same gate renders already use to keep concurrent tree mutations mutually exclusive — and a
-  `_disposed` guard stops a `StateHasChanged` from an unmount/dispose callback re-entering the
-  render path. Fixes flaky `HandlerOrderingTests.TwoHandlers_AcrossMultipleRounds_NeverReorder`.
-- Showcase samples no longer 404 on `bootstrap.min.css.map`: the vendored `bootstrap.min.css`
-  carried a `sourceMappingURL` comment pointing at a map file that isn't shipped, so browsers
-  (and the GitHub Pages demo) logged a console 404. Dropped the dangling comment.
-- `LiveRenderContext.CurrentSync` no longer returns a disposed context. The thread-static sync
-  mirror could linger on a pooled thread after an async render released it at an `await`; a later
-  synchronous render reusing that thread observed the stale context (wrong handler attribution).
-  Reading through the `IsActive` guard restores the documented "null outside an active render"
-  contract. Allocation-neutral (113.9 KB render unchanged). Fixes flaky
-  `*_OutsideLiveContext_OmitsHandlerAttribute` tests.
+- A read cancelled on SQL Server ends in an `OperationCanceledException`, as on every other database, and a request whose caller has gone logs no error.
+- A page whose code is still being compiled on a freshly started host is not reported as holding its page.
+- A dashboard panel is drawn when what it reads changed, not at every poll.
+- A handler that throws `OperationCanceledException` is drawn and answered like any other, and leaves a form's `f.Error` empty.
+- A save draws a page once, and never slows it. Saves faster than the page can be drawn are shown together every 250 ms and logged at Information.
+- A number out of its value object's range is refused in the page's words, not the browser's.
+- A form submits once at a time, however long the save takes.
+- A page that loops is slowed from its first pause on, and the log names the component that asks.
 
-### Added
-- New `samples/Rask.Example.EfCore` sample: an EF Core + SQLite CRUD app (Server host) showing data
-  persistence in Rask. It uses `IDbContextFactory` (right for long-lived live sessions), organises
-  code as vertical slices (List/Create/Edit), models the catalogue with a DDD aggregate + value
-  objects whose validation rules are reused by the inline form validators, and stores money as
-  integer minor units to sidestep SQLite's lack of a decimal type. Covered by unit + EF/SQLite
-  integration tests (`Rask.Example.EfCore.Tests`) and a Playwright CRUD smoke test, and documented in
-  `docs/data-access.md`.
-- `RaskVersion.Current` exposes the running framework version (from the assembly's MinVer
-  `InformationalVersion`). The server (`UseRask`) and WASM host log it on startup, and the
-  showcase samples display it as a version badge.
-- AI-assistant onboarding: an `AGENTS.md` ships in every `dotnet new rask-*` template (app-author
-  conventions), plus a root `AGENTS.md`, `llms.txt`, and `docs/ai-agents.md`.
-- Community health files: issue forms, PR template, `CODE_OF_CONDUCT.md`, `SECURITY.md`,
-  `CODEOWNERS`, and `docs/repo-administration.md` — contributions open, maintainer merges.
-
-### Removed
-- **Breaking:** removed the `Component.User` convenience property. Components that need the current
-  principal now inject `IUserProvider` via the constructor and read `.Current` (a never-null
-  `ClaimsPrincipal`) — explicit, testable dependencies instead of a base-class service locator. The
-  built-in `Authorize` component, `[Authorize]` route gating, and the auth samples/templates are
-  unchanged in behaviour.
-
-### Changed
-- Build is now **warnings-as-errors** with .NET analyzers and code-style enforced in-build
-  (`Directory.Build.props`); see `docs/code-analysis.md`.
-- NuGet packages ship a concise, gallery-friendly `NUGET.md` README (absolute URLs) instead of
-  the full repo README.
-
-### CI
-- `nightly.yml` publishes a prerelease to nuget.org + GitHub Packages on every push to `main`,
-  now gated on the **full** test suite — the prerelease only publishes after both the `unit` job
-  and the complete sharded `e2e` matrix pass (previously `unit` only).
-- `commitlint.yml` enforces Conventional Commits; `dependabot.yml` keeps NuGet/Actions current.
-
-### Documentation
-- New guides: `docs/development-workflow.md`, `docs/code-analysis.md`, `docs/ai-agents.md`,
-  `docs/repo-administration.md`. CLAUDE.md compacted to a map pointing at the new
-  `.claude/skills/` playbooks.
-
-### Security
-- URL-bearing attributes (`href`, `src`, `cite`, `formaction`, object `data`, `poster`,
-  SVG `href`) are now **scheme-sanitized by default**: `javascript:`/`vbscript:` and
-  `data:` outside media tags are neutralized to `about:blank`, closing a DOM-XSS hole that
-  HTML-encoding alone left open. Detection defeats whitespace/tab/NUL obfuscation. Opt out
-  per call with `RaskUrl.Trusted(...)` for URLs you control; media tags still allow inline
-  `data:image/*`, `data:video/*`, `data:audio/*`. See the [getting-started guide](docs/getting-started.md#url-attributes-are-scheme-sanitized).
-
-### Performance
-- Scoped-asset registry reads (run per component, per render) are now lock-free
-  (`ConcurrentDictionary`), so concurrent sessions no longer serialize on a process-wide lock.
-- Removed `AsyncLocal` reads from the per-element attribute path via a thread-local
-  render-context mirror, and cache `Component.Key` stringification (no per-render `ToString`
-  allocation on keyed lists).
-- `<head>` splice avoids a second whole-body scan, pools its builders, and appends keys
-  without per-asset string allocation.
-
-### Memory
-- The per-render head-asset collector and mounted-type set are hoisted onto the root and
-  reused (cleared per render) instead of allocating fresh collections every frame.
-- A session minted by the GET shell but never connected over WebSocket is now evicted on a
-  short grace (vs. the 30s reconnect grace), and `MaxSessions` is enforced as a hard atomic
-  reservation — a concurrent GET burst can no longer exceed the cap.
-- The WebSocket handler-dispatch chain is bounded: when handlers back up behind a hung or
-  flooding client, the socket is closed instead of retaining queued payloads without limit.
-
-### Changed
-- **CI is now parallel.** The single build-then-test job is split into a fast `unit` gate
-  (every non-browser test, built without the WASM AppBundle) and an `e2e` job that **shards
-  one browser host per runner** so all fixtures boot concurrently instead of in serial
-  batches. PR feedback no longer waits on the full E2E suite.
-- **E2E suite consolidated to one journey per hosting project** (8 facts, down from ~192). Each
-  host now runs a single comprehensive journey: the showcase trio (Server, Wasm.Host,
-  StandaloneWasm) walks every page and exercises every browser-observable feature plus unusual
-  activity (in-session + deep-link NotFound, back/forward, deep-link refresh, slow-3G throttling,
-  offline→WebSocket reconnect, bounded-heap memory loop, CSS-loaded / JS-loaded / global
-  error-handling checks); the sub-path host verifies the full `/sub` prefix contract; each auth
-  host (cookie/JWT × server/WASM) runs one admin round trip + non-admin check with the token
-  at-rest assertions intact. The fine-grained framework/component logic those per-feature facts
-  asserted is covered in-process by the unit suites (unit-first).
-
----
-
-## [0.7.0] - 2026-06-10
-
-### Fixed
-- `SessionUploadStore` no longer blocks a thread-pool thread with sync-over-async
-  (`.GetAwaiter().GetResult()`) while staging an upload — the copy is now awaited.
-
-### Documentation
-- New [Composition](docs/composition.md) guide: children & fragments, callbacks, context,
-  `Virtualize`, drag-and-drop.
-- New [JS interop](docs/js-interop.md) guide: scoped CSS/JS, `IJSRuntime`, element refs,
-  asset delivery.
-- XML `<summary>` docs on the public host entry points (`AddRask`, `UseRask`,
-  `WasmHostBuilder` / `RunAsync`).
-- Added `CONTRIBUTING.md` and this changelog.
-- Per-sample and per-template `README.md` files; clearer `--auth` template descriptions.
-
-### Changed
-- Showcase sample: the home page is now a grouped feature index, with light UI polish.
-
----
-
-## Earlier history
-
-Condensed from the commit log; see GitHub PRs for detail.
-
-### Authentication & security
-- Production authentication: `Authorize` component, route guards, cookie & JWT for Server
-  and WASM, runnable samples, templates and the [authentication guide](docs/authentication.md) (#33).
-- Hardened the live session: `returnUrl` handling, WebSocket origin checks, reconnect race
-  fix, and a concurrent-session cap (#34).
-
-### Components & DX
-- Replaced the `Callback` type with automatic generator-managed parent re-render (#31),
-  building on Context, element refs, form groups, and user-gating (#30).
-- Added a headless drag-and-drop primitive (#26) and typed SVG components with a showcase (#16).
-- Made non-nullable value-type factory parameters required (#25).
-- First-class `Component.Key` with auto-forward and the RASK022 missing-key warning (#7).
-- Emit `[DebuggerStepThrough]` + a `<see cref>` breadcrumb on generated factories (#35).
-
-### Live runtime & diff codec
-- `PermutationBatch` diff op to close the keyed-reorder byte soft spot (#20).
-- Pooled the keyed-diff scratch so `FrameDiffer` is allocation-free per session (#17).
-- Ship a `<head>` fragment / history-only diff on head- or query-only navigations.
-
-### Infrastructure
-- Restructured to `src` / `tests` / `samples` / `benchmarks` with `.slnx` and Central
-  Package Management (#14).
-- Consolidated shared test helpers into `Rask.TestSupport` (#4).
+[Unreleased]: https://github.com/pal-tamas/rask/commits/main

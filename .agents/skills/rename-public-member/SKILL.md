@@ -19,7 +19,7 @@ interface member takes its implementations with it, and overloads go together.
 - It **stops** when the type already has a member with the new name (a generated member, a sync twin).
   Do not pick a different word yourself: keep the old name and say so.
 - It rewrites `Type.Old` in the templates, docs, `llms.txt` and the package `NUGET.md` files — never in
-  `CHANGELOG.md`, which keeps history as it was.
+  `CHANGELOG.md`, whose line names the old call and the new one.
 - It lists every other `.Old` / `Old(` in those files as `look at path:line`. Those may be someone else's
   method of the same name (`HttpClient.SendAsync`), so read each and edit by hand.
 - A name matched by **string** is invisible to it: an analyzer that switches on a method name

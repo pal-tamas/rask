@@ -275,19 +275,19 @@ public sealed class FluxConformanceTests
     {
         [typeof(UiConfirmLeave)] = "the owner, 2026-10-13",
         [typeof(UiConfirm)] = "the owner, 2026-10-21",
-        [typeof(UiFilters)] = "the owner, 2026-10-21: a list's filters kept in the address, in a lazy flyout, with badges (TA gap B6)",
+        [typeof(UiFilters)] = "the owner, 2026-10-21: a list's filters kept in the address, in a lazy flyout, with badges",
         [typeof(UiFilter)] = "the owner, 2026-10-21: the filter a UiFilters cannot read from a control by itself",
         [typeof(UiFormButtons)] = "the owner, 2026-11-04: a form's Delete, Cancel back to the list and Save, as Flux draws a form's footer (#1298)",
         [typeof(UiDialogButtons)] = "the owner, 2026-11-17: a dialog's Cancel, which closes the modal (flux:modal.close), and its primary action, as Flux draws a modal's footer (#1352)",
         [typeof(UiRowActions)] = "the owner, 2026-11-04: a list row's actions behind one ⋯, as Flux's table demo draws a row's menu (#1298; the pencil and bin went 2026-11-06)",
-        [typeof(UiEmpty)] = "the owner, 2026-11-04: a list's empty state, as Flux's account overview demo draws its empty row (#1283, TA gap B3)",
+        [typeof(UiEmpty)] = "the owner, 2026-11-04: a list's empty state, as Flux's account overview demo draws its empty row (#1283)",
         [typeof(UiForm<>)] = "the owner, 2026-12-07: Core's Form.Model(m | query) in the kit's look — skeleton rows while the query reads, a callout for a change made meanwhile (plain forms)",
-        [typeof(UiPageHeader)] = "the owner, 2026-10-20: a page's title row, laid out as Flux's demos lay out a heading and its actions (#1283, TA gap B10)",
+        [typeof(UiPageHeader)] = "the owner, 2026-10-20: a page's title row, laid out as Flux's demos lay out a heading and its actions (#1283)",
         [typeof(UiDayAndTime<>)] = "the owner, 2026-11-04: a moment as Flux's typed date picker and time picker in one row, not the datetime picker (#1297)",
         [typeof(UiBoundField<>)] = "the owner, 2026-11-23: flux:field drawn from a bound member — F-73",
-        [typeof(UiNotFound)] = "the owner, 2026-11-06: the built-in 404 inside the app's frame, as Flux's warning callout (TA+Eszaf survey, step 10)",
-        [typeof(UiForbidden)] = "the owner, 2026-11-06: the built-in 403 inside the app's frame, as Flux's danger callout (TA+Eszaf survey, step 10)",
-        [typeof(UiFormTabs)] = "the owner, 2026-11-06: a long form's flux:tabs, a red flux:badge counting each tab's invalid fields, the first opened on a refused save (TA+Eszaf survey, step 8)",
+        [typeof(UiNotFound)] = "the owner, 2026-11-06: the built-in 404 inside the app's frame, as Flux's warning callout",
+        [typeof(UiForbidden)] = "the owner, 2026-11-06: the built-in 403 inside the app's frame, as Flux's danger callout",
+        [typeof(UiFormTabs)] = "the owner, 2026-11-06: a long form's flux:tabs, a red flux:badge counting each tab's invalid fields, the first opened on a refused save",
         [typeof(UiFormTab)] = "the owner, 2026-11-06: one tab of a UiFormTabs — its words, the fields it holds, its flux:tab.panel",
     };
 
@@ -299,8 +299,8 @@ public sealed class FluxConformanceTests
     {
         ["flux:table/Of"] = "the owner, 2026-10-21: a table drawn from a component's query, skeleton rows of the rows' own size while it loads",
         ["flux:menu.item/Confirm"] = "the owner, 2026-11-06: an item that asks first, in the page's Ui.Confirm dialog",
-        ["flux:select/Choices"] = "the owner, 2026-11-06: rows of another table (Ui.Choice), searched, in the reader's alphabet, cleared where nothing is an answer (TA + Eszaf Picker)",
-        ["flux:pillbox/Choices"] = "the owner, 2026-11-06: rows of another table (Ui.Choice), searched, in the reader's alphabet (Eszaf PickerMany, MultiPicker)",
+        ["flux:select/Choices"] = "the owner, 2026-11-06: rows of another table (Ui.Choice), searched, in the reader's alphabet, cleared where nothing is an answer",
+        ["flux:pillbox/Choices"] = "the owner, 2026-11-06: rows of another table (Ui.Choice), searched, in the reader's alphabet",
     };
 
     /// <summary>

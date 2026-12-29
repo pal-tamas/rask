@@ -9,7 +9,7 @@ using static Microsoft.Playwright.Assertions;
 namespace Rask.Server.E2E.Tests;
 
 /// <summary>
-///     A focused field is ringed in the app's accent, inside its own box (owner, 2026-11-03): TA's quantity field in a
+///     A focused field is ringed in the app's accent, inside its own box (owner, 2026-11-03): an app's quantity field in a
 ///     table row inside a flyout drew Safari's blue glow, cut in half by the table's scroll frame.
 /// </summary>
 /// <remarks>
@@ -64,7 +64,7 @@ public sealed class FocusAccentTests(PlaywrightFixture playwright) : IClassFixtu
     }
 }
 
-/// <summary>TA's shape: a flyout holding a table whose first column is a field, at the scroll frame's very edge.</summary>
+/// <summary>An app's shape: a flyout holding a table whose first column is a field, at the scroll frame's very edge.</summary>
 public sealed partial class FlyoutLinesPage : Component
 {
     private bool _open;

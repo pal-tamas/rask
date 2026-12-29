@@ -10,7 +10,7 @@ using static Microsoft.Playwright.Assertions;
 namespace Rask.Server.E2E.Tests;
 
 /// <summary>
-///     Keyed rows moved past their neighbour by a button in the row, in a real browser (Eszaf, nightly .425): the
+///     Keyed rows moved past their neighbour by a button in the row, in a real browser: the
 ///     page shows the new order, and the next click acts on the row it was clicked in.
 /// </summary>
 /// <remarks>

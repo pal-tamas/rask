@@ -141,7 +141,7 @@ public sealed class LiveRenderContext : IDisposable
     ///     For what a component builds in a hook and keeps past the render it was built in — a select's answer, asked as
     ///     it mounts and answered at once by a SQLite read. Filed under the walk's parent by position, those rows were the
     ///     instances that parent's next render handed to the next chains of their type: another select's options, whose
-    ///     values the first select's list then held (TA, 2026-11-28). The walk's context (<see cref="Current" />) still
+    ///     values the first select's list then held. The walk's context (<see cref="Current" />) still
     ///     answers, so the services a chain takes are there.
     /// </remarks>
     /// <param name="build">What to build; for an async one, only its part before the first await runs here.</param>

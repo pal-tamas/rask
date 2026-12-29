@@ -9,7 +9,7 @@ using static Microsoft.Playwright.Assertions;
 namespace Rask.Server.E2E.Tests;
 
 /// <summary>
-///     TA's pumps on a Server page: every row's ⋯ opens eighteen actions in three groups, taller than a phone. Opened from a
+///     An app's pumps on a Server page: every row's ⋯ opens eighteen actions in three groups, taller than a phone. Opened from a
 ///     row at the top, in the middle and at the bottom of the viewport, the whole menu is reachable — its box inside the
 ///     viewport, held to the room there and scrolling inside, its first row in view as it opens, and every row the arrow
 ///     keys reach scrolled into view.
@@ -115,7 +115,7 @@ public sealed class ATallRowMenuTests(PlaywrightFixture playwright) : IClassFixt
     }
 }
 
-/// <summary>TA's pumps: a list whose every row has a ⋯ of eighteen actions in three groups.</summary>
+/// <summary>An app's pumps: a list whose every row has a ⋯ of eighteen actions in three groups.</summary>
 public sealed partial class TallRowMenuPage : Component
 {
     internal const int Count = 24;

@@ -164,7 +164,7 @@ public partial class UiRowActionsTests
         Assert.Equal(["Aminoff Freight", "Geidt Logistics"], page.Instance.Suppliers);
     }
 
-    // The apps' report (TA, Eszaf, 2026-11-06): "a page's keys are told apart across all it writes", so their
+    // The apps' report: "a page's keys are told apart across all it writes", so their
     // RowActions helper keyed every dropdown and item by the row. A component's key is its WRITER's (docs/composition.md),
     // and Ui.RowActions writes its own dropdown, button and items: each row's are told apart from every other row's.
     [Fact]

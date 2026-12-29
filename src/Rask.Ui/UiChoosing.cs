@@ -9,7 +9,7 @@ namespace Rask;
 ///     <c>.Choices(…)</c> is no prop, so the generated replay of a key claim cannot carry it. Written before the key —
 ///     <c>Ui.Select.Bind(f).Choices(rows).Key(…)</c> — the rows landed on the instance the key set aside, and the kept
 ///     one drew the rows of the render that first filed it for good: a picker whose rows the page read after its first
-///     render opened on "No results found" (TA, 2026-11-11).
+///     render opened on "No results found".
 /// </remarks>
 internal sealed class UiChoosing
 {

@@ -15,7 +15,7 @@ public class UniqueKeyWritesGeneratorTests
             using Rask.Data;
             namespace Shop;
             public sealed class Company : Aggregate<Guid> { public global::Rask.Values.Moment CreatedAt { get; } public global::Rask.Values.Moment UpdatedAt { get; } }
-            public enum Source { Ta, Mol }
+            public enum Source { Depot, Port }
 
             """ + source,
             new ModelInputGenerator(), "Rask.Data", "Rask.Core", "Microsoft.EntityFrameworkCore");

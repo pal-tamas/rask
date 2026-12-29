@@ -19,7 +19,7 @@ public sealed class CiCommandGitHubTests
         ["GITHUB_RUN_ID"] = "99",
     };
 
-    private static FakeFileSystem App(string deployJson = """{"host":"deploy@box","name":"eszaf"}""")
+    private static FakeFileSystem App(string deployJson = """{"host":"deploy@box","name":"billing"}""")
     {
         var fs = new FakeFileSystem();
         fs.Seed("/proj/.rask/deploy.json", deployJson);
@@ -114,10 +114,10 @@ public sealed class CiCommandGitHubTests
     }
 
     [Theory]
-    [InlineData("""{"name":"eszaf"}""", "No box")]
-    [InlineData("""{"host":"-oProxyCommand=x","name":"eszaf"}""", "ssh option")]
+    [InlineData("""{"name":"billing"}""", "No box")]
+    [InlineData("""{"host":"-oProxyCommand=x","name":"billing"}""", "ssh option")]
     [InlineData("""{"host":"deploy@box"}""", "names no app")]
-    [InlineData("""{"host":"deploy@box","name":"eszaf","rehearsal":{"database":"Bad Name"}}""", "rehearsal.database")]
+    [InlineData("""{"host":"deploy@box","name":"billing","rehearsal":{"database":"Bad Name"}}""", "rehearsal.database")]
     public async Task A_sweep_without_a_usable_box_says_why_and_runs_nothing(string deployJson, string said)
     {
         var runner = new FakeProcessRunner();

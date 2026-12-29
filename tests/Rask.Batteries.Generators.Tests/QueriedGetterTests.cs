@@ -292,7 +292,7 @@ public class QueriedGetterTests
         Assert.All(diagnostics, static d => Assert.Equal("Display", d.Flagged()));
     }
 
-    // Eszaf (2026-12-19): EF Core's model builder names a member and never runs it — `b.Ignore(p => p.FirstDay)` of a
+    // EF Core's model builder names a member and never runs it — `b.Ignore(p => p.FirstDay)` of a
     // computed getter is no query.
     [Fact]
     public async Task The_model_builders_Ignore_of_a_getter_no_query_can_hold_is_no_RASK297()

@@ -10,7 +10,7 @@ public readonly partial record struct TallyFuelingId(Guid Value);
 /// <summary>The hour a tally fueling was read at: a one-value value object over a number, which has an order.</summary>
 public sealed partial record TallyHour(int Value) : Value;
 
-/// <summary>A fueling numbered at its pistol by its hour — a value object — then its typed id: TA's <c>Fueling</c> shape.</summary>
+/// <summary>A fueling numbered at its pistol by its hour — a value object — then its typed id: an app's <c>Fueling</c> shape.</summary>
 public sealed class TallyFueling : Aggregate<TallyFuelingId>
 {
     private TallyFueling() { } // EF materialization

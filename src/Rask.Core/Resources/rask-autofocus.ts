@@ -18,7 +18,7 @@
 // One exception: a field that arrived in a closed <dialog> the SAME frame then opens (rask-overlay.ts: an editor
 // dialog the address opens, its form in that frame) arrived with it, and takes focus as it opens — a modal's focus
 // placeholder (Ui.Modal) would otherwise take it, and a form opened that way started unfocused, where the same form
-// arriving a moment after its dialog opened was focused (Eszaf, 2026-11-18). A field that was in the dialog before
+// arriving a moment after its dialog opened was focused. A field that was in the dialog before
 // the frame is still the placeholder's.
 
 import {seam, unasked} from "./rask-owned.js";

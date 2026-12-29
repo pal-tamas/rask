@@ -52,7 +52,7 @@ internal sealed class RaskSqlServerMigrationsSqlGenerator(
     /// <summary>
     ///     A column whose default alone changes keeps its definition: only its default constraint is dropped and, when it has
     ///     a new default, added again — never an <c>ALTER COLUMN</c>, which SQL Server refuses for a column a filtered index
-    ///     or a computed column reads (TA, 2026-12-19: <c>Transaction.state</c> under <c>Transaction_moved_tank_idx</c>).
+    ///     or a computed column reads (<c>Transaction.state</c> under <c>Transaction_moved_tank_idx</c>).
     /// </summary>
     /// <remarks>
     ///     EF Core counts the old default constraint's name (<c>Relational:DefaultConstraintName</c>) among the column's

@@ -11,7 +11,7 @@ namespace Rask.Server.E2E.Tests;
 
 /// <summary>
 ///     A state-driven <c>Ui.Dialog</c> holding a form whose submit awaits a slow job, then closes the modal and raises a
-///     toast in the same render — eszaf's "Szétosztás" dialog, which now and then stayed open in production after the
+///     toast in the same render — a dialog that now and then stayed open after the
 ///     server had closed it. Stressed: a slow processor, a slow line, many runs.
 /// </summary>
 /// <remarks>

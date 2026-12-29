@@ -25,7 +25,7 @@ public sealed partial class UiTableColumn : UiElement, IUiHost
     private const string Label = @"flex in-[.group\/center-align]:justify-center in-[.group\/end-align]:justify-end";
 
     // An end-aligned heading draws its chevron before the label, hung into the space on that side, and ends its words
-    // where its numbers end (TA, 2026-11-10): SortEdge keeps the button inside the heading, so it gives up its end
+    // where its numbers end: SortEdge keeps the button inside the heading, so it gives up its end
     // padding instead. Flux's docs show no sortable column at the end to measure.
     private const string SortButton = "flex items-center gap-1 -my-1 -ms-2 -me-2 px-2 py-1 "
         + "[text-align:inherit] [text-indent:inherit] [text-shadow:inherit] [text-transform:inherit] [word-spacing:inherit] "

@@ -144,7 +144,7 @@ public abstract class UniqueValueParityTests(ProviderLeg leg) : ParityTests<Ferr
         Assert.Equal(3, await CountAsync());
     }
 
-    // Eszaf (2026-12-20): the clash names the row holding the value, read through the refused save's connection.
+    // The clash names the row holding the value, read through the refused save's connection.
     [Fact]
     public async Task A_callsign_the_tenant_already_holds_is_refused_naming_the_ferry_that_holds_it()
     {

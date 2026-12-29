@@ -158,7 +158,7 @@ public static class RaskStrings
     private static string? Translation(RaskString key, CultureInfo? culture, string? tag)
     {
         // No culture service lists a language a visitor may choose, so the active culture is the app's (RaskCulture.App):
-        // Hungarian when that is hu, the default text otherwise — never the machine's (TA, 2026-12-18: an app's own tests).
+        // Hungarian when that is hu, the default text otherwise — never the machine's.
         // With languages configured, the culture in effect decides as before: a render's, a handler's, a job's app scope.
         if (tag is null && culture is null && !RaskCulture.IsEnabled && global::Rask.AppLanguage.Named is { } appLanguage)
         {

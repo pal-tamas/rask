@@ -11,12 +11,12 @@ public sealed class DbRehearseReleaseTests
     private const string Id = "20261201090000_Initial";
     private static readonly string[] Steps = ["restore", "snapshot", "start", "verify", "again", "query", "cleanup"];
 
-    private static FakeFileSystem Release(string deployJson = """{"host":"deploy@box","name":"ta"}""", string initial = "partial class Initial;")
+    private static FakeFileSystem Release(string deployJson = """{"host":"deploy@box","name":"tracker"}""", string initial = "partial class Initial;")
     {
         var fs = new FakeFileSystem();
         fs.Seed("/proj/.rask/deploy.json", deployJson);
-        fs.Seed($"/proj/Ta/Migrations/{Id}.Designer.cs", $"[Migration(\"{Id}\")]\npartial class Initial;");
-        fs.Seed($"/proj/Ta/Migrations/{Id}.cs", initial);
+        fs.Seed($"/proj/Tracker/Migrations/{Id}.Designer.cs", $"[Migration(\"{Id}\")]\npartial class Initial;");
+        fs.Seed($"/proj/Tracker/Migrations/{Id}.cs", initial);
         return fs;
     }
 
@@ -40,7 +40,7 @@ public sealed class DbRehearseReleaseTests
         var runner = Box();
         var console = new StringConsole();
 
-        var exit = await Create(Release("""{"name":"ta"}"""), runner, console).ExecuteAsync(["rehearse"], CancellationToken.None);
+        var exit = await Create(Release("""{"name":"tracker"}"""), runner, console).ExecuteAsync(["rehearse"], CancellationToken.None);
 
         Assert.Equal(CliCommand.UsageExitCode, exit);
         Assert.Contains("No host to rehearse on", console.ErrorText, StringComparison.Ordinal);
@@ -102,7 +102,7 @@ public sealed class DbRehearseReleaseTests
 
         await Create(Release(), runner, new StringConsole()).ExecuteAsync(["rehearse", "--run", "88-3"], CancellationToken.None);
 
-        Assert.Contains(runner.Invocations, static i => StepOf(i) == "restore" && i.Arguments[^1].EndsWith(" 'ta_rehearsal_88_3'", StringComparison.Ordinal));
+        Assert.Contains(runner.Invocations, static i => StepOf(i) == "restore" && i.Arguments[^1].EndsWith(" 'tracker_rehearsal_88_3'", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -113,7 +113,7 @@ public sealed class DbRehearseReleaseTests
         var exit = await Create(Release(), runner, new StringConsole()).ExecuteAsync(["rehearse"], CancellationToken.None);
 
         Assert.Equal(0, exit);
-        Assert.Contains(runner.Invocations, static i => StepOf(i) == "restore" && i.Arguments[^1].Contains(" 'ta_rehearsal_", StringComparison.Ordinal));
+        Assert.Contains(runner.Invocations, static i => StepOf(i) == "restore" && i.Arguments[^1].Contains(" 'tracker_rehearsal_", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -126,7 +126,7 @@ public sealed class DbRehearseReleaseTests
 
         Assert.Equal(CliCommand.UsageExitCode, bad);
         Assert.Equal(0, first);
-        Assert.Contains(runner.Invocations, static i => StepOf(i) == "restore" && i.Arguments[^1].EndsWith(" 'ta_rehearsal_7_1'", StringComparison.Ordinal));
+        Assert.Contains(runner.Invocations, static i => StepOf(i) == "restore" && i.Arguments[^1].EndsWith(" 'tracker_rehearsal_7_1'", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -139,8 +139,8 @@ public sealed class DbRehearseReleaseTests
 
         Assert.Equal(0, exit);
         Assert.Empty(runner.Invocations);
-        Assert.Contains("which of the 1 migrations production's [ta] lacks", console.OutText, StringComparison.Ordinal);
-        Assert.Contains("ta-rehearsal:5-1", console.OutText, StringComparison.Ordinal);
+        Assert.Contains("which of the 1 migrations production's [tracker] lacks", console.OutText, StringComparison.Ordinal);
+        Assert.Contains("tracker-rehearsal:5-1", console.OutText, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -170,9 +170,9 @@ public sealed class DbRehearseReleaseTests
     public async Task A_checkout_without_migrations_has_nothing_to_rehearse()
     {
         var fs = new FakeFileSystem();
-        fs.Seed("/proj/.rask/deploy.json", """{"host":"deploy@box","name":"ta"}""");
-        fs.Seed($"/proj/Ta/bin/Debug/{Id}.Designer.cs", $"[Migration(\"{Id}\")]");
-        fs.Seed("/proj/Ta/Notes.Designer.cs", "no attribute here");
+        fs.Seed("/proj/.rask/deploy.json", """{"host":"deploy@box","name":"tracker"}""");
+        fs.Seed($"/proj/Tracker/bin/Debug/{Id}.Designer.cs", $"[Migration(\"{Id}\")]");
+        fs.Seed("/proj/Tracker/Notes.Designer.cs", "no attribute here");
         var runner = Box();
         var console = new StringConsole();
 
@@ -187,8 +187,8 @@ public sealed class DbRehearseReleaseTests
     public async Task The_migrations_directory_of_the_settings_is_where_the_release_is_read_from()
     {
         var runner = Box();
-        var found = Release("""{"host":"deploy@box","name":"ta","rehearsal":{"migrations":"Ta/Migrations"}}""");
-        var missing = Release("""{"host":"deploy@box","name":"ta","rehearsal":{"migrations":"Nowhere"}}""");
+        var found = Release("""{"host":"deploy@box","name":"tracker","rehearsal":{"migrations":"Tracker/Migrations"}}""");
+        var missing = Release("""{"host":"deploy@box","name":"tracker","rehearsal":{"migrations":"Nowhere"}}""");
 
         var ok = await Create(found, runner, new StringConsole()).ExecuteAsync(["rehearse", "--pending"], CancellationToken.None);
         var none = await Create(missing, runner, new StringConsole()).ExecuteAsync(["rehearse", "--pending"], CancellationToken.None);
@@ -200,7 +200,7 @@ public sealed class DbRehearseReleaseTests
     public async Task A_query_sql_file_that_is_not_there_is_said()
     {
         var console = new StringConsole();
-        var fs = Release("""{"host":"deploy@box","name":"ta","rehearsal":{"query":{"path":"/api/x","sql":"q.sql","token":"key"}}}""");
+        var fs = Release("""{"host":"deploy@box","name":"tracker","rehearsal":{"query":{"path":"/api/x","sql":"q.sql","token":"key"}}}""");
 
         var exit = await Create(fs, Box(), console).ExecuteAsync(["rehearse"], CancellationToken.None);
 
@@ -252,7 +252,7 @@ public sealed class DbRehearseReleaseTests
 
         Assert.Equal(0, exit);
         Assert.Contains("none pending", console.OutText, StringComparison.Ordinal);
-        Assert.Matches(" rehearse 'again' 'ta_rehearsal_[0-9]+_1'$", Assert.Single(runner.Invocations, static i => StepOf(i) == "again").Arguments[^1]);
+        Assert.Matches(" rehearse 'again' 'tracker_rehearsal_[0-9]+_1'$", Assert.Single(runner.Invocations, static i => StepOf(i) == "again").Arguments[^1]);
     }
 
     [Fact]
@@ -263,7 +263,7 @@ public sealed class DbRehearseReleaseTests
         var exit = await Create(Release(), Box(), console, new() { ["GITHUB_ACTIONS"] = "true", ["GITHUB_RUN_ID"] = "3" }).ExecuteAsync(["rehearse"], CancellationToken.None);
 
         Assert.Equal(0, exit);
-        Assert.Contains("::group::Build the release's image on the box (ta-rehearsal:3-1)", console.OutText, StringComparison.Ordinal);
+        Assert.Contains("::group::Build the release's image on the box (tracker-rehearsal:3-1)", console.OutText, StringComparison.Ordinal);
         Assert.Contains("::endgroup::", console.OutText, StringComparison.Ordinal);
         Assert.Contains("The rehearsal passed", console.OutText, StringComparison.Ordinal);
     }
@@ -293,7 +293,7 @@ public sealed class DbRehearseReleaseTests
         var runner = Box(step: step => step == failing ? 7 : 0);
         var console = new StringConsole();
 
-        var exit = await Create(Release("""{"host":"deploy@box","name":"ta"}""", "// Rehearsal: runs again\n"), runner, console, new() { ["GITHUB_RUN_ID"] = "3" })
+        var exit = await Create(Release("""{"host":"deploy@box","name":"tracker"}""", "// Rehearsal: runs again\n"), runner, console, new() { ["GITHUB_RUN_ID"] = "3" })
             .ExecuteAsync(["rehearse"], CancellationToken.None);
 
         var expected = Steps.Take(Array.IndexOf(Steps, failing) + 1).Append("cleanup");
@@ -325,11 +325,11 @@ public sealed class DbRehearseReleaseTests
     public async Task The_apps_settings_checks_and_query_reach_the_box_in_the_script()
     {
         var fs = Release("""
-            {"host":"deploy@box","name":"ta-app","containerPort":8080,"rehearsal":{
-              "database":"ta","server":"sql-ta","home":"/srv/sql/ta","memory":"2g","cpus":2,
+            {"host":"deploy@box","name":"tracker-app","containerPort":8080,"rehearsal":{
+              "database":"tracker","server":"sql-tracker","home":"/srv/sql/tracker","memory":"2g","cpus":2,
               "env":{"Zed":"1","Alpha":"two"},"signingKeyEnv":"Jwt__Key","moving":["dbo.Extra"],"awaitOutbox":["%Rematch%"],
               "newest":{"table":"dbo.Transaction","column":"dateTime","timeZone":"Central Europe Standard Time"},
-              "query":{"path":"/api/x?from={from}","sql":"q.sql","token":"key","keyPrefix":"ta_","expect":[200,204]}}}
+              "query":{"path":"/api/x?from={from}","sql":"q.sql","token":"key","keyPrefix":"tracker_","expect":[200,204]}}}
             """);
         fs.Seed("/proj/q.sql", "SELECT 'x'");
         fs.Seed("/proj/.rask/rehearsal/checks/b-two.sql", "SELECT 2");
@@ -342,8 +342,8 @@ public sealed class DbRehearseReleaseTests
 
         var script = Assert.Single(runner.Invocations, static i => StepOf(i) == "start").Arguments[^1];
         Assert.Equal(0, exit);
-        Assert.Contains("db='\\''ta'\\''", script, StringComparison.Ordinal);
-        Assert.Contains("server='\\''sql-ta'\\''", script, StringComparison.Ordinal);
+        Assert.Contains("db='\\''tracker'\\''", script, StringComparison.Ordinal);
+        Assert.Contains("server='\\''sql-tracker'\\''", script, StringComparison.Ordinal);
         Assert.Contains("port='\\''8080'\\''", script, StringComparison.Ordinal);
         Assert.Contains("memory='\\''2g'\\''", script, StringComparison.Ordinal);
         Assert.Contains("key_env='\\''Jwt__Key'\\''", script, StringComparison.Ordinal);
@@ -397,7 +397,7 @@ public sealed class DbRehearseReleaseTests
     {
         var runner = Box();
 
-        var exit = await Create(Release($$"""{"host":"deploy@box","name":"ta","rehearsal":{{rehearsal}}}"""), runner, new StringConsole())
+        var exit = await Create(Release($$"""{"host":"deploy@box","name":"tracker","rehearsal":{{rehearsal}}}"""), runner, new StringConsole())
             .ExecuteAsync(["rehearse"], CancellationToken.None);
 
         Assert.Equal(CliCommand.UsageExitCode, exit);
@@ -411,7 +411,7 @@ public sealed class DbRehearseReleaseTests
     public async Task The_tables_a_migration_declares_reach_the_again_step(string id, string source, string[] tables)
     {
         var fs = new FakeFileSystem();
-        fs.Seed("/proj/.rask/deploy.json", """{"host":"deploy@box","name":"ta"}""");
+        fs.Seed("/proj/.rask/deploy.json", """{"host":"deploy@box","name":"tracker"}""");
         fs.Seed($"/proj/M/{id}.Designer.cs", $"[Migration(\"{id}\")]");
         fs.Seed($"/proj/M/{id}.cs", source + "\n// Rehearsal: runs again");
         var runner = Box(pending: id);

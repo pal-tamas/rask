@@ -753,8 +753,8 @@ public partial class StaleEventTests
     // A field left while the handler before it was still out (#1350): that handler's answer rendered the page three
     // times over before the field's change was taken, and the field's handler — a new closure over the same field at
     // every walk — was the one the reader left all along. It is the same handler made again however many pages were
-    // rendered since, waiting its turn or not: a page that renders on its own outruns any number of pages (TA,
-    // 2026-12-17: a press read from page 18 reached a page at 37).
+    // rendered since, waiting its turn or not: a page that renders on its own outruns any number of pages
+    // (a press read from page 18 reached a page at 37).
     [Theory]
     [InlineData(true, 3)]
     [InlineData(false, 3)]

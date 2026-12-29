@@ -4,7 +4,7 @@ using Rask.Cli.Scaffolding;
 namespace Rask.Cli.Tests;
 
 /// <summary>
-/// Names the proxy redirects to an app (<c>--redirect '*.eszaf.hu'</c>), and the DNS provider that proves a wildcard's
+/// Names the proxy redirects to an app (<c>--redirect '*.billing.example'</c>), and the DNS provider that proves a wildcard's
 /// certificate (<c>--dns azure</c>): Let's Encrypt issues a wildcard only over DNS-01.
 /// </summary>
 public sealed partial class DeployCommandTests
@@ -18,36 +18,36 @@ public sealed partial class DeployCommandTests
     private const string AzureCredentials =
         "AZURE_TENANT_ID=t\nAZURE_CLIENT_ID=c\nAZURE_CLIENT_SECRET=top-secret-value\nAZURE_SUBSCRIPTION_ID=s\nAZURE_RESOURCE_GROUP_NAME=rg\n";
 
-    private static SortedDictionary<string, RouteTarget> EszafRoutes() => new(StringComparer.Ordinal)
+    private static SortedDictionary<string, RouteTarget> BillingRoutes() => new(StringComparer.Ordinal)
     {
-        ["eszaf.hu,www.eszaf.hu"] = new RouteTarget("eszaf-blue", 8080, "*.eszaf.hu"),
-        ["ppta.hu"] = new RouteTarget("ta-green", 8080),
+        ["billing.example,www.billing.example"] = new RouteTarget("billing-blue", 8080, "*.billing.example"),
+        ["fleet.example"] = new RouteTarget("tracker-green", 8080),
     };
 
     [Fact]
     public void A_redirect_sends_every_name_on_to_the_primary_with_its_path_and_method()
     {
-        var routes = EszafRoutes();
+        var routes = BillingRoutes();
 
         var caddyfile = CaddyRouting.BuildCaddyfile(routes, DnsProvider.Azure);
 
         // 308: a program still POSTing to an old name arrives with its method and body.
-        Assert.Contains("*.eszaf.hu {\n" + AzureTls + "\tredir https://eszaf.hu{uri} 308\n}\n", caddyfile, StringComparison.Ordinal);
+        Assert.Contains("*.billing.example {\n" + AzureTls + "\tredir https://billing.example{uri} 308\n}\n", caddyfile, StringComparison.Ordinal);
     }
 
     [Fact]
     public void The_served_names_are_their_own_block_ahead_of_the_wildcard_that_only_redirects()
     {
-        // Caddy matches the most specific address, so eszaf.hu and www.eszaf.hu stay the app's while every other
+        // Caddy matches the most specific address, so billing.example and www.billing.example stay the app's while every other
         // subdomain redirects; the served blocks come first so the file reads app by app.
-        var routes = EszafRoutes();
+        var routes = BillingRoutes();
 
         var caddyfile = CaddyRouting.BuildCaddyfile(routes, DnsProvider.Azure);
 
         Assert.Equal(
-            "eszaf.hu, www.eszaf.hu {\n\tencode zstd gzip\n\treverse_proxy eszaf-blue:8080\n}\n\n"
-            + "ppta.hu {\n\tencode zstd gzip\n\treverse_proxy ta-green:8080\n}\n\n"
-            + "*.eszaf.hu {\n" + AzureTls + "\tredir https://eszaf.hu{uri} 308\n}\n",
+            "billing.example, www.billing.example {\n\tencode zstd gzip\n\treverse_proxy billing-blue:8080\n}\n\n"
+            + "fleet.example {\n\tencode zstd gzip\n\treverse_proxy tracker-green:8080\n}\n\n"
+            + "*.billing.example {\n" + AzureTls + "\tredir https://billing.example{uri} 308\n}\n",
             caddyfile);
     }
 
@@ -57,14 +57,14 @@ public sealed partial class DeployCommandTests
         var routes = new SortedDictionary<string, RouteTarget>(StringComparer.Ordinal)
         {
             ["*.shop.example.com,shop.example.com"] = new RouteTarget("shop-blue", 8080),
-            ["ppta.hu"] = new RouteTarget("ta-green", 8080),
+            ["fleet.example"] = new RouteTarget("tracker-green", 8080),
         };
 
         var caddyfile = CaddyRouting.BuildCaddyfile(routes, DnsProvider.Azure);
 
         Assert.Equal(
             "*.shop.example.com, shop.example.com {\n" + AzureTls + "\tencode zstd gzip\n\treverse_proxy shop-blue:8080\n}\n\n"
-            + "ppta.hu {\n\tencode zstd gzip\n\treverse_proxy ta-green:8080\n}\n",
+            + "fleet.example {\n\tencode zstd gzip\n\treverse_proxy tracker-green:8080\n}\n",
             caddyfile);
     }
 
@@ -73,7 +73,7 @@ public sealed partial class DeployCommandTests
     {
         var routes = new SortedDictionary<string, RouteTarget>(StringComparer.Ordinal)
         {
-            ["ppta.hu,www.ppta.hu"] = new RouteTarget("ta-blue", 8080),
+            ["fleet.example,www.fleet.example"] = new RouteTarget("tracker-blue", 8080),
             ["shop.example.com"] = new RouteTarget("shop-blue", 8080),
         };
 
@@ -86,39 +86,39 @@ public sealed partial class DeployCommandTests
     [Fact]
     public void The_listing_reads_redirects_from_their_label_and_an_older_row_as_having_none()
     {
-        const string listing = "eszaf-blue\teszaf\teszaf.hu,www.eszaf.hu\tblue\t8080\t*.eszaf.hu\nta-green\tta\tppta.hu\tgreen\t8080\n";
+        const string listing = "billing-blue\tbilling\tbilling.example,www.billing.example\tblue\t8080\t*.billing.example\ntracker-green\ttracker\tfleet.example\tgreen\t8080\n";
 
         var apps = CaddyRouting.ParseDeployedApps(listing);
 
-        Assert.Equal("*.eszaf.hu", apps[0].Redirects);
+        Assert.Equal("*.billing.example", apps[0].Redirects);
         Assert.Equal(string.Empty, apps[1].Redirects);
     }
 
     [Fact]
     public void A_name_another_app_redirects_is_taken_like_one_it_serves()
     {
-        IReadOnlyList<DeployedApp> apps = [new DeployedApp("eszaf-blue", "eszaf", "eszaf.hu", "blue", 8080, "*.eszaf.hu")];
+        IReadOnlyList<DeployedApp> apps = [new DeployedApp("billing-blue", "billing", "billing.example", "blue", 8080, "*.billing.example")];
 
-        var taken = CaddyRouting.FindTakenHost(apps, "other", "other.example.com", "*.eszaf.hu");
+        var taken = CaddyRouting.FindTakenHost(apps, "other", "other.example.com", "*.billing.example");
 
-        Assert.Equal(("*.eszaf.hu", "eszaf", true), taken);
+        Assert.Equal(("*.billing.example", "billing", true), taken);
     }
 
     [Fact]
     public void Redirects_are_remembered_and_a_file_without_them_reads_and_writes_as_before()
     {
         var fs = new FakeFileSystem();
-        var config = new DeployConfig { Host = "deploy@box", Domain = "eszaf.hu" };
-        config.SetRedirects("*.eszaf.hu");
+        var config = new DeployConfig { Host = "deploy@box", Domain = "billing.example" };
+        config.SetRedirects("*.billing.example");
         config.Save(fs, WorkingDir);
-        var none = new DeployConfig { Host = "deploy@box", Domain = "ppta.hu" };
+        var none = new DeployConfig { Host = "deploy@box", Domain = "fleet.example" };
         none.SetRedirects(string.Empty);
 
         var loaded = DeployConfig.Load(fs, WorkingDir);
         none.Save(fs, "/other");
 
-        Assert.Equal(["*.eszaf.hu"], loaded.Redirects!);
-        Assert.Equal("*.eszaf.hu", loaded.RedirectSite);
+        Assert.Equal(["*.billing.example"], loaded.Redirects!);
+        Assert.Equal("*.billing.example", loaded.RedirectSite);
         Assert.DoesNotContain("redirects", fs.Files["/other/.rask/deploy.json"], StringComparison.OrdinalIgnoreCase);
     }
 
@@ -156,12 +156,12 @@ public sealed partial class DeployCommandTests
         var command = Create(fs, runner, console);
 
         var exit = await command.ExecuteAsync(
-            ["--host", "deploy@box", "--app", "eszaf", "--domain", "eszaf.hu", "--redirect", "*.eszaf.hu"], CancellationToken.None);
+            ["--host", "deploy@box", "--app", "billing", "--domain", "billing.example", "--redirect", "*.billing.example"], CancellationToken.None);
 
         Assert.Equal(1, exit);
         Assert.Contains("no DNS provider", console.ErrorText, StringComparison.Ordinal);
         Assert.Contains("--dns azure", console.ErrorText, StringComparison.Ordinal);
-        Assert.DoesNotContain(runner.Invocations, i => i.Arguments.Contains("rask.app=eszaf"));
+        Assert.DoesNotContain(runner.Invocations, i => i.Arguments.Contains("rask.app=billing"));
     }
 
     [Fact]
@@ -169,7 +169,7 @@ public sealed partial class DeployCommandTests
     {
         // CI's deploy: no --dns, no credentials. The proxy says it was built with azure, and is left as it is.
         var fs = new FakeFileSystem();
-        new DeployConfig { Host = "deploy@box", Name = "eszaf", Domains = ["eszaf.hu", "www.eszaf.hu"], Redirects = ["*.eszaf.hu"] }.Save(fs, WorkingDir);
+        new DeployConfig { Host = "deploy@box", Name = "billing", Domains = ["billing.example", "www.billing.example"], Redirects = ["*.billing.example"] }.Save(fs, WorkingDir);
         var runner = new FakeProcessRunner { CaptureHandler = ProxyCaptures(dns: "azure") };
         var command = Create(fs, runner, new StringConsole());
 
@@ -178,8 +178,8 @@ public sealed partial class DeployCommandTests
         Assert.Equal(0, exit);
         Assert.DoesNotContain(runner.Invocations, i => i.Arguments is [.., "rm", "-f", "rask-caddy"]);
         Assert.DoesNotContain(runner.Invocations, i => i.Arguments.Contains("rask-caddy:dns-azure"));
-        Assert.Contains(runner.Invocations, i => i.Arguments.Contains("rask.redirect=*.eszaf.hu"));
-        Assert.Contains("*.eszaf.hu {\n" + AzureTls, TheCaddyfile(fs), StringComparison.Ordinal);
+        Assert.Contains(runner.Invocations, i => i.Arguments.Contains("rask.redirect=*.billing.example"));
+        Assert.Contains("*.billing.example {\n" + AzureTls, TheCaddyfile(fs), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -192,7 +192,7 @@ public sealed partial class DeployCommandTests
         var command = Create(fs, runner, console);
 
         var exit = await command.ExecuteAsync(
-            ["--host", "deploy@box", "--app", "eszaf", "--domain", "eszaf.hu,www.eszaf.hu", "--redirect", "*.eszaf.hu", "--dns", "azure", "--dns-env-file", "azure-dns.env"],
+            ["--host", "deploy@box", "--app", "billing", "--domain", "billing.example,www.billing.example", "--redirect", "*.billing.example", "--dns", "azure", "--dns-env-file", "azure-dns.env"],
             CancellationToken.None);
 
         Assert.Equal(0, exit);
@@ -218,7 +218,7 @@ public sealed partial class DeployCommandTests
         var command = Create(fs, runner, console);
 
         var exit = await command.ExecuteAsync(
-            ["--host", "deploy@box", "--app", "eszaf", "--domain", "eszaf.hu", "--dns", "azure", "--dns-env-file", "azure-dns.env"], CancellationToken.None);
+            ["--host", "deploy@box", "--app", "billing", "--domain", "billing.example", "--dns", "azure", "--dns-env-file", "azure-dns.env"], CancellationToken.None);
 
         Assert.NotEqual(0, exit);
         Assert.Contains("AZURE_TENANT_ID", console.ErrorText, StringComparison.Ordinal);
@@ -236,12 +236,12 @@ public sealed partial class DeployCommandTests
         var command = Create(fs, runner, console);
 
         var exit = await command.ExecuteAsync(
-            ["--host", "deploy@box", "--app", "eszaf", "--domain", "eszaf.hu", "--redirect", "*.eszaf.hu", "--dns", "azure", "--dns-env-file", "azure-dns.env", "--dry-run"],
+            ["--host", "deploy@box", "--app", "billing", "--domain", "billing.example", "--redirect", "*.billing.example", "--dns", "azure", "--dns-env-file", "azure-dns.env", "--dry-run"],
             CancellationToken.None);
 
         Assert.Equal(0, exit);
         Assert.Contains("--env-file <dns-env-file> rask-caddy:dns-azure", console.OutText, StringComparison.Ordinal);
-        Assert.Contains("rask.redirect=*.eszaf.hu", console.OutText, StringComparison.Ordinal);
+        Assert.Contains("rask.redirect=*.billing.example", console.OutText, StringComparison.Ordinal);
         Assert.DoesNotContain("top-secret-value", console.OutText, StringComparison.Ordinal);
     }
 
@@ -252,7 +252,7 @@ public sealed partial class DeployCommandTests
         var console = new StringConsole();
         var command = Create(new FakeFileSystem(), runner, console);
 
-        var exit = await command.ExecuteAsync(["--host", "deploy@box", "--app", "eszaf", "--redirect", "*.eszaf.hu"], CancellationToken.None);
+        var exit = await command.ExecuteAsync(["--host", "deploy@box", "--app", "billing", "--redirect", "*.billing.example"], CancellationToken.None);
 
         Assert.NotEqual(0, exit);
         Assert.Contains("--redirect needs a --domain", console.ErrorText, StringComparison.Ordinal);

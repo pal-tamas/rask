@@ -6,13 +6,13 @@ namespace Rask.Cli.Tests;
 /// <summary>
 /// The shared proxy, one file per app: two deploys at once cannot overwrite each other's routes, every write is
 /// checked, the switch happens under the box's deploy lock, and a route is checked through Caddy before the old
-/// colour goes. The 2026-10-20 incident — two apps deployed in the same minute, one left routed to a removed
+/// colour goes. Two apps deployed in the same minute, one left routed to a removed
 /// colour while both reported success — is replayed step for step against a box with state.
 /// </summary>
 public sealed partial class DeployCommandTests
 {
     private const string OldSingleFile =
-        "eszaf.hu {\n\tencode zstd gzip\n\treverse_proxy eszaf-green:8080\n}\n\nppta.hu {\n\tencode zstd gzip\n\treverse_proxy ta-blue:8080\n}\n";
+        "billing.example {\n\tencode zstd gzip\n\treverse_proxy billing-green:8080\n}\n\nfleet.example {\n\tencode zstd gzip\n\treverse_proxy tracker-blue:8080\n}\n";
 
     // A Caddy admin API reply for one site, in the shape `caddy adapt` gives the Caddyfile Rask writes.
     private const string AdaptedConfig = """
@@ -25,37 +25,37 @@ public sealed partial class DeployCommandTests
         """;
 
     [Fact]
-    public async Task Two_apps_deployed_in_the_incident_order_each_end_routed_to_their_new_colour()
+    public async Task Two_apps_deployed_in_the_same_minute_each_end_routed_to_their_new_colour()
     {
-        var box = new FakeDockerHost().WithApp("ta", "ppta.hu", "blue").WithApp("eszaf", "eszaf.hu", "green").WithProxy(OldSingleFile);
-        var (ta, taRunner) = CommandOn(box, "ta", "ppta.hu");
-        var (eszaf, _) = CommandOn(box, "eszaf", "eszaf.hu");
-        var taGated = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var eszafDone = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        taRunner.Before = async args =>
+        var box = new FakeDockerHost().WithApp("tracker", "fleet.example", "blue").WithApp("billing", "billing.example", "green").WithProxy(OldSingleFile);
+        var (tracker, trackerRunner) = CommandOn(box, "tracker", "fleet.example");
+        var (billing, _) = CommandOn(box, "billing", "billing.example");
+        var trackerGated = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var billingDone = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        trackerRunner.Before = async args =>
         {
-            // TA has listed the box (eszaf-green live), started ta-green and is health-gating it: hold it there.
-            if (args.Contains("container:ta-green") && args.Contains("http://localhost:8080/health"))
+            // tracker has listed the box (billing-green live), started tracker-green and is health-gating it: hold it there.
+            if (args.Contains("container:tracker-green") && args.Contains("http://localhost:8080/health"))
             {
-                taGated.TrySetResult();
-                await eszafDone.Task.ConfigureAwait(false);
+                trackerGated.TrySetResult();
+                await billingDone.Task.ConfigureAwait(false);
             }
         };
 
-        var taDeploy = ta.ExecuteAsync([], CancellationToken.None);
-        await taGated.Task;
-        var eszafExit = await eszaf.ExecuteAsync([], CancellationToken.None); // blue goes live, green is removed
-        eszafDone.SetResult();
-        var taExit = await taDeploy;
+        var trackerDeploy = tracker.ExecuteAsync([], CancellationToken.None);
+        await trackerGated.Task;
+        var billingExit = await billing.ExecuteAsync([], CancellationToken.None); // blue goes live, green is removed
+        billingDone.SetResult();
+        var trackerExit = await trackerDeploy;
 
-        Assert.Equal(0, eszafExit);
-        Assert.Equal(0, taExit);
-        Assert.Equal("eszaf-blue:8080", box.Routes["eszaf.hu"]);
-        Assert.Equal("ppta.hu", Assert.Single(box.Routes, route => route.Value == "ta-green:8080").Key);
+        Assert.Equal(0, billingExit);
+        Assert.Equal(0, trackerExit);
+        Assert.Equal("billing-blue:8080", box.Routes["billing.example"]);
+        Assert.Equal("fleet.example", Assert.Single(box.Routes, route => route.Value == "tracker-green:8080").Key);
         Assert.All(box.Routes.Values, upstream => Assert.Contains(upstream!.Split(':')[0], box.ContainerNames));
-        Assert.Equal(["eszaf-blue", "rask-caddy", "ta-green"], box.ContainerNames.Order(StringComparer.Ordinal));
-        Assert.Contains("reverse_proxy eszaf-blue:8080", box.ProxyFile("/data/rask/sites/eszaf.caddy"), StringComparison.Ordinal);
-        Assert.Contains("reverse_proxy ta-green:8080", box.ProxyFile("/data/rask/sites/ta.caddy"), StringComparison.Ordinal);
+        Assert.Equal(["billing-blue", "rask-caddy", "tracker-green"], box.ContainerNames.Order(StringComparer.Ordinal));
+        Assert.Contains("reverse_proxy billing-blue:8080", box.ProxyFile("/data/rask/sites/billing.caddy"), StringComparison.Ordinal);
+        Assert.Contains("reverse_proxy tracker-green:8080", box.ProxyFile("/data/rask/sites/tracker.caddy"), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -227,7 +227,7 @@ public sealed partial class DeployCommandTests
         {
             CaptureHandler = args =>
                 args.Contains("sleep") && ++attempts <= 2 ? new ProcessResult(125, string.Empty, "Conflict. The container name \"/rask-deploy-lock\" is already in use")
-                : args.Contains("{{index .Config.Labels \"rask.lock\"}}") ? new ProcessResult(0, "eszaf from ci-runner at 2026-10-20 09:14:03Z\n", string.Empty)
+                : args.Contains("{{index .Config.Labels \"rask.lock\"}}") ? new ProcessResult(0, "billing from ci-runner at 2026-10-20 09:14:03Z\n", string.Empty)
                 : scripted(args),
         };
         var console = new StringConsole();
@@ -237,7 +237,7 @@ public sealed partial class DeployCommandTests
 
         Assert.Equal(0, exit);
         Assert.Equal(4, attempts); // two refused, the switch's, and the clean-up's
-        Assert.Contains("Another deploy is using this box's shared proxy or disk (eszaf from ci-runner at 2026-10-20 09:14:03Z)", console.OutText, StringComparison.Ordinal);
+        Assert.Contains("Another deploy is using this box's shared proxy or disk (billing from ci-runner at 2026-10-20 09:14:03Z)", console.OutText, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -319,7 +319,7 @@ public sealed partial class DeployCommandTests
     {
         var demo = CaddyRouteCheck.Upstreams(AdaptedConfig, "demo.example.com");
         var www = CaddyRouteCheck.Upstreams(AdaptedConfig, "www.demo.example.com");
-        var missing = CaddyRouteCheck.Upstreams(AdaptedConfig, "eszaf.hu");
+        var missing = CaddyRouteCheck.Upstreams(AdaptedConfig, "billing.example");
         var garbage = CaddyRouteCheck.Upstreams("<html>502</html>", "demo.example.com");
 
         Assert.Equal(["demo-green:8080"], demo);
@@ -354,17 +354,17 @@ public sealed partial class DeployCommandTests
     [Fact]
     public void Only_finished_app_files_are_listed_never_a_copy_still_on_its_way_in()
     {
-        var apps = CaddySites.AppsWithFragments("eszaf.caddy\nta.caddy\nta.caddy.tmp-0123abcd\n");
+        var apps = CaddySites.AppsWithFragments("billing.caddy\ntracker.caddy\ntracker.caddy.tmp-0123abcd\n");
 
-        Assert.Equal(["eszaf", "ta"], apps);
+        Assert.Equal(["billing", "tracker"], apps);
     }
 
     [Fact]
     public void A_wildcard_site_is_checked_under_a_name_of_its_own()
     {
-        var probe = CaddyRouteCheck.ProbeHost("*.eszaf.hu");
+        var probe = CaddyRouteCheck.ProbeHost("*.billing.example");
 
-        Assert.Equal("rask-check.eszaf.hu", probe);
+        Assert.Equal("rask-check.billing.example", probe);
     }
 
     /// <summary>A deploy of <paramref name="app"/> on <paramref name="domain"/>, remembered as a bare redeploy would find it, against <paramref name="box"/>.</summary>

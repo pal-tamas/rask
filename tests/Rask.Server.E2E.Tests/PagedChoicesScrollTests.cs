@@ -13,7 +13,7 @@ namespace Rask.Server.E2E.Tests;
 ///     A pillbox over 500 searched products that pages as its list scrolls (<c>.Choices((typed, page) =&gt; …)</c>, #1354),
 ///     in a real browser over the real socket, at a desktop's width and a phone's: the wheel and the End key reach the last
 ///     product, a search narrows the list and scrolling loads the rest of what it found, and a product of the third page is
-///     picked. Eszaf's product picker showed its first twenty and could not be scrolled past them. One journey on one
+///     picked. An app's product picker showed its first twenty and could not be scrolled past them. One journey on one
 ///     host: each walk at each width on a load of its own, as each starts from the list's first page.
 /// </summary>
 public sealed class PagedChoicesScrollTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
@@ -137,7 +137,7 @@ public sealed class PagedChoicesScrollTests(PlaywrightFixture playwright) : ICla
             """);
 }
 
-/// <summary>A pillbox over 500 products, searched and paged by the store, as Eszaf's product picker reads its table.</summary>
+/// <summary>A pillbox over 500 products, searched and paged by the store, as an app's product picker reads its table.</summary>
 public sealed partial class PagedChoicesPage : Component
 {
     private const int Products = 500;

@@ -10,8 +10,8 @@ namespace Rask.Benchmarks;
 
 using static Rask.Markup;
 
-// What Cached saves (#1323): a request's render of a dashboard whose aggregate is computed in its own render — TA's
-// shape — drawn every time, against the same page with the dashboard behind Cached and the store warm. Each call is a
+// What Cached saves (#1323): a request's render of a dashboard whose aggregate is computed in its own render,
+// drawn every time, against the same page with the dashboard behind Cached and the store warm. Each call is a
 // fresh page, as a request is: a new root, so nothing is served from a component's own render cache.
 [MemoryDiagnoser]
 public partial class CachedFragmentBenchmarks : ComponentTest

@@ -15,14 +15,14 @@ public sealed class DbRehearseTests
 
     private static readonly string[] Steps = ["restore", "snapshot", "start", "verify", "again", "query", "cleanup"];
 
-    private static FakeFileSystem Release(string deployJson = """{"host":"deploy@box","name":"ta"}""")
+    private static FakeFileSystem Release(string deployJson = """{"host":"deploy@box","name":"tracker"}""")
     {
         var fs = new FakeFileSystem();
         fs.Seed("/proj/.rask/deploy.json", deployJson);
-        fs.Seed($"/proj/Ta/Migrations/{First}.Designer.cs", $"[Migration(\"{First}\")]\npartial class Initial;");
-        fs.Seed($"/proj/Ta/Migrations/{First}.cs", "partial class Initial;");
-        fs.Seed($"/proj/Ta/Migrations/{Second}.Designer.cs", $"[Migration(\"{Second}\")]\npartial class LentChipsPinned;");
-        fs.Seed($"/proj/Ta/Migrations/{Second}.cs", "// Rehearsal: rows change in dbo.Chip\n// Rehearsal: runs again\npartial class LentChipsPinned;");
+        fs.Seed($"/proj/Tracker/Migrations/{First}.Designer.cs", $"[Migration(\"{First}\")]\npartial class Initial;");
+        fs.Seed($"/proj/Tracker/Migrations/{First}.cs", "partial class Initial;");
+        fs.Seed($"/proj/Tracker/Migrations/{Second}.Designer.cs", $"[Migration(\"{Second}\")]\npartial class LentChipsPinned;");
+        fs.Seed($"/proj/Tracker/Migrations/{Second}.cs", "// Rehearsal: rows change in dbo.Chip\n// Rehearsal: runs again\npartial class LentChipsPinned;");
         fs.Seed("/proj/.rask/rehearsal/checks/chips.sql", "-- rehearsal: same or 0 | 0\nSELECT 1");
         return fs;
     }
@@ -65,7 +65,7 @@ public sealed class DbRehearseTests
 
         var asked = Assert.Single(runner.Invocations, static i => i.Captured);
         Assert.EndsWith($" rehearse 'pending' '{First}' '{Second}'", asked.Arguments[^1], StringComparison.Ordinal);
-        Assert.StartsWith("sudo bash -c '#!/usr/bin/env bash\ndb='\\''ta'\\''", asked.Arguments[^1], StringComparison.Ordinal);
+        Assert.StartsWith("sudo bash -c '#!/usr/bin/env bash\ndb='\\''tracker'\\''", asked.Arguments[^1], StringComparison.Ordinal);
     }
 
     [Fact]
@@ -78,9 +78,9 @@ public sealed class DbRehearseTests
 
         Assert.Equal(0, exit);
         var build = Assert.Single(runner.Invocations, static i => i.FileName == "docker");
-        Assert.Equal(MigrationRehearsal.BuildArguments("deploy@box", "ta-rehearsal:46581178757-2"), build.Arguments);
+        Assert.Equal(MigrationRehearsal.BuildArguments("deploy@box", "tracker-rehearsal:46581178757-2"), build.Arguments);
         Assert.Equal(["restore", "snapshot", "start", "verify", "again", "query", "cleanup"], runner.Invocations.Select(StepOf).OfType<string>());
-        Assert.All(runner.Invocations.Where(i => StepOf(i) is not null), static i => Assert.Contains(" 'ta_rehearsal_46581178757_2'", i.Arguments[^1], StringComparison.Ordinal));
+        Assert.All(runner.Invocations.Where(i => StepOf(i) is not null), static i => Assert.Contains(" 'tracker_rehearsal_46581178757_2'", i.Arguments[^1], StringComparison.Ordinal));
     }
 
     [Fact]
@@ -92,7 +92,7 @@ public sealed class DbRehearseTests
         await command.ExecuteAsync(["rehearse"], CancellationToken.None);
 
         var again = Assert.Single(runner.Invocations, static i => StepOf(i) == "again").Arguments[^1];
-        Assert.EndsWith($" rehearse 'again' 'ta_rehearsal_7_1' '{Second}'", again, StringComparison.Ordinal);
+        Assert.EndsWith($" rehearse 'again' 'tracker_rehearsal_7_1' '{Second}'", again, StringComparison.Ordinal);
         Assert.Contains("declared=('\\''dbo.Chip'\\'')", again, StringComparison.Ordinal);
         Assert.Contains("check_rule=('\\''same or 0|0'\\'')", again, StringComparison.Ordinal);
     }
@@ -115,7 +115,7 @@ public sealed class DbRehearseTests
     public async Task A_setting_that_is_not_plainly_what_it_says_is_refused_before_anything_runs()
     {
         var runner = Box();
-        var command = Create(Release("""{"host":"deploy@box","name":"ta","rehearsal":{"database":"ta]; DROP DATABASE ta; --"}}"""), runner, new StringConsole());
+        var command = Create(Release("""{"host":"deploy@box","name":"tracker","rehearsal":{"database":"tracker]; DROP DATABASE tracker; --"}}"""), runner, new StringConsole());
 
         var exit = await command.ExecuteAsync(["rehearse"], CancellationToken.None);
 
@@ -139,13 +139,13 @@ public sealed class DbRehearseTests
     public void The_settings_reach_the_box_with_rasks_own_host_tables_and_the_newest_row_bracketed()
     {
         var config = new DeployConfig { Rehearsal = new RehearsalSettings { Newest = new RehearsalNewest { Table = "dbo.Transaction", Column = "dateTime" }, Moving = ["dbo.Session"] } };
-        Assert.True(RehearsalBox.TryResolve(config, "ta", out var box, out _));
+        Assert.True(RehearsalBox.TryResolve(config, "tracker", out var box, out _));
 
         var settings = MigrationRehearsal.Settings(box, new RehearsalRelease([], [], string.Empty), []).ToDictionary(static s => s.Key, static s => s.Value);
 
         Assert.Equal("[dbo].[Transaction]", settings["newest_table"]);
-        Assert.Equal("mssql-ta", settings["server"]);
-        Assert.Equal("/srv/mssql/ta", settings["home"]);
+        Assert.Equal("mssql-tracker", settings["server"]);
+        Assert.Equal("/srv/mssql/tracker", settings["home"]);
         Assert.StartsWith("dbo\\.Job|dbo\\.OutboxMessage|", (string)settings["moving"], StringComparison.Ordinal);
         Assert.EndsWith("|dbo\\.Session", (string)settings["moving"], StringComparison.Ordinal);
         Assert.Equal("200", settings["query_expect"]);
@@ -206,10 +206,10 @@ public sealed class DbRehearseTests
         var start = script.IndexOf("state() {", StringComparison.Ordinal);
         var function = script[start..(script.IndexOf('\n', start) + 1)];
 
-        var (code, output) = RunBash($"set -euo pipefail; prefix=ta\n{function}server=mssql-ta; state ta_rehearsal_7_1; server=mssql-staging; state ta_rehearsal_7_1", dir);
+        var (code, output) = RunBash($"set -euo pipefail; prefix=tracker\n{function}server=mssql-tracker; state tracker_rehearsal_7_1; server=mssql-staging; state tracker_rehearsal_7_1", dir);
 
         Assert.Equal(0, code);
-        Assert.Equal(["/var/tmp/ta-rehearsal/mssql-ta-ta_rehearsal_7_1", "/var/tmp/ta-rehearsal/mssql-staging-ta_rehearsal_7_1"], output.Split('\n', StringSplitOptions.RemoveEmptyEntries));
+        Assert.Equal(["/var/tmp/tracker-rehearsal/mssql-tracker-tracker_rehearsal_7_1", "/var/tmp/tracker-rehearsal/mssql-staging-tracker_rehearsal_7_1"], output.Split('\n', StringSplitOptions.RemoveEmptyEntries));
     }
 
     private static (int Exit, string Output) RunBash(string script, string dir)

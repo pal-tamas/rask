@@ -7,15 +7,15 @@ public sealed class XlsxReadTests
 {
     private static IReadOnlyList<object?> Row(params object?[] cells) => cells;
 
-    // the ELEKÁFA SZ layout: a title on rows 1-2, headings merged over rows 3-4 with a group over three columns, data from row 5
-    private static readonly string[] ElekafaStrings =
+    // the KÜLSŐ LAP layout: a title on rows 1-2, headings merged over rows 3-4 with a group over three columns, data from row 5
+    private static readonly string[] MergedStrings =
     [
-        "ELEKÁFA SZ – tankolások", "Ügyfél: Példa Kft.", "Rendszám", "Dátum", "Tankolás", "Liter", "Összeg",
+        "KÜLSŐ LAP – kiadások", "Ügyfél: Példa Kft.", "Rendszám", "Dátum", "Kiadás", "Liter", "Összeg",
         "<r><rPr><b/></rPr><t>Km</t></r><r><t xml:space=\"preserve\"> óra</t></r><rPh sb=\"0\" eb=\"1\"><t>ケイ</t></rPh>",
         "Megjegyzés", "ABC-123", "XYZ-987",
     ];
 
-    private const string ElekafaData =
+    private const string MergedData =
         "<row r=\"1\" spans=\"1:6\"><c r=\"A1\" t=\"s\"><v>0</v></c></row>"
         + "<row r=\"2\" spans=\"1:6\"><c r=\"A2\" t=\"s\"><v>1</v></c></row>"
         + "<row r=\"3\" spans=\"1:6\"><c r=\"A3\" t=\"s\"><v>2</v></c><c r=\"B3\" t=\"s\"><v>3</v></c><c r=\"C3\" t=\"s\"><v>4</v></c><c r=\"D3\" s=\"0\"/><c r=\"E3\" s=\"0\"/><c r=\"F3\" t=\"s\"><v>8</v></c></row>"
@@ -25,9 +25,9 @@ public sealed class XlsxReadTests
         + "<row r=\"7\" spans=\"1:6\"><c r=\"B7\" s=\"3\"><v>46311.5</v></c><c r=\"C7\" t=\"b\"><v>1</v></c></row>"
         + "<row r=\"9\" spans=\"1:6\"><c r=\"A9\" s=\"1\"/></row>";
 
-    private const string ElekafaMerges = "A1:F1 A3:A4 B3:B4 C3:E3 F3:F4";
+    private const string MergedMerges = "A1:F1 A3:A4 B3:B4 C3:E3 F3:F4";
 
-    private static byte[] Elekafa() => ExcelSaved.Workbook("Tankolás", ElekafaData, ElekafaStrings, ElekafaMerges);
+    private static byte[] Merged() => ExcelSaved.Workbook("Kiadás", MergedData, MergedStrings, MergedMerges);
 
     [Fact]
     public void Every_value_the_writer_takes_reads_back_as_the_writers_own_type()
@@ -63,25 +63,25 @@ public sealed class XlsxReadTests
     }
 
     [Fact]
-    public void The_ELEKAFA_sheet_reads_its_merged_two_row_headings_and_the_data_below_them()
+    public void The_merged_sheet_reads_its_merged_two_row_headings_and_the_data_below_them()
     {
-        var file = Elekafa();
+        var file = Merged();
 
-        var sheet = Xlsx.Read(file, "Tankolás").HeadingsOn(3, 4);
+        var sheet = Xlsx.Read(file, "Kiadás").HeadingsOn(3, 4);
         var rows = sheet.Rows.ToList();
 
-        Assert.Equal(["Rendszám", "Dátum", "Tankolás Liter", "Tankolás Összeg", "Tankolás Km óra", "Megjegyzés"], sheet.Headings);
+        Assert.Equal(["Rendszám", "Dátum", "Kiadás Liter", "Kiadás Összeg", "Kiadás Km óra", "Megjegyzés"], sheet.Headings);
         Assert.Equal(3, rows.Count);
         Assert.Equal("ABC-123", rows[0]["Rendszám"]);
         Assert.Equal(new Xlsx.Day(new DateTime(2026, 10, 14)), rows[0]["Dátum"]);
-        Assert.Equal(45.5m, rows[0]["Tankolás Liter"]);
-        Assert.Equal(27300m, rows[0]["tankolás összeg"]);
-        Assert.Equal(120m, rows[0]["Tankolás Km óra"]);
+        Assert.Equal(45.5m, rows[0]["Kiadás Liter"]);
+        Assert.Equal(27300m, rows[0]["kiadás összeg"]);
+        Assert.Equal(120m, rows[0]["Kiadás Km óra"]);
         Assert.Equal(" első ", rows[0]["Megjegyzés"]);
         Assert.Equal(new Xlsx.Day(new DateTime(2026, 10, 15, 18, 0, 0)), rows[1]["Dátum"]);
-        Assert.Equal(0.0123456789012346m, rows[1]["Tankolás Liter"]); // written to 17 digits, meant to 15
-        Assert.Equal(-1500m, rows[1]["Tankolás Összeg"]);
-        Assert.Equal("#N/A", rows[1]["Tankolás Km óra"]);
+        Assert.Equal(0.0123456789012346m, rows[1]["Kiadás Liter"]); // written to 17 digits, meant to 15
+        Assert.Equal(-1500m, rows[1]["Kiadás Összeg"]);
+        Assert.Equal("#N/A", rows[1]["Kiadás Km óra"]);
         Assert.Equal("xy", rows[1]["Megjegyzés"]);
         Assert.Equal([null, new Xlsx.Moment(new DateTime(2026, 10, 16, 12, 0, 0)), true, null, null, null], rows[2]);
     }
@@ -89,12 +89,12 @@ public sealed class XlsxReadTests
     [Fact]
     public void Read_alone_takes_the_first_sheet_with_its_headings_on_row_one()
     {
-        var file = Elekafa();
+        var file = Merged();
 
         var sheet = Xlsx.Read(file);
 
-        Assert.Equal("Tankolás", sheet.Name);
-        Assert.Equal(["ELEKÁFA SZ – tankolások", "ELEKÁFA SZ – tankolások", "ELEKÁFA SZ – tankolások", "ELEKÁFA SZ – tankolások", "ELEKÁFA SZ – tankolások", "ELEKÁFA SZ – tankolások"], sheet.Headings);
+        Assert.Equal("Kiadás", sheet.Name);
+        Assert.Equal(["KÜLSŐ LAP – kiadások", "KÜLSŐ LAP – kiadások", "KÜLSŐ LAP – kiadások", "KÜLSŐ LAP – kiadások", "KÜLSŐ LAP – kiadások", "KÜLSŐ LAP – kiadások"], sheet.Headings);
         Assert.Equal(6, sheet.Rows.Count());
     }
 
@@ -198,12 +198,12 @@ public sealed class XlsxReadTests
     [Fact]
     public void A_sheet_the_workbook_lacks_throws_naming_the_ones_it_has()
     {
-        var file = Elekafa();
+        var file = Merged();
 
         var error = Assert.Throws<ArgumentException>(() => Xlsx.Read(file, "Fuel"));
 
         Assert.Equal("sheet", error.ParamName);
-        Assert.Contains("'Tankolás', 'Notes'", error.Message, StringComparison.Ordinal);
+        Assert.Contains("'Kiadás', 'Notes'", error.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -224,7 +224,7 @@ public sealed class XlsxReadTests
     [InlineData(new[] { 3, 3 })]
     public void Heading_rows_are_named_from_top_to_bottom_from_row_one(int[] rows)
     {
-        var sheet = Xlsx.Read(Elekafa());
+        var sheet = Xlsx.Read(Merged());
 
         var error = Record.Exception(() => sheet.HeadingsOn(rows));
 

@@ -11,7 +11,7 @@ using static Microsoft.Playwright.Assertions;
 namespace Rask.Server.E2E.Tests;
 
 /// <summary>
-///     A patch never removes an attribute the server never wrote (TA): a canvas whose script set its width and height
+///     A patch never removes an attribute the server never wrote: a canvas whose script set its width and height
 ///     keeps them when a form error appears around it — answered with a diff that morphs the canvas's parent, and
 ///     answered with the whole page. What the server DID write and then drops still goes. One journey per wire
 ///     shape (a diff, the whole page): the canvas through an error and back, then an attribute the page added.

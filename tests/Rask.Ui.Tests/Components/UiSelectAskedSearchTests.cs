@@ -7,8 +7,8 @@ namespace Rask.UiTests.Components;
 using static Rask.Markup;
 
 /// <summary>
-///     A select whose search the page answers through <c>Search</c> (#1284): what both apps wrote as a picker of their
-///     own — TA's in memory, best 20; Eszaf's from the database — held by the select.
+///     A select whose search the page answers through <c>Search</c> (#1284): what apps wrote as a picker of their
+///     own — in memory, best 20; or from the database — held by the select.
 /// </summary>
 /// <remarks>
 ///     The pause is counted in the browser (rask-input.ts); here the browser's part is played by the test, which sends

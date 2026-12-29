@@ -271,8 +271,8 @@ no deploy can rewrite another app's routes:
 
 ```
 /etc/caddy/Caddyfile            # global options (yours, if you add any), then: import /data/rask/sites/*.caddy
-/data/rask/sites/eszaf.caddy    # eszaf's site block and redirects — written only by eszaf's deploys
-/data/rask/sites/ta.caddy       # ta's — written only by ta's deploys
+/data/rask/sites/billing.caddy    # billing's site block and redirects — written only by billing's deploys
+/data/rask/sites/tracker.caddy    # tracker's — written only by tracker's deploys
 ```
 
 `/data` is the `rask-caddy-data` volume, which also holds the certificates, so the app files survive the
@@ -313,9 +313,9 @@ is `Deployed.` printed; the old colour is retired after that line, finishing its
 colour, and exits non-zero:
 
 ```
-The proxy is not serving eszaf.hu from eszaf-blue: its running config sends eszaf.hu to eszaf-green:8080.
-Put eszaf's routes back as they were — the previous version is still serving.
-Removed eszaf-blue. The deploy failed; nothing that served before was changed.
+The proxy is not serving billing.example from billing-blue: its running config sends billing.example to billing-green:8080.
+Put billing's routes back as they were — the previous version is still serving.
+Removed billing-blue. The deploy failed; nothing that served before was changed.
 ```
 
 If even putting the routes back fails, the new colour is **left running** (the proxy may still send

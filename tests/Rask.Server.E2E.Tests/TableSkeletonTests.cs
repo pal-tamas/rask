@@ -20,7 +20,7 @@ namespace Rask.Server.E2E.Tests;
 /// <remarks>
 ///     Every paint is a <c>requestAnimationFrame</c> sample of the table: what a reader can see, frame by frame. The
 ///     read is held by the test (<see cref="HeldRead" />) for as long as it takes to see the skeleton, so a slow link
-///     is the case under test whatever the machine. The table is the drivers list the TA app reported: 1200 drivers,
+///     is the case under test whatever the machine. The table is a drivers list: 1200 drivers,
 ///     15 a page. One journey on one host: each press on a load of its own, as each starts from the first page's rows.
 /// </remarks>
 public sealed class TableSkeletonTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
@@ -262,7 +262,7 @@ public sealed class TableSkeletonTests(PlaywrightFixture playwright) : IClassFix
 }
 
 /// <summary>
-///     The TA app's drivers list: 1200 drivers, 15 a page, a pager (handler or links), a sortable name, a fuel
+///     A drivers list: 1200 drivers, 15 a page, a pager (handler or links), a sortable name, a fuel
 ///     filter naming the table, two tabs above it, and a tab group whose second panel mounts a vehicles table.
 /// </summary>
 public sealed partial class TableSkeletonPage : Component

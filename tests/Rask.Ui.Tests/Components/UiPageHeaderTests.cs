@@ -48,12 +48,12 @@ public partial class UiPageHeaderTests
     [Fact]
     public void What_stands_beside_the_title_follows_the_h1_on_its_line_centred_and_wraps_under_it()
     {
-        var header = Ui.PageHeader.Heading("Gázolaj visszaigénylés").Beside(Ui.Badge.Green["Beadva"]);
+        var header = Ui.PageHeader.Heading("Negyedéves bevallás").Beside(Ui.Badge.Green["Beadva"]);
 
         var html = header.ToHtml().AsText();
 
         Assert.Contains("<div class=\"min-w-0 max-sm:w-full\"><div class=\"flex flex-wrap items-center gap-x-2 gap-y-0.5\"><h1 ", html, StringComparison.Ordinal);
-        Assert.Matches("Gázolaj visszaigénylés</h1><div [^>]*data-ui-badge[^>]*>Beadva</div></div></div>", html);
+        Assert.Matches("Negyedéves bevallás</h1><div [^>]*data-ui-badge[^>]*>Beadva</div></div></div>", html);
     }
 
     [Fact]

@@ -173,7 +173,7 @@ public sealed class NoBootstrapClassesTests
             "node_modules/",
             "wwwroot/lib/", // vendored third-party JS/CSS
             ".claude/worktrees/", // other branches
-            "CHANGELOG.md", // history: what a release wrote then
+            "CHANGELOG.md", // names what a change took away
         ];
 
         // Pruned as it descends rather than filtered afterwards — see RepoFiles. The `skip` list below

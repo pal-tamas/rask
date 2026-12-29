@@ -9,7 +9,7 @@ using static Microsoft.Playwright.Assertions;
 namespace Rask.Server.E2E.Tests;
 
 /// <summary>
-///     A table that fits its box scrolls nothing (TA and Eszaf, 2026-10-29): a heading said to a screen reader only, at
+///     A table that fits its box scrolls nothing: a heading said to a screen reader only, at
 ///     the end of a column that keeps to its end, sat a pixel past the table's edge, and every list drew a scrollbar
 ///     under rows that fitted. One journey over one load of the page, resized to three widths.
 /// </summary>

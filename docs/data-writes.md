@@ -57,8 +57,8 @@ await Pairing.DeleteWhere(p => p.Pump == pumpId);                               
 await Period.UpdateWhere(p => p.Id == id, s => s.SetProperty(p => p.Closed, true));      // one UPDATE
 await Fueling.Where(f => codes.Contains(f.DriverChip)).ForEach(f => f.Match(plan));     // each loaded, changed, saved
 var (card, _) = await Card.FindOrCreate(c => c.Number == number, () => Card.FromFile(number)); // the one, or a new one
-var (supply, added) = await Supply.CreateOrUpdate(SupplySource.Ta, ta.Id,                 // by its unique key:
-    create: () => Supply.From(ta), update: s => s.TakeFromTa(ta));                       // changed, or made
+var (supply, added) = await Supply.CreateOrUpdate(SupplySource.Depot, item.Id,                 // by its unique key:
+    create: () => Supply.From(item), update: s => s.Take(item));                       // changed, or made
 var loaded = await Transaction.Import(lines, line => Loaded(file, line),
     o => o.OnInvalid = ImportFailure.Collect);                                           // set aside, not stopped
 ```
@@ -139,9 +139,9 @@ the ambient tenant pins it.
 
 ```csharp
 // b.HasIndex("TenantId", nameof(Source), nameof(ExternalId)).IsUnique().Where(s => s.ExternalId != null);
-var (supply, created) = await Supply.CreateOrUpdate(SupplySource.Ta, ta.Id,
-    create: () => Create(ta),          // the aggregate's normal factory, all its rules
-    update: s => s.TakeFromTa(ta));    // the aggregate's normal method
+var (supply, created) = await Supply.CreateOrUpdate(SupplySource.Depot, item.Id,
+    create: () => Create(item),          // the aggregate's normal factory, all its rules
+    update: s => s.Take(item));    // the aggregate's normal method
 
 var (obu, made) = await Obu.FindOrCreate(number, create: () => Obu.Create(number, vehicle.Id));
 ```

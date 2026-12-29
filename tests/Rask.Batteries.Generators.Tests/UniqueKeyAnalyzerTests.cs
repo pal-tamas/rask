@@ -196,7 +196,7 @@ public sealed class UniqueKeyAnalyzerTests
         Assert.Empty(diagnostics);
     }
 
-    // Eszaf (2026-12-20): a VAT number's clash names the company holding it, read off the company's read face.
+    // A VAT number's clash names the company holding it, read off the company's read face.
     [Fact]
     public async Task A_value_whose_refusal_takes_another_entitys_read_face_is_RASK327_on_the_property()
     {

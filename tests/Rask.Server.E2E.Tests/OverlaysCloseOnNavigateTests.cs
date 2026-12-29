@@ -16,7 +16,7 @@ namespace Rask.Server.E2E.Tests;
 ///     to the page already shown, and a filter that sets the page's query.
 /// </summary>
 /// <remarks>
-///     Found in eszaf (2026-12-02): the bell's flyout stayed open over the products page its "Besorolás" link opened.
+///     The bell's flyout stayed open over the page its link opened.
 ///     The runtime half is <c>rask-close-on-navigate.ts</c> (CloseOnNavigateTests on Jint); the WASM host shares the
 ///     module and the signal, and the site's journey covers it there.
 /// </remarks>
@@ -129,7 +129,7 @@ public sealed partial class ShutApp : Component
 }
 
 /// <summary>
-///     The layout: drawn once, so a navigation does not draw its overlays again — the shape of eszaf's notification
+///     The layout: drawn once, so a navigation does not draw its overlays again — the shape of an app's notification
 ///     bell.
 /// </summary>
 [Route("/shut")]

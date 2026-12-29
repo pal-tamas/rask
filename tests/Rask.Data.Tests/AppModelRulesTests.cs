@@ -61,7 +61,7 @@ public sealed class Payee : Aggregate<Guid>
     public static Payee Named(string name) => new() { Name = name };
 }
 
-/// <summary>The rules TA's app states once for its whole model — written here exactly as it writes them.</summary>
+/// <summary>The rules an app states once for its whole model — written here exactly as it writes them.</summary>
 /// <remarks>
 /// Deliberately NOT an <see cref="IRaskModel" />: the generator would name it to the registry for every test in this
 /// assembly. The tests name it themselves, and forget it after.

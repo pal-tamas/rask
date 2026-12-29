@@ -11,7 +11,7 @@ namespace Rask.Server.E2E.Tests;
 ///     its publish, not behind every tick queued before it.
 /// </summary>
 /// <remarks>
-///     TA, 2026-12-22: a 4000-record pump download told every pumps page of each record, each render of the page took
+///     A 4000-record pump download told every pumps page of each record, each render of the page took
 ///     1-2.6 s, and each delivery had a render of its own — so the page fell further behind with every record, and the
 ///     event that mattered (a pump's lane changing) reached it 45 s after it was published. Here a render costs 100 ms,
 ///     a tick comes every 20 ms and its handler costs nothing: one render per tick fell five ticks behind with each

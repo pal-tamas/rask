@@ -289,7 +289,7 @@ public static class RaskValidation
 
     /// <summary>
     ///     Registers, for one form model, the fields that are not shown while the work in flight may not write them — a
-    ///     member gated with <c>b.Gated(x =&gt; x.Card, Module.Tachograph)</c> whose gate is shut: <c>Ui.Field.Bind</c> draws
+    ///     member gated with <c>b.Gated(x =&gt; x.Card, Module.Cards)</c> whose gate is shut: <c>Ui.Field.Bind</c> draws
     ///     nothing for it. Called by generated code, from a <c>[ModuleInitializer]</c>.
     /// </summary>
     /// <param name="modelType">The form model's type.</param>

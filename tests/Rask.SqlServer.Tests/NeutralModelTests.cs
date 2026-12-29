@@ -99,7 +99,7 @@ public sealed class NeutralContext(DbContextOptions<NeutralContext> options) : R
     }
 }
 
-/// <summary>The same declarations, under an app's own constraint names — TA's.</summary>
+/// <summary>The same declarations, under an app's own constraint names.</summary>
 public sealed class NamedNeutralContext(DbContextOptions<NamedNeutralContext> options) : RaskDbContext(options)
 {
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)

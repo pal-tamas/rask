@@ -8,7 +8,7 @@ using static Rask.Markup;
 
 /// <summary>
 ///     <c>.Choices(Company.Choices(c =&gt; c.Name))</c>: a read face's rows, searched and paged by the source, the picked row
-///     named on no page the reader reached — what TA's ChoicePages and Eszaf's PagedChoices wrote around a paging select.
+///     named on no page the reader reached — what an app wrote around a paging select of its own.
 /// </summary>
 [Collection(AskedSearchCollection.Name)]
 public partial class UiSourceChoicesTests

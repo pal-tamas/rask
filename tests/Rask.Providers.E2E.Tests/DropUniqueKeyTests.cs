@@ -28,8 +28,8 @@ public sealed class UniqueKeyRow
 }
 
 /// <summary>
-///     <c>b.DropUniqueKey(name, table)</c> on each provider (TA, 2026-12-18: production holds <c>VirtualTank_name_tankId_key</c>
-///     and six more as UNIQUE constraints, a fresh database as indexes): a key held as a constraint and one held as an index
+///     <c>b.DropUniqueKey(name, table)</c> on each provider (a database that lived through a tool's
+///     migrations holds its keys as UNIQUE constraints, a fresh one as indexes): a key held as a constraint and one held as an index
 ///     are both dropped by the one call, a second run drops nothing and does not fail, and a key the table never had is no
 ///     error.
 /// </summary>

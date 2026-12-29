@@ -2,7 +2,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace Rask.Data.Tests;
 
-// A BelongsTo to an entity inside another aggregate (HeldEntryTests) — the Eszaf shape: a fill held by one gas-refund entry
+// A BelongsTo to an entity inside another aggregate (HeldEntryTests) — an app's shape: a fill held by one rebate entry
 // of a claim, the entry a child its claim holds, never an aggregate of its own.
 
 /// <summary>A claim entry's key, a typed id over a <see cref="Guid" />.</summary>
