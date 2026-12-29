@@ -53,6 +53,14 @@ internal sealed class CommandRuns
         {
             if (_running.TryGetValue(argument, out var going))
             {
+                // Joined, neither would ever end.
+                if (going.IsAround())
+                {
+                    throw new InvalidOperationException(
+                        "A command runs itself for the argument it is running for: from the code it runs or from what follows it in "
+                        + "OnSuccess. Repeat the work inside the command's own lambda.");
+                }
+
                 return ((CommandRun<TResult>)going).Joined();
             }
 
@@ -79,6 +87,7 @@ internal sealed class CommandRuns
 
     private async Task<TResult> Ran<TResult>(object argument, CommandRun<TResult> mine, Func<Task<TResult>> run, Func<TResult, object> done)
     {
+        mine.Enter();
         var (linked, token) = CommandToken.Start();
         try
         {

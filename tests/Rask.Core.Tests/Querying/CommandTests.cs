@@ -199,6 +199,37 @@ public sealed class CommandTests
         Assert.Equal(["label-2 while Running(2)"], printer.Followed);
     }
 
+    // It would join the run it is part of, and neither would ever end.
+    [Fact]
+    public async Task A_command_that_runs_itself_for_the_same_argument_is_told_so_instead_of_waiting_for_ever()
+    {
+        Command<int> count = null!;
+        count = new Command<int>(static _ => Task.CompletedTask);
+        count.OnSuccess(() => count.Run(1));
+
+        var refused = await Assert.ThrowsAsync<InvalidOperationException>(() => count.Run(1));
+
+        Assert.Contains("runs itself", refused.Message, StringComparison.Ordinal);
+        Assert.False(count.IsRunning(1));
+    }
+
+    [Fact]
+    public async Task What_follows_a_run_may_run_the_command_for_another_argument()
+    {
+        var ran = new List<int>();
+        Command<int, int> count = null!;
+        count = new Command<int, int>(n =>
+        {
+            ran.Add(n);
+            return Task.FromResult(n);
+        });
+        count.OnSuccess(n => n < 3 ? count.Run(n + 1) : Task.CompletedTask);
+
+        await count.Run(1);
+
+        Assert.Equal([1, 2, 3], ran);
+    }
+
     [Fact]
     public async Task A_form_takes_a_command_over_its_request_as_its_submit()
     {
