@@ -1,3 +1,5 @@
+using System.Collections.Concurrent;
+using System.Data.Common;
 using System.Net;
 using System.Text;
 using System.Text.Json;
@@ -8,6 +10,7 @@ using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Rask.Core.Diagnostics;
 using Rask.Server.Tests.App;
 using Rask.Wire;
@@ -170,6 +173,65 @@ public sealed class ProblemAnswerTests
     private static IResult Throw(Exception thrown) => throw thrown;
 
     // A host wired by hand, the way an app adopting Rask has one: AddRask, an endpoint of its own, MapRask.
+    // A reader who has left the page cancels the reads made for it; SQL Server says a read cancelled between two rows as a
+    // failure of its own.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_read_cancelled_because_its_caller_has_gone_is_no_error_and_a_failed_one_is(bool gone)
+    {
+        var log = new ErrorLog();
+        var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Production" });
+        builder.WebHost.UseTestServer();
+        builder.Logging.ClearProviders().AddProvider(log);
+        builder.AddRask();
+        await using var app = builder.Build();
+        app.MapGet("/external/api/reads", (HttpContext context) =>
+        {
+            if (gone)
+            {
+                context.RequestAborted = new CancellationToken(canceled: true);
+            }
+
+            throw new ReadFailed("Operation cancelled by user.");
+        });
+        app.MapRask<MinimalApp>();
+        await app.StartAsync(TestContext.Current.CancellationToken);
+
+        using var response = await app.GetTestClient().GetAsync("/external/api/reads", TestContext.Current.CancellationToken);
+
+        Assert.Equal(gone ? 499 : 500, (int)response.StatusCode);
+        Assert.Equal(gone, log.Errors.IsEmpty);
+    }
+
+    private sealed class ReadFailed(string message) : DbException(message);
+
+    // Every entry at Error and above, whoever wrote it.
+    private sealed class ErrorLog : ILoggerProvider, ILogger
+    {
+        public ConcurrentQueue<string> Errors { get; } = new();
+
+        public ILogger CreateLogger(string categoryName) => this;
+
+        public IDisposable? BeginScope<TState>(TState state)
+            where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => logLevel >= LogLevel.Error;
+
+        public void Log<TState>(
+            LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+        {
+            if (IsEnabled(logLevel))
+            {
+                Errors.Enqueue(formatter(state, exception));
+            }
+        }
+
+        public void Dispose()
+        {
+        }
+    }
+
     private static Task<WebApplication> HandWired(Exception thrown, string environment = "Production") =>
         HandWired(() => Throw(thrown), environment);
 

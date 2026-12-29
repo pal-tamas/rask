@@ -23,6 +23,9 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 - The page of a record that is not there answers 404.
 
 ### Fixed
+- A read cancelled on SQL Server ends in an `OperationCanceledException`, as on every other database, and a request whose caller has gone logs no error.
+- A page whose code is still being compiled on a freshly started host is not reported as holding its page.
+- A dashboard panel is drawn when what it reads changed, not at every poll.
 - A handler that throws `OperationCanceledException` is drawn and answered like any other, and leaves a form's `f.Error` empty.
 - A save draws a page once, and never slows it. Saves faster than the page can be drawn are shown together every 250 ms and logged at Information.
 - A number out of its value object's range is refused in the page's words, not the browser's.

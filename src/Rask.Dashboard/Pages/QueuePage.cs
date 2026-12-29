@@ -50,9 +50,10 @@ public sealed partial class QueuePage(
             return null;
         }
 
-        _counts = await _panel.Counts(cancellationToken);
+        var counts = await _panel.Counts(cancellationToken);
         (_rows, _total) = await _panel
             .Page(Filter, _page * options.PageSize, options.PageSize, cancellationToken);
+        _counts = counts;
 
         if (_rows.Count == 0 && _page > DashboardParts.LastPageIndex(_total, options.PageSize))
         {
