@@ -17,7 +17,7 @@ public sealed partial class PeriodsPage : Component
         Ui.Table.Of(Periods)[
             Ui.TableRows[(Periods.Data ?? []).Select(p => Ui.TableRow.Key(p.Id)[
                 Ui.TableCell[p.Name],
-                Ui.TableCell.End[Ui.Button.Sm.Loading(Close.IsPendingFor(p.Id)).OnClick(() => Close.Send(p.Id))["Close"]]
+                Ui.TableCell.End[Ui.Button.Sm.Loading(Close.IsRunning(p.Id)).OnClick(() => Close.Run(p.Id))["Close"]]
             ])]
         ];
 }
@@ -29,8 +29,8 @@ public sealed partial class PeriodsPage : Component
 read of `Periods` hands back the same query. There is no `field ??=` and no options.
 
 - **Keyed by what it reads.** The source generator sees that the lambda reads `Year`, and that it reads `Period`. A
-  new `Year` (here from `?year=`) is a new read; the rows of the old year stay on screen — `IsPlaceholderData` is
-  true — until the new ones land. A `record`, a primitive, a string or an enum is compared by value; a mutable class
+  new `Year` (here from `?year=`) is a new read; the rows of the old year stay on screen,
+  as `Loaded<T>.IsPlaceholder` says, until the new ones land. A `record`, a primitive, a string or an enum is compared by value; a mutable class
   is compared member by member.
 - **Read again when what it read is saved.** Any save of a `Period` — on this page, on another user's page, or in a
   background job — outdates every open query that reads `Period`, and each one reads again inside its own page, as
@@ -75,11 +75,23 @@ What a query says:
 | Member | |
 |---|---|
 | `Data` | The rows, or the previous key's rows while the new ones load, or `default` before the first land. |
-| `IsPlaceholderData` | `Data` is the previous key's. |
-| `Status`, `IsLoading`, `IsSuccess`, `IsError` | `Pending` until the first rows, then `Success` or `Error`. |
+| `State` | `Loading`, `Loaded<T>` or `Failed` — below. |
 | `IsFetching` | A read is under way, the first or a later one. |
-| `Error` | Why the last read failed. A failed read is tried three times, except a refusal or a missing row. |
 | `await Periods` | The rows, once read. |
+
+`State` is one case at a time:
+
+```csharp
+Periods.State switch
+{
+    Loading => P["Loading…"],
+    Failed => P["The periods could not be read."],              // no rows at all: tried three times, except a refusal or a missing row
+    Loaded<List<Period>> rows => Ul[rows.Data.Select(p => Li[p.Name])],
+}
+```
+
+`Loaded<T>` says two things more: `IsPlaceholder`, that these are the previous key's rows, and `Error`, why the last read failed
+when the rows from before it are still shown.
 
 On the server the first paint waits for a query with nothing to show yet, so the page arrives with its rows; after
 that a read never blocks a render.
@@ -102,24 +114,47 @@ private Command<OrderId, Label> Print => Command((OrderId id) => Labels.Print(id
 
 | Member | |
 |---|---|
-| `Send()` / `Send(arg)` | Runs it. A button takes the command itself: `.OnClick(Close)`. |
-| `IsPending`, `IsPendingFor(arg)` | It runs — for any argument, or for this row's. |
-| `Error` | Why the last run failed, until the next run or `Reset()`. |
-| `Data` | What the last run answered (`Command<TArg, TResult>`). |
+| `Run()` / `Run(arg)` | Runs it. A button takes the command itself, `.OnClick(Close)`, and a form one over its request, `.OnSubmit(Save)`. |
+| `State` | How the last run stands: `Idle`, `Running`, `Done`, `Refused` or `Faulted`. |
+| `IsRunning` / `IsRunning(arg)` | It runs now — for this row's argument. |
+| `OnSuccess(…)` | What follows a run that succeeded, handed its answer when it has one. |
+| `Reset()` | Forgets the last run: `Idle` again. |
+
+`State` is one case at a time, and the compiler knows them all:
+
+```csharp
+Close.State switch
+{
+    Refused no => Ui.Callout.Danger.Role("alert")[no.Sentence],      // the app's rules said no, in a sentence for the reader
+    Faulted => Ui.Callout.Danger.Role("alert")["It did not work."],  // a fault of the program: the log has it
+    Idle or Running or Done => null,
+}
+```
+
+`Running<TArg>` holds the argument and `Done<TResult>` the answer. A form's submit and what follows it, in two members:
+
+```csharp
+private Command<Driver.CreateRequest, Driver> Save => Command((Driver.CreateRequest r) => Driver.Create(r))
+    .OnSuccess(driver => Routes.DriverPage(driver.Id).Go());
+
+Ui.Form.Model(Model).OnSubmit(Save)[r => [ … ]]
+```
+
+**A command runs once at a time for each argument.** A second `Run(id)` while the first is on its way joins it: the write is
+made once, and both calls end as it does. Runs for different arguments go beside each other, and `State` tells of the last one to begin.
 
 A refusal (`throw UnprocessableContent.Of(Problem.Whole("…"))`, or `UnprocessableContent.When(problems)`, in the aggregate) is shown as a toast with its sentence, as from any handler. A save the
 command makes reads the queries over what it wrote again by itself — there is nothing to invalidate.
 
 A lambda written straight into a handler (`.OnClick(() => Period.Delete(id))`) is the same thing without a name: it
-has no pending state to show. A plain `OnClick` counts every press, so a double click runs either of them twice; a
-write that must run once per press belongs in a [form](forms.md), which takes one submit at a time.
+has no state to show, and it runs for every press.
 
 ## Try it
 
 Every shape above on one small page. The parcel list is a query keyed by the URL's `?page=` — watch the address bar —
 and keeps the previous page on screen while the next one loads. **Details** reads nothing until you pick a parcel. The
 contents search is a query keyed by the box. Each **Ship** button runs one command for its row: it disables itself
-while pending. The parcels live in an in-process store, not an aggregate, so the ship reads the page and the picked
+while it runs. The parcels live in an in-process store, not an aggregate, so the ship reads the page and the picked
 parcel again with `.Reload()`; over an aggregate the save would do it by itself.
 
 <!-- demo:query-parcels -->
@@ -143,7 +178,7 @@ See [diagnostics.md](diagnostics.md).
 |---|---|
 | `Query<T> X => field ??= QueryClient.Query(new GetX(Id));` | `Query<T> X => Query(() => …read…);` |
 | `QueryClient.Query(QueryKey.For<Order>(), () => input, (i, ct) => …)` | `Query(ct => …reads input…)` |
-| `QueryClient.Command<ShipOrder>(key: id)` | `Command<OrderId> Ship => Command((OrderId id) => Order.Ship(id));` + `IsPendingFor(id)` |
+| `QueryClient.Command<ShipOrder>(key: id)` | `Command<OrderId> Ship => Command((OrderId id) => Order.Ship(id));` + `IsRunning(id)` |
 | `QueryClient.Invalidate<GetOrders>()` | nothing — the save does it |
 | `QueryClient.Subscribe<E>()` + `On(E e) => X.Reload()` | `.On<E>()` on the query |
 | `new QueryOptions { KeepPreviousData = true }` | the default |

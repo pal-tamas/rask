@@ -213,7 +213,7 @@ public sealed partial class Orders : Component
     private Query<List<OrderRead>> Open => Query(() => Order.Where(o => o.Status == OrderStatus.Open));
 
     protected override Component? Render() =>
-        Open.IsLoading ? P["Loading…"] : Ul[Open.Data!.Select(o => Li[o.Number])];
+        Open.State is Loading ? P["Loading…"] : Ul[Open.Data!.Select(o => Li[o.Number])];
 }
 ```
 

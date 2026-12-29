@@ -152,6 +152,10 @@ them until tagged releases begin.
   again; the app catches nothing. On no page (a job, an API call, a test's own call) it stays a `NotFound`.
 
 ### Changed
+- **BREAKING: `Query.State` and `Command.State` are unions** (Rask.Core): `Loading | Loaded<T> | Failed` and `Idle | Running | Done |
+  Refused | Faulted`. Write `Rows.State is Loading` for `Rows.IsLoading`, `Run` for `Send`, `IsRunning(id)` for `IsPendingFor(id)`.
+- **A command runs once at a time for each argument** (Rask.Core), a form takes one as its submit (`.OnSubmit(Save)`), and
+  `.OnSuccess(…)` says what follows. `Rask.Jobs.Running`, what `Jobs.Run` hands back, is `RunningJob`.
 - **BREAKING: `RefusedRow<TRow>.Refusal` is an `IRefusal`** (Rask.Data, Rask.Wire): a row a `Conflict`, a `NotFound` or a
   `Forbidden` refuses is named in `RowsRefused<TRow>` too. Catch that around `X.Create(rows)`, and read `Refusal.Failures`.
 - **A list of ids an entry takes is one member of its request** (Rask.Batteries.Generators, Rask.Core; 2026-12-29).

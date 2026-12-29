@@ -62,8 +62,7 @@ over — four words for two ideas, so moving between two first-party packages me
 **Different semantics earn a different verb — and the same semantics keep it.** A component's
 `Query(...)` member returns an observable `Query<T>` that re-renders its component, not a `Task<T>` you
 await once, so it is a member of `Component` and never an overload of the mediator's `Query`. The test
-is whether a caller could swap one for the other and be right. Sending is the opposite case: a
-component's `Command<T>` runs the same write a handler would, and sends it with `Send`.
+is whether a caller could swap one for the other and be right.
 
 ### 4. Awaitables are awaited, not suffixed — and the token is ambient
 
@@ -199,7 +198,7 @@ What the rules above settled, so a new package has one place to look rather than
 | Background work | `Jobs` (static) / `IJobs` | `Enqueue(job)` (the static and the injected queue alike), `.In(24.Hours)`, `.At(moment)`, `.Shown(title)`; in a handler `Jobs.Report`, `Jobs.Warn`, `Jobs.Fail` (failed for good, no retry), `Jobs.Note` — a refusal (`Conflict`) stays the domain's word for a rule saying no |
 | Cache | `Cache` (static) / `ICache` | `Remember`, `Set`, `Get`, `Forget`; `.For`, `.Sliding`, `.Until` |
 | Mediator | `Dispatcher` (static) / `IDispatcher` | `Query`, `Send`, `Publish` — the static works outside any work too |
-| A component's reads and writes | `Component` members | `Query(() => …)` → `Data`, `Reload`, `On<E>`; `Command(…)` → `Send`, `IsPendingFor`, `Reset` |
+| A component's reads and writes | `Component` members | `Query(() => …)` → `Data`, `State`, `Reload`, `On<E>`; `Command(…)` → `Run`, `State`, `IsRunning`, `OnSuccess`, `Reset` |
 | Durable log | `ILogs` | `Search`, `Categories`, `Count`, `Trim().OlderThan(30.Days)` |
 | SQLite connections | `ISqlite` | `InImmediateTransaction` |
 | Time | `Clock` (static) | `Now` (UTC, the one source of time), `Today` (the day in `Zone`), `Zone` (where time is shown and typed); **Local** in a name (`FromLocal`, `LocalIn`) is a clock reading of `Zone`, never the server's; `Clock.Fake(at:)` + `Advance` in tests; a `Moment`/`Day` value object reads text with `X.Parse(text, format?)` / `X.TryParse` |

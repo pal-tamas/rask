@@ -477,7 +477,7 @@ private async Task Save()
 ```
 
 - **So a page says what it shows while it loads.** A list whose rows are not back yet renders its loading
-  state — a placeholder, a skeleton, `orders.IsLoading ? Spinner() : …` — and then its rows; an edit page
+  state — a placeholder, a skeleton, `Orders.State is Loading ? Spinner() : …` — and then its rows; an edit page
   renders a loading state until its record is there, and says "No such relation" only once the read has
   answered that there is none (`_loaded && _relation is null`), never before.
 - **To keep the rows the reader already sees**, keep them in the component instead of emptying them: a page
@@ -485,7 +485,7 @@ private async Task Save()
   are back keeps the old ones on screen, dimmed by the pager's mark
   ([a slow page change keeps the rows and dims them](ui-kit.md#tables), the `data-rask-loading`
   hook). A component's `Query(…)` keeps them by itself
-  ([queries](query.md#a-query)): the previous key's rows stay on screen, `IsPlaceholderData` true, until the
+  ([queries](query.md#a-query)): the previous key's rows stay on screen, `Loaded<T>.IsPlaceholder` true, until the
   new ones land.
 - **A second link before the first has begun** is the only page sent: a navigation that a newer one is
   already queued behind is skipped.

@@ -102,12 +102,12 @@ public sealed partial class SendReceiptButton : Component
     });
 
     protected override Component? Render() =>
-        Ui.Button.Ghost.Sm.Disabled(Send.IsPending).OnClick(Send)[_queued ? "Queued" : "Send receipt"];
+        Ui.Button.Ghost.Sm.Disabled(Send.IsRunning).OnClick(Send)[_queued ? "Queued" : "Send receipt"];
 }
 ```
 
 `Jobs.Enqueue` returns as soon as the job row is written — the click finishes immediately, and the worker runs the
-job moments later. It goes through the component's **command**, so a failed enqueue lands on `Send.Error`, and `IsPending`
+job moments later. It goes through the component's **command**, so a failed enqueue lands in `Send.State`, and `IsRunning`
 greys the button meanwhile ([queries and commands](../query.md)).
 
 Put it in the order's flyout, under the ship form, in `OrderUpdate`:
