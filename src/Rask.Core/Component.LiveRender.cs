@@ -415,8 +415,11 @@ public abstract partial class Component
 
     public void StateHasChanged() => AskForRender(hook: null);
 
+    /// <summary><see cref="StateHasChanged()" /> for something this component reads, and whether a save changed it.</summary>
+    internal void StateHasChangedBecause(bool saved) => AskForRender(hook: null, saved);
+
     // hook: the one that asks as it goes on or ends; null when the component's code does, or something outside the page.
-    private void AskForRender(IHookContext? hook)
+    private void AskForRender(IHookContext? hook, bool saved = false)
     {
         if (Live.IsUnmounted)
         {
@@ -438,7 +441,7 @@ public abstract partial class Component
         }
         else
         {
-            handle.Asked(this);
+            handle.Asked(this, saved);
         }
 
         _ = handle.RequestRender();
@@ -449,7 +452,19 @@ public abstract partial class Component
     ///     deeper in its row than the one that started it, which is how a page that loops through its hooks is told from one
     ///     that is busy (<see cref="RenderPace" />).
     /// </summary>
-    internal void StateHasChangedAfter(IHookContext hook) => AskForRender(hook);
+    internal void StateHasChangedAfter(IHookContext hook)
+    {
+        if (RedrawnAfterAwaits)
+        {
+            AskForRender(hook);
+        }
+    }
+
+    /// <summary>
+    ///     Whether each await of this component's hooks draws it again, as their end does. A component that watches something
+    ///     for as long as it is shown, and mostly finds it as it was, says no and asks when there is something new to draw.
+    /// </summary>
+    internal virtual bool RedrawnAfterAwaits => true;
 
     /// <summary>Whether this component is ever served from the render it has, rather than drawn at every walk.</summary>
     internal bool MayKeepItsRenderInternal => !BypassRenderCache;
@@ -470,10 +485,13 @@ public abstract partial class Component
     // RenderAsLiveRootCore applies to its own root.
     internal void MarkDirtyForFrame() => Live.StateDirty = true;
 
+    /// <summary>Whether a render of this component has been asked for and not made yet: whoever marked it asked for one.</summary>
+    internal bool OwesItsRender => _live is { StateDirty: true };
+
     // Whether a render has been REQUESTED for this component but not yet performed — the half of
     // StateHasChanged that happens synchronously, and so the only observable moment the quiescence
     // ordering in InvokeAsyncLifecycleWithRendering can be pinned against (#1037).
-    internal bool IsRenderRequestedForTest => _live is { StateDirty: true };
+    internal bool IsRenderRequestedForTest => OwesItsRender;
 
     // The awaitable StateHasChanged, for the host alone: a session re-rendering its whole tree waits for the frame.
     internal Task StateHasChangedAsync()

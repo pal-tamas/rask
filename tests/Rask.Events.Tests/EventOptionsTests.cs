@@ -5,7 +5,7 @@ using Microsoft.Extensions.Hosting;
 namespace Rask.EventTests;
 
 // Configuration-validation coverage for EventOptions: the Validate() enum check that AddRaskEvents runs at registration
-// time, the Rask:Events section it reads while it registers, and the retired Rask:Cqrs section it refuses.
+// time, and the Rask:Events section it reads while it registers.
 public class EventOptionsTests
 {
     [Fact]
@@ -45,19 +45,6 @@ public class EventOptionsTests
         var error = Assert.Throws<InvalidOperationException>(() => services.AddRaskEvents());
 
         Assert.Contains("Rask:Events:EventPublishStrategy", error.Message, StringComparison.Ordinal);
-    }
-
-    [Theory]
-    [InlineData("EventPublishStrategy", "WhenAll")]
-    [InlineData("HandlerLifetime", "Scoped")]
-    public void A_key_left_in_the_retired_Rask_Cqrs_section_is_refused_naming_it(string key, string value)
-    {
-        var services = Host(new() { ["Rask:Cqrs:" + key] = value });
-
-        var error = Assert.Throws<InvalidOperationException>(() => services.AddRaskEvents());
-
-        Assert.Contains("Rask:Cqrs:" + key + " is retired", error.Message, StringComparison.Ordinal);
-        Assert.Contains("Rask:Events", error.Message, StringComparison.Ordinal);
     }
 
     [Fact]

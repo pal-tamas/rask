@@ -2190,13 +2190,12 @@ step and the save in one call, called by the type's name — and **several steps
   asks no `Create` roles, and its fast path no `Saving()`
   ([what bulk insert asks](data-writes.md#what-it-asks--and-what-it-does-not)).
 - **There is no `Supply.New(…)`.** An aggregate is made by its opener and by nothing else, so what the opener's `before:`
-  sets is never left out ([RASK379](diagnostics.md#rask379)). What was done between `New` and `Save()` goes into the
-  opener, and `FindOrCreate` takes `create: () => Supply.Create(…)`.
+  sets is never left out. `FindOrCreate` takes `create: () => Supply.Create(…)`.
 - **`Create`** is the aggregate's own public static opener — **a public `Create` is the entry**, and the only one. It
   maps a draft, `public static Task<Supply> Create(CreateRequest r) => Create<Supply>(r);`
   ([Create and Update from a draft](#create-and-update-from-a-draft)), or builds the aggregate by hand,
   `public static Task<Supply> Create(string note) => Create<Supply>(() => new Supply { Note = note });`. A
-  `private static Supply Create(…)` is no entry any more ([RASK351](diagnostics.md#rask351); the quick-fix makes it
+  `private static Supply Create(…)` is no entry ([RASK351](diagnostics.md#rask351); the quick-fix makes it
   the opener, same name and parameters, so no call site changes). An aggregate with no opener has no `Supply.Create`.
 - **`Update`** is the aggregate's own `public void Update(…)` — the main edit, the one a form over the whole aggregate
   makes — written out, or the one-liner `public void Update(UpdateRequest r) => base.Update(r);`. A public `Update`
@@ -2249,8 +2248,7 @@ a form over its request, request binding and per-member refusals bind to it.
 **The request is the only way in.** No overload lists its members as parameters: an optional parameter left out was
 `null`, and wrote `null` over what the member starts at. `new()` names the request for you, a member holds the raw value
 (`Plate = "ABC-123"`, `plate.Value` for a value object in hand; `Plate = plate` is an error whose quick-fix, "Take the value it
-holds", writes it) and the rows are the request's own. A call written the old
-way is [RASK381](diagnostics.md#rask381), whose quick-fix hands it the request (Fix all). What an update is called on stays
+holds", writes it) and the rows are the request's own. What an update is called on stays
 beside it: `Truck.Update(id, version, request)`, `Truck.Update(id, request)`, `Truck.Update(truck, request)`. An aggregate
 that opens two creates of one parameter each — `Create(CreateRequest r)` beside `Create(FromFile r)` — names the request it
 means: `Truck.Create(new Truck.CreateRequest { … })`.
@@ -2431,17 +2429,13 @@ public static Task<DeliveryNote> Create(DeliveryNoteDraft d, int hours) => Creat
 ```
 
 Call sites stay `await DeliveryNote.Create(draft, hours)`. Every overload runs as the
-entry and returns the saved aggregate; **a public `Create` is the entry**, and a `private static` factory is no entry any
-more ([RASK351](diagnostics.md#rask351) — its fix makes it the opener).
+entry and returns the saved aggregate; **a public `Create` is the entry**, and a `private static` factory is no
+entry ([RASK351](diagnostics.md#rask351) — its fix makes it the opener).
 
 **An opener can say more.** Rask always calls the aggregate's own public `Delete()` — `X.Delete(id, version)`, the
 editor and the row menu alike — so `public new void Delete() { …checks…; base.Delete(); }` runs on every delete. A bare
 internal `Delete()` inside an aggregate that did not opt in binds to the protected base, which marks the aggregate; the
 save then refuses, as it is not deletable.
-
-**Migrating.** `IUpdatable`, `IDeletable` and `ISoftDeletes` are gone and bind to nothing: [RASK351](diagnostics.md#rask351)
-flags them and its quick-fix (Fix all) removes the marker and writes the opener — for `ISoftDeletes` the
-[archive](#archiving-archivedat) that replaced soft delete.
 
 ### Where each rule lives
 
@@ -2872,10 +2866,8 @@ aggregate's rule may have to ask the store; one shape serves both, and a body th
 (the compiler does not ask for one). One that awaits passes `Current.Cancellation`. **Whether a row
 exists, is taken or is still referenced is the store's to say** — a value object saying `Unique<…>`, the foreign key's
 own refusal for the rest — where no second save can slip between the question and the write; a
-query in `Saving()` is for what cannot be said that way. A `Validate()` or `ValidateDelete()` found by its name is asked
-no more: [RASK203](diagnostics.md#rask203), an error whose quick-fix makes it the override, its body kept (Fix all).
-The old names `Rules()`, `ChangeRules()` and `DeletionRules()` on an aggregate or an entity are moved the same way, to
-`Saving()`, `Updating(changed)` and `Deleting()`.
+query in `Saving()` is for what cannot be said that way. A rule method under any other name — `Validate()`, `Rules()`, `DeletionRules()` — is asked
+by nothing, and is an error ([RASK203](diagnostics.md#rask203)).
 
 | The hook | Asked | On |
 |---|---|---|
@@ -2893,11 +2885,6 @@ asks `changed`, which says what the save changes of the row:
 | `changed.AnyExcept(() => HeldBy)`, `changed.AnyExcept(() => HeldBy, () => Lines)` | whether the save changes a member other than those |
 | `changed.AnyExcept()` | whether the save changes anything |
 | `changed.Was(() => Price)` | the value the member held before the save — ask `Has` first: a member the save leaves alone has no old value |
-
-`IsNew` and `IsChanged(…)` are gone: a rule that was guarded by `if (IsNew)` goes in `Creating()`, one guarded by
-`if (!IsNew)` in `Updating(changed)`, `IsChanged(() => X)` is `changed.Has(() => X)`, `IsChanged(except: () => X)` is
-`changed.AnyExcept(() => X)` and `IsChanged()` is `changed.AnyExcept()`. RASK203's quick-fix does that mechanically;
-[RASK230](diagnostics.md#rask230) is the error for an `IsNew` or `IsChanged` it cannot move.
 
 A member is the row's own, written as `() => Member` (as `Problem.At(() => Title, …)` names one): a column,
 a `BelongsTo` (`HeldBy`, not its column `HeldById`), a value object (`() => Total.Amount` asks about `Total`), or — of an
@@ -3531,22 +3518,6 @@ the property. The read face (`ProductRead`) carries `[Display]`, `[DisplayFormat
 aggregate's property — a `BelongsTo`'s onto its key column — so a list's columns are named, written and shown as the property says
 ([ui-kit — columns from the row's members](ui-kit.md#columns-from-the-rows-members)).
 
-### Moving off `IHasForm`
-
-`IHasForm`, `IHasCreateForm` and `IHasUpdateForm` made a form model of every property an aggregate stored —
-`ProductModel`, `Product.Create(model)`, `Product.Update(id, model)`, `Product.Model(id)`, `product.ToModel()`. They
-make nothing now ([RASK207](diagnostics.md#rask207), whose quick-fix takes the trait off; an edit is the `Update` and `Create` openers):
-
-| Before | After |
-|---|---|
-| `class Product : Aggregate<ProductId>, IHasForm` | `partial class Product : Aggregate<ProductId>` with `public static Task<Product> Create(CreateRequest r) => Create<Product>(r);` and `public void Update(UpdateRequest r) => base.Update(r);` — a Create and an Update mapped from what it stores |
-| `private readonly ProductModel _p = new(); Form.Model(_p).OnSubmit(p => Product.Create(p))` | `private readonly Product.CreateRequest _p = new(); Form.Model(_p).OnSubmit(r => Product.Create(r))` |
-| `_p = await Product.Model(id); Form.Model(_p).OnSubmit(p => Product.Update(id, p))` | `Query<Product.UpdateRequest> Model => Query(() => Product.UpdateRequest.Of(Id)); Form.Model(Model).OnSubmit(r => Product.Update(Id, r))` |
-| `Product.Create(model, p => p.AssignTo(user))` | a parameter of a written `Create(…, UserId owner)`, or a step before `Save()` |
-| `partial class ProductModel { public bool Notify { get; set; } }` | a parameter of a written `Create(…, bool notify)` / `Update(…)` |
-| a command carrying `ProductModel` | a command carrying what the entry takes, its handler calling the entry |
-| `Test.FormShows(new ProductModel { … })` | `Test.FormShows(new Product.CreateRequest { … })` or the entry itself |
-
 ## What a table carries
 
 ### Choosing what a table carries
@@ -3604,8 +3575,8 @@ aggregate's trait on a child, or `IBelongsTo<T>` of an aggregate other than the 
 #### The version on every aggregate
 
 Every aggregate has a `Version`, an optimistic-concurrency token, with nothing to say. A new row starts at 1 and
-every save that changes the row bumps it; a save from a stale copy is refused. The `IVersioned` marker is retired:
-a migration adds the column to a table that had none and seeds its rows with 1. Rask's own plumbing tables (the
+every save that changes the row bumps it; a save from a stale copy is refused. A
+migration adds the column to a table that had none and seeds its rows with 1. Rask's own plumbing tables (the
 outbox, jobs, mail, sessions, passkeys, stored files, the cache, push subscribers) are Rask's, and know themselves.
 An app table that is truly plumbing is not an aggregate, so it needs no marker either: `IInfrastructure` is no longer
 public.
@@ -3651,22 +3622,9 @@ declared `DateTime` stays accepted.
 #### Every save is announced
 
 A committed save of any aggregate outdates every open live query that reads it, in the whole process, across
-sessions. There is nothing to declare: `IBroadcasts` is deleted ([RASK208](diagnostics.md#rask208), an error whose
-quick-fix removes it).
+sessions. There is nothing to declare.
 
-#### Retired markers
-
-| Before | After |
-|---|---|
-| `IVersioned` | nothing: every aggregate has a `Version` |
-| `IHasTimestamps`, `IHasCreatedAt`, `IHasUpdatedAt` | `public Moment CreatedAt { get; }`, `public Moment UpdatedAt { get; }` |
-| `IInfrastructure` | nothing: Rask knows its own plumbing, and an app's plumbing table is not an aggregate |
-| `IBroadcasts` | nothing: every save is announced |
-| `IHasForm`, `IHasCreateForm`, `IHasUpdateForm` | the `Create` and `Update` openers and their requests — [above](#moving-off-ihasform) |
-
-[RASK365](diagnostics.md#rask365) is an error on `IVersioned`, `IHasTimestamps`, `IHasCreatedAt`, `IHasUpdatedAt` and `IInfrastructure`, and its
-quick-fix (Fix all) removes the marker and declares the stamps it asked for. A stamp declared with a setter is an Info,
-and the quick-fix makes it `{ get; }`.
+A stamp declared with a setter is an Info ([RASK365](diagnostics.md#rask365)), and its quick-fix makes it `{ get; }`.
 
 #### History and the one in force
 
@@ -3795,8 +3753,7 @@ everything back exactly as before. See [an archived tenant](multi-tenancy.md#an-
 
 A save reads again every open page's query that reads what it wrote — the session that made it and every other: the
 save is announced to the process once it commits, while a page is reading that aggregate, and to nothing otherwise.
-Nothing is declared on the aggregate or in the component; see [queries](query.md#a-query). `IBroadcasts`, which once had to say it, is deleted
-([RASK208](diagnostics.md#rask208)): every save is announced.
+Nothing is declared on the aggregate or in the component; see [queries](query.md#a-query).
 
 - **After the commit, never on a rollback** — the same rule the interceptors already follow.
 - **It needs no session.** A background job's write announces itself too.

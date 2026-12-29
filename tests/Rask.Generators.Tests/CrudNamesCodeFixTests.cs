@@ -93,7 +93,7 @@ public class CrudNamesCodeFixTests
         var source = Source("private static Supply Create(string note) => new() { Note = note };", "", "await Task.CompletedTask;");
 
         var fixed_ = await CodeFixHarness.ApplyAnalyzerFixAsync(
-            new CrudNamesAnalyzer(), new RetiredMarkerCodeFixProvider(), "RASK351", source, "Rask.Data");
+            new CrudNamesAnalyzer(), new PrivateFactoryCodeFixProvider(), "RASK351", source, "Rask.Data");
 
         Assert.Contains("\npublic static Task<Supply> Create(string note) => Create<Supply>(() => new Supply() { Note = note });", fixed_, StringComparison.Ordinal);
     }
@@ -107,7 +107,7 @@ public class CrudNamesCodeFixTests
             "await Task.CompletedTask;");
 
         var fixed_ = Normal(await CodeFixHarness.ApplyAnalyzerFixAsync(
-            new CrudNamesAnalyzer(), new RetiredMarkerCodeFixProvider(), "RASK351", source, "Rask.Data"));
+            new CrudNamesAnalyzer(), new PrivateFactoryCodeFixProvider(), "RASK351", source, "Rask.Data"));
 
         Assert.Contains(
             "public static Task<Supply> Create(string note) => Create<Supply>(() =>\n{\n    var made = new Supply { Note = note.Trim() };\n    return made;\n});",
@@ -123,7 +123,7 @@ public class CrudNamesCodeFixTests
             "await Task.CompletedTask;");
 
         var fixed_ = Normal(await CodeFixHarness.ApplyAnalyzerFixAsync(
-            new CrudNamesAnalyzer(), new RetiredMarkerCodeFixProvider(), "RASK351", source, "Rask.Data"));
+            new CrudNamesAnalyzer(), new PrivateFactoryCodeFixProvider(), "RASK351", source, "Rask.Data"));
 
         Assert.Contains(
             "public static Task<Supply> Create(string note, int user) => Create<Supply>(async () =>\n{\n    await Task.Yield();\n    return new Supply() { Note = note + user };\n});",
@@ -137,7 +137,7 @@ public class CrudNamesCodeFixTests
         var source = Source("private static Supply Register(string note) => new() { Note = note };", "", "await Task.CompletedTask;");
 
         var fixed_ = await CodeFixHarness.ApplyAnalyzerFixAsync(
-            new CrudNamesAnalyzer(), new RetiredMarkerCodeFixProvider(), "RASK351", source, "Rask.Data");
+            new CrudNamesAnalyzer(), new PrivateFactoryCodeFixProvider(), "RASK351", source, "Rask.Data");
 
         Assert.Contains("public static Task<Supply> Register(string note) => Create<Supply>(() => new Supply() { Note = note });", fixed_, StringComparison.Ordinal);
     }
@@ -151,7 +151,7 @@ public class CrudNamesCodeFixTests
             "await Task.CompletedTask;");
 
         var fixed_ = await CodeFixHarness.ApplyAnalyzerFixAllAsync(
-            new CrudNamesAnalyzer(), new RetiredMarkerCodeFixProvider(), "RASK351", source, "Rask.Data");
+            new CrudNamesAnalyzer(), new PrivateFactoryCodeFixProvider(), "RASK351", source, "Rask.Data");
 
         Assert.Contains("public static Task<Supply> Create(string note) => Create<Supply>(() => new Supply() { Note = note });", fixed_, StringComparison.Ordinal);
         Assert.Contains("public static Task<Supply> Create(string note, int count) => Create<Supply>(() => new Supply() { Note = note + count });", fixed_, StringComparison.Ordinal);

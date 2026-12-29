@@ -47,7 +47,7 @@ public sealed class JobWorkNoticeTests
     }
 
     [Fact]
-    public async Task Reports_closer_than_a_quarter_second_say_the_first_at_once_and_the_latest_at_the_next_poll()
+    public async Task Reports_closer_than_a_quarter_second_say_the_first_at_once_and_the_last_at_a_poll()
     {
         await using var h = new JobsHarness();
         await using var heard = await HeardWork.Everything(h);
@@ -66,8 +66,37 @@ public sealed class JobWorkNoticeTests
             await h.Processor.StopAsync(CancellationToken.None);
         }
 
-        var reports = heard.Heard.Where(w => w is { State: WorkState.Running, Done: not null }).Select(w => w.Done).ToList();
-        Assert.Equal([1, 50], reports);
+        // A poll may fall among the reports, and says the latest then: how many are said is the machine's, their order is not.
+        var reports = heard.Heard.Where(w => w is { State: WorkState.Running, Done: not null }).Select(w => w.Done!.Value).ToList();
+        Assert.Equal((1, 50), (reports[0], reports[^1]));
+        Assert.Equal(reports.Distinct().Order(), reports);
+    }
+
+    // The same with the polls the test's own: none, and one among the reports.
+    [Theory]
+    [InlineData(null, new[] { 1, 50 })]
+    [InlineData(46, new[] { 1, 46, 50 })]
+    public async Task Of_reports_closer_than_a_quarter_second_only_the_first_and_what_each_poll_finds_is_said(int? polledAt, int[] expected)
+    {
+        await using var h = new JobsHarness();
+        await Enqueue(h, Alice, new RecordJob("reporting"), "Import");
+        List<int?> said = [];
+        var run = await RunHere(h, h.Get<JobsOptions>().Signals, "reporting");
+        run.Say = work => said.Add(work.Done);
+
+        for (var done = 1; done <= 50; done++)
+        {
+            run.Report($"{done} of 50 rows", done, 50);
+            if (done == polledAt)
+            {
+                run.SayUnsaid();
+            }
+        }
+
+        run.SayUnsaid();
+        run.SayUnsaid();
+
+        Assert.Equal(expected.Cast<int?>(), said);
     }
 
     [Fact]

@@ -82,7 +82,7 @@ public static class RaskSqlServerDbContextOptionsExtensions
         var interceptors = optionsBuilder.Options.FindExtension<CoreOptionsExtension>()?.Interceptors;
         if (interceptors is null || !interceptors.Any(static interceptor => interceptor is RaskSqlServerConnectionInterceptor))
         {
-            optionsBuilder.AddInterceptors(new RaskSqlServerConnectionInterceptor());
+            optionsBuilder.AddInterceptors(new RaskSqlServerConnectionInterceptor(), new CancelledCommandInterceptor());
         }
 
         return optionsBuilder;

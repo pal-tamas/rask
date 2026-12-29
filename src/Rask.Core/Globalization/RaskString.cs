@@ -698,7 +698,7 @@ public enum RaskString
     /// <summary>What a delete in <c>Ui.FormButtons</c> or <c>Ui.RowActions</c> asks when it is given no question of its own.</summary>
     RemoveQuestion,
 
-    // 232 and 233 were SignOut and SignOutQuestion, a menu item's retired .SignOut() step (RASK364): never reused.
+    // 232 and 233 were SignOut and SignOutQuestion, a menu item's: never reused.
 
     /// <summary>
     ///     What a page says, inside the app's layout, at an address no page answers: the built-in not-found page's

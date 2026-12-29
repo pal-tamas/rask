@@ -8,32 +8,26 @@ using Rask.Generators.Shared;
 namespace Rask.Batteries.Generators.Analyzers;
 
 /// <summary>
-///     RASK203 — a rule method of an aggregate or an entity under a name Rask no longer asks: <c>Rules()</c> (or the older
-///     <c>Validate()</c>), now <c>Saving()</c>; <c>ChangeRules()</c>, now <c>Updating(Changes changed)</c>;
-///     <c>DeletionRules()</c> (or an aggregate's <c>ValidateDelete()</c>), now <c>Deleting()</c>. A value object's
+///     RASK203 — a rule method of an aggregate or an entity under a name Rask does not ask: <c>Rules()</c> or
+///     <c>Validate()</c> for <c>Saving()</c>; <c>ChangeRules()</c> for <c>Updating(Changes changed)</c>;
+///     <c>DeletionRules()</c> or an aggregate's <c>ValidateDelete()</c> for <c>Deleting()</c>. A value object's
 ///     <c>Rules()</c> keeps its name: a value has no lifecycle.
 /// </summary>
 /// <remarks>
 ///     The hooks are named as the lifecycle events are, <c>-ing</c> before the save and <c>-ed</c> after it. An error, so no
-///     rule goes unasked in silence. The quick-fix renames it and keeps its body, sync or awaited (Fix all): a
-///     <c>ChangeRules()</c>'s <c>IsChanged(…)</c> becomes a question of <c>changed</c>, and a <c>Rules()</c> that asks
-///     <c>IsNew</c> or <c>IsChanged(…)</c> is split into <c>Saving()</c>, <c>Creating()</c> and <c>Updating(changed)</c> where
-///     that is mechanical. What it cannot move is RASK230's.
+///     rule goes unasked in silence.
 /// </remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
-public sealed class RetiredRuleConventionAnalyzer : DiagnosticAnalyzer
+public sealed class RuleConventionAnalyzer : DiagnosticAnalyzer
 {
     internal const string Id = "RASK203";
-
-    /// <summary>The diagnostic property that names the hook the method becomes.</summary>
-    internal const string HookProperty = "Hook";
 
     private const string ProblemType = "Rask.Values.Problem";
 
     private static readonly DiagnosticDescriptor Rask203 = new(
         Id,
-        "A rule method Rask no longer asks",
-        "'{0}.{1}()' is no longer asked — Rask asks the override '{2}'; rename it to that override (the quick-fix keeps its body)",
+        "A rule method Rask does not ask",
+        "'{0}.{1}()' is not asked — Rask asks the override '{2}'",
         DiagnosticHelp.Category,
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,
@@ -53,7 +47,7 @@ public sealed class RetiredRuleConventionAnalyzer : DiagnosticAnalyzer
         context.RegisterSymbolAction(Analyze, SymbolKind.Method);
     }
 
-    /// <summary>The hook a retired rule method becomes, or null for a method that is none.</summary>
+    /// <summary>The hook such a rule method stands for, or null for a method that is none.</summary>
     internal static string? HookOf(IMethodSymbol method)
     {
         if (method is not { IsStatic: false, IsGenericMethod: false, Parameters.Length: 0, ReturnType: INamedTypeSymbol { TypeArguments.Length: 1 } sequence } ||
@@ -86,8 +80,7 @@ public sealed class RetiredRuleConventionAnalyzer : DiagnosticAnalyzer
             return;
         }
 
-        var properties = ImmutableDictionary<string, string?>.Empty.Add(HookProperty, hook);
         context.ReportDiagnostic(Diagnostic.Create(
-            Rask203, method.Locations.FirstOrDefault(), properties, method.ContainingType.Name, method.Name, Signature(hook)));
+            Rask203, method.Locations.FirstOrDefault(), method.ContainingType.Name, method.Name, Signature(hook)));
     }
 }

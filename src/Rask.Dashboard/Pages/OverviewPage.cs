@@ -12,7 +12,7 @@ namespace Rask.Dashboard.Pages;
 [ParentRoute(typeof(DashboardLayout))]
 public sealed partial class OverviewPage(IEnumerable<IQueuePanel> queues, OpsOptions options) : PollingPanel
 {
-    private readonly List<(IQueuePanel Panel, QueueCounts Counts)> _queues = [];
+    private List<(IQueuePanel Panel, QueueCounts Counts)> _queues = [];
 
     /// <inheritdoc />
     protected override OpsOptions Options => options;
@@ -20,11 +20,14 @@ public sealed partial class OverviewPage(IEnumerable<IQueuePanel> queues, OpsOpt
     /// <inheritdoc />
     protected override async Task<object?> Load(CancellationToken cancellationToken)
     {
-        _queues.Clear();
+        var read = new List<(IQueuePanel Panel, QueueCounts Counts)>();
         foreach (var queue in queues.Where(q => q.IsAvailable).OrderBy(q => q.Title, StringComparer.Ordinal))
         {
-            _queues.Add((queue, await queue.Counts(cancellationToken)));
+            read.Add((queue, await queue.Counts(cancellationToken)));
         }
+
+        // Shown whole: a page drawn meanwhile had none of the queues, or some.
+        _queues = read;
 
         // The comparison key is every number on screen, flattened — a value tuple of a list would compare
         // by reference, so the counts are folded into a string instead.

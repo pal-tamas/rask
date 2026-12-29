@@ -84,6 +84,8 @@ them until tagged releases begin.
   `Db.Transaction(…, manyAggregates: "…")` becomes it ([a step on many at once](docs/domain.md#a-step-on-many-at-once-stepids-)).
 - **`IRefusal`** (Rask.Wire; owner, 2026-12-29): what `UnprocessableContent`, `Conflict`, `NotFound` and `Forbidden` all are, a
   `Sentence` and `Failures`.
+- **`await Ui.Confirm.Require("…")`** (Rask.Ui): Yes goes on, any other answer ends the handler, and a form stays open as typed and
+  unsaved. Write it instead of `if (!await Ui.Confirm.Ask("…")) return;` in a submit handler, where a `return` counts as saved.
 - **RASK385: a form given children it does not draw** (Rask.Generators, Rask.Generators.CodeFixes; 2026-12-29).
   `Ui.Form.Model(m)[a, b]`, and Core's `Form.Model(query)[a, b]`, compiled and drew an empty form: only what
   `[r => [ … ]]` returns is drawn. It is an error now, and its quick-fix (Fix all) writes the function, with `r.Name` for
@@ -1248,12 +1250,19 @@ them until tagged releases begin.
   `ConfirmLeaveLeave` read "Elveti a módosításokat?", "Mégse" and "Elvetés" now.
 
 ### Fixed
+- A read cancelled on SQL Server ends in an `OperationCanceledException`, as on SQLite and PostgreSQL, not in a `SqlException`
+  (Rask.SqlServer), and a request whose caller has gone answers 499 with no error logged (Rask.Server).
+- A page whose code is still being compiled on a freshly started host is not reported as holding its page (Rask.Core).
+- A dashboard panel is drawn when what it reads changed, not at every poll (Rask.Dashboard).
+- A handler that throws `OperationCanceledException` is drawn and answered like any other (Rask.Core), and leaves a form's `f.Error`
+  and a command's `Error` empty.
+- A save draws a page once, at once, also when its query answers inside the render, and saves and a page's first reads are no longer
+  taken for a page that asks for its own renders. Saves faster than a page can be drawn are logged at Information (Rask.Core).
 - **A page that loops is slowed from its first pause on, and named** (Rask.Core; 2026-12-29). A page whose components go on asking
   for renders is slowed to one every 250 ms. One slowed for what it asked during its renders made another burst at full speed after
   the first pause, when its hooks asked between them as well; and the first request made during a render could have the warning
   say "Asked by: no component's StateHasChanged". Every request of such a row waits now, and the warning names who asked. The row is
-  over at once when anything outside the page's own hooks draws it — a save, a published event, its reader — or after a second
-  without a render.
+  over when something outside the page's own hooks draws it, a published event or its reader, or after a second without a render.
 - **A number out of its value object's range is refused by the page, not by the browser** (Rask.Core; 2026-12-29). A form
   whose number was under its `Min`, over its `Max`, or whose text was shorter than its `MinLength`, was stopped by the browser's
   own bubble, in the browser's words, and no other field was marked. The submit goes now and the page answers, as it does for
@@ -2238,6 +2247,11 @@ them until tagged releases begin.
     controllers sets `Rask:Api:Controllers` to `true`; a program that called an inside `/api/…` moves to `/external/api/…`.
 
 ### Removed
+- **What only served code written against an older Rask is gone**: RASK134, 207, 208, 230, 337, 349, 362, 364, 368, 379 and
+  381 with their quick-fixes, those of RASK203 and of `X.MayY` (CS0117), the marker halves of RASK351 and RASK365, `rask new`'s
+  answers to retired flags and the startup warnings for retired settings. An old name is now the compiler's own error.
+- **BREAKING: nothing outside Rask derives from `RaskMarkup`** (Rask.Core): markup is written in a `Component`, a
+  `ComponentTest` or a `Mail`.
 - **`browser/auth.ts` and `browser/index.ts`** (Rask.Core; 2026-12-26): a hand-copied TypeScript client of `AuthApi` for
   the JavaScript front ends Rask no longer has, imported by nothing but its own test fixture. Rask's pages sign in through
   `AuthClient`/`BrowserAuth` in C#.

@@ -13,15 +13,14 @@ namespace Rask.Core;
 ///     <para>
 ///         Not a base for anything else. Code that is not a component — a test, a fixture, a mail or job handler, a
 ///         static helper — writes markup through the project's generated <c>Markup</c> class:
-///         <c>using static &lt;Root&gt;.Markup;</c> below the file's <c>namespace</c> line. Deriving from this class
-///         anywhere else is RASK134, an error: the constructor stays <c>protected</c> only because a public
-///         <see cref="Component" /> has to be able to call it.
+///         <c>using static &lt;Root&gt;.Markup;</c> below the file's <c>namespace</c> line. Nothing outside Rask can derive
+///         from this class: its constructor is Rask's own.
 ///     </para>
 /// </remarks>
 public abstract partial class RaskMarkup
 {
-    /// <summary>Only a derived type can construct one; nothing here has state to initialise.</summary>
-    protected RaskMarkup()
+    /// <summary>Only Rask's own bases construct one; nothing here has state to initialise.</summary>
+    internal RaskMarkup()
     {
     }
 }

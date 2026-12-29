@@ -21,7 +21,9 @@ namespace Rask.Core.Live;
 ///     <para>
 ///         A row ends when <see cref="Quiet" /> passes between one render's end and the next one's start. The time a
 ///         render itself takes is not quiet: on a loaded machine one can take longer than that, and a row measured
-///         end to end never reached its streak — a runaway that was never slowed or named.
+///         end to end never reached its streak — a runaway that was never slowed or named. It ends too when a render leaves
+///         nothing to draw (<see cref="LeftNothing" />) and something outside the page asks for the next: a save every
+///         half second, each drawn twice, was a row that never ended.
 ///     </para>
 ///     <para>
 ///         A page also loops through its hooks: a render hands a child a new question, the child's hook reads the
@@ -85,7 +87,7 @@ internal sealed class RenderPace(TimeProvider clock, IServiceProvider? services 
     }
 
     private readonly Lock _gate = new();
-    private readonly HashSet<Type> _askers = [];
+    private readonly HashSet<(Type By, bool Saved)> _askers = [];
     private long _lastAt;
     private long _began;
     private int _inARow;
@@ -101,6 +103,10 @@ internal sealed class RenderPace(TimeProvider clock, IServiceProvider? services 
     private int _asked;
     private int _made;
     private bool _outside;
+
+    // Whether the last scope ended with nothing left to draw, and when a hook or a walk of the page last asked for a render.
+    private bool _leftNothing;
+    private long _askedAt;
 
     // When the last renders a hook asked for were made, oldest next, and when one past the streak last was.
     private readonly long[] _hooked = new long[Streak - 1];
@@ -137,6 +143,13 @@ internal sealed class RenderPace(TimeProvider clock, IServiceProvider? services 
             // noted, then asked for —, or a wave of reads. It is no beginning.
             var depth = _asked > 0 || _outside ? _asked : _depth;
             _slowed &= depth > 0;
+            if (_leftNothing && depth == 0)
+            {
+                // No render of the row before asked for this one: something outside did, with the page as it stood.
+                _inARow = 0;
+            }
+
+            _leftNothing = false;
             if (RunsAway())
             {
                 _made++;
@@ -181,6 +194,7 @@ internal sealed class RenderPace(TimeProvider clock, IServiceProvider? services 
                 return;
             }
 
+            _askedAt = clock.GetTimestamp();
             _asked = Math.Max(_asked, Math.Min(depth + 1, ushort.MaxValue));
         }
     }
@@ -197,6 +211,15 @@ internal sealed class RenderPace(TimeProvider clock, IServiceProvider? services 
         }
     }
 
+    /// <summary>A scope has ended with everything asked for in it drawn: whatever asks next was not asked for during it.</summary>
+    internal void LeftNothing()
+    {
+        lock (_gate)
+        {
+            _leftNothing = true;
+        }
+    }
+
     private void FromOutside()
     {
         _made = 0;
@@ -208,7 +231,7 @@ internal sealed class RenderPace(TimeProvider clock, IServiceProvider? services 
     /// <param name="sessionId">The session, as its report names it.</param>
     internal Turn Ask(string? sessionId)
     {
-        string? report;
+        Report? report;
         Turn turn;
         lock (_gate)
         {
@@ -219,7 +242,7 @@ internal sealed class RenderPace(TimeProvider clock, IServiceProvider? services 
         return turn;
     }
 
-    private Turn Asking(string? sessionId, out string? report)
+    private Turn Asking(string? sessionId, out Report? report)
     {
         report = null;
         if (_admitted)
@@ -235,6 +258,11 @@ internal sealed class RenderPace(TimeProvider clock, IServiceProvider? services 
 
         // While a row goes on whatever asks waits with it: another row begun beside it would run at full speed.
         var next = Math.Max(_asked, _depth);
+        if (IsFromOutsideAlone() && !GoesOn())
+        {
+            return Turn.Now;
+        }
+
         if (!RunsAway() && !(next > 1 && SlowedLately() && !IsFromOutsideAlone()))
         {
             return Turn.Now;
@@ -249,7 +277,7 @@ internal sealed class RenderPace(TimeProvider clock, IServiceProvider? services 
         if (!_said)
         {
             _said = true;
-            report = Report(sessionId, next);
+            report = Slowed(sessionId, next);
         }
 
         return Turn.AfterAPause;
@@ -257,7 +285,7 @@ internal sealed class RenderPace(TimeProvider clock, IServiceProvider? services 
 
     // Whether the row has gone on so long that the page is left as it stands. Once it is, it stays so until something
     // outside asks (AskedFromOutside), and is said once.
-    private bool Stops(string? sessionId, out string? report)
+    private bool Stops(string? sessionId, out Report? report)
     {
         report = null;
         if (!_stopped && _made < Most)
@@ -270,9 +298,9 @@ internal sealed class RenderPace(TimeProvider clock, IServiceProvider? services 
         if (!_stopped)
         {
             _stopped = true;
-            report = $"{Who(sessionId)} has made {_made} renders in a row that nothing outside the page asked for, "
+            report = new Report(RaskLogLevel.Warning, $"{Who(sessionId)} has made {_made} renders in a row that nothing outside the page asked for, "
                 + $"and is left as it stands: it is drawn again when its reader does something or anything outside asks. "
-                + $"Asked by: {Askers()}.";
+                + $"Asked by: {Askers()}.");
         }
 
         return true;
@@ -287,17 +315,24 @@ internal sealed class RenderPace(TimeProvider clock, IServiceProvider? services 
     // asked for renders at full speed there until they had made a row of their own.
     private bool SlowedLately() => _slowed && clock.GetElapsedTime(_lastAt) <= Quiet;
 
-    // A save, an event, the reader or a source asks, and no hook: the page is drawn for somebody, so the row is over at once.
+    // An event, the reader or a source asks, and no hook's note waits to be drawn: the page is drawn for somebody, and the row is over.
     private bool IsFromOutsideAlone() => _outside && _asked == 0;
+
+    // Whether the render left behind is asked for by hooks the last one did not start, and by nothing else: a page that opens
+    // reads a dozen things one by one, and each answer that lands while the one before is drawn is the same step of the row.
+    private bool IsAnotherAnswer() => !_outside && _asked > 0 && _asked <= _depth;
+
+    // Whether the page has asked for a render of its own as lately as the hooks of a runaway do: its row has not ended.
+    private bool GoesOn() => _askedAt != 0 && clock.GetElapsedTime(_askedAt) <= Within / Streak;
 
     private bool Lately(long at) => at != 0 && clock.GetElapsedTime(at) <= Within;
 
-    private void Say(string? report)
+    private void Say(Report? report)
     {
         if (report is not null)
         {
             using var host = Ambient.Enter(services ?? Ambient.Services);
-            RaskDiagnostics.Report(RaskLogLevel.Warning, "Rask.Live", report);
+            RaskDiagnostics.Report(report.Level, "Rask.Live", report.Text);
         }
     }
 
@@ -309,7 +344,7 @@ internal sealed class RenderPace(TimeProvider clock, IServiceProvider? services 
     /// </param>
     internal Turn Next(string? sessionId, bool chained)
     {
-        string? report;
+        Report? report;
         Turn turn;
         lock (_gate)
         {
@@ -320,7 +355,7 @@ internal sealed class RenderPace(TimeProvider clock, IServiceProvider? services 
         return turn;
     }
 
-    private Turn Turned(string? sessionId, bool chained, out string? report)
+    private Turn Turned(string? sessionId, bool chained, out Report? report)
     {
         // Quiet runs from the last one's end to the start of the scope that ended now — or to now, when no scope
         // has said it began since.
@@ -337,10 +372,11 @@ internal sealed class RenderPace(TimeProvider clock, IServiceProvider? services 
             }
         }
 
+        _leftNothing = false;
         if (chained)
         {
             _lastAt = now;
-            _inARow++;
+            _inARow += IsAnotherAnswer() ? 0 : 1;
             _listening = _inARow >= ListenFrom || _depth > 1;
         }
 
@@ -358,7 +394,7 @@ internal sealed class RenderPace(TimeProvider clock, IServiceProvider? services 
         if (chained && ((_inARow == Streak && !_said) || _inARow % SaidAgainEvery == 0))
         {
             _said = true;
-            report = Report(sessionId, _inARow);
+            report = Slowed(sessionId, _inARow);
             _askers.Clear();
         }
 
@@ -381,7 +417,9 @@ internal sealed class RenderPace(TimeProvider clock, IServiceProvider? services 
     }
 
     /// <summary>Notes who asked for a render, while a row is long enough to be worth naming.</summary>
-    internal void Asked(Component by)
+    /// <param name="by">The component.</param>
+    /// <param name="saved">Whether a save from outside the page changed what it reads.</param>
+    internal void Asked(Component by, bool saved = false)
     {
         if (!_listening)
         {
@@ -390,23 +428,46 @@ internal sealed class RenderPace(TimeProvider clock, IServiceProvider? services 
 
         lock (_gate)
         {
-            _askers.Add(by.GetType());
+            _askers.Add((by.GetType(), saved));
         }
     }
 
-    private string Report(string? sessionId, int renders) =>
-        $"{Who(sessionId)} has made {renders} renders in a row "
-        + $"that were each asked for while the one before was being made. Asked by: {Askers()}. From here each one waits "
-        + $"{Pause.TotalMilliseconds:0} ms, so the page stays current and the reader's events are still answered. A "
-        + "component that calls StateHasChanged from every Render does this; so does one whose OnUpdated reads again because "
-        + "every render hands it something new, and a source that raises its event faster than the page renders.";
+    /// <summary>What a row of renders is reported as.</summary>
+    private sealed record Report(RaskLogLevel Level, string Text);
+
+    // Saves that come faster than the page is drawn are nobody's fault: slowed all the same, and no warning.
+    private Report Slowed(string? sessionId, int renders) => _askers.Count > 0 && _askers.All(static asker => asker.Saved)
+        ? new Report(
+            RaskLogLevel.Information,
+            $"{Who(sessionId)} has made {renders} renders in a row, each for a save made while the one before was being drawn: "
+            + $"what {Names(_askers)} read is saved faster than the page can show it. From here one render every "
+            + $"{Pause.TotalMilliseconds:0} ms shows the saves made until then, and the reader's events are still answered.")
+        : new Report(
+            RaskLogLevel.Warning,
+            $"{Who(sessionId)} has made {renders} renders in a row "
+            + $"that were each asked for while the one before was being made. Asked by: {Askers()}. From here each one waits "
+            + $"{Pause.TotalMilliseconds:0} ms, so the page stays current and the reader's events are still answered. A "
+            + "component that calls StateHasChanged from every Render does this; so does one whose OnUpdated reads again because "
+            + "every render hands it something new, and a source that raises its event faster than the page renders.");
 
     private static string Who(string? sessionId) =>
         $"[Rask.LiveSession] {(sessionId is null ? "The session" : "Session " + Named(sessionId))}";
 
-    private string Askers() => _askers.Count == 0
-        ? "no component's StateHasChanged"
-        : string.Join(", ", _askers.Select(static type => type.Name).Order(StringComparer.Ordinal));
+    private string Askers()
+    {
+        var own = _askers.Where(static asker => !asker.Saved).ToArray();
+        var saved = _askers.Where(static asker => asker.Saved).ToArray();
+        return (own, saved) switch
+        {
+            ([], []) => "no component's StateHasChanged",
+            (_, []) => Names(own),
+            ([], _) => $"saves of what {Names(saved)} read",
+            _ => $"{Names(own)}, and saves of what {Names(saved)} read",
+        };
+    }
+
+    private static string Names(IEnumerable<(Type By, bool Saved)> askers) =>
+        string.Join(", ", askers.Select(static asker => asker.By.Name).Order(StringComparer.Ordinal));
 
     /// <summary>
     ///     The session as a log line may name it: the first eight hex digits of its id's SHA-256. The id itself is
