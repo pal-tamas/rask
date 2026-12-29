@@ -179,9 +179,14 @@ void Table(PageOfCode page, StringBuilder md, XElement list)
     string Cell(XElement row, string name) => InCell(Prose(page, row.Element(name)!));
 }
 
-// The steps of a chain: the public properties a call site sets, of every part of the type.
+// The steps of a chain: the public properties a call site sets, of every part of the type; <page steps="none"> has no table.
 void Steps(PageOfCode page, StringBuilder md)
 {
+    if (page.Said("steps") is "none")
+    {
+        return;
+    }
+
     var name = page.Type.Identifier.Text;
     var project = string.Join('/', page.File.Split('/')[..2]) + "/";
     var steps = texts

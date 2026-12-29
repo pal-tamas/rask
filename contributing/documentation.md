@@ -32,7 +32,7 @@ The comment of the type a reader starts from. In this order: the summary, the ex
 | `<list type="table">`, `bullet`, `number` | a table, a list |
 | `<see href="https://rask.sh/docs/guides/forms/#rules">` | a link to a page of another package: the whole address, which an IDE opens |
 | `<img src="img/x.webp" alt="…">` | a picture of `src/Rask.Site/wwwroot` |
-| the summaries of settable properties | the table of steps |
+| the summaries of settable properties | the table of steps, unless `<page steps="none">` |
 
 A link to no page or section, an unknown element and a missing picture fail the site's build. An address that goes away needs a
 line in `GuideCatalog.Moved` or `Elsewhere` (`GuidesTests` reads every address there ever was from git).

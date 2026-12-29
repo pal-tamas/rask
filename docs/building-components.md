@@ -1,35 +1,4 @@
-# Building components — the chain
-
-Markup in Rask is C#. You name a component and chain onto it; there is no `new`, no factory call, and no
-`using` to remember.
-
-```csharp
-Div.Class("panel")[
-    H2.Class("mb-1 text-lg font-semibold")["Products"],
-    P["Everything we sell."]
-]
-```
-
-The `[…]` is an indexer, not a collection initializer, so the last child takes no trailing comma.
-
-The name is the component. `Div` *is* a `Div`, so `.` shows every property it has — its own and the whole
-inherited HTML surface. Children go in the indexer.
-
-A `bool` step turns on with no argument, and `Class` takes its names in parts — a null or blank part is left
-out, so a conditional class needs no string arithmetic:
-
-```csharp
-Button.Disabled()["Save"]                                 // Disabled(true)
-Button.Disabled(_saving)["Save"]                          // decided at run time
-Div.Class("p-4 rounded", _wide ? "w-full" : "w-1/2")      // "p-4 rounded w-full"
-Li.Class("item", _active ? "active" : null)
-Ui.Table.Class("w-full").Class("mb-8")                    // "w-full mb-8" — a second Class adds
-```
-
-A second `.Class(…)` adds to the first by the same rules rather than replacing it, and so does every other
-class-carrying step — a kit component's `ContainerClass`, `InputClass`, `TrackClass` and the rest. The join starts
-afresh on every render, so re-rendering never grows the list. Repeated names are kept as written; nothing removes
-them.
+# Components
 
 ## Components that need something first
 
@@ -114,16 +83,6 @@ which of the two the chain is, and **the first step decides**: once `.Class(…)
 container there is no `Bind` to take, and once `Bind` has opened the other there is no container step. A
 container that is an element, a second container on the name, or a container step an opening also takes is
 two components claiming one name — [RASK040](diagnostics.md#rask040).
-
-## What the IDE shows you
-
-- Typing a component name and `.` on an ordinary component lists **every** setter it has.
-- On a component with something outstanding, it lists **only what is still missing** — which is the answer
-  to "how do I start?" rather than a hundred properties you cannot use yet.
-- Once nothing is outstanding you get the component, and with it the full surface and the `[…]` indexer.
-
-The intermediate types you may glimpse — `RaskSeed_…`, `RaskStage_…`, `RaskPending_…` — are generated
-machinery. They are hidden from completion and never written by hand.
 
 ## Callbacks
 
@@ -286,10 +245,3 @@ version — C# forbids generic indexers, and a C# 14 extension block cannot decl
 Keys still matter. [RASK022](diagnostics.md#rask022) reads a chain that ends at a step, so a list item
 without `.Key(…)` is reported in every one of the shapes above — as a build error when the item is a
 component (it renders itself), a warning when it is a plain element.
-
-## See also
-
-- [Composition](composition.md) — context, callbacks, and passing components around.
-- [Forms](forms.md) — binding, validation, and the form controls in full.
-- [Diagnostics](diagnostics.md) — RASK001, RASK038, RASK095 and RASK096, which are the rules above stated as
-  errors.

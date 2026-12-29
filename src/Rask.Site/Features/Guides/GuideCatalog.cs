@@ -232,12 +232,6 @@ public static class GuideCatalog
         },
 
         // ---- Frontend ----
-        new("building-components", "Building components",
-            "Naming a component and chaining onto it; what a component demands before it exists.", "Frontend")
-        {
-            SearchTitle = "Building C# components with the markup chain",
-            Description = "Learn how C# markup chains work: required steps come first, bound versus controlled form controls, callbacks, your own components, and lists of components.",
-        },
         new("elements", "Elements & the DSL", "Primitives, tag entries, universal props, SVG, the element catalog.", "Frontend")
         {
             SearchTitle = "HTML and SVG elements as typed C# components",
