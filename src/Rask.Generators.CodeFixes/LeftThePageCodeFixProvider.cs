@@ -24,7 +24,8 @@ public sealed class LeftThePageCodeFixProvider : RaskCodeFixProvider<InvocationE
     protected override string EquivalenceKey => "RASK384_RemoveConfigureAwait";
 
     protected override Task<bool> CanFixAsync(CodeFixContext context, InvocationExpressionSyntax node) =>
-        Task.FromResult(node.ArgumentList.Arguments is [{ Expression.RawKind: (int)SyntaxKind.FalseLiteralExpression }]
+        Task.FromResult(node.ArgumentList.Arguments.Count == 1
+                        && node.ArgumentList.Arguments[0].Expression.IsKind(SyntaxKind.FalseLiteralExpression)
                         && node.Expression is MemberAccessExpressionSyntax);
 
     // What stands before the dot, with the line break a chain over several lines had there gone with the call.

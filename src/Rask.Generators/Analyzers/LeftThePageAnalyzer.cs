@@ -215,7 +215,7 @@ public sealed class LeftThePageAnalyzer : DiagnosticAnalyzer
 
     private static bool AreOtherBranches(SyntaxNode shared, SyntaxNode awaited, SyntaxNode change)
     {
-        bool In(SyntaxNode? branch, SyntaxNode node) => branch is not null && branch.Span.Contains(node.Span);
+        static bool In(SyntaxNode? branch, SyntaxNode node) => branch is not null && branch.Span.Contains(node.Span);
 
         return shared switch
         {
@@ -248,11 +248,11 @@ public sealed class LeftThePageAnalyzer : DiagnosticAnalyzer
 
     private static bool IsExit(SyntaxNode node) => node is ReturnStatementSyntax or ThrowStatementSyntax;
 
-    private static IEnumerable<SyntaxNode> StatementsOf(SyntaxNode node) => node switch
+    private static SyntaxList<StatementSyntax> StatementsOf(SyntaxNode node) => node switch
     {
         BlockSyntax block => block.Statements,
         SwitchSectionSyntax section => section.Statements,
-        _ => [],
+        _ => default,
     };
 
     private static bool IsLoop(SyntaxNode node) =>
