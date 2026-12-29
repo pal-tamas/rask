@@ -35,6 +35,7 @@ public sealed partial class TurnApp(TurnBoard board) : Component
             Button.Id("tell").OnClick(TellThenLeaveAsync)["tell"],
             Button.Id("long").OnClick(LongAsync)["long"],
             Button.Id("round").OnClick(RoundAsync)["round"],
+            Button.Id("cold").OnClick(ColdAsync)["cold"],
             toasts
         ];
     }
@@ -99,6 +100,16 @@ public sealed partial class TurnApp(TurnBoard board) : Component
         }
 
         _asked = "saved";
+    }
+
+    // The first press on a host just started: everything it calls is compiled as it is called, so its one stretch is still
+    // running as its budget is spent, and the repaint made then meets it.
+    private async Task ColdAsync()
+    {
+        await Task.Yield();
+        Toast.Success("Period closed.");
+        Thread.Sleep(TimeSpan.FromMilliseconds(300));
+        Go.To("/there");
     }
 
     // What every save does, with a repaint at each await: several stretches at once, a toast, the way back to the list.

@@ -124,6 +124,26 @@ public sealed class PageTurnSessionTests
         Assert.DoesNotContain(heard, static e => e.Message.Contains("without its turn", StringComparison.Ordinal));
     }
 
+    // Eszaf lost the toast in 26 of 48 of these (2026-12-29): with the budget an app has, on a host that has answered nothing.
+    [Fact]
+    public async Task The_first_press_on_a_cold_host_outlasts_its_budget_and_its_toast_is_on_the_page_it_goes_to()
+    {
+        var presses = int.Parse(Environment.GetEnvironmentVariable("RASK_TURN_COLD") ?? "4", CultureInfo.InvariantCulture);
+        var (lost, withoutTurn) = (0, 0);
+        for (var press = 0; press < presses; press++)
+        {
+            await using var page = await Page.Open(new TurnBoard());
+
+            await page.Click("cold");
+            var there = await page.At("/there");
+
+            lost += there.Contains("Period closed.", StringComparison.Ordinal) ? 0 : 1;
+            withoutTurn += page.Heard.Count(static e => e.Message.Contains("without its turn", StringComparison.Ordinal));
+        }
+
+        Assert.Equal((Lost: 0, WithoutTurn: 0), (lost, withoutTurn));
+    }
+
     [Fact]
     public async Task Rounds_of_saves_with_their_toasts_and_renders_beside_them_never_wait_for_one_another_and_lose_no_toast()
     {
