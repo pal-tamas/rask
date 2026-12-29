@@ -665,14 +665,24 @@ Without `Ui.Confirm` the browser asks, as before, and `heading:` is not shown. T
 `ConfirmYes`). `Ui.Confirm.Primary()` draws Yes as the primary button, for questions that lose nothing.
 
 A question that only a check in the handler can raise is asked from code, in the same dialog, with
-`await Ui.Confirm.Ask("…")` — true for Yes, false for every other way it closes ([the kit](ui-kit.md)):
+`await Ui.Confirm.Require("…")`. Yes goes on; any other answer ends the handler there, and the form stays open as typed and
+unsaved ([the kit](ui-kit.md)):
 
 ```csharp
-if (await Periods.Overlapping(_period) && !await Ui.Confirm.Ask("The period overlaps another. Save it anyway?"))
+private async Task Save(Period.CreateRequest r)
 {
-    return;
+    if (await Periods.Overlapping(r))
+    {
+        await Ui.Confirm.Require("The period overlaps another. Save it anyway?");
+    }
+
+    await Period.Create(r);
 }
 ```
+
+**A submit handler that returns has saved**: the form counts as saved, and one opened over a list closes. So refusing means
+throwing: `Require` for a question, a refusal (`Conflict`, `UnprocessableContent`) for a rule. A `return` before the save loses
+what was typed.
 
 ### Ask before leaving unsaved changes
 

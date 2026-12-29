@@ -118,6 +118,19 @@ public sealed class CommandTests
         rendered.Shows("idle 7:ready error:none label:none");
     }
 
+    [Fact]
+    public async Task A_command_called_off_has_not_failed_and_is_free_again()
+    {
+        var printer = new Printer();
+        var rendered = Rendered.Render(printer);
+        var printed = printer.Print.Send(1);
+
+        printer.CallOff();
+        await Assert.ThrowsAsync<OperationCanceledException>(() => printed);
+
+        rendered.Shows("idle 7:ready error:none label:none");
+    }
+
     private sealed partial class Printer : Component
     {
         private readonly ConcurrentQueue<TaskCompletionSource<string>> _jobs = new();
@@ -130,6 +143,8 @@ public sealed class CommandTests
         });
 
         public void Finish(string label) => Next().SetResult(label);
+
+        public void CallOff() => Next().SetException(new OperationCanceledException());
 
         public void Fail(string why) => Next().SetException(new InvalidOperationException(why));
 

@@ -15,13 +15,14 @@ internal sealed partial class UiConfirmBehaviour : Component
 
     private static UiDocsTopic FromCode() =>
         UiDocsTopic.Key("from-code").Heading("Asked from code").Paragraphs([
-            "`bool yes = await Ui.Confirm.Ask(\"…\")` asks in the same dialog from an event handler, after a check only "
-            + "the handler can make, on both hosts. Yes is true; No, the close button, Escape and a press outside are "
-            + "false. Focus moves into the dialog and back to the control that was pressed.",
+            "`await Ui.Confirm.Require(\"…\")` asks in the same dialog from an event handler, after a check only the "
+            + "handler can make, on both hosts. Yes goes on; No, the close button, Escape and a press outside end the handler "
+            + "there, and a form stays open as typed and unsaved. `bool yes = await Ui.Confirm.Ask(\"…\")` is for a question "
+            + "where both answers go on. Focus moves into the dialog and back to the control that was pressed.",
             "`Heading`, `No`, `Yes` and `.Primary()` set on that chain word this question alone; what it leaves unset is "
             + "the layout's dialog's. A second question asked while one is open waits its turn and opens once the first "
-            + "is answered. Work that is cancelled while it asks (its component left the page, the session ended) gets "
-            + "false. A page with no `Ui.Confirm` throws, naming it: the layout places one, beside its `Outlet`.",
+            + "is answered. Work that is cancelled while it asks (its component left the page, the session ended) is never "
+            + "answered yes. A page with no `Ui.Confirm` throws, naming it: the layout places one, beside its `Outlet`.",
         ]);
 
     private static UiDocsTopic Placing() =>
