@@ -66,10 +66,10 @@ public partial class QuiescentRenderMidRenderPaintTests
 
         protected override async Task OnMount()
         {
-            await Gate.Task.ConfigureAwait(false);
 #pragma warning disable RASK384 // written beside a render on purpose: that is the case under test
-            _value = "child-loaded";
+            await Gate.Task.ConfigureAwait(false);
 #pragma warning restore RASK384
+            _value = "child-loaded";
         }
 
         protected override Component? Render()

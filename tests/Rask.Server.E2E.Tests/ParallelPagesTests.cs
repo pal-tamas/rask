@@ -417,7 +417,9 @@ public sealed partial class BusyDeskPage(IEvents dispatcher, DeskLedger ledger, 
     // thread pool, and drawn by a render of its own.
     private async Task ReadAgainAsync()
     {
+#pragma warning disable RASK384 // drawn from the thread pool on purpose
         await Task.Delay(Random.Shared.Next(100, 300)).ConfigureAwait(false);
+#pragma warning restore RASK384
         _value = ledger.Read(_desk);
         StateHasChanged();
     }

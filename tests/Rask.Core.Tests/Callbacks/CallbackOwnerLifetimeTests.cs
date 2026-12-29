@@ -597,10 +597,10 @@ internal sealed partial class OwnedCounter : Component
 
     internal async Task Wait()
     {
-        await _released.Task.ConfigureAwait(false);
 #pragma warning disable RASK384 // what a handler sees that left the page is asked, and no render reads it
-        SeenAfterWaiting = Current.Cancellation;
+        await _released.Task.ConfigureAwait(false);
 #pragma warning restore RASK384
+        SeenAfterWaiting = Current.Cancellation;
     }
 
     internal async Task Cancelled()
