@@ -782,8 +782,11 @@ for a component handler (above) when the reaction reads data or needs the user. 
 - **A runaway is slowed and named, never spun.** A component that asks for a render from every `Render()` would
   otherwise never stop. After ten renders in a row that were each asked for while the one before was being made,
   each further one waits 250 ms, and a warning on `Rask.Live` names the component types that asked. The page stays
-  current and the reader's events are answered in between. The row ends after a second with no render; the time a
-  slow render takes does not count toward that second, and the session's `TimeProvider` keeps the time.
+  current and the reader's events are answered in between. The row ends when a render leaves
+  nothing more to draw — the save, event or timer that draws the page next begins another — or after a second with no render; the time a
+  slow render takes does not count toward that second, and the session's `TimeProvider` keeps the time. A save of what the page's
+  queries read comes from outside it: saves that come faster than the page is drawn are shown together every 250 ms, and
+  the log says at Information which components read what is saved, with no warning.
 - **A page that loops through its hooks is slowed too, and then stopped.** A child whose `OnUpdated` reads again
   whenever it is handed something new loops when every render hands it something new: the read's answer draws the
   page, and the page hands it another. Such renders are counted by what asked for them — a render a hook of another

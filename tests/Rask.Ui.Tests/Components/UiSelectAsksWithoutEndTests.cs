@@ -166,6 +166,8 @@ public sealed class UiSelectAsksWithoutEndTests
     {
         public int Depth => 3;
 
+        public PageTurn? Turn => null;
+
         public bool Polls() => false;
     }
 

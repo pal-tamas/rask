@@ -22,6 +22,7 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 - The page of a record that is not there answers 404.
 
 ### Fixed
+- A save draws a page once, and never slows it. Saves faster than the page can be drawn are shown together every 250 ms.
 - A number out of its value object's range is refused in the page's words, not the browser's.
 - A form submits once at a time, however long the save takes.
 - A page that loops is slowed from its first pause on, and the log names the component that asks.
