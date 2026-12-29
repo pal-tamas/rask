@@ -41,6 +41,9 @@ public static partial class RaskDataServiceCollectionExtensions
         services.TryAddSingleton(Clock.TimeProvider); // Rask's clock, so Clock.Fake moves this battery's time too
         services.TryAddSingleton<Rask.Core.Routing.ITenantPresence, TenantPresence>(); // what the page guard asks (RequireTenant)
 
+        // Whose pages a save through this container's contexts reads again: the host's, once AddRask says it is one.
+        services.TryAddSingleton(Core.Querying.LiveQueries.ForContainer());
+
         AddSaveInterceptors(services);
 
         // The layout's banner over an archived tenant asks through Rask.Core, which knows no data layer.

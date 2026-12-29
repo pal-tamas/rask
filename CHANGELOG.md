@@ -180,7 +180,7 @@ them until tagged releases begin.
   - `Form.For(X.Create)` and `Form.For(X.Update, id)` read the same and hand the entry its request, so a field of a create
     its reader never touched keeps the aggregate's own initializer.
   - Unchanged: an opener or a step written with parameters of its own (`Create(ProductName name)`, `Rename(ProductName name)`)
-    and its entries, drafts of the app's own, and the app's user (`User.Create(name, password, …)`).
+    and its entries, and drafts of the app's own.
   - **Upgrading:** every old call is **RASK381** (error), beside the compiler's own. Its quick-fix (Fix all) writes the
     request: positional and named arguments under their members, a value object as the value it holds, rows written in place
     as the request's own, an update's id and version kept, a parameter left out still left out. Rows held in a variable of
@@ -1223,6 +1223,26 @@ them until tagged releases begin.
   `ConfirmLeaveLeave` read "Elveti a módosításokat?", "Mégse" and "Elvetés" now.
 
 ### Fixed
+- **Archive and Restore in a row's menu tell once, and the second press goes through** (Rask.Batteries.Generators, Rask.Data;
+  2026-12-29). The menu ran `X.Archive(id, version)` at the version its row was read at: a save since refused every press, and
+  the page never read the row again. It runs `X.Archive(id)` now, and that entry is judged on a page as `X.Delete(id)` is: a
+  save that changed nothing the reader sees goes through, one that did is told once and the page reads the row again, and a
+  row deleted meanwhile says so. In a job or an event handler, and with a version given, both entries are as they were
+  ([archiving](docs/domain.md#archiving-archivedat)).
+- **A test's save no longer reads the pages of the tests beside it again** (Rask.Core, Rask.Data, Rask.Server; 2026-12-29).
+  A save outside a host's work reached every open page of the process, so page tests running in parallel read, and
+  rendered, each other's pages again. A test's database (`TestDatabase`, `Db.Use(app.Services)`) now keeps its own pages:
+  a save is heard by every page of the same test, and of a host over that database, and by no other test's. Nothing to
+  write ([testing](docs/testing.md#testing-the-domain)).
+- **A form submits once at a time, however long the save takes** (Rask.Core, Rask.Server, Rask.Wasm; 2026-12-29). The
+  browser held a submitting form, but let it go after thirty seconds, or as soon as the connection dropped: pressed again
+  while the first save was still running, the form saved a second time behind it. It is held until the save is answered now,
+  its button's spinner with it, over a dropped connection too, and the server drops a submit that comes for a form whose
+  submit is still running (events typed ahead of it are kept). A save faster than the hand — the form stays on the page and
+  is free again before the second click of a double click, or while Enter is still down — saved twice for one gesture; that
+  second click and the key's repeats submit nothing. Two presses are still two submits, a screen reader's or a script's
+  click among them, and a refused or failed save can be sent again at once. Nothing to write in an app. A plain `OnClick`
+  still counts every press ([forms](docs/forms.md)).
 - **Leaving the first field of a new form no longer marks the ones nobody has been to** (Rask.Core; 2026-12-29). A form over an
   entry's request asks the entry's dry run as each field is left, and showed all of its answer: a name typed on a new record
   turned every other required field red. Only what it says of the fields the reader has been to is shown now; the rest waits

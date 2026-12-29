@@ -46,6 +46,8 @@ import {
     isSubmitting,
     releaseAllForms,
     releaseForm,
+    repeatsGesture,
+    watchGestures,
     type FormHold,
 } from "../../Rask.Core/Resources/rask-submitting.js";
 import {
@@ -719,7 +721,9 @@ import {
             // that render is in the queue ahead of this, not necessarily applied (rask-owned.ts).
             const seq = data.seq;
             if (typeof seq === "number") {
-                const answer = () => { answerUpTo(seq); };
+                // A form takes the next submit once what answers this one is drawn: let go while that render still waits for
+                // its stylesheet, the page the reader has left took another.
+                const answer = () => { settleForms(seq); answerUpTo(seq); };
                 _renderQueue = _renderQueue.then(answer, answer);
             }
             return;
@@ -1486,7 +1490,7 @@ import {
     function satisfySeq(s: number): void {
         if (typeof s !== "number") return;
         if (s > ackedSeq) ackedSeq = s;
-        settleLoading(ackedSeq);
+        settleLoading(ackedSeq, s);
         if (ackedSeq >= outstandingSeq) clearPending();
     }
 
@@ -1515,10 +1519,11 @@ import {
         }
         answerUpTo(seqCounter);
         clearPending();
-        loadingBySeq.clear();
+        // A submit is sent again on the next connection and answered there: its form stays held, and says so, until then.
+        for (const [seq, ticket] of loadingBySeq) {
+            if (!ticket.lasting) loadingBySeq.delete(seq);
+        }
         endAllLoading();
-        formBySeq.clear();
-        releaseAllForms();
         for (const upload of uploadBySeq.values()) upload.end();
         uploadBySeq.clear();
     }
@@ -1566,16 +1571,21 @@ import {
     // The form each submit seq holds (rask-submitting.ts), released by the same ack.
     const formBySeq = new Map<number, FormHold>();
 
-    function settleLoading(upTo: number): void {
-        for (const [seq, ticket] of loadingBySeq) {
-            if (seq > upTo) continue;
-            loadingBySeq.delete(seq);
-            endLoading(ticket);
-        }
+    function settleForms(upTo: number): void {
         for (const [seq, hold] of formBySeq) {
             if (seq > upTo) continue;
             formBySeq.delete(seq);
             releaseForm(hold);
+        }
+    }
+
+    // upTo: what counts as answered, everything sent before a drop among it; acked: what the server did answer, which is
+    // all a submit goes by.
+    function settleLoading(upTo: number, acked: number): void {
+        for (const [seq, ticket] of loadingBySeq) {
+            if (seq > (ticket.lasting ? acked : upTo)) continue;
+            loadingBySeq.delete(seq);
+            endLoading(ticket);
         }
         for (const [seq, upload] of uploadBySeq) {
             if (seq > upTo) continue;
@@ -1802,6 +1812,10 @@ import {
         suppressEvents = true;
         // The server drops what follows a sign-in, and so does the next connection.
         unacked.forget();
+        // Nothing answers a submit that was let go of: the forms, and what says they wait, are let go too.
+        settleLoading(seqCounter, seqCounter);
+        formBySeq.clear();
+        releaseAllForms();
         // The imminent socket close + reconnect is an auth step — show "Authenticating…" up front
         // so the user never sees "Reconnecting…" for a deliberate sign-in/out.
         authInProgress = true;
@@ -1981,13 +1995,14 @@ import {
         }, 0);
     }
 
+    watchGestures(document);
     document.addEventListener("submit", (e) => {
         const t = closestFrom(e.target, "[data-rask-on-submit]");
         if (!t || !inRoot(t)) return;
         e.preventDefault();
         // A form or a button that asks first (`.Confirm`, rask-confirm.ts), before anything is held or sent; a
         // form already submitting drops the submit without asking.
-        if (isSubmitting(t) || !submitConfirmed(t, (e as SubmitEvent).submitter ?? null)) return;
+        if (isSubmitting(t) || repeatsGesture() || !submitConfirmed(t, (e as SubmitEvent).submitter ?? null)) return;
         // A form already submitting takes no second submit, and this one is held until the server is done
         // with it: from the press, so the files uploading first are waited on too (rask-submitting.ts).
         const hold = holdForm(t);
@@ -1998,7 +2013,7 @@ import {
         // The form's own button shows the wait: it is what was pressed. Enter in a field submits through the
         // form's default button, which the browser reports as the submitter too.
         const submitter = loadingTarget((e as SubmitEvent).submitter ?? null);
-        const ticket = beginLoading(submitter, (e as SubmitEvent).submitter ?? t);
+        const ticket = beginLoading(submitter, (e as SubmitEvent).submitter ?? t, true, true);
         // Busy from the press (rask-busy.ts): the event's own hold is taken only as its frame goes out, after any
         // files have uploaded, and a test waiting on the page must not find it idle meanwhile.
         const uploading = busy();

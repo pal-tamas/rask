@@ -3706,7 +3706,7 @@ public sealed class Trailer : Entity<Guid>
     internal new void Restore() => base.Restore();
 }
 
-await Lorry.Archive(id, version);    // generated, as Update is; Lorry.Archive(id) is the unchecked one
+await Lorry.Archive(id, version);    // generated, as Update is; Lorry.Archive(id) is judged as a delete is
 await Lorry.Restore(id, version);
 ```
 
@@ -3717,8 +3717,10 @@ root — the aggregate is the transaction boundary.
 stamped, filtered and read-only all the same; it just cannot be queried or shown by app code outside the aggregate. One
 with a private setter, `{ get; private set; }`, is recognised too.
 
-**An aggregate** gets the generated `X.Archive(id, version)` and `X.Restore(id, version)` (and the unchecked
-`X.Archive(id)` / `X.Restore(id)`, as every entry has) — one for each of `Archive()` / `Restore()` it opens, which the entry calls; a class without an
+**An aggregate** gets the generated `X.Archive(id, version)` and `X.Restore(id, version)`, strict at every call, and
+`X.Archive(id)` / `X.Restore(id)`, which a row's ⋯ menu runs: pressed on a page they are judged as `X.Delete(id)` is, by what
+the reader sees — a save since that changed what is shown is told once, the page reads the row again, and the next press goes
+through — and in a job or an event handler they act on the row as it now stands. One pair for each of `Archive()` / `Restore()` it opens, which the entry calls; a class without an
 `ArchivedAt` gets neither, and calling its `Archive()` throws. Who may run them: on a tenant's own aggregate (`IBelongsTo<…>`) the same `[Authorize]` as `Update`;
 on a shared aggregate and on the tenant (`ITenant`) administrators only (`Role.Admin`).
 

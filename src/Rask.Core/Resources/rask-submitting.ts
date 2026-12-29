@@ -19,9 +19,17 @@
 // is dropped by the host, never sent. A plain button's click is not covered: Livewire disables nothing for
 // `wire:click`, and neither does this.
 //
+// HELD UNTIL THE ANSWER, however long the save takes and over a dropped connection: the next one sends the submit again
+// and is told when it is done (rask-resend.ts). Let go after thirty seconds, or as the connection dropped, the form took
+// a second submit while the first was still running, and it ran after it.
+//
+// ONE GESTURE SUBMITS ONCE. A save faster than the reader's hand is done before the second click of their double click,
+// or while Enter is still held down, and the form is free again by then. So the second click of a gesture whose first
+// one submitted (`click.detail`, the system's own idea of a double click) and a repeated Enter submit nothing. A press
+// of its own always does: two clicks apart, a key pressed again, a screen reader's or a script's click (detail 0).
+//
 // No DOM access at import: shared by both host bundles and imported by a script fixture with a stub DOM.
 
-import {LOADING_HARD_TIMEOUT_MS} from "./rask-loading.js";
 import {disown, own} from "./rask-owned.js";
 
 export const DISABLED = "disabled";
@@ -34,7 +42,6 @@ export interface FormHold {
     readonly held: Map<Element, {name: string; rendered: string | null}>;
     /** The control that had focus at the press, given it back if disabling it threw focus to the page. */
     readonly focused: Element | null;
-    hard: ReturnType<typeof setTimeout> | null;
     done: boolean;
 }
 
@@ -72,7 +79,7 @@ function controlsOf(form: Element): Element[] {
 export function holdForm(form: Element): FormHold | null {
     if (submitting.has(form)) return null;
     const focused = typeof document !== "undefined" ? document.activeElement : null;
-    const hold: FormHold = {form, held: new Map(), focused, hard: null, done: false};
+    const hold: FormHold = {form, held: new Map(), focused, done: false};
     for (const el of controlsOf(form)) {
         const name = submits(el) ? DISABLED : typedInto(el) ? READONLY : null;
         if (!name || el.hasAttribute(name) || heldBy.has(el)) continue;
@@ -83,7 +90,7 @@ export function holdForm(form: Element): FormHold | null {
     }
     submitting.set(form, hold);
     live.add(hold);
-    hold.hard = setTimeout(() => releaseForm(hold), LOADING_HARD_TIMEOUT_MS);
+    gestureSubmitted = true;
     return hold;
 }
 
@@ -92,7 +99,6 @@ export function releaseForm(hold: FormHold | null | undefined): void {
     if (!hold || hold.done) return;
     hold.done = true;
     live.delete(hold);
-    if (hold.hard !== null) clearTimeout(hold.hard);
     if (submitting.get(hold.form) === hold) submitting.delete(hold.form);
     for (const [el, {name, rendered}] of hold.held) {
         heldBy.delete(el);
@@ -104,9 +110,44 @@ export function releaseForm(hold: FormHold | null | undefined): void {
     if (back && hold.held.has(back) && back.isConnected && document.activeElement === document.body) back.focus();
 }
 
-/** Releases every form — the connection dropped, and nothing in flight will report back. */
+/** Releases every form: what they sent was let go of (a sign-in drops it), and nothing will answer it. */
 export function releaseAllForms(): void {
     for (const hold of [...live]) releaseForm(hold);
+}
+
+// Whether the gesture under way — a click and those the system counts with it, a key from its press to its release — has
+// submitted a form, and whether the event being handled now is a later part of it.
+let gestureSubmitted = false;
+let continued = false;
+
+function goesOn(): void {
+    continued = true;
+    // A submit is the event's own default, so it is raised in this task: what comes after is another matter.
+    setTimeout(function () { continued = false; }, 0);
+}
+
+/** Listens for the reader's gestures on `page`: each host calls it once, before the first submit. */
+export function watchGestures(page: Document): void {
+    let enterDown = false;
+    page.addEventListener("click", function (e) {
+        if (e.detail >= 2) goesOn();
+        // The click a held key makes on a button is that key's; any other with no count is a press of its own.
+        else if (e.detail === 1 || !enterDown) gestureSubmitted = false;
+    }, true);
+    page.addEventListener("keydown", function (e) {
+        if (e.key !== "Enter") return;
+        enterDown = true;
+        if (e.repeat) goesOn();
+        else gestureSubmitted = false;
+    }, true);
+    page.addEventListener("keyup", function (e) {
+        if (e.key === "Enter") enterDown = false;
+    }, true);
+}
+
+/** Whether the submit being raised is a later part of a gesture that has submitted already: it is dropped. */
+export function repeatsGesture(): boolean {
+    return continued && gestureSubmitted;
 }
 
 // A FIELD THE PAGE ASKS TO HAVE CORRECTED IS THE READER'S AGAIN. A submit whose rules await — a lookup — draws

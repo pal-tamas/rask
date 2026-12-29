@@ -34,16 +34,16 @@ internal sealed class DataChangesInterceptor : SaveChangesInterceptor, IDbTransa
     private readonly ConditionalWeakTable<DbContext, HashSet<Type>> _collected = new();
     private readonly ConditionalWeakTable<DbContext, HashSet<Type>> _deferred = new();
     private readonly ISavedTypeWatcher[] _watchers;
+    private readonly Core.Querying.LiveQueryTable _queries;
 
-    /// <summary>An interceptor that tells the session and the tenant and user rows, and no host watcher.</summary>
-    public DataChangesInterceptor()
-        : this([])
-    {
-    }
-
-    /// <summary>An interceptor that also tells <paramref name="watchers" /> of the saves they watch, whoever saved.</summary>
+    /// <summary>An interceptor that tells the pages holding their queries in <paramref name="queries" />, and <paramref name="watchers" />.</summary>
     /// <param name="watchers">The host's watchers — the container's, as it builds this singleton.</param>
-    public DataChangesInterceptor(IEnumerable<ISavedTypeWatcher> watchers) => _watchers = [.. watchers];
+    /// <param name="queries">The container's open pages' queries.</param>
+    public DataChangesInterceptor(IEnumerable<ISavedTypeWatcher> watchers, Core.Querying.LiveQueryTable queries)
+    {
+        _watchers = [.. watchers];
+        _queries = queries;
+    }
 
     public override InterceptionResult<int> SavingChanges(DbContextEventData eventData, InterceptionResult<int> result)
     {
@@ -198,12 +198,9 @@ internal sealed class DataChangesInterceptor : SaveChangesInterceptor, IDbTransa
         // What the host keeps across sessions, as surely.
         TellWatchers(types);
 
-        // Every open page of the saving host reading what it wrote reads again, in its own session: the one that saved,
-        // and every other.
-        // The saving host's: another host in the process reads another database. A save no host's work makes — a test's
-        // own, a hand-wired context's — reaches every host's.
-        var host = Ambient.Services?.GetService(typeof(Core.Querying.LiveQueryTable)) as Core.Querying.LiveQueryTable;
-        Core.Querying.QueryChanges.Saved(types, Core.Querying.QueryChanges.Next(), Clock.Now, host);
+        // Every open page of this database reading what the save wrote reads again, in its own session: the one that
+        // saved, and every other. Another host in the process, and another test, reads another database.
+        Core.Querying.QueryChanges.Saved(types, Core.Querying.QueryChanges.Next(), Clock.Now, _queries);
     }
 
     // Asked per changed row, so no closure: an app with no watcher pays one length check.

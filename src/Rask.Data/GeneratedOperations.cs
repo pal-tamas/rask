@@ -484,6 +484,60 @@ public static class GeneratedOperations
         return Removing(operation, rule, key, version: null, held: version, delete, cancellationToken);
     }
 
+    /// <summary>
+    ///     Runs one operation that takes nothing but the row it is pressed on — what a generated <c>await Lorry.Archive(id)</c>
+    ///     and <c>Lorry.Restore(id)</c> do: as
+    ///     <see cref="Run{TAggregate}(string, IAuthorizeData[], object, RowVersion?, Func{TAggregate, Task}, CancellationToken)" />
+    ///     on the aggregate as it now stands. From a page's event it is judged as a delete is, by what the reader has before
+    ///     them: a save since that changed nothing shown goes through, one that did is told once, and the next press goes
+    ///     through.
+    /// </summary>
+    /// <typeparam name="TAggregate">The aggregate.</typeparam>
+    /// <param name="operation">The entry's name, for the refusal a principal the rule does not admit gets.</param>
+    /// <param name="rule">What its <c>[Authorize]</c> asks, or <see langword="null" /> for nothing.</param>
+    /// <param name="key">The id of the aggregate.</param>
+    /// <param name="apply">Calls the aggregate's own method — <c>static x =&gt; x.Archive()</c>.</param>
+    /// <param name="cancellationToken">Cancels the operation; unset, the work this call belongs to does.</param>
+    /// <returns>A task that completes once the operation has committed.</returns>
+    /// <exception cref="Forbidden"><paramref name="rule" /> does not admit the principal.</exception>
+    /// <exception cref="NotFound">No aggregate has <paramref name="key" />.</exception>
+    /// <exception cref="UnprocessableContent">What the page showed of it was changed since, or a rule refused the change.</exception>
+    public static Task RunPressed<[DynamicallyAccessedMembers(DataTrimming.Entity)] TAggregate>(
+        string operation,
+        IAuthorizeData[]? rule,
+        object key,
+        Action<TAggregate> apply,
+        CancellationToken cancellationToken = default)
+        where TAggregate : class, IAggregate
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(operation);
+        ArgumentNullException.ThrowIfNull(key);
+        ArgumentNullException.ThrowIfNull(apply);
+        cancellationToken = Ambient.Or(cancellationToken);
+        WriteAuthorization.DemandNow(typeof(TAggregate), rule, operation);
+        var page = PageVersions.Page;
+        return ShownDeletes.Run<TAggregate>(page, key, given: null, held: null, Pressed, cancellationToken, deletes: false);
+
+        async Task Pressed(RowVersion? at)
+        {
+            var saved = new TAggregate?[1];
+            await RanOnce(
+                operation, rule, manyAggregates: null, forUpdate: null, key, at,
+                aggregate =>
+                {
+                    apply(aggregate);
+                    return Task.FromResult(true);
+                },
+                given: null, saved, admits: null, cancellationToken).ConfigureAwait(false);
+
+            // The page never refuses its own next press over what it has just written.
+            if (page is not null && saved[0] is IStoredAggregate stored)
+            {
+                page.Saved(typeof(TAggregate), key, stored.Version);
+            }
+        }
+    }
+
     // Called from a page's event with no version, what the page shows is what it is judged against (ShownDeletes).
     private static Task Removing<[DynamicallyAccessedMembers(DataTrimming.Entity)] TAggregate>(
         string operation, IAuthorizeData[]? rule, object key, RowVersion? version, RowVersion? held, Action<TAggregate> delete,

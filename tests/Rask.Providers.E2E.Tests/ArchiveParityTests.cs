@@ -1,5 +1,10 @@
 using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
+using Rask.Core;
+using Rask.Core.Messaging;
+using Rask.Testing;
+
+#pragma warning disable RASK014 // the page below is a test's root, built with its crate's id
 
 namespace Rask.Providers.E2E.Tests;
 
@@ -94,6 +99,20 @@ public sealed class ArchiveDbContext(DbContextOptions<ArchiveDbContext> options)
     }
 }
 
+/// <summary>One crate as a list reads it, in use or archived, and a button that archives or restores it as a row's menu does.</summary>
+public sealed partial class ArchivedCratesPage(Guid id, bool archived) : Component
+{
+    private Query<List<CrateRead>> Crates => Query(() => Crate.Where(c => c.Id == id).Archived(archived));
+
+    protected override Component? Render() =>
+        Markup.Div[(Crates.Data ?? []).Select(row => Markup.Div.Key(row.Id)[
+            Markup.P[row.Label],
+            Markup.Button.OnClick(() => Press(row))["Press"]
+        ])];
+
+    private static Task Press(IArchivableRow row) => row.IsArchived ? row.Restore() : row.Archive();
+}
+
 /// <summary>
 ///     An archivable aggregate — <c>Moment? ArchivedAt</c>, <c>Archive()</c> / <c>Restore()</c> opened — on every provider: the archive stamps <c>ArchivedAt</c> in the database's own column, a list and a
 ///     picker leave the archived row out in the database's own <c>IS NULL</c>, the archived filter lists it alone, a write
@@ -142,6 +161,46 @@ public abstract class ArchiveParityTests(ProviderLeg leg) : ParityTests<ArchiveD
         var stored = await db.Set<Crate>().AsNoTracking().SingleAsync(c => c.Id == old, Ct);
         Assert.Equal("XYZ-999", stored.Label);
         Assert.Null(stored.ArchivedAt);
+    }
+
+    [Fact]
+    public async Task A_row_changed_since_the_page_read_it_is_told_once_and_the_second_press_archives_it_and_then_restores_it()
+    {
+        RequireServer();
+        var (old, _) = await SeedAsync();
+        using var bound = Bind();
+        using var admin = Current.UsePrincipal(Administrator());
+        using var toasts = Toast.Fake();
+
+        var list = Rendered.Render(new ArchivedCratesPage(old, archived: false));
+        await list.Settled();
+        await Crate.Relabel(old, "OLD-002", Ct);
+        await list.Click("Press");
+        var toldOnce = (toasts.Shown(ShownWrites.Message).Count, await IsArchivedAsync(old));
+        await list.Settled();
+        await list.Click("Press");
+        var archived = await IsArchivedAsync(old);
+
+        var archive = Rendered.Render(new ArchivedCratesPage(old, archived: true));
+        await archive.Settled();
+        await Crate.Restore(old, Ct);
+        await Crate.Relabel(old, "OLD-003", Ct);
+        await Crate.Archive(old, Ct);
+        await archive.Click("Press");
+        var toldTwice = (toasts.Shown(ShownWrites.Message).Count, await IsArchivedAsync(old));
+        await archive.Settled();
+        await archive.Click("Press");
+
+        Assert.Equal((1, false), toldOnce);
+        Assert.True(archived);
+        Assert.Equal((2, true), toldTwice);
+        Assert.False(await IsArchivedAsync(old));
+    }
+
+    private async Task<bool> IsArchivedAsync(Guid crate)
+    {
+        await using var db = Open();
+        return (await db.Set<Crate>().AsNoTracking().SingleAsync(c => c.Id == crate, Ct)).ArchivedAt is not null;
     }
 
     [Fact]

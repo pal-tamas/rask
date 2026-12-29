@@ -973,24 +973,26 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
             s.Append("    [global::System.CodeDom.Compiler.GeneratedCode(\"").Append(Tool).AppendLine("\", \"1\")]");
             s.Append("    public static ").Append(TaskFqn).Append(' ').Append(name).Append('(').Append(aggregate.IdType)
                 .AppendLine(" id, global::Rask.Values.RowVersion version, global::System.Threading.CancellationToken cancellationToken = default) =>");
-            AppendArchiveRun(s, aggregate, rule, name, "version");
+            AppendArchiveRun(s, aggregate, rule, name);
             s.AppendLine();
         }
 
-        // Without a version: as it now stands — for a job or an event handler, which read none. The token takes no default,
-        // as Delete's does, so the id alone binds the overload below.
+        // Without a version: judged by what the page shows when a page's event calls it, as Delete's is, and as it now stands
+        // for a job or an event handler, which read none. The token takes no default, as Delete's does, so the id alone binds
+        // the overload below.
         s.Append("    /// <summary>").Append(verb).Append(" the <c>").Append(aggregate.Name).Append("</c> as it now stands, as one write — ")
-            .Append(what).AppendLine(". No version is compared: for a job or an event handler.</summary>");
+            .Append(what).AppendLine(". From a page's event the reader is told once when what they see of it was changed since, and the next press goes through.</summary>");
         s.AppendLine("    /// <param name=\"id\">The id of the aggregate.</param>");
         s.AppendLine("    /// <param name=\"cancellationToken\">Cancels the write.</param>");
         s.AppendLine("    /// <returns>A task that completes once the write has committed.</returns>");
         s.Append("    [global::System.CodeDom.Compiler.GeneratedCode(\"").Append(Tool).AppendLine("\", \"1\")]");
         s.Append("    public static ").Append(TaskFqn).Append(' ').Append(name).Append('(').Append(aggregate.IdType)
             .AppendLine(" id, global::System.Threading.CancellationToken cancellationToken) =>");
-        AppendArchiveRun(s, aggregate, rule, name, "null");
+        s.Append("        global::Rask.Data.GeneratedOperations.RunPressed<").Append(aggregate.FullyQualifiedName).Append(">(\"").Append(name).Append("\", ")
+            .Append(rule).Append(", id!, static ").Append(Self).Append(" => ").Append(Self).Append('.').Append(name).AppendLine("(), cancellationToken);");
         s.AppendLine();
 
-        s.Append("    /// <summary>").Append(verb).Append(" the <c>").Append(aggregate.Name).Append("</c> as it now stands, as one write — no version compared: for a job or an event handler.</summary>");
+        s.Append("    /// <summary>").Append(verb).Append(" the <c>").Append(aggregate.Name).Append("</c> as it now stands, as one write. From a page's event the reader is told once when what they see of it was changed since, and the next press goes through.</summary>");
         s.AppendLine();
         s.AppendLine("    /// <param name=\"id\">The id of the aggregate.</param>");
         s.AppendLine("    /// <returns>A task that completes once the write has committed.</returns>");
@@ -1000,11 +1002,10 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         s.AppendLine();
     }
 
-    // The body of an archive entry: the aggregate loaded at the version given (or as it stands), its opener called, saved.
-    private static void AppendArchiveRun(StringBuilder s, OperatedAggregate aggregate, string rule, string name, string given) =>
+    // The body of an archive entry at a version: the aggregate loaded at it, its opener called, saved.
+    private static void AppendArchiveRun(StringBuilder s, OperatedAggregate aggregate, string rule, string name) =>
         s.Append("        global::Rask.Data.GeneratedOperations.Run<").Append(aggregate.FullyQualifiedName).Append(">(\"").Append(name).Append("\", ")
-            .Append(rule).Append(", id!, ").Append(given)
-            .Append(", static ").Append(Self).Append(" => { ").Append(Self).Append('.').Append(name)
+            .Append(rule).Append(", id!, version, static ").Append(Self).Append(" => { ").Append(Self).Append('.').Append(name)
             .Append("(); return ").Append(TaskFqn).AppendLine(".CompletedTask; }, cancellationToken);");
 
     // What the aggregate-taking overload names the aggregate: `supply`, unless a parameter of the step already is.

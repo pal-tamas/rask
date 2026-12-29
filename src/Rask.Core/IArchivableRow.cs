@@ -16,11 +16,14 @@ public interface IArchivableRow
     /// <summary>Whether the row is archived.</summary>
     bool IsArchived { get; }
 
-    /// <summary>Archives the row through the aggregate's generated <c>Archive(id, version)</c>.</summary>
+    /// <summary>
+    ///     Archives the row through the aggregate's generated <c>Archive(id)</c>: from a page, the reader is told once when
+    ///     what they see of it was changed since, and the next press archives it.
+    /// </summary>
     /// <returns>A task that completes once the archive has committed.</returns>
     Task Archive();
 
-    /// <summary>Restores the row through the aggregate's generated <c>Restore(id, version)</c>.</summary>
+    /// <summary>Restores the row through the aggregate's generated <c>Restore(id)</c>, as <see cref="Archive" /> archives it.</summary>
     /// <returns>A task that completes once the restore has committed.</returns>
     Task Restore();
 }

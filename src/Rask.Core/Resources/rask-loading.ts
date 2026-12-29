@@ -61,6 +61,8 @@ export interface LoadingTicket {
     readonly scope: Element | null;
     /** Whether the control also says `aria-busy`: a button that waits does, a field being typed into does not. */
     readonly busy: boolean;
+    /** Whether it waits for the host's answer however long that takes, over a dropped connection too: a submit does. */
+    readonly lasting: boolean;
     show: ReturnType<typeof setTimeout> | null;
     hard: ReturnType<typeof setTimeout> | null;
     done: boolean;
@@ -175,13 +177,14 @@ function release(marks: Marks, other: Marks, el: Element | null, busy: boolean):
 /**
  * Starts marking what waits on a dispatch: `el`, the control (from {@link loadingTarget}), and the scope
  * around `from`, the element the dispatch started at. Null when there is neither. Pair every ticket with
- * {@link endLoading}.
+ * {@link endLoading}. A `lasting` one is ended by its answer alone: a form that is still submitting takes no second
+ * submit, and what tells the reader so must not stop before it does.
  */
-export function beginLoading(el: Element | null, from: Element | null = el, busy = true): LoadingTicket | null {
+export function beginLoading(el: Element | null, from: Element | null = el, busy = true, lasting = false): LoadingTicket | null {
     const scope = loadingScope(from);
     if (!el && !scope) return null;
 
-    const ticket: LoadingTicket = {el, scope, busy, show: null, hard: null, done: false};
+    const ticket: LoadingTicket = {el, scope, busy, lasting, show: null, hard: null, done: false};
     hold(controls, el);
     hold(scopes, scope);
     live.add(ticket);
@@ -193,7 +196,7 @@ export function beginLoading(el: Element | null, from: Element | null = el, busy
         stamp(controls, el, busy);
         stamp(scopes, scope, false);
     }, LOADING_DELAY_MS);
-    ticket.hard = setTimeout(() => endLoading(ticket), LOADING_HARD_TIMEOUT_MS);
+    if (!lasting) ticket.hard = setTimeout(() => endLoading(ticket), LOADING_HARD_TIMEOUT_MS);
 
     return ticket;
 }
@@ -211,9 +214,14 @@ export function endLoading(ticket: LoadingTicket | null | undefined): void {
     release(scopes, controls, ticket.scope, false);
 }
 
-/** Settles every open dispatch — the connection dropped, and nothing in flight will report back. */
+/**
+ * Settles every open dispatch — the connection dropped, and what was in flight reports back on none — but the lasting
+ * ones, whose event the next connection sends again and is answered.
+ */
 export function endAllLoading(): void {
-    for (const ticket of [...live]) endLoading(ticket);
+    for (const ticket of [...live]) {
+        if (!ticket.lasting) endLoading(ticket);
+    }
 }
 
 /**

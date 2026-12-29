@@ -13,6 +13,10 @@ namespace Rask.Data;
 /// </summary>
 /// <remarks>
 ///     <para>
+///         An archive and a restore are the same press with another verb — <c>Lorry.Archive(id)</c>, <c>Lorry.Restore(id)</c>,
+///         a row menu's — and are judged here too; only a row gone meanwhile is said in a change's words.
+///     </para>
+///     <para>
 ///         Told, the page reads the aggregate again and the next press is checked against what is stored now, so it deletes
 ///         unless somebody saved it once more. A rule that refuses the delete on the aggregate as it now stands
 ///         (<see cref="StaleExplanation" />) says its own sentence instead, and a row already deleted says that.
@@ -39,8 +43,10 @@ internal static class ShownDeletes
     /// <param name="held">The version of the aggregate the call was handed.</param>
     /// <param name="delete">One try of the delete, at a version.</param>
     /// <param name="cancellationToken">Cancels the delete.</param>
+    /// <param name="deletes">False for a press that is no delete: a row gone meanwhile is what it wanted to change.</param>
     internal static async Task Run<[DynamicallyAccessedMembers(DataTrimming.Entity)] TAggregate>(
-        IPageVersions? page, object key, RowVersion? given, RowVersion? held, Func<RowVersion?, Task> delete, CancellationToken cancellationToken)
+        IPageVersions? page, object key, RowVersion? given, RowVersion? held, Func<RowVersion?, Task> delete, CancellationToken cancellationToken,
+        bool deletes = true)
         where TAggregate : class, IAggregate
     {
         if (page is null)
@@ -70,7 +76,7 @@ internal static class ShownDeletes
             }
             catch (Stale stale) when (shown is not null && !stale.Reread)
             {
-                at = await Again<TAggregate>(page, key, shown, at, stale, mayTry: tries > 0, cancellationToken).ConfigureAwait(false);
+                at = await Again<TAggregate>(page, key, shown, at, stale, mayTry: tries > 0, deletes, cancellationToken).ConfigureAwait(false);
                 tries--;
             }
             catch (NotFound missing) when (missing is not RowMissing { Reread: true })
@@ -80,7 +86,7 @@ internal static class ShownDeletes
                     throw;
                 }
 
-                throw DeletedAlready<TAggregate>(page, key, missing);
+                throw Gone<TAggregate>(page, key, missing, deletes);
             }
         }
     }
@@ -126,12 +132,12 @@ internal static class ShownDeletes
 
     // The version to try again at when nothing shown has changed, and what the reader is told when something has.
     private static async Task<RowVersion> Again<[DynamicallyAccessedMembers(DataTrimming.Entity)] TAggregate>(
-        IPageVersions page, object key, IShownAggregate shown, RowVersion? at, Stale stale, bool mayTry, CancellationToken cancellationToken)
+        IPageVersions page, object key, IShownAggregate shown, RowVersion? at, Stale stale, bool mayTry, bool deletes, CancellationToken cancellationToken)
         where TAggregate : class, IAggregate
     {
         if (await GeneratedModelWrites.FindUnnoted<TAggregate>(key, cancellationToken).ConfigureAwait(false) is not { } stored)
         {
-            throw DeletedAlready<TAggregate>(page, key, stale);
+            throw Gone<TAggregate>(page, key, stale, deletes);
         }
 
         var version = ((IStoredAggregate)stored).Version;
@@ -146,10 +152,10 @@ internal static class ShownDeletes
         throw ChangedMeanwhile.Reread(stale);
     }
 
-    private static RowMissing DeletedAlready<TAggregate>(IPageVersions page, object key, Exception cause)
+    private static RowMissing Gone<TAggregate>(IPageVersions page, object key, Exception cause, bool deletes)
     {
         page.Refused(typeof(TAggregate), key, current: null);
-        return Already(key, cause);
+        return deletes ? Already(key, cause) : ChangedMeanwhile.Deleted(key, cause);
     }
 
     private static RowMissing Already(object key, Exception cause) =>

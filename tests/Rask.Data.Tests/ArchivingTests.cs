@@ -81,6 +81,116 @@ public sealed class ArchivingTests : IDisposable
         Assert.False(row.IsArchived);
     }
 
+    // A row's menu archives and restores as it deletes: by what its reader has before them, not by the version it was read at.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_rows_menu_over_a_freighter_changed_since_tells_the_reader_once_and_the_next_press_goes_through(bool restore)
+    {
+        await using var database = await StartAsync();
+        var (acme, freighter) = await FreighterAsync("ABC-123");
+        using var tenant = TenantInFlight.Use(acme);
+        using var signedIn = Current.UsePrincipal(Signed("Dispatcher"));
+        var (row, shownAt) = await RowSavedSinceAsync(freighter, restore);
+        var page = Tests.ShownWritesTests.ShownPage.Showing(freighter, shownAt);
+
+        var refused = await Assert.ThrowsAsync<Stale>(() => OnPage(page, () => Pressed(row, restore)));
+        var afterTheFirst = (await Freighter.Find(freighter, Token))!.ArchivedAt is not null;
+        await OnPage(page, () => Pressed(row, restore));
+
+        Assert.Equal((true, ShownWrites.Message, 1), (refused.Reread, refused.Sentence, page.Tellings));
+        Assert.Equal(restore, afterTheFirst);
+        Assert.Equal(!restore, (await Freighter.Find(freighter, Token))!.ArchivedAt is not null);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_rows_menu_goes_through_at_once_when_nothing_its_reader_sees_changed_though_the_version_moved(bool restore)
+    {
+        await using var database = await StartAsync();
+        var (acme, freighter) = await FreighterAsync("ABC-123");
+        using var tenant = TenantInFlight.Use(acme);
+        using var signedIn = Current.UsePrincipal(Signed("Dispatcher"));
+        var (row, shownAt) = await RowSavedSinceAsync(freighter, restore);
+        var page = Tests.ShownWritesTests.ShownPage.Showing(freighter, shownAt, stillShows: static _ => true);
+
+        await OnPage(page, () => Pressed(row, restore));
+
+        Assert.Equal(0, page.Tellings);
+        Assert.Equal(!restore, (await Freighter.Find(freighter, Token))!.ArchivedAt is not null);
+        var now = ((IStoredAggregate)(await Freighter.Find(freighter, Token))!).Version;
+        Assert.Equal([(freighter, now)], page.Saves);
+    }
+
+    [Fact]
+    public async Task A_rows_menu_over_a_freighter_deleted_meanwhile_says_so_and_the_page_reads_it_again()
+    {
+        await using var database = await StartAsync();
+        var (acme, freighter) = await FreighterAsync("ABC-123");
+        using var tenant = TenantInFlight.Use(acme);
+        using var signedIn = Current.UsePrincipal(Signed("Dispatcher"));
+        var row = (await Freighter.Where(l => l.Id == freighter)).Single();
+        var page = Tests.ShownWritesTests.ShownPage.Showing(freighter, row.Version);
+        // Freighter opens no Delete: the row goes as another program would take it.
+        await database.Context.Set<Freighter>().Where(l => l.Id == freighter).ExecuteDeleteAsync(Token);
+
+        var refused = await Assert.ThrowsAsync<RowMissing>(() => OnPage(page, () => Pressed(row, restore: false)));
+
+        Assert.Equal((true, ShownWrites.DeletedMeanwhileMessage), (refused.Reread, refused.Sentence));
+        Assert.Equal([(freighter, (RowVersion?)null)], page.Refusals);
+    }
+
+    [Fact]
+    public async Task An_archive_at_a_version_the_call_gives_is_strict_on_a_page_too()
+    {
+        await using var database = await StartAsync();
+        var (acme, freighter) = await FreighterAsync("ABC-123");
+        using var tenant = TenantInFlight.Use(acme);
+        using var signedIn = Current.UsePrincipal(Signed("Dispatcher"));
+        var (row, shownAt) = await RowSavedSinceAsync(freighter, archived: false);
+        var page = Tests.ShownWritesTests.ShownPage.Showing(freighter, shownAt, stillShows: static _ => true);
+
+        var first = await Assert.ThrowsAsync<Stale>(() => OnPage(page, () => Freighter.Archive(row.Id, row.Version, Token)));
+        var second = await Assert.ThrowsAsync<Stale>(() => OnPage(page, () => Freighter.Archive(row.Id, row.Version, Token)));
+
+        Assert.Equal((false, false, 0), (first.Reread, second.Reread, page.Tellings));
+        Assert.Null((await Freighter.Find(freighter, Token))!.ArchivedAt);
+    }
+
+    // The row as a list read it, in use or archived, and a save of somebody else's since.
+    private static async Task<(FreighterRead Row, RowVersion ShownAt)> RowSavedSinceAsync(Guid freighter, bool archived)
+    {
+        if (archived)
+        {
+            await Freighter.Archive(freighter, new RowVersion(1), Token);
+        }
+
+        var row = (await Freighter.Where(l => l.Id == freighter).Archived(archived)).Single();
+        if (archived)
+        {
+            // Restored and archived again by somebody else: an archived row takes no other write.
+            await Freighter.Restore(freighter, row.Version, Token);
+            await Freighter.Archive(freighter, Token);
+        }
+        else
+        {
+            await Freighter.Repaint(freighter, row.Version, "XYZ-999", Token);
+        }
+
+        return (row, row.Version);
+    }
+
+    private static Task Pressed(IArchivableRow row, bool restore) => restore ? row.Restore() : row.Archive();
+
+    private static async Task OnPage(Tests.ShownWritesTests.ShownPage page, Func<Task> press)
+    {
+        using (Tests.ShownWritesTests.ShownPage.Use(page))
+        {
+            await press();
+        }
+    }
+
     [Fact]
     public async Task An_archived_freighter_is_listed_only_by_the_archived_filter_and_offered_by_no_picker_but_named_where_held()
     {
