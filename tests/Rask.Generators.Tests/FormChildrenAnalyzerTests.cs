@@ -59,6 +59,8 @@ public sealed class FormChildrenAnalyzerTests
     [InlineData("Ui.Form.Model(Model)[Model.Lines.Select(r => Ui.Text[r])]", "Ui.Form.Model(Model)[m => [.. m.Lines.Select(r => Ui.Text[r])]]")]
     [InlineData("Model is var r ? Ui.Form.Model(Model)[Ui.Input.Bind(() => Model.Name)] : null", "Ui.Form.Model(Model)[m => [Ui.Input.Bind(() => m.Name)]]")]
     [InlineData("Model is var held ? Ui.Form.Model(held)[Ui.Input.Bind(() => held.Name)] : null", "Ui.Form.Model(held)[r => [Ui.Input.Bind(() => r.Name)]]")]
+    [InlineData("Ui.Form.Model(Model)[Ui.Input.Bind(() => Model.Name), Named(_other.Model)]",
+        "Ui.Form.Model(Model)[r => [Ui.Input.Bind(() => r.Name), Named(_other.Model)]]")]
     public async Task The_fix_writes_the_content_function_over_the_model_it_is_handed(string rendered, string written)
     {
         var fixedSource = await Fixed(Page(Members, rendered));
@@ -71,7 +73,7 @@ public sealed class FormChildrenAnalyzerTests
     // with it than read its members, only the brackets are written.
     [Theory]
     [InlineData(Members, "Ui.Form.Model(Model)[Ui.Input.Bind(() => Model.Name), Named(Model)]")]
-    [InlineData(Members, "Ui.Form.Model(Model)[Ui.Input.Bind(() => Model.Name), Named(_other.Model)]")]
+    [InlineData(Members, "Ui.Form.Model(Model)[Ui.Input.Bind(() => Model.Name), Named(_twin.Model)]")]
     [InlineData(Members, "Ui.Form.Model(Read)[Ui.Input.Bind(() => Model.Name)]")]
     [InlineData("private Berth Model = new(); private void Again() => Model = new();", "Ui.Form.Model(Model)[Ui.Input.Bind(() => Model.Name)]")]
     [InlineData("private Berth Model = new(); private void Again() => (this.Model, _) = (new Berth(), 1);", "Ui.Form.Model(Model)[Ui.Input.Bind(() => Model.Name)]")]
@@ -142,6 +144,7 @@ public sealed class FormChildrenAnalyzerTests
             public sealed partial class BerthPage : Component
             {
                 private readonly Another _other = new();
+                private readonly BerthPage _twin = null!;
 
                 {{members}}
 
