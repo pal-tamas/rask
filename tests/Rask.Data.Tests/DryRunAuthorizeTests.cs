@@ -121,6 +121,23 @@ public sealed class DryRunAuthorizeTests : IDisposable
         await Assert.ThrowsAnyAsync<Forbidden>(() => Cutter.Delete(hers, new RowVersion(1), Token));
     }
 
+    // Pressed over many on a page that showed the row before it changed: the row is refused for the policy, and for nothing it says.
+    [Fact]
+    public async Task A_step_on_many_names_a_stale_row_the_policy_keeps_for_the_policy_alone()
+    {
+        await using var database = await StartDatabaseAsync();
+        using var services = Policies();
+        using var ambient = Ambient.Enter(services);
+        var (hers, _) = await CuttersAsync();
+        using var bob = Current.UsePrincipal(Named("bob"));
+        using var page = ShownWritesTests.ShownPage.Use(ShownWritesTests.ShownPage.Showing(hers, new RowVersion(1)));
+
+        var refused = await Assert.ThrowsAsync<RowsRefused<Guid>>(() => Cutter.Sail([hers], Token));
+
+        Assert.IsAssignableFrom<Forbidden>(Assert.Single(refused.Rows).Refusal);
+        Assert.DoesNotContain(Cutter.Aground, refused.Message, StringComparison.Ordinal);
+    }
+
     // Ann's cutter, stranded at version 2, and Bob's.
     private static async Task<(Guid Hers, Guid His)> CuttersAsync()
     {
