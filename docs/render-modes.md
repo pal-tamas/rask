@@ -114,7 +114,7 @@ Some code cannot run in a browser at all, and the browser build leaves it out. R
 
    An entry ending in `*` covers every assembly whose name starts with it.
 2. **A type of the app that reaches one** through its base type, an interface, an instance field or property, or a
-   constructor parameter: `TaDomain : DbContext`, a service that holds an `IDbContextFactory<TaDomain>` or a `TcpClient`.
+   constructor parameter: `ShopDomain : DbContext`, a service that holds an `IDbContextFactory<ShopDomain>` or a `TcpClient`.
    A method's signature does not count — an aggregate's `Configure(EntityTypeBuilder<T>)` leaves it a browser type.
 3. **A service a component is handed** — a class or interface of the app's own — is neither: the browser holds a
    stub, and every call on it runs on the server.

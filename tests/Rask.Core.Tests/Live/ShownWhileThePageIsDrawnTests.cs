@@ -15,7 +15,7 @@ using static Rask.Markup;
 ///     A handler that has run past its budget is repainted while it still runs (<c>Component.InvokeWithRenderingAsync</c>), so
 ///     its write can ask what the page showed (<see cref="ShownVersions" />) while another thread walks the page. The walk
 ///     refills every component's child map: read beside it, the map was either changed under the reader ("Collection was
-///     modified": Eszaf, 2026-12-28, an uploaded file stored and never put on its invoice) or half full, and a dialog that
+///     modified": an uploaded file stored and never put on its invoice) or half full, and a dialog that
 ///     was not in it yet left the write to be checked against the newer row of the list behind it.
 /// </summary>
 public sealed partial class ShownWhileThePageIsDrawnTests
@@ -72,7 +72,7 @@ public sealed partial class ShownWhileThePageIsDrawnTests
         Assert.Equal((new RowVersion(4), new RowVersion(4)), (page.Answer, page.DeleteAnswer));
     }
 
-    // TA, 2026-12-23: a published event was lost to the same "Collection was modified", asked between two of a batch.
+    // A published event was lost to the same "Collection was modified", asked between two of a batch.
     [Fact]
     public void A_listener_asked_about_while_the_page_is_drawn_is_found_on_it()
     {

@@ -29,7 +29,7 @@ set -euo pipefail
 
 die() { echo "rehearse: $*" >&2; exit 2; }
 
-prefix="${db//_/-}"                             # ta -> ta-rehearsal-<run>-<attempt>, ta-rehearsal:<run>-<attempt>
+prefix="${db//_/-}"                             # tracker -> tracker-rehearsal-<run>-<attempt>, tracker-rehearsal:<run>-<attempt>
 
 copy_ok() { [[ "$1" =~ ^${db}_rehearsal_[0-9]{1,20}_[0-9]{1,4}$ ]] || die "'$1' is no rehearsal copy's name: refused"; }
 image_ok() { [[ "$1" =~ ^${prefix}-rehearsal:[a-z0-9_-]+$ ]]; }

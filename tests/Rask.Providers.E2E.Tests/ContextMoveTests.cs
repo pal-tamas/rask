@@ -128,7 +128,7 @@ public sealed class LedgerLine
     public string Title { get; set; } = "";
 }
 
-/// <summary>The app's own context, before the move: what <c>TaDomain</c> or <c>EszafDomainContext</c> was.</summary>
+/// <summary>The app's own context, before the move.</summary>
 public sealed class LedgerContext(DbContextOptions<LedgerContext> options) : DbContext(options)
 {
     protected override void OnModelCreating(ModelBuilder modelBuilder) =>

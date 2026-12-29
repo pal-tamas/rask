@@ -2,7 +2,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace Rask.Data.Tests;
 
-// A BelongsTo to a child of another aggregate in TA's fueling shape (ChildBelongsToTests): a dispense counted at one hose
+// A BelongsTo to a child of another aggregate in an app's fueling shape (ChildBelongsToTests): a dispense counted at one hose
 // of a pump island, the hose a child its island holds in order — numbered within that hose, locked by it, gated.
 
 /// <summary>A hose's key, a typed id over a <see cref="Guid" />.</summary>
@@ -53,7 +53,7 @@ public sealed class Hose : Entity<HoseId>
     internal void Seal() => Sealed = true;
 }
 
-/// <summary>A dispense counted at a hose — TA's <c>Fueling.Pistol</c> — numbered within it by its hour, then its id.</summary>
+/// <summary>A dispense counted at a hose — an app's <c>Fueling.Pistol</c> — numbered within it by its hour, then its id.</summary>
 public sealed class Dispense : Aggregate<Guid>
 {
     public const string HoseSealed = "The hose is sealed: nothing is counted at it.";
@@ -109,7 +109,7 @@ public sealed class HoseCheck : Aggregate<Guid>
 }
 
 /// <summary>
-///     TA's fueling as it is written now: taken at one hose, maybe moved to another, and counted at the one it was moved to —
+///     An app's fueling as it is written now: taken at one hose, maybe moved to another, and counted at the one it was moved to —
 ///     a computed reference to a child, numbered within it.
 /// </summary>
 public sealed class Reckoning : Aggregate<Guid>

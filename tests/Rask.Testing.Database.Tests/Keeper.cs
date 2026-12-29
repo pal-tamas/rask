@@ -10,7 +10,7 @@ public sealed partial record BadgeCode(string Value) : Text(Value, MaxLength: 20
 /// </summary>
 public sealed partial record HoldPeriod(DateTime From, DateTime? To) : Range(From, To), Exclusive<BadgeCode, Ledger>;
 
-/// <summary>A tenant's keeper of badges — TA's driver and its chips.</summary>
+/// <summary>A tenant's keeper of badges — an app's driver and its chips.</summary>
 public sealed class Keeper : Aggregate<Guid>, IBelongsTo<Ledger>
 {
     private readonly List<KeeperBadge> _badges = [];

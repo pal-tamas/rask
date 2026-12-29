@@ -27,7 +27,7 @@ public sealed partial class DeployCommandTests
     [Fact]
     public async Task A_wait_for_work_longer_than_the_stop_budget_is_the_wait_printed_and_applied_at_the_stop()
     {
-        // TA, 2026-12-03: "waitForWork": "40m" and no stopTimeout printed "waited 1m of 30m" at the stop, and would have
+        // "waitForWork": "40m" and no stopTimeout printed "waited 1m of 30m" at the stop, and would have
         // killed an AtPump job claimed after the wait at 30 minutes.
         var fs = new FakeFileSystem();
         fs.Seed("/proj/.rask/deploy.json", """{"host":"deploy@box","name":"demo","domain":"demo.example.com","waitForWork":"40m"}""");

@@ -78,7 +78,7 @@ public sealed partial class Tender : Aggregate<Guid>
     public static Task<Tender> Create(CreateRequest r) => Create<Tender>(r);
 }
 
-/// <summary>A buoy whose light and call sign only the tachograph module may write, and which both start somewhere.</summary>
+/// <summary>A buoy whose light and call sign only the cards module may write, and which both start somewhere.</summary>
 public sealed partial class LitBuoy : Aggregate<Guid>
 {
     private LitBuoy() { } // EF materialization
@@ -93,7 +93,7 @@ public sealed partial class LitBuoy : Aggregate<Guid>
 
     public static void Configure(EntityTypeBuilder<LitBuoy> b)
     {
-        b.Gated(x => x.Light, TruckModule.Tachograph);
-        b.Gated(x => x.CallSign, TruckModule.Tachograph);
+        b.Gated(x => x.Light, TruckModule.Cards);
+        b.Gated(x => x.CallSign, TruckModule.Cards);
     }
 }

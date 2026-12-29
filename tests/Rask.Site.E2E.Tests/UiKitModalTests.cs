@@ -390,7 +390,7 @@ public sealed class UiKitModalTests(WasmExampleAppFixture app, PlaywrightFixture
                 await AssertNoGlobalCrashAsync();
             });
 
-            // A script opened the modal again after the page had closed it (eszaf, 2026-11-11): nothing told the page, and
+            // A script opened the modal again after the page had closed it: nothing told the page, and
             // the runtime kept the open as the reader's through a press and the render that answered it. Left alone or
             // pressed, an open against the page's word closes again.
             foreach (var after in new[] { "left alone", "then pressed" })

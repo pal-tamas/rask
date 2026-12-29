@@ -9,7 +9,7 @@ using Rask.Data;
 
 namespace Rask.SQLite.EntityFrameworkCore.Tests;
 
-/// <summary>A tenant whose key is the text of a Guid, as TA's <c>Partner</c> is to its <c>Tenant</c> table.</summary>
+/// <summary>A tenant whose key is the text of a Guid, as an app's <c>Partner</c> is to its <c>Tenant</c> table.</summary>
 public sealed class Firm : Aggregate<string>
 {
     private Firm() { }

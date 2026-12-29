@@ -41,7 +41,7 @@ public sealed class UiQueryFormTests
         Assert.Equal("Theirs", page.Find("#text").Attribute("value"));
     }
 
-    // TA, 2026-12-28: "Nincs ilyen company: <guid>." in a red callout. A record that is gone is no error, and its key is the log's.
+    // "Nincs ilyen company: <guid>." in a red callout. A record that is gone is no error, and its key is the log's.
     [Theory]
     [InlineData("en", "It is not there any more.")]
     [InlineData("hu", "Ez már nem létezik.")]

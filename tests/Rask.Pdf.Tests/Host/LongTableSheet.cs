@@ -24,7 +24,7 @@ public sealed partial class LongTableSheet : Component
         Div[
             Look is LongTableLook.KitSheet or LongTableLook.KitSheetSmall ? Style[Raw.Value(UiStylesheet.Css)] : null,
             Look is LongTableLook.KitSheetSmall ? Style[Raw.Value(SmallPrint)] : null,
-            H1["Gázolaj-visszatérítés"],
+            H1["Költség-visszatérítés"],
             Look is null or LongTableLook.Plain ? PlainTable() : KitTable()
         ];
 

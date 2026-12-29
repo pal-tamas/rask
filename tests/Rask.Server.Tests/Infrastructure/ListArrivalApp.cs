@@ -18,7 +18,7 @@ public sealed partial class ListArrivalApp : Component
         Meta.Name("viewport").Content("width=device-width, initial-scale=1"),
         Ui.AppearanceScript,
         Ui.SidebarScript,
-        Markup.Title["PPTA"],
+        Markup.Title["Fleet"],
     ];
 
     protected override Component Shell(Component head, Component body) =>
@@ -97,12 +97,12 @@ public sealed partial class ListArrivalLayout(RouteState route) : Component
         Ui.IconName.GlobeAlt, Ui.IconName.ArchiveBox,
     ];
 
-    protected override Component? HeadAssets => Title[route.Title is { } title ? title + " | PPTA" : "PPTA"];
+    protected override Component? HeadAssets => Title[route.Title is { } title ? title + " | Fleet" : "Fleet"];
 
     protected override Component? Render() =>
     [
         Ui.Sidebar.Sticky(true).Collapsible(Ui.SidebarCollapsible.Mobile).Class("border-e " + Ground)[
-            Ui.SidebarHeader[Ui.SidebarBrand.Name("PPTA").Href(Routes.ListArrivalListPage()), Ui.SidebarCollapse],
+            Ui.SidebarHeader[Ui.SidebarBrand.Name("Fleet").Href(Routes.ListArrivalListPage()), Ui.SidebarCollapse],
             Ui.SidebarNav.Class("min-h-0 flex-1 overflow-y-auto")[
                 Enumerable.Range(0, GroupIcons.Length).Select(Group).ToArray()
             ]

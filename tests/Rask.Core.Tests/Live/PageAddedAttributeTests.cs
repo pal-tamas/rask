@@ -1,6 +1,6 @@
 namespace Rask.Core.Tests.Live;
 
-// TA: a canvas whose script set its width and height lost both on the next render that morphed around it. A patch
+// A canvas whose script set its width and height lost both on the next render that morphed around it. A patch
 // never removes an attribute the server never wrote; what the server did write, and then leaves out, still goes.
 // Runs the production rask-morph.ts in-process on Jint; PageWrittenAttributesTests holds it in a browser.
 public sealed class PageAddedAttributeTests

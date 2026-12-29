@@ -10,8 +10,8 @@ namespace Rask.UiTests.Components;
 using static Rask.Markup;
 
 /// <summary>
-///     <c>.Choices(…)</c> on <c>Ui.Select</c> and <c>Ui.Pillbox</c>: rows of another table, offered as the picker both
-///     apps wrote of their own (TA's and Eszaf's <c>Picker</c>, Eszaf's <c>PickerMany</c> and <c>MultiPicker</c>) —
+///     <c>.Choices(…)</c> on <c>Ui.Select</c> and <c>Ui.Pillbox</c>: rows of another table, offered as the picker
+///     apps wrote of their own —
 ///     in the app's alphabet, searched, cleared only where choosing nothing is an answer.
 /// </summary>
 [Collection(AskedSearchCollection.Name)]

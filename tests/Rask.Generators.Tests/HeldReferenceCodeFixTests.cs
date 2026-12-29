@@ -22,7 +22,7 @@ public class HeldReferenceCodeFixTests
         }
         """;
 
-    // The shape TA's pairing of a pump and a vehicle has: two optional references, one nulled out when its row goes, both
+    // The shape an app's pairing of a pump and a vehicle has: two optional references, one nulled out when its row goes, both
     // under the column names of an existing database, an index over both, and a query by one.
     private const string Pairing = """
         using System;

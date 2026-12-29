@@ -5,7 +5,7 @@ namespace Rask.Jobs.Tests;
 
 /// <summary>
 /// <c>Jobs.Stop(id)</c>: a running job is cancelled and ends stopped, a waiting one never runs, and a stop is never a failure.
-/// The behaviours TA proved on its pumps, kept here on a fake clock.
+/// On a fake clock.
 /// </summary>
 public sealed class JobStopTests
 {

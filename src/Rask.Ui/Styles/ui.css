@@ -436,7 +436,7 @@
 }
 
 /*
-  WHAT A TABLE SAYS TO A SCREEN READER ALONE TAKES NO ROOM IN ITS SCROLL AREA (TA and Eszaf, 2026-10-29; 2026-11-02).
+  WHAT A TABLE SAYS TO A SCREEN READER ALONE TAKES NO ROOM IN ITS SCROLL AREA.
 
   How Flux keeps it out, measured on fluxui.dev/components/table: its scroll area and its cells are static, so a box
   placed absolutely in a cell belongs to a block OUTSIDE the scroll area and adds nothing to what it scrolls — an
@@ -1324,8 +1324,8 @@
   the frame's edge.
 
   The last heading needs nothing: its button ends inside the frame, and the ring is drawn inside the button's own box
-  (`outline-offset: -2px`, THE KEYBOARD RING). Aligned to the end, its words end where its numbers end (TA,
-  2026-11-10): the button's own `pe-0` (UiTableColumn).
+  (`outline-offset: -2px`, THE KEYBOARD RING). Aligned to the end, its words end where its numbers end:
+  the button's own `pe-0` (UiTableColumn).
 */
 @layer rask-ui-corrections {
   [data-ui-column]:first-child [data-ui-table-sortable] {

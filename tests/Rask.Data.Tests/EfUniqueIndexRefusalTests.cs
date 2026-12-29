@@ -113,7 +113,7 @@ public sealed class Winch : Aggregate<Guid>, IBelongsTo<GuidShop>
 
 /// <summary>
 ///     A unique index kept as EF Core's own — several values of the row, a one-to-one reference — refuses a save the way a
-///     unique value does (TA, 2026-12-18: it surfaced as a raw <see cref="DbUpdateException" />): under its fields, with
+///     unique value does (it surfaced as a raw <see cref="DbUpdateException" />): under its fields, with
 ///     a sentence made of their display names and the row's.
 /// </summary>
 public sealed class EfUniqueIndexRefusalTests : IDisposable

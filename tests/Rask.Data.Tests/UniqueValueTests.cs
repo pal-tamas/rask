@@ -278,7 +278,7 @@ public sealed class UniqueValueTests : IDisposable
         Assert.Equal(BaleState.Closed, (await Bale.Find(bale.Id, Ct)).State);
     }
 
-    // TA (2026-12-19): a VAT number's and a pump host's clash is said in TA's words, as an index's .Refused(…) is.
+    // A VAT number's and a pump host's clash is said in an app's words, as an index's .Refused(…) is.
     [Fact]
     public async Task A_value_saying_UniqueRefused_is_refused_under_its_field_in_the_apps_own_words_in_the_readers_language()
     {
@@ -306,7 +306,7 @@ public sealed class UniqueValueTests : IDisposable
         Assert.Equal(["That callsign is taken."], english.Errors["Callsign"]);
     }
 
-    // Eszaf (2026-12-20): a VAT number's clash names the company that holds it — "Ez az adószám már XY Kft.-é."
+    // A VAT number's clash names the company that holds it — "Ez az adószám már XY Kft.-é."
     [Fact]
     public async Task A_value_saying_UniqueRefused_of_its_holder_names_the_tenants_row_holding_it_in_the_readers_language()
     {

@@ -189,7 +189,7 @@ public sealed class SharedQueryTests
         Assert.Equal(1, stocks.Reads);
     }
 
-    // TA, 2026-12-19: PumpNotices, a tenant's shared Query(…).On<PumpBoardChanged>(), showed the pump board read before the
+    // PumpNotices, a tenant's shared Query(…).On<PumpBoardChanged>(), showed the pump board read before the
     // event to a page of another session of the partner. Publishing it outdates the shared result for every session: one
     // opening now reads it again, and the sessions handed the event read it once between them.
     [Fact]

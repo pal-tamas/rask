@@ -12,7 +12,7 @@ public sealed class CiCommandTests
     private static FakeFileSystem App()
     {
         var fs = new FakeFileSystem();
-        fs.Seed("/proj/.rask/deploy.json", """{"host":"deploy@box","name":"eszaf"}""");
+        fs.Seed("/proj/.rask/deploy.json", """{"host":"deploy@box","name":"billing"}""");
         return fs;
     }
 
@@ -35,8 +35,8 @@ public sealed class CiCommandTests
         Assert.Equal(0, exit);
         var ssh = Assert.Single(runner.Invocations, static i => i.FileName == "ssh").Arguments[^1];
         Assert.EndsWith(" ci-sweep '168h'", ssh, StringComparison.Ordinal);
-        Assert.Contains("db='\\''eszaf'\\''", ssh, StringComparison.Ordinal);
-        Assert.Contains("server='\\''mssql-eszaf'\\''", ssh, StringComparison.Ordinal);
+        Assert.Contains("db='\\''billing'\\''", ssh, StringComparison.Ordinal);
+        Assert.Contains("server='\\''mssql-billing'\\''", ssh, StringComparison.Ordinal);
         Assert.Contains("== before: 40G of 395G used (11%)", fs.ReadAllText("/runner/summary"), StringComparison.Ordinal);
     }
 

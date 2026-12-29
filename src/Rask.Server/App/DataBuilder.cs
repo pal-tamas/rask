@@ -10,7 +10,7 @@ namespace Rask.Server;
 /// <typeparam name="TContext">The context <c>AddRaskData</c> registered.</typeparam>
 /// <remarks>
 ///     <code>
-/// builder.Services.AddRaskData&lt;TaDomain&gt;(o =&gt; o.UseSqlServer(connection))
+/// builder.Services.AddRaskData&lt;ShopDomain&gt;(o =&gt; o.UseSqlServer(connection))
 ///     .OwnsSchema(s =&gt; s.TakesOverFrom("WallClockMoments").WhenTable("Tenant").Patience(20.Minutes));
 ///     </code>
 /// </remarks>

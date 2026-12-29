@@ -11,8 +11,8 @@ public sealed partial class RefundReport : Component
 
     protected override Component? Render() =>
         Div.Class("refund-report")[
-            Ui.Heading.Level(1).Size(Ui.HeadingSize.Xl)["Gázolaj-visszatérítés — 2026. III. negyedév"],
-            Ui.Text.Class("mb-4")["Kovács és Társa Fuvarozó Kft. · Győr · jövedéki szám HU00012345"],
+            Ui.Heading.Level(1).Size(Ui.HeadingSize.Xl)["Költség-visszatérítés — 2026. III. negyedév"],
+            Ui.Text.Class("mb-4")["Minta Kft. · Győr"],
             Ui.Table[
                 Ui.TableColumns[
                     Ui.TableColumn["Dátum"],

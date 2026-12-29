@@ -652,8 +652,8 @@ one-off container of the running version's image, on the app's network and volum
 runs** (claimed, its lease still held, not yet ended), saying which:
 
 ```text
-  Waiting for ta's uninterruptible work to end before it is stopped (up to 30m):
-    Ta.Features.Pumps.AtPump 0193… in lane pump-7, started 2026-11-28T09:14:03Z
+  Waiting for tracker's uninterruptible work to end before it is stopped (up to 30m):
+    Tracker.Features.Pumps.AtPump 0193… in lane pump-7, started 2026-11-28T09:14:03Z
 ```
 
 Nothing is stopped, started or switched while it waits. Once none runs the deploy goes on; past the wait — 30 minutes,

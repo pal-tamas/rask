@@ -3,7 +3,7 @@ using Rask.Testing.Fixture.Pumps;
 
 namespace Rask.Testing.Database.Tests;
 
-/// <summary>A context of the app's beside its own, reading the tables as the database has them — TA's <c>TaDb</c>.</summary>
+/// <summary>A context of the app's beside its own, reading the tables as the database has them.</summary>
 public sealed class CompanyTables(DbContextOptions<CompanyTables> options) : DbContext(options)
 {
     public DbSet<CompanyRow> Companies => Set<CompanyRow>();

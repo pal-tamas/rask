@@ -9,7 +9,7 @@ using Rask.Jobs;
 namespace Rask.SqlServer.Tests;
 
 /// <summary>
-///     Rask's own context on <c>UseRaskSqlServer</c>, as TA's and Eszaf's are opened: its uniqueidentifier columns are
+///     Rask's own context on <c>UseRaskSqlServer</c>: its uniqueidentifier columns are
 ///     stored by time. The rewrite of an existing database is proved in Rask.Providers.E2E.Tests (GuidOrderModelTests).
 /// </summary>
 public sealed class GuidOrderTests

@@ -1118,7 +1118,7 @@ other row, so the import is idempotent by `(Source, ExternalId)` and the key sta
 ```csharp
 public sealed class Supply : Aggregate<SupplyId>
 {
-    public SupplySource Source { get; private set; }      // e.g. Ta, Eurowag
+    public SupplySource Source { get; private set; }      // e.g. Depot, Port
     public string ExternalId { get; private set; } = "";  // the id the source gave it
 
     public static Supply From(SupplySource source, string externalId) => new() { Source = source, ExternalId = externalId };
@@ -1147,7 +1147,7 @@ they read as the Rails and Laravel ones do:
 | `has_many :lines` | `hasMany(Line::class)` | `public HasMany<OrderLine> Lines { get; } = [];` | a **child**, inside the boundary: loaded, saved and deleted with the root ([Children](#children)) |
 | `has_many :transactions, dependent: :destroy` | `hasMany(Transaction::class)` + `cascadeOnDelete()` | each `Transaction` holding `BelongsTo<TransactionFile>?`, deleted first by `Transaction.DeleteOf(file)` | **another aggregate's rows that belong to this one**: read as a query, and deleted before the parent, each through its own delete — the parent's delete is refused while one names it ([below](#another-aggregates-rows-that-belong-to-this-one-deleted-first-through-their-own-type)) |
 | `belongs_to :vehicle` | `belongsTo(Vehicle::class)` | `public BelongsTo<Vehicle>? Vehicle { get; private set; }` | **another aggregate**, across it: the row stores its id, and nothing loads, tracks or saves it from here ([below](#another-aggregate-belongsto)) |
-| `belongs_to :gas_refund` (a row nested in another record) | `belongsTo(GasRefund::class)` | `public BelongsTo<GasRefund>? HeldBy { get; private set; }` | **a child of another aggregate**, across the border the same way: its id, its foreign key ([below](#a-child-of-another-aggregate)) |
+| `belongs_to :rebate` (a row nested in another record) | `belongsTo(Rebate::class)` | `public BelongsTo<Rebate>? HeldBy { get; private set; }` | **a child of another aggregate**, across the border the same way: its id, its foreign key ([below](#a-child-of-another-aggregate)) |
 | `fueling.vehicle = vehicle` / `vehicle_id = id` | `->associate($vehicle)` | `Vehicle = vehicle;` / `Vehicle = vehicleId;` | only the id is kept |
 | `fueling.vehicle_id` | `$fueling->vehicle_id` | `fueling.Vehicle?.Id` | the id, typed, with no query |
 | `Fueling.where(vehicle: v)` | `Fueling::whereBelongsTo($v)` | `Where(f => f.Vehicle == vehicleId)` | the column compared with the id |
@@ -1184,7 +1184,7 @@ key, or a list of ids), or reads it back without writing it (`HasOne<X>`, `Belon
 deleted one refuses the delete while it names it — a **non-null** one and a **nullable** one alike (`NoAction`, the
 default of every reference that is no part) — and the refusal is an `InUse` in Rask's own sentence naming who uses it:
 *The vehicle cannot be deleted: a fueling refers to it. Delete or change that fueling first.* (*A jármű nem törölhető,
-mert tankolás hivatkozik rá. …*). A **nullable** reference may say that it lets go instead, in its aggregate's
+mert rendelés hivatkozik rá. …*). A **nullable** reference may say that it lets go instead, in its aggregate's
 `Configure`: `b.Reference(f => f.Vehicle).ClearsOnDelete()`. Deleting the vehicle then sets `Vehicle` to null on every
 fueling that names it, in the same save: each fueling is loaded whole, its rules asked (`Updating(changed)` is told
 `Vehicle` changed), its `Version` moved, and it raises its `FuelingUpdated` — as an update of its own would. The
@@ -1318,7 +1318,7 @@ SQLite, SQL Server and PostgreSQL. Two things do move, and say so: a **required*
 EF Core's default deletes in cascade, and becomes `NoAction` (say `Reference(…).OnDelete(DeleteBehavior.Cascade)` to keep
 it); an id that had no relationship at all gains its foreign key and index. **The column is always indexed:** EF Core's
 foreign-key index convention makes the index, and an app that removed that convention for its hand-written keys
-(`c.Conventions.Remove<ForeignKeyIndexConvention>()`, as TA does) gets it from Rask all the same — so the lone
+(`c.Conventions.Remove<ForeignKeyIndexConvention>()`) gets it from Rask all the same — so the lone
 `HasIndex(x => x.VehicleId)` the RASK269 quick-fix deletes takes nothing with it. An index or key that already leads with
 the column (`HasIndex(x => new { x.Vehicle, x.Moment })`, a unique one) is the column's index, and nothing is added
 beside it; a lone `HasIndex(x => x.Vehicle)` says what Rask does anyway ([RASK192](diagnostics.md#rask192)). The read face keeps its `Vehicle` navigation
@@ -1342,21 +1342,21 @@ child it holds itself — each reaches the other already; and a column name the 
 #### A child of another aggregate
 
 The row a reference names may be a **child** of another aggregate — a transaction held by one gas refund of a refund
-case, where the refund is an `Entity<GasRefundId>` the case holds, never an aggregate of its own:
+case, where the refund is an `Entity<RebateId>` the case holds, never an aggregate of its own:
 
 ```csharp
-public sealed class GasRefundCase : Aggregate<GasRefundCaseId>
+public sealed class RebateCase : Aggregate<RebateCaseId>
 {
-    public HasMany<GasRefund> Refunds { get; } = [];
+    public HasMany<Rebate> Refunds { get; } = [];
 }
 
-public sealed class GasRefund : Entity<GasRefundId> { … }
+public sealed class Rebate : Entity<RebateId> { … }
 
 public sealed class Transaction : Aggregate<TransactionId>
 {
-    public BelongsTo<GasRefund>? HeldBy { get; private set; }
+    public BelongsTo<Rebate>? HeldBy { get; private set; }
 
-    public void HoldFor(GasRefundId refund) => HeldBy = refund;
+    public void HoldFor(RebateId refund) => HeldBy = refund;
 }
 ```
 
@@ -1368,10 +1368,10 @@ sets. `changed.AnyExcept(() => HeldBy)` in `Updating(changed)` and `e.Changed.Ha
 name any reference.
 
 **Reading the refund is its read face's**, as for an aggregate: `Transaction.Include(t => t.HeldBy)` loads the
-`GasRefundRead` the id names (and `ThenInclude` goes on from it). Nothing loads it on the write side — a child is
-loaded, changed and saved only through its own aggregate, so changing the refund stays a step of `GasRefundCase`.
+`RebateRead` the id names (and `ThenInclude` goes on from it). Nothing loads it on the write side — a child is
+loaded, changed and saved only through its own aggregate, so changing the refund stays a step of `RebateCase`.
 
-**The store's declarations name it by the reference**, as they name one to an aggregate — TA's fueling, counted at a
+**The store's declarations name it by the reference**, as they name one to an aggregate — an app's fueling, counted at a
 pistol its pump holds:
 
 ```csharp
@@ -2426,7 +2426,7 @@ name and parameters:
 public static Task<Supply> Create(string note) => Create<Supply>(() => new Supply { Note = note });
 ```
 
-An Eszaf-like delivery note maps its draft by hand, then takes the supplies still unlinked:
+A delivery note maps its draft by hand, then takes the supplies still unlinked:
 
 ```csharp
 public static Task<DeliveryNote> Create(DeliveryNoteDraft d, int hours) => Create<DeliveryNote>(async () =>
@@ -2565,7 +2565,7 @@ if (await Current.IsAuthorized(supply, nameof(Supply.SetOpening))) { … }   // 
   waits for the first to commit instead of being refused as stale. The reason is a constant, read where the entry is
   generated ([RASK172](diagnostics.md#rask172) says so when it is not). An operation a lambda cannot name —
   an aggregate that writes its own `Update(…)` beside the base's `Update(object)` makes `c => c.Update` a group of
-  two (CS8917, CS1662) — is named by its entry's request instead: `b.Operation<GasRefundCase.UpdateRequest>(forUpdate: true)`,
+  two (CS8917, CS1662) — is named by its entry's request instead: `b.Operation<RebateCase.UpdateRequest>(forUpdate: true)`,
   `b.Operation<Supply.MoveRequest>(manyAggregates: "why")`. A request
   names exactly one entry; the quick-fix on CS8917/CS1662 writes this form. In
   a static method of your own, `await id.Load(version, forUpdate: true)` does the same: generated on a typed id that
@@ -2972,7 +2972,7 @@ public static void Configure(EntityTypeBuilder<Transaction> b) =>
 
 ### A row held by another aggregate: `HeldBy`
 
-A transaction a filed gas-refund return claims stays as it was filed — but "filed" is the **return's** business state,
+A transaction a filed rebate return claims stays as it was filed — but "filed" is the **return's** business state,
 not the database's. So the held aggregate carries it as state of its own, changed only by its own steps, and its own
 rules hold to it:
 
@@ -3141,7 +3141,7 @@ time with `.LocalIn(zone)`. A `Ui.DayAndTime` or `Ui.DatetimePicker` bound to a 
 in `Clock.Zone` and turns what is typed back into UTC by the rule below; an Excel export (`Rask.Xlsx`) writes a UTC
 `DateTime` or `DateTimeOffset` cell in `Clock.Zone` too, the reader's view.
 
-**A wall-clock time from outside becomes a moment where it comes in.** A pump, a tachograph or a CSV that writes its
+**A wall-clock time from outside becomes a moment where it comes in.** A pump, a data logger or a CSV that writes its
 local time without an offset is read at the boundary and made an instant there, never kept as it was written:
 
 ```csharp

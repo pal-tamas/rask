@@ -10,7 +10,7 @@ namespace Rask.Providers.E2E.Tests;
 /// <summary>When a card is lent: from a day, to the day it is given back (that day no longer its), or open.</summary>
 public sealed record LeasePeriod(DateOnly From, DateOnly? To);
 
-/// <summary>A fuel card lent to a driver for a while — TA's chips: one code is one holder's at a time.</summary>
+/// <summary>A fuel card lent to a driver for a while — an app's chips: one code is one holder's at a time.</summary>
 public sealed class CardLease
 {
     public int Id { get; set; }
@@ -66,8 +66,8 @@ internal static class LeaseTables
 
 /// <summary>
 ///     A range that comes to say <c>Exclusive&lt;…&gt;</c> over a table that already holds rows, on every provider — what a
-///     migration does with overlaps that stood before it, and two rows of one key and one start above all: TA keeps 27 such
-///     pairs as the owner's exceptions. SQL Server's and SQLite's triggers ask only the rows a save writes, so the pair
+///     migration does with overlaps that stood before it, and two rows of one key and one start above all, which an app
+///     may keep as exceptions. SQL Server's and SQLite's triggers ask only the rows a save writes, so the pair
 ///     stands, an edit of another of its columns goes through, and moving its range, or a new row onto it, is refused.
 ///     PostgreSQL's exclusion constraint is over every row: it cannot be added while the pair is there, so the migration
 ///     stops and the rows are as they were. Once the rule holds, a second row of one key and one start is refused

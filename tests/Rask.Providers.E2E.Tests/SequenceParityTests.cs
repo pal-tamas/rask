@@ -38,13 +38,13 @@ public abstract class SequenceParityTests(ProviderLeg leg) : ParityTests<Sequenc
         RequireServer();
         await using var db = Open();
 
-        var row = new SequencedRow { Name = "MOL" };
+        var row = new SequencedRow { Name = "Acme" };
         db.Rows.Add(row);
         var before = row.Id;
         await db.SaveChangesAsync(Ct);
 
         Assert.Equal(1000, before);
-        Assert.Equal("MOL", (await db.Rows.SingleAsync(r => r.Id == 1000, Ct)).Name);
+        Assert.Equal("Acme", (await db.Rows.SingleAsync(r => r.Id == 1000, Ct)).Name);
     }
 
     [Fact]

@@ -11,7 +11,7 @@ using Microsoft.CodeAnalysis.Text;
 namespace Rask.Batteries.Generators;
 
 /// <summary>
-///     Declares, at startup, every member an entity's <c>Configure</c> gates — <c>b.Gated(d =&gt; d.Card, Module.Tachograph)</c>
+///     Declares, at startup, every member an entity's <c>Configure</c> gates — <c>b.Gated(d =&gt; d.Card, Module.Cards)</c>
 ///     — so a form and a read face know it is gated before the EF model is first built (<c>Rask.Data.GeneratedGates</c>).
 /// </summary>
 /// <remarks>

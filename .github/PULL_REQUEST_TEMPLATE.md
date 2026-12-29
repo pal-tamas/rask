@@ -25,5 +25,5 @@
 
 - [ ] `dotnet format` clean; build passes with warnings-as-errors
 - [ ] User-facing change → site + docs/README/NUGET.md/llms.txt/docs/ai-agents.md updated
-- [ ] `CHANGELOG.md` `[Unreleased]` entry added
+- [ ] `CHANGELOG.md` `[Unreleased]` line added (one or two lines: what changed, what to write instead)
 - [ ] Conventional Commit title; branch will be deleted after merge
