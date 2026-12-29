@@ -19,7 +19,7 @@ namespace Rask.Generators.Analyzers;
 ///         <c>await</c> still to come (before one, or inside a loop that awaits) is left alone, and so is one in a
 ///         lambda or a local function, which runs on its own schedule. <c>OnFirstRender</c>/<c>OnRendered</c>
 ///         are not read: one that finishes without yielding is not rendered again, so a call there can be needed.
-///         Rask's counterpart of Blazor's BL0012; RASK026 is the same mistake inside an event callback.
+///         RASK026 is the same mistake inside an event callback.
 ///     </para>
 /// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]

@@ -17,8 +17,7 @@ public static class RaskTenantGuardServiceCollectionExtensions
     /// <returns>The services, to go on registering.</returns>
     /// <remarks>
     ///     Asked where <c>[Authorize]</c> is: a <c>302</c> on the first request, a navigation that replaces the address in
-    ///     an open session. Rails: a <c>before_action</c> that redirects without <c>ActsAsTenant.current_tenant</c> ·
-    ///     Laravel: the tenancy route middleware.
+    ///     an open session.
     /// </remarks>
     public static IServiceCollection RequireTenant(this IServiceCollection services, RouteUrl chooseAt)
     {

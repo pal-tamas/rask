@@ -170,7 +170,7 @@ else
 fi
 
 # The trap, kept visible: VSTest takes everything after `--` as RunSettings, so xUnit's native switch
-# narrows nothing. Should this row ever start failing, the switch works and docs/development-workflow.md
+# narrows nothing. Should this row ever start failing, the switch works and contributing/gates.md
 # can say so.
 dotnet test "$fixture" -c Release --no-build -m:1 --results-directory "$tmp/filter-class/HostCrash.Tests" \
   --logger "trx;LogFileName=results.trx" -- --filter-class HostCrash.Tests.SurvivorTests >"$tmp/filter-class.log" 2>&1

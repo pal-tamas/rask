@@ -362,8 +362,7 @@ public sealed partial class RoutesGenerator
         }
     }
 
-    // A list is its key repeated with empty brackets, one pair per element, as Laravel's route() and Rails'
-    // to_query write it: `Drivers%5B%5D=ada&Drivers%5B%5D=theo`. An element that writes as nothing is left
+    // A list is its key repeated with empty brackets, one pair per element: `Drivers%5B%5D=ada&Drivers%5B%5D=theo`. An element that writes as nothing is left
     // out, so a null or empty list writes no key, as an ungiven argument does.
     private static void AppendQueryList(StringBuilder sb, string ident, string encodedKey)
     {

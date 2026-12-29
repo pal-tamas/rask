@@ -4,7 +4,7 @@ namespace Rask.Core.Live;
 ///     The names the data channel's two ends share: the server (<c>Rask.Server.DataMode</c>) reads them, the page's client
 ///     (<c>Rask.Wasm.DataMode.DataChannelClient</c>) writes them. One place, so neither end can rename one alone.
 /// </summary>
-/// <remarks>The frames themselves are in <c>docs/architecture/live-rendering.md</c>, "Data mode".</remarks>
+/// <remarks>The frames themselves are in <c>contributing/live-rendering.md</c>, "Data mode".</remarks>
 internal static class DataModeWire
 {
     /// <summary>The HTTP fallback's mark of a data-mode request: <c>Rask-Mode: data</c>.</summary>

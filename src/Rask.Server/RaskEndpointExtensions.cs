@@ -448,7 +448,7 @@ public static partial class RaskEndpointExtensions
 
     private static void AddSessionHosting(IServiceCollection services)
     {
-        // The data channel: a page's calls over the same connection, in data mode (architecture/live-rendering.md).
+        // The data channel: a page's calls over the same connection, in data mode (contributing/live-rendering.md).
         DataMode.DataChannelServices.AddDataChannel(services);
 
         // Rask's clock is the host's TimeProvider unless the app registered its own: one source of now (Clock.Now), so a

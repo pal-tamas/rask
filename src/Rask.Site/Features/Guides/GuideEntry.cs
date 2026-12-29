@@ -32,6 +32,9 @@ public sealed record GuideEntry(string Slug, string Title, string Blurb, string 
     /// </remarks>
     public required string Description { get; init; }
 
+    /// <summary>The source file whose comment is the guide, from the repository's root; <c>null</c> for a guide of <c>docs/</c>.</summary>
+    public string? CodeFile { get; init; }
+
     /// <summary>The group's icon.</summary>
     /// <remarks>
     /// Derived rather than stored. Every guide used to name its own, which meant dozens of distinct glyphs

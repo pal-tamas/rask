@@ -124,7 +124,7 @@ box to operate.
 | **[DevTools](docs/devtools.md)** | A panel in the page while you develop: the wire traffic and the component tree with props. Gone from every Release build |
 | **[Data](docs/data.md)** · **[CQRS](docs/cqrs.md)** · **[Auth](docs/authentication.md)** · **[Jobs](docs/jobs.md)** · **[File storage](docs/file-storage.md)** · **[SQLite](docs/sqlite.md)** | The database-backed pillars |
 | **[HTTP endpoints](docs/http-endpoints.md)** | Plain ASP.NET minimal APIs and controllers, with the tenant, the data and typed refusals answered as problem documents inside them |
-| **[Migrating from Blazor](docs/migration-from-blazor.md)** · **[Diagnostics](docs/diagnostics.md)** | Day-to-day differences side by side; every RASK build error and its fix |
+| **[Diagnostics](docs/diagnostics.md)** | Every RASK build error and its fix |
 
 The full index is **[`docs/`](docs/)**, and the other packages are listed in
 **[NUGET.md](NUGET.md)**. To see it running, [rask.sh](https://rask.sh) *is* a Rask app — landing page,

@@ -13,16 +13,16 @@ namespace Rask.Data.Tests;
 /// </summary>
 public sealed class SessionRenderTenantTests
 {
-    private static readonly Guid Claessens = Guid.NewGuid();
-    private static readonly Guid Hunland = Guid.NewGuid();
+    private static readonly Guid Acme = Guid.NewGuid();
+    private static readonly Guid Globex = Guid.NewGuid();
     private static readonly Guid JobUser = Guid.NewGuid();
 
     [Fact]
     public async Task A_render_asked_for_from_a_job_in_another_tenant_is_drawn_in_the_sessions_tenant()
     {
-        using var session = InTenant(Claessens);
+        using var session = InTenant(Acme);
 
-        using (TenantInFlight.Use(Hunland))
+        using (TenantInFlight.Use(Globex))
         using (Current.UseUser(JobUser))
         {
             session.Page.StateHasChanged();
@@ -30,7 +30,7 @@ public sealed class SessionRenderTenantTests
         }
 
         var drawn = Assert.Single(session.Renders);
-        Assert.Equal(Claessens, drawn.Tenant);
+        Assert.Equal(Acme, drawn.Tenant);
         Assert.False(drawn.Across);
         Assert.NotEqual(JobUser, drawn.User);
     }
@@ -38,7 +38,7 @@ public sealed class SessionRenderTenantTests
     [Fact]
     public async Task A_render_asked_for_from_a_job_across_tenants_is_drawn_in_the_sessions_tenant()
     {
-        using var session = InTenant(Claessens);
+        using var session = InTenant(Acme);
 
         using (TenantInFlight.Across())
         {
@@ -46,7 +46,7 @@ public sealed class SessionRenderTenantTests
         }
 
         var drawn = Assert.Single(session.Renders);
-        Assert.Equal(Claessens, drawn.Tenant);
+        Assert.Equal(Acme, drawn.Tenant);
         Assert.False(drawn.Across);
     }
 
@@ -56,7 +56,7 @@ public sealed class SessionRenderTenantTests
         // As in an app: the session's principal says the tenant, so no explicit scope may stand over it.
         using var session = new RecordingSession();
 
-        using (TenantInFlight.Use(Hunland))
+        using (TenantInFlight.Use(Globex))
         {
             await session.RequestPublishRender();
         }
@@ -77,8 +77,8 @@ public sealed class SessionRenderTenantTests
     [Fact]
     public async Task A_render_asked_for_under_another_principal_is_drawn_as_the_sessions()
     {
-        var bob = new ClaimsPrincipal(new ClaimsIdentity([new Claim(TenantInFlight.ClaimType, Claessens.ToString())], "Test"));
-        var job = new ClaimsPrincipal(new ClaimsIdentity([new Claim(TenantInFlight.ClaimType, Hunland.ToString())], "Test"));
+        var bob = new ClaimsPrincipal(new ClaimsIdentity([new Claim(TenantInFlight.ClaimType, Acme.ToString())], "Test"));
+        var job = new ClaimsPrincipal(new ClaimsIdentity([new Claim(TenantInFlight.ClaimType, Globex.ToString())], "Test"));
         RecordingSession session;
         using (Current.UsePrincipal(bob))
         {
@@ -92,19 +92,19 @@ public sealed class SessionRenderTenantTests
                 await session.RequestRender();
             }
 
-            Assert.Equal(Claessens, Assert.Single(session.Renders).Tenant);
+            Assert.Equal(Acme, Assert.Single(session.Renders).Tenant);
         }
     }
 
     [Fact]
     public async Task The_asker_keeps_its_own_scope_after_asking()
     {
-        using var session = InTenant(Claessens);
+        using var session = InTenant(Acme);
 
-        using (TenantInFlight.Use(Hunland))
+        using (TenantInFlight.Use(Globex))
         {
             await session.RequestRender();
-            Assert.Equal(Hunland, TenantInFlight.Key);
+            Assert.Equal(Globex, TenantInFlight.Key);
         }
 
         using (TenantInFlight.Across())

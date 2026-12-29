@@ -102,7 +102,7 @@ need no trait:
   whose rows must be kept declares `public Moment? ArchivedAt { get; }` instead and opens `Archive()` / `Restore()`,
   for `Product.Archive` and `Restore` ([archiving](../domain.md#archiving-archivedat)).
 
-**A factory and three operations, named as Rails and Laravel name them.** Rask writes their entries beside the class, as
+**A factory and three operations.** Rask writes their entries beside the class, as
 extension members. The class is `partial` so that their requests can nest in it — `Product.CreateRequest`,
 `Product.UpdateRequest`, `Product.PictureRequest`, what the forms below fill in:
 
@@ -320,7 +320,7 @@ close it back to the list. An id no product has is a 404, and the dialog says it
 `Product.Delete(p.Id)`, which the `Delete` opener lets go ([row actions](../ui-kit.md#column-widths-row-actions-and-a-forms-buttons)). A delete the product's rules refuse says
 why in a toast.
 
-**The table sorts and pages in SQL.** [`Ui.Table`](../ui-kit.md#tables) is Flux's table, and it **sorts nothing
+**The table sorts and pages in SQL.** [`Ui.Table`](../ui-kit.md#tables) **sorts nothing
 and pages nothing** itself: the page keeps which page is showing and what it is sorted by, and the query that reads
 `_listing` reads that page — `OrderBy` becomes `ORDER BY` and `Skip`/`Take` become `LIMIT`/`OFFSET`, so the
 database does the work however large the catalog grows. `Key(p.Id)` identifies each row when the page redraws.

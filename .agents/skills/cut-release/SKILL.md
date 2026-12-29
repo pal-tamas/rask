@@ -12,7 +12,7 @@ There is no version number to bump in a file — **the tag is the version**.
 you have not pushed puts the tag on something `main` does not have.
 
 Commit **directly to `main`** — that is the standing policy for the owner's own work, and PRs are for
-external contributions. `main` requires no pull request (`docs/repo-administration.md`). The
+external contributions. `main` requires no pull request (`contributing/repository.md`). The
 `.githooks/commit-msg` hook enforces Conventional Commits, so a bare
 `Release vX.Y.Z` FAILS (`type-empty` / `subject-empty`) — use `chore(release): vX.Y.Z`.
 
@@ -30,7 +30,7 @@ external contributions. `main` requires no pull request (`docs/repo-administrati
 - Decide the SemVer bump from the `[Unreleased]` changes (breaking→major, feature→minor, fix→patch).
   Pre-1.0, a new feature is still a minor bump (e.g. 0.8.0 → 0.9.0).
 - **Leave `PublicAPI.Shipped.txt` empty.** The public-API baselines
-  (`src/*/PublicAPI/<tfm>/`, see `docs/api-style.md`) stay entirely in `PublicAPI.Unshipped.txt`
+  (`src/*/PublicAPI/<tfm>/`, see `contributing/api-style.md`) stay entirely in `PublicAPI.Unshipped.txt`
   until 1.0. Promoting them is a claim that the surface is frozen, which pre-1.0 Rask does not make —
   and it would turn every deliberate rename into a shipped-API removal to argue with. At 1.0, promote
   unshipped → shipped in the release PR, once.
@@ -54,7 +54,7 @@ git push origin vX.Y.Z                          # push ONLY the tag — main is 
 them pass builds, packs every project that is not `IsPackable=false`, pushes them to nuget.org, and
 creates the GitHub release.
 
-The push is `scripts/lib/publish_packages.py` (`docs/development-workflow.md`, *How a version reaches
+The push is `scripts/lib/publish_packages.py` (`contributing/releases.md`, *How a version reaches
 nuget.org*): dependencies first, each level only once nuget.org serves the one below, every push
 retried. It refuses a packed set that is not the one `src/` declares, so the loop below is checked by
 the run, not by you. **A publish that fails is finished with *Re-run failed jobs*** — same tag, same

@@ -7,7 +7,7 @@ namespace Rask.Values;
 ///     unprocessable value (422): a net above the gross or of the other sign, or a pair the VAT rate does not join
 ///     within one minor unit. A file's line holding it stops its load with this sentence.
 /// </summary>
-#pragma warning disable CA1710 // named for what it says, as Rask's refusals are (docs/api-style.md)
+#pragma warning disable CA1710 // named for what it says, as Rask's refusals are (contributing/api-style.md)
 #pragma warning disable RCS1194 // a refusal is built from its sentence, never from a bare message
 public sealed class InvalidPricing : UnprocessableContent
 #pragma warning restore RCS1194

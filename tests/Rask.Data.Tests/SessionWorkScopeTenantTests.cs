@@ -12,13 +12,13 @@ namespace Rask.Data.Tests;
 /// </summary>
 public sealed class SessionWorkScopeTenantTests
 {
-    private static readonly Guid Claessens = Guid.NewGuid();
-    private static readonly Guid Hunland = Guid.NewGuid();
+    private static readonly Guid Acme = Guid.NewGuid();
+    private static readonly Guid Globex = Guid.NewGuid();
 
     [Fact]
     public void Work_entered_from_a_flow_across_tenants_is_done_in_the_sessions_tenant()
     {
-        using var session = InTenant(Claessens);
+        using var session = InTenant(Acme);
         using var across = TenantInFlight.Across();
 
         Guid? key;
@@ -29,7 +29,7 @@ public sealed class SessionWorkScopeTenantTests
             acrossInside = TenantInFlight.IsAcrossTenants;
         }
 
-        Assert.Equal(Claessens, key);
+        Assert.Equal(Acme, key);
         Assert.False(acrossInside);
         Assert.True(TenantInFlight.IsAcrossTenants);
     }
@@ -37,8 +37,8 @@ public sealed class SessionWorkScopeTenantTests
     [Fact]
     public void Work_entered_from_another_tenants_flow_is_done_in_the_sessions_tenant()
     {
-        using var session = InTenant(Claessens);
-        using var job = TenantInFlight.Use(Hunland);
+        using var session = InTenant(Acme);
+        using var job = TenantInFlight.Use(Globex);
 
         Guid? key;
         using (session.EnterWorkScope())
@@ -46,15 +46,15 @@ public sealed class SessionWorkScopeTenantTests
             key = TenantInFlight.Key;
         }
 
-        Assert.Equal(Claessens, key);
-        Assert.Equal(Hunland, TenantInFlight.Key);
+        Assert.Equal(Acme, key);
+        Assert.Equal(Globex, TenantInFlight.Key);
     }
 
     [Fact]
     public void A_session_that_began_with_no_explicit_tenant_does_its_work_with_none()
     {
         using var session = new WorkSession();
-        using var job = TenantInFlight.Use(Hunland);
+        using var job = TenantInFlight.Use(Globex);
 
         Guid? explicitInside;
         bool acrossInside;
@@ -71,7 +71,7 @@ public sealed class SessionWorkScopeTenantTests
     [Fact]
     public void A_scope_the_work_opens_inside_wins_while_it_is_open()
     {
-        using var session = InTenant(Claessens);
+        using var session = InTenant(Acme);
 
         bool acrossInside;
         Guid? keyAfter;
@@ -86,14 +86,14 @@ public sealed class SessionWorkScopeTenantTests
         }
 
         Assert.True(acrossInside);
-        Assert.Equal(Claessens, keyAfter);
+        Assert.Equal(Acme, keyAfter);
     }
 
     [Fact]
     public void Nested_work_scopes_each_restore_what_they_replaced()
     {
-        using var session = InTenant(Claessens);
-        using var job = TenantInFlight.Use(Hunland);
+        using var session = InTenant(Acme);
+        using var job = TenantInFlight.Use(Globex);
 
         Guid? inner;
         Guid? between;
@@ -107,9 +107,9 @@ public sealed class SessionWorkScopeTenantTests
             between = TenantInFlight.Key;
         }
 
-        Assert.Equal(Claessens, inner);
-        Assert.Equal(Claessens, between);
-        Assert.Equal(Hunland, TenantInFlight.Key);
+        Assert.Equal(Acme, inner);
+        Assert.Equal(Acme, between);
+        Assert.Equal(Globex, TenantInFlight.Key);
     }
 
     private static WorkSession InTenant(Guid tenant)

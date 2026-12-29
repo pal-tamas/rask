@@ -1,10 +1,8 @@
 // A form that is submitting takes no second submit.
 //
 // The loading mark (rask-loading.ts) waits 200 ms before it shows, and a press before then went through, so a
-// fast double click on "Save" ran the handler twice: two uploads, two payouts. Livewire's rule for
-// `wire:submit`, which this copies: "it will disable form submit buttons and mark all form inputs as readonly"
-// while the submission is in flight, "so a user cannot submit the same form again until the initial
-// submission is complete". At the press, in the same task, before anything is sent; the spinner keeps its
+// fast double click on "Save" ran the handler twice: two uploads, two payouts. So while a
+// submission is in flight the submit buttons are disabled and the text fields readonly. At the press, in the same task, before anything is sent; the spinner keeps its
 // delay, for the look only.
 //
 // What it writes, on the form's own controls (`form.elements`, so a `<button form="x">` outside it too):
@@ -16,8 +14,7 @@
 // render says meanwhile is kept, and is what the control is left with when the submit is done.
 //
 // A submit that reaches a form already submitting — a script's requestSubmit, Enter in a form with no button —
-// is dropped by the host, never sent. A plain button's click is not covered: Livewire disables nothing for
-// `wire:click`, and neither does this.
+// is dropped by the host, never sent. A plain button's click is not covered.
 //
 // HELD UNTIL THE ANSWER, however long the save takes and over a dropped connection: the next one sends the submit again
 // and is told when it is done (rask-resend.ts). Let go after thirty seconds, or as the connection dropped, the form took

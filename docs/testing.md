@@ -501,8 +501,7 @@ share belongs in a helper of the test project's own (`Seed.Company()`), which ca
 
 ### The test's tenant, and every row: `tenant:` / `database.InTenant` / `X.IgnoreQueryFilters()`
 
-A test of a multi-tenant app says its tenant once, where it starts its database — Rails'
-`setup { ActsAsTenant.current_tenant = acme }`, Laravel's `setUp()` — and every read and write after it runs there,
+A test of a multi-tenant app says its tenant once, where it starts its database, and every read and write after it runs there,
 with no `using var … = Tenant.Use(acme)` before each step:
 
 ```csharp
@@ -524,12 +523,11 @@ Assert.Equal(0, await Company.Count());                                         
   reached after an await, so the test says `database.InTenant(acme)` on its next line.
 
 What the table holds — the check after a write that a row is there, is gone, is marked deleted or is in the tenant it
-belongs to — is **`X.IgnoreQueryFilters()`**, a test's alone (Rails' `X.unscoped`, Laravel's
-`X::withoutGlobalScopes()`). It lifts every filter — the tenant's, the app's own, and the archive — and reads
+belongs to — is **`X.IgnoreQueryFilters()`**, a test's alone. It lifts every filter — the tenant's, the app's own, and the archive — and reads
 untracked, as the same `ModelQuery` `X.Where(…)` returns, so it chains both ways:
 
 ```csharp
-var rows = await TransferRecord.IgnoreQueryFilters().OrderBy(r => r.AppliedAt);    // was db.Set<T>().IgnoreQueryFilters().AsNoTracking()
+var rows = await TransferRecord.IgnoreQueryFilters().OrderBy(r => r.AppliedAt);
 Assert.Equal(globex, (await Company.Where(c => c.Name == name).IgnoreQueryFilters().Single()).TenantId);
 Assert.Equal(1, await Company.Count());                                             // X.Where(…) stays in the test's tenant
 ```
@@ -1164,7 +1162,7 @@ that code out of the compiler's classes; the setting is the fix.
    - WASM boot and the server↔WASM switch;
    - socket reconnect (after a drop, after sign-in; real auth handshakes such as the cookie redeem);
    - layout and visual parity (anything depending on real browser layout, e.g. `VirtualizeModel` scroll
-     windowing; the Flux parity checks);
+     windowing);
    - file upload;
    - plus **one critical journey per feature area** — the flow a person cannot do without, end to end
      (§8, "Journeys"); not one journey per feature.
@@ -1203,8 +1201,7 @@ Assert.Equal("Shipped", await page.Locator("#status").TextContentAsync());
 
 `WaitForRask(this IPage page, TimeSpan? timeout = null)` waits at most `timeout` (the page's default timeout when
 null — Playwright's 30 seconds unless the test set it), and throws Playwright's `TimeoutException` when the page is
-still settling then. `frame.WaitForRask()` does the same for a Rask app in an iframe. Laravel Dusk's
-`waitForLivewire()` is the same idea.
+still settling then. `frame.WaitForRask()` does the same for a Rask app in an iframe.
 
 The page is **busy** while any of these holds, on both hosts:
 
@@ -1432,7 +1429,7 @@ public sealed class GuestbookJourneyTests(Site site) : IClassFixture<Site>
 
 - **Navigate with the app's `Routes`, never hand URLs.** `page.GotoAsync(Routes.FuelingsPage(vehicle))` — a `RouteUrl`
   converts to the string Playwright takes, so a renamed or re-parameterised page fails to compile instead of 404ing
-  in a run. (Rails: `visit fuelings_path`; Laravel Dusk: `visit(route('fuelings'))`.)
+  in a run.
 - **Read rows with `page.Rows`, never by waiting.** `await page.Rows(4)` waits until the page has settled and the
   table's skeleton rows are gone, then returns each data row's first four cells (`"Ann | Red | …"`); inside an open
   dialog or flyout it reads that dialog's table. `page.RowOf("Ann")` is the row holding the text. Never type Rask's

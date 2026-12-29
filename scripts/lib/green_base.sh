@@ -14,7 +14,7 @@
 #
 # Until 2026-11-03 main was measured from its last GREEN commit (this workflow's or full.yml's), so one red
 # push ran its red set again under every push until it was fixed. Restore at 1.0: measure main from its last
-# green push run again (docs/development-workflow.md, "Loosened until 1.0").
+# green push run again (contributing/ci.md, "Loosened until 1.0").
 #
 # Usage:  scripts/lib/green_base.sh main <this run id>   (needs GITHUB_REPOSITORY, gh and the history)
 #         scripts/lib/green_base.sh branch               (needs origin/main fetched)

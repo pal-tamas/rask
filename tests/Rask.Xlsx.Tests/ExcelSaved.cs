@@ -5,7 +5,7 @@ namespace Rask.Xlsx.Tests;
 
 /// <summary>
 ///     Workbooks built part by part as Excel itself saves them: shared strings with rich-text runs and a phonetic guide,
-///     styles with numFmts, the x14ac/mc noise Excel adds, formulas with cached values - and the ELEKÁFA layout, a title
+///     styles with numFmts, the x14ac/mc noise Excel adds, formulas with cached values - and a layout met in the wild: a title
 ///     over merged two-row headings over the data.
 /// </summary>
 internal static class ExcelSaved

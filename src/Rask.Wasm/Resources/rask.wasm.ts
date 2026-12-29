@@ -838,7 +838,7 @@ function dispatchUnparked(
         (success, result, error) => endInvokeJSResult(taskId, success, result, error));
 }
 
-// ----- DotNet shim (mirror of Blazor's window.DotNet, for [JSInvokable]) -----
+// ----- DotNet shim (window.DotNet, for [JSInvokable]) -----
 const dotNetPending = new Map<string, { resolve: (v: never) => void; reject: (e: Error) => void }>();
 let nextDotNetCallId = 1;
 

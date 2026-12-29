@@ -298,7 +298,7 @@ departure in behaviour carries none.
 - **CSS only when a utility cannot say it** (a keyframe, a `:has()` chain): in `ui.css` under
   `@layer rask`, keyed on the `data-ui-*` marker.
 - Markup, ARIA and keyboard are part of "exactly": same element, same roles, same states.
-- Follow `AGENTS.md` and `docs/api-style.md`; XML-doc every public member in a line or two.
+- Follow `AGENTS.md` and `contributing/api-style.md`; XML-doc every public member in a line or two.
 
 **Form controls** take Flux's `Label` / `Description` / `DescriptionTrailing` / `Badge` and never draw a
 label themselves. The recipe (`UiInput.cs` and `UiTextarea.cs` are the two to copy):

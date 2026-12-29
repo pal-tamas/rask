@@ -184,7 +184,7 @@ fi
 # just built: about 45% of a whole run's runner minutes went on building the same source again. Then, the
 # same day, the analyzers went to a job of their own: they are most of a compile — SonarAnalyzer alone
 # 585 of the 800 analyzer-seconds of a Rask.Site build — and the nightly waited for them. Restore at 1.0:
-# one `build` job, analyzers on, ahead of the tests (docs/development-workflow.md, "Loosened until 1.0").
+# one `build` job, analyzers on, ahead of the tests (contributing/ci.md, "Loosened until 1.0").
 # With RASK_TEST_SCOPE=affected as well (a scoped CI run), the scope narrows what each part compiles.
 unit_part="${RASK_UNIT_PART:-}"
 shard_list="$root/scripts/lib/analyzer-shards.txt"
@@ -273,7 +273,7 @@ fi
 # (RASK_FORMAT_SCOPE=range over RASK_SCOPE_RANGE), or every file when the change moves the rules
 # themselves — scripts/lib/format-scope.sh says which changes do. With no scope base (the daily whole
 # run, a release, a manual run without one) it checks nothing: every change was formatted in the run
-# that brought it. Restore at 1.0: the whole tree in the daily full run (docs/development-workflow.md,
+# that brought it. Restore at 1.0: the whole tree in the daily full run (contributing/ci.md,
 # "Loosened until 1.0"). A hand run (no part) keeps RASK_FORMAT_SCOPE's own meaning, below.
 #
 # Decided BEFORE the build, because the files it checks need their projects built: the formatter
@@ -410,7 +410,7 @@ if [ -n "$unit_shard" ]; then
   printf '        %s\n' "$unit_runs"
 fi
 
-# THE TEST-RESULT CACHE (scripts/lib/test-cache.sh; docs/development-workflow.md, "The test-result cache"). A test
+# THE TEST-RESULT CACHE (scripts/lib/test-cache.sh; contributing/ci.md, "The test-result cache"). A test
 # project whose every input — its files and its references', the SDK, the runner image, the CI's own files —
 # already passed in an earlier run is not built or run again where the policy lets a run skip (main, a train, a
 # release); everywhere else its key is only remembered, for the marker its pass leaves. Off on a hand run.
@@ -823,7 +823,7 @@ rask_start_format() {
     elif [ "${RASK_FORMAT_SCOPE:-}" = "range" ] && [ -n "${RASK_SCOPE_RANGE:-}" ]; then
       echo "==> Formatting check skipped — no .cs file$format_whose changed since the scope base."
     else
-      # Restore at 1.0: the whole tree in the daily full run (docs/development-workflow.md).
+      # Restore at 1.0: the whole tree in the daily full run (contributing/ci.md).
       echo "==> Formatting check skipped — no scope base to measure a change from; every change was"
       echo "    formatted in the run that brought it (restore at 1.0: the whole tree in the daily full run)."
     fi

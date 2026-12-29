@@ -27,8 +27,7 @@
 // by. A scope gets `data-loading` alone — it is not a control, so it is not busy to assistive tech and a
 // press inside it is never refused: only the control that was pressed is.
 //
-// And a field whose event was sent: Livewire puts `data-loading` on ANY element that triggered a request, a
-// `wire:model.live` input included, so a typed or chosen value that left (`.Live()`, `.Debounce()`, a server
+// And a field whose event was sent: `data-loading` goes on ANY element that triggered a request, so a typed or chosen value that left (`.Live()`, `.Debounce()`, a server
 // `OnInput` search, a change) marks its field until that event's answer, released where a pressed button's is.
 // Only `data-loading`: a field being typed into is not `aria-busy`, and nothing around it is marked.
 //

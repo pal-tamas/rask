@@ -10,29 +10,75 @@ using Rask.Wire;
 
 namespace Rask.Core;
 
-// The typed layer over MDN's HTMLFormElement (generated, abstract, every plain attribute): a <form>
-// bound to a model. Generic over TModel, which is what types everything downstream: the
-// submit handlers receive the model itself rather than a Delegate the component has to DynamicInvoke,
-// and the cross-field validator is a `Validate<TModel>` rather than something checked at runtime.
-//
-// It used to be non-generic, with the typing supplied by a [FactoryGeneric] overload that narrowed
-// `object?`/`Delegate?` down per call. That worked only while the factory existed — a chain has no
-// overloads to narrow through — so the generics moved onto the component, and the attribute and its
-// whole generator path went with them. The three-way validator fan-out went too: it existed so a sync
-// and an async validator could each be a required, correctly-typed PARAMETER, and as two setters they
-// simply coexist.
-//
-// TModel is DAM-annotated because the form reflects over the model's public properties — a rule's
-// problem is placed by walking its path (Lines[2].Quantity) to the object that holds the member, and a
-// bound field's shape is read off its property. Without the annotation the trimmer removes those
-// properties from a published WebAssembly build and a problem lands under no field — silently, with a
-// green build and no IL warning. The annotation has to travel through the generated
-// chain, which is why ComponentFactoryGenerator repeats it on every declaration it emits.
+// TModel is DAM-annotated because the form reflects over the model's public properties: a rule's problem is placed by
+// walking its path (Lines[2].Quantity), a field's shape is read off its property. Without it the trimmer removes them from a
+// published WebAssembly build and a problem lands under no field, silently. ComponentFactoryGenerator repeats it on every
+// declaration it emits.
 /// <summary>
-///     A form over a model of type <c>TModel</c>. Submission is handled in-process — the bound fields
-///     are parsed and validated, then <c>OnSubmit</c> or <c>OnInvalidSubmit</c> runs — so there is
-///     no <c>action</c> or <c>method</c> to set: the page reacts rather than navigating away.
+///     A form over an object you own. Its controls are bound to the object's properties; a submit that passes every
+///     rule hands the object, filled in, to <c>OnSubmit</c>. The page never navigates, so there is no <c>action</c> to set.
 /// </summary>
+/// <remarks>
+///     <para><b>When a value is written</b></para>
+///     <para>
+///         A bound control waits for the next action. Typing sends nothing; a press, a submit or a link sends everything
+///         entered first, then runs the action, so a handler never reads an object that has not heard what was typed.
+///         A step after <c>Bind</c> says otherwise:
+///     </para>
+///     <list type="table">
+///         <listheader><term>Step</term><description>Writes the object and runs the rules</description></listheader>
+///         <item><term>none</term><description>with the next action</description></item>
+///         <item><term><c>.Live()</c></term><description>while the reader types, 150 ms after the last key; at once for a box or a select</description></item>
+///         <item><term><c>.Debounce(300.Milliseconds)</c></term><description>while the reader types, after that pause</description></item>
+///         <item><term><c>.Blur()</c></term><description>as the field is left</description></item>
+///     </list>
+///     <para>Say <c>.Live()</c> on what the page draws while the reader is still in the form: a count, a total, a filter.</para>
+///     <para><b>Rules</b></para>
+///     <para>
+///         A rule of one field is <c>.Validate(…)</c> on its control: the value in, the messages that refuse it out. A rule
+///         over several fields is <c>.Validate(…)</c> on the form. Either may be <c>async</c>. A submit runs them all: valid
+///         goes to <see cref="OnSubmit" />, invalid to <see cref="OnInvalidSubmit" />.
+///     </para>
+///     <para><b>While it is being saved</b></para>
+///     <para>
+///         A form takes one submit at a time. Until the handler has returned its submit buttons are disabled and its text
+///         fields read-only, so a double click saves once. A plain button's <c>OnClick</c> is not held: a write that must
+///         not run twice belongs in a form.
+///     </para>
+///     <para><b>The common mistake</b></para>
+///     <para>
+///         Reading the object while the reader types and finding it empty: the control waits. Say <c>.Live()</c> on it.
+///     </para>
+/// </remarks>
+/// <example>
+///     <code><![CDATA[
+/// public sealed partial class SignUp : Component
+/// {
+///     private readonly Account _account = new();
+///     private string _done = "";
+///
+///     protected override Component? Render() =>
+///         Form.Model(_account).OnSubmit(Save)[
+///             Input.Bind(() => _account.Name).Validate(name => name.Length >= 3 ? [] : ["At least 3 characters."]),
+///             Validation.Message.Template(errors => Div[errors[0]]).For(() => _account.Name),
+///             Button.Type(ButtonType.Submit)["Sign up"],
+///             P[_done]
+///         ];
+///
+///     private void Save(Account account) => _done = $"Welcome, {account.Name}.";
+///
+///     private sealed class Account
+///     {
+///         public string Name { get; set; } = "";
+///     }
+/// }
+///     ]]></code>
+/// </example>
+/// <example>
+///     <para>The children may be a function of the submit, to draw it while it runs:</para>
+///     <code source="FormSubmitStateDemo.cs">// FormSubmitStateDemo.cs, running at https://rask.sh/docs/guides/forms/</code>
+/// </example>
+/// <page address="forms" title="Forms" group="Frontend" order="10" search="Forms in C#: binding, validation and submit" />
 public sealed partial class HTMLFormElement<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] TModel>
     : HTMLFormElement, IGuardedForm
 {
@@ -345,7 +391,7 @@ public sealed partial class HTMLFormElement<[DynamicallyAccessedMembers(Dynamica
             StateHasChanged();
             try
             {
-                // On the handler's own context (docs/code-analysis.md): OnSubmit never runs beside the page's repaints.
+                // On the handler's own context (contributing/code-analysis.md): OnSubmit never runs beside the page's repaints.
                 var isValid = await Validated(ctx);
                 await RunSubmitHandler(isValid, ctx, formData);
 

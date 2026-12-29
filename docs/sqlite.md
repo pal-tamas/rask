@@ -914,7 +914,7 @@ one connection and no concurrency to tame, so those pragmas buy it nothing.
 Linking the native `e_sqlite3` takes no work: the patched SQLitePCLRaw bundle this repo already pins resolves
 to a native package that ships the `browser-wasm` asset and adds the `NativeFileReference` itself. What Rask
 does **not** ship is persistence for it: a database in the runtime's in-memory filesystem is gone on every
-reload. (`Rask.SQLite.Browser`, which restored it from IndexedDB, was removed on 2026-12-11.)
+reload.
 
 For client-side storage in a Rask WASM app, reach for what the browser already gives you and Rask
 already wraps:

@@ -12,9 +12,7 @@ you'll understand the files the template gave you, and you'll have written your 
 handler that updates the UI, and a route. It assumes you're comfortable with C# — we explain the
 Rask-specific ideas, not the language.
 
-> **Coming from Blazor?** Skim [migrating from Blazor](migration-from-blazor.md) for the concept
-> mapping (`@page` → `[Route]`, `[Parameter]` → a property, `EventCallback` → `Callback`). **Just
-> want to look first?** Click through the [live demo](https://rask.sh/docs/) — a full
+> **Just want to look first?** Click through the [live demo](https://rask.sh/docs/) — a full
 > multi-page Rask app, no install needed.
 
 ## Before you start
@@ -168,7 +166,7 @@ WASM templates differ mainly in `Program.cs`):
 
 - **`Directory.Build.props`** — `<RaskStrict>errors</RaskStrict>`, for the app and its tests: nullable on, the .NET
   analyzers, the `.editorconfig`'s style rules in the build, test names that read as sentences, and every warning an
-  error. A clean build stays clean; `warnings` or `false` loosens it ([strict mode](code-analysis.md#strict-mode-for-your-app-raskstrict)).
+  error. A clean build stays clean; `warnings` or `false` loosens it ([strict mode](code-analysis.md)).
 
 That's the whole starter app — no example `Counter` or `Weather` pages to clean up. You'll add your own
 screens next; a **scoped `.css`** or **`.ts`** file is as easy as dropping `{Component}.css` next to a

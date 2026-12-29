@@ -192,10 +192,10 @@ Rask UI's `Ui.Dialog` needs none of this: it is a modal `<dialog>` — opened by
 focus to what opened it. While one is open the runtime also stops the page behind it from scrolling
 (`data-rask-lock="scroll"`).
 
-As Flux UI's does, a `Ui.Dialog` opens with focus on nothing: an empty `autofocus` placeholder inside the dialog
+A `Ui.Dialog` opens with focus on nothing: an empty `autofocus` placeholder inside the dialog
 takes the focus the browser would hand the first field, then leaves, so no control is ringed before the reader
 chose one and the first `Tab` lands on the first control. A modal has no title of its own — its content
-carries the heading, exactly as Flux's does. Its close button is named "Close modal".
+carries the heading. Its close button is named "Close modal".
 
 A dialog should opt in deliberately: an open modal traps focus, is labelled (`aria-labelledby`
 its title, or `aria-label` from the title text), and dismisses on `Escape` (except with a static backdrop,
@@ -239,20 +239,20 @@ where it is, its ring cut at the frame. A press scrolls nothing.
 
 The rule is one zero-weight `:where(:focus-visible)` in the kit's `@layer rask`, so your own buttons and links are
 ringed in your accent too, and any utility of yours (`focus-visible:outline-*`, `outline-hidden`) wins. Menu rows and
-listbox options are lit rather than ringed, as Flux UI's are.
+listbox options are lit rather than ringed.
 
 ## Menus
 
 An element with `role="menu"` is a list with a cursor inside it, and the cursor is where FOCUS is: the row the
 cursor is on carries `data-active` and `tabindex="0"`, and the runtime moves focus to it whenever a render moves
-the attribute — roving focus, as Flux UI's menus have it, so a screen reader follows the arrow keys row by row.
+the attribute — roving focus, so a screen reader follows the arrow keys row by row.
 The runtime treats a menu like one: the arrows, Home/End, Page keys and Space are contained so they move the
 cursor rather than scrolling the page, and Enter or Space press the row that has focus — its own click handler,
 link or checkbox runs exactly as a pointer would run it. ArrowDown on the closed button that opens a menu (an invoker with `aria-haspopup` whose popover is, or
 holds, a `role="menu"`) opens it onto its first row; a pick closes the popover the menu sits in unless the row, or something around it,
 carries `data-rask-keep-open`; Tab out of an open menu closes it; a click outside closes it and focus is handed
 back to the trigger. Escape is the browser's, and hands focus back too. Rask UI's `Ui.Menu` — what a
-`Ui.Dropdown` opens — builds on this, with `menuitem`, `menuitemcheckbox` and `menuitemradio` rows and Flux's
+`Ui.Dropdown` opens — builds on this, with `menuitem`, `menuitemcheckbox` and `menuitemradio` rows and this
 keyboard: the arrows stop at the ends and step over disabled rows, a letter jumps to the row starting with it,
 ArrowRight or Enter opens a submenu and ArrowLeft closes it. A `Ui.Navmenu` is not a menu: it is a `<nav>` of
 links, reached with Tab. `Ui.Context` is the same menu opened by a right-click: the runtime shows its popover at
@@ -260,7 +260,7 @@ the pointer (`data-rask-contextmenu`), the ContextMenu key and Shift+F10 open it
 menu takes focus as it opens, and focus goes back where it was when it closes —
 so give its area something focusable, or a keyboard user has no way in. `Ui.Command`, the command palette,
 keeps focus in its search box instead: the commands are the `option`s of a `listbox`, the lit one is the box's
-`aria-activedescendant`, and Enter presses it — as Flux writes it, the box has no `combobox` role.
+`aria-activedescendant`, and Enter presses it; the box has no `combobox` role.
 
 A `[popover]` carrying `data-rask-popover-open="true"|"false"` is shown or hidden to match whenever the attribute
 changes — how a controlled menu opens from C#, which cannot call `showPopover()`. Escape and a press outside
@@ -281,7 +281,7 @@ it (`data-rask-tooltip`). A `Ui.Button` with a `Tooltip` is wired the same way: 
 `aria-labelledby`, not by an `aria-label` copied from the tooltip.
 
 The trigger has to be one element for this — an HTML element or a kit component that is one; around a
-composite nothing is wired, as Flux wires nothing but the trigger. And a tooltip is a hint: a touch
+composite nothing is wired; only the trigger is. And a tooltip is a hint: a touch
 screen has no hover, so what matters there is `Toggleable()`, which a tap opens. See
 [ui-kit.md](ui-kit.md#tooltips) for the little that is left undone.
 
@@ -292,7 +292,7 @@ tab stop (`tabindex="0"`, the rest `-1`), and the runtime gives it the arrow key
 [behaviour hook](js-interop-runtime.md#keys-and-focus), loaded by a page that carries a tablist): **ArrowRight** and
 **ArrowDown** move to the next tab, **ArrowLeft** and **ArrowUp** to the previous, past any tab that is
 `disabled` and around the ends; **Home** and **End** go to the first and the last tab that is not disabled (the
-WAI-ARIA tabs pattern's — Flux's own tabs leave them to the page; an addition the owner approved, 2026-11-10). The tab
+WAI-ARIA tabs pattern's). The tab
 arrived at is focused **and pressed**, so its own click handler runs
 exactly as a pointer would run it: selection follows focus, with no Enter or Space. The key's default is
 prevented, so an arrow does not scroll the page behind the row. From a button in the row that is not a tab —
@@ -341,18 +341,17 @@ nothing inside it becomes unpressable or leaves the tab order: the rows stay rea
 only the control that was pressed says it is busy.
 
 A **field** whose value was sent — `.Live()`, `.Debounce(…)`, a server `OnInput` search, a change — is marked too,
-after the same 200 ms and until the answer to that event: `data-loading` **only**, as Livewire puts it on a
-`wire:model.live` input. It is not `aria-busy` (a field being typed into is not unavailable) and nothing around it
+after the same 200 ms and until the answer to that event: `data-loading` **only**. It is not `aria-busy` (a field being typed into is not unavailable) and nothing around it
 is marked. A field that waits for the next action sends nothing and is never marked; `data-rask-loading="off"`
 opts a field out as it does a button.
 
 ## Toasts
 
-`Ui.Toast` is Flux's toast, announced as Flux announces it: the host is `role="status"` and each toast is
+`Ui.Toast` is announced by its host, `role="status"`, and each toast is
 `aria-atomic="true"`, so a toast is read politely and whole — heading and text together — whatever its
 variant. A variant is its icon's **shape** as well as its colour. A timed toast waits while the pointer is over
 it — or, in a stack, over any toast of the stack — and then runs out what it had left; focus inside it holds
-nothing, as on Flux, so one that must not be missed is raised with `.UntilDismissed()`. A toast on its own closes on Escape — the same press that closes a modal under it, as on Flux; its
+nothing, so one that must not be missed is raised with `.UntilDismissed()`. A toast on its own closes on Escape — the same press that closes a modal under it; its
 close button and any action or link are ordinary controls in the tab order. See
 [ui-kit.md](ui-kit.md) and [Toast messages](composition-lists.md#toast-messages).
 
@@ -365,8 +364,7 @@ announces as "current page", where a class says nothing. An empty `ActiveClass` 
 Client-side (SPA) route changes are handled accessibly without any wiring, the same on the Server host and in
 WebAssembly (one runtime module, `rask-route-focus.ts`, serves both):
 
-- **Progress.** A navigation or a handler whose answer takes longer than **150 ms** (Livewire's measured
-  value) surfaces a thin bar along the top of the viewport, so a fast one never flashes it. It is drawn in the
+- **Progress.** A navigation or a handler whose answer takes longer than **150 ms** surfaces a thin bar along the top of the viewport, so a fast one never flashes it. It is drawn in the
   app's accent (`--color-accent`, which Rask UI's theme sets; Rask's purple where an app has none), and holds
   still for a reader who asked for reduced motion. In WebAssembly the page renders in the tab, so it is rarely
   seen there.

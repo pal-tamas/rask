@@ -67,12 +67,12 @@ A panel appears **only when its battery is registered and its table is mapped**.
 nothing else gets a jobs panel and no empty placeholders — the nav is an inventory of what this deployment
 actually runs.
 
-The frame is Flux's sidebar layout: the sections down the side, and a header that, on a queue, carries a
-**breadcrumb** saying which one — `Ui.Sidebar`, `Ui.Header` and `Ui.Breadcrumbs`, Flux UI's pieces from the
+The frame is a sidebar layout: the sections down the side, and a header that, on a queue, carries a
+**breadcrumb** saying which one — `Ui.Sidebar`, `Ui.Header` and `Ui.Breadcrumbs`, pieces from the
 kit. Every queue shares the one `Queues` item, and the breadcrumb's last step is a dropdown of the queues
 beside the one you are reading — so a deployment running all three does not spend half its navigation on them.
 
-Every list is a Flux table (`Ui.Table` with `Ui.Pagination` under it), with a width on every column but one, so a
+Every list is a table (`Ui.Table` with `Ui.Pagination` under it), with a width on every column but one, so a
 page or a filter that brings other rows moves no column, and a long value ends in an ellipsis with the whole of it
 in its tooltip. On a phone the sidebar slides over the page and a table scrolls inside its own box, so nothing is
 wider than the screen.
@@ -269,9 +269,8 @@ a dashboard left open on a wall display is a real cost, not a free convenience.
 
 ## How it looks, and why you cannot change it
 
-The console is drawn with Flux UI's pieces from [the UI kit](ui-kit.md) and nothing else of the kit's: tables,
-cards, headings, badges, callouts, the navbar, the sidebar layout. `DashboardIsKitOnlyTests` reads the package's
-source and fails on any kit component that is not in Flux's catalogue. Its own layout — a grid of cards, the gap
+The console is drawn with pieces from [the UI kit](ui-kit.md): tables,
+cards, headings, badges, callouts, the navbar, the sidebar layout. Its own layout — a grid of cards, the gap
 between two buttons, the box a payload scrolls in — is written in Tailwind beside them, and the only stylesheet in
 its document is the console's own: the kit, compiled by the console's own Tailwind build the way
 [an app's is](tailwind.md#what-a-new-project-starts-with) (`Styles/dashboard.css`), embedded and inlined by the
@@ -282,7 +281,7 @@ in the kit's sheet as well, keyed to the attribute a kit-only document writes on
 (`UiStylesheet.DocumentAttribute`), so an application that links the kit is untouched by it. The
 console's sheet imports Tailwind's theme and utilities and not its preflight.
 
-**Dark mode is Flux's.** The layout's head carries `Ui.AppearanceScript`, which puts `dark` on `<html>` before
+**Dark mode follows the system.** The layout's head carries `Ui.AppearanceScript`, which puts `dark` on `<html>` before
 the first paint from the operator's stored choice (`Rask.appearance`, kept per browser) or, until they make one,
 their system's. Every piece the console draws has its dark inks, so it reads the same in either.
 
@@ -300,6 +299,6 @@ registered. A package that ships a mounted surface of its own marks its assembly
 ## Related
 
 - [Observability](observability.md) — logging categories, the `Rask.Server` meter, tracing, health checks.
-- [The UI kit](ui-kit.md) — the Flux UI components the console is drawn with, and dark mode.
+- [The UI kit](ui-kit.md) — the components the console is drawn with, and dark mode.
 - [Jobs](jobs.md) · [Outbox](outbox.md) · [Mail](mail.md) · [Cache](cache.md) · [File storage](file-storage.md) — the pillars it reads.
 - [SQLite](sqlite.md) — pragmas, continuous backup, and snapshots.

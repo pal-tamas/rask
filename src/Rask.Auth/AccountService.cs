@@ -454,8 +454,7 @@ internal sealed partial class AccountService<TUser, TKey>(
         }
 
         // No sender running, or its queue full: done here, as long for an address with no account as for one whose link
-        // is built and queued — answered sooner, the time alone would say which addresses have an account (Laravel's
-        // Timebox).
+        // is built and queued — answered sooner, the time alone would say which addresses have an account.
         var started = clock.GetTimestamp();
         try
         {

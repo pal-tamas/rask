@@ -352,7 +352,7 @@ public static class GeneratedOperations
     /// <summary>
     ///     Builds a new <typeparamref name="TAggregate" /> and saves it as one write — what a generated
     ///     <c>var supply = await Supply.Create(…)</c> does: the roles asked, then the factory called, its policy asked of
-    ///     what it built, and the aggregate saved (its rules asked) in one <c>Db.Transaction</c>, and handed back as Rails' <c>create</c> hands it back.
+    ///     what it built, and the aggregate saved (its rules asked) in one <c>Db.Transaction</c>, and handed back.
     /// </summary>
     /// <typeparam name="TAggregate">The aggregate the factory builds.</typeparam>
     /// <param name="operation">The factory's name, for the refusal a principal the rule does not admit gets.</param>

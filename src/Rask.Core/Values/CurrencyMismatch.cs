@@ -6,7 +6,7 @@ namespace Rask.Values;
 ///     Two amounts of two currencies counted together — <c>euros + forints</c>, or a <see cref="Pricing" /> of a gross
 ///     and a net in two — refused as a conflict (409): a business answer with its sentence, never retried.
 /// </summary>
-#pragma warning disable CA1710 // named for what it says, as Rask's refusals are (docs/api-style.md)
+#pragma warning disable CA1710 // named for what it says, as Rask's refusals are (contributing/api-style.md)
 #pragma warning disable RCS1194 // a refusal is built from its sentence, never from a bare message
 public sealed class CurrencyMismatch : Conflict
 #pragma warning restore RCS1194

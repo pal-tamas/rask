@@ -149,7 +149,7 @@ A few things to know:
 | `Rask:Mail` | `MailOptions` | `Rask.Mail` | Any `Rask:Mail:Smtp` key turns SMTP delivery on; put `Rask__Mail__Smtp__Password` in the environment. See [mail](mail.md). |
 | `Rask:Outbox` | `OutboxOptions` | `Rask.Outbox` | See [outbox](outbox.md). |
 | `Rask:Push` | `PushOptions` | `Rask.WebPush` | `VapidKeys:PublicKey`, `VapidKeys:PrivateKey`, `Subject`, `DefaultLifetime`, and the bounds on the open subscribe route: `MaxAnonymousSubscribers`, `RequireUser`, `SendTimeout`. `rask new` writes a development pair to the gitignored `appsettings.Development.json`; deployed, the keys come from the environment. See [Web Push](webpush.md). |
-| `Rask:Events` | `EventOptions` | `Rask` | `EventPublishStrategy`, `StopOnFirstEventException`. Read at registration (above). A key left under the retired `Rask:Cqrs` refuses to start the app. See [events](cqrs.md). |
+| `Rask:Events` | `EventOptions` | `Rask` | `EventPublishStrategy`, `StopOnFirstEventException`. Read at registration (above). See [events](cqrs.md). |
 
 ### Guard the environment like code
 
@@ -236,41 +236,6 @@ The `app.db` and `snapshots` defaults are SQLite's alone. With `Rask:Database:Pr
 `sqlserver` neither is added: a missing `Rask:ConnectionStrings:App` fails naming the key rather than handing a file
 path to a server driver, and any `Rask:Snapshots` value is one the app set — which, with no SQLite file to copy,
 refuses the start. See [choosing the database](data.md#choosing-the-database).
-
-> **Migrating from the old keys.** Before every options type read its own section, a handful of settings
-> lived at top-level keys. **Those keys are no longer read, and nothing warns you** — an app that still sets
-> them silently runs on the defaults.
->
-> | Old key | New key |
-> | --- | --- |
-> | `ConnectionStrings:App` | `Rask:ConnectionStrings:App` |
-> | `ConnectionStrings:Logs` | `Rask:ConnectionStrings:Logs` |
-> | `Litestream:ReplicaUrl` | `Rask:Litestream:ReplicaUrl` |
-> | `Sqlite:SnapshotDirectory` | `Rask:Snapshots:DestinationDirectory` |
-> | `WebPush:PublicKey` / `WebPush:PrivateKey` | `Rask:Push:VapidKeys:PublicKey` / `Rask:Push:VapidKeys:PrivateKey` |
-> | `WebPush:Subject` | `Rask:Push:Subject` |
-> | `Mail:PickupDirectory` | `Rask:Mail:PickupDirectory` |
-> | `Rask:<ServerOption>` (e.g. `Rask:MaxInboundFramesPerSecond`) | `Rask:Server:<ServerOption>` |
-> | `Storage:<StorageOption>` (e.g. `Storage:Provider`, `Storage:S3:Bucket`) | `Rask:Storage:<StorageOption>` |
->
-> Environment variables follow the same rename: `ConnectionStrings__App` is now
-> `Rask__ConnectionStrings__App`, and `Storage__Provider` is now `Rask__Storage__Provider`. **Upgrade the `rask` CLI together with the packages** — `rask deploy` now
-> sets `Rask__ConnectionStrings__App` and `Rask__ConnectionStrings__Logs`, which an older app does not read,
-> and an older CLI sets the old names, which a newer app does not read.
->
-> Five overloads lost their connection-string parameter; the connection string comes from configuration:
->
-> | Was | Now |
-> | --- | --- |
-> | `o.UseRaskSqlite(connectionString, configure)` | `AddDbContextFactory<AppDbContext>((sp, o) => o.UseRaskSqlite(sp, configure))` |
-> | `services.AddRaskSqlite(connectionString, configure)` | `services.AddRaskSqlite(configure)` |
-> | `services.AddRaskLogging(connectionString, configure)` | `services.AddRaskLogging(configure)` |
-> | `o.UseRaskPostgres(connectionString, configure)` | `AddDbContextFactory<AppDbContext>((sp, o) => o.UseRaskPostgres(sp, configure))` |
-> | `o.UseRaskSqlServer(connectionString, configure)` | `AddDbContextFactory<AppDbContext>((sp, o) => o.UseRaskSqlServer(sp, configure))` |
->
-> `AddRaskSqliteLitestream`, `AddRaskSqliteSnapshots` and `AddRaskWebPush` no longer require a callback.
-> And a `configureServer: o => builder.Configuration.GetSection("Rask").Bind(o)` written against the old
-> guidance can simply be deleted: `Rask:Server` is bound for you.
 
 ## Live runtime — `Rask:Live`
 
@@ -456,7 +421,7 @@ overlay handles the user-facing side automatically — nothing to configure:
   `ConnectionAuthenticating`, `ConnectionSessionTimedOut`). The server writes them once, with the first response, in the page's
   culture, so the overlay can say them with the server gone; the kit ships formal Hungarian.
 - **Styleable.** While the connection is down, or the browser reports itself offline, `<html>` carries
-  `data-rask-offline` — Livewire's `wire:offline`. A page shows something only then with a variant:
+  `data-rask-offline`. A page shows something only then with a variant:
   `Div.Class("hidden in-data-rask-offline:block")["You are offline — changes will be saved when you are back."]`.
   On WebAssembly, which has no socket, it follows the browser's online state alone.
 
@@ -496,9 +461,7 @@ In the environment: `Rask__Uploads__MaxFileSize=10485760`. `AddRask` has no call
 A live session is a component tree, a DI scope and a set of cancellation tokens. None of that can be
 serialized, so a session cannot be moved or saved — when the process holding it goes away, it is gone.
 
-That used to be the end of the story: every `rask deploy` replaces the container, so every connected
-client got *"Your session timed out. Reload to continue."* The deploy was zero-downtime for HTTP and a
-full reload for everyone actually using the app.
+Every `rask deploy` replaces the container, so without more every connected client would reload.
 
 What travels instead is a small sealed record of **where the page was** and **what the app declared**, and
 a host that receives it back **rebuilds** the page around it. Nothing resumes — the page is built again,
@@ -589,7 +552,7 @@ A tab left in the background still holds its session: the component tree, the DI
 costs ([sizing `MaxSessions`](#sizing-maxsessions-for-a-memory-budget)). Most of those tabs are never looked at
 again for hours. So a tab that has been **out of sight for five minutes hibernates**: the server lets its session
 go, and the tab gets its page back from its [resume record](#surviving-a-restart-or-a-redeploy) the moment it is
-shown again. It is Blazor's circuit pause, with nothing to turn on and nothing to store on the server — the record
+shown again. There is nothing to turn on and nothing to store on the server — the record
 lives in the tab.
 
 ```text

@@ -40,7 +40,7 @@ public sealed class TableName
     ///     <c>companies</c>, <c>people</c>.
     /// </summary>
     /// <remarks>
-    ///     Rails' plural, of the last word: its rules (<c>-y</c> → <c>-ies</c>, <c>-s</c>/<c>-x</c>/<c>-ch</c>/<c>-sh</c> →
+    ///     The English plural of the last word: its rules (<c>-y</c> → <c>-ies</c>, <c>-s</c>/<c>-x</c>/<c>-ch</c>/<c>-sh</c> →
     ///     <c>-es</c>, <c>-f</c> → <c>-ves</c>, <c>-sis</c> → <c>-ses</c>), irregulars (<c>person</c>, <c>child</c>,
     ///     <c>man</c>) and uncountables (<c>equipment</c>, <c>information</c>, <c>series</c>), and a word that already ends in
     ///     <c>s</c> kept as it is (<c>stored_file_bytes</c>). Cut to 63 bytes, with a hash of the whole name at its end.
