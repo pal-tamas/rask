@@ -9,6 +9,7 @@ namespace Rask.Storage;
 /// <c>Rask__Storage__MaxFileSize</c>, <c>Rask__Storage__S3__Bucket</c>, …); code set here wins over configuration.
 /// <see cref="AllowedTypes"/> and the sweep's timings are set in code.
 /// </summary>
+/// <settings section="Rask:Storage" page="file-storage" />
 public sealed class StorageOptions
 {
     /// <summary>The default <see cref="MaxFileSize"/>: 50 MB, the same as the server's upload limit.</summary>
@@ -16,7 +17,7 @@ public sealed class StorageOptions
 
     /// <summary>
     /// Where the bytes go. Default <see cref="StorageProvider.Database"/>: the app's own database, so its backup holds the
-    /// files and no volume is needed. Configuration: <c>Rask__Storage__Provider</c> (<c>Disk</c>, <c>S3</c>, <c>Azure</c>).
+    /// files and no volume is needed. <c>Disk</c>, <c>S3</c> and <c>Azure</c> are the others.
     /// </summary>
     public StorageProvider Provider { get; set; } = StorageProvider.Database;
 
@@ -33,20 +34,14 @@ public sealed class StorageOptions
     public IList<string> AllowedTypes { get; } = [];
 
     /// <summary>
-    /// An absolute URL that public files are served from — a CDN or a public bucket domain — which
-    /// <see cref="IFiles.Url"/> joins with the file's key. Unset, the app serves them itself.
-    /// Configuration: <c>Rask__Storage__PublicBaseUrl</c>. Prefer an origin other than the app's own.
-    /// <para>
-    /// Grant public read on <c>{Prefix}public/</c> only. Private files are kept under <c>{Prefix}private/</c>, and a
-    /// private file's key is visible in its temporary URL — a policy covering both would make that link permanent.
-    /// </para>
+    ///     The address public files are served from, a CDN or a public bucket, better not the app's own. Unset, the app serves them.
+    ///     Let the public read <c>{Prefix}public/</c> only: private files are under <c>{Prefix}private/</c>.
     /// </summary>
     public string? PublicBaseUrl { get; set; }
 
     /// <summary>
-    /// A key prefix, so one bucket can hold several apps (<c>"myapp/"</c>). Default empty. The orphan sweep
-    /// only ever looks under it — and on S3 or Azure it deletes nothing until one is set, because a key's shape
-    /// alone cannot tell this app's orphans from another environment's files. Configuration: <c>Rask__Storage__Prefix</c>.
+    ///     What every key begins with, so that one bucket holds several apps: <c>"shop/"</c>. In a bucket the orphan sweep deletes
+    ///     nothing until it is set.
     /// </summary>
     public string Prefix { get; set; } = "";
 

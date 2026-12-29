@@ -4,19 +4,15 @@ namespace Rask.Caching;
 /// Options for the cache. Its expired entries are pruned every 5 minutes by <c>CacheEntry</c>'s own <c>b.Prune(…)</c>,
 /// configured with the other prunes: <c>Rask:Jobs:Prune:CacheEntry:Every</c>.
 /// </summary>
+/// <settings section="Rask:Cache" page="cache" />
 public sealed class CacheOptions
 {
     /// <summary>
-    /// A default sliding expiration applied to entries written without any explicit expiration. <c>null</c> keeps
-    /// such entries until they are explicitly removed (they never expire on their own). Default <c>null</c>.
+    ///     Keeps an entry written with no lifetime for this long after it was last read, in place of <see cref="DefaultLifetime" />.
     /// </summary>
     public TimeSpan? DefaultSlidingExpiration { get; set; }
 
-    /// <summary>
-    /// How long a <c>Cache.Remember</c> or <c>Cache.Set</c> that names no lifetime keeps its value, when
-    /// <see cref="DefaultSlidingExpiration"/> is not set. Default 24 hours; <c>.Forever()</c> keeps one until it is
-    /// forgotten.
-    /// </summary>
+    /// <summary>How long an entry written with no lifetime is kept. Default 24 hours.</summary>
     public TimeSpan DefaultLifetime { get; set; } = TimeSpan.FromHours(24);
 
     /// <summary>

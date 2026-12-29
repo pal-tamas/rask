@@ -1,6 +1,7 @@
 namespace Rask.Jobs;
 
 /// <summary>Options for the <see cref="JobProcessor{TContext}"/>.</summary>
+/// <settings section="Rask:Jobs" page="jobs" />
 public sealed class JobsOptions
 {
     /// <summary>The ceiling on <see cref="BatchSize"/> — see <see cref="JobsOptionsValidator"/> for why there is one.</summary>
@@ -35,39 +36,21 @@ public sealed class JobsOptions
     public TimeSpan MaxRetryDelay { get; set; } = TimeSpan.FromHours(1);
 
     /// <summary>
-    /// How long a job that is already running may keep running after the host is asked to stop.
-    /// <para>
-    /// On <c>SIGTERM</c> the processor immediately stops picking up <em>new</em> jobs — not the next one in
-    /// its batch either — but the one already in your handler keeps a live cancellation token. By default
-    /// (<see cref="Timeout.InfiniteTimeSpan"/>) that token is cancelled only when the host's own shutdown
-    /// budget, <c>HostOptions.ShutdownTimeout</c>, runs out; <c>rask deploy</c> sizes that budget from the
-    /// app's <c>stopTimeout</c> (default 30 minutes), so a job that is halfway through programming a device
-    /// finishes instead of being torn in two.
-    /// </para>
-    /// <para>
-    /// A job cancelled at the end of the budget re-runs from the top on the next boot. It does <b>not</b>
-    /// count a failed attempt: a redeploy is not a failure, and counting it would march never-failing work
-    /// toward its dead letter at the cadence you deploy. Handlers must be idempotent either way.
-    /// </para>
-    /// <para>
-    /// A finite value cancels the job that long after <c>SIGTERM</c> instead, and still no later than the
-    /// host's budget; <see cref="TimeSpan.Zero"/> cancels immediately.
-    /// </para>
+    ///     How long a running job may go on once the host is asked to stop; no new one is started. By default as long as the host
+    ///     itself has, which <c>rask deploy</c> sets from the app's <c>stopTimeout</c>. A job cancelled then runs again from its
+    ///     beginning on the next start, and the attempt is not counted. <see cref="TimeSpan.Zero" /> cancels at once.
     /// </summary>
     public TimeSpan ShutdownGracePeriod { get; set; } = Timeout.InfiniteTimeSpan;
 
     /// <summary>
-    /// The time limit of every job whose type has none of its own (<see cref="Limit{TJob}" />): a job still running this
-    /// long after its handler started is stopped (<see cref="JobStop.TimeLimit" />), ends stopped and is not tried again.
-    /// <see cref="Timeout.InfiniteTimeSpan" /> — the default — is no limit: a backup that takes all night is not cut off
-    /// because nobody thought to name it. Bound from <c>Rask:Jobs:StopAfter</c>.
+    ///     The time limit of a job whose type has no <see cref="Schedule.Limit" /> of its own: one that runs longer is stopped and is not
+    ///     tried again.
     /// </summary>
     public TimeSpan StopAfter { get; set; } = Timeout.InfiniteTimeSpan;
 
     /// <summary>
-    /// The zone a calendar schedule's wall-clock time is read in — <c>.Daily.At(3, 0)</c> means 3am here, and it
-    /// follows daylight saving. Defaults to the app's own zone, <see cref="Clock.Zone"/> (<c>AddRask(timeZone: …)</c>),
-    /// as every local time in Rask is; set it (or <c>Rask:Jobs:TimeZone</c>) only for a schedule kept in another zone.
+    ///     The zone a schedule's time of day is read in, summer time included: <c>.Daily.At(3, 0)</c>. Unset, the app's own,
+    ///     <c>Clock.Zone</c>.
     /// </summary>
     public TimeZoneInfo TimeZone { get => _timeZone ?? Clock.Zone; set => _timeZone = value; }
 

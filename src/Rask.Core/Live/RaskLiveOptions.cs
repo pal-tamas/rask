@@ -10,6 +10,7 @@ namespace Rask.Core.Live;
 ///     for bit-for-bit pre-codec behaviour, or to <see cref="LiveDiffMode.Forced" />
 ///     for testing the diff path unconditionally.
 /// </summary>
+/// <settings section="Rask:Live" page="configuration" />
 public sealed class RaskLiveOptions
 {
     private string _pathBase = string.Empty;

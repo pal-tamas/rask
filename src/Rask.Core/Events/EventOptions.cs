@@ -4,6 +4,7 @@ namespace Rask;
 /// Configures <c>AddRaskEvents</c>: how an event's handlers run. Handlers themselves are discovered by the source
 /// generator — you never list them here.
 /// </summary>
+/// <settings section="Rask:Events" page="outbox" />
 public sealed class EventOptions
 {
     /// <summary>How an event's handlers are run. Defaults to <see cref="EventPublishStrategy.Sequential"/>.</summary>

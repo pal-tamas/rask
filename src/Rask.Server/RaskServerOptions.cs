@@ -24,6 +24,7 @@ namespace Rask.Server;
 ///         so two hosts in one process (or parallel tests) do not share this state.
 ///     </para>
 /// </summary>
+/// <settings section="Rask:Server" page="configuration" />
 public sealed class RaskServerOptions
 {
     /// <summary>

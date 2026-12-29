@@ -10,6 +10,7 @@ namespace Rask.Server.Files;
 ///     reported name and content type come from the client and can say anything. Check the contents, and
 ///     never serve an upload back from a path built out of its supplied name.
 /// </remarks>
+/// <settings section="Rask:Uploads" page="file-storage" />
 public sealed class RaskUploadOptions
 {
     /// <summary>
@@ -18,19 +19,12 @@ public sealed class RaskUploadOptions
     /// </summary>
     public long MaxFileSize { get; set; } = 50 * 1024 * 1024;
 
-    /// <summary>
-    ///     How many files one request may carry. Default 16. Bounds the per-request cost that
-    ///     <see cref="MaxFileSize" /> alone would let a client multiply.
-    /// </summary>
+    /// <summary>How many files one request may carry. Default 16.</summary>
     public int MaxFilesPerRequest { get; set; } = 16;
 
     /// <summary>
-    ///     Maximum cumulative bytes a single session may hold in staged uploads at once. Without it an
-    ///     authenticated client can stage <see cref="MaxFileSize" /> × <see cref="MaxFilesPerRequest" />
-    ///     bytes per request repeatedly and accumulate unbounded temp-file storage across requests; this
-    ///     caps the running total (a request that would exceed it is rejected with <c>413</c>). A staged
-    ///     file is handed back once the event that carried it has been dispatched, and whatever a session
-    ///     still holds when it ends goes with it. Default 256 MB; <c>0</c> or negative disables the quota.
+    ///     How many bytes of uploads one session may hold at once; a request over it is answered with <c>413</c>. A file is let go once
+    ///     its event has run. <c>0</c> is no limit. Default 256 MB.
     /// </summary>
     public long MaxBytesPerSession { get; set; } = 256 * 1024 * 1024;
 }

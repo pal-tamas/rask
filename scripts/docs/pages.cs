@@ -26,6 +26,15 @@ var texts = Directory.EnumerateDirectories(Path.Combine(root, "src")).SelectMany
     .Select(file => (File: Path.GetRelativePath(root, file).Replace('\\', '/'), Text: File.ReadAllText(file)))
     .OrderBy(static source => source.File, StringComparer.Ordinal).ToList();
 
+// The options an app sets in appsettings.json: <settings section="Rask:Cache" page="cache" /> on their class.
+var settings = texts.Where(static s => s.Text.Contains("/// <settings ", StringComparison.Ordinal)).SelectMany(s => SettingsIn(s.File, s.Text))
+    .OrderBy(static s => s.Section, StringComparer.Ordinal).ToList();
+foreach (var bound in texts.SelectMany(static s => Regex.Matches(s.Text, @"AddRaskOptions(?:<\w+>)?\(\s*""(Rask:\w+)""").Select(m => (s.File, Section: m.Groups[1].Value)))
+             .Where(bound => settings.All(s => s.Section != bound.Section)))
+{
+    problems.Add($"{bound.File}: {bound.Section} is read, and no options class says <settings section=\"{bound.Section}\" page=\"…\" />.");
+}
+
 var pages = texts.Where(static s => s.Text.Contains("/// <page ", StringComparison.Ordinal)).SelectMany(s => PagesIn(s.File, s.Text)).ToList();
 foreach (var twice in pages.GroupBy(static p => p.Address, StringComparer.Ordinal).Where(static g => g.Count() > 1))
 {
@@ -98,12 +107,19 @@ IEnumerable<PageOfCode> PagesIn(string file, string text)
     }
 }
 
+IEnumerable<Settings> SettingsIn(string file, string text) =>
+    from type in CSharpSyntaxTree.ParseText(text, options).GetRoot().DescendantNodes().OfType<TypeDeclarationSyntax>()
+    let comment = Comment(type, file)
+    let settings = comment?.Element("settings")
+    where settings is not null && Says(file, settings, "section", "page")
+    select new Settings(settings.Attribute("section")!.Value, settings.Attribute("page")!.Value, file, type, comment);
+
 bool Says(string file, XElement page, params string[] names)
 {
     var missing = names.Where(name => page.Attribute(name) is null).ToList();
     if (missing.Count > 0)
     {
-        problems.Add($"{file}: <page> says no {string.Join(", ", missing)}.");
+        problems.Add($"{file}: <{page.Name}> says no {string.Join(", ", missing)}.");
     }
 
     return missing.Count == 0;
@@ -172,6 +188,7 @@ string OfType(PageOfCode page)
     }
 
     Steps(page, md);
+    SettingsOf(page, md);
     return md.ToString().TrimEnd() + "\n";
 }
 
@@ -213,6 +230,16 @@ void Blocks(PageOfCode page, StringBuilder md, XElement parent)
                 break;
             case "code":
                 md.Append($"```{block.Attribute("lang")?.Value ?? "csharp"}\n").Append(Code(block)).Append("\n```\n\n");
+                break;
+            // Every section of appsettings.json and the page that has it.
+            case "sections":
+                md.Append("| Section | |\n|---|---|\n");
+                foreach (var section in settings)
+                {
+                    md.Append($"| [`{section.Section}`]({section.Page}.md#settings) | {InCell(Prose(page, section.Comment.Element("summary")!))} |\n");
+                }
+
+                md.Append('\n');
                 break;
             case "list" when block.Attribute("type")?.Value is "table":
                 Table(page, md, block);
@@ -280,6 +307,77 @@ void Steps(PageOfCode page, StringBuilder md)
     }
 
     md.Append('\n');
+}
+
+// The settings a page is about, one table a section: what can be written in appsettings.json, its default, what it is for.
+void SettingsOf(PageOfCode page, StringBuilder md)
+{
+    var own = settings.Where(s => s.Page == page.Address).ToList();
+    if (own.Count == 0)
+    {
+        return;
+    }
+
+    md.Append($"## Settings\n\nIn `appsettings.json`, or in the environment with `__` for each colon: `{own[0].Section.Replace(":", "__", StringComparison.Ordinal)}__{Values(own[0]).First().Identifier.Text}`.\n\n");
+    foreach (var section in own)
+    {
+        md.Append($"| `{section.Section}` | Default | |\n|---|---|---|\n");
+        foreach (var value in Values(section))
+        {
+            if (Comment(value, section.File)?.Element("summary") is not { } summary)
+            {
+                problems.Add($"{section.File}: {value.Identifier.Text} is a setting and has no <summary>.");
+                continue;
+            }
+
+            md.Append($"| `{value.Identifier.Text}` | {Default(value)} | {InCell(WithoutDefault(Prose(page, summary)))} |\n");
+        }
+
+        md.Append('\n');
+    }
+}
+
+// What configuration can say: neither code nor another section's own class.
+IEnumerable<PropertyDeclarationSyntax> Values(Settings section) => section.Type.Members.OfType<PropertyDeclarationSyntax>()
+    .Where(p => p.Modifiers.Any(SyntaxKind.PublicKeyword) && !p.Modifiers.Any(SyntaxKind.StaticKeyword) && p.ExpressionBody is null
+        && p.AccessorList!.Accessors.All(static a => a.Modifiers.Count == 0)
+        && !p.AttributeLists.ToString().Contains("JsonIgnore", StringComparison.Ordinal)
+        && !Regex.IsMatch(p.Type.ToString(), "^(Func|Action)<")
+        && settings.All(s => s.Type.Identifier.Text != p.Type.ToString().TrimEnd('?')));
+
+// The IDE says the default in words; the table has it in the next column.
+static string WithoutDefault(string summary) => string.Join(' ', Regex.Split(summary, @"(?<=\.) (?=[A-Z`*])")
+    .Where(static (sentence, i) => i == 0 || !Regex.IsMatch(sentence, @"^\**(Defaults? |Unset by default|On by default|Off by default|[\w`. ]{1,24} by default\b)")));
+
+// The initializer as appsettings.json would say it.
+static string Default(PropertyDeclarationSyntax property)
+{
+    // A checked setter keeps the value, and its default, in a field.
+    var kept = property.Parent!.ChildNodes().OfType<FieldDeclarationSyntax>().SelectMany(static f => f.Declaration.Variables)
+        .FirstOrDefault(v => v.Identifier.Text == "_" + char.ToLowerInvariant(property.Identifier.Text[0]) + property.Identifier.Text[1..]);
+    var text = (property.Initializer ?? kept?.Initializer)?.Value.ToString() ?? (property.Type.ToString() is "bool" ? "false" : "");
+    text = property.Parent.ChildNodes().OfType<FieldDeclarationSyntax>().Where(static f => f.Modifiers.Any(SyntaxKind.ConstKeyword))
+        .SelectMany(static f => f.Declaration.Variables).FirstOrDefault(v => v.Identifier.Text == text)?.Initializer?.Value.ToString() ?? text;
+    text = Regex.Replace(text, @"^(\d+)L? \* 1024 \* 1024$", "$1 MB");
+    text = Regex.Replace(text, @"^1024L? \* 1024$", "1 MB");
+    text = Regex.Replace(text, @"^Timeout\.InfiniteTimeSpan$", "none");
+    if (Regex.Match(text, @"^TimeSpan\.From(\w+)\(([\d.]+)\)$") is { Success: true } span)
+    {
+        var number = double.Parse(span.Groups[2].Value, System.Globalization.CultureInfo.InvariantCulture);
+        var time = span.Groups[1].Value switch
+        {
+            "Days" => TimeSpan.FromDays(number),
+            "Hours" => TimeSpan.FromHours(number),
+            "Minutes" => TimeSpan.FromMinutes(number),
+            "Seconds" => TimeSpan.FromSeconds(number),
+            _ => TimeSpan.FromMilliseconds(number),
+        };
+        text = time.ToString("c");
+    }
+
+    text = Regex.Replace(text, @"^(TimeSpan\.Zero)$", "00:00:00");
+    text = Regex.Replace(text, @"^[A-Z]\w+\.(\w+)$", "$1").Replace("_", "", StringComparison.Ordinal);
+    return text is "" or "null" or "null!" or "\"\"" or "string.Empty" or "[]" ? "" : text.StartsWith("new", StringComparison.Ordinal) ? "" : $"`{InCell(text)}`";
 }
 
 static string InCell(string text) => text.Replace("|", "\\|", StringComparison.Ordinal);
@@ -461,6 +559,9 @@ static void Save(string file, string text)
 
 // A type that is a page.
 internal sealed record PageOfCode(string Address, string File, TypeDeclarationSyntax Type, XElement Comment, XElement Page);
+
+// The options class of one section of appsettings.json, and the page its table stands on.
+internal sealed record Settings(string Section, string Page, string File, TypeDeclarationSyntax Type, XElement Comment);
 
 // A page as the site gets it, a type's or a lesson's; its text without what docs/ still adds.
 internal sealed record Entry(string Address, string File, XElement Page, string Text)

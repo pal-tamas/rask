@@ -876,7 +876,7 @@ The Dockerfile references your project by name (the template renames `Company.Ra
 `MyApp.dll` when it scaffolds), so `docker build` works with no edits.
 
 **Build cache.** The build stage keeps NuGet's packages, the Tailwind CLI and
-[Rask.Pdf's browser](pdf.md#the-browser) in BuildKit cache mounts, and the runtime stage copies the app last, so a
+[Rask.Pdf's browser](pdf.md#the-browser-that-prints) in BuildKit cache mounts, and the runtime stage copies the app last, so a
 redeploy after a code edit downloads and installs none of them again. That needs a builder with
 cache mounts — Docker 23+ with the buildx plugin (Docker Desktop and get.docker.com install it; Homebrew's
 `docker` needs `brew install docker-buildx`), or Podman 4+; a docker CLI without buildx, talking to a Docker

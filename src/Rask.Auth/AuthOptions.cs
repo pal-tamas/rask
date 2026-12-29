@@ -17,6 +17,7 @@ namespace Rask.Auth;
 /// </code>
 /// </example>
 /// </remarks>
+/// <settings section="Rask:Auth" page="authentication" />
 public sealed class AuthOptions
 {
     private string _apiPrefix = "/api/auth";
@@ -25,14 +26,7 @@ public sealed class AuthOptions
     /// <summary>The name of the authentication cookie.</summary>
     public string CookieName { get; set; } = "rask.auth";
 
-    /// <summary>
-    /// Where an unauthenticated visitor is sent. Defaults to <c>/login</c>, which is also
-    /// <c>RouteAuthorizationGuard.ChallengePath</c> — the path the route guard has always redirected to.
-    /// </summary>
-    /// <remarks>
-    /// <b>This moves the redirect, not the page.</b> The sign-in page <c>rask new</c> writes into
-    /// <c>Features/Auth</c> is routed at <c>/login</c>; point this somewhere else and move its <c>[Route]</c> with it.
-    /// </remarks>
+    /// <summary>Where a visitor who is not signed in is sent. Move the page's <c>[Route]</c> with it. Default <c>/login</c>.</summary>
     public string LoginPath { get; set; } = "/login";
 
     /// <summary>Where a visitor creates an account.</summary>

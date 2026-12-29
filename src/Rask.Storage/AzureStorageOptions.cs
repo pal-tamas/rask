@@ -6,6 +6,7 @@ namespace Rask.Storage;
 /// Settings for <see cref="StorageProvider.Azure"/>. Requests are signed in-process (Shared Key, service SAS);
 /// no cloud SDK is involved.
 /// </summary>
+/// <settings section="Rask:Storage:Azure" page="file-storage" />
 public sealed class AzureStorageOptions
 {
     /// <summary>One Put Blob creates at most 5000 MiB.</summary>
@@ -15,11 +16,10 @@ public sealed class AzureStorageOptions
     /// The storage account's connection string. With <c>AccountName</c> and <c>AccountKey</c>, temporary URLs are
     /// signed by Azure itself and downloads never pass through the app; with <c>BlobEndpoint</c> and
     /// <c>SharedAccessSignature</c> only, the app serves them. <c>UseDevelopmentStorage=true</c> targets Azurite.
-    /// Configuration: <c>Rask__Storage__Azure__ConnectionString</c> — pass it as a secret.
     /// </summary>
     public string? ConnectionString { get; set; }
 
-    /// <summary>The container. Configuration: <c>Rask__Storage__Azure__Container</c>.</summary>
+    /// <summary>The container.</summary>
     public string Container { get; set; } = "";
 
     internal void Validate()

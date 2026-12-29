@@ -7,6 +7,7 @@ namespace Rask.Spa.Hosting;
 ///     Configures <see cref="RaskSpaEndpointExtensions.MapRaskSpa" />. Every default is the one a
 ///     Vite-built app wants; each property is a deliberate departure from it.
 /// </summary>
+/// <settings section="Rask:Spa" page="spa" />
 public sealed class SpaHostingOptions
 {
     /// <summary>The bundle's entry document, served for every client-side route.</summary>
