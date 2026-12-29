@@ -148,7 +148,7 @@ IEnumerable<Entry> OfLesson(string folder)
             // The comments are the odd parts, the code around them the even ones.
             if (part.Index % 2 == 1)
             {
-                md.Append(Regex.Replace(Regex.Replace(part.Item, @"\A\s*<page .*?/>", "", RegexOptions.Singleline), $@"\]\(({Regex.Escape(Site)}[^)]*)\)", static m => $"]({Href(m.Groups[1].Value)})").Trim()).Append("\n\n");
+                md.Append(Regex.Replace(Regex.Replace(part.Item, @"\A\s*<page .*?/>", "", RegexOptions.Singleline), $@"\]\(({Regex.Escape(Site)}[^)]*)\)", m => $"]({Href(m.Groups[1].Value)})").Trim()).Append("\n\n");
             }
             else
             {
@@ -317,11 +317,22 @@ string Reference(PageOfCode page, string cref, XElement see)
     return $"[{text ?? $"`{member}`"}]({target.Address}.md)";
 }
 
-// A comment names another page by its whole address, which an IDE opens; the page links it like any other.
-static string Href(string href) =>
-    Regex.Match(href, $"^{Regex.Escape(Site)}(?<address>[a-z0-9-]+)/?(?<section>#.*)?$") is { Success: true } page
-        ? $"{page.Groups["address"].Value}.md{page.Groups["section"].Value}"
-        : href;
+// A comment names another page by its whole address, which an IDE opens; the page links it like any other, by its file.
+string Href(string href)
+{
+    if (Regex.Match(href, $"^{Regex.Escape(Site)}(?<address>[a-z0-9-]+)/?(?<section>#.*)?$") is not { Success: true } page)
+    {
+        return href;
+    }
+
+    var file = Path.Combine(root, "docs", page.Groups["address"].Value + ".md");
+    if (!File.Exists(file) && Directory.EnumerateFiles(Path.Combine(root, "docs"), Path.GetFileName(file), SearchOption.AllDirectories).FirstOrDefault() is { } inFolder)
+    {
+        file = inFolder;
+    }
+
+    return Path.GetRelativePath(Path.Combine(root, "docs"), file).Replace('\\', '/') + page.Groups["section"].Value;
+}
 
 string Image(PageOfCode page, XElement img)
 {
@@ -349,11 +360,11 @@ static string Kebab(string name) =>
 // A link to a page or a section that is not there breaks the build; the links of docs/ are DocsLinkTests'.
 void CheckLinks(Entry page)
 {
-    foreach (Match link in Regex.Matches(page.Text, @"\]\((?<address>[a-z0-9-]+)\.md(#(?<section>[^)]+))?\)"))
+    foreach (Match link in Regex.Matches(page.Text, @"\]\((?<folder>[a-z]+/)?(?<address>[a-z0-9-]+)\.md(#(?<section>[^)]+))?\)"))
     {
         var address = link.Groups["address"].Value;
-        var file = Directory.EnumerateFiles(Path.Combine(root, "docs"), address + ".md", SearchOption.AllDirectories).FirstOrDefault();
-        var text = written.GetValueOrDefault(address) ?? (file is null ? null : File.ReadAllText(file));
+        var file = Path.Combine(root, "docs", link.Groups["folder"].Value + address + ".md");
+        var text = written.GetValueOrDefault(address) ?? (File.Exists(file) ? File.ReadAllText(file) : null);
         if (text is null)
         {
             problems.Add($"{page.File}: {Site}{address}/ is no page.");
