@@ -51,7 +51,8 @@ var commands = tool.SelectMany(s => CSharpSyntaxTree.ParseText(s.Text, options).
 
 var byType = pages.ToLookup(static p => p.Name, StringComparer.Ordinal);
 var entries = pages.Select(p => new Entry(p.Address, p.File, p.Page, OfType(p)))
-    .Concat(Directory.EnumerateDirectories(Path.Combine(root, Lessons)).Order(StringComparer.Ordinal).SelectMany(OfLesson))
+    .Concat(Directory.EnumerateDirectories(Path.Combine(root, Lessons)).Where(static f => !IsBuilt(f)).Order(StringComparer.Ordinal)
+        .SelectMany(OfLesson))
     .DistinctBy(static e => e.Address).ToList();
 var written = entries.ToDictionary(static e => e.Address, e => e.Text + Rest(e.Address), StringComparer.Ordinal);
 entries.ForEach(CheckLinks);
@@ -80,9 +81,12 @@ Save(Path.Combine(output, "sources.txt"), string.Concat(entries.Select(static e 
 Console.WriteLine($"{written.Count} page(s) from the code.");
 return 0;
 
+// What a build leaves beside the files it was made from.
+static bool IsBuilt(string folder) => Path.GetFileName(folder) is "bin" or "obj";
+
 static IEnumerable<string> Sources(string folder)
 {
-    if (Path.GetFileName(folder) is "bin" or "obj" or "wwwroot" or "node_modules")
+    if (IsBuilt(folder) || Path.GetFileName(folder) is "wwwroot" or "node_modules")
     {
         return [];
     }
