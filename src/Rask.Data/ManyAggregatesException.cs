@@ -40,6 +40,18 @@ public sealed class ManyAggregatesException : InvalidOperationException
 
     /// <summary>What the refusal, and the warning <see cref="AggregatePolicy.Warn" /> logs, says.</summary>
     internal static string MessageFor(IReadOnlyList<string> aggregates, bool alone = false) =>
+        Said(aggregates, alone) + (OneType(aggregates) is { } type
+            ? $" Many of one type in one write need no reason: {type}.Create(rows), or a step's {type}.Step(ids, …)."
+            : string.Empty);
+
+    // The type all of them are of; null for several, and for a write of a set.
+    private static string? OneType(IReadOnlyList<string> aggregates)
+    {
+        var types = aggregates.Select(static aggregate => aggregate.Split(' ')[0]).Distinct(StringComparer.Ordinal).Take(2).ToList();
+        return types.Count == 1 ? types[0] : null;
+    }
+
+    private static string Said(IReadOnlyList<string> aggregates, bool alone) =>
         alone
             ? $"This save writes {aggregates.Count} aggregates — {string.Join(", ", aggregates)} — in one SaveChanges. " +
               "An aggregate is the transaction boundary: save each on its own (the others from a domain event's handler), " +

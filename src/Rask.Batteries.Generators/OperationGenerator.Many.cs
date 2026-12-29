@@ -78,6 +78,65 @@ public sealed partial class OperationGenerator
         _ => type.AllInterfaces.FirstOrDefault(static i => i.OriginalDefinition.SpecialType == SpecialType.System_Collections_Generic_IEnumerable_T)?.TypeArguments[0],
     };
 
+    // `Parcel.MoveTo(ids, shelf)`: the step run on each, all of them saved in one transaction or none (GeneratedOperations.RunMany).
+    private static void AppendManySteps(StringBuilder s, OperatedAggregate aggregate, Operation operation)
+    {
+        // The aggregate's own static method over a list of its ids is what a list of them means there.
+        if (aggregate.Many.Own.Contains(RowKey(operation.Name, aggregate.IdType), StringComparer.Ordinal))
+        {
+            return;
+        }
+
+        var arguments = string.Join(", ", operation.Parameters.Select(static p => p.Name));
+        var call = operation.Call.Replace("{0}", operation.Name + "(" + arguments + ")");
+        s.Append("    /// <summary>Runs <c>").Append(operation.Name)
+            .AppendLine("(…)</c> on each aggregate whose id is given, as one write: every one of them, or none.</summary>");
+        s.AppendLine("    /// <param name=\"ids\">The ids; one given twice is run once, and with none nothing happens.</param>");
+        AppendParameterDocs(s, operation);
+        s.AppendLine("    /// <param name=\"cancellationToken\">Cancels the operation.</param>");
+        s.AppendLine(operation.ReturnsSelf
+            ? "    /// <returns>The saved aggregates, in the order of the ids, once committed.</returns>"
+            : "    /// <returns>A task that completes once all of them have committed.</returns>");
+        s.AppendLine("    /// <exception cref=\"global::Rask.Data.RowsRefused{TRow}\">Some were refused, so none was saved: which, and why each.</exception>");
+        s.Append("    [global::System.CodeDom.Compiler.GeneratedCode(\"").Append(Tool).AppendLine("\", \"1\")]");
+        s.Append("    public static ").Append(operation.ReturnsSelf
+                ? TaskFqn + "<global::System.Collections.Generic.IReadOnlyList<" + aggregate.FullyQualifiedName + ">>"
+                : TaskFqn)
+            .Append(' ').Append(operation.Name).Append("(global::System.Collections.Generic.IEnumerable<").Append(aggregate.IdType).Append("> ids, ");
+        AppendParameters(s, operation);
+        s.AppendLine("global::System.Threading.CancellationToken cancellationToken = default) =>");
+        s.Append("        global::Rask.Data.GeneratedOperations.RunMany<").Append(aggregate.FullyQualifiedName).Append(", ").Append(aggregate.IdType)
+            .Append(operation.ReturnsSelf ? ", " + aggregate.FullyQualifiedName : "").Append(">(\"").Append(operation.Name).Append("\", ")
+            .Append(RuleReference(aggregate, operation.Rule));
+        AppendRunOptions(s, aggregate, operation, always: true);
+        s.Append(", ids, ").Append(Self).Append(" => ").Append(call).Append(GivenArgument(operation)).AppendLine(", cancellationToken);");
+        s.AppendLine();
+    }
+
+    // `Parcel.Delete(ids)`, `Parcel.Archive(ids)`, `Parcel.Restore(ids)`: the aggregate's own method on each, all of them saved in
+    // one transaction or none.
+    private static void AppendManyVerb(StringBuilder s, OperatedAggregate aggregate, string name, string does, string run, WriteRule? rule)
+    {
+        if (aggregate.Many.Own.Contains(RowKey(name, aggregate.IdType), StringComparer.Ordinal))
+        {
+            return;
+        }
+
+        s.Append("    /// <summary>").Append(does).Append(" each <c>").Append(aggregate.Name)
+            .AppendLine("</c> whose id is given, as one write: every one of them, or none.</summary>");
+        s.AppendLine("    /// <param name=\"ids\">The ids; one given twice counts once, and none writes nothing.</param>");
+        s.AppendLine("    /// <param name=\"cancellationToken\">Cancels the write.</param>");
+        s.AppendLine("    /// <returns>A task that completes once all of them have committed.</returns>");
+        s.AppendLine("    /// <exception cref=\"global::Rask.Data.RowsRefused{TRow}\">Some were refused, so none was written: which, and why each.</exception>");
+        s.Append("    [global::System.CodeDom.Compiler.GeneratedCode(\"").Append(Tool).AppendLine("\", \"1\")]");
+        s.Append("    public static ").Append(TaskFqn).Append(' ').Append(name).Append("(global::System.Collections.Generic.IEnumerable<")
+            .Append(aggregate.IdType).AppendLine("> ids, global::System.Threading.CancellationToken cancellationToken = default) =>");
+        s.Append("        global::Rask.Data.GeneratedOperations.").Append(run).Append('<').Append(aggregate.FullyQualifiedName).Append(", ")
+            .Append(aggregate.IdType).Append(">(\"").Append(name).Append("\", ").Append(RuleReference(aggregate, rule)).Append(", ids, static ")
+            .Append(Self).Append(" => ").Append(Self).Append('.').Append(name).AppendLine("(), cancellationToken);");
+        s.AppendLine();
+    }
+
     private static string RowKey(string name, string row) => name + ":" + row;
 
     // `Product.Create(rows)`: the opener of its name run for each row, and all of them saved in one save.

@@ -285,6 +285,19 @@ public sealed class OneAggregatePerTransactionTests : IDisposable
     }
 
     [Fact]
+    public async Task Two_of_one_type_are_told_of_the_write_over_many()
+    {
+        await using var database = await StartAsync();
+        await using var db = Db.CreateContext();
+        db.Add(Widget.Create("anvil"));
+        db.Add(Widget.Create("vice"));
+
+        var refused = await Assert.ThrowsAsync<ManyAggregatesException>(() => db.SaveChangesAsync(Token));
+
+        Assert.EndsWith("Many of one type in one write need no reason: Widget.Create(rows), or a step's Widget.Step(ids, …).", refused.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task One_save_of_an_aggregate_and_its_children_deleted_with_it_is_one_aggregate()
     {
         await using var database = await StartAsync();

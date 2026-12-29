@@ -360,6 +360,8 @@ public sealed partial class SessionStaysItsUsersTests
 
         public int Mounts;
 
+        public int Reads;
+
         // Run by the page's save handler, for a test that has to do something while a handler runs.
         public Action? WhileSaving { get; set; }
     }

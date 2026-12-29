@@ -44,7 +44,7 @@ internal static class ModelSentences
     internal static Func<string, string, string> ValueTaken { get; } =
         static (member, type) => RaskStrings.InAppLanguage(RaskString.ValidationValueTaken, ValueTakenMessage, member, type);
 
-    /// <summary>"The pistol already belongs to another tank." — in the app's language.</summary>
+    /// <summary>"The key already belongs to another door." — in the app's language.</summary>
     internal static Func<string, string, string> TakenByAnother { get; } =
         static (referenced, holder) => RaskStrings.InAppLanguage(RaskString.ValidationTakenByAnother, TakenByAnotherMessage, referenced, holder);
 

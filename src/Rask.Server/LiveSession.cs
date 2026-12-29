@@ -742,6 +742,53 @@ internal sealed partial class LiveSession : LiveSessionBase, IAsyncDisposable
         }
     }
 
+    private protected override bool HasReader => HasOpenTransport;
+
+    // As a render nobody asked for is made (RequestRenderInternalAsync), up to the render: nothing is read for a user whose
+    // sign-in ended, nor for a page nobody is connected to.
+    private protected override async Task RunReadsAsync(Func<Task> read, Action leave)
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        await Lock.WaitAsync(CancellationToken.None).ConfigureAwait(false);
+        EnterRequestedRender();
+        try
+        {
+            if (!HasOpenTransport)
+            {
+                leave();
+                if (LeftForTheNextConnection())
+                {
+                    return;
+                }
+            }
+
+            if (await RaskEndpointExtensions.MayPushAsync(this).ConfigureAwait(false))
+            {
+                await read().ConfigureAwait(false);
+            }
+            else
+            {
+                leave();
+            }
+        }
+        catch (Exception ex) when (ex is OperationCanceledException or ObjectDisposedException or WebSocketException
+                                   && (_disposed || !HasOpenTransport))
+        {
+            // The connection went while the user was asked about: the next one's first render reads.
+            leave();
+            _renderRequestedWhileDetached = true;
+        }
+        finally
+        {
+            InHandlerScope = false;
+            Lock.Release();
+        }
+    }
+
     // As a render nobody asked for is made, with the event's work first: the user asked about when the answer is
     // old, and a page between connections renders for the next one — nothing is dropped.
     protected override async Task RunAsEventAsync(Func<Task> work)

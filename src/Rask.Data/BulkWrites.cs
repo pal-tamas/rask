@@ -12,6 +12,7 @@ namespace Rask.Data;
 ///     <list type="table">
 ///         <listheader><term>Write</term><description>What happens</description></listheader>
 ///         <item><term><c>.ForEach(p => p.Reprice(…))</c></term><description>each is loaded, changed by its own method and saved, one after the other, however many there are</description></item>
+///         <item><term><c>Product.Raise(ids, 3)</c>, <c>Product.Delete(ids)</c></term><description>a method of the aggregate on each of these, in one transaction: every one or none</description></item>
 ///         <item><term><c>UpdateWhere</c>, <c>DeleteWhere</c></term><description>one statement; no method of the aggregate runs</description></item>
 ///         <item><term><c>Product.Create(rows)</c></term><description>makes many in one save, each by its rules</description></item>
 ///         <item><term><c>Product.Import(lines, line => …)</c></term><description>a long file, a batch at a time, and what it set aside</description></item>
@@ -21,6 +22,12 @@ namespace Rask.Data;
 ///     <para>
 ///         A single statement still keeps to the tenant, stamps <c>UpdatedAt</c> and tells the pages. What it cannot keep, a
 ///         <c>Deleting()</c> of the aggregate's own for one, it refuses to write past.
+///     </para>
+///     <para><b>The ones the reader ticked</b></para>
+///     <para>
+///         Every method that takes an id takes the ids of many, and so do <c>Delete</c>, <c>Archive</c> and <c>Restore</c> where the
+///         aggregate opens them. One refused row refuses them all: nothing is saved, and <see cref="RowsRefused{TRow}" /> names each
+///         that was refused and why. An id given twice runs once.
 ///     </para>
 ///     <para><b>Old rows</b></para>
 ///     <para>
@@ -64,6 +71,22 @@ namespace Rask.Data;
 /// await Product.Where(p => p.Active).ForEach(p => p.Raise(3));
 ///
 /// await Product.UpdateWhere(p => p.Price.Value == 0, s => s.SetProperty(p => p.Active, false));
+///     ]]></code>
+///     <para>On the rows picked:</para>
+///     <code><![CDATA[
+/// var picked = await Product.Where(p => p.Active).Select(p => p.Id);
+///
+/// try
+/// {
+///     await Product.Raise(picked, 3);
+/// }
+/// catch (RowsRefused<ProductId> refused)
+/// {
+///     foreach (var row in refused.Rows)
+///     {
+///         Console.WriteLine($"{row.Row}: {row.Refusal.Sentence}");
+///     }
+/// }
 ///     ]]></code>
 /// </example>
 /// <page address="data-writes" title="Many rows at once" group="Data" order="9" steps="none" search="Bulk update, import and upsert in EF Core, with rules" />

@@ -216,7 +216,7 @@ check "...with a row per platform package"             9 "$(count '@99.0.0"] = '
 check "...holding the downloaded tarball's sha512"     1 "$(count "[\"@esbuild/linux-x64@99.0.0\"] = \"$(sha512 'tgz @esbuild/linux-x64')\"")"
 check "tsgo is typescript's latest, prerelease skipped" 1 "$(count '>98.1.0</RaskTsgoVersion>')"
 check "...from the stable native packages"             6 "$(count '["@typescript/typescript-')"
-check "Tailwind's pin, table and docs move together"   3 "$(( $(count '>99.0.0</RaskTailwindVersion>') + $(count 'Version = "99.0.0"') + $(count '| `99.0.0` |') ))"
+check "Tailwind's pin and table move together"          2 "$(( $(count '>99.0.0</RaskTailwindVersion>') + $(count 'Version = "99.0.0"') ))"
 check "every Tailwind asset holds its own digest"      1 "$(count "[\"tailwindcss-linux-x64\"] = \"$(sha256 'cli tailwindcss-linux-x64')\"")"
 
 fresh

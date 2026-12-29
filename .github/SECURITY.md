@@ -27,7 +27,7 @@ Outside Development the framework writes nothing of an exception to a browser: n
 exception, no stack. The built-in error page shows a random reference, and the Error log line on `Rask.Errors`
 carries the same reference beside the exception. An unknown environment is treated as Production. An app's own
 `ErrorBoundary.Fallback` receives the exception and must not print it. See
-[docs/lifecycle.md](../docs/lifecycle.md#what-a-visitor-sees-when-something-throws).
+[When something fails](https://rask.sh/docs/guides/errors/).
 
 A handler that throws outside any boundary of the app's own keeps its page and raises a toast with that
 reference; the toast and the frame that carries it hold nothing of the exception outside Development.

@@ -6,12 +6,15 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 ## [Unreleased]
 
 ### Added
+- `X.Delete(ids)`, `X.Archive(ids)` and `X.Restore(ids)`: many in one transaction, every one or none, each refused row named.
+- `await Parcel.MoveTo(ids, shelf)`: every step takes the ids of many, in one transaction, every one or none, each refused row named. Write it instead of a loop in `Db.Transaction(…, manyAggregates: "…")`.
 - RASK385 (error): `Ui.Form.Model(m)[a, b]` draws nothing. Write `[r => [a, b]]`; the quick-fix does it.
 - RASK384 (warning): a component's state set after `ConfigureAwait(false)`. Await without it; the quick-fix does it.
 - `Ui.Form` and `Form.Model(query)` take `.Class("…")` and every other step of a plain form.
 - `await Ui.Confirm.Require("…")`: Yes goes on, any other answer ends the handler and a form stays open as typed. Write it instead of `if (!await Ui.Confirm.Ask("…")) return;`.
 
 ### Changed
+- **BREAKING** `RefusedRow<TRow>.Refusal` is an `IRefusal`: a `Conflict`, a `NotFound` or a `Forbidden` names its row in `RowsRefused<TRow>` too. Catch that around `X.Create(rows)`, and read `Refusal.Failures`.
 - **BREAKING** What only served code written against an older Rask is gone: RASK134, 207, 208, 230, 303, 337, 349, 362, 364, 368, 379 and 381, the quick-fixes that moved old code, and `rask new`'s answers to retired flags. An old name is now the compiler's own error.
 - **BREAKING** Nothing of an app derives from `RaskMarkup`: markup is written in a `Component`, a `ComponentTest` or a `Mail`.
 - **BREAKING** A list of ids an entry takes is `List<TId>` on its request: `new() { Tags = [id] }`, not `[new() { Value = id.Value }]`.
@@ -22,6 +25,7 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 - **BREAKING** A create written in the call says every member the aggregate may not be without (RASK382).
 - **BREAKING** A `{Child}Row` has members, no parameters: `new StampRow { Text = "paid" }`.
 - **BREAKING** `X.New(…)` is gone: `X.Create(rows)` makes and saves many in one call.
+- A save made elsewhere draws an open page once, when the new rows are there, not once before them too. A page that shows `IsFetching` is still drawn as the read begins.
 - The page of a record that is not there answers 404.
 - **BREAKING** The `type` of a refused body is `https://rask.sh/docs/guides/validation/#a-rejected-request`: a client that compares it takes the new address. Messages and help links open rask.sh.
 

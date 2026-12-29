@@ -38,6 +38,28 @@ public sealed class ArchivingTests : IDisposable
     }
 
     [Fact]
+    public async Task Many_freighters_are_archived_and_restored_in_one_write_or_none()
+    {
+        await using var database = await StartAsync();
+        var (acme, first) = await FreighterAsync("ABC-123");
+        var second = await FreighterAsync(acme, "XYZ-999");
+
+        using var tenant = TenantInFlight.Use(acme);
+        using var signedIn = Current.UsePrincipal(Signed("Dispatcher"));
+        await Freighter.Archive(second, new RowVersion(1), Token);
+        var refused = await Assert.ThrowsAsync<RowsRefused<Guid>>(() => Freighter.Archive([first, second], Token));
+        var listed = await Freighter.Select(f => f.Plate);
+        await Freighter.Archive([first], Token);
+        var archived = await Freighter.Count(Token);
+        await Freighter.Restore([first, second], Token);
+
+        Assert.IsType<Archived>(Assert.Single(refused.Rows).Refusal);
+        Assert.Equal((second, 1), (refused.Rows[0].Row, refused.Rows[0].Index));
+        Assert.Equal(["ABC-123"], listed);
+        Assert.Equal((0, 2), (archived, await Freighter.Count(Token)));
+    }
+
+    [Fact]
     public async Task Archiving_asks_the_aggregates_Update_rule_on_a_tenants_own_and_an_administrators_on_a_shared_one()
     {
         await using var database = await StartAsync();

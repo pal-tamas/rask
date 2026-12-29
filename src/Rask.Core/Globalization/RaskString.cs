@@ -1257,7 +1257,7 @@ public enum RaskString
     ValidationValueTaken = 319,
 
     /// <summary>
-    ///     What a unique index on a reference says with no sentence of its own: "The pistol already belongs to another tank.",
+    ///     What a unique index on a reference says with no sentence of its own: "The key already belongs to another door.",
     ///     its <c>{0}</c> the referenced row's name and <c>{1}</c> the aggregate holding the reference (Rask.Data).
     ///     English: <c>The {0} already belongs to another {1}.</c>
     /// </summary>

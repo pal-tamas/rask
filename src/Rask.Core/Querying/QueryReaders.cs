@@ -87,7 +87,7 @@ internal sealed class QueryReaders
         {
             // Every reader first: the first one asked may be drawn before this returns, and the walk that draws it is to
             // draw the others with it, not leave each a render of its own.
-            MarkAll(readers);
+            MarkAll();
         }
 
         foreach (var reader in readers)
@@ -108,9 +108,10 @@ internal sealed class QueryReaders
         }
     }
 
-    private static void MarkAll(Reader[] readers)
+    /// <summary>Has every live reader drawn by the page's next render, and asks for none.</summary>
+    public void MarkAll()
     {
-        foreach (var reader in readers)
+        foreach (var reader in Volatile.Read(ref _readers))
         {
             if (reader.Component.TryGetTarget(out var component))
             {

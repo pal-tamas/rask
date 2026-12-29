@@ -3,7 +3,7 @@ using Rask.Wire;
 namespace Rask.Data;
 
 /// <summary>
-///     What <c>X.Create(rows)</c> throws when rows are refused: which ones, and why each. Nothing was saved.
+///     What <c>X.Create(rows)</c> and <c>X.Step(ids, …)</c> throw when rows are refused: which ones, and why each. Nothing was saved.
 /// </summary>
 /// <remarks>
 ///     <para>
@@ -11,6 +11,11 @@ namespace Rask.Data;
 ///         opener, <c>Saving()</c> and <c>Creating()</c> — and every reference to a row that is not there in the tenant. What
 ///         only the database refuses, a unique index or a foreign key, is asked once every row passed those: a taken unique
 ///         value names every row that holds one, a foreign key the rows of the statement the database refused.
+///     </para>
+///     <para>
+///         A step on many tries each row, whichever refusal the one before met — a rule's, a stale version's, the database's. SQL
+///         Server alone ends the transaction with the first row it refuses itself, so there <see cref="Rows" /> holds the rows
+///         up to that one, and those after it were not tried.
 ///     </para>
 ///     <para>
 ///         <see cref="UnprocessableContent.Failures" /> says them all, each field under its row as a form names a list's:
@@ -38,11 +43,14 @@ public sealed class RowsRefused<TRow> : UnprocessableContent
 
     internal RowsRefused(IReadOnlyList<RefusedRow<TRow>> rows, Exception? innerException = null)
         : base([.. rows.SelectMany(static row => row.Refusal.Failures.Select(failure => RowFields.Under(row.Index, failure)))],
-            innerException ?? rows[0].Refusal) =>
+            innerException ?? (rows.Count > 0 ? rows[0].Refusal as Exception : null)) =>
         Rows = rows;
 
     /// <summary>The rows refused, in the order given: where each stood, the row, and what refused it.</summary>
     public IReadOnlyList<RefusedRow<TRow>> Rows { get; }
+
+    /// <inheritdoc />
+    internal override bool Reread => Rows.Any(static row => row.Refusal is Stale { Reread: true });
 
     /// <inheritdoc />
     public override string Sentence => RefusalSentences.Said(Failures, "");

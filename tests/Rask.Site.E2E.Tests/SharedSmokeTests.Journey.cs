@@ -1303,7 +1303,7 @@ public abstract partial class SharedSmokeTests
 
         Page.Dialog += RefuseToLeave;
         await Page.Locator("#fcl-input").FillAsync("remember the milk");
-        await ClickSidebar("Forms — validation");
+        await ClickSidebar("Form rules");
         var leaveDialog = Page.Locator("#ui-confirm-leave");
         await Expect(leaveDialog).ToBeVisibleAsync();
         await Expect(leaveDialog.Locator("h2")).ToHaveTextAsync("Leave without saving your note?");

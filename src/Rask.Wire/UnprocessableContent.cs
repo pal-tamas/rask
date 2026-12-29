@@ -17,7 +17,7 @@ namespace Rask;
 #pragma warning disable CA1710 // named by HTTP, as the web says it (contributing/api-style.md); an Exception suffix would read worse at every throw and catch
 #pragma warning disable RCS1194 // a refusal is built from its sentence and failures, never from a bare message
 #pragma warning disable S3376 // named by its HTTP answer, as an app's own case is (owner decision, write-unions)
-public abstract class UnprocessableContent : Exception, IFieldFailures
+public abstract class UnprocessableContent : Exception, IRefusal
 #pragma warning restore RCS1194
 #pragma warning restore S3376
 #pragma warning restore CA1710
@@ -45,6 +45,12 @@ public abstract class UnprocessableContent : Exception, IFieldFailures
     /// <inheritdoc />
     /// <remarks>Never empty: the fields it is about, or one failure about the request as a whole saying <see cref="Sentence" />.</remarks>
     public IReadOnlyList<FieldFailure> Failures => _failures is { Count: > 0 } named ? named : [new FieldFailure(Sentence, [])];
+
+    /// <summary>
+    ///     Whether something in it changed since the page showed it, and the page has read it again
+    ///     (<see cref="Stale.Reread" />): one row of several may have.
+    /// </summary>
+    internal virtual bool Reread => false;
 
     /// <summary>
     ///     The failures grouped by field, each sentence under every field its failure names; the empty key holds what is
