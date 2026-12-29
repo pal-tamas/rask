@@ -124,13 +124,13 @@ public sealed class StaleRefusalTests : IDisposable
     }
 
     [Fact]
-    public async Task The_editor_dialogs_try_of_a_row_deleted_meanwhile_says_it_is_gone()
+    public async Task A_try_of_a_row_deleted_meanwhile_says_it_is_gone()
     {
         await using var database = await StartDatabaseAsync();
         var period = await OpenedAsync();
         await Fiscal.Delete(period.Id, new RowVersion(1), Token);
 
-        var failures = await GeneratedOperations.TryRemoveAsStored<Fiscal>(period.Id, Token);
+        var failures = await Fiscal.DryRunDelete(period.Id, new RowVersion(1), Token);
         var deleting = await Assert.ThrowsAnyAsync<NotFound>(() => GeneratedOperations.Stored<Fiscal>(period.Id, Token));
 
         Assert.Equal("Someone else deleted this in the meantime.", Assert.Single(failures).Message);
@@ -157,7 +157,7 @@ public sealed class StaleRefusalTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
 
-        var refused = await Assert.ThrowsAsync<InvalidOperationException>(() => GeneratedOperations.TryBuild(async () =>
+        var refused = await Assert.ThrowsAsync<InvalidOperationException>(() => GeneratedOperations.TryBuild("Open", rule: null, async () =>
         {
             var other = Fiscal.Opened("Smuggled");
             await other.Save(cancellationToken: Token);

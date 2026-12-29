@@ -90,8 +90,8 @@ public static class GeneratedDrafts
         new($"{typeof(TAggregate).Name} has no generated mapping for a draft of type '{draft?.GetType().Name ?? "null"}': "
             + "the opener's draft must be statically typed (RASK355).");
 
-    // One opener's run: the draft's own rules (IRules) asked — the ones its form asked as it was filled in, every refusal
-    // under its member at once — then the roles of the write its name says, then built — the draft mapped, its before run —
+    // One opener's run: the roles of the write its name says asked, then the draft's own rules (IRules) — the ones its form asked
+    // as it was filled in, every refusal under its member at once — then built — the draft mapped, its before run —
     // and saved in one Db.Transaction, as the entry of a factory runs (GeneratedOperations.Build).
     internal static async Task<TAggregate> Open<[DynamicallyAccessedMembers(DataTrimming.Entity)] TAggregate>(
         string operation,
@@ -112,6 +112,12 @@ public static class GeneratedDrafts
             return await Built(build, before, cancellationToken).ConfigureAwait(false);
         }
 
+        var name = string.IsNullOrEmpty(operation) ? "Create" : operation;
+        var rule = OperationRules.TryGet(typeof(TAggregate), name, out var named) || OperationRules.TryGet(typeof(TAggregate), "Create", out named)
+            ? named
+            : null;
+        WriteAuthorization.DemandNow(typeof(TAggregate), rule, name);
+
         if (draft is not null)
         {
             var failures = await RequestRules.Check(draft, cancellationToken).ConfigureAwait(false);
@@ -121,13 +127,8 @@ public static class GeneratedDrafts
             }
         }
 
-        var name = string.IsNullOrEmpty(operation) ? "Create" : operation;
-        var rule = OperationRules.TryGet(typeof(TAggregate), name, out var named) || OperationRules.TryGet(typeof(TAggregate), "Create", out named)
-            ? named
-            : null;
         if (turn is not null)
         {
-            WriteAuthorization.DemandNow(typeof(TAggregate), rule, name);
             return await turn.Hold(() => GeneratedOperations.Built(name, rule, () => Built(build, before, cancellationToken), cancellationToken))
                 .ConfigureAwait(false);
         }
