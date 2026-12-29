@@ -137,20 +137,10 @@ public static class GuideCatalog
         },
 
         // ---- Backend services ----
-        new("file-storage", "File storage", "Uploads kept in the database, on disk, S3 or Azure, with a row per file.", "Backend services")
-        {
-            SearchTitle = "File uploads in ASP.NET Core on disk, S3 or Azure",
-            Description = "Keep user uploads in .NET on disk, S3, R2 or Azure Blob with a row in your database: sniffed content types, size limits, public and signed temporary URLs.",
-        },
         new("pdf", "PDF", "A page or component to PDF, as its user sees it, with headless Chromium.", "Backend services")
         {
             SearchTitle = "HTML to PDF in ASP.NET Core with headless Chrome",
             Description = "Print a page of your .NET app to PDF as its signed-in user sees it: rendered on the server, drawn by a pinned headless Chrome, headings on every page.",
-        },
-        new("http-endpoints", "HTTP endpoints", "Plain minimal APIs and controllers, with the tenant, the data and typed refusals inside them.", "Backend services")
-        {
-            SearchTitle = "Minimal APIs and controllers in ASP.NET Core",
-            Description = "Write ASP.NET Core minimal APIs and controllers in a Rask app: the signed-in user's tenant, data reads and writes, and refusals answered as ProblemDetails.",
         },
         new("http-and-files", "HTTP & files", "Fetch JSON with a DI'd HttpClient; upload and download files.", "Backend services")
         {
