@@ -114,7 +114,7 @@ public sealed class PageTurnSessionTests
         Assert.True(RaskDiagnostics.UseForHost(host.Services, heard.Enqueue));
         var session = MarkupAssert.SessionId(await host.Http.GetStringAsync("/", TestContext.Current.CancellationToken));
         using var ws = await host.WebSockets.ConnectAsync(host.WebSocketUri, CancellationToken.None);
-        await ws.SendJsonAsync(new { type = "hello", session });
+        await ws.SendJsonAsync(new { type = "hello", session }, ct: TestContext.Current.CancellationToken);
         await ws.AttachedAsync(host, session);
 
         await Task.Factory.StartNew(
