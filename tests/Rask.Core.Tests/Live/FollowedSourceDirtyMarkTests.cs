@@ -286,7 +286,7 @@ public sealed partial class FollowedSourceDirtyMarkTests
         var clock = new ManualClock();
         var pace = new RenderPace(clock);
         Loop(pace, 5, static () => { });
-        var named = Enumerable.Range(1, RenderPace.Streak).Select(_ => pace.Next(null, chained: true)).Last();
+        var named = Chained(pace);
 
         clock.Advance(RenderPace.Pause);
         LetThrough(pace);
@@ -306,7 +306,7 @@ public sealed partial class FollowedSourceDirtyMarkTests
         var clock = new ManualClock();
         var pace = new RenderPace(clock);
         Loop(pace, 5, static () => { });
-        _ = Enumerable.Range(1, RenderPace.Streak).Select(_ => pace.Next(null, chained: true)).Last();
+        var named = Chained(pace);
         LetThrough(pace);
         Walk(pace);
 
@@ -321,6 +321,7 @@ public sealed partial class FollowedSourceDirtyMarkTests
             Walk(pace);
         }
 
+        Assert.Equal(RenderPace.Turn.AfterAPause, named);
         Assert.All(Loop(pace, 3, static () => { }), static turn => Assert.Equal(RenderPace.Turn.Now, turn));
     }
 
@@ -519,6 +520,18 @@ public sealed partial class FollowedSourceDirtyMarkTests
     }
 
     private static void Walk(RenderPace pace) => pace.WalkStarts();
+
+    // So many renders, each asked for during the one before, that they are slowed; and what the last was told.
+    private static RenderPace.Turn Chained(RenderPace pace)
+    {
+        var turn = RenderPace.Turn.Now;
+        for (var render = 1; render <= RenderPace.Streak; render++)
+        {
+            turn = pace.Next(null, chained: true);
+        }
+
+        return turn;
+    }
 
     private sealed class ManualClock : TimeProvider
     {
