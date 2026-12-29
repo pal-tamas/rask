@@ -251,7 +251,7 @@ void Table(PageOfCode page, StringBuilder md, XElement list)
 // The steps of a chain: the public properties a call site sets, of every part of the type; <page steps="none"> has no table.
 void Steps(PageOfCode page, StringBuilder md)
 {
-    if (page.Said("steps") is "none")
+    if (page.Page.Attribute("steps")?.Value is "none")
     {
         return;
     }
