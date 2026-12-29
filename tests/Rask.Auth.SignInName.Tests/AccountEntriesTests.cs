@@ -311,6 +311,25 @@ public sealed class AccountEntriesTests
         toasts.Shown("Someone deleted this in the meantime.").Once();
     }
 
+    [Fact]
+    public async Task A_delete_tried_of_a_user_somebody_deleted_already_says_what_the_delete_says()
+    {
+        await using var harness = await AdministeredAsync();
+        var kovacs = await AsAdminAsync(harness, Acme, () => User.Create(new() { Name = "kovacs", Password = Password }, Cancel));
+
+        var said = await AsAdminAsync(harness, Acme, async () =>
+        {
+            var page = await UserPageAsync(harness, kovacs.Id);
+            await User.Delete(kovacs.Id, Cancel);
+
+            await page.Click("Try");
+
+            return page.Html;
+        });
+
+        Assert.Contains("Someone deleted this in the meantime.", said, StringComparison.Ordinal);
+    }
+
     // The password still empty, the entry cannot be tried yet: the name is told all the same, as its field is left.
     [Fact]
     public async Task A_taken_name_is_told_as_its_field_is_left_and_the_users_own_is_not_taken()
@@ -516,10 +535,16 @@ public sealed class AccountEntriesTests
     private sealed class UserPage(string id) : Component
     {
         private string? _name;
+        private string? _tried;
 
         protected override async Task OnMount() => _name = (await User.Find(id)).FullName;
 
         protected override Component? Render() =>
-            Markup.Div[Markup.P[_name ?? "no name"], Markup.Button.OnClick(() => User.Delete(id))["Delete"]];
+            Markup.Div[
+                Markup.P[_name ?? "no name"],
+                Markup.P[_tried],
+                Markup.Button.OnClick(() => User.Delete(id))["Delete"],
+                Markup.Button.OnClick(async () => { _tried = string.Join(' ', (await User.DryRunDelete(id)).Select(static f => f.Message)); })["Try"]
+            ];
     }
 }

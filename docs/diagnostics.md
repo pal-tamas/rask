@@ -63,7 +63,6 @@ Some diagnostics ship an **IDE quick-fix** (the lightbulb / `Ctrl`+`.`):
 | **RASK299** | reads the row by its id off the read face: `await Driver.Where(d => d.Id == id).First()` → `await Driver.Single(id)`, `(await Driver.Where(d => d.Id == id)).SingleOrDefault()` → `await Driver.SingleOrDefault(id)` (Fix all supported) |
 | **RASK300** | compares the navigation: `t.ProviderId == id` → `t.Provider == id` (Fix all supported) |
 | **RASK301** | drops the `.Value`: `d.Name.Value.Contains(typed)` → `d.Name.Contains(typed)`, `OrderBy(d => d.Name.Value)` → `OrderBy(d => d.Name)` (Fix all supported) |
-| **RASK303** | writes the initializer and deletes the line: `b.Default(x => x.Limit, 10000);` → `= 10000;` on the property (`b.Default(x => x.At, () => Clock.Now)` → `= Clock.Now.UtcDateTime` on a `DateTime`; C#'s own default, a value object, or a value the property cannot hold: the line just goes); deletes `b.WhenReferenced("…");`, `b.WhenMissing("…");` and `….WhenMissing("…")` in a chain (the whole line when nothing is left, else just the call); Fix all does a whole document, project or solution |
 | **RASK308** | compares with null: `t.Provider == default` → `t.Provider == null` |
 | **RASK325** | adds `Unique<Tenant>` (or `Unique`) to the value object and deletes the line: `b.HasIndex(x => new { x.Name, x.TenantId }).IsUnique();` → `record DriverName(string Value) : Text(Value), Unique<Tenant>;`, the line gone — an index over one property (and the tenant) holding the app's own one-value value object only |
 | **RASK326** | reads the id with `?.`: `f.Vehicle.Id` → `f.Vehicle?.Id` (Fix all supported: document, project, solution) |
@@ -265,7 +264,6 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK300](#rask300) | Info · quick-fix | A read face's id column compared where its navigation says the same |
 | [RASK301](#rask301) | Info · quick-fix | A query reads `.Value` where the value object says it |
 | [RASK302](#rask302) | Error | A `HasOne` or `BelongsToThrough` cannot be read: no path, two, or a setter |
-| [RASK303](#rask303) | Warning · quick-fix | A `Configure` line something else says |
 | [RASK304](#rask304) | Info | An initializer the database cannot default to |
 | [RASK308](#rask308) | Error · quick-fix | A read face's navigation compared with the default id |
 | [RASK309](#rask309) | Error | A child list is written by hand |
@@ -5282,36 +5280,6 @@ b.HasIndex(c => c.File).IsUnique();
 
 **Fix:** index the reference unique (one row at most may name the entity), read it through a link with
 `BelongsToThrough<X, Via>`, keep one reference where there are two, or declare it `{ get; }`.
-
-## RASK303
-
-**A `Configure` line something else says** · Warning · quick-fix
-
-A column's default is the property's own C# initializer, and Rask's built-in sentences are the only wording of a refused
-delete or a missing reference ([data.md](tables.md#what-needs-no-line)). So a
-`Configure` line that sets a default (`b.Default(…)`) or words a sentence (`b.WhenReferenced("…")`,
-`b.WhenMissing("…")`) says nothing the model needs: those methods are gone from the public API, and the line is
-reported from syntax, since it no longer binds (the app sees CS1061 until the fix runs).
-
-```csharp
-b.Default(x => x.Limit, 10000);                                  // ⚠ RASK303
-b.Default(x => x.At, () => Clock.Now);                           // ⚠ RASK303
-b.WhenReferenced("The tank is still in use.");                   // ⚠ RASK303
-b.Reference(x => x.Station).WhenMissing("No such station.");     // ⚠ RASK303
-
-public Limit Limit { get; private set; } = 10000;                // ✓ the fix writes this
-public DateTime At { get; private set; } = Clock.Now.UtcDateTime;
-```
-
-**Fix:** (**quick-fix available**) `b.Default(x => x.Limit, 10000);` becomes `= 10000;` on the property and the line
-goes (a `() => Clock.Now` lambda on a `DateTime` becomes `= Clock.Now.UtcDateTime`). The fix writes only an initializer
-that compiles under the analyzers: C#'s own default (`false`, `0`, `null`, `default`) is just deleted (an initializer
-would be CA1805), a value-object property gets none (it would be [RASK150](#rask150)'s placeholder — its factory sets
-it), and a value of a type the property cannot hold is deleted too, for you to set in the factory; the warning's
-message says which. `b.WhenReferenced("…");`, `b.WhenMissing("…");` and a
-`….WhenMissing("…")` in a chain are deleted — the whole line when nothing is left, else just the call. **Fix all** does a
-whole document, project or solution. A refused delete then says the two types' names, a missing reference
-"No such tank.".
 
 ## RASK304
 
