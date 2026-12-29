@@ -375,6 +375,7 @@ public partial class Rendered
             && _services.GetService(typeof(RouteState)) is RouteState state)
         {
             var url = TestRoute.At(href);
+            (_services.GetService(typeof(Navigator)) as Navigator)?.EventBegins();
             state.Path = url.Path;
             state.Query = url.Query;
             Render();

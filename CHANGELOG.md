@@ -1217,6 +1217,16 @@ them until tagged releases begin.
   `ConfirmLeaveLeave` read "Elveti a módosításokat?", "Mégse" and "Elvetés" now.
 
 ### Fixed
+- **A handler that navigates past its first 150 ms no longer stands still for two seconds, and its toast is not lost**
+  (Rask.Core, Rask.Server, Rask.Wasm; 2026-12-29). The repaint of a page whose handler was still working waited for the
+  handler while it held what `Go()` needs, so the two waited for each other until the repaint went on without its turn: it
+  drew the toast the handler had just raised on the page the reader was leaving, and the navigation took it away. Both take
+  the page's turn first now; a repaint whose turn does not come draws nothing and is made once the handler awaits; and a
+  render asked for on another thread — a service raising its event inside its own lock — never waits on that thread. The log
+  line that blamed the app's code says when it is Rask's own lock.
+- **A toast goes where its event sends the reader, whichever render drew it first** (Rask.Core; 2026-12-29). One shown while
+  its handler awaited was taken away by the `Go()` that followed. A navigation takes only the toasts from before the
+  reader's last press or link ([toasts](docs/composition-lists.md#toast-messages)).
 - **A form submits once at a time, however long the save takes** (Rask.Core, Rask.Server, Rask.Wasm; 2026-12-29). The
   browser held a submitting form, but let it go after thirty seconds, or as soon as the connection dropped: pressed again
   while the first save was still running, the form saved a second time behind it. It is held until the save is answered now,

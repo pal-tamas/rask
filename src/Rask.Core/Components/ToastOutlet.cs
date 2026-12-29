@@ -43,6 +43,7 @@ public sealed partial class ToastOutlet : Component
     // Cached at mount for the same reason: a navigation (a new Path) forgets the toasts showing unless the outlet
     // keeps them (KeepsAcrossNavigation).
     private RouteState? _route;
+    private Navigator? _navigator;
     private string? _path;
 
     /// <summary>
@@ -74,7 +75,8 @@ public sealed partial class ToastOutlet : Component
 
     // Toasts showing when the page navigates stay, as Flux's do inside `@persist('toast')`. Off, a navigation takes
     // them away, as Flux's `wire:navigate` swaps its <flux:toast> out with the page — and a toast raised by the handler
-    // that navigates still shows on the new page: it is drained after the navigation, on the render it asks for. A raw
+    // that navigates still shows on the new page, whichever render drew it first: a repaint made while that handler awaits
+    // draws it on the page it is about to leave. Only the toasts from before the reader's last event go. A raw
     // outlet keeps them (it mounts once in the layout for that); the kit's Ui.Toast and the host's own forget them
     // unless Ui.Toast.Persist() says otherwise.
     internal bool KeepsAcrossNavigation { get; set; } = true;
@@ -96,6 +98,12 @@ public sealed partial class ToastOutlet : Component
 
             _toaster.Changed += OnToastChanged;
             _route = LiveRenderContext.Current?.Services?.GetService<RouteState>();
+            _navigator = LiveRenderContext.Current?.Services?.GetService<Navigator>();
+            if (_navigator is not null && _toaster is Toaster raised)
+            {
+                _navigator.Toasts = raised;
+            }
+
             if (_route is not null)
             {
                 _path = _route.Path;
@@ -239,12 +247,13 @@ public sealed partial class ToastOutlet : Component
 
         lock (_gate)
         {
-            if (_messages.Count == 0)
+            var left = _messages.Where(message => !StaysOnTheNextPage(message)).ToArray();
+            if (left.Length == 0)
             {
                 return;
             }
 
-            foreach (var message in _messages.ToArray())
+            foreach (var message in left)
             {
                 Forget(message.Id);
             }
@@ -252,6 +261,10 @@ public sealed partial class ToastOutlet : Component
 
         StateHasChanged();
     }
+
+    // News of the event that moved the page, not of the page it left. With no navigator nobody says when an event began.
+    private bool StaysOnTheNextPage(ToastMessage message) =>
+        _navigator is not null && _toaster is Toaster raised && raised.IsOfTheLastEvent(message.Id);
 
     private void Drain()
     {

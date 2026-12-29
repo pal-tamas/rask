@@ -186,6 +186,11 @@ internal abstract class LiveSessionBase : IRenderHandle, ILiveJsHost, ILiveEvent
         _clock = services.GetService<TimeProvider>() ?? TimeProvider.System;
         _pace = new RenderPace(_clock, services);
         _turn = new PageTurn(services);
+        _turn.Precedes(_treeGate, "the page's tree");
+        if (services.GetService(typeof(Navigator)) is Navigator navigator)
+        {
+            navigator.TakesTurnsOn(_turn);
+        }
 
         // Only when an app actually configured cultures — otherwise this costs nothing and the whole
         // subsystem stays inert (see RaskCulture.IsEnabled).
@@ -683,6 +688,20 @@ internal abstract class LiveSessionBase : IRenderHandle, ILiveJsHost, ILiveEvent
     private readonly PageTurn _turn;
 
     PageTurn? IRenderHandle.Turn => _turn;
+
+    /// <summary>Whose turn it is on this page.</summary>
+    private protected PageTurn WhoseTurn => _turn;
+
+    bool IRenderHandle.RepaintOwed => RepaintOwed;
+
+    /// <summary>Whether the last repaint of a handler at work drew nothing, the handler never giving it a turn.</summary>
+    private protected bool RepaintOwed
+    {
+        get => Volatile.Read(ref _repaintOwed);
+        set => Volatile.Write(ref _repaintOwed, value);
+    }
+
+    private bool _repaintOwed;
 
     // The last walk's, for the next one as deep: most are the first of their row.
     private RenderedHooksContext? _renderedHooks;
