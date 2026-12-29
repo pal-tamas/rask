@@ -637,7 +637,7 @@ exception, or the two still running after 30 seconds (two operations waiting on 
 
 A `TestDatabase` runs at `OneAggregatePerTransaction = AggregatePolicy.Throw`: a `Db.Transaction` that writes a second
 aggregate without `manyAggregates: "why"` fails the test with a `ManyAggregatesException` naming both
-([the transaction boundary](domain.md#one-aggregate-per-transaction-manyaggregates)). To say outright that a feature is one aggregate's:
+([the transaction boundary](transactions.md#the-common-mistake)). To say outright that a feature is one aggregate's:
 
 ```csharp
 using var saves = Db.Record();

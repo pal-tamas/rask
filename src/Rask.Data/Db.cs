@@ -7,38 +7,76 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Rask.Data;
 
 /// <summary>
-///     Where the model surface gets its database: the context factory the application registered.
+///     Several reads and writes that hold together or not at all. A single write needs none of this: each is a transaction of its own.
 /// </summary>
 /// <remarks>
 ///     <para>
-///         Every read on a model — <c>Product.Where(…)</c>, <c>Product.Model(id)</c>,
-///         <c>Product.AsQueryable()</c> — opens a fresh context from here and disposes it before it
-///         returns. Nothing is ambient and nothing stays tracked between
-///         calls, which is what makes a model safe to read from a page that lives as long as the browser
-///         keeps its socket open.
+///         Every read and write inside joins, with nothing to pass on. A throw, a refusal too, undoes them all and reaches the caller.
+///         So does a job or a mail queued inside: it goes out only when the work is saved. Events are heard after it, and pages read
+///         again after it.
 ///     </para>
+///     <para><b>A check that must still be true at the save</b></para>
 ///     <para>
-///         <b>The writes on a model use it the same way.</b> <c>Product.Create(model)</c>,
-///         <c>Product.Update(id, model)</c> and <c>Product.Delete(id)</c> open a context here, save
-///         and dispose it — unless they are handed a context, which they save through and leave open.
+///         Two people may ask at once, and both may see the last seat free. With <c>IsolationLevel.Serializable</c> one of the two is
+///         refused by the database. To hold just the rows you decide by, read them with <c>.ForUpdate()</c>: another writer of those
+///         rows waits.
 ///     </para>
+///     <para><b>Two people at one record</b></para>
 ///     <para>
-///         <b>Work that must succeed or fail as one</b> runs inside
-///         <see cref="Transaction(Func{Task}, System.Data.IsolationLevel?, CancellationToken)" />: every read and
-///         write in it that is not handed a <c>db:</c> opens its context on that transaction's connection and
-///         enlists in it.
+///         Nothing to write. A save from a page is checked against the version the page showed. When somebody saved in between, it is
+///         refused as a <c>Stale</c>, the page reads the record again and says so. Outside a page, hand the version over yourself:
+///         <c>Product.Rename(id, version, name)</c>.
 ///     </para>
+///     <para><b>One at a time, on every server</b></para>
 ///     <para>
-///         <b>In a test, configuring it is the test's say.</b> A test that points it somewhere itself —
-///         <c>TestDatabase.Start(…)</c>, or any <c>Configure</c> overload — reads and writes there, and the app
-///         Rask.Testing would otherwise boot for it at its first read never starts.
+///         <c>Db.Lock(name)</c> is for work that is not a write, such as talking to a device. The database keeps the lock until you
+///         dispose it, or until the process that holds it ends.
 ///     </para>
+///     <para><b>The common mistake</b></para>
 ///     <para>
-///         <see cref="Configure(IServiceProvider)" /> supplies the factory. A Rask app never calls it — the
-///         host does, from the same <c>IDbContextFactory&lt;T&gt;</c> registration the batteries already
-///         read. Everything else needs one line at startup.
+///         Changing two aggregates in one transaction. In development it throws, naming both. Raise an event in the first and let the
+///         second <see href="https://rask.sh/docs/guides/outbox/">hear it</see>; what must always change together is one aggregate.
 ///     </para>
 /// </remarks>
+/// <example>
+///     <code><![CDATA[
+/// using System.Data;
+///
+/// public sealed partial record Guest(string Value) : Text(Value, MaxLength: 100);
+/// public sealed record ConfirmSeat(BookingId Booking) : IJob;
+///
+/// public sealed class ConfirmSeatHandler : IJobHandler<ConfirmSeat>
+/// {
+///     public Task Handle(ConfirmSeat job) => Booking.Confirm(job.Booking);
+/// }
+///
+/// public sealed partial class Booking : Aggregate<BookingId>
+/// {
+///     public Guest Guest { get; private set; }
+///     public bool Confirmed { get; private set; }
+///
+///     public static Task<Booking> Create(CreateRequest r) => Create<Booking>(r);
+///
+///     public void Confirm() => Confirmed = true;
+///
+///     public static Task Reserve(Guest guest) =>
+///         Db.Transaction(async () =>
+///         {
+///             Conflict.When(await Booking.Count() >= 100, "The evening is sold out.");
+///             var booking = await Booking.Create(guest);
+///             await Jobs.Enqueue(new ConfirmSeat(booking.Id));
+///         }, IsolationLevel.Serializable);
+/// }
+///     ]]></code>
+///     <para>A lock the database keeps:</para>
+///     <code><![CDATA[
+/// await using (await Db.Lock("till:7").For(2.Minutes))
+/// {
+///     // Talk to till 7. Nobody else does, on any server.
+/// }
+///     ]]></code>
+/// </example>
+/// <page address="transactions" title="Transactions and locks" group="Data" order="7" steps="none" search="Database transactions and locks in .NET, with EF Core" />
 public static partial class Db
 {
     private static readonly AsyncLocal<IServiceProvider?> AmbientScope = new();

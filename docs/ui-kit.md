@@ -675,7 +675,7 @@ Ui.Table.Of(Listed)
     Ui.TableRows[(Listed.Data?.Rows ?? []).Select(s => Ui.TableRow.Key(s.Id)[Ui.TableCell[s.Name], Ui.TableCell[s.Vat]])]
 ]
 
-// and the read (docs/data.md#lists-paging-sorting-filters-totals):
+// and the read (docs/data.md#a-list-with-filters):
 // Supplier.SortBy(Sort, Dir, (SupplierSort.Name, s => s.Name), (SupplierSort.Vat, s => s.Vat))
 //     .Paginate(Page ?? 1, UiPaginator.DefaultPerPage)
 ```

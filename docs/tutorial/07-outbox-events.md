@@ -166,7 +166,7 @@ public sealed partial class Product
   ([a handler on the aggregate](../outbox.md#a-handler-on-the-aggregate)). The build checks its shape
   ([RASK179](../diagnostics.md#rask179)).
 - **It runs in a transaction of its own**, never the order's: one aggregate per transaction, and the event is how a
-  change reaches the next one ([the transaction boundary](../domain.md#the-transaction-boundary)).
+  change reaches the next one ([the transaction boundary](../transactions.md)).
 - **`Product.Where(…).ForEach(apply)`** loads every product the order names, runs `Sell` on each and saves it — its
   rules, its version and its events (the `CatalogChanged` that forgets the cache) as for one
   ([changing many aggregates](../data-writes.md#changing-many-aggregates-foreach)).

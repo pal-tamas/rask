@@ -598,7 +598,7 @@ a yes makes never takes whatever stands there by then:
 - the row left, or another took its place: nothing runs, and the reader is told *This changed meanwhile.*
 - the row was read again with other values: the handler runs over the row **as it was asked about**, so
   `Supply.Delete(row.Id, row.Version)` goes with the version the reader saw. A save made since is refused and told once,
-  as [every stale write is](data.md#the-page-checks-what-it-showed), and the next press asks about the row as it is now.
+  as [every stale write is](transactions.md#two-people-at-one-record), and the next press asks about the row as it is now.
   An entry called with no version, `Supply.Delete(row.Id)`, is judged the same way: by what the page showed when it asked.
   The row's `Key` is what says it is the same row; in a list without keys nothing does, so nothing runs and they are told.
 - nothing of it changed: it runs, however often the page was drawn.
@@ -812,7 +812,7 @@ A model you write yourself is for a form that is no aggregate's entry: a sign-up
 Trailer.Update(Id, t.Name, t.Plate))` over fields the page loaded in `OnMount`, or over a query's row — is checked against
 the version the page showed: someone's save since is refused, the page's queries read the record again (the reader's
 input stays), and a field loaded by hand is never written over — the toast's **Reload** loads it again on the reader's
-word ([the page checks what it showed](data.md#the-page-checks-what-it-showed)).
+word ([the page checks what it showed](transactions.md#two-people-at-one-record)).
 
 ### An edit page that reads its record
 
@@ -965,7 +965,7 @@ midnight —
 `min`/`max` and a step of its scale, a day a `Ui.DatePicker` (ending today when it may not be after it), a moment
 a `Ui.DayAndTime`, a `bool` a `Ui.Checkbox`, an enum a `Ui.Select` over its members in their order (an empty
 choice first for a nullable one), and a range two controls under one label, each end with its own message.
-Another row's id — a form over an entry holds a typed id as itself, `CompanyId?`, not the number inside it, and a [`BelongsTo<Vehicle>? Vehicle`](domain.md#another-aggregate-belongsto) as the id it holds, `VehicleId? Vehicle` — is a select over the rows you give, in the shapes `Ui.Select.Choices` takes —
+Another row's id — a form over an entry holds a typed id as itself, `CompanyId?`, not the number inside it, and a [`BelongsTo<Vehicle>? Vehicle`](references.md) as the id it holds, `VehicleId? Vehicle` — is a select over the rows you give, in the shapes `Ui.Select.Choices` takes —
 `.Choices(Vehicle.Find)`, or a read face's rows, `.Choices(Vehicle.Choices(v => v.Plate))` — searched and paged in the database, the picked row named whatever page it is on ([ui-kit.md](ui-kit.md)); without them rendering throws and says so. `[Editable(false)]` makes a text or
 number input read-only and any other control disabled, and so does a member of the generated `Update` under its own
 `[Authorize]` for a user its rule does not admit — the save keeps its stored value
@@ -1113,7 +1113,7 @@ Every member is compared with what `Of(id)` read, never with what was typed, a l
 cannot read back (a secret, a file, a parameter the aggregate holds nothing alike for) counts as changed once it was given a
 value. **A version you give is your word**: `Company.Update(id, version, request)`, a `request.Version` you set, a copy made by
 hand and a request read off JSON are refused by any save since that version, whatever it changed. With `Version = null` the
-request is saved over whatever is stored, or checked against [what the page showed](data.md#the-page-checks-what-it-showed).
+request is saved over whatever is stored, or checked against [what the page showed](transactions.md#two-people-at-one-record).
 
 ### What a request is checked for
 
@@ -1200,7 +1200,7 @@ Ui.Form.Model(Model).OnSubmit(r => Note.Rename(Id, r))[r => [
 - **A secret is never shown and never written out.** A password or a `Secret` a step or a user's request takes is never read
   into the request by `Of(id)`, never drawn into the page, and left out of any JSON the request is written as (it is read from
   one). Left blank — or typed and taken out again — an update keeps the stored one.
-- **Rows: a list member.** The `Update` opener's mapping takes its [children as rows](domain.md#children) — the one write of a
+- **Rows: a list member.** The `Update` opener's mapping takes its [children as rows](children.md) — the one write of a
   whole list — and its request holds them as an editable list: `r.Parts`, a row per child the aggregate holds (its `Id` among
   them, so the `Update` matches it), each row's fields the child's values. Write the rows with the kit's table, a row added
   with `r.Parts.Add(new())` and taken away with `r.Parts.Remove(row)`:

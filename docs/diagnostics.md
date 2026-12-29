@@ -1688,7 +1688,7 @@ public sealed class Order : Aggregate<Guid>
 ```
 
 **Fix, when it really is part of the order** — derive it from `Entity<TId>`, and it becomes a child that *is*
-loaded, saved and deleted with its root ([data guide](domain.md#children)):
+loaded, saved and deleted with its root ([data guide](children.md)):
 
 ```csharp
 public sealed class OrderLine : Entity<Guid>   // ✓ a part: no version, no archiving of its own, no writes of its own
@@ -1698,7 +1698,7 @@ public sealed class OrderLine : Entity<Guid>   // ✓ a part: no version, no arc
 ```
 
 **Fix, when it is its own aggregate** — hold a reference, which stores the id and nothing else
-([`BelongsTo`](domain.md#another-aggregate-belongsto)), on whichever side owns it: a single reference becomes a column on
+([`BelongsTo`](references.md)), on whichever side owns it: a single reference becomes a column on
 *this* aggregate, and a collection becomes a column on the *other* one.
 
 ```csharp
@@ -1716,7 +1716,7 @@ public sealed class Shipment : Aggregate<Guid>
 **Fix, when the shipments belong to the order and go with it** — keep the reference on the shipment
 (`public BelongsTo<Order>? Order { get; private set; }`), read them as a query (`Shipment.Where(s => s.Order == id)`), and
 delete them from the order's `OrderDeleted` event — a durable handler on `Shipment`
-([aggregate boundaries](domain.md#aggregate-boundaries)).
+([aggregate boundaries](references.md#which-word)).
 
 **Nothing is lost.** The join you wanted is on the read face, where there are no borders, and it is inferred
 from exactly that id — so it is still one expression:
@@ -2033,7 +2033,7 @@ row through reflection, so loading is never affected.
 
 Every navigation the read face infers from an id gives its target the rows that point there, named after the
 referencing type and whatever the id says before the target's name: `Distribution.FromFuelingId` gives
-`FuelingRead.DistributionsFrom` ([the rows that point here](data.md#the-rows-that-point-here)). When another id
+`FuelingRead.DistributionsFrom` ([the rows that point here](data.md#other-tables)). When another id
 would give it the same name, the first in source order keeps it and the other adds its own words
 (`ReportColumnColumnId` and `TotalColumnId` to a `CatalogColumn` give `ReportColumnTotals` and
 `ReportColumnTotalsTotal`). When the target's face already uses the name — a column, a navigation, a collection —
@@ -2713,7 +2713,7 @@ never reported.
 
 A relationship the entity's own `Configure` declares — `b.HasOne<Provider>().WithMany().HasForeignKey(c => c.TransactionTypeId)`
 — gives the read face a navigation to the configured target
-([configured relationships](data.md#configured-relationships-win)). It is named after the id when the id ends in the
+([configured relationships](data.md#other-tables)). It is named after the id when the id ends in the
 target's last word (`ForeignTaxProductCategoryId` → `ForeignTaxProductCategory`), after the target otherwise
 (`TransactionTypeId` → `Provider`), and takes the other name when its own is held. When both are already a column, a
 collection or another relationship's navigation — or two ids with no `Id` to name themselves by point at one target —
@@ -3130,7 +3130,7 @@ A value object declared from `Value`, `Text`, `Number`, `Integer`, `Day` or `Ran
 none. Inside the value object's own type both are allowed, and tests are analyzed like any other code; EF Core loads
 stored values without asking the rules and is not affected. An entity's expression-bodied getter that is a `new(…)` —
 `public Litres Total => new(Parts.Sum(p => p.Litres.Value));` — is allowed too: a query reads it as its body
-([a getter in a query](data.md#a-getter-in-a-query-is-its-body)), where `Create` would be a method no database runs.
+([a getter in a query](data.md#a-list-with-filters)), where `Create` would be a method no database runs.
 
 ```csharp
 public sealed partial record KmRange(int Start, int End) : Range(Start, End, Strict: true);
@@ -3325,7 +3325,7 @@ App code hands an aggregate to a `DbContext` — `db.Products.Add(p)`, `db.Updat
 `Range` and `Async` forms — and the same method saves the context (`SaveChanges`, `SaveChangesAsync`). That write goes
 around everything the aggregate was drawn for: its [factory and operations](domain.md#operations-what-the-aggregate-does),
 the roles their generated entries ask, and [the rules every save asks](domain.md#what-every-save-asks) of a `Find` and
-`Save()`. The aggregate is [the transaction boundary](domain.md#the-transaction-boundary), so the write goes through it:
+`Save()`. The aggregate is [the transaction boundary](transactions.md), so the write goes through it:
 
 ```csharp
 db.Products.Add(Product.Place(name, price));     // ℹ RASK133
@@ -3357,9 +3357,9 @@ call to the entry rather than to the factory — and drops the context. A sugges
 `<RaskStrict>`.
 
 **Inside `Db.Transaction` too.** An entry called inside `Db.Transaction(…)` runs in no transaction of its own: it
-[joins the block's](domain.md#changing-two-aggregates-together--the-last-resort) — the same connection and transaction
+[joins the block's](transactions.md#the-common-mistake) — the same connection and transaction
 as what the work saves on its own `db` — so the rewrite keeps a load of several writes atomic. Its id is there for the
-rows added after it, it counts toward [`manyAggregates:`](domain.md#one-aggregate-per-transaction-manyaggregates), and
+rows added after it, it counts toward [`manyAggregates:`](transactions.md#the-common-mistake), and
 its notices go out once the block commits, never on a rollback:
 
 ```csharp
@@ -3422,7 +3422,7 @@ raise a domain event and let its handler use the service. No quick-fix: which of
 
 **Database work run side by side inside a transaction** · Info (Warning under `<RaskStrict>`)
 
-`Task.WhenAll` inside the work of a [`Db.Transaction(…)`](domain.md#a-check-and-the-writes-it-guards-dbtransaction)
+`Task.WhenAll` inside the work of a [`Db.Transaction(…)`](transactions.md)
 over database work: an entity's generated reads and writes (`Order.Find`, `Tank.Count`, `order.Save()` …), a
 Rask.Data call or an EF Core one — in the `WhenAll`'s arguments, a method handed on (`ids.Select(Tank.Find)`), or the
 initializer of a local it names. The transaction's work runs on its one connection, which takes one command at a
@@ -3998,7 +3998,7 @@ at `<RaskStrict>errors</RaskStrict>`. No quick-fix: each replacement is a differ
 
 **A transaction writes two aggregates without saying why** · Info (Warning under `<RaskStrict>`)
 
-A [`Db.Transaction(…)`](domain.md#a-check-and-the-writes-it-guards-dbtransaction) whose work — nested lambdas
+A [`Db.Transaction(…)`](transactions.md) whose work — nested lambdas
 included — writes two different aggregates and states no `manyAggregates:` reason. A write is a generated one: an
 aggregate's `Create`, `Update` or `Delete`, an instance's `Save()` or `Delete()`, or an operation's entry (the static
 `Supply.Change(id, version, …)` beside the method `Change`, or the factory entry `Supply.Register(…)`). Reads (`Find`,
@@ -4060,7 +4060,7 @@ nor is an `On` of anything but an event on a static class or a component.
 
 **Children are changed outside their aggregate** · Error
 
-A [`HasMany<TChild>`](domain.md#children) is read by everyone and changed only by the aggregate that declares it, in its
+A [`HasMany<TChild>`](children.md) is read by everyone and changed only by the aggregate that declares it, in its
 own methods, where its rules are. C# has no access level for "only my holder", so its mutators — `Add` (one child or
 several), `Remove`, `RemoveAll` and `Clear` — are public and this error says it instead; a cast to
 `ICollection<T>` (or handing it to an `ICollection<T>` parameter) is the same door by another name, and is held to the
@@ -4130,7 +4130,7 @@ default; a warning under `<RaskStrict>`.
 
 **An aggregate is loaded outside the transaction that changes it** · Info (Warning under `<RaskStrict>`) · quick-fix
 
-The work of a [`Db.Transaction(…)`](domain.md#a-check-and-the-writes-it-guards-dbtransaction) uses an aggregate held
+The work of a [`Db.Transaction(…)`](transactions.md) uses an aggregate held
 in a local declared before the block. That read was not part of the transaction: the isolation the block asks for
 does not cover it, so a check the work makes on the copy is a check on what was there before the transaction began —
 and on a retrying context the work runs again on the same copy, which — every aggregate having a Version — is a conflict no
@@ -4186,7 +4186,7 @@ no `null`) or none (the unchecked one); and the updated aggregate the update han
 EF Core's `ExecuteUpdate`/`ExecuteDelete` over the rows of an aggregate. Every aggregate has its own
 [set write](data-writes.md#writes-over-many-rows) — `X.UpdateWhere(…)`, `X.DeleteWhere(…)` — the same one statement, which
 also stamps `UpdatedAt` and bumps `Version`, asks the aggregate's `LockedBy`, refuses a delete its `ValidateDelete()`
-would have to ask row by row, counts toward [one aggregate per transaction](domain.md#one-aggregate-per-transaction-manyaggregates)
+would have to ask row by row, counts toward [one aggregate per transaction](transactions.md#the-common-mistake)
 and tells the live pages showing the rows. The raw statement does none of it.
 
 ```csharp
@@ -4285,10 +4285,10 @@ on, or the last step of a statement):
 | `IsConcurrencyToken()` | on an aggregate's `Version` (every aggregate has one) | any other property |
 | `HasConversion(v => v.Value, v => new X(v))` | the property is a typed id or a one-value value object (`Text`, `Number`, `Integer`, `Value`) | another conversion; a nullable typed id; a moment, a day or a secret, which Rask stores its own way; a comparer passed with it |
 | `HasIndex(x => x.TenantId)` / `HasIndex("TenantId")` | a whole statement, on an aggregate that says `IBelongsTo<T>` — Rask [indexes every tenant's aggregate by its tenant](multi-tenancy.md#every-tenant-table-is-indexed-by-its-tenant), under the same name | a chain going on (`.IsUnique()`, `.HasFilter(…)`, `.HasDatabaseName(…)`) or a named index (`HasIndex(x => x.TenantId, "…")`); another index or key of the same method, or an `[Index]` on the class, that starts with `TenantId` — Rask counts that one and adds nothing, so the line is the only index over the tenant alone; a child |
-| `HasIndex(x => x.Vehicle)` | a whole statement, over a `BelongsTo` of the entity — Rask [indexes every reference's column](domain.md#another-aggregate-belongsto), with or without EF Core's `ForeignKeyIndexConvention`, under the same name | a chain going on (`.IsUnique()`, `.HasFilter(…)`, `.HasDatabaseName(…)`) or a named index; another index or key of the same method, or an `[Index]` on the class, that starts with the reference — Rask counts that one and adds nothing; a computed reference (`Pistol => ModifiedPistol ?? OriginalPistol`), which is no foreign key |
+| `HasIndex(x => x.Vehicle)` | a whole statement, over a `BelongsTo` of the entity — Rask [indexes every reference's column](references.md), with or without EF Core's `ForeignKeyIndexConvention`, under the same name | a chain going on (`.IsUnique()`, `.HasFilter(…)`, `.HasDatabaseName(…)`) or a named index; another index or key of the same method, or an `[Index]` on the class, that starts with the reference — Rask counts that one and adds nothing; a computed reference (`Pistol => ModifiedPistol ?? OriginalPistol`), which is no foreign key |
 
 A relationship line — `b.HasOne<Tank>().WithMany().HasForeignKey(x => x.TankId)` — is **not** reported: Rask infers the
-navigation for the [read face](data.md#what-the-read-face-is) only, so in the write model that line is the foreign key
+navigation for the [read face](data.md) only, so in the write model that line is the foreign key
 constraint, and deleting it would drop it.
 
 **Fix:** delete it — the quick fix does, taking the call out of its chain (`.HasColumnName("pistol_id").HasMaxLength(9)`
@@ -4306,7 +4306,7 @@ An aggregate holds its children (entities that are not aggregates) by hand: a pr
 `List<X>`, `ICollection<X>`, `IList<X>`, `HashSet<X>`, `Collection<X>`, anything [RASK085](#rask085) calls mutable,
 which leaves an aggregate's children to this rule so each is reported once. That is
 two members for one thing, and only the view is guarded — the field is changed by any method of the aggregate with no
-rule seeing it, and a public list by anyone. One [`HasMany<X>`](domain.md#children) is the list and the view at once:
+rule seeing it, and a public list by anyone. One [`HasMany<X>`](children.md) is the list and the view at once:
 everyone reads it, only the aggregate changes it ([RASK180](#rask180)), and its generated `Update` makes the rows of a form into
 children. EF Core maps it as it mapped the field — the navigation keeps its name, the child its foreign key — so the
 move is **no migration**. A list of another aggregate's rows is not reported (that is [RASK087](#rask087)'s), and
@@ -4341,13 +4341,13 @@ order is the data, add `b.InOrder(r => r.Pistols)` to the aggregate's `Configure
 
 `public BelongsTo<Vehicle>? Vehicle { get; private set; }` is mapped by Rask as the column `VehicleId` — of `Vehicle`'s
 key type, nullable exactly when the reference is — and as a relationship that never cascades
-([another aggregate: `BelongsTo`](domain.md#another-aggregate-belongsto)). It is reported, and nothing is registered,
+([another aggregate: `BelongsTo`](references.md)). It is reported, and nothing is registered,
 when:
 
 - the property is `partial` (the retired form), has neither a setter nor a backing field of its own (a getter with a block body, or only an `init`), or is static — a `{ get; }` auto-property its constructors set is fine, written back through its backing field, and an expression-bodied getter is a reference the database computes ([RASK295](#rask295));
 - the class is no entity, is generic, or is nested where generated code cannot see it;
 - the target is no entity — an aggregate, or a child of another aggregate ([a child of another
-  aggregate](domain.md#a-child-of-another-aggregate)), is what a reference names;
+  aggregate](references.md)), is what a reference names;
 - the target is the tenant, which `IBelongsTo<Tenant>` keeps;
 - a child refers to the root that holds it, or an aggregate to a child it holds itself — each reaches the other already;
 - the entity already has a member named like the column (`VehicleId`) — remove it, the `BelongsTo` is mapped to that column.
@@ -4530,7 +4530,7 @@ public string? Plate { get; set; }                              // ✓ Make it n
 **A `HasMany` not declared with `= []`** · Info (Error under `<RaskStrict>`) · quick-fix
 
 An aggregate's children have one declaration — `public HasMany<Chip> Chips { get; } = [];`, plain C#
-([children](domain.md#children)) — and this reports the other ways of saying it: `= new()`, `= new HasMany<Chip>()`, and
+([children](children.md)) — and this reports the other ways of saying it: `= new()`, `= new HasMany<Chip>()`, and
 a `partial HasMany<Chip> Chips { get; }` with no other half (the partial form, which no generator completes, and which no
 longer compiles on its own). All of them are the same property over the same backing field, so EF Core maps them alike:
 the move is **no migration** and changes nothing that loads, tracks or saves the children. A `HasMany` with a setter, a
@@ -4683,7 +4683,7 @@ await using var turn = await Db.Lock("pump").For(30.Seconds);                   
 **Fix:** the message names the Rask way for the call. A read → a LINQ query over the model (the read face,
 `X.Where(…)`); a write → a change through the aggregate (its operation or `Save()`), or
 [`X.UpdateWhere`/`X.DeleteWhere`](data-writes.md#writes-over-many-rows) for a set; `sp_getapplock` →
-[`Db.Lock(name)`](domain.md#a-check-and-the-writes-it-guards-dbtransaction); `UPDLOCK`/`HOLDLOCK`/`FOR UPDATE` →
+[`Db.Lock(name)`](transactions.md); `UPDLOCK`/`HOLDLOCK`/`FOR UPDATE` →
 `X.Where(…).ForUpdate()` inside `Db.Transaction`; a data move that belongs to a schema change → a migration's
 [data step](data-writes.md#moving-data-in-c-with-bdata), `b.Data(…)`, in C#.
 
@@ -5292,8 +5292,8 @@ public sealed partial class CompanyCreate : Component { … }
 **Another aggregate's or its child's typed id stored by hand** · Error
 
 Every reference an aggregate or one of its children stores to another aggregate — or to a child of another aggregate
-([a child of another aggregate](domain.md#a-child-of-another-aggregate)) — is a `BelongsTo<X>`
-([domain.md](domain.md#another-aggregate-belongsto)), never `X`'s typed id. Reported for a stored property of an entity —
+([a child of another aggregate](references.md)) — is a `BelongsTo<X>`
+([domain.md](references.md)), never `X`'s typed id. Reported for a stored property of an entity —
 public to read, with a setter or `{ get; }`'s own field, not computed, not `[NotMapped]` — whose type is the typed id of
 an aggregate or of a child (or its nullable form), whatever the property is called. The entity is the one keyed by that
 type: a typed id that keys two entities names none.
@@ -5378,7 +5378,7 @@ public BelongsTo<Pistol> CountedAt => ModifiedPistol ?? Pistol;     // ✓
 
 **A query reads a getter whose body no query can hold** · Error
 
-A query reads an expression-bodied getter of an entity as its body ([data.md](data.md#a-getter-in-a-query-is-its-body)):
+A query reads an expression-bodied getter of an entity as its body ([data.md](data.md#a-list-with-filters)):
 `Where(f => f.Counts)` is the comparisons `Counts` is written as, on the entity and on its read face. A body that calls
 a method of the app, reads a field, tests a pattern, reads through `?.`, formats text or is a block is one no database
 runs — the query would fail when it runs, and the read face carries no such getter. Reported where the query reads the
@@ -5488,7 +5488,7 @@ await Driver.Where(d => d.Name.Contains(typed)).OrderBy(d => d.Name);           
 
 **A `HasOne` or `BelongsToThrough` cannot be read** · Error
 
-A [`HasOne<X>`](data.md#the-one-row-that-belongs-here-hasone-and-belongstothrough) reads the one row of `X` whose
+A [`HasOne<X>`](references.md#which-word) reads the one row of `X` whose
 reference to the entity a unique index covers alone — `HasIndex(c => c.File).IsUnique()`,
 `[Index(nameof(FileId), IsUnique = true)]` or the dependent end of a one-to-one. A `BelongsToThrough<X, Via>` reads `X`
 through `Via`, which holds a reference to the entity and one to `X` (or is a child of `X`). The build refuses one it
@@ -5663,7 +5663,7 @@ reused: rows stored with it still read as it.
 
 `HasMany<X>` lists the aggregate's own parts: loaded, saved and deleted with it. An `X` that is an
 `Aggregate<TId>` has its own version, its own rules and its own writes, so it is never a part of another
-([Aggregate boundaries](domain.md#aggregate-boundaries)).
+([Aggregate boundaries](references.md#which-word)).
 
 ```csharp
 public sealed class TransactionFile : Aggregate<TransactionFileId>
@@ -5917,7 +5917,7 @@ that is [RASK363](#rask363).
 
 Bulk work lives as a static method of the aggregate it changes — `Fueling.RematchFor(code, from) => Where(…).ForEach(f =>
 f.Rematch())` — so a static method declared on an aggregate writes only that type
-([aggregate boundaries](domain.md#aggregate-boundaries)). Reported inside such a method: a call of another aggregate's
+([aggregate boundaries](references.md#which-word)). Reported inside such a method: a call of another aggregate's
 factory or entry (`Chip.Create(…)`, `Chip.Update(…)`, `Chip.Delete(id)`, `Chip.Rematch(id)`, `Chip.Import(…)`), of an
 operation on one it holds (`chip.Rematch()`, `chip.Save()`, `chip.Delete()`), and a `ForEach` over another aggregate's
 rows. Reading it (`Where`, `Find`, `Count`, a property) and raising or publishing an event are not writes.
@@ -6546,7 +6546,7 @@ c.SupportedCultures.Add("en-gb");                      // ✗ RASK377: write Cul
 **A page's write keyed by a projected row is not checked against what the page showed** · Warning · quick-fix
 
 An entry a page's event calls with no version — `Driver.Retire(row.Id)`, `Driver.Delete(row.Id)` — is checked against
-the version the page showed ([data.md](data.md#the-page-checks-what-it-showed)). A row a query projects to a type of your
+the version the page showed ([data.md](transactions.md#two-people-at-one-record)). A row a query projects to a type of your
 own (`.Select(d => new DriverRow(d.Id, d.Name))`) shows no version, so the write is not checked at all: a reader saving
 over a change they never saw is not refused. Reported at the key, for every write of the component keyed by `x.Id` of a
 row one of its queries projects (`new Row(…)` or `new Row { … }` in a `Select` inside `Query(…)`), when the call gives no

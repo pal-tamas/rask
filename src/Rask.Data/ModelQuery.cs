@@ -5,32 +5,104 @@ using Microsoft.EntityFrameworkCore;
 namespace Rask.Data;
 
 /// <summary>
-///     A query against <typeparamref name="TEntity" /> that has not run yet, and does not hold a
-///     <see cref="DbContext" /> open while you build it.
+///     A read starts at the aggregate and is LINQ: <c>Product.Where(p => p.Stock > 0)</c>. Await it and the rows are there, read by
+///     the database, with no context to open or pass on.
 /// </summary>
 /// <remarks>
 ///     <para>
-///         This is what <c>Product.Where(…)</c>, <c>Product.All</c> and friends return. It composes LINQ
-///         operators the way <see cref="IQueryable{T}" /> does, but records them instead of binding to a
-///         context — the context is opened when the query is awaited (or by <c>First</c>, <c>FirstOrDefault</c>, <c>Count</c>, …)
-///         and disposed before it returns.
+///         The rows are of <c>ProductRead</c>, which the build makes from <c>Product</c>: the same members, no methods and nothing to
+///         save. To change one, call the aggregate: <c>Product.Rename(row.Id, name)</c>.
 ///     </para>
+///     <para><b>One row, or a number</b></para>
+///     <list type="table">
+///         <listheader><term>Write</term><description>You get</description></listheader>
+///         <item><term><c>Product.Single(id)</c></term><description>the row, or the not-found page</description></item>
+///         <item><term><c>Product.SingleOrDefault(id)</c></term><description>the row or <see langword="null" /></description></item>
+///         <item><term><c>Product.Count(p => …)</c>, <c>Any</c></term><description>how many, whether there is one</description></item>
+///         <item><term><c>Sum</c>, <c>Average</c>, <c>Min</c>, <c>Max</c></term><description>one column's figure; <c>p.Price.Value</c> is a value object's number</description></item>
+///         <item><term><c>.Select(p => new { … })</c></term><description>only those columns</description></item>
+///         <item><term><c>.ToDictionary(p => p.Id, p => p.Name)</c></term><description>a lookup of two columns</description></item>
+///     </list>
+///     <para><b>Other tables</b></para>
 ///     <para>
-///         That is what makes a read need no ceremony: <c>await Product.Where(p =&gt; p.Active)</c>
-///         is complete and leaks nothing.
+///         A reference is a property of the row, and so is the other end of it: <c>OrderRead.Product</c> and <c>ProductRead.Orders</c>.
+///         Inside a query both are joins, written by themselves. <c>Search(typed)</c> is
+///         <see href="https://rask.sh/docs/guides/full-text-search/">full-text search</see>.
 ///     </para>
+///     <para><b>A list with filters</b></para>
+///     <list type="table">
+///         <listheader><term>Step</term><description>What it does</description></listheader>
+///         <item><term><c>.When(value, (q, v) => …)</c></term><description>applies the step only when there is a value; a text is trimmed first</description></item>
+///         <item><term><c>.FilterBetween(o => o.Placed, from, to)</c></term><description>the days from one to the other, both included; either may be missing</description></item>
+///         <item><term><c>.FilterIn(o => o.ProductId, ids)</c></term><description>one of these; an empty list filters nothing</description></item>
+///         <item><term><c>.OrderBy(p => p.Name, direction)</c></term><description>the way the page's <c>SortDirection</c> says</description></item>
+///         <item><term><c>.Paginate(page, 20)</c></term><description>one page of <c>Rows</c> with the <c>Total</c>; past the last it is the last</description></item>
+///         <item><term><c>.Archived()</c>, <c>.WithArchived()</c></term><description>only the archived rows, or those as well; without either they are left out</description></item>
+///     </list>
 ///     <para>
-///         <b>Rows always come back untracked.</b> Most reads are rendered and never written back, and the
-///         context is discarded as the call returns, so tracking would cost a graph walk and an identity-map
-///         entry to buy nothing. Nothing here writes: a change is a domain method saved through an injected
-///         context, which loads the entity it is about to change.
+///         A query is a value: keep one in a static property, <c>Product.InStock</c>, and go on from it. A getter of the aggregate
+///         may stand in a query, as <c>IsLow</c> does: the database runs its body.
 ///     </para>
+///     <para><b>The common mistake</b></para>
 ///     <para>
-///         Every operator returns a new instance, so a partially-built query is safe to hold in a field and
-///         branch from.
+///         Reading <c>order.Product</c> on a row that did not ask for it and finding <see langword="null" />. Nothing is loaded behind
+///         a property: say <c>.Include(o => o.Product)</c>, or <c>Select</c> what you show.
 ///     </para>
 /// </remarks>
-/// <typeparam name="TEntity">The entity being queried.</typeparam>
+/// <example>
+///     <code><![CDATA[
+/// public sealed partial record ProductName(string Value) : Text(Value, MaxLength: 200);
+/// public sealed partial record UnitPrice(decimal Value) : Number(Value, Min: 0, Scale: 2);
+///
+/// public sealed partial class Product : Aggregate<ProductId>
+/// {
+///     public ProductName Name { get; private set; }
+///     public UnitPrice Price { get; private set; }
+///     public int Stock { get; private set; }
+///
+///     public bool IsLow => Stock < 5;
+///
+///     public static ModelQuery<ProductRead> InStock => Product.Where(p => p.Stock > 0);
+///
+///     public static Task<Product> Create(CreateRequest r) => Create<Product>(r);
+/// }
+///
+/// public sealed partial class Order : Aggregate<OrderId>
+/// {
+///     public BelongsTo<Product> Product { get; private set; }
+///     public int Quantity { get; private set; }
+///
+///     public static Task<Order> Create(CreateRequest r) => Create<Order>(r);
+/// }
+///     ]]></code>
+///     <para>Anywhere in the app:</para>
+///     <code><![CDATA[
+/// var low = await Product.Where(p => p.IsLow).OrderBy(p => p.Name);
+/// var worth = await Product.InStock.Sum(p => p.Price.Value * p.Stock);
+///
+/// var ropes = await Order.Where(o => o.Product.Name.StartsWith("Rope")).Include(o => o.Product);
+/// var unsold = await Product.Where(p => !p.Orders.Any()).Select(p => p.Name);
+///     ]]></code>
+///     <para>A page keeps its filter in the address, and reads again by itself when a product is saved:</para>
+///     <code><![CDATA[
+/// [Route("/products")]
+/// public sealed partial class ProductList : Component
+/// {
+///     [QueryParam] public string? Name { get; set; }
+///     [QueryParam] public int? Page { get; set; }
+///
+///     private Query<RowPage<ProductRead>> Listed => Query(() => Product.All
+///         .When(Name, (q, name) => q.Where(p => p.Name.Contains(name)))
+///         .OrderBy(p => p.Name)
+///         .Paginate(Page ?? 1, 20));
+///
+///     protected override Component? Render() =>
+///         Ul[(Listed.Data?.Rows ?? []).Select(p => Li.Key(p.Id)[p.Name, " ", Format.Money(p.Price.Value)])];
+/// }
+///     ]]></code>
+/// </example>
+/// <page address="data" title="Reading data" group="Data" order="4" steps="none" search="EF Core queries from the aggregate, with no DbContext" description="Read rows with LINQ from the aggregate itself: one row, a figure, a joined table, a page of a filtered and sorted list. The database does the work." />
+/// <typeparam name="TEntity">The rows it reads: a generated read face, <c>ProductRead</c>.</typeparam>
 // Not sealed for ModelQuery<TEntity, TIncluded> alone, the query an Include returns: no constructor is reachable outside Rask.Data.
 public partial class ModelQuery<[DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity> : IAskedQuery, Core.IRead<List<TEntity>>
     where TEntity : class

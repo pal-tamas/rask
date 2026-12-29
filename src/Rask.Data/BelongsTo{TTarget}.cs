@@ -4,39 +4,80 @@ using System.Globalization;
 namespace Rask.Data;
 
 /// <summary>
-///     A reference to another aggregate — or to an entity inside another aggregate — across the border: the row stores only
-///     its id, and the row it names is never loaded, saved or tracked as part of this one.
+///     A reference to another aggregate: the row keeps its id, and nothing of the other is loaded or saved with this one. It is
+///     required, or optional with a <c>?</c>.
 /// </summary>
 /// <remarks>
-///     <code>
-/// public sealed class Fueling : Aggregate&lt;FuelingId&gt;
-/// {
-///     public BelongsTo&lt;Vehicle&gt;? Vehicle { get; private set; }
-///
-///     public void Fill(VehicleId vehicle) =&gt; Vehicle = vehicle;   // from its id — or `Vehicle = vehicle`, or `= null`
-/// }
-///
-/// VehicleId? id = fueling.Vehicle?.Id;                          // the id, typed: no query
-/// var rows = await Fueling.Include(f =&gt; f.Vehicle).ThenInclude(v =&gt; v.Owner);   // the read face's navigation
-///     </code>
 ///     <para>
-///         Rask maps it as the one column a hand-written <c>VehicleId</c> had — of the vehicle's own key type, nullable when
-///         the reference is (<c>BelongsTo&lt;Vehicle&gt;?</c>) and required when it is not — and as a relationship to the
-///         vehicle's table that never cascades: deleting a vehicle a fueling still names is refused. Moving from that
-///         hand-written <c>VehicleId</c> to a <c>BelongsTo</c> writes no migration.
+///         Set it from the other's id or from the other itself. <c>order.Customer.Id</c> is the id, with no query. A form binds it as
+///         the id, to a select over <c>Customer.Choices(c => c.Name)</c>.
 ///     </para>
+///     <para><b>Which word</b></para>
+///     <list type="table">
+///         <listheader><term>Declare</term><description>The other row is</description></listheader>
+///         <item><term><c>BelongsTo&lt;Customer> Customer { get; private set; }</c></term><description>another aggregate, or a part of one; this row holds its id</description></item>
+///         <item><term><c>HasMany&lt;OrderLine> Lines { get; } = [];</c></term><description>a <see cref="HasMany{TChild}">part of this one</see></description></item>
+///         <item><term><c>HasOne&lt;Invoice> Invoice { get; }</c></term><description>the one row that holds this one's id, under a unique index; for reading only</description></item>
+///         <item><term><c>BelongsToThrough&lt;Shelf, Placement> Shelf { get; }</c></term><description>reached through a row that names both; for reading only</description></item>
+///     </list>
+///     <para><b>When the other is deleted</b></para>
 ///     <para>
-///         It holds the id and nothing else: it never queries. Reading the vehicle is its read face's —
-///         <c>Include</c> on a query, which is the read face's navigation of the same name. Changing it is that aggregate's
-///         own write. A query of the aggregate compares it with an id: <c>Where(f =&gt; f.Vehicle == vehicleId)</c>.
+///         The delete is refused while a row still names it, with a sentence made of the two names. Say another with
+///         <c>b.Reference(o => o.Customer).OnDelete(DeleteBehavior.NoAction, "…")</c>, or let an optional one go with
+///         <c>.ClearsOnDelete()</c>. A delete never takes rows of another aggregate with it: delete those first, each by its own
+///         <c>Delete</c>.
 ///     </para>
+///     <para><b>The common mistake</b></para>
 ///     <para>
-///         The target may be a child of another aggregate — <c>BelongsTo&lt;Rebate&gt;? HeldBy</c>, a refund its case
-///         holds — and is mapped the same way: a foreign key to the child's table that refuses the delete of a row still
-///         named. Changing that child stays its own aggregate's write; reading it is its read face's <c>Include</c>.
+///         Looking for the customer's name on the order. The aggregate knows the id alone; read the name through a query, as above.
 ///     </para>
 /// </remarks>
-/// <typeparam name="TTarget">The aggregate, or the entity inside another aggregate, referred to.</typeparam>
+/// <example>
+///     <code><![CDATA[
+/// using Microsoft.EntityFrameworkCore.Metadata.Builders;
+///
+/// public sealed partial record PersonName(string Value) : Text(Value, MaxLength: 100);
+///
+/// public sealed partial class Customer : Aggregate<CustomerId>
+/// {
+///     public PersonName Name { get; private set; }
+///
+///     public static Task<Customer> Create(CreateRequest r) => Create<Customer>(r);
+///
+///     public new void Delete() => base.Delete();
+/// }
+///
+/// public sealed partial class Courier : Aggregate<CourierId>
+/// {
+///     public PersonName Name { get; private set; }
+///
+///     public static Task<Courier> Create(CreateRequest r) => Create<Courier>(r);
+///
+///     public new void Delete() => base.Delete();
+/// }
+///
+/// public sealed partial class Order : Aggregate<OrderId>
+/// {
+///     public BelongsTo<Customer> Customer { get; private set; }
+///     public BelongsTo<Courier>? Courier { get; private set; }
+///
+///     public static Task<Order> Create(CreateRequest r) => Create<Order>(r);
+///
+///     public void HandTo(CourierId courier) => Courier = courier;
+///
+///     public static void Configure(EntityTypeBuilder<Order> b) => b.Reference(o => o.Courier).ClearsOnDelete();
+/// }
+///     ]]></code>
+///     <para>Anywhere in the app:</para>
+///     <code><![CDATA[
+/// var ada = await Customer.Create(PersonName.Create("Ada"));
+///
+/// var hers = await Order.Where(o => o.Customer == ada.Id);
+/// var waiting = await Order.Where(o => o.Courier == null).Select(o => o.Customer.Name);
+///     ]]></code>
+/// </example>
+/// <page address="references" title="References" group="Data" order="6" steps="none" search="Foreign keys between DDD aggregates in EF Core" description="A reference to another aggregate: the row keeps its id, and nothing of the other is loaded or saved with it. What a delete does, and which word to use." />
+/// <typeparam name="TTarget">The aggregate, or the part of another aggregate, referred to.</typeparam>
 public readonly struct BelongsTo<TTarget> : IEquatable<BelongsTo<TTarget>>, IHeldReference
     where TTarget : class, IEntity
 {

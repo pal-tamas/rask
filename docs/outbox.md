@@ -60,7 +60,7 @@ public sealed class Vehicle : Aggregate<int, …>
 
 - **It runs in a transaction of its own**, never in the one that raised the event: one aggregate per transaction,
   and the event is how a change reaches the next one (redraw the boundary first, then an event, and only then
-  [`manyAggregates:`](domain.md#the-transaction-boundary)). It changes another aggregate only through that one's entry
+  [`manyAggregates:`](transactions.md)). It changes another aggregate only through that one's entry
   — or `X.Where(where).ForEach(x => x.Step(…))`, which loads and saves each one ([RASK205](diagnostics.md#rask205)).
 - **Its stored name is `{Type}:{Event}`** (full names) — the aggregate's or the static class's — so its rows stay its
   own across rebuilds.
@@ -77,7 +77,7 @@ or neither does. That is the outbox's inbox — a retry after a crash never appl
   with the mark, and the next run starts from where the last one was. For what goes to the database, that is exactly
   once.
 - Everything the handler writes joins — `X.Update`, `Save`, a context of the app's own, even one from
-  `IDbContextFactory` — as it does inside any [`Db.Transaction`](domain.md#a-check-and-the-writes-it-guards-dbtransaction).
+  `IDbContextFactory` — as it does inside any [`Db.Transaction`](transactions.md).
   It needs the model database the app registers (`AddRaskData<AppDbContext>()`, which `RaskApp` does); a hand-wired
   host without one runs its handlers as below.
 - The transaction stays open while the handler runs: keep a slow call outside the database out of it — or make the

@@ -34,7 +34,7 @@ An assistant writes every Rask app in one style ([domain modelling](domain.md)),
 
 - **Every write is an aggregate's own method**, run through its generated entry (`Supply.Update(id, version, …)`),
   one aggregate per transaction. From a page's event the version-less entry (`Supply.Update(id, …)`) is checked against
-  the version the page showed ([data.md](data.md#the-page-checks-what-it-showed)), so a page passes no version. No service layer, no application or domain service, no context injected into a page
+  the version the page showed ([data.md](transactions.md#two-people-at-one-record)), so a page passes no version. No service layer, no application or domain service, no context injected into a page
   or a handler, no `SaveChanges` in app code.
 - **No queries, commands or mediator.** `IQuery`, `ICommand`, their handlers, `Dispatcher.Query`/`Send`, pipeline
   behaviors and request validators are retired (RASK349): a read is a `Query(() => …)` at the call site or a read face,
@@ -87,7 +87,7 @@ An assistant writes every Rask app in one style ([domain modelling](domain.md)),
 - **The one row that names this one is a `HasOne<X>`** (`public HasOne<Content> Content { get; }`), or a
   `BelongsToThrough<X, Via>` through a link (`public BelongsToThrough<Tank, TankPistol> Tank { get; }`) — never a hand-written
   `TankPistol.Where(l => l.Pistol == id).Select(l => l.Tank)`: the read face reads `pistol.Tank?.Name`, a query
-  `f.Pistol.Tank` ([the one row that belongs here](data.md#the-one-row-that-belongs-here-hasone-and-belongstothrough)).
+  `f.Pistol.Tank` ([the one row that belongs here](references.md#which-word)).
 - **Never ask whether a referenced row exists first.** A reference to no row — or to another tenant's — is refused by
   the save under the reference ("No such vehicle."), and an id an entry is handed is asked by the entry, one query per
   aggregate ([what a missing reference says](data.md#what-a-missing-reference-says));
@@ -109,11 +109,11 @@ An assistant writes every Rask app in one style ([domain modelling](domain.md)),
   `<RaskRender>wasm|auto</RaskRender>` — is RASK332–RASK336, an Info while the app is `server`; `rask doctor
   --render auto` lists it ([render modes](render-modes.md#getting-an-app-ready)).
 - **Another aggregate changes from a domain event** (`Raise` + a one-line handler calling that aggregate's entry);
-  two in one `Db.Transaction(…, manyAggregates: "why")` is [going](domain.md#the-transaction-boundary) — one save is one
+  two in one `Db.Transaction(…, manyAggregates: "why")` is [going](transactions.md) — one save is one
   aggregate; write no new one.
 - **The border is the build's**: `HasMany` only of the aggregate's own parts, one parent per entity, no
   `OnDelete(Cascade)` between aggregates, one aggregate per save — RASK319–321 and a `ManyAggregatesException` in tests
-  ([aggregate boundaries](domain.md#aggregate-boundaries)). Every reference, nullable too, refuses its target's delete
+  ([aggregate boundaries](references.md#which-word)). Every reference, nullable too, refuses its target's delete
   naming who uses it; a nullable one that should let go says `b.Reference(f => f.Vehicle).ClearsOnDelete()` (each
   referencing aggregate raises its `XUpdated`; on a non-null reference RASK363).
 - **No SQL and no provider API** — a bare `OrderBy` (in the app's language on every database), `Db.Lock`, `.Covering(…)`, a value object's `Scale`
@@ -217,7 +217,7 @@ Children edited from a form are the framework's too: the `Update` opener's `base
 and lets go of them by `Id` from its rows — the one write of a whole list (a hand-written one is RASK309) — a child's own `Saving()`, `Creating()`, `Updating(changed)` and `Deleting()` say what may
 not happen to a stored one, and a unique index on a child holds among the rows of one save — told under the later row.
 No hand add/change/remove loop, no `_touched` list, no duplicate check over the posted rows
-([children](domain.md#children)).
+([children](children.md)).
 
 ## How to use it
 

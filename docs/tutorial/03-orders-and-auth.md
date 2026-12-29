@@ -132,7 +132,7 @@ What is new since chapter 2:
   ([kinds of text](../domain.md#kinds-of-text-email-phone-url-password-multiline-taxnumber-iban)).
 - **Children: `HasMany<OrderLine> Lines { get; } = [];`.** The lines are entities inside the order — each has its own
   `OrderLineId`, and none stands on its own. `Lines.Add(…)` adds them as the order is placed, one per spec. They load
-  and save with the order, so a change to a line bumps the order's `Version` ([children](../domain.md#children)).
+  and save with the order, so a change to a line bumps the order's `Version` ([children](../children.md)).
   A whole list is written only by a generated `Update` (its rows name each child by `Id`); this `Update` is the
   order's own — it refuses a shipped order — so it changes the address and the note, and the lines stay as placed.
 - **Another aggregate, by id.** A line holds a `BelongsTo<Product>`, never a `Product`: only the product's id, set from the
@@ -574,7 +574,7 @@ does not have yet ([test data](../testing.md#test-data-written-out-through-the-a
 - Signed in as a second, non-admin account, `/products` shows no *New product* and no *Edit*.
 - `dotnet test` passes.
 
-**Learn more:** [domain modelling](../domain.md) · [children](../domain.md#children) ·
+**Learn more:** [domain modelling](../domain.md) · [children](../children.md) ·
 [authentication](../authentication.md) · [testing the domain](../testing.md#testing-the-domain)
 
 Next → **[Chapter 4: Background jobs](04-background-jobs.md)**

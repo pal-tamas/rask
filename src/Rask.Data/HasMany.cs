@@ -5,54 +5,80 @@ using System.Globalization;
 namespace Rask.Data;
 
 /// <summary>
-///     The children an aggregate holds, read by everyone and changed only by the aggregate itself (RASK180): its own
-///     verbs add and remove them one by one, and its <c>Update</c> opener alone makes them what a form's rows say
-///     (RASK309).
+///     The parts an aggregate holds: an order's lines. They are loaded, saved and deleted with it, everyone reads them, and only the
+///     aggregate changes them.
 /// </summary>
 /// <remarks>
-///     <code>
-/// public sealed partial class Supply : Aggregate&lt;SupplyId&gt;
-/// {
-///     public HasMany&lt;SupplyPart&gt; Parts { get; } = [];
-///
-///     public void Update(UpdateRequest r) =&gt; base.Update(r);
-///
-///     public void Spare(SupplyPart part) =&gt; Parts.Add(part);
-/// }
-///
-/// await Supply.Update(id, version, …, parts: [new SupplyPartRow(…, Id: kept), new SupplyPartRow(…)]);
-///     </code>
 ///     <para>
-///         The generated <c>Update</c> takes the children as rows of a generated <c>{Child}Row</c>:
-///         a row whose <c>Id</c> is a child's writes that child, a row with none
-///         adds one, a child no row names goes (its <c>Deleting</c> asked), and no rows at all keep them. Nothing else writes the whole list — a hand-written one is RASK309.
+///         A part is an <see cref="Entity{TId}" />. Declare the list <c>{ get; } = [];</c> and that is the whole mapping: the build makes
+///         its table, its key to the aggregate and <c>OrderLineRow</c>, what a form posts for one line.
 ///     </para>
+///     <para><b>Writing the whole list</b></para>
 ///     <para>
-///         Declared <c>{ get; } = [];</c>, the one way (RASK201 reports <c>= new()</c> and a <c>partial</c>
-///         declaration, and its quick-fix writes <c>= []</c>). A collection expression with children in it —
-///         <c>= [SupplyPart.Spare()]</c> — starts the aggregate with them; starting the property so from another type is
-///         RASK180's.
+///         The aggregate's <c>Update</c> takes the parts as rows, as a form shows them. A row with the <c>Id</c> of a part changes that
+///         part, a row without one adds a part, and a part that is in no row is deleted. Leave the rows out and the parts stay.
 ///     </para>
+///     <para><b>Rules</b></para>
 ///     <para>
-///         It is the collection EF Core maps — the property's own backing field — so the aggregate declares no private
-///         <c>List&lt;T&gt;</c> and no read-only view of it, and moving from that pair to a <c>HasMany</c> is no
-///         migration: the navigation keeps its name and the child its foreign key. EF Core loads into it and tracks it as
-///         any collection of children: a child added is inserted, one changed is updated, one let go is deleted, all in
-///         the save of the aggregate, and the save's domain step asks each its rules under its row —
-///         <c>Parts[1].Quantity</c>.
+///         A rule of one part is written on the part, in its value objects and its own <c>Saving()</c> and <c>Deleting()</c>; what it
+///         refuses is told at that row of the form. A rule over all of them is the aggregate's: a part has no write of its own, so
+///         nothing can go round it.
 ///     </para>
+///     <para><b>Reading and order</b></para>
 ///     <para>
-///         A store keeps no order of its own, so the children load in whatever order it returns them. Where the order
-///         is the data — the lines of a document — say so in the aggregate's <c>Configure</c>:
-///         <c>b.InOrder(s =&gt; s.Parts)</c> stores each child's place (<see cref="Columns.Position" />) and loads them
-///         back in it.
+///         A list of orders comes without their lines until you say <c>Include(o => o.Lines)</c>. A part can also be read on its own,
+///         as <c>OrderLine</c> is above. The database promises no order: where the place of a part matters, say
+///         <c>b.InOrder(o => o.Lines)</c> in the aggregate's <c>Configure</c>.
 ///     </para>
+///     <para><b>The common mistake</b></para>
 ///     <para>
-///         Only the aggregate's own parts: a <c>HasMany</c> of another aggregate is RASK319, and one entity in two parents'
-///         <c>HasMany</c> is RASK320 — across aggregates the side that belongs holds the key, <c>BelongsTo&lt;X&gt;</c>.
+///         Posting only the rows the reader changed. The rows are the whole list, so the others are deleted. Show every part in the
+///         form, or write a step for one of them, as <c>AddLine</c> is.
 ///     </para>
 /// </remarks>
-/// <typeparam name="TChild">The child: an <see cref="Entity{TId}" /> that is not an aggregate.</typeparam>
+/// <example>
+///     <code><![CDATA[
+/// using Microsoft.EntityFrameworkCore.Metadata.Builders;
+///
+/// public sealed partial record ItemName(string Value) : Text(Value, MaxLength: 100);
+/// public sealed partial record Pieces(int Value) : Integer(Value, Min: 1, Max: 1000);
+///
+/// public sealed partial class Order : Aggregate<OrderId>
+/// {
+///     public ItemName Reference { get; private set; }
+///     public HasMany<OrderLine> Lines { get; } = [];
+///
+///     public static Task<Order> Create(CreateRequest r) => Create<Order>(r);
+///
+///     public void Update(UpdateRequest r) => base.Update(r);
+///
+///     public void AddLine(ItemName product, Pieces quantity)
+///     {
+///         Conflict.When(Lines.Count >= 50, "An order has at most 50 lines.");
+///         Lines.Add(OrderLine.Of(product, quantity));
+///     }
+///
+///     public static void Configure(EntityTypeBuilder<Order> b) => b.InOrder(o => o.Lines);
+/// }
+///
+/// public sealed partial class OrderLine : Entity<OrderLineId>
+/// {
+///     public ItemName Product { get; private set; }
+///     public Pieces Quantity { get; private set; }
+///
+///     internal static OrderLine Of(ItemName product, Pieces quantity) => new() { Product = product, Quantity = quantity };
+/// }
+///     ]]></code>
+///     <para>Anywhere in the app:</para>
+///     <code><![CDATA[
+/// var orders = await Order.Where(o => o.Lines.Any()).Include(o => o.Lines);
+/// await Order.AddLine(orders[0].Id, ItemName.Create("Rope"), Pieces.Create(2));
+///
+/// var large = await OrderLine.Where(l => l.Quantity.Value > 100).Select(l => l.Order.Reference);
+///     ]]></code>
+/// </example>
+/// <page address="children" title="Parts of an aggregate" group="Data" order="5" steps="none" search="One-to-many child rows in EF Core, saved as a whole" />
+/// <typeparam name="TChild">The part: an <see cref="Entity{TId}" /> that is not an aggregate.</typeparam>
 #pragma warning disable CA1710 // the name an aggregate reads as (HasMany<Pistol> Pistols), decided in the relationships plan; "ChildCollection" says the mechanism
 public sealed class HasMany<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] TChild>
 #pragma warning restore CA1710

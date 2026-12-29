@@ -43,7 +43,7 @@ await foreach (var fueling in Fueling.Where(f => f.Code == code))
 - **Archived rows are passed by**, as every read passes them: an [archived](domain.md#archiving-archivedat) aggregate
   is not walked. A walk of `.Archived()` ones reaches them, and its first save is refused with `Archived`.
 - **Not one transaction.** Each save is its own: a step that must write several aggregates together is a
-  [`Db.Transaction`](domain.md#one-aggregate-per-transaction-manyaggregates) of its own, and one save that writes many
+  [`Db.Transaction`](transactions.md#the-common-mistake) of its own, and one save that writes many
   loaded aggregates is what the one-aggregate checks refuse.
 
 ## Writes over many rows
@@ -76,7 +76,7 @@ session, a pairing a pump re-sends). What a save keeps it still keeps:
   as a save of them alone does;
 - the unique and still-referenced messages, under the field a form shows;
 - the data-changed notices a live page repaints on, after the commit;
-- the [one-aggregate rule](domain.md#one-aggregate-per-transaction-manyaggregates), counted as one write of the type.
+- the [one-aggregate rule](transactions.md#the-common-mistake), counted as one write of the type.
 
 What it cannot keep it refuses, rather than write past it: a `Saving()`, `Updating(changed)` or `Deleting()` asks each row in C# —
 whether [another aggregate holds it](domain.md#a-row-held-by-another-aggregate-heldby), what the change touches — as
@@ -99,7 +99,7 @@ await Db.Transaction(async () =>
 ```
 
 > **Going: the batch.** One save is one aggregate, always — an `Import` batch that saves many aggregates in one
-> transaction is refused by the [one-save check](domain.md#aggregate-boundaries), and the batch goes in a later release
+> transaction is refused by the [one-save check](references.md#which-word), and the batch goes in a later release
 > with `Db.Transaction` and `manyAggregates:`. Write each aggregate through its own entry, from a job or an event's
 > handler (`X.Where(…).ForEach(…)` saves each on its own), or make many of one type with
 > [`X.Create(rows)`](domain.md#many-at-once-createrows), which counts as one write of the set; move data that is no write of the domain in a data step.
@@ -143,7 +143,7 @@ var (obu, made) = await Obu.FindOrCreate(number, create: () => Obu.Create(number
 
 `CreateOrUpdate` reads the key, then either loads that aggregate whole, runs `update` — an `Action<T>`, or a
 `Func<T, Task>` that awaits reads of its own — and saves it, or runs `create` — a factory, or an awaited one — and saves
-the new one. One aggregate, one save, so the [one-aggregate rule](domain.md#one-aggregate-per-transaction-manyaggregates)
+the new one. One aggregate, one save, so the [one-aggregate rule](transactions.md#the-common-mistake)
 holds. `FindOrCreate` is the same without the change: the one found is handed back as it is stored, nothing written.
 Both hand back the aggregate and whether it was created, so a loader counts what it added and what it updated. It is no
 SQL `MERGE` and no set write: each row goes through the aggregate's factory or its method, and its rules.
@@ -392,7 +392,7 @@ static void Configure(EntityTypeBuilder<Fueling> b)
 
 - **What it keeps.** Each row of a group is numbered 1, 2, 3 … in the order `by` says, the first member first; a row
   `skip` leaves out has none (null), and the rows after it close up. A row whose group is null has none. A group (or a
-  member of `by`) that is a [`BelongsTo`](domain.md#a-child-of-another-aggregate) — `within: f => f.CountedAt`, to an
+  member of `by`) that is a [`BelongsTo`](references.md) — `within: f => f.CountedAt`, to an
   aggregate or to a child of one — is its column: the rows are grouped by the id. So is a reference in `skip`, `Same`
   and `SkipWhen`'s `row`.
 - **When.** A save that adds, deletes or moves a row — changes its group, a member of `by`, `skip` or `Same` — numbers
@@ -533,7 +533,7 @@ public partial class TankPistols : Migration
 `base.Update(draft)` — the body of the `public void Update(UpdateRequest r) => base.Update(r);` one-liner — is the one write of a whole list of children: it takes them as
 rows — the request's own (`Supply.UpdateRequest.PartsRow`), or in a draft of your own the generated `{Child}Row` — writes what a row naming a child's `Id` says onto that child, adds a row with none (made of the
 row alone — the collection sets the parent), and lets go of a child no row names
-([children made from a form's rows](domain.md#children)). There is no public `Set` and no sync to write it by hand: a
+([children made from a form's rows](children.md)). There is no public `Set` and no sync to write it by hand: a
 member holding children assigned in a method, or a child list written by hand around `base.Update(draft)`, is
 [RASK309](diagnostics.md#rask309). The aggregate's own verbs change one child at a time:
 
