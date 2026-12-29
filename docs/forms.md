@@ -143,6 +143,12 @@ filter. A control you only read in the submit handler needs nothing.
   waits for the answers.
 - **`AfterBind`** runs when the value is written — with the action for a control that waits.
 
+**A field nobody has been to says nothing.** The entry's dry run answers for the whole request as any field is left, and only
+what it says of the fields the reader has been to is shown: one typed into and left, a box ticked, an option picked — with
+the rows and groups counted field by field, so a row just added is quiet. The rest waits until its field is left itself or the
+form is submitted, which shows everything. A rule over two fields stands under the one the reader has been to; a refusal of the
+record as a whole is the form's own message at once.
+
 **In a form over an entry's request the default is `.Blur()`.** A field typed into under
 [`Form.Model(request)` or `Ui.Form.Model(…)`](#an-entrys-request-and-uiformmodel) — `Ui.Field`, `Ui.Input`, `Ui.Textarea`,
 `Ui.Phone`, `Ui.Composer`, Core's `Input` and `Textarea` — that names no step commits as the reader leaves it, so the

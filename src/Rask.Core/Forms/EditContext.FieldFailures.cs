@@ -56,13 +56,15 @@ public sealed partial class EditContext
     ///     Records one failure: its message under each of <paramref name="under" />, and
     ///     <paramref name="marked" /> invalid without one. Every field is touched, so the next keystroke
     ///     in one validates it again. <paramref name="checkedFor" /> is the field whose commit found it,
-    ///     for a failure found before the save: the next check of that field replaces it.
+    ///     for a failure found before the save: the next check of that field replaces it. <paramref name="waiting" /> are
+    ///     the fields such a failure names, those it does not show yet among them: a change to any of them takes it off.
     /// </summary>
     internal void AddFailure(
-        string message, FieldIdentifier[] under, FieldIdentifier[] marked, FieldIdentifier? checkedFor = null)
+        string message, FieldIdentifier[] under, FieldIdentifier[] marked, FieldIdentifier? checkedFor = null,
+        FieldIdentifier[]? waiting = null)
     {
         using var turn = Writing();
-        (_failures ??= []).Add(new PlacedFailure(message, under, marked, checkedFor));
+        (_failures ??= []).Add(new PlacedFailure(message, under, marked, waiting ?? [], checkedFor));
         foreach (var field in under)
         {
             AddValidationMessage(field, message);
@@ -76,6 +78,15 @@ public sealed partial class EditContext
 
         ValidationStateChanged?.Invoke(this, EventArgs.Empty);
     }
+
+    /// <summary>
+    ///     Whether the reader has been to a part of the member at <paramref name="path" /> — a field of a row of
+    ///     <c>Lines</c>, <c>Price.Amount</c> of <c>Price</c> — or has submitted the form, which asks about every one.
+    /// </summary>
+    internal bool IsTouchedWithin(string path) =>
+        _refusals > 0
+        || _states.Any(state => state.Value.Touched && FieldPath.Of(Model, state.Key) is { } at && at.Length > path.Length
+                                && at[path.Length] is '.' or '[' && at.StartsWith(path, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>Takes off what the last check of <paramref name="field" /> found, and leaves what a save was refused for.</summary>
     internal void ClearChecked(FieldIdentifier field) => RemoveFailures(field, checkedOnly: true);
@@ -147,7 +158,7 @@ public sealed partial class EditContext
         {
             var failure = failures[i];
             var found = failure.CheckedFor is { } origin && origin.Equals(field);
-            var names = !checkedOnly && (Array.IndexOf(failure.Under, field) >= 0 || Array.IndexOf(failure.Marked, field) >= 0);
+            var names = !checkedOnly && failure.Names(field);
             if (!found && !names)
             {
                 continue;
@@ -189,5 +200,9 @@ public sealed partial class EditContext
     }
 
     private sealed record PlacedFailure(
-        string Message, FieldIdentifier[] Under, FieldIdentifier[] Marked, FieldIdentifier? CheckedFor);
+        string Message, FieldIdentifier[] Under, FieldIdentifier[] Marked, FieldIdentifier[] Waiting, FieldIdentifier? CheckedFor)
+    {
+        internal bool Names(FieldIdentifier field) =>
+            Array.IndexOf(Under, field) >= 0 || Array.IndexOf(Marked, field) >= 0 || Array.IndexOf(Waiting, field) >= 0;
+    }
 }

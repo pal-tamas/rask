@@ -38,11 +38,15 @@ internal sealed class StoreRuleValidator : IAsyncFieldValidator
         var failures = await Ask(context.Model, null, cancellationToken).ConfigureAwait(false);
         if (failures is not null)
         {
-            FieldFailurePlacement.Place(context, failures, null);
+            FieldFailurePlacement.Place(context, failures);
         }
     }
 
-    /// <summary>One committed field. A value the store has already answered for is not asked about again.</summary>
+    /// <summary>
+    ///     One committed field. A value the store has already answered for is not asked about again. A store asked about a field
+    ///     says what concerns it; an entry's dry run answers for the whole request, so what it says of fields the reader has
+    ///     not been to waits.
+    /// </summary>
     public async ValueTask ValidateField(
         EditContext context, FieldIdentifier field, CancellationToken cancellationToken)
     {
@@ -63,6 +67,12 @@ internal sealed class StoreRuleValidator : IAsyncFieldValidator
         }
 
         context.ClearChecked(field);
+        if (context.Model is IUnsetMembers)
+        {
+            FieldFailurePlacement.PlaceVisited(context, answer.Failures, field);
+            return;
+        }
+
         FieldFailurePlacement.Place(context, answer.Failures, field);
     }
 

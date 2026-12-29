@@ -586,6 +586,12 @@ public sealed partial class EditContext : IDisposable
         {
             GetOrCreate(field).Touched = true;
         }
+
+        // Nor may a field with no rule of its own be one the reader is not told of from here on.
+        foreach (var field in _bindingOwners.Keys)
+        {
+            GetOrCreate(field).Touched = true;
+        }
     }
 
     // How often the reader changed a field of the form, as far as the server knows: a working copy changed since it was sent
