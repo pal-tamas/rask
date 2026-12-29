@@ -340,7 +340,7 @@ internal sealed class WasmLiveSession : LiveSessionBase
         try
         {
             var navigator = Services.GetRequiredService<Navigator>();
-            using var navigating = navigator.EnterHandler();
+            using var navigating = navigator.EnterHandler(goesOn: true);
             navigate();
             if (!navigator.TryConsumeHistory(out var url, out _))
             {
@@ -751,13 +751,14 @@ internal sealed class WasmLiveSession : LiveSessionBase
             }
 
             var routeState = Services.GetRequiredService<RouteState>();
+            Services.GetRequiredService<Navigator>().EventBegins();
             routeState.Path = navPath;
             routeState.Query = QueryString.Parse(navQueryString);
 
             try
             {
                 // The page a navigation mounts may send the reader on, as it may from a handler.
-                using var navigating = Services.GetRequiredService<Navigator>().EnterHandler();
+                using var navigating = Services.GetRequiredService<Navigator>().EnterHandler(goesOn: true);
 
                 // Navigation always flows — force the send even when the rendered output is unchanged.
                 if (!await BuildPayloadCoalescingRerendersAsync(fullUrl, replace, arriving: true).ConfigureAwait(false)
@@ -899,6 +900,8 @@ internal sealed class WasmLiveSession : LiveSessionBase
             return (RenderTreeToHtml(publishOnly, out var frames), frames);
         }
 
+        // The page's turn first, then the navigator, as the handler takes them (PageTurn).
+        using var turn = PageTurn.Take(WhoseTurn, by: null, "a repaint");
         lock (_navigator!.Moving)
         {
             return _navigator.NavigationPending ? null : (RenderTreeToHtml(publishOnly, out var frames), frames);

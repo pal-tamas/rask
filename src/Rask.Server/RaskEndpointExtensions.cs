@@ -3100,7 +3100,7 @@ public static partial class RaskEndpointExtensions
 
             // The page the guard sends to may send the reader on in turn, as any page reached in place may.
             var navigator = session.Services.GetRequiredService<Navigator>();
-            using var navigating = navigator.EnterHandler();
+            using var navigating = navigator.EnterHandler(goesOn: true);
             redirect.ApplyTo(session.Services.GetRequiredService<RouteState>());
             await session.RenderAndSendCoalescingAsync(redirect.Url, true, arriving: true).ConfigureAwait(false);
             await FollowThePageAsync(session, navigator, redirect.Url, replace: true, arriving: true).ConfigureAwait(false);
@@ -3126,7 +3126,7 @@ public static partial class RaskEndpointExtensions
         try
         {
             using var work = session.EnterWorkScope();
-            using var navigating = session.Services.GetRequiredService<Navigator>().EnterHandler();
+            using var navigating = session.Services.GetRequiredService<Navigator>().EnterHandler(goesOn: true);
             if (moveTo is var (path, query))
             {
                 var routeState = session.Services.GetRequiredService<RouteState>();
@@ -4215,6 +4215,7 @@ public static partial class RaskEndpointExtensions
 
             var routeState = session.Services.GetRequiredService<RouteState>();
             var from = (routeState.Path, routeState.Query);
+            session.Services.GetRequiredService<Navigator>().EventBegins();
             routeState.Path = navPath;
             routeState.Query = QueryString.Parse(navQueryString);
 
@@ -4227,7 +4228,7 @@ public static partial class RaskEndpointExtensions
                 }
 
                 // And the page it mounts may send the reader on, as it may from a handler or the first request.
-                using var navigating = session.Services.GetRequiredService<Navigator>().EnterHandler();
+                using var navigating = session.Services.GetRequiredService<Navigator>().EnterHandler(goesOn: true);
                 await EnforceAuthAndRenderAsync(session, fullUrl, replace).ConfigureAwait(false);
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
@@ -4269,7 +4270,7 @@ public static partial class RaskEndpointExtensions
         {
             using var work = session.EnterWorkScope();
             var navigator = session.Services.GetRequiredService<Navigator>();
-            using var navigating = navigator.EnterHandler();
+            using var navigating = navigator.EnterHandler(goesOn: true);
             if (!await TryAskWhoAsync(session, "the navigation", CancellationToken.None).ConfigureAwait(false))
             {
                 return;

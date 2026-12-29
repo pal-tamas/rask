@@ -769,6 +769,17 @@ public abstract partial class Component
                 // one that ends after it is repainted itself — never neither (HandlerSyncContext.OpenRepaints).
                 ctx.OpenRepaints();
                 await handle.RenderInScopeAsync().ConfigureAwait(false);
+
+                // Nothing was drawn beside a stretch that outlasted the wait for it: what it leaves on the page is shown
+                // once it awaits, so its "Saving…" stands through the await that follows.
+                while (handle.RepaintOwed && handle.Turn is { } turn && !userTask.IsCompleted)
+                {
+                    await Task.WhenAny(turn.WhenFree(), userTask).ConfigureAwait(false);
+                    if (!userTask.IsCompleted)
+                    {
+                        await handle.RenderInScopeAsync().ConfigureAwait(false);
+                    }
+                }
             }
 
             return null;

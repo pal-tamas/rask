@@ -45,6 +45,43 @@ internal sealed class Navigator(RouteState routeState, IDownloadSink? downloadSi
     /// </remarks>
     internal Lock Moving { get; } = new();
 
+    // The page's, taken before Moving: the handler that navigates has it already, code that left its context does not.
+    private PageTurn? _turn;
+
+    /// <summary>Tells the navigator whose turn it is on the page it moves (<see cref="PageTurn" />).</summary>
+    internal void TakesTurnsOn(PageTurn turn)
+    {
+        _turn = turn;
+        turn.Precedes(Moving, "the navigator (Navigator.Moving)");
+    }
+
+    /// <summary>
+    ///     Where the page's toasts are queued, told of each event of the reader's: a move of the route takes away the ones
+    ///     raised before it. Set by the outlet that draws them.
+    /// </summary>
+    internal Messaging.Toaster? Toasts { get; set; }
+
+    /// <summary>An event of the reader's begins. Said before the route is moved for a link they followed.</summary>
+    internal void EventBegins() => Toasts?.EventBegins();
+
+    private Moved Move()
+    {
+        var turn = PageTurn.Take(_turn, by: null, "a navigation");
+        Moving.Enter();
+        return new Moved(this, turn);
+    }
+
+    private readonly ref struct Moved(Navigator navigator, PageTurn.Held turn) : IDisposable
+    {
+        private readonly PageTurn.Held _turn = turn;
+
+        public void Dispose()
+        {
+            navigator.Moving.Exit();
+            _turn.Dispose();
+        }
+    }
+
     private bool _dirty;
     private bool _inHandler;
     private bool _inInitialRender;
@@ -95,7 +132,7 @@ internal sealed class Navigator(RouteState routeState, IDownloadSink? downloadSi
             return;
         }
 
-        lock (Moving)
+        using (Move())
         {
             BeforeNavigating();
             // The address, not the route path: under URL languages it carries the language the link names, or
@@ -123,7 +160,7 @@ internal sealed class Navigator(RouteState routeState, IDownloadSink? downloadSi
             return;
         }
 
-        lock (Moving)
+        using (Move())
         {
             BeforeNavigating();
             ArgumentNullException.ThrowIfNull(path);
@@ -150,7 +187,7 @@ internal sealed class Navigator(RouteState routeState, IDownloadSink? downloadSi
             return;
         }
 
-        lock (Moving)
+        using (Move())
         {
             BeforeNavigating();
             ArgumentNullException.ThrowIfNull(path);
@@ -205,7 +242,7 @@ internal sealed class Navigator(RouteState routeState, IDownloadSink? downloadSi
             return;
         }
 
-        lock (Moving)
+        using (Move())
         {
             BeforeNavigating();
             ArgumentNullException.ThrowIfNull(key);
@@ -238,7 +275,7 @@ internal sealed class Navigator(RouteState routeState, IDownloadSink? downloadSi
             return;
         }
 
-        lock (Moving)
+        using (Move())
         {
             BeforeNavigating();
             ArgumentNullException.ThrowIfNull(values);
@@ -275,7 +312,7 @@ internal sealed class Navigator(RouteState routeState, IDownloadSink? downloadSi
             return;
         }
 
-        lock (Moving)
+        using (Move())
         {
             BeforeNavigating();
             ArgumentNullException.ThrowIfNull(key);
@@ -297,7 +334,7 @@ internal sealed class Navigator(RouteState routeState, IDownloadSink? downloadSi
             return;
         }
 
-        lock (Moving)
+        using (Move())
         {
             BeforeNavigating();
             ArgumentNullException.ThrowIfNull(key);
@@ -318,7 +355,7 @@ internal sealed class Navigator(RouteState routeState, IDownloadSink? downloadSi
             return;
         }
 
-        lock (Moving)
+        using (Move())
         {
             BeforeNavigating();
             routeState.Query = QueryCollection.Empty;
@@ -431,8 +468,18 @@ internal sealed class Navigator(RouteState routeState, IDownloadSink? downloadSi
         return new HandlerScope(this, previous);
     }
 
-    internal IDisposable EnterHandler()
+    /// <summary>Opens the window in which a handler, or what stands for one, may navigate.</summary>
+    /// <param name="goesOn">
+    ///     True for what follows from an event rather than being one — a navigation a hook handed over, a guard's redirect, the
+    ///     page a sign-in returns to: the toasts of the event it follows from stay.
+    /// </param>
+    internal IDisposable EnterHandler(bool goesOn = false)
     {
+        if (!goesOn)
+        {
+            EventBegins();
+        }
+
         // Clear any navigation a prior handler queued but never consumed — e.g. it called
         // NavigateTo(...) and then threw before TryConsumeHistory ran. Resetting on entry (rather
         // than on scope dispose) starts each dispatch clean so a faulted handler can't leak its

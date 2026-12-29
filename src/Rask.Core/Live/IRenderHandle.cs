@@ -28,6 +28,9 @@ public interface IRenderHandle
     /// <summary>Whose turn it is on the page; null for a handle that draws nothing beside its handlers.</summary>
     internal PageTurn? Turn => null;
 
+    /// <summary>Whether the last <see cref="RenderInScopeAsync" /> drew nothing: the handler was in one long stretch, and never gave it a turn.</summary>
+    internal bool RepaintOwed => false;
+
     /// <summary>
     ///     How many renders in a row, each asked for by a hook of the one before it, the page's last render was: zero for
     ///     one an event or the reader asked for (<see cref="RenderPace.Depth" />).

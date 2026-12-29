@@ -87,6 +87,27 @@ public sealed class Toaster : IToaster, IToastQueue
         Changed?.Invoke(this, EventArgs.Empty);
     }
 
+    // The first toast raised since the reader's last event began.
+    private int _since;
+
+    /// <summary>An event of the reader's begins: a press, a link followed.</summary>
+    internal void EventBegins()
+    {
+        lock (_gate)
+        {
+            _since = _nextId;
+        }
+    }
+
+    /// <summary>Whether the toast was raised by the reader's last event, or since: what it says is news to them wherever they are sent.</summary>
+    internal bool IsOfTheLastEvent(int id)
+    {
+        lock (_gate)
+        {
+            return id >= _since;
+        }
+    }
+
     /// <summary>The latest version of <paramref name="toast" />, with any step taken after it was drawn.</summary>
     internal ToastMessage Latest(ToastMessage toast)
     {

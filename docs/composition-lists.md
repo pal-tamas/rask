@@ -166,9 +166,9 @@ Toast.Error("Couldn't reach the server").UntilDismissed();   // or .For(TimeSpan
 
 <!-- demo:toast-built-in -->
 
-A toast belongs to the session, not the page, so one raised just before navigating survives the navigation
-and shows once on the destination. One already showing goes with the page it was on, as Flux's does on
-`wire:navigate`; `Ui.Toast.Persist()` in the layout keeps it, as Flux's `@persist('toast')`. The host draws them — as the [UI kit](ui-kit.md)'s `Ui.Toast`, or in a small
+A toast belongs to the session, not the page, so one raised by the handler that navigates survives the navigation
+and shows on the destination, even when the handler awaited in between and the page it left had shown it already. One
+from before the reader's last press or link goes with the page it was on, as Flux's does on `wire:navigate`; `Ui.Toast.Persist()` in the layout keeps it, as Flux's `@persist('toast')`. The host draws them — as the [UI kit](ui-kit.md)'s `Ui.Toast`, or in a small
 look of Rask's own when the kit is off — in the bottom end corner, one at a time, each gone after five seconds
 unless it says otherwise. Where they appear and how long they stay is the app's to set, in `Program.cs` or
 `appsettings.json`:
