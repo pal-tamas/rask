@@ -258,7 +258,7 @@ navigation the page makes itself (`Routes.Contact().Go()`) keeps the prefix it i
 Each page names its other languages for a crawler: its `<html lang>`, a `canonical` to itself, and `hreflang`
 alternates for every language plus `x-default` (the root's) — unless the page declares its own. A Server app
 writes them into every page it serves, against the origin the request arrived at (what `AllowedHosts` and the
-forwarded headers made of it). A [prerendered](prerendering.md#one-page-per-language) WebAssembly app writes every
+forwarded headers made of it). A [prerendered](prerendering.md) WebAssembly app writes every
 page once per language, each in its own, with the same links and the same alternates in `sitemap.xml`.
 
 ## Translating your text

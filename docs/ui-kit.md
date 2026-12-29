@@ -118,7 +118,7 @@ as a list and the import reads it.
 There is nothing to set in the `.csproj`. The build sees the import, writes the kit's Tailwind sources
 into `Styles/vendor/` before Tailwind runs — `rask-ui.css`, `rask-ui.kit.css` and `rask-ui.classes.txt`;
 generated, not committed, no npm — and records in the assembly that the kit is
-already in the app's sheet. [The Tailwind guide](tailwind.md#what-a-new-project-starts-with) walks
+already in the app's sheet. [The Tailwind guide](tailwind.md) walks
 through the four lines of `rask-ui.css`, and how to write them out yourself when you want Tailwind
 without its preflight or a layer of your own.
 

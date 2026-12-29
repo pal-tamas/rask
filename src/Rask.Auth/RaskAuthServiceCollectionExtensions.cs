@@ -13,7 +13,55 @@ using Rask.Hosting.Shared;
 
 namespace Rask.Auth;
 
-/// <summary>Registers accounts and the three flows into an <see cref="IServiceCollection"/>.</summary>
+/// <summary>
+///     Signing in at another service: a company's Keycloak or Entra, Auth0, Cognito, Google. The service asks who it is; the session
+///     afterwards is the app's own cookie.
+/// </summary>
+/// <remarks>
+///     <para>
+///         Add the service's scheme and sign in through the cookie Rask has. The package is ASP.NET's own,
+///         <c>Microsoft.AspNetCore.Authentication.OpenIdConnect</c>.
+///     </para>
+///     <list type="table">
+///         <listheader><term>Service</term><description>Its name claim, its role claim</description></listheader>
+///         <item><term>Keycloak</term><description><c>preferred_username</c>, <c>roles</c> with the scope <c>roles</c></description></item>
+///         <item><term>Auth0</term><description><c>name</c>, a claim an Action of yours adds</description></item>
+///         <item><term>AWS Cognito</term><description><c>cognito:username</c>, <c>cognito:groups</c></description></item>
+///         <item><term>Duende IdentityServer</term><description><c>name</c>, <c>role</c> with a scope that carries it</description></item>
+///     </list>
+///     <para>
+///         Nothing else changes: <c>[Authorize]</c> sends a visitor to <c>/login</c>, which sends them on, and the roles are the ones the
+///         service says. Keep the secret in the environment. How an open page learns that somebody's rights changed there is on
+///         <see href="https://rask.sh/docs/guides/live-user/">who a live page belongs to</see>.
+///     </para>
+///     <para><b>The common mistake</b></para>
+///     <para>
+///         A second <c>AddCookie()</c>. The cookie is there and Rask sets it up, so yours changes nothing; what
+///         <see href="https://rask.sh/docs/guides/authentication/#settings">Rask:Auth</see> does not say goes into
+///         <c>services.Configure&lt;CookieAuthenticationOptions&gt;(…)</c>.
+///     </para>
+/// </remarks>
+/// <example>
+///     <code lang="cs">
+/// // Program.cs
+/// builder.Services.AddAuthentication().AddOpenIdConnect(o =>
+/// {
+///     o.SignInScheme = CookieAuthenticationDefaults.AuthenticationScheme;
+///     o.Authority = "https://login.example.com/realms/shop";
+///     o.ClientId = "shop";
+///     o.ClientSecret = builder.Configuration["Login:ClientSecret"];
+///     o.ResponseType = "code";
+///     o.TokenValidationParameters.NameClaimType = "preferred_username";
+///     o.TokenValidationParameters.RoleClaimType = "roles";
+/// });
+///
+/// app.MapGet("/login", (string? returnUrl) => Results.Challenge(
+///     new() { RedirectUri = returnUrl ?? "/" }, [OpenIdConnectDefaults.AuthenticationScheme]));
+/// app.MapPost("/logout", () => Results.SignOut(
+///     new() { RedirectUri = "/" }, [CookieAuthenticationDefaults.AuthenticationScheme, OpenIdConnectDefaults.AuthenticationScheme]));
+///     </code>
+/// </example>
+/// <page address="authentication-providers" description="Sign in with Keycloak, Entra, Auth0, Cognito or any OpenID Connect service in a C# web app, and keep the session in a cookie of the app itself." title="Signing in elsewhere" group="Auth" order="4" steps="none" search="OpenID Connect sign-in for a C# web app" />
 public static class RaskAuthServiceCollectionExtensions
 {
     /// <summary>

@@ -9,7 +9,7 @@ namespace Rask.Generators.Shared;
 
 /// <summary>
 ///     Which symbols of an app can only run on the server — the classification the browser build, the readiness rules and the
-///     call-site freezing share (<c>docs/render-modes.md#server-only-code</c>).
+///     call-site freezing share (<c>docs/render-modes.md#what-cannot-run-in-a-browser</c>).
 /// </summary>
 /// <remarks>
 ///     <para>
@@ -26,8 +26,8 @@ internal sealed class ServerOnlySymbols(Compilation compilation)
 {
     /// <summary>
     ///     The assemblies whose types only run on the server, by name: an entry ending in <c>*</c> covers every assembly
-    ///     whose name starts with what precedes it, any other entry that one assembly alone. The list is data —
-    ///     <c>docs/render-modes.md#server-only-code</c> prints it, and a change here changes that table.
+    ///     whose name starts with what precedes it, any other entry that one assembly alone. The page on
+    ///     live pages says it in words.
     /// </summary>
     internal static readonly ImmutableArray<string> Assemblies = ImmutableArray.Create(
         "Microsoft.EntityFrameworkCore*",

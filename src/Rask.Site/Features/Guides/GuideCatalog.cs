@@ -120,21 +120,6 @@ public static class GuideCatalog
         },
 
         // ---- Auth ----
-        new("authentication-cookie", "Auth — cookie", "Cookie login and session on Server and on a WASM SPA with an API host.", "Auth")
-        {
-            SearchTitle = "Cookie authentication for server and WASM apps",
-            Description = "Wire cookie-based login and sessions by hand, for the server-rendered WebSocket host and for a WebAssembly SPA backed by your own ASP.NET Core API.",
-        },
-        new("authentication-providers", "Auth — providers", "Keycloak, Auth0, and other OIDC providers.", "Auth")
-        {
-            SearchTitle = "OpenID Connect and external identity providers",
-            Description = "Sign in through Keycloak, Auth0, AWS Cognito or Duende IdentityServer over OpenID Connect, with Rask still owning the session cookie.",
-        },
-        new("authentication-hardening", "Auth — hardening", "Production hardening for cookies, tokens, and sessions.", "Auth")
-        {
-            SearchTitle = "Production security hardening for .NET web apps",
-            Description = "Harden authentication for production: session trust model, CSRF protection, reverse proxy forwarded headers, Content-Security-Policy and a security checklist.",
-        },
 
         // ---- Backend services ----
 
@@ -146,11 +131,6 @@ public static class GuideCatalog
         },
 
         // ---- Frontend ----
-        new("render-modes", "Live pages", "Every page live: WebSocket or HTTP fallback, waiting for async data, status codes, redirects.", "Frontend")
-        {
-            SearchTitle = "Live server-rendered pages without hydration in C#",
-            Description = "Server-rendered HTML with no hydration, a live session per page over a WebSocket or an automatic HTTP fallback, async data, status codes and redirects.",
-        },
         new("js-interop", "JavaScript interop", "Scoped CSS/TypeScript, element refs, IJSRuntime, typed APIs.", "Frontend")
         {
             SearchTitle = "Scoped CSS and TypeScript for C# components",
@@ -160,11 +140,6 @@ public static class GuideCatalog
         {
             SearchTitle = "Calling JavaScript from C# with IJSRuntime",
             Description = "Call JavaScript from C# with an injected IJSRuntime, use typed browser APIs and element refs, and wrap a third-party JavaScript library with TypeScript types.",
-        },
-        new("tailwind", "Tailwind CSS", "Tailwind v4 compiled by dotnet build — no npm, no config file.", "Frontend")
-        {
-            SearchTitle = "Tailwind CSS in .NET without npm or Node.js",
-            Description = "Compile Tailwind CSS with dotnet build: no package.json, node_modules or PostCSS. The build scans your C# for classes, with knobs and fixes.",
         },
         new("ui-kit", "UI kit", "The components the framework's own surfaces are drawn with.", "Frontend")
         {
@@ -251,21 +226,6 @@ public static class GuideCatalog
             SearchTitle = "In-page devtools for C# web apps: renders and errors",
             Description = "Inspect a running C# web app from inside the page: wire traffic, the component tree with props, what rendered and why, interaction timings and errors.",
         },
-        new("aot", "AOT compilation", "Ahead-of-time compile for WASM, and trim-safety.", "Advanced")
-        {
-            SearchTitle = "WebAssembly AOT compilation for .NET apps",
-            Description = "Publish a .NET WebAssembly app AOT-compiled with one MSBuild property. Covers mixed mode, custom IParsable registration, JSON source generation and limits.",
-        },
-        new("prerendering", "Prerendering", "Render a standalone WASM app's pages to HTML at publish.", "Advanced")
-        {
-            SearchTitle = "Prerender a .NET WebAssembly app to static HTML",
-            Description = "Render each route of a .NET WebAssembly app to HTML at publish time, so crawlers see content, not a spinner. Also writes sitemap.xml and robots.txt.",
-        },
-        new("code-analysis", "Strict mode", "RaskStrict: nullable, the .NET analyzers and warnings as errors, with one property.", "Advanced")
-        {
-            SearchTitle = ".NET analyzers and warnings-as-errors setup",
-            Description = "Hold a Rask app to nullable, the .NET analyzers and warnings as errors with one property, RaskStrict: what each level turns on and how to start with it.",
-        },
         new("diagnostics", "Diagnostics", "Every RASK0xx descriptor, its trigger, and the fix.", "Advanced")
         {
             SearchTitle = "Source generator and analyzer diagnostics reference",
@@ -306,6 +266,8 @@ public static class GuideCatalog
         ["browser-apis-sharing"] = "browser-apis",
         ["browser-capabilities"] = "browser-apis-reference",
         // The data grid and the tree left the kit; a list of rows is the kit guide's table and pager now.
+        ["aot"] = "wasm",
+        ["authentication-cookie"] = "authentication",
         ["composition"] = "building-components",
         ["forms-validation"] = "form-rules",
         ["forms-advanced"] = "form-binding",

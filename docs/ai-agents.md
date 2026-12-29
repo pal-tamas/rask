@@ -107,7 +107,7 @@ An assistant writes every Rask app in one style ([domain modelling](domain.md)),
 - **A component never takes a `DbContext`** (RASK331, an Error on every host) and reads only in a `Query(…)` — a
   service's own state too, with `.On<E>()` (RASK260). The rest of what keeps a page from moving to the browser —
   `<RaskRender>wasm|auto</RaskRender>` — is RASK332–RASK336, an Info while the app is `server`; `rask doctor
-  --render auto` lists it ([render modes](render-modes.md#getting-an-app-ready)).
+  --render auto` lists it ([render modes](render-modes.md#getting-ready-for-the-browser)).
 - **Another aggregate changes from a domain event** (`Raise` + a one-line handler calling that aggregate's entry);
   two in one `Db.Transaction(…, manyAggregates: "why")` is [going](transactions.md) — one save is one
   aggregate; write no new one.

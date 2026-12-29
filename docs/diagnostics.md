@@ -5688,7 +5688,7 @@ the event it raises — a handler on `Fueling` that calls `Fueling.RematchFor(�
 **A component is handed a `DbContext`** · Error, on every host
 
 A component's constructor takes a `DbContext` or an `IDbContextFactory<T>`. A component runs where its page runs, and a
-page that moves to the browser ([render modes](render-modes.md#render-modes)) cannot take a database connection along.
+page that moves to the browser ([render modes](render-modes.md#getting-ready-for-the-browser)) cannot take a database connection along.
 A read goes in a `Query` over the read face, a write through an entry or a service's method — both run on the server in
 every mode. Unlike the other readiness rules this one is an Error whatever `<RaskRender>` says.
 
@@ -5711,7 +5711,7 @@ run on the server) or an entry.
 
 **A component resolves a server-only service** · Info under `server` · Error under `wasm`, `auto` · quick-fix
 
-`Current.Service<T>()` in a component's code resolves a [server-only](render-modes.md#server-only-code) service — one
+`Current.Service<T>()` in a component's code resolves a [server-only](render-modes.md#what-cannot-run-in-a-browser) service — one
 that holds a `DbContext`, a socket, … — where the component runs. A service the component is handed in its constructor
 is a stub in the browser, and every call on it runs on the server; `Current.Service<T>()` has nothing to give there.
 
@@ -5793,7 +5793,7 @@ Task Ask(PumpId pump, PumpQuestion question) =>
 **A component field cannot move with the page** · Error under `auto` · not reported otherwise · quick-fix
 
 Under `<RaskRender>auto</RaskRender>` a live page moves into the browser once it is idle, and its fields go with it. A
-field written in the component has no [wire shape](render-modes.md#server-only-code) — a service, a task, a delegate, a
+field written in the component has no [wire shape](render-modes.md#what-cannot-run-in-a-browser) — a service, a task, a delegate, a
 `CancellationTokenSource`, an interface — or belongs to the page it was made on: an `EditContext`, an `ElementRef`. What
 travels is what the wire shapes say travels, and nothing else. Carried their own way and not asked about: a query or
 command field, a field holding a service the component was handed in its constructor, and a read-only field built only

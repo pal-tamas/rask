@@ -33,7 +33,7 @@ creates a session before anything connects to it, and one that never connects is
 loads together: a crawler sweeping N routes holds N sessions for those ten seconds. Size it for both, and a
 `GET` beyond it is answered `503` rather than taking memory the box does not have.
 
-Waiting for a page's async data (`o.QuiescenceTimeout`, see [Live pages](render-modes.md#the-initial-get-waits-for-your-data))
+Waiting for a page's async data (`o.QuiescenceTimeout`, see [Live pages](render-modes.md))
 also holds the HTTP request open for up to that long, so a slow page costs a request slot as well as a
 session. Size the two together.
 
@@ -125,7 +125,7 @@ data-protection key ring** — the record is sealed with it.
 | File uploads | Staged to a node-local temp file; the WebSocket message that consumes them must reach the same host. |
 | Downloads | `GET /_rask/download/{token}` reads a node-local entry. |
 | Sign-in redeem | `POST /_rask/auth/redeem` reads an in-memory ticket issued on the host that authenticated you. |
-| The [HTTP fallback](render-modes.md#when-websockets-are-blocked) | A tab's `POST`s must reach the host holding its stream; anywhere else answers `404`, and the tab reconnects rather than working. |
+| The [HTTP fallback](render-modes.md) | A tab's `POST`s must reach the host holding its stream; anywhere else answers `404`, and the tab reconnects rather than working. |
 
 Cookie-based affinity in the proxy covers all four. Rask does not configure one for you, and the
 `rask deploy` Caddy setup routes to a single container per app.

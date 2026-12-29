@@ -38,15 +38,9 @@ and reach for the [**Recipes**](recipes.md) when you need "how do I do X?".
 | [`IWebAuthn`](apis/webauthn.md) | Register and sign in with passkeys. |
 | [`IWebRtc`](apis/webrtc.md) | Peer-to-peer data channels between two browsers, with batched delivery. |
 | [📱 Mobile & PWA](pwa.md) | Build installable, offline mobile apps in C# (WASM): web app manifest, service worker, Web Push (MDN's `PushManager`), `rask new MyApp --template wasm`. |
-| [AOT compilation](aot.md) | Opt-in full WASM AOT (`-p:RaskWasmAot=true`): the reflection-free binding registry, registering custom `IParsable` types, `InvokeAsync<T>` under AOT, and the continuous analyzer gate. |
-| [Prerendering](prerendering.md) | Render a standalone WASM app's pages to real HTML at publish (`<RaskPrerender>true</RaskPrerender>`), so a crawler gets the page instead of the boot spinner: what is written, which routes are skipped and why, and why a route that throws is deliberately left out. |
 | [Validation](validation.md) | The type side: which rule to write — a value object, an aggregate's `Saving()`, a model's `IRules.Rules()` — and how it runs in a form, on every job payload and at an HTTP endpoint, with nothing declared (the form side is [Forms — validation](form-rules.md)). What a rejected request looks like on the wire. |
-| [Live pages](render-modes.md) | How a Server page reaches the browser: every page live with a session of its own, waiting for async data before the first byte, cache headers, and setting a status or redirecting on load. |
 | [Lifecycle](lifecycle.md) | `OnMount` / `OnUpdated` / `OnFirstRender` / `OnRendered` / `OnUnmount` — one hook per moment, cancellation, common gotchas. |
 | [Authentication](authentication.md) | Accounts on your own `User`: sessions you can list and end, PBKDF2 or bcrypt, `Authorize`, route guards, OIDC (Keycloak / Auth0 / Cognito / Duende). |
-| [Authentication — cookie](authentication-cookie.md) | Cookie login and sessions wired by hand, for the Server host and for a WebAssembly app backed by your own API. |
-| [Authentication — providers](authentication-providers.md) | Sign in through Keycloak, Auth0, AWS Cognito or Duende IdentityServer over OpenID Connect, with Rask still owning the session cookie. |
-| [Authentication — hardening](authentication-hardening.md) | The session trust model, CSRF, forwarded headers behind a proxy, Content-Security-Policy and a production checklist. |
 | [Accessibility](accessibility.md) | Setting ARIA attributes, `Role`/`TabIndex`, and focus on any element; the `Img` alt-text analyzer (RASK023). |
 | [Localization](localization.md) | Ship in more than one language: the visitor's culture negotiated per request, dates and numbers in their format, text from typed JSON catalogs (a missing key is a compile error), plural grammar per language, `<html lang>`/`dir`, and the WASM ICU opt-in. |
 | [Testing](testing.md) | Unit-testing components with `Rask.Testing`, driving event handlers, when to reach for E2E. |
@@ -71,7 +65,6 @@ in the [Tutorial](tutorial/00-overview.md); the reference for each is here.
 | [HTTP endpoints](http-endpoints.md) | Plain ASP.NET minimal APIs and controllers — Rask has no HTTP layer of its own — and what Rask gives inside them: the signed-in user's tenant, data reads and writes, refusals answered as problem documents (the app's own writers first), validation. For when someone other than your own browser code has to call you; [CQRS](outbox.md) is the answer when nobody does. |
 | [HTTP & files](http-and-files.md) | Fetching JSON with an injected `HttpClient`, uploads through a typed file picker, and downloads sent to the browser, on both hosts. |
 | [A WebAssembly app on its host](spa.md) | A Rask WebAssembly app in `Client/`, built and published with the ASP.NET host that answers its API, and served by `MapRaskSpa()` (standalone `Rask.Spa.Hosting`) with cache headers that follow what the publish guarantees, precompressed files and a fallback that still 404s a missing asset. |
-| [Tailwind CSS](tailwind.md) | Every project, no flag and no package: Tailwind v4 ships inside the host package and is compiled by `dotnet build` with no npm, no config file and no `node_modules` — it scans your C# string literals for class names, with Tailwind's standalone binary, fetched and verified by the build. |
 | [Queries and commands](query.md) | A component's reads and writes as members: `Query(() => …)` keyed by what it reads, cached, read again after any save of what it reads, `.On<E>()` and `.Reload()`; `Command(…)` with its pending state per row, its error and its answer. |
 | [Background jobs](jobs.md) | Durable enqueued / delayed / recurring work on the app's own database via `AddRaskJobs<Ctx>()` + `IJobs` (standalone `Rask.Jobs`) — at-least-once, with backoff. |
 | [Transactional email](mail.md) | Durable email queued on the app's own database via `AddRaskMail<Ctx>()` + `IMail` (standalone `Rask.Mail`) — delivered off the request thread over SMTP with backoff; bodies are Rask components. |
@@ -96,7 +89,6 @@ in the [Tutorial](tutorial/00-overview.md); the reference for each is here.
 
 | Reference | What it covers |
 |-----------|----------------|
-| [Strict mode](code-analysis.md) | `<RaskStrict>`: an app's opt-in gate of nullable, analyzers and warnings as errors. |
 | [Diagnostics](diagnostics.md) | Every analyzer/generator diagnostic and build error, what triggers it, and how to fix it. |
 
 Working on Rask itself starts at [`contributing/`](../contributing/README.md); AI assistants start at [AGENTS.md](../AGENTS.md). Every feature demo runs live at

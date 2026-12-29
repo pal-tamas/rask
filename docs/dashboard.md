@@ -273,7 +273,7 @@ The console is drawn with pieces from [the UI kit](ui-kit.md): tables,
 cards, headings, badges, callouts, the navbar, the sidebar layout. Its own layout — a grid of cards, the gap
 between two buttons, the box a payload scrolls in — is written in Tailwind beside them, and the only stylesheet in
 its document is the console's own: the kit, compiled by the console's own Tailwind build the way
-[an app's is](tailwind.md#what-a-new-project-starts-with) (`Styles/dashboard.css`), embedded and inlined by the
+[an app's is](tailwind.md) (`Styles/dashboard.css`), embedded and inlined by the
 layout.
 
 The console owns its whole document, so it needs a page reset the way any application does. That travels

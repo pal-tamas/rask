@@ -21,11 +21,39 @@ using Rask.Wasm.Files;
 namespace Rask.Wasm;
 
 /// <summary>
-///     Entry point for a browser-WASM Rask app. Build with <see cref="CreateDefault()" />, register
-///     app services on <see cref="Services" />, then <c>await</c> <see cref="Run{TApp}" /> with the
-///     root component. Mirrors <c>Rask.Server</c>'s <c>AddRask</c>/<c>MapRask</c> pair for the
-///     JSImport/JSExport transport.
+///     An app that runs in the browser alone. The pages are the same components as on a server; what they need from outside comes over
+///     HTTP, and the app is published as plain files.
 /// </summary>
+/// <remarks>
+///     <para>
+///         <c>rask new Shop --template wasm</c> writes it. There is no database and no account in the browser, so data and sign-in are
+///         another server's. When that server is yours, <see href="https://rask.sh/docs/guides/spa/">it can serve the app too</see>.
+///     </para>
+///     <para>
+///         <c>dotnet publish -c Release</c> writes the files. Put them on any static host, and have it serve <c>index.html</c> for an address
+///         it has no file for. <see href="https://rask.sh/docs/guides/prerendering/">Pages written at publish</see> are there to read
+///         before the app has loaded.
+///     </para>
+///     <para><b>Faster code, a larger download</b></para>
+///     <para>
+///         <c>dotnet publish -c Release -p:RaskWasmAot=true</c> compiles the app to WebAssembly ahead of time. It takes the workload
+///         <c>wasm-tools</c> and several minutes. Then a type of your own in a form is registered once as the app starts, with
+///         <c>RaskBinding.RegisterParsable&lt;Sku&gt;()</c>, and a type you read as JSON is named in a <c>JsonSerializerContext</c>.
+///     </para>
+///     <para><b>The common mistake</b></para>
+///     <para>
+///         A key or a password in <c>wwwroot/appsettings.json</c>. The whole app is sent to the reader, its settings too: what is secret
+///         stays on a server.
+///     </para>
+/// </remarks>
+/// <example>
+///     <code lang="cs">
+/// // Program.cs
+/// var host = WasmHostBuilder.CreateDefault();
+/// await host.Run&lt;App&gt;();
+///     </code>
+/// </example>
+/// <page address="wasm" description="Write a web app in C# that runs in the browser alone, on WebAssembly: setup, data over HTTP, publishing to a static host, ahead-of-time compilation." title="An app in the browser" group="Browser &amp; devices" order="1" steps="none" search="A web app in C# on WebAssembly, no server" />
 public sealed class WasmHostBuilder
 {
     private WasmHostBuilder()
