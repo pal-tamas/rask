@@ -2074,15 +2074,15 @@ public abstract partial class SharedSmokeTests
 
         // --- a data-rask-nav link with a #fragment scrolls to that element ----------------------
         // The showcase navigates via sidebar buttons, so inject a real NavLink-style anchor to drive
-        // the click-interceptor + fragment path. The Routing guide is a long page and its last section
-        // (#not-found-and-auth-gating, an AutoIdentifiers heading anchor) sits well below the fold, so
+        // the click-interceptor + fragment path. The Routing guide is a long page and its last but one section
+        // (#nothing-there, a heading's own id) sits well below the fold, so
         // reaching it must move the scroll.
         await SideAsync("All guides", "Guides");
         await Page.EvaluateAsync($@"() => {{
             const a = document.createElement('a');
             a.id = '__rask_anchor_probe';
             a.setAttribute('data-rask-nav', '');
-            a.setAttribute('href', '{Docs}/guides/routing#not-found-and-auth-gating');
+            a.setAttribute('href', '{Docs}/guides/routing#nothing-there');
             a.textContent = 'probe';
             document.querySelector('main').appendChild(a);
         }}");
@@ -2091,12 +2091,12 @@ public abstract partial class SharedSmokeTests
             new LocatorAssertionsToHaveTextOptions { Timeout = 30_000 });
         // The fragment is preserved in the pushed URL (it never reaches the server, so the client
         // re-appends it) …
-        await Expect(Page).ToHaveURLAsync(new Regex(".*/guides/routing#not-found-and-auth-gating$"),
+        await Expect(Page).ToHaveURLAsync(new Regex(".*/guides/routing#nothing-there$"),
             new PageAssertionsToHaveURLOptions { Timeout = 10_000 });
         // … and the target is scrolled into view (top within the viewport) with the page actually
         // moved to get there (proving it was below the fold, not a no-op).
         await Page.WaitForFunctionAsync(@"() => {
-            const el = document.getElementById('not-found-and-auth-gating');
+            const el = document.getElementById('nothing-there');
             if (!el) return false;
             const r = el.getBoundingClientRect();
             return window.scrollY > 0 && r.top >= -2 && r.top < window.innerHeight;
