@@ -61,7 +61,7 @@ namespace Rask.Pdf;
 /// }
 ///     ]]></code>
 /// </example>
-/// <page address="pdf" title="PDF" group="Backend services" order="7" steps="none" search="HTML to PDF in .NET: print a page or a component" />
+/// <page address="pdf" title="PDF" group="Backend services" order="8" steps="none" search="HTML to PDF in .NET: print a page or a component" />
 [System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "MA0049:Type name should not match containing namespace", Justification = "The namespace is the package's name and the type its front door (owner, 2026-12-03); a call site imports one and calls the other.")]
 public static class Pdf
 {

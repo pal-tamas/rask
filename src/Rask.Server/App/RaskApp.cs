@@ -89,7 +89,7 @@ namespace Rask;
 /// }
 ///     ]]></code>
 /// </example>
-/// <page address="http-endpoints" title="Program.cs and HTTP endpoints" group="Backend services" order="6" steps="none" search="Minimal APIs over EF Core aggregates in .NET" />
+/// <page address="http-endpoints" title="Program.cs and HTTP endpoints" group="Backend services" order="7" steps="none" search="Minimal APIs over EF Core aggregates in .NET" />
 public sealed partial class RaskApp
 {
     private readonly WebApplicationBuilder _builder;

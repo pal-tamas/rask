@@ -4,12 +4,84 @@ using Rask.Storage.Upload;
 namespace Rask.Storage;
 
 /// <summary>
-/// Where files go and what is accepted. The provider and its settings, the size limit, the prefix and the public
-/// base URL can also come from configuration under <c>Rask:Storage</c> (<c>Rask__Storage__Provider</c>,
-/// <c>Rask__Storage__MaxFileSize</c>, <c>Rask__Storage__S3__Bucket</c>, …); code set here wins over configuration.
-/// <see cref="AllowedTypes"/> and the sweep's timings are set in code.
+///     Where the app's files are kept: its own database, unless a setting names a disk, a bucket or Azure. The calls stay the same, and
+///     each file remembers where it was put.
 /// </summary>
-/// <settings section="Rask:Storage" page="file-storage" />
+/// <remarks>
+///     <list type="table">
+///         <listheader><term><c>Provider</c></term><description>For</description></listheader>
+///         <item><term><c>Database</c></term><description>documents and images of some megabytes: the database's backup holds them, and every instance of the app sees them</description></item>
+///         <item><term><c>S3</c></term><description>large files, or a CDN before them: AWS S3, Cloudflare R2, Backblaze B2, MinIO, Google Cloud Storage</description></item>
+///         <item><term><c>Azure</c></term><description>the same, in a blob container</description></item>
+///         <item><term><c>Disk</c></term><description>one server alone, in <c>/data/files</c> on its volume</description></item>
+///     </list>
+///     <para>
+///         Keys and secrets come from the environment, as <see href="https://rask.sh/docs/guides/secrets/">every secret</see> does. The
+///         settings are checked as the app starts, and a bucket without its keys leaves the files in the database. Choose before the first file you mean to keep: a changed provider moves none, and a
+///         file of the one before is not found.
+///     </para>
+///     <para><b>Backups</b></para>
+///     <para>
+///         In the database the files are in each of its backups. On a disk only <c>rask db backup</c> takes them along: Litestream and
+///         snapshots copy the database alone, and what is restored without its files is said in the log. A bucket is the provider's to
+///         keep.
+///     </para>
+///     <para><b>Bytes nobody owns</b></para>
+///     <para>
+///         Once a day a sweep removes bytes that have no row and are older than <c>OrphanGracePeriod</c>. It deletes nothing when the
+///         database fails, when the table is empty, or when over a hundred files and a tenth of all would go: that is the wrong database.
+///         In a bucket it needs a <c>Prefix</c> of this app's own.
+///     </para>
+///     <para><b>A schema you keep by hand</b></para>
+///     <para>
+///         Rask's migrations add the two tables. An app without them creates both, here for SQL Server; <c>TenantId</c> has the type
+///         of your tenants' id, and is a <c>uniqueidentifier</c> in an app that has none:
+///     </para>
+///     <code lang="sql">
+/// CREATE TABLE dbo.StoredFile (
+///     Id uniqueidentifier NOT NULL CONSTRAINT PK_StoredFile PRIMARY KEY,
+///     Name nvarchar(255) NOT NULL,
+///     ContentType nvarchar(127) NOT NULL,
+///     Size bigint NOT NULL,
+///     Sha256 nvarchar(64) NOT NULL,
+///     Provider nvarchar(16) NOT NULL,
+///     [Key] nvarchar(512) NOT NULL,
+///     [Public] bit NOT NULL,
+///     TenantId int NULL,
+///     CreatedAt datetime2 NOT NULL,
+///     UpdatedAt datetime2 NOT NULL
+/// );
+/// CREATE INDEX IX_StoredFile_CreatedAt ON dbo.StoredFile (CreatedAt);
+///
+/// CREATE TABLE dbo.StoredFileBytes (
+///     Id uniqueidentifier NOT NULL CONSTRAINT PK_StoredFileBytes PRIMARY KEY,
+///     Bytes varbinary(max) NOT NULL
+/// );
+///     </code>
+///     <para><b>The common mistake</b></para>
+///     <para>
+///         A folder inside <c>wwwroot</c>. The web server would hand every file to anybody, so the app does not start with one.
+///     </para>
+/// </remarks>
+/// <example>
+///     <code lang="json">
+/// {
+///   "Rask": {
+///     "Storage": {
+///       "Provider": "S3",
+///       "Prefix": "shop/",
+///       "S3": {
+///         "ServiceUrl": "https://s3.eu-central-1.amazonaws.com",
+///         "Region": "eu-central-1",
+///         "Bucket": "shop-files"
+///       }
+///     }
+///   }
+/// }
+///     </code>
+/// </example>
+/// <page address="file-providers" title="Where files are kept" group="Backend services" order="5" steps="none" description="Keep a .NET app's files in its own database, on a disk, in an S3 bucket or in Azure Blob Storage: one setting, the same calls, and what a backup holds." search="File storage in .NET: database, S3, Azure or disk" />
+/// <settings section="Rask:Storage" page="file-providers" />
 public sealed class StorageOptions
 {
     /// <summary>The default <see cref="MaxFileSize"/>: 50 MB, the same as the server's upload limit.</summary>

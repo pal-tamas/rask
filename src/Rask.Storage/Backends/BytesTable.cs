@@ -96,7 +96,7 @@ internal sealed class BytesTable
             + "nowhere to keep a file's bytes. Map it with modelBuilder.AddRaskStorage() in OnModelCreating — it maps "
             + "StoredFile and StoredFileBytes together — and create the table: rask db add AddStoredFileBytes && "
             + "rask db update, or by hand in an adopted schema (see "
-            + DocsSite.Guides + "file-storage/#an-adopted-database-the-tables-by-hand).");
+            + DocsSite.Guides + "file-providers/#a-schema-you-keep-by-hand).");
 
     private static DbCommand Command(DbContext db)
     {
