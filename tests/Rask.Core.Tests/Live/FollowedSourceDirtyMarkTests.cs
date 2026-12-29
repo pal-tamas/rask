@@ -320,8 +320,8 @@ public sealed partial class FollowedSourceDirtyMarkTests
         RenderPace.Turn[] stopped = [];
         var reported = Reported(() =>
         {
-            // Counted from the last render before the streak.
-            Loop(pace, RenderPace.Most + RenderPace.Streak - 2, static () => { });
+            // Counted from the first render past the streak.
+            Loop(pace, RenderPace.Most + RenderPace.Streak - 1, static () => { });
             LetThrough(pace);
             Walk(pace);
             pace.AskedAfter(pace.Depth);

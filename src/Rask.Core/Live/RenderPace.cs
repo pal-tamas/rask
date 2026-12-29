@@ -86,10 +86,10 @@ internal sealed class RenderPace(TimeProvider clock, IServiceProvider? services 
     private volatile bool _listening;
 
     // The renders each asked for by a hook of the one before: how deep the last walk was, how deep the next one is to
-    // be, and how deep the row was when something outside the page last asked.
+    // be, and how many the row has made past the streak since something outside the page last asked.
     private int _depth;
     private int _asked;
-    private int _from;
+    private int _made;
     private bool _outside;
 
     // When the last renders a hook asked for were made, oldest next, and when one past the streak last was.
@@ -122,9 +122,13 @@ internal sealed class RenderPace(TimeProvider clock, IServiceProvider? services 
             // Neither a hook nor anything outside: the render of a hook whose note an earlier walk took with it — it is
             // noted, then asked for —, or a wave of reads. It is no beginning.
             var depth = _asked > 0 || _outside ? _asked : _depth;
-            if (!RunsAway())
+            if (RunsAway())
             {
-                _from = depth;
+                _made++;
+            }
+            else
+            {
+                _made = 0;
                 (_said, _stopped) = (false, false);
             }
 
@@ -175,7 +179,7 @@ internal sealed class RenderPace(TimeProvider clock, IServiceProvider? services 
 
     private void FromOutside()
     {
-        _from = Math.Max(_asked, _depth);
+        _made = 0;
         _stopped = false;
         _outside = true;
     }
@@ -216,7 +220,7 @@ internal sealed class RenderPace(TimeProvider clock, IServiceProvider? services 
         }
 
         var next = Math.Max(_asked, _depth);
-        if (Stops(next, sessionId, out report))
+        if (Stops(sessionId, out report))
         {
             return Turn.Taken;
         }
@@ -233,10 +237,10 @@ internal sealed class RenderPace(TimeProvider clock, IServiceProvider? services 
 
     // Whether the row has gone on so long that the page is left as it stands. Once it is, it stays so until something
     // outside asks (AskedFromOutside), and is said once.
-    private bool Stops(int renders, string? sessionId, out string? report)
+    private bool Stops(string? sessionId, out string? report)
     {
         report = null;
-        if (!_stopped && renders - _from < Most)
+        if (!_stopped && _made < Most)
         {
             return false;
         }
@@ -246,7 +250,7 @@ internal sealed class RenderPace(TimeProvider clock, IServiceProvider? services 
         if (!_stopped)
         {
             _stopped = true;
-            report = $"{Who(sessionId)} has made {renders - _from} renders in a row that nothing outside the page asked for, "
+            report = $"{Who(sessionId)} has made {_made} renders in a row that nothing outside the page asked for, "
                 + $"and is left as it stands: it is drawn again when its reader does something or anything outside asks. "
                 + $"Asked by: {Askers()}.";
         }
@@ -311,7 +315,7 @@ internal sealed class RenderPace(TimeProvider clock, IServiceProvider? services 
         }
 
         report = null;
-        if (RunsAway() && Stops(Math.Max(_asked, _depth), sessionId, out report))
+        if (RunsAway() && Stops(sessionId, out report))
         {
             return Turn.Taken;
         }

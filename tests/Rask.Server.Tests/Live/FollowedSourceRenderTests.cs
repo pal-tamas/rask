@@ -200,7 +200,7 @@ public sealed class FollowedSourceRenderTests
 
         // One may have been under way as the page was left.
         Assert.InRange(Volatile.Read(ref board.EchoRenders), renders, renders + 1);
-        Assert.InRange(renders, RenderPace.Most, RenderPace.Most * 3);
+        Assert.InRange(renders, RenderPace.Most, RenderPace.Most * 2);
     }
 
     // Several pushes a second for minutes, in one stroke: with the clock standing still they are all one row, if any are.
