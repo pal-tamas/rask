@@ -137,11 +137,6 @@ public static class GuideCatalog
         },
 
         // ---- Backend services ----
-        new("pdf", "PDF", "A page or component to PDF, as its user sees it, with headless Chromium.", "Backend services")
-        {
-            SearchTitle = "HTML to PDF in ASP.NET Core with headless Chrome",
-            Description = "Print a page of your .NET app to PDF as its signed-in user sees it: rendered on the server, drawn by a pinned headless Chrome, headings on every page.",
-        },
         new("http-and-files", "HTTP & files", "Fetch JSON with a DI'd HttpClient; upload and download files.", "Backend services")
         {
             SearchTitle = "HttpClient, file uploads and downloads in C#",
