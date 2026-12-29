@@ -32,6 +32,8 @@ public sealed partial class Voucher : Aggregate<int>
     public HasMany<Stamp> Stamps { get; } = [];
 
     public static Task<Voucher> Create(VoucherLine l) => Create<Voucher>(l, before: v => v.Source = "file");
+
+    public void Renumber(VoucherNumber number) => Number = number;
 }
 
 /// <summary>One stamp on a voucher.</summary>
@@ -122,6 +124,24 @@ public abstract class CreateManyParityTests(ProviderLeg leg) : ParityTests<Vouch
         Assert.Equal((150, "V-150"), (row.Index, row.Row.Number));
         Assert.Equal(["[150].Fare"], Assert.Single(refused.Failures).Fields);
         Assert.Equal(0, await db.Set<Voucher>().CountAsync(Ct));
+    }
+
+    // SQL Server ends the transaction with the first row it refuses: the rows after it are asked all the same.
+    [Fact]
+    public async Task Every_row_of_a_step_the_database_refuses_is_named_and_none_is_saved()
+    {
+        RequireServer();
+        var fare = await FareAsync();
+        var made = await OnTheSurface(() => Voucher.Create([.. Enumerable.Range(0, 4).Select(i => new VoucherLine($"V-{i}", fare))], Ct));
+
+        var refused = await OnTheSurface(() => Assert.ThrowsAsync<RowsRefused<int>>(
+            () => Voucher.Renumber([made[0].Id, made[1].Id, int.MaxValue, made[2].Id], VoucherNumber.Create("V-3"), Ct)));
+
+        await using var db = Open();
+        Assert.Equal([0, 1, 2, 3], refused.Rows.Select(static r => r.Index));
+        Assert.IsAssignableFrom<NotFound>(refused.Rows[2].Refusal);
+        Assert.All(refused.Rows.Where(static r => r.Index != 2), static r => Assert.Equal(["Number"], Assert.Single(r.Refusal.Failures).Fields));
+        Assert.Equal(["V-0", "V-1", "V-2", "V-3"], (await db.Set<Voucher>().ToListAsync(Ct)).Select(static v => v.Number.Value).Order(StringComparer.Ordinal));
     }
 
     // One the database refuses ends the transaction itself on SQL Server, so nothing after it could commit there.

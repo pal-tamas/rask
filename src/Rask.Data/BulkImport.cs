@@ -58,7 +58,7 @@ internal static class BulkImport
                 saved = await Db.Transaction(() => Batch(batch, make, options, cancellationToken), cancellationToken: cancellationToken)
                     .ConfigureAwait(false);
             }
-            catch (UnprocessableContent) when (options.OnInvalid == ImportFailure.Collect)
+            catch (Exception thrown) when (options.OnInvalid == ImportFailure.Collect && thrown is IRefusal)
             {
                 saved = await RowByRow(batch, make, options, cancellationToken).ConfigureAwait(false);
             }
@@ -84,7 +84,7 @@ internal static class BulkImport
                     .ConfigureAwait(false);
                 all = all.And(one);
             }
-            catch (UnprocessableContent refused)
+            catch (Exception thrown) when (thrown is IRefusal refused)
             {
                 all = all.And(new Saved<TRow>(0, [new RefusedRow<TRow>(item.Index, item.Row, refused)]));
             }
@@ -110,9 +110,9 @@ internal static class BulkImport
             {
                 aggregate = make(row);
             }
-            catch (UnprocessableContent refusal) when (options.OnInvalid == ImportFailure.Collect)
+            catch (Exception thrown) when (options.OnInvalid == ImportFailure.Collect && thrown is IRefusal)
             {
-                refused.Add(new RefusedRow<TRow>(index, row, refusal));
+                refused.Add(new RefusedRow<TRow>(index, row, (IRefusal)thrown));
                 continue;
             }
 

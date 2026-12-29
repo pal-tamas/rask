@@ -17,8 +17,8 @@ namespace Rask.Data;
 ///     </para>
 ///     <para>
 ///         A row refused refuses the call, and the transaction rolls back. The rules that need no write are still asked of
-///         the other rows, so <see cref="RowsRefused{TRow}" /> names every row they refuse. Anything else an opener throws —
-///         a <see cref="Conflict" />, a <see cref="Forbidden" />, a fault — ends the call as it ends <c>X.Create(row)</c>.
+///         the other rows, so <see cref="RowsRefused{TRow}" /> names every row they refuse, whichever refusal it is
+///         (<see cref="IRefusal" />). A fault, and roles the caller does not hold, end the call as they end <c>X.Create(row)</c>.
 ///     </para>
 ///     <para>
 ///         It counts as one write of the set (<see cref="SavedRows.Set" />), as <c>X.UpdateWhere(…)</c> does: one operation
@@ -88,7 +88,7 @@ internal static class ManyCreate
             {
                 await turn.Start(() => opener(row)).ConfigureAwait(false);
             }
-            catch (UnprocessableContent refusal)
+            catch (Exception thrown) when (OfRow(thrown) is { } refusal)
             {
                 refused.Add(new RefusedRow<TRow>(i, row, refusal));
             }
@@ -128,6 +128,13 @@ internal static class ManyCreate
         {
             throw new RowsRefused<TRow>(refused, refusal);
         }
+        catch (Exception thrown) when (OfRow(thrown) is not null)
+        {
+            // A rule said no and no field says whose: each row is asked alone, until the ones that say so are known.
+            throw await RefusedAlone(rows, turns, cancellationToken).ConfigureAwait(false) is { Count: > 0 } refused
+                ? new RowsRefused<TRow>(refused, thrown)
+                : thrown;
+        }
 
         foreach (var turn in turns)
         {
@@ -139,7 +146,7 @@ internal static class ManyCreate
     }
 
     // The save of the one row whose opener cannot wait: of the set still, and refused as X.Create(row) is.
-    private static async Task SaveAlone<[DynamicallyAccessedMembers(DataTrimming.Entity)] TAggregate>(
+    internal static async Task SaveAlone<[DynamicallyAccessedMembers(DataTrimming.Entity)] TAggregate>(
         TAggregate aggregate, int row, CancellationToken cancellationToken)
         where TAggregate : class, IAggregate
     {
@@ -169,7 +176,7 @@ internal static class ManyCreate
             {
                 made[i] = await turns[i].Finish().ConfigureAwait(false);
             }
-            catch (UnprocessableContent refusal)
+            catch (Exception thrown) when (OfRow(thrown) is { } refusal)
             {
                 throw new RowsRefused<TRow>([new RefusedRow<TRow>(i, rows[i], refusal)]);
             }
@@ -196,9 +203,13 @@ internal static class ManyCreate
             await Stage(context, turns, cancellationToken).ConfigureAwait(false);
             await DomainValidation.CheckAsync(context, cancellationToken).ConfigureAwait(false);
         }
-        catch (UnprocessableContent refusal)
+        catch (UnprocessableContent refusal) when (Split(rows, refusal) is { Count: > 0 } split)
         {
-            return Split(rows, refusal);
+            return split;
+        }
+        catch (Exception thrown) when (OfRow(thrown) is not null)
+        {
+            return await RefusedAlone(rows, turns, cancellationToken).ConfigureAwait(false);
         }
         catch (DbException)
         {
@@ -207,6 +218,43 @@ internal static class ManyCreate
 
         return [];
     }
+
+    // The rules of each row that opened, asked of it alone: what refuses the whole of an aggregate — a Conflict its Saving()
+    // throws — names no field, and so no row.
+    private static async Task<List<RefusedRow<TRow>>> RefusedAlone<[DynamicallyAccessedMembers(DataTrimming.Entity)] TAggregate, TRow>(
+        TRow[] rows, List<RowTurn<TAggregate>> turns, CancellationToken cancellationToken)
+        where TAggregate : class, IAggregate
+    {
+        var refused = new List<RefusedRow<TRow>>();
+        for (var i = 0; i < turns.Count && !AmbientTransaction.HasEnded; i++)
+        {
+            if (turns[i].Built is not { } aggregate)
+            {
+                continue;
+            }
+
+            var context = Db.CreateContext();
+            await using var contextScope = context.ConfigureAwait(false);
+            try
+            {
+                await Stage(context, SavedRows.On(context, typeof(TAggregate)), aggregate, i, cancellationToken).ConfigureAwait(false);
+                await DomainValidation.CheckAsync(context, cancellationToken).ConfigureAwait(false);
+            }
+            catch (UnprocessableContent refusal) when (Split(rows, refusal) is { Count: > 0 } split)
+            {
+                refused.AddRange(split);
+            }
+            catch (Exception thrown) when (OfRow(thrown) is { } refusal)
+            {
+                refused.Add(new RefusedRow<TRow>(i, rows[i], refusal));
+            }
+        }
+
+        return refused;
+    }
+
+    // What is wrong with a row; the roles the caller does not hold are wrong with the call, and end it as they end one row's.
+    private static IRefusal? OfRow(Exception thrown) => thrown is NotAdmitted { ByRole: true } ? null : thrown as IRefusal;
 
     // Stages every row that waits for the save on one context, each told which row it is.
     private static async Task Stage<[DynamicallyAccessedMembers(DataTrimming.Entity)] TAggregate>(

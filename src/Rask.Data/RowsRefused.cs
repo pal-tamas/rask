@@ -3,7 +3,7 @@ using Rask.Wire;
 namespace Rask.Data;
 
 /// <summary>
-///     What <c>X.Create(rows)</c> throws when rows are refused: which ones, and why each. Nothing was saved.
+///     What <c>X.Create(rows)</c> and <c>X.Step(ids, …)</c> throw when rows are refused: which ones, and why each. Nothing was saved.
 /// </summary>
 /// <remarks>
 ///     <para>
@@ -38,7 +38,7 @@ public sealed class RowsRefused<TRow> : UnprocessableContent
 
     internal RowsRefused(IReadOnlyList<RefusedRow<TRow>> rows, Exception? innerException = null)
         : base([.. rows.SelectMany(static row => row.Refusal.Failures.Select(failure => RowFields.Under(row.Index, failure)))],
-            innerException ?? rows[0].Refusal) =>
+            innerException ?? (rows.Count > 0 ? rows[0].Refusal as Exception : null)) =>
         Rows = rows;
 
     /// <summary>The rows refused, in the order given: where each stood, the row, and what refused it.</summary>

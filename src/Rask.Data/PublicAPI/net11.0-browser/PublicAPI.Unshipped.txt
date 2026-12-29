@@ -456,13 +456,13 @@ Rask.Data.ImportResult<TRow>.Failures.get -> System.Collections.Generic.IReadOnl
 Rask.Data.ImportResult<TRow>.Inserted.get -> int
 Rask.Data.RefusedRow<TRow>
 Rask.Data.RefusedRow<TRow>.<Clone>$() -> Rask.Data.RefusedRow<TRow>!
-Rask.Data.RefusedRow<TRow>.Deconstruct(out int Index, out TRow Row, out Rask.UnprocessableContent! Refusal) -> void
+Rask.Data.RefusedRow<TRow>.Deconstruct(out int Index, out TRow Row, out Rask.IRefusal! Refusal) -> void
 Rask.Data.RefusedRow<TRow>.Equals(Rask.Data.RefusedRow<TRow>? other) -> bool
 Rask.Data.RefusedRow<TRow>.Index.get -> int
 Rask.Data.RefusedRow<TRow>.Index.init -> void
-Rask.Data.RefusedRow<TRow>.Refusal.get -> Rask.UnprocessableContent!
+Rask.Data.RefusedRow<TRow>.Refusal.get -> Rask.IRefusal!
 Rask.Data.RefusedRow<TRow>.Refusal.init -> void
-Rask.Data.RefusedRow<TRow>.RefusedRow(int Index, TRow Row, Rask.UnprocessableContent! Refusal) -> void
+Rask.Data.RefusedRow<TRow>.RefusedRow(int Index, TRow Row, Rask.IRefusal! Refusal) -> void
 Rask.Data.RefusedRow<TRow>.Row.get -> TRow
 Rask.Data.RefusedRow<TRow>.Row.init -> void
 static Rask.Data.BulkWrites.DeleteWhere<T>(System.Linq.Expressions.Expression<System.Func<T!, bool>!>! where, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
@@ -797,3 +797,5 @@ static Rask.Data.GeneratedRequests.Read<TRequest>(object! key, TRequest! request
 static Rask.Data.GeneratedOperations.RunPressed<TAggregate>(string! operation, Microsoft.AspNetCore.Authorization.IAuthorizeData![]? rule, object! key, System.Action<TAggregate!>! apply, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 static Rask.Data.GeneratedOperations.RunRequest<TAggregate>(string! operation, Microsoft.AspNetCore.Authorization.IAuthorizeData![]? rule, string? manyAggregates, System.Func<object!, System.Threading.CancellationToken, System.Threading.Tasks.Task!>? forUpdate, object! key, Rask.Data.GeneratedRequest<TAggregate!>! request, System.Func<TAggregate!, System.Threading.Tasks.Task!>! apply, Rask.Data.GivenIds? given, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 static Rask.Data.GeneratedOperations.RunRequest<TAggregate, TResult>(string! operation, Microsoft.AspNetCore.Authorization.IAuthorizeData![]? rule, string? manyAggregates, System.Func<object!, System.Threading.CancellationToken, System.Threading.Tasks.Task!>? forUpdate, object! key, Rask.Data.GeneratedRequest<TAggregate!>! request, System.Func<TAggregate!, System.Threading.Tasks.Task<TResult>!>! apply, Rask.Data.GivenIds? given, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TResult>!
+static Rask.Data.GeneratedOperations.RunMany<TAggregate, TId>(string! operation, Microsoft.AspNetCore.Authorization.IAuthorizeData![]? rule, string? manyAggregates, System.Func<object!, System.Threading.CancellationToken, System.Threading.Tasks.Task!>? forUpdate, System.Collections.Generic.IEnumerable<TId>! ids, System.Func<TAggregate!, System.Threading.Tasks.Task!>! apply, Rask.Data.GivenIds? given, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+static Rask.Data.GeneratedOperations.RunMany<TAggregate, TId, TResult>(string! operation, Microsoft.AspNetCore.Authorization.IAuthorizeData![]? rule, string? manyAggregates, System.Func<object!, System.Threading.CancellationToken, System.Threading.Tasks.Task!>? forUpdate, System.Collections.Generic.IEnumerable<TId>! ids, System.Func<TAggregate!, System.Threading.Tasks.Task<TResult>!>! apply, Rask.Data.GivenIds? given, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<TResult>!>!

@@ -286,6 +286,77 @@ public static class GeneratedOperations
         }, cancellationToken);
     }
 
+    /// <summary>
+    ///     Runs one operation of <typeparamref name="TAggregate" /> on each aggregate whose id is given, as one write — what a
+    ///     generated <c>await Fueling.MoveTo(ids, tank)</c> does: every row, or none. Written by generated code only.
+    /// </summary>
+    /// <typeparam name="TAggregate">The aggregate the operation belongs to.</typeparam>
+    /// <typeparam name="TId">Its id.</typeparam>
+    /// <param name="operation">The method's name, for the refusal a principal the rule does not admit gets.</param>
+    /// <param name="rule">What its <c>[Authorize]</c> asks, or <see langword="null" /> for nothing.</param>
+    /// <param name="manyAggregates">Why the operation writes a second aggregate type, or <see langword="null" />.</param>
+    /// <param name="forUpdate">Locks the rows the operation reads before it changes them, or <see langword="null" />.</param>
+    /// <param name="ids">The aggregates' ids; one given twice is run once, and none runs nothing.</param>
+    /// <param name="apply">Calls the method on a loaded aggregate.</param>
+    /// <param name="given">The ids of other aggregates the operation is handed; <see langword="null" /> for none.</param>
+    /// <param name="cancellationToken">Cancels the operation; unset, the work this call belongs to does.</param>
+    /// <returns>A task that completes once all of them have committed.</returns>
+    /// <exception cref="RowsRefused{TRow}">Rows were refused, so nothing was saved: each of them, and why.</exception>
+    public static Task RunMany<[DynamicallyAccessedMembers(DataTrimming.Entity)] TAggregate, TId>(
+        string operation,
+        IAuthorizeData[]? rule,
+        string? manyAggregates,
+        Func<object, CancellationToken, Task>? forUpdate,
+        IEnumerable<TId> ids,
+        Func<TAggregate, Task> apply,
+        GivenIds? given,
+        CancellationToken cancellationToken = default)
+        where TAggregate : class, IAggregate
+        where TId : notnull
+    {
+        ArgumentNullException.ThrowIfNull(apply);
+        return RunMany<TAggregate, TId, bool>(operation, rule, manyAggregates, forUpdate, ids, async aggregate =>
+        {
+            await apply(aggregate).ConfigureAwait(false);
+            return true;
+        }, given, cancellationToken);
+    }
+
+    /// <summary>
+    ///     Runs one operation of <typeparamref name="TAggregate" /> on each aggregate whose id is given, as one write — what a
+    ///     generated <c>await Fueling.MoveTo(ids, tank)</c> does: every row, or none. Written by generated code only.
+    /// </summary>
+    /// <typeparam name="TAggregate">The aggregate the operation belongs to.</typeparam>
+    /// <typeparam name="TId">Its id.</typeparam>
+    /// <typeparam name="TResult">What the step returns.</typeparam>
+    /// <param name="operation">The method's name, for the refusal a principal the rule does not admit gets.</param>
+    /// <param name="rule">What its <c>[Authorize]</c> asks, or <see langword="null" /> for nothing.</param>
+    /// <param name="manyAggregates">Why the operation writes a second aggregate type, or <see langword="null" />.</param>
+    /// <param name="forUpdate">Locks the rows the operation reads before it changes them, or <see langword="null" />.</param>
+    /// <param name="ids">The aggregates' ids; one given twice is run once, and none runs nothing.</param>
+    /// <param name="apply">Calls the method on a loaded aggregate.</param>
+    /// <param name="given">The ids of other aggregates the operation is handed; <see langword="null" /> for none.</param>
+    /// <param name="cancellationToken">Cancels the operation; unset, the work this call belongs to does.</param>
+    /// <returns>What <paramref name="apply" /> returned for each, in the order of the ids, once all of them have committed.</returns>
+    /// <exception cref="RowsRefused{TRow}">Rows were refused, so nothing was saved: each of them, and why.</exception>
+    public static Task<IReadOnlyList<TResult>> RunMany<[DynamicallyAccessedMembers(DataTrimming.Entity)] TAggregate, TId, TResult>(
+        string operation,
+        IAuthorizeData[]? rule,
+        string? manyAggregates,
+        Func<object, CancellationToken, Task>? forUpdate,
+        IEnumerable<TId> ids,
+        Func<TAggregate, Task<TResult>> apply,
+        GivenIds? given,
+        CancellationToken cancellationToken = default)
+        where TAggregate : class, IAggregate
+        where TId : notnull
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(operation);
+        ArgumentNullException.ThrowIfNull(ids);
+        ArgumentNullException.ThrowIfNull(apply);
+        return ManySteps.Run(operation, rule, manyAggregates, forUpdate, ids, apply, given, cancellationToken);
+    }
+
     // The entry run for the page whose event called it, if one did; `saved` is handed the aggregate it saved.
     private static Task<TResult> Ran<[DynamicallyAccessedMembers(DataTrimming.Entity)] TAggregate, TResult>(
         string operation,
@@ -404,7 +475,7 @@ public static class GeneratedOperations
     }
 
     // The ids the operation is handed, asked in its own flow — so its save, later in that flow, does not ask them again.
-    private static Task Asked(GivenIds? given, CancellationToken cancellationToken)
+    internal static Task Asked(GivenIds? given, CancellationToken cancellationToken)
     {
         if (given is null)
         {

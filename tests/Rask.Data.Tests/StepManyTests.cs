@@ -1,0 +1,198 @@
+using System.Security.Claims;
+using Microsoft.EntityFrameworkCore;
+using ShownPage = Rask.Data.Tests.ShownWritesTests.ShownPage;
+
+namespace Rask.Data.Tests;
+
+/// <summary>
+///     <c>X.Step(ids, …)</c>: the step on each aggregate in one transaction, every one of them or none — and each that was
+///     refused named by its place, whichever refusal it is.
+/// </summary>
+public sealed class StepManyTests : IDisposable
+{
+    private readonly InMemorySqlite _sqlite = new();
+
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
+
+    public void Dispose() => _sqlite.Dispose();
+
+    [Fact]
+    public async Task Every_punt_is_taken_in_one_write_of_the_set()
+    {
+        await using var database = await StartDatabaseAsync();
+        PuntId[] ids = [await Built("Trinity"), await Built("Clare")];
+        using var recorded = Db.Record();
+
+        await Punt.Take(ids, 3, Token);
+
+        var transaction = Assert.Single(recorded.Transactions);
+        Assert.Equal(["Punt (set)"], transaction.Aggregates);
+        Assert.Null(transaction.ManyAggregates);
+        Assert.Equal([3, 3], await HoursOf(ids));
+    }
+
+    [Fact]
+    public async Task Each_punt_refused_is_named_by_its_place_whichever_refusal_it_is_and_none_is_saved()
+    {
+        await using var database = await StartDatabaseAsync();
+        var (clare, worn) = (await Built("Clare"), await Built("Worn"));
+        await Punt.Take(worn, 7, Token);
+        PuntId[] ids = [clare, await Built("Old", sunk: true), PuntId.Create(), await Built("Queens"), worn, await Built("Sieve", leaking: true)];
+
+        var refused = await Assert.ThrowsAsync<RowsRefused<PuntId>>(() => Punt.Take(ids, 3, Token));
+
+        Assert.Equal([1, 2, 3, 4, 5], refused.Rows.Select(static row => row.Index));
+        Assert.Equal(ids[1..], refused.Rows.Select(static row => row.Row));
+        Assert.IsAssignableFrom<Conflict>(refused.Rows[0].Refusal);
+        Assert.IsAssignableFrom<NotFound>(refused.Rows[1].Refusal);
+        Assert.IsType<NotYourPunt>(refused.Rows[2].Refusal);
+        Assert.IsAssignableFrom<UnprocessableContent>(refused.Rows[3].Refusal);
+        Assert.Equal((Punt.Sunk, Punt.TooLong, Punt.Leaks), (refused.Rows[0].Refusal.Sentence, refused.Rows[3].Refusal.Sentence, refused.Rows[4].Refusal.Sentence));
+        Assert.Equal(["[4].hours"], refused.Failures.Single(static failure => string.Equals(failure.Message, Punt.TooLong, StringComparison.Ordinal)).Fields);
+        Assert.Equal([0, 7], await HoursOf([clare, worn]));
+    }
+
+    [Fact]
+    public async Task What_only_the_database_refuses_is_named_by_its_row_and_the_rows_after_it_are_tried()
+    {
+        await using var database = await StartDatabaseAsync();
+        PuntId[] ids = [await Built("Trinity"), await Built("Clare"), PuntId.Create()];
+
+        var refused = await Assert.ThrowsAsync<RowsRefused<PuntId>>(() => Punt.Rename(ids, PuntName.Create("Kings"), Token));
+
+        Assert.Equal([1, 2], refused.Rows.Select(static row => row.Index));
+        Assert.Equal(["Name"], Assert.Single(refused.Rows[0].Refusal.Failures).Fields);
+        Assert.Equal(["Trinity", "Clare"], await NamesOf(ids[..2]));
+    }
+
+    [Fact]
+    public async Task An_id_given_twice_is_run_once_and_named_where_it_was_given_first()
+    {
+        await using var database = await StartDatabaseAsync();
+        var (clare, old) = (await Built("Clare"), await Built("Old", sunk: true));
+
+        await Punt.Take([clare, clare], 3, Token);
+        var refused = await Assert.ThrowsAsync<RowsRefused<PuntId>>(() => Punt.Take([clare, old, clare, old], 3, Token));
+
+        Assert.Equal(1, Assert.Single(refused.Rows).Index);
+        Assert.Equal([3], await HoursOf([clare]));
+    }
+
+    [Fact]
+    public async Task What_a_step_hands_back_comes_back_in_the_order_of_the_ids_and_no_ids_run_nothing()
+    {
+        await using var database = await StartDatabaseAsync();
+        PuntId[] ids = [await Built("Trinity"), await Built("Clare")];
+        using var recorded = Db.Record();
+
+        var none = await Punt.Bail(Array.Empty<PuntId>(), Token);
+        var opened = recorded.Transactions.Count;
+        IReadOnlyList<Punt> bailed = await Punt.Bail(ids.Reverse(), Token);
+
+        Assert.Empty(none);
+        Assert.Equal(0, opened);
+        Assert.Equal(["Clare", "Trinity"], bailed.Select(static punt => punt.Name.Value));
+    }
+
+    // What is wrong with the call is no row's: it ends as one row's does.
+    [Fact]
+    public async Task Roles_the_caller_does_not_hold_and_a_fault_end_the_call_as_they_are()
+    {
+        await using var database = await StartDatabaseAsync();
+        PuntId[] ids = [await Built("Trinity"), await Built("Clare")];
+        using var deckhand = Current.UsePrincipal(Signed("Deckhand"));
+
+        var forbidden = await Assert.ThrowsAnyAsync<Forbidden>(() => Punt.Scuttle(ids, Token));
+        var broken = await Assert.ThrowsAsync<InvalidOperationException>(() => Punt.Break(ids, Token));
+
+        Assert.IsNotType<NotYourPunt>(forbidden);
+        Assert.Equal("The pole broke.", broken.Message);
+        using var boatman = Current.UsePrincipal(Signed("Boatman"));
+        await Punt.Scuttle(ids, Token);
+    }
+
+    [Fact]
+    public async Task Inside_a_transaction_it_joins_it_and_beside_another_aggregate_it_still_needs_a_reason()
+    {
+        await using var database = await StartDatabaseAsync();
+        PuntId[] ids = [await Built("Trinity"), await Built("Clare")];
+
+        await Assert.ThrowsAsync<ManyAggregatesException>(() => Db.Transaction(async () =>
+        {
+            await Punt.Take(ids, 3, Token);
+            await CoracleName.Create("Swift");
+        }, cancellationToken: Token));
+
+        Assert.Equal([0, 0], await HoursOf(ids));
+    }
+
+    [Fact]
+    public async Task Pressed_on_a_page_what_changed_and_what_is_gone_is_told_once_and_the_next_press_goes_through()
+    {
+        await using var database = await StartDatabaseAsync();
+        var (changed, still, gone) = (await Armed("Revenge"), await Armed("Triumph"), await Armed("Vanguard"));
+        var page = ShownPage.Showing(changed, new RowVersion(1));
+        await Galleon.Arm(changed, 9, Token);
+        await Galleon.Delete(gone, Token);
+
+        var refused = await Assert.ThrowsAsync<RowsRefused<Guid>>(() => OnPage(page, () => Galleon.Arm([changed, still, gone], 30, Token)));
+        var reread = ShownPage.Showing(changed, new RowVersion(2));
+        await OnPage(reread, () => Galleon.Arm([changed, still], 30, Token));
+
+        Assert.Equal([ShownWrites.Message, ShownWrites.DeletedMeanwhileMessage], refused.Rows.Select(static row => row.Refusal.Sentence));
+        Assert.Equal([0, 2], refused.Rows.Select(static row => row.Index));
+        Assert.Equal([(changed, (RowVersion?)new RowVersion(2)), (gone, null)], page.Refusals);
+        Assert.Empty(page.Saves);
+        Assert.Equal([(changed, new RowVersion(3)), (still, new RowVersion(2))], reread.Saves);
+        Assert.Equal(30, (await database.Load<Galleon>(still, Token))!.Guns);
+    }
+
+    private static async Task OnPage(ShownPage page, Func<Task> write)
+    {
+        using (ShownPage.Use(page))
+        {
+            await write();
+        }
+    }
+
+    private static async Task<Guid> Armed(string name)
+    {
+        var galleon = Galleon.Built(name, 12);
+        await galleon.Save(cancellationToken: Token);
+        return galleon.Id;
+    }
+
+    private static async Task<PuntId> Built(string name, bool sunk = false, bool leaking = false)
+    {
+        var punt = Punt.Built(name, sunk, leaking);
+        await punt.Save(cancellationToken: Token);
+        return punt.Id;
+    }
+
+    private static async Task<List<int>> HoursOf(IEnumerable<PuntId> ids)
+    {
+        var hours = new List<int>();
+        foreach (var id in ids)
+        {
+            hours.Add((await Punt.Find(id, Token)).Hours);
+        }
+
+        return hours;
+    }
+
+    private static async Task<List<string>> NamesOf(IEnumerable<PuntId> ids)
+    {
+        var names = new List<string>();
+        foreach (var id in ids)
+        {
+            names.Add((await Punt.Find(id, Token)).Name.Value);
+        }
+
+        return names;
+    }
+
+    private static ClaimsPrincipal Signed(string role) =>
+        new(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, Guid.NewGuid().ToString()), new Claim(ClaimTypes.Role, role)], "Test"));
+
+    private Task<TestDatabase> StartDatabaseAsync() => TestDatabase.Start(o => o.UseSqlite(_sqlite.ConnectionString));
+}

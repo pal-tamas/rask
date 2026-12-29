@@ -139,6 +139,42 @@ public class CreateManyGeneratorTests
             run.GeneratedSource("Fleet.Truck.Operations"), StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void Every_step_takes_the_ids_of_many_as_it_takes_the_id_of_one()
+    {
+        var run = Run("""
+            public void Park(Guid depot, string? bay = null) => Note = bay;
+            public Truck Wash() { Note = "clean"; return this; }
+            """, """
+            var ids = new List<Guid>();
+            await Truck.Park(ids, Guid.Empty);
+            await Truck.Park([Guid.Empty], Guid.Empty, "b", ct);
+            await Truck.Park(Guid.Empty, Guid.Empty);
+            IReadOnlyList<Truck> washed = await Truck.Wash(ids.Where(id => id != Guid.Empty));
+            Truck one = await Truck.Wash(Guid.Empty);
+            """);
+
+        var generated = run.GeneratedSource("Fleet.Truck.Operations");
+
+        Assert.Empty(run.GeneratedCompileErrors());
+        Assert.Contains(
+            "public static global::System.Threading.Tasks.Task Park(global::System.Collections.Generic.IEnumerable<global::System.Guid> ids, global::System.Guid depot, string? bay = default, global::System.Threading.CancellationToken cancellationToken = default) =>",
+            generated, StringComparison.Ordinal);
+        Assert.Contains("global::Rask.Data.GeneratedOperations.RunMany<global::Fleet.Truck, global::System.Guid>(\"Park\", ", generated, StringComparison.Ordinal);
+        Assert.Contains(Many + "Wash(global::System.Collections.Generic.IEnumerable<global::System.Guid> ids, ", generated, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void None_is_generated_beside_the_aggregates_own_method_over_a_list_of_its_ids()
+    {
+        var run = Run("""
+            public void Park(string bay) => Note = bay;
+            public static Task Park(IReadOnlyList<Guid> ids) => Task.CompletedTask;
+            """);
+
+        Assert.DoesNotContain("RunMany", run.GeneratedSource("Fleet.Truck.Operations"), StringComparison.Ordinal);
+    }
+
     private static GeneratorRun Run(string openers, string body = "") =>
         GeneratorHarness.Run($$"""
             using System;

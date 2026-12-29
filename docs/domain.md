@@ -2299,8 +2299,9 @@ IReadOnlyList<Invoice> all = await Invoice.Create(rows);   // the opener for eac
   `Saving()`, `Creating()` — and every row that names another of the tenant's rows that is not there. What only the
   database refuses is met once every row has passed those: a taken `Unique` value then names every row that holds one (of
   two rows alike, the later), any other foreign key the rows of the statement the database refused. `Failures` says the
-  same with each field under its row, `[17].Number`. Anything else an opener throws — a `Conflict`, a `NotFound`, a
-  `Forbidden` — ends the call as it ends `Create(row)`, with its own type.
+  same with each field under its row, `[17].Number`. A row's `Refusal` is whichever it was — an `UnprocessableContent`, a
+  `Conflict`, a `NotFound`, a `Forbidden` — as an `IRefusal`: its `Sentence` and its `Failures`. What is wrong with the call
+  and not with a row, roles the caller does not hold or a fault, ends it as it ends `Create(row)`, with its own type.
 - **It is one write of the set.** One operation over many of ONE aggregate type counts as `UpdateWhere` does, `Invoice
   (set)`, so it needs no `manyAggregates:`; a second aggregate type in the same transaction still does
   ([one aggregate per transaction](#one-aggregate-per-transaction-manyaggregates)).
@@ -2314,6 +2315,27 @@ IReadOnlyList<Invoice> all = await Invoice.Create(rows);   // the opener for eac
   parameter that must be given (`Create(draft, hours)`) has no many form, nor has one made of a single value
   (`Create(string name)` — its generated request has: `Create(IEnumerable<CreateRequest>)`). An aggregate that writes its
   own `Create` over a list of that draft keeps it: nothing is generated beside it.
+
+#### A step on many at once: `Step(ids, …)`
+
+Every step takes the ids of many as it takes the id of one, with the same arguments for each:
+
+```csharp
+await Fueling.MoveTo(id, tank);                  // the step
+await Fueling.MoveTo(ids, tank);                 // the step on each of them, in one transaction: every one, or none
+```
+
+- **Each row is run as the step's own entry runs it** — loaded, its policy asked, the method called, its rules asked, saved —
+  in the order of the ids. An id given twice is run once; no ids run nothing. A step that hands its aggregate back gives them
+  all back, in that order.
+- **One refused row refuses the call**, and nothing is saved. All of them are tried, and `RowsRefused<FuelingId>` names each one
+  refused, by its place among the ids (`Index`, the first when one was given twice), its id (`Row`) and why (`Refusal`): gone
+  meanwhile, not the caller's, not to be done now, not valid.
+- **Pressed on a page**, each row is checked against what the page showed, as one row is: the reader is told once of those
+  changed or deleted meanwhile, the page reads them again, and the next press is judged by them as they stand.
+- **It is one write of the set**, so it needs no `manyAggregates:`. A loop of entries over one type inside
+  `Db.Transaction(…, manyAggregates: "…")` is this one call.
+- An aggregate that writes a static method of that name over a list of its ids keeps it: nothing is generated beside it.
 
 **The mapping rules.** A draft member counts when it is a settable or `init` property or a positional record
 parameter; a get-only computed member is ignored.

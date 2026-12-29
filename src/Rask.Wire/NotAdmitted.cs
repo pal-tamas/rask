@@ -20,6 +20,9 @@ internal sealed class NotAdmitted : Forbidden
     /// <summary>True when the caller was signed in and is not permitted (403); false when nobody was (401).</summary>
     internal bool IsAuthenticated { get; }
 
+    /// <summary>True when the caller's roles are what is missing: no row of many is the reason, and none is named.</summary>
+    internal bool ByRole { get; init; }
+
     public override string Sentence => Unadmitted;
 
     public override string Message => _detail;

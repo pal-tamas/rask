@@ -805,6 +805,8 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
             {
                 AppendUnversionedEntry(s, aggregate, operation);
             }
+
+            AppendManySteps(s, aggregate, operation);
         }
 
         AppendDryRun(s, aggregate, operation);
