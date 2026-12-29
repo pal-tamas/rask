@@ -15,8 +15,7 @@ namespace Rask.Generators.Analyzers;
 ///         event fires, long after the loop finished, so every row's <c>.OnClick(() =&gt; Remove(i))</c> removes
 ///         the row at the loop's final value. Only a lambda handed to a Rask callback step (<c>On…</c>,
 ///         <c>AfterBind</c>) is read — those run later by definition — and only a variable the loop's own
-///         increment writes, so a lambda run on the spot (a LINQ <c>Where</c>) is never reported. Rask's
-///         counterpart of Blazor's BL0014.
+///         increment writes, so a lambda run on the spot (a LINQ <c>Where</c>) is never reported.
 ///     </para>
 /// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]

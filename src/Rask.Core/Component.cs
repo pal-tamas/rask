@@ -158,7 +158,7 @@ public abstract partial class Component : RaskMarkup
     // Enumerating a component walks its children.
     public IEnumerator<Component?> GetEnumerator() => (Children ?? []).GetEnumerator();
 
-    // Stable identity for keyed list reconciliation (Blazor `@key` parity). When set on an
+    // Stable identity for keyed list reconciliation. When set on an
     // element it emits `data-rask-key`; when set on a transparent component (a custom
     // component / Fragment) the serializer forwards it onto that component's FIRST rendered
     // element (see HtmlSerializer + KeyForwardScope). The diff codec reads the attribute

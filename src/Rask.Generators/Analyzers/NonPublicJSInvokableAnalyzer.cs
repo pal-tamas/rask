@@ -10,8 +10,7 @@ namespace Rask.Generators.Analyzers;
 ///     <para>
 ///         Both hosts answer the browser's <c>DotNet.invokeMethodAsync</c> through <c>Microsoft.JSInterop</c>'s
 ///         dispatcher, which looks only at public methods: a private or internal one compiles and is then "not
-///         found" the first time the browser calls it. Rask's counterpart of Blazor's BL0015, for the projects
-///         that one does not reach — a WebAssembly app and a library on <c>Rask</c> alone. Where the ASP.NET
+///         found" the first time the browser calls it. For a WebAssembly app and a library on <c>Rask</c> alone, which BL0015 does not reach. Where the ASP.NET
 ///         components analyzers are already loaded (a project that sees <c>ComponentBase</c>: a Server app),
 ///         BL0015 says the same thing and this stays quiet, so a method is never reported twice.
 ///     </para>
