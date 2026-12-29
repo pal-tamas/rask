@@ -81,6 +81,31 @@ public sealed partial class FlyoutCrewUpdate : Component
     }
 }
 
+/// <summary>A new crew member whose save asks first, in a method of its own, and tells how the save went.</summary>
+[Route("/ui-flyout/crew/ask"), Over<FlyoutCrewPage>]
+public sealed partial class FlyoutCrewAsk : Component
+{
+    private readonly Crew.CreateRequest Model = new();
+
+    /// <inheritdoc />
+    protected override Component? Render() =>
+        Ui.Dialog.Flyout()[
+            Form.Model(Model).ConfirmLeave("Leave?").OnSubmit(Save)[f => [
+                P.Id("state")[$"{(f.Submitting ? "saving" : "idle")} {(f.Error is null ? "no error" : "error")}"],
+                Ui.Input.Bind(() => Model.Name).Label("Name").Id("name"),
+                Ui.Button.Submit["Save"]
+            ]]
+        ];
+
+    private async Task Save(Crew.CreateRequest r)
+    {
+        await SureOf(r);
+        await Crew.Create(r);
+    }
+
+    private static Task SureOf(Crew.CreateRequest r) => Ui.Confirm.Require($"Another is called {r.Name}. Save it anyway?");
+}
+
 /// <summary>
 ///     An entry's form in a flyout over its list, at an address named after the entry: the list drawn under it with its
 ///     query, reopened by its address, and gone back to on a close or a submit the entry took.
@@ -145,6 +170,40 @@ public sealed class FlyoutTests : IDisposable
     }
 
     [Fact]
+    public async Task A_submit_the_reader_says_no_to_keeps_the_form_open_as_typed_and_unsaved()
+    {
+        await using var database = await StartAsync();
+        using var toasts = Toast.Fake();
+        using var services = Answering.Services(yes: false);
+        var page = Rendered.Visit(List + "/ask?q=ada", services);
+
+        await page.On("#name").Change("Grace");
+        await page.On("form").Submit();
+
+        Assert.Empty(await NamesAsync(database));
+        Assert.True(page.Exists("dialog"), "the sheet closed");
+        Assert.Equal("Grace", page.Find("#name").Attribute("value"));
+        Assert.Equal("idle no error", page.TextOf("#state"));
+        Assert.True(page.Find("form").Attributes.ContainsKey("data-rask-confirm-leave"));
+        Assert.False(page.Find("form").Attributes.ContainsKey("data-rask-saved"), "the form counts as saved");
+        toasts.Shown("The save failed. Please try again.").Never();
+    }
+
+    [Fact]
+    public async Task A_submit_the_reader_says_yes_to_is_stored_and_goes_back_to_the_list()
+    {
+        await using var database = await StartAsync();
+        using var services = Answering.Services(yes: true);
+        var page = Rendered.Visit(List + "/ask?q=ada", services);
+
+        await page.On("#name").Change("Grace");
+        await page.On("form").Submit();
+
+        Assert.Equal(["Grace"], await NamesAsync(database));
+        Assert.False(page.Exists("dialog"));
+    }
+
+    [Fact]
     public async Task An_update_opens_with_the_request_read_off_the_record_in_a_wide_flyout_and_saves_it()
     {
         await using var database = await StartAsync();
@@ -180,7 +239,7 @@ public sealed class FlyoutTests : IDisposable
     public async Task A_delete_the_aggregates_rules_refuse_says_why_and_deletes_nothing()
     {
         await using var database = await StartAsync();
-        using var services = SayingYes.Services();
+        using var services = Answering.Services(yes: true);
         var captain = await CrewAsync(Crew.Captain);
         var page = Rendered.Visit($"{List}/{captain}/update", services);
 
@@ -195,7 +254,7 @@ public sealed class FlyoutTests : IDisposable
     {
         await using var database = await StartAsync();
         using var toasts = Toast.Fake();
-        using var services = SayingYes.Services();
+        using var services = Answering.Services(yes: true);
         var ada = await CrewAsync("Ada");
         var page = Rendered.Visit($"{List}/{ada}/update?q=ada", services);
         await RenamedElsewhereAsync(ada, "Grace");
@@ -216,7 +275,7 @@ public sealed class FlyoutTests : IDisposable
     {
         await using var database = await StartAsync();
         using var toasts = Toast.Fake();
-        using var services = SayingYes.Services();
+        using var services = Answering.Services(yes: true);
         var ada = await CrewAsync("Ada");
         var page = Rendered.Visit($"{List}/{ada}/update", services);
         await RenamedElsewhereAsync(ada, "Grace");
