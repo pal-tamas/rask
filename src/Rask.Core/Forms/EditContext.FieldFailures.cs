@@ -67,7 +67,7 @@ public sealed partial class EditContext
         (_failures ??= []).Add(new PlacedFailure(message, under, marked, waiting ?? [], checkedFor));
         foreach (var field in under)
         {
-            AddValidationMessage(field, message);
+            Say(GetOrCreate(field), message);
             NotifyFieldTouched(field);
         }
 
@@ -135,6 +135,7 @@ public sealed partial class EditContext
             return;
         }
 
+        state.ByRules = [];
         state.Messages = _failures is { Count: > 0 } failures
             ? [.. failures.Where(failure => Array.IndexOf(failure.Under, field) >= 0).Select(static failure => failure.Message)]
             : [];
@@ -179,10 +180,18 @@ public sealed partial class EditContext
         }
     }
 
-    // The first message of those words, as a list's Remove takes it.
+    // The first message of those words, as a list's Remove takes it — unless the field's own rule or another failure says
+    // the same: one dry run is told again as each field is left, and what the last of them said is not the only one's.
     private void TakeOff(FieldIdentifier field, string message)
     {
-        if (_states.GetValueOrDefault(field) is { } state && Array.IndexOf(state.Messages, message) is >= 0 and var at)
+        if (_failures?.Exists(failure => string.Equals(failure.Message, message, StringComparison.Ordinal)
+                                         && Array.IndexOf(failure.Under, field) >= 0) == true)
+        {
+            return;
+        }
+
+        if (_states.GetValueOrDefault(field) is { } state && Array.IndexOf(state.ByRules, message) < 0
+            && Array.IndexOf(state.Messages, message) is >= 0 and var at)
         {
             state.Messages = [.. state.Messages[..at], .. state.Messages[(at + 1)..]];
         }

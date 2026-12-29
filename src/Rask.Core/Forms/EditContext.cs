@@ -511,7 +511,7 @@ public sealed partial class EditContext : IDisposable
         using var turn = Writing();
         if (_states.TryGetValue(field, out var s) && s.Messages.Length > 0)
         {
-            s.Messages = [];
+            (s.Messages, s.ByRules) = ([], []);
             ValidationStateChanged?.Invoke(this, EventArgs.Empty);
         }
 
@@ -528,7 +528,7 @@ public sealed partial class EditContext : IDisposable
         var any = ClearFailures();
         foreach (var s in _states.Values.Where(static s => s.Messages.Length > 0))
         {
-            s.Messages = [];
+            (s.Messages, s.ByRules) = ([], []);
             any = true;
         }
 
@@ -558,6 +558,16 @@ public sealed partial class EditContext : IDisposable
     {
         using var turn = Writing();
         var state = GetOrCreate(field);
+        if (!state.ByRules.Contains(message, StringComparer.Ordinal))
+        {
+            state.ByRules = [.. state.ByRules, message];
+        }
+
+        Say(state, message);
+    }
+
+    private void Say(FieldState state, string message)
+    {
         if (state.Messages.Contains(message, StringComparer.Ordinal))
         {
             return;
@@ -619,6 +629,10 @@ public sealed partial class EditContext : IDisposable
 
         // Never changed in place: a render that was handed them, and has counted them, finds them as they were.
         public string[] Messages = [];
+
+        // Those of them a rule of the field said, whatever failure says the same: they go as the rule is asked again, and
+        // not with the failure.
+        public string[] ByRules = [];
         public bool Modified;
         public int PendingCount;
 
