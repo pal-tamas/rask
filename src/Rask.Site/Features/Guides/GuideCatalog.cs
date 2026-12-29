@@ -8,11 +8,6 @@ public static class GuideCatalog
     public static readonly ImmutableArray<GuideEntry> All = WithPagesOfCode(
     [
         // ---- Start here ----
-        new("installation", "Installing Rask", "One line to the CLI and everything it needs — options, upgrade, uninstall.", "Start here")
-        {
-            SearchTitle = "Install the CLI and .NET 11 SDK in one command",
-            Description = "Install the rask CLI with one curl or PowerShell command. It adds the .NET SDK, dotnet-ef and the wasm-tools workload under your home directory, no sudo.",
-        },
         new("getting-started", "Getting started", "Scaffold a project and build your first component.", "Start here")
         {
             SearchTitle = "Getting started: a full-stack C# web app in .NET",

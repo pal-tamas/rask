@@ -45,7 +45,7 @@ On Windows, in PowerShell: `irm https://rask.sh/rask.ps1 | iex`.
 
 **Prerequisites: none.** The installer adds whatever is missing — the .NET SDK and the `wasm-tools`
 workload — all under `$HOME`, no `sudo`. Already have the SDK and want only the tool?
-`dotnet tool install -g Rask.Cli`. See [installation](docs/installation.md).
+`dotnet tool install -g Rask.Cli`. See [installation](https://rask.sh/docs/guides/installation/).
 
 Adding Rask to a project you already have is one package — the host, with every battery:
 

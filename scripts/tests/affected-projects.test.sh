@@ -146,7 +146,7 @@ expect "the site shell reaches the WASM prerender test" \
 expect "the kit stylesheet reaches the site's contrast tests" \
   "src/Rask.Ui/Styles/ui.css" scoped "tests/Rask.Site.Tests/Rask.Site.Tests.csproj"
 expect "a precise glob keeps its extension filter" \
-  "docs/installation.md" absent "tests/Rask.Providers.E2E.Tests/Rask.Providers.E2E.Tests.csproj"
+  "docs/ui-kit.md" absent "tests/Rask.Providers.E2E.Tests/Rask.Providers.E2E.Tests.csproj"
 
 # The declarations must never be EVALUATED: MSBuild expands an item glob at every evaluation, and
 # "..\..\**\*.cs" would walk the whole repo — bin/, obj/, node_modules/ — on every build of the project.
@@ -193,7 +193,7 @@ gate_expect "the public-API prober runs for a nested MSBuild import" public-api-
 gate_expect "the public-API prober runs for the analyzer severity" public-api-gate ".editorconfig"                    yes
 gate_expect "the public-API prober skips an unrelated component" public-api-gate "src/Rask.Ui/Components/UiSelect.cs" no
 gate_expect "the installer test runs for the installer"          install-script  "rask.ps1"                           yes
-gate_expect "the installer test runs for the install docs"       install-script  "docs/installation.md"               yes
+gate_expect "the installer test runs for the install docs"       install-script  "src/Rask.Cli/CliMetadata.cs"               yes
 gate_expect "the front-doors test runs for the site hero"        front-doors     "src/Rask.Site/Features/Home/HomePage.cs" yes
 gate_expect "the graph test runs for a project file"             affected-projects "tests/Rask.Ui.Tests/Rask.Ui.Tests.csproj" yes
 gate_expect "a pure-script test runs for its script"             machine-lane    "scripts/lib/machine-lane.sh"        yes

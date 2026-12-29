@@ -49,7 +49,7 @@ public partial class InstallTabsTests : ComponentTest
 
     // The whole point of the change: `dotnet tool install -g Rask.Cli` fails on a machine with no .NET
     // SDK, which is exactly the machine a landing page is read on. It stays documented as the
-    // SDK-already-present path in docs/installation.md — just not as the headline here.
+    // SDK-already-present path in https://rask.sh/docs/guides/installation/ — just not as the headline here.
     [Fact]
     public async Task Neither_terminal_still_leads_with_the_bare_dotnet_tool_install()
     {

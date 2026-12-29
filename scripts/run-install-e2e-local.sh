@@ -150,7 +150,7 @@ dotnet build /tmp/probe --nologo
 "
 
 # --- 3. an existing, older SDK is left alone ----------------------------------------------------
-# The promise in docs/installation.md is that a system SDK is detected and never touched. A .NET 9
+# The promise of the installation page is that a system SDK is detected and never touched. A .NET 9
 # box must therefore end up with 9 still where it was and 10 in ~/.dotnet.
 
 run_case "a system .NET 9 is left alone, 10 goes to ~/.dotnet" "mcr.microsoft.com/dotnet/sdk:9.0" "
