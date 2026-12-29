@@ -243,12 +243,12 @@ public sealed class CreateManyTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
 
-        var refused = await Assert.ThrowsAsync<RowsRefused<Punt.CreateRequest>>(() => Punt.Create(
+        var refused = await Assert.ThrowsAsync<RowsRefused<Wherry.CreateRequest>>(() => Wherry.Create(
             [new() { Name = "Clare", Hours = 1 }, new() { Name = "Sieve", Hours = 1, IsLeaking = true }, new() { Name = "Colander", Hours = 1, IsLeaking = true }], Token));
 
         Assert.Equal([1, 2], refused.Rows.Select(static row => row.Index));
-        Assert.All(refused.Rows, static row => Assert.Equal(Punt.Leaks, row.Refusal.Sentence));
-        Assert.Equal(0, await Punt.Count(Token));
+        Assert.All(refused.Rows, static row => Assert.Equal(Wherry.Leaks, row.Refusal.Sentence));
+        Assert.Equal(0, await Wherry.Count(Token));
     }
 
     [Fact]
