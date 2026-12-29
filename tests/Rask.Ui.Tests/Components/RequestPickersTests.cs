@@ -111,7 +111,7 @@ public sealed class RequestPickersTests : IDisposable
         await page.On("form").Submit();
         var refused = Said(page);
         await page.On("#name").Change("High street");
-        await page.On("[data-ui-listbox-option]:has-text(\"South\")").Click();
+        await HeldList.Switch(page, "South");
         await page.On("form").Submit();
 
         Assert.Equal(["This field is required.", "This field is required."], refused);
@@ -130,7 +130,7 @@ public sealed class RequestPickersTests : IDisposable
         var page = Rendered.Render(pageOf);
 
         await page.On("#name").Change("High street");
-        await page.On("[data-ui-listbox-option]:has-text(\"Gone\")").Click();
+        await HeldList.Switch(page, "Gone");
         await page.On("form").Submit();
 
         Assert.Equal(["No such hydrant."], Said(page));
@@ -144,11 +144,11 @@ public sealed class RequestPickersTests : IDisposable
         var form = new Feeding(rows);
         var saves = 0;
         var hydrant = HydrantId.Create();
-        var page = Rendered.Render(() => Ui.Form.Model(form).OnSubmit(_ => { saves++; return Task.CompletedTask; })[
-            rows.Select((row, i) => Div.Key(i).Id("row-" + i)[
+        var page = Rendered.Render(() => Ui.Form.Model(form).OnSubmit(_ => { saves++; return Task.CompletedTask; })[r => [
+            r.Rows.Select((row, i) => Div.Key(i).Id("row-" + i)[
                 Ui.Select.Key("hydrant-" + i).Bind(() => row.Hydrant).Choices([new Ui.Choice<HydrantId>(hydrant, "North")]).Label("Hydrant")]),
             Ui.Button.Submit["Save"]
-        ]);
+        ]]);
 
         var asOpened = Said(page);
         await page.On("form").Submit();
