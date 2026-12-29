@@ -1104,7 +1104,9 @@ Ui.Form.Model(Model).OnSubmit(r => Company.Create(r))[r => [
 - **`Ui.Form.Model(…)` is `Form.Model(m)` for a request**: the request is the form's model, `r` in its content.
   `.OnSubmit(r => …)` hands it over; `.OnSubmit(Save)` takes a `Command` of the page instead. Over a request the page
   holds (`Company.CreateRequest Model = new();`) or over a query that reads one — the same shape for a create and an
-  update ([in a flyout](#an-entrys-form-in-a-flyout)).
+  update ([in a flyout](#an-entrys-form-in-a-flyout)). Its content is always the function, `[r => [ … ]]`: children written
+  straight into the brackets, which Core's form over a model draws, are an error here
+  ([RASK385](diagnostics.md#rask385)).
 - **An aggregate not declared `partial` gets no requests** — C# nests a type only in a partial class — and so no form over
   one: make it `partial`.
 

@@ -87,6 +87,7 @@ Some diagnostics ship an **IDE quick-fix** (the lightbulb / `Ctrl`+`.`):
 | **RASK381** | hands the entry its request: `Product.Create(ProductName.Create("Tea"), price, note: "x")` → `Product.Create(new() { Name = "Tea", Price = price.Value, Note = "x" })`, an update's id and version kept beside it, rows written in place as the request's own, a parameter left out still left out, comments kept; and `new StampRow("paid")` → `new StampRow { Text = "paid" }` (Fix all supported) |
 | **RASK373** | says the refusal in one line: `if (closed) throw new PeriodClosed();` → `Conflict.When(closed, Texts.Closed);`, `if (lastDay < firstDay) throw new EndsBeforeStart();` → `UnprocessableContent.When(lastDay < firstDay, () => lastDay, Texts.EndsBeforeStart);`, and deletes the class (its file too, when nothing else is left in it) once nothing uses it (Fix all: document, project, solution) |
 | **RASK384** | awaits without it: `await Save().ConfigureAwait(false)` → `await Save()` (Fix all supported) |
+| **RASK385** | returns the children from the content function: `Ui.Form.Model(Model)[Ui.Input.Bind(() => Model.Name)]` → `Ui.Form.Model(Model)[r => [Ui.Input.Bind(() => r.Name)]]` — the model's name is written `r` only where that is certainly the same object, and stays as it was anywhere else (Fix all supported) |
 
 These are delivered by `Rask.Generators.CodeFixes`, packed alongside the analyzers in the
 `Rask.Server` / `Rask.Wasm` packages — no extra reference needed.
@@ -330,6 +331,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK382](#rask382) | Error | A request leaves out a member its entry may not be called without |
 | [RASK383](#rask383) | Error | The request of an entry is not generated, as the entry takes a value no request holds |
 | [RASK384](#rask384) | Warning | A component's state is changed after `ConfigureAwait(false)` |
+| [RASK385](#rask385) | Error · quick-fix | A form is given children it does not draw |
 
 **Retired, never recycled:** RASK005, RASK025, RASK027, RASK030, RASK032, RASK034, RASK042, RASK046, RASK047, RASK048,
 RASK049, RASK050, RASK054, RASK056, RASK057, RASK058, RASK059, RASK061, RASK062, RASK063, RASK064, RASK065, RASK066, RASK067, RASK068, RASK069, RASK070,
@@ -6825,3 +6827,37 @@ drawn halfway through all the same.
 
 **Fix:** await without it — a component has no use for `ConfigureAwait(false)` (**quick-fix available**: removes the call).
 For work that is meant to run beside the page, write a local there and the component's members after a plain `await` of it.
+
+## RASK385
+
+**A form is given children it does not draw** · Error
+
+`Ui.Form.Model(…)`, over a request or over a query, and Core's `Form.Model(query)` draw what their content function returns,
+handed the object they edit. Children written straight into the brackets went to the indexer every component has, and the
+form was drawn empty, saying nothing.
+
+```csharp
+Ui.Form.Model(Model).OnSubmit(r => Company.Create(r))[          // ⛔ RASK385: an empty <form>
+    Ui.Field.Bind(() => Model.Name),
+    Ui.Button.Submit["Save"]
+]
+
+Ui.Form.Model(Model).OnSubmit(r => Company.Create(r))[r => [    // ✓
+    Ui.Field.Bind(() => r.Name),
+    Ui.Button.Submit["Save"]
+]]
+```
+
+```text
+This form draws only what its content function returns: write [r => [ … ]] and bind the fields to r
+```
+
+Over a query there is nothing else to bind to: the form edits a working copy, and `r` is the only name it has.
+
+**Not reported:** Core's `Form.Model(m)[a, b]` over a model the page holds, which draws its children
+([forms](forms.md#2-formmodel-and-the-editcontext)).
+
+**Fix:** return them from the function (**quick-fix available**: writes it, a sequence among the children spread with `..`).
+The quick-fix writes `r.Name` for `Model.Name` where the form is over that very field, auto-property, parameter or local, it is
+never assigned again, and the content uses it for its members alone. Anywhere else the names stay: over a query, bind the
+fields to `r` yourself.

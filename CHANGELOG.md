@@ -77,6 +77,11 @@ them until tagged releases begin.
   running, `ThreadPool.QueueUserWorkItem`) is an error.
 
 ### Added
+- **RASK385: a form given children it does not draw** (Rask.Generators, Rask.Generators.CodeFixes; 2026-12-29).
+  `Ui.Form.Model(m)[a, b]`, and Core's `Form.Model(query)[a, b]`, compiled and drew an empty form: only what
+  `[r => [ … ]]` returns is drawn. It is an error now, and its quick-fix (Fix all) writes the function, with `r.Name` for
+  `Model.Name` where the two are certainly one object ([RASK385](docs/diagnostics.md#rask385)). Core's `Form.Model(m)[a, b]`
+  over a model draws its children as before. **Upgrading:** a form this names was empty on the page.
 - **RASK384: a component's state changed after `ConfigureAwait(false)`** (Rask.Generators, Rask.Generators.CodeFixes;
   2026-12-29). Between two awaits a handler or a hook has the page to itself; after `await x.ConfigureAwait(false)` the rest of
   the method runs beside the page's repaints, which can draw one of two fields written together. A write of the component's

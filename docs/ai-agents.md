@@ -45,7 +45,7 @@ An assistant writes every Rask app in one style ([domain modelling](domain.md)),
   `public new void Delete() => base.Delete();` — only the ones it should have. A hand-built create is
   `public static Task<X> Create(string note) => Create<X>(() => new X { Note = note });`. Call sites are
   `X.Create(new() { Name = "Tea", Price = 9.90m })`, `X.Update(id, version, new() { … })`, `X.Delete(id, version)`,
-  the form over them `Ui.Form.Model(Model).OnSubmit(r => X.Create(r))` — never the members as parameters (RASK381)
+  the form over them `Ui.Form.Model(Model).OnSubmit(r => X.Create(r))[r => [ … ]]` (plain children in its brackets are RASK385) — never the members as parameters (RASK381)
   ([Create and Update from a draft](domain.md#create-and-update-from-a-draft)).
 - **Every property is a value object or a typed id**: `public sealed partial record DriverName(string Value) : Text(Value, MaxLength: 200);`,
   a typed id Rask generates from the key that names it (`Vehicle : Aggregate<VehicleId>` with no `VehicleId` declared is
