@@ -19,6 +19,11 @@ public sealed partial class SubmitOncePage : Component
     /// <summary>What a held save waits for: one release finishes one. The server host's tests, which run in its process.</summary>
     public static readonly SemaphoreSlim Finish = new(0);
 
+    private static int _savesInAll;
+
+    /// <summary>How many saves have ended in this process, on whichever host and page they ran.</summary>
+    public static int SavesInAll => Volatile.Read(ref _savesInAll);
+
     private readonly SubmitOnceModel _model = new();
     private int _saves;
     private int _turns;
@@ -53,6 +58,7 @@ public sealed partial class SubmitOncePage : Component
             await Finish.WaitAsync();
         }
 
+        Interlocked.Increment(ref _savesInAll);
         _saves++;
     }
 }
