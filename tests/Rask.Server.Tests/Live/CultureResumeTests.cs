@@ -63,7 +63,7 @@ public sealed class CultureResumeTests
             await first.AttachedAsync(host, sessionId);
             var session = host.Store.Get(sessionId)!;
             session.Services.GetRequiredService<IPersistentState>().Persist("counter", 41);
-            await session.View.StateHasChangedAsync();
+            await session.View.Redraw();
             var token = await ReadResumeAsync(first);
 
             // The process that held the tree is gone — a restart, or a deploy swapping the container.

@@ -78,7 +78,7 @@ public class LiveSessionDirectTests
     }
 
     [Fact]
-    public async Task The_constructor_assigns_the_render_handle_so_StateHasChangedAsync_routes_to_the_session()
+    public async Task The_constructor_assigns_the_render_handle_so_Redraw_routes_to_the_session()
     {
         var sp = new ServiceCollection().BuildServiceProvider();
         var scope = sp.GetRequiredService<IServiceScopeFactory>().CreateScope();
@@ -86,7 +86,7 @@ public class LiveSessionDirectTests
 
         using var session = new LiveSession("id", view, scope, LiveDiffMode.Auto);
 
-        await view.StateHasChangedAsync();
+        await view.Redraw();
     }
 
     [Fact]

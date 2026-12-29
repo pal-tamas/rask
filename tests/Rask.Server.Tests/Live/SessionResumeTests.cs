@@ -71,7 +71,7 @@ public sealed class SessionResumeTests
         // a hello attaches is not this test's subject.
         var session = host.Store.Get(sessionId)!;
         session.Services.GetRequiredService<IPersistentState>().Persist(StateKey, seed);
-        await session.View.StateHasChangedAsync();
+        await session.View.Redraw();
 
         var token = await ReadResumeAsync(ws);
         ws.Dispose();
@@ -225,12 +225,12 @@ public sealed class SessionResumeTests
 
         var session = host.Store.Get(sessionId)!;
         session.Services.GetRequiredService<IPersistentState>().Persist(StateKey, 1);
-        await session.View.StateHasChangedAsync();
+        await session.View.Redraw();
         await ReadResumeAsync(ws);
 
         // Same value again: the bag's version moves, so a record is due — but a render with no state or
         // route change at all is not.
-        await session.View.StateHasChangedAsync();
+        await session.View.Redraw();
 
         var frames = await ws.SettledAsync();
 
