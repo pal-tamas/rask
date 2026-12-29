@@ -7,9 +7,7 @@ namespace Rask.Core.Live;
 /// <summary>
 ///     Compares two <see cref="RenderFrame" /> streams (previous render vs current
 ///     render) and produces a minimal list of <see cref="EditOp" />s that transforms
-///     the previous into the current. Mirrors the role of Blazor's
-///     <c>RenderTreeDiffBuilder</c>; simpler because we don't carry sequence numbers
-///     from a compile-time source mapping.
+///     the previous into the current.
 /// </summary>
 public static partial class FrameDiffer
 {
@@ -858,8 +856,8 @@ public static partial class FrameDiffer
     // 4) MOVES. `surviving` and `newKids` now hold the same key set; compute the
     //    permutation (target[i] = new position of surviving[i]) and find its longest
     //    increasing subsequence. Elements ON the LIS are already in the right relative
-    //    order — they stay put. Elements OFF the LIS need to move. This is the same
-    //    minimal-moves strategy React's reconciler uses; for our two benchmark
+    //    order — they stay put. Elements OFF the LIS need to move. These are the
+    //    fewest moves there are; for our two benchmark
     //    scenarios it emits 2 moves on KeyedList100Reorder and 0 on DeleteMiddleRow.
     //
     // Elements ON the LIS are already in the right relative order — they never move.

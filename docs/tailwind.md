@@ -14,7 +14,7 @@ That is the whole setup — and there was no step you skipped. Styling is
 [not a choice `rask new` offers](cli.md#rask-new--scaffold-a-project): every project is a Tailwind
 project, with no flag to pass, nothing to turn on, and nothing to turn off.
 
-**And a Flux UI project.** [The UI kit](ui-kit.md) — Flux UI's components as C# — arrives in the same
+**And a UI kit project.** [The UI kit](ui-kit.md) arrives in the same
 import: already there, no npm, nothing to install. It is what the scaffolded pages are drawn with, on every
 template `rask new` can emit, so a project looks the same whether it runs on the server or in WebAssembly.
 
@@ -37,8 +37,8 @@ One file and one link — the whole of it, and all of it already there:
    ```
 
    Still no config file, no `content` array and no `tailwind.config.js` — v4 detects its own sources.
-   That one import is Tailwind **and** [the UI kit](ui-kit.md), so the app compiles **one stylesheet**,
-   the way a [Flux](https://fluxui.dev) app does. `rask-ui.css` is four lines:
+   That one import is Tailwind **and** [the UI kit](ui-kit.md), so the app compiles **one stylesheet**.
+   `rask-ui.css` is four lines:
 
    ```css
    @layer properties, theme, base, components, rask, utilities;
@@ -51,7 +51,7 @@ One file and one link — the whole of it, and all of it already there:
    - **`@layer`** declares the order for the document before anything can imply another: your
      utilities above preflight and above the kit's own rules. It is why the import goes
      first in your sheet.
-   - **`rask-ui.kit.css`** is the kit as Tailwind source: Flux's `@theme` tokens (the accent), the `dark`
+   - **`rask-ui.kit.css`** is the kit as Tailwind source: its `@theme` tokens (the accent), the `dark`
      variant its components and your `dark:` utilities share, and the few rules a utility cannot say —
      still **no npm and no `node_modules`**.
    - **`rask-ui.classes.txt`** is every class the kit's components write. They are C# string literals
@@ -92,7 +92,7 @@ no switch for the kit: the import in `Styles/app.css` is the whole opt-in. The b
 Until this arrangement an app linked two: the kit's precompiled sheet, then its own. Both put utilities
 in `@layer utilities`, and between two sheets the cascade has nothing left to rank them by but link
 order — so any base utility *you* wrote anywhere beat a kit **variant** of the same property. On
-rask.sh a Flux card (`bg-white dark:bg-white/4`) computed `rgb(255, 255, 255)` in dark mode because the
+rask.sh a card (`bg-white dark:bg-white/4`) computed `rgb(255, 255, 255)` in dark mode because the
 site writes `bg-white` on some other element, and a kit `sm:flex-row` lost to the site's `flex-col`.
 Every class in the markup was right.
 

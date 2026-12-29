@@ -1,6 +1,6 @@
 # 📱 Mobile apps with Rask — PWA, offline & push
 
-**Build installable, offline, native-feeling mobile apps in C# — no Swift, Kotlin, React Native, or
+**Build installable, offline, native-feeling mobile apps in C# — no Swift, Kotlin, or
 MAUI.** A Rask **WASM** app is a Progressive Web App: it installs to the home screen, launches
 full-screen, works offline, sends push notifications, and reaches device capabilities (vibration,
 share sheet, geolocation, clipboard) through typed C# — the same component code you already write.

@@ -35,7 +35,7 @@ interface RaskDotNetInterop {
 
     /**
      * Holds `value` for .NET, which reads what this returns as an `IJSObjectReference`, and lets it go when .NET
-     * disposes of that. Blazor's name for the same thing.
+     * disposes of that.
      */
     createJSObjectReference?(value: unknown): { __jsObjectId: number };
 }

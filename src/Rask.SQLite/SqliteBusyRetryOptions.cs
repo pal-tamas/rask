@@ -8,9 +8,7 @@ namespace Rask.SQLite;
 /// package.
 /// </summary>
 /// <remarks>
-/// A constant-poll-interval busy handler (reference:
-/// <a href="https://github.com/rails/rails/pull/51958">https://github.com/rails/rails/pull/51958</a>):
-/// a <b>constant poll interval</b> — not exponential backoff, which measured up
+/// A constant-poll-interval busy handler: a <b>constant poll interval</b> — not exponential backoff, which measured up
 /// to 5× worse tail latency — that <b>yields the calling thread</b> between attempts (via
 /// <see cref="Task.Delay(TimeSpan, TimeProvider, CancellationToken)"/>), giving up once the total wait
 /// reaches <see cref="Timeout"/>. On the raw path the write lock is acquired through the native

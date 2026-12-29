@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Pick the versions of one package that a release supersedes.
 
-Policy (chosen deliberately, see docs/development-workflow.md): when a version is released, every
+Policy (chosen deliberately, see contributing/releases.md): when a version is released, every
 OLDER version of that package is unlisted, prereleases and previous stables alike, so the gallery
 shows the current release and nothing else. Unlisting is not deletion -- nuget.org keeps every
 version restorable by exact reference, so a pinned PackageReference is unaffected.

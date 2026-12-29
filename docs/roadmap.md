@@ -17,7 +17,7 @@ service to operate.
 | **The `rask` CLI** | ✅ | [`cli.md`](cli.md) — `new` / `dev` / `db` / `deploy`. |
 | **CRUD pattern** | ✅ | A CQRS + EF Core vertical slice — encapsulated entity, validation, pages — documented as code in [tutorial chapter 2](tutorial/02-first-feature.md), with jobs, email and cache following the same shape. |
 | **CQRS / mediator** | ✅ | [`Rask.Cqrs`](cqrs.md) — source-generated, reflection-free. |
-| **Data layer** | ✅ | [`Rask.Data`](data.md) — `Aggregate<TId>` and `Entity<TId>` + interceptors (audit, opt-in archiving, concurrency, domain events), generated read faces, a generated `Create`/`Update` and the forms over them (`Form.For`), and `Current` for the signed-in user with nothing injected. |
+| **Data layer** | ✅ | [`Rask.Data`](data.md) — `Aggregate<TId>` and `Entity<TId>` + interceptors (audit, opt-in archiving, concurrency, domain events), generated read faces, a generated `Create`/`Update` and the forms over them (`Ui.Form.Model`), and `Current` for the signed-in user with nothing injected. |
 | **Queries and commands** | ✅ | [`query.md`](query.md) — a component's `Query(() => …)` members keyed by what they read and read again after any save of it, `.On<E>()`, and `Command(…)` with per-row pending state. |
 | **Realtime** | ◐ | [`query.md`](query.md) — a query reloads on the events it names, so a published event refreshes every open page that reads it. **One process**: events do not yet cross between processes or hosts ([below](#events--beyond-one-process)). |
 | **Multi-tenancy** | ✅ | [`multi-tenancy.md`](multi-tenancy.md) — one trait, `IBelongsTo<Tenant>`, partitions a table by tenant: a `TenantId` on the root, a query filter nothing composes away, children read through their root, the tenant from the signed-in user; jobs, mail, outbox, cache, storage and accounts honour it. |
@@ -106,8 +106,8 @@ Rask app is a corruption risk rather than a scaling step.
 What one box actually does is [measured, not asserted](scaling.md) — sessions held and events served,
 both reproducible from reports in this repo. Read that before assuming you need a second box; the usual
 answer is a smaller page. If you genuinely do outgrow it, the door is a client-server database, and
-`scaling.md` covers what else would have to change (uploads, downloads and sign-in redeem still require
-sticky routing; sessions no longer do).
+`scaling.md` covers what else would have to change (uploads, downloads and sign-in redeem require
+sticky routing; sessions do not).
 
 ---
 
@@ -115,4 +115,4 @@ Every pillar above is built up one chapter at a time in the [tutorial](tutorial/
 single app you scaffold with `rask new`.
 
 Want to shape the direction? The framework is developed in the open — see
-[the development workflow](development-workflow.md).
+[the development workflow](../contributing/README.md).

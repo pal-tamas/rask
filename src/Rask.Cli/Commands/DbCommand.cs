@@ -72,7 +72,7 @@ internal sealed partial class DbCommand(
             .Verb("add", "Create a migration from the current model.")
             .Verb("remove", "Delete the most recent migration.")
             .Verb("list", "List the migrations and which are applied.")
-            // `migrate` is what Rails (`db:migrate`) and Laravel (`artisan migrate`) call this; an alias, not a
+            // `migrate` is an alias, not a
             // second verb, so it dispatches to `update` and shares every option and check with it.
             .Verb("update", "Apply pending migrations to the database.", "migrate")
             .Verb("drop", "Delete the database and everything in it.")

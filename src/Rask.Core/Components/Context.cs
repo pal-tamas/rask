@@ -4,9 +4,7 @@ namespace Rask.Core.Components;
 
 /// <summary>
 ///     Context propagation — supply a value to an entire descendant subtree without threading
-///     it through the intermediate components (Rask's analogue of React Context / Blazor
-///     CascadingValue). One type hosts both sides, the way a React context object carries both
-///     its <c>.Provider</c> and the value <c>useContext</c> reads.
+///     it through the intermediate components. One type hosts both sides.
 ///     <para>Provide with <see cref="Provide{TValue}" />; consume with the static readers:</para>
 ///     <code>
 ///     // provide (inside a Render)

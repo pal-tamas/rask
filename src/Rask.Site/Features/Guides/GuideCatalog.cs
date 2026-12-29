@@ -1,8 +1,11 @@
+using System.Collections.Immutable;
+
 namespace Rask.Site.Features;
 
 public static class GuideCatalog
 {
-    public static readonly GuideEntry[] All =
+    /// <summary>Every guide: the ones of <c>docs/</c>, named here, and the ones written in the comments of <c>src/</c>, which name themselves.</summary>
+    public static readonly ImmutableArray<GuideEntry> All = WithPagesOfCode(
     [
         // ---- Start here ----
         new("installation", "Installing Rask", "One line to the CLI and everything it needs — options, upgrade, uninstall.", "Start here")
@@ -29,16 +32,6 @@ public static class GuideCatalog
         {
             SearchTitle = "C# web component best practices: security and perf",
             Description = "Patterns that keep a C# component app correct, secure and fast: keys and encoding, state and callbacks, forms, routing, JS interop, accessibility and testing.",
-        },
-        new("migration-from-blazor", "Migrating from Blazor", "Concept mapping and behavioural differences.", "Start here")
-        {
-            SearchTitle = "Blazor alternative: migrating from Blazor to C#",
-            Description = "Map Blazor concepts to plain C# components: .razor to Render(), [Parameter] to properties, cascading values to Context, lifecycle, routing and forms.",
-        },
-        new("upgrading", "Upgrading Rask", "What each release removed, and what replaces it.", "Start here")
-        {
-            SearchTitle = "Upgrading a C# web app across framework releases",
-            Description = "Upgrade a Rask app across releases: every API a release removed, from CLI flags to Ui components, beside the call that replaces it today.",
         },
         new("one-person-framework", "Philosophy: the One Person Framework",
             "Why one codebase and one server carry a whole product — for one developer or a team.", "Start here")
@@ -124,11 +117,6 @@ public static class GuideCatalog
         {
             SearchTitle = "DDD aggregates and value objects in C# with EF Core",
             Description = "Model a C# domain the DDD way on EF Core: one-line value objects that carry their rules, typed ids, and aggregate methods that are each one transaction.",
-        },
-        new("upgrading-to-domain", "Upgrading to the domain way", "Move an existing app from services and hand forms to aggregates, step by step.", "Data")
-        {
-            SearchTitle = "Refactor a .NET EF Core app to DDD aggregates",
-            Description = "Move an EF Core app from DbContext services and hand-written forms to DDD aggregates, value objects and typed ids, with SQLite tests and checked data.",
         },
         new("data", "Rask.Data — storage", "Read faces, mapping rules, indexes, text order, locks and migrations, the same on every database, with no SQL.", "Data")
         {
@@ -305,11 +293,6 @@ public static class GuideCatalog
             SearchTitle = "Live server-rendered pages without hydration in C#",
             Description = "Server-rendered HTML with no hydration, a live session per page over a WebSocket or an automatic HTTP fallback, async data, status codes and redirects.",
         },
-        new("forms", "Forms & validation", "A form over an entry's request, two-way binding, Form.Model(m).", "Frontend")
-        {
-            SearchTitle = "Forms over domain operations and binding in C#",
-            Description = "Bind a form to an aggregate's write through its request: the fields are the entry's parameters, checked by their value objects as each is left. Two-way binding.",
-        },
         new("forms-validation", "Forms — validation", "Inline Validate rules, sync or async, and a model's own Rules().", "Frontend")
         {
             SearchTitle = "Form validation with inline rules in C#",
@@ -466,15 +449,10 @@ public static class GuideCatalog
             SearchTitle = "Prerender a .NET WebAssembly app to static HTML",
             Description = "Render each route of a .NET WebAssembly app to HTML at publish time, so crawlers see content, not a spinner. Also writes sitemap.xml and robots.txt.",
         },
-        new("code-analysis", "Code analysis", "The analyzers, warnings as errors, an app's opt-in RaskStrict gate, and the SOLID + Clean Code standard.", "Advanced")
+        new("code-analysis", "Strict mode", "RaskStrict: nullable, the .NET analyzers and warnings as errors, with one property.", "Advanced")
         {
             SearchTitle = ".NET analyzers and warnings-as-errors setup",
-            Description = "How Rask builds with .NET analyzers and warnings as errors, how an app opts into a strict gate with RaskStrict, and the SOLID and Clean Code standard.",
-        },
-        new("api-style", "Public API style", "How every public name is chosen, and the gate that records the surface.", "Advanced")
-        {
-            SearchTitle = "Public API naming guidelines for .NET libraries",
-            Description = "The naming rules every public API in the framework follows: short nouns, BCL verbs, no Async suffix, an ambient token, no bare bool, and the RS0016/RS0017 gate.",
+            Description = "Hold a Rask app to nullable, the .NET analyzers and warnings as errors with one property, RaskStrict: what each level turns on and how to start with it.",
         },
         new("diagnostics", "Diagnostics", "Every RASK0xx descriptor, its trigger, and the fix.", "Advanced")
         {
@@ -483,42 +461,12 @@ public static class GuideCatalog
         },
 
         // ---- Contributing & internals ----
-        new("development-workflow", "Development workflow", "How the repo builds, tests, and ships.", "Contributing & internals")
-        {
-            SearchTitle = "Contributor workflow: build, test and release gates",
-            Description = "How changes to the framework are built, tested and shipped: warnings-as-errors builds, CI gates on every push, MinVer tags and NuGet releases.",
-        },
-        new("testing-gaps", "Testing gaps", "Where the test pyramid is thin, ranked by risk.", "Contributing & internals")
-        {
-            SearchTitle = "Test coverage gaps by package, ranked by risk",
-            Description = "Where the framework's own tests are thin: coverage per package, what each test layer proves, the riskiest untested behaviours and the tests that close them.",
-        },
-        new("repo-administration", "Repo administration", "Governance, CODEOWNERS, releases, automation.", "Contributing & internals")
-        {
-            SearchTitle = "GitHub branch protection and repository settings",
-            Description = "The GitHub settings behind the repository: branch protection on main, required code owner review, why no status checks are required, and workflow secrets.",
-        },
         new("ai-agents", "Building with AI assistants", "llms.txt and the published guides, for an assistant building on Rask.", "Contributing & internals")
         {
             SearchTitle = "Building .NET apps with AI coding assistants",
             Description = "Point an AI coding assistant at llms.txt and the published guides so it scaffolds and extends C# apps following the framework's conventions and diagnostics.",
         },
-        new("live-rendering", "Live-rendering internals", "The diff codec and the live-render pipeline.", "Contributing & internals", "architecture/live-rendering.md")
-        {
-            SearchTitle = "Live rendering over WebSocket and WebAssembly",
-            Description = "How one C# component tree stays live after first paint: a shared render and diff pipeline, sent over a WebSocket on ASP.NET Core or JSImport on WebAssembly.",
-        },
-        new("live-rendering-codec", "Live rendering — walk & codec", "Parallel HTML+frame walk, the edit-op diff codec, keyed reconciliation.", "Contributing & internals", "architecture/live-rendering-codec.md")
-        {
-            SearchTitle = "DOM diff codec and keyed list reconciliation",
-            Description = "How a render emits HTML and a frame stream together, how FrameDiffer turns two renders into minimal edit ops, the JSON wire format, and LIS-based keyed moves.",
-        },
-        new("live-rendering-runtime", "Live rendering — cache & dispatch", "SessionRenderCache, head/query-nav, handler ordering, slow-connection.", "Contributing & internals", "architecture/live-rendering-runtime.md")
-        {
-            SearchTitle = "Render cache, event ordering and slow connections",
-            Description = "Inside a live session: the two-buffer diff baseline, head and query-only navigations, handler ordering on WebSocket and WASM, and slow-connection indicators.",
-        }
-    ];
+    ]);
 
     public static readonly string[] GroupOrder =
         ["Start here", "Tutorial", "Data", "Auth", "Backend services", "Realtime", "Frontend",
@@ -550,7 +498,48 @@ public static class GuideCatalog
         ["tree"] = "ui-kit",
         // Rask's own HTTP API layer (Api classes, the generated client) is gone: endpoints are plain ASP.NET.
         ["api-endpoints"] = "http-endpoints",
+        ["upgrading"] = "installation",
+        ["upgrading-to-domain"] = "domain",
+        ["migration-from-blazor"] = "getting-started",
     };
+
+    /// <summary>
+    ///     Slugs whose page is gone, and where its subject is now: another guide's slug, or a file in the repository for the
+    ///     texts of whoever changes Rask itself. The old address says so with a link (<see cref="GuideChrome" />).
+    /// </summary>
+    public static IReadOnlyDictionary<string, string> Elsewhere { get; } = Leading(
+        ("contributing/README.md", "development-workflow"),
+        ("contributing/testing-gaps.md", "testing-gaps"),
+        ("contributing/repository.md", "repo-administration"),
+        ("contributing/api-style.md", "api-style"),
+        ("contributing/live-rendering.md", "live-rendering"),
+        ("contributing/live-rendering-codec.md", "live-rendering-codec"),
+        ("contributing/live-rendering-runtime.md", "live-rendering-runtime"),
+        ("browser-apis-reference",
+            "badge battery bluetooth broadcast-channel clipboard cookies crypto device-motion device-orientation eye-dropper "
+            + "file-system-access fullscreen gamepad geolocation hid idle-detector install-prompt intersection-observer "
+            + "media-devices media-query media-session media-streams mutation-observer navigator-info network-info "
+            + "notifications origin-private-file-system page-visibility performance permissions picture-in-picture printing "
+            + "resize-observer screen-info screen-orientation serial share signaling speech-recognition speech-synthesis "
+            + "storage storage-estimator usb vibration visual-viewport wake-lock web-locks"),
+        ("webpush", "web-push"),
+        ("ui-kit",
+            "bootstrap bootstrap-buttons bootstrap-cards bootstrap-disclosure bootstrap-feedback bootstrap-forms bootstrap-icons "
+            + "bootstrap-layout bootstrap-navigation bootstrap-overlays bootstrap-pickers bootstrap-select bootstrap-toasts "
+            + "bootstrap-utilities data-grid-advanced data-grid-server"),
+        ("building-components", "blazor-components external-components islands"),
+        ("prerendering", "meta"),
+        ("data-access", "databases"),
+        ("file-storage", "object-storage"),
+        ("authentication", "authentication-jwt"),
+        ("pwa", "native native-bridge native-devices sync sync-client"),
+        ("sqlite", "sqlite-crdt sqlite-crdt-sync"),
+        ("getting-started", "playground"),
+        ("11-deploy", "09-deploy"));
+
+    private static Dictionary<string, string> Leading(params (string To, string From)[] pages) =>
+        pages.SelectMany(static page => page.From.Split(' '), static (page, from) => (from, page.To))
+            .ToDictionary(StringComparer.Ordinal);
 
     /// <summary>The slug a guide answers at now: <paramref name="slug" /> itself, or where it moved to.</summary>
     public static string Resolve(string slug) => Moved.TryGetValue(slug, out var moved) ? moved : slug;
@@ -567,8 +556,25 @@ public static class GuideCatalog
         return Find(slug)?.Source ?? $"{slug}.md";
     }
 
+    /// <summary>The file a guide is written in, from the repository's root: a type's, or a doc's.</summary>
+    public static string RepositoryPath(string slug) => Find(slug)?.CodeFile ?? "docs/" + SourcePath(slug);
+
+    // Each page of the code at the place in its group it asks for (1 is the first).
+    private static ImmutableArray<GuideEntry> WithPagesOfCode(List<GuideEntry> guides)
+    {
+        foreach (var (order, page) in CodePages.All.OrderBy(static page => page.Order))
+        {
+            var group = guides.Index().Where(guide => string.Equals(guide.Item.Group, page.Group, StringComparison.Ordinal))
+                .Select(static guide => guide.Index).ToList();
+            guides.Insert(order <= group.Count ? group[order - 1] : group.LastOrDefault(guides.Count - 1) + 1, page);
+        }
+
+        return [.. guides];
+    }
+
     // Reads the verbatim markdown for a guide. Every docs/**/*.md is embedded as raskdoc/{leaf}.md (see
-    // the EmbeddedResource glob in Rask.Site.csproj), so the slug — the bare leaf — is the key.
+    // the EmbeddedResource glob in Rask.Site.csproj) and every page of the code as raskdoc/{address}.md
+    // (DocPages.targets), so the slug — the bare leaf — is the key.
     // Returns null for an unknown slug, so GuidePage can render a not-found state instead of a blank page.
     public static string? ReadMarkdown(string slug)
     {

@@ -230,19 +230,19 @@ public async Task A_shipped_order_keeps_its_customer_and_announces_the_shipment(
    [RASK205](diagnostics.md#rask205)), not a review comment.
 4. **Write and read apart.** The aggregate is for changing one thing in one transaction; a list, a page or a check
    reads the read face, joined freely, in SQL.
-5. **The convenience of Rails and Laravel, with DDD's guarantees.** The same short calls — `Create`, `Update`,
-   `Find`, `Save` — over an aggregate that is a consistency boundary, with events that are never lost.
+5. **Short calls, with DDD's guarantees.** `Create`, `Update`,
+   `Find`, `Save` over an aggregate that is a consistency boundary, with events that are never lost.
 
-## Compared
+## At a glance
 
-| | Rails | Laravel | Rask |
-|---|---|---|---|
-| create / update / delete | `Order.create(attrs)`, `o.update(attrs)`, `o.destroy` | `Order::create($a)`, `$o->update($a)`, `$o->delete()` | `Order.Create(…)`, `Order.Update(id, version, …)`, `Order.Delete(id, version)` |
-| create many | `Order.create([a, b])` | `$c->orders()->createMany([$a, $b])` | `Order.Create(rows)` — one save, a refused row named |
-| validation's home | model `validates` | a FormRequest, beside the model | value objects, `Saving()`, one place for form and save |
-| uniqueness | `validates :uniqueness` — a query, racy | `unique:` rule — a query, racy | `Unique` — the index decides, no race |
-| event delivery | `after_commit` + a job (can be lost) | `ShouldDispatchAfterCommit` + queue (can be lost) | the outbox, in the save's transaction |
-| subscriptions | callbacks, observers | listeners, observers | `static On(E, services)` anywhere |
-| what changed | `saved_change_to_x?` | `wasChanged('x')` | `e.Changed.Has(o => o.X)` / `Was(…)` |
-| live UI | Turbo `broadcasts_refreshes` | Echo broadcasting | automatic from the saves |
-| tests | fixtures / factories, `assert_enqueued_jobs` | factories, `Event::fake` | real `X.Create(…)`, `Events.Fake()` / `Events.Deliver()` |
+| What | How |
+|---|---|
+| create / update / delete | `Order.Create(…)`, `Order.Update(id, version, …)`, `Order.Delete(id, version)` |
+| create many | `Order.Create(rows)` — one save, a refused row named |
+| validation's home | value objects, `Saving()`, one place for form and save |
+| uniqueness | `Unique` — the index decides, no race |
+| event delivery | the outbox, in the save's transaction |
+| subscriptions | `static On(E, services)` anywhere |
+| what changed | `e.Changed.Has(o => o.X)` / `Was(…)` |
+| live UI | automatic from the saves |
+| tests | real `X.Create(…)`, `Events.Fake()` / `Events.Deliver()` |

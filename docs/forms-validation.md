@@ -204,7 +204,7 @@ Keep); a value its rules take is a **Set**.
 [`Password` or `Secret`](domain.md#passwords-and-secrets-password-and-secret) kind, or an `Attachment`, named after a
 property of the aggregate is a field that starts empty: left empty it keeps the stored value, typed (or picked) it
 replaces it, and the method gets the final value — `Update(UserName name, UserPassword password, AmnisApiKey? apiKey)`.
-`Ui.Input.Bind(() => _form.ApiKey)` is the same call as any field. A nullable one with a value stored draws Flux's ×
+`Ui.Input.Bind(() => _form.ApiKey)` is the same call as any field. A nullable one with a value stored draws a ×
 inside the field; clicked, the field says "Cleared on save" with an Undo, and the save hands the method `null`.
 
 A model that holds the plain value instead names the value object's rules from the field. Every value object of one
@@ -415,7 +415,7 @@ carries its other `aria-*`. A typed date writes it on each of its parts (the gro
 required state), and `Ui.DayAndTime` on both its day and its time. It is only `aria-required`, never the native
 `required` attribute, which would switch the browser's own validation bubble on. An `aria-required` written on the control wins:
 `Input.Bind(() => m.Name).AriaRequired(false)`. A radio, a range, a slider and a plain `group` write none,
-because ARIA has no required state for their roles. A labelled kit control also shows it: Flux's badge beside the
+because ARIA has no required state for their roles. A labelled kit control also shows it: a badge beside the
 label says *Required* (`RaskString.FieldRequired`), hidden from assistive tech, which hears `aria-required`.
 
 A registration is keyed by the type that declares the property and covers the types derived from it. A path
@@ -762,27 +762,13 @@ press Save.
 
 ---
 
-## From DataAnnotations and FluentValidation
+## No validation attributes
 
-Rask asks no validation attribute and no `AbstractValidator<T>`. A model that still carries one does not compile:
-a validation attribute or `[DataType]` is [RASK369](diagnostics.md#rask369), `IValidatableObject` is
-[RASK370](diagnostics.md#rask370), and each has a quick-fix. What each becomes:
+A rule is a value object's or a `Rules()` method's. A validation attribute or `[DataType]` is
+[RASK369](diagnostics.md#rask369), `IValidatableObject` is [RASK370](diagnostics.md#rask370); each has a quick-fix.
 
-| Before | After |
-| --- | --- |
-| `[Required] public DateOnly? Due` | `public DateOnly Due` — required by its type |
-| `[StringLength(80)] public string Name` | `public DriverName Name`, with `record DriverName(string Value) : Text(Value, MaxLength: 80)` |
-| `[Range(1, 100)] public int Seats` | `public Seats Seats`, with `record Seats(int Value) : Integer(Value, Min: 1, Max: 100)` |
-| `[EmailAddress]`, `[Phone]`, `[Url]`, `[DataType(Password)]`, `[DataType(MultilineText)]` | a value object declared from `Email`, `Phone`, `Url`, `Password`, `Multiline` ([the table above](#rules-in-a-value-object)) |
-| `[DataType(DataType.Date)] DateTime` | `DateOnly`, or a value object declared from `Day` |
-| `IValidatableObject.Validate(…)` | `IRules.Rules()` ([above](#rules-the-model-says-itself-irules)); on an aggregate, `Saving()` |
-| `AbstractValidator<T>` with `RuleFor(…)` | each one-value rule into the member's value object, the rest into `Rules()` |
-| `MustAsync(…)` | an `async` line of `Rules()`, or `.Validate(async …)` on the field |
-| a localized attribute message (`AddValidation(o => o.LocalizerProvider = …)`) | a value object's `Message:` or the strings catalog ([localization](localization.md)) |
-| `[SkipValidation]` | nothing: the walk already skips what is not loaded |
-
-`[Display]` stays the one naming attribute — the label, and the name a message gives the field — and so do
-`[DisplayFormat]`, `[Editable]`, `[UIHint]` and `[ScaffoldColumn]`.
+`[Display]` is the one naming attribute — the label, and the name a message gives the field — and
+`[DisplayFormat]`, `[Editable]`, `[UIHint]` and `[ScaffoldColumn]` are read too.
 
 ## Async validators and the validating indicator
 

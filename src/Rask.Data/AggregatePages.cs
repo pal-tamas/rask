@@ -4,8 +4,7 @@ namespace Rask.Data;
 
 /// <summary>
 ///     Every aggregate a query of its read face matches, loaded whole a page at a time — what
-///     <c>await foreach (var fueling in Fueling.Where(f =&gt; f.Code == code))</c> walks, as Rails' <c>find_each</c> and
-///     Laravel's <c>chunkById</c> do.
+///     <c>await foreach (var fueling in Fueling.Where(f =&gt; f.Code == code))</c> walks.
 /// </summary>
 /// <remarks>
 ///     <para>

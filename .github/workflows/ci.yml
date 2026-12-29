@@ -12,7 +12,7 @@ name: ci
 # What it buys it with: a break a scoped run cannot see is found by the next whole run instead —
 # full.yml, once a day. Main runs ONCE per push: nightly.yml and pages.yml publish from a commit THIS
 # workflow passed on a push to main (until 2026-11-03 they followed full.yml, which ran behind every push
-# too). Restore at 1.0: see docs/development-workflow.md, "Loosened until 1.0".
+# too). Restore at 1.0: see contributing/ci.md, "Loosened until 1.0".
 #
 # A car's pull request (ci/<topic> -> main, same repository) runs nothing: the push run gates its sha (`gates`).
 #
@@ -148,7 +148,7 @@ jobs:
       find: true   # the plan decides the scope, base and lane (scripts/lib/find_base.sh), and whether this commit is proven
       base: ${{ inputs.base }}   # what a dispatch asked for: find_base.sh reads it
       lane: ${{ inputs.lane || 'full' }}
-      fail_fast: true   # the first red gate cancels the run (docs/development-workflow.md, "Fail fast")
+      fail_fast: true   # the first red gate cancels the run (contributing/ci.md, "Fail fast")
       no_cache: ${{ inputs.no_cache || false }}   # the test-result cache (gates.yml): a dispatch may ask it to skip nothing
 
   # A ci/** branch is the proof a change was green before it landed (land-on-main); once main holds it, it

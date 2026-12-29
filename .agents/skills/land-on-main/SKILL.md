@@ -13,7 +13,7 @@ PR costs no second run: `ci.yml` skips every job of a `pull_request` whose head 
 repository, so the PR shows the push run's checks on the same sha. It never goes through the merge button —
 the coordinator lands it by pushing that exact green sha to `main` (fast-forward), and GitHub marks the PR
 merged. External contributions from forks are unchanged (below). `main` itself requires no pull request:
-`upstream.yml` lands regenerated sources with the workflow's own token (`docs/repo-administration.md`).
+`upstream.yml` lands regenerated sources with the workflow's own token (`contributing/repository.md`).
 
 ## 1. Commit on the worktree branch — Conventional Commits
 Format `type(scope): subject`, imperative, lower-case subject, ≤100 chars. Allowed types:
@@ -40,7 +40,7 @@ git merge origin/main
 A conflict you resolve is proved by the `ci/<topic>` run of step 3, like the rest.
 
 Bullets added to `CHANGELOG.md`, blocks appended to `client-bundle-size.csv` and edits to different
-sentences of an `llms.txt` guide merge without a conflict (`.gitattributes`; docs/development-workflow.md).
+sentences of an `llms.txt` guide merge without a conflict (`.gitattributes`; contributing/README.md).
 A conflict that still appears in one of them is two changes to the SAME line: resolve it by hand.
 
 A merge from `main` also **invalidates every RASK0xx diagnostic id you hold** — re-grep `src/` for

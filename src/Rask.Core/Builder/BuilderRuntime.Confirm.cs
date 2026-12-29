@@ -8,7 +8,7 @@ public static partial class BuilderRuntime
     ///     the event, and not the fields still waiting to go with it.
     /// </summary>
     /// <remarks>
-    ///     Livewire's <c>wire:confirm</c>, and with <paramref name="expect" /> its <c>wire:confirm.prompt</c>:
+    ///     Asks before the handler runs, and with <paramref name="expect" /> asks for a text:
     ///     <c>.Confirm("Type the name to delete it", expect: row.Name)</c> lets only an exact match go, case and all. The
     ///     answer is written into the page (<c>data-rask-confirm-expect</c>), so it is a guard against a slip, never a
     ///     secret. On a form it asks before the submit; on a submit button, before the submit it makes. Rendered as

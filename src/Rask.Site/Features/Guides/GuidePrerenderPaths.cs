@@ -25,9 +25,10 @@ public sealed class GuidePrerenderPaths : IPrerenderPaths
     // error rather than a URL with a brace in it.
     //
     // A moved slug is written too, so the old URL still answers on a static host; its canonical names the new one,
-    // which keeps it out of the sitemap.
+    // which keeps it out of the sitemap. So is one that only says where its subject is now.
     public IEnumerable<string> Paths() =>
         GuideCatalog.All.Select(guide => guide.Slug)
             .Concat(GuideCatalog.Moved.Keys)
+            .Concat(GuideCatalog.Elsewhere.Keys)
             .Select(slug => (string)Routes.GuidePage(slug));
 }

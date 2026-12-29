@@ -39,7 +39,7 @@ public sealed class MissingKeyAnalyzer : DiagnosticAnalyzer
         DiagnosticSeverity.Error,
         true,
         "A component produced in a .Select(...) projection or added to a component collection in a loop "
-        + "must carry a stable Key (Blazor @key parity). Without it the parent reuses its instances by "
+        + "must carry a stable Key. Without it the parent reuses its instances by "
         + "position, so an event already sent to the row in place N runs on whichever record sits there "
         + "now — a delete reaches the wrong row. A plain element row is reported as a warning: it has no "
         + "instance of its own, but insert/remove/reorder still falls back to a positional full-HTML morph "

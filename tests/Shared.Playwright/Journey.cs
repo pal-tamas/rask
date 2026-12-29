@@ -9,7 +9,7 @@ namespace Rask.Tests.Playwright;
 /// <remarks>
 ///     <para>
 ///         The browser E2E suites are written as journeys rather than one test per assertion
-///         (docs/development-workflow.md, "Browser journeys"): a page booting the WebAssembly runtime or a live socket costs seconds, and a flow
+///         (contributing/gates.md, "Browser journeys"): a page booting the WebAssembly runtime or a live socket costs seconds, and a flow
 ///         a user walks pays it once rather than once per check. Each journey is a test CLASS, so xUnit runs the
 ///         journeys side by side, each over a host of its own (an <c>IClassFixture</c>).
 ///     </para>

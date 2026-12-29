@@ -128,7 +128,7 @@ public abstract partial class UiSelectControl<T>
         IEnumerable<Component?>? answer;
         try
         {
-            // Resumed on the component's own context (docs/code-analysis.md): what follows writes the select's rows.
+            // Resumed on the component's own context (contributing/code-analysis.md): what follows writes the select's rows.
             answer = await ReadUnder(reading, () => search.Invoke(typed.Trim()));
         }
         catch (Exception) when (reading.IsCancellationRequested)

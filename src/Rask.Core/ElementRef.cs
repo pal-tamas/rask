@@ -7,7 +7,7 @@ namespace Rask.Core;
 
 /// <summary>
 ///     A stable handle to a rendered DOM element: for calling the element's own DOM members from C#, and
-///     for handing the element to JavaScript. Rask's analogue of Blazor's <c>ElementReference</c>.
+///     for handing the element to JavaScript.
 /// </summary>
 /// <remarks>
 ///     <para>

@@ -13,7 +13,7 @@ namespace Rask.Server.E2E.Tests.Infrastructure;
 ///     attributes written out by hand: going through a kit component would prove the kit as well, which only
 ///     <c>UiDialogHookTests</c> sets out to do.
 ///     <para>
-///         The session is a <see cref="Journey" /> (docs/development-workflow.md, "Browser journeys"): a host of its
+///         The session is a <see cref="Journey" /> (contributing/gates.md, "Browser journeys"): a host of its
 ///         own, a browser context of its own, and named steps (<see cref="StepAsync" />) that stop at the first one
 ///         that fails and keep its trace, screenshot, HTML and console under <c>TestResults/E2E/server/&lt;journey&gt;</c>.
 ///     </para>

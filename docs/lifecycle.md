@@ -19,8 +19,7 @@ protected override async Task OnUnmount()     => await _socket.Close();         
 ```
 
 There is one hook per moment, not a synchronous and an asynchronous twin. The part of a hook before its first
-`await` runs synchronously — before the first render, for `OnMount` — so work that used to go in a separate
-synchronous hook simply goes above the `await`:
+`await` runs synchronously — before the first render, for `OnMount` — so synchronous work goes above the `await`:
 
 ```csharp
 protected override async Task OnMount()
@@ -133,10 +132,8 @@ protected override Component? Render() =>
 ```
 
 The first `GET` carries the placeholder. The moment any of it is in the viewport the browser says so, once, and
-the page answers with the widget in its place — on both hosts. `Lazy[SalesWidget]` puts an empty `div` there, as
-Livewire does. Each lazy is a frame of its own, so a slow one holds no other back, and a lazy inside a loaded one
-waits for its own turn. It is Livewire's `#[Lazy]`; Livewire's `defer` — load right after the page, wherever it
-is — has no Rask spelling yet.
+the page answers with the widget in its place — on both hosts. `Lazy[SalesWidget]` puts an empty `div` there. Each lazy is a frame of its own, so a slow one holds no other back, and a lazy inside a loaded one
+waits for its own turn.
 
 ### When `OnUpdated` refires
 
@@ -251,7 +248,7 @@ tenant its resolver named. A service made for the event that takes one of those 
 a scoped service of yours can inject `IToaster` or `IUserProvider` as it always could. The scope is opened only
 when something asks for a per-event service, so an event that asks for none costs nothing.
 
-**Each component's part of an event is its own.** As a Livewire component's action is a request of its own, every
+**Each component's part of an event is its own.** Every
 component a live event runs code for — the one whose handler was clicked, each one whose `OnMount`/`OnUpdated` the
 event's render started — gets its own scope. A page whose notices, progress bar and file list each load in their own
 hook loads them **at once, each through its own `DbContext`**, where one shared context would throw EF Core's "a
@@ -296,7 +293,7 @@ keeps the scope for **ten seconds** more at most — a loop over a stream that n
 `DbContext` for the rest of the session — and when the session ends, every scope is disposed, whatever is still
 running.
 
-**Work a hook detaches.** The scope is the hook's, as a request's is in Laravel: what the hook **awaits** keeps it,
+**Work a hook detaches.** The scope is the hook's: what the hook **awaits** keeps it,
 because the hook is not done yet, and it is disposed once the hook is. Work the hook starts and does not await — a
 page that should go out before its slow read is back — gets none of it, so it opens a scope of its own, and disposes
 it when it is done:
@@ -584,7 +581,7 @@ problem document — a POST is never re-executed, since a page that answers GET 
 exception page answers instead, as ASP.NET's always has.
 
 **Your own `Fallback` is handed the exception — do not print it.** `ex.Message` and `ex.GetType().Name` on a page are
-exactly what the built-in page no longer shows. Say what the visitor can do, as the example above does, and branch on
+exactly what the built-in page does not show. Say what the visitor can do, as the example above does, and branch on
 the exception's type if the wording depends on it. It is already in the log.
 
 ## Gotcha: don't `StateHasChanged()` in unmount

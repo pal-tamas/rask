@@ -17,7 +17,7 @@ namespace Rask.Wasm.DataMode;
 ///         the protocol is here, in C#, beside the server that speaks the other half.
 ///     </para>
 ///     <para>
-///         The wire (<c>docs/architecture/live-rendering.md</c>, "Data mode"): up <c>{"type":"call","id","op","args","key"}</c>,
+///         The wire (<c>contributing/live-rendering.md</c>, "Data mode"): up <c>{"type":"call","id","op","args","key"}</c>,
 ///         <c>{"type":"query","id","op","args"}</c>, <c>{"type":"cancel","id"}</c>; down <c>{"type":"ready","session",
 ///         "contract"}</c>, <c>{"type":"reply","id",ok|refused|fault|unknown}</c>, <c>{"type":"part","id","seq","of",
 ///         "data"}</c>, <c>{"type":"rebuild","contract"}</c>.

@@ -27,7 +27,7 @@ public sealed partial class DocsLinkTests
     public void Every_relative_doc_link_points_at_a_doc_that_exists()
     {
         var broken = AllLinks()
-            .Where(link => link.Path is not null && !File.Exists(Path.Combine(DocsDirectory(), link.Path)))
+            .Where(link => link.Path is not null && !IsThere(link.Path))
             .Select(link => $"{link.Source} → {link.Target}")
             .Order(StringComparer.Ordinal)
             .ToArray();
@@ -46,7 +46,7 @@ public sealed partial class DocsLinkTests
         // doc that exists on disk but isn't embedded under that slug is a link the reader can follow to a
         // 404 — the file being present is not enough.
         var unservable = AllLinks()
-            .Where(link => link.Path is not null && File.Exists(Path.Combine(DocsDirectory(), link.Path)))
+            .Where(link => link.Path is not null && IsThere(link.Path))
             .Where(link => GuideCatalog.ReadMarkdown(Slug(link.Path!)) is null)
             .Select(link => $"{link.Source} → {link.Target} (would route to /guides/{Slug(link.Path!)})")
             .Distinct(StringComparer.Ordinal)
@@ -72,14 +72,14 @@ public sealed partial class DocsLinkTests
             // A link whose file is missing is already reported by the test above; don't report it twice.
             var target = link.Path ?? link.SourcePath;
             var full = Path.Combine(docs, target);
-            if (!File.Exists(full))
+            if (!IsThere(target))
             {
                 continue;
             }
 
             if (!anchors.TryGetValue(target, out var ids))
             {
-                anchors[target] = ids = HeadingIds(File.ReadAllText(full));
+                anchors[target] = ids = HeadingIds(Published(full));
             }
 
             if (!ids.Contains(link.Fragment))
@@ -128,12 +128,14 @@ public sealed partial class DocsLinkTests
     private static IEnumerable<DocLink> AllLinks()
     {
         var docs = DocsDirectory();
-        foreach (var file in Directory.GetFiles(docs, "*.md", SearchOption.AllDirectories).Order(StringComparer.Ordinal))
+        var files = Directory.GetFiles(docs, "*.md", SearchOption.AllDirectories)
+            .Union(GuideCatalog.All.Where(guide => guide.CodeFile is not null).Select(guide => Path.Combine(docs, guide.Slug + ".md")));
+        foreach (var file in files.Order(StringComparer.Ordinal))
         {
             var sourcePath = Path.GetRelativePath(docs, file).Replace('\\', '/');
             var folder = Path.GetDirectoryName(sourcePath)?.Replace('\\', '/') ?? string.Empty;
 
-            foreach (Match match in LinkRegex().Matches(File.ReadAllText(file)))
+            foreach (Match match in LinkRegex().Matches(Published(file)))
             {
                 var target = match.Groups[1].Value.Trim();
                 if (target.Length == 0
@@ -204,6 +206,14 @@ public sealed partial class DocsLinkTests
     // the docs use inline links throughout, and a narrow regex beats a wrong one.
     [GeneratedRegex(@"\]\(([^)\s]+)\)")]
     private static partial Regex LinkRegex();
+
+    // A doc of docs/, or a page that is written in the code alone and is linked by the same name.
+    private static bool IsThere(string path) =>
+        File.Exists(Path.Combine(DocsDirectory(), path)) || (!path.Contains('/') && GuideCatalog.Find(Slug(path))?.CodeFile is not null);
+
+    // The page as the site has it: a doc whose subject is also written in the code follows that text on one page.
+    private static string Published(string file) =>
+        GuideCatalog.ReadMarkdown(Slug(file)) is { } page && Slug(file) != "README" ? page : File.ReadAllText(file);
 
     private static string DocsDirectory()
     {

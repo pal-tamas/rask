@@ -61,15 +61,11 @@ public static class GuideHistory
                 continue;
             }
 
-            if (current is not { } date
-                || !line.StartsWith("docs/", StringComparison.Ordinal)
-                || !line.EndsWith(".md", StringComparison.Ordinal))
+            if (current is not { } date || SlugOf(line) is not { } slug)
             {
                 continue;
             }
 
-            // The bare leaf, because that is the slug: docs/apis/geolocation.md is /docs/guides/geolocation.
-            var slug = Path.GetFileNameWithoutExtension(line);
             if (!dates.TryGetValue(slug, out var existing) || date > existing)
             {
                 dates[slug] = date;
@@ -78,6 +74,13 @@ public static class GuideHistory
 
         return dates;
     }
+
+    // The bare leaf of a doc, because that is the slug: docs/apis/geolocation.md is /docs/guides/geolocation. A source file is
+    // the guide written in it.
+    private static string? SlugOf(string path) =>
+        path.StartsWith("docs/", StringComparison.Ordinal) && path.EndsWith(".md", StringComparison.Ordinal)
+            ? Path.GetFileNameWithoutExtension(path)
+            : CodePages.All.FirstOrDefault(page => string.Equals(page.Guide.CodeFile, path, StringComparison.Ordinal)).Guide?.Slug;
 
     private static IReadOnlyDictionary<string, DateOnly> Load()
     {

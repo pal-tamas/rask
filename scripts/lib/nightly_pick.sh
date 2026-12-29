@@ -5,7 +5,7 @@
 # `requested`), packs the commit while the run builds, and pushes the moment the run's analyzer and unit shards — the
 # build and the unit tests — are green (scripts/lib/nightly_wait.sh). Browser E2E, templates and the CLI
 # build may still be going; a red one there is fixed forward by the next push. Restore at 1.0: publish only
-# from a ci run that passed whole (docs/development-workflow.md, "Loosened until 1.0").
+# from a ci run that passed whole (contributing/ci.md, "Loosened until 1.0").
 #
 #   workflow_run requested    EARLY: main's verdict run of ci for <head> has started — a push, or the run a
 #                             workflow that landed <head> with its own token dispatched (ci_runs.sh, MAIN_VERDICT).

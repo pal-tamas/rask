@@ -204,8 +204,7 @@ export function isUnasked(): boolean {
 }
 
 // A CONTROL THAT DRAWS ITSELF ON THE PAGE'S SIDE hears the reader too: a list opened, a row the pointer is
-// over, the next month. The page hears those only to draw the control again, and in Livewire, whose rule a
-// bound control follows, they are no request at all. They are therefore no action either: the element says
+// over, the next month. The page hears those only to draw the control again. They are therefore no action either: the element says
 // which of its handlers only draw — `data-rask-draws="toggle keydown"`, by event name — and an event for one
 // of them is sent as `unasked` is, with nothing ahead of it and nothing written for it. What reaches code the
 // app wrote, or writes a value now, is not named there, and is an action as before.

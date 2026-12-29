@@ -269,14 +269,14 @@ mistake, the rule notes the ID.
   whole page. Inside the morphed parent, children are paired by position: give a sibling a `.Key(…)`
   when it must stay the node it was — a field being typed in, a scrolled list, a playing video — while
   something beside it changes shape. In Development each morphed parent is named on `Rask.Live`. See
-  [architecture → the fallback ladder](architecture/live-rendering-codec.md#the-fallback-ladder-fine-diff--one-run--subtree-morph--whole-page).
+  [architecture → the fallback ladder](../contributing/live-rendering-codec.md#the-fallback-ladder-fine-diff--one-run--subtree-morph--whole-page).
 - **Treat `Key` as identity, not a reactive signal.** Changing a key mounts a fresh instance; it
   doesn't refire `OnUpdated`.
 - **Use a `[...]` collection expression to avoid a wrapper node** for sibling lists, and `null` for a
   "render nothing" branch (`show ? Panel() : null`).
 - **Benchmark every render-hotpath or live-runtime change.** Diff codec, frame writer, serializer,
   and dispatch are under measurement — run `tests/Rask.Benchmarks` before/after and quote the
-  `Allocated` delta. See [development workflow](development-workflow.md).
+  `Allocated` delta. See [development workflow](../contributing/README.md).
 
 ## Testing
 
@@ -315,4 +315,4 @@ mistake, the rule notes the ID.
 ---
 
 See also the [diagnostics reference](diagnostics.md) for every RASK0xx ID and its fix, and
-the [framework map](development-workflow.md#framework-map) for the contributor-facing map of the framework internals.
+the [framework map](../contributing/framework-map.md) for the contributor-facing map of the framework internals.

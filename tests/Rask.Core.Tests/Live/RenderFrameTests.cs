@@ -47,7 +47,7 @@ public partial class RenderFrameTests
         var sb = new StringBuilder();
         HtmlSerializer.Serialize(tree, sb);
 
-        // Per docs/development-workflow.md#the-load-bearing-invariants: id, class, style, …, data-*, …, tag-specific.
+        // Per contributing/framework-map.md#the-load-bearing-invariants: id, class, style, …, data-*, …, tag-specific.
         Assert.Equal("<div id=\"y\" class=\"x\"><span>hi</span></div>", sb.ToString());
         Assert.Null(FrameSinkScope.Current);
     }

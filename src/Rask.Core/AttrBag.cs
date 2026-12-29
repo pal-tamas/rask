@@ -21,7 +21,7 @@ namespace Rask.Core;
 ///         <see cref="Dictionary{TKey,TValue}" /> when a bag is genuinely large.
 ///     </para>
 /// </remarks>
-#pragma warning disable CA1710 // named for what it holds (docs/api-style.md); a suffix would read worse at every call site
+#pragma warning disable CA1710 // named for what it holds (contributing/api-style.md); a suffix would read worse at every call site
 public sealed class AttrBag : IReadOnlyDictionary<string, string?>
 #pragma warning restore CA1710
 {

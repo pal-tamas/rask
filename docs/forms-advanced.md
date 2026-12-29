@@ -96,7 +96,7 @@ A nested graph with **async** validators and live totals rolling up from the row
 ## Radio & checkbox groups
 
 `Ui.RadioGroup` binds one value; `Ui.CheckboxGroup` binds an `ICollection<T>`. Both are
-[Flux UI's](ui-kit.md#checkbox-radio-and-switch), and both are ordinary `IFormControl<T>` controls — the [binding
+[the kit's](ui-kit.md#checkbox-radio-and-switch), and both are ordinary `IFormControl<T>` controls — the [binding
 API](forms.md#1-two-way-binding) — so they work **bound** or **controlled**, exactly like `Input`, and you can build a group of
 your own the same way ([building-form-controls.md](building-form-controls.md)). The choices are the group's
 **children**: a `Ui.Radio` or a `Ui.Checkbox` whose `Value` is what the group binds.

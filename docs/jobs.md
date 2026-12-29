@@ -162,8 +162,7 @@ o.Run<SendDigest>().Daily.At(7, 0);   // enqueued by nobody, so it runs in every
 Enqueued with no tenant in flight (a schedule, startup, `Tenant.Across()`), the job enqueues itself once in every
 tenant of the app's `ITenant` aggregate — each its own job, retried and dead-lettered on its own, so one tenant's
 failure stops no other — and is done; enqueued in a tenant it runs there alone. See
-[work for every tenant](multi-tenancy.md#work-for-every-tenant-eachtenant). Rails: a loop of
-`ActsAsTenant.with_tenant` + `perform_later` · Laravel: `tenancy()->runForMultiple(null, …)`.
+[work for every tenant](multi-tenancy.md#work-for-every-tenant-eachtenant).
 
 ### Unless the same work already waits
 
@@ -183,9 +182,7 @@ var asked = await Jobs.Enqueue(new AskStatus(pump.Id)).InLane(pump.Id).UnlessWai
 - **The job table decides, not the host's memory.** The waiting row carries a key (`Job.WaitingKey`, a SHA-256
   of the above) under a unique index, and the claim clears it. Two hosts enqueueing at once - a blue/green switch,
   a scaled-out app - still leave one waiting row; the loser's await answers `false`.
-- **No sweeper, and no key outlives its work.** A key left on a row that was claimed or finished - which is
-  what a host still on an older Rask.Jobs leaves during a blue/green switch, since it claims without knowing the
-  column - is cleared by the next `.UnlessWaiting()` that meets it, and that enqueue writes its row. The clear
+- **No sweeper, and no key outlives its work.** A key left on a row that was claimed or finished is cleared by the next `.UnlessWaiting()` that meets it, and that enqueue writes its row. The clear
   is conditional and the index still decides, so two hosts meeting the same stale key leave one new waiting row.
 - A plain `Enqueue` (no `.UnlessWaiting()`) always writes a row, and its await answers `true`.
 - `Jobs.Fake()` keeps the same promise: a copy recorded and not yet `Run()` makes the next one answer `false`.
@@ -203,7 +200,7 @@ A job that carries who asked, or when, is never byte-for-byte the same as the on
 var queued = await Jobs.Enqueue(new Redistribute(company, User.Current?.Id)).UnlessWaiting(company.ToString());
 ```
 
-- **The same work** is then the same lane, tenant, job kind and **key** — the payload no longer counts. Two kinds of
+- **The same work** is then the same lane, tenant, job kind and **key**; the payload does not count. Two kinds of
   job never share a key, and a keyed job is never the same as an unkeyed copy of itself.
 - Everything else is `.UnlessWaiting()`'s: only an unclaimed copy counts, the unique index decides across hosts, and
   `Jobs.Fake()` keeps the same promise. A key is at most 1,024 characters; it is hashed, so it costs the row nothing.
@@ -281,10 +278,7 @@ Most apps configure none of it:
 | the log store's own sweep (not a prune; see below) | a log entry past its retention, then all but the newest `MaxRows` | 30 days, at most 100,000 rows (`Rask:Logs:Retention`, `MaxRows`) | every hour |
 | an app's own `b.Prune(…)` | what its predicate matches | its `keep:` (the docs use 30 days) | its schedule step, else daily at 03:00 |
 
-All of them delete 1000 rows to a statement, in a transaction each. They replace the old `JobsOptions.Retention`,
-`OutboxOptions.Retention`, `MailOptions.Retention`, `CacheOptions.SweepInterval`, `CachePurger` and the auth session
-sweep: `Rask:Jobs:Prune:<Aggregate>:Keep` (or `Every` for the cache) is the one knob, and `Off=true` is what a
-retention of zero used to mean. A hand-wired host runs a battery's own prunes only when it registers
+All of them delete 1000 rows to a statement, in a transaction each. `Rask:Jobs:Prune:<Aggregate>:Keep` (or `Every` for the cache) is the one knob, and `Off=true` keeps the rows. A hand-wired host runs a battery's own prunes only when it registers
 `AddRaskJobs<TContext>()`; without it, those rows are kept, and the boot says nothing.
 
 ### What still sweeps on its own
@@ -340,9 +334,8 @@ ones for that pump take turns, on every host.
 - `Jobs.Fake()` runs an awaited job at once through its real handler and hands back its answer (or lets its exception
   out); `jobs.Enqueued<AtPump>().InLane(id).Once()` sees it, and `jobs.Run()` does not run it again.
 
-Upgrading adds the `Awaited` and `Result` columns: `rask db add AddJobResult && rask db update`. `Awaited` defaults to
-false in the database too, so a host still on an older Rask.Jobs during a blue/green switch keeps enqueuing ordinary
-jobs. Until the migration runs, the processor logs exactly that command.
+It needs the `Awaited` and `Result` columns: `rask db add AddJobResult && rask db update`. Until the migration runs,
+the processor logs exactly that command.
 
 ### Stop a job, give it a limit, read a lane
 
@@ -460,17 +453,8 @@ Upgrading adds the `Notice`, `Progress`, `Done` and `Of` columns and an index on
 ### Share it with the tenant, say how it ended, start several at once
 
 A partner-wide load is one press that starts several files, which the whole office watches, and which can end with
-something to look at rather than plainly done. Before, an app wrote its own queue for that — a table of files, its own
-events, green/amber/red computed by hand:
-
-```csharp
-// Before: the app's own queue and events, beside Rask.Jobs.
-foreach (var file in files) db.QueuedFiles.Add(new QueuedFile(partner.Id, file.Name, pressId));
-await db.SaveChangesAsync();
-await dispatcher.Publish(new LoadMoved(partner.Id, pressId));          // and LoadNotices/LoadProgress to draw it
-```
-
-Now it is three steps on the enqueue and one line in the handler:
+something to look at rather than plainly done.
+It is three steps on the enqueue and one line in the handler:
 
 ```csharp
 // One press: every file in one save (all or none), one batch, reported to the tenant.
@@ -498,10 +482,9 @@ Jobs.Note($"{kept:N0} rows kept");                 // a line under a job that is
   `Db.Transaction` it commits with the work — stamps them with one `Job.Batch`, and answers how many it wrote. It takes
   `.Shown(job => …)`, `.ByTenant()`, `.InLane(…)`, `.In(…)` and `.At(…)`; each of its `WorkReported` events carries
   the batch.
-- **`WorkReported`** carries `Batch` and `Detail`, and `WorkState` gains `Warned`. A browser tab opened before the deploy
-  that added it reads a warned job as done, so nothing breaks across the upgrade.
+- **`WorkReported`** carries `Batch` and `Detail`, and `WorkState` gains `Warned`.
 
-Upgrading adds the `Shared`, `Batch`, `Outcome` and `Detail` columns and an index on `(TenantId, ProcessedAt)`:
+It needs the `Shared`, `Batch`, `Outcome` and `Detail` columns and an index on `(TenantId, ProcessedAt)`:
 `rask db add AddJobOutcomes && rask db update` (SQLite, SQL Server and PostgreSQL alike). Until the migration runs, the
 processor logs exactly that command.
 
@@ -665,8 +648,7 @@ what is long and must not restart; mark every enqueue of it — a job that enque
 a full download) marks that one too.
 
 `rask jobs busy` exits 0 when nothing marked runs, 3 while something does (one line a job), and 1 when it could not read
-the jobs — which a deploy never takes for "nothing runs". A running version from before the command (it answers
-`Unknown command`) is deployed over as before: it could not have marked anything.
+the jobs — which a deploy never takes for "nothing runs".
 
 Upgrading adds the `Uninterruptible` column (default false): `rask db add AddJobUninterruptible && rask db update`.
 Until the migration runs, the processor logs exactly that command.

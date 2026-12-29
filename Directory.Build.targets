@@ -133,7 +133,7 @@
   </Target>
 
   <!--
-    The public-API gate (docs/api-style.md).
+    The public-API gate (contributing/api-style.md).
 
     Microsoft.CodeAnalysis.PublicApiAnalyzers tracks every public member in a checked-in
     PublicAPI.Shipped.txt / PublicAPI.Unshipped.txt pair. RS0016 (a public member missing from the
@@ -194,7 +194,7 @@
   </ItemGroup>
 
   <!--
-    The third-party static analyzers (docs/code-analysis.md), on everything under src/ and nothing else:
+    The third-party static analyzers (contributing/code-analysis.md), on everything under src/ and nothing else:
     tests and benchmarks keep the SDK's own set, which keeps their builds fast.
     PrivateAssets="all" keeps every one of them out of the packages — a consumer of Rask gets Rask's own
     analyzers and none of these. Rule severities, and the reason each tuned rule is tuned, are in .editorconfig.
@@ -331,7 +331,7 @@
   <Target Name="RaskVerifyPublicApiBaseline" BeforeTargets="CoreCompile"
           Condition=" '$(RaskPublicApiTracked)' == 'true' AND '$(TargetFramework)' != '' ">
     <Error Condition=" !Exists('$(RaskPublicApiEffectiveDir)$(RaskPublicApiTfm)\PublicAPI.Unshipped.txt') "
-           Text="$(MSBuildProjectName) is covered by the public-API gate but has no baseline for $(TargetFramework). Create PublicAPI\$(RaskPublicApiTfm)\PublicAPI.Unshipped.txt (first line '#nullable enable') and PublicAPI.Shipped.txt (empty), then build: every public member is reported as RS0016 with the exact line to record. See docs/api-style.md. To exempt this project instead, set &lt;RaskPublicApiTracked&gt;false&lt;/RaskPublicApiTracked&gt; in its .csproj and say why." />
+           Text="$(MSBuildProjectName) is covered by the public-API gate but has no baseline for $(TargetFramework). Create PublicAPI\$(RaskPublicApiTfm)\PublicAPI.Unshipped.txt (first line '#nullable enable') and PublicAPI.Shipped.txt (empty), then build: every public member is reported as RS0016 with the exact line to record. See contributing/api-style.md. To exempt this project instead, set &lt;RaskPublicApiTracked&gt;false&lt;/RaskPublicApiTracked&gt; in its .csproj and say why." />
     <!-- A baseline nothing reads is a gate that passes by not running: every edit to it would go unchecked. -->
     <Error Condition=" '$(RaskPublicApiTfm)' != '$(TargetFramework)' AND Exists('$(RaskPublicApiDir)$(TargetFramework)') "
            Text="$(MSBuildProjectName) has a PublicAPI\$(TargetFramework) folder, but its $(TargetFramework) build is checked against PublicAPI\$(RaskPublicApiTfm). Delete the folder, or give this framework its own baseline with &lt;RaskPublicApiTfm Condition=&quot;'%24(TargetFramework)' == '$(TargetFramework)'&quot;&gt;$(TargetFramework)&lt;/RaskPublicApiTfm&gt; in the .csproj." />
