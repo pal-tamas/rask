@@ -91,7 +91,7 @@ public sealed partial class OperationGenerator
         var call = operation.Call.Replace("{0}", operation.Name + "(" + arguments + ")");
         s.Append("    /// <summary>Runs <c>").Append(operation.Name)
             .AppendLine("(…)</c> on each aggregate whose id is given, as one write: every one of them, or none.</summary>");
-        s.AppendLine("    /// <param name=\"ids\">The ids; one given twice is run once, and none runs nothing.</param>");
+        s.AppendLine("    /// <param name=\"ids\">The ids; one given twice is run once, and with none nothing happens.</param>");
         AppendParameterDocs(s, operation);
         s.AppendLine("    /// <param name=\"cancellationToken\">Cancels the operation.</param>");
         s.AppendLine(operation.ReturnsSelf
