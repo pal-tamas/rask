@@ -4528,7 +4528,6 @@ Rask.Core.RaskChainGroupAttribute.Member.get -> string?
 Rask.Core.RaskChainGroupAttribute.RaskChainGroupAttribute(System.Type! group, string? member = null) -> void
 Rask.Core.RaskHostContracts
 Rask.Core.RaskMarkup
-Rask.Core.RaskMarkup.RaskMarkup() -> void
 Rask.Core.RaskRequiredPropertiesAttribute
 Rask.Core.RaskRequiredPropertiesAttribute.Component.get -> string!
 Rask.Core.RaskRequiredPropertiesAttribute.Properties.get -> string![]!

@@ -69,38 +69,11 @@ public sealed class RaskStorageOptionsBindingTests
         Assert.Equal(StorageOptions.DefaultMaxFileSize, options.MaxFileSize);
     }
 
-    // Not reading the old section is silent by nature, and an upgraded app would fall back to the defaults: the database
-    // where it configured a bucket. The boot says so instead.
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task A_top_level_Storage_section_is_named_as_ignored_at_start(bool present)
-    {
-        var log = new CapturingLoggerProvider();
-        using var provider = Provider(
-            present ? new() { ["Storage:Provider"] = "S3" } : new() { ["Rask:Storage:Prefix"] = "myapp/" },
-            logging: log);
-
-        // The check on its own: the model check beside it would need a real database.
-        await new StorageStartupCheck(provider, provider.GetRequiredService<ILogger<StorageStartupCheck>>())
-            .StartAsync(CancellationToken.None);
-
-        var warned = log.Messages.Any(m => m.Contains("Rask:Storage", StringComparison.Ordinal)
-                                           && m.Contains("no longer reads", StringComparison.Ordinal));
-        Assert.Equal(present, warned);
-    }
-
     private static ServiceProvider Provider(
-        Dictionary<string, string?> settings, Action<StorageOptions>? configure = null, ILoggerProvider? logging = null)
+        Dictionary<string, string?> settings, Action<StorageOptions>? configure = null)
     {
         var services = new ServiceCollection();
-        services.AddLogging(builder =>
-        {
-            if (logging is not null)
-            {
-                builder.AddProvider(logging);
-            }
-        });
+        services.AddLogging();
         services.AddSingleton<IConfiguration>(new ConfigurationBuilder().AddInMemoryCollection(settings).Build());
         services.AddRaskStorage<StorageDbContext>(configure);
         services.AddDbContextFactory<StorageDbContext>(o => o.UseSqlite("Data Source=:memory:")); // the default provider's

@@ -16,8 +16,7 @@ namespace Rask.Batteries.Generators.Analyzers;
 ///         <item>RASK138 — the main edit named <c>Change</c>.</item>
 ///         <item>RASK173 — a static method the caller can see that hands back the aggregate without going through the base
 ///         <c>Create</c>, so unsaved.</item>
-///         <item>RASK351 — a private factory, which is no entry any more: the public opener is (one id with the retired
-///         markers, so an app moves in one Fix-all pass).</item>
+///         <item>RASK351 — a private factory, which is no entry: the public opener is.</item>
 ///     </list>
 /// </remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
@@ -44,9 +43,20 @@ public sealed class CrudNamesAnalyzer : DiagnosticAnalyzer
                      + "A suggestion everywhere else; an error under <RaskStrict>.",
         helpLinkUri: DiagnosticHelp.Link("RASK138"));
 
+    internal static readonly DiagnosticDescriptor Rask351 = new(
+        "RASK351",
+        "A private factory is no entry",
+        "'{0}.{1}' is a private factory, which nothing can call — make it the public opener: 'public static Task<{0}> {1}(…) => Create<{0}>(() => …);'",
+        DiagnosticHelp.Category,
+        DiagnosticSeverity.Error,
+        isEnabledByDefault: true,
+        description: "An aggregate is made through its public opener, which saves it. A private static factory nothing in the "
+                     + "aggregate calls gets no entry.",
+        helpLinkUri: DiagnosticHelp.Link("RASK351"));
+
     /// <inheritdoc />
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } =
-        ImmutableArray.Create(Rask138, OperationGenerator.Rask173, RetiredMarkerAnalyzer.Rask351);
+        ImmutableArray.Create(Rask138, OperationGenerator.Rask173, Rask351);
 
     /// <inheritdoc />
     public override void Initialize(AnalysisContext context)
@@ -80,13 +90,10 @@ public sealed class CrudNamesAnalyzer : DiagnosticAnalyzer
             else if (!CalledWithin(aggregate, factory, context.CancellationToken))
             {
                 context.ReportDiagnostic(Diagnostic.Create(
-                    RetiredMarkerAnalyzer.Rask351,
+                    Rask351,
                     factory.Locations.FirstOrDefault(),
-                    ImmutableDictionary<string, string?>.Empty.Add(RetiredMarkerAnalyzer.MarkerProperty, RetiredMarkerAnalyzer.PrivateFactory),
                     aggregate.Name,
-                    "private static " + factory.Name,
-                    "a private factory is no entry any more — make it the public opener: 'public static Task<" + aggregate.Name + "> "
-                    + factory.Name + "(…) => Create<" + aggregate.Name + ">(() => …);'"));
+                    factory.Name));
             }
         }
 

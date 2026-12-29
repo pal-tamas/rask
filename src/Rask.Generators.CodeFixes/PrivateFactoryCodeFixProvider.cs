@@ -14,8 +14,7 @@ using Microsoft.CodeAnalysis.Text;
 namespace Rask.Generators.CodeFixes;
 
 /// <summary>
-///     RASK173 — a static method that hands back an unsaved aggregate — and, through <see cref="RetiredMarkerCodeFixProvider" />,
-///     RASK351's private factory, which is no entry any more: the fix makes it the public opener under the same name and
+///     RASK173 — a static method that hands back an unsaved aggregate — and RASK351, a private factory, which is no entry: the fix makes it the public opener under the same name and
 ///     parameters, so its call sites do not change.
 /// </summary>
 /// <remarks>
@@ -41,7 +40,7 @@ public sealed class PrivateFactoryCodeFixProvider : RaskCodeFixProvider<MethodDe
     // What every opener's modifiers start with; the factory's others (`new`, `unsafe`) follow.
     private static readonly string[] Opening = ["public", "static"];
 
-    public override ImmutableArray<string> FixableDiagnosticIds { get; } = ["RASK173"];
+    public override ImmutableArray<string> FixableDiagnosticIds { get; } = ["RASK173", "RASK351"];
 
     protected override string Title => "Make it the public opener";
 
@@ -50,8 +49,7 @@ public sealed class PrivateFactoryCodeFixProvider : RaskCodeFixProvider<MethodDe
     protected override Task<Document> FixAsync(Document document, MethodDeclarationSyntax node, CancellationToken cancellationToken) =>
         OpenerAsync(document, node, cancellationToken);
 
-    /// <summary>The factory <paramref name="node" /> made the public opener of the same name and parameters.</summary>
-    internal static async Task<Document> OpenerAsync(Document document, MethodDeclarationSyntax node, CancellationToken cancellationToken)
+    private static async Task<Document> OpenerAsync(Document document, MethodDeclarationSyntax node, CancellationToken cancellationToken)
     {
         if (node.Parent is not ClassDeclarationSyntax type || node.Modifiers.Count == 0)
         {

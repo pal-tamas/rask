@@ -1,4 +1,3 @@
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -6,7 +5,7 @@ using Microsoft.Extensions.Logging;
 namespace Rask.Storage;
 
 /// <summary>
-/// Fails the boot on bad storage configuration, and warns of what it leaves unread or unswept.
+/// Fails the boot on bad storage configuration, and warns of what it leaves unswept.
 /// </summary>
 /// <remarks>
 /// Resolving <see cref="StorageRuntime"/> builds and validates the options, so a mistyped
@@ -16,19 +15,9 @@ namespace Rask.Storage;
 /// </remarks>
 internal sealed partial class StorageStartupCheck(IServiceProvider services, ILogger<StorageStartupCheck> logger) : IHostedService
 {
-    /// <summary>Where storage settings lived before <c>Rask:Storage</c>.</summary>
-    internal const string LegacySectionName = "Storage";
-
     public Task StartAsync(CancellationToken cancellationToken)
     {
         var runtime = services.GetRequiredService<StorageRuntime>();
-
-        // The section moved (#1080) and the old one is simply not read, so an app upgraded without renaming its keys
-        // would quietly fall back to the defaults — the database where it configured a bucket. Say so at boot.
-        if (services.GetService<IConfiguration>()?.GetSection(LegacySectionName).Exists() == true)
-        {
-            LegacySection(logger, runtime.Options.Provider);
-        }
 
         if (!SweepPolicy.MayDelete(runtime.Backend.Provider, runtime.Options.Prefix))
         {
@@ -39,13 +28,6 @@ internal sealed partial class StorageStartupCheck(IServiceProvider services, ILo
     }
 
     public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
-
-    [LoggerMessage(
-        Level = LogLevel.Warning,
-        Message = "Found a top-level \"Storage\" configuration section, which Rask.Storage no longer reads: its settings "
-            + "moved to \"Rask:Storage\" (environment variables Rask__Storage__Provider, Rask__Storage__S3__Bucket, …). "
-            + "Until they move, storage runs on {Provider} with the defaults and whatever AddRaskStorage sets in code.")]
-    private static partial void LegacySection(ILogger logger, StorageProvider provider);
 
     [LoggerMessage(
         Level = LogLevel.Warning,
