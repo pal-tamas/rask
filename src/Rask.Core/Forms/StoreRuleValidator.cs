@@ -1,5 +1,8 @@
 using System.Diagnostics.CodeAnalysis;
+using System.Security.Claims;
+using Rask.Core.Authentication;
 using Rask.Core.Diagnostics;
+using Rask.Core.Messaging;
 using Rask.Wire;
 
 namespace Rask.Core.Forms;
@@ -13,8 +16,12 @@ internal sealed class StoreRuleValidator : IAsyncFieldValidator
     private readonly Type _modelType;
     private readonly IServiceProvider? _services;
 
-    // What the store said about each field's value the last time it was asked.
+    // Said of nothing to whoever may not run the entry the form is over: a name taken tells of a row they may not reach.
+    private static readonly IReadOnlyList<FieldFailure> Unsaid = [];
+
+    // What the store said about each field's value the last time it was asked, and who asked.
     private readonly Dictionary<FieldIdentifier, Answer> _answers = [];
+    private ClaimsPrincipal? _asked;
 
     internal StoreRuleValidator(EditContext form, Type modelType, IServiceProvider? services)
     {
@@ -33,6 +40,12 @@ internal sealed class StoreRuleValidator : IAsyncFieldValidator
     public async ValueTask Validate(EditContext context, CancellationToken cancellationToken)
     {
         _answers.Clear();
+        if (!RaskValidation.Admits(_modelType))
+        {
+            // The save refuses, and says why.
+            return;
+        }
+
         var refused = context.HasValidationMessages();
         if (refused && context.Model is not IUnsetMembers)
         {
@@ -61,6 +74,13 @@ internal sealed class StoreRuleValidator : IAsyncFieldValidator
     public async ValueTask ValidateField(
         EditContext context, FieldIdentifier field, CancellationToken cancellationToken)
     {
+        if (!RaskValidation.Admits(_modelType))
+        {
+            context.ClearChecked(field);
+            return;
+        }
+
+        ForgetWhatAnotherWasTold();
         var value = Read(field);
         if (!_answers.TryGetValue(field, out var answer) || !Equals(answer.Value, value))
         {
@@ -71,7 +91,7 @@ internal sealed class StoreRuleValidator : IAsyncFieldValidator
             }
 
             answer = new Answer(value, failures);
-            if (Remembers(value))
+            if (Remembers(value) && !ReferenceEquals(failures, Unsaid))
             {
                 _answers[field] = answer;
             }
@@ -103,6 +123,11 @@ internal sealed class StoreRuleValidator : IAsyncFieldValidator
             cancellationToken.ThrowIfCancellationRequested();
             return failures;
         }
+        catch (Exception refused) when (Refusal.Of<Forbidden>(refused) is not null)
+        {
+            // A policy asked of the row itself, which only the entry could ask.
+            return Unsaid;
+        }
 #pragma warning disable CA1031 // Whatever the store threw, the form goes on: this check is a courtesy before the save.
         catch (Exception ex) when (ex is not OperationCanceledException)
 #pragma warning restore CA1031
@@ -113,6 +138,17 @@ internal sealed class StoreRuleValidator : IAsyncFieldValidator
                 $"The store's rules for {_modelType.Name} could not be checked before the save",
                 ex);
             return null;
+        }
+    }
+
+    // An answer is given to one user: whoever is signed in now asks again.
+    private void ForgetWhatAnotherWasTold()
+    {
+        var user = (DispatchServicesScope.Current ?? _services)?.GetService(typeof(IUserProvider)) is IUserProvider provider ? provider.Current : null;
+        if (!ReferenceEquals(user, _asked))
+        {
+            _answers.Clear();
+            _asked = user;
         }
     }
 

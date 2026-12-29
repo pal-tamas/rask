@@ -2627,8 +2627,9 @@ public sealed class OwnsSupplierHandler : AuthorizationHandler<OwnsSupplier, Sup
 - **An entry asks once.** The save an entry ends in does not ask again, so a step open to more than the aggregate's
   other writes (`Rate` above) stays open through its own entry — while `Find` → `Rate(…)` → `Save()` asks the
   aggregate's rule, as a save cannot tell which steps ran.
-- **A dry run asks nothing.** `DryRun…` and a form's checks write nothing; the entry asks when it runs. A form over a
-  write the roles do not admit is drawn with its controls disabled.
+- **A dry run asks it first, as the entry does.** `DryRun…` throws the entry's `Forbidden`, and a form's checks say nothing of the
+  values: a name taken tells of a row the reader may not reach. A form over a write the roles do not admit is drawn with its
+  controls disabled, also when the reader's roles change while it is open.
 - **Not asked:** `BulkInsert` (a seed or a migration, [data-writes](data-writes.md#what-it-asks--and-what-it-does-not)),
   a row `FindOrCreate` makes of a shared aggregate, and the raw `DbContext`, which
   [RASK133](diagnostics.md#rask133) keeps out of app code.

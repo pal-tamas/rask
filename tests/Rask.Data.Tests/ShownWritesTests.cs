@@ -153,14 +153,13 @@ public sealed class ShownWritesTests : IDisposable
         }
     }
 
-    // Each way a delete is tried: as it stands, at a version, and as an editor's Delete asks.
+    // Each way a delete is tried: as it stands, and at a version.
     private static async Task<List<string>> Tries(ShownPage page, Guid id)
     {
         var said = new List<string>();
         await OnPage(page, async () => said.AddRange((await Galleon.DryRunDelete(id, Token)).Select(static f => f.Message)));
         await OnPage(page, async () => said.AddRange((await Galleon.DryRunDelete(id, new RowVersion(1), Token)).Select(static f => f.Message)));
-        await OnPage(page, async () => said.AddRange((await GeneratedOperations.TryRemoveAsStored<Galleon>(id, Token)).Select(static f => f.Message)));
-        Assert.Equal(3, said.Count);
+        Assert.Equal(2, said.Count);
         return said;
     }
 

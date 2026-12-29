@@ -85,7 +85,7 @@ public sealed partial class OperationGenerator
             .Append(string.Concat(operation.Parameters.Select(static p => p.Type + " " + p.Name + ", ")))
             .Append(string.Concat(unsaid.Select(static f => "bool " + UnsetName(f.Property) + ", ")))
             .Append(TokenFqn).AppendLine(" cancellationToken) =>");
-        s.Append("        global::Rask.Data.GeneratedOperations.TryBuild<").Append(aggregate.FullyQualifiedName).Append(">(() => ")
+        s.Append("        global::Rask.Data.GeneratedOperations.TryBuild<").Append(aggregate.FullyQualifiedName).Append(">(").Append(RuleArguments(aggregate, operation)).Append("() => ")
             .Append(operation.Call.Replace("{0}", OperationsClass(aggregate) + "." + accessor + "(null" + arguments + ")"))
             .Append(GivenArgument(operation)).AppendLine(", cancellationToken);");
         s.AppendLine();

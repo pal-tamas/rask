@@ -915,7 +915,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         s.Append("        ").Append(aggregate.FullyQualifiedName).AppendLine(".Delete(id, global::System.Threading.CancellationToken.None);");
         s.AppendLine();
 
-        AppendDeleteTries(s, aggregate, "global::Rask.Data.GeneratedOperations.TryRemove<" + aggregate.FullyQualifiedName + ">", ", " + OwnDelete);
+        AppendDeleteTries(s, aggregate, "global::Rask.Data.GeneratedOperations.TryRemove<" + aggregate.FullyQualifiedName + ">(\"Delete\", " + rule, ", " + OwnDelete);
     }
 
     // `DryRunDelete(id, version)`, and the unchecked `DryRunDelete(id)` beside the unchecked delete.
@@ -934,7 +934,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         AppendHidden(s);
         s.Append("    public static ").Append(FailuresTask).Append(" DryRunDelete(").Append(aggregate.IdType).Append(" id, ").Append(version)
             .AppendLine("global::System.Threading.CancellationToken cancellationToken = default) =>");
-        s.Append("        ").Append(tries).Append("(id!, ").Append(given).Append(ownDelete).AppendLine(", cancellationToken);");
+        s.Append("        ").Append(tries).Append(", id!, ").Append(given).Append(ownDelete).AppendLine(", cancellationToken);");
         s.AppendLine();
         if (!aggregate.Versioned)
         {
@@ -949,7 +949,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         AppendHidden(s);
         s.Append("    public static ").Append(FailuresTask).Append(" DryRunDelete(").Append(aggregate.IdType)
             .AppendLine(" id, global::System.Threading.CancellationToken cancellationToken = default) =>");
-        s.Append("        ").Append(tries).Append("(id!, null").Append(ownDelete).AppendLine(", cancellationToken);");
+        s.Append("        ").Append(tries).Append(", id!, null").Append(ownDelete).AppendLine(", cancellationToken);");
         s.AppendLine();
     }
 
@@ -1209,7 +1209,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         s.Append("    public static ").Append(FailuresTask).Append(" DryRun").Append(operation.Name).Append('(');
         AppendKeptParameters(s, aggregate, operation);
         s.AppendLine("global::System.Threading.CancellationToken cancellationToken = default) =>");
-        s.Append("        global::Rask.Data.GeneratedOperations.Try<").Append(aggregate.FullyQualifiedName).Append(">(id!, ")
+        s.Append("        global::Rask.Data.GeneratedOperations.Try<").Append(aggregate.FullyQualifiedName).Append(">(").Append(RuleArguments(aggregate, operation)).Append("id!, ")
             .Append(version).Append(", ").Append(Self).Append(" => ").Append(call)
             .Append(GivenArgument(operation)).AppendLine(", cancellationToken);");
         s.AppendLine();
@@ -1277,7 +1277,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
 
         AppendParameters(s, operation);
         s.AppendLine("global::System.Threading.CancellationToken cancellationToken = default) =>");
-        s.Append("        global::Rask.Data.GeneratedOperations.Try<").Append(aggregate.FullyQualifiedName).Append(">(id!, ")
+        s.Append("        global::Rask.Data.GeneratedOperations.Try<").Append(aggregate.FullyQualifiedName).Append(">(").Append(RuleArguments(aggregate, operation)).Append("id!, ")
             .Append(checks ? "version" : "null").Append(", ").Append(Self).Append(" => ").Append(call)
             .Append(GivenArgument(operation)).AppendLine(", cancellationToken);");
         s.AppendLine();
@@ -1297,10 +1297,14 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         AppendParameters(s, operation);
         s.AppendLine("global::System.Threading.CancellationToken cancellationToken = default) =>");
         s.Append("        global::Rask.Data.GeneratedOperations.TryBuild<").Append(aggregate.FullyQualifiedName)
-            .Append(">(() => ").Append(call).Append(GivenArgument(operation)).AppendLine(", cancellationToken);");
+            .Append(">(").Append(RuleArguments(aggregate, operation)).Append("() => ").Append(call).Append(GivenArgument(operation)).AppendLine(", cancellationToken);");
         s.AppendLine();
         AppendToldDryRun(s, aggregate, operation, accessor);
     }
+
+    // What a dry run is told of the entry it tries: its name and its `[Authorize]`, which it asks as the entry does.
+    private static string RuleArguments(OperatedAggregate aggregate, Operation operation) =>
+        "\"" + operation.Name + "\", " + RuleReference(aggregate, operation.Rule) + ", ";
 
     private static void AppendHidden(StringBuilder s)
     {
