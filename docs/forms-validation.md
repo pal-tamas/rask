@@ -549,7 +549,8 @@ stopped: the next action for a plain field, the pause of `.Live()` or `.Debounce
 field — and once more on submit, for
 the whole model. It is never asked about a value still being typed into a field that writes every
 keystroke, and never about a value one of the field's own rules rejects; on submit it is asked only once
-every rule on the form has passed, so a known duplicate does not reach the save.
+every rule on the form has passed, so a known duplicate does not reach the save — but an entry's dry run is asked beside them,
+so the first submit marks every field the entry refuses.
 A field under a unique rule keeps the default binding, as above: the name it holds is asked with the
 reader's next action, and a taken one is told at Save.
 
@@ -562,8 +563,8 @@ If the store cannot be asked, the form says nothing and the save decides; the fa
 warning.
 
 **Rask.Data registers them for every [form over an aggregate's entry](forms.md#an-entrys-request-and-uiformmodel)**:
-a form over `Destination.CreateRequest` asks the entry's dry run as each field is committed and on submit, so every
-unique value it holds is asked this way — for the rows the index covers
+a form over `Destination.CreateRequest` asks the entry's dry run as each field is committed and on submit, [shown for the
+fields the reader has been to](forms.md#bind-timing), so every unique value it holds is asked this way — for the rows the index covers
 (the current tenant's for a `Unique<Tenant>` one), and an edit form's dry run runs over the row it was filled from, so
 it never collides with itself. A tenant's aggregate also asks, as an id's field is left, whether the id names a row
 of the tenant in flight — the save's

@@ -184,6 +184,21 @@ public sealed partial class OperationGenerator
         }
     }
 
+    // `User.Create(new() { … })`, a member of the user itself: beside `User.Create(user)`, which every aggregate has as an
+    // extension, a target-typed `new() { … }` is as much a user as a request, and only a member comes before an extension.
+    private static void AppendAccountCreate(StringBuilder s, OperatedAggregate aggregate, Operation operation)
+    {
+        s.AppendLine();
+        s.AppendLine("    /// <summary>Runs <c>Create(…)</c> with what <paramref name=\"request\" /> holds: each member made into what the entry takes, every refusal under the member it names.</summary>");
+        s.AppendLine("    /// <param name=\"request\">What the entry is given.</param>");
+        s.AppendLine("    /// <param name=\"cancellationToken\">Cancels the operation.</param>");
+        s.AppendLine("    /// <returns>The saved aggregate, once committed.</returns>");
+        s.Append("    [global::System.CodeDom.Compiler.GeneratedCode(\"").Append(Tool).AppendLine("\", \"1\")]");
+        s.Append("    public static ").Append(TaskFqn).Append('<').Append(aggregate.FullyQualifiedName).Append("> ").Append(operation.Name).Append('(')
+            .Append(RequestName(aggregate, operation)).Append(" request, ").Append(TokenFqn).AppendLine(" cancellationToken = default) =>");
+        s.Append("        ").Append(aggregate.Name).Append("OperationForms.").Append(operation.Name).AppendLine("(request, cancellationToken);");
+    }
+
     // `<global::Shop.User, global::Shop.UserId>`: the user and its key, as Rask.Auth's runs are closed over them.
     private static string AccountGeneric(OperatedAggregate aggregate) => "<" + aggregate.FullyQualifiedName + ", " + aggregate.IdType + ">";
 

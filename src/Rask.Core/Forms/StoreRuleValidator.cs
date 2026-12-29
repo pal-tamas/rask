@@ -26,23 +26,38 @@ internal sealed class StoreRuleValidator : IAsyncFieldValidator
         form.FieldChanged += (_, changed) => ForgetAllBut(changed.Field);
     }
 
-    /// <summary>The submit: every rule, once the form's own have passed, so a known duplicate never reaches the save.</summary>
+    /// <summary>
+    ///     The submit: every rule, once the form's own have passed, so a known duplicate never reaches the save. An entry's dry
+    ///     run is asked beside them: a required member no control has a rule for — a row's picker — is said by the first submit.
+    /// </summary>
     public async ValueTask Validate(EditContext context, CancellationToken cancellationToken)
     {
         _answers.Clear();
-        if (context.HasValidationMessages())
+        var refused = context.HasValidationMessages();
+        if (refused && context.Model is not IUnsetMembers)
         {
             return;
         }
 
-        var failures = await Ask(context.Model, null, cancellationToken).ConfigureAwait(false);
-        if (failures is not null)
+        if (await Ask(context.Model, null, cancellationToken).ConfigureAwait(false) is not { } failures)
         {
-            FieldFailurePlacement.Place(context, failures, null);
+            return;
         }
+
+        if (refused)
+        {
+            FieldFailurePlacement.PlaceBeside(context, failures);
+            return;
+        }
+
+        FieldFailurePlacement.Place(context, failures);
     }
 
-    /// <summary>One committed field. A value the store has already answered for is not asked about again.</summary>
+    /// <summary>
+    ///     One committed field. A value the store has already answered for is not asked about again. A store asked about a field
+    ///     says what concerns it; an entry's dry run answers for the whole request, so what it says of fields the reader has
+    ///     not been to waits.
+    /// </summary>
     public async ValueTask ValidateField(
         EditContext context, FieldIdentifier field, CancellationToken cancellationToken)
     {
@@ -63,6 +78,12 @@ internal sealed class StoreRuleValidator : IAsyncFieldValidator
         }
 
         context.ClearChecked(field);
+        if (context.Model is IUnsetMembers)
+        {
+            FieldFailurePlacement.PlaceVisited(context, answer.Failures, field);
+            return;
+        }
+
         FieldFailurePlacement.Place(context, answer.Failures, field);
     }
 
