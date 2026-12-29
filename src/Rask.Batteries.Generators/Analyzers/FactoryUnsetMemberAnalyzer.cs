@@ -46,7 +46,7 @@ public sealed class FactoryUnsetMemberAnalyzer : DiagnosticAnalyzer
     ///
     ///     public int Quantity { get; private set; }
     ///
-    ///     public static OrderLine For(string sku) => new() { Sku = sku };   // RASK198
+    ///     public static OrderLine For(int quantity) => new() { Quantity = quantity };   // RASK198
     /// }
     ///     ]]></code>
     ///     <code><![CDATA[

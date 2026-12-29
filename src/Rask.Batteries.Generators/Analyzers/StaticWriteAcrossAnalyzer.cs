@@ -61,7 +61,7 @@ public sealed class StaticWriteAcrossAnalyzer : DiagnosticAnalyzer
     ///
     ///     public static async Task Reserve(ProductId product, int units)
     ///     {
-    ///         var found = await Find(product);
+    ///         var found = await Product.Find(product);
     ///         found!.Remove(units);
     ///         await found.Save();
     ///     }

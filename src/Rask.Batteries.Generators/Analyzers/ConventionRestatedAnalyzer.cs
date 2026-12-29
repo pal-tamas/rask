@@ -51,6 +51,7 @@ public sealed partial class ConventionRestatedAnalyzer : DiagnosticAnalyzer
     /// <summary>RASK192: The configuration says what Rask's conventions already say.</summary>
     /// <example>
     ///     <code><![CDATA[
+    /// using Microsoft.EntityFrameworkCore;
     /// using Microsoft.EntityFrameworkCore.Metadata.Builders;
     ///
     /// public sealed partial class Order : Aggregate<OrderId>

@@ -43,7 +43,9 @@ public sealed class UnassignedSetterAnalyzer : DiagnosticAnalyzer
     ///
     /// public sealed partial class Destination : Aggregate<DestinationId>
     /// {
-    ///     public DestinationName Name { get; private set; }   // RASK166: no step of the type sets it
+    ///     public DestinationName Name { get; private set; }   // RASK166
+    ///
+    ///     private Destination(DestinationName name) => Name = name;
     ///
     ///     public bool Closed { get; private set; }
     ///
@@ -56,6 +58,8 @@ public sealed class UnassignedSetterAnalyzer : DiagnosticAnalyzer
     /// public sealed partial class Destination : Aggregate<DestinationId>
     /// {
     ///     public DestinationName Name { get; }
+    ///
+    ///     private Destination(DestinationName name) => Name = name;
     ///
     ///     public bool Closed { get; private set; }
     ///
