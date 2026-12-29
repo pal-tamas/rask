@@ -43,10 +43,15 @@ public sealed class TemplateImageStartsE2ETests
         }
         finally
         {
-            await DeployE2E.RunAsync("docker", ["rm", "-f", container]);
-            await DeployE2E.RunAsync("docker", ["image", "rm", "-f", tag]);
+            await Remove(container, tag);
             CliBuildE2E.TryDeleteDirectory(temp);
         }
+    }
+
+    private static async Task Remove(string container, string tag)
+    {
+        await DeployE2E.RunAsync("docker", ["rm", "-f", container]);
+        await DeployE2E.RunAsync("docker", ["image", "rm", "-f", tag]);
     }
 
     private static (string Assembly, bool IsPrecompiled, int Machine) Precompiled(string assembly, string path)
