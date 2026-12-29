@@ -328,6 +328,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK381](#rask381) | Error · quick-fix | An entry takes its request, not the request's members as parameters |
 | [RASK382](#rask382) | Error | A request leaves out a member its entry may not be called without |
 | [RASK383](#rask383) | Error | The request of an entry is not generated, as the entry takes a value no request holds |
+| [RASK384](#rask384) | Warning | A component's state is changed after `ConfigureAwait(false)` |
 
 **Retired, never recycled:** RASK005, RASK025, RASK027, RASK030, RASK032, RASK034, RASK042, RASK046, RASK047, RASK048,
 RASK049, RASK050, RASK054, RASK056, RASK057, RASK058, RASK059, RASK061, RASK062, RASK063, RASK064, RASK065, RASK066, RASK067, RASK068, RASK069, RASK070,
@@ -6790,3 +6791,36 @@ No request made of the stored members stands in for it: no entry would take that
 told the same by [RASK172](#rask172).
 
 **Fix:** call the entry with its parameters, or take a value object of what the parameter means.
+
+## RASK384
+
+**A component's state is changed after `ConfigureAwait(false)`** · Warning
+
+Between two awaits a handler or a lifecycle hook has the page to itself, so the members it writes there are one change to the
+reader ([what a repaint sees of a handler at work](lifecycle.md#what-a-repaint-sees-of-a-handler-at-work)). An
+`await x.ConfigureAwait(false)` gives that up for the rest of the method: what follows runs beside the page's repaints, and
+one of them can draw the first of two members and not the second.
+
+```csharp
+private async Task Save()
+{
+    var saved = await Orders.Save(_order).ConfigureAwait(false);   // ⚠ RASK384
+    _order = saved;
+    _saving = false;                                               // the page can be drawn between the two
+}
+```
+
+```text
+'_order' is written after ConfigureAwait(false), so beside this component's repaints: the page can be drawn halfway through the change; await without it
+```
+
+It is told at every `ConfigureAwait(false)` after which the component's own field or property is written, or its own
+`StateHasChanged()` called, and for `ConfigureAwaitOptions` without `ContinueOnCapturedContext`.
+
+**Not reported:** a method that changes nothing of the component after it; a class that is no component; a lambda handed to
+`Task.Run`, which is off the page on purpose; an `await using`, whose await comes as its scope ends; and what a method called
+after the await writes, or the content of an object a field holds (`_rows.Add(…)`, `_form.Name = …`), which the page can be
+drawn halfway through all the same.
+
+**Fix:** await without it — a component has no use for `ConfigureAwait(false)` (**quick-fix available**: removes the call).
+For work that is meant to run beside the page, write a local there and the component's members after a plain `await` of it.
