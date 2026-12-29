@@ -15,6 +15,7 @@ public sealed class ExamplesInCommentsTests
         using System.Collections.Generic;
         using System.Linq;
         using System.Threading.Tasks;
+        using Rask;
         using Rask.Core;
         using Rask.Core.Forms;
         using Rask.Core.Routing;
