@@ -2,6 +2,8 @@ using Rask.Core.Diagnostics;
 using Rask.Core.Forms;
 using Rask.Core.Live;
 
+#pragma warning disable RASK014 // test-defined Component subclasses have no generated factories
+
 namespace Rask.Core.Tests.Live;
 
 // Whose turn it is on a page: a render's or one stretch of its code, never both — and never for good, when the code that
@@ -223,12 +225,10 @@ public sealed class PageTurnTests
         public Task RequestRender() => Task.CompletedTask;
     }
 
-#pragma warning disable RASK014 // a test-defined component has no generated factory
     private sealed class Picker : Component, IDeferredBind
     {
         public bool? Live => null;
 
         protected override Component? Render() => null;
     }
-#pragma warning restore RASK014
 }
