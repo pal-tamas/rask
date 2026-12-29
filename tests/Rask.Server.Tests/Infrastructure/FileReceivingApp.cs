@@ -48,10 +48,10 @@ public sealed partial class FileReceivingApp : Component
         foreach (var file in files)
         {
             var stream = file.OpenReadStream(long.MaxValue);
-            await using (stream.ConfigureAwait(false))
+            await using (stream)
             {
                 var buffer = new MemoryStream();
-                await stream.CopyToAsync(buffer).ConfigureAwait(false);
+                await stream.CopyToAsync(buffer);
                 BytesRead += buffer.Length;
             }
         }

@@ -36,7 +36,8 @@ public sealed class LeftThePageAnalyzerTests
         Assert.Equal(
             said + " after ConfigureAwait(false), so beside this component's repaints: the page can be drawn halfway through the change; await without it",
             only.GetMessage());
-        Assert.StartsWith("ConfigureAwait", only.Location.SourceTree!.GetText().ToString(only.Location.SourceSpan), StringComparison.Ordinal);
+        var source = await only.Location.SourceTree!.GetTextAsync(TestContext.Current.CancellationToken);
+        Assert.StartsWith("ConfigureAwait", source.ToString(only.Location.SourceSpan), StringComparison.Ordinal);
     }
 
     [Theory]

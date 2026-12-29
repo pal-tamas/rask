@@ -196,7 +196,7 @@ public sealed partial class BoardListPage(PumpBoard board) : Component
     protected override async Task OnUpdated()
     {
         var asked = From;
-        var rows = await board.Rows(asked).ConfigureAwait(false);
+        var rows = await board.Rows(asked);
         if (asked == From)
         {
             _rows = rows;

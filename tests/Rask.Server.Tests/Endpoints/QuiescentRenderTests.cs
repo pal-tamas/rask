@@ -187,7 +187,9 @@ public sealed partial class NestedConfigureAwaitApp : Component
     protected override async Task OnMount()
     {
         await Task.Delay(20).ConfigureAwait(false);
+#pragma warning disable RASK384 // a hook that never comes back to the page is the case under test
         _ready = true;
+#pragma warning restore RASK384
     }
 
     protected override Component? Render() =>
@@ -203,7 +205,9 @@ public sealed partial class ConfigureAwaitChild : Component
     protected override async Task OnMount()
     {
         await Task.Delay(20).ConfigureAwait(false);
+#pragma warning disable RASK384 // a hook that never comes back to the page is the case under test
         _value = "ca-child-loaded";
+#pragma warning restore RASK384
     }
 
     protected override Component? Render() => Span[_value ?? "ca-child-loading"];
