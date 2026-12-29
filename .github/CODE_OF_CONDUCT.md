@@ -24,8 +24,9 @@ reasonably be considered inappropriate in a professional setting.
 ## Enforcement
 
 Instances of abusive, harassing, or otherwise unacceptable behavior may be reported to the
-project maintainer at **pal.tamas@pptgateway.hu**. All complaints will be reviewed and
-investigated promptly and fairly. The maintainer is obligated to respect the privacy and
+project maintainer in a [private report](https://github.com/pal-tamas/rask/security/advisories/new)
+whose title begins with "Conduct"; only you and the maintainer can read it. All complaints will be
+reviewed and investigated promptly and fairly. The maintainer is obligated to respect the privacy and
 security of the reporter.
 
 ## Attribution
