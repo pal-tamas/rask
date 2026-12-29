@@ -8,8 +8,8 @@ namespace Rask.Batteries.Generators.Tests;
 // DeletionRules(), Validate(), ValidateDelete() — is RASK203.
 public class RuleConventionAnalyzerTests
 {
-    // An override of what the base does not have.
-    private static readonly string[] NothingToOverride = ["CS0115"];
+    // An override of what the base does not have, and so is handed no `changed`.
+    private static readonly string[] NothingToOverride = ["CS0115", "CS0103"];
 
     private const string Voyage = """
         using System.Collections.Generic;
@@ -129,7 +129,7 @@ public class RuleConventionAnalyzerTests
     [InlineData("Saving()", "Rules()", "Saving()")]
     [InlineData("Updating(Changes changed)", "ChangeRules()", "Updating(Changes changed)")]
     [InlineData("Deleting()", "DeletionRules()", "Deleting()")]
-    public async Task An_old_override_of_an_aggregate_and_of_a_child_is_RASK203_named_after_its_hook(string hook, string old, string becomes)
+    public async Task An_override_by_another_name_of_an_aggregate_and_of_a_child_is_RASK203_named_after_its_hook(string hook, string old, string becomes)
     {
         var source = Voyage.Replace("IAsyncEnumerable<Problem> " + hook, "IAsyncEnumerable<Problem> " + old, StringComparison.Ordinal);
 
