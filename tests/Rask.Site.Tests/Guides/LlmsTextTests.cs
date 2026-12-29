@@ -79,7 +79,7 @@ public sealed partial class LlmsTextTests
 
         // Absolute links are the author's and stay as written; reference definitions are links too.
         Assert.Contains("](https://example.com/x.md)", twin, StringComparison.Ordinal);
-        Assert.Contains("[ref]: https://rask.sh/docs/guides/outbox/", twin, StringComparison.Ordinal);
+        Assert.Contains("[ref]: https://rask.sh/docs/guides/cqrs/#behaviors", twin, StringComparison.Ordinal);
     }
 
     [Fact]
