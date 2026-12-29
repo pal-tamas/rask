@@ -141,7 +141,7 @@ public sealed class PageTurnSessionTests
             withoutTurn += page.Heard.Count(static e => e.Message.Contains("without its turn", StringComparison.Ordinal));
         }
 
-        Assert.Equal((Lost: 0, WithoutTurn: 0), (lost, withoutTurn));
+        Assert.Equal("lost 0, without its turn 0", $"lost {lost}, without its turn {withoutTurn}");
     }
 
     [Fact]
@@ -164,7 +164,7 @@ public sealed class PageTurnSessionTests
         await stop.CancelAsync();
         await beside;
         var withoutTurn = page.Heard.Count(static e => e.Message.Contains("without its turn", StringComparison.Ordinal));
-        Assert.Equal((Lost: 0, WithoutTurn: 0, HalfDrawn: 0), (lost, withoutTurn, board.Torn));
+        Assert.Equal("lost 0, without its turn 0, half drawn 0", $"lost {lost}, without its turn {withoutTurn}, half drawn {board.Torn}");
     }
 
     private sealed class Page(RaskTestHost host, WebSocket ws, string html, ConcurrentQueue<RaskDiagnosticEvent> heard, IDisposable capture) : IAsyncDisposable
