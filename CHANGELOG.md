@@ -31,6 +31,9 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 - The page of a record that is not there answers 404.
 
 ### Fixed
+- A bare `Ui.Error` and a `Ui.Label` in a `Ui.Field` belong to its `Ui.Pillbox`, as they do to a select.
+- `User.DryRunDelete(id)` of an account deleted meanwhile says what every aggregate's does.
+- A dry run asks the entry's `[Authorize]` first: a form open while its reader's rights change no longer says a name is taken, and `DryRunX(…)` throws the entry's `Forbidden`.
 - A read cancelled on SQL Server ends in an `OperationCanceledException`, as on every other database, and a request whose caller has gone logs no error.
 - A page whose code is still being compiled on a freshly started host is not reported as holding its page.
 - A dashboard panel is drawn when what it reads changed, not at every poll.

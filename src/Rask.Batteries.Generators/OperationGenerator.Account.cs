@@ -312,6 +312,6 @@ public sealed partial class OperationGenerator
         s.Append("    public static ").Append(TaskFqn).Append(" Delete(").Append(aggregate.IdType).AppendLine(" id) =>");
         s.Append("        ").Append(aggregate.FullyQualifiedName).AppendLine(".Delete(id, global::System.Threading.CancellationToken.None);");
         s.AppendLine();
-        AppendDeleteTries(s, aggregate, AccountEntriesFqn + ".TryDelete" + generic, ownDelete: "");
+        AppendDeleteTries(s, aggregate, AccountEntriesFqn + ".TryDelete" + generic + "(" + RuleReference(aggregate, account.DeleteRule), ownDelete: "");
     }
 }

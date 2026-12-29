@@ -165,7 +165,8 @@ public static class AccountEntries
                 await Accounts.Remove(account, version, cancellationToken).ConfigureAwait(false);
                 return true;
             }),
-            () => StaleExplanation.Deletion<TUser>(id, cancellationToken));
+            () => StaleExplanation.Deletion<TUser>(
+                id, fresh => WriteAuthorization.Demand(typeof(TUser), rule, fresh, "Delete", cancellationToken), cancellationToken));
     }
 
     /// <summary>
@@ -174,12 +175,14 @@ public static class AccountEntries
     /// </summary>
     /// <typeparam name="TUser">The app's user.</typeparam>
     /// <typeparam name="TKey">Its key.</typeparam>
+    /// <param name="rule">What the user's <c>Delete</c> asks — its <c>[Authorize]</c> — or null for nothing.</param>
     /// <param name="id">The user's id.</param>
     /// <param name="version">The version the caller read, or null for the account as it stands.</param>
     /// <param name="cancellationToken">Cancels the try; unset, the work this call belongs to does.</param>
     /// <returns>Every failure the delete would be refused for; empty when it would go through.</returns>
-    /// <exception cref="Forbidden">The signed-in user is not an administrator, or nobody is signed in.</exception>
-    public static async Task<IReadOnlyList<FieldFailure>> TryDelete<TUser, TKey>(TKey id, RowVersion? version, CancellationToken cancellationToken = default)
+    /// <exception cref="Forbidden">The rule, or the administrator <see cref="Accounts" /> asks for, does not admit the signed-in user.</exception>
+    public static async Task<IReadOnlyList<FieldFailure>> TryDelete<TUser, TKey>(
+        IAuthorizeData[]? rule, TKey id, RowVersion? version, CancellationToken cancellationToken = default)
         where TUser : Aggregate<TKey>, IAccount, new()
         where TKey : notnull
     {
@@ -196,10 +199,15 @@ public static class AccountEntries
         }
         catch (NotFound gone)
         {
-            return gone.Failures;
+            // An account that is there but not the caller's to reach is no account to them. One that is gone is said as every
+            // aggregate's delete says it, by the try below.
+            if (await GeneratedModelWrites.FindUnnoted<TUser>(id, cancellationToken).ConfigureAwait(false) is not null)
+            {
+                return gone.Failures;
+            }
         }
 
-        return await GeneratedOperations.TryRemove<TUser>(id, version, static user => user.Delete(), cancellationToken).ConfigureAwait(false);
+        return await GeneratedOperations.TryRemove<TUser>("Delete", rule, id, version, static user => user.Delete(), cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>

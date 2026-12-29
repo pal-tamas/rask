@@ -27,6 +27,9 @@ namespace Rask.Data;
 ///         operation leaves as it was asks nothing.
 ///     </para>
 ///     <para>
+///         Whoever may not run the operation is told so, with a <see cref="Forbidden" />, and nothing of what it would answer.
+///     </para>
+///     <para>
 ///         Reads made by the rules run as they would — <c>Validate()</c> may ask the read face — but a
 ///         <c>Db.Lock</c> taken inside is not taken: a check that waited on another writer's lock would hold the form up
 ///         for an answer the save asks again anyway.
@@ -86,6 +89,9 @@ internal static class DryRun
         try
         {
             var aggregate = await change().ConfigureAwait(false);
+
+            // Its entry's rule was asked of it already (`change`), so the staging asks no other, as the entry's save does not.
+            WriteAuthorization.Admit(aggregate);
 
             var context = Db.CreateContext();
             await using var contextScope = context.ConfigureAwait(false);
