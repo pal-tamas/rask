@@ -668,7 +668,7 @@ public abstract partial class SharedSmokeTests
         // The BsToast element, Toast-messages and User & auth example pages were folded into their guides:
         // Toast messages + events → TestCompositionGuideAsync. This walks the
         // Authentication guide's two gating demos (imperative UserGate + declarative Authorize).
-        await SideAsync("Authentication", "Authentication", "main .markdown-body h1");
+        await SideAsync("Accounts and signing in", "Accounts and signing in", "main .markdown-body h1");
 
         // User & auth: imperative gate (UserGate) + declarative Authorize slots, both re-rendering
         // live on IUserProvider.Changed with no reload. The demo #ids are unique on the guide page.
@@ -1145,7 +1145,7 @@ public abstract partial class SharedSmokeTests
         // The PDF guide shows a Flux report and a button that downloads the PDF Rask.Pdf printed from it (rask.sh is
         // static and cannot print; tests/Rask.Pdf.Tests keeps the file that report). The download is read back: the
         // Hungarian text intact, the table over three pages with its heading on each.
-        await SideAsync("PDF", "Rask.Pdf", "main .markdown-body h1");
+        await SideAsync("PDF", "PDF", "main .markdown-body h1");
         await AssertGuideDemosAsync(1, "pdf");
         var button = Page.Locator(".guide-demo .sample-result-body #download-pdf").First;
         await Expect(button).ToBeVisibleAsync(new LocatorAssertionsToBeVisibleOptions { Timeout = 10_000 });
@@ -1833,7 +1833,7 @@ public abstract partial class SharedSmokeTests
         // proves what can be proven here: the guide resolves by its slug — "storage" belongs to the
         // localStorage reference — renders its heading, and trips no root error boundary.
         await Page.GotoAsync(Docs + "/guides/file-storage");
-        await Expect(Page.Locator("main .markdown-body h1").First).ToContainTextAsync("Rask.Storage",
+        await Expect(Page.Locator("main .markdown-body h1").First).ToContainTextAsync("Files",
             new LocatorAssertionsToContainTextOptions { Timeout = 30_000 });
         await AssertNoGlobalCrashAsync();
 

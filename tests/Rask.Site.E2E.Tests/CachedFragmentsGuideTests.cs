@@ -25,7 +25,7 @@ public sealed class CachedFragmentsGuideTests(WasmExampleAppFixture app, Playwri
     {
         await Page.SetViewportSizeAsync(width, height);
         await Page.GotoAsync(Docs + "/guides/cached-fragments");
-        await Expect(Page.Locator("main .markdown-body h1").First).ToContainTextAsync("Cached fragments",
+        await Expect(Page.Locator("main .markdown-body h1").First).ToContainTextAsync("Cached parts of a page",
             new LocatorAssertionsToContainTextOptions { Timeout = 30_000 });
         var caption = Page.Locator("#cached-report caption");
         var toggle = Page.Locator("#cached-toggle");
