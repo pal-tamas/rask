@@ -963,6 +963,8 @@ public abstract partial class SharedSmokeTests
         Assert.Contains("getBoundingClientRect", copied, StringComparison.Ordinal);
         Assert.DoesNotContain("<span", copied, StringComparison.Ordinal);
 
+        await SideAsync("Styles and scripts of a component", "Styles and scripts of a component", "main .markdown-body h1");
+
         // IJSRuntime: sessionStorage set/read/remove round-trip through the unified IJSRuntime.
         await Page.Locator("#demo-input").FillAsync("hello-rask");
         await Page.Locator("#demo-set").ClickAsync();
