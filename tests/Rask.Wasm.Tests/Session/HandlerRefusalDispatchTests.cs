@@ -45,18 +45,28 @@ public class HandlerRefusalDispatchTests() : ResettingTestBase(LiveDiffMode.Disa
         Assert.Contains("attempts=2", Html(result), StringComparison.Ordinal);
     }
 
-    // As a question the handler asked is answered no (Ui.Confirm.Require).
+    // As a question the handler asked is answered no (Ui.Confirm.Require): the page is as the handler left it, and the log says
+    // nothing. The repaint after its last step may have drawn that already, so what was painted is what is looked at.
     [Fact]
-    public async Task A_click_whose_handler_calls_its_work_off_is_drawn_and_nothing_is_reported()
+    public async Task A_click_whose_handler_calls_its_work_off_leaves_the_page_as_it_ended_and_reports_nothing()
     {
+        var painted = new List<string>();
         var reported = new List<Rask.Core.Diagnostics.RaskDiagnosticEvent>();
         using var capture = Rask.Core.Diagnostics.RaskDiagnostics.Capture(reported.Add);
         var (session, _) = NewSession<CalledOffDeleteApp>(diffMode: DiffMode);
         var click = MarkupAssert.RequireAttr(Html(await session.InitialRenderAsync()), "data-rask-on-click");
 
-        var result = await session.DispatchAsync(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(new { id = click, type = "click" })));
+        JSInterop.AppliedFrames = painted;
+        try
+        {
+            await session.DispatchAsync(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(new { id = click, type = "click" })));
+        }
+        finally
+        {
+            JSInterop.AppliedFrames = null;
+        }
 
-        Assert.Contains("attempts=1", Html(result), StringComparison.Ordinal);
+        Assert.Contains("the bin is free", painted[^1], StringComparison.Ordinal);
         Assert.Empty(reported);
     }
 
@@ -100,18 +110,25 @@ internal sealed partial class RefusedDeleteApp : Component
 
 internal sealed partial class CalledOffDeleteApp : Component
 {
-    private int _attempts;
+    private string _bin = "untouched";
 
     protected override Component? HeadAssets => Title["called-off-delete"];
 
     protected override string? HtmlLang => null;
 
-    protected override Component? Render() => [P[$"attempts={_attempts}"], Button.OnClick(Delete)["Delete"]];
+    protected override Component? Render() => [P[$"the bin is {_bin}"], Button.OnClick(Delete)["Delete"]];
 
     private async Task Delete()
     {
-        _attempts++;
-        await Task.Yield();
-        throw new OperationCanceledException();
+        _bin = "asking";
+        try
+        {
+            await Task.Yield();
+            throw new OperationCanceledException();
+        }
+        finally
+        {
+            _bin = "free";
+        }
     }
 }
