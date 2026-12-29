@@ -33,14 +33,14 @@ public sealed partial class Voucher : Aggregate<int>
 
     public static Task<Voucher> Create(VoucherLine l) => Create<Voucher>(l, before: v => v.Source = "file");
 
-    public bool IsSold { get; private set; }
+    public string? Buyer { get; private set; }
 
     public void Renumber(VoucherNumber number) => Number = number;
 
-    public void Sell()
+    public void Sell(string buyer)
     {
-        Conflict.When(IsSold, "It is sold.");
-        IsSold = true;
+        Conflict.When(Buyer is not null, "It is sold.");
+        Buyer = buyer;
         Raise(new VoucherSold(Number.Value));
     }
 }
@@ -165,15 +165,15 @@ public abstract class CreateManyParityTests(ProviderLeg leg) : ParityTests<Vouch
         var made = await OnTheSurface(() => Voucher.Create([.. Enumerable.Range(0, 3).Select(i => new VoucherLine($"V-{i}", fare))], Ct));
         await OnTheSurface(async () =>
         {
-            await Voucher.Sell(made[1].Id, Ct);
+            await Voucher.Sell(made[1].Id, "Ann", Ct);
             return true;
         });
 
-        var refused = await OnTheSurface(() => Assert.ThrowsAsync<RowsRefused<int>>(() => Voucher.Sell(made.Select(static v => v.Id), Ct)));
+        var refused = await OnTheSurface(() => Assert.ThrowsAsync<RowsRefused<int>>(() => Voucher.Sell(made.Select(static v => v.Id), "Bob", Ct)));
 
         await using var db = Open();
         Assert.Equal(1, Assert.Single(refused.Rows).Index);
-        Assert.Equal(["V-1"], (await db.Set<Voucher>().Where(static v => v.IsSold).ToListAsync(Ct)).Select(static v => v.Number.Value));
+        Assert.Equal(["V-1"], (await db.Set<Voucher>().Where(static v => v.Buyer != null).ToListAsync(Ct)).Select(static v => v.Number.Value));
         Assert.Equal(["V-1"], events.Published<VoucherSold>().All.Select(static e => e.Number));
     }
 
