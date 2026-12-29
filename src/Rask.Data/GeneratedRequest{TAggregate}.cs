@@ -84,7 +84,7 @@ namespace Rask.Data;
 /// }
 ///     ]]></code>
 /// </example>
-/// <page address="requests" title="Forms over an aggregate" group="Frontend" order="11" description="The build makes a form's model from the arguments of an aggregate's method, fills it from the stored row and says every refusal under its field." steps="none" search="Forms over EF Core entities, generated from C# methods" />
+/// <page address="requests" title="Forms over an aggregate" group="Frontend" order="11" description="The build makes a form's model from the arguments of an aggregate's method, fills it from the stored row and says every refusal under its field." steps="none" search="Forms over EF Core entities, from C# methods" />
 /// <typeparam name="TAggregate">The aggregate the method changes.</typeparam>
 [EditorBrowsable(EditorBrowsableState.Never)]
 public sealed class GeneratedRequest<[DynamicallyAccessedMembers(DataTrimming.Entity)] TAggregate>

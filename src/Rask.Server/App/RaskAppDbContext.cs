@@ -63,7 +63,7 @@ namespace Rask;
 /// }
 ///     ]]></code>
 /// </example>
-/// <page address="migrations" title="Databases and migrations" group="Data" order="14" steps="none" search="EF Core migrations applied at start: SQLite, PostgreSQL, SQL Server" />
+/// <page address="migrations" title="Databases and migrations" group="Data" order="14" steps="none" search="EF Core migrations applied as the app starts" />
 public class RaskAppDbContext : RaskDbContext
 {
     private readonly string? _migrationsAssembly;

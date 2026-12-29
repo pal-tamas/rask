@@ -15,14 +15,14 @@ public sealed class GuideHistoryTests
         const string Log = """
             @2026-09-01
 
-            docs/outbox.md
+            docs/cqrs.md
             @2026-09-10
 
             docs/apis/geolocation.md
-            docs/outbox.md
+            docs/cqrs.md
             @2026-08-01
 
-            docs/outbox.md
+            docs/cqrs.md
             """;
 
         var dates = GuideHistory.Parse(Log);

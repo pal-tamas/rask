@@ -455,7 +455,7 @@ public static class GuideCatalog
             + "bootstrap-utilities data-grid-advanced data-grid-server"),
         ("building-components", "blazor-components external-components islands"),
         ("prerendering", "meta"),
-        ("data-access", "databases"),
+        ("migrations", "databases"),
         ("file-storage", "object-storage"),
         ("authentication", "authentication-jwt"),
         ("pwa", "native native-bridge native-devices sync sync-client"),

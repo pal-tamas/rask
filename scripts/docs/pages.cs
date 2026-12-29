@@ -409,6 +409,11 @@ string Catalog()
             problems.Add($"{page.File}: a search result shows 110 to 160 characters, and the summary's first sentences are {description.Length}. Say it in <page description>.");
         }
 
+        if (page.Said("search")!.Length > 53)
+        {
+            problems.Add($"{page.File}: a search result shows 53 characters of a title, and <page search> is {page.Said("search")!.Length}.");
+        }
+
         code.Append($$"""
                     ({{int.Parse(page.Said("order")!)}}, new({{Text(page.Address)}}, {{Text(page.Said("title")!)}}, {{Text(sentences[0])}}, {{Text(page.Said("group")!)}})
                     {

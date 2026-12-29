@@ -61,7 +61,7 @@ namespace Rask.Values;
 /// }
 ///     ]]></code>
 /// </example>
-/// <page address="validation" title="Validation" group="Frontend" order="11" steps="none" search="Validation in .NET: one rule for forms, APIs and saves" />
+/// <page address="validation" title="Validation" group="Frontend" order="11" steps="none" search="Validation in .NET: one rule for forms and APIs" />
 public interface IRules
 {
     /// <summary>
