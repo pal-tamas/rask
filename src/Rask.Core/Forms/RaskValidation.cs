@@ -339,6 +339,9 @@ public static class RaskValidation
         Admissions[modelType] = admits;
     }
 
+    // Whether who may fill in a form over the model depends on who is signed in (RegisterAdmission).
+    internal static bool AsksWho(Type modelType) => Admissions.ContainsKey(modelType);
+
     // Whether a form over the model may be filled in by the work in flight (RegisterAdmission): anyone, where nothing says who.
     internal static bool Admits(Type modelType) => !Admissions.TryGetValue(modelType, out var admits) || admits();
 

@@ -3,7 +3,7 @@ using Microsoft.CodeAnalysis;
 
 namespace Rask.Generators.Shared;
 
-// What makes a class an aggregate, by itself: the quick-fixes ask it too, which need nothing else of the shape.
+// What makes a class an aggregate.
 internal static partial class AggregateShape
 {
     private const string RaskDataNamespace = "Rask.Data";

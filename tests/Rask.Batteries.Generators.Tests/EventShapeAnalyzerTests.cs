@@ -5,7 +5,7 @@ using Rask.Batteries.Generators.Analyzers;
 
 namespace Rask.Batteries.Generators.Tests;
 
-/// <summary>RASK205 and RASK208: the one subscription shape, held.</summary>
+/// <summary>RASK205: an event handler changes another aggregate through its entry.</summary>
 public class EventShapeAnalyzerTests
 {
     private const string Fuel = """
@@ -24,10 +24,9 @@ public class EventShapeAnalyzerTests
         MEMBER
         """;
 
-    // CS0246: IBroadcasts is gone from Rask.Data, so a snippet that still says it binds it to nothing — as an app's would.
     private static async Task<IReadOnlyList<string>> Ids(string member)
     {
-        var compilation = ModelStateAnalyzerHarness.Compile(Fuel.Replace("MEMBER", member, StringComparison.Ordinal), unbound: "CS0246");
+        var compilation = ModelStateAnalyzerHarness.Compile(Fuel.Replace("MEMBER", member, StringComparison.Ordinal));
 
         var diagnostics = await compilation
             .WithAnalyzers(ImmutableArray.Create<DiagnosticAnalyzer>(new EventShapeAnalyzer()))
@@ -101,18 +100,5 @@ public class EventShapeAnalyzerTests
             """);
 
         Assert.Equal(["RASK205", "RASK205"], ids);
-    }
-
-    [Fact]
-    public async Task IBroadcasts_is_named()
-    {
-        var ids = await Ids("""
-            public sealed class Pump : Aggregate<int>, IBroadcasts
-            {
-                private void OnDelete() { }
-            }
-            """);
-
-        Assert.Equal(["RASK208"], ids);
     }
 }

@@ -55,19 +55,33 @@ internal static class StaleExplanation
     }
 
     /// <summary>What <paramref name="apply" /> would be refused for on the aggregate as it now stands; a row deleted meanwhile is gone.</summary>
+    /// <param name="key">The id of the aggregate.</param>
+    /// <param name="admitted">Asks the operation's rule of the aggregate as it now stands: whoever may not run it is told that alone.</param>
+    /// <param name="apply">The step.</param>
+    /// <param name="cancellationToken">Cancels the try.</param>
     internal static Task<IReadOnlyList<FieldFailure>> Step<[DynamicallyAccessedMembers(DataTrimming.Entity)] TAggregate>(
-        object key, Func<TAggregate, Task> apply, CancellationToken cancellationToken)
+        object key, Func<TAggregate, ValueTask> admitted, Func<TAggregate, Task> apply, CancellationToken cancellationToken)
         where TAggregate : class, IAggregate =>
         DryRun.Of(async () =>
         {
             var fresh = await GeneratedOperations.Stored<TAggregate>(key, cancellationToken).ConfigureAwait(false);
+            await admitted(fresh).ConfigureAwait(false);
+            WriteAuthorization.Admit(fresh);
             await apply(fresh).ConfigureAwait(false);
             return fresh;
         }, cancellationToken);
 
     /// <summary>What the delete of the aggregate as it now stands would be refused for; a row deleted meanwhile is gone.</summary>
+    /// <param name="key">The id of the aggregate.</param>
+    /// <param name="admitted">Asks the delete's rule of the aggregate as it now stands.</param>
+    /// <param name="cancellationToken">Cancels the try.</param>
     internal static Task<IReadOnlyList<FieldFailure>> Deletion<[DynamicallyAccessedMembers(DataTrimming.Entity)] TAggregate>(
-        object key, CancellationToken cancellationToken)
+        object key, Func<TAggregate, ValueTask> admitted, CancellationToken cancellationToken)
         where TAggregate : class, IAggregate =>
-        DryRun.OfDelete(() => GeneratedOperations.Stored<TAggregate>(key, cancellationToken), cancellationToken);
+        DryRun.OfDelete(async () =>
+        {
+            var fresh = await GeneratedOperations.Stored<TAggregate>(key, cancellationToken).ConfigureAwait(false);
+            await admitted(fresh).ConfigureAwait(false);
+            return fresh;
+        }, cancellationToken);
 }

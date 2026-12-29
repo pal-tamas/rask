@@ -37,7 +37,7 @@ An assistant writes every Rask app in one style ([domain modelling](domain.md)),
   the version the page showed ([data.md](transactions.md#two-people-at-one-record)), so a page passes no version. No service layer, no application or domain service, no context injected into a page
   or a handler, no `SaveChanges` in app code.
 - **No queries, commands or mediator.** `IQuery`, `ICommand`, their handlers, `Dispatcher.Query`/`Send`, pipeline
-  behaviors and request validators are retired (RASK349): a read is a `Query(() => …)` at the call site or a read face,
+  behaviors and request validators do not exist: a read is a `Query(() => …)` at the call site or a read face,
   a write is the entry, and an outside caller uses a plain minimal API. `Dispatcher.Publish` stays, for events.
 - **An aggregate opens each operation with a public one-liner** — the canonical shape, and the only way an entry
   exists: `public static Task<Product>
@@ -45,7 +45,7 @@ An assistant writes every Rask app in one style ([domain modelling](domain.md)),
   `public new void Delete() => base.Delete();` — only the ones it should have. A hand-built create is
   `public static Task<X> Create(string note) => Create<X>(() => new X { Note = note });`. Call sites are
   `X.Create(new() { Name = "Tea", Price = 9.90m })`, `X.Update(id, version, new() { … })`, `X.Delete(id, version)`,
-  the form over them `Ui.Form.Model(Model).OnSubmit(r => X.Create(r))[r => [ … ]]` (plain children in its brackets are RASK385) — never the members as parameters (RASK381)
+  the form over them `Ui.Form.Model(Model).OnSubmit(r => X.Create(r))[r => [ … ]]` (plain children in its brackets are RASK385) — never the members as parameters
   ([Create and Update from a draft](domain.md)).
 - **Every property is a value object or a typed id**: `public sealed partial record DriverName(string Value) : Text(Value, MaxLength: 200);`,
   a typed id Rask generates from the key that names it (`Vehicle : Aggregate<VehicleId>` with no `VehicleId` declared is
@@ -103,7 +103,7 @@ An assistant writes every Rask app in one style ([domain modelling](domain.md)),
   with its brand, `Ui.SidebarNav` and a `Ui.Dropdown` profile menu, `Ui.Header` for a phone, `Ui.Main[Outlet]`, and
   `Ui.Toast`, `Ui.ConfirmLeave`, `Ui.Confirm` placed once. Breadcrumbs are each page's own `Ui.Breadcrumbs`. Signing out
   is a menu item running `User.SignOut()` — one press, no question, no sign-out page and no GET endpoint. There is no
-  `Ui.AppFrame` ([RASK362](diagnostics.md#rask362)).
+  `Ui.AppFrame`.
 - **A component never takes a `DbContext`** (RASK331, an Error on every host) and reads only in a `Query(…)` — a
   service's own state too, with `.On<E>()` (RASK260). The rest of what keeps a page from moving to the browser —
   `<RaskRender>wasm|auto</RaskRender>` — is RASK332–RASK336, an Info while the app is `server`; `rask doctor

@@ -68,17 +68,6 @@ public sealed class RaskConfigurationTests
         Assert.Contains(app.Services, static d => d.ServiceType == typeof(IPayloadValidator));
     }
 
-    [Fact]
-    public void A_key_only_the_retired_request_validation_read_refuses_the_app_naming_it()
-    {
-        var app = CreateApp(new() { ["Rask:Cqrs:ValidateRequests"] = "false" });
-
-        var refused = Record.Exception(() => Build(app));
-
-        Assert.NotNull(refused);
-        Assert.Contains("Rask:Cqrs:ValidateRequests is retired", refused.ToString(), StringComparison.Ordinal);
-    }
-
     private static Microsoft.EntityFrameworkCore.Migrations.IMigrationsSqlGenerator AppMigrationsSqlGenerator(
         Dictionary<string, string?>? settings)
     {

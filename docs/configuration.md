@@ -149,7 +149,7 @@ A few things to know:
 | `Rask:Mail` | `MailOptions` | `Rask.Mail` | Any `Rask:Mail:Smtp` key turns SMTP delivery on; put `Rask__Mail__Smtp__Password` in the environment. See [mail](mail.md). |
 | `Rask:Outbox` | `OutboxOptions` | `Rask.Outbox` | See [outbox](outbox.md). |
 | `Rask:Push` | `PushOptions` | `Rask.WebPush` | `VapidKeys:PublicKey`, `VapidKeys:PrivateKey`, `Subject`, `DefaultLifetime`, and the bounds on the open subscribe route: `MaxAnonymousSubscribers`, `RequireUser`, `SendTimeout`. `rask new` writes a development pair to the gitignored `appsettings.Development.json`; deployed, the keys come from the environment. See [Web Push](webpush.md). |
-| `Rask:Events` | `EventOptions` | `Rask` | `EventPublishStrategy`, `StopOnFirstEventException`. Read at registration (above). A key left under the retired `Rask:Cqrs` refuses to start the app. See [events](outbox.md). |
+| `Rask:Events` | `EventOptions` | `Rask` | `EventPublishStrategy`, `StopOnFirstEventException`. Read at registration (above). See [events](outbox.md). |
 
 ### Guard the environment like code
 

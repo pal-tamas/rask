@@ -12,17 +12,21 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 - `await Ui.Confirm.Require("…")`: Yes goes on, any other answer ends the handler and a form stays open as typed. Write it instead of `if (!await Ui.Confirm.Ask("…")) return;`.
 
 ### Changed
+- **BREAKING** What only served code written against an older Rask is gone: RASK134, 207, 208, 230, 337, 349, 362, 364, 368, 379 and 381, the quick-fixes that moved old code, and `rask new`'s answers to retired flags. An old name is now the compiler's own error.
+- **BREAKING** Nothing of an app derives from `RaskMarkup`: markup is written in a `Component`, a `ComponentTest` or a `Mail`.
 - **BREAKING** A list of ids an entry takes is `List<TId>` on its request: `new() { Pistols = [id] }`, not `[new() { Value = id.Value }]`.
-- **BREAKING** `Form.For`, `X.Editor(…)` and `XInput` are gone: `Ui.Form.Model(Model).OnSubmit(r => X.Create(r))[r => …]`. RASK337 says what to write.
-- **BREAKING** `X.Create` and `X.Update` take their request: `X.Create(new() { Name = "Tea" })`. RASK381's quick-fix rewrites the call.
+- **BREAKING** `Form.For`, `X.Editor(…)` and `XInput` are gone: `Ui.Form.Model(Model).OnSubmit(r => X.Create(r))[r => …]`.
+- **BREAKING** `X.Create` and `X.Update` take their request: `X.Create(new() { Name = "Tea" })`.
 - **BREAKING** `User.Create` and `User.Update` take their request: `User.Update(id, new() { FullName = "…" })`.
 - **BREAKING** An `UpdateRequest` keeps what it does not say. To clear a member, set it: `Note = null`.
 - **BREAKING** A create written in the call says every member the aggregate may not be without (RASK382).
-- **BREAKING** A `{Child}Row` has members, no parameters: `new StampRow { Text = "paid" }`. RASK381's quick-fix rewrites it.
+- **BREAKING** A `{Child}Row` has members, no parameters: `new StampRow { Text = "paid" }`.
 - **BREAKING** `X.New(…)` is gone: `X.Create(rows)` makes and saves many in one call.
 - The page of a record that is not there answers 404.
 
 ### Fixed
+- `Form.Model(request)[a, b]` over an entry the reader may not run is drawn with its controls disabled, as `[r => [a, b]]` is.
+- A dry run asks the entry's `[Authorize]` first: a form open while its reader's rights change no longer says a name is taken, and `DryRunX(…)` throws the entry's `Forbidden`.
 - A read cancelled on SQL Server ends in an `OperationCanceledException`, as on every other database, and a request whose caller has gone logs no error.
 - A page whose code is still being compiled on a freshly started host is not reported as holding its page.
 - A dashboard panel is drawn when what it reads changed, not at every poll.

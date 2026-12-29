@@ -64,14 +64,6 @@ internal sealed partial class NewCommand(IConsole console, IFileSystem fileSyste
     {
         var schema = CreateSchema();
 
-        // Before the parse, so a retired flag gets its own answer rather than the generic did-you-mean the
-        // unknown-option path would offer. These were real flags in the last release and are all over the
-        // internet; "unknown option --data" would read as a broken CLI rather than as a changed default.
-        if (RetiredFlagError(args) is { } retired)
-        {
-            return Fail(retired);
-        }
-
         var parsed = schema.Parse(args);
         if (parsed.HasErrors)
         {
