@@ -1,5 +1,6 @@
 namespace Rask.Core;
 
+#pragma warning disable RCS1263 // Roslynator reads no type parameters off a union's declaration
 /// <summary>
 ///     What a query holds, one case at a time: nothing yet, rows, or a failure with no rows at all.
 /// </summary>
@@ -17,4 +18,5 @@ namespace Rask.Core;
 ///     <see cref="Loaded{T}.Error" /> beside them.
 /// </remarks>
 /// <typeparam name="T">What the query reads.</typeparam>
+#pragma warning restore RCS1263
 public union QueryState<T>(Pending, Loaded<T>, Failed);
