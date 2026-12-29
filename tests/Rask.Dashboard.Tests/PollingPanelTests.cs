@@ -1,3 +1,5 @@
+using Microsoft.Extensions.DependencyInjection;
+using Rask.Core;
 using Rask.Core.Live;
 using Rask.Dashboard.Pages;
 
