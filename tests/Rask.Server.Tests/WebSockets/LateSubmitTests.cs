@@ -59,6 +59,7 @@ public sealed class LateSubmitTests
 
         await page.Submit("first", 2);
         await page.Submit("second", 3);
+        await page.Queued(3);
         page.Gate.Open.SetResult();
         await page.Answered(3);
 
@@ -88,12 +89,14 @@ public sealed class LateSubmitTests
         await page.Gate.Reached.Task.WaitAsync(Ct);
 
         await page.TypeAndSubmit("first", "typed", 2);
+        await page.Submit("second", 4);
+        await page.Queued(3);
         page.Gate.Open.SetResult();
-        await page.Answered(3);
-        await page.Submit("first", 4);
         await page.Answered(4);
+        await page.Submit("first", 5);
+        await page.Answered(5);
 
-        Assert.Equal(["first ", "first typed"], page.Gate.Saved);
+        Assert.Equal(["first ", "second ", "first typed"], page.Gate.Saved);
     }
 
     [Fact]
@@ -105,6 +108,7 @@ public sealed class LateSubmitTests
 
         await page.Reconnect();
         await page.Submit("first", 1);
+        await page.Queued(2);
         page.Gate.Open.SetResult();
         await page.Answered(1);
         await page.Submit("first", 2);
@@ -147,6 +151,13 @@ public sealed class LateSubmitTests
                 events = new object[] { new { id = Of(form, "data-rask-on-change"), type = "change", value = typed, seq }, Frame(form, seq + 1) },
             },
             ct: Ct);
+
+        // Sent is not read: that many frames wait their turn or run, so the host has read each before the newest.
+        public Task Queued(int frames)
+        {
+            var session = host.Store.Peek(MarkupAssert.SessionId(html))!;
+            return WaitFor.True(() => session.PendingHandlers == frames, $"the host to have read {frames} frames");
+        }
 
         public Task Answered(long seq) =>
             _socket!.ReceiveUntilAsync(frame => frame.Contains($"\"ack\",\"seq\":{seq}}}", StringComparison.Ordinal), $"the answer to event {seq}");
