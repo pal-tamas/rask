@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using System.Diagnostics.CodeAnalysis;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
@@ -61,6 +62,25 @@ internal static class AppCompilation
 
     internal static List<Diagnostic> Errors(IEnumerable<(string Path, string Text)> files, string usings, OutputKind output)
     {
+        var (compilation, said) = Build(files, usings, output);
+
+        return [.. compilation.GetDiagnostics().Concat(said).Where(d => d.Severity == DiagnosticSeverity.Error)];
+    }
+
+    /// <summary>Everything the build of an app says: the compiler, the generators and the analyzers, whatever its severity.</summary>
+    internal static async Task<List<Diagnostic>> Reports(IEnumerable<(string Path, string Text)> files, string usings, OutputKind output)
+    {
+        var (compilation, said) = Build(files, usings, output);
+        var analyzers = InAnApp<DiagnosticAnalyzer>(typeof(DiagnosticAnalyzerAttribute)).ToImmutableArray();
+        var reports = await compilation
+            .WithAnalyzers(analyzers, new CompilationWithAnalyzersOptions(new AnalyzerOptions([], new AppOptions()), onAnalyzerException: null, concurrentAnalysis: true, logAnalyzerExecutionTime: false))
+            .GetAllDiagnosticsAsync();
+
+        return [.. reports.Concat(said)];
+    }
+
+    private static (Compilation Compilation, ImmutableArray<Diagnostic> Said) Build(IEnumerable<(string Path, string Text)> files, string usings, OutputKind output)
+    {
         // An app's own build lets Rask answer the calls it intercepts (src/Rask.Core/build/Rask.Core.targets).
         var parse = new CSharpParseOptions(LanguageVersion.Latest)
             .WithFeatures([new KeyValuePair<string, string>("InterceptorsNamespaces", "Rask.Generated.Authorization;Rask.Generated.Uninterruptible;Rask.Generated.OffThread")]);
@@ -79,15 +99,18 @@ internal static class AppCompilation
             .WithUpdatedAnalyzerConfigOptions(new AppOptions())
             .RunGeneratorsAndUpdateCompilation(compilation, out var generated, out var said);
 
-        return [.. generated.GetDiagnostics().Concat(said).Where(d => d.Severity == DiagnosticSeverity.Error)];
+        return (generated, said);
     }
 
-    // Every generator of the two assemblies an app gets as analyzers.
     private static IEnumerable<ISourceGenerator> Generators() =>
+        InAnApp<IIncrementalGenerator>(typeof(GeneratorAttribute)).Select(static generator => generator.AsSourceGenerator());
+
+    // Every generator or analyzer of the two assemblies an app gets as analyzers.
+    private static IEnumerable<T> InAnApp<T>(Type attribute) =>
         new[] { typeof(ComponentFactoryGenerator).Assembly, typeof(ModelRegistryGenerator).Assembly }
             .SelectMany(static assembly => assembly.GetTypes())
-            .Where(static type => !type.IsAbstract && type.IsDefined(typeof(GeneratorAttribute), inherit: false))
-            .Select(static type => ((IIncrementalGenerator)Activator.CreateInstance(type)!).AsSourceGenerator());
+            .Where(type => !type.IsAbstract && type.IsDefined(attribute, inherit: false) && type.IsAssignableTo(typeof(T)))
+            .Select(static type => (T)Activator.CreateInstance(type)!);
 
     private sealed class AppOptions : AnalyzerConfigOptionsProvider
     {
