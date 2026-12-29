@@ -7,8 +7,8 @@ using Rask.Core.Routing;
 namespace Rask.Server.E2E.Tests;
 
 /// <summary>
-///     A form that stays on its page as it saves, so a second save would show: a save that is over at once or takes a few
-///     seconds, and a name the form's own rule may refuse. Linked into the WebAssembly fixture too.
+///     A form that stays on its page as it saves, so a second save would show: a save that is over at once, takes a few
+///     seconds or lasts until the test lets it finish, and a name the form's own rule may refuse. Linked into the WebAssembly fixture too.
 /// </summary>
 [Route("/submit-once")]
 public sealed partial class SubmitOncePage : Component
@@ -16,10 +16,13 @@ public sealed partial class SubmitOncePage : Component
     /// <summary>How long the slow save takes.</summary>
     public const int SlowMilliseconds = 8000;
 
+    /// <summary>What a held save waits for: one release finishes one. The server host's tests, which run in its process.</summary>
+    public static readonly SemaphoreSlim Finish = new(0);
+
     private readonly SubmitOnceModel _model = new();
     private int _saves;
     private int _turns;
-    private bool _slow;
+    private string _mode = "fast";
 
     /// <inheritdoc />
     protected override string? HtmlLang => "en";
@@ -27,10 +30,11 @@ public sealed partial class SubmitOncePage : Component
     /// <inheritdoc />
     protected override Component? Render() => Div[
         P.Id("saves")[$"saves={_saves.ToString(CultureInfo.InvariantCulture)}"],
-        P.Id("mode")[_slow ? "slow" : "fast"],
+        P.Id("mode")[_mode],
         P.Id("turns")[_turns.ToString(CultureInfo.InvariantCulture)],
         Button.Type(ButtonType.Button).Id("turn").OnClick(() => _turns++)["turn"],
-        Button.Type(ButtonType.Button).Id("slow").OnClick(() => _slow = true)["slow"],
+        Button.Type(ButtonType.Button).Id("slow").OnClick(() => _mode = "slow")["slow"],
+        Button.Type(ButtonType.Button).Id("held").OnClick(() => _mode = "held")["held"],
         Form.Model(_model).OnSubmit(Save)[
             Input.Bind(() => _model.Name).Id("name").Validate(static name => name.Length == 0 ? ["A name, please."] : []),
             Validation.Message.Template(messages => P.Id("name-error")[messages[0]]).For(() => _model.Name),
@@ -40,9 +44,13 @@ public sealed partial class SubmitOncePage : Component
 
     private async Task Save(SubmitOnceModel model)
     {
-        if (_slow)
+        if (_mode == "slow")
         {
             await Task.Delay(SlowMilliseconds);
+        }
+        else if (_mode == "held")
+        {
+            await Finish.WaitAsync();
         }
 
         _saves++;

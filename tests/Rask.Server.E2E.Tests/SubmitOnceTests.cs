@@ -32,7 +32,7 @@ public sealed class SubmitOnceTests(PlaywrightFixture playwright) : IClassFixtur
     [Fact]
     public async Task A_save_over_thirty_seconds_long_keeps_its_form_and_says_it_is_still_running()
     {
-        await using var session = await OpenSlowAsync("-long", PageClock.Install);
+        await using var session = await OpenHeldAsync("-long", PageClock.Install);
         var page = session.Page;
 
         await session.StepAsync("thirty-one seconds into it the button is still held and still spins", async () =>
@@ -50,7 +50,7 @@ public sealed class SubmitOnceTests(PlaywrightFixture playwright) : IClassFixtur
     [Fact]
     public async Task A_connection_dropped_in_a_running_save_comes_back_to_a_form_still_held()
     {
-        await using var session = await OpenSlowAsync("-dropped", static page => page.AddInitScriptAsync(
+        await using var session = await OpenHeldAsync("-dropped", static page => page.AddInitScriptAsync(
             """
             window.__sockets = [];
             const send = WebSocket.prototype.send;
@@ -74,12 +74,17 @@ public sealed class SubmitOnceTests(PlaywrightFixture playwright) : IClassFixtur
         await session.StepAsync("it saves once, and the next press saves again", () => SavesOnceMoreAsync(page));
     }
 
-    private async Task<HookSession> OpenSlowAsync(string journey, Func<IPage, Task> beforeLoad)
+    private async Task<HookSession> OpenHeldAsync(string journey, Func<IPage, Task> beforeLoad)
     {
         var session = await HookSession.OpenAsync<SubmitOncePage>(
             playwright, beforeLoad: beforeLoad, journey: nameof(SubmitOnceTests) + journey);
-        await session.Page.ClickAsync("#slow");
-        await Expect(session.Page.Locator("#mode")).ToHaveTextAsync("slow");
+        while (SubmitOncePage.Finish.Wait(0))
+        {
+            // A release a failed test left behind finishes nothing here.
+        }
+
+        await session.Page.ClickAsync("#held");
+        await Expect(session.Page.Locator("#mode")).ToHaveTextAsync("held");
         return session;
     }
 
@@ -94,7 +99,9 @@ public sealed class SubmitOnceTests(PlaywrightFixture playwright) : IClassFixtur
 
     private static async Task SavesOnceMoreAsync(IPage page)
     {
+        SubmitOncePage.Finish.Release();
         await SubmitOnceJourneys.SavedInAllAsync(page, 1);
+        SubmitOncePage.Finish.Release();
         await page.ClickAsync("#save");
         await SubmitOnceJourneys.SavedInAllAsync(page, 2);
     }
