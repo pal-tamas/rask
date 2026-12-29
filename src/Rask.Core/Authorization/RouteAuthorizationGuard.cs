@@ -8,11 +8,6 @@ namespace Rask.Core.Authorization;
 
 public static class RouteAuthorizationGuard
 {
-    // The client-side guard's sign-in target for an in-app nav to a protected route. (The initial HTTP GET
-    // challenge goes through the configured auth scheme's own LoginPath instead.) Shared by the server
-    // (RaskEndpointExtensions) and WASM (WasmLiveSession) guards so the two can't drift.
-    public const string ChallengePath = "/login";
-
     public static async Task<RouteAuthorizationResult> Evaluate(
         IServiceProvider services,
         IReadOnlyList<Type> chain,

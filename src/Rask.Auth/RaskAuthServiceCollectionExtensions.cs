@@ -143,6 +143,9 @@ public static class RaskAuthServiceCollectionExtensions
 
         services.TryAddScoped<AuthMail>();
 
+        // Where a reader nobody signed in is sent, wherever the app runs: a first request, an open page, a test's visit.
+        services.TryAddSingleton(static sp => new SignInPage(sp.GetRequiredService<AuthOptions>().LoginPath));
+
         // What a test's Rendered.Visit(url).As(user) signs in with: the principal this battery issues for that user.
         services.TryAddSingleton<IPrincipalFor, AuthUserPrincipals<TContext, TUser, TKey>>();
 

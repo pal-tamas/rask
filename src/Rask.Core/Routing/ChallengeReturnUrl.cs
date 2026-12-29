@@ -1,5 +1,3 @@
-using Rask.Core.Authorization;
-
 namespace Rask.Core.Routing;
 
 /// <summary>
@@ -21,20 +19,22 @@ internal static class ChallengeReturnUrl
 
     /// <summary><c>?returnUrl=</c> and <see cref="For" /> of <paramref name="pageUrl" />, escaped once.</summary>
     /// <param name="pageUrl">The page asked for, path and query, as the browser addresses it.</param>
+    /// <param name="signInPath">The app's sign-in page.</param>
     /// <param name="routePathOf">Takes a language prefix off a path; null when the app has none.</param>
-    public static string Query(string pageUrl, Func<string, string>? routePathOf = null) =>
-        "?" + Parameter + "=" + Uri.EscapeDataString(For(pageUrl, routePathOf));
+    public static string Query(string pageUrl, string signInPath, Func<string, string>? routePathOf = null) =>
+        "?" + Parameter + "=" + Uri.EscapeDataString(For(pageUrl, signInPath, routePathOf));
 
     /// <summary>
     ///     The local address a challenge of <paramref name="pageUrl" /> sends the reader back to: the address itself,
     ///     or, when it is the sign-in page, the way back that page already carries (the root when it carries none).
     /// </summary>
     /// <param name="pageUrl">The page asked for, path and query, as the browser addresses it.</param>
+    /// <param name="signInPath">The app's sign-in page.</param>
     /// <param name="routePathOf">Takes a language prefix off a path; null when the app has none.</param>
-    public static string For(string? pageUrl, Func<string, string>? routePathOf = null)
+    public static string For(string? pageUrl, string signInPath, Func<string, string>? routePathOf = null)
     {
         var url = LocalUrl.Sanitize(pageUrl);
-        for (var i = 0; i < MaxUnwraps && IsSignInPage(PathOf(url), routePathOf); i++)
+        for (var i = 0; i < MaxUnwraps && IsAt(PathOf(url), signInPath, routePathOf); i++)
         {
             url = LocalUrl.Sanitize(WayBackOf(url));
         }
@@ -42,8 +42,8 @@ internal static class ChallengeReturnUrl
         return url;
     }
 
-    private static bool IsSignInPage(string path, Func<string, string>? routePathOf) =>
-        string.Equals(routePathOf?.Invoke(path) ?? path, RouteAuthorizationGuard.ChallengePath, StringComparison.OrdinalIgnoreCase);
+    private static bool IsAt(string path, string signInPath, Func<string, string>? routePathOf) =>
+        string.Equals(routePathOf?.Invoke(path) ?? path, signInPath, StringComparison.OrdinalIgnoreCase);
 
     // The path alone, without its query or fragment, and without a trailing slash past the root.
     internal static string PathOf(string url)

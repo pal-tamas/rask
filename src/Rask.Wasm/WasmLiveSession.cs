@@ -993,7 +993,7 @@ internal sealed class WasmLiveSession : LiveSessionBase
             return then;
         }
 
-        return ToSignIn(routeState);
+        return ToSignIn(routeState, SignInPage.PathIn(Services));
     }
 
     // A tab whose sign-in ended goes to the sign-in page with the way back, whatever page it is on, once — as a Server
@@ -1008,23 +1008,24 @@ internal sealed class WasmLiveSession : LiveSessionBase
         }
 
         watch.HasEnded = false;
+        var signInPath = SignInPage.PathIn(Services);
         if (Services.GetService<IUserProvider>()?.Current is { } user && PrincipalRights.IsSignedIn(user)
-            || string.Equals(routeState.Path, RouteAuthorizationGuard.ChallengePath, StringComparison.OrdinalIgnoreCase)
-            || !RouteResolver.TryResolve(RouteAuthorizationGuard.ChallengePath, out _, out var notFound)
+            || string.Equals(routeState.Path, signInPath, StringComparison.OrdinalIgnoreCase)
+            || !RouteResolver.TryResolve(signInPath, out _, out var notFound)
             || notFound)
         {
             return null;
         }
 
-        return ToSignIn(routeState);
+        return ToSignIn(routeState, signInPath);
     }
 
-    private static string ToSignIn(RouteState routeState)
+    private static string ToSignIn(RouteState routeState, string signInPath)
     {
-        var returnUrl = ChallengeReturnUrl.Query(QueryString.Build(routeState.Path, routeState.Query));
-        routeState.Path = RouteAuthorizationGuard.ChallengePath;
+        var returnUrl = ChallengeReturnUrl.Query(QueryString.Build(routeState.Path, routeState.Query), signInPath);
+        routeState.Path = signInPath;
         routeState.Query = QueryString.Parse(returnUrl);
-        return RouteAuthorizationGuard.ChallengePath + returnUrl;
+        return signInPath + returnUrl;
     }
 
     // False when the session has gone, or when the handler behind a mid-flight repaint navigated before the page

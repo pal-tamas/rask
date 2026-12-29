@@ -51,6 +51,7 @@
     <!-- Rask.Testing is a SHIPPED package that wraps Core's internal live-render + handler-invoke seam
          (RenderAsLiveRoot / TryInvokeHandlerAsync) into a supported public testing API. -->
     <InternalsVisibleTo Include="Rask.Testing"/>
+    <InternalsVisibleTo Include="Rask.Testing.Tests"/>
     <InternalsVisibleTo Include="Rask.Core.Tests"/>
     <InternalsVisibleTo Include="Rask.Events.Tests"/>
     <!-- For LiveDiffGate: the kit's guard test asks the gate itself whether a state change ships as a diff. -->

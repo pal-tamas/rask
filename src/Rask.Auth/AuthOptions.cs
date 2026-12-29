@@ -27,8 +27,8 @@ public sealed class AuthOptions
     public string CookieName { get; set; } = "rask.auth";
 
     /// <summary>
-    ///     Where a first request by nobody signed in is sent. A move inside an open page goes to <c>/login</c> whatever this says, so keep
-    ///     a page there. Default <c>/login</c>.
+    ///     The sign-in page: where a page sends a reader nobody signed in, with the way back in <c>returnUrl</c>. Move the page's
+    ///     <c>[Route]</c> with it, and say it in a WebAssembly app's <c>AddRaskAuthClient(o => o.LoginPath = …)</c> too. Default <c>/login</c>.
     /// </summary>
     public string LoginPath { get; set; } = "/login";
 
@@ -38,7 +38,11 @@ public sealed class AuthOptions
     /// <summary>Where a signed-in visitor signs out.</summary>
     public string LogoutPath { get; set; } = "/logout";
 
-    /// <summary>Where an authenticated but unauthorized visitor is sent.</summary>
+    /// <summary>Where a signed-in visitor is sent by an endpoint that is no page — a controller, a minimal API — and may not call it.</summary>
+    /// <remarks>
+    /// A page never sends them there: it stays at its address and says so inside its layout, answered 403 when it was
+    /// requested, and the same when it is opened from another page.
+    /// </remarks>
     public string AccessDeniedPath { get; set; } = "/forbidden";
 
     /// <summary>Where a confirmation link lands.</summary>
