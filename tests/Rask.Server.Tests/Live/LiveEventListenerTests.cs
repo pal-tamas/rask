@@ -281,9 +281,15 @@ public class LiveEventListenerTests
         await WaitFor.True(() => log.Depths.Any(static depth => depth >= 3), "a row of the page's own, three renders deep");
         var made = log.Depths.Count;
 
-        await events.Publish(new HawserSlipped(), TestContext.Current.CancellationToken);
-
-        await WaitFor.True(() => log.Depths.Skip(made).Contains(0), "a render that begins a row of its own");
+        // One that lands while the row's last hooks still ask goes on with it, so again until they have answered: the row is
+        // twelve renders long at most.
+        await WaitFor.True(
+            async () =>
+            {
+                await events.Publish(new HawserSlipped(), TestContext.Current.CancellationToken);
+                return log.Depths.Skip(made).Contains(0);
+            },
+            "a render that begins a row of its own");
     }
 
     // Each delivery of a batch is isolated, as each was when it was an event of its own: one that throws is reported, the
