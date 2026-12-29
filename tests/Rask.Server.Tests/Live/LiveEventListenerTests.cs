@@ -278,7 +278,7 @@ public class LiveEventListenerTests
         await using var page = await OpenAsync(host, "alice");
         var log = host.Server.Services.GetRequiredService<HawserLog>();
         var events = host.Server.Services.GetRequiredService<IEvents>();
-        log.Steps = 12;
+        Volatile.Write(ref log.Steps, 12);
         await events.Publish(new HawserSlipped(), TestContext.Current.CancellationToken);
         await WaitFor.True(() => log.Depths.Any(static depth => depth >= 3), "a row of the page's own, three renders deep");
         var made = log.Depths.Count;
@@ -834,16 +834,9 @@ public sealed class HawserRow;
 // How deep each render of the page was in its row, and how many more its child is handed something new in.
 public sealed class HawserLog
 {
-    private int _steps;
+    public int Steps;
 
     public System.Collections.Concurrent.ConcurrentQueue<int> Depths { get; } = new();
-
-    public int Steps
-    {
-        set => Volatile.Write(ref _steps, value);
-    }
-
-    public bool Step() => Interlocked.Decrement(ref _steps) >= 0;
 }
 
 // Reads rows, hears an event, and hands its child something new in as many renders as it is told to.
@@ -862,7 +855,7 @@ public sealed partial class HawserApp(HawserLog log) : Component, IEventHandler<
     protected override Component? Render()
     {
         log.Depths.Enqueue(RenderHandle!.RendersInARow);
-        return Div[Rows.Data, HawserKnot.Asked(log.Step() ? new object() : _still)];
+        return Div[Rows.Data, HawserKnot.Asked(Interlocked.Decrement(ref log.Steps) >= 0 ? new object() : _still)];
     }
 }
 
