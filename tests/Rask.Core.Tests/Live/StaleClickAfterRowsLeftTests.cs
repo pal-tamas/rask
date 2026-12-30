@@ -83,7 +83,7 @@ public partial class StaleClickAfterRowsLeftTests
             var walk = new Walk(++walks);
             return
             [
-                Div[rows.Select(row => Button.OnClick(workedOut ? () => picked.Add(walk.Number > 0 ? row : 0) : () => picked.Add(row))[row])],
+                Div[rows.Select(row => Button.Key(row).OnClick(workedOut ? () => picked.Add(walk.Number > 0 ? row : 0) : () => picked.Add(row))[row])],
             ];
         });
         using var cache = new SessionRenderCache();
