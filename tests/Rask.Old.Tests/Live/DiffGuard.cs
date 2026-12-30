@@ -45,7 +45,6 @@ internal sealed class DiffGuardAttribute : BeforeAfterTestAttribute
         ["KitStateChangesAreDiffsTests.A_prop_change_that_puts_one_node_in_the_place_of_another_morphs_one_parent_within_its_bytes"] =
             "KitStateChangesAreDiffsTests.Morphs",
         ["UiChartTests"] = ChartIsRawSvg,
-        ["FluxParityPages.Every_parity_page_is_written_for_the_browser_to_measure"] = ChartIsRawSvg,
         ["OnePositionPerElementTests.No_element_on_a_parity_page_asks_for_two_positions_at_once"] = ChartIsRawSvg,
     };
 

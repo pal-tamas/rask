@@ -2,7 +2,6 @@
   "followers": [
     {
       "name": "mdn",
-      "kind": "regenerate",
       "run": "scripts/mdn/follow.sh",
       "setup": "dotnet",
       "outputs": [
@@ -14,7 +13,6 @@
     },
     {
       "name": "images",
-      "kind": "regenerate",
       "run": "scripts/upstream/images.py",
       "outputs": [
         "src/Rask.Cli/Commands/DeployCommand.cs",
@@ -25,7 +23,6 @@
     },
     {
       "name": "iban-registry",
-      "kind": "regenerate",
       "run": "scripts/upstream/iban-registry.py",
       "outputs": [
         "src/Rask.Core/Values/Ibans/IbanCountries.g.cs",
@@ -34,7 +31,6 @@
     },
     {
       "name": "litestream",
-      "kind": "regenerate",
       "run": "scripts/upstream/litestream.py",
       "outputs": [
         "src/Rask.SQLite.Litestream/build/Rask.SQLite.Litestream.props",
@@ -44,7 +40,6 @@
     },
     {
       "name": "chrome",
-      "kind": "regenerate",
       "run": "scripts/upstream/chrome.py",
       "outputs": [
         "src/Rask.Pdf/build/Rask.Pdf.ChromePin.props"
@@ -52,7 +47,6 @@
     },
     {
       "name": "tools",
-      "kind": "regenerate",
       "run": "scripts/upstream/tools.py",
       "outputs": [
         "src/Rask.Core/build/Rask.Core.targets",
@@ -63,7 +57,6 @@
     },
     {
       "name": "actions",
-      "kind": "regenerate",
       "run": "scripts/upstream/actions.py",
       "outputs": [
         "src/Rask.Cli/Scaffolding/GitHubActionsWorkflow.cs"
@@ -71,7 +64,6 @@
     },
     {
       "name": "cldr",
-      "kind": "regenerate",
       "run": "scripts/upstream/cldr.py",
       "outputs": [
         "src/Rask.Old/UiDatetimePickerJoins.g.cs",
@@ -80,7 +72,6 @@
     },
     {
       "name": "cldr-money",
-      "kind": "regenerate",
       "run": "scripts/upstream/cldr-money.py",
       "outputs": [
         "src/Rask.Core/Values/Currency.g.cs",
@@ -94,7 +85,6 @@
     },
     {
       "name": "cldr-text",
-      "kind": "regenerate",
       "run": "scripts/upstream/cldr-text.py",
       "maxGrowthBytes": 20480,
       "outputs": [
@@ -103,7 +93,6 @@
     },
     {
       "name": "cldr-supplemental",
-      "kind": "regenerate",
       "run": "scripts/upstream/cldr-supplemental.py",
       "maxGrowthBytes": 20480,
       "outputs": [
@@ -112,7 +101,6 @@
     },
     {
       "name": "cldr-plurals",
-      "kind": "regenerate",
       "run": "scripts/upstream/cldr-plurals.py",
       "outputs": [
         "tests/Rask.Generators.Tests/cldr-plurals.json"
@@ -120,7 +108,6 @@
     },
     {
       "name": "phonenumbers",
-      "kind": "regenerate",
       "run": "scripts/upstream/phonenumbers.py",
       "maxGrowthBytes": 20480,
       "outputs": [
@@ -129,25 +116,8 @@
       ]
     },
     {
-      "name": "flux",
-      "kind": "measure",
-      "run": "dotnet run --project scripts/flux/Flux -c Release -- sync",
-      "setup": "dotnet",
-      "outputs": [
-        "tests/Rask.Old.Tests/Flux/flux.snapshot.json",
-        "tests/Rask.Old.Tests/Flux/flux.lock.json"
-      ]
-    },
-    {
-      "name": "flux-parity",
-      "kind": "match",
-      "run": "scripts/flux/parity-all.sh",
-      "outputs": []
-    },
-    {
       "name": "heroicons",
-      "kind": "regenerate",
-      "run": "dotnet run --project scripts/flux/Flux -c Release -- icons",
+      "run": "dotnet run --project scripts/tools/KitBundle -- icons",
       "setup": "dotnet",
       "outputs": [
         "src/Rask.Old/UiIconPaths.g.cs",
@@ -157,35 +127,31 @@
     },
     {
       "name": "country-flag-icons",
-      "kind": "regenerate",
-      "run": "dotnet run --project scripts/flux/Flux -c Release -- flags",
+      "run": "dotnet run --project scripts/tools/KitBundle -- flags",
       "setup": "dotnet",
       "outputs": [
         "src/Rask.Old/UiFlagRegistry.g.cs",
         "src/Rask.Old/Flags/LICENSE.txt",
         "src/Rask.Old/Flags/*.svg"
       ]
-    },
+    }
+  ],
+  "manual": [
     {
       "name": "tiptap",
-      "kind": "regenerate",
-      "run": "scripts/tools/KitBundle/follow.sh editor",
-      "setup": "dotnet",
-      "maxGrowthBytes": 2048,
+      "generator": "dotnet run --project scripts/tools/KitBundle -- build editor",
       "outputs": [
         "src/Rask.Old/Resources/editor/bundle.json",
         "src/Rask.Old/Resources/editor/bundle-lock.json",
         "src/Rask.Old/Resources/ui-editor.js",
         "src/Rask.Old/Resources/ui-editor.LICENSES.txt",
         "src/Rask.Old/UiEditorEngine.cs"
-      ]
+      ],
+      "why": "Held at 3.35.2, the last release that builds with the prosemirror-model whose HTML the editor's tests pin. Rask.Old leaves with the last page built on it."
     },
     {
       "name": "intl-tel-input",
-      "kind": "regenerate",
-      "run": "scripts/tools/KitBundle/follow.sh phone",
-      "setup": "dotnet",
-      "maxGrowthBytes": 2048,
+      "generator": "dotnet run --project scripts/tools/KitBundle -- build phone",
       "outputs": [
         "src/Rask.Old/Resources/phone/bundle.json",
         "src/Rask.Old/Resources/phone/bundle-lock.json",
@@ -194,17 +160,24 @@
         "src/Rask.Old/Resources/ui-phone.LICENSES.txt",
         "src/Rask.Old/UiPhoneEngine.cs",
         "src/Rask.Old/UiPhoneCountries.g.cs"
-      ]
-    }
-  ],
-  "manual": [
+      ],
+      "why": "Held at the release Ui.Phone's formatting is tested against, key by key (UiPhoneTests). Rask.Old leaves with the last page built on it."
+    },
     {
       "name": "inter",
-      "generator": "dotnet run --project scripts/flux/Flux -c Release -- inter-metrics",
+      "generator": "",
       "outputs": [
         "src/Rask.Old/UiChartInter.Metrics.cs"
       ],
-      "why": "Measured in Chromium on fluxui.dev's chart page (the widths the browser answers with Flux's Inter loaded), so it needs a browser and Flux's served face, not an npm release: run it by hand when Flux's Inter changes."
+      "why": "The widths of Inter as a browser measured them once: a font's widths do not move. Rask.Old leaves with the last page built on it."
+    },
+    {
+      "name": "old-kit-catalogue",
+      "generator": "",
+      "outputs": [
+        "tests/Rask.Old.Tests/Flux/flux.snapshot.json"
+      ],
+      "why": "The parts and props Rask.Old was built with, which its tests hold it to. It is finished and moves no more: Rask.Old leaves with the last page built on it."
     },
     {
       "name": "lucide",
@@ -212,7 +185,7 @@
       "outputs": [
         "src/Rask.Old/UiEditorIcons.cs"
       ],
-      "why": "Held at 0.300.0 on purpose: the release whose boxes match Flux's measured icons. Moves only with Flux."
+      "why": "Held at 0.300.0: the drawings Rask.Old's editor was built with. Rask.Old leaves with the last page built on it."
     },
     {
       "name": "shadcn",

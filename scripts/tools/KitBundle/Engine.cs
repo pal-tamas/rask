@@ -21,9 +21,6 @@ internal abstract class Engine
     /// <summary>The committed bundles, by file name under Resources: what every visitor downloads, so their sizes are a budget.</summary>
     internal abstract IReadOnlyList<string> Bundles { get; }
 
-    /// <summary>A package family that moves only as one (every <c>@tiptap/</c> package at one release), or null.</summary>
-    internal virtual string? Family => null;
-
     internal string Directory => Path.Combine(Repository.Resources, Name);
 
     internal string ManifestPath => Path.Combine(Directory, "bundle.json");
@@ -38,23 +35,8 @@ internal abstract class Engine
         All.FirstOrDefault(e => string.Equals(e.Name, name, StringComparison.Ordinal))
         ?? throw new KitBundleException($"name an engine: {string.Join(" or ", All.Select(e => e.Name))}");
 
-    /// <summary>
-    ///     The release <paramref name="dependency" /> follows, when it is not npm's latest; null for npm's latest.
-    /// </summary>
-    internal virtual Task<string?> Follows(string dependency) => Task.FromResult<string?>(null);
-
     /// <summary>Resolves bundle.json against the registry and writes the tree to bundle-lock.json.</summary>
     internal async Task Lock() => BundleLock.Write(LockPath, await TreeResolver.Resolve(BundleManifest.Read(ManifestPath)));
-
-    /// <summary>
-    ///     Fetches what a build of <paramref name="locked" /> needs — every tarball, and esbuild — before anything is
-    ///     written, so a registry that stops answering halfway leaves the committed files as they were.
-    /// </summary>
-    internal static async Task Prefetch(IEnumerable<LockedPackage> locked)
-    {
-        await Esbuild.Ensure();
-        await Parallel.ForEachAsync(locked.Where(p => p.InstallsHere), async (package, _) => await Installer.Fetch(package));
-    }
 
     /// <summary>Installs bundle-lock.json, bundles the entry and writes every committed file built from it.</summary>
     internal async Task Build()

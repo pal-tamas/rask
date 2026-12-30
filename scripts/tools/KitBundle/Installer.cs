@@ -1,5 +1,6 @@
 using System.Formats.Tar;
 using System.IO.Compression;
+using System.Text;
 
 namespace KitBundle;
 
@@ -71,6 +72,10 @@ internal static class Installer
             yield return (entry.Name[(slash + 1)..], data.ToArray());
         }
     }
+
+    /// <summary>The same files as text (UTF-8), by path: a package that is read and never unpacked to disk.</summary>
+    internal static Dictionary<string, string> Texts(byte[] tarball) =>
+        Files(tarball).ToDictionary(f => f.Path, f => Encoding.UTF8.GetString(f.Bytes), StringComparer.Ordinal);
 
     private static void Unpack(byte[] tarball, string directory)
     {

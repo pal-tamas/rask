@@ -1,14 +1,16 @@
 ---
 name: upstream-follower
-description: Make something Rask is generated from or pinned to follow its upstream by itself — a new data source, a vendored package, a pinned tool, a generated file. Use whenever a change adds or touches a generator under scripts/{upstream,flux,mdn}, a committed file generated from an upstream release, or a pin Dependabot cannot read; or when asked to automate, follow, or keep something up to date. Registers it in scripts/upstream/followers.json so upstream.yml regenerates, gates and lands it daily.
+description: Make something Rask is generated from or pinned to follow its upstream by itself — a new data source, a vendored package, a pinned tool, a generated file. Use whenever a change adds or touches a generator under scripts/{upstream,mdn}, a committed file generated from an upstream release, or a pin Dependabot cannot read; or when asked to automate, follow, or keep something up to date. Registers it in scripts/upstream/followers.json so upstream.yml regenerates, gates and lands it daily.
 ---
 
 # upstream-follower
 
-Everything Rask takes from upstream moves the same way, with nobody asked: `upstream.yml` runs each follower
-daily as its own job (`upstream-follow.yml`). Each run regenerates, gates what that commit can reach, and lands
-it on `main`. Every source keeps ONE issue, opened only when a person is needed and closed by its next green run.
-A red that `main` already has is not upstream's: the commit waits on `upstream-waits/<follower>`.
+Everything Rask takes from upstream moves the same way, with nobody asked: `upstream.yml` runs the followers daily, one
+after the other (`upstream-follow.yml`). Each is regenerated on `main` as it is, gated by the whole push set, and landed
+when green at the first try: exactly the commit the gates saw, or it is generated and gated again. It never runs or lands
+beside a `ci/**` run of ours (`scripts/upstream/watch.cs`). Every source keeps ONE issue, opened only when a person is
+needed, saying what to do, and closed by its next green run. A red that `main` already has is not upstream's: the
+follower waits (`upstream-waits/<follower>`).
 
 A generated file without a follower goes stale silently. `scripts/tests/upstream-registry.test.sh` fails one
 whose header names a generator that is in neither the registry's followers nor its `manual` list.
@@ -41,32 +43,30 @@ whose header names a generator that is in neither the registry's followers nor i
 Add an entry to `scripts/upstream/followers.json`:
 
 ```json
-{ "name": "cldr-plurals", "kind": "regenerate", "run": "scripts/upstream/cldr-plurals.py",
+{ "name": "cldr-plurals", "run": "scripts/upstream/cldr-plurals.py",
   "outputs": ["tests/Rask.Generators.Tests/cldr-plurals.json"] }
 ```
 
-- `kind`:
-  - `regenerate`: `follow.sh` runs it, one matrix job each.
-  - `measure`: needs a browser, its own job in `upstream.yml` (Flux UI's lock).
-  - `match`: writes nothing, only compares (`flux-parity`).
-  A `measure` or `match` follower needs an `upstream.yml` job of its own name, and the registry test checks for it.
 - `run`: an executable script, `python3 <script>`, or `dotnet run <app.cs>` (the registry test finds the script in each).
 - `setup: "dotnet"` when it builds (MDN records the public API from a build of the new snapshot).
 - `outputs`: globs. Every one must match a committed file.
 - `maxGrowthBytes`: how many bytes what a follower generates may grow by in one follow and still land unattended —
-  the owner's number, never an agent's. The KitBundle engines (`tiptap`, `intl-tel-input`: 2048 per bundle since
-  2026-12-08) are measured by `scripts/tools/KitBundle` (`GrowthBudget.cs`); a Python follower that ships data into
-  the assemblies reads it itself, brotli-compressed (`phonenumbers`: 20480 since 2026-12-10, owner E14). Within it,
+  the owner's number, never an agent's. A Python follower that ships data into
+  the assemblies reads it itself, brotli-compressed (`phonenumbers`: 20480). Within it,
   the follower adds a `CHANGELOG.md` bullet naming the growth, and the gates decide; past it (or absent: 0), the
   follow fails and its issue asks the owner. The registry test refuses it on a follower nothing reads it in.
 
-That is all: the matrix reads the registry. Something deliberately held (Lucide at 0.300.0, the release whose
-boxes match Flux's) goes in `manual` with a `why`. Never make a build refresh anything: a build that writes a
+That is all: the matrix reads the registry. Something deliberately held (Lucide at 0.300.0, the drawings Rask.Old's
+editor was built with) goes in `manual` with a `why`. Never make a build refresh anything: a build that writes a
 tracked file is how upstream data rode into unrelated commits.
 
-A dispatch of `upstream.yml` from any ref but main only measures and reports: every push to main or `upstream/`,
-issue write and `gh workflow run` sits behind `github.ref == 'refs/heads/main'` (`scripts/tests/upstream-ref-guard.test.sh`
-keeps it so). `-f parity_only=true` runs the flux-parity measurement alone, so a flux car proves parity in CI on its branch.
+A dispatch of `upstream.yml` from any ref but main writes nothing: every push to main or `upstream/`, issue write and
+`gh workflow run` sits behind `github.ref == 'refs/heads/main'` (`scripts/tests/upstream-ref-guard.test.sh` keeps it so).
 
-Rask.Old's generators (`scripts/flux/Flux`, the C# harness, and `scripts/tools/KitBundle`, the editor and phone
-engines) are changed through the `flux-component` skill.
+Rask.Old's icons, flags and engines are made by `scripts/tools/KitBundle` (`Program.cs` has its commands).
+
+## shadcn
+
+Its place is the last entry of `manual`. To switch it on, once `scripts/shadcn/` takes the latest release with no
+argument, exits 75 when shadcn does not answer, and stops with a name for whatever it does not know: move the entry to
+`followers`, give it `run` (one script) and `"setup": "dotnet"`, and drop `generator` and `why`. Nothing else changes.
