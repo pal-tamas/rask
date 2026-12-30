@@ -31,26 +31,33 @@ internal static class RaskCultureScope
     }
 
     /// <summary>
-    ///     Pushes the culture belonging to <paramref name="services" />, or nothing at all when the app
-    ///     configured no cultures.
+    ///     Pushes the culture of the host <paramref name="services" /> are of (<see cref="HostCulture" />): its visitor's,
+    ///     else the app's one language.
     /// </summary>
     /// <remarks>
-    ///     The <see cref="RaskCulture.IsEnabled" /> check is what keeps this free for apps that never
-    ///     asked for localization: no service resolution, no allocation, no ambient write on the
-    ///     dispatch path. Also pins the thread's culture for the handler's duration, for the same reason
-    ///     the render walk does — code the handler calls may format through the ambient culture.
+    ///     Also pins the thread's culture for the handler's duration, for the same reason the render walk does — code the
+    ///     handler calls may format through the ambient culture. An app that names no languages, alone in its process, is in
+    ///     its own language already: nothing is pushed, allocated or written on its dispatch path then.
     /// </remarks>
     public static IDisposable PushFrom(IServiceProvider? services)
     {
-        if (!RaskCulture.IsEnabled || services?.GetService(typeof(IRaskCulture)) is not IRaskCulture culture)
+        if (HostCulture.Of(services) is not { } host)
         {
             return NullScope.Instance;
         }
 
         // Values are written in the language's country's culture, as the render walk writes them (#1305).
-        var formatting = FormattingCulture.Of(culture.Culture);
-        return new PinnedScope(Push(formatting, culture.UICulture), formatting, culture.UICulture);
+        var formatting = FormattingCulture.Of(host.Culture);
+        return host.Visitor is null && IsAmbient(formatting, host.App)
+            ? NullScope.Instance
+            : new PinnedScope(Push(formatting, host.UICulture), formatting, host.UICulture);
     }
+
+    // Whether the flow is in these cultures already, by Rask's own scope where there is one.
+    private static bool IsAmbient(CultureInfo culture, CultureInfo uiCulture) =>
+        ReferenceEquals(CultureInfo.CurrentCulture, culture)
+        && ReferenceEquals(CultureInfo.CurrentUICulture, uiCulture)
+        && (Current is not { } scope || (ReferenceEquals(scope.Culture, culture) && ReferenceEquals(scope.UICulture, uiCulture)));
 
     /// <summary>
     ///     Pushes the app's own culture (<see cref="RaskCulture.App" />) for background work — a job, an outbox handler, a
@@ -58,7 +65,7 @@ internal static class RaskCultureScope
     ///     language, whatever flow enqueued it. Nothing where no host and no test has named the app's language yet.
     /// </summary>
     public static IDisposable PushApp() =>
-        AppLanguage.Started is null ? NullScope.Instance : PushAppCulture(RaskCulture.App);
+        AppLanguage.Named(Ambient.Services) is null ? NullScope.Instance : PushAppCulture(RaskCulture.App);
 
     /// <summary>Pushes <paramref name="app" /> as <see cref="PushApp" /> pushes the app's culture, and pins the thread's.</summary>
     /// <param name="app">The app's culture: its values written in its country's culture, its text in its language.</param>

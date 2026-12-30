@@ -62,7 +62,8 @@ public static class RaskCulture
     ///     every text column of the database, a bare <c>OrderBy(x =&gt; x.Name)</c> in memory, and the kit's lists.
     /// </summary>
     /// <remarks>
-    ///     Set as the host starts, when the process's default culture is set to it too — so a list already in memory
+    ///     Everything the app does begins in it: a page before its visitor's culture, a handler, an endpoint, a job. The
+    ///     process's default culture is the first started host's, for a thread of your own — so a list already in memory
     ///     orders as the database does with nothing said. It is the app's, not the visitor's: a page in another language
     ///     still orders its database's rows in this one. <see cref="Current" /> is the visitor's.
     /// </remarks>
@@ -70,16 +71,15 @@ public static class RaskCulture
     ///     The language of the app whose work is in progress (<c>AppLanguage.Of</c>: its host's options, else a test
     ///     database's, else the started host's), so two hosts in one process each order text in their own.
     /// </remarks>
-    public static CultureInfo App
+    public static CultureInfo App => Of(AppLanguage.Of(Ambient.Services));
+
+    /// <summary>The culture of <paramref name="language" />, the language an app names as its own.</summary>
+    internal static CultureInfo Of(string language)
     {
-        get
-        {
-            var language = AppLanguage.Of(Ambient.Services);
-            var started = _app;
-            return string.Equals(started.Language, language, StringComparison.Ordinal)
-                ? started.Culture
-                : Others.GetOrAdd(language, static tag => Resolved(tag));
-        }
+        var started = _app;
+        return string.Equals(started.Language, language, StringComparison.Ordinal)
+            ? started.Culture
+            : Others.GetOrAdd(language, static tag => Resolved(tag));
     }
 
     // The started host's culture, and every other app's language asked about, resolved once each.
@@ -136,12 +136,17 @@ public static class RaskCulture
     {
         get
         {
-            // A walk whose session carries a culture reads it whatever the flag says: the flag a test sets is its flow's,
-            // and a walk can run where no flow reaches (a continuation the lifecycle runs with the flow suppressed).
+            // The walk's culture is its session's, whatever the flag says: another host turns the flag on, and a walk can
+            // run where no flow reaches (a continuation the lifecycle runs with the flow suppressed). Only a session
+            // whose visitor can choose a language has one to depend on.
             var ctx = LiveRenderContext.CurrentSync;
-            if (ctx is { HasCulture: true } || (ctx is not null && IsEnabled))
+            if (ctx is not null)
             {
-                ctx.MarkCurrentReadsAmbientState();
+                if (ctx.HasCulture || IsEnabled)
+                {
+                    ctx.MarkCurrentReadsAmbientState();
+                }
+
                 return ctx.Culture;
             }
 
@@ -166,12 +171,17 @@ public static class RaskCulture
     {
         get
         {
-            // A walk whose session carries a culture reads it whatever the flag says: the flag a test sets is its flow's,
-            // and a walk can run where no flow reaches (a continuation the lifecycle runs with the flow suppressed).
+            // The walk's culture is its session's, whatever the flag says: another host turns the flag on, and a walk can
+            // run where no flow reaches (a continuation the lifecycle runs with the flow suppressed). Only a session
+            // whose visitor can choose a language has one to depend on.
             var ctx = LiveRenderContext.CurrentSync;
-            if (ctx is { HasCulture: true } || (ctx is not null && IsEnabled))
+            if (ctx is not null)
             {
-                ctx.MarkCurrentReadsAmbientState();
+                if (ctx.HasCulture || IsEnabled)
+                {
+                    ctx.MarkCurrentReadsAmbientState();
+                }
+
                 return ctx.UICulture;
             }
 
@@ -232,26 +242,6 @@ public static class RaskCulture
             : null;
 
     /// <summary>
-    ///     The current culture <em>without</em> marking the caller as culture-dependent, for framework
-    ///     internals that must not latch the render cache.
-    /// </summary>
-    internal static CultureInfo CurrentUnmarked
-    {
-        get
-        {
-            if (!IsEnabled)
-            {
-                return CultureInfo.CurrentCulture;
-            }
-
-            return LiveRenderContext.CurrentSync?.Culture
-                   ?? RaskCultureScope.Current?.Culture
-                   ?? LiveRenderContext.Current?.Culture
-                   ?? CultureInfo.CurrentCulture;
-        }
-    }
-
-    /// <summary>
     ///     Makes the language <paramref name="options" /> name the app's (<see cref="App" />): its default, else its first
     ///     language, else English.
     /// </summary>
@@ -268,6 +258,25 @@ public static class RaskCulture
         _app = started;
         Rask.AppLanguage.Started = language;
         return started.Culture;
+    }
+
+    /// <summary>
+    ///     Makes the language <paramref name="options" /> name the process's (<see cref="UseApp" />,
+    ///     <see cref="UseAppAsProcessDefault" />) as a host starts — where none has yet: the process's language is one
+    ///     value, and a host that starts beside another must not turn what the first left to it. Everything a host does
+    ///     reads the host's own instead (<see cref="HostCulture" />); only a thread or a hosted service of the app's own
+    ///     is left to the process's.
+    /// </summary>
+    internal static void StartApp(RaskCultureOptions? options)
+    {
+        lock (Others)
+        {
+            if (Rask.AppLanguage.Started is null)
+            {
+                _ = UseApp(options);
+                UseAppAsProcessDefault();
+            }
+        }
     }
 
     /// <summary>

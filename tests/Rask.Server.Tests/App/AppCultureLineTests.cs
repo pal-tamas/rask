@@ -37,12 +37,14 @@ public sealed class AppCultureLineTests
     }
 
     [Fact]
-    public void The_host_makes_the_line_s_culture_the_app_s_and_the_process_s_default()
+    public void The_first_host_s_culture_is_the_process_s_default_and_the_next_host_leaves_it()
     {
-        var before = (CultureInfo.DefaultThreadCurrentCulture, CultureInfo.DefaultThreadCurrentUICulture);
+        var before = (AppLanguage.Started, CultureInfo.DefaultThreadCurrentCulture, CultureInfo.DefaultThreadCurrentUICulture);
+        AppLanguage.Started = null;
         try
         {
             using var host = RaskTestHost.Create<LanguagePage>(culture: Culture.Hu);
+            using var beside = RaskTestHost.Create<LanguagePage>(culture: Culture.De);
 
             string[] names = ["Zsolt", "Csaba", "Cukor", "Ödön", "Olga"];
             var ordered = names.Order(TextOrder.App).ToArray();
@@ -55,7 +57,7 @@ public sealed class AppCultureLineTests
         finally
         {
             RaskCulture.UseApp(null);
-            (CultureInfo.DefaultThreadCurrentCulture, CultureInfo.DefaultThreadCurrentUICulture) = before;
+            (AppLanguage.Started, CultureInfo.DefaultThreadCurrentCulture, CultureInfo.DefaultThreadCurrentUICulture) = before;
         }
     }
 
@@ -139,19 +141,19 @@ public sealed class AppCultureLineTests
         using var hungarian = new ServiceCollection().AddRask(culture: Culture.Hu, timeZone: "Europe/Budapest").BuildServiceProvider();
         using var german = new ServiceCollection().AddRask(culture: Culture.De, timeZone: "Europe/Berlin").BuildServiceProvider();
 
-        (string, Country) inHungarian, inGerman;
+        (string, Country, string) inHungarian, inGerman;
         using (Ambient.Enter(hungarian))
         {
-            inHungarian = (RaskCulture.App.Name, RaskCulture.HomeRegion);
+            inHungarian = (RaskCulture.App.Name, RaskCulture.HomeRegion, TaxNumberForms.HomeRegion());
         }
 
         using (Ambient.Enter(german))
         {
-            inGerman = (RaskCulture.App.Name, RaskCulture.HomeRegion);
+            inGerman = (RaskCulture.App.Name, RaskCulture.HomeRegion, TaxNumberForms.HomeRegion());
         }
 
-        Assert.Equal(("hu", Country.HU), inHungarian);
-        Assert.Equal(("de", Country.DE), inGerman);
+        Assert.Equal(("hu", Country.HU, "HU"), inHungarian);
+        Assert.Equal(("de", Country.DE, "DE"), inGerman);
     }
 
     [Fact]

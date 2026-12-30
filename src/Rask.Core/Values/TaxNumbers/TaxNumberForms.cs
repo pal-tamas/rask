@@ -107,7 +107,7 @@ internal static class TaxNumberForms
     // culture); "" where the runtime has no culture data to say.
     internal static string HomeRegion()
     {
-        var language = AppLanguage.Of(null);
+        var language = AppLanguage.Of(Ambient.Services);
         if (s_home is { } home && string.Equals(home.Language, language, StringComparison.Ordinal))
         {
             return home.Region;

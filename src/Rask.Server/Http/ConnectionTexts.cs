@@ -35,16 +35,14 @@ internal static class ConnectionTexts
         }
 
         using var scope = RaskCultureScope.PushFrom(services);
-        var tag = string.Concat("<script type=\"application/json\" id=\"rask-texts\" data-rask-managed>", Json(), "</script>");
+        var tag = string.Concat("<script type=\"application/json\" id=\"rask-texts\" data-rask-managed>", Json(services), "</script>");
         return string.Concat(html.AsSpan(0, bodyClose), tag.AsSpan(), html.AsSpan(bodyClose));
     }
 
-    /// <summary>The array for the language in scope.</summary>
-    internal static string Json()
+    /// <summary>The array in the language of the host <paramref name="services" /> are of, which is the one in scope.</summary>
+    internal static string Json(IServiceProvider services)
     {
-        // Without languages configured nothing translates, and the culture is not asked for — which would also mark
-        // the component being rendered as depending on it.
-        var language = RaskCulture.IsEnabled ? RaskCulture.CurrentUI.Name : string.Empty;
+        var language = HostCulture.Of(services)?.UICulture.Name ?? string.Empty;
         return _byLanguage.GetOrAdd(language, static _ => JsonSerializer.Serialize(Read()));
     }
 
