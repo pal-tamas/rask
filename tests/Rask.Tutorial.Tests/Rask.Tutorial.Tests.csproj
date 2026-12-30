@@ -52,6 +52,7 @@
     <Using Include="Rask.Jobs"/>
     <Using Include="Rask.Mailing"/>
     <Using Include="Rask.Caching"/>
+    <Using Include="Rask.Outbox"/>
     <Using Include="Rask.Storage"/>
     <Using Include="Rask.Values"/>
     <Using Include="Rask.Values.Range" Alias="Range"/>
