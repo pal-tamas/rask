@@ -130,7 +130,12 @@ public sealed class RefusedTextTests(PlaywrightFixture playwright) : IClassFixtu
             }
         }
 
-        Assert.True(wrong.Count == 0, string.Join('\n', wrong));
+        // A step of its own: only a step that fails keeps the journey's trace.
+        await session.StepAsync($"{form}: every text was kept, told of and corrected", () =>
+        {
+            Assert.True(wrong.Count == 0, string.Join('\n', wrong));
+            return Task.CompletedTask;
+        });
     }
 
     // A date and a time are typed a part at a time, and the browser hands over nothing until every part is there.
