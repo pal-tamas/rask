@@ -425,7 +425,7 @@ Ui.InputGroupAddon[
 
 ### InputGroupButton
 
-shadcn's `InputGroupButton`: a small button inside a group. Ghost and `xs` unless a step says otherwise.
+shadcn's `InputGroupButton`.
 
 Displays buttons within input groups.
 
@@ -439,10 +439,9 @@ Displays buttons within input groups.
 | Step | Takes | |
 |---|---|---|
 | `.Type` | `.Submit` `.Reset` | What pressing it does to the form it is in. |
-| `.Disabled` | `bool` | Whether it is disabled. |
-| `.OnClick` | `Callback` | Runs when it is pressed. |
-| `.Variant` | `.Default` `.Outline` `.Secondary` `.Destructive` `.Link` | How it is drawn: `.Destructive` for what can't be undone. `ghost` when unset. |
-| `.Size` | `.Sm` `.IconXs` `.IconSm` | How large it is. `xs` when unset. |
+| `.Disabled` | `bool` | Whether it is disabled, so the browser refuses the press. |
+| `.Variant` | `.Default` `.Outline` `.Secondary` `.Ghost` `.Destructive` `.Link` | shadcn's `variant`; `default` when unset. |
+| `.Size` | `.Xs` `.Sm` `.Lg` `.Icon` `.IconXs` `.IconSm` `.IconLg` | shadcn's `size`; `default` when unset. |
 
 ### InputGroupText
 

@@ -117,7 +117,11 @@ internal sealed class Drawing(Part own, DrawingTables tables)
         return whole;
     }
 
-    private string Owner(string axis) => part.Owners.GetValueOrDefault(axis) ?? part.Name;
+    private string Owner(string axis) => part.Owners.GetValueOrDefault(axis) ?? MadeOf(part, axis) ?? part.Name;
+
+    // A small button's `size` is a button's, of the same names.
+    private string? MadeOf(Part of, string axis) => of.Root is { } root && (tables.Open.Contains(Name(root)) ? Name(root) : Attribute(root, "render") is JsxElement made && tables.Open.Contains(Name(made)) ? Name(made) : null) is { } most
+        ? tables.Parts[most].Axes.Exists(a => a.Name == axis) ? most : MadeOf(tables.Parts[most], axis) : null;
 
     private string Source => part.Source ?? tables.Source(part);
 
@@ -176,7 +180,11 @@ internal sealed class Drawing(Part own, DrawingTables tables)
                 continue;
             }
 
-            if (part.Choices().FirstOrDefault(c => c.Name == name) is { } axis)
+            if (under is not null && IsStep(under, name))
+            {
+                // the step of what it is made of
+            }
+            else if (part.Choices().FirstOrDefault(c => c.Name == name) is { } axis)
             {
                 yield return (name, $"Ui.{Owner(name)}{called}", axis.Default);
             }
@@ -242,9 +250,15 @@ internal sealed class Drawing(Part own, DrawingTables tables)
             {
                 foreach (var axis in most.Axes)
                 {
-                    if (Attribute(based, axis.Name) is { } preset)
+                    var (type, name) = ($"Ui.{most.Name}{Pascal(axis.Name)}", Pascal(axis.Name));
+                    if (part.Axes.Exists(a => a.Name == axis.Name))
                     {
-                        body.Append(CultureInfo.InvariantCulture, $"    private protected override Ui.{most.Name}{Pascal(axis.Name)}? {Pascal(axis.Name)}Preset => {Preset(most, axis, preset)};\n\n");
+                        body.Append(CultureInfo.InvariantCulture, $"    private protected override {type}? {name}Drawn => null; // its own say it\n\n");
+                    }
+                    else if (Attribute(based, axis.Name) is { } preset)
+                    {
+                        var says = Preset(most, axis, preset);
+                        body.Append(CultureInfo.InvariantCulture, $"    private protected override {type}? {name}Drawn => {name}{(says == "null" ? "" : " ?? " + (says.Contains('?', StringComparison.Ordinal) ? $"({says})" : says))};\n\n");
                     }
                 }
             }

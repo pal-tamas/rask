@@ -136,7 +136,6 @@ var open = new HashSet<string>(StringComparer.Ordinal) { "Button", "PaginationLi
 // What a part stands on where its piece does not say it: shadcn draws the menu beside a row as a menu, and it opens in another way.
 var standsOn = new Dictionary<string, string>(StringComparer.Ordinal)
 {
-    ["InputGroupButton"] = "UiBlock", // its sizes are not a button's
     ["DropdownMenuSubContent"] = "UiMenuSubContent", ["ContextMenuSubContent"] = "UiMenuSubContent", ["MenubarSubContent"] = "UiMenuSubContent",
 };
 
@@ -824,7 +823,11 @@ void WriteParts()
 
         foreach (var part in component.Where(p => hand.Contains(p.Name)))
         {
-            Enums(part, enums);
+            if (part.Root is null || !drawn.Contains(part.Name) || !open.Contains(Name(part.Root)))
+            {
+                Enums(part, enums); // else the choices are of what it is made of
+            }
+
             if (drawn.Contains(part.Name))
             {
                 try
@@ -855,7 +858,8 @@ void Enums(Part part, StringBuilder enums)
     {
         enums.Append(enums.Length == 0 ? "" : "\n").Append(CultureInfo.InvariantCulture,
             $"    /// <summary>shadcn's <c>{axis.Name}</c> of <c>{part.Name}</c>. Unset, it is <c>{axis.Default}</c>.</summary>\n    public enum {part.Name}{Pascal(axis.Name)}\n    {{\n");
-        foreach (var (value, _) in axis.Values.Where(v => v.Value != axis.Default))
+        // A part made of this one may be drawn another way by itself, and then `default` has to be said.
+        foreach (var (value, _) in axis.Values.Where(v => v.Value != axis.Default || (open.Contains(part.Name) && axis.Name == "variant")))
         {
             enums.Append(CultureInfo.InvariantCulture, $"        /// <summary><c>{value}</c></summary>\n        {Pascal(value)},\n");
         }
@@ -914,7 +918,7 @@ void WritePart(Part part, StringBuilder types, StringBuilder enums)
     {
         foreach (var axis in part.Axes)
         {
-            body.Append(CultureInfo.InvariantCulture, $"    /// <summary>What it is where the call site doesn't say, for a part made of it.</summary>\n    private protected virtual Ui.{part.Name}{Pascal(axis.Name)}? {Pascal(axis.Name)}Preset => null;\n\n");
+body.Append(CultureInfo.InvariantCulture, $"    /// <summary>What it is, for a part made of it: that one's own preset where the call site doesn't say.</summary>\n    private protected virtual Ui.{part.Name}{Pascal(axis.Name)}? {Pascal(axis.Name)}Drawn => {Pascal(axis.Name)};\n\n");
         }
     }
 
@@ -998,7 +1002,7 @@ void WritePart(Part part, StringBuilder types, StringBuilder enums)
         .Append(open.Contains(part.Name) ? $"\n/// <inheritdoc />\npublic sealed partial class Ui{part.Name} : Ui{part.Name}Base;\n" : "");
 
     string Switch(Axis axis, Func<string, string> of) =>
-        $"{(open.Contains(part.Name) ? $"({Pascal(axis.Name)} ?? {Pascal(axis.Name)}Preset)" : Pascal(axis.Name))} switch {{ {string.Join(", ", axis.Values.Where(v => v.Value != axis.Default).Select(v => $"Ui.{part.Name}{Pascal(axis.Name)}.{Pascal(v.Value)} => \"{of(v.Value)}\""))}, _ => \"{of(axis.Default!)}\" }}";
+        $"{(open.Contains(part.Name) ? $"{Pascal(axis.Name)}Drawn" : Pascal(axis.Name))} switch {{ {string.Join(", ", axis.Values.Where(v => v.Value != axis.Default).Select(v => $"Ui.{part.Name}{Pascal(axis.Name)}.{Pascal(v.Value)} => \"{of(v.Value)}\""))}, _ => \"{of(axis.Default!)}\" }}";
 }
 
 // What a part draws beside what is written in it: `{children ?? <Chevron />}`, or an icon after them. Null where it is only them.

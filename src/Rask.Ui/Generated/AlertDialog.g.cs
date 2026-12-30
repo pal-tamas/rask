@@ -110,9 +110,9 @@ public sealed partial class UiAlertDialogCancel
 {
     private protected override string Slot => "alert-dialog-cancel";
 
-    private protected override Ui.ButtonVariant? VariantPreset => Ui.ButtonVariant.Outline;
+    private protected override Ui.ButtonVariant? VariantDrawn => Variant ?? Ui.ButtonVariant.Outline;
 
-    private protected override Ui.ButtonSize? SizePreset => null;
+    private protected override Ui.ButtonSize? SizeDrawn => Size;
 
     private protected override string? Look => base.Look + " ui-alert-dialog-cancel";
 }

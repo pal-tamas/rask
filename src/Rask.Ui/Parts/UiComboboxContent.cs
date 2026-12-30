@@ -3,7 +3,7 @@ namespace Rask;
 /// <summary>shadcn's <c>ComboboxContent</c>: what opens under the field. The words for no match and the list are drawn where they aren't written.</summary>
 public sealed partial class UiComboboxContent : UiPickContent
 {
-    private Component Inside(IEnumerable<Component?> children)
+    private static Component Inside(IEnumerable<Component?> children)
     {
         var scope = PickerScope.Of("ComboboxContent");
         Component?[] written = [.. children];

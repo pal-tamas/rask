@@ -233,7 +233,7 @@ shadcn's `AlertDialogAction`: yes. It runs its handler and closes the question.
 |---|---|---|
 | `.Type` | `.Submit` `.Reset` | What pressing it does to the form it is in. |
 | `.Disabled` | `bool` | Whether it is disabled, so the browser refuses the press. |
-| `.Variant` | `.Outline` `.Secondary` `.Ghost` `.Destructive` `.Link` | shadcn's `variant`; `default` when unset. |
+| `.Variant` | `.Default` `.Outline` `.Secondary` `.Ghost` `.Destructive` `.Link` | shadcn's `variant`; `default` when unset. |
 | `.Size` | `.Xs` `.Sm` `.Lg` `.Icon` `.IconXs` `.IconSm` `.IconLg` | shadcn's `size`; `default` when unset. |
 
 ### AlertDialogCancel
@@ -244,5 +244,5 @@ shadcn's `AlertDialogCancel`: no. Outlined, and it closes the question.
 |---|---|---|
 | `.Type` | `.Submit` `.Reset` | What pressing it does to the form it is in. |
 | `.Disabled` | `bool` | Whether it is disabled, so the browser refuses the press. |
-| `.Variant` | `.Outline` `.Secondary` `.Ghost` `.Destructive` `.Link` | shadcn's `variant`; `default` when unset. |
+| `.Variant` | `.Default` `.Outline` `.Secondary` `.Ghost` `.Destructive` `.Link` | shadcn's `variant`; `default` when unset. |
 | `.Size` | `.Xs` `.Sm` `.Lg` `.Icon` `.IconXs` `.IconSm` `.IconLg` | shadcn's `size`; `default` when unset. |

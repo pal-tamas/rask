@@ -44,9 +44,9 @@ public abstract partial class UiPaginationLinkBase
 
     private protected override string Slot => "pagination-link";
 
-    private protected override Ui.ButtonVariant? VariantPreset => IsActive == true ? Ui.ButtonVariant.Outline : Ui.ButtonVariant.Ghost;
+    private protected override Ui.ButtonVariant? VariantDrawn => Variant ?? (IsActive == true ? Ui.ButtonVariant.Outline : Ui.ButtonVariant.Ghost);
 
-    private protected override Ui.ButtonSize? SizePreset => Ui.ButtonSize.Icon;
+    private protected override Ui.ButtonSize? SizeDrawn => Size ?? Ui.ButtonSize.Icon;
 
     private protected override string? Look => base.Look + " ui-pagination-link";
 
@@ -64,7 +64,7 @@ public sealed partial class UiPaginationPrevious : UiPaginationLinkBase
     /// <summary>Its words. <c>Previous</c> when unset.</summary>
     public string? Text { get; set; }
 
-    private protected override Ui.ButtonSize? SizePreset => null;
+    private protected override Ui.ButtonSize? SizeDrawn => Size;
 
     private protected override string? Look => base.Look + " ui-pagination-previous";
 
@@ -86,7 +86,7 @@ public sealed partial class UiPaginationNext : UiPaginationLinkBase
     /// <summary>Its words. <c>Next</c> when unset.</summary>
     public string? Text { get; set; }
 
-    private protected override Ui.ButtonSize? SizePreset => null;
+    private protected override Ui.ButtonSize? SizeDrawn => Size;
 
     private protected override string? Look => base.Look + " ui-pagination-next";
 

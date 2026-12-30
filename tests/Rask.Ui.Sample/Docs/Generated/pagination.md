@@ -145,7 +145,7 @@ shadcn's `PaginationItem`: a `<li>`.
 | `.IsActive` | `bool` | Whether it is the page shown. |
 | `.Type` | `.Submit` `.Reset` | What pressing it does to the form it is in. |
 | `.Disabled` | `bool` | Whether it is disabled, so the browser refuses the press. |
-| `.Variant` | `.Outline` `.Secondary` `.Ghost` `.Destructive` `.Link` | shadcn's `variant`; `default` when unset. |
+| `.Variant` | `.Default` `.Outline` `.Secondary` `.Ghost` `.Destructive` `.Link` | shadcn's `variant`; `default` when unset. |
 | `.Size` | `.Xs` `.Sm` `.Lg` `.Icon` `.IconXs` `.IconSm` `.IconLg` | shadcn's `size`; `default` when unset. |
 
 ### PaginationPrevious
@@ -158,7 +158,7 @@ shadcn's `PaginationPrevious`: a page of the list, by its address, or by what a 
 | `.IsActive` | `bool` | Whether it is the page shown. |
 | `.Type` | `.Submit` `.Reset` | What pressing it does to the form it is in. |
 | `.Disabled` | `bool` | Whether it is disabled, so the browser refuses the press. |
-| `.Variant` | `.Outline` `.Secondary` `.Ghost` `.Destructive` `.Link` | shadcn's `variant`; `default` when unset. |
+| `.Variant` | `.Default` `.Outline` `.Secondary` `.Ghost` `.Destructive` `.Link` | shadcn's `variant`; `default` when unset. |
 | `.Size` | `.Xs` `.Sm` `.Lg` `.Icon` `.IconXs` `.IconSm` `.IconLg` | shadcn's `size`; `default` when unset. |
 
 ### PaginationNext
@@ -171,7 +171,7 @@ shadcn's `PaginationNext`: a page of the list, by its address, or by what a pres
 | `.IsActive` | `bool` | Whether it is the page shown. |
 | `.Type` | `.Submit` `.Reset` | What pressing it does to the form it is in. |
 | `.Disabled` | `bool` | Whether it is disabled, so the browser refuses the press. |
-| `.Variant` | `.Outline` `.Secondary` `.Ghost` `.Destructive` `.Link` | shadcn's `variant`; `default` when unset. |
+| `.Variant` | `.Default` `.Outline` `.Secondary` `.Ghost` `.Destructive` `.Link` | shadcn's `variant`; `default` when unset. |
 | `.Size` | `.Xs` `.Sm` `.Lg` `.Icon` `.IconXs` `.IconSm` `.IconLg` | shadcn's `size`; `default` when unset. |
 
 ### PaginationEllipsis

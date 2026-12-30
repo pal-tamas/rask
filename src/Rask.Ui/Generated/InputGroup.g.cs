@@ -14,41 +14,6 @@ public static partial class Ui
         /// <summary><c>block-end</c></summary>
         BlockEnd,
     }
-
-    /// <summary>shadcn's <c>size</c> of <c>InputGroupButton</c>. Unset, it is <c>xs</c>.</summary>
-    public enum InputGroupButtonSize
-    {
-        /// <summary><c>sm</c></summary>
-        Sm,
-        /// <summary><c>icon-xs</c></summary>
-        IconXs,
-        /// <summary><c>icon-sm</c></summary>
-        IconSm,
-    }
-
-    /// <summary>shadcn's <c>type</c> of <c>InputGroupButton</c>. Unset, it is <c>button</c>.</summary>
-    public enum InputGroupButtonType
-    {
-        /// <summary><c>submit</c></summary>
-        Submit,
-        /// <summary><c>reset</c></summary>
-        Reset,
-    }
-
-    /// <summary>shadcn's <c>variant</c> of <c>InputGroupButton</c>. Unset, it is <c>ghost</c>.</summary>
-    public enum InputGroupButtonVariant
-    {
-        /// <summary><c>default</c></summary>
-        Default,
-        /// <summary><c>outline</c></summary>
-        Outline,
-        /// <summary><c>secondary</c></summary>
-        Secondary,
-        /// <summary><c>destructive</c></summary>
-        Destructive,
-        /// <summary><c>link</c></summary>
-        Link,
-    }
 }
 
 /// <summary>shadcn's <c>InputGroup</c>: a <c>&lt;div&gt;</c>.</summary>
@@ -92,31 +57,30 @@ public sealed partial class UiInputGroupText : UiPart
     private protected override string? Look => "ui-input-group-text";
 }
 
-public sealed partial class UiInputGroupButton
+/// <summary>shadcn's <c>InputGroupButton</c>.</summary>
+public sealed partial class UiInputGroupButton : UiButtonBase
 {
-    /// <summary>How it is drawn: <c>.Destructive</c> for what can't be undone. <c>ghost</c> when unset.</summary>
-    public Ui.InputGroupButtonVariant? Variant { get; set; }
-
-    /// <summary>How large it is. <c>xs</c> when unset.</summary>
-    public Ui.InputGroupButtonSize? Size { get; set; }
-
     private string SizeLook => Size switch
     {
-        Ui.InputGroupButtonSize.Sm => "ui-input-group-button-size-sm",
-        Ui.InputGroupButtonSize.IconXs => "ui-input-group-button-size-icon-xs",
-        Ui.InputGroupButtonSize.IconSm => "ui-input-group-button-size-icon-sm",
+        Ui.ButtonSize.Sm => "ui-input-group-button-size-sm",
+        Ui.ButtonSize.IconXs => "ui-input-group-button-size-icon-xs",
+        Ui.ButtonSize.IconSm => "ui-input-group-button-size-icon-sm",
         _ => "ui-input-group-button-size-xs",
     };
 
     private string SizeName => Size switch
     {
-        Ui.InputGroupButtonSize.Sm => "sm",
-        Ui.InputGroupButtonSize.IconXs => "icon-xs",
-        Ui.InputGroupButtonSize.IconSm => "icon-sm",
+        Ui.ButtonSize.Sm => "sm",
+        Ui.ButtonSize.IconXs => "icon-xs",
+        Ui.ButtonSize.IconSm => "icon-sm",
         _ => "xs",
     };
 
-    /// <inheritdoc />
-    protected override Component? Render() =>
-        Box(Button(Ui.Button.Type(Type).Variant(Variant switch { Ui.InputGroupButtonVariant.Default => null, Ui.InputGroupButtonVariant.Outline => Ui.ButtonVariant.Outline, Ui.InputGroupButtonVariant.Secondary => Ui.ButtonVariant.Secondary, Ui.InputGroupButtonVariant.Destructive => Ui.ButtonVariant.Destructive, Ui.InputGroupButtonVariant.Link => Ui.ButtonVariant.Link, _ => Ui.ButtonVariant.Ghost })), null, "ui-input-group-button " + SizeLook, ("size", SizeName))[Children ?? []];
+    private protected override Ui.ButtonVariant? VariantDrawn => Variant ?? Ui.ButtonVariant.Ghost;
+
+    private protected override Ui.ButtonSize? SizeDrawn => null; // its own say it
+
+    private protected override string? Look => base.Look + " ui-input-group-button " + SizeLook;
+
+    private protected override (string Name, string? Value)[] Marks => [.. base.Marks, ("size", SizeName)];
 }

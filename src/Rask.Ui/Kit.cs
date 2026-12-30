@@ -15,7 +15,6 @@ internal static class Kit
         return all switch
         {
             [Element own and not UiDrawing] => own,
-            [UiInputGroupButton own] => own.Plain(),
             _ => (Element)Markup.Button.Type(Rask.Core.ButtonType.Button)[all],
         };
     }
@@ -49,5 +48,10 @@ internal static class Kit
         where T : Element => element.Class(look)
             .Data(Pairs.With(over, [.. (element.Data ?? Pairs.None).Select(static mark => (mark.Key, mark.Value)), (slot is null ? "" : "slot", slot), .. marks]));
 
-    internal static string? Joined(string? first, string? second, string between) => first is null ? second : second is null ? first : first + between + second;
+    internal static string? Joined(string? first, string? second, string between) => (first, second) switch
+    {
+        (null, _) => second,
+        (_, null) => first,
+        _ => first + between + second,
+    };
 }

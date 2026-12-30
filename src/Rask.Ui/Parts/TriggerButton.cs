@@ -9,7 +9,6 @@ internal static class TriggerButton
         return children switch
         {
             [Element own and not UiDrawing] => own,
-            [UiInputGroupButton own] => own.Plain(),
             _ => (UiButton)Ui.Button.Outline[children],
         };
     }
