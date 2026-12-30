@@ -5,7 +5,6 @@
 `Run()` hands them to their listeners.
 */
 
-using Rask.Outbox;
 using Shop.Features.Orders;
 using Shop.Features.Products;
 using Shop.Features.Shared;
