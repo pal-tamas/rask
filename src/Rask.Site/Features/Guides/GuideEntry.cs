@@ -58,7 +58,6 @@ public sealed record GuideEntry(string Slug, string Title, string Blurb, string 
         "Deploy & operate" => Ui.IconName.GlobeAlt,
         "Browser & devices" => Ui.IconName.DevicePhoneMobile,
         "Advanced" => Ui.IconName.Sparkles,
-        "Contributing & internals" => Ui.IconName.CommandLine,
         _ => Ui.IconName.DocumentText,
     };
 }

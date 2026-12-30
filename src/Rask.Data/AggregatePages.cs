@@ -4,12 +4,12 @@ namespace Rask.Data;
 
 /// <summary>
 ///     Every aggregate a query of its read face matches, loaded whole a page at a time — what
-///     <c>await foreach (var fueling in Fueling.Where(f =&gt; f.Code == code))</c> walks.
+///     <c>await foreach (var note in Note.Where(n =&gt; n.Folder == folder))</c> walks.
 /// </summary>
 /// <remarks>
 ///     <para>
 ///         Each aggregate is handed back as <c>Find</c> hands one back — whole, detached, what was read remembered — so its
-///         own method and <c>await fueling.Save()</c> change and save that one, in a transaction of its own. A plain loop is
+///         own method and <c>await note.Save()</c> change and save that one, in a transaction of its own. A plain loop is
 ///         the bulk write: one save per aggregate, its rules, events and notices as for one.
 ///     </para>
 ///     <para>
@@ -22,6 +22,10 @@ namespace Rask.Data;
 ///         The tenant in flight scopes both the query and the loads, and a tenant-scoped aggregate is refused with no
 ///         tenant resolved. The token handed to <c>WithCancellation</c> — unset, <c>Current.Cancellation</c> — stops the
 ///         walk between two aggregates.
+///     </para>
+///     <para>
+///         It is an ordinary read, so archived aggregates are passed by unless the query says <c>Archived()</c> or
+///         <c>WithArchived()</c>; the first save of an archived one is refused with <see cref="Archived" />.
 ///     </para>
 /// </remarks>
 /// <typeparam name="TAggregate">The aggregate walked.</typeparam>

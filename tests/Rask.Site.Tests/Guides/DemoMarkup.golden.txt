@@ -2095,35 +2095,6 @@ circle .opacity-25
 path .opacity-75
 span .[[data-loading]&gt;&amp;]:opacity-0 .transition-opacity
 
-=== components-di ===
-div .bg-white .border .border-zinc-200 .dark:bg-zinc-800 .dark:border-white/10 .flex .flex-col .mb-4 .overflow-hidden .rounded-xl .sample-card .shadow-xs
-div .bg-white .border-b .border-zinc-200 .dark:bg-zinc-800 .dark:border-white/10 .font-medium .px-5 .py-3
-p .dark:text-white/70 .mb-0 .text-sm .text-zinc-500
-div .min-w-0 .relative .sample-code-col
-div .bg-zinc-50 .border-b .border-zinc-200 .dark:bg-zinc-900 .dark:border-white/10 .flex .gap-2 .items-center .min-h-11 .px-3 .py-1.5 .sample-code-header
-div .min-w-0
-div .relative
-div .flex .overflow-auto .relative .ui-tabs-fade
-div .min-w-full .shrink-0
-div .[:where(&amp;)]:inline-flex .[:where(&amp;)]:p-[3px] .[:where(&amp;)]:rounded-lg .bg-zinc-800/5 .cursor-default .dark:bg-white/10 .h-8.5 .sample-tabs
-input
-button .[:where(&amp;)]:flex .[:where(&amp;)]:gap-2 .[:where(&amp;)]:px-3 .[:where(&amp;)]:rounded-md .[:where(&amp;)]:text-sm .[:where(&amp;)]:text-zinc-600 .dark:data-selected:bg-white/20 .dark:data-selected:text-white .dark:disabled:opacity-75 .dark:hover:text-white .dark:text-white/70 .data-selected:bg-white .data-selected:shadow-xs .data-selected:text-zinc-800 .disabled:opacity-50 .disabled:pointer-events-none .flex-1 .font-medium .font-mono .hover:text-zinc-800 .items-center .justify-center .sample-tab .whitespace-nowrap
-button .[:where(&amp;)]:flex .[:where(&amp;)]:gap-2 .[:where(&amp;)]:px-3 .[:where(&amp;)]:rounded-md .[:where(&amp;)]:text-sm .[:where(&amp;)]:text-zinc-600 .dark:data-selected:bg-white/20 .dark:data-selected:text-white .dark:disabled:opacity-75 .dark:hover:text-white .dark:text-white/70 .data-selected:bg-white .data-selected:shadow-xs .data-selected:text-zinc-800 .disabled:opacity-50 .disabled:pointer-events-none .flex-1 .font-medium .font-mono .hover:text-zinc-800 .items-center .justify-center .sample-tab .whitespace-nowrap
-button .[:where(&amp;)]:flex .[:where(&amp;)]:gap-2 .[:where(&amp;)]:px-3 .[:where(&amp;)]:rounded-md .[:where(&amp;)]:text-sm .[:where(&amp;)]:text-zinc-600 .dark:data-selected:bg-white/20 .dark:data-selected:text-white .dark:disabled:opacity-75 .dark:hover:text-white .dark:text-white/70 .data-selected:bg-white .data-selected:shadow-xs .data-selected:text-zinc-800 .disabled:opacity-50 .disabled:pointer-events-none .flex-1 .font-medium .font-mono .hover:text-zinc-800 .items-center .justify-center .sample-tab .whitespace-nowrap
-button .[:where(&amp;)]:gap-2 .[:where(&amp;)]:inline-flex .[:where(&amp;)]:pe-3 .[:where(&amp;)]:ps-2 .[:where(&amp;)]:rounded-md .[:where(&amp;)]:text-sm .[:where(&amp;)]:text-zinc-800 .bg-transparent .dark:data-copied:text-green-400 .dark:hover:bg-white/15 .dark:text-white .data-copied:text-green-600 .data-loading:pointer-events-none .disabled:opacity-50 .disabled:pointer-events-none .disabled:shadow-none .font-medium .h-8 .hover:bg-zinc-800/5 .items-center .justify-center .ms-auto .relative .sample-copy .shrink-0 .whitespace-nowrap
-svg .[:where(&amp;)]:size-4 .shrink-0 .size-4
-path
-path
-span
-span .in-data-copied:hidden .sample-copy-text
-span .hidden .in-data-copied:inline .sample-copied-text
-pre .bg-(--rask-ink) .leading-relaxed .m-0 .overflow-x-auto .px-5 .py-4 .rounded-none .sample-code .text-[#e7e3ff] .text-[0.82rem]
-code .language-csharp
-div .bg-white .border-t .border-zinc-200 .dark:bg-zinc-800 .dark:border-white/10 .flex .flex-col .p-4 .sample-result-col
-div .font-mono .gap-2 .inline-flex .items-center .mb-3 .sample-result-label .text-[0.68rem] .text-accent-content .tracking-[0.12em] .uppercase
-span .bg-accent .motion-safe:animate-pulse .rounded-full .sample-dot .size-2
-div .flex-1 .sample-result-body
-
 === components-greeting ===
 div .bg-white .border .border-zinc-200 .dark:bg-zinc-800 .dark:border-white/10 .flex .flex-col .mb-4 .overflow-hidden .rounded-xl .sample-card .shadow-xs
 div .bg-white .border-b .border-zinc-200 .dark:bg-zinc-800 .dark:border-white/10 .font-medium .px-5 .py-3
@@ -2154,7 +2125,7 @@ div .flex-1 .sample-result-body
 p .mb-0
 strong
 
-=== components-skipfactory ===
+=== components-skip-factory ===
 div .bg-white .border .border-zinc-200 .dark:bg-zinc-800 .dark:border-white/10 .flex .flex-col .mb-4 .overflow-hidden .rounded-xl .sample-card .shadow-xs
 div .bg-white .border-b .border-zinc-200 .dark:bg-zinc-800 .dark:border-white/10 .font-medium .px-5 .py-3
 p .dark:text-white/70 .mb-0 .text-sm .text-zinc-500

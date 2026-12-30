@@ -50,7 +50,7 @@ namespace Rask.Data;
 /// }
 ///     ]]></code>
 /// </example>
-/// <page address="ids" title="Ids" group="Data" description="Name the id of an aggregate and Rask writes its type: who gives the key, how an address and JSON carry it, and why another id does not compile." order="10" steps="none" search="Strongly typed ids in C#, generated for EF Core" />
+/// <page address="ids" title="Ids" group="Data" description="Name the id of an aggregate and Rask writes its type: who gives the key, how an address and JSON carry it, and why another id does not compile." order="12" steps="none" search="Strongly typed ids in C#, generated for EF Core" />
 /// <typeparam name="TId">The key: a typed id, or a <see cref="Guid" />, an <see cref="int" />, a <see cref="string" />.</typeparam>
 #pragma warning disable S4035 // a base by design: Equals compares GetType(), so a derived type never equals its base
 public abstract class Entity<TId> : IEntity, IEquatable<Entity<TId>>, IGeneratedKey, IKeyedEntity, IRuled
@@ -167,7 +167,7 @@ public abstract class Entity<TId> : IEntity, IEquatable<Entity<TId>>, IGenerated
     /// <summary>
     ///     The rules across the entity's members, asked by every save before anything is written — an aggregate's
     ///     whenever anything in it changes, a child's when it is added or changed — and by a form's dry run as it is
-    ///     filled. Every problem is told at once, each under the member it names: <c>Problem.At(Km, "…")</c>, or
+    ///     filled. Every problem is told at once, each under the member it names: <c>Problem.At(Quantity, "…")</c>, or
     ///     <c>Problem.Whole("…")</c> for the form as a whole.
     /// </summary>
     /// <remarks>
@@ -181,8 +181,8 @@ public abstract class Entity<TId> : IEntity, IEquatable<Entity<TId>>, IGenerated
     ///     <para>
     ///         A value object's <c>Rules()</c> is pure and so synchronous; an entity's hooks may ask the store, so they are
     ///         async sequences — a body with no <c>await</c> needs none, and one that awaits passes
-    ///         <c>Current.Cancellation</c>. Whether a row exists, is taken or is still referenced is the store's to say, in
-    ///         <c>Configure</c> (<c>IsUnique</c>, <c>WhenMissing</c>, <c>WhenReferenced</c>), with no race; ask here only
+    ///         <c>Current.Cancellation</c>. Whether a row exists, is taken or is still referenced is the store's to say — a
+    ///         value object saying <c>Unique&lt;…&gt;</c>, the foreign key of a <c>BelongsTo</c> — with no race; ask here only
     ///         what cannot be said that way.
     ///     </para>
     /// </remarks>
@@ -239,7 +239,8 @@ public abstract class Entity<TId> : IEntity, IEquatable<Entity<TId>>, IGenerated
     ///     <c>x.Delete()</c> and the <c>Save()</c> after it, and an editor's Delete before it asks; a child's when a save lets
     ///     go of it (the generated <c>Update</c>'s rows leaving it out, <c>Parts.Remove(part)</c>) or deletes its aggregate. Every
     ///     problem at once, as <c>Saving()</c> tells them, and async as they are. A row that still points at it is the
-    ///     store's to refuse (<c>WhenReferenced("…")</c> in <c>Configure</c>).
+    ///     store's to refuse: the foreign key of its <c>BelongsTo</c>, worded by
+    ///     <c>b.Reference(…).OnDelete(DeleteBehavior.NoAction, "…")</c>.
     /// </summary>
     /// <remarks>
     ///     A child its aggregate keeps is refused under the collection it was let go of (<c>Parts</c>), as a change the

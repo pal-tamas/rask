@@ -76,7 +76,7 @@ public abstract partial class Component
     /// }
     ///     ]]></code>
     /// </example>
-    /// <page address="lifecycle" title="Lifecycle" group="Frontend" order="5" steps="none" search="Component lifecycle in C#: load, update, clean up" />
+    /// <page address="lifecycle" title="Lifecycle" group="Frontend" order="7" steps="none" search="Component lifecycle in C#: load, update, clean up" />
     protected virtual Task OnMount() => Task.CompletedTask;
 
     /// <summary>

@@ -413,7 +413,7 @@ for f in \
     NUGET.md \
     src/Rask.Cli/NUGET.md \
     src/Rask.Cli/CliApplication.cs \
-    docs/getting-started.md \
+    tests/Rask.Tutorial.Tests/getting-started/CounterPage.cs \
     src/Rask.Cli/CliMetadata.cs \
     llms.txt \
     src/Rask.Site/Features/Home/InstallTabs.cs \

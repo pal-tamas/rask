@@ -120,7 +120,7 @@ public partial record DateRange : Value
 
     /// <summary>
     ///     The same days, each starting at <paramref name="start" /> on the clocks of <see cref="Clock.Zone" /> and lasting
-    ///     until the next day's: <c>DateRange.Of(day).StartingAt(new TimeOnly(6, 0))</c> is a fuel day, 06:00 to the next
+    ///     until the next day's: <c>DateRange.Of(day).StartingAt(new TimeOnly(6, 0))</c> is a trading day, 06:00 to the next
     ///     06:00, the last 06:00 left out. A query's window, never stored.
     /// </summary>
     /// <param name="start">The time of day each day starts at.</param>

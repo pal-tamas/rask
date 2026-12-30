@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Rask.Dashboard.Pages;
 using Rask.Storage;
@@ -61,6 +62,31 @@ public sealed class StoragePageTests
         Assert.Equal(["invoice-2.txt", "photo.txt", "invoice-1.txt"], all.Select(r => r.Name));
         Assert.Equal(2, matched);
         Assert.All(matching, r => Assert.StartsWith("invoice", r.Name, StringComparison.Ordinal));
+    }
+
+    // Rows of one moment in no order of their own could stand on two pages, or on none.
+    [Fact]
+    public async Task Files_saved_at_one_moment_are_paged_by_their_key()
+    {
+        await using var h = new DashboardHarness(Batteries.Storage);
+        await using (var db = h.NewContext())
+        {
+            foreach (var digit in "7294610583af")
+            {
+                var file = db.Entry(new StoredFile());
+                file.Property(f => f.Id).CurrentValue = Guid.Parse(new string(digit, 32));
+                file.State = EntityState.Added;
+                await db.SaveChangesAsync(TestContext.Current.CancellationToken); // one at a time: a save of many writes them in the key's order
+            }
+        }
+
+        var reader = h.Get<IStoragePanelReader>();
+        var (first, _) = await reader.Page(null, 0, 6, CancellationToken.None);
+        var (second, _) = await reader.Page(null, 6, 6, CancellationToken.None);
+        var ids = first.Concat(second).Select(r => r.Id.ToString()).ToList();
+
+        Assert.Equal(ids.OrderDescending(StringComparer.Ordinal), ids);
+        Assert.Equal(12, ids.Distinct().Count());
     }
 
     [Fact]

@@ -2,8 +2,7 @@ namespace Rask.Cli.Scaffolding;
 
 /// <summary>
 /// Finds the SQLite file an app actually writes to, by reading the same setting the app reads:
-/// <c>Rask:ConnectionStrings:App</c>, falling back to the <c>Data Source=app.db</c> a scaffolded
-/// <c>appsettings.json</c> starts with.
+/// <c>Rask:ConnectionStrings:App</c>, falling back to the <c>app.db</c> an app in development has when nothing names one.
 /// </summary>
 /// <remarks>
 /// Environment-specific files win over the base one, mirroring configuration's own precedence — a
@@ -14,7 +13,7 @@ namespace Rask.Cli.Scaffolding;
 /// </remarks>
 internal static class SqliteDatabaseLocator
 {
-    /// <summary>The value a scaffolded app starts with, so an app with no configured string still works.</summary>
+    /// <summary>The app's own default in development, so one with no configured string still works.</summary>
     internal const string DefaultDataSource = "app.db";
 
     /// <summary>

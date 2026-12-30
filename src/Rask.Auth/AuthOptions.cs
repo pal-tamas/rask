@@ -252,7 +252,8 @@ public sealed class AuthOptions
     /// <summary>How many failed sign-ins one address may have from one client per minute. Defaults to 5.</summary>
     /// <remarks>
     /// The limit is on the attempt, never the account: after it, that client waits out the minute and the account's owner,
-    /// signing in from anywhere else, is not affected.
+    /// signing in from anywhere else, is not affected. Registrations and mails that reset a password are limited as well. Rask limits
+    /// nothing else: for your own endpoints use ASP.NET Core's <c>AddRateLimiter</c>.
     /// </remarks>
     /// <exception cref="ArgumentOutOfRangeException">The value is below 1.</exception>
     public int SignInAttemptsPerMinute

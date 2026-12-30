@@ -198,3 +198,12 @@ public abstract class ListFilterParityTests(ProviderLeg leg) : ParityTests<PourD
         Litres,
     }
 }
+
+[Collection(SqlServerCollection.Name)]
+public sealed class SqliteListFilterParityTests() : ListFilterParityTests(ProviderLeg.Sqlite("list-filter"));
+
+[Collection(SqlServerCollection.Name)]
+public sealed class SqlServerListFilterParityTests() : ListFilterParityTests(ProviderLeg.SqlServer("rask_e2e_list_filter"));
+
+[Collection(PostgresCollection.Name)]
+public sealed class PostgresListFilterParityTests() : ListFilterParityTests(ProviderLeg.Postgres(PourDbContext.Schema));

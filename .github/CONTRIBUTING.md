@@ -58,7 +58,7 @@ a `[DynamicallyAccessedMembers]` annotation or a justified `[UnconditionalSuppre
 | `tests/` | Test suites, and the `tests/Rask.Benchmarks*` render hot-path baselines. |
 
 Most `src/` projects have a sibling `+ Tests` project. Deeper rationale lives in
-[`docs/`](../docs/README.md) and the [architecture notes](../contributing/live-rendering.md).
+[documentation](https://rask.sh/docs/) and the [architecture notes](../contributing/live-rendering.md).
 
 ## Conventions
 

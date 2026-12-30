@@ -143,8 +143,10 @@ public sealed class RaskDatabaseProviderTests
 
     [Theory]
     [InlineData("Production", false)]
+    [InlineData("Staging", false)]
+    [InlineData("Test", false)]
     [InlineData("Development", true)]
-    public void An_app_told_no_place_for_its_database_starts_everywhere_but_in_production(string environment, bool starts)
+    public void An_app_told_no_place_for_its_database_starts_in_development_alone(string environment, bool starts)
     {
         var told = Environment.GetEnvironmentVariable(TestHostSettings.Database);
         Environment.SetEnvironmentVariable(TestHostSettings.Database, null);

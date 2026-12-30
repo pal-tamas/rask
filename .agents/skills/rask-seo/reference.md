@@ -45,7 +45,6 @@
 | number input reads as empty / "required" shown for an invalid number, input type=number validation message in C#, whole-number field rejects a decimal | `form-binding` (#what-an-emptied-field-becomes) |
 | page title in a layout's breadcrumb / dynamic document title per route in a C# web app, no flash on first load | `routing` (#a-pages-title--pagetitle-and-routetitle) |
 | full-text search EF Core, SQLite FTS5 / PostgreSQL tsvector / in the browser | `full-text-search` |
-| .NET One Person Framework (the philosophy guide) | `one-person-framework` |
 | live server pages when a proxy blocks WebSockets, SSE fallback | `render-modes` |
 | real-time subscriptions in C# / tRPC-style subscriptions in .NET, push events to open pages, Redis backplane | `subscriptions` (#across-servers) |
 

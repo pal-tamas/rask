@@ -17,15 +17,15 @@ public static class JobsTestDatabase
     extension(TestDatabase database)
     {
         /// <summary>
-        ///     The job-queue fake this database stands in for the battery with, once its model maps the job table (a
-        ///     RaskApp's context does): every job the test's code enqueued, to ask about and to run.
+        ///     The job-queue fake this database stands in for the battery with: every job the test's code enqueued, to ask
+        ///     about and to run.
         /// </summary>
-        /// <exception cref="InvalidOperationException">The model maps no job table, or the test registered its own.</exception>
+        /// <exception cref="InvalidOperationException">The test registered its own.</exception>
         public JobsFake Jobs =>
-            database.Fakes.Required<JobsFake>("job queue", "modelBuilder.AddRaskJobs()", "Jobs.Fake()");
+            database.Fakes.Required<JobsFake>("job queue", "Jobs.Fake()");
     }
 
-    /// <summary>Runs when this assembly is first used — by a model that maps the job table, before its test database wires.</summary>
+    /// <summary>Runs as the first test database of the process starts (<c>TestDatabaseBatteries.Load</c>).</summary>
     // CA2255 warns that a module initializer in a library surprises its consumer. Here it is the mechanism, as for the
     // outbox's (OutboxTestDatabase): Rask.Data cannot reference this assembly to ask for its fake.
 #pragma warning disable CA2255
@@ -39,10 +39,7 @@ public static class JobsTestDatabase
             IServiceCollection services, IModel model, TestDatabaseFakes fakes)
             where TContext : DbContext
         {
-            if (model.FindEntityType(typeof(Job)) is not null)
-            {
-                fakes.Use<IJobs, JobsFake>(services, global::Rask.Jobs.Jobs.Faked.Value as JobsFake, static () => new JobsFake());
-            }
+            fakes.Use<IJobs, JobsFake>(global::Rask.Jobs.Jobs.Faked.Value as JobsFake, static () => new JobsFake());
         }
     }
 }

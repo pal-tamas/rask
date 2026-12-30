@@ -21,15 +21,14 @@ public sealed class SqliteScaffoldTests
                 StringComparer.Ordinal);
 
     [Fact]
-    public void Data_chooses_its_database_file_and_strict_tables_in_appsettings()
+    public void Data_chooses_strict_tables_in_appsettings()
     {
         var files = Generate("data");
 
         // STRICT is on for a new app: it costs nothing at creation time and is awkward to adopt once
-        // there is data, so the scaffold is the one moment to choose it. Both it and the database file are
-        // settings, so they are chosen in appsettings.json; RaskApp wires SQLite itself.
+        // there is data, so the scaffold is the one moment to choose it. It is a setting, so it is chosen in
+        // appsettings.json; RaskApp wires SQLite itself.
         Assert.Contains("\"StrictTables\": true", files["appsettings.json"], StringComparison.Ordinal);
-        Assert.Contains("Data Source=app.db", files["appsettings.json"], StringComparison.Ordinal);
         Assert.DoesNotContain("c.Data.Off()", files["Program.cs"], StringComparison.Ordinal);
     }
 

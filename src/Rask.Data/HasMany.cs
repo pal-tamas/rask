@@ -31,6 +31,10 @@ namespace Rask.Data;
 ///         as <c>OrderLine</c> is above. The database promises no order: where the place of a part matters, say
 ///         <c>b.InOrder(o => o.Lines)</c> in the aggregate's <c>Configure</c>.
 ///     </para>
+///     <para>
+///         Two rows that name one part are refused. A row whose <c>Id</c> is no part of this aggregate adds a new one: it never reaches a part of
+///         another.
+///     </para>
 ///     <para><b>The common mistake</b></para>
 ///     <para>
 ///         Posting only the rows the reader changed. The rows are the whole list, so the others are deleted. Show every part in the
@@ -78,7 +82,7 @@ namespace Rask.Data;
 /// var large = await OrderLine.Where(l => l.Quantity.Value > 100).Select(l => l.Order.Reference);
 ///     ]]></code>
 /// </example>
-/// <page address="children" title="Parts of an aggregate" group="Data" order="6" steps="none" members="HasMany" search="One-to-many child rows in EF Core, saved as a whole" />
+/// <page address="children" title="Parts of an aggregate" group="Data" order="7" steps="none" members="HasMany" search="One-to-many child rows in EF Core, saved as a whole" />
 /// <typeparam name="TChild">The part: an <see cref="Entity{TId}" /> that is not an aggregate.</typeparam>
 #pragma warning disable CA1710 // the name an aggregate reads as (HasMany<Pistol> Pistols), decided in the relationships plan; "ChildCollection" says the mechanism
 [CollectionBuilder(typeof(AggregateLists), nameof(AggregateLists.HasMany))]

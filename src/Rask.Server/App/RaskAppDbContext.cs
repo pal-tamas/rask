@@ -36,13 +36,17 @@ namespace Rask;
 ///     <para><b>Which database</b></para>
 ///     <list type="table">
 ///         <listheader><term><c>Rask:Database:Provider</c></term><description>Needs</description></listheader>
-///         <item><term><c>sqlite</c>, or nothing said</term><description>nothing: the file is <c>app.db</c>. In production, <c>Rask:ConnectionStrings:App</c></description></item>
+///         <item><term><c>sqlite</c>, or nothing said</term><description>nothing in development: the file is <c>app.db</c>. Anywhere else, <c>Rask:ConnectionStrings:App</c></description></item>
 ///         <item><term><c>postgres</c>, 18 or newer</term><description><c>dotnet add package Rask.Postgres</c> and <c>Rask:ConnectionStrings:App</c></description></item>
 ///         <item><term><c>sqlserver</c></term><description><c>Rask:ConnectionStrings:App</c></description></item>
 ///     </list>
 ///     <para>
 ///         A password belongs in a <see href="https://rask.sh/docs/guides/secrets/">secret</see>, not in this file. The code is the same
 ///         on all three.
+///     </para>
+///     <para>
+///         A required column you take out of the class stays in the table until the next migration, so that the old version goes on working while the new
+///         one starts. That next one needs a deploy of its own. With no migration at all the app starts and logs a warning: <c>rask db add Init</c>.
 ///     </para>
 ///     <para><b>The common mistake</b></para>
 ///     <para>
@@ -63,7 +67,7 @@ namespace Rask;
 /// }
 ///     ]]></code>
 /// </example>
-/// <page address="migrations" title="Databases and migrations" group="Data" order="14" steps="none" search="EF Core migrations applied as the app starts" />
+/// <page address="migrations" title="Databases and migrations" group="Data" order="16" steps="none" search="EF Core migrations applied as the app starts" />
 public class RaskAppDbContext : RaskDbContext
 {
     private readonly string? _migrationsAssembly;

@@ -363,19 +363,14 @@ public sealed partial class Demo : Component
                 + "For whole-page gating use [Authorize] on the page instead.")
                 .Result(AuthorizeDemo),
 
-            // --- User components (chain generation) → getting-started.md §6 (its /components page folded in). ---
+            // --- Writing components ---
             ["components-greeting"] = () => CodeSample
                 .Files(["ComponentsGreetingDemo.cs", "Greeting.cs"])
                 .Notes("Non-nullable property without an initializer → required chain step. Nullable property "
                 + "→ optional step, null when unset. Property with a constant initializer → optional step "
                 + "defaulting to it.")
                 .Result(ComponentsGreetingDemo),
-            ["components-di"] = () => CodeSample
-                .Files(["ComponentsDiDemo.cs", "WeatherCard.cs", "WeatherJsonContext.cs"])
-                .Notes("Inject services (HttpClient/RouteState) through the constructor, never as a public "
-                + "settable property — that would become a required chain step. Constructor params resolve from DI; only public "
-                + "settable properties become chain steps."),
-            ["components-skipfactory"] = () => CodeSample
+            ["components-skip-factory"] = () => CodeSample
                 .Files(["ComponentsSkipFactoryDemo.cs", "SkipFactoryCounter.cs"])
                 .Notes("[SkipFactory] keeps a property settable in code while leaving it out of the generated chain. "
                 + "The counter below started at 7 — click it and the state persists across re-renders.")

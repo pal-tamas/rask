@@ -31,6 +31,11 @@ public static class GatedBuilderExtensions
     ///     <para>
     ///         Only an optional member can be gated: a row added with the gate shut has nothing to store there.
     ///     </para>
+    ///     <para>
+    ///         While the gate is shut, a query of the read face hands back the member emptied on every row (a gated reference
+    ///         empties its id and its navigation), and a generated form draws nothing for the field and does not read it. A
+    ///         <c>Select</c> projection is its own shape and is not touched.
+    ///     </para>
     /// </remarks>
     /// <exception cref="InvalidOperationException">The member is required, or is not one the entity stores.</exception>
     public static EntityTypeBuilder<TEntity> Gated<[DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity, TValue, TGate>(

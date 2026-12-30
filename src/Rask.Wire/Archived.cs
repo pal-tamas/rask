@@ -17,6 +17,10 @@ namespace Rask;
 ///         <item><term><c>Van.Where(…).WithArchived()</c></term><description>both</description></item>
 ///         <item><term><c>trip.Van.Name</c>, inside a query</term><description>the van, archived or not</description></item>
 ///     </list>
+///     <para>
+///         <c>Find</c> loads an archived row too, so that it can be shown and restored. Every other write to it is refused with <c>Archived</c>:
+///         restore first, change afterwards.
+///     </para>
 ///     <para><b>The common mistake</b></para>
 ///     <para>
 ///         Adding an <c>IsDeleted</c> of your own and forgetting it in one query. This one is left out until a query asks for it.
@@ -47,7 +51,7 @@ namespace Rask;
 /// await Van.Restore(van.Id);
 ///     ]]></code>
 /// </example>
-/// <page address="archiving" title="Archiving" group="Data" order="12" steps="none" search="Soft delete in EF Core: archive a row and restore it" />
+/// <page address="archiving" title="Archiving" group="Data" order="14" steps="none" search="Soft delete in EF Core: archive a row and restore it" />
 #pragma warning disable CA1710 // named by what happened, as Stale is (contributing/api-style.md); an Exception suffix would read worse at every throw and catch
 #pragma warning disable RCS1194 // a refusal is built from its sentence, never from a bare message
 public sealed class Archived : Conflict

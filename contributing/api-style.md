@@ -146,7 +146,7 @@ finds half the story.
 
 `Add*` on `IServiceCollection`, `Use*` on `IApplicationBuilder` or an options builder, `Map*` on
 `IEndpointRouteBuilder`. These are borrowed words with settled meanings; a framework that redefines
-them makes every reader translate. Most apps never type them at all — [`RaskApp`](../docs/one-person-framework.md)
+them makes every reader translate. Most apps never type them at all — [`RaskApp`](https://rask.sh/docs/guides/rask-new/)
 wires the batteries — but the escape hatch obeys the same law as everything else.
 
 ### 11. Values are literals

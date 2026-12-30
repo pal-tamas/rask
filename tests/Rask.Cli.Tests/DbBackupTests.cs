@@ -206,10 +206,9 @@ public sealed class DbBackupTests
     }
 
     [Fact]
-    public void An_app_with_no_configured_string_falls_back_to_the_scaffolded_default()
+    public void An_app_with_no_configured_string_falls_back_to_the_development_default()
     {
-        // A scaffolded appsettings.json starts at `Data Source=app.db`, so an app whose settings name no database
-        // still has that one — and it must still be backed up.
+        // A new app's settings name no database: in development it is app.db, and it must still be backed up.
         var (path, error) = SqliteDatabaseLocator.Locate(new FakeFileSystem(), "/app");
 
         Assert.Null(error);

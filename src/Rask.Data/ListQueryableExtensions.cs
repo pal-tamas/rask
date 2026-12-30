@@ -93,6 +93,11 @@ public static class ListQueryableExtensions
     ///     order of their key, so no row is on two pages. Sort the rows themselves, before a <c>Select</c>: a selected row
     ///     has no key to follow.
     /// </summary>
+    /// <remarks>
+    ///     Unlike the model query's, it adds no tie-break by the row's key: rows that tie on the column have no fixed place,
+    ///     so a page cut with <c>Skip</c> and <c>Take</c> may show one twice or miss one. End the order with
+    ///     <c>.ThenBy(d =&gt; d.Id)</c>.
+    /// </remarks>
     /// <typeparam name="T">A row.</typeparam>
     /// <typeparam name="TSort">The page's enum of the list's sortable columns.</typeparam>
     /// <param name="rows">The query.</param>

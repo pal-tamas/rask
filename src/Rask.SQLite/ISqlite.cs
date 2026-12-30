@@ -41,7 +41,7 @@ namespace Rask.SQLite;
 /// }
 ///     ]]></code>
 /// </example>
-/// <page address="sqlite-raw" title="SQLite without EF Core" group="Data" order="25" steps="none" members="ISqlite" search="SQLite with ADO.NET and a waiting write lock" description="Open SQLite from plain ADO.NET with the production settings on every connection, and write inside a transaction that waits for the lock without a thread." />
+/// <page address="sqlite-raw" title="SQLite without EF Core" group="Data" order="26" steps="none" members="ISqlite" search="SQLite with ADO.NET and a waiting write lock" description="Open SQLite from plain ADO.NET with the production settings on every connection, and write inside a transaction that waits for the lock without a thread." />
 public interface ISqlite
 {
     /// <summary>

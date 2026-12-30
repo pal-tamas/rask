@@ -25,9 +25,9 @@ public static class KeepEmptyBuilderExtensions
     /// <returns>The same builder.</returns>
     /// <remarks>
     ///     <para>
-    ///         What it changes is the generated model's writes — <c>Create(model)</c>, <c>Update(id, model)</c> and a
-    ///         form bound to the model — which read it from this call in the entity's own static <c>Configure</c>,
-    ///         as they read <c>IsUnique</c>. A field left empty, or emptied, writes the value object holding
+    ///         What it changes is the generated writes — <c>Create(request)</c>, <c>Update(id, request)</c> and a
+    ///         form bound to the request — which read it from this call in the entity's own static <c>Configure</c>.
+    ///         A field left empty, or emptied, writes the value object holding
     ///         <c>''</c> (its rules are not asked of an empty text) where <c>CreateOptional</c> would write nothing;
     ///         a new row starts with <c>''</c>. The one exception is a row that holds <c>NULL</c> there and is saved
     ///         with the field still empty: it keeps its <c>NULL</c>, so a save that changes nothing writes nothing.

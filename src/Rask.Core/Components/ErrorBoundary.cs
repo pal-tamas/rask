@@ -57,7 +57,7 @@ namespace Rask.Core.Components;
 /// }
 ///     ]]></code>
 /// </example>
-/// <page address="errors" title="When something fails" group="Frontend" order="6" steps="none" search="Error boundaries and error pages in C#" />
+/// <page address="errors" title="When something fails" group="Frontend" order="13" steps="none" search="Error boundaries and error pages in C#" />
 public sealed class ErrorBoundary : Component
 {
     /// <summary>

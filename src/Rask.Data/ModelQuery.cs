@@ -43,6 +43,10 @@ namespace Rask.Data;
 ///         A query is a value: keep one in a static property, <c>Product.InStock</c>, and go on from it. A getter of the aggregate
 ///         may stand in a query, as <c>IsLow</c> does: the database runs its body.
 ///     </para>
+///     <para>
+///         The other end of a reference has the name of the row that holds it, in the plural: <c>Order.Warehouse</c> gives <c>WarehouseRead.Orders</c>,
+///         and <c>Order.FromWarehouse</c> gives <c>OrdersFrom</c>.
+///     </para>
 ///     <para><b>The common mistake</b></para>
 ///     <para>
 ///         Reading <c>order.Product</c> on a row that did not ask for it and finding <see langword="null" />. Nothing is loaded behind
@@ -229,14 +233,14 @@ public partial class ModelQuery<[DynamicallyAccessedMembers(DataTrimming.Entity)
     }
 
     /// <summary>
-    ///     The archived rows alone — what a list's "Archiváltak" filter shows: <c>await Vehicle.Where(…).Archived()</c>.
+    ///     The archived rows alone — what a list's "Archived" filter shows: <c>await Folder.Where(…).Archived()</c>.
     /// </summary>
     /// <remarks>On a read face whose aggregate declares no <c>ArchivedAt</c> there is nothing archived: every row.</remarks>
     public ModelQuery<TEntity> Archived() => new(_compose, _ordered, _unrankedSearch, _forUpdate, ArchivedRows.Only);
 
     /// <summary>
-    ///     The archived rows alone when <paramref name="only" /> is true — a list's "Archiváltak" filter, switched on — and
-    ///     the rows in use otherwise: <c>Vehicle.Where(…).Archived(Archived).Paginate(Page, 50)</c>.
+    ///     The archived rows alone when <paramref name="only" /> is true — a list's "Archived" filter, switched on — and
+    ///     the rows in use otherwise: <c>Folder.Where(…).Archived(Archived).Paginate(Page, 50)</c>.
     /// </summary>
     /// <param name="only">Whether the list shows the archived rows rather than the ones in use.</param>
     public ModelQuery<TEntity> Archived(bool only) =>
@@ -249,7 +253,8 @@ public partial class ModelQuery<[DynamicallyAccessedMembers(DataTrimming.Entity)
     public ModelQuery<TEntity> WithArchived() => new(_compose, _ordered, _unrankedSearch, _forUpdate, ArchivedRows.Shown);
 
     /// <summary>
-    ///     Reads every tenant's rows, for the one query this says it of: <c>await Pistol.Across("a lent chip").Any(…)</c>.
+    ///     Reads every tenant's rows, for the one query this says it of:
+    ///     <c>await Parcel.Across("a note lent to a partner").Any(…)</c>.
     /// </summary>
     /// <param name="reason">
     ///     Why this read crosses the tenant boundary, in a few words — required, so every crossing says what it is for
@@ -263,8 +268,8 @@ public partial class ModelQuery<[DynamicallyAccessedMembers(DataTrimming.Entity)
     ///         A child read through its parent is read across as well, since its filter is the same one.
     ///     </para>
     ///     <para>
-    ///         It only reads. A row it hands back that is then changed is saved in the tenant it belongs to, and a
-    ///         save into another is refused as any is; a rule that must SEE every tenant's rows — a user name unique
+    ///         It only reads. A row it hands back that is then changed is saved in the tenant it belongs to, and a save
+    ///         into another is refused as any is; a rule that must SEE every tenant's rows — a user name unique
     ///         across all of them — asks with this inside its <c>Saving()</c>.
     ///     </para>
     /// </remarks>
@@ -333,6 +338,11 @@ public partial class ModelQuery<[DynamicallyAccessedMembers(DataTrimming.Entity)
     ///         The operators composed on this query so far travel with it, EF Core's own included. EF Core's
     ///         extension methods called on the queryable this returns do nothing, because EF only applies
     ///         them to its own provider — put <c>Include</c> or <c>AsSplitQuery</c> here first.
+    ///     </para>
+    ///     <para>
+    ///         Where a row has no navigation to another, a second read face may stand inside the LINQ as a lookup:
+    ///         <c>Category.AsQueryable().Where(c =&gt; c.Id == p.CategoryId)</c> in an <c>OrderBy</c> is a subquery of the
+    ///         same statement, read through the tenant filter as the outer rows are.
     ///     </para>
     /// </remarks>
     public IQueryable<TEntity> AsQueryable() => new ModelQueryProvider<TEntity>(this).Root;

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# What scripts/docs/pages.cs takes for a lesson: every folder of tests/Rask.Tutorial.Tests but the two a build leaves there.
+# What scripts/docs/pages.cs takes for a lesson (every folder of tests/Rask.Tutorial.Tests but the two a build leaves there),
+# and that no two pages ask for one place.
 set -euo pipefail
 
 root="$(git rev-parse --show-toplevel)"
@@ -30,6 +31,12 @@ mkdir "$tmp/tree/tests/Rask.Tutorial.Tests/12-nameless"
 echo "namespace Shop;" >"$tmp/tree/tests/Rask.Tutorial.Tests/12-nameless/Nothing.cs"
 check "a lesson without its <page> is refused" 1 "$(pages)"
 check "...by name" 1 "$(grep -c '12-nameless: one of its files begins with' "$tmp/log")"
+
+rm -r "$tmp/tree/tests/Rask.Tutorial.Tests/12-nameless"
+
+sed -i.bak 's/address="query" \(.*\) order="[0-9]*"/address="query" \1 order="1"/' "$tmp/tree/src/Rask.Core/Querying/Query.cs"
+check "two pages at one place of a group are refused" 1 "$(pages)"
+check "...both named" 1 "$(grep -c 'Query.cs.* both ask for place 1 of "Data"' "$tmp/log")"
 
 [ "$failures" -eq 0 ] || exit 1
 echo "doc-pages.test: ok"

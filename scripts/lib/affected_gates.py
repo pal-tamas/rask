@@ -77,7 +77,7 @@ PROJECT_GATES = {
 # is no narrowing at all: affected_projects.py answers FULL for it, and FULL runs these too.
 PACKAGING_FILES = re.compile(
     r"^(src/Rask\.Cli/|src/Rask\.Templates/|tests/Rask\.Cli\.E2E\.Tests/|tests/Rask\.Templates\.E2E\.Tests/"
-    r"|docs/tutorial/|tests/Rask\.Tutorial\.Tests/|src/[^/]+/PublicAPI/"
+    r"|tests/Rask\.Tutorial\.Tests/|src/[^/]+/PublicAPI/"
     r"|tests/Rask\.Cli\.Tests/(CliBuildE2E|RepoPins|DeployE2E|DeployHostFixture|TestDoubles)\.cs$"
     r"|scripts/run-(cli-build|template)-e2e\.sh$)"
 )
@@ -123,7 +123,7 @@ FAST_OWN_INPUTS = {
     "wasm": re.compile(r"^(tests/Rask\.Wasm\.(E2E\.Tests|Fixture\.Wasm)/|scripts/run-wasm-e2e-local\.sh$)"),
     "bench": re.compile(r"^(tests/Rask\.Benchmarks(\.VsBlazor)?/|scripts/run-benchmarks-local\.sh$)"),
     "packaging": re.compile(
-        r"^(src/Rask\.Cli/|src/Rask\.Templates/|tests/Rask\.Cli\.E2E\.Tests/|tests/Rask\.Templates\.E2E\.Tests/|docs/tutorial/|tests/Rask\.Tutorial\.Tests/"
+        r"^(src/Rask\.Cli/|src/Rask\.Templates/|tests/Rask\.Cli\.E2E\.Tests/|tests/Rask\.Templates\.E2E\.Tests/|tests/Rask\.Tutorial\.Tests/"
         r"|tests/Rask\.Cli\.Tests/(CliBuildE2E|RepoPins|DeployE2E|DeployHostFixture|TestDoubles)\.cs$"
         r"|scripts/run-(cli-build|template)-e2e\.sh$)"),
     "providers": re.compile(

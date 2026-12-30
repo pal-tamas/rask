@@ -24,6 +24,6 @@
 ## Checklist
 
 - [ ] `dotnet format` clean; build passes with warnings-as-errors
-- [ ] User-facing change → site + docs/README/NUGET.md/llms.txt/docs/ai-agents.md updated
+- [ ] User-facing change → the type's `///` comment, site, README, NUGET.md and llms.txt updated
 - [ ] `CHANGELOG.md` `[Unreleased]` line added (one or two lines: what changed, what to write instead)
 - [ ] Conventional Commit title; branch will be deleted after merge

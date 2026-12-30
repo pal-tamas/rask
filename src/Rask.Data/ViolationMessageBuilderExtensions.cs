@@ -10,16 +10,20 @@ namespace Rask.Data;
 /// </summary>
 /// <remarks>
 ///     <code>
-/// builder.HasMany&lt;DeliveryNote&gt;().WithOne()
-///     .HasForeignKey(n =&gt; n.TrailerId)
-///     .OnDelete(DeleteBehavior.Restrict, "The trailer is on a delivery note and cannot be deleted.");
+/// builder.HasMany&lt;Order&gt;().WithOne()
+///     .HasForeignKey(o =&gt; o.CourierId)
+///     .OnDelete(DeleteBehavior.Restrict, "The courier still has an order and cannot be deleted.");
 ///
-/// await Trailer.Delete(id);   // nothing else at the call site
+/// await Courier.Delete(id);   // nothing else at the call site
 ///     </code>
 ///     <para>
-///         A delete the database refuses because of that reference fails the way a validator's rule does — a
-///         <see cref="UnprocessableContent" /> carrying the message, with ONE failure that names no field: it is about the
-///         delete, not about anything on a form — rather than as the provider's <c>DbUpdateException</c>.
+///         A delete the database refuses because of that reference fails as <see cref="InUse" /> — a <see cref="Conflict" />,
+///         HTTP's <c>409</c> — carrying the message, with ONE failure that names no field: it is about the delete, not about
+///         anything on a form. It is not the provider's <c>DbUpdateException</c>, which names tables and constraints.
+///     </para>
+///     <para>
+///         The message may be given on the relationship from either end (<c>HasMany</c> or <c>HasOne</c>) and on a one-to-one.
+///         Only a refused delete is translated. Without a message the refusal says the two types' names.
 ///     </para>
 /// </remarks>
 public static partial class ViolationMessageBuilderExtensions

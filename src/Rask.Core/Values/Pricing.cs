@@ -2,7 +2,7 @@ namespace Rask.Values;
 
 /// <summary>
 ///     A price in one currency: its gross, its net, the VAT between them, and the price of one unit of each —
-///     <c>Pricing.FromGross(new Money(1270m, Currency.HUF), vat, litres)</c>.
+///     <c>Pricing.FromGross(new Money(1270m, Currency.HUF), vat, quantity)</c>.
 /// </summary>
 /// <remarks>
 ///     <para>
@@ -13,10 +13,10 @@ namespace Rask.Values;
 ///         quantity, exactly; over a quantity of 0, it is 0.
 ///     </para>
 ///     <para>
-///         Stored in six columns: <c>Supplier_Gross</c>, <c>Supplier_Net</c>, <c>Supplier_Vat</c>,
-///         <c>Supplier_GrossUnit</c>, <c>Supplier_NetUnit</c> (amounts, <c>decimal(28, 9)</c>) and the one
-///         <c>Supplier_Currency</c> (<c>char(3)</c>). A query reads each amount as its column —
-///         <c>SumAsync(t =&gt; t.Supplier.Vat.Amount)</c> is a <c>SUM</c> over <c>Supplier_Vat</c>.
+///         Stored in six columns: <c>Price_Gross</c>, <c>Price_Net</c>, <c>Price_Vat</c>,
+///         <c>Price_GrossUnit</c>, <c>Price_NetUnit</c> (amounts, <c>decimal(28, 9)</c>) and the one
+///         <c>Price_Currency</c> (<c>char(3)</c>). A query reads each amount as its column —
+///         <c>SumAsync(t =&gt; t.Price.Vat.Amount)</c> is a <c>SUM</c> over <c>Price_Vat</c>.
 ///     </para>
 /// </remarks>
 public sealed record Pricing

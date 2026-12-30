@@ -117,6 +117,12 @@ public partial record Moment : Value
     private protected sealed override IConvertible Held => Value;
 
     /// <summary>The day of the moment on the calendar of <see cref="Clock.Zone" />: what a report groups moments by.</summary>
+    /// <remarks>
+    ///     In a query it is read by the database on every provider: <c>GroupBy(f =&gt; f.At.Day)</c> and
+    ///     <c>Where(f =&gt; f.At.Day == day)</c> use the zone the query runs under. A part of the time of the UTC instant —
+    ///     <c>.Utc.Date</c>, <c>.Utc.Year</c>, <c>.Utc.Hour</c> — would be an hour or two off that day near midnight, so a query
+    ///     refuses it: say <c>.Day</c> for the day, a comparison of moments for a stretch of time, or read <c>.Utc</c> in memory.
+    /// </remarks>
     public DateOnly Day => DateOnly.FromDateTime(WallClock.ToWall(Value, Clock.Zone));
 
     /// <summary>

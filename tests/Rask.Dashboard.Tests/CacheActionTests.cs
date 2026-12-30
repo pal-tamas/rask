@@ -64,6 +64,20 @@ public sealed class CacheActionTests
         Assert.Equal(1, stats.Expired);
     }
 
+    // Rows of one moment in no order of their own could stand on two pages, or on none.
+    [Fact]
+    public async Task Keys_that_expire_together_are_paged_by_their_name()
+    {
+        await using var h = new DashboardHarness(Batteries.Cache);
+        await SeedAsync(h, "d", "a", "c", "b");
+        var reader = h.Get<ICachePanelReader>();
+
+        var (first, _) = await reader.Page(null, 0, 2, CancellationToken.None);
+        var (second, _) = await reader.Page(null, 2, 2, CancellationToken.None);
+
+        Assert.Equal(["a", "b", "c", "d"], first.Concat(second).Select(r => r.Key));
+    }
+
     [Fact]
     public async Task An_empty_cache_reports_zero_bytes_rather_than_failing()
     {

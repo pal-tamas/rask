@@ -78,20 +78,22 @@ public static class ReferenceBuilderExtensions
 
     /// <summary>
     ///     Clears the reference when the row it names is deleted, rather than refusing the delete:
-    ///     <c>b.Reference(f =&gt; f.Vehicle).ClearsOnDelete()</c>. Deleting the vehicle sets <c>Vehicle</c> to null on every
-    ///     fueling that names it, in the same save, and each fueling raises its <c>FuelingUpdated</c> — its rules asked, its
+    ///     <c>b.Reference(o =&gt; o.Courier).ClearsOnDelete()</c>. Deleting the courier sets <c>Courier</c> to null on every
+    ///     order that names it, in the same save, and each order raises its <c>OrderUpdated</c> — its rules asked, its
     ///     <c>Version</c> moved — as an update of its own would.
     /// </summary>
     /// <typeparam name="TTarget">The aggregate, or the entity inside another aggregate, the reference names.</typeparam>
     /// <typeparam name="TEntity">The entity holding the reference.</typeparam>
-    /// <param name="relationship">The relationship <c>b.Reference(f =&gt; f.Vehicle)</c> handed out.</param>
+    /// <param name="relationship">The relationship <c>b.Reference(o =&gt; o.Courier)</c> handed out.</param>
     /// <returns>The same relationship.</returns>
     /// <remarks>
-    ///     Only for a reference that may be empty (<c>BelongsTo&lt;Vehicle&gt;?</c>); on a required one it is the error
+    ///     Only for a reference that may be empty (<c>BelongsTo&lt;Courier&gt;?</c>); on a required one it is the error
     ///     RASK363. The database key stays <c>NoAction</c> — no migration — so a row the save did not clear, one of another
     ///     tenant or one written meanwhile, still refuses the delete. Without it, a delete of a row still named is refused
     ///     with the sentence naming who uses it. The delete's permission covers the cleared references: clearing does not
-    ///     ask the referencing aggregate's own <c>[Authorize]</c>.
+    ///     ask the referencing aggregate's own <c>[Authorize]</c>. Only a delete clears: archiving a row clears nothing.
+    ///     <c>DeleteWhere</c> of the type the reference names is refused, since one statement raises no event per row:
+    ///     delete each through its own <c>Delete(id)</c>.
     /// </remarks>
     /// <exception cref="InvalidOperationException">The reference cannot be empty.</exception>
     public static ReferenceCollectionBuilder<TTarget, TEntity> ClearsOnDelete<TTarget, TEntity>(

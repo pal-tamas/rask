@@ -32,6 +32,10 @@ namespace Rask.Data;
 ///         <c>Db.Lock(name)</c> is for work that is not a write, such as talking to a device. The database keeps the lock until you
 ///         dispose it, or until the process that holds it ends.
 ///     </para>
+///     <para>
+///         A delete from a page is refused once when something the reader sees has changed since; the page shows it, and the next press deletes. A version
+///         you pass yourself is asked every time.
+///     </para>
 ///     <para><b>The common mistake</b></para>
 ///     <para>
 ///         Changing two aggregates in one transaction. In development it throws, naming both. Raise an event in the first and let the
@@ -76,7 +80,7 @@ namespace Rask.Data;
 /// }
 ///     ]]></code>
 /// </example>
-/// <page address="transactions" title="Transactions and locks" group="Data" order="8" steps="none" members="Db.Transaction Db.Lock" search="Database transactions and locks in .NET, with EF Core" />
+/// <page address="transactions" title="Transactions and locks" group="Data" order="9" steps="none" members="Db.Transaction Db.Lock" search="Database transactions and locks in .NET, with EF Core" />
 public static partial class Db
 {
     private static readonly AsyncLocal<IServiceProvider?> AmbientScope = new();

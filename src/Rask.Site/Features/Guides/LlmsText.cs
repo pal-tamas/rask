@@ -24,8 +24,7 @@ namespace Rask.Site.Features;
 ///     </para>
 ///     <para>
 ///         Written by the prerender publish (see <c>Program.cs</c>), the one run that has a publish directory.
-///         The repo-root <c>llms.txt</c> is a different file for a different reader — an assistant working
-///         inside a checkout, where relative links resolve — and it points here for the published set.
+///         The <c>llms.txt</c> at the repository's root is the same index (<c>LlmsTextTests</c>).
 ///     </para>
 /// </remarks>
 public static partial class LlmsText
@@ -36,16 +35,11 @@ public static partial class LlmsText
     /// <summary>Every guide in one file, at the site root.</summary>
     public const string FullFileName = "llms-full.txt";
 
-    // The spec's "Optional" section: what a tool short on context may skip. The contributor notes describe
-    // how Rask itself is built and released — exactly right for someone changing Rask, and noise for the
-    // far larger number of people asking how to build an app with it. They stay out of llms-full.txt too.
-    private const string OptionalGroup = "Contributing & internals";
-
     private const string Overview =
         "Rask is the full-stack .NET web framework, built on ASP.NET Core and EF Core, for a team of one or "
-        + "fifty. One C# codebase carries the whole product: EF Core data with aggregates, source-generated "
-        + "CQRS and a cached query layer, authentication, background jobs, email, an outbox, cache, file "
-        + "storage, realtime subscriptions, multi-tenancy and full-text search, on SQLite by default or "
+        + "fifty. One C# codebase carries the whole product: EF Core data with aggregates, pages "
+        + "that read again when their data is saved, authentication, background jobs, email, events, cache, file "
+        + "storage, push notifications, multi-tenancy and full-text search, on SQLite by default or "
         + "PostgreSQL / SQL Server. The `rask` CLI scaffolds, migrates and deploys it (`rask new`, `rask db`, "
         + "`rask deploy`), and the `/_rask` console shows it running. The UI is plain C# classes written as a "
         + "markup chain (`Div.Class(\"panel\")[Span[\"hi\"]]`), server-rendered and kept live over a "
@@ -92,18 +86,12 @@ public static partial class LlmsText
         sb.Append(Overview).Append("\n\n");
         sb.Append(Style).Append("\n\n");
         sb.Append("Each link below is the Markdown source of one guide; the same guide as a web page is at that ")
-            .Append("address without `.md`, ending in a slash. Every guide except the Optional ones, in one file: ")
+            .Append("address without `.md`, ending in a slash. All of them in one file: ")
             .Append(Root).Append('/').Append(FullFileName).Append('\n');
 
         foreach (var group in GuideChrome.ReadingOrder().GroupBy(guide => guide.Group, StringComparer.Ordinal))
         {
-            // The UI tab before the Optional section, which has to come last to be one a tool can drop.
-            if (group.Key is OptionalGroup)
-            {
-                AppendUiPages(sb);
-            }
-
-            sb.Append("\n## ").Append(group.Key is OptionalGroup ? "Optional" : group.Key).Append("\n\n");
+            sb.Append("\n## ").Append(group.Key).Append("\n\n");
             foreach (var guide in group)
             {
                 sb.Append("- [").Append(guide.Title).Append("](").Append(MarkdownUrl(guide.Slug)).Append("): ")
@@ -111,6 +99,7 @@ public static partial class LlmsText
             }
         }
 
+        AppendUiPages(sb);
         return sb.ToString();
     }
 
@@ -126,11 +115,10 @@ public static partial class LlmsText
         }
     }
 
-    /// <summary>The text of <c>/llms-full.txt</c>: every guide but the optional ones, in reading order.</summary>
+    /// <summary>The text of <c>/llms-full.txt</c>: every guide, in reading order.</summary>
     public static string Full()
     {
         var guides = GuideChrome.ReadingOrder()
-            .Where(guide => guide.Group is not OptionalGroup)
             .Select(guide => (Guide: guide, Markdown: GuideCatalog.ReadMarkdown(guide.Slug)))
             .Where(pair => pair.Markdown is not null)
             .ToList();

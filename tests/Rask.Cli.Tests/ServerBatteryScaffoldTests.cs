@@ -231,7 +231,7 @@ public sealed class ServerBatteryScaffoldTests
         using var document = System.Text.Json.JsonDocument.Parse(settings, options);
         var rask = document.RootElement.GetProperty("Rask");
 
-        Assert.Equal("Data Source=app.db", rask.GetProperty("ConnectionStrings").GetProperty("App").GetString());
+        Assert.False(rask.GetProperty("ConnectionStrings").TryGetProperty("App", out _));
         Assert.Equal("Data Source=logs.db", rask.GetProperty("ConnectionStrings").GetProperty("Logs").GetString());
         Assert.True(rask.GetProperty("Sqlite").GetProperty("StrictTables").GetBoolean());
         Assert.Equal("no-reply@example.com", rask.GetProperty("Mail").GetProperty("From").GetString());
