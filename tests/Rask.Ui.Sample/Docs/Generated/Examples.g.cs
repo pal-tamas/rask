@@ -4334,7 +4334,7 @@ public sealed partial class InputOtpControlledExample : Component
 
     protected override Component? Render() =>
         Div.Class("space-y-2")[
-            Ui.InputOTP.Bind(() => Value).MaxLength(6)[
+            Ui.InputOTP.Bind(() => Value).Live().MaxLength(6)[
                 Ui.InputOTPGroup[
                     Ui.InputOTPSlot,
                     Ui.InputOTPSlot,
@@ -4439,7 +4439,7 @@ public sealed partial class InputOtpInvalidExample : Component
     private string Value { get; set; } = "000000";
 
     protected override Component? Render() =>
-        Ui.InputOTP.Bind(() => Value).MaxLength(6)[
+        Ui.InputOTP.Bind(() => Value).Live().MaxLength(6)[
             Ui.InputOTPGroup[Ui.InputOTPSlot.Aria(("invalid", "true")), Ui.InputOTPSlot.Aria(("invalid", "true"))],
             Ui.InputOTPSeparator,
             Ui.InputOTPGroup[Ui.InputOTPSlot.Aria(("invalid", "true")), Ui.InputOTPSlot.Aria(("invalid", "true"))],

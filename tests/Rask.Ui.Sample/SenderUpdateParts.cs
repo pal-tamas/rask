@@ -26,7 +26,7 @@ public sealed partial class SenderUpdateParts : Component
                 Ui.Field.Horizontal[Ui.Switch.Bind(() => r.Insured), Ui.FieldContent[Ui.FieldLabel[Words.Insured], Ui.FieldDescription[Words.InsuredHelp]]],
                 Ui.SheetFooter[
                     Ui.Button.Submit[Words.Save],
-                    Ui.SheetClose[Words.Cancel]]
+                    Ui.SheetClose[Ui.Button.Outline[Words.Cancel]]]
             ]
         ];
     }

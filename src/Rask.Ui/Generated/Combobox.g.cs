@@ -30,7 +30,7 @@ public sealed partial class UiComboboxTrigger
 {
     /// <inheritdoc />
     protected override Component? Render() =>
-        Trigger(Kit.Written(Children), "combobox-trigger", "ui-combobox-trigger", Lucide.ChevronDown.Class("ui-combobox-trigger-icon"));
+        Trigger(Kit.Written(Children), "combobox-trigger", "ui-combobox-trigger", Lucide.ChevronDown.Class("ui-combobox-trigger-icon ui-size-own"));
 }
 
 /// <summary>shadcn's <c>ComboboxClear</c>.</summary>

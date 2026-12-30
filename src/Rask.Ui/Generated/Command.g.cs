@@ -40,7 +40,7 @@ public sealed partial class UiCommandInput
         Markup.Div.Class("ui-command-input-wrapper").Data("slot", "command-input-wrapper")[
             Ui.InputGroup.Class("ui-command-input-group")[
                 Box(Input(), "command-input", "ui-command-input"),
-                Ui.InputGroupAddon[Lucide.Search.Class("ui-command-input-icon")]
+                Ui.InputGroupAddon[Lucide.Search.Class("ui-command-input-icon ui-size-own")]
             ]
         ];
 }

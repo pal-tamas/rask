@@ -113,7 +113,7 @@ private string Value { get; set; } = "";
 
 protected override Component? Render() =>
     Div.Class("space-y-2")[
-        Ui.InputOTP.Bind(() => Value).MaxLength(6)[
+        Ui.InputOTP.Bind(() => Value).Live().MaxLength(6)[
             Ui.InputOTPGroup[
                 Ui.InputOTPSlot,
                 Ui.InputOTPSlot,
@@ -135,7 +135,7 @@ protected override Component? Render() =>
 private string Value { get; set; } = "000000";
 
 protected override Component? Render() =>
-    Ui.InputOTP.Bind(() => Value).MaxLength(6)[
+    Ui.InputOTP.Bind(() => Value).Live().MaxLength(6)[
         Ui.InputOTPGroup[Ui.InputOTPSlot.Aria(("invalid", "true")), Ui.InputOTPSlot.Aria(("invalid", "true"))],
         Ui.InputOTPSeparator,
         Ui.InputOTPGroup[Ui.InputOTPSlot.Aria(("invalid", "true")), Ui.InputOTPSlot.Aria(("invalid", "true"))],
@@ -241,6 +241,7 @@ shadcn's `InputOTP`: a code of a few characters, each in a cell of its own. `Ui.
 | `.OnComplete` | `Callback<string>` | Runs with the code once its last character is typed. |
 | `.Disabled` | `bool` | Whether it takes no input. |
 | `.Name` | `string` | What it is posted under, in a form of the browser's own. |
+| `.Live` | `bool` | Whether the member hears every character. Unset, it hears the code with the next press or submit. |
 | `.Bind` | `Expression<Func<T>>` | The member it reads and writes. |
 | `.Validate` | `Validator<T>` | A rule for the member, run when its value arrives. |
 | `.AfterBind` | `Callback<T>` | Runs after the member was written. |

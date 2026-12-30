@@ -87,9 +87,6 @@
       pointer-events: none;
       animation-fill-mode: forwards;
     }
-    .ui-popup-list {
-      min-width: anchor-size(width);
-    }
     .ui-popup[data-slot="dropdown-menu-content"] {
       width: max-content;
     }

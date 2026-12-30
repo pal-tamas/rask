@@ -220,33 +220,41 @@ static async Task Force(IPage opened, string[] states)
     }
 }
 
+// An element that differs is said once, with what differs of it; one whose difference has a reason is counted under that.
 int Compare(string what, string[] ours, string[] theirs, string[] which)
 {
     var different = new Dictionary<string, int>(StringComparer.Ordinal);
+    var reasons = new Dictionary<string, int>(StringComparer.Ordinal);
     var elements = 0;
-    for (var i = 0; i < ours.Length; i++)
+    foreach (var element in ours.Index().Where(one => one.Item != theirs[one.Index]).GroupBy(static one => one.Index / 5))
     {
-        if (ours[i] == theirs[i])
+        elements++;
+        var says = element.SelectMany(one => one.Item.Split('\n').Zip(theirs[one.Index].Split('\n')).Where(static p => p.First != p.Second)).ToList();
+        if (Reasons().FirstOrDefault(r => r.Of.IsMatch(which[element.Key]) && says.TrueForAll(p => r.What.IsMatch(p.First))) is { Why: { } why })
         {
+            reasons[why] = reasons.GetValueOrDefault(why) + 1;
+            elements--;
             continue;
         }
 
-        elements++;
-        foreach (var (mine, other) in ours[i].Split('\n').Zip(theirs[i].Split('\n')).Where(static p => p.First != p.Second))
-        {
-            var key = $"{mine} | {other} ({which[i / 5]})";
-            different[key] = different.GetValueOrDefault(key) + 1;
-        }
+        var key = $"({which[element.Key]}) {string.Join("; ", says.Take(4).Select(static p => p.First + " | " + p.Second))}{(says.Count > 4 ? $" and {says.Count - 4} more" : "")}";
+        different[key] = different.GetValueOrDefault(key) + 1;
     }
 
-    Console.WriteLine($"{what}: {ours.Length / 5} elements, {elements} differ");
-    foreach (var (key, count) in different.OrderByDescending(static d => d.Value).Take(40))
+    Console.WriteLine($"{what}: {ours.Length / 5} elements, {elements} differ{string.Concat(reasons.Select(static r => $", {r.Value} {r.Key}"))}");
+    foreach (var (key, count) in different.OrderByDescending(static d => d.Value).Take(60))
     {
         Console.WriteLine($"   {count} x {key}");
     }
 
     return elements;
 }
+
+static (Regex Of, Regex What, string Why)[] Reasons() =>
+[
+    (new(" ui-menu-flyout "), new("^(width|inline-size):"), "as wide as their rows by themselves: Base UI's positioner says it for shadcn"),
+    (new(" BUTTON ui-(sheet|dialog|alert-dialog)-overlay"), new("^z-index:"), "behind the window by number: it is written after it, so that the window's first field has the focus"),
+];
 
 // What tailwind-merge does to the classes of one element, for the kinds of class that meet here: the later of two that say one thing.
 static string Merge(string classes)
@@ -267,7 +275,7 @@ static string Merge(string classes)
         var kind = text.Contains(rest.Split('/')[0]) ? "text" : rest is "flex" or "inline-flex" or "grid" or "block" ? "display" : rest is "absolute" or "relative" or "fixed" or "static" ? "position"
             : Regex.Match(rest, "^(rounded|size|gap|h|w|px|py|p|pl|pr|leading|items|justify|min-w|max-w|top|right|shadow|opacity)-(?!.*(foreground))") is { Success: true } m && !Regex.IsMatch(rest, "^rounded-[tblrse]{1,2}-") ? m.Groups[1].Value
             : Regex.IsMatch(rest, @"^ring(-\d+|-\[\d+px\])?$") ? "ring" : Regex.IsMatch(rest, @"^border(-\d+)?$") ? "border": rest.StartsWith("bg-", StringComparison.Ordinal) && rest != "bg-clip-padding" ? "bg" : Regex.IsMatch(rest, "^border-(?![0-9trblxy]$|[trblxy]-)") ? "border-color" : Regex.IsMatch(rest, "^ring-(?![0-9]$)") ? "ring-color" : rest.StartsWith("text-", StringComparison.Ordinal) && rest is not ("text-balance" or "text-pretty" or "text-wrap" or "text-nowrap" or "text-ellipsis" or "text-left" or "text-center" or "text-right" or "text-start" or "text-end") ? "color" : rest;
-        string[] over = kind == "text" ? ["text", "leading"] : kind == "p" ? ["p", "px", "py", "pl", "pr"] : kind == "size" ? ["size", "w", "h"] : rest.StartsWith("line-clamp-", StringComparison.Ordinal) ? [rest, "display", "overflow"] : [kind];
+        string[] over = kind == "text" ? ["text", "leading"] : kind == "p" ? ["p", "px", "py", "pl", "pr"] : kind == "size" ? ["size", "w", "h"] : Regex.IsMatch(rest, @"^flex-(\d+|auto|initial|none)$") ? [kind, "shrink-0", "shrink", "grow-0", "grow"] : rest.StartsWith("line-clamp-", StringComparison.Ordinal) ? [rest, "display", "overflow"] : [kind];
         kept.RemoveAll(k => over.Any(o => k.Key == state + "|" + o));
         kept.Add((state + "|" + kind, word));
     }

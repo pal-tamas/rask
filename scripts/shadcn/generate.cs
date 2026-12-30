@@ -674,7 +674,7 @@ void ReadClasses(Part part, JsxElement element, bool main, Dictionary<string, Cv
         name += "-phone";
     }
 
-    var rule = part.Add(name, literal, main);
+    var rule = part.Add(name, literal, main, IsSized(part, name, element, literal));
     if (rule.Words.Any(static w => !w.StartsWith("cn-rtl-", StringComparison.Ordinal)))
     {
         part.ClassOf[element] = part.Borrowed is { } borrowed ? rule.Class + " " + borrowed : rule.Class;
@@ -700,6 +700,23 @@ void ReadClasses(Part part, JsxElement element, bool main, Dictionary<string, Cv
             part.Axes.Add(axis with { Values = [.. axis.Values.Select(v => (v.Value, part.Add($"{name}-{axis.Name}-{v.Value}", Words(v.Classes), false).Class))] });
         }
     }
+}
+
+// `[&_svg:not([class*='size-'])]:size-4`: a button sizes the icons in it that say no size of their own, and reads that off their classes.
+bool IsSized(Part part, string name, JsxElement element, List<string> words)
+{
+    if (Name(element) is not ("IconPlaceholder" or "svg"))
+    {
+        return false;
+    }
+
+    var sized = looks.Select(look => words.SelectMany(w => Expand(look, w)).Any(static w => w.Contains("size-", StringComparison.Ordinal))).Distinct().ToList();
+    if (sized.Count > 1)
+    {
+        stops.Add($"{part.Name}: {name} has a size in one look and none in the other.");
+    }
+
+    return sized[0];
 }
 
 static IEnumerable<string> Strings(Node node) => Text(node) is { } text ? Words(text) : node.ChildNodes.Where(static c => c is not null).SelectMany(static c => Strings(c!));
@@ -1250,13 +1267,13 @@ sealed record Axis(string Name, string? Default, (string Value, string Classes)[
 
 sealed record Cva(string Base, Axis[] Axes);
 
-sealed class ClassRule(string name, IReadOnlyList<string> words)
+sealed class ClassRule(string name, IReadOnlyList<string> words, bool sized)
 {
     public string Name { get; } = name;
     public IReadOnlyList<string> Words { get; } = words;
 
-    // What the markup carries: the rule's name, and the names other classes look for.
-    public string Class { get; } = string.Join(' ', words.Where(static w => w is "group" or "peer" || w.StartsWith("group/", StringComparison.Ordinal) || w.StartsWith("peer/", StringComparison.Ordinal)).Prepend("ui-" + name));
+    // What the markup carries: the rule's name, the names other classes look for, and that it has a size of its own.
+    public string Class { get; } = string.Join(' ', words.Where(static w => w is "group" or "peer" || w.StartsWith("group/", StringComparison.Ordinal) || w.StartsWith("peer/", StringComparison.Ordinal)).Prepend("ui-" + name).Concat(sized ? ["ui-size-own"] : []));
 }
 
 sealed class Part(string name, string component)
@@ -1282,9 +1299,9 @@ sealed class Part(string name, string component)
     public JsxElement? Main { get; set; }
     public ClassRule? MainRule { get; private set; }
 
-    public ClassRule Add(string name, IReadOnlyList<string> words, bool main)
+    public ClassRule Add(string name, IReadOnlyList<string> words, bool main, bool sized = false)
     {
-        var rule = new ClassRule(Rules.Exists(r => r.Name == name) ? name + "-" + (Rules.Count + 1) : name, words);
+        var rule = new ClassRule(Rules.Exists(r => r.Name == name) ? name + "-" + (Rules.Count + 1) : name, words, sized);
         Rules.Add(rule);
         if (main)
         {

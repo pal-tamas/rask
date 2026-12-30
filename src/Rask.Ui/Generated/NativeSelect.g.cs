@@ -22,7 +22,7 @@ public sealed partial class UiNativeSelect
         where T : Element =>
         Markup.Div.Class("ui-native-select-wrapper group/native-select", Class).Data(Pairs.Of(("slot", "native-select-wrapper"), ("size", (Size switch { Ui.NativeSelectSize.Sm => "sm", _ => "default" }))))[
             Kit.Part(control, "native-select", "ui-native-select", ("size", (Size switch { Ui.NativeSelectSize.Sm => "sm", _ => "default" })))[Children ?? []],
-            Lucide.ChevronDown.Class("ui-native-select-icon").Data("slot", "native-select-icon")
+            Lucide.ChevronDown.Class("ui-native-select-icon ui-size-own").Data("slot", "native-select-icon")
         ];
 }
 

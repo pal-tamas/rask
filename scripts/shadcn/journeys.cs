@@ -144,7 +144,8 @@ async Task DataTables()
     await list.Keyboard.PressAsync("Enter");
     await Until(list, "the keys turned it round", "() => document.querySelector('th[aria-sort=descending]')?.innerText.includes('Amount')");
     Holds("the address says it", new Uri(list.Url).Query == "?sort=amount&dir=descending");
-    await list.GetByLabel("Rows per page").SelectOptionAsync("50");
+    await list.GetByLabel("Rows per page").ClickAsync();
+    await list.GetByRole(AriaRole.Option, new() { Name = "50", Exact = true }).ClickAsync();
     await Until(list, "fifty rows", "() => document.querySelectorAll('tbody tr').length === 50");
     await list.GoBackAsync();
     await Until(list, "back is ten rows", "() => document.querySelectorAll('tbody tr').length === 10");

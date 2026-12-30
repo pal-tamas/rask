@@ -26,7 +26,7 @@ public sealed partial class EditorSheet<T> : Component where T : class
                 _fields(Model),
                 Ui.SheetFooter[
                     Ui.Button.Submit[Words.Save],
-                    Ui.SheetClose[Words.Cancel]]
+                    Ui.SheetClose[Ui.Button.Outline[Words.Cancel]]]
             ]
         ];
 

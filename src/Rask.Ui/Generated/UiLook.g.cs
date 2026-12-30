@@ -79,7 +79,7 @@ internal static class UiLook
     internal const string PaginationEllipsisSpan = "ui-pagination-ellipsis-span";
     internal const string SelectValue = "ui-select-value";
     internal const string SelectTrigger = "ui-select-trigger";
-    internal const string SelectTriggerIcon = "ui-select-trigger-icon";
+    internal const string SelectTriggerIcon = "ui-select-trigger-icon ui-size-own";
     internal const string SelectContentPositioner = "ui-select-content-positioner";
     internal const string SelectContent = "ui-select-content";
     internal const string SelectItem = "ui-select-item";
@@ -87,7 +87,7 @@ internal static class UiLook
     internal const string SelectItemIndicator = "ui-select-item-indicator";
     internal const string SelectItemIndicatorIcon = "ui-select-item-indicator-icon";
     internal const string ComboboxTrigger = "ui-combobox-trigger";
-    internal const string ComboboxTriggerIcon = "ui-combobox-trigger-icon";
+    internal const string ComboboxTriggerIcon = "ui-combobox-trigger-icon ui-size-own";
     internal const string ComboboxClear = "ui-combobox-clear";
     internal const string ComboboxClearIcon = "ui-combobox-clear-icon";
     internal const string ComboboxInput = "ui-combobox-input";
@@ -132,9 +132,9 @@ internal static class UiLook
     internal const string CalendarOutside = "ui-calendar-outside";
     internal const string CalendarDisabled = "ui-calendar-disabled";
     internal const string CalendarHidden = "ui-calendar-hidden";
-    internal const string CalendarIconPlaceholder = "ui-calendar-icon-placeholder";
-    internal const string CalendarIconPlaceholder28 = "ui-calendar-icon-placeholder-28";
-    internal const string CalendarIconPlaceholder29 = "ui-calendar-icon-placeholder-29";
+    internal const string CalendarIconPlaceholder = "ui-calendar-icon-placeholder ui-size-own";
+    internal const string CalendarIconPlaceholder28 = "ui-calendar-icon-placeholder-28 ui-size-own";
+    internal const string CalendarIconPlaceholder29 = "ui-calendar-icon-placeholder-29 ui-size-own";
     internal const string CalendarDiv = "ui-calendar-div";
     internal const string CalendarDayButton = "ui-calendar-day-button";
     internal const string Checkbox = "ui-checkbox peer";
@@ -168,7 +168,7 @@ internal static class UiLook
     internal const string AccordionContentInner = "ui-accordion-content-inner";
     internal const string NativeSelectWrapper = "ui-native-select-wrapper group/native-select";
     internal const string NativeSelect = "ui-native-select";
-    internal const string NativeSelectIcon = "ui-native-select-icon";
+    internal const string NativeSelectIcon = "ui-native-select-icon ui-size-own";
     internal const string NativeSelectOption = "ui-native-select-option";
     internal const string NativeSelectOptGroup = "ui-native-select-opt-group";
     internal const string AvatarImage = "ui-avatar-image";
@@ -217,7 +217,7 @@ internal static class UiLook
     internal const string CommandInputWrapper = "ui-command-input-wrapper";
     internal const string CommandInputGroup = "ui-command-input-group";
     internal const string CommandInput = "ui-command-input";
-    internal const string CommandInputIcon = "ui-command-input-icon";
+    internal const string CommandInputIcon = "ui-command-input-icon ui-size-own";
     internal const string CommandList = "ui-command-list";
     internal const string CommandEmpty = "ui-command-empty";
     internal const string CommandGroup = "ui-command-group";
