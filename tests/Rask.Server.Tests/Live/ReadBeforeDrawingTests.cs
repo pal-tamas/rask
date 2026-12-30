@@ -187,6 +187,7 @@ public sealed class ReadBeforeDrawingTests
         shelf.Save(1);
 
         await WaitFor.True(() => heard.Any(static e => e.Message.Contains("saved faster than the page can show it", StringComparison.Ordinal)), "the page is slowed");
+        Assert.InRange(shelf.Drawings.Count, 1, 2 * RenderPace.Streak);
         shelf.OnceItDrewTheRows = null;
 
         void SaveAgain()

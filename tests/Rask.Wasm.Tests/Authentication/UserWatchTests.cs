@@ -170,9 +170,9 @@ public sealed class UserWatchTests() : ResettingTestBase(LiveDiffMode.DisabledFu
         users.Next = Nobody();
 
         await watch.Ask();
-        await WaitFor.True(() => route.Path == "/login", "the render the ended sign-in asked for");
+        await WaitFor.True(() => WasSentOn(route), "the render the ended sign-in asked for");
 
-        Assert.Equal("/uw/desk?tab=2", route.Query["returnUrl"].ToString());
+        Assert.Equal(("/login", "/uw/desk?tab=2"), (route.Path, route.Query["returnUrl"].ToString()));
         Assert.False(watch.HasEnded);
     }
 
@@ -184,7 +184,7 @@ public sealed class UserWatchTests() : ResettingTestBase(LiveDiffMode.DisabledFu
         users.Next = Nobody();
 
         await watch.Ask();
-        await WaitFor.True(() => route.Path != "/uw/desk", "the render the ended sign-in asked for");
+        await WaitFor.True(() => WasSentOn(route), "the render the ended sign-in asked for");
 
         Assert.Equal(("/uw/signin", "/uw/desk"), (route.Path, route.Query["returnUrl"].ToString()));
     }
@@ -248,6 +248,9 @@ public sealed class UserWatchTests() : ResettingTestBase(LiveDiffMode.DisabledFu
         route.Query = at < 0 ? QueryCollection.Empty : QueryString.Parse(path[at..]);
         return (session, users, services.GetRequiredService<WasmUserWatch>(), route);
     }
+
+    // The render runs on a thread of its own here: its path is there a moment before the way back, which is the last it writes.
+    private static bool WasSentOn(RouteState route) => route.Query.ContainsKey("returnUrl");
 
     private static (HttpClient Http, WasmUserWatch Watch) Client(Users users, HttpStatusCode status)
     {
