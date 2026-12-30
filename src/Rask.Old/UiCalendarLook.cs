@@ -125,7 +125,7 @@ internal static class UiCalendarLook
         _ => "size-11 max-sm:size-10",
     };
 
-    // A day's cell, by its parts: the browser composes them too (rask-calendar.ts), in this order.
+    // A day's cell, by its parts: the browser composes them too (rask-hooks/calendar.ts), in this order.
     internal const string TdBase = "p-0";
 
     internal const string TdFirst = "rounded-s-lg";

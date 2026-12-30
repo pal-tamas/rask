@@ -36,9 +36,9 @@
 //   * on the sheet everything waits for Select but a swatch, which is taken and closes it; Cancel, Escape and
 //     a press outside drop what waited.
 
-import {announce, bind, boundOf, settle} from "./rask-bound.js";
-import {place} from "./rask-drag.js";
-import {listen, near, own, page} from "./rask-owned.js";
+import {announce, bind, boundOf, settle} from "../rask-bound.js";
+import {place} from "./lib/drag.js";
+import {listen, near, own, page} from "../rask-owned.js";
 
 const ROOT = "[data-rask-color]";
 const PART = "data-rask-color-part";

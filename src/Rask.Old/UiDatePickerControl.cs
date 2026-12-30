@@ -23,7 +23,7 @@ namespace Rask.Old;
 /// <b>On a phone</b> — under 640 px — it is what Flux's is there: the same popup centred over a dimmed page, one
 /// month of larger days, and Cancel and a selecting button under them. A pick marks the day and writes nothing;
 /// the button writes it, and Cancel, Escape and a press outside leave the value as it was. All of that is the
-/// browser's, as it is Flux's script's (<c>rask-calendar.ts</c>): the page hears the value.
+/// browser's, as it is Flux's script's (<c>rask-hooks/calendar.ts</c>): the page hears the value.
 /// </para>
 /// </remarks>
 /// <typeparam name="T">What is chosen: a day or a range.</typeparam>
@@ -304,7 +304,7 @@ public abstract partial class UiDatePickerControl<T> : Component, IFormControl<T
 
         return field.Wrap(
             // The popup hangs under the whole picker — under both fields of a range typed into two. Whether it is
-            // open, and what is picked in it, are the browser's (rask-calendar.ts); the page hears the choice.
+            // open, and what is picked in it, are the browser's (rask-hooks/calendar.ts); the page hears the choice.
             Div.Class(UiPickerWidth.For(Class), Class)
                 .Data(Hooked(config))
                 .Attributes(("style", "anchor-name:--" + PopoverId))[

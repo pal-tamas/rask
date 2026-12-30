@@ -38,7 +38,7 @@ internal sealed partial class DraftPage : Component
 }
 
 // What the server renders for `ConfirmLeave`. Whether the form is unsaved is decided in the browser
-// (rask-leave.ts, driven by ConfirmLeaveHookTests in Rask.Server.E2E.Tests); what is held here is the half
+// (rask-hooks/leave.ts, driven by ConfirmLeaveHookTests in Rask.Server.E2E.Tests); what is held here is the half
 // only the server knows — that a submit was accepted — and that it is told to the browser by `data-rask-saved`
 // changing.
 public partial class FormConfirmLeaveTests

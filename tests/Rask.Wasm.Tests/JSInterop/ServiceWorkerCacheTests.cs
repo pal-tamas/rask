@@ -104,6 +104,31 @@ public sealed class ServiceWorkerCacheTests
         Assert.Equal("failed", result.GetProperty("served").GetString());
     }
 
+    // Each component's hooks are a script loaded where it is first drawn, which may be a page opened offline.
+    [Theory]
+    [InlineData("hooksFirstSeen", "/apps/shop/rask-hooks/calendar.js")]
+    [InlineData("hooksChanged", "/rask-hooks/calendar.js")]
+    public void Hooks_that_are_new_to_the_cache_bring_every_components_script_with_them(string request, string calendar)
+    {
+        var results = Results();
+
+        var beside = results.GetProperty(request).GetProperty("beside").EnumerateArray().Select(path => path.GetString()).ToList();
+
+        Assert.Contains(calendar, beside);
+        Assert.Equal(HookScripts(), beside.Select(path => Path.GetFileNameWithoutExtension(path)).Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public void Hooks_the_cache_already_holds_fetch_nothing_beside_themselves()
+    {
+        var results = Results();
+
+        var result = results.GetProperty("hooksUnchanged");
+
+        Assert.Equal(1, result.GetProperty("fetches").GetInt32());
+        Assert.Empty(result.GetProperty("beside").EnumerateArray());
+    }
+
     // The browser may end a worker at any moment, and a body still streaming out through it is cut: the page's
     // request fails with net::ERR_ABORTED. The runtime's modules are imports nothing retries, so a cut one left a
     // prerendered page dead (CI run 49980611037). Every answer therefore leaves as a Blob the browser holds.
@@ -125,6 +150,10 @@ public sealed class ServiceWorkerCacheTests
         Assert.True(result.GetProperty("held").GetBoolean(),
             $"{request} was answered with a body that streams through the worker, so the worker's end can cut it.");
     }
+
+    private static IEnumerable<string?> HookScripts() =>
+        Directory.EnumerateFiles(Path.Combine(RepoRoot(), "src", "Rask.Core", "Resources", "rask-hooks"), "*.ts")
+            .Select(Path.GetFileNameWithoutExtension).Order(StringComparer.Ordinal);
 
     private static JsonElement Results() => Fixture.Value;
 

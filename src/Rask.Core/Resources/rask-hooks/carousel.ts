@@ -29,7 +29,7 @@
 // Everything written is held against the morph (rask-owned.ts): the page rendered the first slide selected
 // and "previous" disabled, and a render must not put that back over where the reader has scrolled to.
 
-import {listen, near, own, page} from "./rask-owned.js";
+import {listen, near, own, page} from "../rask-owned.js";
 
 const ROOT = "[data-rask-carousel]";
 const TRACK = "[data-rask-carousel-track]";

@@ -6,7 +6,7 @@
 // horizontal arrows walk between parts and stop at the ends; the vertical arrows step a part and wrap;
 // Backspace empties a part, and on an empty one steps back; a pasted date is shared out.
 //
-// The parts are the BROWSER's, for the reason one-time-code cells are (rask-otp.ts): rendered with no value
+// The parts are the BROWSER's, for the reason one-time-code cells are (rask-hooks/otp.ts): rendered with no value
 // and no handler, in whatever order the reader's locale puts them. The group holds ONE bound field
 // (rask-bound.ts) which carries the whole value once every part is there — "yyyy-mm-dd", "HH:mm" (24-hour),
 // or the two joined by "T" — announced with `input` and `change`. Emptying a part afterwards does not take
@@ -23,8 +23,8 @@
 // An empty part that has focus shows its placeholder as selected text, so the reader sees which part the next
 // digit goes to; it is taken out again on the way out.
 
-import {announce, bind, boundOf, hold, restate} from "./rask-bound.js";
-import {disown, listen, own, page} from "./rask-owned.js";
+import {announce, bind, boundOf, hold, restate} from "../rask-bound.js";
+import {disown, listen, own, page, seam} from "../rask-owned.js";
 
 const GROUP = "[data-rask-segments]";
 const MAX: Record<string, number> = {month: 12, day: 31, hour: 23, minute: 59};
@@ -314,22 +314,17 @@ function adopt(group: Element, rendered: string): void {
     unmark(group);
 }
 
-/** What the parts say now: the whole value, or "" while one is missing or half typed (rask-calendar.ts). */
-export function partsValue(group: Element): string {
-    return value(group) || "";
-}
-
-/**
- * Shows `whole` ("yyyy-mm-dd", "HH:mm", or "" for nothing) in the group's parts and its bound field, as the page
- * writing the field would, and tells no one: what the calendar beside a typed date picks (rask-calendar.ts).
- */
-export function refillParts(group: Element, whole: string): void {
-    const bound = boundOf(group);
-    if (partsValue(group) !== whole || (bound && bound.value !== whole)) {
-        adopt(group, whole);
-        hold(group, whole);
-    }
-}
+// For the calendar beside a typed date, a script of its own (rask-hooks/calendar.ts).
+seam.segments = {
+    value: function (group) { return value(group) || ""; },
+    refill: function (group, whole) {
+        const bound = boundOf(group);
+        if ((value(group) || "") !== whole || (bound && bound.value !== whole)) {
+            adopt(group, whole);
+            hold(group, whole);
+        }
+    },
+};
 
 bind(GROUP, function (group) {
     return value(group) || "";

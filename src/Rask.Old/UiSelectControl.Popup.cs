@@ -38,7 +38,7 @@ public abstract partial class UiSelectControl<T>
     private static HTMLDivElement ListRole(HTMLDivElement list) =>
         list.Role("listbox").TabIndex(-1).Aria("multiselectable", "true");
 
-    // Opened and shut in the browser, by the trigger and the keys (rask-list.ts): the page says nothing of it,
+    // Opened and shut in the browser, by the trigger and the keys (rask-hooks/list.ts): the page says nothing of it,
     // and hears nothing.
     private Dictionary<string, string?> PopupMarks(View view)
     {
@@ -136,7 +136,7 @@ public abstract partial class UiSelectControl<T>
             .Aria(at < 0 ? UiOptionAria.For(off, picked) : UiOptionAria.For(off, picked, at + 1, SetSize(view)))
             .Attributes(Held ? OptionMarks(row.Option, picked) : UiDraws.With(OptionMarks(row.Option, picked), ("click", !off && CommitDraws)));
 
-        // Held, the browser picks it (rask-list-held.ts): the page hears the answer with the next action.
+        // Held, the browser picks it (rask-hooks/lib/list-held.ts): the page hears the answer with the next action.
         return (off || Held ? item : Wired(item, row.Value))[
             RowContent(row.Option, windowed)
         ];
@@ -159,7 +159,7 @@ public abstract partial class UiSelectControl<T>
         return option.Description is null ? UiListboxLook.Option : UiListboxLook.OptionTallRow;
     }
 
-    // What the browser reads a row by (rask-list.ts). Its words are its text unless the row draws more than
+    // What the browser reads a row by (rask-hooks/list.ts). Its words are its text unless the row draws more than
     // them — a description, an avatar's initials, content of the page's own — and then they are said.
     private Dictionary<string, string?> OptionMarks(UiSelectOption option, bool picked)
     {
@@ -247,7 +247,7 @@ public abstract partial class UiSelectControl<T>
         var marks = RowMarks("data-ui-option-create", picked: false, hidden: Searches && (HidesRows || !view.CreateShown));
         marks["data-rask-list-create"] = Searches ? Math.Max(create.MinLength ?? 1, 1).ToString(CultureInfo.InvariantCulture) : string.Empty;
         // Pressed, it spins at once and takes no second press until its handler is done (rask-loading.ts), and the
-        // list stays open meanwhile (rask-list.ts), as Flux's: one option made, however often it is pressed.
+        // list stays open meanwhile (rask-hooks/list.ts), as Flux's: one option made, however often it is pressed.
         marks["data-rask-loading"] = null;
         marks[UiSearchPause.LoadsAtOnce] = null;
         if (Busy)

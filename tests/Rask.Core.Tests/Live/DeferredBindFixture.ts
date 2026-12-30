@@ -217,7 +217,7 @@ fresh();
 name = waiting("name");
 type(name, "Ian");
 listen("pointerdown", function () { hostSend({id: "row", type: "click"}); });
-seam.missed = [{type: "pointerdown"} as unknown as Event];
+seam.missed = {"": [{type: "pointerdown"} as unknown as Event]};
 replayMissed();
 const aReplayedPress = taken();
 

@@ -68,7 +68,7 @@ public sealed partial class UiCommandInput : Component
         ];
     }
 
-    // No value and no handler: what is typed, and the command it leaves lit, are the browser's (rask-command.ts).
+    // No value and no handler: what is typed, and the command it leaves lit, are the browser's (rask-hooks/command.ts).
     // A space stands in for a missing placeholder, which is what tells the clear button the box is empty.
     private HTMLInputElement<string> Box() =>
         Input.Of<string>()

@@ -22,7 +22,7 @@
 // rask-owned.ts): a chart writing the box it was measured at is nobody's edit.
 //
 // HOW IT ASKS. With `confirm`, unless the layout placed Ui.ConfirmLeave: then in that dialog, which is a
-// Ui.Modal, and the exit waits for the answer (rask-ask.ts, shared with Ui.Confirm).
+// Ui.Modal, and the exit waits for the answer (rask-hooks/lib/ask.ts, shared with Ui.Confirm).
 //
 // WHO ASKS. A navigation the reader starts inside the app goes through `mayLeave` in rask-owned.ts, from both
 // hosts (a nav link, `__raskHost.navigate`); Back and Forward arrive here as `popstate`, ahead of the host;
@@ -42,8 +42,8 @@
 // lets the dialog go, what its forms held is let go with it; and a form in a closed dialog is on no screen, so
 // it holds nothing to lose.
 
-import {dialogAsking} from "./rask-ask.js";
-import {isUnasked, listen, near, page, seam} from "./rask-owned.js";
+import {dialogAsking} from "./lib/ask.js";
+import {isUnasked, listen, near, page, seam} from "../rask-owned.js";
 
 const MESSAGE = "data-rask-confirm-leave";
 const GUARDED = "form[" + MESSAGE + "]";
@@ -184,7 +184,7 @@ if (page) {
     const doc = page;
 
     // THE QUESTION. Without Ui.ConfirmLeave it is `confirm`, answered before this returns. With it the
-    // question is a modal dialog in the page, which answers later (rask-ask.ts): the exit is refused now, and run
+    // question is a modal dialog in the page, which answers later (rask-hooks/lib/ask.ts): the exit is refused now, and run
     // again — let through by `leaving` — if the reader leaves by the dialog's button that says so.
     let leaving = false;
     const inDialog = dialogAsking(PART);
@@ -377,7 +377,8 @@ if (page) {
             history.pushState(history.state, "", here);
         }
     };
-    // Ahead of the host's own popstate listener, in the place the runtime kept (rask-hook-loader.ts).
+    // Ahead of the host's own popstate listener, in the place the runtime kept (rask-hook-loader.ts), and first in it:
+    // a Back called off is no navigation to what tidies up after one (rask-navigated.ts), which was there before this.
     const place = seam.reserved.popstate;
-    if (place) place.push(moved); else window.addEventListener("popstate", moved);
+    if (place) place.unshift(moved); else window.addEventListener("popstate", moved);
 }

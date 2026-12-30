@@ -21,7 +21,7 @@ namespace Rask.Old;
 /// AM/PM fields to type into. The list is a <c>popover</c> the browser owns: the top layer, Escape, a click
 /// outside. The button is the <c>combobox</c> and keeps the focus; the arrows move a cursor through the list
 /// (<c>aria-activedescendant</c>) and Enter picks. The cursor, the row under the pointer and the list opening
-/// are the browser's (<c>rask-time-list.ts</c>): only a pick reaches the page.
+/// are the browser's (<c>rask-hooks/time-list.ts</c>): only a pick reaches the page.
 /// </para>
 /// <para>
 /// <c>Label</c>, <c>Description</c>, <c>DescriptionTrailing</c> and <c>Badge</c> wrap it in a

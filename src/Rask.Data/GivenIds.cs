@@ -187,7 +187,7 @@ public sealed class GivenIds
             {
                 if (missing.Contains(ReferencedTenantCheck.Joined([value])))
                 {
-                    failures.Add(new FieldFailure(ReferencedTenantCheck.SentenceOf(aggregate, NameOf(field)), [field]));
+                    failures.Add(new FieldFailure(ReferencedTenantCheck.SentenceOf(aggregate, NameOf(field), IsOfAList(field)), [field]));
                 }
                 else
                 {
@@ -212,8 +212,10 @@ public sealed class GivenIds
             return name;
         }
 
-        return field.EndsWith(']') && field.LastIndexOf('[') is > 0 and var at && _names.TryGetValue(field[..at], out var listed) ? listed : null;
+        return IsOfAList(field) && field.LastIndexOf('[') is > 0 and var at && _names.TryGetValue(field[..at], out var listed) ? listed : null;
     }
+
+    private static bool IsOfAList(string field) => field.EndsWith(']');
 
     private static IEntityType? AggregateKeyedBy(IModel model, Type id) =>
         Keyed.GetOrCreateValue(model).GetOrAdd(id, static (type, model) => model.GetEntityTypes().FirstOrDefault(entity =>

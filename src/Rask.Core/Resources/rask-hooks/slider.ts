@@ -8,7 +8,7 @@
 //   data-rask-slider="<min> <max> <gap>"   the ends of the track, and how far two thumbs keep from each other
 //   input[data-rask-slider-thumb]          one for each value, in order, inside what is drawn for it
 
-import {listen, near, own, page} from "./rask-owned.js";
+import {listen, near, own, page} from "../rask-owned.js";
 
 const SLIDER = "[data-rask-slider]";
 const THUMB = "input[data-rask-slider-thumb]";

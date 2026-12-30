@@ -7,7 +7,7 @@ namespace Rask.Old;
 ///     a <see cref="UiDialog" /> shaped as Flux's confirmation example — the question, then No and Yes in a row.
 /// </summary>
 /// <remarks>
-///     Rendered closed, with the question empty: the runtime writes it and opens the dialog (<c>rask-ask.ts</c>). The
+///     Rendered closed, with the question empty: the runtime writes it and opens the dialog (<c>rask-hooks/lib/ask.ts</c>). The
 ///     parts it looks for carry <c>data-{part}</c>: <c>message</c> where the question goes, <c>go</c> on the button that
 ///     says yes. Every other way the dialog closes is no.
 /// </remarks>

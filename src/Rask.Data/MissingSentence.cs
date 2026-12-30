@@ -14,9 +14,10 @@ namespace Rask.Data;
 /// <remarks>
 ///     <para>
 ///         The name is the referencing member's <c>[Display(Name = "…")]</c> — the <c>BelongsTo&lt;Vehicle&gt;</c>, the
-///         <c>BelongsToMany&lt;Vehicle&gt;</c>, the typed-id key, the entry's parameter: the label the reader picked the row
+///         typed-id key, the entry's parameter: the label the reader picked the row
 ///         under, so the form and the sentence say one word — else the aggregate's type name in words (<c>VehicleCategory</c> → "vehicle category"). The
-///         aggregate itself names nothing: one aggregate is referenced under many names. It is written into the running
+///         aggregate itself names nothing: one aggregate is referenced under many names. A row of a list is the exception, for
+///         the list's label is a plural: its aggregate's <c>[DisplayName]</c> comes first, then the label. The name is written into the running
 ///         sentence with its first letter lowered, unless it opens with an abbreviation (<c>VIN</c>).
 ///     </para>
 ///     <para>
@@ -59,14 +60,31 @@ internal static class MissingSentence
     }
 
     /// <summary>What a reference over <paramref name="key" /> says when its row is not there.</summary>
-    internal static string Of(IReadOnlyForeignKey key) =>
-        Say(NameOf(key.PrincipalEntityType.ClrType, MemberOf(key)));
+    internal static string Of(IReadOnlyForeignKey key)
+    {
+        var aggregate = key.PrincipalEntityType.ClrType;
+        var member = MemberOf(key);
+
+        if (!IsOfAList(key))
+        {
+            return Say(NameOf(aggregate, member));
+        }
+
+        // A row of a list of references has no member of its own: the list is what the reader knows it by.
+        return OfList(aggregate, member is null ? null : DisplayNames.Named(member));
+    }
 
     /// <summary>
     ///     What an id of <paramref name="aggregate" /> handed to an operation says when its row is not there, called
     ///     <paramref name="name" /> — the parameter's <c>[Display]</c> name — where it has one.
     /// </summary>
     internal static string Of(Type aggregate, string? name) => Say(Lowered(name is { Length: > 0 } ? name : Words(aggregate.Name)));
+
+    /// <summary>
+    ///     What one id of a list of <paramref name="aggregate" /> says when its row is not there: the class's own name first,
+    ///     since the list's, <paramref name="list" />, is the plural of it.
+    /// </summary>
+    internal static string OfList(Type aggregate, string? list) => Of(aggregate, DisplayNames.Named(aggregate) ?? list);
 
     /// <summary>The name a sentence calls a row of <paramref name="aggregate" /> by, as it reads mid-sentence.</summary>
     internal static string NameOf(Type aggregate, MemberInfo? member) =>
@@ -78,8 +96,7 @@ internal static class MissingSentence
         Justification = "A mapped entity's public properties, which EF Core roots; a member trimmed away falls back to the aggregate's name.")]
     private static PropertyInfo? MemberOf(IReadOnlyForeignKey key)
     {
-        // A row of a list of references has no member of its own: the list is what the reader knows it by.
-        if (typeof(ISharedRow).IsAssignableFrom(key.DeclaringEntityType.ClrType))
+        if (IsOfAList(key))
         {
             return BelongsToLinks.ListOf(key.DeclaringEntityType)?.PropertyInfo;
         }
@@ -88,6 +105,8 @@ internal static class MissingSentence
             ? key.DeclaringEntityType.ClrType.GetProperty(BelongsToRelationships.FieldOf(only), BindingFlags.Public | BindingFlags.Instance)
             : null;
     }
+
+    private static bool IsOfAList(IReadOnlyForeignKey key) => typeof(ISharedRow).IsAssignableFrom(key.DeclaringEntityType.ClrType);
 
     private static string Words(string name) => DisplayNames.Words(name);
 

@@ -2,7 +2,7 @@ namespace Rask.Core.Tests.Resources;
 
 /// <summary>
 ///     Source-level contract for the unsaved-changes guard (<c>Form.Model(m).ConfirmLeave("…")</c>): every
-///     way out of a page asks <c>rask-leave.ts</c>, and the two that live in the hosts ask through ONE shared
+///     way out of a page asks <c>rask-hooks/leave.ts</c>, and the two that live in the hosts ask through ONE shared
 ///     function.
 /// </summary>
 /// <remarks>
@@ -16,7 +16,7 @@ public class ConfirmLeaveClientContractTests
 {
     private static readonly string _repoRoot = LocateRepoRoot();
 
-    private static string LeaveJs => Read("src", "Rask.Core", "Resources", "rask-leave.ts");
+    private static string LeaveJs => Read("src", "Rask.Core", "Resources", "rask-hooks/leave.ts");
 
     [Theory]
     [InlineData("src/Rask.Server/Resources/rask.ts")]
@@ -43,8 +43,8 @@ public class ConfirmLeaveClientContractTests
         var answers = js.Contains("seam.leave = ask;", StringComparison.Ordinal);
         var takesThePlace = js.Contains("const place = seam.reserved.popstate;", StringComparison.Ordinal);
 
-        Assert.True(answers, "rask-leave.ts no longer answers mayLeave()");
-        Assert.True(takesThePlace, "rask-leave.ts no longer takes the place kept ahead of the host's popstate listener");
+        Assert.True(answers, "rask-hooks/leave.ts no longer answers mayLeave()");
+        Assert.True(takesThePlace, "rask-hooks/leave.ts no longer takes the place kept ahead of the host's popstate listener");
         Assert.Contains("e.stopImmediatePropagation();", js, StringComparison.Ordinal);
     }
 

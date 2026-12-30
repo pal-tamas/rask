@@ -13,7 +13,7 @@ internal sealed record SliderTrack(double Min, double Max, double Step, bool Ver
     // Kept on the scale and in order, as the browser keeps what is dragged.
     internal double[] Kept(IEnumerable<double> values) => [.. values.Select(value => Math.Clamp(value, Min, Max)).Order()];
 
-    /// <summary>Where the filled part and each thumb stand, 0 to 1. The browser goes on writing them (rask-slider.ts).</summary>
+    /// <summary>Where the filled part and each thumb stand, 0 to 1. The browser goes on writing them (rask-hooks/slider.ts).</summary>
     private string Stands(double[] values) =>
         "--from:" + (values.Length > 1 ? Text(Part(values[0])) : "0") + ";--to:" + Text(Part(values[^1])) + string.Concat(values.Select((value, at) => string.Create(CultureInfo.InvariantCulture, $";--at-{at}:") + Text(Part(value))));
 

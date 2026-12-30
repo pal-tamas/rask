@@ -1,5 +1,5 @@
-// A question the kit's own dialog asks in place of the browser's: Ui.ConfirmLeave (rask-leave.ts) and Ui.Confirm
-// (rask-confirm-dialog.ts). Each is a Ui.Modal the layout placed once, rendered closed, whose parts say
+// A question the kit's own dialog asks in place of the browser's: Ui.ConfirmLeave (rask-hooks/leave.ts) and Ui.Confirm
+// (rask-hooks/confirm-dialog.ts). Each is a Ui.Modal the layout placed once, rendered closed, whose parts say
 // `<part>=message` (where the question is written) and `<part>=go` (the button that says yes).
 //
 // A dialog in the page answers later than `confirm` does, so the caller refuses what was asked for now and hands
@@ -7,7 +7,7 @@
 // was by then, and whatever `yes` asks in turn finds the dialog free to ask it. Every other way the dialog closes
 // (the other button, the X, Escape, a press outside) is no, and needs nothing but `done`.
 
-import {listen, near, page} from "./rask-owned.js";
+import {listen, near, page} from "../../rask-owned.js";
 
 /**
  * Asks `message` in the dialog; null when the layout placed none, and the browser's own dialog is to ask. `done`

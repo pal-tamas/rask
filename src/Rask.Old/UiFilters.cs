@@ -231,7 +231,7 @@ public sealed partial class UiFilters : Component
     }
 
     // The id of the table the set drives — its own, or one the set gives it — written as aria-controls on the badge
-    // buttons the page drew, so a press there shows the table's skeleton at once (rask-skeleton.ts).
+    // buttons the page drew, so a press there shows the table's skeleton at once (rask-hooks/skeleton.ts).
     private string? Controls(string name)
     {
         if (_table is not { } table)

@@ -154,7 +154,7 @@
     .ui-input-group-button[data-slot="combobox-clear"] {
       display: flex;
     }
-    /* A pick the page has not answered yet (rask-list-sent.ts): what is going is not seen, and a chip that is coming stands before the input. */
+    /* A pick the page has not answered yet (rask-hooks/lib/list-sent.ts): what is going is not seen, and a chip that is coming stands before the input. */
     [data-slot="combobox-chip"][data-rask-list-coming="off"],
     [role="option"][data-rask-list-coming="off"] > [aria-hidden="true"]:last-child {
       display: none;

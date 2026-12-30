@@ -543,7 +543,7 @@
 
 /*
   WHAT A SELECT'S ROW HOLDS, BY ITS PLACE (#1316) — in the row, and in the button's copy of the picked one (drawn by
-  the page, or copied there by rask-list-held.ts). UiListboxRow writes the same five boxes every time, none marked
+  the page, or copied there by rask-hooks/lib/list-held.ts). UiListboxRow writes the same five boxes every time, none marked
   (Flux marks none): the body; in it the lead (the tick's place, then an icon or an avatar) and the text (the words,
   then the description). Their look is Flux's, measured (UiListboxLook.OptionBodyTall names each); a row with a
   description writes `items-start` on its body, and a windowed row `truncate` on its lines, as utilities that win.
@@ -642,7 +642,7 @@
   The rows stay where they are and draw a bar in place of what each cell holds: the same row count and the same
   heights, because they ARE the rows. The bar is the kit's skeleton line (`Ui.SkeletonLine`: 14px, bg-zinc-400/20)
   across the cell's content box, so a cell's own padding is kept. Two marks ask for it:
-    - `data-skeleton`, written by the runtime (rask-skeleton.ts) at the press that asks for other rows, until the
+    - `data-skeleton`, written by the runtime (rask-hooks/skeleton.ts) at the press that asks for other rows, until the
       render answering it is on the page;
     - `data-rask-skeleton="loading"`, written by the render while the query has no rows of its own on screen (its
       previous page, kept with KeepPreviousData).

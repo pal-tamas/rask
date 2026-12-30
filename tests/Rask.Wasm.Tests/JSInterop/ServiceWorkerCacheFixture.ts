@@ -42,14 +42,17 @@ interface Case {
     cached?: boolean;
     offline?: boolean;
     navigate?: boolean;
+    /** The version (ETag) of what the network answers with, and of what the cache holds. */
+    version?: string;
+    cachedVersion?: string;
     /** A second cache entry, for the shell an offline navigation falls back to. */
     shell?: string;
 }
 
-const response = (body: string, held = false): StubResponse => ({
+const response = (body: string, held = false, version: string | null = null): StubResponse => ({
     ok: true, body, status: 200, statusText: "OK", type: "basic", redirected: false, held,
-    headers: {get: () => null},
-    clone: () => response(body, held),
+    headers: {get: (name) => name === "ETag" ? version : null},
+    clone: () => response(body, held, version),
     blob: async () => body,
 });
 
@@ -71,7 +74,7 @@ async function run(c: Case) {
     const url = ORIGIN + c.path;
     const store = new Map<string, StubResponse>();
     if (c.cached) {
-        store.set(url, response("cached"));
+        store.set(url, response("cached", false, c.cachedVersion));
     }
     if (c.shell) {
         store.set(c.shell, response("shell"));
@@ -80,7 +83,7 @@ async function run(c: Case) {
     const key = (req: StubRequest | string) => typeof req === "string" ? req : req.url;
     const cache = {
         match: async (req: StubRequest | string) => store.get(key(req)),
-        put: async (req: StubRequest, res: StubResponse) => void store.set(key(req), res),
+        put: async (req: StubRequest | string, res: StubResponse) => void store.set(key(req), res),
     };
 
     let fetches = 0;
@@ -89,7 +92,7 @@ async function run(c: Case) {
         if (c.offline) {
             throw new TypeError("Failed to fetch");
         }
-        return response("network");
+        return response("network", false, c.version);
     };
 
     const listeners = new Map<string, (event: unknown) => void>();
@@ -105,15 +108,19 @@ async function run(c: Case) {
     new Function("self", "caches", "fetch", "Response", workerSource)(self, {open: async () => cache}, fetchStub, StubResponseCtor);
 
     const answers: Promise<StubResponse>[] = [];
+    const later: Promise<unknown>[] = [];
     listeners.get("fetch")!({
         request: {url, method: "GET", mode: c.navigate ? "navigate" : "cors", destination: destinationOf(c.path)},
         respondWith: (promise: Promise<StubResponse>) => void answers.push(promise),
+        waitUntil: (promise: Promise<unknown>) => void later.push(promise),
     });
 
     const answer = answers.length === 0 ? null : await answers[0].then((res) => res, () => null);
+    await Promise.all(later);
     const served = answers.length === 0 ? "passed-through" : answer?.body ?? "failed";
 
-    return {served, fetches, stored: store.get(url)?.body ?? null, held: answer?.held ?? false};
+    return {served, fetches, stored: store.get(url)?.body ?? null, held: answer?.held ?? false,
+        beside: [...store.keys()].filter((entry) => entry.includes("/rask-hooks/")).map((entry) => entry.slice(ORIGIN.length))};
 }
 
 const cases: Record<string, Case> = {
@@ -134,6 +141,10 @@ const cases: Record<string, Case> = {
     fingerprintOutsideFramework: {path: "/css/site.01r1zg2jrm.css", cached: true},
     scopedAssetWrongHashLength: {path: "/_rask/a/155e9694.js", cached: true},
     scopedAssetSourceMap: {path: "/_rask/a/155e969457bd.js.map", cached: true},
+
+    hooksFirstSeen: {path: "/apps/shop/rask-hooks.js", version: "b"},
+    hooksChanged: {path: "/rask-hooks.js", cached: true, cachedVersion: "a", version: "b"},
+    hooksUnchanged: {path: "/rask-hooks.js", cached: true, cachedVersion: "b", version: "b"},
 
     offlineCached: {path: "/main.js", cached: true, offline: true},
     offlineNavigation: {path: "/orders/42", offline: true, navigate: true, shell: "index.html"},

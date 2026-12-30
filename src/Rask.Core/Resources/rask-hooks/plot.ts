@@ -41,8 +41,8 @@
 // box is the browser's, and a page that writes another one is told the box again — which is how a page that
 // was prerendered, measured before any host was there to hear it, gets its sizes once the host takes over.
 
-import {announce, bind, boundOf} from "./rask-bound.js";
-import {disown, listen, near, own, page, unasked} from "./rask-owned.js";
+import {announce, bind, boundOf} from "../rask-bound.js";
+import {disown, listen, near, own, page, unasked} from "../rask-owned.js";
 
 const PLOT = "[data-rask-plot]";
 const MEASURE = "[data-rask-measure]";

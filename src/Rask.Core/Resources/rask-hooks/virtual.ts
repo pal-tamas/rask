@@ -22,7 +22,7 @@
 // After a render, a box whose rows do not reach both of its edges says where it is again, so the server draws the
 // rows it is missing: the rows were shorter than the average it had.
 
-import {aboveIn, belowOf, page, startOf, VIRTUAL, VIRTUAL_TO, virtualAim, virtualBox} from "./rask-owned.js";
+import {aboveIn, belowOf, page, startOf, VIRTUAL, VIRTUAL_TO, virtualAim, virtualBox} from "../rask-owned.js";
 
 const ANCHOR = "data-rask-virtual-anchor";
 const START = 1;

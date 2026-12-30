@@ -29,7 +29,7 @@
 // The lit command is `data-active` on it and `aria-activedescendant` on the box. All of it is held against the morph
 // (rask-owned.ts).
 
-import {listen, near, own, page} from "./rask-owned.js";
+import {listen, near, own, page} from "../rask-owned.js";
 
 const PALETTE = "[data-rask-command]";
 const OPTION = "[role=option]";

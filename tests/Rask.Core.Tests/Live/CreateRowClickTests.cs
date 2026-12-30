@@ -4,7 +4,7 @@ namespace Rask.Core.Tests.Live;
 
 /// <summary>
 ///     The press on a list's create row: sent while the row is on offer, refused while the list's search is out
-///     (<c>aria-disabled="true"</c>, written by rask-list.ts), and refused again while the press before it is being made.
+///     (<c>aria-disabled="true"</c>, written by rask-hooks/list.ts), and refused again while the press before it is being made.
 /// </summary>
 /// <remarks>
 ///     Drives the production <c>rask-clicks.ts</c> and <c>rask-loading.ts</c> in-process on Jint

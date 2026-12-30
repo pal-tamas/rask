@@ -15,7 +15,7 @@ namespace Rask.Old;
 ///         cell. A later load with nothing kept on screen draws as many as the table last showed.
 ///     </para>
 ///     <para>
-///         Every later load is the browser's to show at the press (<c>rask-skeleton.ts</c>): the rows there keep
+///         Every later load is the browser's to show at the press (<c>rask-hooks/skeleton.ts</c>): the rows there keep
 ///         their places and draw bars. The box says <c>data-rask-skeleton="loading"</c> while the query has no rows
 ///         of its own on screen, which is how the browser knows to keep its skeleton past the answer to the press.
 ///     </para>

@@ -7,7 +7,7 @@ namespace Rask.Core.Tests.Live;
 ///     heard typed, and from what the page says the reader chose in a control it draws (<c>data-rask-edited</c>).
 /// </summary>
 /// <remarks>
-///     Drives the production <c>rask-leave.ts</c> in-process on Jint (<c>ConfirmLeaveFixture.ts</c>). Each
+///     Drives the production <c>rask-hooks/leave.ts</c> in-process on Jint (<c>ConfirmLeaveFixture.ts</c>). Each
 ///     answer is the message the guard would ask with, or null when there is nothing to lose. The journeys —
 ///     a link, Back, the dialog — are <c>ConfirmLeaveHookTests</c> in <c>Rask.Server.E2E.Tests</c>.
 /// </remarks>

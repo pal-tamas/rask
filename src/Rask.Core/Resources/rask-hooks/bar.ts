@@ -11,7 +11,7 @@
 // move away: the pointer over another button opens that one, and the left and right arrows inside a menu go on to the
 // next, unless the row they are on opens a menu of its own or they are inside one.
 
-import {isShown, listen, near, own, page, setShown} from "./rask-owned.js";
+import {isShown, listen, near, own, page, setShown} from "../rask-owned.js";
 
 const BAR = "[data-rask-bar]";
 const ITEM = "[data-rask-bar-item]";

@@ -1,5 +1,5 @@
-// Runs the browser's copy of what a calendar and a datetime picker write on their first paint — rask-calendar.ts's
-// month rows and formatDay, rask-datetime.ts's formatTime and unperiod — over the case table the C# test built, and
+// Runs the browser's copy of what a calendar and a datetime picker write on their first paint — rask-hooks/calendar.ts's
+// month rows and formatDay, rask-hooks/lib/datetime.ts's formatTime and unperiod — over the case table the C# test built, and
 // reports each case's answer as a list of words, in the table's order.
 //
 //   args[0]  the table: "days" | "times" | "weeks"
@@ -9,8 +9,8 @@
 //
 // CalendarScriptMatrixTests runs this on Jint and holds every answer to the one .NET wrote.
 import {args, report} from "../../Rask.TestSupport/ScriptFixtures/fixture.js";
-import {dayOf, formatDay, isoOf, isoWeek, weeksOf} from "../../../src/Rask.Core/Resources/rask-calendar.js";
-import {formatTime, unperiod} from "../../../src/Rask.Core/Resources/rask-datetime.js";
+import {dayOf, formatDay, isoOf, isoWeek, weeksOf} from "../../../src/Rask.Core/Resources/rask-hooks/calendar.js";
+import {formatTime, unperiod} from "../../../src/Rask.Core/Resources/rask-hooks/lib/datetime.js";
 
 interface DayCase { iso: string; pattern: string; }
 interface TimeCase { minutes: number; pattern: string; unperiod: boolean; }

@@ -34,7 +34,7 @@
 // And at once, with no delay: `data-rask-loading-now` on the element that waits. A list's search field asks after a
 // pause of its own (rask-input.ts), so the reader has already waited for it; Flux's backend search shows its spinner
 // the moment the request leaves (measured on fluxui.dev, 2026-11-10), and a select's create row greys while a search
-// is out (rask-list.ts) — 200 ms more would leave it pressable on an answer about to change it. Only that element:
+// is out (rask-hooks/list.ts) — 200 ms more would leave it pressable on an answer about to change it. Only that element:
 // the scope around it keeps the delay, and so does every control without the mark.
 //
 // No DOM access at import: shared by both host bundles and imported by a script fixture with a stub DOM.

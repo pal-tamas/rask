@@ -33,7 +33,7 @@
 //     drop it on a desktop and keep it on a phone (the sheet opens again with it marked, a quirk kept);
 //   * the closed button opens the popup on ArrowDown and ArrowUp.
 //
-// A DATETIME PICKER is this calendar with times (`time` in the JSON, rask-datetime.ts): its value is
+// A DATETIME PICKER is this calendar with times (`time` in the JSON, rask-hooks/lib/datetime.ts): its value is
 // `yyyy-mm-ddTHH:mm`, a range's two of them joined by a slash. Parts: times (the column of times beside the
 // months, `[role=option]` rows with `data-time`), time (an end's time field, `data-rask-calendar-slot` 0 or 1: a
 // button with its time-text, or typed parts), time-list (that field's list of rows), confirm (Select), error (a
@@ -47,13 +47,12 @@
 //   * the column's rows walk on the vertical arrows (focus, over disabled rows, stopping at the ends) and to its
 //     ends on Home / End; Enter and Space press a row; the tab stop is the row the column opened on.
 
-import {announce, bind, boundOf} from "./rask-bound.js";
-import {formatTime, hhmm, minutesOf, nowMinutes, startMinute, TimeConfig, timeOff, twelveHour, unperiod} from "./rask-datetime.js";
-import {isAwaiting, isShown, listen, near, own, page, setShown, whenQuiet} from "./rask-owned.js";
-import {partsValue, refillParts} from "./rask-segments.js";
+import {announce, bind, boundOf} from "../rask-bound.js";
+import {formatTime, hhmm, minutesOf, nowMinutes, startMinute, TimeConfig, timeOff, twelveHour, unperiod} from "./lib/datetime.js";
+import {isAwaiting, isShown, listen, near, own, page, seam, setShown, whenQuiet} from "../rask-owned.js";
 
 const ROOT = "[data-rask-calendar]";
-// A typed date: a group of parts (rask-segments.ts), or the browser's own date field.
+// A typed date: a group of parts (rask-hooks/segments.ts), or the browser's own date field.
 const TYPED = "[data-rask-segments], input[data-rask-date]";
 // The calendar's own inputs over its months (`with-inputs`), which the reader types the choice into.
 const INPUTS = "[data-rask-calendar-part=inputs]";
@@ -355,6 +354,15 @@ function ownFields(root: Element): Element[] {
     return Array.prototype.filter.call(root.querySelectorAll(TYPED), function (g: Element) {
         return g.closest(ROOT) === root && !g.closest(TIME);
     });
+}
+
+// The parts of a typed date or time belong to rask-hooks/segments.ts, which the parts themselves load.
+function partsValue(group: Element): string {
+    return seam.segments ? seam.segments.value(group) : "";
+}
+
+function refillParts(group: Element, whole: string): void {
+    if (seam.segments) seam.segments.refill(group, whole);
 }
 
 // What a typed field says: "yyyy-mm-dd", or "" while it holds no whole date.

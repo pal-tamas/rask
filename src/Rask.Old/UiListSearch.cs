@@ -5,7 +5,7 @@ namespace Rask.Old;
 
 /// <summary>
 ///     How a drawn list is searched where the browser cannot search it: a windowed list, whose rows are not all on the
-///     page. The same rules the runtime keeps for a list it holds whole (rask-list.ts <c>fold</c> and <c>filtered</c>,
+///     page. The same rules the runtime keeps for a list it holds whole (rask-hooks/list.ts <c>fold</c> and <c>filtered</c>,
 ///     rask-menu-keys.ts <c>typeAhead</c>), so a long list finds what a short one would.
 /// </summary>
 internal static class UiListSearch
@@ -15,7 +15,7 @@ internal static class UiListSearch
     /// <returns>The text decomposed, its accents dropped, lower case.</returns>
     internal static string Fold(string text)
     {
-        // U+0300 to U+036F, the combining diacritical marks: what rask-list.ts strips.
+        // U+0300 to U+036F, the combining diacritical marks: what rask-hooks/list.ts strips.
         var kept = text.Normalize(NormalizationForm.FormD).Where(c => c is < (char)0x0300 or > (char)0x036F);
 
         return string.Concat(kept).ToLower(CultureInfo.CurrentCulture);

@@ -45,6 +45,16 @@ internal static partial class ClientBundleSizeReport
     /// </remarks>
     private const double Tolerance = 0.02;
 
+    /// <summary>What the script of one component may weigh, minified.</summary>
+    /// <remarks>
+    ///     Only a page drawing that component downloads it, so it is held to a ceiling rather than to its own last size
+    ///     while the kit is being built. When the kit is packed each gets a row in the baseline, as the three below have
+    ///     (<c>HookBundleContractTests</c> fails until it does), and is held to that from then on.
+    /// </remarks>
+    private const long ComponentCeiling = 32_000;
+
+    private static string BaselinePath => Path.Combine(AppContext.BaseDirectory, "Baselines", "client-bundle-size.csv");
+
     private sealed record Bundle(string Name, string Path);
 
     private static readonly Bundle[] _bundles =
@@ -52,7 +62,7 @@ internal static partial class ClientBundleSizeReport
         new("rask.js", Path.Combine("src", "Rask.Server", "obj", "Release", "net11.0", "rask.js")),
         new("rask.wasm.js", Path.Combine("src", "Rask.Wasm", "Browser", "rask.wasm.js")),
 
-        // The behaviour hooks, which only a page that asks for one downloads (rask-hook-loader.ts). Tracked so
+        // The behaviour hooks most pages ask for (rask-hook-loader.ts); a component's own are held below. Tracked so
         // that what left the two runtimes above is still counted somewhere: a hook that grows shows up here,
         // and a hook that slips back into a runtime shows up there. One line for both hosts — the Server host
         // embeds the same bytes the WASM host serves.
@@ -113,14 +123,50 @@ internal static partial class ClientBundleSizeReport
             Console.WriteLine($"  {name,-16} {bytes,9:N0} bytes");
         }
 
-        return check ? CheckAgainstBaseline(root, measured) : 0;
+        var heavy = ComponentScripts(root, measured);
+        return heavy is null ? 1 : check ? Math.Max(CheckAgainstBaseline(root, measured), heavy.Value) : 0;
+    }
+
+    // Prints what each component's own hook script weighs: null when one cannot be measured, 1 when one is over the ceiling.
+    // One the baseline has a row for is added to `measured`, to be held to it as well.
+    private static int? ComponentScripts(string root, List<(string Name, long Bytes)> measured)
+    {
+        var rows = ParseBaseline(BaselinePath);
+        var folder = Path.Combine(root, "src", "Rask.Wasm", "Browser", "rask-hooks");
+        var scripts = Directory.Exists(folder) ? Directory.GetFiles(folder, "*.js") : [];
+        var sources = Directory.GetFiles(Path.Combine(root, "src", "Rask.Core", "Resources", "rask-hooks"), "*.ts");
+        if (scripts.Length != sources.Length)
+        {
+            Console.Error.WriteLine($"::error::{folder} holds {scripts.Length} scripts for {sources.Length} sources: build src/Rask.Wasm in Release first.");
+            return null;
+        }
+
+        Console.WriteLine();
+        Console.WriteLine($"Component scripts (each only where it is drawn, at most {ComponentCeiling:N0} bytes):");
+        var result = 0;
+        foreach (var script in scripts.Order(StringComparer.Ordinal))
+        {
+            var bytes = new FileInfo(script).Length;
+            Console.WriteLine($"  {Path.GetFileNameWithoutExtension(script),-16} {bytes,9:N0} bytes{(bytes > ComponentCeiling ? "  TOO BIG" : "")}");
+            result = bytes > ComponentCeiling ? 1 : result;
+            var name = $"rask-hooks/{Path.GetFileName(script)}";
+            if (rows.ContainsKey(name))
+            {
+                measured.Add((name, bytes));
+            }
+        }
+
+        if (result != 0)
+        {
+            Console.Error.WriteLine("::error::A component's script is over its ceiling. Split what not every page drawing it needs into a script of its own.");
+        }
+
+        return result;
     }
 
     private static int CheckAgainstBaseline(string root, List<(string Name, long Bytes)> measured)
     {
-        var baselinePath = Path.Combine(
-            AppContext.BaseDirectory, "Baselines", "client-bundle-size.csv");
-
+        var baselinePath = BaselinePath;
         if (!File.Exists(baselinePath))
         {
             Console.Error.WriteLine($"::error::Baseline not found at {baselinePath}");

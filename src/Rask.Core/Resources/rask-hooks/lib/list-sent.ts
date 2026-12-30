@@ -12,7 +12,7 @@
 //   data-rask-list-coming   written here, on what stands until the answer: `on` a copy, or a row about to be chosen,
 //                           `off` a row or a chip about to go. The kit's sheet hides what is going.
 
-import {isAwaiting} from "./rask-owned.js";
+import {isAwaiting} from "../../rask-owned.js";
 
 const COMING = "data-rask-list-coming";
 const WORDS = "data-rask-list-words";

@@ -23,9 +23,9 @@
 //   keeps     a press in the list leaves the focus in the input, which goes on being typed into;
 //   ends      Home and End light the first and the last row (a windowed list's always do);
 //   held      a pick, a pill taken off, the clear button wait for the next action: the browser draws them and
-//             holds the answers (rask-list-held.ts);
+//             holds the answers (rask-hooks/lib/list-held.ts);
 //   sent      a pick, a chip taken off, the clear button leave at once, and what the control says of them stands
-//             until the page has answered: its own word stands then, the old one where it refused (rask-list-sent.ts).
+//             until the page has answered: its own word stands then, the old one where it refused (rask-hooks/lib/list-sent.ts).
 // A WINDOWED list (`data-rask-list-window="<row height> <set> <rows>"` on the box that scrolls the rows) has only the
 // rows its scroll shows on the page, each saying its place (`aria-posinset`, from 1). The page narrows it, and draws
 // the rows wherever the box is scrolled to; here the keys go on past the rows drawn — they scroll the box to the row
@@ -52,11 +52,11 @@
 //     jump to the next row that starts with them, and on a CLOSED one pick it;
 //   * with focus on the list itself (a row was pressed and the list stayed open) the keys do nothing.
 
-import {reveal, scrollBy} from "./rask-focus.js";
-import {stepFrom, typeAhead} from "./rask-menu-keys.js";
-import {CLEAR, clearHeld, markHeld, pickHeld, removeHeld} from "./rask-list-held.js";
-import {answeredSent, going, lastCross, notDrawn, pickSent, removeSent, saidSent} from "./rask-list-sent.js";
-import {disown, isShown, listen, near, own, page, seam, setShown, whenQuiet} from "./rask-owned.js";
+import {reveal, scrollBy} from "../rask-focus.js";
+import {stepFrom, typeAhead} from "../rask-menu-keys.js";
+import {CLEAR, clearHeld, markHeld, pickHeld, removeHeld} from "./lib/list-held.js";
+import {answeredSent, going, lastCross, notDrawn, pickSent, removeSent, saidSent} from "./lib/list-sent.js";
+import {disown, isShown, listen, near, own, page, seam, setShown, whenQuiet} from "../rask-owned.js";
 
 const ROOT = "[data-rask-list]";
 const CREATE = "data-rask-list-create";

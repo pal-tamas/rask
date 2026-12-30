@@ -12,7 +12,7 @@ using static Rask.Markup;
 /// </summary>
 /// <remarks>
 ///     The page's first paint and the value it hears. What a reader does in the popup is the browser's
-///     (<c>rask-calendar.ts</c>, <c>RuntimeHookDatetimeTests</c>); <c>flux parity-date datetime-picker</c>
+///     (<c>rask-hooks/calendar.ts</c>, <c>RuntimeHookDatetimeTests</c>); <c>flux parity-date datetime-picker</c>
 ///     holds the look to Flux's live page.
 /// </remarks>
 public sealed partial class UiDatetimePickerTests

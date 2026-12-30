@@ -6,7 +6,7 @@ using System.Text.Json;
 namespace Rask.Old;
 
 /// <summary>
-///     What a calendar tells the runtime that draws it from the first paint on (<c>rask-calendar.ts</c>): the
+///     What a calendar tells the runtime that draws it from the first paint on (<c>rask-hooks/calendar.ts</c>): the
 ///     mode, the limits, the week, the culture's names and patterns, and the classes each state is drawn with —
 ///     as one JSON object in <c>data-rask-calendar</c>.
 /// </summary>

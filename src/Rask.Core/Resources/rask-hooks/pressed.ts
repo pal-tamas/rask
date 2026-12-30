@@ -5,7 +5,7 @@
 // press it refused is taken back. In a group of which one is pressed (`data-rask-pressed-one` on the element around
 // them) a press lets go of the others.
 
-import {isAwaiting, listen, near, page, whenQuiet} from "./rask-owned.js";
+import {isAwaiting, listen, near, page, whenQuiet} from "../rask-owned.js";
 
 const PRESSED = "data-rask-pressed";
 const pending = new Set<Element>();
