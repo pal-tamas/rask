@@ -47,7 +47,7 @@ public sealed partial class YardLayout(IUserProvider users, RouteState route) : 
             Ui.SidebarHeader[Ui.SidebarBrand.Name("Fleet").Href(Routes.YardListPage()), Ui.SidebarCollapse],
             Ui.Text.Id("partner").Class("px-2 sidebar-rail:hidden")["Partner"],
             Ui.SidebarNav.Class("min-h-0 flex-1 overflow-y-auto")[
-                Ui.SidebarItem.Key("yards").Icon(Ui.IconName.Home).Href(Routes.YardListPage()).Current(true)["Tartályok"]
+                Ui.SidebarItem.Key("yards").Icon(Ui.IconName.Home).Href(Routes.YardListPage()).Current(true)["Raktárok"]
             ],
             Ui.Dropdown.Top.Start[
                 Ui.SidebarProfile.Name(users.Current.Identity?.Name ?? string.Empty),
@@ -198,7 +198,7 @@ public sealed partial class YardEditorShape : Component
                 ]
             ],
             P.Id("saved")[_saved],
-            Ui.Dialog.Open(_confirmingRemoval).OnClose(() => { _confirmingRemoval = false; })[Ui.Heading["Tartály törlése"]]
+            Ui.Dialog.Open(_confirmingRemoval).OnClose(() => { _confirmingRemoval = false; })[Ui.Heading["Raktár törlése"]]
         ];
 
     private Component Row(VirtualYard row) =>

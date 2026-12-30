@@ -117,11 +117,11 @@ public sealed class HeldChildRelationshipReadTests : IAsyncLifetime
             CREATE TABLE "Countries" ("id" INTEGER NOT NULL PRIMARY KEY);
             CREATE TABLE "DiscountProductCategories" ("id" INTEGER NOT NULL PRIMARY KEY, "name" TEXT NOT NULL);
             CREATE TABLE "DiscountProductCategoryCountries" (
-                "refund_product_category_id" INTEGER NOT NULL, "country_id" INTEGER NOT NULL,
-                PRIMARY KEY ("refund_product_category_id", "country_id"));
+                "discount_product_category_id" INTEGER NOT NULL, "country_id" INTEGER NOT NULL,
+                PRIMARY KEY ("discount_product_category_id", "country_id"));
             CREATE TABLE "DiscountProductCategoryCountryRates" (
-                "refund_product_category_id" INTEGER NOT NULL, "country_id" INTEGER NOT NULL, "year" INTEGER NOT NULL,
-                "percent" TEXT NOT NULL, PRIMARY KEY ("refund_product_category_id", "country_id", "year"));
+                "discount_product_category_id" INTEGER NOT NULL, "country_id" INTEGER NOT NULL, "year" INTEGER NOT NULL,
+                "percent" TEXT NOT NULL, PRIMARY KEY ("discount_product_category_id", "country_id", "year"));
             CREATE TABLE "RebateCategories" ("id" INTEGER NOT NULL PRIMARY KEY);
             CREATE TABLE "RebateCategoryCountries" (
                 "rebate_category_id" INTEGER NOT NULL, "country_id" INTEGER NOT NULL,

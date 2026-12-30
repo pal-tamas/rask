@@ -175,7 +175,7 @@ public sealed partial class YardEditorShape : Component
                     Ui.Button.Key("save").Primary.Submit["Mentés"]
                 ]
             ],
-            Ui.Dialog.Open(_confirmingRemoval).OnClose(() => { _confirmingRemoval = false; })[Ui.Heading["Tartály törlése"]]
+            Ui.Dialog.Open(_confirmingRemoval).OnClose(() => { _confirmingRemoval = false; })[Ui.Heading["Raktár törlése"]]
         ];
 
     private Component Row(VirtualYard row) =>

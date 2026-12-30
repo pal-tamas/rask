@@ -264,7 +264,7 @@ public sealed class NamingConventionTests : IDisposable
         var read = await db.Restocks.SingleAsync(r => r.Km.End == 42, TestContext.Current.CancellationToken);
 
         Assert.Equal(
-            ["countedAt", "dateTime", "id", "kmEnd", "kmStart", "stops", "flatbedId", "tenantId", "tripEnd", "tripStart", "vatNumber"],
+            ["countedAt", "dateTime", "flatbedId", "id", "kmEnd", "kmStart", "stops", "tenantId", "tripEnd", "tripStart", "vatNumber"],
             columns);
         Assert.Equal("Győr", read.Stops.Single().Place);
     }
