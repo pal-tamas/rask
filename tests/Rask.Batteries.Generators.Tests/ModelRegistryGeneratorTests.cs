@@ -41,13 +41,14 @@ public class ModelRegistryGeneratorTests
     [InlineData("OrderLine", "OrderLines")]
     [InlineData("Address", "Addresses")]
     [InlineData("Box", "Boxes")]
-    [InlineData("Quiz", "Quizes")]   // the rule, not English — a doubled consonant is exactly the guess it refuses
+    [InlineData("Quiz", "Quizzes")]
     [InlineData("Batch", "Batches")]
     [InlineData("Dish", "Dishes")]
     [InlineData("Category", "Categories")]
     [InlineData("Day", "Days")]
-    [InlineData("Person", "Persons")]
-    public void A_set_is_named_by_the_documented_rule(string type, string set)
+    [InlineData("Person", "People")]
+    [InlineData("Shelf", "Shelves")]
+    public void A_set_is_named_by_the_plural_its_table_has(string type, string set)
     {
         var run = Run($$"""
             using System;

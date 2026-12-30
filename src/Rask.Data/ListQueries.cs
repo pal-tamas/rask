@@ -72,7 +72,7 @@ internal static class ListQueries
         where TKey : struct =>
         AnyOf<T, TKey?>(key, values?.Select(static value => (TKey?)value));
 
-    /// <summary><paramref name="rows" /> by the column <paramref name="sort" /> is given, the way <paramref name="direction" /> says.</summary>
+    /// <summary><paramref name="rows" /> by the column <paramref name="sort" /> is given, the way <paramref name="direction" /> says, then by the row's key.</summary>
     /// <exception cref="ArgumentException"><paramref name="sort" /> is given no column, or one that orders by nothing.</exception>
     internal static IOrderedQueryable<T> Sorted<T, TSort>(
         IQueryable<T> rows, TSort sort, SortDirection direction, IEnumerable<(TSort Column, Expression<Func<T, object?>> Key)> columns)
@@ -83,7 +83,7 @@ internal static class ListQueries
         {
             if (EqualityComparer<TSort>.Default.Equals(column, sort))
             {
-                return By(rows, key ?? throw new ArgumentException($"The column {column} orders by nothing.", nameof(columns)), direction);
+                return RowPaging.ThenByKey(By(rows, key ?? throw new ArgumentException($"The column {column} orders by nothing.", nameof(columns)), direction));
             }
         }
 

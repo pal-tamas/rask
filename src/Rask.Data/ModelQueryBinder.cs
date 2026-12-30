@@ -34,8 +34,12 @@ internal sealed class ModelQueryBinder(DbContext context) : ExpressionVisitor
         return ReferenceEquals(bound, query.Expression) ? query : query.Provider.CreateQuery<T>(bound);
     }
 
-    protected override Expression VisitExtension(Expression node) =>
-        node is ModelQueryRootExpression root ? VisitQuery(root.Provider.SourceIn(context)) : base.VisitExtension(node);
+    protected override Expression VisitExtension(Expression node) => node switch
+    {
+        ModelQueryRootExpression root => VisitQuery(root.Provider.SourceIn(context)),
+        KeyOrderExpression ordered => ordered.Bound(this),
+        _ => base.VisitExtension(node),
+    };
 
     protected override Expression VisitConstant(ConstantExpression node) =>
         node.Value is IQueryable { Provider: IModelQueryProvider } queryable ? VisitQuery(queryable.Expression) : node;

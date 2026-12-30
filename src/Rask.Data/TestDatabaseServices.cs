@@ -45,7 +45,13 @@ internal static class TestDatabaseServices
         // As the host registers them: the dispatcher first, then Data, then the batteries that follow it.
         services.AddRaskEvents();
         // A test finds the transaction that writes a second aggregate without saying why; the app may only warn.
-        services.AddRaskData(static o => o.OneAggregatePerTransaction = AggregatePolicy.Throw);
+        // It also hears what fails after a commit — a listener that ran at once, as each does with no outbox to keep it
+        // for later — where an app logs it.
+        services.AddRaskData(static o =>
+        {
+            o.OneAggregatePerTransaction = AggregatePolicy.Throw;
+            o.AfterCommitFailures = AfterCommitFailure.Throw;
+        });
         services.AddRaskData<TContext>();
         if (model is not null)
         {

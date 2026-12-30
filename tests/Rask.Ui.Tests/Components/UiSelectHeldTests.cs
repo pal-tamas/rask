@@ -269,7 +269,9 @@ public partial class UiSelectHeldTests
     [Theory]
     [InlineData(new string[0], "[]")]
     [InlineData(new[] { "" }, "[\"\"]")]
-    [InlineData(new[] { "a\"b", "c" }, "[\"a\\u0022b\",\"c\"]")]
+    [InlineData(new[] { "a\"b", "c" }, "[\"a\\\"b\",\"c\"]")]
+    [InlineData(new[] { "Szív", "Ő & <b>'s", "🚚" }, "[\"Szív\",\"Ő & <b>'s\",\"🚚\"]")]
+    [InlineData(new[] { "\\ \n\t\u0001 \u2028" }, "[\"\\\\ \\n\\t\\u0001 \u2028\"]")]
     public void Form_values_are_written_as_a_json_array_and_read_back(string[] values, string field)
     {
         var written = UiFormValues.Write(values);

@@ -92,7 +92,7 @@ public partial class ModelQuery<TEntity>
         where TSort : struct, Enum
     {
         ArgumentNullException.ThrowIfNull(columns);
-        return Then(q => RowPaging.Stable(ListQueries.Sorted(q, sort, direction, columns)), ordered: true);
+        return Then(q => ListQueries.Sorted(q, sort, direction, columns), ordered: true);
     }
 
     /// <summary>

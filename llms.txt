@@ -917,9 +917,7 @@ guide in one file is https://rask.sh/llms-full.txt, and each guide's Markdown is
   a FORM fills in the operation's REQUEST (`Supply.UpdateRequest`: a member per parameter, filled by `Of(id)` from the aggregate's property of that name — a plain `decimal? totalSum` from a one-value VO `Amount? TotalSum` and back), each value object's rule shown under its field (a Conflict the method throws at the top) as the field is left, saved by the form's own submit, `Supply.Update(Id, r)` ([an entry's request](https://rask.sh/docs/guides/requests/)); a generated `ProductModel` (the retired `IHasForm`) was only for a data-shaped aggregate with no steps;
   a write over thousands of rows (BulkInsert, ExecuteUpdate/ExecuteDelete) is a job's or a migration's and skips the domain ([writing many rows](https://rask.sh/docs/guides/data-writes/)).
   `RaskAppDbContext` is `Rask.RaskAppDbContext` and declares NO DbSet properties, but **EVERY MAPPED ENTITY GETS A NAMED SET AS AN EXTENSION MEMBER ON `DbContext` ITSELF** — `db.Orders`, `db.OrderLines` (children too) — beside the `db.Set<Order>()` that still works, so an app bringing its OWN context gets them without being `partial`.
-  The name follows ONE documented rule and nothing cleverer (`+s`;
-  `+es` after s/x/z/ch/sh;
-  consonant+`y` → `ies`), so `Person` → `db.Persons` and `Quiz` → `db.Quizes`;
+  The name is the class in the plural its table has: `Person` → `db.People` and `people`, `Shelf` → `db.Shelves` and `shelves`;
   a name two entities want, or one `DbContext` already declares, is RASK090 (warning) and generates NEITHER accessor rather than guessing.
   `Db` has ONLY Configure(IServiceProvider) / Configure(IDbContextFactory<T>) / Configure(Func<DbContext>), UseScope(IServiceProvider), IsConfigured and Reset();
   Db.Configure(IServiceProvider) is called by the host (RaskApp.Build after builder.Build()) so an app configures nothing.

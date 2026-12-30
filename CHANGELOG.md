@@ -16,6 +16,7 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 
 ### Changed
 - **BREAKING** In Production an app on SQLite with no `Rask:ConnectionStrings:App` does not start: it no longer makes an `app.db` beside itself. Set `Rask__ConnectionStrings__App=Data Source=/data/app.db`; `rask deploy` does.
+- **BREAKING** `db.X`, and the list a referenced row's read gets, are named by the plural the table has: `db.People`, `db.Shelves`, not `db.Persons`, `db.Shelfs`. No table changes its name.
 - **BREAKING** `Query.State` is `Pending | Loaded<T> | Failed` and `Command.State` is `Idle | Running | Done | Refused | Faulted`. Write `Rows.State is Pending` for `Rows.IsLoading`, `Run` for `Send`, `IsRunning(id)` for `IsPendingFor(id)`.
 - A command runs once at a time for each argument, a form takes one as its submit (`.OnSubmit(Save)`), and `.OnSuccess(…)` says what follows it.
 - **BREAKING** What `Jobs.Run(…)` hands back is a `RunningJob`, not a `Running`.
@@ -41,6 +42,9 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 - The dashboard's Backup and Snapshots cards show a SQLite app Litestream's status and its snapshots, with nothing to register.
 - A press on one of more than 4,096 handlers of one component reaches it after the page changed, as in a shorter list.
 - RASK166 is said of a partial aggregate too: the request the generator nests in it no longer hides it.
+- `.SortBy(…)` on an `IQueryable` orders rows of one value by their key, as a model query's does: no row is on two pages.
+- A test on `TestDatabase` fails with what a listener threw after a `Db.Transaction`. It was only logged.
+- A saved form no longer asks before it is left when a list in it holds an accent, a quote, `&` or an emoji.
 - A host stays in its own language when another starts in the same process, two test hosts say: its pages, handlers, endpoints and jobs. A page of an app that names no language in `Rask:Cultures` is written in English (en-US) whatever culture the app sets on the thread or the request.
 - An open page could stay on old rows after a save made elsewhere, when another save came at the same moment or its read could not begin. It shows the newest now.
 - A WebAssembly page on the HTTP fallback gets its answer when a call fails: some were left waiting.
