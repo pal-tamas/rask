@@ -90,6 +90,7 @@ internal sealed class StoreNameConvention(ProviderConventionSetBuilderDependenci
     public override void ProcessModelFinalizing(IConventionModelBuilder modelBuilder, IConventionContext<IConventionModelBuilder> context)
     {
         base.ProcessModelFinalizing(modelBuilder, context);
+        BelongsToLinks.DropOrphans(modelBuilder.Metadata);
 
         var entityTypes = modelBuilder.Metadata.GetEntityTypes().ToList();
 

@@ -143,6 +143,26 @@ internal static class BelongsToLinks
                 });
     }
 
+    /// <summary>
+    ///     Takes out the links of an aggregate a context ignored after they were mapped — <c>modelBuilder.Ignore&lt;Tank&gt;()</c>: they have
+    ///     no class it could ignore beside it.
+    /// </summary>
+    internal static void DropOrphans(IConventionModel model)
+    {
+        foreach (var row in model.GetEntityTypes()
+                     .Where(static t => typeof(ISharedRow).IsAssignableFrom(t.ClrType) && !t.GetForeignKeys().Any(static key => key.PrincipalToDependent is not null))
+                     .Cast<IMutableEntityType>()
+                     .ToList())
+        {
+            foreach (var key in row.GetForeignKeys().ToList())
+            {
+                row.RemoveForeignKey(key);
+            }
+
+            row.Model.RemoveEntityType(row);
+        }
+    }
+
     /// <summary>The class a table of links is named after, as if it had one: <c>TankPistol</c> for the <c>Pistols</c> of a <c>Tank</c>.</summary>
     internal static string ClassOf(IReadOnlyEntityType row) =>
         row.GetForeignKeys().Select(static key => key.PrincipalToDependent).OfType<IReadOnlyNavigation>().FirstOrDefault() is { } list

@@ -104,15 +104,14 @@ public abstract class LinkParityTests(ProviderLeg leg) : ParityTests<LinkContext
         Assert.Equal((mast.Id, green.Id, "red"), (Assert.Single(of), Assert.Single(free), Assert.Single(loaded.Lamps).Name));
     }
 
-    // The row's id as another writer of the table wrote it.
+    // The row's id as another writer of the table wrote it: found through the model, as SQL Server keeps a Guid in an order of Rask's.
     private async Task Renamed(Guid lamp, string id)
     {
         await using var db = Open();
-        var (table, lampId) = db.Database.IsSqlServer() ? ("[MastLamp]", "[lampId]") : (db.Database.IsNpgsql() ? "\"rask_links\".\"MastLamp\"" : "\"MastLamp\"", "\"lampId\"");
-        object key = db.Database.IsSqlite() ? lamp.ToString() : lamp;
-#pragma warning disable EF1002, EF1003 // the table's names, written by the test
-        await db.Database.ExecuteSqlRawAsync("UPDATE " + table + " SET id = {0} WHERE " + lampId + " = {1}", [id, key], Ct);
-#pragma warning restore EF1002, EF1003
+        var renamed = await db.Set<ReferenceTo<Lamp>>("MastLamps")
+            .Where(row => EF.Property<Guid>(row, BelongsToLinks.Target) == lamp)
+            .ExecuteUpdateAsync(row => row.SetProperty(r => EF.Property<string>(r, BelongsToLinks.RowId), id), Ct);
+        Assert.Equal(1, renamed);
     }
 
     private async Task<List<string>> Rows()

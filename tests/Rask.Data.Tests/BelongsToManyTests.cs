@@ -281,6 +281,27 @@ public sealed class BelongsToManyTests : IDisposable
         Assert.Equal(["Spares"], events.Raised<LitPierUpdated>().Only().Changed.Members);
     }
 
+    // It has no class the context could ignore beside it.
+    [Fact]
+    public void An_aggregate_a_context_ignores_takes_its_table_of_references_with_it()
+    {
+        using var context = new NoRoundsContext(new DbContextOptionsBuilder<NoRoundsContext>().UseSqlite("Data Source=:memory:").Options);
+
+        var links = context.Model.GetEntityTypes().Where(t => typeof(ISharedRow).IsAssignableFrom(t.ClrType)).Select(t => t.Name).ToList();
+
+        Assert.DoesNotContain("LightWatchLights", links);
+        Assert.Contains("LampRoundLamps", links);
+    }
+
+    private sealed class NoRoundsContext(DbContextOptions<NoRoundsContext> options) : RaskDbContext(options)
+    {
+        protected override void OnModelCreating(ModelBuilder modelBuilder)
+        {
+            base.OnModelCreating(modelBuilder);
+            modelBuilder.Ignore<LightWatch>();
+        }
+    }
+
     private Task<TestDatabase> Start() =>
         TestDatabase.Start(o => o.UseSqlite(_sqlite.ConnectionString), cancellationToken: TestContext.Current.CancellationToken);
 

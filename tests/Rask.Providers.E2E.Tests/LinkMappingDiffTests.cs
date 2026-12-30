@@ -14,23 +14,30 @@ public sealed class LinkMappingDiffTests
 {
     [Fact]
     public void On_sql_server_links_with_a_class_and_without_one_are_the_same_schema() =>
-        AreTheSame(static o => o.UseSqlServer("Server=(local);Database=rask_model_only;Trusted_Connection=True"));
+        AreTheSame(ProviderLeg.Shaped<Rows.LinkRowContext>(SqlServer, static o => new(o)), ProviderLeg.Shaped<Links.LinkContext>(SqlServer, static o => new(o)));
 
     [Fact]
     public void On_postgresql_links_with_a_class_and_without_one_are_the_same_schema() =>
-        AreTheSame(static o => o.UseNpgsql("Host=localhost;Database=rask_model_only"));
+        AreTheSame(ProviderLeg.Shaped<Rows.LinkRowContext>(Postgres, static o => new(o)), ProviderLeg.Shaped<Links.LinkContext>(Postgres, static o => new(o)));
 
     [Fact]
     public void On_sqlite_links_with_a_class_and_without_one_are_the_same_schema() =>
-        AreTheSame(static o => o.UseSqlite("Data Source=:memory:"));
+        AreTheSame(ProviderLeg.Shaped<Rows.LinkRowContext>(Sqlite, static o => new(o)), ProviderLeg.Shaped<Links.LinkContext>(Sqlite, static o => new(o)));
 
-    private static void AreTheSame(Action<DbContextOptionsBuilder> provider)
+    // The options every suite of a provider has: a shape of its own would be one more of the twenty a process may hold.
+    private static DbContextOptionsBuilder<T> SqlServer<T>(DbContextOptionsBuilder<T> o)
+        where T : DbContext => o.UseRaskSqlServerAt("Server=(local);Database=rask_model_only;Trusted_Connection=True");
+
+    private static DbContextOptionsBuilder<T> Postgres<T>(DbContextOptionsBuilder<T> o)
+        where T : DbContext => o.UseRaskPostgresAt("Host=localhost;Database=rask_model_only");
+
+    private static DbContextOptionsBuilder<T> Sqlite<T>(DbContextOptionsBuilder<T> o)
+        where T : DbContext => o.UseRaskSqliteAt("Data Source=:memory:");
+
+    private static void AreTheSame(DbContext rows, DbContext links)
     {
-        var (before, after) = (new DbContextOptionsBuilder<Rows.LinkRowContext>(), new DbContextOptionsBuilder<Links.LinkContext>());
-        provider(before);
-        provider(after);
-        using var rows = new Rows.LinkRowContext(before.Options);
-        using var links = new Links.LinkContext(after.Options);
+        using var before = rows;
+        using var after = links;
 
         var (forward, back) = ValueObjectMappingDiff.Between(rows, links);
 

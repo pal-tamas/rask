@@ -24,7 +24,7 @@ public sealed class MastBefore : Aggregate<Guid>, IBelongsTo<HarbourBefore>
     public HasMany<MastLampRow> Lamps { get; } = [];
 }
 
-/// <summary>A lamp on a mast.</summary>
+/// <summary>A lamp on a mast. Its mapping is no Configure: the contexts of every entity would find two classes on one table.</summary>
 public sealed class MastLampRow : Entity<Guid>
 {
     public const string Taken = "The lamp hangs on another mast.";
@@ -33,7 +33,7 @@ public sealed class MastLampRow : Entity<Guid>
 
     public Guid LampId { get; private set; }
 
-    public static void Configure(EntityTypeBuilder<MastLampRow> b)
+    public static void AsItWas(EntityTypeBuilder<MastLampRow> b)
     {
         b.ToTable("MastLamp");
         b.Property(l => l.Id).HasColumnName("id").HasConversion<string>().HasColumnType("nvarchar(1000)");
@@ -47,13 +47,13 @@ public sealed class MastLampRow : Entity<Guid>
 /// <summary>A round of lamps: rows keyed by the two ids, nothing more.</summary>
 public sealed class NightRoundBefore : Aggregate<Guid>, IBelongsTo<HarbourBefore>
 {
-    public HasMany<NightRoundLamp> Lamps { get; } = [];
+    public HasMany<NightRoundLampRow> Lamps { get; } = [];
 }
 
 /// <summary>A lamp of a round.</summary>
-public sealed partial class NightRoundLamp : Entity<(NightRoundBefore, LampBefore)>
+public sealed partial class NightRoundLampRow : Entity<(NightRoundBefore, LampBefore)>
 {
-    public static void Configure(EntityTypeBuilder<NightRoundLamp> b)
+    public static void AsItWas(EntityTypeBuilder<NightRoundLampRow> b)
     {
         b.ToTable("night_round_lamps");
         b.Property(l => l.NightRoundBeforeId).HasColumnName("night_round_id");
@@ -75,13 +75,13 @@ public sealed class LinkRowContext(DbContextOptions<LinkRowContext> options) : D
         modelBuilder.Entity<LampBefore>().ToTable("lamps");
         modelBuilder.Entity<MastBefore>().ToTable("masts").HasMany(m => m.Lamps).WithOne().HasForeignKey(l => l.MastId);
         modelBuilder.Entity<NightRoundBefore>().ToTable("night_rounds").HasMany(r => r.Lamps).WithOne().HasForeignKey(l => l.NightRoundBeforeId);
-        MastLampRow.Configure(modelBuilder.Entity<MastLampRow>());
+        MastLampRow.AsItWas(modelBuilder.Entity<MastLampRow>());
         if (Database.IsNpgsql())
         {
             modelBuilder.Entity<MastLampRow>().Property(l => l.Id).HasColumnType("varchar(1000)");
         }
 
-        NightRoundLamp.Configure(modelBuilder.Entity<NightRoundLamp>());
+        NightRoundLampRow.AsItWas(modelBuilder.Entity<NightRoundLampRow>());
         modelBuilder.ApplyRaskConventions(this);
     }
 }
