@@ -95,6 +95,25 @@ public sealed class WaitForRaskTests(PlaywrightFixture playwright) : IClassFixtu
             Assert.Equal("saved=Ada", await page.Locator("#saved").TextContentAsync());
         });
 
+        // The browser refuses this submit, so it is raised a task after the press: here a task that comes late.
+        await session.StepAsync("a submit the page raises itself, over a field the browser calls invalid, is answered when the wait returns", async () =>
+        {
+            await page.EvaluateAsync("""
+                () => {
+                    const post = MessagePort.prototype.postMessage;
+                    MessagePort.prototype.postMessage = function (message) { setTimeout(() => post.call(this, message), 200); };
+                    window.__postAtOnce = () => { MessagePort.prototype.postMessage = post; };
+                }
+                """);
+            await page.FillAsync("#amount", "1.55");
+            await page.ClickAsync("#save-amount");
+            await page.WaitForRask();
+            var asked = await page.Locator("#amounts").TextContentAsync();
+            await page.EvaluateAsync("() => window.__postAtOnce()");
+
+            Assert.Equal("asked=1", asked);
+        });
+
         await session.StepAsync("what is typed into a debounced field is sent and answered before the wait returns", async () =>
         {
             await page.FillAsync("#search", "tea");
@@ -139,6 +158,7 @@ public sealed partial class SettlingPage(RouteState route) : Component
     private int _count;
     private string _status = "new";
     private string _saved = "";
+    private int _asked;
 
     protected override Component? HeadAssets => Markup.Title["settling"];
 
@@ -158,6 +178,11 @@ public sealed partial class SettlingPage(RouteState route) : Component
             Input.Bind(() => _form.Name).Id("name"),
             Button.Type(ButtonType.Submit).Id("save")["save"]
         ],
+        P.Id("amounts")[$"asked={_asked}"],
+        Form.Model(_form).OnSubmit(_ => { }).OnInvalidSubmit(_ => _asked++)[
+            Input.Bind(() => _form.Amount).Id("amount"),
+            Button.Type(ButtonType.Submit).Id("save-amount")["save the amount"]
+        ],
         Input.Bind(() => _form.Q).Debounce(800.Milliseconds).Id("search")
     ];
 
@@ -174,6 +199,8 @@ public sealed class SettlingForm
     public string Name { get; set; } = "";
 
     public string Q { get; set; } = "";
+
+    public int Amount { get; set; }
 }
 
 /// <summary>A page the server renders again every second on its own, with a bell on it: a notification centre.</summary>

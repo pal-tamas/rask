@@ -8,6 +8,7 @@ using Rask.Core;
 using Rask.Core.Forms;
 using Rask.Data;
 using Rask.Server.E2E.Tests.Infrastructure;
+using Rask.Testing;
 using Rask.Values;
 using static Microsoft.Playwright.Assertions;
 
@@ -205,12 +206,14 @@ public sealed class RefusedTextTests(PlaywrightFixture playwright) : IClassFixtu
         _ => page.ClickAsync("#save"),
     };
 
-    // The page has answered what was sent: a press counted by the server after it. The submit of a form whose field the
-    // browser calls invalid is raised a task after the press (rask-input.ts), so the count is asked for a task later too.
+    // The page has answered what was sent: a press counted by the server after it, which is also the action a field of the
+    // page's own model waits for. The submit of a form whose field the browser calls invalid is raised a task after the
+    // press, and the page is busy until then (rask-input.ts), so it is waited for first.
     private static async Task SettledAsync(IPage page)
     {
+        await page.WaitForRask();
         var before = await page.InnerTextAsync("#asked");
-        await page.EvaluateAsync("() => new Promise(done => setTimeout(() => { document.getElementById('ask').click(); done(); }, 0))");
+        await page.EvaluateAsync("() => document.getElementById('ask').click()");
         await Expect(page.Locator("#asked")).Not.ToHaveTextAsync(before);
     }
 
