@@ -10,28 +10,24 @@ namespace Rask.Data;
 ///     Each battery's own assembly makes its fake (Rask.Data references none of them) and hands it here, through
 ///     <see cref="ITestDatabaseBattery" />. A fake the test made before starting the database is the one used, and
 ///     stays the test's; one the database made is the database's, let go of when it is disposed. A battery the test
-///     registered itself through the services hook wins: its fake is let go of at once.
+///     registered itself through the services hook, the real one included, wins: its fake is let go of at once.
 /// </remarks>
 internal sealed class TestDatabaseFakes
 {
     private readonly List<Held> _held = [];
 
     /// <summary>
-    ///     <paramref name="already" /> — the fake the test made in this flow — or one made now, registered into
-    ///     <paramref name="services" /> as <typeparamref name="TService" />.
+    ///     <paramref name="already" /> — the fake the test made in this flow — or one made now, to stand in as
+    ///     <typeparamref name="TService" /> unless the test registers its own (<see cref="Settle" />).
     /// </summary>
-    /// <param name="services">The services the database's saves publish through.</param>
     /// <param name="already">The fake the test made itself, or <see langword="null" />.</param>
     /// <param name="make">Makes the database's own; it takes the battery's place in the calling flow.</param>
-    public TFake Use<TService, TFake>(IServiceCollection services, TFake? already, Func<TFake> make)
+    public void Use<TService, TFake>(TFake? already, Func<TFake> make)
         where TService : class
         where TFake : class, TService, IDisposable
     {
         ArgumentNullException.ThrowIfNull(make);
-        var fake = already ?? make();
-        services.AddSingleton<TService>(fake);
-        _held.Add(new Held(typeof(TService), fake, Made: already is null));
-        return fake;
+        _held.Add(new Held(typeof(TService), already ?? make(), Made: already is null));
     }
 
     /// <summary>The fake of type <typeparamref name="TFake" /> this database stands in with, or <see langword="null" />.</summary>
@@ -41,30 +37,32 @@ internal sealed class TestDatabaseFakes
 
     /// <summary>The fake of type <typeparamref name="TFake" />, or the error that says why there is none.</summary>
     /// <param name="battery">The battery, as a sentence names it: <c>mail</c>.</param>
-    /// <param name="mapping">The line that maps its table: <c>modelBuilder.AddRaskMail()</c>.</param>
     /// <param name="fake">The line that makes one by hand: <c>Mail.Fake()</c>.</param>
     /// <exception cref="InvalidOperationException">The database stands in no such fake.</exception>
-    public TFake Required<TFake>(string battery, string mapping, string fake)
+    public TFake Required<TFake>(string battery, string fake)
         where TFake : class =>
         Find<TFake>() ?? throw new InvalidOperationException(
-            $"This test database has no {battery} fake: its model maps no {battery} table, or the test registered a {battery} "
-            + $"battery of its own through the services hook. Map the table ({mapping}) — a RaskApp's context maps it — or "
-            + $"make the fake yourself: using var fake = {fake};");
+            $"This test database has no {battery} fake: the test registered a {battery} battery of its own through the "
+            + $"services hook. Ask that one, leave it out, or make the fake yourself: using var fake = {fake};");
 
     /// <summary>
-    ///     Lets go, at once, of every fake whose service the test registered a stand-in of its own for — the last
-    ///     registration is the one a handler is handed, and the fake must not shadow it for the static facade either.
+    ///     Registers each fake, except where the test registered the battery itself: that fake is let go of at once, so it
+    ///     does not shadow the test's own for the static facade either.
     /// </summary>
+    /// <remarks>After the test's registrations: a battery registers itself only where nothing else is.</remarks>
     public void Settle(IServiceCollection services)
     {
         for (var i = _held.Count - 1; i >= 0; i--)
         {
             var held = _held[i];
-            var last = services.LastOrDefault(d => d.ServiceType == held.Service && !d.IsKeyedService);
-            if (!ReferenceEquals(last?.ImplementationInstance, held.Fake))
+            if (services.Any(d => d.ServiceType == held.Service && !d.IsKeyedService))
             {
                 Release(held);
                 _held.RemoveAt(i);
+            }
+            else
+            {
+                services.AddSingleton(held.Service, held.Fake);
             }
         }
     }
