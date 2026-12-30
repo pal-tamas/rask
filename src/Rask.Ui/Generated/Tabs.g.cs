@@ -18,3 +18,48 @@ public static partial class Ui
         Line,
     }
 }
+
+public sealed partial class UiTabs
+{
+    /// <summary>Whether the tabs stand over the panels, or, <c>.Vertical</c>, beside them. <c>horizontal</c> when unset.</summary>
+    public Ui.TabsOrientation? Orientation { get; set; }
+
+    private string OrientationName => Orientation switch { Ui.TabsOrientation.Vertical => "vertical", _ => "horizontal" };
+
+    /// <inheritdoc />
+    protected override Component? Render() =>
+        Scoped(Box(Markup.Div, "tabs", "ui-tabs group/tabs", ("orientation", OrientationName))[Children ?? []]);
+}
+
+public sealed partial class UiTabsList
+{
+    /// <summary>How it is drawn: <c>.Line</c> underlines the chosen tab in place of a filled one. <c>default</c> when unset.</summary>
+    public Ui.TabsListVariant? Variant { get; set; }
+
+    private string VariantLook => Variant switch { Ui.TabsListVariant.Line => "ui-tabs-list-variant-line", _ => "ui-tabs-list-variant-default" };
+
+    private string VariantName => Variant switch { Ui.TabsListVariant.Line => "line", _ => "default" };
+
+    /// <inheritdoc />
+    protected override Component? Render() =>
+        Box(List(Markup.Div.Role("tablist")), "tabs-list", "ui-tabs-list group/tabs-list " + VariantLook, ("variant", VariantName))[Inside(Children ?? [])];
+}
+
+public sealed partial class UiTabsTrigger
+{
+    /// <inheritdoc />
+    protected override string? TagName => "button";
+
+    private protected override string Slot => "tabs-trigger";
+
+    private protected override string? PartRole => "tab";
+
+    private protected override string? Look => "ui-tabs-trigger";
+}
+
+public sealed partial class UiTabsContent
+{
+    /// <inheritdoc />
+    protected override Component? Render() =>
+        Box(Panel(Markup.Div.Role("tabpanel")), "tabs-content", "ui-tabs-content")[Children ?? []];
+}

@@ -1,30 +1,20 @@
 namespace Rask;
 
 /// <summary>shadcn's <c>ComboboxTrigger</c>: a button that opens the list, for a combobox whose input stands inside it.</summary>
-public sealed partial class UiComboboxTrigger : Component
+public sealed partial class UiComboboxTrigger : UiBlock
 {
     // The arrow is put in once, whatever the button is drawn again for.
-    private readonly LucideIcon _arrow = Lucide.ChevronDown.Class(UiLook.ComboboxTriggerIcon);
+    private Component? _arrow;
 
-    /// <inheritdoc />
-    protected override Component? Render()
+    private Element Trigger(Element opener, string slot, string look, Component arrow)
     {
-        var scope = PickerScope.Of("ComboboxTrigger");
-        var picker = scope.Picker;
-        var button = TriggerButton.Of(Children);
-        if (button.Children?.Contains(_arrow) != true)
+        var picker = PickerScope.Of("ComboboxTrigger").Picker;
+        if (_arrow is null || opener.Children?.Contains(_arrow) != true)
         {
-            button.Children = [.. button.Children ?? [], _arrow];
+            opener.Children = [.. opener.Children ?? [], _arrow = arrow];
         }
 
-        button.Id ??= picker.Ask.ControlId;
-        button.Role = "combobox";
-        button.Aria = picker.Names(button.Aria);
-        if (button is UiButtonBase own && picker.Ask.Locked)
-        {
-            own.Disabled = true;
-        }
-
-        return TriggerButton.Asked(button, "combobox-trigger", [("popovertarget", picker.PanelId)], "anchor-name:--" + picker.ListId);
+        opener = Kit.Off(opener.Id(opener.Id ?? picker.Ask.ControlId).Role("combobox").Aria(picker.Names(opener.Aria)), picker.Ask.Locked);
+        return Opener(opener, slot, look, "anchor-name:--" + picker.ListId, [("popovertarget", picker.PanelId)]);
     }
 }

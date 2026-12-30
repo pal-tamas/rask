@@ -213,7 +213,7 @@ shadcn's `Collapsible`: a button that shows and hides a part of the page. The tw
 
 ### CollapsibleTrigger
 
-shadcn's `CollapsibleTrigger`: the button written inside, or an outlined one around its words.
+shadcn's `CollapsibleTrigger`: the button written inside, or a plain one around its words.
 
 ### CollapsibleContent
 

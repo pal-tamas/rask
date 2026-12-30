@@ -107,7 +107,7 @@ internal sealed partial class Picker : Component
     private HTMLTemplateElement Drafts() =>
         (HTMLTemplateElement)Template.Data("rask-list-sent", "")[
             Ask.Select ? UiPickItem.Blank(Ui.SelectItem) : UiPickItem.Blank(Ui.ComboboxItem),
-            Ask.Select ? null : UiComboboxChip.Blank(this).Data(("slot", "combobox-chip"), ("rask-list-chip", ""))
+            Ask.Select ? null : Context.Provide(new PickerScope(this, _view!))[UiComboboxChip.Blank(Ui.ComboboxChip)]
         ];
 
     private PickerView Read(Component?[] written)

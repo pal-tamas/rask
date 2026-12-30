@@ -73,3 +73,10 @@ public sealed partial class UiAvatarGroupCount : UiPart
 
     private protected override string? Look => "ui-avatar-group-count";
 }
+
+public sealed partial class UiAvatarImage
+{
+    /// <inheritdoc />
+    protected override Component? Render() =>
+        !IsDrawn ? null : Box(Image(Markup.Img), "avatar-image", "ui-avatar-image");
+}

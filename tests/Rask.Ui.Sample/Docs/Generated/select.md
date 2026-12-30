@@ -301,7 +301,7 @@ shadcn's `SelectTrigger`: the button that shows what is chosen and opens the lis
 
 | Step | Takes | |
 |---|---|---|
-| `.Size` | `.Sm` | How tall it is. |
+| `.Size` | `.Sm` | How large it is. `default` when unset. |
 
 ### SelectContent
 

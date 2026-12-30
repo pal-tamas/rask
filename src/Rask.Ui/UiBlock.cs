@@ -42,6 +42,7 @@ public abstract partial class UiBlock : Component
     private protected Element Opener(Element element, string slot, string? look, string? style, (string Name, string? Value)[] asks)
     {
         var names = Aria is null ? element.Aria : Pairs.With(Aria, [.. (element.Aria ?? Pairs.None).Select(static name => (name.Key, name.Value))]);
+        (element as IPressable)?.IsPressed();
         var (more, own) = (New(element.Class, look), New(element.Class, Class));
         if (Children?.Contains(element) == true)
         {

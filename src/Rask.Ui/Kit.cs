@@ -9,13 +9,13 @@ internal static class Kit
         where T : Element => Said(element, slot, look, marks);
 
     /// <summary>The element of a part that opens or closes something: the one written inside, or a plain button around its words.</summary>
-    internal static Element Written(IEnumerable<Component?>? children)
+    internal static Element Written(IEnumerable<Component?>? children, Element? around = null)
     {
         Component?[] all = [.. children ?? []];
         return all switch
         {
             [Element own and not UiDrawing] => own,
-            _ => (Element)Markup.Button.Type(Rask.Core.ButtonType.Button)[all],
+            _ => (Element)(around ?? Markup.Button.Type(Rask.Core.ButtonType.Button))[all],
         };
     }
 

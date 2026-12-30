@@ -96,7 +96,7 @@ shadcn's `Tooltip`: a word on what the pointer is over, or the keyboard is on.
 
 ### TooltipTrigger
 
-shadcn's `TooltipTrigger`: the element written inside, or an outlined button around its words.
+shadcn's `TooltipTrigger`: the button written inside, or a plain one around its words.
 
 ### TooltipContent
 
@@ -104,6 +104,7 @@ shadcn's `TooltipContent`: the words.
 
 | Step | Takes | |
 |---|---|---|
-| `.Side` | `.Top` `.Right` `.Bottom` `.Left` | The side of the trigger it opens on; above when unset. |
-| `.Align` | `.Start` `.Center` `.End` | Which edge of the trigger it lines up with; centred when unset. |
-| `.SideOffset` | `int` | How many pixels it keeps from the trigger; 4 when unset. |
+| `.Side` | `.Top` `.Right` `.Bottom` `.Left` | The side of what opened it that it opens on. `top` when unset. |
+| `.SideOffset` | `int` | How many pixels it keeps from what opened it. `4` when unset. |
+| `.Align` | `.Start` `.Center` `.End` | Which edge of what opened it that it lines up with. `center` when unset. |
+| `.AlignOffset` | `int` | How many pixels it is moved along what opened it. `0` when unset. |

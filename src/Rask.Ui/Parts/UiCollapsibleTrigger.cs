@@ -1,33 +1,25 @@
 namespace Rask;
 
-/// <summary>shadcn's <c>CollapsibleTrigger</c>: the button written inside, or an outlined one around its words.</summary>
-public sealed partial class UiCollapsibleTrigger : Component
+/// <summary>shadcn's <c>CollapsibleTrigger</c>: the button written inside, or a plain one around its words.</summary>
+public sealed partial class UiCollapsibleTrigger : UiBlock
 {
-    /// <inheritdoc />
-    protected override Component? Render()
+    private Element Trigger(Element opener, string slot)
     {
-        var button = TriggerButton.Of(Children);
         if (CollapsibleScope.Here is not { } scope)
         {
-            return button;
+            return opener;
         }
 
-        if (scope.Disabled && button is UiButtonBase own)
-        {
-            own.Disabled = true;
-        }
+        opener = Kit.Off(opener, scope.Disabled).OnClick(new Callback<PointerEvent>(_ => scope.Turn()));
 
-        button.OnClick = new Callback<PointerEvent>(_ => scope.Turn());
-        // The data-* is Base UI's mark for an open one, which a class at the call site may read.
-        var marks = Pairs.With(button.Data);
+        // Base UI's mark for an open one, which a class at the call site may read.
+        var marks = Pairs.With(opener.Data);
         marks.Remove("panel-open");
         if (scope.Open)
         {
             marks["panel-open"] = "";
         }
 
-        button.Data = marks;
-
-        return TriggerButton.Asked(button, "collapsible-trigger", [("aria-expanded", scope.Open ? "true" : "false"), ("aria-controls", scope.ContentId)]);
+        return Opener(opener.Data(marks), slot, null, null, [("aria-expanded", scope.Open ? "true" : "false"), ("aria-controls", scope.ContentId)]);
     }
 }

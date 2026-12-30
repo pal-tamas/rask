@@ -151,11 +151,11 @@ shadcn's `Tabs`: panels one of which is shown, and the list to choose it from.
 
 | Step | Takes | |
 |---|---|---|
-| `.Orientation` | `.Vertical` | Whether the tabs stand over the panels, or, `.Vertical`, beside them. |
 | `.Value` | `string` | The tab shown, by its `Value`. |
 | `.Bind` | `Expression<Func<string>>` | The member that holds the chosen tab's `Value`. |
 | `.Live` | `bool` | With `Bind`: tells the page at once, not with the reader's next action. |
 | `.OnChange` | `Callback<string>` | Runs with the chosen tab's `Value`. |
+| `.Orientation` | `.Vertical` | Whether the tabs stand over the panels, or, `.Vertical`, beside them. `horizontal` when unset. |
 
 ### TabsList
 
@@ -163,7 +163,7 @@ shadcn's `TabsList`: the row, or the column, of tabs.
 
 | Step | Takes | |
 |---|---|---|
-| `.Variant` | `.Line` | `.Line` underlines the chosen tab in place of a filled one. |
+| `.Variant` | `.Line` | How it is drawn: `.Line` underlines the chosen tab in place of a filled one. `default` when unset. |
 
 ### TabsTrigger
 

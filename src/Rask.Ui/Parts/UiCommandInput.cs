@@ -12,17 +12,10 @@ public sealed partial class UiCommandInput : UiBlock
     /// <summary>Runs with what is typed, for a list the page searches by itself.</summary>
     public Callback<string> OnValueChange { get; set; }
 
-    /// <inheritdoc />
-    protected override Component? Render()
+    private new HTMLInputElement<string> Input()
     {
-        var input = Input.Of<string>().Type(InputType.Text).Id(Id).Placeholder(Placeholder).Disabled(Disabled == true).Autocomplete("off").Autofocus(ModalScope.Here is not null).Role("combobox")
-            .Class(UiLook.CommandInput, Class).Style(Style).Data(Pairs.With(Data, ("slot", "command-input"), ("rask-unguarded", "")))
-            .Aria(Pairs.With(Aria, ("expanded", "true"), ("autocomplete", "list"), ("controls", CommandScope.Here?.ListId), Pairs.When(Placeholder is not null, "label", Placeholder)));
-        return Div.Class(UiLook.CommandInputWrapper).Data("slot", "command-input-wrapper")[
-            Ui.InputGroup.Class(UiLook.CommandInputGroup)[
-                OnValueChange.HasValue ? input.OnInput(OnValueChange) : input,
-                Ui.InputGroupAddon[Lucide.Search.Class(UiLook.CommandInputIcon)]
-            ]
-        ];
+        var input = Markup.Input.Of<string>().Role("combobox").Type(InputType.Text).Placeholder(Placeholder).Disabled(Disabled == true).Autocomplete("off").Autofocus(ModalScope.Here is not null).Data("rask-unguarded", "")
+            .Aria(Pairs.Of(("expanded", "true"), ("autocomplete", "list"), ("controls", CommandScope.Here?.ListId), Pairs.When(Placeholder is not null, "label", Placeholder)));
+        return OnValueChange.HasValue ? input.OnInput(OnValueChange) : input;
     }
 }

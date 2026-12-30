@@ -98,6 +98,11 @@ string[] drawn =
     "DropdownMenuSub", "DropdownMenuSubTrigger", "DropdownMenuSubContent",
     "ContextMenuTrigger", "ContextMenuContent", "ContextMenuItem", "ContextMenuCheckboxItem", "ContextMenuRadioGroup", "ContextMenuRadioItem",
     "ContextMenuSub", "ContextMenuSubTrigger", "ContextMenuSubContent",
+    "Tabs", "TabsList", "TabsTrigger", "TabsContent", "Accordion", "AccordionItem", "AccordionTrigger", "AccordionContent",
+    "Collapsible", "CollapsibleTrigger", "CollapsibleContent", "HoverCardTrigger", "HoverCardContent", "TooltipTrigger", "TooltipContent",
+    "Progress", "ProgressValue", "ScrollArea", "AvatarImage", "Table", "Field", "FieldSeparator", "FieldError", "SelectTrigger", "SelectValue",
+    "Command", "CommandInput", "CommandList", "CommandEmpty", "CommandGroup", "CommandItem",
+    "ComboboxTrigger", "ComboboxClear", "ComboboxList", "ComboboxEmpty", "ComboboxGroup", "ComboboxChips", "ComboboxChip", "ComboboxChipsInput",
     "Menubar", "MenubarTrigger", "MenubarContent", "MenubarItem", "MenubarCheckboxItem", "MenubarRadioGroup", "MenubarRadioItem",
     "MenubarSub", "MenubarSubTrigger", "MenubarSubContent",
 ];
@@ -110,6 +115,18 @@ var pieces = new Dictionary<string, Piece>(StringComparer.Ordinal)
     ["ComboboxPrimitive.Popup"] = new("div", null, "UiPickContent"), ["ComboboxPrimitive.Item"] = new("div", "option", "UiPickItem"), ["ComboboxPrimitive.ItemIndicator"] = new("span"),
     ["DialogPrimitive.Trigger"] = new("render", null, "UiOverlayTrigger"), ["AlertDialogPrimitive.Trigger"] = new("render", null, "UiOverlayTrigger"), ["DialogPrimitive.Close"] = new("render", null, "UiModalClose"),
     ["PopoverPrimitive.Trigger"] = new("render", null, "UiOverlayTrigger"), ["PopoverPrimitive.Popup"] = new("div", "dialog"), ["MenubarPrimitive.Root"] = new("div", "menubar"),
+    ["TabsPrimitive.Root"] = new("div"), ["TabsPrimitive.List"] = new("div", "tablist"), ["TabsPrimitive.Tab"] = new("button", "tab", "UiPart"), ["TabsPrimitive.Panel"] = new("div", "tabpanel"),
+    ["AccordionPrimitive.Root"] = new("div"), ["AccordionPrimitive.Item"] = new("details"), ["AccordionPrimitive.Header"] = new(""), ["AccordionPrimitive.Trigger"] = new("summary", null, "UiPart"),
+    ["AccordionPrimitive.Panel"] = new("div"), ["CollapsiblePrimitive.Root"] = new("div"), ["CollapsiblePrimitive.Trigger"] = new("render"), ["CollapsiblePrimitive.Panel"] = new("div"),
+    ["PreviewCardPrimitive.Trigger"] = new("render", Around: "Markup.Span.TabIndex(0)"), ["PreviewCardPrimitive.Popup"] = new("div"), ["TooltipPrimitive.Trigger"] = new("render"), ["TooltipPrimitive.Popup"] = new("div", "tooltip"),
+    ["TooltipPrimitive.Arrow"] = new("div"), ["ProgressPrimitive.Root"] = new("div", "progressbar"), ["ProgressPrimitive.Value"] = new("span", null, "UiPart"),
+    ["ScrollAreaPrimitive.Root"] = new("div"), ["ScrollAreaPrimitive.Viewport"] = new("div"), ["ScrollAreaPrimitive.Corner"] = new(""), ["AvatarPrimitive.Image"] = new("img"),
+    ["SelectPrimitive.Trigger"] = new("button", "combobox"), ["SelectPrimitive.Value"] = new("span"),
+    ["CommandPrimitive.Root"] = new("div"), ["CommandPrimitive.Input"] = new("input", "combobox"), ["CommandPrimitive.List"] = new("div", "listbox"), ["CommandPrimitive.Empty"] = new("div", "presentation"),
+    ["CommandPrimitive.Group"] = new("div", "group"), ["CommandPrimitive.Item"] = new("div", "option"),
+    ["ComboboxPrimitive.Trigger"] = new("render"), ["ComboboxPrimitive.Clear"] = new("button"), ["ComboboxPrimitive.List"] = new("div", "listbox"), ["ComboboxPrimitive.Empty"] = new("div"),
+    ["ComboboxPrimitive.Group"] = new("div", "group"), ["ComboboxPrimitive.Chips"] = new("div"), ["ComboboxPrimitive.Chip"] = new("div"), ["ComboboxPrimitive.ChipRemove"] = new("button"),
+    ["ComboboxPrimitive.Input"] = new("input", "combobox"),
     ["SelectPrimitive.Popup"] = new("div", null, "UiPickContent"), ["SelectPrimitive.List"] = new("div", "listbox"), ["SelectPrimitive.Item"] = new("div", "option", "UiPickItem"),
     ["SelectPrimitive.ItemText"] = new("span"), ["SelectPrimitive.ItemIndicator"] = new("span"), ["SelectPrimitive.Icon"] = new("svg"),
 };
@@ -142,6 +159,7 @@ var standsOn = new Dictionary<string, string>(StringComparer.Ordinal)
 // Props of shadcn's a part of Rask does not take: what they are for is known without them.
 var leftOut = new Dictionary<string, string[]>(StringComparer.Ordinal)
 {
+    ["FieldError"] = ["errors"], // a form's refusals are found by the field
     ["ComboboxContent"] = ["anchor"], // the list hangs from its own field
     // The menu beside a row stands on the side where there is room.
     ["DropdownMenuSubContent"] = ["side", "align", "sideOffset", "alignOffset"], ["ContextMenuSubContent"] = ["side", "align", "sideOffset", "alignOffset"], ["MenubarSubContent"] = ["side", "align", "sideOffset", "alignOffset"],
@@ -153,8 +171,11 @@ var steps = new Dictionary<string, string>(StringComparer.Ordinal)
     ["SheetContent.side"] = "The side of the screen it comes from.",
     ["size"] = "How large it is.",
     ["inset"] = "Whether its words are indented, in line with rows that have an icon.",
-    ["variant"] = "How it is drawn: <c>.Destructive</c> for what can't be undone.",
+    ["variant"] = "How it is drawn.", ["variant=destructive"] = "How it is drawn: <c>.Destructive</c> for what can't be undone.",
+    ["TabsList.variant"] = "How it is drawn: <c>.Line</c> underlines the chosen tab in place of a filled one.", ["Tabs.orientation"] = "Whether the tabs stand over the panels, or, <c>.Vertical</c>, beside them.",
+    ["Field.orientation"] = "Label over the control, or, <c>.Horizontal</c>, beside it.",
     ["isActive"] = "Whether it is the page shown.", ["text"] = "Its words.",
+    ["orientation"] = "Which way it lies.", ["showRemove"] = "Whether its cross is drawn.",
     ["showCloseButton"] = "Whether it has a button that closes it.",
     ["side"] = "The side of what opened it that it opens on.", ["align"] = "Which edge of what opened it that it lines up with.",
     ["sideOffset"] = "How many pixels it keeps from what opened it.", ["alignOffset"] = "How many pixels it is moved along what opened it.",
@@ -521,7 +542,7 @@ Part ReadPart(string component, FunctionDeclaration function, Dictionary<string,
     var main = elements.FirstOrDefault(static e => e.OpeningElement.Attributes.Any(static a => a is JsxSpreadAttribute { Argument: Identifier { Name: "props" } }));
     // `<Button render={<a {...props} />} />`: the props are the button's.
     main = elements.Find(e => Attribute(e, "render") is { } drawnWith && ReferenceEquals(drawnWith, main)) ?? main;
-    part.Root = elements.FirstOrDefault();
+    part.Root = function.Body.Body.OfType<ReturnStatement>().LastOrDefault()?.Argument as JsxElement ?? elements.FirstOrDefault();
     part.Main = main;
     foreach (var element in elements)
     {

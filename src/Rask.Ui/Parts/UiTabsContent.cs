@@ -9,14 +9,11 @@ public sealed partial class UiTabsContent : UiBlock
     /// <inheritdoc />
     protected override bool BypassRenderCache => true;
 
-    /// <inheritdoc />
-    protected override Component? Render()
+    private HTMLDivElement Panel(HTMLDivElement panel)
     {
-        var name = Value ?? "";
-        var scope = TabsScope.Here;
+        var (name, scope) = (Value ?? "", TabsScope.Here);
         var shown = scope?.Shows(name) != false;
-        Id ??= scope?.PanelId(name);
-        return Box("tabs-content", UiLook.TabsContent, Pairs.When(shown, "selected", "")).Role("tabpanel").TabIndex(shown ? 0 : -1).Hidden(!shown)
-            .Aria(Pairs.With(Aria, Pairs.When(scope is not null, "labelledby", scope?.TabId(name))))[Children ?? []];
+        return panel.Id(scope?.PanelId(name)).TabIndex(shown ? 0 : -1).Hidden(!shown).Data(Pairs.Of(Pairs.When(shown, "selected", "")))
+            .Aria(Pairs.Of(Pairs.When(scope is not null, "labelledby", scope?.TabId(name))));
     }
 }

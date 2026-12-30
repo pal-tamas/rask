@@ -4,9 +4,5 @@ namespace Rask;
 /// <remarks>The bars are the browser's own, so the wheel, touch and the keyboard are too. Give it a size with a class: <c>h-72 w-48</c>.</remarks>
 public sealed partial class UiScrollArea : UiBlock
 {
-    /// <inheritdoc />
-    protected override Component? Render() =>
-        Box("scroll-area", UiLook.ScrollArea)[
-            Div.Class(UiLook.ScrollAreaViewport).Data("slot", "scroll-area-viewport").TabIndex(0)[Children ?? []]
-        ];
+    private static HTMLDivElement Viewport(HTMLDivElement viewport) => viewport.TabIndex(0);
 }

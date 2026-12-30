@@ -8,13 +8,10 @@ public sealed partial class UiCommandGroup : UiBlock
     /// <summary>The words over it.</summary>
     public string? Heading { get; set; }
 
-    /// <inheritdoc />
-    protected override Component? Render()
-    {
-        var name = (_own ??= "ui-command-group-" + InstanceNumbers.Next().ToString(CultureInfo.InvariantCulture)) + "-name";
-        return Box("command-group", UiLook.CommandGroup).Role("group").Aria(Pairs.With(Aria, Pairs.When(Heading is not null, "labelledby", name)))[
-            Heading is null ? null : Div.Id(name).Attributes(("cmdk-group-heading", ""))[Heading],
-            Markup.Fragment[Children ?? []]
-        ];
-    }
+    private string NameId => (_own ??= "ui-command-group-" + InstanceNumbers.Next().ToString(CultureInfo.InvariantCulture)) + "-name";
+
+    private HTMLDivElement Group(HTMLDivElement group) => group.Aria(Pairs.Of(Pairs.When(Heading is not null, "labelledby", NameId)));
+
+    private Component?[] Inside(IEnumerable<Component?> children) =>
+        [Heading is null ? null : Markup.Div.Id(NameId).Attributes(("cmdk-group-heading", ""))[Heading], Markup.Fragment[children]];
 }

@@ -11,8 +11,9 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using static Jsx;
 
-// What a Base UI piece is before anything is written by hand: its element, the role Base UI gives it, and the class a part made of it stands on.
-internal sealed record Piece(string? Tag, string? Role = null, string? Stands = null);
+// What a Base UI piece is before anything is written by hand: its element, the role Base UI gives it, the class a part made of it stands on, and, for one that is
+// the element written in it, what is around words alone.
+internal sealed record Piece(string? Tag, string? Role = null, string? Stands = null, string? Around = null);
 
 // The C# written by hand in src/Rask.Ui, as far as the drawings ask of it.
 internal sealed class HandCode
@@ -28,9 +29,9 @@ internal sealed class HandCode
     public bool Speaks(string type) => _types[type].Any(static t => t.GetLeadingTrivia().ToFullString().Contains("<summary>", StringComparison.Ordinal));
 
     // The member of that name in the type or in what it stands on.
-    public bool Has(string? type, string member)
+    public bool Has(string? type, string member, string? until = null)
     {
-        for (var at = type; at is not null; at = Base(at))
+        for (var at = type; at is not null && at != until; at = Base(at))
         {
             if (_types[at].SelectMany(static t => t.Members).Any(m => m is MethodDeclarationSyntax method && method.Identifier.Text == member || m is PropertyDeclarationSyntax property && property.Identifier.Text == member))
             {
@@ -60,6 +61,7 @@ internal sealed class Drawing(Part own, DrawingTables tables)
 
     private readonly string _type = "Ui" + own.Name + (tables.Open.Contains(own.Name) ? "Base" : "");
     private string? _stands;
+    private int _within; // how deep in the elements of a part that is one element
     private bool _element; // the part is one element, with every step an element takes; else a box that draws itself
     private readonly List<(string Name, string Value)> _place = [];
     private readonly SortedDictionary<string, string> _choices = new(StringComparer.Ordinal); // SizeName, SizeLook: a choice as a word and as a class
@@ -133,6 +135,11 @@ internal sealed class Drawing(Part own, DrawingTables tables)
     public string Write()
     {
         var root = part.Root ?? throw new NotSupportedException("draws nothing");
+        while (tables.Pieces.GetValueOrDefault(Real(Name(root))) is { Tag: "" } && root.Children.OfType<JsxElement>().ToList() is [var only])
+        {
+            root = only; // `<AccordionPrimitive.Header>`: a box the browser's own element does without
+        }
+
         var at = Name(root);
         var piece = tables.Pieces.GetValueOrDefault(Real(Name(part.Main ?? root)));
         // `<AlertDialogPrimitive.Close render={<Button />} {...props} />` is a button, with everything that can be said of one.
@@ -220,7 +227,7 @@ internal sealed class Drawing(Part own, DrawingTables tables)
     private bool IsStep(Part of, string name) => of.Axes.Exists(a => a.Name == name) || (of.Root is { } root && tables.Open.Contains(Name(root)) && IsStep(tables.Parts[Name(root)], name)) || of.Defaults.ContainsKey(name);
 
     private string About(string name, string? preset) =>
-        (tables.About.GetValueOrDefault($"{part.Name}.{name}") ?? tables.About.GetValueOrDefault(name)) is { } about ? about + (preset is null ? "" : $" <c>{preset}</c> when unset.") : $"shadcn's <c>{name}</c>{(preset is null ? "" : $"; <c>{preset}</c> when unset")}.";
+        (tables.About.GetValueOrDefault($"{own.Name}.{name}") ?? tables.About.GetValueOrDefault(name + "=" + part.Choices().FirstOrDefault(c => c.Name == name)?.Values[^1].Value) ?? tables.About.GetValueOrDefault(name)) is { } about ? about + (preset is null ? "" : $" <c>{preset}</c> when unset.") : $"shadcn's <c>{name}</c>{(preset is null ? "" : $"; <c>{preset}</c> when unset")}.";
 
     // ---- A part that is one element -----------------------------------------------------------------------------------------------
 
@@ -238,7 +245,7 @@ internal sealed class Drawing(Part own, DrawingTables tables)
             body.Append(CultureInfo.InvariantCulture, $"    private protected override string Slot => \"{slot}\";\n\n");
         }
 
-        if ((Text(Of(written, "role")) ?? (Hooked("PartRole") ? null : piece?.Role)) is { } role)
+        if ((Text(Of(written, "role")) ?? (tables.Hand.Has(_type, "PartRole", "UiPart") || tables.Hand.Has(_stands, "PartRole", "UiPart") ? null : piece?.Role)) is { } role)
         {
             body.Append(CultureInfo.InvariantCulture, $"    private protected override string? PartRole => \"{role}\";\n\n");
         }
@@ -299,17 +306,37 @@ internal sealed class Drawing(Part own, DrawingTables tables)
 
     // ---- A part that draws itself ------------------------------------------------------------------------------------------------
 
-    private string Block(JsxElement root) => "    /// <inheritdoc />\n    protected override Component? Render() =>\n        " + Drawn(root, 8) + ";\n";
+    // By hand beside it: `Scoped` tells the parts inside what this one knows, `IsDrawn` whether there is anything to draw.
+    private string Block(JsxElement root)
+    {
+        var scoped = Hooked("Scoped");
+        var whole = Drawn(root, 8);
+        return $"    /// <inheritdoc />\n    protected override Component? Render() =>\n        {(Hooked("IsDrawn") ? "!IsDrawn ? null : " : "")}{(scoped ? $"Scoped({whole})" : whole)};\n";
+    }
 
     // What is written in it is what it is: `<DialogTrigger render={<Button />}>` is Ui.DialogTrigger[Ui.Button]. Words alone are in a plain button.
     private string AsWritten(string call, JsxElement element)
     {
         var (slot, look) = (Slot(Whole(element)), part.ClassOf.GetValueOrDefault(element));
-        return $"{call}(Kit.Written(Children), \"{slot}\"{(look is null ? "" : $", {Looks(element, look)}")})";
+        var more = Kids(element.Children, 8).Where(static k => k != "Children ?? []").ToList();
+        return $"{call}(Kit.Written(Children{(tables.Pieces[Real(Name(element))].Around is { } around ? ", " + around : "")}), \"{slot}\"{(look is null ? "" : $", {Looks(element, look)}")}{string.Concat(more.Select(static k => ", " + k))})";
     }
 
     // An element as C#: what makes it, what its piece does to it, its slot, class and marks, and what is in it.
     private string Drawn(JsxElement element, int indent)
+    {
+        _within++;
+        try
+        {
+            return Of(element, indent);
+        }
+        finally
+        {
+            _within--;
+        }
+    }
+
+    private string Of(JsxElement element, int indent)
     {
         var name = Name(element);
         var real = Real(name);
@@ -333,6 +360,11 @@ internal sealed class Drawing(Part own, DrawingTables tables)
             return AsWritten(Call(real, real.Split('.')[^1])!, element);
         }
 
+        if (tables.Pieces.GetValueOrDefault(real) is { Tag: "" })
+        {
+            return "null";
+        }
+
         if (tables.Pieces.GetValueOrDefault(real) is { Tag: null })
         {
             // Only whether what is in it shows: it has no element here.
@@ -343,7 +375,7 @@ internal sealed class Drawing(Part own, DrawingTables tables)
         var piece = real.Split('.')[^1];
         var made = Made(element, real);
         var self = tables.Parts.ContainsKey(name) && Spreads(element) && Hooked(name) ? name : null;
-        var call = self ?? (real.Contains('.', StringComparison.Ordinal) ? Call(real, piece) : null);
+        var call = self ?? (char.IsLower(name[0]) && Spreads(element) && Hooked("Root") ? "Root" : null) ?? (real.Contains('.', StringComparison.Ordinal) ? Call(real, piece) : null);
         var look = part.ClassOf.GetValueOrDefault(element) ?? (Attribute(element, "render") is JsxElement drawn ? part.ClassOf.GetValueOrDefault(drawn) : null);
         var looks = look is null ? null : Looks(element, look);
         var (slot, marks) = (Slot(written), Marks(written).ToList());
@@ -355,7 +387,8 @@ internal sealed class Drawing(Part own, DrawingTables tables)
         {
             var own = Own(element).Concat(_place).Select(static p => $"{p.Name}: {p.Value}").ToList();
             _place.Clear();
-            made = $"{call}({string.Join(", ", own.Prepend(made))})";
+            // An input begins with what it holds, so by hand.
+            made = $"{call}({string.Join(", ", made.StartsWith("Markup.Input.", StringComparison.Ordinal) ? own : own.Prepend(made))})";
         }
 
         var (spread, classed) = (Spreads(element) || (Attribute(element, "render") is JsxElement r && Spreads(r)), IsClassed(element) || (Spreads(element) && !part.Defaults.ContainsKey("className")));
@@ -371,7 +404,7 @@ internal sealed class Drawing(Part own, DrawingTables tables)
         }
 
         var kids = Kids(element.Children is { Count: > 0 } ? element.Children : Attribute(element, "render") is JsxElement { Children: var its } ? its : element.Children, indent);
-        var whole = start + (kids.Count == 0 ? spread && !_element ? $"[{Inside()}]" : "" : List(kids, indent));
+        var whole = start + (kids.Count == 0 ? spread && !_element && !made.StartsWith("Input(", StringComparison.Ordinal) && !made.Contains("Markup.Img", StringComparison.Ordinal) ? $"[{Inside()}]" : "" : List(kids, indent));
         return call is not null && Hooked("Shows" + piece) ? $"Shows{piece} ? {whole} : null" : whole;
     }
 
@@ -537,12 +570,12 @@ internal sealed class Drawing(Part own, DrawingTables tables)
         ConditionalExpression { Test: var test, Consequent: var yes, Alternate: var no } => $"{Truth(test)} ? {Kid(yes, indent)} : {Kid(no, indent)}",
         NullLiteral => "null",
         JsxFragment { Children: var several } => "Fragment" + List(Kids(several, indent), indent),
-        JsxElement element => tables.Nothing.Contains(Name(element)) && element.Children.Count == 0 ? null : Drawn(element, indent + 4),
+        JsxElement element => (tables.Nothing.Contains(Name(element)) || tables.Pieces.GetValueOrDefault(Real(Name(element))) is { Tag: "" }) && element.Children.Count == 0 ? null : Drawn(element, indent + 4),
         Identifier => Value(child),
         _ => throw new NotSupportedException($"holds {child.Type}"),
     };
 
-    private string Inside() => Hooked("Inside") ? "Inside(Children ?? [])" : _element ? ".. base.RenderChildren()" : "Children ?? []";
+    private string Inside() => Hooked("Inside") ? "Inside(Children ?? [])" : _element && _within == 0 ? ".. base.RenderChildren()" : "Children ?? []";
 
     private static string List(List<string> inside, int indent)
     {
@@ -584,7 +617,7 @@ internal sealed class Drawing(Part own, DrawingTables tables)
         Identifier { Name: var name } when part.Choices().FirstOrDefault(c => c.Name == name) is { } axis => Switch(axis, "Name", static v => v),
         Identifier { Name: var name } when part.Defaults.GetValueOrDefault(name) is { } preset => $"{Pascal(name)} ?? {tables.Spoken(preset)}",
         Identifier { Name: var name } when part.Numbers.GetValueOrDefault(name) is { } number => $"{Pascal(name)} ?? {number}",
-        Identifier { Name: var name } when part.Defaults.ContainsKey(name) => Pascal(name),
+        Identifier { Name: var name } when part.Defaults.ContainsKey(name) || Hooked(Pascal(name)) => Pascal(name),
         ConditionalExpression { Test: var test, Consequent: var yes, Alternate: var no } => $"{Truth(test)} ? {Value(yes)} : {Value(no)}",
         _ => throw new NotSupportedException($"says {node.Type}"),
     };

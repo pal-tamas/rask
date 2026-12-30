@@ -49,6 +49,25 @@ public sealed partial class UiSelectSeparator : UiPart
     private protected override string? Look => "ui-select-separator";
 }
 
+public sealed partial class UiSelectValue
+{
+    /// <inheritdoc />
+    protected override Component? Render() =>
+        Box(Value(Markup.Span), "select-value", "ui-select-value")[Inside(Children ?? [])];
+}
+
+public sealed partial class UiSelectTrigger
+{
+    /// <summary>How large it is. <c>default</c> when unset.</summary>
+    public Ui.SelectTriggerSize? Size { get; set; }
+
+    private string SizeName => Size switch { Ui.SelectTriggerSize.Sm => "sm", _ => "default" };
+
+    /// <inheritdoc />
+    protected override Component? Render() =>
+        Box(Trigger(Markup.Button.Role("combobox")), "select-trigger", "ui-select-trigger", ("size", SizeName))[Inside(Children ?? []), Lucide.ChevronDown.Class("ui-select-trigger-icon")];
+}
+
 public sealed partial class UiSelectContent
 {
     /// <summary>The side of what opened it that it opens on. <c>bottom</c> when unset.</summary>
