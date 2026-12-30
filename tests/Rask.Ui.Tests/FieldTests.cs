@@ -29,6 +29,20 @@ public sealed partial class CodeBox : Component, IFormControl<string>
     protected override Component? Render() => Div.Class("code")[Input.Bind(Bind!).Validate(Validate).Id(FieldScope.Here?.ControlId).AriaDescribedBy(FieldScope.Here?.DescribedBy)];
 }
 
+/// <summary>A page that keeps the member itself, in no form, and says it beside the control.</summary>
+public sealed partial class DayPage : Component
+{
+    public DateOnly? Day { get; set; } = new DateOnly(2026, 3, 4);
+
+    internal int Drawn { get; private set; }
+
+    protected override Component? Render()
+    {
+        Drawn++;
+        return Div[Ui.DatePicker.Bind(() => Day), P.Id("said")[Day?.Day.ToString(System.Globalization.CultureInfo.InvariantCulture)]];
+    }
+}
+
 public sealed partial class FieldTests : ComponentTest
 {
     private readonly Order _order = new();
@@ -132,6 +146,21 @@ public sealed partial class FieldTests : ComponentTest
         Assert.Contains("Closed that day.", refused, StringComparison.Ordinal);
         Assert.Contains("Closed that day.", pickedAgain, StringComparison.Ordinal);
         Assert.DoesNotContain("Closed that day.", page.Html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_page_that_keeps_the_member_itself_says_the_pick_everywhere_and_is_drawn_once_for_it()
+    {
+#pragma warning disable RASK014 // the test counts how often this very page is drawn
+        var page = new DayPage();
+#pragma warning restore RASK014
+        var shown = Render(page);
+        var before = page.Drawn;
+
+        await shown.On("[data-day=\"2026-03-05\"]").Click();
+
+        Assert.Equal("5", shown.Find("#said").TextContent);
+        Assert.Equal(1, page.Drawn - before);
     }
 
     [Fact]
