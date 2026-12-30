@@ -87,9 +87,9 @@ foreach (var look in new[] { "nova", "vega" })
     var theirs = Regex.Replace(Fill(page.ToString(), name => ((string)rules[name]![look]!).Replace("'", "&#39;", StringComparison.Ordinal), ""), "class='([^']*)'", static m => $"class='{Merge(m.Groups[1].Value)}'");
     var kit = Path.Combine(root, "src/Rask.Shadcn/Styles/generated");
     var words = string.Join(' ', calls.Select(static c => c.Class));
-    var layered = Sheet($"@import \"tailwindcss\" source(none);\n@import \"{kit}/theme.css\";\n@import \"{kit}/{look}.css\";\n@source inline(\"{words}\");");
+    var layered = Sheet($"@import \"tailwindcss\" source(none);\n@import \"{kit}/theme.css\";\n@import \"{kit}/../kit.css\";\n@import \"{kit}/{look}.css\";\n@source inline(\"{words}\");");
     File.WriteAllText(Path.Combine(work, "theirs.html"), theirs.Replace("&#39;", "'", StringComparison.Ordinal));
-    var classed = Sheet($"@import \"tailwindcss\" source(none);\n@import \"{kit}/theme.css\";\n@source \"{work}/theirs.html\";");
+    var classed = Sheet($"@import \"tailwindcss\" source(none);\n@import \"{kit}/theme.css\";\n@import \"{kit}/../kit.css\";\n@source \"{work}/theirs.html\";");
     Console.WriteLine($"{look}: our sheet {layered.Length / 1024} KB, shadcn's for the same page {classed.Length / 1024} KB; our markup {ours.Length / 1024} KB, shadcn's {theirs.Length / 1024} KB");
 
     foreach (var dark in new[] { "", "dark" })
@@ -266,7 +266,7 @@ static string Merge(string classes)
         var (state, rest) = (word[..at], word[at..]);
         var kind = text.Contains(rest.Split('/')[0]) ? "text" : rest is "flex" or "inline-flex" or "grid" or "block" ? "display" : rest is "absolute" or "relative" or "fixed" or "static" ? "position"
             : Regex.Match(rest, "^(rounded|size|gap|h|w|px|py|p|pl|pr|leading|items|justify|min-w|max-w|top|right|shadow|opacity)-(?!.*(foreground))") is { Success: true } m && !Regex.IsMatch(rest, "^rounded-[tblrse]{1,2}-") ? m.Groups[1].Value
-            : rest.StartsWith("bg-", StringComparison.Ordinal) && rest != "bg-clip-padding" ? "bg" : Regex.IsMatch(rest, "^border-(?![0-9trblxy]$|[trblxy]-)") ? "border-color" : Regex.IsMatch(rest, "^ring-(?![0-9]$)") ? "ring-color" : rest.StartsWith("text-", StringComparison.Ordinal) && !rest.StartsWith("text-balance", StringComparison.Ordinal) && rest is not ("text-left" or "text-center") ? "color" : rest;
+            : Regex.IsMatch(rest, @"^ring(-\d+|-\[\d+px\])?$") ? "ring" : Regex.IsMatch(rest, @"^border(-\d+)?$") ? "border": rest.StartsWith("bg-", StringComparison.Ordinal) && rest != "bg-clip-padding" ? "bg" : Regex.IsMatch(rest, "^border-(?![0-9trblxy]$|[trblxy]-)") ? "border-color" : Regex.IsMatch(rest, "^ring-(?![0-9]$)") ? "ring-color" : rest.StartsWith("text-", StringComparison.Ordinal) && !rest.StartsWith("text-balance", StringComparison.Ordinal) && rest is not ("text-left" or "text-center") ? "color" : rest;
         string[] over = kind == "text" ? ["text", "leading"] : kind == "p" ? ["p", "px", "py", "pl", "pr"] : kind == "size" ? ["size", "w", "h"] : [kind];
         kept.RemoveAll(k => over.Any(o => k.Key == state + "|" + o));
         kept.Add((state + "|" + kind, word));

@@ -1206,7 +1206,7 @@ public sealed partial class CollapsibleBasicExample : Component
 
 public sealed partial class CollapsibleDemoExample : Component
 {
-    private bool _isOpen;
+    private bool _isOpen = false;
 
     protected override Component? Render() =>
         Ui.Collapsible.Bind(() => _isOpen).Class("flex w-[350px] flex-col gap-2")[
@@ -1238,7 +1238,7 @@ public sealed partial class CollapsibleDemoExample : Component
 
 public sealed partial class CollapsibleSettingsExample : Component
 {
-    private bool _isOpen;
+    private bool _isOpen = false;
 
     protected override Component? Render() =>
         Ui.Card.Class("mx-auto w-full max-w-xs").Sm[
@@ -1399,8 +1399,8 @@ public sealed partial class DropdownMenuBasicExample : Component
 public sealed partial class DropdownMenuCheckboxesExample : Component
 {
     private bool _showStatusBar = true;
-    private bool _showActivityBar;
-    private bool _showPanel;
+    private bool _showActivityBar = false;
+    private bool _showPanel = false;
 
     protected override Component? Render() =>
         Ui.DropdownMenu[
@@ -1419,7 +1419,7 @@ public sealed partial class DropdownMenuCheckboxesExample : Component
 public sealed partial class DropdownMenuCheckboxesIconsExample : Component
 {
     private bool _notificationsEmail = true;
-    private bool _notificationsSms;
+    private bool _notificationsSms = false;
     private bool _notificationsPush = true;
 
     protected override Component? Render() =>
@@ -1439,7 +1439,7 @@ public sealed partial class DropdownMenuCheckboxesIconsExample : Component
 public sealed partial class DropdownMenuComplexExample : Component
 {
     private bool _notificationsEmail = true;
-    private bool _notificationsSms;
+    private bool _notificationsSms = false;
     private bool _notificationsPush = true;
     private string _theme = "light";
 

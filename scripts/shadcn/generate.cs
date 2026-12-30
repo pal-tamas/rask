@@ -977,7 +977,7 @@ static IEnumerable<string> Shown(string page) => Regex.Matches(page, @"<Componen
             foreach (var (key, first) in at is ObjectExpression { Properties: var several } ? several.Select(p => (state + "." + Key(p), ((Property)p).Value)) : [(state, at)])
             {
                 var field = "_" + string.Concat(key.Split('.').Select(static (w, i) => i == 0 ? w : Pascal(w)));
-                fields.Add($"private {(first is BooleanLiteral ? "bool" : Text(first) is not null ? "string" : throw new NotSupportedException("has logic"))} {field}{(first is BooleanLiteral { Value: false } ? "" : " = " + Value(first, scope))};");
+                fields.Add($"private {(first is BooleanLiteral ? "bool" : Text(first) is not null ? "string" : throw new NotSupportedException("has logic"))} {field} = {Value(first, scope)};");
                 scope[key] = field;
             }
 

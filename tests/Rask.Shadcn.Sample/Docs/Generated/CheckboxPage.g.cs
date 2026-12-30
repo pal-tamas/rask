@@ -46,7 +46,7 @@ Use `defaultChecked` for uncontrolled checkboxes, or `checked` and
 `onCheckedChange` to control the state.
 """"),
         DocCode.Code(""""
-private bool _accepted;
+private bool _accepted = false;
 
 protected override Component? Render() => Ui.Checkbox.Bind(() => _accepted);
 """"),
