@@ -43,14 +43,14 @@ Use `.Side` to change the position of the tooltip.
 <!-- example:tooltip-sides -->
 
 ```csharp
-protected override Component? Render() =>
-    Div.Class("flex flex-wrap gap-2")[
-        new[] { Ui.Side.Left, Ui.Side.Top, Ui.Side.Bottom, Ui.Side.Right }.Select(side =>
-            Ui.Tooltip.Key(side)[
-                Ui.TooltipTrigger[Ui.Button.Outline.Class("w-fit")[side.ToString()]],
-                Ui.TooltipContent.Side(side)[P["Add to library"]]
-            ])
-    ];
+Div.Class("flex flex-wrap gap-2")[
+    new[] { "left", "top", "bottom", "right" }.Select(side => Ui.Tooltip.Key(side)[
+        Ui.TooltipTrigger[Ui.Button.Outline.Class("w-fit capitalize")[side]],
+        Ui.TooltipContent.Side(side switch { "left" => Ui.Side.Left, "top" => Ui.Side.Top, "right" => Ui.Side.Right, _ => Ui.Side.Bottom })[
+            P["Add to library"]
+        ]
+    ])
+]
 ```
 
 ## With Keyboard Shortcut

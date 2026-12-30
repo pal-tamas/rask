@@ -187,7 +187,7 @@ public sealed partial class DataTableTests : ComponentTest
     {
         var page = Visit("/payments?page=3");
 
-        await page.On("select").Change("50");
+        await page.On("#rows-per-page-list-5").Click();
         await page.Settled();
 
         Assert.Equal("size=50", page.Find("#at").TextContent);

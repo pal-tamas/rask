@@ -109,12 +109,21 @@ Ui.InputOTP.Value("123456").Id("disabled").MaxLength(6).Disabled()[
 <!-- example:input-otp-controlled -->
 
 ```csharp
-private string Code { get; set; } = "";
+private string Value { get; set; } = "";
 
 protected override Component? Render() =>
     Div.Class("space-y-2")[
-        Ui.InputOTP.Value(Code).OnChange(typed => Code = typed).MaxLength(6),
-        Div.Class("text-center text-sm")[Code.Length == 0 ? "Enter your one-time password." : $"You entered: {Code}"]
+        Ui.InputOTP.Bind(() => Value).MaxLength(6)[
+            Ui.InputOTPGroup[
+                Ui.InputOTPSlot,
+                Ui.InputOTPSlot,
+                Ui.InputOTPSlot,
+                Ui.InputOTPSlot,
+                Ui.InputOTPSlot,
+                Ui.InputOTPSlot
+            ]
+        ],
+        Div.Class("text-center text-sm")[Value == "" ? "Enter your one-time password." : $"You entered: {Value}"]
     ];
 ```
 
@@ -123,14 +132,16 @@ protected override Component? Render() =>
 <!-- example:input-otp-invalid -->
 
 ```csharp
-private string Code { get; set; } = "000000";
+private string Value { get; set; } = "000000";
 
 protected override Component? Render() =>
-    Ui.InputOTP.Bind(() => Code)[
-        Pair(), Ui.InputOTPSeparator, Pair(), Ui.InputOTPSeparator, Pair()
+    Ui.InputOTP.Bind(() => Value).MaxLength(6)[
+        Ui.InputOTPGroup[Ui.InputOTPSlot.Aria(("invalid", "true")), Ui.InputOTPSlot.Aria(("invalid", "true"))],
+        Ui.InputOTPSeparator,
+        Ui.InputOTPGroup[Ui.InputOTPSlot.Aria(("invalid", "true")), Ui.InputOTPSlot.Aria(("invalid", "true"))],
+        Ui.InputOTPSeparator,
+        Ui.InputOTPGroup[Ui.InputOTPSlot.Aria(("invalid", "true")), Ui.InputOTPSlot.Aria(("invalid", "true"))]
     ];
-
-private static Component Pair() => Ui.InputOTPGroup[Ui.InputOTPSlot.Aria("invalid", "true"), Ui.InputOTPSlot.Aria("invalid", "true")];
 ```
 
 ## Four Digits

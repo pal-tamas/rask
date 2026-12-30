@@ -54,15 +54,15 @@ Div.Class("mx-auto flex w-full max-w-xs items-center justify-center gap-6")[
 <!-- example:slider-controlled -->
 
 ```csharp
-private double[] Temperature { get; set; } = [0.3, 0.7];
+private double[] Value { get; set; } = [0.3, 0.7];
 
 protected override Component? Render() =>
     Div.Class("mx-auto grid w-full max-w-xs gap-3")[
         Div.Class("flex items-center justify-between gap-2")[
             Ui.Label.For("slider-demo-temperature")["Temperature"],
-            Span.Class("text-sm text-muted-foreground")[string.Join(", ", Temperature)]
+            Span.Class("text-sm text-muted-foreground")[string.Join(", ", Value)]
         ],
-        Ui.Slider.Bind(() => Temperature).Live().Id("slider-demo-temperature").Min(0).Max(1).Step(0.1)
+        Ui.Slider.Bind(() => Value).Live().Id("slider-demo-temperature").Min(0).Max(1).Step(0.1)
     ];
 ```
 

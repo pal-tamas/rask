@@ -337,8 +337,8 @@ foreach (var orphan in folders.Where(Directory.Exists).SelectMany(static f => Di
 
 var generated = parts.Where(p => !known.Contains(p.Name)).ToList();
 Console.WriteLine($"parts: {parts.Count}, generated whole {generated.Count}, by hand over generated classes {parts.Count(p => hand.Contains(p.Name))}, classes only for now {parts.Count(p => later.Contains(p.Name))}");
-Console.WriteLine($"rules: {parts.Sum(static p => p.Rules.Count)} for each look; examples: {examples.Written.Count} written, {examples.Skipped.Count} left: {string.Join("; ", examples.Skipped)}");
-Console.WriteLine($"examples by hand: {JsonNode.Parse(File.ReadAllText("scripts/shadcn/written.json"))!.AsObject().Count}; sentences as they are {prose.AsItIs}, by rule {prose.ByRule}, left out {prose.Left.Count}; texts from the C# {pages.Sum(static p => p.Own)}; examples missing on a page {pages.Sum(static p => p.Missing.Count)}");
+Console.WriteLine($"rules: {parts.Sum(static p => p.Rules.Count)} for each look; examples: {examples.Written.Count}, not translated {examples.Skipped.Count}: {string.Join("; ", examples.Skipped)}");
+Console.WriteLine($"sentences as they are {prose.AsItIs}, by rule {prose.ByRule}, left out {prose.Left.Count}; texts from the C# {pages.Sum(static p => p.Own)}; examples missing on a page {pages.Sum(static p => p.Missing.Count)}");
 return check && changed > 0 ? 1 : 0;
 
 // ---- Reading ----------------------------------------------------------------------------------------------------------------------
@@ -1091,34 +1091,39 @@ void WriteIcons()
     var skipped = new List<string>();
     var source = new StringBuilder(Notice("//", "") + "#nullable enable\nusing Rask.Values;\nusing Rask.Wire;\n\nnamespace Parcels.Docs;\n");
     var shown = documented.SelectMany(static c => Regex.Matches(File.ReadAllText($"{Snapshot}/shadcn/docs/{c}.mdx"), @"<ComponentPreview\b[^>]*?\bname=""([\w-]+)""").Select(static m => m.Groups[1].Value)).Where(static n => !n.EndsWith("-rtl", StringComparison.Ordinal)).ToHashSet(StringComparer.Ordinal);
-    var hashes = JsonNode.Parse(File.ReadAllText("scripts/shadcn/written.json"))!.AsObject().ToDictionary(static w => w.Key, static w => w.Value!, StringComparer.Ordinal);
+    var byHand = JsonNode.Parse(File.ReadAllText("scripts/shadcn/written.json"))!.AsObject().ToDictionary(static w => w.Key, static w => w.Value!, StringComparer.Ordinal);
     foreach (var name in shown.Order(StringComparer.Ordinal))
     {
         var file = $"{Snapshot}/shadcn/examples/{name}.tsx";
-        if (hashes.Remove(name, out var hash) && !args.Contains("--translate"))
-        {
-            if (Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(file))) != (string)hash["original"]!)
-            {
-                stops.Add($"shadcn changed {name}: look at {Sample}/Docs/Written/{Pascal(name)}Example.cs, then give written.json the new hash.");
-            }
-
-            written[name] = Regex.Match(File.ReadAllText($"{Sample}/Docs/Written/{Pascal(name)}Example.cs"), @"^\{\n(.*)^\}", RegexOptions.Singleline | RegexOptions.Multiline).Groups[1].Value is var body ? Regex.Replace(body, "^    ", "", RegexOptions.Multiline).Trim() : "";
-            continue;
-        }
-
         try
         {
             var example = new ExampleTranslator(tables).Translate(File.ReadAllText(file));
             written[name] = example.Shown;
             source.Append(CultureInfo.InvariantCulture, $"\npublic sealed partial class {Pascal(name)}Example : Component\n{{\n    {Indented(example.Class, 4)}\n}}\n");
+            continue;
         }
         catch (NotSupportedException why)
         {
-            skipped.Add($"{name} ({why.Message})");
+            if (!byHand.Remove(name, out var line))
+            {
+                stops.Add($"the example {name} {why.Message}: teach examples.cs, or give it a line in written.json that says why not.");
+                continue;
+            }
+
+            skipped.Add($"{name} ({(line["missing"] is null ? "by hand" : "missing")}: {(string)line["why"]!})");
+            if (Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(file))) != (string)line["original"]!)
+            {
+                stops.Add($"shadcn changed {name}: look at {Sample}/Docs/Written/{Pascal(name)}Example.cs, then give written.json the new hash.");
+            }
+
+            if (line["missing"] is null)
+            {
+                written[name] = Regex.Replace(Regex.Match(File.ReadAllText($"{Sample}/Docs/Written/{Pascal(name)}Example.cs"), @"^\{\n(.*)^\}", RegexOptions.Singleline | RegexOptions.Multiline).Groups[1].Value, "^    ", "", RegexOptions.Multiline).Trim();
+            }
         }
     }
 
-    stops.AddRange(hashes.Keys.Where(_ => !args.Contains("--translate")).Select(static gone => $"written.json says {gone}, which no page shows any more."));
+    stops.AddRange(byHand.Keys.Select(static gone => $"written.json has a line for {gone}, which no page shows any more or examples.cs translates."));
     source.Append("\n/// <summary>The examples by the names shadcn gives them.</summary>\npublic sealed partial class DocExampleOf : Component\n{\n    public required string Name { get; set; }\n\n    protected override Component? Render() => Name switch\n    {\n");
     foreach (var name in written.Keys.Order(StringComparer.Ordinal))
     {

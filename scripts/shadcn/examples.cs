@@ -46,6 +46,7 @@ internal sealed class ExampleTranslator(ExampleTables tables)
     private readonly List<string> nested = [];
     private string source = "";
     private string? spreads;
+    private JsxElement? formed;
 
     // date-fns's patterns the examples write a day in, and .NET's.
     private static readonly Dictionary<string, string> Days = new(StringComparer.Ordinal) { ["PPP"] = "MMMM d, yyyy", ["LLL dd, y"] = "MMM dd, yyyy" };
@@ -460,7 +461,18 @@ internal sealed class ExampleTranslator(ExampleTables tables)
     private string Helper(FunctionDeclaration helper, List<JsxNode> given, Dictionary<string, string> scope, int indent)
     {
         var name = helper.Id!.Name;
-        if (helper.Params is not [ObjectPattern { Properties: var takes }] || takes.Any(static t => t is RestElement))
+        if (helper.Params is [ObjectPattern { Properties: var takes }] && takes.FirstOrDefault(static t => t is RestElement) is RestElement { Argument: Identifier { Name: var others } })
+        {
+            // function Spinner({ className, ...props }): one element, which takes what the call site gives it.
+            var one = helper.Body.Body is [ReturnStatement { Argument: JsxElement only }] ? only : throw new NotSupportedException($"has a component of its own that takes any prop, {name}");
+            var outer = spreads;
+            spreads = others;
+            methods.Add($"private Component {name}() =>\n    {Indented(Markup(one, 0, new Dictionary<string, string>(StringComparer.Ordinal), given), 4)};");
+            spreads = outer;
+            return name + "()";
+        }
+
+        if (helper.Params is not [ObjectPattern])
         {
             throw new NotSupportedException($"has a component of its own that takes any prop, {name}");
         }
@@ -628,7 +640,7 @@ internal sealed class ExampleTranslator(ExampleTables tables)
         CallExpression { Callee: MemberExpression { Object: var whole, Property: Identifier { Name: "slice" } }, Arguments: [NumericLiteral { Raw: "0" }, NumericLiteral { Raw: var few }] } => $"{Value(whole, scope)}.Take({few})",
         TemplateLiteral { Quasis: var words, Expressions: var given } => "$\"" + string.Concat(words.Select((w, i) => w.Value.Cooked!.Replace("\"", "\\\"", StringComparison.Ordinal).Replace("{", "{{", StringComparison.Ordinal).Replace("}", "}}", StringComparison.Ordinal) + (i < given.Count ? "{" + Value(given[i], scope) + "}" : ""))) + "\"",
         CallExpression { Callee: MemberExpression { Object: var of, Property: Identifier { Name: "charAt" } }, Arguments: [NumericLiteral { Raw: "0" }] } => $"{Value(of, scope)}[..1]",
-        CallExpression { Callee: Identifier { Name: "cn" }, Arguments: var all } when all.All(static a => Text(a) is not null) => Said(string.Join(' ', all.Select(static a => Text(a)))),
+        CallExpression { Callee: Identifier { Name: "cn" }, Arguments: var all } when all.All(a => Text(a) is not null || (a is Identifier { Name: "className" } && !scope.ContainsKey("className"))) => Said(string.Join(' ', all.Select(static a => Text(a)).OfType<string>())),
         _ => throw new NotSupportedException("holds " + (node is Identifier { Name: var unknown } ? unknown : node.Type.ToString())),
     };
 
@@ -646,6 +658,21 @@ internal sealed class ExampleTranslator(ExampleTables tables)
     {
         var scope = names ?? new Dictionary<string, string>(StringComparer.Ordinal);
         var name = Name(element);
+        if (name == "Dialog" && inside is null && Solid(element) is [JsxElement form] && Name(form) == "form" && Solid(form) is [JsxElement opener, JsxElement content] && Name(content) == "DialogContent")
+        {
+            // A form around the whole dialog: what it holds is in what opens, so there it stands, and lays out nothing of its own.
+            formed = form;
+            return Markup(element, indent, names, more, NodeList.From<JsxNode>([opener, content]));
+        }
+
+        if (name == "DialogContent" && formed is { } whole && inside is null)
+        {
+            formed = null;
+            var held = $"Form.Model({Model(whole)}).OnSubmit(_ => {{ }}).Class(\"contents\")" + Inside(element.Children, "", indent + 4, scope);
+            var start = Markup(element, indent, names, more, default(NodeList<JsxNode>));
+            return $"{start}[\n{new string(' ', indent + 4)}{held}\n{new string(' ', indent)}]";
+        }
+
         var attributes = element.OpeningElement.Attributes.Concat(more ?? []).ToList();
         var written = inside ?? element.Children;
         if (!helpers.ContainsKey(name) && attributes.OfType<JsxAttribute>().FirstOrDefault(static a => a.Name is JsxIdentifier { Name: "items" }) is { Value: JsxExpressionContainer { Expression: Identifier or MemberExpression or CallExpression } offered } items)
@@ -708,7 +735,7 @@ internal sealed class ExampleTranslator(ExampleTables tables)
             attributes.RemoveAll(static a => a is JsxAttribute { Name: JsxIdentifier { Name: "className" } });
             name = "Button";
         }
-        else if (tables.Parts.ContainsKey(name) && !tables.Later.Contains(name) && !drawnIcons.Contains(name))
+        else if (!helpers.ContainsKey(name) && tables.Parts.ContainsKey(name) && !tables.Later.Contains(name) && !drawnIcons.Contains(name))
         {
             chain.Append("Ui.").Append(name);
         }
@@ -782,6 +809,8 @@ internal sealed class ExampleTranslator(ExampleTables tables)
 
         return chain + Inside(written, chain.ToString(), indent, scope);
     }
+
+    private static List<JsxNode> Solid(JsxElement element) => [.. element.Children.Where(static c => c is not JsxText { Value: var space } || !string.IsNullOrWhiteSpace(space))];
 
     private string Inside(IEnumerable<Node> written, string chain, int indent, Dictionary<string, string> scope)
     {

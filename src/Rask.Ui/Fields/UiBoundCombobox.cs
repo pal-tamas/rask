@@ -37,7 +37,7 @@ public sealed partial class UiBoundCombobox<T> : UiBoundPick<T>
     /// <inheritdoc />
     protected override Component? Render()
     {
-        if (Offered is null && Several)
+        if (Offered is null && Children is null && Several)
         {
             throw NoRows();
         }

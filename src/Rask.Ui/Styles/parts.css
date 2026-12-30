@@ -29,7 +29,9 @@
     .ui-popup[data-slot="context-menu-content"] {
       --transform-origin: left top;
     }
-    .ui-select-whole {
+    .ui-select-whole,
+    /* A field is as wide as what it holds; a select's button stands in the list's own box there. */
+    .ui-field-orientation-vertical > .ui-no-box > [data-slot="select-trigger"] {
       width: 100%;
     }
     /* Heard and not seen. */
