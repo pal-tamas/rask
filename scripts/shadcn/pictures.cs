@@ -346,8 +346,11 @@ async Task ContextMenus(IPage page)
     await demo.Locator("[data-slot=context-menu-trigger]").ClickAsync(new() { Button = MouseButton.Right, Position = new() { X = 20, Y = 30 } });
     var menu = demo.Locator("[data-slot=context-menu-content]");
     await menu.WaitForAsync();
+    await Task.Delay(300);
+    var scrolled = await page.EvaluateAsync<double>("() => scrollY");
+    area = (await demo.Locator("[data-slot=context-menu-trigger]").BoundingBoxAsync())!;
     var at = (await menu.BoundingBoxAsync())!;
-    await Said($"the menu is at the pointer: {at.X - area.X - 20:0.#}, {at.Y - area.Y - 30:0.#} off", Math.Abs(at.X - area.X - 20) < 6 && Math.Abs(at.Y - area.Y - 30) < 8);
+    await Said($"the menu is at the pointer: {at.X - area.X - 20:0.#}, {at.Y - area.Y - 30:0.#} off, the page scrolled {scrolled:0}", Math.Abs(at.X - area.X - 20) < 6 && Math.Abs(at.Y - area.Y - 30) < 8);
     await demo.GetByRole(AriaRole.Menuitem, new() { Name = "More Tools" }).HoverAsync();
     await demo.GetByRole(AriaRole.Menuitem, new() { Name = "Name Window..." }).WaitForAsync();
     await Shot(page, look + "-context-menu");

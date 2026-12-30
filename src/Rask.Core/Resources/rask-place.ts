@@ -320,7 +320,7 @@ if (page) {
         const says = (anchor.firstElementChild || anchor).getBoundingClientRect();
         const rtl = getComputedStyle(panel).direction === "rtl";
         if (!held.row) {
-            const row = panel.querySelector("[role=option][aria-selected=true]") || panel.querySelector("[role=option]");
+            const row = panel.querySelector("[role=option][data-rask-list-coming=on]") || panel.querySelector("[role=option][aria-selected=true]") || panel.querySelector("[role=option]");
             if (!row) {
                 return null;
             }

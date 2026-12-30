@@ -107,6 +107,9 @@ export function pickSent(root: Element, row: Element, words: string, several: bo
         chip(root, words, on);
         return;
     }
+    // The row is the chosen one from now, and the one before is not: a list opened again before the answer starts on it.
+    root.querySelectorAll("[role=option][" + COMING + "],[role=option][aria-selected=true]").forEach(function (each) { each.setAttribute(COMING, "off"); });
+    row.setAttribute(COMING, "on");
     const holder = root.querySelector("[" + WORDS + "]");
     if (!holder) {
         return;
