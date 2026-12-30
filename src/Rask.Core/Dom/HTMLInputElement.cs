@@ -309,7 +309,6 @@ public sealed partial class HTMLInputElement<T> : HTMLInputElement, IFormControl
     private BindTiming _timing;
     private bool _saidInvalid;
     private bool _saidRequired;
-    private bool _saidMaxLength;
     private bool _saidMinLength;
     private bool _saidReadOnly;
     private bool _saidCase;
@@ -380,7 +379,6 @@ public sealed partial class HTMLInputElement<T> : HTMLInputElement, IFormControl
         if (acc is not null)
         {
             var takesLength = TakesLength(resolvedType);
-            MaxLength = SaidMaxLength(acc, MaxLength, takesLength, ref _saidMaxLength);
             MinLength = SaidMinLength(acc, MinLength, takesLength, ref _saidMinLength);
             ReadOnly = SaidReadOnly(acc, ReadOnly, BoundFieldHandlers.IsTypedInto(resolvedType), ref _saidReadOnly);
             Style = SaidCase(acc, takesLength, ref _saidCase);
