@@ -4,7 +4,6 @@
 `Push.Fake()` stands in for the browsers.
 */
 
-using Rask.Outbox;
 using Rask.WebPush;
 using Shop.Features.Orders;
 using Shop.Features.Shared;
