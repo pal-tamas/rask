@@ -21,21 +21,21 @@ public sealed partial class CardDemoExample : Component
                 Ui.CardAction[Ui.Button.Variant(Ui.ButtonVariant.Link)["Sign Up"]]
             ],
             Ui.CardContent[
-                Form.Model(_login).Id("login").OnSubmit(_ => Task.CompletedTask)[login => [
+                Form.Model(_login).Id("login").OnSubmit(_ => Task.CompletedTask)[
                     Div.Class("flex flex-col gap-6")[
                         Div.Class("grid gap-2")[
                             Ui.Label.For("email")["Email"],
-                            Ui.Input.Bind(() => login.Email).Id("email").Type(InputType.Email).Placeholder("m@example.com")
+                            Ui.Input.Bind(() => _login.Email).Id("email").Type(InputType.Email).Placeholder("m@example.com")
                         ],
                         Div.Class("grid gap-2")[
                             Div.Class("flex items-center")[
                                 Ui.Label.For("password")["Password"],
                                 A.Href("#").Class("ml-auto inline-block text-sm underline-offset-4 hover:underline")["Forgot your password?"]
                             ],
-                            Ui.Input.Bind(() => login.Password).Id("password").Type(InputType.Password)
+                            Ui.Input.Bind(() => _login.Password).Id("password").Type(InputType.Password)
                         ]
                     ]
-                ]]
+                ]
             ],
             Ui.CardFooter.Class("flex-col gap-2")[
                 Ui.Button.Submit.Class("w-full").Attributes(("form", "login"))["Login"],

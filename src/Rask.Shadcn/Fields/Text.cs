@@ -18,6 +18,9 @@ public abstract partial class UiPlain : Component, IFieldControl
     /// <summary>Whether it takes no input.</summary>
     public bool? Disabled { get; set; }
 
+    /// <summary>What it is posted under, in a form of the browser's own.</summary>
+    public string? Name { get; set; }
+
     string IFieldControl.ControlId => Id ?? "";
 
     LambdaExpression? IFieldControl.Bound => null;
@@ -94,7 +97,7 @@ public abstract partial class UiTextInput : UiPlain
 
     /// <inheritdoc />
     protected override Component? Render() =>
-        Input.Of<string>().Id(Id).Class(Drawn, Class).Data(Pairs.With(Data, ("slot", Slot))).Aria(Aria).Type(Type).Placeholder(Placeholder).Autocomplete(Autocomplete)
+        Input.Of<string>().Id(Id).Name(Name).Class(Drawn, Class).Data(Pairs.With(Data, ("slot", Slot))).Aria(Aria).Type(Type).Placeholder(Placeholder).Autocomplete(Autocomplete)
             .MaxLength(MaxLength).Disabled(Disabled == true).ReadOnly(ReadOnly == true).Autofocus(Autofocus == true).Attributes(Pairs.Of(Pairs.When(Required == true, "required", null)));
 }
 
@@ -153,7 +156,7 @@ public abstract partial class UiTextBox : UiPlain
 
     /// <inheritdoc />
     protected override Component? Render() =>
-        Textarea.Of<string>().Id(Id).Class(Drawn, Class).Data(Pairs.With(Data, ("slot", Slot))).Aria(Aria).Placeholder(Placeholder).Rows(Rows)
+        Textarea.Of<string>().Id(Id).Name(Name).Class(Drawn, Class).Data(Pairs.With(Data, ("slot", Slot))).Aria(Aria).Placeholder(Placeholder).Rows(Rows)
             .MaxLength(MaxLength).Disabled(Disabled == true).ReadOnly(ReadOnly == true);
 }
 

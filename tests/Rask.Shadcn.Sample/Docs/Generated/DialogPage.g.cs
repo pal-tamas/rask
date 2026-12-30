@@ -21,14 +21,14 @@ public sealed partial class DialogDemoExample : Component
                     Ui.DialogTitle["Edit profile"],
                     Ui.DialogDescription["Make changes to your profile here. Click save when you're done."]
                 ],
-                Form.Model(_profile).OnSubmit(_ => Task.CompletedTask)[profile => [
-                    Ui.Field.Bind(() => profile.Name),
-                    Ui.Field.Bind(() => profile.Username),
+                Form.Model(_profile).OnSubmit(_ => Task.CompletedTask)[
+                    Ui.Field.Bind(() => _profile.Name),
+                    Ui.Field.Bind(() => _profile.Username),
                     Ui.DialogFooter[
                         Ui.DialogClose[Ui.Button.Outline["Cancel"]],
                         Ui.Button.Submit["Save changes"]
                     ]
-                ]]
+                ]
             ]
         ];
 

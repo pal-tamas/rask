@@ -1067,7 +1067,7 @@ static string? Sign(BinaryExpression sum) => sum.Operator switch { Operator.Addi
 string Whole(JsxElementOrFragment drawn, int indent, Dictionary<string, string> scope) => drawn switch
 {
     JsxFragment { Children: var several } when several.Where(static c => c is not JsxText { Value: var space } || !string.IsNullOrWhiteSpace(space)).ToList() is [JsxElement only] => Markup(only, indent, scope),
-    JsxFragment { Children: var several } => "Markup.Fragment" + Inside(several, "Markup.Fragment", indent, scope),
+    JsxFragment { Children: var several } => "Fragment" + Inside(several, "Fragment", indent, scope),
     _ => Markup((JsxElement)drawn, indent, scope),
 };
 
@@ -1111,7 +1111,7 @@ string Markup(JsxElement element, int indent, Dictionary<string, string>? names 
     }
     else if (name == "React.Fragment")
     {
-        chain.Append("Markup.Fragment");
+        chain.Append("Fragment");
     }
     else if (name.EndsWith("Icon", StringComparison.Ordinal) || Regex.IsMatch(name, "^Icon[A-Z]") || drawnIcons.Contains(name))
     {
@@ -1194,6 +1194,9 @@ string Step(string element, JsxAttribute attribute, Dictionary<string, string> s
         "key" => $".Key({given})",
         "className" => $".Class({quoted})",
         "variant" or "size" or "orientation" when byName.GetValueOrDefault(element)?.Choices().FirstOrDefault(a => a.Name == name)?.Default == text => "",
+        "variant" or "size" or "orientation" when byName.GetValueOrDefault(element)?.Defaults.GetValueOrDefault(name) == text => "",
+        // `Ui.Button.Link` is the <link> tag every component inherits an entry for, so the step can't be said by its value alone.
+        "variant" when text is "link" or "label" => $".Variant(Ui.{element}Variant.{Pascal(text)})",
         "variant" or "size" or "orientation" => "." + Pascal(text!),
         "align" when byName.GetValueOrDefault(element)?.Choices().FirstOrDefault(static a => a.Name == "align") is { } axis => axis.Default == text ? "" : "." + Pascal(text!),
         "align" when element.EndsWith("Content", StringComparison.Ordinal) => $".Align(Ui.Align.{Pascal(text!)})",

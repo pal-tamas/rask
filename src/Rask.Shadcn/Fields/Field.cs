@@ -185,10 +185,3 @@ public sealed partial class UiBoundField<T> : Component
         new($"Ui.Field.Bind(() => ….{ExpressionAccessor.Parse(Bind).Field.FieldName}) holds a {typeof(T).Name}, which is picked from rows: write them inside, "
             + "[Ui.Combobox.Items(Company.Choices(c => c.Name))].");
 }
-
-/// <summary>The step of a field the generator writes only once another step is taken: its <c>data-*</c>, as pairs.</summary>
-public readonly partial struct RaskSeed_UiField
-{
-    /// <inheritdoc cref="UiField.Data" />
-    public UiField Data(params ReadOnlySpan<(string Name, string? Value)> pairs) => ((UiField)this).Data(pairs);
-}

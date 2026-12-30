@@ -14,7 +14,7 @@ public sealed partial class UiNativeSelect : UiPlain
 
     /// <inheritdoc />
     protected override Component? Render() =>
-        Frame(Select.Of<string>().Id(Id).Aria(Aria).Data(Pairs.With(Data, ("slot", "native-select"), ("size", Size is null ? "default" : "sm"))).Disabled(Disabled == true).Class(Look.NativeSelect)[Options(Children)], Size, Class);
+        Frame(Select.Of<string>().Id(Id).Name(Name).Aria(Aria).Data(Pairs.With(Data, ("slot", "native-select"), ("size", Size is null ? "default" : "sm"))).Disabled(Disabled == true).Class(Look.NativeSelect)[Options(Children)], Size, Class);
 
     internal static Component Frame(Component select, Ui.NativeSelectSize? size, string? look) =>
         Markup.Div.Class(Look.NativeSelectWrapper, look).Data(("slot", "native-select-wrapper"), ("size", size is null ? "default" : "sm"))[

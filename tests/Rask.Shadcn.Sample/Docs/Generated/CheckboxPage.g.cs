@@ -100,7 +100,7 @@ Ui.FieldGroup.Class("mx-auto w-56")[
         DocText.Text("Use multiple fields to create a checkbox list."),
         DocExample.Name("checkbox-group").Code(""""
 Ui.FieldSet[
-    Ui.FieldLegend.Label["Show these items on the desktop:"],
+    Ui.FieldLegend.Variant(Ui.FieldLegendVariant.Label)["Show these items on the desktop:"],
     Ui.FieldDescription["Select the items you want to show on the desktop."],
     Ui.FieldGroup.Class("gap-3")[
         Ui.Field.Horizontal[

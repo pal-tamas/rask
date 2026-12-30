@@ -144,7 +144,7 @@ Ui.AlertDialog[
             ]
         ],
         Ui.AlertDialogFooter[
-            Ui.AlertDialogCancel.Outline["Cancel"],
+            Ui.AlertDialogCancel["Cancel"],
             Ui.AlertDialogAction.Destructive["Delete"]
         ]
     ]

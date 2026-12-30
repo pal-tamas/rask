@@ -9,7 +9,7 @@ public sealed partial class FieldResponsiveExample : Component
 
     protected override Component? Render() =>
         Div.Class("w-full max-w-4xl")[
-            Form.Model(_profile).OnSubmit(_ => Task.CompletedTask)[profile => [
+            Form.Model(_profile).OnSubmit(_ => Task.CompletedTask)[
                 Ui.FieldSet[
                     Ui.FieldLegend["Profile"],
                     Ui.FieldDescription["Fill in your profile information."],
@@ -17,7 +17,7 @@ public sealed partial class FieldResponsiveExample : Component
                     Ui.FieldGroup[
                         Ui.Field.Responsive[
                             Ui.FieldContent[Ui.FieldLabel["Name"], Ui.FieldDescription["Provide your full name for identification"]],
-                            Ui.Input.Bind(() => profile.Name).Placeholder("Evil Rabbit")
+                            Ui.Input.Bind(() => _profile.Name).Placeholder("Evil Rabbit")
                         ],
                         Ui.FieldSeparator,
                         Ui.Field.Responsive[
@@ -26,7 +26,7 @@ public sealed partial class FieldResponsiveExample : Component
                         ]
                     ]
                 ]
-            ]]
+            ]
         ];
 
     private sealed class Profile

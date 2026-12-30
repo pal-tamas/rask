@@ -1,0 +1,205 @@
+using System.ComponentModel.DataAnnotations;
+using Rask.Testing;
+
+namespace ShadcnTests;
+
+public enum Plan { [Display(Name = "Free of charge")] Free, Team }
+
+public sealed class Wishes
+{
+    public Plan Plan { get; set; } = Plan.Team;
+    public string Tab { get; set; } = "second";
+    public string Side { get; set; } = "top";
+    public bool Panel { get; set; }
+    public decimal? Amount { get; set; }
+}
+
+public sealed partial class PartsTests : ComponentTest
+{
+    private readonly Wishes _wishes = new();
+
+    [Fact]
+    public void A_badge_with_an_address_is_a_link_and_looks_the_same()
+    {
+        var page = Render(Ui.Badge.Outline.Href("#")["New"]);
+
+        Assert.StartsWith("<a ", page.Html, StringComparison.Ordinal);
+        Assert.Contains("ui-badge-variant-outline", page.Html, StringComparison.Ordinal);
+        Assert.Contains("href=\"#\"", page.Html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_link_to_a_new_tab_tells_it_nothing_of_the_page()
+    {
+        var page = Render(Ui.Item.Href("https://example.com").Target("_blank")["Out"]);
+
+        Assert.Contains("target=\"_blank\" rel=\"noopener noreferrer\"", page.Html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void An_icon_is_spaced_by_the_side_it_stands_on()
+    {
+        var page = Render(Ui.Badge[Lucide.Check, "Paid"]);
+
+        Assert.Contains("data-icon=\"inline-start\"", page.Html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_separator_in_a_breadcrumb_draws_its_arrow_unless_another_is_written()
+    {
+        var plain = Render(Ui.BreadcrumbSeparator);
+        var written = Render(Ui.BreadcrumbSeparator["/"]);
+
+        Assert.Contains("lucide-chevron-right", plain.Html, StringComparison.Ordinal);
+        Assert.DoesNotContain("lucide", written.Html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_first_tab_that_can_be_pressed_is_shown_when_none_is_named()
+    {
+        var page = Render(Ui.Tabs[
+            Ui.TabsList[Ui.TabsTrigger.Value("a").Disabled()["A"], Ui.TabsTrigger.Value("b")["B"]],
+            Ui.TabsContent.Value("a")["first"],
+            Ui.TabsContent.Value("b")["second"]]);
+
+        Assert.Equal("true", page.Find("[data-rask-tab=b]").Attribute("aria-selected"));
+        Assert.Equal("false", page.Find("[data-rask-tab=a]").Attribute("aria-selected"));
+        Assert.True(page.FindAll("[role=tabpanel]")[0].Attributes.ContainsKey("hidden"));
+        Assert.False(page.FindAll("[role=tabpanel]")[1].Attributes.ContainsKey("hidden"));
+    }
+
+    [Fact]
+    public void A_bound_row_of_tabs_shows_the_members_tab_and_each_names_the_other()
+    {
+        var page = Render(Ui.Tabs.Bind(() => _wishes.Tab)[
+            Ui.TabsList[Ui.TabsTrigger.Value("first")["A"], Ui.TabsTrigger.Value("second")["B"]],
+            Ui.TabsContent.Value("first")["1"],
+            Ui.TabsContent.Value("second")["2"]]);
+
+        var tab = page.Find("[data-rask-tab=second]");
+        var panel = page.FindAll("[role=tabpanel]")[1];
+
+        Assert.Equal("true", tab.Attribute("aria-selected"));
+        Assert.Equal(panel.Attribute("id"), tab.Attribute("aria-controls"));
+        Assert.Equal(tab.Attribute("id"), panel.Attribute("aria-labelledby"));
+        Assert.NotNull(page.Find("[role=tablist] > input[type=hidden]"));
+    }
+
+    [Fact]
+    public void An_accordion_opens_one_item_at_a_time_unless_it_is_told_otherwise()
+    {
+        var one = Render(Ui.Accordion.Value("a")[Ui.AccordionItem.Value("a")[Ui.AccordionTrigger["A"], Ui.AccordionContent["1"]], Ui.AccordionItem.Value("b")[Ui.AccordionTrigger["B"], Ui.AccordionContent["2"]]]);
+        var several = Render(Ui.Accordion.Multiple().Value("a", "b")[Ui.AccordionItem.Value("a")[Ui.AccordionTrigger["A"]], Ui.AccordionItem.Value("b")[Ui.AccordionTrigger["B"]]]);
+
+        Assert.Single(one.FindAll("details[open]"));
+        Assert.Single(one.FindAll("details").Select(d => d.Attribute("name")).Distinct());
+        Assert.All(several.FindAll("details"), d => Assert.False(d.Attributes.ContainsKey("name")));
+        Assert.Equal(2, several.FindAll("details[open]").Count);
+    }
+
+    [Fact]
+    public async Task A_collapsible_writes_the_member_it_is_bound_to()
+    {
+        var page = Render(Ui.Collapsible.Bind(() => _wishes.Panel)[Ui.CollapsibleTrigger["More"], Ui.CollapsibleContent["Rest"]]);
+
+        await page.On("button").Click();
+
+        Assert.True(_wishes.Panel);
+    }
+
+    [Fact]
+    public void A_radio_group_over_an_enum_offers_its_values_by_their_names()
+    {
+        var page = Render(Ui.Field.Bind(() => _wishes.Plan)[Ui.RadioGroup]);
+
+        Assert.Equal(2, page.FindAll("input[type=radio]").Count);
+        Assert.Contains("Free of charge", page.Html, StringComparison.Ordinal);
+        Assert.Equal("Team", page.Find("input[checked]").Attribute("value"));
+        Assert.Single(page.FindAll("input").Select(i => i.Attribute("name")).Distinct());
+    }
+
+    [Fact]
+    public async Task Choosing_a_radio_writes_the_member()
+    {
+        var page = Render(Ui.RadioGroup.Bind(() => _wishes.Plan)[Ui.RadioGroupItem.Value(Plan.Free).Id("free"), Ui.RadioGroupItem.Value(Plan.Team).Id("team")]);
+
+        await page.On("#free").Change("Free");
+
+        Assert.Equal(Plan.Free, _wishes.Plan);
+    }
+
+    [Fact]
+    public void A_native_select_marks_the_members_option_among_the_ones_written()
+    {
+        _wishes.Side = "bottom";
+
+        var page = Render(Ui.NativeSelect.Bind(() => _wishes.Side)[
+            Ui.NativeSelectOption.Value("top")["Top"],
+            Ui.NativeSelectOptGroup.Label("Others")[Ui.NativeSelectOption.Value("bottom")["Bottom"]]]);
+
+        Assert.Equal("Bottom", page.Find("option[selected]").TextContent);
+        Assert.NotNull(page.Find("optgroup[label=Others]"));
+    }
+
+    [Fact]
+    public void A_progress_says_how_much_is_done_and_what_names_it()
+    {
+        var page = Render(Ui.Progress.Value(1).Max(4)[Ui.ProgressLabel["Upload"], Ui.ProgressValue]);
+
+        var bar = page.Find("[role=progressbar]");
+
+        Assert.Equal("1", bar.Attribute("aria-valuenow"));
+        Assert.Equal("4", bar.Attribute("aria-valuemax"));
+        Assert.Equal(page.Find("[data-slot=progress-label]").Attribute("id"), bar.Attribute("aria-labelledby"));
+        Assert.Contains("width:25%", page.Html, StringComparison.Ordinal);
+        Assert.Contains("25", page.Find("[data-slot=progress-value]").TextContent, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_progress_nobody_can_measure_says_no_number()
+    {
+        var page = Render(Ui.Progress);
+
+        Assert.False(page.Find("[role=progressbar]").Attributes.ContainsKey("aria-valuenow"));
+    }
+
+    [Fact]
+    public void A_tooltip_describes_what_it_is_written_for()
+    {
+        var page = Render(Ui.Tooltip[Ui.TooltipTrigger[Ui.Button.Outline["Save"]], Ui.TooltipContent["Keeps it"]]);
+
+        Assert.Equal(page.Find("[role=tooltip]").Attribute("id"), page.Find("button").Attribute("aria-describedby"));
+    }
+
+    [Fact]
+    public async Task A_menus_ticked_row_writes_its_member_and_keeps_the_menu_open()
+    {
+        var page = Render(Ui.DropdownMenu[Ui.DropdownMenuTrigger["Open"], Ui.DropdownMenuContent[Ui.DropdownMenuCheckboxItem.Bind(() => _wishes.Panel)["Panel"]]]);
+
+        await page.On("[role=menuitemcheckbox]").Click();
+
+        Assert.True(_wishes.Panel);
+        Assert.True(page.Find("[role=menuitemcheckbox]").Attributes.ContainsKey("data-rask-keep-open"));
+    }
+
+    [Fact]
+    public async Task A_menus_chosen_row_writes_the_groups_member()
+    {
+        var page = Render(Ui.DropdownMenu[Ui.DropdownMenuTrigger["Open"], Ui.DropdownMenuContent[
+            Ui.DropdownMenuRadioGroup.Bind(() => _wishes.Side)[Ui.DropdownMenuRadioItem.Value("top")["Top"], Ui.DropdownMenuRadioItem.Value("left").Data("row", "left")["Left"]]]]);
+
+        await page.On("[data-row=left]").Click();
+
+        Assert.Equal("left", _wishes.Side);
+    }
+
+    [Fact]
+    public void A_groups_input_binds_and_is_drawn_as_the_groups()
+    {
+        var page = Render(Ui.Field.Bind(() => _wishes.Amount)[Ui.InputGroupInput.Placeholder("0")]);
+
+        Assert.Equal("input-group-control", page.Find("input").Attribute("data-slot"));
+        Assert.Contains("ui-input-group-input", page.Html, StringComparison.Ordinal);
+        Assert.Equal("0", page.Find("input").Attribute("placeholder"));
+    }
+}

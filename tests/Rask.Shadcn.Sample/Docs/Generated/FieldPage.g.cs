@@ -148,7 +148,7 @@ Ui.FieldSet.Class("w-full max-w-sm")[
         DocExample.Name("field-checkbox").Code(""""
 Ui.FieldGroup.Class("w-full max-w-xs")[
     Ui.FieldSet[
-        Ui.FieldLegend.Label["Show these items on the desktop"],
+        Ui.FieldLegend.Variant(Ui.FieldLegendVariant.Label)["Show these items on the desktop"],
         Ui.FieldDescription["Select the items you want to show on the desktop."],
         Ui.FieldGroup.Class("gap-3")[
             Ui.Field.Horizontal[
@@ -184,7 +184,7 @@ Ui.FieldGroup.Class("w-full max-w-xs")[
         H2["Radio"],
         DocExample.Name("field-radio").Code(""""
 Ui.FieldSet.Class("w-full max-w-xs")[
-    Ui.FieldLegend.Label["Subscription Plan"],
+    Ui.FieldLegend.Variant(Ui.FieldLegendVariant.Label)["Subscription Plan"],
     Ui.FieldDescription["Yearly and lifetime plans offer significant savings."],
     Ui.RadioGroup.Value("monthly")[
         Ui.Field.Horizontal[
@@ -214,7 +214,7 @@ Ui.Field.Horizontal.Class("w-fit")[
         DocExample.Name("field-choice-card").Code(""""
 Ui.FieldGroup.Class("w-full max-w-xs")[
     Ui.FieldSet[
-        Ui.FieldLegend.Label["Compute Environment"],
+        Ui.FieldLegend.Variant(Ui.FieldLegendVariant.Label)["Compute Environment"],
         Ui.FieldDescription["Select the compute environment for your cluster."],
         Ui.RadioGroup.Value("kubernetes")[
             Ui.FieldLabel.For("kubernetes-r2h")[
@@ -287,7 +287,7 @@ public sealed partial class FieldResponsiveExample : Component
 
     protected override Component? Render() =>
         Div.Class("w-full max-w-4xl")[
-            Form.Model(_profile).OnSubmit(_ => Task.CompletedTask)[profile => [
+            Form.Model(_profile).OnSubmit(_ => Task.CompletedTask)[
                 Ui.FieldSet[
                     Ui.FieldLegend["Profile"],
                     Ui.FieldDescription["Fill in your profile information."],
@@ -295,7 +295,7 @@ public sealed partial class FieldResponsiveExample : Component
                     Ui.FieldGroup[
                         Ui.Field.Responsive[
                             Ui.FieldContent[Ui.FieldLabel["Name"], Ui.FieldDescription["Provide your full name for identification"]],
-                            Ui.Input.Bind(() => profile.Name).Placeholder("Evil Rabbit")
+                            Ui.Input.Bind(() => _profile.Name).Placeholder("Evil Rabbit")
                         ],
                         Ui.FieldSeparator,
                         Ui.Field.Responsive[
@@ -304,7 +304,7 @@ public sealed partial class FieldResponsiveExample : Component
                         ]
                     ]
                 ]
-            ]]
+            ]
         ];
 
     private sealed class Profile
@@ -346,7 +346,7 @@ Ui.FieldSet[
         DocText.Text("Legend element for a `FieldSet`. Switch to the `label` variant to align with label sizing."),
         DocTable.Rows([("Variant", ".Label", "legend"), ("Class", ".Class(\"…\")", "")]),
         DocCode.Code(""""
-Ui.FieldLegend.Label["Notification Preferences"]
+Ui.FieldLegend.Variant(Ui.FieldLegendVariant.Label)["Notification Preferences"]
 """"),
         DocText.Text("The `FieldLegend` has two variants: `legend` and `label`. The `label` variant applies label sizing and alignment. Handy if you have nested `FieldSet`."),
         H2["FieldGroup"],

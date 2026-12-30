@@ -47,7 +47,7 @@ public sealed partial class UiCheckbox : UiPlain
 
     /// <inheritdoc />
     protected override Component? Render() =>
-        Input.Of<bool>().Type(InputType.Checkbox).Role("checkbox").Id(Id).Class(Look.Checkbox, Class).Data(Pairs.With(Data, ("slot", "checkbox"))).Aria(Aria).Checked(Checked).Disabled(Disabled == true);
+        Input.Of<bool>().Type(InputType.Checkbox).Role("checkbox").Id(Id).Name(Name).Class(Look.Checkbox, Class).Data(Pairs.With(Data, ("slot", "checkbox"))).Aria(Aria).Checked(Checked).Disabled(Disabled == true);
 }
 
 /// <summary>shadcn's <c>Switch</c>: plain, or, inside <c>Ui.Field.Bind(…)</c>, over the field's member.</summary>
@@ -65,6 +65,6 @@ public sealed partial class UiSwitch : UiPlain
 
     /// <inheritdoc />
     protected override Component? Render() =>
-        Input.Of<bool>().Type(InputType.Checkbox).Role("switch").Id(Id).Class(Look.Switch, Class).Aria(Aria).Checked(Checked).Disabled(Disabled == true)
+        Input.Of<bool>().Type(InputType.Checkbox).Role("switch").Id(Id).Name(Name).Class(Look.Switch, Class).Aria(Aria).Checked(Checked).Disabled(Disabled == true)
             .Data(Pairs.With(Data, ("slot", "switch"), ("size", Size == Ui.SwitchSize.Sm ? "sm" : "default")));
 }
