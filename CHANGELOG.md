@@ -15,6 +15,7 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 - The Dockerfile `rask new` writes compiles the app ahead of time, so a deployed app starts sooner; the image takes longer to build. In an app you have, add `-p:PublishReadyToRun=true --use-current-runtime --self-contained false` to its `dotnet publish`.
 
 ### Changed
+- **BREAKING** In Production an app on SQLite with no `Rask:ConnectionStrings:App` does not start: it no longer makes an `app.db` beside itself. Set `Rask__ConnectionStrings__App=Data Source=/data/app.db`; `rask deploy` does.
 - **BREAKING** `Query.State` is `Pending | Loaded<T> | Failed` and `Command.State` is `Idle | Running | Done | Refused | Faulted`. Write `Rows.State is Pending` for `Rows.IsLoading`, `Run` for `Send`, `IsRunning(id)` for `IsPendingFor(id)`.
 - A command runs once at a time for each argument, a form takes one as its submit (`.OnSubmit(Save)`), and `.OnSuccess(…)` says what follows it.
 - **BREAKING** What `Jobs.Run(…)` hands back is a `RunningJob`, not a `Running`.
@@ -35,6 +36,7 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 - **BREAKING** The `type` of a refused body is `https://rask.sh/docs/guides/validation/#a-rejected-request`: a client that compares it takes the new address. Messages and help links open rask.sh.
 
 ### Fixed
+- The image `rask new` writes runs as it is: both databases are in `/data`, which the app may write to. In an app you have, copy the two `ENV Rask__ConnectionStrings__…` lines of a new Dockerfile.
 - `Rask:Snapshots:DestinationDirectory`, when relative, lies beside the database file: a deployed app's snapshots are on its data volume, not in the container that a deploy replaces.
 - The dashboard's Backup and Snapshots cards show a SQLite app Litestream's status and its snapshots, with nothing to register.
 - A press on one of more than 4,096 handlers of one component reaches it after the page changed, as in a shorter list.

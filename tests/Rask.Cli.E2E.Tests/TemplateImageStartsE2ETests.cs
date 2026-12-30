@@ -1,4 +1,5 @@
 using System.Reflection.PortableExecutable;
+using System.Text.RegularExpressions;
 using Rask.Cli.Scaffolding;
 using Rask.TestSupport;
 
@@ -28,12 +29,33 @@ public sealed class TemplateImageStartsE2ETests
         var (tag, container) = ($"rask-image-starts:{id}", $"rask-image-starts-{id}");
         try
         {
-            Scaffold(Path.Combine(temp, Name), feed, version, id);
+            var project = Path.Combine(temp, Name);
+            Scaffold(project, feed, version, id);
+            await AddMigration(project, feed, temp);
+            CliBuildE2E.WriteNuGetConfig(new SystemFileSystem(), project, "/feed");
+            await Docker("build", "-t", tag, project);
 
-            await Docker("build", "-t", tag, Path.Combine(temp, Name));
+            // Nothing given: the databases are in the container, where the app may write, and gone with it.
             await Docker("run", "-d", "--name", container, "-p", "127.0.0.1::8080", tag);
-
             await WaitUntilHealthy(container);
+            await HasItsDatabases(container);
+
+            // A volume: the next container finds the database of the one before, migrated already.
+            await Docker("run", "-d", "--name", container + "-1", "-v", $"{container}:/data", "-p", "127.0.0.1::8080", tag);
+            await WaitUntilHealthy(container + "-1");
+            var made = await MadeAt(container + "-1");
+            await Docker("rm", "-f", container + "-1");
+            await Docker("run", "-d", "--name", container + "-2", "-v", $"{container}:/data", "-p", "127.0.0.1::8080", tag);
+            await WaitUntilHealthy(container + "-2");
+            await HasItsDatabases(container + "-2");
+            Assert.Equal(made, await MadeAt(container + "-2"));
+
+            // Told no place for its database, it says which key names it and ends.
+            var (exit, said) = await DeployE2E.RunAsync("docker", ["run", "--rm", "-e", "Rask__ConnectionStrings__App=", tag],
+                cancellationToken: TestContext.Current.CancellationToken);
+            Assert.NotEqual(0, exit);
+            Assert.Contains("Set Rask:ConnectionStrings:App", said, StringComparison.Ordinal);
+
             foreach (var assembly in (string[])[$"{Name}.dll", "Rask.Core.dll", "Rask.Server.dll"])
             {
                 var copy = Path.Combine(temp, assembly);
@@ -50,8 +72,43 @@ public sealed class TemplateImageStartsE2ETests
 
     private static async Task Remove(string container, string tag)
     {
-        await DeployE2E.RunAsync("docker", ["rm", "-f", container]);
+        await DeployE2E.RunAsync("docker", ["rm", "-f", container, container + "-1", container + "-2"]);
+        await DeployE2E.RunAsync("docker", ["volume", "rm", "-f", container]);
         await DeployE2E.RunAsync("docker", ["image", "rm", "-f", tag]);
+    }
+
+    // Both files, in /data and nowhere else, and no complaint about them in what the app logged.
+    private static async Task HasItsDatabases(string container)
+    {
+        var files = await Docker("exec", container, "sh", "-c", "ls /data /app");
+        var (_, log) = await DeployE2E.RunAsync("docker", ["logs", container]);
+
+        Assert.Equal(["app.db", "logs.db"], files.Split('\n').Select(static f => f.Trim()).Where(static f => f.EndsWith(".db", StringComparison.Ordinal)).Order());
+        Assert.DoesNotContain("SQLite Error", log, StringComparison.Ordinal);
+        Assert.DoesNotContain("/app/app.db", files, StringComparison.Ordinal);
+    }
+
+    // When the database file was made: another one in its place is a later one.
+    private static async Task<string> MadeAt(string container) => (await Docker("exec", container, "stat", "-c", "%i %W", "/data/app.db")).Trim();
+
+    // The first migration, as `rask db add` has dotnet-ef write it, from this commit's packages.
+    private static async Task AddMigration(string project, string feed, string temp)
+    {
+        CliBuildE2E.WriteNuGetConfig(new SystemFileSystem(), project, feed);
+        var pins = await File.ReadAllTextAsync(Path.Combine(CliBuildE2E.FindRepoRoot(), "Directory.Packages.props"), TestContext.Current.CancellationToken);
+        var version = Regex.Match(pins, "Include=\"Microsoft\\.EntityFrameworkCore\" Version=\"([^\"]+)\"").Groups[1].Value;
+        var tools = Path.Combine(temp, "tools");
+        await Dotnet("tool", "install", "dotnet-ef", "--version", version, "--tool-path", tools);
+        var (exit, output) = await DeployE2E.RunAsync(
+            Path.Combine(tools, "dotnet-ef"), ["migrations", "add", "Initial", "--project", project, "--startup-project", project]);
+        Assert.True(exit == 0, $"dotnet-ef failed.\n{Tail(output)}");
+        Assert.NotEmpty(Directory.EnumerateFiles(Path.Combine(project, "Migrations"), "*_Initial.cs"));
+    }
+
+    private static async Task Dotnet(params string[] arguments)
+    {
+        var (exit, output) = await DeployE2E.RunAsync("dotnet", arguments);
+        Assert.True(exit == 0, $"dotnet {arguments[0]} {arguments[1]} failed.\n{Tail(output)}");
     }
 
     private static (string Assembly, bool IsPrecompiled, int Machine) Precompiled(string assembly, string path)

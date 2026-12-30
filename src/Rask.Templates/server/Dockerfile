@@ -43,12 +43,14 @@ COPY --from=litestream/litestream:0.5.21 /usr/local/bin/litestream /usr/local/bi
 
 
 # rask:end
-# A writable data directory for the SQLite database, owned by the image's non-root runtime user
-# ($APP_UID). `rask deploy` mounts a named volume here and points the app at /data/app.db (via
-# Rask:ConnectionStrings:App), so the database survives container replacement across redeploys. A fresh
-# named volume inherits this directory's ownership, so the non-root app can create app.db in it.
+# Where the app keeps its files: a directory its non-root user ($APP_UID) may write to, which /app is not. Give it a volume
+# (`docker run -v myapp-data:/data`, as `rask deploy` does): what is written into the container itself is gone with it.
 USER root
 RUN mkdir -p /data && chown $APP_UID:$APP_UID /data
+# rask:if data
+ENV Rask__ConnectionStrings__App="Data Source=/data/app.db"
+# rask:end
+ENV Rask__ConnectionStrings__Logs="Data Source=/data/logs.db"
 # Rask.Pdf's browser, only when the app has one: the libraries the headless shell links against and fonts with
 # every Latin, Greek and Cyrillic letter (the app's own web fonts come with its stylesheet). About 220 MB more,
 # most of it the GPU stack libgbm1 drags in; an app without Rask.Pdf skips the step.

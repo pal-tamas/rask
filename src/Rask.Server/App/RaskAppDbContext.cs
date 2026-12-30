@@ -36,7 +36,7 @@ namespace Rask;
 ///     <para><b>Which database</b></para>
 ///     <list type="table">
 ///         <listheader><term><c>Rask:Database:Provider</c></term><description>Needs</description></listheader>
-///         <item><term><c>sqlite</c>, or nothing said</term><description>nothing: the file is <c>app.db</c></description></item>
+///         <item><term><c>sqlite</c>, or nothing said</term><description>nothing: the file is <c>app.db</c>. In production, <c>Rask:ConnectionStrings:App</c></description></item>
 ///         <item><term><c>postgres</c>, 18 or newer</term><description><c>dotnet add package Rask.Postgres</c> and <c>Rask:ConnectionStrings:App</c></description></item>
 ///         <item><term><c>sqlserver</c></term><description><c>Rask:ConnectionStrings:App</c></description></item>
 ///     </list>

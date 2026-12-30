@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using Rask.Logging;
+using Rask.Server.Tests.Infrastructure;
 using Rask.SQLite.Litestream;
 using Rask.SQLite.Snapshots;
 
@@ -140,6 +141,29 @@ public sealed class RaskDatabaseProviderTests
         Assert.Contains(messages, m => m.Contains("litestream", StringComparison.OrdinalIgnoreCase));
     }
 
+    [Theory]
+    [InlineData("Production", false)]
+    [InlineData("Development", true)]
+    public void An_app_told_no_place_for_its_database_starts_everywhere_but_in_production(string environment, bool starts)
+    {
+        var told = Environment.GetEnvironmentVariable(TestHostSettings.Database);
+        Environment.SetEnvironmentVariable(TestHostSettings.Database, null);
+        try
+        {
+            var app = RaskApp.Create(["--environment", environment], static b => b.WebHost.UseSetting("urls", "http://127.0.0.1:0"));
+
+            var refused = Record.Exception(() => app.Build<MinimalApp>());
+
+            Assert.Equal(starts ? null : typeof(InvalidOperationException), refused?.GetType());
+            Assert.Equal(starts, refused is null || !refused.Message.Contains("Set Rask:ConnectionStrings:App", StringComparison.Ordinal));
+            Assert.Equal(starts, refused is null || !refused.Message.Contains("Rask__ConnectionStrings__App", StringComparison.Ordinal));
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(TestHostSettings.Database, told);
+        }
+    }
+
     /// <summary>
     ///     The SQLite default, "Data Source=app.db", is not added off SQLite: handed to a server driver it would fail
     ///     somewhere far less helpful than a message naming the key.
@@ -147,7 +171,7 @@ public sealed class RaskDatabaseProviderTests
     [Fact]
     public void A_RaskApp_on_a_server_database_has_no_app_db_to_fall_back_to()
     {
-        var built = Build(new() { ["Rask:Database:Provider"] = "postgres" });
+        var built = Build(new() { ["Rask:Database:Provider"] = "postgres", ["Rask:ConnectionStrings:App"] = "" });
 
         var error = Assert.ThrowsAny<Exception>(
             () => built.Services.GetRequiredService<IDbContextFactory<RaskAppDbContext>>().CreateDbContext());

@@ -121,13 +121,19 @@ internal static class RaskOptionsRegistration
     internal static string ConnectionString(IServiceProvider services, string name)
     {
         ArgumentNullException.ThrowIfNull(services);
+        return ConnectionString(services.GetService<IConfiguration>(), name);
+    }
+
+    /// <inheritdoc cref="ConnectionString(IServiceProvider, string)" />
+    internal static string ConnectionString(IConfiguration? configuration, string name)
+    {
         ArgumentException.ThrowIfNullOrEmpty(name);
 
-        var value = services.GetService<IConfiguration>()?[$"Rask:ConnectionStrings:{name}"];
+        var value = configuration?[$"Rask:ConnectionStrings:{name}"];
         return string.IsNullOrWhiteSpace(value)
             ? throw new InvalidOperationException(
                 $"No connection string named '{name}'. Set Rask:ConnectionStrings:{name} in appsettings.json, or "
-                + $"Rask__ConnectionStrings__{name} in the environment.")
+                + $"Rask__ConnectionStrings__{name} in the environment (for a SQLite file: \"Data Source=/data/{name.ToLowerInvariant()}.db\").")
             : value;
     }
 

@@ -16,5 +16,7 @@ public sealed class SqliteFileGuardTests
             "RaskConfigurationTests.cs",
             // A mapped app whose database file does not exist yet still starts.
             "RaskBatteryTests.cs",
+            // Where a host in Production is told its database is; what opens it is each test's own.
+            "TestHostSettings.cs",
         ]);
 }
