@@ -22418,3 +22418,4 @@ static Rask.Core.Forms.FieldScope.Around(System.Collections.Generic.IEnumerable<
 Rask.Core.Forms.IFormControl.Bound.get -> System.Linq.Expressions.LambdaExpression?
 Rask.Core.Forms.IFormControl.Id.get -> string?
 Rask.Core.Forms.IFormControl.Locked.get -> bool
+static Rask.Core.QuerySites.AddPaged(System.Type! component, string![]! paging, string![]! others) -> void

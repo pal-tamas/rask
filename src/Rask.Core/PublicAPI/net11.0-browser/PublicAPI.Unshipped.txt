@@ -22418,3 +22418,4 @@ Rask.Core.Forms.QueryForm<T>.this[System.Func<T!, Rask.Core.Components.FormSubmi
 Rask.Core.Forms.IFormControl.Bound.get -> System.Linq.Expressions.LambdaExpression?
 Rask.Core.Forms.IFormControl.Id.get -> string?
 Rask.Core.Forms.IFormControl.Locked.get -> bool
+static Rask.Core.QuerySites.AddPaged(System.Type! component, string![]! paging, string![]! others) -> void

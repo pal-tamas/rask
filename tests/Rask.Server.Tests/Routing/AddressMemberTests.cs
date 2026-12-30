@@ -85,6 +85,22 @@ public sealed class AddressMemberTests
         Assert.Equal(["/boxes?name=elm&size=large"], frames.Select(LiveFrames.HistoryUrl).OfType<string>());
     }
 
+    // The page's lists say by themselves which member pages them: what Paginate and Skip are handed.
+    [Theory]
+    [InlineData("filter", "/crates?filter=oak&otherPage=4")] // the list read under it starts over, the other keeps its place
+    [InlineData("both", "/crates?page=2&otherPage=4&filter=oak")] // the code said which page itself
+    [InlineData("edit", "/crates?page=3&otherPage=4&edit=7")] // no list reads it
+    [InlineData("other-filter", "/crates?page=3&otherFilter=ash")] // paged by Skip, through a member of the page's own
+    [InlineData("turn", "/crates?page=5&otherPage=4")]
+    public async Task A_filter_takes_the_list_read_under_it_back_to_its_first_page_and_no_other(string button, string address)
+    {
+        await using var page = await Shown.At("/crates?page=3&otherPage=4");
+
+        var frames = await page.Click(button);
+
+        Assert.Equal(address, Assert.Single(frames.Select(LiveFrames.HistoryUrl).OfType<string>()));
+    }
+
     // A session of the app below, on one address.
     private sealed class Shown(RaskTestHost host, WebSocket ws, string html, string sessionId) : IAsyncDisposable
     {
@@ -185,4 +201,39 @@ public sealed partial class BoxesPage(BoxesSeen seen) : Component
             P[seen.Line]
         ];
     }
+}
+
+/// <summary>Two lists, each with a filter and a page of its own, and a member neither reads.</summary>
+[Route("/crates")]
+public sealed partial class CratesPage : Component
+{
+    private static readonly string[] Names = [.. Enumerable.Range(1, 90).Select(static n => "crate " + n)];
+
+    [QueryParam] public int Page { get; set; } = 1;
+
+    [QueryParam] public string? Filter { get; set; }
+
+    [QueryParam] public int OtherPage { get; set; } = 1;
+
+    [QueryParam] public string? OtherFilter { get; set; }
+
+    [QueryParam] public int? Edit { get; set; }
+
+    private Query<string[]> Crates => Query(() => Listed().Skip((Page - 1) * 10).Take(10).ToArray());
+
+    private Query<string[]> Others => Query(() => Names.Where(n => OtherFilter is null || n.Contains(OtherFilter, StringComparison.Ordinal)).Skip(Start).Take(10).ToArray());
+
+    private int Start => (OtherPage - 1) * 10;
+
+    private IEnumerable<string> Listed() => Names.Where(n => Filter is null || n.Contains(Filter, StringComparison.Ordinal));
+
+    protected override Component? Render() =>
+    [
+        Button.Id("filter").OnClick(() => Filter = "oak")["filter"],
+        Button.Id("both").OnClick(() => (Filter, Page) = ("oak", 2))["both"],
+        Button.Id("edit").OnClick(() => Edit = 7)["edit"],
+        Button.Id("other-filter").OnClick(() => OtherFilter = "ash")["other"],
+        Button.Id("turn").OnClick(() => Page = 5)["turn"],
+        P[(Crates.Data?.Length ?? 0) + (Others.Data?.Length ?? 0)]
+    ];
 }

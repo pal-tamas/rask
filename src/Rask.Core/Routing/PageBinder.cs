@@ -107,28 +107,38 @@ internal static class PageBinder
     /// <returns>The keys to move, each with the texts it is to hold; empty when nothing was written.</returns>
     internal static List<QueryMove> Written(Component page)
     {
-        var moves = new List<QueryMove>();
         if (!_bound.TryGetValue(page, out var bound))
         {
-            return moves;
+            return [];
         }
 
-        foreach (var property in PropertiesOf(page.GetType()))
+        var written = WrittenOf(page, bound);
+        if (written.Count == 0)
         {
-            if (!property.IsQueryParam || !bound.Held.TryGetValue(property.Property, out var held))
-            {
-                continue;
-            }
-
-            var now = property.Property.GetValue(page);
-            if (!Same(property, held, now))
-            {
-                moves.Add(new QueryMove(property.BindingName, property.ElementType is not null, TextsOf(property, now, bound.BuiltWith[property.Property])));
-            }
+            return [];
         }
 
-        return moves;
+        // Another filter, another list: its page starts over, unless the same code said which (`QuerySites.AddPaged`).
+        var startOver = QuerySites.StartOver(page.GetType(), written.Select(static property => property.Property.Name).ToHashSet(StringComparer.Ordinal));
+        if (startOver.Count > 0)
+        {
+            foreach (var member in PropertiesOf(page.GetType()).Select(static property => property.Property).Where(member => startOver.Contains(member.Name)))
+            {
+                member.SetValue(page, bound.BuiltWith[member]);
+            }
+
+            written = WrittenOf(page, bound);
+        }
+
+        return written.ConvertAll(property => new QueryMove(
+            property.BindingName, property.ElementType is not null,
+            TextsOf(property, property.Property.GetValue(page), bound.BuiltWith[property.Property])));
     }
+
+    private static List<BindablePropertyInfo> WrittenOf(Component page, BoundPage bound) =>
+        [.. PropertiesOf(page.GetType()).Where(property => property.IsQueryParam
+            && bound.Held.TryGetValue(property.Property, out var held)
+            && !Same(property, held, property.Property.GetValue(page)))];
 
     private static bool Same(BindablePropertyInfo property, object? one, object? other) =>
         property.ElementType is null ? Equals(one, other) : QueryList.SameElements(one, other);
