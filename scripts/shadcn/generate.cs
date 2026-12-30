@@ -117,7 +117,7 @@ var stands = new Dictionary<string, string>(StringComparer.Ordinal)
 string[] plain =
 [
     "Field", "Input", "Textarea", "Checkbox", "Switch", "InputGroupInput", "InputGroupTextarea", "RadioGroup", "RadioGroupItem", "NativeSelect", "Tabs", "TabsList", "Table",
-    "TabsContent", "TooltipContent", "ScrollArea", "Progress", "Collapsible", "CollapsibleContent", "Accordion", "AccordionItem", "AccordionContent",
+    "TabsContent", "TooltipContent", "ComboboxInput", "SelectTrigger", "ScrollArea", "Progress", "Collapsible", "CollapsibleContent", "Accordion", "AccordionItem", "AccordionContent",
 ];
 
 // Icon names lucide-react keeps under another name than lucide-static's file.
@@ -134,6 +134,9 @@ var wordings = JsonNode.Parse(File.ReadAllText("scripts/shadcn/wordings.json"))!
 
 // What the example being read takes from an icon package.
 HashSet<string> drawnIcons = [];
+
+// The words of a list's row that chooses nothing: in C# they are what the select says while nothing is chosen.
+Dictionary<string, string> blank = [];
 
 // What it keeps, as the properties of the component it becomes.
 List<string> fields = [];
@@ -969,16 +972,17 @@ static IEnumerable<string> Shown(string page) => Regex.Matches(page, @"<Componen
     var before = new List<string>();
     var scope = new Dictionary<string, string>(StringComparer.Ordinal);
     fields.Clear();
+    blank.Clear();
     foreach (var declared in program.Body.Select(static n => n is ExportNamedDeclaration { Declaration: VariableDeclaration data } ? data : n).Concat(function.Body.Body.SkipLast(1)).Where(static n => n is not (ImportDeclaration or ExportDefaultDeclaration or ExportNamedDeclaration or FunctionDeclaration or Directive)))
     {
         if (declared is VariableDeclaration { Declarations: [{ Id: ArrayPattern { Elements: [Identifier { Name: var state }, ..] }, Init: CallExpression { Callee: MemberExpression { Property: Identifier { Name: "useState" } }, Arguments: [var at] } }] })
         {
             // const [open, setOpen] = React.useState(false): what the control binds to.
-            foreach (var (key, first) in at is ObjectExpression { Properties: var several } ? several.Select(p => (state + "." + Key(p), ((Property)p).Value)) : [(state, at)])
+            foreach (var (key, begins) in at is ObjectExpression { Properties: var several } ? several.Select(p => (state + "." + Key(p), ((Property)p).Value)) : [(state, at)])
             {
                 // A property: that is what binds. One called as a tag is would hide it.
                 var field = string.Concat(key.Split('.').Select(Pascal)) is "Label" ? "ChosenLabel" : string.Concat(key.Split('.').Select(Pascal));
-                fields.Add($"private {(first is BooleanLiteral ? "bool" : Text(first) is not null ? "string" : throw new NotSupportedException("has logic"))} {field} {{ get; set; }}{(first is BooleanLiteral { Value: false } ? "" : $" = {Value(first, scope)};")}");
+                fields.Add($"private {(begins is BooleanLiteral ? "bool" : Text(begins) is not null ? "string" : throw new NotSupportedException("has logic"))} {field} {{ get; set; }}{(begins is BooleanLiteral { Value: false } ? "" : $" = {Value(begins, scope)};")}");
                 scope[key] = field;
             }
 
@@ -989,6 +993,22 @@ static IEnumerable<string> Shown(string page) => Regex.Matches(page, @"<Componen
         {
             scope[word] = Value(text, scope);
             continue;
+        }
+
+        if (declared is VariableDeclaration { Declarations: [{ Id: Identifier { Name: { } anchor }, Init: CallExpression { Callee: Identifier { Name: "useComboboxAnchor" } } }] })
+        {
+            scope[anchor] = ""; // the list hangs from its own box
+            continue;
+        }
+
+        if (declared is VariableDeclaration { Declarations: [{ Id: Identifier { Name: { } rowsOf }, Init: ArrayExpression { Elements: [ObjectExpression first, ..] rows } }] } && Blank(first) is { } nothingChosen)
+        {
+            blank[rowsOf] = nothingChosen;
+            if (rows.Any(static r => r is SpreadElement))
+            {
+                scope[rowsOf] = rowsOf; // only handed to the select, which reads the items written in it
+                continue;
+            }
         }
 
         if (declared is not VariableDeclaration { Declarations: [{ Id: Identifier { Name: { } name }, Init: { } data }] } || Listed(data) is not { } list)
@@ -1003,6 +1023,9 @@ static IEnumerable<string> Shown(string page) => Regex.Matches(page, @"<Componen
     return function.Body.Body.LastOrDefault() is ReturnStatement { Argument: JsxElementOrFragment returned } ? (before, Whole(returned, 0, scope)) : throw new NotSupportedException("returns no element");
 }
 
+// { label: "Select a fruit", value: null }: the words, else null.
+static string? Blank(Node? row) => row is ObjectExpression { Properties: var said } && said.Any(static p => Key(p) == "value" && ((Property)p).Value is NullLiteral) ? Text(((Property)said.First(static p => Key(p) == "label")).Value) : null;
+
 // [ "a", "b" ], [ { label: "A", value: "a" } ] and Array.from({ length: 50 }).map((_, i, a) => …)
 string? Listed(Node data)
 {
@@ -1011,7 +1034,7 @@ string? Listed(Node data)
         case ArrayExpression { Elements: var all } when all.All(static e => Text(e) is not null):
             return "[" + string.Join(", ", all.Select(static e => Said(Text(e)!))) + "]";
         case ArrayExpression { Elements: var all } when all.All(static e => e is ObjectExpression):
-            var rows = all.Select(static e => ((ObjectExpression)e!).Properties.ToDictionary(static p => Key(p), static p => ((Property)p).Value, StringComparer.Ordinal)).ToList();
+            var rows = all.Where(static e => Blank(e) is null).Select(static e => ((ObjectExpression)e!).Properties.ToDictionary(static p => Key(p), static p => ((Property)p).Value, StringComparer.Ordinal)).ToList();
             var keys = rows.SelectMany(static r => r.Keys).Distinct(StringComparer.Ordinal).ToList();
             return "new[]\n{\n" + string.Concat(rows.Select(row => "    new { " + string.Join(", ", keys.Select(key => $"{Pascal(key)} = {(row.TryGetValue(key, out var value) ? Held(value) : rows.Exists(r => r.GetValueOrDefault(key) is BooleanLiteral) ? "false" : "\"\"")}")) + " },\n")) + "}";
         case CallExpression { Callee: MemberExpression { Property: Identifier { Name: "map" }, Object: CallExpression { Callee: MemberExpression { Object: Identifier { Name: "Array" } }, Arguments: [ObjectExpression { Properties: [Property { Value: NumericLiteral { Raw: var count } }] }] } }, Arguments: [ArrowFunctionExpression { Params: var given, Body: var made }] }:
@@ -1034,7 +1057,7 @@ string? Listed(Node data)
     string Held(Node value) => value switch
     {
         BooleanLiteral or NumericLiteral => ((Literal)value).Raw,
-        ArrayExpression => Listed(value) is { } inner && !inner.StartsWith('[') ? inner.Replace("\n", "\n    ", StringComparison.Ordinal) : throw new NotSupportedException("has lists in its list"),
+        ArrayExpression => Listed(value) is { } inner ? inner.StartsWith('[') ? "new[] { " + inner[1..^1] + " }" : inner.Replace("\n", "\n    ", StringComparison.Ordinal) : throw new NotSupportedException("has lists in its list"),
         _ => Text(value) is { } text ? Said(Picture(text)) : throw new NotSupportedException("has a list of more than words"),
     };
 }
@@ -1052,6 +1075,7 @@ string Value(Node node, Dictionary<string, string> scope) => node switch
     Identifier { Name: var name } when scope.TryGetValue(name, out var held) => held,
     MemberExpression { Object: Identifier { Name: var of }, Property: Identifier { Name: var member } } when scope.TryGetValue(of + "." + member, out var known) => known,
     MemberExpression { Object: Identifier { Name: var of }, Property: Identifier { Name: var member }, Computed: false } when scope.TryGetValue(of, out var row) => $"{row}.{Pascal(member)}",
+    MemberExpression { Object: Identifier { Name: var array }, Property: NumericLiteral { Raw: var at }, Computed: true } when scope.TryGetValue(array, out var several) => $"{several}[{at}]",
     BinaryExpression { Left: var left, Right: var right } sum when Sign(sum) is { } sign => $"{Value(left, scope)} {sign} {Value(right, scope)}",
     NonUpdateUnaryExpression { Operator: Operator.UnaryNegation, Argument: NumericLiteral { Raw: var minus } } => "-" + minus,
     CallExpression { Callee: MemberExpression { Object: var whole, Property: Identifier { Name: "slice" } }, Arguments: [NumericLiteral { Raw: "0" }, NumericLiteral { Raw: var few }] } => $"{Value(whole, scope)}.Take({few})",
@@ -1077,6 +1101,17 @@ string Markup(JsxElement element, int indent, Dictionary<string, string>? names 
     var name = Name(element);
     var attributes = element.OpeningElement.Attributes.Concat(more ?? []).ToList();
     var written = inside ?? element.Children;
+    if (attributes.OfType<JsxAttribute>().FirstOrDefault(static a => a.Name is JsxIdentifier { Name: "items" }) is { Value: JsxExpressionContainer { Expression: Identifier or MemberExpression } offered } items)
+    {
+        // items={frameworks}, and a list drawn by {(item) => …}: in C# the list is where its rows are drawn.
+        scope = new Dictionary<string, string>(scope, StringComparer.Ordinal) { ["#items"] = Value(offered.Expression, scope) };
+        attributes.Remove(items);
+        if (offered.Expression is Identifier { Name: var list } && blank.TryGetValue(list, out var none))
+        {
+            scope["#blank"] = none;
+        }
+    }
+
     if (attributes.OfType<JsxAttribute>().FirstOrDefault(static a => a.Name is JsxIdentifier { Name: "render" }) is { Value: JsxExpressionContainer { Expression: JsxElement drawn } } render)
     {
         attributes.Remove(render);
@@ -1132,6 +1167,16 @@ string Markup(JsxElement element, int indent, Dictionary<string, string>? names 
     else
     {
         throw new NotSupportedException("needs " + name);
+    }
+
+    if (name == "ComboboxValue" && written.Any(static c => c is JsxExpressionContainer { Expression: ArrowFunctionExpression }))
+    {
+        throw new NotSupportedException("draws what is chosen by itself");
+    }
+
+    if (name is "SelectValue" or "ComboboxValue" && scope.TryGetValue("#blank", out var unchosen))
+    {
+        chain.Append($".Placeholder({Said(unchosen)})");
     }
 
     // value={x} onValueChange={setX}: a binding.
@@ -1191,6 +1236,9 @@ string Step(string element, JsxAttribute attribute, Dictionary<string, string> s
 
     return name switch
     {
+        "autoHighlight" when element == "Combobox" => "", // the first row always is
+        "anchor" or "ref" when given.Length == 0 => "",
+        "showClear" or "showTrigger" or "showRemove" => text == "true" ? $".{Pascal(name)}()" : $".{Pascal(name)}(false)",
         "key" => $".Key({given})",
         "className" => $".Class({quoted})",
         "variant" or "size" or "orientation" when byName.GetValueOrDefault(element)?.Choices().FirstOrDefault(a => a.Name == name)?.Default == text => "",
@@ -1232,11 +1280,21 @@ string? Child(Node child, int indent, Dictionary<string, string> scope)
     {
         case JsxText { Value: var raw }:
             // JSX's own rule: a line break and the spaces around it are nothing.
-            var lines = raw.Split('\n');
-            var text = string.Join(' ', lines.Select((line, i) => i == 0 && lines.Length == 1 ? line : i == 0 ? line.TrimEnd() : i == lines.Length - 1 ? line.TrimStart() : line.Trim()).Where(static l => l.Length > 0));
+            var cut = raw.Split('\n');
+            var text = string.Join(' ', cut.Select((line, i) => i == 0 && cut.Length == 1 ? line : i == 0 ? line.TrimEnd() : i == cut.Length - 1 ? line.TrimStart() : line.Trim()).Where(static l => l.Length > 0));
             return text.Length == 0 ? null : Said(System.Net.WebUtility.HtmlDecode(text));
         case JsxExpressionContainer { Expression: JsxEmptyExpression }:
             return null;
+        case JsxExpressionContainer { Expression: ArrowFunctionExpression { Params: var drawnBy, Body: JsxElementOrFragment line } } when scope.TryGetValue("#items", out var lines):
+            var one = new Dictionary<string, string>(scope, StringComparer.Ordinal) { [((Identifier)drawnBy[0]).Name] = ((Identifier)drawnBy[0]).Name };
+            var each = ((Identifier)drawnBy[0]).Name;
+            if (drawnBy.Count > 1)
+            {
+                one[((Identifier)drawnBy[1]).Name] = "i";
+                each = $"({each}, i)";
+            }
+
+            return $"{lines}.Select({each} => {Whole(line, indent, one)})";
         case JsxExpressionContainer { Expression: CallExpression { Callee: MemberExpression { Property: Identifier { Name: "map" }, Object: var list }, Arguments: [ArrowFunctionExpression { Params: var given, Body: JsxElementOrFragment row }] } }:
             var inner = new Dictionary<string, string>(scope, StringComparer.Ordinal);
             string of;

@@ -6,7 +6,19 @@ namespace Parcels.Docs;
 public sealed partial class ComboboxPage : Component
 {
     protected override Component? Render() => DocPage.Title("Combobox").Description("Autocomplete input with a list of suggestions.")[
-        DocMissing.Name("combobox-demo"),
+        DocExample.Name("combobox-demo").Code(""""
+string[] frameworks = ["Next.js", "SvelteKit", "Nuxt.js", "Remix", "Astro"];
+
+return Ui.Combobox[
+    Ui.ComboboxInput.Placeholder("Select a framework"),
+    Ui.ComboboxContent[
+        Ui.ComboboxEmpty["No items found."],
+        Ui.ComboboxList[
+            frameworks.Select(item => Ui.ComboboxItem.Key(item).Value(item)[item])
+        ]
+    ]
+];
+"""")[ComboboxDemoExample],
         H2["Usage"],
         DocCode.Code(""""
 private static readonly string[] Frameworks = ["Next.js", "SvelteKit", "Nuxt.js", "Remix", "Astro"];
@@ -75,34 +87,216 @@ Ui.Combobox.Multiple().Items(Frameworks).Placeholder("Add framework")
 """"),
         H2["Basic"],
         DocText.Text("A simple combobox with a list of frameworks."),
-        DocMissing.Name("combobox-basic"),
+        DocExample.Name("combobox-basic").Code(""""
+string[] frameworks = ["Next.js", "SvelteKit", "Nuxt.js", "Remix", "Astro"];
+
+return Ui.Combobox[
+    Ui.ComboboxInput.Placeholder("Select a framework"),
+    Ui.ComboboxContent[
+        Ui.ComboboxEmpty["No items found."],
+        Ui.ComboboxList[
+            frameworks.Select(item => Ui.ComboboxItem.Key(item).Value(item)[item])
+        ]
+    ]
+];
+"""")[ComboboxBasicExample],
         H2["Multiple"],
         DocText.Text("A combobox with multiple selection using `multiple` and `ComboboxChips`."),
-        DocMissing.Name("combobox-multiple"),
+        DocExample.Name("combobox-multiple").Code(""""
+public sealed partial class ComboboxMultipleExample : Component
+{
+    private static readonly string[] Frameworks = ["Next.js", "SvelteKit", "Nuxt.js", "Remix", "Astro"];
+
+    private List<string> Chosen { get; set; } = [Frameworks[0]];
+
+    protected override Component? Render() =>
+        Ui.Combobox.Bind(() => Chosen).Items(Frameworks).Class("w-full max-w-xs");
+}
+"""")[ComboboxMultipleExample],
         H2["Clear Button"],
         DocText.Text("A member that may be left empty has a button that clears it. `ShowClear` says so for any other."),
-        DocMissing.Name("combobox-clear"),
+        DocExample.Name("combobox-clear").Code(""""
+string[] frameworks = ["Next.js", "SvelteKit", "Nuxt.js", "Remix", "Astro"];
+
+return Ui.Combobox.Value(frameworks[0])[
+    Ui.ComboboxInput.Placeholder("Select a framework").ShowClear(),
+    Ui.ComboboxContent[
+        Ui.ComboboxEmpty["No items found."],
+        Ui.ComboboxList[
+            frameworks.Select(item => Ui.ComboboxItem.Key(item).Value(item)[item])
+        ]
+    ]
+];
+"""")[ComboboxClearExample],
         H2["Groups"],
         DocText.Text("Use `ComboboxGroup` and `ComboboxSeparator` to group items."),
-        DocMissing.Name("combobox-groups"),
+        DocExample.Name("combobox-groups").Code(""""
+public sealed partial class ComboboxGroupsExample : Component
+{
+    private static readonly (string Name, string[] Zones)[] Timezones =
+    [
+        ("Americas", ["(GMT-5) New York", "(GMT-8) Los Angeles", "(GMT-6) Chicago", "(GMT-5) Toronto", "(GMT-8) Vancouver", "(GMT-3) São Paulo"]),
+        ("Europe", ["(GMT+0) London", "(GMT+1) Paris", "(GMT+1) Berlin", "(GMT+1) Rome", "(GMT+1) Madrid", "(GMT+1) Amsterdam"]),
+        ("Asia/Pacific", ["(GMT+9) Tokyo", "(GMT+8) Shanghai", "(GMT+8) Singapore", "(GMT+4) Dubai", "(GMT+11) Sydney", "(GMT+9) Seoul"]),
+    ];
+
+    protected override Component? Render() =>
+        Ui.Combobox[
+            Ui.ComboboxInput.Placeholder("Select a timezone"),
+            Ui.ComboboxContent[
+                Ui.ComboboxEmpty["No timezones found."],
+                Ui.ComboboxList[
+                    Timezones.Select((group, i) => Ui.ComboboxGroup.Key(group.Name)[
+                        Ui.ComboboxLabel[group.Name],
+                        group.Zones.Select(zone => Ui.ComboboxItem.Key(zone)[zone]),
+                        i < Timezones.Length - 1 ? Ui.ComboboxSeparator : null
+                    ])
+                ]
+            ]
+        ];
+}
+"""")[ComboboxGroupsExample],
         H2["Custom Items"],
         DocText.Text("You can render a custom component inside `ComboboxItem`."),
-        DocMissing.Name("combobox-custom"),
+        DocExample.Name("combobox-custom").Code(""""
+public sealed partial class ComboboxCustomExample : Component
+{
+    private static readonly (string Code, string Label, string Continent)[] Countries =
+    [
+        ("ar", "Argentina", "South America"), ("au", "Australia", "Oceania"), ("br", "Brazil", "South America"), ("ca", "Canada", "North America"),
+        ("cn", "China", "Asia"), ("co", "Colombia", "South America"), ("eg", "Egypt", "Africa"), ("fr", "France", "Europe"), ("de", "Germany", "Europe"),
+        ("it", "Italy", "Europe"), ("jp", "Japan", "Asia"), ("ke", "Kenya", "Africa"), ("mx", "Mexico", "North America"), ("nz", "New Zealand", "Oceania"),
+        ("ng", "Nigeria", "Africa"), ("za", "South Africa", "Africa"), ("kr", "South Korea", "Asia"), ("gb", "United Kingdom", "Europe"),
+        ("us", "United States", "North America"),
+    ];
+
+    protected override Component? Render() =>
+        Ui.Combobox[
+            Ui.ComboboxInput.Placeholder("Search countries..."),
+            Ui.ComboboxContent[
+                Ui.ComboboxEmpty["No countries found."],
+                Ui.ComboboxList[
+                    Countries.Select(country => Ui.ComboboxItem.Key(country.Code).Value(country.Code).Text(country.Label)[
+                        Ui.Item.Xs.Class("p-0")[
+                            Ui.ItemContent[
+                                Ui.ItemTitle.Class("whitespace-nowrap")[country.Label],
+                                Ui.ItemDescription[$"{country.Continent} ({country.Code})"]
+                            ]
+                        ]
+                    ])
+                ]
+            ]
+        ];
+}
+"""")[ComboboxCustomExample],
         H2["Invalid"],
         DocText.Text("A bound combobox is drawn invalid while the form refuses it. `Aria((\"invalid\", \"true\"))` on the input says it by hand."),
-        DocMissing.Name("combobox-invalid"),
+        DocExample.Name("combobox-invalid").Code(""""
+string[] frameworks = ["Next.js", "SvelteKit", "Nuxt.js", "Remix", "Astro"];
+
+return Ui.Combobox[
+    Ui.ComboboxInput.Placeholder("Select a framework").Aria(("invalid", "true")),
+    Ui.ComboboxContent[
+        Ui.ComboboxEmpty["No items found."],
+        Ui.ComboboxList[
+            frameworks.Select(item => Ui.ComboboxItem.Key(item).Value(item)[item])
+        ]
+    ]
+];
+"""")[ComboboxInvalidExample],
         H2["Disabled"],
         DocText.Text("Use `Disabled` to disable the combobox."),
-        DocMissing.Name("combobox-disabled"),
+        DocExample.Name("combobox-disabled").Code(""""
+string[] frameworks = ["Next.js", "SvelteKit", "Nuxt.js", "Remix", "Astro"];
+
+return Ui.Combobox[
+    Ui.ComboboxInput.Placeholder("Select a framework").Disabled(),
+    Ui.ComboboxContent[
+        Ui.ComboboxEmpty["No items found."],
+        Ui.ComboboxList[
+            frameworks.Select(item => Ui.ComboboxItem.Key(item).Value(item)[item])
+        ]
+    ]
+];
+"""")[ComboboxDisabledExample],
         H2["Auto Highlight"],
         DocText.Text("The first row is highlighted as you type, so Enter picks it."),
-        DocMissing.Name("combobox-auto-highlight"),
+        DocExample.Name("combobox-auto-highlight").Code(""""
+string[] frameworks = ["Next.js", "SvelteKit", "Nuxt.js", "Remix", "Astro"];
+
+return Ui.Combobox[
+    Ui.ComboboxInput.Placeholder("Select a framework"),
+    Ui.ComboboxContent[
+        Ui.ComboboxEmpty["No items found."],
+        Ui.ComboboxList[
+            frameworks.Select(item => Ui.ComboboxItem.Key(item).Value(item)[item])
+        ]
+    ]
+];
+"""")[ComboboxAutoHighlightExample],
         H2["Popup"],
         DocText.Text("Open the list from a button: write a `Ui.ComboboxTrigger`, and the input stands inside the list."),
-        DocMissing.Name("combobox-popup"),
+        DocExample.Name("combobox-popup").Code(""""
+var countries = new[]
+{
+    new { Code = "", Value = "", Continent = "", Label = "Select country" },
+    new { Code = "ar", Value = "argentina", Continent = "South America", Label = "Argentina" },
+    new { Code = "au", Value = "australia", Continent = "Oceania", Label = "Australia" },
+    new { Code = "br", Value = "brazil", Continent = "South America", Label = "Brazil" },
+    new { Code = "ca", Value = "canada", Continent = "North America", Label = "Canada" },
+    new { Code = "cn", Value = "china", Continent = "Asia", Label = "China" },
+    new { Code = "co", Value = "colombia", Continent = "South America", Label = "Colombia" },
+    new { Code = "eg", Value = "egypt", Continent = "Africa", Label = "Egypt" },
+    new { Code = "fr", Value = "france", Continent = "Europe", Label = "France" },
+    new { Code = "de", Value = "germany", Continent = "Europe", Label = "Germany" },
+    new { Code = "it", Value = "italy", Continent = "Europe", Label = "Italy" },
+    new { Code = "jp", Value = "japan", Continent = "Asia", Label = "Japan" },
+    new { Code = "ke", Value = "kenya", Continent = "Africa", Label = "Kenya" },
+    new { Code = "mx", Value = "mexico", Continent = "North America", Label = "Mexico" },
+    new { Code = "nz", Value = "new-zealand", Continent = "Oceania", Label = "New Zealand" },
+    new { Code = "ng", Value = "nigeria", Continent = "Africa", Label = "Nigeria" },
+    new { Code = "za", Value = "south-africa", Continent = "Africa", Label = "South Africa" },
+    new { Code = "kr", Value = "south-korea", Continent = "Asia", Label = "South Korea" },
+    new { Code = "gb", Value = "united-kingdom", Continent = "Europe", Label = "United Kingdom" },
+    new { Code = "us", Value = "united-states", Continent = "North America", Label = "United States" },
+};
+
+return Ui.Combobox.Value(countries[0])[
+    Ui.ComboboxTrigger[Ui.Button.Outline.Class("w-64 justify-between font-normal")[Ui.ComboboxValue]],
+    Ui.ComboboxContent[
+        Ui.ComboboxInput.ShowTrigger(false).Placeholder("Search"),
+        Ui.ComboboxEmpty["No items found."],
+        Ui.ComboboxList[
+            countries.Select(item => Ui.ComboboxItem.Key(item.Code).Value(item)[item.Label])
+        ]
+    ]
+];
+"""")[ComboboxPopupExample],
         H2["Input Group"],
         DocText.Text("You can add an addon to the combobox by using the `InputGroupAddon` component inside the `ComboboxInput`."),
-        DocMissing.Name("combobox-input-group"),
+        DocExample.Name("combobox-input-group").Code(""""
+var timezones = new[]
+{
+    new { Value = "Americas", Items = new[] { "(GMT-5) New York", "(GMT-8) Los Angeles", "(GMT-6) Chicago", "(GMT-5) Toronto", "(GMT-8) Vancouver", "(GMT-3) São Paulo" } },
+    new { Value = "Europe", Items = new[] { "(GMT+0) London", "(GMT+1) Paris", "(GMT+1) Berlin", "(GMT+1) Rome", "(GMT+1) Madrid", "(GMT+1) Amsterdam" } },
+    new { Value = "Asia/Pacific", Items = new[] { "(GMT+9) Tokyo", "(GMT+8) Shanghai", "(GMT+8) Singapore", "(GMT+4) Dubai", "(GMT+11) Sydney", "(GMT+9) Seoul" } },
+};
+
+return Ui.Combobox[
+    Ui.ComboboxInput.Placeholder("Select a timezone")[
+        Ui.InputGroupAddon[Lucide.Globe]
+    ],
+    Ui.ComboboxContent.AlignOffset(-28).Class("w-60")[
+        Ui.ComboboxEmpty["No timezones found."],
+        Ui.ComboboxList[
+            timezones.Select(group => Ui.ComboboxGroup.Key(group.Value)[
+                Ui.ComboboxLabel[group.Value],
+                group.Items.Select(item => Ui.ComboboxItem.Key(item).Value(item)[item])
+            ])
+        ]
+    ]
+];
+"""")[ComboboxInputGroupExample],
         H2["API Reference"]
     ];
 }

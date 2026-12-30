@@ -1272,6 +1272,183 @@ public sealed partial class CollapsibleSettingsExample : Component
         ];
 }
 
+public sealed partial class ComboboxAutoHighlightExample : Component
+{
+    protected override Component? Render()
+    {
+        string[] frameworks = ["Next.js", "SvelteKit", "Nuxt.js", "Remix", "Astro"];
+
+        return Ui.Combobox[
+            Ui.ComboboxInput.Placeholder("Select a framework"),
+            Ui.ComboboxContent[
+                Ui.ComboboxEmpty["No items found."],
+                Ui.ComboboxList[
+                    frameworks.Select(item => Ui.ComboboxItem.Key(item).Value(item)[item])
+                ]
+            ]
+        ];
+    }
+}
+
+public sealed partial class ComboboxBasicExample : Component
+{
+    protected override Component? Render()
+    {
+        string[] frameworks = ["Next.js", "SvelteKit", "Nuxt.js", "Remix", "Astro"];
+
+        return Ui.Combobox[
+            Ui.ComboboxInput.Placeholder("Select a framework"),
+            Ui.ComboboxContent[
+                Ui.ComboboxEmpty["No items found."],
+                Ui.ComboboxList[
+                    frameworks.Select(item => Ui.ComboboxItem.Key(item).Value(item)[item])
+                ]
+            ]
+        ];
+    }
+}
+
+public sealed partial class ComboboxClearExample : Component
+{
+    protected override Component? Render()
+    {
+        string[] frameworks = ["Next.js", "SvelteKit", "Nuxt.js", "Remix", "Astro"];
+
+        return Ui.Combobox.Value(frameworks[0])[
+            Ui.ComboboxInput.Placeholder("Select a framework").ShowClear(),
+            Ui.ComboboxContent[
+                Ui.ComboboxEmpty["No items found."],
+                Ui.ComboboxList[
+                    frameworks.Select(item => Ui.ComboboxItem.Key(item).Value(item)[item])
+                ]
+            ]
+        ];
+    }
+}
+
+public sealed partial class ComboboxDemoExample : Component
+{
+    protected override Component? Render()
+    {
+        string[] frameworks = ["Next.js", "SvelteKit", "Nuxt.js", "Remix", "Astro"];
+
+        return Ui.Combobox[
+            Ui.ComboboxInput.Placeholder("Select a framework"),
+            Ui.ComboboxContent[
+                Ui.ComboboxEmpty["No items found."],
+                Ui.ComboboxList[
+                    frameworks.Select(item => Ui.ComboboxItem.Key(item).Value(item)[item])
+                ]
+            ]
+        ];
+    }
+}
+
+public sealed partial class ComboboxDisabledExample : Component
+{
+    protected override Component? Render()
+    {
+        string[] frameworks = ["Next.js", "SvelteKit", "Nuxt.js", "Remix", "Astro"];
+
+        return Ui.Combobox[
+            Ui.ComboboxInput.Placeholder("Select a framework").Disabled(),
+            Ui.ComboboxContent[
+                Ui.ComboboxEmpty["No items found."],
+                Ui.ComboboxList[
+                    frameworks.Select(item => Ui.ComboboxItem.Key(item).Value(item)[item])
+                ]
+            ]
+        ];
+    }
+}
+
+public sealed partial class ComboboxInputGroupExample : Component
+{
+    protected override Component? Render()
+    {
+        var timezones = new[]
+        {
+            new { Value = "Americas", Items = new[] { "(GMT-5) New York", "(GMT-8) Los Angeles", "(GMT-6) Chicago", "(GMT-5) Toronto", "(GMT-8) Vancouver", "(GMT-3) São Paulo" } },
+            new { Value = "Europe", Items = new[] { "(GMT+0) London", "(GMT+1) Paris", "(GMT+1) Berlin", "(GMT+1) Rome", "(GMT+1) Madrid", "(GMT+1) Amsterdam" } },
+            new { Value = "Asia/Pacific", Items = new[] { "(GMT+9) Tokyo", "(GMT+8) Shanghai", "(GMT+8) Singapore", "(GMT+4) Dubai", "(GMT+11) Sydney", "(GMT+9) Seoul" } },
+        };
+
+        return Ui.Combobox[
+            Ui.ComboboxInput.Placeholder("Select a timezone")[
+                Ui.InputGroupAddon[Lucide.Globe]
+            ],
+            Ui.ComboboxContent.AlignOffset(-28).Class("w-60")[
+                Ui.ComboboxEmpty["No timezones found."],
+                Ui.ComboboxList[
+                    timezones.Select(group => Ui.ComboboxGroup.Key(group.Value)[
+                        Ui.ComboboxLabel[group.Value],
+                        group.Items.Select(item => Ui.ComboboxItem.Key(item).Value(item)[item])
+                    ])
+                ]
+            ]
+        ];
+    }
+}
+
+public sealed partial class ComboboxInvalidExample : Component
+{
+    protected override Component? Render()
+    {
+        string[] frameworks = ["Next.js", "SvelteKit", "Nuxt.js", "Remix", "Astro"];
+
+        return Ui.Combobox[
+            Ui.ComboboxInput.Placeholder("Select a framework").Aria(("invalid", "true")),
+            Ui.ComboboxContent[
+                Ui.ComboboxEmpty["No items found."],
+                Ui.ComboboxList[
+                    frameworks.Select(item => Ui.ComboboxItem.Key(item).Value(item)[item])
+                ]
+            ]
+        ];
+    }
+}
+
+public sealed partial class ComboboxPopupExample : Component
+{
+    protected override Component? Render()
+    {
+        var countries = new[]
+        {
+            new { Code = "", Value = "", Continent = "", Label = "Select country" },
+            new { Code = "ar", Value = "argentina", Continent = "South America", Label = "Argentina" },
+            new { Code = "au", Value = "australia", Continent = "Oceania", Label = "Australia" },
+            new { Code = "br", Value = "brazil", Continent = "South America", Label = "Brazil" },
+            new { Code = "ca", Value = "canada", Continent = "North America", Label = "Canada" },
+            new { Code = "cn", Value = "china", Continent = "Asia", Label = "China" },
+            new { Code = "co", Value = "colombia", Continent = "South America", Label = "Colombia" },
+            new { Code = "eg", Value = "egypt", Continent = "Africa", Label = "Egypt" },
+            new { Code = "fr", Value = "france", Continent = "Europe", Label = "France" },
+            new { Code = "de", Value = "germany", Continent = "Europe", Label = "Germany" },
+            new { Code = "it", Value = "italy", Continent = "Europe", Label = "Italy" },
+            new { Code = "jp", Value = "japan", Continent = "Asia", Label = "Japan" },
+            new { Code = "ke", Value = "kenya", Continent = "Africa", Label = "Kenya" },
+            new { Code = "mx", Value = "mexico", Continent = "North America", Label = "Mexico" },
+            new { Code = "nz", Value = "new-zealand", Continent = "Oceania", Label = "New Zealand" },
+            new { Code = "ng", Value = "nigeria", Continent = "Africa", Label = "Nigeria" },
+            new { Code = "za", Value = "south-africa", Continent = "Africa", Label = "South Africa" },
+            new { Code = "kr", Value = "south-korea", Continent = "Asia", Label = "South Korea" },
+            new { Code = "gb", Value = "united-kingdom", Continent = "Europe", Label = "United Kingdom" },
+            new { Code = "us", Value = "united-states", Continent = "North America", Label = "United States" },
+        };
+
+        return Ui.Combobox.Value(countries[0])[
+            Ui.ComboboxTrigger[Ui.Button.Outline.Class("w-64 justify-between font-normal")[Ui.ComboboxValue]],
+            Ui.ComboboxContent[
+                Ui.ComboboxInput.ShowTrigger(false).Placeholder("Search"),
+                Ui.ComboboxEmpty["No items found."],
+                Ui.ComboboxList[
+                    countries.Select(item => Ui.ComboboxItem.Key(item.Code).Value(item)[item.Label])
+                ]
+            ]
+        ];
+    }
+}
+
 public sealed partial class DialogCloseButtonExample : Component
 {
     protected override Component? Render() =>
@@ -2045,6 +2222,37 @@ public sealed partial class FieldRadioExample : Component
                 ]
             ]
         ];
+}
+
+public sealed partial class FieldSelectExample : Component
+{
+    protected override Component? Render()
+    {
+        var items = new[]
+        {
+            new { Label = "Engineering", Value = "engineering" },
+            new { Label = "Design", Value = "design" },
+            new { Label = "Marketing", Value = "marketing" },
+            new { Label = "Sales", Value = "sales" },
+            new { Label = "Customer Support", Value = "support" },
+            new { Label = "Human Resources", Value = "hr" },
+            new { Label = "Finance", Value = "finance" },
+            new { Label = "Operations", Value = "operations" },
+        };
+
+        return Ui.Field.Class("w-full max-w-xs")[
+            Ui.FieldLabel["Department"],
+            Ui.Select[
+                Ui.SelectTrigger[Ui.SelectValue.Placeholder("Choose department")],
+                Ui.SelectContent[
+                    Ui.SelectGroup[
+                        items.Select(item => Ui.SelectItem.Key(item.Value).Value(item.Value)[item.Label])
+                    ]
+                ]
+            ],
+            Ui.FieldDescription["Select your department or area of work."]
+        ];
+    }
 }
 
 public sealed partial class FieldSwitchExample : Component
@@ -3285,6 +3493,166 @@ public sealed partial class ScrollAreaHorizontalDemoExample : Component
                         Span.Class("font-semibold text-foreground")[artwork.Artist]
                     ]
                 ])
+            ]
+        ];
+    }
+}
+
+public sealed partial class SelectDemoExample : Component
+{
+    protected override Component? Render()
+    {
+        var items = new[]
+        {
+            new { Label = "Apple", Value = "apple" },
+            new { Label = "Banana", Value = "banana" },
+            new { Label = "Blueberry", Value = "blueberry" },
+            new { Label = "Grapes", Value = "grapes" },
+            new { Label = "Pineapple", Value = "pineapple" },
+        };
+
+        return Ui.Select[
+            Ui.SelectTrigger.Class("w-full max-w-48")[Ui.SelectValue.Placeholder("Select a fruit")],
+            Ui.SelectContent[
+                Ui.SelectGroup[
+                    Ui.SelectLabel["Fruits"],
+                    items.Select(item => Ui.SelectItem.Key(item.Value).Value(item.Value)[item.Label])
+                ]
+            ]
+        ];
+    }
+}
+
+public sealed partial class SelectGroupsExample : Component
+{
+    protected override Component? Render()
+    {
+        var fruits = new[]
+        {
+            new { Label = "Apple", Value = "apple" },
+            new { Label = "Banana", Value = "banana" },
+            new { Label = "Blueberry", Value = "blueberry" },
+        };
+        var vegetables = new[]
+        {
+            new { Label = "Carrot", Value = "carrot" },
+            new { Label = "Broccoli", Value = "broccoli" },
+            new { Label = "Spinach", Value = "spinach" },
+        };
+
+        return Ui.Select[
+            Ui.SelectTrigger.Class("w-full max-w-48")[Ui.SelectValue.Placeholder("Select a fruit")],
+            Ui.SelectContent[
+                Ui.SelectGroup[
+                    Ui.SelectLabel["Fruits"],
+                    fruits.Select(item => Ui.SelectItem.Key(item.Value).Value(item.Value)[item.Label])
+                ],
+                Ui.SelectSeparator,
+                Ui.SelectGroup[
+                    Ui.SelectLabel["Vegetables"],
+                    vegetables.Select(item => Ui.SelectItem.Key(item.Value).Value(item.Value)[item.Label])
+                ]
+            ]
+        ];
+    }
+}
+
+public sealed partial class SelectInvalidExample : Component
+{
+    protected override Component? Render()
+    {
+        var items = new[]
+        {
+            new { Label = "Apple", Value = "apple" },
+            new { Label = "Banana", Value = "banana" },
+            new { Label = "Blueberry", Value = "blueberry" },
+        };
+
+        return Ui.Field.Class("w-full max-w-48").Data(("invalid", "true"))[
+            Ui.FieldLabel["Fruit"],
+            Ui.Select[
+                Ui.SelectTrigger.Aria(("invalid", "true"))[Ui.SelectValue.Placeholder("Select a fruit")],
+                Ui.SelectContent[
+                    Ui.SelectGroup[
+                        items.Select(item => Ui.SelectItem.Key(item.Value).Value(item.Value)[item.Label])
+                    ]
+                ]
+            ],
+            Ui.FieldError["Please select a fruit."]
+        ];
+    }
+}
+
+public sealed partial class SelectScrollableExample : Component
+{
+    protected override Component? Render()
+    {
+        var northAmerica = new[]
+        {
+            new { Label = "Eastern Standard Time", Value = "est" },
+            new { Label = "Central Standard Time", Value = "cst" },
+            new { Label = "Mountain Standard Time", Value = "mst" },
+            new { Label = "Pacific Standard Time", Value = "pst" },
+            new { Label = "Alaska Standard Time", Value = "akst" },
+            new { Label = "Hawaii Standard Time", Value = "hst" },
+        };
+        var europeAfrica = new[]
+        {
+            new { Label = "Greenwich Mean Time", Value = "gmt" },
+            new { Label = "Central European Time", Value = "cet" },
+            new { Label = "Eastern European Time", Value = "eet" },
+            new { Label = "Western European Summer Time", Value = "west" },
+            new { Label = "Central Africa Time", Value = "cat" },
+            new { Label = "East Africa Time", Value = "eat" },
+        };
+        var asia = new[]
+        {
+            new { Label = "Moscow Time", Value = "msk" },
+            new { Label = "India Standard Time", Value = "ist" },
+            new { Label = "China Standard Time", Value = "cst_china" },
+            new { Label = "Japan Standard Time", Value = "jst" },
+            new { Label = "Korea Standard Time", Value = "kst" },
+            new { Label = "Indonesia Central Standard Time", Value = "ist_indonesia" },
+        };
+        var australiaPacific = new[]
+        {
+            new { Label = "Australian Western Standard Time", Value = "awst" },
+            new { Label = "Australian Central Standard Time", Value = "acst" },
+            new { Label = "Australian Eastern Standard Time", Value = "aest" },
+            new { Label = "New Zealand Standard Time", Value = "nzst" },
+            new { Label = "Fiji Time", Value = "fjt" },
+        };
+        var southAmerica = new[]
+        {
+            new { Label = "Argentina Time", Value = "art" },
+            new { Label = "Bolivia Time", Value = "bot" },
+            new { Label = "Brasilia Time", Value = "brt" },
+            new { Label = "Chile Standard Time", Value = "clt" },
+        };
+
+        return Ui.Select[
+            Ui.SelectTrigger.Class("w-full max-w-64")[Ui.SelectValue.Placeholder("Select a timezone")],
+            Ui.SelectContent[
+                Ui.SelectGroup[
+                    Ui.SelectLabel["North America"],
+                    northAmerica.Select(item => Ui.SelectItem.Key(item.Value).Value(item.Value)[item.Label])
+                ],
+                Ui.SelectGroup[
+                    Ui.SelectLabel["Europe & Africa"],
+                    europeAfrica.Select(item => Ui.SelectItem.Key(item.Value).Value(item.Value)[item.Label])
+                ],
+                Ui.SelectGroup[
+                    Ui.SelectLabel["Asia"],
+                    asia.Select(item => Ui.SelectItem.Key(item.Value).Value(item.Value)[item.Label])
+                ],
+                Ui.SelectGroup[
+                    Ui.SelectLabel["Australia & Pacific"],
+                    australiaPacific.Select(item => Ui.SelectItem.Key(item.Value).Value(item.Value)[item.Label])
+                ],
+                Ui.SelectGroup[
+                    Ui.SelectLabel["South America"],
+                    southAmerica.Select(item => Ui.SelectItem.Key(item.Value).Value(item.Value)[item.Label])
+                ]
             ]
         ];
     }

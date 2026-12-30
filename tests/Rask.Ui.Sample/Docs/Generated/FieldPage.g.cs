@@ -116,7 +116,32 @@ Ui.FieldSet.Class("w-full max-w-xs")[
 ]
 """")[FieldTextareaExample],
         H2["Select"],
-        DocMissing.Name("field-select"),
+        DocExample.Name("field-select").Code(""""
+var items = new[]
+{
+    new { Label = "Engineering", Value = "engineering" },
+    new { Label = "Design", Value = "design" },
+    new { Label = "Marketing", Value = "marketing" },
+    new { Label = "Sales", Value = "sales" },
+    new { Label = "Customer Support", Value = "support" },
+    new { Label = "Human Resources", Value = "hr" },
+    new { Label = "Finance", Value = "finance" },
+    new { Label = "Operations", Value = "operations" },
+};
+
+return Ui.Field.Class("w-full max-w-xs")[
+    Ui.FieldLabel["Department"],
+    Ui.Select[
+        Ui.SelectTrigger[Ui.SelectValue.Placeholder("Choose department")],
+        Ui.SelectContent[
+            Ui.SelectGroup[
+                items.Select(item => Ui.SelectItem.Key(item.Value).Value(item.Value)[item.Label])
+            ]
+        ]
+    ],
+    Ui.FieldDescription["Select your department or area of work."]
+];
+"""")[FieldSelectExample],
         H2["Slider"],
         DocMissing.Name("field-slider"),
         H2["Fieldset"],

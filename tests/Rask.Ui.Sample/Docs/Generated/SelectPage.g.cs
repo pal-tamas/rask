@@ -6,7 +6,26 @@ namespace Parcels.Docs;
 public sealed partial class SelectPage : Component
 {
     protected override Component? Render() => DocPage.Title("Select").Description("Displays a list of options for the user to pick from—triggered by a button.")[
-        DocMissing.Name("select-demo"),
+        DocExample.Name("select-demo").Code(""""
+var items = new[]
+{
+    new { Label = "Apple", Value = "apple" },
+    new { Label = "Banana", Value = "banana" },
+    new { Label = "Blueberry", Value = "blueberry" },
+    new { Label = "Grapes", Value = "grapes" },
+    new { Label = "Pineapple", Value = "pineapple" },
+};
+
+return Ui.Select[
+    Ui.SelectTrigger.Class("w-full max-w-48")[Ui.SelectValue.Placeholder("Select a fruit")],
+    Ui.SelectContent[
+        Ui.SelectGroup[
+            Ui.SelectLabel["Fruits"],
+            items.Select(item => Ui.SelectItem.Key(item.Value).Value(item.Value)[item.Label])
+        ]
+    ]
+];
+"""")[SelectDemoExample],
         H2["Usage"],
         DocCode.Code(""""
 private static readonly string[] Themes = ["Light", "Dark", "System"];
@@ -35,10 +54,107 @@ Select
         DocMissing.Name("select-align-item"),
         H2["Groups"],
         DocText.Text("Use `SelectGroup`, `SelectLabel`, and `SelectSeparator` to organize items."),
-        DocMissing.Name("select-groups"),
+        DocExample.Name("select-groups").Code(""""
+var fruits = new[]
+{
+    new { Label = "Apple", Value = "apple" },
+    new { Label = "Banana", Value = "banana" },
+    new { Label = "Blueberry", Value = "blueberry" },
+};
+var vegetables = new[]
+{
+    new { Label = "Carrot", Value = "carrot" },
+    new { Label = "Broccoli", Value = "broccoli" },
+    new { Label = "Spinach", Value = "spinach" },
+};
+
+return Ui.Select[
+    Ui.SelectTrigger.Class("w-full max-w-48")[Ui.SelectValue.Placeholder("Select a fruit")],
+    Ui.SelectContent[
+        Ui.SelectGroup[
+            Ui.SelectLabel["Fruits"],
+            fruits.Select(item => Ui.SelectItem.Key(item.Value).Value(item.Value)[item.Label])
+        ],
+        Ui.SelectSeparator,
+        Ui.SelectGroup[
+            Ui.SelectLabel["Vegetables"],
+            vegetables.Select(item => Ui.SelectItem.Key(item.Value).Value(item.Value)[item.Label])
+        ]
+    ]
+];
+"""")[SelectGroupsExample],
         H2["Scrollable"],
         DocText.Text("A select with many items that scrolls."),
-        DocMissing.Name("select-scrollable"),
+        DocExample.Name("select-scrollable").Code(""""
+var northAmerica = new[]
+{
+    new { Label = "Eastern Standard Time", Value = "est" },
+    new { Label = "Central Standard Time", Value = "cst" },
+    new { Label = "Mountain Standard Time", Value = "mst" },
+    new { Label = "Pacific Standard Time", Value = "pst" },
+    new { Label = "Alaska Standard Time", Value = "akst" },
+    new { Label = "Hawaii Standard Time", Value = "hst" },
+};
+var europeAfrica = new[]
+{
+    new { Label = "Greenwich Mean Time", Value = "gmt" },
+    new { Label = "Central European Time", Value = "cet" },
+    new { Label = "Eastern European Time", Value = "eet" },
+    new { Label = "Western European Summer Time", Value = "west" },
+    new { Label = "Central Africa Time", Value = "cat" },
+    new { Label = "East Africa Time", Value = "eat" },
+};
+var asia = new[]
+{
+    new { Label = "Moscow Time", Value = "msk" },
+    new { Label = "India Standard Time", Value = "ist" },
+    new { Label = "China Standard Time", Value = "cst_china" },
+    new { Label = "Japan Standard Time", Value = "jst" },
+    new { Label = "Korea Standard Time", Value = "kst" },
+    new { Label = "Indonesia Central Standard Time", Value = "ist_indonesia" },
+};
+var australiaPacific = new[]
+{
+    new { Label = "Australian Western Standard Time", Value = "awst" },
+    new { Label = "Australian Central Standard Time", Value = "acst" },
+    new { Label = "Australian Eastern Standard Time", Value = "aest" },
+    new { Label = "New Zealand Standard Time", Value = "nzst" },
+    new { Label = "Fiji Time", Value = "fjt" },
+};
+var southAmerica = new[]
+{
+    new { Label = "Argentina Time", Value = "art" },
+    new { Label = "Bolivia Time", Value = "bot" },
+    new { Label = "Brasilia Time", Value = "brt" },
+    new { Label = "Chile Standard Time", Value = "clt" },
+};
+
+return Ui.Select[
+    Ui.SelectTrigger.Class("w-full max-w-64")[Ui.SelectValue.Placeholder("Select a timezone")],
+    Ui.SelectContent[
+        Ui.SelectGroup[
+            Ui.SelectLabel["North America"],
+            northAmerica.Select(item => Ui.SelectItem.Key(item.Value).Value(item.Value)[item.Label])
+        ],
+        Ui.SelectGroup[
+            Ui.SelectLabel["Europe & Africa"],
+            europeAfrica.Select(item => Ui.SelectItem.Key(item.Value).Value(item.Value)[item.Label])
+        ],
+        Ui.SelectGroup[
+            Ui.SelectLabel["Asia"],
+            asia.Select(item => Ui.SelectItem.Key(item.Value).Value(item.Value)[item.Label])
+        ],
+        Ui.SelectGroup[
+            Ui.SelectLabel["Australia & Pacific"],
+            australiaPacific.Select(item => Ui.SelectItem.Key(item.Value).Value(item.Value)[item.Label])
+        ],
+        Ui.SelectGroup[
+            Ui.SelectLabel["South America"],
+            southAmerica.Select(item => Ui.SelectItem.Key(item.Value).Value(item.Value)[item.Label])
+        ]
+    ]
+];
+"""")[SelectScrollableExample],
         H2["Disabled"],
         DocMissing.Name("select-disabled"),
         H2["Invalid"],
@@ -46,10 +162,30 @@ Select
         DocCode.Code(""""
 Ui.Field.Data(("invalid", "true"))[
     Ui.FieldLabel["Fruit"],
-    Ui.SelectTrigger.Aria("invalid", "true")[Ui.SelectValue]
+    Ui.SelectTrigger.Aria(("invalid", "true"))[Ui.SelectValue]
 ]
 """"),
-        DocMissing.Name("select-invalid"),
+        DocExample.Name("select-invalid").Code(""""
+var items = new[]
+{
+    new { Label = "Apple", Value = "apple" },
+    new { Label = "Banana", Value = "banana" },
+    new { Label = "Blueberry", Value = "blueberry" },
+};
+
+return Ui.Field.Class("w-full max-w-48").Data(("invalid", "true"))[
+    Ui.FieldLabel["Fruit"],
+    Ui.Select[
+        Ui.SelectTrigger.Aria(("invalid", "true"))[Ui.SelectValue.Placeholder("Select a fruit")],
+        Ui.SelectContent[
+            Ui.SelectGroup[
+                items.Select(item => Ui.SelectItem.Key(item.Value).Value(item.Value)[item.Label])
+            ]
+        ]
+    ],
+    Ui.FieldError["Please select a fruit."]
+];
+"""")[SelectInvalidExample],
         H2["API Reference"]
     ];
 }
