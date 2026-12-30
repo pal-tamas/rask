@@ -417,6 +417,18 @@ public abstract partial class Component
     /// <summary><see cref="StateHasChanged()" /> for something this component reads, and whether a save changed it.</summary>
     internal void StateHasChangedBecause(bool saved) => AskForRender(hook: null, saved);
 
+    /// <summary>
+    ///     Asks for the render of a component already marked (<see cref="MarkDirtyForFrame" />). A walk that drew it since showed
+    ///     what it was marked for: marked again here, it would be drawn a second time as it stands.
+    /// </summary>
+    internal void RenderIsOwedBecause(bool saved)
+    {
+        if (!Live.IsUnmounted)
+        {
+            RequestTheRender(hook: null, saved);
+        }
+    }
+
     // hook: the one that asks as it goes on or ends; null when the component's code does, or something outside the page.
     private void AskForRender(IHookContext? hook, bool saved = false)
     {
@@ -427,6 +439,11 @@ public abstract partial class Component
         }
 
         Live.StateDirty = true;
+        RequestTheRender(hook, saved);
+    }
+
+    private void RequestTheRender(IHookContext? hook, bool saved)
+    {
         RaskDevToolsHook.Active?.StateRequested(this);
         var handle = RenderHandle;
         if (handle is null)

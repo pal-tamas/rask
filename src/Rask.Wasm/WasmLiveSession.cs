@@ -299,6 +299,7 @@ internal sealed class WasmLiveSession : LiveSessionBase
             return;
         }
 
+        EnterReads();
         try
         {
             await read().ConfigureAwait(false);

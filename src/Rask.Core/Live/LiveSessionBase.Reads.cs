@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Rask.Core.Querying;
 
 namespace Rask.Core.Live;
@@ -14,10 +15,11 @@ internal abstract partial class LiveSessionBase
     ///     Whether what a save outdates here may be read first and the page drawn once, as the rows land. Not while a handler
     ///     has the session — the render that ends it shows the reader what they saved —, nor when the page's own walk or hook
     ///     saved, whose renders <see cref="RenderPace" /> counts, nor with nobody to draw for: those draw first, as anything
-    ///     the page is told of does.
+    ///     the page is told of does. So does a save made while the page is drawn: a page saved faster than it can be shown is
+    ///     told by exactly these, and slowed.
     /// </summary>
     internal bool MayReadBeforeDrawing =>
-        !InHandlerScope && HasReader && LiveRenderContext.CurrentSync is null && HookOfThisPage is null;
+        (!InHandlerScope || _startingReads) && HasReader && LiveRenderContext.CurrentSync is null && HookOfThisPage is null;
 
     /// <summary>Whether somebody is there to draw for: a page between two connections reads when the next one attaches.</summary>
     private protected virtual bool HasReader => true;
@@ -28,6 +30,7 @@ internal abstract partial class LiveSessionBase
     /// </summary>
     internal void ReadBeforeDrawing(ILiveQuery query)
     {
+        List<ILiveQuery> mine;
         lock (_outdatedGate)
         {
             if (_outdated is { } waiting)
@@ -40,11 +43,11 @@ internal abstract partial class LiveSessionBase
                 return;
             }
 
-            _outdated = [query];
+            _outdated = mine = [query];
         }
 
         // The session's work, as each of its renders is (RequestRender), and none of the save's.
-        _ = SpawnedWork.StartFor(_who, static session => session.ReadOutdatedAsync(), this);
+        _ = SpawnedWork.StartFor(_who, static state => state.Session.ReadOutdatedAsync(state.Mine), (Session: this, Mine: mine));
     }
 
     /// <summary>
@@ -55,15 +58,27 @@ internal abstract partial class LiveSessionBase
     /// <param name="leave">Leaves them to the page's next render.</param>
     private protected virtual Task RunReadsAsync(Func<Task> read, Action leave) => read();
 
-    private async Task ReadOutdatedAsync()
+    // Its own queries only: what another save outdates once these are being read is that save's to read, and left here it
+    // would wait for a render nobody asked for.
+    private async Task ReadOutdatedAsync(List<ILiveQuery> mine)
     {
-        await RunReadsAsync(StartReadsAsync, LeaveReads).ConfigureAwait(false);
+        try
+        {
+            await RunReadsAsync(() => StartReadsAsync(mine), () => LeaveReads(mine)).ConfigureAwait(false);
+        }
+        finally
+        {
+            // Of a session that ended meanwhile, or whose reader could not be asked about: kept, they would take every later
+            // save's reads with them.
+            LeaveReads(mine);
+            await DrawWhatTheReadsAskedForAsync().ConfigureAwait(false);
+        }
+    }
 
-        // Of a session that ended meanwhile.
-        LeaveReads();
-
-        // What answered at once asked for its render while the reads were being started: one for all of it. The other half of
-        // the handoff at _pendingRenderInScope.
+    // What answered at once, or could not be asked, wants its render while the reads were being started: one for all of it.
+    private async Task DrawWhatTheReadsAskedForAsync()
+    {
+        // The other half of the handoff at _pendingRenderInScope.
         Interlocked.MemoryBarrier();
         if (_pendingRenderInScope)
         {
@@ -72,9 +87,9 @@ internal abstract partial class LiveSessionBase
         }
     }
 
-    private void LeaveReads()
+    private void LeaveReads(List<ILiveQuery> mine)
     {
-        foreach (var query in TakeOutdated())
+        foreach (var query in TakeOutdated(mine))
         {
             query.LeaveToTheNextRender();
         }
@@ -82,9 +97,9 @@ internal abstract partial class LiveSessionBase
 
     // At once where the page's turn is free, else on a thread of its own: this one is the saver's, which may hold what the
     // code whose turn it is waits for.
-    private Task StartReadsAsync() => StartsReadsHere() ? Task.CompletedTask : StartReadsApartAsync();
+    private Task StartReadsAsync(List<ILiveQuery> mine) => StartsReadsHere(mine) ? Task.CompletedTask : StartReadsApartAsync(mine);
 
-    private bool StartsReadsHere()
+    private bool StartsReadsHere(List<ILiveQuery> mine)
     {
         using var turn = PageTurn.TryTake(_turn, "a read");
         if (turn.Missed)
@@ -92,25 +107,25 @@ internal abstract partial class LiveSessionBase
             return false;
         }
 
-        BeginReads();
+        BeginReads(mine);
         return true;
     }
 
-    private async Task StartReadsApartAsync()
+    private async Task StartReadsApartAsync(List<ILiveQuery> mine)
     {
         await Task.CompletedTask.ConfigureAwait(ConfigureAwaitOptions.ForceYielding);
         using var turn = PageTurn.Take(_turn, by: null, "a read");
-        BeginReads();
+        BeginReads(mine);
     }
 
-    private void BeginReads()
+    private void BeginReads(List<ILiveQuery> mine)
     {
         // The saver's context is no place for what the reads go on to do: another page's handler would take its turn for them.
         var saver = SynchronizationContext.Current;
         SynchronizationContext.SetSynchronizationContext(null);
         try
         {
-            var reading = Task.WhenAll(TakeOutdated().Select(static query => query.ReadOutdated()));
+            var reading = Task.WhenAll(TakeOutdated(mine).Select(BeginRead));
             if (!reading.IsCompleted)
             {
                 // They may be using what they resolved from the event's scope.
@@ -123,13 +138,38 @@ internal abstract partial class LiveSessionBase
         }
     }
 
-    private ILiveQuery[] TakeOutdated()
+    // A question that throws — a value its lambda reads off the page — is asked again by a render, whose fault it then is.
+    [SuppressMessage(
+        "Design",
+        "CA1031:Do not catch general exception types",
+        Justification = "Whatever the page's own code threw is met again, and shown, by the render asked for here.")]
+    private Task BeginRead(ILiveQuery query)
+    {
+        try
+        {
+            return query.ReadOutdated();
+        }
+        catch (Exception)
+        {
+            query.LeaveToTheNextRender();
+            _pendingRenderInScope = true;
+            return Task.CompletedTask;
+        }
+    }
+
+    // Once: what is taken is read or left, and a save after it begins a list of its own.
+    private ILiveQuery[] TakeOutdated(List<ILiveQuery> mine)
     {
         lock (_outdatedGate)
         {
-            var taken = _outdated;
-            _outdated = null;
-            return taken is null ? [] : [.. taken];
+            if (ReferenceEquals(_outdated, mine))
+            {
+                _outdated = null;
+            }
+
+            ILiveQuery[] taken = [.. mine];
+            mine.Clear();
+            return taken;
         }
     }
 }

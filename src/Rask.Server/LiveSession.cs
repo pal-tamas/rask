@@ -757,7 +757,7 @@ internal sealed partial class LiveSession : LiveSessionBase, IAsyncDisposable
         }
 
         await Lock.WaitAsync(CancellationToken.None).ConfigureAwait(false);
-        EnterRequestedRender();
+        EnterReads();
         try
         {
             if (!HasOpenTransport)
