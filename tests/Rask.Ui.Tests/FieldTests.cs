@@ -100,6 +100,14 @@ public sealed partial class FieldTests : ComponentTest
     }
 
     [Fact]
+    public void A_field_the_form_has_nothing_against_draws_no_message()
+    {
+        var page = Render(Form.Model(_order).OnSubmit(_ => { })[Ui.Field[Ui.FieldLabel["Name"], Ui.Input.Bind(() => _order.Name)]]);
+
+        Assert.DoesNotContain("role=\"alert\"", page.Html, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void A_written_error_wins_over_the_drawn_one()
     {
         var page = Render(Ui.Field[Ui.FieldError["Mine."], Ui.Input.Bind(() => _order.Name)]);

@@ -12,7 +12,12 @@ public sealed partial class UiFieldError : Component
     /// <inheritdoc />
     protected override Component? Render()
     {
-        Component?[] said = [.. Children ?? [FieldScope.Here?.Message is { } message ? message : null]];
-        return said is [] or [null] ? null : Div.Id(FieldScope.Here?.ErrorId).Role("alert").Class(UiLook.FieldError, Class).Data("slot", "field-error")[said];
+        IEnumerable<Component?>? said = Children;
+        if (said is null && FieldScope.Here?.Message is { } message)
+        {
+            said = [message];
+        }
+
+        return said?.Any() != true ? null : Div.Id(FieldScope.Here?.ErrorId).Role("alert").Class(UiLook.FieldError, Class).Data("slot", "field-error")[said];
     }
 }
