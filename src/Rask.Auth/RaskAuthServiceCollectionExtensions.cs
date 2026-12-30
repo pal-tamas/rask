@@ -30,6 +30,7 @@ namespace Rask.Auth;
 ///         <item><term>Duende IdentityServer</term><description><c>name</c>, <c>role</c> with a scope that carries it</description></item>
 ///     </list>
 ///     <para>
+///         Say that this address is your sign-in page, <c>"Rask": { "Server": { "SignInPath": "/login" } }</c>, so that an open page goes there too.
 ///         Nothing else changes: <c>[Authorize]</c> sends a visitor to <c>/login</c>, which sends them on, and the roles are the ones the
 ///         service says. Keep the secret in the environment. How an open page learns that somebody's rights changed there is on
 ///         <see href="https://rask.sh/docs/guides/live-user/">who a live page belongs to</see>.
