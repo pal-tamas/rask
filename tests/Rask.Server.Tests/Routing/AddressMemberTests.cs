@@ -1,0 +1,188 @@
+using System.Net.WebSockets;
+using System.Text.RegularExpressions;
+using Microsoft.Extensions.DependencyInjection;
+using Rask.Core;
+using Rask.Core.Live;
+using Rask.Core.Routing;
+using Rask.Server.Tests.Infrastructure;
+
+#pragma warning disable RASK019 // a small test app; its <head> is not what is under test
+
+namespace Rask.Server.Tests.Routing;
+
+/// <summary>A page's <c>[QueryParam]</c> member is the address: what a handler or a control writes into it moves the address.</summary>
+public sealed class AddressMemberTests
+{
+    [Fact]
+    public async Task What_a_handler_writes_into_the_members_moves_the_address_once_in_place_of_the_entry()
+    {
+        await using var page = await Shown.At("/boxes?name=pine&page=3");
+
+        var frames = await page.Click("oak");
+
+        Assert.Equal(["/boxes?name=oak&page=3&size=large"], frames.Select(LiveFrames.HistoryUrl).OfType<string>());
+        Assert.Contains("\"action\":\"replace\"", Assert.Single(frames, static f => LiveFrames.HistoryUrl(f) is not null), StringComparison.Ordinal);
+        Assert.Equal("oak 3 Large open ", page.Says());
+    }
+
+    [Theory]
+    [InlineData("clear", "/boxes", " 1 Small open ")] // null, the page it starts on and its own default: none is written
+    [InlineData("blank", "/boxes?page=3", " 3 Small open ")] // a text of blanks is none
+    [InlineData("padded", "/boxes?name=red%20oak&page=3", "red oak 3 Small open ")] // blanks around it are not part of it
+    [InlineData("shut", "/boxes?name=pine&page=3&open=false", "pine 3 Small shut ")] // a yes by default says its no
+    [InlineData("marks", "/boxes?name=pine&page=3&marks[]=a&marks[]=b", "pine 3 Small open a,b")]
+    public async Task A_value_is_written_as_a_link_would_write_it_and_a_default_is_left_out(string button, string address, string says)
+    {
+        await using var page = await Shown.At("/boxes?name=pine&page=3");
+
+        var frames = await page.Click(button);
+
+        Assert.Equal(address, Uri.UnescapeDataString(Assert.Single(frames.Select(LiveFrames.HistoryUrl).OfType<string>())).Replace("red oak", "red%20oak", StringComparison.Ordinal));
+        Assert.Equal(says, page.Says());
+    }
+
+    [Fact]
+    public async Task A_member_written_with_what_it_holds_moves_nothing()
+    {
+        await using var page = await Shown.At("/boxes?name=pine&page=3");
+
+        var frames = await page.Click("same");
+
+        Assert.DoesNotContain(frames, static f => LiveFrames.HistoryUrl(f) is not null);
+    }
+
+    [Fact]
+    public async Task An_address_the_handler_names_itself_is_the_whole_of_it()
+    {
+        await using var page = await Shown.At("/boxes?name=pine&page=3");
+
+        var frames = await page.Click("elsewhere");
+
+        Assert.Equal(["/boxes?page=9"], frames.Select(LiveFrames.HistoryUrl).OfType<string>());
+        Assert.Equal(" 9 Small open ", page.Says());
+    }
+
+    // The page is drawn again while its handler waits: what the handler wrote before stands, and the address follows once.
+    [Fact]
+    public async Task What_a_handler_wrote_before_it_waited_is_still_there_when_the_page_is_drawn_meanwhile()
+    {
+        await using var page = await Shown.At("/boxes?name=pine&page=3");
+
+        var frames = await page.Click("slow");
+
+        Assert.Equal(["/boxes?name=ash&page=4"], frames.Select(LiveFrames.HistoryUrl).OfType<string>());
+        Assert.Equal("ash 4 Small open ", page.Says());
+    }
+
+    [Fact]
+    public async Task A_link_moves_the_members_and_a_later_write_starts_from_there()
+    {
+        await using var page = await Shown.At("/boxes?name=pine&page=3");
+
+        await page.Navigate("/boxes", "?name=elm");
+        var frames = await page.Click("large");
+
+        Assert.Equal(["/boxes?name=elm&size=large"], frames.Select(LiveFrames.HistoryUrl).OfType<string>());
+    }
+
+    // A session of the app below, on one address.
+    private sealed class Shown(RaskTestHost host, WebSocket ws, string html, string sessionId) : IAsyncDisposable
+    {
+        public static async Task<Shown> At(string address)
+        {
+            var host = RaskTestHost.Create<BoxesApp>(static services => services.AddScoped<BoxesSeen>());
+            var html = await host.Http.GetStringAsync(address);
+            var id = MarkupAssert.SessionId(html);
+            var ws = await host.WebSockets.ConnectAsync(host.WebSocketUri, CancellationToken.None);
+            await ws.SendJsonAsync(new { type = "hello", session = id });
+            await ws.AttachedAsync(host, id);
+            return new Shown(host, ws, html, id);
+        }
+
+        /// <summary>What the page last drew.</summary>
+        public string Says() => host.Store.Get(sessionId)!.Services.GetRequiredService<BoxesSeen>().Line;
+
+        public async Task<List<string>> Click(string button)
+        {
+            var handler = Regex.Match(html, $"id=\"{button}\"[^>]*data-rask-on-click=\"([^\"]+)\"").Groups[1].Value;
+            await ws.SendJsonAsync(new { id = handler, type = "click" });
+            return await ws.SettledAsync();
+        }
+
+        public async Task Navigate(string path, string query)
+        {
+            await ws.SendJsonAsync(new { type = "navigate", path, query, replace = false });
+            await ws.SettledAsync();
+        }
+
+        public ValueTask DisposeAsync()
+        {
+            ws.Dispose();
+            host.Dispose();
+            return ValueTask.CompletedTask;
+        }
+    }
+}
+
+public sealed class BoxesSeen
+{
+    public string Line { get; set; } = "";
+}
+
+public enum BoxSize
+{
+    Small,
+    Large,
+}
+
+public sealed partial class BoxesApp : Component
+{
+    protected override Component? HeadAssets => Markup.Title["boxes"];
+
+    protected override string? HtmlLang => "en";
+
+    protected override Component? Render() => Router;
+}
+
+/// <summary>A list whose filters, page and order are its address, each written from a button.</summary>
+[Route("/boxes")]
+public sealed partial class BoxesPage(BoxesSeen seen) : Component
+{
+    [QueryParam] public string? Name { get; set; }
+
+    [QueryParam] public int Page { get; set; } = 1;
+
+    [QueryParam] public BoxSize Size { get; set; }
+
+    [QueryParam] public bool Open { get; set; } = true;
+
+    [QueryParam] public IReadOnlyList<string>? Marks { get; set; }
+
+    protected override Component? Render()
+    {
+        seen.Line = $"{Name} {Page} {Size} {(Open ? "open" : "shut")} {string.Join(',', Marks ?? [])}";
+        return
+        [
+            Button.Id("oak").OnClick(() => (Name, Size) = ("oak", BoxSize.Large))["oak"],
+            Button.Id("clear").OnClick(() => (Name, Page) = (null, 1))["clear"],
+            Button.Id("blank").OnClick(() => Name = "  ")["blank"],
+            Button.Id("padded").OnClick(() => Name = " red oak ")["padded"],
+            Button.Id("shut").OnClick(() => Open = false)["shut"],
+            Button.Id("marks").OnClick(() => Marks = ["a", "b"])["marks"],
+            Button.Id("same").OnClick(() => (Name, Page) = ("pine", 3))["same"],
+            Button.Id("large").OnClick(() => Size = BoxSize.Large)["large"],
+            Button.Id("elsewhere").OnClick(() =>
+            {
+                Name = "lost";
+                Routes.BoxesPage(Page: 9).Go();
+            })["elsewhere"],
+            Button.Id("slow").OnClick(async () =>
+            {
+                Name = "ash";
+                await Task.Delay(30);
+                Page = 4;
+            })["slow"],
+            P[seen.Line]
+        ];
+    }
+}

@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Concurrent;
 using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
@@ -28,6 +29,14 @@ internal static class PageBinder
     ///     <paramref name="path" /> did — <c>/todos</c> and <c>/todos/new</c> are one page with the same
     ///     properties, and still two addresses to whatever reads <c>RouteState.Path</c>.
     /// </summary>
+    /// <param name="page">The page.</param>
+    /// <param name="values">What the path's segments hold.</param>
+    /// <param name="query">The query.</param>
+    /// <param name="path">The path, when it is to be told from the one before.</param>
+    /// <param name="keepsWritten">
+    ///     True while a handler of the page is running: a <c>[QueryParam]</c> it has written stays as it wrote it, unless the
+    ///     address moved to another value meanwhile. The address follows once the handler is done (<see cref="Written" />).
+    /// </param>
     [UnconditionalSuppressMessage("Trimming", "IL2075",
         Justification = "Page concrete type's public properties are preserved via the [DynamicDependency] entries " +
                         "emitted by RoutesGenerator into __RaskRoutesRegistry.Init().")]
@@ -37,7 +46,7 @@ internal static class PageBinder
                         "analyser (RASK011) statically guarantees every [RouteParam]/[QueryParam] property type is " +
                         "either string or IParsable<T> — both have their TryParse paths covered by the runtime.")]
     public static bool Bind(Component page, IReadOnlyDictionary<string, string?> values, IQueryCollection query,
-        string? path = null)
+        string? path = null, bool keepsWritten = false)
     {
         var properties = PropertiesOf(page.GetType());
         if (properties.Length == 0 && path is null && values.Count == 0
@@ -61,6 +70,17 @@ internal static class PageBinder
             var converted = TryRead(page, property, values, query, out var read) ? read : bound.BuiltWith[property.Property];
 
             var previous = property.Property.GetValue(page);
+            if (property.IsQueryParam)
+            {
+                if (keepsWritten && bound.Held.TryGetValue(property.Property, out var held)
+                    && Same(property, held, converted) && !Same(property, held, previous))
+                {
+                    continue;
+                }
+
+                bound.Held[property.Property] = converted;
+            }
+
             if (property.ElementType is null)
             {
                 anyChanged |= !Equals(previous, converted);
@@ -77,6 +97,56 @@ internal static class PageBinder
 
         anyChanged |= BindUnlisted(page, bound, properties, values);
         return anyChanged;
+    }
+
+    /// <summary>
+    ///     What the page's own code has made of its <c>[QueryParam]</c> members since the address was last written into them,
+    ///     as the address says it: null for one to leave out, which is what the page was built with, and an empty one.
+    /// </summary>
+    /// <param name="page">A page of the route on screen.</param>
+    /// <returns>The keys to move, each with the texts it is to hold; empty when nothing was written.</returns>
+    internal static List<QueryMove> Written(Component page)
+    {
+        var moves = new List<QueryMove>();
+        if (!_bound.TryGetValue(page, out var bound))
+        {
+            return moves;
+        }
+
+        foreach (var property in PropertiesOf(page.GetType()))
+        {
+            if (!property.IsQueryParam || !bound.Held.TryGetValue(property.Property, out var held))
+            {
+                continue;
+            }
+
+            var now = property.Property.GetValue(page);
+            if (!Same(property, held, now))
+            {
+                moves.Add(new QueryMove(property.BindingName, property.ElementType is not null, TextsOf(property, now, bound.BuiltWith[property.Property])));
+            }
+        }
+
+        return moves;
+    }
+
+    private static bool Same(BindablePropertyInfo property, object? one, object? other) =>
+        property.ElementType is null ? Equals(one, other) : QueryList.SameElements(one, other);
+
+    // Blanks around a text are not part of it, and a text of blanks is none.
+    private static string[] TextsOf(BindablePropertyInfo property, object? value, object? builtWith)
+    {
+        if (Same(property, value, builtWith))
+        {
+            return [];
+        }
+
+        if (property.ElementType is not null)
+        {
+            return value is IEnumerable elements ? QueryList.Texts(elements.Cast<object?>()) : [];
+        }
+
+        return value is not null && RouteValueFormatter.Text(value).Trim() is { Length: > 0 } text ? [text] : [];
     }
 
     /// <summary>
@@ -484,6 +554,9 @@ internal static class PageBinder
         // is kept as the object it is: an absent parameter hands the page that same object back.
         public readonly Dictionary<PropertyInfo, object?> BuiltWith = [];
 
+        // What the address last put into each query property: one that holds something else was written by the page's code.
+        public readonly Dictionary<PropertyInfo, object?> Held = [];
+
         // The same for the properties a segment of their name may fill without the route table naming them, read at
         // the first bind, and the ones an address has filled so far.
         public readonly Dictionary<PropertyInfo, object?> UnlistedBuiltWith = [];
@@ -539,6 +612,9 @@ internal static class PageBinder
             return moved;
         }
     }
+
+    /// <summary>A key of the address and the texts it is to hold; none takes it out.</summary>
+    internal readonly record struct QueryMove(string Key, bool IsList, string[] Texts);
 
     private readonly record struct BindablePropertyInfo(
         PropertyInfo Property,
