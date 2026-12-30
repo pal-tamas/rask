@@ -20,7 +20,7 @@ namespace Rask.Data;
 ///         In order, inside one <c>Db.Transaction</c>: the roles of its <c>[Authorize]</c> are asked of the signed-in
 ///         principal, before anything is read; the aggregate is loaded at the version the caller read
 ///         (<c>Find(id, version)</c>) and its policy, if any, asked of it; the method runs on it; and it is saved, which asks its
-///         <c>Validate()</c> first. A refusal anywhere — a stale version, a rule, a <c>Refuse</c> — rolls back the
+///         <c>Saving()</c> first. A refusal anywhere — a stale version, a rule, a <c>Refuse</c> — rolls back the
 ///         whole operation and reaches the caller as the <see cref="UnprocessableContent" /> a form shows.
 ///     </para>
 /// </remarks>

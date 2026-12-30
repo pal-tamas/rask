@@ -15,7 +15,7 @@ namespace Rask.Data;
 ///         both find nothing both build one; the unique index behind the match lets one insert through and refuses the
 ///         other — and that refusal is the race lost, not an error: the match is read again and the row that won is handed
 ///         back. Only a refusal by a unique index whose columns the match names is taken so (<see cref="MatchedIndexes" />);
-///         any other — another index, a rule, <c>Validate()</c> — surfaces as from any save.
+///         any other — another index, a rule, <c>Saving()</c> — surfaces as from any save.
 ///     </para>
 ///     <para>
 ///         Inside a <c>Db.Transaction</c> the refusal surfaces too: the transaction the match would be read again in is the

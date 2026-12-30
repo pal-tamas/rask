@@ -10,7 +10,7 @@ namespace Rask.Data;
 /// <remarks>
 ///     <para>
 ///         A batch is built, staged on one context and saved in one go, in a <c>Db.Transaction</c> that says why it
-///         writes many aggregates — each row is its own, batched only for speed. Its guards (<c>LockedBy</c>, the unique checks, <c>Validate()</c>) and
+///         writes many aggregates — each row is its own, batched only for speed. Its guards (<c>LockedBy</c>, the unique checks, <c>Saving()</c>) and
 ///         events run as for any save.
 ///     </para>
 ///     <para>
