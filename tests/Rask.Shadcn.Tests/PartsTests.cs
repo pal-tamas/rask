@@ -62,10 +62,10 @@ public sealed partial class PartsTests : ComponentTest
             Ui.TabsContent.Value("a")["first"],
             Ui.TabsContent.Value("b")["second"]]);
 
-        Assert.Equal("true", page.Find("[data-rask-tab=b]").Attribute("aria-selected"));
-        Assert.Equal("false", page.Find("[data-rask-tab=a]").Attribute("aria-selected"));
-        Assert.True(page.FindAll("[role=tabpanel]")[0].Attributes.ContainsKey("hidden"));
-        Assert.False(page.FindAll("[role=tabpanel]")[1].Attributes.ContainsKey("hidden"));
+        Assert.Equal("true", page.Find("[data-rask-tab=\"b\"]").Attribute("aria-selected"));
+        Assert.Equal("false", page.Find("[data-rask-tab=\"a\"]").Attribute("aria-selected"));
+        Assert.True(page.FindAll("[role=\"tabpanel\"]")[0].Attributes.ContainsKey("hidden"));
+        Assert.False(page.FindAll("[role=\"tabpanel\"]")[1].Attributes.ContainsKey("hidden"));
     }
 
     [Fact]
@@ -76,13 +76,13 @@ public sealed partial class PartsTests : ComponentTest
             Ui.TabsContent.Value("first")["1"],
             Ui.TabsContent.Value("second")["2"]]);
 
-        var tab = page.Find("[data-rask-tab=second]");
-        var panel = page.FindAll("[role=tabpanel]")[1];
+        var tab = page.Find("[data-rask-tab=\"second\"]");
+        var panel = page.FindAll("[role=\"tabpanel\"]")[1];
 
         Assert.Equal("true", tab.Attribute("aria-selected"));
         Assert.Equal(panel.Attribute("id"), tab.Attribute("aria-controls"));
         Assert.Equal(tab.Attribute("id"), panel.Attribute("aria-labelledby"));
-        Assert.NotNull(page.Find("[role=tablist] > input[type=hidden]"));
+        Assert.Single(page.FindAll("input[type=\"hidden\"]"));
     }
 
     [Fact]
@@ -112,7 +112,7 @@ public sealed partial class PartsTests : ComponentTest
     {
         var page = Render(Ui.Field.Bind(() => _wishes.Plan)[Ui.RadioGroup]);
 
-        Assert.Equal(2, page.FindAll("input[type=radio]").Count);
+        Assert.Equal(2, page.FindAll("input[type=\"radio\"]").Count);
         Assert.Contains("Free of charge", page.Html, StringComparison.Ordinal);
         Assert.Equal("Team", page.Find("input[checked]").Attribute("value"));
         Assert.Single(page.FindAll("input").Select(i => i.Attribute("name")).Distinct());
@@ -138,7 +138,7 @@ public sealed partial class PartsTests : ComponentTest
             Ui.NativeSelectOptGroup.Label("Others")[Ui.NativeSelectOption.Value("bottom")["Bottom"]]]);
 
         Assert.Equal("Bottom", page.Find("option[selected]").TextContent);
-        Assert.NotNull(page.Find("optgroup[label=Others]"));
+        Assert.NotNull(page.Find("optgroup[label=\"Others\"]"));
     }
 
     [Fact]
@@ -146,7 +146,7 @@ public sealed partial class PartsTests : ComponentTest
     {
         var page = Render(Ui.Progress.Value(1).Max(4)[Ui.ProgressLabel["Upload"], Ui.ProgressValue]);
 
-        var bar = page.Find("[role=progressbar]");
+        var bar = page.Find("[role=\"progressbar\"]");
 
         Assert.Equal("1", bar.Attribute("aria-valuenow"));
         Assert.Equal("4", bar.Attribute("aria-valuemax"));
@@ -160,7 +160,7 @@ public sealed partial class PartsTests : ComponentTest
     {
         var page = Render(Ui.Progress);
 
-        Assert.False(page.Find("[role=progressbar]").Attributes.ContainsKey("aria-valuenow"));
+        Assert.False(page.Find("[role=\"progressbar\"]").Attributes.ContainsKey("aria-valuenow"));
     }
 
     [Fact]
@@ -168,7 +168,7 @@ public sealed partial class PartsTests : ComponentTest
     {
         var page = Render(Ui.Tooltip[Ui.TooltipTrigger[Ui.Button.Outline["Save"]], Ui.TooltipContent["Keeps it"]]);
 
-        Assert.Equal(page.Find("[role=tooltip]").Attribute("id"), page.Find("button").Attribute("aria-describedby"));
+        Assert.Equal(page.Find("[role=\"tooltip\"]").Attribute("id"), page.Find("button").Attribute("aria-describedby"));
     }
 
     [Fact]
@@ -176,10 +176,10 @@ public sealed partial class PartsTests : ComponentTest
     {
         var page = Render(Ui.DropdownMenu[Ui.DropdownMenuTrigger["Open"], Ui.DropdownMenuContent[Ui.DropdownMenuCheckboxItem.Bind(() => _wishes.Panel)["Panel"]]]);
 
-        await page.On("[role=menuitemcheckbox]").Click();
+        await page.On("[role=\"menuitemcheckbox\"]").Click();
 
         Assert.True(_wishes.Panel);
-        Assert.True(page.Find("[role=menuitemcheckbox]").Attributes.ContainsKey("data-rask-keep-open"));
+        Assert.True(page.Find("[role=\"menuitemcheckbox\"]").Attributes.ContainsKey("data-rask-keep-open"));
     }
 
     [Fact]
@@ -188,7 +188,7 @@ public sealed partial class PartsTests : ComponentTest
         var page = Render(Ui.DropdownMenu[Ui.DropdownMenuTrigger["Open"], Ui.DropdownMenuContent[
             Ui.DropdownMenuRadioGroup.Bind(() => _wishes.Side)[Ui.DropdownMenuRadioItem.Value("top")["Top"], Ui.DropdownMenuRadioItem.Value("left").Data("row", "left")["Left"]]]]);
 
-        await page.On("[data-row=left]").Click();
+        await page.On("[data-row=\"left\"]").Click();
 
         Assert.Equal("left", _wishes.Side);
     }

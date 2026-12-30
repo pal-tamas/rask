@@ -742,7 +742,7 @@ public sealed partial class ButtonGhostExample : Component
 
 public sealed partial class ButtonGroupDemoExample : Component
 {
-    private string _label = "personal";
+    private string ChosenLabel { get; set; } = "personal";
 
     protected override Component? Render() =>
         Ui.ButtonGroup[
@@ -770,7 +770,7 @@ public sealed partial class ButtonGroupDemoExample : Component
                             Ui.DropdownMenuSub[
                                 Ui.DropdownMenuSubTrigger[Lucide.Tag, "Label As..."],
                                 Ui.DropdownMenuSubContent[
-                                    Ui.DropdownMenuRadioGroup.Bind(() => _label)[
+                                    Ui.DropdownMenuRadioGroup.Bind(() => ChosenLabel)[
                                         Ui.DropdownMenuRadioItem.Value("personal")["Personal"],
                                         Ui.DropdownMenuRadioItem.Value("work")["Work"],
                                         Ui.DropdownMenuRadioItem.Value("other")["Other"]
@@ -1206,10 +1206,10 @@ public sealed partial class CollapsibleBasicExample : Component
 
 public sealed partial class CollapsibleDemoExample : Component
 {
-    private bool _isOpen = false;
+    private bool IsOpen { get; set; }
 
     protected override Component? Render() =>
-        Ui.Collapsible.Bind(() => _isOpen).Class("flex w-[350px] flex-col gap-2")[
+        Ui.Collapsible.Bind(() => IsOpen).Class("flex w-[350px] flex-col gap-2")[
             Div.Class("flex items-center justify-between gap-4 px-4")[
                 H4.Class("text-sm font-semibold")["Order #4189"],
                 Ui.CollapsibleTrigger[
@@ -1238,7 +1238,7 @@ public sealed partial class CollapsibleDemoExample : Component
 
 public sealed partial class CollapsibleSettingsExample : Component
 {
-    private bool _isOpen = false;
+    private bool IsOpen { get; set; }
 
     protected override Component? Render() =>
         Ui.Card.Class("mx-auto w-full max-w-xs").Sm[
@@ -1247,7 +1247,7 @@ public sealed partial class CollapsibleSettingsExample : Component
                 Ui.CardDescription["Set the corner radius of the element."]
             ],
             Ui.CardContent[
-                Ui.Collapsible.Bind(() => _isOpen).Class("flex items-start gap-2")[
+                Ui.Collapsible.Bind(() => IsOpen).Class("flex items-start gap-2")[
                     Ui.FieldGroup.Class("grid w-full grid-cols-2 gap-2")[
                         Ui.Field[
                             Ui.FieldLabel.For("radius-x").Class("sr-only")["Radius X"],
@@ -1268,7 +1268,7 @@ public sealed partial class CollapsibleSettingsExample : Component
                             ]
                         ]
                     ],
-                    Ui.CollapsibleTrigger[Ui.Button.Outline.Icon[_isOpen ? Lucide.Minimize : Lucide.Maximize]]
+                    Ui.CollapsibleTrigger[Ui.Button.Outline.Icon[IsOpen ? Lucide.Minimize : Lucide.Maximize]]
                 ]
             ]
         ];
@@ -1398,9 +1398,9 @@ public sealed partial class DropdownMenuBasicExample : Component
 
 public sealed partial class DropdownMenuCheckboxesExample : Component
 {
-    private bool _showStatusBar = true;
-    private bool _showActivityBar = false;
-    private bool _showPanel = false;
+    private bool ShowStatusBar { get; set; } = true;
+    private bool ShowActivityBar { get; set; }
+    private bool ShowPanel { get; set; }
 
     protected override Component? Render() =>
         Ui.DropdownMenu[
@@ -1408,9 +1408,9 @@ public sealed partial class DropdownMenuCheckboxesExample : Component
             Ui.DropdownMenuContent.Class("w-40")[
                 Ui.DropdownMenuGroup[
                     Ui.DropdownMenuLabel["Appearance"],
-                    Ui.DropdownMenuCheckboxItem.Bind(() => _showStatusBar)["Status Bar"],
-                    Ui.DropdownMenuCheckboxItem.Bind(() => _showActivityBar).Disabled()["Activity Bar"],
-                    Ui.DropdownMenuCheckboxItem.Bind(() => _showPanel)["Panel"]
+                    Ui.DropdownMenuCheckboxItem.Bind(() => ShowStatusBar)["Status Bar"],
+                    Ui.DropdownMenuCheckboxItem.Bind(() => ShowActivityBar).Disabled()["Activity Bar"],
+                    Ui.DropdownMenuCheckboxItem.Bind(() => ShowPanel)["Panel"]
                 ]
             ]
         ];
@@ -1418,9 +1418,9 @@ public sealed partial class DropdownMenuCheckboxesExample : Component
 
 public sealed partial class DropdownMenuCheckboxesIconsExample : Component
 {
-    private bool _notificationsEmail = true;
-    private bool _notificationsSms = false;
-    private bool _notificationsPush = true;
+    private bool NotificationsEmail { get; set; } = true;
+    private bool NotificationsSms { get; set; }
+    private bool NotificationsPush { get; set; } = true;
 
     protected override Component? Render() =>
         Ui.DropdownMenu[
@@ -1428,9 +1428,9 @@ public sealed partial class DropdownMenuCheckboxesIconsExample : Component
             Ui.DropdownMenuContent.Class("w-48")[
                 Ui.DropdownMenuGroup[
                     Ui.DropdownMenuLabel["Notification Preferences"],
-                    Ui.DropdownMenuCheckboxItem.Bind(() => _notificationsEmail)[Lucide.Mail, "Email notifications"],
-                    Ui.DropdownMenuCheckboxItem.Bind(() => _notificationsSms)[Lucide.MessageSquare, "SMS notifications"],
-                    Ui.DropdownMenuCheckboxItem.Bind(() => _notificationsPush)[Lucide.Bell, "Push notifications"]
+                    Ui.DropdownMenuCheckboxItem.Bind(() => NotificationsEmail)[Lucide.Mail, "Email notifications"],
+                    Ui.DropdownMenuCheckboxItem.Bind(() => NotificationsSms)[Lucide.MessageSquare, "SMS notifications"],
+                    Ui.DropdownMenuCheckboxItem.Bind(() => NotificationsPush)[Lucide.Bell, "Push notifications"]
                 ]
             ]
         ];
@@ -1438,10 +1438,10 @@ public sealed partial class DropdownMenuCheckboxesIconsExample : Component
 
 public sealed partial class DropdownMenuComplexExample : Component
 {
-    private bool _notificationsEmail = true;
-    private bool _notificationsSms = false;
-    private bool _notificationsPush = true;
-    private string _theme = "light";
+    private bool NotificationsEmail { get; set; } = true;
+    private bool NotificationsSms { get; set; }
+    private bool NotificationsPush { get; set; } = true;
+    private string Theme { get; set; } = "light";
 
     protected override Component? Render() =>
         Ui.DropdownMenu[
@@ -1495,14 +1495,14 @@ public sealed partial class DropdownMenuComplexExample : Component
                 Ui.DropdownMenuSeparator,
                 Ui.DropdownMenuGroup[
                     Ui.DropdownMenuLabel["View"],
-                    Ui.DropdownMenuCheckboxItem.Bind(() => _notificationsEmail)[Lucide.Eye, "Show Sidebar"],
-                    Ui.DropdownMenuCheckboxItem.Bind(() => _notificationsSms)[Lucide.Layout, "Show Status Bar"],
+                    Ui.DropdownMenuCheckboxItem.Bind(() => NotificationsEmail)[Lucide.Eye, "Show Sidebar"],
+                    Ui.DropdownMenuCheckboxItem.Bind(() => NotificationsSms)[Lucide.Layout, "Show Status Bar"],
                     Ui.DropdownMenuSub[
                         Ui.DropdownMenuSubTrigger[Lucide.Palette, "Theme"],
                         Ui.DropdownMenuSubContent[
                             Ui.DropdownMenuGroup[
                                 Ui.DropdownMenuLabel["Appearance"],
-                                Ui.DropdownMenuRadioGroup.Bind(() => _theme)[
+                                Ui.DropdownMenuRadioGroup.Bind(() => Theme)[
                                     Ui.DropdownMenuRadioItem.Value("light")[Lucide.Sun, "Light"],
                                     Ui.DropdownMenuRadioItem.Value("dark")[Lucide.Moon, "Dark"],
                                     Ui.DropdownMenuRadioItem.Value("system")[Lucide.Monitor, "System"]
@@ -1532,8 +1532,8 @@ public sealed partial class DropdownMenuComplexExample : Component
                                     Ui.DropdownMenuSubContent[
                                         Ui.DropdownMenuGroup[
                                             Ui.DropdownMenuLabel["Notification Types"],
-                                            Ui.DropdownMenuCheckboxItem.Bind(() => _notificationsPush)[Lucide.Bell, "Push Notifications"],
-                                            Ui.DropdownMenuCheckboxItem.Bind(() => _notificationsEmail)[Lucide.Mail, "Email Notifications"]
+                                            Ui.DropdownMenuCheckboxItem.Bind(() => NotificationsPush)[Lucide.Bell, "Push Notifications"],
+                                            Ui.DropdownMenuCheckboxItem.Bind(() => NotificationsEmail)[Lucide.Mail, "Email Notifications"]
                                         ]
                                     ]
                                 ]
@@ -1652,7 +1652,7 @@ public sealed partial class DropdownMenuIconsExample : Component
 
 public sealed partial class DropdownMenuRadioGroupExample : Component
 {
-    private string _position = "bottom";
+    private string Position { get; set; } = "bottom";
 
     protected override Component? Render() =>
         Ui.DropdownMenu[
@@ -1660,7 +1660,7 @@ public sealed partial class DropdownMenuRadioGroupExample : Component
             Ui.DropdownMenuContent.Class("w-32")[
                 Ui.DropdownMenuGroup[
                     Ui.DropdownMenuLabel["Panel Position"],
-                    Ui.DropdownMenuRadioGroup.Bind(() => _position)[
+                    Ui.DropdownMenuRadioGroup.Bind(() => Position)[
                         Ui.DropdownMenuRadioItem.Value("top")["Top"],
                         Ui.DropdownMenuRadioItem.Value("bottom")["Bottom"],
                         Ui.DropdownMenuRadioItem.Value("right")["Right"]
@@ -1672,7 +1672,7 @@ public sealed partial class DropdownMenuRadioGroupExample : Component
 
 public sealed partial class DropdownMenuRadioIconsExample : Component
 {
-    private string _paymentMethod = "card";
+    private string PaymentMethod { get; set; } = "card";
 
     protected override Component? Render() =>
         Ui.DropdownMenu[
@@ -1680,7 +1680,7 @@ public sealed partial class DropdownMenuRadioIconsExample : Component
             Ui.DropdownMenuContent.Class("min-w-56")[
                 Ui.DropdownMenuGroup[
                     Ui.DropdownMenuLabel["Select Payment Method"],
-                    Ui.DropdownMenuRadioGroup.Bind(() => _paymentMethod)[
+                    Ui.DropdownMenuRadioGroup.Bind(() => PaymentMethod)[
                         Ui.DropdownMenuRadioItem.Value("card")[Lucide.CreditCard, "Credit Card"],
                         Ui.DropdownMenuRadioItem.Value("paypal")[Lucide.Wallet, "PayPal"],
                         Ui.DropdownMenuRadioItem.Value("bank")[Lucide.Building2, "Bank Transfer"]

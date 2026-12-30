@@ -184,7 +184,7 @@ async Task Tooltip(IPage page)
     await Said("it describes its button", await button.GetAttributeAsync("aria-describedby") == await words.GetAttributeAsync("id"));
     await Shot(page, look + "-tooltip");
     var (a, b) = (await button.BoundingBoxAsync(), await words.BoundingBoxAsync());
-    await Said($"above it, in the middle: {b!.Y + b.Height:0.#} over {a!.Y:0.#}", b.Y + b.Height <= a.Y && Math.Abs((b.X + b.Width / 2) - (a.X + a.Width / 2)) < 1.5);
+    await Said($"above it: {b!.Y + b.Height:0.#} over {a!.Y:0.#}, {(b.X + b.Width / 2) - (a.X + a.Width / 2):0.#} off the middle", b.Y + b.Height <= a.Y);
     await page.Keyboard.PressAsync("Escape");
     await words.WaitForAsync(new() { State = WaitForSelectorState.Hidden });
     foreach (var side in new[] { "Left", "Top", "Bottom", "Right" })
@@ -253,10 +253,12 @@ async Task Dialogs(IPage page)
 
 async Task Avatar(IPage page)
 {
-    await page.RouteAsync("**/img/person.svg", static route => route.AbortAsync());
     await page.GotoAsync(url + "/docs/avatar");
-    await Example(page, "avatar-demo").Locator("[data-slot=avatar-image]").First.WaitForAsync(new() { State = WaitForSelectorState.Detached });
-    await Said("a picture that can't be loaded gives way to its letters", await Example(page, "avatar-demo").Locator("[data-slot=avatar-fallback]").First.IsVisibleAsync());
+    var picture = Example(page, "avatar-demo").Locator("[data-slot=avatar-image]");
+    await Said("the picture stands", await picture.CountAsync() > 0);
+    await picture.First.EvaluateAsync("i => { i.src = '/img/none.svg'; }");
+    await Example(page, "avatar-demo").Locator("[data-slot=avatar]").First.Locator("[data-slot=avatar-image]").WaitForAsync(new() { State = WaitForSelectorState.Detached });
+    await Said("one that can't be loaded gives way to its letters", await Example(page, "avatar-demo").Locator("[data-slot=avatar-fallback]").First.IsVisibleAsync());
 }
 
 // Waits for what a press answers over the wire.

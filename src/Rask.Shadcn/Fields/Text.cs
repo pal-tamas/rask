@@ -39,7 +39,8 @@ public abstract partial class UiPlain : Component, IFieldControl
 /// <summary>shadcn's <c>Input</c>. <c>Ui.Input.Bind(() =&gt; order.Name)</c> two-way binds it; inside <c>Ui.Field.Bind(…)</c> it takes the field's member.</summary>
 public sealed partial class UiInput : UiTextInput
 {
-    private protected override Component Over<T>(Expression<Func<T>> bind) => Same(Ui.Input.Bind(bind));
+    private protected override Component Over<T>(Expression<Func<T>> bind) =>
+        Ui.Input.Bind(bind).Id(Id).Class(Class).Placeholder(Placeholder).Disabled(Disabled).ReadOnly(ReadOnly).Autofocus(Autofocus).MaxLength(MaxLength).Autocomplete(Autocomplete).Type(Type).Live(Live).Blur(Blur);
 }
 
 /// <summary>shadcn's <c>InputGroupInput</c>: the input of a group, which draws the frame for it. It binds as <see cref="UiInput" /> does.</summary>
@@ -49,7 +50,8 @@ public sealed partial class UiInputGroupInput : UiTextInput
 
     private protected override string Drawn => Look.Input + " " + Look.InputGroupInput;
 
-    private protected override Component Over<T>(Expression<Func<T>> bind) => Same(Ui.InputGroupInput.Bind(bind));
+    private protected override Component Over<T>(Expression<Func<T>> bind) =>
+        Ui.InputGroupInput.Bind(bind).Id(Id).Class(Class).Placeholder(Placeholder).Disabled(Disabled).ReadOnly(ReadOnly).Autofocus(Autofocus).MaxLength(MaxLength).Autocomplete(Autocomplete).Type(Type).Live(Live).Blur(Blur);
 }
 
 /// <summary>What the kit's inputs share.</summary>
@@ -86,15 +88,6 @@ public abstract partial class UiTextInput : UiPlain
     /// <summary>In a bound field: writes the member as the reader leaves it.</summary>
     public bool? Blur { get; set; }
 
-    /// <summary>The same steps on the one over the field's member.</summary>
-    private protected Component Same<T>(UiBoundTextInput<T> over)
-    {
-        (over.Id, over.Class, over.Placeholder, over.Disabled, over.ReadOnly, over.Autofocus) = (Id, Class, Placeholder, Disabled, ReadOnly, Autofocus);
-        (over.MaxLength, over.Autocomplete, over.Type, over.Live, over.Blur) = (MaxLength, Autocomplete, Type, Live, Blur);
-        BuilderRuntime.MarkChanged(over);
-        return over;
-    }
-
     /// <inheritdoc />
     protected override Component? Render() =>
         Input.Of<string>().Id(Id).Name(Name).Class(Drawn, Class).Data(Pairs.With(Data, ("slot", Slot))).Aria(Aria).Type(Type).Placeholder(Placeholder).Autocomplete(Autocomplete)
@@ -104,7 +97,8 @@ public abstract partial class UiTextInput : UiPlain
 /// <summary>shadcn's <c>Textarea</c>, bound or plain as <see cref="UiInput" /> is.</summary>
 public sealed partial class UiTextarea : UiTextBox
 {
-    private protected override Component Over<T>(Expression<Func<T>> bind) => Same(Ui.Textarea.Bind(bind));
+    private protected override Component Over<T>(Expression<Func<T>> bind) =>
+        Ui.Textarea.Bind(bind).Id(Id).Class(Class).Placeholder(Placeholder).Rows(Rows).Disabled(Disabled).ReadOnly(ReadOnly).Autofocus(Autofocus).MaxLength(MaxLength).Live(Live).Blur(Blur);
 }
 
 /// <summary>shadcn's <c>InputGroupTextarea</c>: the textarea of a group, which draws the frame for it. It binds as <see cref="UiTextarea" /> does.</summary>
@@ -114,7 +108,8 @@ public sealed partial class UiInputGroupTextarea : UiTextBox
 
     private protected override string Drawn => Look.Textarea + " " + Look.InputGroupTextarea;
 
-    private protected override Component Over<T>(Expression<Func<T>> bind) => Same(Ui.InputGroupTextarea.Bind(bind));
+    private protected override Component Over<T>(Expression<Func<T>> bind) =>
+        Ui.InputGroupTextarea.Bind(bind).Id(Id).Class(Class).Placeholder(Placeholder).Rows(Rows).Disabled(Disabled).ReadOnly(ReadOnly).Autofocus(Autofocus).MaxLength(MaxLength).Live(Live).Blur(Blur);
 }
 
 /// <summary>What the kit's textareas share.</summary>
@@ -144,15 +139,6 @@ public abstract partial class UiTextBox : UiPlain
 
     /// <summary>In a bound field: writes the member as the reader leaves it.</summary>
     public bool? Blur { get; set; }
-
-    /// <summary>The same steps on the one over the field's member.</summary>
-    private protected Component Same<T>(UiBoundTextBox<T> over)
-    {
-        (over.Id, over.Class, over.Placeholder, over.Rows, over.Disabled, over.ReadOnly) = (Id, Class, Placeholder, Rows, Disabled, ReadOnly);
-        (over.Autofocus, over.MaxLength, over.Live, over.Blur) = (Autofocus, MaxLength, Live, Blur);
-        BuilderRuntime.MarkChanged(over);
-        return over;
-    }
 
     /// <inheritdoc />
     protected override Component? Render() =>

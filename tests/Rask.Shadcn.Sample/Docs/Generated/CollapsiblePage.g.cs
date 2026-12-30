@@ -9,10 +9,10 @@ public sealed partial class CollapsiblePage : Component
 {
     protected override Component? Render() => DocPage.Title("Collapsible").Description("An interactive component which expands/collapses a panel.")[
         DocExample.Name("collapsible-demo").Code(""""
-private bool _isOpen = false;
+private bool IsOpen { get; set; }
 
 protected override Component? Render() =>
-    Ui.Collapsible.Bind(() => _isOpen).Class("flex w-[350px] flex-col gap-2")[
+    Ui.Collapsible.Bind(() => IsOpen).Class("flex w-[350px] flex-col gap-2")[
         Div.Class("flex items-center justify-between gap-4 px-4")[
             H4.Class("text-sm font-semibold")["Order #4189"],
             Ui.CollapsibleTrigger[
@@ -55,10 +55,10 @@ Collapsible
         H2["Controlled State"],
         DocText.Text("Use `Bind` to hold the state yourself, or `Open` to say it at first."),
         DocCode.Code(""""
-private bool _open = false;
+private bool IsOpen { get; set; }
 
 protected override Component? Render() =>
-    Ui.Collapsible.Bind(() => _open)[
+    Ui.Collapsible.Bind(() => IsOpen)[
         Ui.CollapsibleTrigger["Toggle"],
         Ui.CollapsibleContent["Content"]
     ];
@@ -85,7 +85,7 @@ Ui.Card.Class("mx-auto w-full max-w-sm")[
         H2["Settings Panel"],
         DocText.Text("Use a trigger button to reveal additional settings."),
         DocExample.Name("collapsible-settings").Code(""""
-private bool _isOpen = false;
+private bool IsOpen { get; set; }
 
 protected override Component? Render() =>
     Ui.Card.Class("mx-auto w-full max-w-xs").Sm[
@@ -94,7 +94,7 @@ protected override Component? Render() =>
             Ui.CardDescription["Set the corner radius of the element."]
         ],
         Ui.CardContent[
-            Ui.Collapsible.Bind(() => _isOpen).Class("flex items-start gap-2")[
+            Ui.Collapsible.Bind(() => IsOpen).Class("flex items-start gap-2")[
                 Ui.FieldGroup.Class("grid w-full grid-cols-2 gap-2")[
                     Ui.Field[
                         Ui.FieldLabel.For("radius-x").Class("sr-only")["Radius X"],
@@ -115,7 +115,7 @@ protected override Component? Render() =>
                         ]
                     ]
                 ],
-                Ui.CollapsibleTrigger[Ui.Button.Outline.Icon[_isOpen ? Lucide.Minimize : Lucide.Maximize]]
+                Ui.CollapsibleTrigger[Ui.Button.Outline.Icon[IsOpen ? Lucide.Minimize : Lucide.Maximize]]
             ]
         ]
     ];

@@ -9,7 +9,7 @@ public sealed partial class ButtonGroupPage : Component
 {
     protected override Component? Render() => DocPage.Title("Button Group").Description("A container that groups related buttons together with consistent styling.")[
         DocExample.Name("button-group-demo").Code(""""
-private string _label = "personal";
+private string ChosenLabel { get; set; } = "personal";
 
 protected override Component? Render() =>
     Ui.ButtonGroup[
@@ -37,7 +37,7 @@ protected override Component? Render() =>
                         Ui.DropdownMenuSub[
                             Ui.DropdownMenuSubTrigger[Lucide.Tag, "Label As..."],
                             Ui.DropdownMenuSubContent[
-                                Ui.DropdownMenuRadioGroup.Bind(() => _label)[
+                                Ui.DropdownMenuRadioGroup.Bind(() => ChosenLabel)[
                                     Ui.DropdownMenuRadioItem.Value("personal")["Personal"],
                                     Ui.DropdownMenuRadioItem.Value("work")["Work"],
                                     Ui.DropdownMenuRadioItem.Value("other")["Other"]

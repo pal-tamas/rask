@@ -135,7 +135,7 @@ var wordings = JsonNode.Parse(File.ReadAllText("scripts/shadcn/wordings.json"))!
 // What the example being read takes from an icon package.
 HashSet<string> drawnIcons = [];
 
-// What it keeps, as the fields of the component it becomes.
+// What it keeps, as the properties of the component it becomes.
 List<string> fields = [];
 
 // ---- The run ----------------------------------------------------------------------------------------------------------------------
@@ -973,11 +973,12 @@ static IEnumerable<string> Shown(string page) => Regex.Matches(page, @"<Componen
     {
         if (declared is VariableDeclaration { Declarations: [{ Id: ArrayPattern { Elements: [Identifier { Name: var state }, ..] }, Init: CallExpression { Callee: MemberExpression { Property: Identifier { Name: "useState" } }, Arguments: [var at] } }] })
         {
-            // const [open, setOpen] = React.useState(false): a field, which the control binds to.
+            // const [open, setOpen] = React.useState(false): what the control binds to.
             foreach (var (key, first) in at is ObjectExpression { Properties: var several } ? several.Select(p => (state + "." + Key(p), ((Property)p).Value)) : [(state, at)])
             {
-                var field = "_" + string.Concat(key.Split('.').Select(static (w, i) => i == 0 ? w : Pascal(w)));
-                fields.Add($"private {(first is BooleanLiteral ? "bool" : Text(first) is not null ? "string" : throw new NotSupportedException("has logic"))} {field} = {Value(first, scope)};");
+                // A property: that is what binds. One called as a tag is would hide it.
+                var field = string.Concat(key.Split('.').Select(Pascal)) is "Label" ? "ChosenLabel" : string.Concat(key.Split('.').Select(Pascal));
+                fields.Add($"private {(first is BooleanLiteral ? "bool" : Text(first) is not null ? "string" : throw new NotSupportedException("has logic"))} {field} {{ get; set; }}{(first is BooleanLiteral { Value: false } ? "" : $" = {Value(first, scope)};")}");
                 scope[key] = field;
             }
 
@@ -1136,7 +1137,7 @@ string Markup(JsxElement element, int indent, Dictionary<string, string>? names 
     // value={x} onValueChange={setX}: a binding.
     var hears = attributes.OfType<JsxAttribute>().FirstOrDefault(static a => a.Name is JsxIdentifier { Name: "onOpenChange" or "onValueChange" or "onCheckedChange" });
     if (hears is not null && attributes.OfType<JsxAttribute>().FirstOrDefault(static a => a.Name is JsxIdentifier { Name: "open" or "value" or "checked" }) is { Value: JsxExpressionContainer { Expression: var kept } } holds
-        && Value(kept is LogicalExpression { Left: var plainly } ? plainly : kept, scope) is ['_', ..] field)
+        && Value(kept is LogicalExpression { Left: var plainly } ? plainly : kept, scope) is var field && fields.Exists(f => f.Contains($" {field} {{", StringComparison.Ordinal)))
     {
         chain.Append($".Bind(() => {field})");
         attributes.RemoveAll(a => ReferenceEquals(a, hears) || ReferenceEquals(a, holds));

@@ -95,7 +95,7 @@ Div.Class("flex gap-2")[
         H2["Button Group"],
         DocText.Text("To create a button group, use the `ButtonGroup` component. See the [Button Group](/docs/button-group) documentation for more details."),
         DocExample.Name("button-group-demo").Code(""""
-private string _label = "personal";
+private string ChosenLabel { get; set; } = "personal";
 
 protected override Component? Render() =>
     Ui.ButtonGroup[
@@ -123,7 +123,7 @@ protected override Component? Render() =>
                         Ui.DropdownMenuSub[
                             Ui.DropdownMenuSubTrigger[Lucide.Tag, "Label As..."],
                             Ui.DropdownMenuSubContent[
-                                Ui.DropdownMenuRadioGroup.Bind(() => _label)[
+                                Ui.DropdownMenuRadioGroup.Bind(() => ChosenLabel)[
                                     Ui.DropdownMenuRadioItem.Value("personal")["Personal"],
                                     Ui.DropdownMenuRadioItem.Value("work")["Work"],
                                     Ui.DropdownMenuRadioItem.Value("other")["Other"]

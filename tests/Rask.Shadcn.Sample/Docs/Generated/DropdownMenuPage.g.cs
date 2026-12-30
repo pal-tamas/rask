@@ -206,9 +206,9 @@ Ui.DropdownMenu[
         H2["Checkboxes"],
         DocText.Text("Use `DropdownMenuCheckboxItem` for toggles."),
         DocExample.Name("dropdown-menu-checkboxes").Code(""""
-private bool _showStatusBar = true;
-private bool _showActivityBar = false;
-private bool _showPanel = false;
+private bool ShowStatusBar { get; set; } = true;
+private bool ShowActivityBar { get; set; }
+private bool ShowPanel { get; set; }
 
 protected override Component? Render() =>
     Ui.DropdownMenu[
@@ -216,9 +216,9 @@ protected override Component? Render() =>
         Ui.DropdownMenuContent.Class("w-40")[
             Ui.DropdownMenuGroup[
                 Ui.DropdownMenuLabel["Appearance"],
-                Ui.DropdownMenuCheckboxItem.Bind(() => _showStatusBar)["Status Bar"],
-                Ui.DropdownMenuCheckboxItem.Bind(() => _showActivityBar).Disabled()["Activity Bar"],
-                Ui.DropdownMenuCheckboxItem.Bind(() => _showPanel)["Panel"]
+                Ui.DropdownMenuCheckboxItem.Bind(() => ShowStatusBar)["Status Bar"],
+                Ui.DropdownMenuCheckboxItem.Bind(() => ShowActivityBar).Disabled()["Activity Bar"],
+                Ui.DropdownMenuCheckboxItem.Bind(() => ShowPanel)["Panel"]
             ]
         ]
     ];
@@ -226,9 +226,9 @@ protected override Component? Render() =>
         H2["Checkboxes Icons"],
         DocText.Text("Add icons to checkbox items."),
         DocExample.Name("dropdown-menu-checkboxes-icons").Code(""""
-private bool _notificationsEmail = true;
-private bool _notificationsSms = false;
-private bool _notificationsPush = true;
+private bool NotificationsEmail { get; set; } = true;
+private bool NotificationsSms { get; set; }
+private bool NotificationsPush { get; set; } = true;
 
 protected override Component? Render() =>
     Ui.DropdownMenu[
@@ -236,9 +236,9 @@ protected override Component? Render() =>
         Ui.DropdownMenuContent.Class("w-48")[
             Ui.DropdownMenuGroup[
                 Ui.DropdownMenuLabel["Notification Preferences"],
-                Ui.DropdownMenuCheckboxItem.Bind(() => _notificationsEmail)[Lucide.Mail, "Email notifications"],
-                Ui.DropdownMenuCheckboxItem.Bind(() => _notificationsSms)[Lucide.MessageSquare, "SMS notifications"],
-                Ui.DropdownMenuCheckboxItem.Bind(() => _notificationsPush)[Lucide.Bell, "Push notifications"]
+                Ui.DropdownMenuCheckboxItem.Bind(() => NotificationsEmail)[Lucide.Mail, "Email notifications"],
+                Ui.DropdownMenuCheckboxItem.Bind(() => NotificationsSms)[Lucide.MessageSquare, "SMS notifications"],
+                Ui.DropdownMenuCheckboxItem.Bind(() => NotificationsPush)[Lucide.Bell, "Push notifications"]
             ]
         ]
     ];
@@ -246,7 +246,7 @@ protected override Component? Render() =>
         H2["Radio Group"],
         DocText.Text("Use `DropdownMenuRadioGroup` for exclusive choices."),
         DocExample.Name("dropdown-menu-radio-group").Code(""""
-private string _position = "bottom";
+private string Position { get; set; } = "bottom";
 
 protected override Component? Render() =>
     Ui.DropdownMenu[
@@ -254,7 +254,7 @@ protected override Component? Render() =>
         Ui.DropdownMenuContent.Class("w-32")[
             Ui.DropdownMenuGroup[
                 Ui.DropdownMenuLabel["Panel Position"],
-                Ui.DropdownMenuRadioGroup.Bind(() => _position)[
+                Ui.DropdownMenuRadioGroup.Bind(() => Position)[
                     Ui.DropdownMenuRadioItem.Value("top")["Top"],
                     Ui.DropdownMenuRadioItem.Value("bottom")["Bottom"],
                     Ui.DropdownMenuRadioItem.Value("right")["Right"]
@@ -266,7 +266,7 @@ protected override Component? Render() =>
         H2["Radio Icons"],
         DocText.Text("Show radio options with icons."),
         DocExample.Name("dropdown-menu-radio-icons").Code(""""
-private string _paymentMethod = "card";
+private string PaymentMethod { get; set; } = "card";
 
 protected override Component? Render() =>
     Ui.DropdownMenu[
@@ -274,7 +274,7 @@ protected override Component? Render() =>
         Ui.DropdownMenuContent.Class("min-w-56")[
             Ui.DropdownMenuGroup[
                 Ui.DropdownMenuLabel["Select Payment Method"],
-                Ui.DropdownMenuRadioGroup.Bind(() => _paymentMethod)[
+                Ui.DropdownMenuRadioGroup.Bind(() => PaymentMethod)[
                     Ui.DropdownMenuRadioItem.Value("card")[Lucide.CreditCard, "Credit Card"],
                     Ui.DropdownMenuRadioItem.Value("paypal")[Lucide.Wallet, "PayPal"],
                     Ui.DropdownMenuRadioItem.Value("bank")[Lucide.Building2, "Bank Transfer"]
@@ -326,10 +326,10 @@ Ui.DropdownMenu[
         H2["Complex"],
         DocText.Text("A richer example combining groups, icons, and submenus."),
         DocExample.Name("dropdown-menu-complex").Code(""""
-private bool _notificationsEmail = true;
-private bool _notificationsSms = false;
-private bool _notificationsPush = true;
-private string _theme = "light";
+private bool NotificationsEmail { get; set; } = true;
+private bool NotificationsSms { get; set; }
+private bool NotificationsPush { get; set; } = true;
+private string Theme { get; set; } = "light";
 
 protected override Component? Render() =>
     Ui.DropdownMenu[
@@ -383,14 +383,14 @@ protected override Component? Render() =>
             Ui.DropdownMenuSeparator,
             Ui.DropdownMenuGroup[
                 Ui.DropdownMenuLabel["View"],
-                Ui.DropdownMenuCheckboxItem.Bind(() => _notificationsEmail)[Lucide.Eye, "Show Sidebar"],
-                Ui.DropdownMenuCheckboxItem.Bind(() => _notificationsSms)[Lucide.Layout, "Show Status Bar"],
+                Ui.DropdownMenuCheckboxItem.Bind(() => NotificationsEmail)[Lucide.Eye, "Show Sidebar"],
+                Ui.DropdownMenuCheckboxItem.Bind(() => NotificationsSms)[Lucide.Layout, "Show Status Bar"],
                 Ui.DropdownMenuSub[
                     Ui.DropdownMenuSubTrigger[Lucide.Palette, "Theme"],
                     Ui.DropdownMenuSubContent[
                         Ui.DropdownMenuGroup[
                             Ui.DropdownMenuLabel["Appearance"],
-                            Ui.DropdownMenuRadioGroup.Bind(() => _theme)[
+                            Ui.DropdownMenuRadioGroup.Bind(() => Theme)[
                                 Ui.DropdownMenuRadioItem.Value("light")[Lucide.Sun, "Light"],
                                 Ui.DropdownMenuRadioItem.Value("dark")[Lucide.Moon, "Dark"],
                                 Ui.DropdownMenuRadioItem.Value("system")[Lucide.Monitor, "System"]
@@ -420,8 +420,8 @@ protected override Component? Render() =>
                                 Ui.DropdownMenuSubContent[
                                     Ui.DropdownMenuGroup[
                                         Ui.DropdownMenuLabel["Notification Types"],
-                                        Ui.DropdownMenuCheckboxItem.Bind(() => _notificationsPush)[Lucide.Bell, "Push Notifications"],
-                                        Ui.DropdownMenuCheckboxItem.Bind(() => _notificationsEmail)[Lucide.Mail, "Email Notifications"]
+                                        Ui.DropdownMenuCheckboxItem.Bind(() => NotificationsPush)[Lucide.Bell, "Push Notifications"],
+                                        Ui.DropdownMenuCheckboxItem.Bind(() => NotificationsEmail)[Lucide.Mail, "Email Notifications"]
                                     ]
                                 ]
                             ]
