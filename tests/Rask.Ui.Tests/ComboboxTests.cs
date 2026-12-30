@@ -22,13 +22,13 @@ public sealed partial class ComboboxTests : ComponentTest
 {
     private const string Box = "[data-rask-list-window]";
 
-    private const string Field = "[role=combobox]";
+    private const string Field = "[role=\"combobox\"]";
 
     private static readonly string[] Frameworks = ["Next.js", "SvelteKit", "Nuxt.js"];
 
     private readonly Shipment _shipment = new();
 
-    private static string[] Rows(Rendered page) => [.. page.FindAll("[role=option]").Select(static row => row.Attribute("data-rask-list-text") ?? "")];
+    private static string[] Rows(Rendered page) => [.. page.FindAll("[role=\"option\"]").Select(static row => row.Attribute("data-rask-list-text") ?? "")];
 
     private static Task Scroll(Rendered page, int row) =>
         page.On(Box).Raise("scroll", "{\"target\":{\"scrollTop\":" + (row * 28).ToString(CultureInfo.InvariantCulture) + ",\"clientHeight\":252,\"scrollHeight\":64000}}");
@@ -175,7 +175,7 @@ public sealed partial class ComboboxTests : ComponentTest
         var companies = new Companies(20);
         var page = Render(() => Ui.Combobox.Bind(() => _shipment.Company).Items(companies.Source()));
 
-        await page.On("[data-rask-list-text='" + NameOf(7) + "']").Click();
+        await page.On("[data-rask-list-text=\"" + NameOf(7) + "\"]").Click();
 
         Assert.Equal(7, _shipment.Company);
         Assert.Equal(NameOf(7), Says(page));
@@ -213,7 +213,7 @@ public sealed partial class ComboboxTests : ComponentTest
         var optional = Render(() => Ui.Combobox.Bind(() => _shipment.Company).Items(companies.Source()));
         var needed = Render(() => Ui.Combobox.Bind(() => _shipment.Supplier).Items(companies.Source()));
 
-        await optional.On("[data-slot=combobox-clear]").Click();
+        await optional.On("[data-slot=\"combobox-clear\"]").Click();
 
         Assert.Null(_shipment.Company);
         Assert.DoesNotContain("combobox-clear", optional.Html, StringComparison.Ordinal);
@@ -227,10 +227,10 @@ public sealed partial class ComboboxTests : ComponentTest
         _shipment.Companies = [300, 450];
         var page = Render(() => Ui.Combobox.Bind(() => _shipment.Companies).Items(companies.Source()));
 
-        await page.On("[data-rask-list-text='" + NameOf(2) + "']").Click();
+        await page.On("[data-rask-list-text=\"" + NameOf(2) + "\"]").Click();
 
         Assert.Equal([300, 450, 2], _shipment.Companies);
-        Assert.Equal([NameOf(300), NameOf(450), NameOf(2)], page.FindAll("[data-slot=combobox-chip]").Select(static chip => chip.TextContent.Trim()));
+        Assert.Equal([NameOf(300), NameOf(450), NameOf(2)], page.FindAll("[data-slot=\"combobox-chip\"]").Select(static chip => chip.TextContent.Trim()));
     }
 
     [Fact]
@@ -240,7 +240,7 @@ public sealed partial class ComboboxTests : ComponentTest
         _shipment.Companies = [3, 5];
         var page = Render(() => Ui.Combobox.Bind(() => _shipment.Companies).Items(companies.Source()));
 
-        await page.On("[aria-label='Remove " + NameOf(3) + "']").Click();
+        await page.On("[aria-label=\"Remove " + NameOf(3) + "\"]").Click();
 
         Assert.Equal([5], _shipment.Companies);
     }
@@ -279,7 +279,7 @@ public sealed partial class ComboboxTests : ComponentTest
                     Ui.ComboboxItem.Value(1)["Ada"],
                     Ui.ComboboxItem.Value(2).Text("Grace")[Markup.Strong["Grace"], "H."]]]]);
 
-        await page.On("[data-rask-list-text=Grace]").Click();
+        await page.On("[data-rask-list-text=\"Grace\"]").Click();
 
         Assert.Equal(2, _shipment.Company);
         Assert.Equal("Grace", Says(page));
@@ -292,9 +292,9 @@ public sealed partial class ComboboxTests : ComponentTest
     {
         var page = Render(() => Ui.Combobox.Bind(() => _shipment.Framework).Items(Frameworks)[Ui.ComboboxTrigger[Ui.Button.Outline[Ui.ComboboxValue]], Ui.ComboboxContent]);
 
-        Assert.Equal("button", page.Find("[data-slot=combobox-trigger]").Tag);
-        Assert.Contains("Choose...", page.Find("[data-slot=combobox-trigger]").TextContent, StringComparison.Ordinal);
-        Assert.Single(page.FindAll("[data-slot=combobox-content] [role=combobox]"));
+        Assert.Equal("button", page.Find("[data-slot=\"combobox-trigger\"]").Tag);
+        Assert.Contains("Choose...", page.Find("[data-slot=\"combobox-trigger\"]").TextContent, StringComparison.Ordinal);
+        Assert.Single(page.FindAll("[data-slot=\"combobox-content\"] [role=\"combobox\"]"));
     }
 
     [Fact]
@@ -303,7 +303,7 @@ public sealed partial class ComboboxTests : ComponentTest
         var companies = new Companies(20);
         var page = Render(() => Ui.Field.Bind(() => _shipment.Company)[Ui.Combobox.Items(companies.Source()).Placeholder("Who")]);
 
-        await page.On("[data-rask-list-text='" + NameOf(4) + "']").Click();
+        await page.On("[data-rask-list-text=\"" + NameOf(4) + "\"]").Click();
 
         Assert.Equal(4, _shipment.Company);
         Assert.Equal("f-company-label", page.Find(Field).Attribute("aria-labelledby"));

@@ -124,6 +124,18 @@
       background-repeat: repeat-y;
     }
 
+    /* The currency of an amount, chosen where it stands: the browser's own list, in the look of the group's text. */
+    .ui-money-currency {
+      background: transparent;
+      color: var(--muted-foreground);
+      font-size: 0.875rem;
+      outline: none;
+    }
+    .ui-money-currency:focus-visible {
+      color: var(--foreground);
+      text-decoration: underline;
+    }
+
     /* The words over a calendar's list of months or years: shadcn's caption label of a dropdown, whose arrow is part of it. */
     .ui-calendar-list-label {
       display: flex;

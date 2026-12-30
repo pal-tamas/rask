@@ -18,7 +18,7 @@ public sealed class Booking
 
 public sealed partial class CalendarTests : ComponentTest
 {
-    private const string Field = "input[type=hidden]";
+    private const string Field = "input[type=\"hidden\"]";
 
     private readonly Booking _booking = new();
 
@@ -65,7 +65,7 @@ public sealed partial class CalendarTests : ComponentTest
         await Announce(page, "2026-11-20/2026-12-02");
 
         Assert.Equal(new DateRange(new DateOnly(2026, 11, 20), new DateOnly(2026, 12, 2)), _booking.Stay);
-        Assert.Equal(2, page.FindAll("[role=grid]").Count);
+        Assert.Equal(2, page.FindAll("[role=\"grid\"]").Count);
     }
 
     [Fact]
@@ -89,7 +89,7 @@ public sealed partial class CalendarTests : ComponentTest
         {
             var page = Render(() => Ui.Calendar.Bind(() => _booking.Day));
 
-            Assert.Equal(month, page.TextOf("[role=status]"));
+            Assert.Equal(month, page.TextOf("[role=\"status\"]"));
             Assert.Equal(firstDay, page.FindAll("th")[0].Attribute("aria-label"));
         }
         finally
@@ -104,6 +104,6 @@ public sealed partial class CalendarTests : ComponentTest
         var page = Render(() => Ui.Calendar.Bind(() => _booking.Day).Dropdown());
 
         Assert.Equal(2, page.FindAll("select").Count);
-        Assert.Equal(12, page.FindAll("select[data-rask-calendar-part=month] option").Count);
+        Assert.Equal(12, page.FindAll("select[data-rask-calendar-part=\"month\"] option").Count);
     }
 }

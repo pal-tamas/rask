@@ -62,7 +62,7 @@ public sealed partial class UiBoundField<T> : Component
             _ when type == typeof(bool) => Ui.Checkbox.Bind(Bind),
             _ when type == typeof(DateOnly) || type == typeof(DateTime) => Ui.DatePicker.Bind(Bind),
             _ when string.Equals(shape?.Hint, FieldHints.MultilineText, StringComparison.Ordinal) => Ui.Textarea.Bind(Bind),
-            _ when type.IsPrimitive || type == typeof(string) || type == typeof(decimal) || shape?.Kind is FieldKind.Text or FieldKind.Number or FieldKind.Integer => Ui.Input.Bind(Bind),
+            _ when type.IsPrimitive || type == typeof(string) || type == typeof(Rask.Values.Money) || type == typeof(decimal) || shape?.Kind is FieldKind.Text or FieldKind.Number or FieldKind.Integer => Ui.Input.Bind(Bind),
             _ => throw NoRows(),
         };
     }

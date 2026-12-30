@@ -36,7 +36,14 @@ public abstract partial class UiBoundTextInput<T> : UiBound<T>
     protected override Component? Render()
     {
         var input = Bind is { } bind ? Input.Bind(bind).Validate(Validate).AfterBind(AfterBind).Live(Live).Blur(Blur) : Input.Value(Value).OnChange(OnChange);
-        return input.Id(ControlId).Class(Drawn, Class).Data("slot", Slot).Type(Type).Placeholder(Placeholder ?? DisplayNames.PromptOf(Bind)).Autofocus(Autofocus == true)
+        var marks = Type is null && Bind is { } typed ? NumberMarks.For(typeof(T), RaskValidation.ShapeOf(ExpressionAccessor.Parse(typed))) : null;
+        if (marks is not null)
+        {
+            input.Money = marks;
+            input = input.InputMode(InputMode.Decimal);
+        }
+
+        return input.Id(ControlId).Class(Drawn, Class).Data(Pairs.Of(("slot", Slot), Pairs.When(marks is not null, "rask-mask-money", marks?.Attribute))).Type(marks is null ? Type : InputType.Text).Placeholder(Placeholder ?? DisplayNames.PromptOf(Bind)).Autofocus(Autofocus == true)
             .MaxLength(MaxLength).Autocomplete(Autocomplete).Disabled(Disabled == true).ReadOnly(ReadOnly == true).Aria("describedby", FieldScope.For(ControlId)?.DescribedBy);
     }
 }

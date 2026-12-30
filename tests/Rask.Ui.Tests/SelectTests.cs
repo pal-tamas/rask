@@ -18,18 +18,18 @@ public sealed partial class SelectTests : ComponentTest
 {
     private readonly Box _box = new();
 
-    private static string[] Rows(Rendered page) => [.. page.FindAll("[role=option]").Select(static row => row.TextContent.Trim())];
+    private static string[] Rows(Rendered page) => [.. page.FindAll("[role=\"option\"]").Select(static row => row.TextContent.Trim())];
 
     [Fact]
     public async Task An_enum_offers_its_values_by_their_names_and_a_press_writes_one()
     {
         var page = Render(() => Ui.Select.Bind(() => _box.Size));
 
-        await page.On("[data-rask-list-text='Very small']").Click();
+        await page.On("[data-rask-list-text=\"Very small\"]").Click();
 
         Assert.Equal(["Very small", "Large"], Rows(page));
         Assert.Equal(Size.Tiny, _box.Size);
-        Assert.Equal("Very small", page.TextOf("[data-slot=select-value]"));
+        Assert.Equal("Very small", page.TextOf("[data-slot=\"select-value\"]"));
     }
 
     [Fact]
@@ -38,11 +38,11 @@ public sealed partial class SelectTests : ComponentTest
         _box.Lid = Size.Large;
         var page = Render(() => Ui.Select.Bind(() => _box.Lid).Placeholder("No lid"));
 
-        await page.On("[data-rask-list-text='No lid']").Click();
+        await page.On("[data-rask-list-text=\"No lid\"]").Click();
 
         Assert.Equal(["No lid", "Very small", "Large"], Rows(page));
         Assert.Null(_box.Lid);
-        Assert.Equal("No lid", page.TextOf("[data-slot=select-value]"));
+        Assert.Equal("No lid", page.TextOf("[data-slot=\"select-value\"]"));
     }
 
     [Fact]
@@ -56,11 +56,11 @@ public sealed partial class SelectTests : ComponentTest
                     Ui.SelectItem["Red"],
                     Ui.SelectItem.Disabled()["Orange"]]]]);
 
-        await page.On("[data-rask-list-text=Red]").Click();
+        await page.On("[data-rask-list-text=\"Red\"]").Click();
 
         Assert.Equal("Red", _box.Colour);
         Assert.Contains("data-size=\"sm\"", page.Html, StringComparison.Ordinal);
-        Assert.Single(page.FindAll("[aria-disabled=true]"));
+        Assert.Single(page.FindAll("[aria-disabled=\"true\"]"));
     }
 
     [Fact]
@@ -68,9 +68,9 @@ public sealed partial class SelectTests : ComponentTest
     {
         var page = Render(() => Ui.Field.Bind(() => _box.Size));
 
-        var button = page.Find("button[role=combobox]");
+        var button = page.Find("button[role=\"combobox\"]");
         Assert.Equal("listbox", button.Attribute("aria-haspopup"));
         Assert.Equal("f-size-label", button.Attribute("aria-labelledby"));
-        Assert.Equal("true", page.Find("[data-rask-list-text=Large]").Attribute("aria-selected"));
+        Assert.Equal("true", page.Find("[data-rask-list-text=\"Large\"]").Attribute("aria-selected"));
     }
 }
