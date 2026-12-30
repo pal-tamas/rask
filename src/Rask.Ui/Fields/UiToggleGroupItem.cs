@@ -20,10 +20,8 @@ public sealed partial class UiToggleGroupItem : UiBlock
         var pressed = group.Pressed.Contains(value) ? "true" : "false";
         var off = Disabled == true || group.Disabled;
         UiDrawing.Space(Children);
-        var button = Button.Type(Rask.Core.ButtonType.Button).Id(Id).Style(Style).Class(UiLook.ToggleGroupItem, ToggleLook.Of(group.Variant, group.Size), Class).Disabled(off)
-            .Aria(Pairs.With(Aria, ("pressed", pressed)))
-            .Data(Pairs.With(Data, ("slot", "toggle-group-item"), ("variant", ToggleLook.Name(group.Variant)), ("size", ToggleLook.Name(group.Size)),
-                ("spacing", group.Spacing.ToString(CultureInfo.InvariantCulture)), ("rask-pressed", pressed), ("rask-bar-item", "")));
-        return (off ? button : button.OnClick(() => group.Press(value)))[Children ?? []];
+        var button = Markup.Button.Type(Rask.Core.ButtonType.Button).Id(Id).Style(Style).Disabled(off).Aria(Pairs.With(Aria, ("pressed", pressed)))
+            .Data(Pairs.With(Data, ("spacing", group.Spacing.ToString(CultureInfo.InvariantCulture)), ("rask-pressed", pressed), ("rask-bar-item", "")));
+        return Drawn(off ? button : button.OnClick(() => group.Press(value)), Class, group.Variant, group.Size, Children);
     }
 }

@@ -5,7 +5,5 @@ namespace Rask;
 [RaskChainEntry("UiInputGroupTextarea")]
 public sealed partial class UiBoundInputGroupTextarea<T> : UiBoundTextBox<T>
 {
-    private protected override string Slot => "input-group-control";
-
-    private protected override string Drawn => UiLook.Textarea + " " + UiLook.InputGroupTextarea;
+    private protected override HTMLTextAreaElement<T> Shown(HTMLTextAreaElement<T> area) => UiInputGroupTextarea.Drawn(area, Class);
 }

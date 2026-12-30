@@ -117,7 +117,7 @@ shadcn's `Switch`: plain, or, inside `Ui.Field.Bind(…)`, over the field's memb
 | Step | Takes | |
 |---|---|---|
 | `.Checked` | `bool` | On at first. |
-| `.Size` | `.Sm` | How large it is. |
+| `.Size` | `.Sm` | How large it is. `default` when unset. |
 | `.Disabled` | `bool` | Whether it takes no input. |
 | `.Name` | `string` | What it is posted under, in a form of the browser's own. |
 | `.Bind` | `Expression<Func<T>>` | The member it reads and writes. |

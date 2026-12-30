@@ -91,6 +91,7 @@ string[] hand =
 string[] drawn =
 [
     "DialogOverlay", "DialogContent", "DialogFooter", "AlertDialogOverlay", "AlertDialogContent", "SheetOverlay", "SheetContent",
+    "Input", "SidebarInput", "Textarea", "InputGroupInput", "InputGroupTextarea", "Checkbox", "Switch", "RadioGroup", "RadioGroupItem", "NativeSelect", "NativeSelectOption", "NativeSelectOptGroup", "Toggle", "ToggleGroup", "ToggleGroupItem",
     "InputGroupButton", "AlertDialogAction", "AlertDialogCancel", "PaginationLink", "PaginationPrevious", "PaginationNext", "PaginationEllipsis",
     "DialogTrigger", "DialogClose", "SheetTrigger", "SheetClose", "AlertDialogTrigger", "PopoverTrigger", "PopoverContent",
     "SelectContent", "SelectItem", "ComboboxContent", "ComboboxItem",
@@ -127,6 +128,9 @@ var pieces = new Dictionary<string, Piece>(StringComparer.Ordinal)
     ["ComboboxPrimitive.Trigger"] = new("render"), ["ComboboxPrimitive.Clear"] = new("button"), ["ComboboxPrimitive.List"] = new("div", "listbox"), ["ComboboxPrimitive.Empty"] = new("div"),
     ["ComboboxPrimitive.Group"] = new("div", "group"), ["ComboboxPrimitive.Chips"] = new("div"), ["ComboboxPrimitive.Chip"] = new("div"), ["ComboboxPrimitive.ChipRemove"] = new("button"),
     ["ComboboxPrimitive.Input"] = new("input", "combobox"),
+    ["InputPrimitive.Root"] = new("input"), ["CheckboxPrimitive.Root"] = new("input", "checkbox"), ["CheckboxPrimitive.Indicator"] = new(""), // the browser's own tick, drawn by the sheet
+    ["SwitchPrimitive.Root"] = new("input", "switch"), ["SwitchPrimitive.Thumb"] = new(""), ["RadioGroupPrimitive.Root"] = new("div", "radiogroup"),
+    ["RadioPrimitive.Root"] = new("input", "radio"), ["RadioPrimitive.Indicator"] = new(""), ["TogglePrimitive.Root"] = new("button"), ["ToggleGroupPrimitive.Root"] = new("div", "group"),
     ["SelectPrimitive.Popup"] = new("div", null, "UiPickContent"), ["SelectPrimitive.List"] = new("div", "listbox"), ["SelectPrimitive.Item"] = new("div", "option", "UiPickItem"),
     ["SelectPrimitive.ItemText"] = new("span"), ["SelectPrimitive.ItemIndicator"] = new("span"), ["SelectPrimitive.Icon"] = new("svg"),
 };
@@ -146,6 +150,12 @@ foreach (var menu in new[] { "MenuPrimitive", "ContextMenuPrimitive" })
 }
 
 pieces["ContextMenuPrimitive.Trigger"] = new("div");
+
+// The browser's own controls. Two classes draw each, plain and over a member, so its drawing is a method of its own.
+var controls = new HashSet<string>(StringComparer.Ordinal)
+{
+    "Input", "SidebarInput", "Textarea", "InputGroupInput", "InputGroupTextarea", "Checkbox", "Switch", "RadioGroup", "RadioGroupItem", "NativeSelect", "NativeSelectOption", "NativeSelectOptGroup", "Toggle", "ToggleGroup", "ToggleGroupItem",
+};
 
 // Parts of the kit that other parts of it are, with everything that can be said of them.
 var open = new HashSet<string>(StringComparer.Ordinal) { "Button", "PaginationLink" };
@@ -281,7 +291,7 @@ foreach (var component in components)
 
 var byName = parts.ToDictionary(static p => p.Name, StringComparer.Ordinal);
 var hands = File.Exists("scripts/shadcn/hand.json") ? JsonNode.Parse(File.ReadAllText("scripts/shadcn/hand.json"))!.AsObject() : [];
-var drawings = new DrawingTables(byName, pieces, new HandCode(KitFiles().Select(File.ReadAllText)), nothing.ToHashSet(StringComparer.Ordinal), open, standsOn, leftOut, steps, Spoken, IconName, static p => File.ReadAllText($"{Snapshot}/shadcn/ui/{p.Component}.tsx"));
+var drawings = new DrawingTables(byName, pieces, new HandCode(KitFiles().Select(File.ReadAllText)), nothing.ToHashSet(StringComparer.Ordinal), open, controls, standsOn, leftOut, steps, Spoken, IconName, static p => File.ReadAllText($"{Snapshot}/shadcn/ui/{p.Component}.tsx"));
 var known = hand.Concat(later).ToHashSet(StringComparer.Ordinal);
 foreach (var stale in known.Where(name => !byName.ContainsKey(name)))
 {
@@ -489,6 +499,17 @@ List<Part> Read(string component)
             part.Takes[prop] = values;
         }
 
+        // `VariantProps<typeof toggleVariants>`: the choices of another part, handed on.
+        if (part.Axes.Count == 0 && Regex.Match(source, $@"function {part.Name}\(.*?\n(?=  (?:return|const) )", RegexOptions.Singleline) is { Value: var takes } && Regex.Match(takes, @"VariantProps<typeof (\w+)Variants>") is { Success: true } lends
+            && parts.Find(p => p.Name == Pascal(lends.Groups[1].Value)) is { } lender)
+        {
+            part.Lent.AddRange(lender.Axes);
+            foreach (var axis in lender.Axes)
+            {
+                part.Owners[axis.Name] = lender.Name;
+            }
+        }
+
         if (part.Root is not null)
         {
             read.Add(part);
@@ -586,6 +607,20 @@ void ReadClasses(Part part, JsxElement element, bool main, Dictionary<string, Cv
                     stops.Add($"{part.Name}: a className written as {argument.Type}.");
                 }
 
+                // cn("…", toggleVariants({ … })): another file's, whose classes are that part's.
+                if (argument is CallExpression { Callee: Identifier { Name: var theirs } } && theirs.EndsWith("Variants", StringComparison.Ordinal) && drawn.Contains(part.Name)
+                    && parts.Find(p => p.Name == Pascal(theirs[..^8])) is { MainRule: { } its } from)
+                {
+                    part.Borrowed = its.Class;
+                    part.Axes.AddRange(from.Axes);
+                    foreach (var axis in from.Axes)
+                    {
+                        part.Owners[axis.Name] = from.Name;
+                    }
+
+                    break;
+                }
+
                 part.Written.AddRange(Strings(argument));
                 break;
         }
@@ -615,7 +650,7 @@ void ReadClasses(Part part, JsxElement element, bool main, Dictionary<string, Cv
     var rule = part.Add(name, literal, main);
     if (rule.Words.Any(static w => !w.StartsWith("cn-rtl-", StringComparison.Ordinal)))
     {
-        part.ClassOf[element] = rule.Class;
+        part.ClassOf[element] = part.Borrowed is { } borrowed ? rule.Class + " " + borrowed : rule.Class;
     }
 
     foreach (var fork in forked)
@@ -844,11 +879,7 @@ void WriteParts()
 
         foreach (var part in component.Where(p => hand.Contains(p.Name)))
         {
-            if (part.Root is null || !drawn.Contains(part.Name) || !open.Contains(Name(part.Root)))
-            {
-                Enums(part, enums); // else the choices are of what it is made of
-            }
-
+            Enums(part, enums);
             if (drawn.Contains(part.Name))
             {
                 try
@@ -875,7 +906,8 @@ void WriteParts()
 // The choices of a variant, `default` left out: a part with no step taken is shadcn's default.
 void Enums(Part part, StringBuilder enums)
 {
-    foreach (var axis in part.Choices())
+    // What it is made of has choices of its own, by its own name.
+    foreach (var axis in part.Choices().Where(a => !part.Owners.ContainsKey(a.Name) && !(drawn.Contains(part.Name) && part.Root is not null && open.Contains(Name(part.Root)))))
     {
         enums.Append(enums.Length == 0 ? "" : "\n").Append(CultureInfo.InvariantCulture,
             $"    /// <summary>shadcn's <c>{axis.Name}</c> of <c>{part.Name}</c>. Unset, it is <c>{axis.Default}</c>.</summary>\n    public enum {part.Name}{Pascal(axis.Name)}\n    {{\n");
@@ -1205,6 +1237,8 @@ sealed class Part(string name, string component)
     public List<Axis> Axes { get; } = [];
     public List<string> Written { get; } = [];
     public string? Source { get; set; }
+    public string? Borrowed { get; set; }
+    public List<Axis> Lent { get; } = [];
     public Dictionary<string, string> Owners { get; } = new(StringComparer.Ordinal);
     public IReadOnlyList<Node> Over { get; set; } = [];
     public Dictionary<string, bool?> Truths { get; } = new(StringComparer.Ordinal);
@@ -1230,7 +1264,7 @@ sealed class Part(string name, string component)
     }
 
     // The variants, and the props that are only a data attribute with a default: `size = "default"` of an alert dialog.
-    public IEnumerable<Axis> Choices() => Axes.Concat(Defaults
+    public IEnumerable<Axis> Choices() => Axes.Concat(Lent).Concat(Defaults
         .Where(d => d.Value is not null && Axes.TrueForAll(a => a.Name != d.Key) && Values(d.Key) is not null)
         .Select(d => new Axis(d.Key, d.Value, Values(d.Key)!)));
 

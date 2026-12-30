@@ -12,12 +12,9 @@ public sealed partial class UiBoundNativeSelect<T> : UiBound<T>
     protected override Component? Render()
     {
         var select = Bind is { } bind ? Select.Bind(bind).Validate(Validate).AfterBind(AfterBind) : Select.Value(Value).OnChange(OnChange);
-        return UiNativeSelect.Frame(
-            select.Id(ControlId).Class(UiLook.NativeSelect).Data(("slot", "native-select"), ("size", Size is null ? "default" : "sm")).Disabled(IsLocked).Aria("describedby", FieldScope.For(ControlId)?.DescribedBy)[
-                Children is null ? Own() : UiNativeSelect.Options(Children)],
-            Size, Class);
+        return UiNativeSelect.Drawn(select.Id(ControlId).Disabled(IsLocked).Aria("describedby", FieldScope.For(ControlId)?.DescribedBy), Class, Size, Children is null ? Own() : UiNativeSelect.Options(Children));
     }
 
     private IEnumerable<Component?> Own() =>
-        OwnValues.Of(Bind, typeof(T), [Current()]).Select(static option => (Component?)Option.Value(Binding.FormatValue(option.Value)).Key(option.Label).Data("slot", "native-select-option")[option.Label]);
+        OwnValues.Of(Bind, typeof(T), [Current()]).Select(static option => (Component?)UiNativeSelectOption.Drawn(Option.Value(Binding.FormatValue(option.Value)).Key(option.Label), null)[option.Label]);
 }

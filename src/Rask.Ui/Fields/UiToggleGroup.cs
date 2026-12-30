@@ -44,8 +44,8 @@ public sealed partial class UiToggleGroup : UiPlain
     {
         var pressed = _own ?? _first;
         var scope = new ToggleGroupScope(Variant, Size, Spacing ?? 2, Disabled == true, pressed, Press);
-        var box = ToggleGroupScope.Box(scope, Orientation is Ui.ToggleGroupOrientation.Vertical, Multiple == true);
-        return box.Id(Id).Class(UiLook.ToggleGroup, Class).Aria(Aria).Data(Pairs.With(Data, [.. box.Data!.Select(static d => (d.Key, d.Value))]))[Context.Provide(scope)[Children ?? []]];
+        var row = ToggleGroupScope.Row(Orientation is Ui.ToggleGroupOrientation.Vertical, Multiple == true);
+        return Drawn(row.Id(Id).Aria(Aria).Data(Pairs.With(Data, [.. row.Data!.Select(static d => (d.Key, d.Value))])), Class, Variant, Size, Spacing, Orientation, [Context.Provide(scope)[Children ?? []]]);
     }
 
     private Task Press(object? value)

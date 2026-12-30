@@ -208,3 +208,11 @@ public sealed partial class UiSidebarMenuSubItem : UiPart
 
     private protected override string? Look => "ui-sidebar-menu-sub-item group/menu-sub-item";
 }
+
+public sealed partial class UiSidebarInput
+{
+    /// <summary>shadcn's drawing of it over the browser's own control, which is handed over plain or bound to a member.</summary>
+    internal static T Drawn<T>(T control, string? Class)
+        where T : Element =>
+        Kit.Part(control, "sidebar-input", Kit.Joined("ui-input ui-sidebar-input", Class, " "), ("sidebar", "input"));
+}

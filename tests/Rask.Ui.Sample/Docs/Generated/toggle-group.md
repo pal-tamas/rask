@@ -168,3 +168,5 @@ shadcn's `ToggleGroupItem`: one toggle of the group.
 |---|---|---|
 | `.Value` | `object` | What the group's member holds while it is pressed; the words written inside when unset. |
 | `.Disabled` | `bool` | Whether it can't be pressed. |
+| `.Variant` | `.Outline` | How it is drawn. `default` when unset. |
+| `.Size` | `.Sm` `.Lg` | How large it is. `default` when unset. |

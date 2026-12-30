@@ -19,7 +19,7 @@ public sealed partial class UiCheckbox : UiPlain
     /// <inheritdoc />
     protected override Component? Render()
     {
-        var box = Input.Of<bool>().Type(InputType.Checkbox).Role("checkbox").Id(Id).Name(Name).Class(UiLook.Checkbox, Class).Data(Pairs.With(Data, ("slot", "checkbox"), Pairs.When(Indeterminate is not null, "rask-indeterminate", Indeterminate == true ? "true" : "false"))).Aria(Aria).Checked(Indeterminate == true ? false : Checked).Disabled(Disabled == true);
+        var box = Drawn(Input.Of<bool>().Type(InputType.Checkbox).Id(Id).Name(Name).Data(Pairs.With(Data, Pairs.When(Indeterminate is not null, "rask-indeterminate", Indeterminate == true ? "true" : "false"))).Aria(Aria).Checked(Indeterminate == true ? false : Checked).Disabled(Disabled == true), Class);
         return OnCheckedChange.HasValue ? box.OnChange(OnCheckedChange) : box;
     }
 }

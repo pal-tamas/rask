@@ -84,3 +84,19 @@ public sealed partial class UiInputGroupButton : UiButtonBase
 
     private protected override (string Name, string? Value)[] Marks => [.. base.Marks, ("size", SizeName)];
 }
+
+public sealed partial class UiInputGroupInput
+{
+    /// <summary>shadcn's drawing of it over the browser's own control, which is handed over plain or bound to a member.</summary>
+    internal static T Drawn<T>(T control, string? Class)
+        where T : Element =>
+        Kit.Part(control, "input-group-control", Kit.Joined("ui-input ui-input-group-input", Class, " "));
+}
+
+public sealed partial class UiInputGroupTextarea
+{
+    /// <summary>shadcn's drawing of it over the browser's own control, which is handed over plain or bound to a member.</summary>
+    internal static T Drawn<T>(T control, string? Class)
+        where T : Element =>
+        Kit.Part(control, "input-group-control", Kit.Joined("ui-textarea ui-input-group-textarea", Class, " "));
+}

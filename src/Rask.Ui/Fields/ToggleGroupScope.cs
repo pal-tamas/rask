@@ -13,11 +13,6 @@ internal sealed record ToggleGroupScope(Ui.ToggleVariant? Variant, Ui.ToggleSize
         _ => [value],
     };
 
-    /// <summary>The group's box, the same whether it is bound or not.</summary>
-    internal static HTMLDivElement Box(ToggleGroupScope scope, bool vertical, bool several) =>
-        Markup.Div.Role("group").Style(string.Create(CultureInfo.InvariantCulture, $"--gap:{scope.Spacing}"))
-            .Data(Pairs.Of(
-                ("slot", "toggle-group"), ("variant", ToggleLook.Name(scope.Variant)), ("size", ToggleLook.Name(scope.Size)), ("spacing", scope.Spacing.ToString(CultureInfo.InvariantCulture)),
-                ("orientation", vertical ? "vertical" : "horizontal"), ("rask-bar", vertical ? "vertical" : "horizontal"),
-                Pairs.When(!several, "rask-pressed-one", "")));
+    /// <summary>What the runtime reads of the row: one stop of the Tab key, of which one is pressed or several.</summary>
+    internal static HTMLDivElement Row(bool vertical, bool several) => Markup.Div.Data(Pairs.Of(("rask-bar", vertical ? "vertical" : "horizontal"), Pairs.When(!several, "rask-pressed-one", "")));
 }

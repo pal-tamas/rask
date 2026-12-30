@@ -10,9 +10,9 @@ public abstract partial class UiToggled<T> : UiBound<T>
 
     private protected override bool Beside => true;
 
-    private protected HTMLInputElement<T> Box(string slot, string look)
+    private protected HTMLInputElement<T> Box()
     {
         var box = Bind is { } bind ? Input.Bind(bind).Validate(Validate).AfterBind(AfterBind) : Input.Value(Value).OnChange(OnChange).Checked(Checked);
-        return box.Id(ControlId).Type(InputType.Checkbox).Class(look, Class).Data(("slot", slot), ("size", "default")).Disabled(IsLocked).Aria("describedby", FieldScope.For(ControlId)?.DescribedBy);
+        return box.Id(ControlId).Type(InputType.Checkbox).Disabled(IsLocked).Aria("describedby", FieldScope.For(ControlId)?.DescribedBy);
     }
 }
