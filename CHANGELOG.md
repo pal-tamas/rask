@@ -58,6 +58,7 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 
 ### Fixed
 - `Form.Model(this)`, a form over the page's own members, left a select beside it on the wrong option.
+- A trimmed browser app stores aggregates with typed ids and secrets: "Cannot create an instance of value converter type" was what each save and read said.
 - `await page.WaitForRask()` waits for the submit of a form whose field the browser calls invalid too: a test could read the page before the save.
 - `X.UpdateRequest.Of(id)` of an `Update` you write yourself, `Update(IReadOnlyList<LampId> lamps)`, opens with the ids of its `BelongsToMany` or `BelongsToOneOrMany`. The list was empty, so a save cleared it and a change made meanwhile went unnoticed. The ids in another order are the same list.
 - **BREAKING** A step handed a list named as a member it cannot be read off has no request: RASK383 where one is written. Its form opened empty, and a save cleared the member. Call the step with its parameters, or name the list otherwise.

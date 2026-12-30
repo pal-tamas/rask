@@ -94,20 +94,13 @@ public sealed partial class ModelRegistryGenerator
     private static string QualifiedName(ITypeSymbol type) =>
         type.WithNullableAnnotation(NullableAnnotation.None).ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
 
-    private static void EmitSecretConversions(StringBuilder source, List<Candidate> entities)
-    {
-        foreach (var held in entities.SelectMany(static e => e.Secrets).Distinct(StringComparer.Ordinal).OrderBy(static s => s, StringComparer.Ordinal))
-        {
-            var split = held.IndexOf('|');
-            source.Append("        configurationBuilder.Properties<").Append(held, 0, split).AppendLine(">()");
-            source.Append("            .HaveConversion<").Append(held, split + 1, held.Length - split - 1).AppendLine(">();");
-        }
+    private static List<(string Held, string Converter)> GivenConverters(List<Candidate> entities) =>
+    [
+        .. entities.SelectMany(static e => e.Secrets).Distinct(StringComparer.Ordinal).OrderBy(static s => s, StringComparer.Ordinal)
+            .Select(static s => (s.Substring(0, s.IndexOf('|')), s.Substring(s.IndexOf('|') + 1))),
 
         // Each hashed value's converter sits beside it and carries the column's shape (its length, whether it is fixed).
-        foreach (var hashed in entities.SelectMany(static e => e.HashedValues).Distinct(StringComparer.Ordinal).OrderBy(static s => s, StringComparer.Ordinal))
-        {
-            source.Append("        configurationBuilder.Properties<").Append(hashed).AppendLine(">()");
-            source.Append("            .HaveConversion<").Append(hashed).AppendLine("Converter>();");
-        }
-    }
+        .. entities.SelectMany(static e => e.HashedValues).Distinct(StringComparer.Ordinal).OrderBy(static s => s, StringComparer.Ordinal)
+            .Select(static h => (h, h + "Converter")),
+    ];
 }
