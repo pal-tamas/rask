@@ -104,6 +104,8 @@ internal sealed class ScaffoldedHost : IAsyncDisposable
 
         startInfo.Environment["ASPNETCORE_URLS"] = $"http://localhost:{port}";
         startInfo.Environment["ASPNETCORE_ENVIRONMENT"] = "Production";
+        // Told, as the scaffold's Dockerfile and `rask deploy` tell it: only in Development has the database a default.
+        startInfo.Environment["Rask__ConnectionStrings__App"] = "Data Source=app.db";
         // Node reuse keeps a worker alive that has already loaded a task assembly from an earlier
         // run's scratch directory; the next run's load of the same name from a new path throws.
         startInfo.Environment["MSBUILDDISABLENODEREUSE"] = "1";
