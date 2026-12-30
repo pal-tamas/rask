@@ -3,7 +3,7 @@ namespace Rask.Core.Forms;
 /// <summary>
 ///     What a field of a model is, beyond its property's type: the rules its value object declares (<c>Text(Value,
 ///     MaxLength: 100)</c>, <c>Range(Start, End, Strict: true)</c>), told to the controls bound to it — a text input
-///     is given its <c>maxlength</c> and <c>minlength</c> — instead of found out on submit. Registered per model type
+///     is given its <c>minlength</c> — instead of found out on submit. Registered per model type
 ///     through <see cref="RaskValidation.RegisterFieldShapes" />, which a generated model does for every field it holds;
 ///     a member of a model that registered nothing is read off its value object and its display attributes instead.
 /// </summary>

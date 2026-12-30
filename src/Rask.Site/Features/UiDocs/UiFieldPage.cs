@@ -35,7 +35,7 @@ public sealed partial class UiFieldPage : Component
                        + "and a bound int is a number field with nothing said at the call site."),
             UiDocsExample.Key("ui-field-auto").Heading("Auto field").File("FieldAutoExample.cs").Demo(FieldAutoExample).Testid("ui-field-auto")
                 .Blurb("Rask's own: Ui.Field.Bind draws the whole field from the member. The label, help text and "
-                       + "placeholder are its [Display], the badge a value object held without ?, the maxlength the value "
+                       + "placeholder are its [Display], the badge a value object held without ?, the input type the value "
                        + "object's, and the control what it holds: an email or a phone input for an Email or a Phone, a "
                        + "read-only one for [Editable(false)], a number, a select over an enum, a textarea for a "
                        + "Multiline, a switch for [UIHint(FieldHints.Switch)], a checkbox. To pick and tune the control "

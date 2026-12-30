@@ -40,7 +40,7 @@ public partial class UiFieldTextKindTests
         var field = Rendered.Render(() => Ui.Field.Bind(() => account.Email)).Find("input#f-email");
         var bare = Rendered.Render(() => Ui.Input.Bind(() => account.Email).Id("e")).Find("input#e");
 
-        Assert.Equal(("email", "email", "200"), (field.Attribute("type"), field.Attribute("autocomplete"), field.Attribute("maxlength")));
+        Assert.Equal(("email", "email", null), (field.Attribute("type"), field.Attribute("autocomplete"), field.Attribute("maxlength")));
         Assert.Equal(("email", "email"), (bare.Attribute("type"), bare.Attribute("autocomplete")));
     }
 
@@ -74,7 +74,7 @@ public partial class UiFieldTextKindTests
         var drawn = Rendered.Render(() => Ui.Field.Bind(() => account.Remark));
         var single = Rendered.Render(() => Ui.Field.Bind(() => account.Remark).Multiline(false));
 
-        Assert.Equal("4000", drawn.Find("textarea#f-remark").Attribute("maxlength"));
+        Assert.Null(drawn.Find("textarea#f-remark").Attribute("maxlength"));
         Assert.False(drawn.Exists("input#f-remark"));
         Assert.True(single.Exists("input#f-remark"));
     }

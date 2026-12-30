@@ -13,7 +13,7 @@ public sealed partial class FieldAutoExample : Component
             Form.Model(_booking)[
                 Div.Class("grid gap-4 sm:grid-cols-2")[
                     // Label, help text and placeholder come off [Display]; the badge off a value object held without `?`,
-                    // maxlength and the input type off the value object (Text, Email, Phone); read-only off [Editable(false)].
+                    // the input type off the value object (Text, Email, Phone); read-only off [Editable(false)].
                     Ui.Field.Bind(() => _booking.Name).Live(),
                     Ui.Field.Bind(() => _booking.Email).Live(),
                     Ui.Field.Bind(() => _booking.Phone).Live(),

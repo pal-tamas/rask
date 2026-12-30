@@ -8,7 +8,7 @@ namespace Rask.Core.Tests.Forms;
 using static Rask.Markup;
 
 // A model type tells a bound control what its field is (RaskValidation.RegisterFieldShapes), and a text control says
-// the lengths as maxlength and minlength — what a value object declares, told to the browser up front.
+// the fewest characters as minlength — what a value object declares, told to the browser up front.
 public partial class FieldShapeTests
 {
     static FieldShapeTests()
@@ -28,25 +28,36 @@ public partial class FieldShapeTests
     }
 
     [Fact]
-    public void A_bound_input_says_the_lengths_its_models_type_registered()
+    public void A_bound_input_says_the_fewest_characters_and_leaves_the_most_to_the_message()
     {
         var driver = new Driver();
 
         var html = Rendered.Render(() => Input.Bind(() => driver.Name).Id("name")).Render();
 
-        Assert.Contains("maxlength=\"40\"", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("maxlength", html, StringComparison.Ordinal);
         Assert.Contains("minlength=\"2\"", html, StringComparison.Ordinal);
     }
 
     [Fact]
-    public void A_bound_textarea_says_the_lengths_its_models_type_registered()
+    public void A_bound_textarea_says_the_fewest_characters_and_leaves_the_most_to_the_message()
     {
         var driver = new Driver();
 
         var html = Rendered.Render(() => Textarea.Bind(() => driver.Name).Id("name")).Render();
 
-        Assert.Contains("maxlength=\"40\"", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("maxlength", html, StringComparison.Ordinal);
         Assert.Contains("minlength=\"2\"", html, StringComparison.Ordinal);
+    }
+
+    // Its length is its form: a seventh digit is a slip, not a text to be kept.
+    [Fact]
+    public void A_one_time_code_says_the_most_too()
+    {
+        var driver = new Driver();
+
+        var html = Rendered.Render(() => Input.Bind(() => driver.Name).Autocomplete("one-time-code")).Render();
+
+        Assert.Contains("maxlength=\"40\"", html, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -136,7 +147,7 @@ public partial class FieldShapeTests
 
         var html = Rendered.Render(() => Input.Bind(() => driver.Name)).Render();
 
-        Assert.Contains("maxlength=\"40\"", html, StringComparison.Ordinal);
+        Assert.Contains("minlength=\"2\"", html, StringComparison.Ordinal);
         Assert.DoesNotContain("readonly", html, StringComparison.Ordinal);
     }
 

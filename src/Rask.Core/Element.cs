@@ -501,8 +501,8 @@ public abstract partial class Element : Component
         }
     }
 
-    // A bound text control is given the most and the fewest characters its field may hold (RaskValidation.
-    // RegisterFieldShapes), as its maxlength and minlength — unless the author set them. Each returns what the
+    // A bound text control is given the fewest characters its field may hold (RaskValidation.RegisterFieldShapes) as its
+    // minlength, and one for a one-time code the most, as its maxlength — unless the author set them. Each returns what the
     // control's attribute is to be; `said` remembers that the value is the framework's, so it is taken off again once
     // the field has no such length any more.
     private protected static int? SaidMaxLength(Forms.ExpressionAccessor.Accessor bound, int? current, bool applies, ref bool said) =>
