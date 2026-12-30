@@ -18,6 +18,9 @@ public sealed partial class UiBoundCalendar<T> : UiBound<T>, ILockedControl
     private EditContext? _form;
     private T? _own;
     private bool _kept;
+    private DateOnly? _turned;
+    private int _turn;
+    private Func<DateOnly, Component?>? _draws;
 
     /// <summary>The first day that can be picked.</summary>
     public DateOnly? Min { get; set; }
@@ -45,9 +48,6 @@ public sealed partial class UiBoundCalendar<T> : UiBound<T>, ILockedControl
 
     /// <summary>Whether every month is six weeks tall, so nothing under it moves.</summary>
     public bool? FixedWeeks { get; set; }
-
-    // Set by the day field around it: the day picked stays picked when it is pressed again.
-    internal bool Keeps { get; set; }
 
     bool ILockedControl.Locked => IsLocked;
 
@@ -82,12 +82,14 @@ public sealed partial class UiBoundCalendar<T> : UiBound<T>, ILockedControl
         WeekNumbers = ShowWeekNumber == true,
         OutsideDays = ShowOutsideDays != false,
         Lists = Dropdown == true,
-        Required = Keeps || !Answers.MayBeNone(typeof(T), Bind),
+        DayButton = _draws,
+        Required = !Answers.MayBeNone(typeof(T), Bind),
     };
 
-    internal UiBoundCalendar<T> Keeping(bool keeps)
+    /// <inheritdoc cref="UiCalendar.DayButton" />
+    public UiBoundCalendar<T> DayButton(Func<DateOnly, Component?>? draws)
     {
-        Keeps = keeps;
+        _draws = draws;
         BuilderRuntime.MarkChanged(this);
         return this;
     }
@@ -111,14 +113,22 @@ public sealed partial class UiBoundCalendar<T> : UiBound<T>, ILockedControl
         return FormCommit.CommitAsync(this, accessor, context ?? _form, value);
     }
 
+    // The browser turned to a month whose days it has no drawing of.
+    private void Turned(string text) => _turned = DateOnly.TryParseExact(text, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var month) ? new DateOnly(month.Year, month.Month, 1) : _turned;
+
     /// <inheritdoc />
     protected override Component? Render()
     {
         var ask = Asking();
         var months = ask.Months;
-        return Div.Id(Bind is null ? Id : ControlId).Class(UiLook.Calendar, UiLook.CalendarRoot, Class).Aria(Names().Where(static n => n.Key is "labelledby" or "describedby").ToDictionary(StringComparer.Ordinal))
-            .Data(("slot", "calendar"), ("rask-calendar", CalendarHook.Config(ask)))[
+        return UiCalendar.Drawn(Div.Id(Bind is null ? Id : ControlId).Class(UiLook.CalendarRoot).Aria(Names().Where(static n => n.Key is "labelledby" or "describedby").ToDictionary(StringComparer.Ordinal))
+            .Data(("slot", "calendar"), ("rask-calendar", CalendarHook.Config(ask))), Class)[
             Input.Key("held").Value(ChosenDays.Write(ask.Chosen, Mode)).Type(InputType.Hidden).Name(IsLocked ? null : PostsUnder).OnChange(Announced),
+            _draws is { } draws
+                ? Fragment.Key("days")[
+                    Input.Value(string.Empty).Type(InputType.Hidden).Data(("rask-calendar-part", "turned"), ("rask-unguarded", "")).OnChange(Turned),
+                    CalendarDrawing.Days(draws, [.. Enumerable.Range(0, months).Select((_turned ?? ask.View).AddMonths)], ++_turn)]
+                : null,
             Div.Key("months").Class(UiLook.CalendarMonths)[
                 Div.Key("nav").Class(UiLook.CalendarNav)[
                     Step("previous", RaskStrings.Get(RaskString.PickerPreviousMonth, "Previous month"), UiLook.CalendarButtonPrevious, ask.Min is { } min && ask.View.AddDays(-1) < min)[Lucide.ChevronLeft],

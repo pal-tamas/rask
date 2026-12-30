@@ -25,7 +25,4 @@ internal static class ComboboxPrimitive
         return chips.TabIndex(-1).Style("anchor-name:--" + picker.ListId).Data(Pairs.Of(("rask-list-chips", ""), Pairs.When(picker.Ask.Locked, "disabled", "")))
             .Aria(("haspopup", "listbox"), ("expanded", "false"));
     }
-
-    internal static UiInputGroupButton Clear(UiInputGroupButton button) => button.TabIndex(-1)
-        .Aria("label", RaskStrings.Get(RaskString.SelectClear, "Clear selected")).Data("rask-list-clear", "").OnClick(PickerScope.Of("ComboboxClear").Picker.Clear);
 }

@@ -1388,4 +1388,10 @@ public enum RaskString
 
     /// <summary>What a sidebar shown over the page on a phone is called to a screen reader. English: <c>Sidebar</c></summary>
     SidebarName = 410,
+
+    /// <summary>What a list of commands over the page is called to a screen reader. English: <c>Command Palette</c></summary>
+    CommandName = 411,
+
+    /// <summary>What a list of commands over the page is for, to a screen reader. English: <c>Search for a command to run...</c></summary>
+    CommandDescription = 412,
 }

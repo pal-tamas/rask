@@ -11,7 +11,7 @@ public sealed partial class UiSelectValue : UiBlock
         get
         {
             var (picker, view, _) = PickerScope.Of("SelectValue");
-            return view.Says ?? Placeholder ?? picker.Ask.Placeholder ?? RaskStrings.Get(RaskString.SelectChoose, "Choose...");
+            return view.Says ?? Placeholder ?? picker.Waits ?? "";
         }
     }
 

@@ -89,8 +89,8 @@ public sealed partial class FieldTests : ComponentTest
 
     [Theory]
     [InlineData("select-trigger", 0)]
-    [InlineData("popover-trigger", 1)]
-    [InlineData("type=\"time\"", 2)]
+    [InlineData("type=\"date\"", 1)]
+    [InlineData("type=\"datetime-local\"", 2)]
     [InlineData("type=\"checkbox\"", 3)]
     public void The_control_follows_the_members_type(string drawn, int member)
     {

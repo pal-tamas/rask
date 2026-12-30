@@ -7221,6 +7221,7 @@ public sealed partial class KitExampleOf : Component
         "calendar-basic" => CalendarBasicExample,
         "calendar-booked-dates" => CalendarBookedDatesExample,
         "calendar-caption" => CalendarCaptionExample,
+        "calendar-custom-days" => CalendarCustomDaysExample,
         "calendar-demo" => CalendarDemoExample,
         "calendar-presets" => CalendarPresetsExample,
         "calendar-range" => CalendarRangeExample,

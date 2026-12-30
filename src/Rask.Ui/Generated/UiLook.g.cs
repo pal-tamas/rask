@@ -91,6 +91,7 @@ internal static class UiLook
     internal const string ComboboxClear = "ui-combobox-clear";
     internal const string ComboboxClearIcon = "ui-combobox-clear-icon";
     internal const string ComboboxInput = "ui-combobox-input";
+    internal const string ComboboxInputInputGroupButton = "ui-combobox-input-input-group-button";
     internal const string ComboboxContentPositioner = "ui-combobox-content-positioner";
     internal const string ComboboxContent = "ui-combobox-content group/combobox-content";
     internal const string ComboboxList = "ui-combobox-list";

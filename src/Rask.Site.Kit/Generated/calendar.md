@@ -150,6 +150,20 @@ protected override Component? Render()
 
 ## Custom Cell Size
 
+<!-- example:calendar-custom-days -->
+
+```csharp
+private DateRange? Range { get; set; } = DateRange.Create(new DateOnly(Clock.Today.Year, 12, 8), new DateOnly(Clock.Today.Year, 12, 18));
+
+protected override Component? Render() =>
+    Ui.Card.Class("mx-auto w-fit p-0")[
+        Ui.CardContent.Class("p-0")[
+            Ui.Calendar.Bind(() => Range).Dropdown().Class("[--cell-size:--spacing(10)] md:[--cell-size:--spacing(12)]")
+                .DayButton(day => Ui.CalendarDayButton[$"{day.Day}", Span[day.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday ? "$120" : "$100"]])
+        ]
+    ];
+```
+
 You can customize the size of calendar cells using the `--cell-size` CSS variable. You can also make it responsive by using breakpoint-specific values:
 
 ```csharp
@@ -202,9 +216,21 @@ shadcn's `Calendar`, holding the day picked in it by itself. `Ui.Calendar.Bind((
 | `.ShowOutsideDays` | `bool` | Whether the days of the months around are drawn. They are. |
 | `.ShowWeekNumber` | `bool` | Whether each week is numbered. |
 | `.FixedWeeks` | `bool` | Whether every month is six weeks tall, so nothing under it moves. |
+| `.DayButton` | `Func<DateOnly, Component?>?` | What a day of the month is drawn as, where that is more than its number: `.DayButton(day => Ui.CalendarDayButton[$"{day.Day}", Span[PriceOf(day)]])`. |
 | `.Bind` | `Expression<Func<T>>` | The member it reads and writes. |
 | `.Validate` | `Validator<T>` | A rule for the member, run when its value arrives. |
 | `.AfterBind` | `Callback<T>` | Runs after the member was written. |
 | `.Value` | `T` | What it holds, where the page keeps it. |
 | `.OnChange` | `Callback<T>` | Runs with the new value, where the page keeps it. |
 | `.Disabled` | `bool` | Whether it takes no input. |
+
+### CalendarDayButton
+
+shadcn's `CalendarDayButton`.
+
+| Step | Takes | |
+|---|---|---|
+| `.Type` | `.Submit` `.Reset` | What pressing it does to the form it is in. |
+| `.Disabled` | `bool` | Whether it is disabled, so the browser refuses the press. |
+| `.Variant` | `.Default` `.Outline` `.Secondary` `.Ghost` `.Destructive` `.Link` | shadcn's `variant`; `default` when unset. |
+| `.Size` | `.Xs` `.Sm` `.Lg` `.Icon` `.IconXs` `.IconSm` `.IconLg` | shadcn's `size`; `default` when unset. |

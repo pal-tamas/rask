@@ -290,7 +290,7 @@ public sealed partial class ComboboxTests : ComponentTest
     [Fact]
     public void A_button_opens_the_list_when_a_trigger_is_written_and_the_input_stands_inside()
     {
-        var page = Render(() => Ui.Combobox.Bind(() => _shipment.Framework).Items(Frameworks)[Ui.ComboboxTrigger[Ui.Button.Outline[Ui.ComboboxValue]], Ui.ComboboxContent]);
+        var page = Render(() => Ui.Combobox.Bind(() => _shipment.Framework).Items(Frameworks)[Ui.ComboboxTrigger[Ui.Button.Outline[Ui.ComboboxValue.Placeholder("Choose...")]], Ui.ComboboxContent]);
 
         Assert.Equal("button", page.Find("[data-slot=\"combobox-trigger\"]").Tag);
         Assert.Contains("Choose...", page.Find("[data-slot=\"combobox-trigger\"]").TextContent, StringComparison.Ordinal);

@@ -21,11 +21,6 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- In use no more: the generator translates these examples (src/Rask.Site.Kit). -->
-    <Compile Remove="Docs/Written/**"/>
-  </ItemGroup>
-
-  <ItemGroup>
     <Using Include="Rask"/>
     <Using Include="Rask.Core"/>
     <Using Include="Rask.Web"/>

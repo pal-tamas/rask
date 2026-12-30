@@ -33,12 +33,34 @@ public sealed partial class UiComboboxTrigger
         Trigger(Kit.Written(Children), "combobox-trigger", "ui-combobox-trigger", Lucide.ChevronDown.Class("ui-combobox-trigger-icon ui-size-own"));
 }
 
-/// <summary>shadcn's <c>ComboboxClear</c>.</summary>
-public sealed partial class UiComboboxClear : UiBlock
+public sealed partial class UiComboboxClear
 {
     /// <inheritdoc />
     protected override Component? Render() =>
-        Box(ComboboxPrimitive.Clear(Ui.InputGroupButton.IconXs), "combobox-clear", "ui-combobox-clear")[Lucide.X.Class("ui-combobox-clear-icon")];
+        ShowsClear ? Box(Clear(Ui.InputGroupButton.IconXs), "combobox-clear", "ui-combobox-clear")[Lucide.X.Class("ui-combobox-clear-icon")] : null;
+}
+
+public sealed partial class UiComboboxInput
+{
+    /// <summary>Whether it takes no input. <c>false</c> when unset.</summary>
+    public bool? Disabled { get; set; }
+
+    /// <summary>Whether the button that opens the list is drawn. <c>true</c> when unset.</summary>
+    public bool? ShowTrigger { get; set; }
+
+    /// <summary>Whether what is chosen can be cleared with a button. <c>false</c> when unset.</summary>
+    public bool? ShowClear { get; set; }
+
+    /// <inheritdoc />
+    protected override Component? Render() =>
+        Ui.InputGroup.Class("ui-combobox-input", Class)[
+            Frame(Input(), "input-group-control", "ui-input ui-input-group-input"),
+            Ui.InputGroupAddon.InlineEnd[
+                ShowTrigger != false ? Ui.ComboboxTrigger[Ui.InputGroupButton.IconXs.Disabled(Disabled == true).Class("ui-combobox-input-input-group-button").Data("slot", "input-group-button")] : null,
+                ShowClear == true ? Ui.ComboboxClear.Disabled(Disabled == true) : null
+            ],
+            Children ?? []
+        ];
 }
 
 public sealed partial class UiComboboxContent
@@ -93,11 +115,12 @@ public sealed partial class UiComboboxEmpty
         Box(ComboboxPrimitive.Empty(Markup.Div), "combobox-empty", "ui-combobox-empty")[Inside(Children ?? [])];
 }
 
-public sealed partial class UiComboboxChips
+/// <summary>shadcn's <c>ComboboxChips</c>.</summary>
+public sealed partial class UiComboboxChips : UiBlock
 {
     /// <inheritdoc />
     protected override Component? Render() =>
-        Box(ComboboxPrimitive.Chips(Markup.Div), "combobox-chips", "ui-combobox-chips")[Inside(Children ?? [])];
+        Box(ComboboxPrimitive.Chips(Markup.Div), "combobox-chips", "ui-combobox-chips")[Children ?? []];
 }
 
 public sealed partial class UiComboboxChip

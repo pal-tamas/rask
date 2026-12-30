@@ -16,7 +16,7 @@ public sealed partial class SliderTests : ComponentTest
 {
     private readonly Mix _mix = new();
 
-    private static Task Move(Rendered page, int thumb, string to) => page.On("[style=\"--at:var(--at-" + thumb.ToString(CultureInfo.InvariantCulture) + ")\"] input").Raise("change", "{\"value\":\"" + to + "\"}");
+    private static Task Move(Rendered page, int thumb, string to) => page.On("[data-slot=\"slider-thumb\"][style$=\"(--at-" + thumb.ToString(CultureInfo.InvariantCulture) + ")\"] input").Raise("change", "{\"value\":\"" + to + "\"}");
 
     [Fact]
     public async Task A_number_is_written_where_the_thumb_is_let_go()

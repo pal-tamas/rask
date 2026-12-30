@@ -46,8 +46,8 @@ public sealed partial class CallSiteClassTests
             .SelectMany(static file => ClassesOf(Remark().Replace(File.ReadAllText(file), "")).Select(name => (file: Path.GetFileName(file), name))).ToArray();
 
         // An app's Tailwind reads the app's files: a utility written here is styled only while the app happens to write the same one.
-        // `group/field` styles nothing: it is a name the classes of what is inside look for.
-        var lost = written.Where(w => !styled.Contains(w.name) && !w.name.StartsWith("group/", StringComparison.Ordinal) && !w.name.StartsWith("peer/", StringComparison.Ordinal)).Select(static w => w.file + ": " + w.name).Distinct().ToArray();
+        // `group/field` styles nothing: it is a name the classes of what is inside look for. So is `ui-size-own`, for the button around an icon.
+        var lost = written.Where(w => !styled.Contains(w.name) && !w.name.StartsWith("group/", StringComparison.Ordinal) && !w.name.StartsWith("peer/", StringComparison.Ordinal) && w.name is not "ui-size-own").Select(static w => w.file + ": " + w.name).Distinct().ToArray();
 
         Assert.True(written.Length > 20, $"{written.Length} classes were read.");
         Assert.True(lost.Length == 0, "In no sheet of the kit: " + string.Join(", ", lost));

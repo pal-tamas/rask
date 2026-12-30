@@ -35,7 +35,7 @@ public sealed partial class CommandTests : ComponentTest
     [Fact]
     public void In_a_dialog_the_input_takes_the_focus_and_the_dialog_has_a_name()
     {
-        var page = Render(() => Ui.CommandDialog.Title("Commands")[Ui.DialogTrigger["Open"], Ui.Command[Ui.CommandInput, Ui.CommandList]]);
+        var page = Render(() => Ui.CommandDialog.Title("Commands").Open()[Ui.Command[Ui.CommandInput, Ui.CommandList]]);
 
         Assert.NotNull(page.Find("[role=\"combobox\"]").Attribute("autofocus"));
         Assert.Equal(page.Find("h2").Attribute("id"), page.Find("dialog").Attribute("aria-labelledby"));

@@ -34,6 +34,8 @@ return Ui.Combobox[
 ];
 ```
 
+`Class` is the box's; every other step is the input's.
+
 Its rows are handed to `Items`, and its parts are drawn by itself. Written parts take their place: `Ui.ComboboxInput`, `Ui.ComboboxContent` with `Ui.ComboboxEmpty` and `Ui.ComboboxList`, and in that a `Ui.ComboboxItem` for each row drawn otherwise than as words.
 
 ### Simple
@@ -437,11 +439,15 @@ shadcn's `ComboboxValue`: what is chosen. In the button of a combobox its words;
 
 ### ComboboxTrigger
 
-shadcn's `ComboboxTrigger`: a button that opens the list, for a combobox whose input stands inside it.
+shadcn's `ComboboxTrigger`: a button that opens the list: the combobox itself where its input stands inside the list, else only an arrow beside that input.
 
 ### ComboboxClear
 
-shadcn's `ComboboxClear`.
+shadcn's `ComboboxClear`: the button that takes off what is chosen, there while something is.
+
+| Step | Takes | |
+|---|---|---|
+| `.Disabled` | `bool` | Whether it can't be pressed. |
 
 ### ComboboxInput
 
@@ -450,13 +456,13 @@ shadcn's `ComboboxInput`: the field the reader types into, with the button that 
 | Step | Takes | |
 |---|---|---|
 | `.Placeholder` | `string` | Shown while nothing is chosen. |
-| `.ShowTrigger` | `bool` | Whether the button that opens the list is drawn. It is, outside the list. |
-| `.ShowClear` | `bool` | Whether what is chosen can be cleared with a button. Unset, it can where the member may be left empty. |
-| `.Disabled` | `bool` | Whether it takes no input. |
+| `.Disabled` | `bool` | Whether it takes no input. `false` when unset. |
+| `.ShowTrigger` | `bool` | Whether the button that opens the list is drawn. `true` when unset. |
+| `.ShowClear` | `bool` | Whether what is chosen can be cleared with a button. `false` when unset. |
 
 ### ComboboxContent
 
-shadcn's `ComboboxContent`: what opens under the field. The words for no match and the list are drawn where they aren't written.
+shadcn's `ComboboxContent`: what opens under the field. Left empty, it is the words for no match and the list, under an input where a button opens it.
 
 | Step | Takes | |
 |---|---|---|
@@ -498,7 +504,7 @@ shadcn's `ComboboxSeparator`: a `<div>`.
 
 ### ComboboxChips
 
-shadcn's `ComboboxChips`: the box of a combobox of several answers, a chip for each and the input among them.
+shadcn's `ComboboxChips`.
 
 ### ComboboxChip
 

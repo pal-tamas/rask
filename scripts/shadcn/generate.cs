@@ -107,6 +107,7 @@ string[] drawn =
     "ComboboxTrigger", "ComboboxClear", "ComboboxList", "ComboboxEmpty", "ComboboxGroup", "ComboboxChips", "ComboboxChip", "ComboboxChipsInput",
     "Menubar", "MenubarTrigger", "MenubarContent", "MenubarItem", "MenubarCheckboxItem", "MenubarRadioGroup", "MenubarRadioItem",
     "MenubarSub", "MenubarSubTrigger", "MenubarSubContent",
+    "ComboboxInput", "CommandDialog", "Slider", "InputOTP", "InputOTPSlot", "Calendar", "CalendarDayButton",
 ];
 
 // What a Base UI piece is before anything is written by hand: its element, the role Base UI gives it, and the class a part made of it stands on.
@@ -133,6 +134,7 @@ var pieces = new Dictionary<string, Piece>(StringComparer.Ordinal)
     ["SwitchPrimitive.Root"] = new("input", "switch"), ["SwitchPrimitive.Thumb"] = new(""), ["RadioGroupPrimitive.Root"] = new("div", "radiogroup"),
     ["RadioPrimitive.Root"] = new("input", "radio"), ["RadioPrimitive.Indicator"] = new(""), ["TogglePrimitive.Root"] = new("button"), ["ToggleGroupPrimitive.Root"] = new("div", "group"),
     ["SelectPrimitive.Popup"] = new("div", null, "UiPickContent"), ["SelectPrimitive.List"] = new("div", "listbox"), ["SelectPrimitive.Item"] = new("div", "option", "UiPickItem"),
+    ["SliderPrimitive.Root"] = new("div"), ["SliderPrimitive.Control"] = new("div"), ["SliderPrimitive.Track"] = new("div"), ["SliderPrimitive.Indicator"] = new("div"), ["SliderPrimitive.Thumb"] = new("div"),
     ["SelectPrimitive.ItemText"] = new("span"), ["SelectPrimitive.ItemIndicator"] = new("span"), ["SelectPrimitive.Icon"] = new("svg"),
 };
 
@@ -155,7 +157,7 @@ pieces["ContextMenuPrimitive.Trigger"] = new("div");
 // The browser's own controls. Two classes draw each, plain and over a member, so its drawing is a method of its own.
 var controls = new HashSet<string>(StringComparer.Ordinal)
 {
-    "Input", "SidebarInput", "Textarea", "InputGroupInput", "InputGroupTextarea", "Checkbox", "Switch", "RadioGroup", "RadioGroupItem", "NativeSelect", "NativeSelectOption", "NativeSelectOptGroup", "Toggle", "ToggleGroup", "ToggleGroupItem",
+    "Input", "SidebarInput", "Textarea", "InputGroupInput", "InputGroupTextarea", "Checkbox", "Switch", "RadioGroup", "RadioGroupItem", "NativeSelect", "NativeSelectOption", "NativeSelectOptGroup", "Toggle", "ToggleGroup", "ToggleGroupItem", "InputOTP", "InputOTPSlot", "Calendar",
 };
 
 // Parts of the kit that other parts of it are, with everything that can be said of them.
@@ -167,12 +169,19 @@ var standsOn = new Dictionary<string, string>(StringComparer.Ordinal)
     ["DropdownMenuSubContent"] = "UiMenuSubContent", ["ContextMenuSubContent"] = "UiMenuSubContent", ["MenubarSubContent"] = "UiMenuSubContent",
 };
 
+// Drawn by two components, plain and over a member, with state of their own: the class both draw with.
+var drawnIn = new Dictionary<string, string>(StringComparer.Ordinal) { ["Slider"] = "SliderDrawing" };
+
 // Props of shadcn's a part of Rask does not take: what they are for is known without them.
 var leftOut = new Dictionary<string, string[]>(StringComparer.Ordinal)
 {
     ["SidebarMenuButton"] = ["isActive", "tooltip"], ["SidebarMenuSubButton"] = ["isActive"], // a link knows by its address whether it is lit; a tooltip is by hand
     ["FieldError"] = ["errors"], // a form's refusals are found by the field
     ["ComboboxContent"] = ["anchor"], // the list hangs from its own field
+    ["Slider"] = ["value", "defaultValue", "min", "max"], // numbers of the class it is drawn in
+    // react-day-picker's: the page says them in C#, and the days are drawn by the browser.
+    ["Calendar"] = ["classNames", "showOutsideDays", "captionLayout", "buttonVariant", "locale", "formatters", "components"], ["CalendarDayButton"] = ["day", "modifiers", "locale"],
+    ["InputOTP"] = ["containerClassName"], ["InputOTPSlot"] = ["index", "isActive", "char", "hasFakeCaret"], // a cell is the browser's own input: its character, its caret and which one has the focus are the browser's
     // The menu beside a row stands on the side where there is room.
     ["DropdownMenuSubContent"] = ["side", "align", "sideOffset", "alignOffset"], ["ContextMenuSubContent"] = ["side", "align", "sideOffset", "alignOffset"], ["MenubarSubContent"] = ["side", "align", "sideOffset", "alignOffset"],
 };
@@ -189,6 +198,8 @@ var steps = new Dictionary<string, string>(StringComparer.Ordinal)
     ["Field.orientation"] = "Label over the control, or, <c>.Horizontal</c>, beside it.",
     ["isActive"] = "Whether it is the page shown.", ["text"] = "Its words.",
     ["orientation"] = "Which way it lies.", ["showRemove"] = "Whether its cross is drawn.",
+    ["showTrigger"] = "Whether the button that opens the list is drawn.", ["showClear"] = "Whether what is chosen can be cleared with a button.", ["disabled"] = "Whether it takes no input.",
+    ["title"] = "Its name for a screen reader; nothing is drawn.", ["description"] = "What it is for, for a screen reader.",
     ["showCloseButton"] = "Whether it has a button that closes it.",
     ["side"] = "The side of what opened it that it opens on.", ["align"] = "Which edge of what opened it that it lines up with.",
     ["sideOffset"] = "How many pixels it keeps from what opened it.", ["alignOffset"] = "How many pixels it is moved along what opened it.",
@@ -251,7 +262,7 @@ string[] links = ["Button", "Badge", "BreadcrumbLink", "Item", "SidebarMenuButto
 
 // Words a part says by itself, in the reader's language.
 var spoken = new Dictionary<string, string>(StringComparer.Ordinal) { ["Loading"] = "SelectLoading", ["breadcrumb"] = "BreadcrumbNavigation", ["More"] = "BreadcrumbMore", ["pagination"] = "PaginationNavigation", ["Close"] = "ModalClose", ["Toggle Sidebar"] = "SidebarToggle", ["More pages"] = "PaginationMore",
-    ["Go to previous page"] = "PaginationPreviousLabel", ["Go to next page"] = "PaginationNextLabel", ["Previous"] = "PaginationPreviousText", ["Next"] = "PaginationNextText",
+    ["Go to previous page"] = "PaginationPreviousLabel", ["Go to next page"] = "PaginationNextLabel", ["Command Palette"] = "CommandName", ["Search for a command to run..."] = "CommandDescription", ["Previous"] = "PaginationPreviousText", ["Next"] = "PaginationNextText",
 };
 
 // What takes a part's look without being written: a form whose own children are fields lays them out as shadcn's FieldGroup does.
@@ -287,6 +298,7 @@ const string Kit = "src/Rask.Ui";
 const string Site = "src/Rask.Site.Kit"; // the kit's pages and examples
 var check = args.Contains("--check");
 var stops = new List<string>();
+var used = new HashSet<string>(StringComparer.Ordinal); // lines of the tables above that something asked for
 var output = new SortedDictionary<string, string>(StringComparer.Ordinal);
 VerifySnapshot();
 
@@ -300,7 +312,7 @@ foreach (var component in components)
 
 var byName = parts.ToDictionary(static p => p.Name, StringComparer.Ordinal);
 var hands = File.Exists("scripts/shadcn/hand.json") ? JsonNode.Parse(File.ReadAllText("scripts/shadcn/hand.json"))!.AsObject() : [];
-var drawings = new DrawingTables(byName, pieces, new HandCode(KitFiles().Select(File.ReadAllText)), nothing.ToHashSet(StringComparer.Ordinal), open, controls, standsOn, leftOut, steps, Spoken, IconName, static p => File.ReadAllText($"{Snapshot}/shadcn/ui/{p.Component}.tsx"));
+var drawings = new DrawingTables(byName, pieces, new HandCode(KitFiles().Select(File.ReadAllText)), nothing.ToHashSet(StringComparer.Ordinal), open, controls, standsOn, drawnIn, leftOut, steps, Spoken, IconName, static p => File.ReadAllText($"{Snapshot}/shadcn/ui/{p.Component}.tsx"));
 var known = hand.Concat(later).ToHashSet(StringComparer.Ordinal);
 foreach (var stale in known.Where(name => !byName.ContainsKey(name)))
 {
@@ -329,6 +341,7 @@ if (args is ["--yardstick", var yardstick])
     return 0;
 }
 
+Unused();
 if (stops.Count > 0)
 {
     Console.Error.WriteLine(string.Join('\n', stops.Distinct().Select(static stop => "STOP " + stop)));
@@ -400,6 +413,40 @@ string Original(Part part)
     return from < 0 ? text : text[from..(text.IndexOf("\n}\n", from, StringComparison.Ordinal) + 2)];
 }
 
+// The same without what `className` says.
+static string Unclassed(string source)
+{
+    var bare = new StringBuilder();
+    for (var at = 0; at < source.Length;)
+    {
+        var from = source.IndexOf("className=", at, StringComparison.Ordinal);
+        if (from < 0)
+        {
+            return bare.Append(source, at, source.Length - at).ToString();
+        }
+
+        bare.Append(source, at, from - at);
+        at = from + "className=".Length;
+        if (source[at] == '"')
+        {
+            at = source.IndexOf('"', at + 1) + 1;
+            continue;
+        }
+
+        for (var depth = 0; at < source.Length; at++)
+        {
+            depth += source[at] switch { '{' => 1, '}' => -1, _ => 0 };
+            if (depth == 0)
+            {
+                at++;
+                break;
+            }
+        }
+    }
+
+    return bare.ToString();
+}
+
 // What is written by hand in the kit.
 static IEnumerable<string> KitFiles() => Directory.EnumerateFiles(Kit, "*.cs", SearchOption.AllDirectories).Select(static f => f.Replace('\\', '/'))
     .Where(static f => !f.Contains("/obj/", StringComparison.Ordinal) && !f.Contains("/bin/", StringComparison.Ordinal) && !f.Contains("/Generated/", StringComparison.Ordinal)).Order(StringComparer.Ordinal);
@@ -412,7 +459,9 @@ void CheckHands()
 {
     foreach (var part in parts.Where(p => hand.Contains(p.Name)))
     {
-        var now = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(Original(part))));
+        // Where the drawing is generated, new classes need nobody: they go into the sheet and the drawing by themselves.
+        var original = drawn.Contains(part.Name) ? Unclassed(Original(part)) : Original(part);
+        var now = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(original)));
         if ((string?)hands[part.Name]?["original"] == now)
         {
             continue;
@@ -665,6 +714,11 @@ void ReadClasses(Part part, JsxElement element, bool main, Dictionary<string, Cv
 
     var own = literal.FirstOrDefault(word => word.StartsWith("cn-", StringComparison.Ordinal) && !cliWords.Contains(word) && !word.EndsWith("-logical", StringComparison.Ordinal) && word != "cn-font-heading");
     var name = own?[3..] ?? (main ? Kebab(part.Name) : Text(Attribute(element, "data-slot")) ?? $"{Kebab(part.Name)}-{Kebab(Name(element).Split('.')[^1])}");
+    if (own is null && !main && parts.Exists(p => p.Rules.Exists(r => r.Name == name)))
+    {
+        name = $"{Kebab(part.Name)}-{name}"; // `data-slot="input-group-button"` on what a combobox opens its list with: another part's name, and other classes
+    }
+
     if (literal is ["group", "peer", ..])
     {
         name += "-frame"; // the box others look at from outside, beside the part of the same slot
@@ -884,7 +938,27 @@ void WriteCss()
 }
 
 // The state a class waits for, by the name Core or the browser gives it.
-string InOurWords(string part, string word) => (says.GetValueOrDefault(part) ?? []).Aggregate(word, static (w, s) => w.Replace(s.From, s.To, StringComparison.Ordinal));
+string InOurWords(string part, string word) => (says.GetValueOrDefault(part) ?? []).Aggregate(word, (w, s) =>
+{
+    if (w.Contains(s.From, StringComparison.Ordinal))
+    {
+        used.Add($"says {part} {s.From}");
+    }
+
+    return w.Replace(s.From, s.To, StringComparison.Ordinal);
+});
+
+// A line nothing asks for any more: what it was for is gone, or goes by another name, and what was decided about it is not said of the new one.
+void Unused()
+{
+    // With the part it is drawn with: a menu beside a row is a menu, and takes what one takes.
+    string Drawn(Part part) => Original(part) + (part.Root is { } root && byName.TryGetValue(Name(root), out var under) && under != part ? Drawn(under) : "");
+    var lines = says.SelectMany(static s => s.Value.Select(one => $"says {s.Key} {one.From}")).Concat(spoken.Keys.Select(static words => "spoken " + words));
+    stops.AddRange(lines.Where(line => !used.Contains(line)).Select(static line => $"nothing asks for the line `{line}` any more."));
+    stops.AddRange(leftOut.Where(l => byName.TryGetValue(l.Key, out _)).SelectMany(l => l.Value.Where(prop => !Regex.IsMatch(Drawn(byName[l.Key]), $@"\b{prop}\b")).Select(prop => $"{l.Key} has no {prop} any more: take it out of leftOut.")));
+    stops.AddRange(leftOut.Keys.Concat(standsOn.Keys).Concat(drawnIn.Keys).Concat(asks.Keys).Concat(says.Keys).Concat(controls).Concat(open).Concat(forks).Concat(links).Concat(drawn).Where(name => !byName.ContainsKey(name)).Distinct().Select(static name => $"{name} has a line in a table and is no longer a part of shadcn's."));
+    stops.AddRange(stands.Keys.Where(name => !parts.Exists(p => p.Rules.Exists(r => r.Name == name))).Select(static name => $"stands: shadcn has no {name} any more."));
+}
 
 // `group/button`, `peer`: names other classes look for, no style of their own. They stay in the markup.
 static bool IsMark(string word) => word is "group" or "peer" || word.StartsWith("group/", StringComparison.Ordinal) || word.StartsWith("peer/", StringComparison.Ordinal);
@@ -1141,7 +1215,22 @@ string Fixed(Part part, JsxElement drawn)
     return start + (part.ClassOf.TryGetValue(drawn, out var look) ? $".Class(\"{look}\")" : "") + (slot is null ? "" : $".Data(\"slot\", \"{slot}\")") + inside;
 }
 
-string Spoken(string words) => spoken.TryGetValue(words, out var key) ? $"RaskStrings.Get(RaskString.{key}, \"{words}\")" : $"\"{words}\"";
+string Spoken(string words)
+{
+    if (spoken.TryGetValue(words, out var key))
+    {
+        used.Add("spoken " + words);
+        return $"RaskStrings.Get(RaskString.{key}, \"{words}\")";
+    }
+
+    // `bottom`, `true`, `button`: a value, no word a reader meets.
+    if (Regex.IsMatch(words, "[A-Z ]"))
+    {
+        stops.Add($"\"{words}\" is said to the reader and has no RaskString: give it a line in spoken.");
+    }
+
+    return $"\"{words}\"";
+}
 
 // lucide-react's name is the C# one; where lucide-static files it under another, that one.
 string IconName(string name)

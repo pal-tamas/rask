@@ -9,6 +9,7 @@ internal sealed partial class Picker : Component
     // The rows of the answers held, as they were last seen: a search that does not bring one leaves it named.
     private PickRow[] _faces = [];
     private PickerView? _view;
+    private bool _written;
 
     /// <summary>What the control around it asks.</summary>
     public required PickerAsk Ask { get; set; }
@@ -22,6 +23,9 @@ internal sealed partial class Picker : Component
 
     /// <summary>Whether what opens the list is a button, with the input inside it.</summary>
     internal bool HasButton { get; private set; }
+
+    /// <summary>What it says while nothing is chosen. A part the page wrote says the page's words or none, as shadcn's.</summary>
+    internal string? Waits => Ask.Placeholder ?? (_written ? null : RaskStrings.Get(RaskString.SelectChoose, "Choose..."));
 
     /// <summary>The names assistive tech reads for what is not one of the browser's own controls.</summary>
     internal Dictionary<string, string?> Names(IReadOnlyDictionary<string, string?>? over)
@@ -50,6 +54,7 @@ internal sealed partial class Picker : Component
     {
         AnswerStands();
         Component?[] written = [.. Children ?? []];
+        _written = written.Length > 0;
         HasButton = written.Any(static c => c is UiComboboxTrigger);
         var view = _view = Read(written);
 
@@ -65,8 +70,8 @@ internal sealed partial class Picker : Component
     private Component?[] Drawn() => (Ask.Select, Ask.Many) switch
     {
         (true, _) => [Ui.SelectTrigger.Class("ui-select-whole", Ask.Look)[Ui.SelectValue], Ui.SelectContent],
-        (_, true) => [Ui.ComboboxChips.Class(Ask.Look), Ui.ComboboxContent],
-        _ => [Ui.ComboboxInput.Class(Ask.Look), Ui.ComboboxContent],
+        (_, true) => [Ui.ComboboxChips.Class(Ask.Look)[Ui.ComboboxValue, Ui.ComboboxChipsInput], Ui.ComboboxContent],
+        _ => [Ui.ComboboxInput.ShowClear(Ask.Clears).Class(Ask.Look), Ui.ComboboxContent],
     };
 
     // What kind of list the browser keeps (rask-list.ts).

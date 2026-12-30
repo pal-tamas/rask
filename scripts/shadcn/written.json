@@ -1,8 +1,7 @@
 {
   "calendar-custom-days": {
     "original": "3c02d04e7bf38a28e76f9b1af92294d07e9b247f38d3dc8bc6dfd12c5a80de28",
-    "why": "draws the button of every day with a component of its own; Rask's calendar draws its days in the browser and takes none",
-    "missing": true
+    "why": "its day's button is a component written into react-day-picker's `components`; Rask's calendar is asked for it by day"
   },
   "calendar-hijri": {
     "original": "e715a8b0003b1a5ffa924c96e0c1aa9e635ce5cb4bd0a7414074389496943a05",

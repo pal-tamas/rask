@@ -1,18 +1,18 @@
 {
   "Accordion": {
-    "original": "79fac692c6e0f3b24f5583008e2b441bfedddbaf2d2615af4623da39fc0134eb",
+    "original": "7a0dc49fb8d38e5158467b85839360acadc502198fdbf23b728c788444740018",
     "why": "which items are open, one or several"
   },
   "AccordionContent": {
-    "original": "8432a9077be31fccc8ee013f3d0dc3d577713bfe25c672127e0cf75ff62ad47f",
+    "original": "1d68197c867c6fcb654f960bed922a78d9665f7498cc39712610a1020997775c",
     "why": ""
   },
   "AccordionItem": {
-    "original": "9335fa08799e86c4f4b9ce7cdd0e966c47ada605c49032bd2dad699e1d084b31",
+    "original": "e9ab5ef2f0683a93d2bb192e05fb63970b3ecc0c4244e81cd367fceaff17f87e",
     "why": "the browser's own <details>, open or off"
   },
   "AccordionTrigger": {
-    "original": "198eda0100ad8054de31f7e55ddf578723c957337ffb57e37a8727622bfbf7d5",
+    "original": "dd7b214436f5a782084ecb072153c96420f5707cfb59d0ac3b1d97a89b1b7014",
     "why": "off with its item"
   },
   "AlertDialog": {
@@ -20,19 +20,19 @@
     "why": "shadcn's source hands it to Base UI and draws nothing: who is open, the ids that tie trigger and window, what the page hears"
   },
   "AlertDialogAction": {
-    "original": "d2145526830ddd940475c0c3e66175e0bc00c0ef88247ec9586da548d115c95c",
+    "original": "ae17e7e5592d7cb4456b01573d6639f5842dd73cb239289e74b7b45f5ad145e1",
     "why": "closes the question"
   },
   "AlertDialogCancel": {
-    "original": "623f20b2d5e9dbe41ef66aeb8b79404320dd7fbd09008c9fc41352533dcf147b",
+    "original": "8cef3000745e11f14be66dfe93816e942f48fb4241ea1b75c4c88e07b3cf81be",
     "why": "closes the question"
   },
   "AlertDialogContent": {
-    "original": "adb3130dd9cb0df3f3b211d44955bef1c7fda6ed8651298afd1f0dba29457ded",
+    "original": "d7f4a864b9b8d9eb157eb023adfef6bd5bdbc95a174fc6b565338dabcd275934",
     "why": ""
   },
   "AlertDialogOverlay": {
-    "original": "05b8e735c866275555f307249ab39dc542d947caf31b8777096914cdf402b75f",
+    "original": "3474771af78d7b2b3a726ba8b3551d5247e6ceca79e3590c82180c8714003a6a",
     "why": ""
   },
   "AlertDialogPortal": {
@@ -44,19 +44,19 @@
     "why": ""
   },
   "AvatarImage": {
-    "original": "56ebf0a6e2b4b9d05a8b33e3afd0553f13438ebd2583872a6f90b35b84d55991",
+    "original": "9de9703d727e54fbe231a77b9e97124a7cd8e433657c638e078698485feb72e9",
     "why": "a picture that can't be loaded gives way"
   },
   "Calendar": {
-    "original": "5fe14e18074c83f5ae476b5b038cf56e6208e34f44e378a65042d1cb3a559994",
-    "why": "the months, the choosing and the keys are react-day-picker's, no source of shadcn's; its classes are, by name"
+    "original": "3fc16ba6cf0f6f1aa1dac7c5f578d0660976b43582cfdf5b44d9a99243d37e15",
+    "why": "the months, the weeks, the choosing and the keys: shadcn's source names their classes, and another package, react-day-picker, draws them; here the first month by the page and every other by the browser"
   },
   "CalendarDayButton": {
-    "original": "c8d56778bcc942435a59eea7c94d8adbc7dfc18b394850ef8d32832e016db882",
-    "why": "a day is drawn by the browser as months turn: react-day-picker's part, its classes are shadcn's"
+    "original": "50f22f4cf2f0c0b50ddc45381495df88808ae1b954ca8516710de69c9b520c18",
+    "why": ""
   },
   "Checkbox": {
-    "original": "1bab726a18a403698f6ffcee792d75e90b389e906c3a641cf0579cd1159a239d",
+    "original": "304b43b7d23206c11ce2135854fb88382feb2daf5a94ba4c1adfe72d6ef2ac5d",
     "why": "binding, and the browser's own control under the drawing"
   },
   "Collapsible": {
@@ -76,47 +76,47 @@
     "why": "Base UI's root, no element of shadcn's: the member it writes, its rows, search and paging"
   },
   "ComboboxChip": {
-    "original": "68b8a694d1d3cd3735ce79f98bd38117f8013684d51d8c95564eae4699cdb85f",
+    "original": "5bc784a3b89a44e7506768a4f13e6fcd0ef4ec3376781af8e6428b661ad1c875",
     "why": "takes its answer off"
   },
   "ComboboxChips": {
-    "original": "47884a77144d4ae7be8c8f4c2e8561f6604da1627938a4c815037a3d25a302ad",
+    "original": "96eda9f9213ce075ac9540026c8c47f2a95d726b8c8572a6b97c002f6267d16b",
     "why": "its parts where they aren't written"
   },
   "ComboboxChipsInput": {
-    "original": "6978482dda02191903870d86422f3d05bbbfe34bf6f519ee76643bcc58ddce0e",
+    "original": "2e06c91619bbe67b6714707f74d88e2160805eaf42a705a9150631234f6d41b1",
     "why": "what is typed, and its tie to the list"
   },
   "ComboboxClear": {
-    "original": "06636853856d018e66ffd608dae6a197024d1d6d74c76d15697afed7227bb3e2",
-    "why": ""
+    "original": "3831e774ce73e519f091c729baec5bcbceba1b59a175eb825d49c8990cabd9d8",
+    "why": "there while something is chosen, and takes it off"
   },
   "ComboboxContent": {
-    "original": "c0a251b879820c0a02d60e0baeeb377b84222fee1fe5740eab7682ba0bf1d64d",
+    "original": "451eca646eec9711829fe5e7d01cfea491285a0878b1fddc3d90c227429c3be0",
     "why": "the input, the words for no match and the list, where they aren't written"
   },
   "ComboboxEmpty": {
-    "original": "771f2b24b775e41a52068e734be49d57f407b3f10a6111a147ab494d4c797a6f",
+    "original": "bff50b14c8254d5c7e7a5bdf2388b7938afd9d9cd35e4e393b16478b9eef5d09",
     "why": "what it says while the answer is on its way"
   },
   "ComboboxGroup": {
-    "original": "456d71e47ca0098b1baf7502b7085aef1afc144d098f33c121e53ed1c6050c84",
+    "original": "8d1d3a726091d243ba45b1aa5a5c84329a7c57f64c28effce2a23aec6700d054",
     "why": ""
   },
   "ComboboxInput": {
-    "original": "b73b09626e16fc94f11e6439be0435bcfda5e359cd22a3b8c7d676ae3c94acb9",
-    "why": "STILL DRAWN BY HAND: one input both of the field and of the open list, with its clear button; to be generated"
+    "original": "2a6bf8816f9ef9da99a0caf2f027fb445d909d0ea9a95e64c3a053c4da33d8d4",
+    "why": "what is typed, and its tie to the list"
   },
   "ComboboxItem": {
-    "original": "1415937d156bfc7d8877325145d7268c0294648b66de2cafc731195804d38031",
+    "original": "fdb25ed25ae6d7294107c9ec8c4b227220975a338a42f912c8b89fd64edf07a7",
     "why": ""
   },
   "ComboboxList": {
-    "original": "df01fb90fa3c712b2bf06a14a401ce067c1f6eb362c39f6ea86711717007b9ec",
+    "original": "6bc92eff28b1ba315caa853925c02d5a5e95e1defc468ddfb1829213fd17dceb",
     "why": "the rows it was handed"
   },
   "ComboboxTrigger": {
-    "original": "7dee0e3a3630f73cf99b89dc4d292752aa51126ccef20ffe99ddce993d278bbc",
+    "original": "8c177f00a1176a50ea1a2fb8073f20691d57622c5d5420f2b829eb873a0f9c51",
     "why": "ties the button to its list"
   },
   "ComboboxValue": {
@@ -124,31 +124,31 @@
     "why": "Base UI's value has no element: the words, or a chip for each answer"
   },
   "Command": {
-    "original": "13a79a57a16c980e1d15317694f39008336667baf94937391e7e4144afdf1408",
+    "original": "f6fd7b6aa78780f093c6635e226084a5ead9c37edf1e92f743d590b890c67876",
     "why": "the id its parts share"
   },
   "CommandDialog": {
-    "original": "a7fe2a260d55f8b91ec9258d7de908984fa04168efa9344d827255c5998fb623",
-    "why": "STILL DRAWN BY HAND: a trigger may stand in it, and its hidden heading is in the window"
+    "original": "107e89b2c8a57575ee95908a34599bede508e839efa9b0a6a79bd573260a73c6",
+    "why": "who is open, handed on to the dialog it is"
   },
   "CommandEmpty": {
-    "original": "e3c6f234277ee6ae474bead83b47233c915b18cad84c8304d7fde02890ac3ef4",
+    "original": "f59a9e73b94f615cfde8885aa841764404102c2d0d5780e711f63ae39562bc85",
     "why": "hidden until nothing matches"
   },
   "CommandGroup": {
-    "original": "ba3921bafa429bb3baedc5a873232bdd98672025d3096b495d1982661ec9ec58",
+    "original": "7a3c5129ea8691d466cd66bec45449ccd047b3d77a3923019b967225e476a541",
     "why": "its heading, which cmdk draws"
   },
   "CommandInput": {
-    "original": "2caf0dbe60e273a8c1d25a4fd1749593663b38884adcc824c291bbb3fb552f92",
+    "original": "216f606d7ca3477621b204918d29cae3492fafaa6764258abf5e175593d46805",
     "why": "what is typed"
   },
   "CommandItem": {
-    "original": "724229923e290282a19ad84e5e70bbbf7f41ee4d2ec0593967904e128505c1b3",
+    "original": "0248007ebe6cb0b60e5902a670110ece29669f8390a13379477e9b9a8764e126",
     "why": "the words it is found by, what it runs"
   },
   "CommandList": {
-    "original": "0ce64ead240279e9dbef9c9a6fe856cb122fb9bad91a0912d3142167c4e977ba",
+    "original": "95145dbd368d0178a7db39474acab449903aef52dabf8733c8fd554e32701ea5",
     "why": "the keyboard's stop"
   },
   "ContextMenu": {
@@ -156,15 +156,15 @@
     "why": "shadcn's source hands it to Base UI and draws nothing: who is open, the ids that tie trigger and window, what the page hears"
   },
   "ContextMenuCheckboxItem": {
-    "original": "2b3feba7cd27d3c6ad26c564f8b7ca7a248583829259ddb64110c233cdf47075",
+    "original": "770f34a43f38980f7cc488fbed77e78abcdd10afc331a736712fb41787d632a2",
     "why": ""
   },
   "ContextMenuContent": {
-    "original": "635ae128f7068995eb770c456da17923111c406e7cad38d02d31ded2eb7e1f7f",
+    "original": "f9719933a5b308a66e2c654184fd645fc199049b5ad9dd2f6f7a1642c025d9b0",
     "why": "opens at the pointer"
   },
   "ContextMenuItem": {
-    "original": "0146283dcc1573e30ebb396955d5f2c18194acb9b3bcb1a5ffc8e15891795d28",
+    "original": "c60e09a0c3f7aa5ae4e4ac40d959830ab12b0f24ed2d8158725a25955e126447",
     "why": ""
   },
   "ContextMenuRadioGroup": {
@@ -172,7 +172,7 @@
     "why": ""
   },
   "ContextMenuRadioItem": {
-    "original": "d0400c7b26d74a01aafa352cbda074092bab68f8b70e1894cf1e3d445668e6ae",
+    "original": "70c385e5399670a7fc546b4e55770240550f856d22917d14429c2dac503b44e6",
     "why": ""
   },
   "ContextMenuSub": {
@@ -180,15 +180,15 @@
     "why": ""
   },
   "ContextMenuSubContent": {
-    "original": "89ed53d1b80d98668794229345453ce083af832b7b93cda21994ac1885ae2d6d",
+    "original": "629230326dd384eb03c306b9240afb1cdd401136f202bdadcca44b4909a558a3",
     "why": ""
   },
   "ContextMenuSubTrigger": {
-    "original": "dabf18fbf813f81f3be0cd66aa61a29ded764c9bb604fa1ebb556f63b7113b61",
+    "original": "7bd981b0a3618ff104579715d020f05c26a45061ad3de41d74de85e3f15486ce",
     "why": ""
   },
   "ContextMenuTrigger": {
-    "original": "b87bd2b64c4cb0975c65ff934ecd33f64b1c6e91f4c68381b7a0eb09b2bd0ed1",
+    "original": "abd75ccfb90ed673db2c9617564354fe766e9741e7ce862d64aa317e17bd77cd",
     "why": ""
   },
   "Dialog": {
@@ -200,15 +200,15 @@
     "why": ""
   },
   "DialogContent": {
-    "original": "9ad73961b13a3c177bbf245ba8913cd8a0a5074ba7078957adb3685fa9410a41",
+    "original": "41a54645ccde1ab20ea8ecec7030f3329a5a2f5ade1e0189b3e2eac15e447179",
     "why": ""
   },
   "DialogFooter": {
-    "original": "65ae2d86fba193641f0acb19961b7bb0ea4a4d7927bffee826d3755268b78f78",
+    "original": "b4cbd8e0a6491de741b3f5df87c6b387caa0d87d34adc332a4b3945232eb9050",
     "why": ""
   },
   "DialogOverlay": {
-    "original": "9ba0e695722ec24860078f355f105f8c928709e9d5b8cd5bd67b1e0906968e10",
+    "original": "01e729d813c7d1dcde6155c7ab737fb5f3ffe6445b9484063bbe1fbc9ecc0855",
     "why": ""
   },
   "DialogPortal": {
@@ -224,15 +224,15 @@
     "why": "shadcn's source hands it to Base UI and draws nothing: who is open, the ids that tie trigger and window, what the page hears"
   },
   "DropdownMenuCheckboxItem": {
-    "original": "f196c84027a0f266087c39e1320dfbc98b0aebb7b6474c7527274cdc06f927ca",
+    "original": "c068c05ffee9b9daff71cd7fabf06be6063bd298fdc02c63ff23bf339a9d5a72",
     "why": ""
   },
   "DropdownMenuContent": {
-    "original": "7ddfc1fadfe073bf0c0636fed817b48c41c64e3202251c67ea5fccea2c59fd7b",
+    "original": "63757a8c1c5dd8fceeb6f0c0f14e5ca238aee0bac6a2ad15e685839dbe5ba974",
     "why": ""
   },
   "DropdownMenuItem": {
-    "original": "241079ba0f9da64a12c781044bfe25bcf87a103727ebbc1ef17e2e7da40135a0",
+    "original": "3d373fa3c4e4981a170af9796f0828ebcf4fd88a05c8c7400d539c30eece7653",
     "why": ""
   },
   "DropdownMenuPortal": {
@@ -244,7 +244,7 @@
     "why": ""
   },
   "DropdownMenuRadioItem": {
-    "original": "22c6ce3544bdd51af6f685723bb47ce3cb5da467d608227413f013ef0347ea31",
+    "original": "21fd569984e1a62a42c89cbdb2b9ccdb7152eaad2d60bdb944f414a29f6a3ef0",
     "why": ""
   },
   "DropdownMenuSub": {
@@ -252,11 +252,11 @@
     "why": ""
   },
   "DropdownMenuSubContent": {
-    "original": "1fa17257343cbb961c34475b161510bf22324055f13af8bab84108ee33767bd7",
+    "original": "82777443c6038dcbdcd56d142110c3adf3d492c227eb8c0bca727f922a8ba539",
     "why": ""
   },
   "DropdownMenuSubTrigger": {
-    "original": "938b8013d2d343f5368503a966904de94fb2ca474578e3d3bb2da254e913dff3",
+    "original": "f72c59520e3195c19bf23b67780cd6d7ea65cbaca9768cd533c49b586c38116a",
     "why": ""
   },
   "DropdownMenuTrigger": {
@@ -264,15 +264,15 @@
     "why": ""
   },
   "Field": {
-    "original": "f6c0bfa2af673a28fbe8a04d2586873c17ba489601060a4205cb75101487b7cb",
+    "original": "e199797f23abaad3468cfbc3f0353acafbeef3f2c554bd669bddda74375b9715",
     "why": "finds the control in it: whether it is refused, locked or required, and the message where none is written"
   },
   "FieldError": {
-    "original": "cfdbad9a1e2b1233e0e9ad33b8872d756a7b78e9ac4a77c036f265ecf40e2acc",
+    "original": "18c1540b3ce8b218516f7a6ed5798d89a2500e9b018b23e48247233dde6807f2",
     "why": "the form's refusal, where no words are written"
   },
   "FieldSeparator": {
-    "original": "7f7daa5e9064812408bb2c7712bbf8584aa7e5ef3b58f265193d4fe3c8d73a39",
+    "original": "e2445164643dd1ad1996e455d5ba7194b84a7a9e12cfb94343da27ffdc727b17",
     "why": ""
   },
   "HoverCard": {
@@ -280,7 +280,7 @@
     "why": "shadcn's source hands it to Base UI and draws nothing: who is open, the ids that tie trigger and window, what the page hears"
   },
   "HoverCardContent": {
-    "original": "4c8126fd86df9a5e0259c699355f8f73cb475ad0fd3c7e9be328b28e26a811a2",
+    "original": "a517170cabffae326c74371e08d5b5c0fb6e862f6648458e4542f797c99b5229",
     "why": "the browser's popover, and where it hangs"
   },
   "HoverCardTrigger": {
@@ -288,43 +288,43 @@
     "why": "how long it waits, where the card hangs"
   },
   "Input": {
-    "original": "fdf09e8a2c5bea07a579b7c0d355f3e107ad9c77363381e181af175ff6dc1125",
+    "original": "25fe776490942caa4ea42427baaf7eced9edb3c337159c039060f2c1e8a4fec6",
     "why": "binding, the form's rules, numbers in the reader's marks; the drawing is one generated method for plain and bound"
   },
   "InputGroupButton": {
-    "original": "520b9d5137386453e3730855a94df2b62708c89efb4b524736a9de476c0871ff",
+    "original": "3e592fae422c20b1374726d6e1e886395d11c4e2c479164b237a3d4946605548",
     "why": ""
   },
   "InputGroupInput": {
-    "original": "d405c3d24ad4c32b2972c6a0bf69cbfc809c425afccdc2ead338d58f4433cb96",
+    "original": "6e7c359b74b48da7f39833aa5e98626804e683447318e8fec67aa8f87bed2b90",
     "why": "binding, the form's rules, numbers in the reader's marks; the drawing is one generated method for plain and bound"
   },
   "InputGroupTextarea": {
-    "original": "c01b2b965d71f456a752beaf829664f9c12e3bea5a8ffa06f0654f9a8e5d30ba",
+    "original": "8def75b4fdcfcc3a8cbe8a785771537576bd4b0fd86072b6703ac7118cbd7800",
     "why": "binding, the form's rules, numbers in the reader's marks; the drawing is one generated method for plain and bound"
   },
   "InputOTP": {
-    "original": "06c39b9c5c01e847e4b6d298f038d8416cb54d04a2696635e413023b0688b225",
-    "why": "each cell is an input of its own: the input-otp library's, which draws them over one hidden input"
+    "original": "253485702486b4e2ee88a29e903613934b9bd16c7e944a79c7b60488c2579c69",
+    "why": "the cells are inputs of their own, which the browser fills and walks; in shadcn's source they are drawn over the one hidden input of another package, input-otp"
   },
   "InputOTPSlot": {
-    "original": "70812263b7104f6160824ed20cbdd371d414b24b823184b5d06c68ff93eab1a5",
-    "why": "each cell is an input of its own: the input-otp library's, which draws them over one hidden input"
+    "original": "e993bf6fbf6395006e531d19ac4ded432404286aed692bc23fcf04123ebec1ad",
+    "why": "a cell is the browser's own input: its character, its caret and the focus are the browser's; in shadcn's source the package input-otp says them"
   },
   "Menubar": {
-    "original": "1a31f9d7b8e9254e36b1e231904caa66673f539ce14b4c0e12a05ec94e2c17d2",
+    "original": "69d26972277ec1c3f41597e66e6c570549ab15f1154eec563b0f2b0aa4b5ac0e",
     "why": ""
   },
   "MenubarCheckboxItem": {
-    "original": "e94f0e839e2715e7099b467da3de670bf4cc1b4670d6df0c8274dc6fbebc2393",
+    "original": "ef5e3290fb3ac8cb548ec5685bfd99ed4e9efd9eb32a9993934e9d66592eb073",
     "why": ""
   },
   "MenubarContent": {
-    "original": "79ffc771894aaabf9529b5f04ab99386dd3ca821e1880546c5d71f7b741a3187",
+    "original": "cd49505b3b8e70b06ae3f4dacd28f16d4897c2e6527cac135efd46819c6d1afa",
     "why": "leaves the page behind it moving"
   },
   "MenubarItem": {
-    "original": "25991735556776652940a5106264641e9e59a72c8a41f85e77c3b37f61a0a982",
+    "original": "95abd73b53e4a34c823deb8c94d7049bbfd95e89324881a360411f41eb3b017a",
     "why": ""
   },
   "MenubarMenu": {
@@ -336,7 +336,7 @@
     "why": ""
   },
   "MenubarRadioItem": {
-    "original": "32ff821ccf0ad5fa3d05b80ce9b482f6e7c4ce07d424e974f35bdbb0da2f209c",
+    "original": "18e91168d8ec769b2251ef0006d76a01703ca0dd62e477b160bf58bffeda5527",
     "why": ""
   },
   "MenubarSub": {
@@ -344,43 +344,43 @@
     "why": ""
   },
   "MenubarSubContent": {
-    "original": "0d6d18de43dad73019a7d89e9bc3e3f56afa8514f65e040d0eb2c6c9f3b4397a",
+    "original": "00fff9bebdb49920fa7b0cb96b432b275d01900178ea3087f69ea00f806e6073",
     "why": ""
   },
   "MenubarSubTrigger": {
-    "original": "43bcd372d5445ddce18ea26d52388cca8208b3041afa7c5f5b1e27d2a0b2d33b",
+    "original": "0342018cfe4a9ead38d72ae87b2738556066906b977513a876345569aadc5648",
     "why": ""
   },
   "MenubarTrigger": {
-    "original": "2af1c5bcb4079c1ced3633ddaa9111e573c4ddd339eee7cb34c8df94e0f4051f",
+    "original": "fd3d33e6577e26c53dba7e9dbf7e903e09c78d8ae782ae2aba8c0d8737037a63",
     "why": "a stop of the bar, or off"
   },
   "NativeSelect": {
-    "original": "1e01acbd7457255322dcc293f977a0a366c411581529533a407cb410969972a2",
+    "original": "8a64a88196c80d9974d21c5a6791444741dcc6cb9900706eb3e1d51d42cbc233",
     "why": "binding, and the browser's own select, which marks the chosen one of its options"
   },
   "NativeSelectOptGroup": {
-    "original": "9e46c20f78229836ad5c2ec4b5fc700745c4adb73494fa7ed7b11424b0d9435c",
+    "original": "f9d7e07a0f8bf50d288f35d0b0b271558ce5a10d0e9bb733ad85f2c43a62dd91",
     "why": "binding, and the browser's own select, which marks the chosen one of its options"
   },
   "NativeSelectOption": {
-    "original": "cc7377269f7b5399684df148a873298ba1743aef5484e2a12b003f9704617ac9",
+    "original": "bd8a8e0c592cb8060b1796cc1f15f69b5da457e3e2af6f7d75ab80f19814508d",
     "why": "binding, and the browser's own select, which marks the chosen one of its options"
   },
   "PaginationEllipsis": {
-    "original": "698ecc702077ece0a73b9c0bb7324dd0f73730d8230a30271d673292030a0f8f",
+    "original": "a76da203b0ac087bf907bc440d2963f90e22690a7579ef8cae47e0ad4b915fac",
     "why": ""
   },
   "PaginationLink": {
-    "original": "19af10cbd102e6ba661a9e32c689e13c228e98999b8bc4def21ff25d99951ba4",
+    "original": "56a0f70a23d045bdd4c2410d7d5fdf24104d8b73a156315d88d1d75b78945751",
     "why": "off where there is no page that way"
   },
   "PaginationNext": {
-    "original": "1129c7f1fd3505bddeed37c1a7119bf29b06fddcd063bab184230ab9e9bb9db6",
+    "original": "5c5c90946a0f4193898afc92d68f5590c6b2afab821ef88a4a1ad569bd552f65",
     "why": ""
   },
   "PaginationPrevious": {
-    "original": "1cfff9a74cf8994dd688bd468ab7824f6bd5a33e065a91b4d3b63f0045134f52",
+    "original": "6a942ac7ede400e1eee4e7b3f6db072e0b66791b685a8081d90f92ecccb7b0b2",
     "why": ""
   },
   "Popover": {
@@ -388,7 +388,7 @@
     "why": "shadcn's source hands it to Base UI and draws nothing: who is open, the ids that tie trigger and window, what the page hears"
   },
   "PopoverContent": {
-    "original": "386a2b366cdb44a031194a4c6d101bab8feaf29cd5ad6198c1b735c57661f8bf",
+    "original": "0107cb7ea23b77311fe1514d35b4b0fbd841c78dd8aa4edb5d0bf3a14e817d07",
     "why": ""
   },
   "PopoverTrigger": {
@@ -396,23 +396,23 @@
     "why": ""
   },
   "Progress": {
-    "original": "79406a0656aeaa5edef5cc7647ea2a5357bb9d923b8bbe23ffb5423443bae0f8",
+    "original": "ec2b7572dbbb11788d12e184feaf3a608be52f028d1f064ce730ae47095f3cc3",
     "why": "how much is done, in numbers for a screen reader"
   },
   "ProgressValue": {
-    "original": "4f71db84d705bbb26eb547ca87b739d93d015fbff8c0f844f2b8a5ba58c044d5",
+    "original": "f9a330bade023fe26a88460260e79dbe5603c1c9169a11861b0321d300f5e082",
     "why": "the per cent, where no words are written"
   },
   "RadioGroup": {
-    "original": "df026cf6ed3802fba55922df6e1d5c50e7f273d2a8a3667688997ff41126f5ff",
+    "original": "8b6c226291667e8e0403606c79f7c6ad046bc15a128409fed7b49960aad43abb",
     "why": "binding, and the browser's own control under the drawing"
   },
   "RadioGroupItem": {
-    "original": "541974ffbfaebb208baa0a9707b46a4d03a04044faf83b0a4a844632f6204ca8",
+    "original": "9d306fbfd577ce12d75c1e22ae6f8a56aaf059be65c84c2b7b88c855463cf6b3",
     "why": "binding, and the browser's own control under the drawing"
   },
   "ScrollArea": {
-    "original": "7ad03b419158698df0b19039354464ba3c5e80732fa1c711745c7b51ff3a4f72",
+    "original": "e7073780723f3c32b67a4559e125590cabf58ba457096d441a764f7d5da918d4",
     "why": "the keyboard's stop"
   },
   "Select": {
@@ -420,19 +420,19 @@
     "why": "Base UI's root, no element of shadcn's: the member it writes, its rows, search and paging"
   },
   "SelectContent": {
-    "original": "6cae8dd3dc9e98b59896ef13906b0af985afb48ef2d104fe4f976aa4c3926c21",
+    "original": "bbe1adce63c1f0384c0eac53e763a6a2ecb85958e456e7caf65ff88820112c25",
     "why": "the rows it was handed"
   },
   "SelectItem": {
-    "original": "6bfe7b166cdf73e8ffd19045ede1f0f9080123d986c4723d5aba43491dfbb2d1",
+    "original": "0608f5431aaaf820bf41748e4b79fc60fe0009c085688ccc9aafc1169d0bde62",
     "why": ""
   },
   "SelectTrigger": {
-    "original": "35372e6e3410dbdb98da7a5565b286821e8e875e274884e385e0e65ed934409c",
+    "original": "4584fe317b2b2ae0ae0d663441ca7e6fd885c30afa3d375eb9cc87cbc8115977",
     "why": "ties the button to its list, and says what is chosen"
   },
   "SelectValue": {
-    "original": "b6b91a296e2d2e167ea5757251ba759430a063737869c484d52e63710eef8bb9",
+    "original": "1fe7f9fadf5b565f17063ea8d682abb371cb74f79a3f4db9b72c9f88729dd946",
     "why": "the words of what is chosen"
   },
   "Sheet": {
@@ -444,11 +444,11 @@
     "why": ""
   },
   "SheetContent": {
-    "original": "e81e25fefaf9da3b2de7fdb102ba302b3a8a79ae53760d5c490628a2ebf002ec",
+    "original": "4d8c8e48d934a6e2361ea07d0f53bf266ab2f3d0e3e83e46ea78e98d6132b498",
     "why": ""
   },
   "SheetOverlay": {
-    "original": "65441d3a97e4530a6be08627fad358639e0a63b2bf32a4797fdbc646972a6283",
+    "original": "f3eb7babebe21f7bcf0573561ee2aafec8391a37ff627092905b07666668e789",
     "why": ""
   },
   "SheetPortal": {
@@ -472,7 +472,7 @@
     "why": "a button where it folds its group"
   },
   "SidebarInput": {
-    "original": "89178b07627bf762703fb5badbd5cce917ed2f64df26678fd91c7432e700ca52",
+    "original": "2efe7aa8aa09d19eb1b8b55840af4d2035c56e26aa115b35dbd80e4100b302cd",
     "why": "binding, the form's rules, numbers in the reader's marks; the drawing is one generated method for plain and bound"
   },
   "SidebarMenuAction": {
@@ -484,7 +484,7 @@
     "why": "lit by its address, and its words beside the icon"
   },
   "SidebarMenuSkeleton": {
-    "original": "6bc7cb4659f162e50cc7570282dc0f7a60a011b68d5dc4b096b4d45253985a75",
+    "original": "7bac44ac52d4d428c609db84ca25f2be92904f6612c32458c016d3249365474c",
     "why": "a width of its own"
   },
   "SidebarMenuSubButton": {
@@ -496,7 +496,7 @@
     "why": "STILL DRAWN BY HAND: whether it is open, remembered between visits; its box is to be generated"
   },
   "SidebarRail": {
-    "original": "631bc776e79c843911c749691e8cd5bd13657998e3dd3f0f55776141aeabda1f",
+    "original": "14199fd4e04e3e7c92d1fcf951b52e81ebb98c4c83cb16789c298e7065fa1de4",
     "why": "out of the keyboard's way"
   },
   "SidebarTrigger": {
@@ -504,47 +504,47 @@
     "why": "STILL DRAWN BY HAND: a button written in it takes its place"
   },
   "Slider": {
-    "original": "49878ee90b2e8c92ab0463af83eba063b878adefee43c7783078d6804d2a2870",
-    "why": "the thumb is the browser's own range input in a seat of ours; shadcn's source computes its values in a script"
+    "original": "686b1eced60704d321fa4c4ad607238eadbf9c2d35b4403ef04e8ac499b30174",
+    "why": "its numbers, and the browser's own range input in each thumb, where Base UI draws one of its own"
   },
   "Switch": {
-    "original": "e95a099eb896ada53a5db78c00a9866e87adaa352f72effe77b17b652b420d72",
+    "original": "6c7e36c41ce7bc917ff5cc14aa3ce3ff392b7e3f3ece8c16467b7a8ef1c8fbf6",
     "why": "binding, and the browser's own control under the drawing"
   },
   "Table": {
-    "original": "e050840c0628263114a37b96b5b80f12b85773f727c6dec58308286f7ef3e699",
+    "original": "ca6395166fc838ef7f13b3fc4e31b1cc3dffcfb935854b1c92ca01f423b6bb94",
     "why": ""
   },
   "Tabs": {
-    "original": "aec4cf1967817cc2ff3aa3a6616790296ca3160d630a88aeda447ad8b9ad9fe6",
+    "original": "ee814fdc0d5170cf730847c68afbb67a86b93b1e40b305ef8fb5c0ab323a87b7",
     "why": "which tab is chosen, what the page hears of it"
   },
   "TabsContent": {
-    "original": "777b57ef8bce5db1b5f685d79222531fdba4e4272c732f18ca39c88a8e86dc96",
+    "original": "0560d766fb6f62844019ad9800e2c4e3bc73a4bfdce52c6e2ca5fe17dc7dcdc9",
     "why": "whether it is shown, its tie to its tab"
   },
   "TabsList": {
-    "original": "843355b1a7d140ebee029c1f2919607b8d6d762249000737a6002641497f5df0",
+    "original": "f7398aef4899dbc5ddae727efe59dccaa45aab3357dfc7fdd5070870e18844a7",
     "why": "the field the chosen tab is told by"
   },
   "TabsTrigger": {
-    "original": "c538304aba8c75eef5f0e4823274d2dd3ba56ccb04ca4dc54de7b283b646beff",
+    "original": "8830991bde898b6bd1cd465c47c3acfcd17624a684f4743f66ec53c5aad0dc1f",
     "why": "whether it is the chosen one, its tie to its panel"
   },
   "Textarea": {
-    "original": "a66c9cea0acb8a02a4a5b9577574556712ee70bf66b2ec56c850f2f7b5d18508",
+    "original": "778072ecc9d5b3f5abb7e29c2fb7699717b3d3627db1a544923f6a4a91e5c44d",
     "why": "binding, the form's rules, numbers in the reader's marks; the drawing is one generated method for plain and bound"
   },
   "Toggle": {
-    "original": "60027db33de91bbd7785b7f17e92ee2c53df65903ef65b392d56b7d2b5b5a7ec",
+    "original": "ef9fea857288ae35ff3359f8b94eed9bdd46de55badae16b2b444d97f7f1b017",
     "why": "binding, what is pressed, one or several"
   },
   "ToggleGroup": {
-    "original": "499f53af3416edaae2f94caeb7ee7763c548013f35e95038fe08cde1e669d5ef",
+    "original": "6023a8ee2e469cd375ef9cefc1acee99e07f46296e826f18bd34edd2532a491a",
     "why": "binding, what is pressed, one or several"
   },
   "ToggleGroupItem": {
-    "original": "883ad829ee30229b56094cc5a17388b1cbcd52c2fe8b08edd0f30ff9058801b5",
+    "original": "097bf661287d49799a516dd96178592843f25579e1ff7586b6045df7f4e07e4a",
     "why": "binding, what is pressed, one or several"
   },
   "Tooltip": {
@@ -552,7 +552,7 @@
     "why": "shadcn's source hands it to Base UI and draws nothing: who is open, the ids that tie trigger and window, what the page hears"
   },
   "TooltipContent": {
-    "original": "3fe1e75ff977937aed164130290fe59d429c71cd28db4997b75548ece56994e8",
+    "original": "c5e3b4f27c2ce765a3614aef85911da1e591f5b5ce00e4e14ab279d7adfc7991",
     "why": "the browser's popover, and where it hangs"
   },
   "TooltipTrigger": {

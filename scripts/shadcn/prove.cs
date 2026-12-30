@@ -81,7 +81,7 @@ page.Append($"""
 using var playwright = await Playwright.CreateAsync();
 await using var browser = await playwright.Chromium.LaunchAsync();
 var failed = 0;
-foreach (var look in new[] { "nova", "vega" })
+foreach (var look in args.Contains("--rest") ? [] : new[] { "nova", "vega" }) // --rest: only the examples, only at rest
 {
     var ours = Fill(page.ToString(), name => (string)rules[name]!["ours"]!, "");
     var theirs = Regex.Replace(Fill(page.ToString(), name => ((string)rules[name]![look]!).Replace("'", "&#39;", StringComparison.Ordinal), ""), "class='([^']*)'", static m => $"class='{Merge(m.Groups[1].Value)}'");
@@ -159,7 +159,7 @@ if (args.Length > 2)
             var b = await Open(theirs, classed, dark);
             var which = await a.EvaluateAsync<string[]>("() => [...document.body.querySelectorAll('*')].map(e => (e.closest('[data-example]')?.dataset.example ?? '') + ' ' + e.tagName + ' ' + e.getAttribute('class'))");
             failed += Compare($"examples {look} {dark} at rest", await Styles(a), await Styles(b), which);
-            foreach (var state in new[] { "hover", "focus-visible,focus", "active" })
+            foreach (var state in args.Contains("--rest") ? [] : new[] { "hover", "focus-visible,focus", "active" })
             {
                 await Force(a, state.Split(','));
                 await Force(b, state.Split(','));
@@ -214,9 +214,9 @@ static async Task Force(IPage opened, string[] states)
     await devtools.SendAsync("CSS.enable");
     var root = (await devtools.SendAsync("DOM.getDocument"))!.Value.GetProperty("root").GetProperty("nodeId").GetInt32();
     var nodes = (await devtools.SendAsync("DOM.querySelectorAll", new() { ["nodeId"] = root, ["selector"] = "body *" }))!.Value.GetProperty("nodeIds").EnumerateArray().Select(static n => n.GetInt32()).ToArray();
-    foreach (var node in nodes)
+    foreach (var some in nodes.Chunk(500))
     {
-        await devtools.SendAsync("CSS.forcePseudoState", new() { ["nodeId"] = node, ["forcedPseudoClasses"] = states });
+        await Task.WhenAll(some.Select(node => devtools.SendAsync("CSS.forcePseudoState", new() { ["nodeId"] = node, ["forcedPseudoClasses"] = states })));
     }
 }
 
@@ -230,7 +230,8 @@ int Compare(string what, string[] ours, string[] theirs, string[] which)
     {
         elements++;
         var says = element.SelectMany(one => one.Item.Split('\n').Zip(theirs[one.Index].Split('\n')).Where(static p => p.First != p.Second)).ToList();
-        if (Reasons().FirstOrDefault(r => r.Of.IsMatch(which[element.Key]) && says.TrueForAll(p => r.What.IsMatch(p.First))) is { Why: { } why })
+        var of = which[element.Key] + (element.All(static one => one.Index % 5 == 1) ? " ::before" : "");
+        if (Reasons().FirstOrDefault(r => r.Of.IsMatch(of) && says.TrueForAll(p => r.What.IsMatch(p.First))) is { Why: { } why })
         {
             reasons[why] = reasons.GetValueOrDefault(why) + 1;
             elements--;
@@ -253,6 +254,8 @@ int Compare(string what, string[] ours, string[] theirs, string[] which)
 static (Regex Of, Regex What, string Why)[] Reasons() =>
 [
     (new(" ui-menu-flyout "), new("^(width|inline-size):"), "as wide as their rows by themselves: Base UI's positioner says it for shadcn"),
+    (new(" ui-radio-group-item .*::before$"), new("."), "draw their dot in the browser's own radio, where shadcn's has an element"),
+    (new(" ui-select-(trigger|value)"), new("^(width|inline-size|perspective-origin|transform-origin):"), "are as wide as their field, as shadcn's: the list's own box stands between"),
     (new(" BUTTON ui-(sheet|dialog|alert-dialog)-overlay"), new("^z-index:"), "behind the window by number: it is written after it, so that the window's first field has the focus"),
 ];
 
@@ -271,11 +274,11 @@ static string Merge(string classes)
             at = word[i] == ':' && depth == 0 ? i + 1 : at;
         }
 
-        var (state, rest) = (word[..at], word[at..]);
+        var (state, rest) = (word[..at] + (word.EndsWith('!') ? "!" : ""), word[at..].TrimEnd('!'));
         var kind = text.Contains(rest.Split('/')[0]) ? "text" : rest is "flex" or "inline-flex" or "grid" or "block" ? "display" : rest is "absolute" or "relative" or "fixed" or "static" ? "position"
-            : Regex.Match(rest, "^(rounded|size|gap|h|w|px|py|p|pl|pr|leading|items|justify|min-w|max-w|top|right|shadow|opacity)-(?!.*(foreground))") is { Success: true } m && !Regex.IsMatch(rest, "^rounded-[tblrse]{1,2}-") ? m.Groups[1].Value
-            : Regex.IsMatch(rest, @"^ring(-\d+|-\[\d+px\])?$") ? "ring" : Regex.IsMatch(rest, @"^border(-\d+)?$") ? "border": rest.StartsWith("bg-", StringComparison.Ordinal) && rest != "bg-clip-padding" ? "bg" : Regex.IsMatch(rest, "^border-(?![0-9trblxy]$|[trblxy]-)") ? "border-color" : Regex.IsMatch(rest, "^ring-(?![0-9]$)") ? "ring-color" : rest.StartsWith("text-", StringComparison.Ordinal) && rest is not ("text-balance" or "text-pretty" or "text-wrap" or "text-nowrap" or "text-ellipsis" or "text-left" or "text-center" or "text-right" or "text-start" or "text-end") ? "color" : rest;
-        string[] over = kind == "text" ? ["text", "leading"] : kind == "p" ? ["p", "px", "py", "pl", "pr"] : kind == "size" ? ["size", "w", "h"] : Regex.IsMatch(rest, @"^flex-(\d+|auto|initial|none)$") ? [kind, "shrink-0", "shrink", "grow-0", "grow"] : rest.StartsWith("line-clamp-", StringComparison.Ordinal) ? [rest, "display", "overflow"] : [kind];
+            : Regex.Match(rest, "^(rounded|size|gap|h|w|px|py|p|pl|pr|mx|my|mt|mb|ml|mr|m|leading|items|justify|min-w|max-w|top|right|shadow|opacity)-(?!.*(foreground))") is { Success: true } m && !Regex.IsMatch(rest, "^rounded-[tblrse]{1,2}-") ? m.Groups[1].Value
+            : Regex.IsMatch(rest, @"^ring(-\d+|-\[\d+px\])?$") ? "ring" : Regex.IsMatch(rest, @"^border(-\d+)?$") ? "border": rest.StartsWith("bg-", StringComparison.Ordinal) && rest != "bg-clip-padding" && !rest.StartsWith("bg-blend-", StringComparison.Ordinal) ? "bg" : Regex.IsMatch(rest, "^border-(?![0-9trblxy]$|[trblxy]-)") ? "border-color" : Regex.IsMatch(rest, "^ring-(?![0-9]$)") ? "ring-color" : rest.StartsWith("text-", StringComparison.Ordinal) && rest is not ("text-balance" or "text-pretty" or "text-wrap" or "text-nowrap" or "text-ellipsis" or "text-left" or "text-center" or "text-right" or "text-start" or "text-end") ? "color" : rest;
+        string[] over = kind == "text" ? ["text", "leading"] : kind == "p" ? ["p", "px", "py", "pl", "pr"] : kind == "m" ? ["m", "mx", "my", "mt", "mb", "ml", "mr"] : kind == "mx" ? ["mx", "ml", "mr"] : kind == "size" ? ["size", "w", "h"] : Regex.IsMatch(rest, @"^flex-(\d+|auto|initial|none)$") ? [kind, "shrink-0", "shrink", "grow-0", "grow"] : rest.StartsWith("line-clamp-", StringComparison.Ordinal) ? [rest, "display", "overflow"] : [kind];
         kept.RemoveAll(k => over.Any(o => k.Key == state + "|" + o));
         kept.Add((state + "|" + kind, word));
     }

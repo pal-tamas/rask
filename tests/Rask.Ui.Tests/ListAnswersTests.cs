@@ -130,14 +130,14 @@ public sealed partial class ListAnswersTests : ComponentTest
     }
 
     [Fact]
-    public void A_rows_detail_is_drawn_beside_its_words_and_found_by_the_search()
+    public void A_rows_detail_is_found_by_the_search_and_drawn_by_the_app_alone()
     {
         var page = Render(() => Ui.Combobox.Bind(() => _order.Company).Items(Towns));
 
         var row = page.Find("[data-rask-list-text=\"Graz\"]");
 
         Assert.Equal("Styria", row.Attribute("data-rask-list-keywords"));
-        Assert.Contains("Styria", row.TextContent, StringComparison.Ordinal);
+        Assert.DoesNotContain("Styria", row.TextContent, StringComparison.Ordinal);
     }
 
     [Fact]

@@ -36,6 +36,30 @@ public sealed partial class CalendarTests : ComponentTest
     }
 
     [Fact]
+    public async Task What_the_page_draws_in_a_day_is_drawn_for_the_month_shown_and_for_the_one_turned_to()
+    {
+        var page = Render(() => Ui.Calendar.Bind(() => _booking.Day).DayButton(day => Ui.CalendarDayButton.Class("own")[$"{day.Day}", Span["$" + (100 + day.Month)]]));
+        var shown = page.Find("td[data-date=\"2026-11-12\"] button");
+        var around = page.FindAll("td[data-outside] button")[0];
+
+        await page.On("input[data-rask-calendar-part=\"turned\"]").Raise("change", "{\"value\":\"2027-01-01\"}");
+
+        Assert.Equal("12$111", shown.TextContent);
+        Assert.DoesNotContain("$", around.TextContent, StringComparison.Ordinal);
+        var asked = page.Find("[data-rask-calendar-part=\"days\"] [data-day=\"2027-01-31\"]");
+        Assert.Equal("31$101", asked.TextContent);
+        Assert.EndsWith(" own", asked.Attribute("class"), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_day_has_the_classes_shadcns_day_button_has()
+    {
+        var page = Render(() => Fragment[Ui.Calendar.Bind(() => _booking.Day), Div.Id("alone")[Ui.CalendarDayButton["1"]]]);
+
+        Assert.Equal(page.Find("#alone button").Attribute("class"), page.FindAll("td button")[0].Attribute("class"));
+    }
+
+    [Fact]
     public async Task A_day_announced_is_written()
     {
         var page = Render(() => Ui.Calendar.Bind(() => _booking.Left));

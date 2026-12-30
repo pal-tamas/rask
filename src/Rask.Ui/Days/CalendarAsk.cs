@@ -34,6 +34,9 @@ internal sealed record CalendarAsk
     /// <summary>Whether the chosen day pressed again stays chosen.</summary>
     internal bool Required { get; init; }
 
+    /// <summary>What the page draws in a day of the month, where it draws more than its number.</summary>
+    internal Func<DateOnly, Component?>? DayButton { get; init; }
+
     /// <summary>The years the list offers: to the limits, and a century back and a decade on where there is none.</summary>
     internal (int First, int Last) Years => (Min?.Year ?? Today.Year - 100, Max?.Year ?? Today.Year + 10);
 
