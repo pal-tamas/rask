@@ -405,7 +405,7 @@ checked=$((checked + 1))
 e2e_problems="$(awk -v n="$e2e_gates" '!/^#/ && NF >= 2 { if ($2 > n || $2 < 1) print "shard " $2 " of " $1 " has no job"; seen[$2] = 1 }
   END { for (k = 1; k < n; k++) if (!seen[k]) print "shard " k " is dealt no class" }' "$e2e_list")
 $(awk '!/^#/ && NF >= 2 { print $1 }' "$e2e_list" | while read -r e2e_class; do
-  grep -rqE "class $e2e_class\b" "$root/tests/Rask.Site.E2E.Tests" || echo "$e2e_class is no class of the site suite"
+  git -C "$root" grep -qw --untracked -e "class $e2e_class" -- tests/Rask.Site.E2E.Tests || echo "$e2e_class is no class of the site suite"
 done)
 $(awk '!/^#/ && ($1 == "WasmExampleTests" || $1 == "UiKitFormControlsTests" || $1 == "UiKitColorPickerTests") { print $2 }' "$e2e_list" \
   | sort | uniq -d | sed 's/^/two clipboard classes in shard /')"

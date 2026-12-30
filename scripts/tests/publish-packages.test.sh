@@ -332,12 +332,21 @@ verify --wait 0.3; status=$?
 same "a set with a package missing is incomplete" "$status" "1"
 check "and the missing ones are listed" grep -q "Incomplete.*still does not serve .Rask.Ui., .Rask.Dashboard., .Rask.Server., .Rask.Postgres." <<< "$out"
 
+: > "$work/output"
+GITHUB_OUTPUT="$work/output" verify --wait 0.3 --late-ok; status=$?
+same "a nightly the feed is slow to serve is no failure" "$status" "0"
+check "but a warning" grep -q "^::warning::$version is pushed; .* does not serve 4 of its" <<< "$out"
+same "and the release that names it is not moved" "$(cat "$work/output")" "served=false"
+
 # The feed catches up while the job is waiting.
 ( sleep 0.5; rm "$FAKE/unserved/Rask.Ui"; export FAKE_VERSION="$version"
   for id in Rask.Ui Rask.Server Rask.Dashboard Rask.Postgres; do "$work/push" "$dir/$id.$version.nupkg" >/dev/null; done ) &
 verify --wait 60; status=$?
 wait
 same "it waits for the feed to catch up" "$status" "0"
+: > "$work/output"
+GITHUB_OUTPUT="$work/output" verify --wait 5 --late-ok; status=$?
+same "one that is served moves the release" "$status $(cat "$work/output")" "0 served=true"
 check "the run page says which version" grep -q "Complete.*$version" "$work/summary.md"
 check "and which commit it was packed from" grep -q "Complete.*$commit" "$work/summary.md"
 
