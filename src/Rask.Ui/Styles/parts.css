@@ -211,11 +211,8 @@
     /* A sidebar's box is a popover only for a phone: from there up it is the panel shadcn's classes make it, open or not. */
     [data-slot="sidebar-container"] {
       overflow: visible;
-      margin: 0;
-      border-width: 0;
       background: transparent;
       color: inherit;
-      height: 100svh;
     }
     /* On a phone it is shadcn's sheet. Its frame draws nothing there, and a popover can't be shown inside one that is hidden. */
     @media (width < 48rem) {
