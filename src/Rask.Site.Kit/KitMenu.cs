@@ -3,6 +3,9 @@ namespace Rask.Site.Kit;
 /// <summary>The menu of the kit's pages, with a search over their names, what they are and their sections: "delete" finds Alert Dialog.</summary>
 public sealed partial class KitMenu : Component
 {
+    // The menu stands on the page twice, beside it and in the phone's sheet, so the search has an id of its own in each.
+    private readonly string _search = ElementRef.New().Id;
+
     private string Typed { get; set; } = "";
 
     /// <summary>The address of a page of the kit by its name.</summary>
@@ -13,8 +16,8 @@ public sealed partial class KitMenu : Component
         var found = KitPages.Search(Typed);
         return Div.Class("flex min-h-0 flex-col gap-3")[
             Ui.Field[
-                Ui.FieldLabel.Class("sr-only")["Search components"],
-                Ui.InputGroup[Ui.InputGroupInput.Bind(() => Typed).Live().Placeholder("Search components…"), Ui.InputGroupAddon[Lucide.Search]]
+                Ui.FieldLabel.For(_search).Class("sr-only")["Search components"],
+                Ui.InputGroup[Ui.InputGroupInput.Bind(() => Typed).Id(_search).Live().Placeholder("Search components…"), Ui.InputGroupAddon[Lucide.Search]]
             ],
             found.Count == 0
                 ? P.Class("px-2 text-sm text-muted-foreground").Role("status")["No component matches."]

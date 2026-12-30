@@ -78,6 +78,11 @@ public sealed partial class KitDocsTests
     {
         var html = WebUtility.HtmlDecode(await SiteDocument.At(global::Rask.Site.Routes.KitIndexPage()));
 
+        // The menu stands beside the page and in the phone's sheet: each search is named by a label of its own.
+        var named = Regex.Matches(html, "<label[^>]* for=\"([^\"]+)\"[^>]*>Search components").Select(static m => m.Groups[1].Value).ToList();
+        Assert.NotEmpty(named);
+        Assert.Equal(named.Count, named.Distinct(StringComparer.Ordinal).Count());
+        Assert.All(named, id => Assert.Contains($"id=\"{id}\"", html, StringComparison.Ordinal));
         Assert.Contains("Ui.CardHeader", Regex.Replace(html, "<[^>]+>", ""), StringComparison.Ordinal);
         Assert.All(KitPages.All, page => Assert.Contains($">{page.Title}</a>", html, StringComparison.Ordinal));
     }
