@@ -10,7 +10,6 @@ public sealed partial class ValueObjectValidateDemo : Component
         Form.Model(_model).OnSubmit(m => _saved = $"Saved: {m.Name}").Class("flex flex-col gap-3")[
             Ui.Input.Bind(() => _model.Name).Label("Destination")
                 .Id("v-vo-name")
-                .MaxLength(DestinationName.MaxLength)
                 .Validate(DestinationName.Check),
             Div[
                 Ui.Button.Primary.Icon(Ui.IconName.CheckCircle).Submit["Save"]

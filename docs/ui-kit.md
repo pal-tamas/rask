@@ -1670,8 +1670,8 @@ holds) says so beside its label with Flux's badge — *Required*, from the strin
 `.Badge(…)` wins and `.Badge("")` says nothing. Every example, the error's rules and the reference: **[rask.sh/ui/field](https://rask.sh/ui/field/)**.
 
 The lengths are the member's too: `Ui.Input` and `Ui.Textarea` bound to a field whose value object declares them
-(`Text(Value, MaxLength: 100, MinLength: 2)`, told through the model's [field shapes](form-rules.md)) write
-`maxlength` and `minlength` on the control, so the browser stops at the most and refuses the fewest on submit.
+(`Text(Value, MaxLength: 100, MinLength: 2)`, told through the model's [field shapes](form-rules.md)) refuse a text
+that is too long or too short with the value object's own message under the field; what was typed or pasted stays whole.
 `.MaxLength(n)` (input) and `.MinLength(n)` (input and textarea) — the HTML attributes Flux forwards — win over them.
 
 **The auto field.** `Ui.Field.Bind(() => m.Name)` draws the whole field from the member — Rask's own, approved by the

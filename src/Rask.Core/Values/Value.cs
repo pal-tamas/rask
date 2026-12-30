@@ -7,7 +7,7 @@ namespace Rask.Values;
 /// <remarks>
 ///     <para>
 ///         <c>Create</c> checks the rules and refuses what breaks them, so a value that exists is right and no code after it checks
-///         again. Trimming, the column's length, the input's <c>maxlength</c>, <c>min</c> and <c>step</c> need nothing more.
+///         again. Trimming, the column's length, the input's <c>min</c> and <c>step</c> need nothing more.
 ///     </para>
 ///     <para><b>What to derive from</b></para>
 ///     <list type="table">

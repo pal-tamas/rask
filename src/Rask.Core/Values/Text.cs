@@ -13,8 +13,9 @@ namespace Rask.Values;
 ///         <see cref="Normalize" /> says, puts it in capitals when it is declared <c>Upper: true</c> (in small letters
 ///         for <c>Lower: true</c>), and checks it — filled, then the lengths and the pattern — throwing a <see cref="UnprocessableContent" /> when a rule refuses it. The generated
 ///         half adds <c>DriverName.Create(value, field)</c>, which shows a refusal under the field, <c>TryCreate</c>
-///         and <c>CreateOptional</c>; a form over a generated model asks the same rules, a bound input is given
-///         <c>MaxLength</c> as its <c>maxlength</c>, and the column is given it as its length.
+///         and <c>CreateOptional</c>; a form over a generated model asks the same rules, and the column is
+///         given <c>MaxLength</c> as its length. A longer text is not cut in its field: it stays as it was typed or pasted, with the message
+///         under it, until it fits. Write <c>.MaxLength(n)</c> on the input where the browser is to stop.
 ///     </para>
 ///     <para>
 ///         <see cref="Value" /> is get-only, so <c>name with { Value = … }</c> does not compile. Two values are equal

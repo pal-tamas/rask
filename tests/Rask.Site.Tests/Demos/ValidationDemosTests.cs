@@ -44,12 +44,12 @@ public sealed partial class ValidationDemosTests : ComponentTest
     }
 
     [Fact]
-    public void ValueObjectValidateDemo_takes_its_length_limit_from_the_value_object()
+    public void ValueObjectValidateDemo_leaves_a_long_name_to_the_value_objects_message()
     {
         var html = new LiveHost(() => ValueObjectValidateDemo, TestServices.Default()).RenderAsLiveRoot();
 
         Assert.Contains("v-vo-name", html);
-        Assert.Contains("maxlength=\"255\"", html);
+        Assert.DoesNotContain("maxlength", html);
     }
 
     [Fact]
