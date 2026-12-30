@@ -49,6 +49,9 @@
 // stated once, in the stylesheet: `max-sm:[--rask-place:none]`. Asked again on every pass, so a window dragged
 // across the breakpoint with the panel open changes hands as it goes.
 //
+// CLOSING. A panel whose stylesheet keeps it drawn while it fades (`transition: display allow-discrete`) stays where it
+// was until that is over. Put back to the anchor rules at once, one slid in from an edge would jump as it goes.
+//
 // WHEN: in the task that opens it and again before the next frame is drawn — a panel is never painted where
 // the anchor rules alone would have left it — then whenever something scrolls, the window is resized or the
 // panel or its anchor changes size, once per frame: every open panel is measured in one pass and written in
@@ -268,8 +271,12 @@ if (page) {
     const open = new Map<HTMLElement, {n: number; anchor: Element | null}>();
     /** Where each panel last landed, kept when it closes: it is measured there when it opens again. */
     const landed = new WeakMap<HTMLElement, string>();
+    /** The rule the last pass left each open panel with. */
+    const rests = new WeakMap<HTMLElement, string>();
     const HELD = "position:absolute!important;margin:0!important;translate:none!important;justify-self:auto!important;"
         + "align-self:auto!important;position-area:none!important;position-try-fallbacks:none!important;inset:";
+    /** The panels on their way out, drawn for as long as their stylesheet fades them, with the rule that holds each where it was. */
+    const leaving = new Map<HTMLElement, string>();
     let sheet: CSSStyleSheet | null = null;
     let written = "";
     let count = 0;
@@ -278,6 +285,7 @@ if (page) {
     const sizes = typeof ResizeObserver === "function" ? new ResizeObserver(function () { queue(); }) : null;
 
     function write(rules: string): void {
+        leaving.forEach(function (held) { rules += held; });
         if (rules === written) {
             return;
         }
@@ -322,12 +330,26 @@ if (page) {
         return isNaN(x) || isNaN(y) ? null : {x, y, w: 0, h: 0};
     }
 
+    function release(panel: HTMLElement): void {
+        panel.removeAttribute(PLACED);
+        disown(panel, PLACED);
+    }
+
     function forget(panel: HTMLElement): void {
         const held = open.get(panel);
         open.delete(panel);
         opening.delete(panel);
-        panel.removeAttribute(PLACED);
-        disown(panel, PLACED);
+        const rested = rests.get(panel);
+        if (held && rested && panel.isConnected && getComputedStyle(panel).display !== "none") {
+            leaving.set(panel, rested);
+            Promise.allSettled(panel.getAnimations().map(function (a) { return a.finished; })).then(function () {
+                if (leaving.delete(panel) && !open.has(panel)) {
+                    release(panel);
+                }
+            });
+        } else {
+            release(panel);
+        }
         // The side stays as it is until the next render or the next open says another: it may be closing towards it.
         for (const el of [panel, ...Array.from(panel.children)]) {
             disown(el, "data-side");
@@ -462,7 +484,8 @@ if (page) {
             }
         });
         write(rules.join(""));
-        placing.forEach(function (p) {
+        placing.forEach(function (p, i) {
+            rests.set(p.panel, rules[i]);
             if (p.a && p.anchored && p.inset) {
                 landed.set(p.panel, p.inset);
                 said(p);
@@ -485,6 +508,7 @@ if (page) {
     }
 
     function track(panel: HTMLElement): void {
+        leaving.delete(panel);
         if (!open.has(panel) && typeof CSSStyleSheet === "function" && doc.adoptedStyleSheets) {
             const anchor = anchorOf(panel);
             open.set(panel, {n: ++count, anchor});

@@ -35,7 +35,7 @@ const GUTTER = "data-rask-gutter";
 const RULES = "html[" + LOCKED + "]{overflow:hidden}"
     + "html[" + GUTTER + "]{scrollbar-gutter:stable}"
     + "html[" + LOCKED + "=all]{pointer-events:none}"
-    + "[" + LOCK + "]{pointer-events:auto}";
+    + "html[" + LOCKED + "=all] [" + LOCK + "]{pointer-events:auto}";
 
 let sheet = false;
 let locked = "";
