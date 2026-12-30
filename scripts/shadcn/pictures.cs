@@ -157,7 +157,9 @@ async Task Lists(IPage page)
 
     async Task Over(string what)
     {
-        var (over, says) = (await Example(page, "select-demo").Locator("[role=option][aria-selected=true] > :first-child").BoundingBoxAsync(), await words.BoundingBoxAsync());
+        // By its words: the page says which row is chosen (aria-selected) only with its answer.
+        var chosen = Example(page, "select-demo").GetByRole(AriaRole.Option, new() { Name = await words.InnerTextAsync(), Exact = true });
+        var (over, says) = (await chosen.Locator("> :first-child").BoundingBoxAsync(), await words.BoundingBoxAsync());
         await Said($"{what}: {over!.X - says!.X:0.#}, {over.Y + over.Height / 2 - says.Y - says.Height / 2:0.#} off", Math.Abs(over.X - says.X) < 1.5 && Math.Abs(over.Y + over.Height / 2 - says.Y - says.Height / 2) < 1.5);
     }
 

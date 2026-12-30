@@ -28,62 +28,122 @@
 }
 
 /* Custom variants */
-@custom-variant data-open {
+@custom-variant own-data-open {
   &:where([data-state="open"]),
   &:where([data-open]:not([data-open="false"])) {
     @slot;
   }
 }
 
-@custom-variant data-closed {
+@custom-variant data-open {
+  &:where([data-state="open"]):not(ui),
+  &:where([data-open]:not([data-open="false"])):not(ui) {
+    @slot;
+  }
+}
+
+@custom-variant own-data-closed {
   &:where([data-state="closed"]),
   &:where([data-closed]:not([data-closed="false"])) {
     @slot;
   }
 }
 
-@custom-variant data-checked {
+@custom-variant data-closed {
+  &:where([data-state="closed"]):not(ui),
+  &:where([data-closed]:not([data-closed="false"])):not(ui) {
+    @slot;
+  }
+}
+
+@custom-variant own-data-checked {
   &:where([data-state="checked"]),
   &:where([data-checked]:not([data-checked="false"])) {
     @slot;
   }
 }
 
-@custom-variant data-unchecked {
+@custom-variant data-checked {
+  &:where([data-state="checked"]):not(ui),
+  &:where([data-checked]:not([data-checked="false"])):not(ui) {
+    @slot;
+  }
+}
+
+@custom-variant own-data-unchecked {
   &:where([data-state="unchecked"]),
   &:where([data-unchecked]:not([data-unchecked="false"])) {
     @slot;
   }
 }
 
-@custom-variant data-selected {
+@custom-variant data-unchecked {
+  &:where([data-state="unchecked"]):not(ui),
+  &:where([data-unchecked]:not([data-unchecked="false"])):not(ui) {
+    @slot;
+  }
+}
+
+@custom-variant own-data-selected {
   &:where([data-selected="true"]) {
     @slot;
   }
 }
 
-@custom-variant data-disabled {
+@custom-variant data-selected {
+  &:where([data-selected="true"]):not(ui) {
+    @slot;
+  }
+}
+
+@custom-variant own-data-disabled {
   &:where([data-disabled="true"]),
   &:where([data-disabled]:not([data-disabled="false"])) {
     @slot;
   }
 }
 
-@custom-variant data-active {
+@custom-variant data-disabled {
+  &:where([data-disabled="true"]):not(ui),
+  &:where([data-disabled]:not([data-disabled="false"])):not(ui) {
+    @slot;
+  }
+}
+
+@custom-variant own-data-active {
   &:where([data-state="active"]),
   &:where([data-active]:not([data-active="false"])) {
     @slot;
   }
 }
 
-@custom-variant data-horizontal {
+@custom-variant data-active {
+  &:where([data-state="active"]):not(ui),
+  &:where([data-active]:not([data-active="false"])):not(ui) {
+    @slot;
+  }
+}
+
+@custom-variant own-data-horizontal {
   &:where([data-orientation="horizontal"]) {
     @slot;
   }
 }
 
-@custom-variant data-vertical {
+@custom-variant data-horizontal {
+  &:where([data-orientation="horizontal"]):not(ui) {
+    @slot;
+  }
+}
+
+@custom-variant own-data-vertical {
   &:where([data-orientation="vertical"]) {
+    @slot;
+  }
+}
+
+@custom-variant data-vertical {
+  &:where([data-orientation="vertical"]):not(ui) {
     @slot;
   }
 }
@@ -636,6 +696,76 @@
     animation: none;
     background-image: none;
     -webkit-text-fill-color: currentColor;
+  }
+}
+
+@custom-variant own-sm {
+  @media (width >= theme(--breakpoint-sm)) {
+    @slot;
+  }
+}
+
+@custom-variant sm {
+  @media (width >= theme(--breakpoint-sm)) {
+    &:not(ui) {
+      @slot;
+    }
+  }
+}
+
+@custom-variant own-md {
+  @media (width >= theme(--breakpoint-md)) {
+    @slot;
+  }
+}
+
+@custom-variant md {
+  @media (width >= theme(--breakpoint-md)) {
+    &:not(ui) {
+      @slot;
+    }
+  }
+}
+
+@custom-variant own-lg {
+  @media (width >= theme(--breakpoint-lg)) {
+    @slot;
+  }
+}
+
+@custom-variant lg {
+  @media (width >= theme(--breakpoint-lg)) {
+    &:not(ui) {
+      @slot;
+    }
+  }
+}
+
+@custom-variant own-xl {
+  @media (width >= theme(--breakpoint-xl)) {
+    @slot;
+  }
+}
+
+@custom-variant xl {
+  @media (width >= theme(--breakpoint-xl)) {
+    &:not(ui) {
+      @slot;
+    }
+  }
+}
+
+@custom-variant own-2xl {
+  @media (width >= theme(--breakpoint-2xl)) {
+    @slot;
+  }
+}
+
+@custom-variant 2xl {
+  @media (width >= theme(--breakpoint-2xl)) {
+    &:not(ui) {
+      @slot;
+    }
   }
 }
 

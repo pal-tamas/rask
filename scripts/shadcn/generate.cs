@@ -41,6 +41,10 @@ string[] components =
 
 string[] documented = [.. components, "date-picker"]; // a recipe of several components, with a page of its own
 string[] looks = ["nova", "vega"];
+string[] widths = ["sm", "md", "lg", "xl", "2xl"];
+
+// The states shadcn gives a name of its own (tailwind.css), and the ones the kit does: all are `:where(…)`, which weighs nothing.
+var twins = Regex.Matches(File.ReadAllText("scripts/shadcn/snapshot/shadcn/tailwind.css"), @"@custom-variant ([\w-]+) \{").Select(static m => m.Groups[1].Value).Concat(widths).Append("data-chosen").Append("native-checked").Append("data-starting-style").ToHashSet(StringComparer.Ordinal);
 
 // The element a Base UI piece is when nothing but its look is asked of it, and the role Base UI gives it.
 var tags = new Dictionary<string, (string Tag, string? Role)>(StringComparer.Ordinal)
@@ -861,7 +865,7 @@ void WriteCss()
     var theme = JsonNode.Parse(File.ReadAllText($"{Snapshot}/shadcn/neutral.json"))!["cssVarsV4"]!;
     var css = new StringBuilder(Notice("/*", " */"));
     css.Append(File.ReadAllText($"{Snapshot}/tw-animate-css/dist/tw-animate.css").Trim()).Append("\n\n");
-    css.Append(File.ReadAllText($"{Snapshot}/shadcn/tailwind.css").Trim()).Append("\n\n@custom-variant dark (&:is(.dark *));\n\n@theme inline {\n");
+    css.Append(Twins(File.ReadAllText($"{Snapshot}/shadcn/tailwind.css").Trim())).Append("\n\n@custom-variant dark (&:is(.dark *));\n\n@theme inline {\n");
     foreach (var (step, by) in new[] { ("sm", "0.6"), ("md", "0.8"), ("lg", "1"), ("xl", "1.4"), ("2xl", "1.8"), ("3xl", "2.2"), ("4xl", "2.6") })
     {
         css.Append(CultureInfo.InvariantCulture, $"  --radius-{step}: calc(var(--radius) * {by});\n");
@@ -890,6 +894,7 @@ void WriteCss()
     foreach (var look in looks)
     {
         var plain = new StringBuilder();
+        var light = new StringBuilder();
         var states = new StringBuilder();
         var said = new StringBuilder();
         var last = "";
@@ -908,11 +913,14 @@ void WriteCss()
                 // `text-[0.8rem]` stands in for a `text-sm` of the part's base, line height and all: in CSS the base's would stay.
                 .SelectMany(static w => w.StartsWith("text-[", StringComparison.Ordinal) ? [w, "leading-[inherit]"] : new[] { w }).ToList();
             words = [.. words.Select(w => InOurWords(part, w))];
-            Rule(plain, rule.Name, words.Where(static w => !IsState(w)));
+            Rule(plain, rule.Name, words.Where(static w => !IsState(w)), always: true);
             foreach (var (when, held) in within[look][rule.Name])
             {
-                states.Append(CultureInfo.InvariantCulture, $"    .ui-{rule.Name}{when} {{\n      @apply {string.Join(' ', held)};\n    }}\n");
+                states.Append(CultureInfo.InvariantCulture, $"  :where(.ui-{rule.Name}){when} {{\n    @apply {string.Join(' ', held)};\n  }}\n");
             }
+
+            Rule(light, rule.Name, words.Where(w => IsState(w) && !Weighs(w)).Select(OwnTwin), weighs: false);
+            words = [.. words.Where(w => !IsState(w) || Weighs(w)).Select(OwnTwin)];
 
             // A variant's `focus-visible:` may not come after the base's `aria-invalid:`, as it doesn't in Tailwind's own order.
             Rule(states, rule.Name, words.Where(w => IsState(w) && (!varies || IsPointed(w))));
@@ -922,20 +930,85 @@ void WriteCss()
         states.Append(said);
 
         output[$"{Kit}/Styles/generated/{look}.css"] = Notice("/*", " */")
-            + "/*\n  Below Tailwind's utilities, so a class at the call site wins whatever it is: Ui.Button.Class(\"w-full\"). Inside, as Tailwind\n"
-            + "  orders its own: what always holds (ui-look), then what holds in a state or reaches a child (ui-states).\n*/\n"
-            + "@layer components {\n  @layer ui-look, ui-states;\n\n  @layer ui-look {\n" + plain + "  }\n\n  @layer ui-states {\n" + states + "  }\n}\n";
+            + "/*\n  A class at the call site against a part's own, as tailwind-merge and Tailwind's order settle it for shadcn. What always holds is below the\n"
+            + "  utilities: Ui.Button.Class(\"w-full\") wins. What holds in a state is among them, after a plain class and before one of the same state:\n"
+            + "  hover:bg-muted at the call site wins over the button's own hover, bg-muted does not. A state weighs as much as its own selector does,\n"
+            + "  and one that weighs nothing (`sm:`, `data-open:`) as much as a plain class: the names with own- are the part's side of it (theme.css).\n*/\n"
+            + "@layer components {\n  @layer ui-look {\n" + plain + "  }\n}\n\n@layer utilities {\n" + light + states + "}\n";
     }
 
-    void Rule(StringBuilder into, string name, IEnumerable<string> words)
+    void Rule(StringBuilder into, string name, IEnumerable<string> words, bool always = false, bool weighs = true)
     {
         var list = string.Join(' ', words.Distinct());
         if (list.Length > 0)
         {
-            into.Append(CultureInfo.InvariantCulture, $"    .ui-{name}{(stands.TryGetValue(name, out var selector) ? ", " + selector : "")} {{\n      @apply {list};\n    }}\n");
+            var selector = $".ui-{name}{(stands.TryGetValue(name, out var also) ? ", " + also : "")}";
+            into.Append(always ? $"    {selector} {{\n      @apply {list};\n    }}\n" : $"  {(weighs ? $":where({selector})" : selector)} {{\n    @apply {list};\n  }}\n");
         }
     }
 }
+
+// A screen's width and shadcn's own states add nothing to a selector's weight, so nothing would tell a class at the call site for the same state from
+// a plain one. Each is told apart by the least there is, a tag no page has; and has a twin without it for the parts' own rules.
+string Twins(string css)
+{
+    var both = Regex.Replace(css, @"@custom-variant ([\w-]+) \{\n(.*?)\n\}", static m =>
+        $"@custom-variant own-{m.Groups[1].Value} {{\n{m.Groups[2].Value}\n}}\n\n@custom-variant {m.Groups[1].Value} {{\n{Regex.Replace(m.Groups[2].Value, @"(?<=\))(?=,$| \{$)", ":not(ui)", RegexOptions.Multiline)}\n}}", RegexOptions.Singleline);
+    foreach (var width in widths)
+    {
+        both += $"\n\n@custom-variant own-{width} {{\n  @media (width >= theme(--breakpoint-{width})) {{\n    @slot;\n  }}\n}}\n\n@custom-variant {width} {{\n  @media (width >= theme(--breakpoint-{width})) {{\n    &:not(ui) {{\n      @slot;\n    }}\n  }}\n}}";
+    }
+
+    return both;
+}
+
+// `group-data-horizontal/tabs`: the state at the bottom of it.
+static (string Before, string State, string After) Bottom(string variant)
+{
+    var m = Regex.Match(variant, @"^((?:(?:group|peer|has|not)-)*)(.*?)((?:/[\w-]+)?)$");
+    return (m.Groups[1].Value, m.Groups[2].Value, m.Groups[3].Value);
+}
+
+static string[] Variants(string word)
+{
+    var (found, depth, from) = (new List<string>(), 0, 0);
+    for (var at = 0; at < word.Length; at++)
+    {
+        depth += word[at] is '[' or '(' ? 1 : word[at] is ']' or ')' ? -1 : 0;
+        if (word[at] == ':' && depth == 0)
+        {
+            found.Add(word[from..at]);
+            from = at + 1;
+        }
+    }
+
+    return [.. found];
+}
+
+string OwnTwin(string word) => Variants(word).Reverse().Aggregate(word[(Variants(word).Sum(static v => v.Length + 1))..], (rest, variant) =>
+    Bottom(variant) is var (before, state, after) && twins.Contains(state) ? $"{before}own-{state}{after}:{rest}" : $"{variant}:{rest}");
+
+// Whether a word's states make its selector heavier than a plain class's.
+bool Weighs(string word) => Variants(word).Any(variant =>
+{
+    var state = Bottom(variant).State;
+    if (twins.Contains(state) || state is "*" or "**" or "ltr" or "rtl" or "before" or "after" or "placeholder" or "file" or "selection" or "marker" || state.StartsWith("in-", StringComparison.Ordinal) || state.StartsWith("supports-", StringComparison.Ordinal) || state.StartsWith('@'))
+    {
+        return false;
+    }
+
+    if (state.StartsWith('['))
+    {
+        return Regex.IsMatch(state[1..^1], @"[.\[#]|(?<!:):(?!:)");
+    }
+
+    if (!Regex.IsMatch(state, @"^(data|aria)-|^nth-|^(hover|active|focus|focus-visible|focus-within|disabled|dark|first|last|only|odd|even|empty|checked|invalid|required|read-only|open)$"))
+    {
+        stops.Add($"`{word}`: how much `{state}` weighs is not known; give it a line in Weighs.");
+    }
+
+    return true;
+});
 
 // The state a class waits for, by the name Core or the browser gives it.
 string InOurWords(string part, string word) => (says.GetValueOrDefault(part) ?? []).Aggregate(word, (w, s) =>
@@ -980,7 +1053,7 @@ static bool IsState(string word)
 }
 
 // Only the pointer and the keyboard: Tailwind puts them before aria-*, data-*, dark and the rest.
-static bool IsPointed(string word) => word.Split(':')[..^1].All(static v => v is "hover" or "focus" or "focus-visible" or "focus-within" or "active");
+static bool IsPointed(string word) => Variants(word).All(static v => v is "hover" or "focus" or "focus-visible" or "focus-within" or "active");
 
 static string Notice(string open, string close) =>
     $"{open} <auto-generated/> by scripts/shadcn/generate.cs from shadcn/ui (MIT, Copyright (c) 2023 shadcn); see src/Rask.Ui/NOTICES.txt.{close}\n";
