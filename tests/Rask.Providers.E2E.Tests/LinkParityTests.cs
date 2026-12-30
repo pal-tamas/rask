@@ -131,6 +131,43 @@ public abstract class LinkParityTests(ProviderLeg leg) : ParityTests<LinkContext
         });
     }
 
+    // Each has looked, and found the lamp free: on a server both stand at their INSERT before either writes. SQLite takes one save at a time,
+    // so there the second one's look finds the first.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Two_saves_at_once_over_one_row_leave_one_owner_and_the_loser_reads_why_under_its_list(bool intoAMastThatStands)
+    {
+        RequireServer();
+        using var tenant = TenantInFlight.Use(Here);
+        var (red, blue) = await OnTheSurface(async () => (await Lamp.Create("red"), await Lamp.Create("blue")));
+        var standing = intoAMastThatStands ? await OnTheSurface(() => Mast.Create(new() { Lamps = [blue.Id] }, Ct)) : null;
+        await using var kind = Open();
+        var together = kind.Database.IsSqlite() ? null : new SavesTogether("MastLamp");
+        Db.Configure(() => Leg.Open<LinkContext>(o => new LinkContext(
+            together is null ? o : new DbContextOptionsBuilder<LinkContext>(o).AddInterceptors(together).Options)));
+
+        Exception?[] ends;
+        try
+        {
+            ends = await Task.WhenAll(
+                Record.ExceptionAsync(() => Mast.Create(new() { Lamps = [red.Id] }, Ct)).AsTask(),
+                Record.ExceptionAsync(() => standing is null
+                    ? Mast.Create(new() { Lamps = [red.Id] }, Ct)
+                    : Mast.Update(standing.Id, new() { Lamps = [blue.Id, red.Id] }, Ct)).AsTask());
+        }
+        finally
+        {
+            Db.Reset();
+        }
+
+        Assert.Single(ends, static end => end is null);
+        var loser = Assert.IsAssignableFrom<UnprocessableContent>(ends.Single(static end => end is not null));
+        Assert.Equal([MastLampRow.Taken], loser.Errors["Lamps"]);
+        Assert.True(together is null or { There: >= 2 }, "a save was refused before it came to its INSERT");
+        Assert.Equal(standing is null ? 1 : 2, (await Rows()).Count);
+    }
+
     [Fact]
     public async Task A_delete_clears_one_list_and_is_refused_by_the_other()
     {
