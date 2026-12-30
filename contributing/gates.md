@@ -77,6 +77,8 @@ first red gate; `full.yml` runs every journey of every suite to the end.
   `-warnaserror`. The script exports `RASK_CLI_BUILD_E2E=1`; without it every case reports
   **SKIPPED** rather than passing silently, and the gate fails unless every class it opts into passed a test
   (`scripts/lib/opted_in_ran.sh`) — as do the template, watch, deploy and storage gates for their own variables.
+  Its shard 3 (`CLI image starts`) builds the scaffold's own Dockerfile and starts the image; in CI it runs on a whole run
+  only (`full.yml`, a release), as a publish inside an image takes minutes.
 - **Templates — `scripts/run-template-e2e.sh`** (push set). Scaffolds `server` and
   `wasm` through the dispatch `rask new` uses and builds what it wrote. Exports
   `RASK_TEMPLATE_E2E=1`, with the same SKIPPED rule.
