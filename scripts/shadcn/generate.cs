@@ -924,7 +924,7 @@ void WritePages()
             }
         }
 
-        output[$"{Sample}/Docs/Generated/{Pascal(component)}Page.g.cs"] = page.Append("    ];\n}\n").ToString();
+        output[$"{Sample}/Docs/Generated/{Pascal(component)}Page.g.cs"] = page.ToString().TrimEnd('\n').TrimEnd(',') + "\n    ];\n}\n";
     }
 
     stops.AddRange(wordings.Keys.Where(key => !used.Contains(key)).Select(static key => "wordings.json says a sentence shadcn no longer does: " + key));

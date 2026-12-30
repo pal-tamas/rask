@@ -365,6 +365,6 @@ Ui.FieldSeparator["Or continue with"]
 Ui.Field.Bind(() => account.Username)
 """"),
         DocText.Text("When the `errors` array contains multiple messages, the component renders a list automatically."),
-        DocText.Text("`FieldError` also accepts issues produced by any validator that implements [Standard Schema](https://standardschema.dev/), including Zod, Valibot, and ArkType. Pass the `issues` array from the schema result directly to render a unified error list across libraries."),
+        DocText.Text("`FieldError` also accepts issues produced by any validator that implements [Standard Schema](https://standardschema.dev/), including Zod, Valibot, and ArkType. Pass the `issues` array from the schema result directly to render a unified error list across libraries.")
     ];
 }

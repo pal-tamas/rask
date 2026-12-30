@@ -128,6 +128,6 @@ Ui.Field[
         DocMissing.Name("input-button-group"),
         H2["Form"],
         DocText.Text("A full form example with multiple inputs, a select, and a button."),
-        DocMissing.Name("input-form"),
+        DocMissing.Name("input-form")
     ];
 }

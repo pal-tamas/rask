@@ -98,6 +98,6 @@ Ui.Button.Secondary.Sm.Href("#")["Login"]
         H2["API Reference"],
         H2["Button"],
         DocText.Text("The `Button` component is a wrapper around the `button` element that adds a variety of styles and functionality."),
-        DocTable.Rows([("Variant", ".Outline .Ghost .Destructive .Secondary .Link", "default"), ("Size", ".Xs .Sm .Lg .Icon .IconXs .IconSm .IconLg", "default")]),
+        DocTable.Rows([("Variant", ".Outline .Ghost .Destructive .Secondary .Link", "default"), ("Size", ".Xs .Sm .Lg .Icon .IconXs .IconSm .IconLg", "default")])
     ];
 }

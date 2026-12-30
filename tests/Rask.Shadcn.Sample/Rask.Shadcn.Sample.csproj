@@ -15,8 +15,16 @@
     <Look Condition="'$(Look)' == ''">nova</Look>
     <RaskTailwindInput>Styles/$(Look).css</RaskTailwindInput>
     <DefineConstants Condition="'$(Look)' == 'today'">$(DefineConstants);TODAY</DefineConstants>
+    <RaskScopedCssAutoInclude>false</RaskScopedCssAutoInclude>
     <NoWarn>$(NoWarn);CS1591</NoWarn>
   </PropertyGroup>
+
+  <ItemGroup>
+    <Using Include="Rask"/>
+    <Using Include="Rask.Core"/>
+    <Using Include="Rask.Core.Components"/>
+    <Using Include="Rask.Core.Routing"/>
+  </ItemGroup>
 
   <ItemGroup Condition="'$(Look)' == 'today'">
     <Compile Remove="New/**;Docs/**"/>
