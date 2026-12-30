@@ -9,13 +9,11 @@ public sealed partial class UiAccordionItem : UiBlock
     /// <summary>Whether it can't be opened or closed.</summary>
     public bool? Disabled { get; set; }
 
-    /// <inheritdoc />
-    protected override Component? Render()
+    private HTMLDetailsElement Item(HTMLDetailsElement item)
     {
         var scope = AccordionScope.Here;
-        return Details.Id(Id).Class(UiLook.AccordionItem, Class).Style(Style).Aria(Aria).Name(scope?.Group).Open(Value is not null && scope?.Open.Contains(Value, StringComparer.Ordinal) == true)
-            .Data(Pairs.With(Data, ("slot", "accordion-item"), Pairs.When(Disabled == true, "disabled", "")))[
-            Context.Provide(new AccordionItemScope(Disabled == true))[Children ?? []]
-        ];
+        return item.Name(scope?.Group).Open(Value is not null && scope?.Open.Contains(Value, StringComparer.Ordinal) == true).Data(Pairs.Of(Pairs.When(Disabled == true, "disabled", "")));
     }
+
+    private Component Scoped(Component drawn) => Context.Provide(new AccordionItemScope(Disabled == true))[drawn];
 }

@@ -1,8 +1,23 @@
 namespace Rask;
 
-/// <summary>What the items of a combobox and of a select share: the value a press writes, and the words it is found by.</summary>
-public abstract partial class UiPickItem : Component
+/// <summary>One row, and the tick of a chosen one. What is written in it is what is drawn; <c>Text</c> is what it is found by when that is more than words.</summary>
+public abstract partial class UiPickItem : UiBlock
 {
+    // The row it is, where the list draws the rows it was handed.
+    internal int? At { get; set; }
+
+    // A chosen row of nothing: the browser takes its tick for a pick the page has not answered yet.
+    private bool Draft { get; set; }
+
+    internal static T Blank<T>(T item)
+        where T : UiPickItem
+    {
+        item.Draft = true;
+        BuilderRuntime.MarkChanged(item);
+        return item;
+    }
+
+
     /// <summary>What the member holds once this is chosen; the words written inside when unset.</summary>
     public object? Value { get; set; }
 
@@ -14,11 +29,6 @@ public abstract partial class UiPickItem : Component
 
     /// <summary>Whether it is shown and can't be chosen.</summary>
     public bool? Disabled { get; set; }
-
-    /// <summary>Classes for it.</summary>
-    public string? Class { get; set; }
-
-    private protected abstract string Part { get; }
 
     /// <summary>The items among <paramref name="parts" />, however deep they are written.</summary>
     internal static IEnumerable<UiPickItem> In(IEnumerable<Component?>? parts)
@@ -46,13 +56,31 @@ public abstract partial class UiPickItem : Component
     }
 
     /// <inheritdoc />
-    protected override Component? Render()
+    protected override bool BypassRenderCache => true;
+
+    private protected bool ShowsItemIndicator => Draft || Here() is var (_, view, row) && view.IsPicked(row);
+
+    private protected HTMLSpanElement ItemIndicator(HTMLSpanElement tick) => Draft ? tick.Aria("hidden", "true").Data("rask-list-tick", "") : tick.Aria("hidden", "true");
+
+    private protected HTMLDivElement Item(HTMLDivElement item)
     {
-        var scope = PickerScope.Of(Part);
-        var at = scope.View.Rows.Index().Where(row => ReferenceEquals(row.Item.Written, this)).Select(static row => row.Index).DefaultIfEmpty(-1).First();
-        return at < 0
-            ? throw new InvalidOperationException($"Ui.{Part} is drawn by a component of its own, where its list can't see it, or beside .Items(…), which draws the rows itself: write it straight in the list.")
-            : scope.Picker.Row(scope.View, at, Children, Class);
+        if (Draft)
+        {
+            return item;
+        }
+
+        var (picker, view, row) = Here();
+        return picker.Item(item, view, At!.Value, row);
+    }
+
+    private protected IEnumerable<Component?> Inside(IEnumerable<Component?> children) => Draft || Children is not null ? children : Here().Row.Faces;
+
+    private (Picker Picker, PickerView View, PickRow Row) Here()
+    {
+        var (picker, view, _) = PickerScope.Of(GetType().Name[2..]);
+        At ??= view.Rows.Index().Where(row => ReferenceEquals(row.Item.Written, this)).Select(static row => (int?)row.Index).FirstOrDefault()
+            ?? throw new InvalidOperationException($"Ui.{GetType().Name[2..]} is drawn by a component of its own, where its list can't see it, or beside .Items(…), which draws the rows itself: write it straight in the list.");
+        return (picker, view, view.Rows[At.Value]);
     }
 
     // The text written inside, whatever is around it.

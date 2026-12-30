@@ -17,7 +17,7 @@ internal sealed partial class DayPopup : Component
     /// <inheritdoc />
     protected override Component? Render() => Ui.Popover.Open(_open).OnOpenChange(open => _open = open)[
         Ui.PopoverTrigger[Ask.Opener],
-        Ui.PopoverContent.Align(Ask.Align).SideOffset(Ask.Gap).AlignOffset(Ask.Shift).Class("ui-date-picker-content").AriaLabel(Ask.Name)[
+        Ui.PopoverContent.Align(Ask.Align).SideOffset(Ask.Gap).AlignOffset(Ask.Shift).Class("ui-date-picker-content").Aria("label", Ask.Name)[
             Ask.Whole?.Invoke() ?? (Ask.Written ?? Ui.Calendar).Showing(Ui.Calendar.Value(Ask.Day).OnChange(Pick).Keeping(Ask.Keeps), Ask.Last)
         ]
     ];

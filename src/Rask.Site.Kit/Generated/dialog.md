@@ -181,19 +181,23 @@ shadcn's `Dialog`: a window over the page.
 
 ### DialogTrigger
 
-shadcn's `DialogTrigger`.
+shadcn's `DialogTrigger`: what opens it: the button written inside, or a plain one around its words.
 
 ### DialogClose
 
-shadcn's `DialogClose`.
+shadcn's `DialogClose`: what closes the dialog it stands in: the button written inside, or a plain one around its words.
+
+### DialogOverlay
+
+shadcn's `DialogOverlay`.
 
 ### DialogContent
 
-shadcn's `DialogContent`. Written only to say something of it.
+shadcn's `DialogContent`: the window of an overlay, with the dimmed page behind it. Written only to say something of it: its side, its size.
 
 | Step | Takes | |
 |---|---|---|
-| `.ShowCloseButton` | `bool` | False leaves the cross out. |
+| `.ShowCloseButton` | `bool` | Whether it has a button that closes it. `true` when unset. |
 
 ### DialogHeader
 
@@ -202,6 +206,10 @@ shadcn's `DialogHeader`: a `<div>`.
 ### DialogFooter
 
 shadcn's `DialogFooter`.
+
+| Step | Takes | |
+|---|---|---|
+| `.ShowCloseButton` | `bool` | Whether it has a button that closes it. `false` when unset. |
 
 ### DialogTitle
 

@@ -9,6 +9,8 @@ namespace Rask;
 /// </remarks>
 public sealed partial class UiInput : UiTextInput
 {
+    private protected override HTMLInputElement<string> Shown(HTMLInputElement<string> input) => Drawn(input, Class);
+
     private protected override Component Over<T>(Expression<Func<T>> bind) =>
         Ui.Input.Bind(bind).Id(Id).Class(Class).Placeholder(Placeholder).Disabled(Disabled).ReadOnly(ReadOnly).Autofocus(Autofocus).MaxLength(MaxLength).Pattern(Pattern).Autocomplete(Autocomplete).Type(Type).Live(Live).Blur(Blur);
 }

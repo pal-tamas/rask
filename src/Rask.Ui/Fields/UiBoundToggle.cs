@@ -23,8 +23,8 @@ public sealed partial class UiBoundToggle<T> : UiBound<T>
     protected override Component? Render()
     {
         UiDrawing.Space(Children);
-        return ToggleLook.Button(Bind is null ? Id : ControlId, Class, Variant, Size, IsPressed, IsLocked ? null : Turn)
-            .Aria(Pairs.With(Aria, [("pressed", IsPressed ? "true" : "false"), .. Names().Select(static n => (n.Key, n.Value))]))[Children ?? []];
+        var button = TogglePrimitive.Root(Bind is null ? Id : ControlId, IsPressed, IsLocked ? null : Turn);
+        return UiToggle.Drawn(button.Aria(Pairs.With(Aria, [("pressed", IsPressed ? "true" : "false"), .. Names().Select(static n => (n.Key, n.Value))])), Class, Variant, Size)[Children ?? []];
     }
 
     private Task Turn() => IsLocked ? Task.CompletedTask : Commit((T)(object)!IsPressed);

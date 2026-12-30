@@ -48,9 +48,9 @@ if (look != "today")
         await page.GetByRole(AriaRole.Dialog, new() { Name = "Change sender" }).WaitForAsync();
         await Shot(page, look + "-parts-form");
     });
-    foreach (var file in Directory.EnumerateFiles("tests/Rask.Ui.Sample/Docs/Generated", "*Page.g.cs").Order(StringComparer.Ordinal))
+    foreach (var file in Directory.EnumerateFiles("tests/Rask.Ui.Sample/Docs/Generated", "*.md").Order(StringComparer.Ordinal))
     {
-        var doc = Regex.Match(File.ReadAllText(file), @"\[Route\(""/docs/([\w-]+)""\)\]").Groups[1].Value;
+        var doc = Path.GetFileNameWithoutExtension(file);
         await Try($"{look}-docs-{doc}", page, async () =>
         {
             var answer = await page.GotoAsync($"{url}/docs/{doc}");

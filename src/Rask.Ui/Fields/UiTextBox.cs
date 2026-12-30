@@ -3,9 +3,7 @@ namespace Rask;
 /// <summary>What the kit's textareas share.</summary>
 public abstract partial class UiTextBox : UiPlain
 {
-    private protected virtual string Slot => "textarea";
-
-    private protected virtual string Drawn => UiLook.Textarea;
+    private protected abstract HTMLTextAreaElement<string> Shown(HTMLTextAreaElement<string> area);
 
     /// <summary>Shown while it is empty.</summary>
     public string? Placeholder { get; set; }
@@ -30,6 +28,6 @@ public abstract partial class UiTextBox : UiPlain
 
     /// <inheritdoc />
     protected override Component? Render() =>
-        Textarea.Of<string>().Id(Id).Name(Name).Class(Drawn, Class).Data(Pairs.With(Data, ("slot", Slot))).Aria(Aria).Placeholder(Placeholder).Rows(Rows)
-            .MaxLength(MaxLength).Disabled(Disabled == true).ReadOnly(ReadOnly == true);
+        Shown(Textarea.Of<string>().Id(Id).Name(Name).Data(Data ?? Pairs.None).Aria(Aria).Placeholder(Placeholder).Rows(Rows)
+            .MaxLength(MaxLength).Disabled(Disabled == true).ReadOnly(ReadOnly == true));
 }

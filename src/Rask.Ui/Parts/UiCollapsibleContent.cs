@@ -3,12 +3,9 @@ namespace Rask;
 /// <summary>shadcn's <c>CollapsibleContent</c>: what is shown and hidden.</summary>
 public sealed partial class UiCollapsibleContent : UiBlock
 {
-    /// <inheritdoc />
-    protected override Component? Render()
+    private static HTMLDivElement Panel(HTMLDivElement panel)
     {
-        var scope = CollapsibleScope.Here;
-        var open = scope?.Open != false;
-        Id ??= scope?.ContentId;
-        return Box("collapsible-content", null, (open ? "open" : "closed", "")).Hidden(!open)[Children ?? []];
+        var (scope, open) = (CollapsibleScope.Here, CollapsibleScope.Here?.Open != false);
+        return panel.Id(scope?.ContentId).Hidden(!open).Data(open ? "open" : "closed", "");
     }
 }

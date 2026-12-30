@@ -25,3 +25,50 @@ public sealed partial class UiCommandShortcut : UiPart
 
     private protected override string? Look => "ui-command-shortcut";
 }
+
+public sealed partial class UiCommand
+{
+    /// <inheritdoc />
+    protected override Component? Render() =>
+        Scoped(Box(Root(Markup.Div), "command", "ui-command")[Children ?? []]);
+}
+
+public sealed partial class UiCommandInput
+{
+    /// <inheritdoc />
+    protected override Component? Render() =>
+        Markup.Div.Class("ui-command-input-wrapper").Data("slot", "command-input-wrapper")[
+            Ui.InputGroup.Class("ui-command-input-group")[
+                Box(Input(), "command-input", "ui-command-input"),
+                Ui.InputGroupAddon[Lucide.Search.Class("ui-command-input-icon")]
+            ]
+        ];
+}
+
+public sealed partial class UiCommandList
+{
+    /// <inheritdoc />
+    protected override Component? Render() =>
+        Box(List(Markup.Div.Role("listbox")), "command-list", "ui-command-list")[Children ?? []];
+}
+
+public sealed partial class UiCommandEmpty
+{
+    /// <inheritdoc />
+    protected override Component? Render() =>
+        Box(Empty(Markup.Div.Role("presentation")), "command-empty", "ui-command-empty")[Inside(Children ?? [])];
+}
+
+public sealed partial class UiCommandGroup
+{
+    /// <inheritdoc />
+    protected override Component? Render() =>
+        Box(Group(Markup.Div.Role("group")), "command-group", "ui-command-group")[Inside(Children ?? [])];
+}
+
+public sealed partial class UiCommandItem
+{
+    /// <inheritdoc />
+    protected override Component? Render() =>
+        Box(Item(Markup.Div.Role("option")), "command-item", "ui-command-item group/command-item")[Children ?? [], Lucide.Check.Class("ui-command-item-indicator")];
+}

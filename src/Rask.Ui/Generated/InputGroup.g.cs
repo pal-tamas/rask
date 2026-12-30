@@ -14,41 +14,6 @@ public static partial class Ui
         /// <summary><c>block-end</c></summary>
         BlockEnd,
     }
-
-    /// <summary>shadcn's <c>size</c> of <c>InputGroupButton</c>. Unset, it is <c>xs</c>.</summary>
-    public enum InputGroupButtonSize
-    {
-        /// <summary><c>sm</c></summary>
-        Sm,
-        /// <summary><c>icon-xs</c></summary>
-        IconXs,
-        /// <summary><c>icon-sm</c></summary>
-        IconSm,
-    }
-
-    /// <summary>shadcn's <c>type</c> of <c>InputGroupButton</c>. Unset, it is <c>button</c>.</summary>
-    public enum InputGroupButtonType
-    {
-        /// <summary><c>submit</c></summary>
-        Submit,
-        /// <summary><c>reset</c></summary>
-        Reset,
-    }
-
-    /// <summary>shadcn's <c>variant</c> of <c>InputGroupButton</c>. Unset, it is <c>ghost</c>.</summary>
-    public enum InputGroupButtonVariant
-    {
-        /// <summary><c>default</c></summary>
-        Default,
-        /// <summary><c>outline</c></summary>
-        Outline,
-        /// <summary><c>secondary</c></summary>
-        Secondary,
-        /// <summary><c>destructive</c></summary>
-        Destructive,
-        /// <summary><c>link</c></summary>
-        Link,
-    }
 }
 
 /// <summary>shadcn's <c>InputGroup</c>: a <c>&lt;div&gt;</c>.</summary>
@@ -77,7 +42,7 @@ public sealed partial class UiInputGroupAddon : UiPart
 
     private protected override string? PartRole => "group";
 
-    private protected override (string Name, string Value)[] Marks => [("align", Align switch { Ui.InputGroupAddonAlign.InlineEnd => "inline-end", Ui.InputGroupAddonAlign.BlockStart => "block-start", Ui.InputGroupAddonAlign.BlockEnd => "block-end", _ => "inline-start" })];
+    private protected override (string Name, string? Value)[] Marks => [("align", Align switch { Ui.InputGroupAddonAlign.InlineEnd => "inline-end", Ui.InputGroupAddonAlign.BlockStart => "block-start", Ui.InputGroupAddonAlign.BlockEnd => "block-end", _ => "inline-start" })];
 
     private protected override string? Look => "ui-input-group-addon" + " " + (Align switch { Ui.InputGroupAddonAlign.InlineEnd => "ui-input-group-addon-align-inline-end", Ui.InputGroupAddonAlign.BlockStart => "ui-input-group-addon-align-block-start", Ui.InputGroupAddonAlign.BlockEnd => "ui-input-group-addon-align-block-end", _ => "ui-input-group-addon-align-inline-start" });
 }
@@ -90,4 +55,48 @@ public sealed partial class UiInputGroupText : UiPart
 
 
     private protected override string? Look => "ui-input-group-text";
+}
+
+/// <summary>shadcn's <c>InputGroupButton</c>.</summary>
+public sealed partial class UiInputGroupButton : UiButtonBase
+{
+    private string SizeLook => Size switch
+    {
+        Ui.ButtonSize.Sm => "ui-input-group-button-size-sm",
+        Ui.ButtonSize.IconXs => "ui-input-group-button-size-icon-xs",
+        Ui.ButtonSize.IconSm => "ui-input-group-button-size-icon-sm",
+        _ => "ui-input-group-button-size-xs",
+    };
+
+    private string SizeName => Size switch
+    {
+        Ui.ButtonSize.Sm => "sm",
+        Ui.ButtonSize.IconXs => "icon-xs",
+        Ui.ButtonSize.IconSm => "icon-sm",
+        _ => "xs",
+    };
+
+    private protected override Ui.ButtonVariant? VariantDrawn => Variant ?? Ui.ButtonVariant.Ghost;
+
+    private protected override Ui.ButtonSize? SizeDrawn => null; // its own say it
+
+    private protected override string? Look => base.Look + " ui-input-group-button " + SizeLook;
+
+    private protected override (string Name, string? Value)[] Marks => [.. base.Marks, ("size", SizeName)];
+}
+
+public sealed partial class UiInputGroupInput
+{
+    /// <summary>shadcn's drawing of it over the browser's own control, which is handed over plain or bound to a member.</summary>
+    internal static T Drawn<T>(T control, string? Class)
+        where T : Element =>
+        Kit.Part(control, "input-group-control", Kit.Joined("ui-input ui-input-group-input", Class, " "));
+}
+
+public sealed partial class UiInputGroupTextarea
+{
+    /// <summary>shadcn's drawing of it over the browser's own control, which is handed over plain or bound to a member.</summary>
+    internal static T Drawn<T>(T control, string? Class)
+        where T : Element =>
+        Kit.Part(control, "input-group-control", Kit.Joined("ui-textarea ui-input-group-textarea", Class, " "));
 }

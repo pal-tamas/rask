@@ -11,10 +11,10 @@ public abstract partial class UiPart : Element
     private protected virtual string? PartRole => null;
 
     /// <summary>The <c>aria-*</c> it always says.</summary>
-    private protected virtual (string Name, string Value)[] Names => [];
+    private protected virtual (string Name, string? Value)[] Names => [];
 
     /// <summary>The <c>data-*</c> it always says, and the ones that say which variant it is, where shadcn's classes read one.</summary>
-    private protected virtual (string Name, string Value)[] Marks => [];
+    private protected virtual (string Name, string? Value)[] Marks => [];
 
     /// <summary>What a part written by hand adds: marks and names only it knows.</summary>
     private protected virtual void Say(Dictionary<string, string?> data, Dictionary<string, string?> aria)
@@ -46,12 +46,12 @@ public abstract partial class UiPart : Element
             marks["slot"] = slot;
         }
 
-        foreach (var (name, value) in Marks)
+        foreach (var (name, value) in Marks.Where(static mark => mark.Name.Length > 0))
         {
             marks[name] = value;
         }
 
-        foreach (var (name, value) in Names)
+        foreach (var (name, value) in Names.Where(static name => name.Name.Length > 0))
         {
             names[name] = value;
         }

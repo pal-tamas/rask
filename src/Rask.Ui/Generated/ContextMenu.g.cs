@@ -68,3 +68,138 @@ public sealed partial class UiContextMenuShortcut : UiPart
 
     private protected override string? Look => "ui-context-menu-shortcut";
 }
+
+/// <summary>shadcn's <c>ContextMenuTrigger</c>.</summary>
+public sealed partial class UiContextMenuTrigger : UiBlock
+{
+    /// <inheritdoc />
+    protected override Component? Render() =>
+        Box(ContextMenuPrimitive.Trigger(Markup.Div), "context-menu-trigger", "ui-context-menu-trigger")[Children ?? []];
+}
+
+public sealed partial class UiContextMenuContent
+{
+    /// <summary>Which edge of what opened it that it lines up with. <c>start</c> when unset.</summary>
+    public Ui.Align? Align { get; set; }
+
+    /// <summary>How many pixels it is moved along what opened it. <c>4</c> when unset.</summary>
+    public int? AlignOffset { get; set; }
+
+    /// <summary>The side of what opened it that it opens on. <c>right</c> when unset.</summary>
+    public Ui.Side? Side { get; set; }
+
+    /// <summary>How many pixels it keeps from what opened it. <c>0</c> when unset.</summary>
+    public int? SideOffset { get; set; }
+
+    /// <inheritdoc />
+    protected override Component? Render() =>
+        Portal(Box(Popup(Markup.Div.Role("menu"), align: Align ?? Ui.Align.Start, alignOffset: AlignOffset ?? 4, side: Side ?? Ui.Side.Right, sideOffset: SideOffset ?? 0), "context-menu-content", "ui-context-menu-content")[Children ?? []]);
+}
+
+/// <summary>shadcn's <c>ContextMenuItem</c>: a row that runs something, or, with an <c>Href</c>, goes somewhere. The runtime's arrows, letters and Enter reach it.</summary>
+public sealed partial class UiContextMenuItem : UiMenuRow
+{
+    /// <summary>Whether its words are indented, in line with rows that have an icon.</summary>
+    public bool? Inset { get; set; }
+
+    /// <summary>How it is drawn: <c>.Destructive</c> for what can't be undone. <c>default</c> when unset.</summary>
+    public Ui.ContextMenuItemVariant? Variant { get; set; }
+
+    private string VariantName => Variant switch { Ui.ContextMenuItemVariant.Destructive => "destructive", _ => "default" };
+
+    private protected override string Slot => "context-menu-item";
+
+    private protected override string? Look => "ui-context-menu-item group/context-menu-item";
+
+    private protected override (string Name, string? Value)[] Marks => [Pairs.When(Inset == true, "inset", "true"), ("variant", VariantName)];
+}
+
+/// <summary>shadcn's <c>ContextMenuSub</c>: a row and the menu that opens beside it.</summary>
+public sealed partial class UiContextMenuSub : UiMenuSub
+{
+    /// <inheritdoc />
+    protected override Component? Render() =>
+        Box(SubmenuRoot(Markup.Div), "context-menu-sub", null)[Inside(Children ?? [])];
+}
+
+/// <summary>shadcn's <c>ContextMenuSubTrigger</c>: the row that opens a menu beside it.</summary>
+public sealed partial class UiContextMenuSubTrigger : UiMenuSubTrigger
+{
+    /// <summary>Whether its words are indented, in line with rows that have an icon.</summary>
+    public bool? Inset { get; set; }
+
+    private protected override string Slot => "context-menu-sub-trigger";
+
+    private protected override string? Look => "ui-context-menu-sub-trigger";
+
+    private protected override (string Name, string? Value)[] Marks => [Pairs.When(Inset == true, "inset", "true")];
+
+    internal override Component?[]? ChildrenArray => null; // what is written is not all it draws
+
+    /// <inheritdoc />
+    protected override IEnumerable<Component?> RenderChildren() =>
+    [
+        .. base.RenderChildren(),
+        Lucide.ChevronRight.Class("ui-context-menu-sub-trigger-icon-placeholder")
+    ];
+}
+
+/// <summary>shadcn's <c>ContextMenuSubContent</c>: the menu beside the row.</summary>
+public sealed partial class UiContextMenuSubContent : UiMenuSubContent
+{
+    /// <inheritdoc />
+    protected override Component? Render() =>
+        Portal(Box(Popup(Markup.Div.Role("menu")), "context-menu-sub-content", "ui-context-menu-content ui-context-menu-subcontent")[Children ?? []]);
+}
+
+/// <summary>shadcn's <c>ContextMenuCheckboxItem</c>: a row that is on or off. The menu stays open.</summary>
+public sealed partial class UiContextMenuCheckboxItem : UiMenuCheckboxItem
+{
+    /// <summary>Whether its words are indented, in line with rows that have an icon.</summary>
+    public bool? Inset { get; set; }
+
+    private protected override string Slot => "context-menu-checkbox-item";
+
+    private protected override string? Look => "ui-context-menu-checkbox-item";
+
+    private protected override (string Name, string? Value)[] Marks => [Pairs.When(Inset == true, "inset", "true")];
+
+    internal override Component?[]? ChildrenArray => null; // what is written is not all it draws
+
+    /// <inheritdoc />
+    protected override IEnumerable<Component?> RenderChildren() =>
+    [
+        Markup.Span.Class("ui-context-menu-item-indicator")[ShowsCheckboxItemIndicator ? Lucide.Check : null],
+        .. base.RenderChildren()
+    ];
+}
+
+/// <summary>shadcn's <c>ContextMenuRadioGroup</c>: rows of which one is chosen. The menu stays open.</summary>
+public sealed partial class UiContextMenuRadioGroup : UiMenuRadioGroup
+{
+    /// <inheritdoc />
+    protected override Component? Render() =>
+        Box(Markup.Div.Role("group"), "context-menu-radio-group", null)[Inside(Children ?? [])];
+}
+
+/// <summary>shadcn's <c>ContextMenuRadioItem</c>: one of the group's rows.</summary>
+public sealed partial class UiContextMenuRadioItem : UiMenuRadioItem
+{
+    /// <summary>Whether its words are indented, in line with rows that have an icon.</summary>
+    public bool? Inset { get; set; }
+
+    private protected override string Slot => "context-menu-radio-item";
+
+    private protected override string? Look => "ui-context-menu-radio-item";
+
+    private protected override (string Name, string? Value)[] Marks => [Pairs.When(Inset == true, "inset", "true")];
+
+    internal override Component?[]? ChildrenArray => null; // what is written is not all it draws
+
+    /// <inheritdoc />
+    protected override IEnumerable<Component?> RenderChildren() =>
+    [
+        Markup.Span.Class("ui-context-menu-item-indicator")[ShowsRadioItemIndicator ? Lucide.Check : null],
+        .. base.RenderChildren()
+    ];
+}

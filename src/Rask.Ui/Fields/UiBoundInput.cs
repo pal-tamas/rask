@@ -14,6 +14,8 @@ namespace Rask;
 [RaskChainEntry("UiInput")]
 public sealed partial class UiBoundInput<T> : UiBoundTextInput<T>
 {
+    private protected override HTMLInputElement<T> Shown(HTMLInputElement<T> input) => UiInput.Drawn(input, Class);
+
     // The time typed beside a day field before there is a day to put it on.
     private readonly StrongBox<TimeOnly?> _waiting = new();
 

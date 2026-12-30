@@ -1,33 +1,27 @@
 namespace Rask;
 
 /// <summary>shadcn's <c>ComboboxChip</c>: one answer of several, with the cross that takes it off. Backspace in the empty input takes the last one off.</summary>
-public sealed partial class UiComboboxChip : Component
+public sealed partial class UiComboboxChip : UiBlock
 {
     /// <summary>The answer it is; the words written inside when unset.</summary>
     public object? Value { get; set; }
 
-    /// <summary>Whether its cross is drawn. It is.</summary>
-    public bool? ShowRemove { get; set; }
+    // The chip nothing is written in: what the browser draws an answer with until the page has drawn it.
+    private bool Draft { get; set; }
 
-    /// <summary>Classes for it.</summary>
-    public string? Class { get; set; }
-
-    /// <inheritdoc />
-    protected override Component? Render()
+    internal static UiComboboxChip Blank(UiComboboxChip chip)
     {
-        var picker = PickerScope.Of("ComboboxChip").Picker;
-        var words = UiPickItem.WordsIn(Children);
-        return Drawn(Class, Children, ShowRemove == false
-            ? null
-            : Cross(picker).Aria("label", RaskStrings.Get(RaskString.ComboboxChipRemove, "Remove {0}", words)).OnClick(picker.Removing(Value ?? words)));
+        chip.Draft = true;
+        BuilderRuntime.MarkChanged(chip);
+        return chip;
     }
 
-    /// <summary>A chip nothing is written in: what the browser draws an answer with until the page has drawn it.</summary>
-    internal static HTMLDivElement Blank(Picker picker) => Drawn(null, null, Cross(picker));
+    private HTMLDivElement Chip(HTMLDivElement chip) => Draft ? chip.Data("rask-list-chip", "") : chip;
 
-    private static HTMLDivElement Drawn(string? own, IEnumerable<Component?>? words, Component? cross) =>
-        (HTMLDivElement)Markup.Div.Class(UiLook.ComboboxChip, own).Data("slot", "combobox-chip")[Markup.Fragment[words ?? []], cross];
-
-    private static UiButton Cross(Picker picker) =>
-        (UiButton)Ui.Button.Ghost.IconXs.Drawn("combobox-chip-remove", UiLook.ComboboxChipRemove).TabIndex(-1).Disabled(picker.Ask.Locked).Data("rask-list-remove", "")[Lucide.X.Class(UiLook.ComboboxChipIndicatorIcon)];
+    private UiButton ChipRemove(UiButton cross)
+    {
+        var (picker, words) = (PickerScope.Of("ComboboxChip").Picker, UiPickItem.WordsIn(Children));
+        cross = cross.TabIndex(-1).Disabled(picker.Ask.Locked).Data("rask-list-remove", "");
+        return Draft ? cross : cross.Aria("label", RaskStrings.Get(RaskString.ComboboxChipRemove, "Remove {0}", words)).OnClick(picker.Removing(Value ?? words));
+    }
 }

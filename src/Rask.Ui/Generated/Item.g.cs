@@ -55,7 +55,7 @@ public sealed partial class UiItemSeparator : UiPart
 
     private protected override string? PartRole => "separator";
 
-    private protected override (string Name, string Value)[] Marks => [("orientation", "horizontal")];
+    private protected override (string Name, string? Value)[] Marks => [("orientation", "horizontal")];
 
     private protected override string? Look => "ui-separator ui-item-separator";
 }
@@ -72,7 +72,7 @@ public sealed partial class UiItem : UiLinkPart
 
     private protected override string Slot => "item";
 
-    private protected override (string Name, string Value)[] Marks => [("variant", Variant switch { Ui.ItemVariant.Outline => "outline", Ui.ItemVariant.Muted => "muted", _ => "default" }), ("size", Size switch { Ui.ItemSize.Sm => "sm", Ui.ItemSize.Xs => "xs", _ => "default" })];
+    private protected override (string Name, string? Value)[] Marks => [("variant", Variant switch { Ui.ItemVariant.Outline => "outline", Ui.ItemVariant.Muted => "muted", _ => "default" }), ("size", Size switch { Ui.ItemSize.Sm => "sm", Ui.ItemSize.Xs => "xs", _ => "default" })];
 
     private protected override string? Look => "ui-item group/item" + " " + (Variant switch { Ui.ItemVariant.Outline => "ui-item-variant-outline", Ui.ItemVariant.Muted => "ui-item-variant-muted", _ => "ui-item-variant-default" }) + " " + (Size switch { Ui.ItemSize.Sm => "ui-item-size-sm", Ui.ItemSize.Xs => "ui-item-size-xs", _ => "ui-item-size-default" });
 }
@@ -88,7 +88,7 @@ public sealed partial class UiItemMedia : UiPart
 
     private protected override string Slot => "item-media";
 
-    private protected override (string Name, string Value)[] Marks => [("variant", Variant switch { Ui.ItemMediaVariant.Icon => "icon", Ui.ItemMediaVariant.Image => "image", _ => "default" })];
+    private protected override (string Name, string? Value)[] Marks => [("variant", Variant switch { Ui.ItemMediaVariant.Icon => "icon", Ui.ItemMediaVariant.Image => "image", _ => "default" })];
 
     private protected override string? Look => "ui-item-media" + " " + (Variant switch { Ui.ItemMediaVariant.Icon => "ui-item-media-variant-icon", Ui.ItemMediaVariant.Image => "ui-item-media-variant-image", _ => "ui-item-media-variant-default" });
 }

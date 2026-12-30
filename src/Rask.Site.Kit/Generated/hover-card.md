@@ -113,11 +113,11 @@ shadcn's `HoverCardTrigger`: the link or button written inside, or its words.
 
 ### HoverCardContent
 
-shadcn's `HoverCardContent`: the card.
+shadcn's `HoverCardContent`: what is shown beside the trigger.
 
 | Step | Takes | |
 |---|---|---|
-| `.Side` | `.Top` `.Right` `.Bottom` `.Left` | The side of the trigger it opens on; below when unset. |
-| `.Align` | `.Start` `.Center` `.End` | Which edge of the trigger it lines up with; centred when unset. |
-| `.SideOffset` | `int` | How many pixels it keeps from the trigger; 4 when unset. |
-| `.AlignOffset` | `int` | How many pixels it is moved along the trigger; 4 when unset. |
+| `.Side` | `.Top` `.Right` `.Bottom` `.Left` | The side of what opened it that it opens on. `bottom` when unset. |
+| `.SideOffset` | `int` | How many pixels it keeps from what opened it. `4` when unset. |
+| `.Align` | `.Start` `.Center` `.End` | Which edge of what opened it that it lines up with. `center` when unset. |
+| `.AlignOffset` | `int` | How many pixels it is moved along what opened it. `4` when unset. |

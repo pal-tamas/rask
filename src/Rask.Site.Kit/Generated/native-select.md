@@ -137,7 +137,7 @@ Ui.NativeSelect[
 
 | Step | Takes | |
 |---|---|---|
-| `.Size` | `.Sm` | How tall it is. |
+| `.Size` | `.Sm` | How large it is. `default` when unset. |
 | `.Disabled` | `bool` | Whether it takes no input. |
 | `.Name` | `string` | What it is posted under, in a form of the browser's own. |
 | `.Bind` | `Expression<Func<T>>` | The member it reads and writes. |

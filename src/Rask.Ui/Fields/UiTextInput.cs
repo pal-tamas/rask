@@ -3,9 +3,7 @@ namespace Rask;
 /// <summary>What the kit's inputs share.</summary>
 public abstract partial class UiTextInput : UiPlain
 {
-    private protected virtual string Slot => "input";
-
-    private protected virtual string Drawn => UiLook.Input;
+    private protected abstract HTMLInputElement<string> Shown(HTMLInputElement<string> input);
 
     /// <summary>Shown while it is empty.</summary>
     public string? Placeholder { get; set; }
@@ -39,6 +37,6 @@ public abstract partial class UiTextInput : UiPlain
 
     /// <inheritdoc />
     protected override Component? Render() =>
-        Input.Of<string>().Id(Id).Name(Name).Class(Drawn, Class).Data(Pairs.With(Data, ("slot", Slot))).Aria(Aria).Type(Type).Placeholder(Placeholder).Autocomplete(Autocomplete)
-            .MaxLength(MaxLength).Pattern(Pattern).Disabled(Disabled == true).ReadOnly(ReadOnly == true).Autofocus(Autofocus == true).Attributes(Pairs.Of(Pairs.When(Required == true, "required", null)));
+        Shown(Input.Of<string>().Id(Id).Name(Name).Data(Data ?? Pairs.None).Aria(Aria).Type(Type).Placeholder(Placeholder).Autocomplete(Autocomplete)
+            .MaxLength(MaxLength).Pattern(Pattern).Disabled(Disabled == true).ReadOnly(ReadOnly == true).Autofocus(Autofocus == true).Attributes(Pairs.Of(Pairs.When(Required == true, "required", null))));
 }

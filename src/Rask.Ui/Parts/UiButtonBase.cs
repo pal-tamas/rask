@@ -1,0 +1,50 @@
+namespace Rask;
+
+public abstract partial class UiButtonBase : IFormControlElement
+{
+    /// <summary>What pressing it does to the form it is in.</summary>
+    public Ui.ButtonType? Type { get; set; }
+
+    /// <summary>Whether it is disabled, so the browser refuses the press.</summary>
+    public bool? Disabled { get; set; }
+
+    /// <summary>Whether it can't be pressed.</summary>
+    private protected virtual bool Off => Disabled == true;
+
+    /// <summary>What it asks of the dialog it is written for.</summary>
+    private protected virtual (string Name, string? Value)[] Asks => [];
+
+    string IFormControlElement.Control => "Ui.Button";
+
+    bool IFormControlElement.DrawnDisabled => Goal is null && DrawnDisabled.Is(Disabled, this);
+
+    string? IFormControlElement.PostsUnder => Id;
+
+    private protected override void Say(Dictionary<string, string?> data, Dictionary<string, string?> aria)
+    {
+        // A button of an icon alone has no words beside it, only a name for a screen reader.
+        if (Size is not (Ui.ButtonSize.Icon or Ui.ButtonSize.IconXs or Ui.ButtonSize.IconSm or Ui.ButtonSize.IconLg))
+        {
+            UiDrawing.Space(Children);
+        }
+    }
+
+    /// <inheritdoc />
+    protected override void WriteAttributes(StringBuilder sb)
+    {
+        base.WriteAttributes(sb);
+        if (Goal is null)
+        {
+            AppendAttr(sb, "type", Type switch { Ui.ButtonType.Submit => "submit", Ui.ButtonType.Reset => "reset", _ => "button" });
+            if (Off)
+            {
+                AppendAttr(sb, "disabled", null);
+            }
+        }
+
+        foreach (var (name, value) in Asks)
+        {
+            AppendAttr(sb, name, value);
+        }
+    }
+}

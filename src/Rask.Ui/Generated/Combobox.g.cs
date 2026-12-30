@@ -25,3 +25,97 @@ public sealed partial class UiComboboxSeparator : UiPart
 
     private protected override string? Look => "ui-combobox-separator";
 }
+
+public sealed partial class UiComboboxTrigger
+{
+    /// <inheritdoc />
+    protected override Component? Render() =>
+        Trigger(Kit.Written(Children), "combobox-trigger", "ui-combobox-trigger", Lucide.ChevronDown.Class("ui-combobox-trigger-icon"));
+}
+
+/// <summary>shadcn's <c>ComboboxClear</c>.</summary>
+public sealed partial class UiComboboxClear : UiBlock
+{
+    /// <inheritdoc />
+    protected override Component? Render() =>
+        Box(ComboboxPrimitive.Clear(Ui.InputGroupButton.IconXs), "combobox-clear", "ui-combobox-clear")[Lucide.X.Class("ui-combobox-clear-icon")];
+}
+
+public sealed partial class UiComboboxContent
+{
+    /// <summary>The side of what opened it that it opens on. <c>bottom</c> when unset.</summary>
+    public Ui.Side? Side { get; set; }
+
+    /// <summary>How many pixels it keeps from what opened it. <c>6</c> when unset.</summary>
+    public int? SideOffset { get; set; }
+
+    /// <summary>Which edge of what opened it that it lines up with. <c>start</c> when unset.</summary>
+    public Ui.Align? Align { get; set; }
+
+    /// <summary>How many pixels it is moved along what opened it. <c>0</c> when unset.</summary>
+    public int? AlignOffset { get; set; }
+
+    /// <inheritdoc />
+    protected override Component? Render() =>
+        Portal(Box(Popup(Markup.Div, side: Side ?? Ui.Side.Bottom, sideOffset: SideOffset ?? 6, align: Align ?? Ui.Align.Start, alignOffset: AlignOffset ?? 0), "combobox-content", "ui-combobox-content group/combobox-content")[Inside(Children ?? [])]);
+}
+
+public sealed partial class UiComboboxList
+{
+    /// <inheritdoc />
+    protected override Component? Render() =>
+        Box(ComboboxPrimitive.List(Markup.Div.Role("listbox")), "combobox-list", "ui-combobox-list")[Inside(Children ?? [])];
+}
+
+/// <summary>shadcn's <c>ComboboxItem</c>: one row, and the tick of a chosen one. What is written in it is what is drawn; <c>Text</c> is what it is found by when that is more than words.</summary>
+public sealed partial class UiComboboxItem : UiPickItem
+{
+    /// <inheritdoc />
+    protected override Component? Render() =>
+        Box(Item(Markup.Div.Role("option")), "combobox-item", "ui-combobox-item")[
+            Inside(Children ?? []),
+            ShowsItemIndicator ? Kit.Part(ItemIndicator(Markup.Span), null, "ui-combobox-item-indicator")[Lucide.Check.Class("ui-combobox-item-indicator-icon")] : null
+        ];
+}
+
+/// <summary>shadcn's <c>ComboboxGroup</c>.</summary>
+public sealed partial class UiComboboxGroup : UiBlock
+{
+    /// <inheritdoc />
+    protected override Component? Render() =>
+        Box(Markup.Div.Role("group"), "combobox-group", "ui-combobox-group")[Children ?? []];
+}
+
+public sealed partial class UiComboboxEmpty
+{
+    /// <inheritdoc />
+    protected override Component? Render() =>
+        Box(ComboboxPrimitive.Empty(Markup.Div), "combobox-empty", "ui-combobox-empty")[Inside(Children ?? [])];
+}
+
+public sealed partial class UiComboboxChips
+{
+    /// <inheritdoc />
+    protected override Component? Render() =>
+        Box(ComboboxPrimitive.Chips(Markup.Div), "combobox-chips", "ui-combobox-chips")[Inside(Children ?? [])];
+}
+
+public sealed partial class UiComboboxChip
+{
+    /// <summary>Whether its cross is drawn. <c>true</c> when unset.</summary>
+    public bool? ShowRemove { get; set; }
+
+    /// <inheritdoc />
+    protected override Component? Render() =>
+        Box(Chip(Markup.Div), "combobox-chip", "ui-combobox-chip")[
+            Children ?? [],
+            ShowRemove != false ? Kit.Part(ChipRemove(Ui.Button.Ghost.IconXs), "combobox-chip-remove", "ui-combobox-chip-remove")[Lucide.X.Class("ui-combobox-chip-indicator-icon")] : null
+        ];
+}
+
+public sealed partial class UiComboboxChipsInput
+{
+    /// <inheritdoc />
+    protected override Component? Render() =>
+        Box(Input(), "combobox-chip-input", "ui-combobox-chip-input");
+}

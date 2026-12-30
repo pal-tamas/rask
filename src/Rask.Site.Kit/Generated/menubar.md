@@ -364,7 +364,7 @@ A class at the call site wins over the part's own, whatever it says: `Ui.Button.
 
 ### Menubar
 
-shadcn's `Menubar`: the menus along the top of a window. The arrows go from one to the next, open or not.
+shadcn's `Menubar`.
 
 ### MenubarMenu
 
@@ -388,20 +388,20 @@ shadcn's `MenubarContent`: the menu under its word.
 
 | Step | Takes | |
 |---|---|---|
-| `.Side` | `.Top` `.Right` `.Bottom` `.Left` | The side it opens on. |
-| `.Align` | `.Start` `.Center` `.End` | Which edge of the trigger it lines up with. |
-| `.SideOffset` | `int` | How many pixels it keeps from the trigger. |
-| `.AlignOffset` | `int` | How many pixels it is moved along the trigger. |
+| `.Align` | `.Start` `.Center` `.End` | Which edge of what opened it that it lines up with. `start` when unset. |
+| `.AlignOffset` | `int` | How many pixels it is moved along what opened it. `-4` when unset. |
+| `.Side` | `.Top` `.Right` `.Bottom` `.Left` | The side of what opened it that it opens on. `bottom` when unset. |
+| `.SideOffset` | `int` | How many pixels it keeps from what opened it. `8` when unset. |
 
 ### MenubarItem
 
-shadcn's `MenubarItem`: a row that runs something, or, with an `Href`, goes somewhere.
+shadcn's `MenubarItem`: a row that runs something, or, with an `Href`, goes somewhere. The runtime's arrows, letters and Enter reach it.
 
 | Step | Takes | |
 |---|---|---|
-| `.Variant` | `.Destructive` | `.Destructive` for what can't be undone. |
-| `.Disabled` | `bool` | Whether it is shown and can't be chosen. |
 | `.Inset` | `bool` | Whether its words are indented, in line with rows that have an icon. |
+| `.Variant` | `.Destructive` | How it is drawn: `.Destructive` for what can't be undone. `default` when unset. |
+| `.Disabled` | `bool` | Whether it is shown and can't be chosen. |
 | `.Href` | `RouteUrl` | Where it goes: a page of the app, or any address. It is then an `<a>`. |
 | `.Target` | `string` | Where it opens: `_blank` for a new tab, which then learns nothing of the page it came from. |
 
@@ -411,11 +411,11 @@ shadcn's `MenubarCheckboxItem`: a row that is on or off. The menu stays open.
 
 | Step | Takes | |
 |---|---|---|
+| `.Inset` | `bool` | Whether its words are indented, in line with rows that have an icon. |
 | `.Checked` | `bool` | Whether it is on. |
 | `.Bind` | `Expression<Func<bool>>` | The member that says whether it is on. |
 | `.OnCheckedChange` | `Callback<bool>` | Runs with whether it is on, once that changed. |
 | `.Disabled` | `bool` | Whether it is shown and can't be chosen. |
-| `.Inset` | `bool` | Whether its words are indented, in line with rows that have an icon. |
 | `.Href` | `RouteUrl` | Where it goes: a page of the app, or any address. It is then an `<a>`. |
 | `.Target` | `string` | Where it opens: `_blank` for a new tab, which then learns nothing of the page it came from. |
 
@@ -435,9 +435,9 @@ shadcn's `MenubarRadioItem`: one of the group's rows.
 
 | Step | Takes | |
 |---|---|---|
+| `.Inset` | `bool` | Whether its words are indented, in line with rows that have an icon. |
 | `.Value` | `string` | What the group's `Value` is when it is chosen. |
 | `.Disabled` | `bool` | Whether it is shown and can't be chosen. |
-| `.Inset` | `bool` | Whether its words are indented, in line with rows that have an icon. |
 | `.Href` | `RouteUrl` | Where it goes: a page of the app, or any address. It is then an `<a>`. |
 | `.Target` | `string` | Where it opens: `_blank` for a new tab, which then learns nothing of the page it came from. |
 
@@ -467,8 +467,8 @@ shadcn's `MenubarSubTrigger`: the row that opens a menu beside it.
 
 | Step | Takes | |
 |---|---|---|
-| `.Disabled` | `bool` | Whether it is shown and can't be chosen. |
 | `.Inset` | `bool` | Whether its words are indented, in line with rows that have an icon. |
+| `.Disabled` | `bool` | Whether it is shown and can't be chosen. |
 | `.Href` | `RouteUrl` | Where it goes: a page of the app, or any address. It is then an `<a>`. |
 | `.Target` | `string` | Where it opens: `_blank` for a new tab, which then learns nothing of the page it came from. |
 

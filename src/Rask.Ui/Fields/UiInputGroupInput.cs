@@ -7,9 +7,7 @@ namespace Rask;
 /// </remarks>
 public sealed partial class UiInputGroupInput : UiTextInput
 {
-    private protected override string Slot => "input-group-control";
-
-    private protected override string Drawn => UiLook.Input + " " + UiLook.InputGroupInput;
+    private protected override HTMLInputElement<string> Shown(HTMLInputElement<string> input) => Drawn(input, Class);
 
     private protected override Component Over<T>(Expression<Func<T>> bind) =>
         Ui.InputGroupInput.Bind(bind).Id(Id).Class(Class).Placeholder(Placeholder).Disabled(Disabled).ReadOnly(ReadOnly).Autofocus(Autofocus).MaxLength(MaxLength).Autocomplete(Autocomplete).Type(Type).Live(Live).Blur(Blur);

@@ -42,13 +42,7 @@ public sealed partial class UiCollapsible : UiBlock
         await OnOpenChange.Invoke(open);
     }
 
-    /// <inheritdoc />
-    protected override Component? Render()
-    {
-        var open = IsOpen;
-        _own ??= "ui-collapsible-" + InstanceNumbers.Next().ToString(CultureInfo.InvariantCulture);
-        return Box("collapsible", null, (open ? "open" : "closed", ""), Pairs.When(Disabled == true, "disabled", ""))[
-            Context.Provide(new CollapsibleScope(_own, open, Disabled == true, Turn))[Children ?? []]
-        ];
-    }
+    private HTMLDivElement Root(HTMLDivElement box) => box.Data(Pairs.Of((IsOpen ? "open" : "closed", ""), Pairs.When(Disabled == true, "disabled", "")));
+
+    private Component Scoped(Component drawn) => Context.Provide(new CollapsibleScope(_own ??= "ui-collapsible-" + InstanceNumbers.Next().ToString(CultureInfo.InvariantCulture), IsOpen, Disabled == true, Turn))[drawn];
 }

@@ -10,30 +10,8 @@ public sealed partial class UiSidebarMenuButton : UiSidebarRow
 {
     private string? _bubble;
 
-    /// <summary>How it is drawn; plain when unset.</summary>
-    public Ui.SidebarMenuButtonVariant? Variant { get; set; }
-
-    /// <summary>How tall it is.</summary>
-    public Ui.SidebarMenuButtonSize? Size { get; set; }
-
     /// <summary>The words beside its icon while the sidebar shows icons alone.</summary>
     public string? Tooltip { get; set; }
-
-    private protected override string PressSlot => "sidebar-menu-button";
-
-    private protected override string Part => "menu-button";
-
-    private protected override string SizeName => Size switch { Ui.SidebarMenuButtonSize.Sm => "sm", Ui.SidebarMenuButtonSize.Lg => "lg", _ => "default" };
-
-    private protected override string? Look => string.Join(' ',
-        UiLook.SidebarMenuButton,
-        Variant == Ui.SidebarMenuButtonVariant.Outline ? UiLook.SidebarMenuButtonVariantOutline : UiLook.SidebarMenuButtonVariantDefault,
-        Size switch
-        {
-            Ui.SidebarMenuButtonSize.Sm => UiLook.SidebarMenuButtonSizeSm,
-            Ui.SidebarMenuButtonSize.Lg => UiLook.SidebarMenuButtonSizeLg,
-            _ => UiLook.SidebarMenuButtonSizeDefault,
-        });
 
     private protected override string? PartStyle => Tooltip is null ? null : "anchor-name:--" + BubbleId;
 

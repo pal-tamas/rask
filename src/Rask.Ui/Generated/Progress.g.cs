@@ -34,3 +34,20 @@ public sealed partial class UiProgressLabel : UiPart
 
     private protected override string? Look => "ui-progress-label";
 }
+
+public sealed partial class UiProgress
+{
+    /// <inheritdoc />
+    protected override Component? Render() =>
+        Scoped(Box(Root(Markup.Div.Role("progressbar")), "progress", "ui-progress-root")[Children ?? [], Ui.ProgressTrack[Ui.ProgressIndicator]]);
+}
+
+public sealed partial class UiProgressValue
+{
+    /// <inheritdoc />
+    protected override string? TagName => "span";
+
+    private protected override string Slot => "progress-value";
+
+    private protected override string? Look => "ui-progress-value";
+}

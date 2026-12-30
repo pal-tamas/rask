@@ -146,7 +146,7 @@ shadcn's `Popover`. The browser opens and shuts it: its trigger, Escape and a pr
 
 ### PopoverTrigger
 
-shadcn's `PopoverTrigger`.
+shadcn's `PopoverTrigger`: what opens it: the button written inside, or a plain one around its words.
 
 ### PopoverContent
 
@@ -154,11 +154,10 @@ shadcn's `PopoverContent`.
 
 | Step | Takes | |
 |---|---|---|
-| `.Side` | `.Top` `.Right` `.Bottom` `.Left` | The side of the trigger it opens on; below when unset. |
-| `.Align` | `.Start` `.Center` `.End` | Which edge of the trigger it lines up with; centred when unset. |
-| `.SideOffset` | `int` | How many pixels it keeps from the trigger; 4 when unset. |
-| `.AlignOffset` | `int` | How many pixels it is moved along the trigger. |
-| `.AriaLabel` | `string` | Its name for assistive tech. |
+| `.Align` | `.Start` `.Center` `.End` | Which edge of what opened it that it lines up with. `center` when unset. |
+| `.AlignOffset` | `int` | How many pixels it is moved along what opened it. `0` when unset. |
+| `.Side` | `.Top` `.Right` `.Bottom` `.Left` | The side of what opened it that it opens on. `bottom` when unset. |
+| `.SideOffset` | `int` | How many pixels it keeps from what opened it. `4` when unset. |
 
 ### PopoverHeader
 

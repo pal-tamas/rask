@@ -11,3 +11,14 @@ public static partial class Ui
         Sm,
     }
 }
+
+public sealed partial class UiSwitch
+{
+    /// <summary>How large it is. <c>default</c> when unset.</summary>
+    public Ui.SwitchSize? Size { get; set; }
+
+    /// <summary>shadcn's drawing of it over the browser's own control, which is handed over plain or bound to a member.</summary>
+    internal static T Drawn<T>(T control, string? Class, Ui.SwitchSize? Size = null)
+        where T : Element =>
+        Kit.Part(control.Role("switch"), "switch", Kit.Joined("ui-switch peer group/switch", Class, " "), ("size", (Size switch { Ui.SwitchSize.Sm => "sm", _ => "default" })));
+}

@@ -48,3 +48,55 @@ public sealed partial class UiSelectSeparator : UiPart
 
     private protected override string? Look => "ui-select-separator";
 }
+
+public sealed partial class UiSelectValue
+{
+    /// <inheritdoc />
+    protected override Component? Render() =>
+        Box(Value(Markup.Span), "select-value", "ui-select-value")[Inside(Children ?? [])];
+}
+
+public sealed partial class UiSelectTrigger
+{
+    /// <summary>How large it is. <c>default</c> when unset.</summary>
+    public Ui.SelectTriggerSize? Size { get; set; }
+
+    private string SizeName => Size switch { Ui.SelectTriggerSize.Sm => "sm", _ => "default" };
+
+    /// <inheritdoc />
+    protected override Component? Render() =>
+        Box(Trigger(Markup.Button.Role("combobox")), "select-trigger", "ui-select-trigger", ("size", SizeName))[Inside(Children ?? []), Lucide.ChevronDown.Class("ui-select-trigger-icon")];
+}
+
+public sealed partial class UiSelectContent
+{
+    /// <summary>The side of what opened it that it opens on. <c>bottom</c> when unset.</summary>
+    public Ui.Side? Side { get; set; }
+
+    /// <summary>How many pixels it keeps from what opened it. <c>4</c> when unset.</summary>
+    public int? SideOffset { get; set; }
+
+    /// <summary>Which edge of what opened it that it lines up with. <c>center</c> when unset.</summary>
+    public Ui.Align? Align { get; set; }
+
+    /// <summary>How many pixels it is moved along what opened it. <c>0</c> when unset.</summary>
+    public int? AlignOffset { get; set; }
+
+    /// <summary>Whether the chosen row opens over the trigger, its words where the trigger's stand, with a mouse and where there is room. <c>true</c> when unset.</summary>
+    public bool? AlignItemWithTrigger { get; set; }
+
+    /// <inheritdoc />
+    protected override Component? Render() =>
+        Portal(Box(Popup(Markup.Div, side: Side ?? Ui.Side.Bottom, sideOffset: SideOffset ?? 4, align: Align ?? Ui.Align.Center, alignOffset: AlignOffset ?? 0, alignItemWithTrigger: AlignItemWithTrigger != false), "select-content", "ui-select-content", ("align-trigger", AlignItemWithTrigger != false ? "true" : "false"))[Kit.Part(List(Markup.Div.Role("listbox")), null, null)[Inside(Children ?? [])]]);
+}
+
+/// <summary>shadcn's <c>SelectItem</c>: one row, and the tick of a chosen one. What is written in it is what is drawn; <c>Text</c> is what it is found by when that is more than words.</summary>
+public sealed partial class UiSelectItem : UiPickItem
+{
+    /// <inheritdoc />
+    protected override Component? Render() =>
+        Box(Item(Markup.Div.Role("option")), "select-item", "ui-select-item")[
+            Markup.Span.Class("ui-select-item-text")[Inside(Children ?? [])],
+            ShowsItemIndicator ? Kit.Part(ItemIndicator(Markup.Span), null, "ui-select-item-indicator")[Lucide.Check.Class("ui-select-item-indicator-icon")] : null
+        ];
+}

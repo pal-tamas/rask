@@ -11,3 +11,33 @@ public static partial class Ui
         Sm,
     }
 }
+
+public sealed partial class UiNativeSelect
+{
+    /// <summary>How large it is. <c>default</c> when unset.</summary>
+    public Ui.NativeSelectSize? Size { get; set; }
+
+    /// <summary>shadcn's drawing of it over the browser's own control, which is handed over plain or bound to a member.</summary>
+    internal static Component Drawn<T>(T control, string? Class, Ui.NativeSelectSize? Size = null, IEnumerable<Component?>? Children = null)
+        where T : Element =>
+        Markup.Div.Class("ui-native-select-wrapper group/native-select", Class).Data(Pairs.Of(("slot", "native-select-wrapper"), ("size", (Size switch { Ui.NativeSelectSize.Sm => "sm", _ => "default" }))))[
+            Kit.Part(control, "native-select", "ui-native-select", ("size", (Size switch { Ui.NativeSelectSize.Sm => "sm", _ => "default" })))[Children ?? []],
+            Lucide.ChevronDown.Class("ui-native-select-icon").Data("slot", "native-select-icon")
+        ];
+}
+
+public sealed partial class UiNativeSelectOption
+{
+    /// <summary>shadcn's drawing of it over the browser's own control, which is handed over plain or bound to a member.</summary>
+    internal static T Drawn<T>(T control, string? Class)
+        where T : Element =>
+        Kit.Part(control, "native-select-option", Kit.Joined("ui-native-select-option", Class, " "));
+}
+
+public sealed partial class UiNativeSelectOptGroup
+{
+    /// <summary>shadcn's drawing of it over the browser's own control, which is handed over plain or bound to a member.</summary>
+    internal static T Drawn<T>(T control, string? Class)
+        where T : Element =>
+        Kit.Part(control, "native-select-optgroup", Kit.Joined("ui-native-select-opt-group", Class, " "));
+}

@@ -5,12 +5,4 @@ namespace Rask;
 ///     <para><b>Data Table</b></para>
 ///     <para>Sorting, paging and choosing rows are your app's: a component over these parts, written once.</para>
 /// </remarks>
-public sealed partial class UiTable : Component
-{
-    /// <summary>Classes for the table.</summary>
-    public string? Class { get; set; }
-
-    /// <inheritdoc />
-    protected override Component? Render() =>
-        Div.Class(UiLook.TableContainer).Data("slot", "table-container")[Table.Class(UiLook.Table, Class).Data("slot", "table")[Children ?? []]];
-}
+public sealed partial class UiTable : UiBlock;

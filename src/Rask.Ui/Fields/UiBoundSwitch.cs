@@ -5,6 +5,9 @@ namespace Rask;
 [RaskChainEntry("UiSwitch")]
 public sealed partial class UiBoundSwitch<T> : UiToggled<T>
 {
+    /// <inheritdoc cref="UiSwitch.Size" />
+    public Ui.SwitchSize? Size { get; set; }
+
     /// <inheritdoc />
-    protected override Component? Render() => Box("switch", UiLook.Switch).Role("switch");
+    protected override Component? Render() => UiSwitch.Drawn(Box(), Class, Size);
 }

@@ -608,7 +608,7 @@ shadcn's `Field`: a control with its label, its help and its error.
 
 | Step | Takes | |
 |---|---|---|
-| `.Orientation` | `.Horizontal` `.Responsive` | Label over the control when unset; `.Horizontal` beside it. |
+| `.Orientation` | `.Horizontal` `.Responsive` | Label over the control, or, `.Horizontal`, beside it. `vertical` when unset. |
 | `.Bind` | `Expression<Func<T>>` | The member. |
 
 ### FieldContent
@@ -666,7 +666,7 @@ Ui.FieldDescription["We never share your email with anyone."]
 
 ### FieldSeparator
 
-shadcn's `FieldSeparator`: a line between groups, with a word on it or none.
+shadcn's `FieldSeparator`.
 
 Visual divider to separate sections inside a `FieldGroup`. Accepts optional inline content.
 

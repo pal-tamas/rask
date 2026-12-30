@@ -683,9 +683,9 @@ shadcn's `SidebarMenuButton`: a row's button, and a link once it is given an add
 
 | Step | Takes | |
 |---|---|---|
-| `.Variant` | `.Outline` | How it is drawn; plain when unset. |
-| `.Size` | `.Sm` `.Lg` | How tall it is. |
 | `.Tooltip` | `string` | The words beside its icon while the sidebar shows icons alone. |
+| `.Variant` | `.Outline` | How it is drawn. `default` when unset. |
+| `.Size` | `.Sm` `.Lg` | How large it is. `default` when unset. |
 | `.IsActive` | `bool` | Whether it is the page on screen. Unset, a link knows by its address; say it for a page beneath it. |
 | `.Disabled` | `bool` | Whether it is disabled, so the browser refuses the press. |
 | `.Href` | `RouteUrl` | Where it goes: a page of the app, or any address. It is then an `<a>`. |
@@ -697,7 +697,7 @@ shadcn's `SidebarMenuAction`: a small button at the end of a row, beside the row
 
 | Step | Takes | |
 |---|---|---|
-| `.ShowOnHover` | `bool` | Whether it is seen only while the pointer or the keyboard is on its row; a phone always shows it. |
+| `.ShowOnHover` | `bool` | Whether it is seen only while the pointer or the keyboard is on its row; a phone always shows it. `false` when unset. |
 | `.Disabled` | `bool` | Whether it is disabled, so the browser refuses the press. |
 | `.Href` | `RouteUrl` | Where it goes: a page of the app, or any address. It is then an `<a>`. |
 | `.Target` | `string` | Where it opens: `_blank` for a new tab, which then learns nothing of the page it came from. |
@@ -712,7 +712,7 @@ shadcn's `SidebarMenuSkeleton`: a row that is still being read.
 
 | Step | Takes | |
 |---|---|---|
-| `.ShowIcon` | `bool` | Whether the row has an icon. |
+| `.ShowIcon` | `bool` | Whether the row has an icon. `false` when unset. |
 
 ### SidebarMenuSub
 
@@ -728,7 +728,7 @@ shadcn's `SidebarMenuSubButton`: a row of a menu beneath a row.
 
 | Step | Takes | |
 |---|---|---|
-| `.Size` | `.Sm` | How large its words are. |
+| `.Size` | `.Sm` | How large it is. `md` when unset. |
 | `.IsActive` | `bool` | Whether it is the page on screen. Unset, a link knows by its address; say it for a page beneath it. |
 | `.Disabled` | `bool` | Whether it is disabled, so the browser refuses the press. |
 | `.Href` | `RouteUrl` | Where it goes: a page of the app, or any address. It is then an `<a>`. |

@@ -23,7 +23,7 @@ public sealed partial class UiCard : UiPart
 
     private protected override string Slot => "card";
 
-    private protected override (string Name, string Value)[] Marks => [("size", Size switch { Ui.CardSize.Sm => "sm", _ => "default" })];
+    private protected override (string Name, string? Value)[] Marks => [("size", Size switch { Ui.CardSize.Sm => "sm", _ => "default" })];
 
     private protected override string? Look => "ui-card group/card";
 }

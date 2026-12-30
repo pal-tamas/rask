@@ -59,3 +59,58 @@ public sealed partial class UiSheetDescription : UiPart
 
     private protected override string? Look => "ui-sheet-description";
 }
+
+/// <summary>shadcn's <c>SheetTrigger</c>: what opens it: the button written inside, or a plain one around its words.</summary>
+public sealed partial class UiSheetTrigger : UiOverlayTrigger
+{
+    /// <inheritdoc />
+    protected override Component? Render() =>
+        Trigger(Kit.Written(Children), "sheet-trigger");
+}
+
+/// <summary>shadcn's <c>SheetClose</c>: what closes the dialog it stands in: the button written inside, or a plain one around its words.</summary>
+public sealed partial class UiSheetClose : UiModalClose
+{
+    /// <inheritdoc />
+    protected override Component? Render() =>
+        Close(Kit.Written(Children), "sheet-close");
+}
+
+/// <summary>shadcn's <c>SheetOverlay</c>.</summary>
+public sealed partial class UiSheetOverlay : UiBlock
+{
+    /// <inheritdoc />
+    protected override Component? Render() =>
+        Box(DialogPrimitive.Backdrop(Markup.Button), "sheet-overlay", "ui-sheet-overlay")[Children ?? []];
+}
+
+/// <summary>shadcn's <c>SheetContent</c>: the window of an overlay, with the dimmed page behind it. Written only to say something of it: its side, its size.</summary>
+public sealed partial class UiSheetContent : UiModalContent
+{
+    /// <summary>The side of the screen it comes from. <c>right</c> when unset.</summary>
+    public Ui.SheetContentSide? Side { get; set; }
+
+    /// <summary>Whether it has a button that closes it. <c>true</c> when unset.</summary>
+    public bool? ShowCloseButton { get; set; }
+
+    private string SideName => Side switch
+    {
+        Ui.SheetContentSide.Top => "top",
+        Ui.SheetContentSide.Bottom => "bottom",
+        Ui.SheetContentSide.Left => "left",
+        _ => "right",
+    };
+
+    /// <inheritdoc />
+    protected override Component? Render() =>
+        Portal(
+            Ui.SheetOverlay,
+            Box(Popup(Markup.Div), "sheet-content", "ui-sheet-content", ("side", SideName))[
+                Children ?? [],
+                ShowCloseButton != false ? Kit.Part(DialogPrimitive.Close(Ui.Button.Ghost.IconSm), "sheet-close", "ui-sheet-close")[
+                    Lucide.X,
+                    Markup.Span.Class("ui-sheet-content-span")[RaskStrings.Get(RaskString.ModalClose, "Close")]
+                ] : null
+            ]
+        );
+}

@@ -439,6 +439,10 @@ shadcn's `ComboboxValue`: what is chosen. In the button of a combobox its words;
 
 shadcn's `ComboboxTrigger`: a button that opens the list, for a combobox whose input stands inside it.
 
+### ComboboxClear
+
+shadcn's `ComboboxClear`.
+
 ### ComboboxInput
 
 shadcn's `ComboboxInput`: the field the reader types into, with the button that opens the list. Inside a `Ui.ComboboxContent` it searches the open list.
@@ -456,10 +460,10 @@ shadcn's `ComboboxContent`: what opens under the field. The words for no match a
 
 | Step | Takes | |
 |---|---|---|
-| `.Side` | `.Top` `.Right` `.Bottom` `.Left` | The side it opens on; below when unset. |
-| `.Align` | `.Start` `.Center` `.End` | Which edge it lines up with; the start when unset. |
-| `.SideOffset` | `int` | How many pixels it keeps away. |
-| `.AlignOffset` | `int` | How many pixels it is moved along. |
+| `.Side` | `.Top` `.Right` `.Bottom` `.Left` | The side of what opened it that it opens on. `bottom` when unset. |
+| `.SideOffset` | `int` | How many pixels it keeps from what opened it. `6` when unset. |
+| `.Align` | `.Start` `.Center` `.End` | Which edge of what opened it that it lines up with. `start` when unset. |
+| `.AlignOffset` | `int` | How many pixels it is moved along what opened it. `0` when unset. |
 
 ### ComboboxList
 
@@ -478,7 +482,7 @@ shadcn's `ComboboxItem`: one row, and the tick of a chosen one. What is written 
 
 ### ComboboxGroup
 
-shadcn's `ComboboxGroup`: rows under a `Ui.ComboboxLabel`. A search that leaves none of them takes the group away.
+shadcn's `ComboboxGroup`.
 
 ### ComboboxLabel
 
@@ -503,7 +507,7 @@ shadcn's `ComboboxChip`: one answer of several, with the cross that takes it off
 | Step | Takes | |
 |---|---|---|
 | `.Value` | `object` | The answer it is; the words written inside when unset. |
-| `.ShowRemove` | `bool` | Whether its cross is drawn. It is. |
+| `.ShowRemove` | `bool` | Whether its cross is drawn. `true` when unset. |
 
 ### ComboboxChipsInput
 

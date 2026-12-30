@@ -51,12 +51,12 @@ public sealed partial class UiComboboxInput : Component
             input,
             Div.Key("end").Class(UiLook.InputGroupAddon, "ui-input-group-addon-align-inline-end").Data(("slot", "input-group-addon"), ("align", "inline-end"))[
                 (ShowTrigger ?? !scope.Inside) && !clears
-                    ? Ui.Button.Key("open").Ghost.IconXs.Drawn("input-group-button", UiLook.InputGroupButton).TabIndex(-1).Disabled(off).Asking(("popovertarget", picker.PanelId))
+                    ? Ui.Button.Key("open").Ghost.IconXs.Class(UiLook.InputGroupButton).Data("slot", "input-group-button").TabIndex(-1).Disabled(off).Attributes(("popovertarget", picker.PanelId))
                         .Aria("hidden", "true")[Lucide.ChevronDown.Class(UiLook.ComboboxTriggerIcon)]
                     : null,
                 clears
-                    ? Ui.Button.Key("clear").Ghost.IconXs.Drawn("combobox-clear", UiLook.InputGroupButton + " " + UiLook.ComboboxClear).TabIndex(-1)
-                        .Aria("label", RaskStrings.Get(RaskString.SelectClear, "Clear selected")).Data("rask-list-clear", "").OnClick(picker.Clear)[Lucide.X.Class(UiLook.ComboboxClearIcon)]
+                    ? Ui.Button.Key("clear").Ghost.IconXs.Class(UiLook.InputGroupButton, UiLook.ComboboxClear).TabIndex(-1)
+                        .Aria("label", RaskStrings.Get(RaskString.SelectClear, "Clear selected")).Data(("slot", "combobox-clear"), ("rask-list-clear", "")).OnClick(picker.Clear)[Lucide.X.Class(UiLook.ComboboxClearIcon)]
                     : null
             ],
             Fragment[Children ?? []]

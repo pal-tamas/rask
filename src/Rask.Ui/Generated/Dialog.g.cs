@@ -34,3 +34,70 @@ public sealed partial class UiDialogDescription : UiPart
 
     private protected override string? Look => "ui-dialog-description";
 }
+
+/// <summary>shadcn's <c>DialogTrigger</c>: what opens it: the button written inside, or a plain one around its words.</summary>
+public sealed partial class UiDialogTrigger : UiOverlayTrigger
+{
+    /// <inheritdoc />
+    protected override Component? Render() =>
+        Trigger(Kit.Written(Children), "dialog-trigger");
+}
+
+/// <summary>shadcn's <c>DialogClose</c>: what closes the dialog it stands in: the button written inside, or a plain one around its words.</summary>
+public sealed partial class UiDialogClose : UiModalClose
+{
+    /// <inheritdoc />
+    protected override Component? Render() =>
+        Close(Kit.Written(Children), "dialog-close");
+}
+
+/// <summary>shadcn's <c>DialogOverlay</c>.</summary>
+public sealed partial class UiDialogOverlay : UiBlock
+{
+    /// <inheritdoc />
+    protected override Component? Render() =>
+        Box(DialogPrimitive.Backdrop(Markup.Button), "dialog-overlay", "ui-dialog-overlay")[Children ?? []];
+}
+
+/// <summary>shadcn's <c>DialogContent</c>: the window of an overlay, with the dimmed page behind it. Written only to say something of it: its side, its size.</summary>
+public sealed partial class UiDialogContent : UiModalContent
+{
+    /// <summary>Whether it has a button that closes it. <c>true</c> when unset.</summary>
+    public bool? ShowCloseButton { get; set; }
+
+    /// <inheritdoc />
+    protected override Component? Render() =>
+        Portal(
+            Ui.DialogOverlay,
+            Box(Popup(Markup.Div), "dialog-content", "ui-dialog-content")[
+                Children ?? [],
+                ShowCloseButton != false ? Kit.Part(DialogPrimitive.Close(Ui.Button.Ghost.IconSm), "dialog-close", "ui-dialog-close")[
+                    Lucide.X,
+                    Markup.Span.Class("ui-dialog-content-span")[RaskStrings.Get(RaskString.ModalClose, "Close")]
+                ] : null
+            ]
+        );
+}
+
+/// <summary>shadcn's <c>DialogFooter</c>.</summary>
+public sealed partial class UiDialogFooter : UiPart
+{
+    /// <summary>Whether it has a button that closes it. <c>false</c> when unset.</summary>
+    public bool? ShowCloseButton { get; set; }
+
+    /// <inheritdoc />
+    protected override string? TagName => "div";
+
+    private protected override string Slot => "dialog-footer";
+
+    private protected override string? Look => "ui-dialog-footer";
+
+    internal override Component?[]? ChildrenArray => null; // what is written is not all it draws
+
+    /// <inheritdoc />
+    protected override IEnumerable<Component?> RenderChildren() =>
+    [
+        .. base.RenderChildren(),
+        ShowCloseButton == true ? Kit.Part(DialogPrimitive.Close(Ui.Button.Outline), null, null)[RaskStrings.Get(RaskString.ModalClose, "Close")] : null
+    ];
+}
