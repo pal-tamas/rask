@@ -14,16 +14,17 @@ public abstract partial class UiLinkPart : UiPart
     /// <summary>The element it is without an address.</summary>
     private protected abstract string PlainTag { get; }
 
-    private protected RouteUrl? Link => Href is { Path: not null } ? Href : null;
+    /// <summary>Where it goes, when it goes anywhere. Not called <c>Link</c>: a member of that name would hide a button's step of it.</summary>
+    private protected RouteUrl? Goal => Href is { Path: not null } ? Href : null;
 
     /// <inheritdoc />
-    protected override string? TagName => Link is null ? PlainTag : "a";
+    protected override string? TagName => Goal is null ? PlainTag : "a";
 
     /// <inheritdoc />
     protected override void WriteAttributes(StringBuilder sb)
     {
         base.WriteAttributes(sb);
-        if (Link is not { } href)
+        if (Goal is not { } href)
         {
             return;
         }

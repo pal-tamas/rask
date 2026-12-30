@@ -271,8 +271,12 @@ jobs:
           name: nightly-packages
           path: ./artifacts
 
+      # The packages are pushed and accepted by now: nuget.org slower than the wait (31 packages after 30 minutes,
+      # run 52766136992) is a warning. The rolling release then stays where it is, and the next run (the hourly one at
+      # the latest) finds the version served and moves it.
       - name: Wait until nuget.org serves the whole version
-        run: python3 scripts/lib/publish_packages.py verify ./artifacts
+        id: feed
+        run: python3 scripts/lib/publish_packages.py verify ./artifacts --late-ok
 
       # The tag goes where the workflow token may put it (scripts/lib/nightly_anchor.sh: GitHub refuses it a
       # ref on a commit that changes a workflow -- nightly 41608821292, 2026-11-03); the title names the
@@ -283,6 +287,7 @@ jobs:
       # listed for half an hour). Each GitHub write is tried twice, 30 s apart. A create that still fails
       # leaves no release, which `pick` reads as "publish again".
       - name: Update rolling "nightly" prerelease
+        if: steps.feed.outputs.served == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

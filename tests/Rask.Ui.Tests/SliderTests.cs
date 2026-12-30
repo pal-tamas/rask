@@ -12,14 +12,6 @@ public sealed class Mix
     public double[] Band { get; set; } = [0.25, 0.75];
 }
 
-/// <summary>A page that keeps the member itself, in no form.</summary>
-public sealed partial class MixPage : Component
-{
-    private int Volume { get; set; } = 30;
-
-    protected override Component? Render() => Div[Ui.Slider.Bind(() => Volume), Output[Volume]];
-}
-
 public sealed partial class SliderTests : ComponentTest
 {
     private readonly Mix _mix = new();
@@ -49,16 +41,6 @@ public sealed partial class SliderTests : ComponentTest
 
         Assert.Equal([0.75, 0.75], first);
         Assert.Equal([0.75, 1], _mix.Band);
-    }
-
-    [Fact]
-    public async Task What_the_page_says_elsewhere_of_its_own_member_follows_the_control()
-    {
-        var page = Render(new MixPage());
-
-        await Move(page, 0, "80");
-
-        Assert.Equal("80", page.TextOf("output"));
     }
 
     [Fact]

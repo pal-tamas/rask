@@ -30,6 +30,9 @@ internal static class DayWriting
         (accessor.Target as Component)?.StateHasChanged();
     }
 
+    /// <summary>The culture's long date without the weekday: <c>January 5, 2027</c>, <c>2027. január 5.</c>.</summary>
+    internal static string Long(CultureInfo culture) => culture.DateTimeFormat.LongDatePattern.Replace("dddd", "", StringComparison.Ordinal).Trim(' ', ',');
+
     /// <summary>The last day a member takes, where its rule says it is not in the future.</summary>
     internal static DateOnly? Last(LambdaExpression? bound) =>
         bound is not null && RaskValidation.ShapeOf(ExpressionAccessor.Parse(bound)) is { } shape && (shape.NotAfterToday || shape.NotAfterNow) ? Clock.Today : null;

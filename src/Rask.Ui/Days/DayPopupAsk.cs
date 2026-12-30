@@ -18,8 +18,8 @@ internal sealed record DayPopupAsk
     /// <summary>The calendar as it was written, with what it says of itself.</summary>
     internal UiCalendar? Written { get; init; }
 
-    /// <summary>A calendar that is written whole, a range's: it stays open as days are picked.</summary>
-    internal Component? Whole { get; init; }
+    /// <summary>Makes a calendar that writes by itself, a range's: it stays open as days are picked.</summary>
+    internal Func<Component>? Whole { get; init; }
 
     /// <summary>Whether no day is no answer, so the day picked stays picked.</summary>
     internal bool Keeps { get; init; }

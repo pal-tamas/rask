@@ -101,13 +101,16 @@ public sealed class ReferencesBuilder<TEntity, [DynamicallyAccessedMembers(DataT
         return this;
     }
 
-    /// <summary>What refuses the delete of a row this refers to, in the app's words.</summary>
+    /// <summary>
+    ///     What refuses the delete of a row this refers to, in the app's words. The sentence alone: what the table's key says of a delete
+    ///     stays what the app says once for all of them.
+    /// </summary>
     /// <param name="message">What the reader is told.</param>
     /// <returns>This builder.</returns>
     public ReferencesBuilder<TEntity, TTarget> OnDelete(string message)
     {
-        var key = Row.FindForeignKeys(Row.FindProperty(BelongsToLinks.Target)!).Single();
-        _row.HasOne(typeof(TTarget)).WithMany().HasForeignKey(key.Properties[0].Name).OnDelete(DeleteBehavior.NoAction, message);
+        ArgumentException.ThrowIfNullOrWhiteSpace(message);
+        Row.FindForeignKeys(Row.FindProperty(BelongsToLinks.Target)!).Single().SetAnnotation(ReferencedDelete.RelationshipAnnotation, message);
         return this;
     }
 

@@ -28,13 +28,19 @@ internal static class KitFrameCount
     // A wait here is for a condition — a part to press, an answer — and this is only how long a broken one hangs.
     private const int StuckMs = 60_000;
 
-    public static async Task<IReadOnlyList<KitCount>> OfAsync<TPage>(
-        PlaywrightFixture playwright, IReadOnlyList<KitGesture> gestures)
+    /// <summary>Counts each of <paramref name="gestures" /> and hands them to <paramref name="held" />, whose failure keeps the walk's trace.</summary>
+    /// <param name="playwright">The browser.</param>
+    /// <param name="component">The component walked, which names the folder its trace is kept in.</param>
+    /// <param name="gestures">What a reader does to it.</param>
+    /// <param name="held">Holds each count to its budget.</param>
+    public static async Task OfAsync<TPage>(
+        PlaywrightFixture playwright, string component, IReadOnlyList<KitGesture> gestures, Action<IReadOnlyList<KitCount>> held)
         where TPage : Rask.Core.Component
     {
         await using var host = await LiveServerHost.StartAsync<TPage>(blockWebSockets: false, staticFiles: true);
-        await using var context = await playwright.Browser.NewContextAsync(new() { ViewportSize = new() { Width = 1280, Height = 800 } });
-        var page = await context.NewPageAsync();
+        await using var walk = await Journey.StartAsync(
+            playwright.Browser, "server", "kit-" + component, new() { ViewportSize = new() { Width = 1280, Height = 800 } });
+        var page = walk.Page;
         await PageClock.Install(page);
         await SlowMachine.ApplyAsync(page);
         await KitSocket.Install(page);
@@ -55,7 +61,11 @@ internal static class KitFrameCount
             }
         }
 
-        return counted;
+        await walk.StepAsync("hold each gesture to its budget", () =>
+        {
+            held(counted);
+            return Task.CompletedTask;
+        });
     }
 
     private static async Task<KitFrames> OneAsync(IPage page, string baseUrl, KitGesture gesture, string name, int nth)

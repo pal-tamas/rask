@@ -30,7 +30,7 @@ python3 scripts/lib/publish_packages.py verify ./artifacts                  # wa
 - The key is nuget.org's temporary one, traded for the job's OIDC token (trusted publishing), renewed after `--key-life`.
 - A package served at this version from another commit stops the run: **MIXED VERSION**, exit 3.
 - **A failed publish is finished with *Re-run failed jobs***: same commit, same version, duplicates skipped. The rolling
-  `nightly` release moves only after `verify`.
+  `nightly` release moves only once `verify` found it served; one nuget.org is slow to serve is moved by the next run, a warning till then.
 
 **Which commit is version X?**
 

@@ -59,7 +59,8 @@ public sealed class UngeneratedRequestAnalyzer : DiagnosticAnalyzer
         isEnabledByDefault: true,
         description: "Every entry of a partial aggregate gets a request, a member per parameter: a value (text, number, day, bool, "
                      + "enum, id, country, currency, code), a value object, a list of rows. An entry that takes anything else, a "
-                     + "Stream, gets none, and none made of other members stands in for it.",
+                     + "Stream, gets none, and none made of other members stands in for it. Nor does a step handed a list of ids "
+                     + "named as a member they cannot be read off: its form would open empty, and a save clear the list.",
         helpLinkUri: DiagnosticHelp.Link("RASK383"));
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = ImmutableArray.Create(Rask383);

@@ -19,7 +19,7 @@ internal static class TriggerButton
     {
         if (element is UiButton button)
         {
-            button.Drawn(slot, null).Asking(asks);
+            button.Drawn(slot, button.Over).Asking(asks);
         }
         else
         {

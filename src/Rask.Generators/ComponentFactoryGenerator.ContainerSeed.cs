@@ -126,8 +126,8 @@ public sealed partial class ComponentFactoryGenerator
         }
     }
 
-    // The step as the container's own setter takes it, plus the two shorthands that setter has: `.Flag()` for a
-    // bool and `.Class("a", b ? "c" : null)` for the classes.
+    // The step as the container's own setter takes it, plus the shorthands that setter has: `.Flag()` for a bool,
+    // `.Class("a", b ? "c" : null)` for the classes, `.Data("name", "value")` and pairs for a bag of attributes.
     private static void EmitForwardedSetter(StringBuilder sb, PropInfo p, string self, string setters, string pad)
     {
         var name = CSharpNames.Escape(p.Name);
@@ -150,6 +150,22 @@ public sealed partial class ComponentFactoryGenerator
             sb.Append(pad).Append("public ").Append(self)
                 .Append(" Class(params global::System.ReadOnlySpan<string?> parts) => ").Append(setters)
                 .AppendLine("Class(Container(), global::Rask.Core.BuilderRuntime.JoinClasses(parts));");
+        }
+
+        if (!IsAttrBag(p.TypeFqn))
+        {
+            return;
+        }
+
+        foreach (var (parameters, expression, doc) in BagOverloads(p.Name, p.Name, p.TypeFqn.EndsWith("?", StringComparison.Ordinal)))
+        {
+            // The dictionary setter by its type: every component's `Data` stands in one static class, and an argument
+            // typed as the bag itself could find another component's.
+            sb.Append(pad).AppendLine();
+            sb.Append(pad).Append("/// ").AppendLine(doc.Replace("\n    ", "\n" + pad));
+            sb.Append(pad).Append("public ").Append(self).Append(' ').Append(name).Append('(').Append(parameters)
+                .Append(") => ").Append(setters).Append(name).Append("(Container(), (").Append(paramType).Append(")(")
+                .Append(expression).AppendLine("));");
         }
     }
 }

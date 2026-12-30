@@ -29,8 +29,9 @@
 // lands it is measured again and placed again until it keeps its width.
 //
 // THE ANCHOR is the one the panel already names: the last element whose style says `anchor-name` with the
-// panel's `position-anchor`. A panel whose style names none is placed against what shows it: the first
-// element of the data-rask-tooltip or data-rask-toggle that names its id, or its `popovertarget` button. And
+// panel's `position-anchor`. A panel whose style names none is placed against what shows it: the element whose
+// data-rask-tooltip or data-rask-toggle names its id — the first one in it, when the panel stands in it too — or its
+// `popovertarget` button. And
 // one nothing names sits at the pointer (--rask-context-x / -y, which the context-menu opener sets) — flipped,
 // slid and held to a height as any other (Flux 2.22 holds its context menu too).
 //
@@ -292,7 +293,8 @@ if (page) {
         if (!named) {
             const id = panel.id && '="' + panel.id + '"]';
             const shows = id ? doc.querySelector("[data-rask-tooltip" + id + ",[data-rask-toggle" + id) : null;
-            return shows ? shows.firstElementChild || shows : id ? doc.querySelector("[popovertarget" + id) : null;
+            // An element around the trigger and the panel, or the trigger itself.
+            return shows ? shows.contains(panel) && shows.firstElementChild || shows : id ? doc.querySelector("[popovertarget" + id) : null;
         }
         const says = new RegExp("anchor-name:[^;]*" + named[1] + "(?![\\w-])");
         const anchors = doc.querySelectorAll('[style*="anchor-name"]');

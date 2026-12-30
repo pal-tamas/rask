@@ -8,7 +8,7 @@ public sealed partial class HoverCardPage : Component
     protected override Component? Render() => DocPage.Title("Hover Card").Description("For sighted users to preview content available behind a link.")[
         DocExample.Name("hover-card-demo").Code(""""
 Ui.HoverCard[
-    Ui.HoverCardTrigger.Delay(10).CloseDelay(100)[Ui.Button.Variant(Ui.ButtonVariant.Link)["Hover Here"]],
+    Ui.HoverCardTrigger.Delay(10).CloseDelay(100)[Ui.Button.Link["Hover Here"]],
     Ui.HoverCardContent.Class("flex w-64 flex-col gap-0.5")[
         Div.Class("font-semibold")["@nextjs"],
         Div["The React Framework – created and maintained by @vercel."],
@@ -52,7 +52,7 @@ Ui.HoverCard[
         H2["Basic"],
         DocExample.Name("hover-card-demo").Code(""""
 Ui.HoverCard[
-    Ui.HoverCardTrigger.Delay(10).CloseDelay(100)[Ui.Button.Variant(Ui.ButtonVariant.Link)["Hover Here"]],
+    Ui.HoverCardTrigger.Delay(10).CloseDelay(100)[Ui.Button.Link["Hover Here"]],
     Ui.HoverCardContent.Class("flex w-64 flex-col gap-0.5")[
         Div.Class("font-semibold")["@nextjs"],
         Div["The React Framework – created and maintained by @vercel."],

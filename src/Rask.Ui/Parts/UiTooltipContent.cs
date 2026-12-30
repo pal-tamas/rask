@@ -18,10 +18,10 @@ public sealed partial class UiTooltipContent : UiBlock
         var (side, align, gap) = (Side ?? Ui.Side.Top, Align ?? Ui.Align.Center, SideOffset ?? 4);
         var place = TooltipScope.Here?.Place;
         Id ??= place?.Id;
-        return Box("tooltip-content", "ui-popup " + UiLook.TooltipContent, ("open", ""), ("side", PopupScope.Name(side)), ("align", PopupScope.Name(align)), ("rask-place", PopupScope.Told(side, align, gap)))
+        return PopupScope.Aside(Box("tooltip-content", "ui-popup " + UiLook.TooltipContent, ("open", ""), ("side", PopupScope.Name(side)), ("align", PopupScope.Name(align)), ("rask-place", PopupScope.Told(side, align, gap)))
             .Popover(Rask.Core.Popover.Manual).Role("tooltip").Style(place?.Hangs(side, align, gap) + (Style is null ? "" : ";" + Style))[
             Children ?? [],
             Div.Class("ui-tooltip-point", UiLook.TooltipArrow).Data("side", PopupScope.Name(side)).Aria("hidden", "true")
-        ];
+        ]);
     }
 }

@@ -33,6 +33,8 @@ public class TenantReferenceAnalyzerTests
     [InlineData("public BelongsTo<Supply> Supply { get; private set; }")]
     [InlineData("public BelongsTo<Truck>? Truck { get; private set; }")]
     [InlineData("public int? TruckId { get; private set; }")]
+    [InlineData("public BelongsToMany<Supply> Supplies { get; } = [];")]
+    [InlineData("public BelongsToOneOrMany<Truck> Trucks { get; } = [];")]
     public async Task An_unmarked_aggregate_naming_a_tenants_aggregate_is_RASK238(string reference)
     {
         var source = Source("Aggregate<Guid>").Replace("private readonly List<Line>", reference + "\n    private readonly List<Line>", StringComparison.Ordinal);
@@ -57,6 +59,8 @@ public class TenantReferenceAnalyzerTests
     [Theory]
     [InlineData("Aggregate<Guid>, IBelongsTo<Shop>", "public SupplyId Supply { get; private set; }")]
     [InlineData("Aggregate<Guid>", "public BelongsTo<Package> Package { get; private set; }")]
+    [InlineData("Aggregate<Guid>", "public BelongsToMany<Package> Packages { get; } = [];")]
+    [InlineData("Aggregate<Guid>, IBelongsTo<Shop>", "public BelongsToMany<Supply> Supplies { get; } = [];")]
     [InlineData("Aggregate<Guid>", "public int TruckNumber { get; private set; }")]
     [InlineData("Aggregate<Guid>", "public Guid ShopId { get; private set; }")]
     public async Task An_aggregate_that_says_its_tenant_or_names_only_shared_rows_is_not_reported(string distribution, string held)

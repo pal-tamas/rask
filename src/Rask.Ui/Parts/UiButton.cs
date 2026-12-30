@@ -19,7 +19,7 @@ public sealed partial class UiButton : IFormControlElement
 
     string IFormControlElement.Control => "Ui.Button";
 
-    bool IFormControlElement.DrawnDisabled => Link is null && DrawnDisabled.Is(Disabled, this);
+    bool IFormControlElement.DrawnDisabled => Goal is null && DrawnDisabled.Is(Disabled, this);
 
     string? IFormControlElement.PostsUnder => Id;
 
@@ -40,7 +40,7 @@ public sealed partial class UiButton : IFormControlElement
     protected override void WriteAttributes(StringBuilder sb)
     {
         base.WriteAttributes(sb);
-        if (Link is null)
+        if (Goal is null)
         {
             AppendAttr(sb, "type", Type switch { Ui.ButtonType.Submit => "submit", Ui.ButtonType.Reset => "reset", _ => "button" });
             if (Disabled == true)

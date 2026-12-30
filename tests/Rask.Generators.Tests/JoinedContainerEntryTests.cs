@@ -30,6 +30,8 @@ public sealed class JoinedContainerEntryTests
             public string? Class { get; set; }
 
             public bool? Wide { get; set; }
+
+            public System.Collections.Generic.IReadOnlyDictionary<string, string?>? Data { get; set; }
         }
 
         [RaskChainEntry("UiField")]
@@ -68,6 +70,27 @@ public sealed class JoinedContainerEntryTests
 
         Assert.Empty(Errors(compilation));
         Assert.Equal("Kit.UiField", TypeOf(compilation, "Ui.Field.Variant(FieldVariant.Inline)"));
+    }
+
+    [Fact]
+    public void A_bag_of_attributes_is_a_first_step_in_every_form_it_has_on_the_container()
+    {
+        var compilation = BuilderGeneratorHarness.Compile(Library +
+            """
+
+            public sealed partial class Page : Component
+            {
+                protected override Component? Render() =>
+                    Div[
+                        Ui.Field.Data("slot", "field")[Span["a"]],
+                        Ui.Field.Data("bare").Inline[Span["b"]],
+                        Ui.Field.Data(("slot", "field"), ("side", null)).Class("x")[Span["c"]]
+                    ];
+            }
+            """);
+
+        Assert.Empty(Errors(compilation));
+        Assert.Equal("Kit.UiField", TypeOf(compilation, "Ui.Field.Data(\"slot\", \"field\")"));
     }
 
     [Fact]

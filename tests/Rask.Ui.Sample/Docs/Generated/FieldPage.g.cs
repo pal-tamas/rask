@@ -6,7 +6,78 @@ namespace Parcels.Docs;
 public sealed partial class FieldPage : Component
 {
     protected override Component? Render() => DocPage.Title("Field").Description("Combine labels, controls, and help text to compose accessible form fields and grouped inputs.")[
-        DocMissing.Name("field-demo"),
+        DocExample.Name("field-demo").Code(""""
+public sealed partial class FieldDemoExample : Component
+{
+    private static readonly string[] Months = [.. Enumerable.Range(1, 12).Select(static month => month.ToString("00"))];
+
+    private static readonly string[] Years = ["2024", "2025", "2026", "2027", "2028", "2029"];
+
+    private Payment Order { get; } = new();
+
+    protected override Component? Render() =>
+        Div.Class("w-full max-w-md")[
+            Form.Model(Order).OnSubmit(_ => { })[
+                Ui.FieldGroup[
+                    Ui.FieldSet[
+                        Ui.FieldLegend["Payment Method"],
+                        Ui.FieldDescription["All transactions are secure and encrypted"],
+                        Ui.FieldGroup[
+                            Ui.Field[Ui.FieldLabel["Name on Card"], Ui.Input.Bind(() => Order.Name).Placeholder("Evil Rabbit")],
+                            Ui.Field[
+                                Ui.FieldLabel["Card Number"],
+                                Ui.Input.Bind(() => Order.Card).Placeholder("1234 5678 9012 3456"),
+                                Ui.FieldDescription["Enter your 16-digit card number"]
+                            ],
+                            Div.Class("grid grid-cols-3 gap-4")[
+                                Ui.Field[Ui.FieldLabel["Month"], Ui.Select.Bind(() => Order.Month).Items(Months).Placeholder("MM")],
+                                Ui.Field[Ui.FieldLabel["Year"], Ui.Select.Bind(() => Order.Year).Items(Years).Placeholder("YYYY")],
+                                Ui.Field[Ui.FieldLabel["CVV"], Ui.Input.Bind(() => Order.Cvv).Placeholder("123")]
+                            ]
+                        ]
+                    ],
+                    Ui.FieldSeparator,
+                    Ui.FieldSet[
+                        Ui.FieldLegend["Billing Address"],
+                        Ui.FieldDescription["The billing address associated with your payment method"],
+                        Ui.FieldGroup[
+                            Ui.Field.Horizontal[Ui.Checkbox.Bind(() => Order.SameAddress), Ui.FieldLabel.Class("font-normal")["Same as shipping address"]]
+                        ]
+                    ],
+                    Ui.FieldSet[
+                        Ui.FieldGroup[
+                            Ui.Field[
+                                Ui.FieldLabel["Comments"],
+                                Ui.Textarea.Bind(() => Order.Comments).Placeholder("Add any additional comments").Class("resize-none")
+                            ]
+                        ]
+                    ],
+                    Ui.Field.Horizontal[Ui.Button.Submit["Submit"], Ui.Button.Outline["Cancel"]]
+                ]
+            ]
+        ];
+
+    private sealed class Payment
+    {
+        [Required]
+        public string Name { get; set; } = "";
+
+        [Required]
+        public string Card { get; set; } = "";
+
+        public string? Month { get; set; }
+
+        public string? Year { get; set; }
+
+        [Required]
+        public string Cvv { get; set; } = "";
+
+        public bool SameAddress { get; set; } = true;
+
+        public string? Comments { get; set; }
+    }
+}
+"""")[FieldDemoExample],
         H2["Usage"],
         DocCode.Code(""""
 Ui.FieldSet[
@@ -143,7 +214,21 @@ return Ui.Field.Class("w-full max-w-xs")[
 ];
 """")[FieldSelectExample],
         H2["Slider"],
-        DocMissing.Name("field-slider"),
+        DocExample.Name("field-slider").Code(""""
+public sealed partial class FieldSliderExample : Component
+{
+    private int[] Price { get; set; } = [200, 800];
+
+    protected override Component? Render() =>
+        Ui.Field.Class("w-full max-w-xs")[
+            Ui.FieldLabel["Price Range"],
+            Ui.FieldDescription[
+                "Set your budget range ($", Span.Class("font-medium tabular-nums")[Price[0]], " - ", Span.Class("font-medium tabular-nums")[Price[1]], ")."
+            ],
+            Ui.Slider.Bind(() => Price).Live().Max(1000).Step(10).Class("mt-2 w-full")
+        ];
+}
+"""")[FieldSliderExample],
         H2["Fieldset"],
         DocExample.Name("field-fieldset").Code(""""
 Ui.FieldSet.Class("w-full max-w-sm")[
@@ -171,7 +256,7 @@ Ui.FieldSet.Class("w-full max-w-sm")[
         DocExample.Name("field-checkbox").Code(""""
 Ui.FieldGroup.Class("w-full max-w-xs")[
     Ui.FieldSet[
-        Ui.FieldLegend.Variant(Ui.FieldLegendVariant.Label)["Show these items on the desktop"],
+        Ui.FieldLegend.Label["Show these items on the desktop"],
         Ui.FieldDescription["Select the items you want to show on the desktop."],
         Ui.FieldGroup.Class("gap-3")[
             Ui.Field.Horizontal[
@@ -207,7 +292,7 @@ Ui.FieldGroup.Class("w-full max-w-xs")[
         H2["Radio"],
         DocExample.Name("field-radio").Code(""""
 Ui.FieldSet.Class("w-full max-w-xs")[
-    Ui.FieldLegend.Variant(Ui.FieldLegendVariant.Label)["Subscription Plan"],
+    Ui.FieldLegend.Label["Subscription Plan"],
     Ui.FieldDescription["Yearly and lifetime plans offer significant savings."],
     Ui.RadioGroup.Value("monthly")[
         Ui.Field.Horizontal[
@@ -237,7 +322,7 @@ Ui.Field.Horizontal.Class("w-fit")[
         DocExample.Name("field-choice-card").Code(""""
 Ui.FieldGroup.Class("w-full max-w-xs")[
     Ui.FieldSet[
-        Ui.FieldLegend.Variant(Ui.FieldLegendVariant.Label)["Compute Environment"],
+        Ui.FieldLegend.Label["Compute Environment"],
         Ui.FieldDescription["Select the compute environment for your cluster."],
         Ui.RadioGroup.Value("kubernetes")[
             Ui.FieldLabel.For("kubernetes-r2h")[
@@ -369,7 +454,7 @@ Ui.FieldSet[
         DocText.Text("Legend element for a `FieldSet`. Switch to the `label` variant to align with label sizing."),
         DocTable.Rows([("Variant", ".Label", "legend"), ("Class", ".Class(\"…\")", "")]),
         DocCode.Code(""""
-Ui.FieldLegend.Variant(Ui.FieldLegendVariant.Label)["Notification Preferences"]
+Ui.FieldLegend.Label["Notification Preferences"]
 """"),
         DocText.Text("The `FieldLegend` has two variants: `legend` and `label`. The `label` variant applies label sizing and alignment. Handy if you have nested `FieldSet`."),
         H2["FieldGroup"],

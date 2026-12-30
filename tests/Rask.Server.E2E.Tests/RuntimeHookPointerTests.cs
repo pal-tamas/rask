@@ -155,6 +155,57 @@ public sealed class RuntimeHookPointerTests(PlaywrightFixture playwright) : ICla
             Assert.False(await session.ShownAsync("#bubble"));
         });
 
+        await session.StepAsync("A trigger that names its bubble itself keeps it over either and says nothing of its own menu", async () =>
+        {
+            await session.LoadAgainAsync();
+            await page.HoverAsync("#own-trigger");
+            var shown = await session.ShownAsync("#own-bubble");
+            var trigger = (await page.Locator("#own-trigger").BoundingBoxAsync())!;
+            var bubble = (await page.Locator("#own-bubble").BoundingBoxAsync())!;
+            await page.HoverAsync("#own-bubble");
+            await page.WaitForTimeoutAsync(150);
+            await page.Mouse.MoveAsync(bubble.X + 6, bubble.Y + 6);
+            var resting = await session.ShownAsync("#own-bubble");
+            await page.WaitForTimeoutAsync(150);
+            await page.Mouse.MoveAsync(900, 600);
+
+            Assert.True(shown, "the tooltip was not open in the pointerenter's own task");
+            // Against the trigger, not against the icon that comes first in it.
+            Assert.Equal(trigger.X, bubble.X, 0.5);
+            Assert.True(resting, "the pointer resting on the tooltip closed it");
+            Assert.False(await session.ShownAsync("#own-bubble"));
+            Assert.Equal("false", await page.GetAttributeAsync("#own-trigger", "aria-expanded"));
+        });
+
+        await session.StepAsync("A trigger that names its bubble itself shows it to the keyboard and closes it when focus leaves", async () =>
+        {
+            await session.LoadAgainAsync();
+            await session.TabToAsync("#own-trigger");
+            var shown = await session.ShownAsync("#own-bubble");
+            await page.Mouse.MoveAsync(900, 600);
+            await page.Mouse.MoveAsync(910, 600);
+            var nudged = await session.ShownAsync("#own-bubble");
+            await page.Keyboard.PressAsync("Tab");
+
+            Assert.True(shown);
+            Assert.True(nudged, "a nudge of the mouse closed the tooltip of what the keyboard is on");
+            Assert.False(await session.ShownAsync("#own-bubble"));
+        });
+
+        await session.StepAsync("A press dismisses the tooltip of a button that stands in an open popover", async () =>
+        {
+            await session.LoadAgainAsync();
+            await page.EvaluateAsync("() => document.querySelector('#own-panel').showPopover()");
+            await page.HoverAsync("#in-panel");
+            var shown = await session.ShownAsync("#in-panel-bubble");
+            await page.Mouse.DownAsync();
+            var pressed = await session.ShownAsync("#in-panel-bubble");
+            await page.Mouse.UpAsync();
+
+            Assert.True(shown);
+            Assert.False(pressed);
+        });
+
         await session.StepAsync("A pointer that came to rest closes a tooltip with its first move into the gap", async () =>
         {
             await session.LoadAgainAsync();
@@ -528,6 +579,14 @@ public sealed partial class PointerHookPage : Component
             <span id="plain-trigger" tabindex="0">hover me</span>
             <div id="plain-bubble" popover="manual" role="tooltip" style="position:fixed;left:200px;top:80px">Outside the card</div>
           </span>
+        </div>
+        <button id="own-trigger" type="button" aria-haspopup="menu" aria-expanded="false" data-rask-tooltip="own-bubble" style="position:fixed;left:800px;top:20px;padding:0"><i style="margin-left:40px">i</i></button>
+        <div id="own-panel" popover="manual" style="position:fixed;left:800px;top:200px">
+          <button id="in-panel" type="button" data-rask-tooltip="in-panel-bubble">Save</button>
+        </div>
+        <div>
+          <div id="own-bubble" popover="manual" role="tooltip" data-rask-place="bottom start 15 0">Its own words</div>
+          <div id="in-panel-bubble" popover="manual" role="tooltip" style="position:fixed;left:800px;top:300px">Saves it</div>
         </div>
         <div id="hover" data-rask-hover="panel" style="position:fixed;left:20px;top:140px">
           <button id="hover-trigger" type="button" popovertarget="panel" style="height:30px">Preview</button>

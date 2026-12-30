@@ -77,14 +77,14 @@ public partial class RaskStringsTests : IDisposable
     [Fact]
     public void The_english_of_the_highest_pinned_key_is_written()
     {
-        // The key's own English, as its one call site writes it (ShownWrites, Rask.Data): a key's template is kept from the
+        // The key's own English, as its one call site writes it (Ui.PaginationNext): a key's template is kept from the
         // first call that writes it, so a test that wrote other English here would read whichever call came first.
         var highest = Enum.GetValues<RaskString>()[^1];
 
-        var text = RaskStrings.Get(highest, "Someone deleted this meanwhile.");
+        var text = RaskStrings.Get(highest, "Go to next page");
 
-        Assert.Equal(RaskString.ComboboxChipRemove, highest);
-        Assert.Equal("Someone deleted this meanwhile.", text);
+        Assert.Equal(RaskString.PaginationNextLabel, highest);
+        Assert.Equal("Go to next page", text);
     }
 
     [Fact]

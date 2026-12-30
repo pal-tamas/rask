@@ -50,7 +50,18 @@ Ui.Progress.Value(56).Class("w-full max-w-sm")[
 """")[ProgressLabelExample],
         H2["Controlled"],
         DocText.Text("A progress bar that can be controlled by a slider."),
-        DocMissing.Name("progress-controlled"),
+        DocExample.Name("progress-controlled").Code(""""
+public sealed partial class ProgressControlledExample : Component
+{
+    private int Progress { get; set; } = 50;
+
+    protected override Component? Render() =>
+        Div.Class("flex w-full max-w-sm flex-col gap-4")[
+            Ui.Progress.Value(Progress).Class("w-full"),
+            Ui.Slider.Bind(() => Progress).Live()
+        ];
+}
+"""")[ProgressControlledExample],
         H2["API Reference"]
     ];
 }

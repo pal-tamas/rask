@@ -16,10 +16,10 @@
     .ui-no-box {
       display: contents;
     }
-    /* A shut popup is not drawn, whatever display a class at the call site gives its content (shadcn's own hover card says `flex`). */
+    /* A shut popup is not seen, whatever `display` a class at the call site gives its content: shadcn's own hover card says `flex`. */
     .ui-popup:not(:popover-open),
     .ui-menu-sub:not([data-open]) > .ui-menu-flyout {
-      display: none !important;
+      visibility: hidden;
     }
     /* It comes in by an animation, whose `duration-100` times transitions as well: of all it has, its place too, so it flew in from where it stood last. */
     .ui-popup,
@@ -31,6 +31,9 @@
     }
     .ui-select-whole {
       width: 100%;
+    }
+    .ui-date-picker[data-range="true"] {
+      justify-content: flex-start;
     }
     .ui-choice-label {
       font-weight: 400;
@@ -141,6 +144,7 @@
     [data-rask-list-chips]:has(> [data-rask-list-coming="on"]) > input::placeholder {
       color: transparent;
     }
+    /* The words of a row of a list, on one line. */
     .ui-row {
       min-width: 0;
       overflow: hidden;

@@ -11,6 +11,6 @@ public sealed partial class UiPaginationNext : Component
 
     /// <inheritdoc />
     protected override Component? Render() =>
-        Ui.Button.Ghost.Href(Href).Disabled(Href is not { Path: not null }).Drawn("pagination-link", UiLook.PaginationNext).Aria("label", Text ?? "Go to next page")[
-            Span.Class(UiLook.PaginationNextText)[Text ?? "Next"], Lucide.ChevronRight];
+        Ui.Button.Ghost.Href(Href).Disabled(Href is not { Path: not null }).Drawn("pagination-link", UiLook.PaginationNext).Aria("label", Text ?? RaskStrings.Get(RaskString.PaginationNextLabel, "Go to next page"))[
+            Span.Class(UiLook.PaginationNextText)[Text ?? RaskStrings.Get(RaskString.PaginationNextText, "Next")], Lucide.ChevronRight];
 }

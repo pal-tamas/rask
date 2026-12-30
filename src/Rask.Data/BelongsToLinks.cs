@@ -207,9 +207,13 @@ internal static class BelongsToLinks
 
     /// <summary>The class a table of links is named after, as if it had one: <c>MastLamp</c> for the <c>Lamps</c> of a <c>Mast</c>.</summary>
     internal static string ClassOf(IReadOnlyEntityType row) =>
-        row.GetForeignKeys().Select(static key => key.PrincipalToDependent).OfType<IReadOnlyNavigation>().FirstOrDefault() is { } list
+        ListOf(row) is { } list
             ? list.DeclaringEntityType.ClrType.Name + FormListName.Singular(list.Name)
             : row.ShortName();
+
+    /// <summary>The list whose rows <paramref name="row" /> is the type of: the <c>Lamps</c> of a <c>Mast</c>.</summary>
+    internal static IReadOnlyNavigation? ListOf(IReadOnlyEntityType row) =>
+        row.GetForeignKeys().Select(static key => key.PrincipalToDependent).OfType<IReadOnlyNavigation>().FirstOrDefault();
 
     // The builder of the model an entity's builder is part of, for the table of another entity type.
 #pragma warning disable EF1001 // no public way from an entity's builder to its model's

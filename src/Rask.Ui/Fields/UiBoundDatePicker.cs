@@ -36,7 +36,7 @@ public sealed partial class UiBoundDatePicker<T> : UiBound<T>
         }
 
         var (day, time) = ReaderDays.Parts(held);
-        var words = day?.ToString("D", CultureInfo.CurrentCulture) ?? Waits();
+        var words = day?.ToString(DayWriting.Long(CultureInfo.CurrentCulture), CultureInfo.CurrentCulture) ?? Waits();
         var picker = DayPopup.Ask(new DayPopupAsk
         {
             Opener = Button(day is null)[words, Lucide.ChevronDown], Name = words, Day = day, Written = written, Keeps = !Answers.MayBeNone(typeof(T), Bind), Last = DayWriting.Last(Bind),
@@ -61,11 +61,13 @@ public sealed partial class UiBoundDatePicker<T> : UiBound<T>
     private Component Range(DateRange? held, UiCalendar? written)
     {
         var words = held is null ? Waits() : Format.Value(held);
-        var calendar = (Bind is { } bind ? Ui.Calendar.Bind(bind).Validate(Validate).AfterBind(AfterBind) : Ui.Calendar.Value(_kept ? _own : Value).OnChange(Chosen))
-            .Id(ControlId + "-days").NumberOfMonths(2);
         return DayPopup.Ask(new DayPopupAsk
         {
-            Opener = Button(held is null).Data("range", "true")[Lucide.Calendar, words], Name = words, Whole = (written ?? Ui.Calendar).Showing(calendar, DayWriting.Last(Bind)),
+            Opener = Button(held is null).Data("range", "true")[Lucide.Calendar, words], Name = words,
+            Whole = () => (written ?? Ui.Calendar).Showing(
+                (Bind is { } bind ? Ui.Calendar.Bind(bind).Validate(Validate).AfterBind(AfterBind) : Ui.Calendar.Value(_kept ? _own : Value).OnChange(Chosen))
+                    .Id(ControlId + "-days").NumberOfMonths(2),
+                DayWriting.Last(Bind)),
         });
     }
 

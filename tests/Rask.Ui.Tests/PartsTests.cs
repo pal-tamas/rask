@@ -45,6 +45,26 @@ public sealed partial class PartsTests : ComponentTest
     }
 
     [Fact]
+    public void A_step_wins_over_the_tag_of_its_name()
+    {
+        var button = Render(Ui.Button.Link["More"]);
+        var legend = Render(Ui.FieldLegend.Label["Colour"]);
+
+        Assert.Contains("ui-button-variant-link", button.Html, StringComparison.Ordinal);
+        Assert.Equal("label", legend.Find("legend").Attribute("data-variant"));
+    }
+
+    [Fact]
+    public void Data_and_names_are_a_first_step_as_pairs_on_a_control()
+    {
+        var page = Render(Ui.Input.Data(("row", "7"), ("bare", null)).Aria("label", "Name"));
+
+        Assert.Equal("7", page.Find("input").Attribute("data-row"));
+        Assert.Equal("Name", page.Find("input").Attribute("aria-label"));
+        Assert.Contains(" data-bare ", page.Html, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void A_separator_in_a_breadcrumb_draws_its_arrow_unless_another_is_written()
     {
         var plain = Render(Ui.BreadcrumbSeparator);
@@ -186,7 +206,12 @@ public sealed partial class PartsTests : ComponentTest
     {
         var page = Render(Ui.Tooltip[Ui.TooltipTrigger[Ui.Button.Outline["Save"]], Ui.TooltipContent["Keeps it"]]);
 
-        Assert.Equal(page.Find("[role=\"tooltip\"]").Attribute("id"), page.Find("button").Attribute("aria-describedby"));
+        var (words, button) = (page.Find("[role=\"tooltip\"]").Attribute("id"), page.Find("button"));
+
+        Assert.Equal(words, button.Attribute("aria-describedby"));
+        Assert.Equal(words, button.Attribute("data-rask-tooltip"));
+        // Nothing stands around the button: a group of buttons lays out its own children.
+        Assert.StartsWith("<button ", page.Html, StringComparison.Ordinal);
     }
 
     [Fact]
