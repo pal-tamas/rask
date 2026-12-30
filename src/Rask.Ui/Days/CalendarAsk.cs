@@ -44,7 +44,7 @@ internal sealed record CalendarAsk
     {
         get
         {
-            var day = Chosen is [var first, ..] ? first : Month ?? Today;
+            var day = Month ?? (Chosen is [var first, ..] ? first : Today);
             return new DateOnly(day.Year, day.Month, 1);
         }
     }

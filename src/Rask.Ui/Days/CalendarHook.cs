@@ -27,6 +27,7 @@ internal static class CalendarHook
             if (ask.Month is { } month)
             {
                 json.WriteString("openTo", ChosenDays.Text(month));
+                json.WriteBoolean("forceOpenTo", true); // what the page says, whatever is chosen
             }
 
             Names(json, "unavailable", [.. ask.Off.Select(ChosenDays.Text)]);

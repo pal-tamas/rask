@@ -1103,7 +1103,7 @@ public sealed partial class CalendarPresetsExample : Component
     protected override Component? Render() =>
         Ui.Card.Sm.Class("mx-auto w-fit max-w-[300px]")[
             Ui.CardContent[
-                Ui.Calendar.Bind(() => ChosenDate).FixedWeeks().Class("p-0 [--cell-size:--spacing(9.5)]")
+                Ui.Calendar.Bind(() => ChosenDate).Month(Clock.Today).FixedWeeks().Class("p-0 [--cell-size:--spacing(9.5)]")
             ],
             Ui.CardFooter.Class("flex flex-wrap gap-2 border-t")[
                 new[]

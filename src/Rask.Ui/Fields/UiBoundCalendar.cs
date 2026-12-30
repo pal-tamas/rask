@@ -31,7 +31,7 @@ public sealed partial class UiBoundCalendar<T> : UiBound<T>, ILockedControl
     /// <summary>Days that can't be picked.</summary>
     public IReadOnlyCollection<DateOnly>? Unavailable { get; set; }
 
-    /// <summary>A day of the month it opens on while nothing is chosen; today's when unset.</summary>
+    /// <summary>A day of the month it opens on; that of the day chosen, or today's, when unset.</summary>
     public DateOnly? Month { get; set; }
 
     /// <summary>How many months are drawn beside each other.</summary>

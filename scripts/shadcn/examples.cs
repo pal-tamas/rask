@@ -900,6 +900,12 @@ internal sealed class ExampleTranslator(ExampleTables tables)
             return $".Style({Said(string.Join(';', rules.Select(static r => $"{(Key(r).StartsWith("--", StringComparison.Ordinal) ? Key(r) : Kebab(Key(r)))}:{Text(((Property)r).Value)}")))})";
         }
 
+        // The month of today, whatever is chosen; one a press turned to goes with the day the press chose.
+        if (element == "Calendar" && name == "month" && value is Identifier { Name: var turned } && Regex.IsMatch(source, $@"\[{turned}, \w+\] = React\.useState(?:<\w+>)?\(\s*new Date\(new Date\(\)\.getFullYear\(\), new Date\(\)\.getMonth\(\), 1\)"))
+        {
+            return ".Month(Clock.Today)";
+        }
+
         if (element == "Calendar" && name is "mode" or "month" or "defaultMonth" or "onMonthChange" && element == "Calendar")
         {
             return ""; // the member bound says what is picked, and the month is that of what is

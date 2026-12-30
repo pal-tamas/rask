@@ -1240,7 +1240,7 @@ bind(ROOT, function (root) {
     const state = stateOf(root);
     if (!state) return;
     const value = readValue(rendered, state.config);
-    if (writeValue(state.config, value) !== writeValue(state.config, state.value)) state.view = null;
+    if (writeValue(state.config, value) !== writeValue(state.config, state.value)) state.view = state.config.forceOpenTo && value.days.length ? addMonths(value.days[0], 0) : null;
     state.value = value;
     state.pending = null;
     state.anchor = state.hover = null;
