@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Linq.Expressions;
 using System.Text.Json;
 using Rask.Testing;
 using Rask.Values;
@@ -9,16 +10,13 @@ public sealed class Parcel
 {
     public DateOnly? Day { get; set; }
 
-    [System.ComponentModel.DataAnnotations.Required]
-    public DateOnly? Due { get; set; } = new(2027, 1, 5);
-
-    public DateOnly Set { get; set; } = new(2027, 1, 5);
-
     public DateTime? Handed { get; set; }
 
     public TimeOnly? Opens { get; set; }
 
     public DateRange? Stay { get; set; }
+
+    public Money? Price { get; set; }
 
     public PickupDay? Pickup { get; set; }
 }
@@ -26,156 +24,81 @@ public sealed class Parcel
 /// <summary>A day in a value object of its own.</summary>
 public sealed partial record PickupDay(DateOnly Value) : Day(Value);
 
+/// <summary>An app's own control for money, of the kit's parts.</summary>
+public sealed partial class MoneyField : Component, IFormControl<Money?>
+{
+    public Expression<Func<Money?>>? Bind { get; set; }
+    public Validator<Money?>? Validate { get; set; }
+    public Callback<Money?> AfterBind { get; set; }
+    public Money? Value { get; set; }
+    public Callback<Money?> OnChange { get; set; }
+
+    protected override Component? Render() =>
+        Ui.InputGroup[Ui.InputGroupInput.Value(Bind!.Compile()()?.Amount.ToString(CultureInfo.InvariantCulture) ?? "").Id(FieldScope.Here?.ControlId), Ui.InputGroupAddon.InlineEnd[Ui.InputGroupText["Ft"]]];
+}
+
 public sealed partial class DayFieldTests : ComponentTest
 {
-    private const string Typed = "input[data-rask-day-typed]";
-    private const string Calendar = "[data-slot=\"calendar\"] input[type=\"hidden\"]";
-
     private readonly Parcel _parcel = new();
-
-    private static async Task In(string culture, Func<Task> test)
-    {
-        var before = CultureInfo.CurrentCulture;
-        CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(culture);
-        try
-        {
-            await test();
-        }
-        finally
-        {
-            CultureInfo.CurrentCulture = before;
-        }
-    }
 
     private static Task Say(Rendered page, string field, string text) => page.On(field).Raise("change", "{\"value\":" + JsonSerializer.Serialize(text) + "}");
 
-    [Theory]
-    [InlineData("2027. 01. 05.")]
-    [InlineData("2027.01.05")]
-    [InlineData("2027-01-05")]
-    [InlineData("20270105")]
-    public Task A_day_is_typed_as_its_reader_writes_one(string text) => In("hu-HU", async () =>
+    [Fact]
+    public async Task A_day_a_moment_and_a_time_are_the_browsers_own_inputs()
     {
-        var page = Render(() => Ui.Field.Bind(() => _parcel.Day));
+        var page = Render(() => Div[Ui.Field.Bind(() => _parcel.Day), Ui.Field.Bind(() => _parcel.Handed), Ui.Field.Bind(() => _parcel.Opens)]);
 
-        await Say(page, Typed, text);
+        await Say(page, "input[type=\"date\"]", "2027-01-05");
+        await Say(page, "input[type=\"datetime-local\"]", "2027-01-05T10:30");
+        await Say(page, "input[type=\"time\"]", "08:15");
 
         Assert.Equal(new DateOnly(2027, 1, 5), _parcel.Day);
-        Assert.Equal("2027. 01. 05.", page.Find(Typed).Attribute("value"));
-        Assert.Contains("data-date=\"2027-01-05\"", page.Html, StringComparison.Ordinal);
-    });
-
-    [Fact]
-    public Task A_text_that_is_no_day_is_said_under_the_field_and_the_day_stays() => In("hu-HU", async () =>
-    {
-        _parcel.Day = new DateOnly(2027, 1, 5);
-        var page = Render(() => Ui.Field.Bind(() => _parcel.Day));
-
-        await Say(page, Typed, "2027. 02. 30.");
-
-        Assert.Equal(new DateOnly(2027, 1, 5), _parcel.Day);
-        Assert.Contains("role=\"alert\"", page.Html, StringComparison.Ordinal);
-        Assert.Equal("true", page.Find(Typed).Attribute("aria-invalid"));
-    });
-
-    [Fact]
-    public async Task Emptied_is_no_day_and_a_required_one_is_asked_for()
-    {
-        _parcel.Day = new DateOnly(2027, 1, 5);
-        var page = Render(() => Div[Ui.Field.Id("a")[Ui.Input.Bind(() => _parcel.Day)], Ui.Field.Id("b")[Ui.Input.Bind(() => _parcel.Set)]]);
-
-        await Say(page, "#a " + Typed, "");
-        await Say(page, "#b " + Typed, "");
-
-        Assert.Null(_parcel.Day);
-        Assert.Equal(new DateOnly(2027, 1, 5), _parcel.Set);
+        Assert.Equal("2027-01-05T10:30", Rask.Core.Forms.Binding.FormatValue(_parcel.Handed));
+        Assert.Equal(new TimeOnly(8, 15), _parcel.Opens);
+        Assert.Equal("ui-input", page.Find("input[type=\"date\"]").Attribute("class"));
+        Assert.Equal("2027-01-05", page.Find("input[type=\"date\"]").Attribute("value"));
     }
 
     [Fact]
-    public Task A_day_picked_stands_in_the_field_as_text() => In("hu-HU", async () =>
-    {
-        var page = Render(() => Ui.Field.Bind(() => _parcel.Day));
-
-        await Say(page, Calendar, "2027-03-09");
-
-        Assert.Equal(new DateOnly(2027, 3, 9), _parcel.Day);
-        Assert.Equal("2027. 03. 09.", page.Find(Typed).Attribute("value"));
-    });
-
-    [Fact]
-    public Task A_moment_is_a_day_and_a_time_in_either_order() => In("hu-HU", async () =>
-    {
-        var page = Render(() => Ui.Field.Bind(() => _parcel.Handed));
-
-        await Say(page, "input[type=\"time\"]", "10:30");
-        var alone = _parcel.Handed;
-        await Say(page, Typed, "2027.01.05");
-        var together = Said();
-        await Say(page, "input[type=\"time\"]", "11:45");
-
-        Assert.Null(alone);
-        Assert.Equal("2027-01-05T10:30", together);
-        Assert.Equal("2027-01-05T11:45", Said());
-        string Said() => Rask.Core.Forms.Binding.FormatValue(_parcel.Handed);
-    });
-
-    [Fact]
-    public Task A_time_with_no_day_is_said() => In("hu-HU", async () =>
-    {
-        var page = Render(() => Ui.Field.Bind(() => _parcel.Handed));
-
-        await Say(page, "input[type=\"time\"]", "10:30");
-
-        Assert.Contains("role=\"alert\"", page.Html, StringComparison.Ordinal);
-    });
-
-    [Fact]
-    public Task A_value_object_of_a_day_is_typed_and_picked_too() => In("hu-HU", async () =>
+    public async Task A_value_object_of_a_day_is_one_too()
     {
         var page = Render(() => Ui.Field.Bind(() => _parcel.Pickup));
 
-        await Say(page, Typed, "2027.01.05");
-        var typed = _parcel.Pickup;
-        await Say(page, Calendar, "2027-03-09");
+        await Say(page, "input[type=\"date\"]", "2027-01-05");
 
-        Assert.Equal(new DateOnly(2027, 1, 5), typed?.Value);
-        Assert.Equal(new DateOnly(2027, 3, 9), _parcel.Pickup?.Value);
-    });
-
-    [Fact]
-    public async Task The_button_takes_the_fields_member_and_the_calendar_written_in_it()
-    {
-        var page = Render(() => Ui.Field.Bind(() => _parcel.Day)[Ui.DatePicker[Ui.Calendar.Dropdown().Max(new DateOnly(2027, 6, 1))]]);
-
-        await Say(page, Calendar, "2027-06-02");
-        var refused = _parcel.Day;
-        await Say(page, Calendar, "2027-05-31");
-
-        Assert.Null(refused);
-        Assert.Equal(new DateOnly(2027, 5, 31), _parcel.Day);
-        Assert.NotEmpty(page.FindAll("[data-slot=\"calendar\"] select"));
-        Assert.Empty(page.FindAll(Typed));
+        Assert.Equal(new DateOnly(2027, 1, 5), _parcel.Pickup?.Value);
     }
 
     [Fact]
-    public Task A_range_shows_both_its_ends() => In("hu-HU", async () =>
+    public async Task A_calendar_written_in_a_field_takes_its_member()
     {
-        var page = Render(() => Ui.Field.Bind(() => _parcel.Stay));
+        var page = Render(() => Ui.Field.Bind(() => _parcel.Stay)[Ui.Calendar.NumberOfMonths(2)]);
 
-        await Say(page, Calendar, "2027-01-20/2027-02-09");
+        await Say(page, "input[type=\"hidden\"]", "2027-01-20/2027-02-09");
 
         Assert.Equal(DateRange.Create(new DateOnly(2027, 1, 20), new DateOnly(2027, 2, 9)), _parcel.Stay);
-        Assert.Contains("2027. 01. 20. – 2027. 02. 09.", page.Find("button[data-slot=\"popover-trigger\"]").TextContent, StringComparison.Ordinal);
         Assert.Equal(2, page.FindAll("[role=\"grid\"]").Count);
-    });
+        Assert.Equal(page.Find("label").Attribute("id"), page.Find("[data-slot=\"calendar\"]").Attribute("aria-labelledby"));
+    }
 
     [Fact]
-    public async Task A_time_of_day_is_the_browsers_own_input()
+    public void A_control_of_the_apps_own_stands_in_a_field_with_its_label()
     {
-        var page = Render(() => Ui.Field.Bind(() => _parcel.Opens));
+        _parcel.Price = new Money(1500, Currency.HUF);
 
-        await Say(page, "input[type=\"time\"]", "08:15");
+        var page = Render(Ui.Field.Bind(() => _parcel.Price)[MoneyField.Bind(() => _parcel.Price)]);
 
-        Assert.Equal(new TimeOnly(8, 15), _parcel.Opens);
+        Assert.Equal("1500", page.Find("input").Attribute("value"));
+        Assert.Equal(page.Find("label").Attribute("for"), page.Find("input").Attribute("id"));
+    }
+
+    [Fact]
+    public void Money_with_no_control_says_so_at_once()
+    {
+#pragma warning disable RASK390 // the build says it first; this is what a member it can't see says
+        var refused = Assert.ThrowsAny<Exception>(() => Render(Ui.Field.Bind(() => _parcel.Price)));
+#pragma warning restore RASK390
+
+        Assert.Contains("[MoneyField.Bind(", refused.ToString(), StringComparison.Ordinal);
     }
 }

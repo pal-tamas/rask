@@ -2,9 +2,17 @@ namespace Rask;
 
 /// <summary>shadcn's <c>Calendar</c>, holding the day picked in it by itself. <c>Ui.Calendar.Bind(() =&gt; r.Day)</c> writes it to a member.</summary>
 /// <remarks>Written inside a <c>Ui.DatePicker</c> it is the one that opens: <c>Ui.DatePicker.Bind(() =&gt; r.Born)[Ui.Calendar.Dropdown()]</c>.</remarks>
-public sealed partial class UiCalendar : Component
+public sealed partial class UiCalendar : Component, IFieldControl
 {
     private Func<DateOnly, Component?>? _draws;
+
+    string IFieldControl.ControlId => "";
+
+    LambdaExpression? IFieldControl.Bound => null;
+
+    bool IFieldControl.Locked => false;
+
+    Component IFieldControl.Over<T>(Expression<Func<T>> bind) => Showing(Ui.Calendar.Bind(bind));
 
     /// <summary>Classes for it.</summary>
     public string? Class { get; set; }
@@ -47,8 +55,8 @@ public sealed partial class UiCalendar : Component
     }
 
     /// <summary><paramref name="calendar" />, with what this one says of itself.</summary>
-    internal UiBoundCalendar<T> Showing<T>(UiBoundCalendar<T> calendar, DateOnly? last = null) =>
-        calendar.Class(Class).Min(Min).Max(Max ?? last).Unavailable(Unavailable).Month(Month).NumberOfMonths(NumberOfMonths ?? calendar.NumberOfMonths).Dropdown(Dropdown)
+    private UiBoundCalendar<T> Showing<T>(UiBoundCalendar<T> calendar) =>
+        calendar.Class(Class).Min(Min).Max(Max).Unavailable(Unavailable).Month(Month).NumberOfMonths(NumberOfMonths).Dropdown(Dropdown)
             .ShowOutsideDays(ShowOutsideDays).ShowWeekNumber(ShowWeekNumber).FixedWeeks(FixedWeeks).DayButton(_draws);
 
     /// <inheritdoc />

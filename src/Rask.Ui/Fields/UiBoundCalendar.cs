@@ -49,9 +49,6 @@ public sealed partial class UiBoundCalendar<T> : UiBound<T>, ILockedControl
     /// <summary>Whether every month is six weeks tall, so nothing under it moves.</summary>
     public bool? FixedWeeks { get; set; }
 
-    // Set by the day field around it: the day picked stays picked when it is pressed again.
-    internal bool Keeps { get; set; }
-
     bool ILockedControl.Locked => IsLocked;
 
     string INamesDrawnControls.Called => "Ui.Calendar";
@@ -86,20 +83,13 @@ public sealed partial class UiBoundCalendar<T> : UiBound<T>, ILockedControl
         OutsideDays = ShowOutsideDays != false,
         Lists = Dropdown == true,
         DayButton = _draws,
-        Required = Keeps || !Answers.MayBeNone(typeof(T), Bind),
+        Required = !Answers.MayBeNone(typeof(T), Bind),
     };
 
     /// <inheritdoc cref="UiCalendar.DayButton" />
     public UiBoundCalendar<T> DayButton(Func<DateOnly, Component?>? draws)
     {
         _draws = draws;
-        BuilderRuntime.MarkChanged(this);
-        return this;
-    }
-
-    internal UiBoundCalendar<T> Keeping(bool keeps)
-    {
-        Keeps = keeps;
         BuilderRuntime.MarkChanged(this);
         return this;
     }

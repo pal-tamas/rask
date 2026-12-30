@@ -1,8 +1,6 @@
 using System.Globalization;
 using System.Text.Json;
-using System.Text.RegularExpressions;
 using Rask.Testing;
-using Rask.Values;
 
 namespace UiTests;
 
@@ -11,8 +9,6 @@ public sealed class Bill
     public decimal? Rate { get; set; }
 
     public int Year { get; set; } = 2026;
-
-    public Money? Total { get; set; }
 }
 
 public sealed partial class AmountTests : ComponentTest
@@ -56,41 +52,4 @@ public sealed partial class AmountTests : ComponentTest
         Assert.Equal("2026", page.Find("input").Attribute("value"));
         return Task.CompletedTask;
     });
-
-    [Fact]
-    public Task Money_stands_beside_its_currency_and_keeps_its_amount_in_another() => In("hu-HU", async () =>
-    {
-        var page = Render(() => Ui.Input.Bind(() => _bill.Total));
-
-        await Type(page, "input", "1 500");
-        await Type(page, "select", "EUR");
-
-        Assert.Equal(new Money(1500, Currency.EUR), _bill.Total);
-        Assert.Contains("input-group-addon", page.Html, StringComparison.Ordinal);
-    });
-
-    // The amount leaves the browser before the page has answered the currency: both events are of the page both were read from.
-    [Fact]
-    public Task An_amount_typed_right_after_its_currency_was_picked_is_held_in_it() => In("hu-HU", async () =>
-    {
-        var page = new BillPage(_bill);
-        var first = page.RenderAsLiveRoot();
-        page.HandlersSent();
-
-        Assert.True(await page.TryInvokeHandlerAsync(Handler(first, "select"), Sent("EUR")));
-        page.RenderAsLiveRoot();
-        page.HandlersSent();
-        Assert.True(await page.TryInvokeHandlerAsync(Handler(first, "input"), Sent("1 500")));
-
-        Assert.Equal(new Money(1500, Currency.EUR), _bill.Total);
-    });
-
-    private static string Handler(string html, string tag) => Regex.Match(html, "<" + tag + "[^>]*data-rask-on-change=\"(\\w+)\"", RegexOptions.None, TimeSpan.FromSeconds(1)).Groups[1].Value;
-
-    private static JsonElement Sent(string value) => JsonSerializer.SerializeToElement(new { type = "change", value, v = 0 });
-}
-
-public sealed partial class BillPage(Bill bill) : Component
-{
-    protected override Component? Render() => Ui.Input.Bind(() => bill.Total);
 }

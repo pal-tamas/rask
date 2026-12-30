@@ -87,13 +87,6 @@
       pointer-events: none;
       animation-fill-mode: forwards;
     }
-    .ui-popup[data-slot="dropdown-menu-content"] {
-      width: max-content;
-    }
-    .ui-row-detail {
-      margin-inline-start: 0.5rem;
-      color: var(--muted-foreground);
-    }
 
     /* The red star of a field that has to be filled. */
     [data-slot="field-label"][data-required]::after {
@@ -129,52 +122,6 @@
     }
     input[data-slot="switch"]:checked::before {
       transform: translateX(calc(100% - 2px));
-    }
-
-    /* A form in a sheet: its fields scroll, its footer stays. shadcn writes this box by hand each time. */
-    [data-slot="sheet-content"] > form {
-      display: flex;
-      flex: 1;
-      flex-direction: column;
-      min-height: 0;
-      overflow-y: auto;
-    }
-    [data-slot="sheet-content"] > form > :not([data-slot="sheet-footer"]) {
-      width: auto;
-      margin-inline: 1rem;
-    }
-    [data-slot="sheet-content"] > form > [data-slot="sheet-footer"] {
-      position: sticky;
-      bottom: 0;
-      background: var(--popover);
-    }
-
-    /* The date recipe: a button as wide as the field, its words at the start; a time beside it. */
-    .ui-date-picker {
-      width: 100%;
-      justify-content: space-between;
-      font-weight: 400;
-    }
-    .ui-date-picker[data-empty="true"] {
-      color: var(--muted-foreground);
-    }
-    .ui-date-picker-content {
-      width: auto;
-      padding: 0;
-    }
-    .ui-date-time {
-      display: flex;
-      gap: 0.5rem;
-    }
-    .ui-date-time > .ui-date-picker {
-      flex: 1 1 0;
-      width: auto;
-      min-width: 0;
-      overflow: hidden;
-    }
-    .ui-date-time > input {
-      width: 8rem;
-      flex: none;
     }
   }
 }

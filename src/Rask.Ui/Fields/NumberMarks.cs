@@ -1,5 +1,3 @@
-using Rask.Values;
-
 namespace Rask;
 
 /// <summary>How an amount is written while it is typed: the reader's decimal mark, digits in groups of three, and as many decimals as its rule allows.</summary>
@@ -24,18 +22,5 @@ internal static class NumberMarks
     {
         input.Money = marks;
         return input.InputMode(marks.Precision == 0 ? InputMode.Numeric : InputMode.Decimal);
-    }
-
-    /// <summary>The currency of the reader's country; euros where it is not known.</summary>
-    internal static Currency OwnCurrency()
-    {
-        try
-        {
-            return Currency.TryOf(new RegionInfo(FormattingCulture.Of(CultureInfo.CurrentCulture).Name).ISOCurrencySymbol, out var own) ? own : Currency.EUR;
-        }
-        catch (ArgumentException)
-        {
-            return Currency.EUR;
-        }
     }
 }

@@ -34,15 +34,6 @@
     .ui-field-orientation-vertical > .ui-no-box > [data-slot="select-trigger"] {
       width: 100%;
     }
-    /* Heard and not seen. */
-    .ui-unseen {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
-      clip-path: inset(50%);
-      white-space: nowrap;
-    }
     /* What a search leaves out of a list of commands, the headings of groups with nothing left, and the lines between them while it lasts. */
     :is([data-slot="command-item"], [data-slot="command-empty"])[data-hidden],
     [data-slot="command-group"]:not(:has([role="option"]:not([data-hidden]))),
@@ -52,11 +43,7 @@
     /* A cell is an input: its one character stands in the middle, and is chosen whole as the cell is. */
     .ui-otp-cell {
       padding: 0;
-      background-color: transparent;
       text-align: center;
-    }
-    .ui-date-picker[data-range="true"] {
-      justify-content: flex-start;
     }
     .ui-choice-label {
       font-weight: 400;
@@ -188,18 +175,6 @@
       background-position: 0.375rem 0;
       background-size: calc(60% - 0.375rem) 28px;
       background-repeat: repeat-y;
-    }
-
-    /* The currency of an amount, chosen where it stands: the browser's own list, in the look of the group's text. */
-    .ui-money-currency {
-      background: transparent;
-      color: var(--muted-foreground);
-      font-size: 0.875rem;
-      outline: none;
-    }
-    .ui-money-currency:focus-visible {
-      color: var(--foreground);
-      text-decoration: underline;
     }
 
     /* The words over a calendar's list of months or years: shadcn's caption label of a dropdown, whose arrow is part of it. */

@@ -37,9 +37,6 @@ public sealed class IdWithoutChoicesAnalyzer : DiagnosticAnalyzer
     private const string Field = "Rask.UiBoundField`1";
     private static readonly ImmutableArray<string> Lists = ["Rask.UiBoundCombobox`1", "Rask.UiBoundSelect`1"];
 
-    // What a field may hold beside a control.
-    private static readonly ImmutableArray<string> Words = ["FieldLabel", "FieldDescription", "FieldError"];
-
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = ImmutableArray.Create(Rask388);
 
     public override void Initialize(AnalysisContext context)
@@ -74,66 +71,14 @@ public sealed class IdWithoutChoicesAnalyzer : DiagnosticAnalyzer
             return;
         }
 
-        var (steps, children) = Rest(bind);
+        var (steps, children) = KitChain.Rest(bind);
         var said = isField
-            ? children is not null && !children.Arguments.All(static a => IsWords(a.Expression))
+            ? KitChain.HoldsControl(children)
             : children is not null || steps.Contains("Items", System.StringComparer.Ordinal);
         if (!said)
         {
-            var bound = bind.ArgumentList.Arguments is { Count: > 0 } arguments && arguments[0].Expression is LambdaExpressionSyntax { Body: MemberAccessExpressionSyntax member }
-                ? member.Name.Identifier.ValueText
-                : control.TypeArguments[0].Name;
             context.ReportDiagnostic(Diagnostic.Create(
-                Rask388, step.Name.GetLocation(), bound, isField ? "[Ui.Combobox.Items(…)] after it, with the rows" : ".Items(…) with them"));
-        }
-    }
-
-    // What follows the Bind in its chain: the names of its steps, and the children, which end it.
-    private static (ImmutableArray<string> Steps, BracketedArgumentListSyntax? Children) Rest(ExpressionSyntax at)
-    {
-        var steps = ImmutableArray.CreateBuilder<string>();
-        while (true)
-        {
-            switch (at.Parent)
-            {
-                case MemberAccessExpressionSyntax access when access.Expression == at:
-                    steps.Add(access.Name.Identifier.ValueText);
-                    at = access;
-                    break;
-                case InvocationExpressionSyntax call when call.Expression == at:
-                    at = call;
-                    break;
-                case ElementAccessExpressionSyntax held when held.Expression == at:
-                    return (steps.ToImmutable(), held.ArgumentList);
-                default:
-                    return (steps.ToImmutable(), null);
-            }
-        }
-    }
-
-    // `Ui.FieldLabel["Company"]`, `Ui.FieldDescription.Class("…")["…"]`, a text: a part that is no control. Anything not known to be one is.
-    private static bool IsWords(ExpressionSyntax part)
-    {
-        for (var at = part; ;)
-        {
-            switch (at)
-            {
-                case LiteralExpressionSyntax or InterpolatedStringExpressionSyntax:
-                    return true;
-                case ElementAccessExpressionSyntax held:
-                    at = held.Expression;
-                    break;
-                case InvocationExpressionSyntax call:
-                    at = call.Expression;
-                    break;
-                case MemberAccessExpressionSyntax access when Words.Contains(access.Name.Identifier.ValueText, System.StringComparer.Ordinal):
-                    return true;
-                case MemberAccessExpressionSyntax access:
-                    at = access.Expression;
-                    break;
-                default:
-                    return false;
-            }
+                Rask388, step.Name.GetLocation(), KitChain.Member(bind) ?? control.TypeArguments[0].Name, isField ? "[Ui.Combobox.Items(…)] after it, with the rows" : ".Items(…) with them"));
         }
     }
 
