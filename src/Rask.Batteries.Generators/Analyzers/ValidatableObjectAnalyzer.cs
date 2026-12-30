@@ -10,7 +10,7 @@ namespace Rask.Batteries.Generators.Analyzers;
 
 /// <summary>
 ///     RASK370 — a type that implements <c>IValidatableObject</c> or <c>IAsyncValidatableObject</c>, whose
-///     <c>Validate(ValidationContext)</c> Rask no longer asks.
+///     <c>Validate(ValidationContext)</c> Rask does not ask.
 /// </summary>
 /// <remarks>
 ///     A form, an entry, a save, a job's payload and an endpoint used to ask it; none does any more. A rule over several
@@ -25,7 +25,7 @@ public sealed class ValidatableObjectAnalyzer : DiagnosticAnalyzer
 
     private const string Annotations = "System.ComponentModel.DataAnnotations.";
 
-    /// <summary>RASK370: IValidatableObject, which Rask no longer asks.</summary>
+    /// <summary>RASK370: IValidatableObject, which Rask does not ask.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// using System.ComponentModel.DataAnnotations;
@@ -58,8 +58,8 @@ public sealed class ValidatableObjectAnalyzer : DiagnosticAnalyzer
     /// </example>
     private static readonly DiagnosticDescriptor Rask370 = new(
         "RASK370",
-        "IValidatableObject, which Rask no longer asks",
-        "'{0}' implements {1}, which Rask no longer asks — {2}",
+        "IValidatableObject, which Rask does not ask",
+        "'{0}' implements {1}, which Rask does not ask — {2}",
         DiagnosticHelp.Category,
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,

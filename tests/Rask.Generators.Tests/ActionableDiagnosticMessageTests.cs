@@ -114,7 +114,7 @@ public class ActionableDiagnosticMessageTests
     ///     RASK055 names the file, the component, and the exact rename that fixes it.
     /// </summary>
     /// <remarks>
-    ///     The remedy is the whole point of this one. "Scoped JavaScript is no longer supported"
+    ///     The remedy is the whole point of this one. "Scoped JavaScript is not supported"
     ///     leaves someone with a working file and no idea what to do with it, and the honest answer
     ///     is unusually cheap — TypeScript is a superset, so the rename IS the migration. A message
     ///     that did not say so would send people looking for a conversion tool.

@@ -55,9 +55,8 @@ public sealed class NeedlessConstructorAnalyzer : DiagnosticAnalyzer
         DiagnosticHelp.Category,
         DiagnosticSeverity.Info,
         isEnabledByDefault: true,
-        description: "An aggregate or an entity declares no constructor. The empty private one used to keep 'new' out "
-                     + "of the code outside the type; RASK107 does that now, and EF Core materialises rows through the "
-                     + "implicit parameterless constructor.",
+        description: "An aggregate or an entity declares no constructor. RASK107 keeps 'new' out of the code outside the "
+                     + "type, and EF Core materialises rows through the implicit parameterless constructor.",
         helpLinkUri: DiagnosticHelp.Link("RASK149"));
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = ImmutableArray.Create(Rask149);

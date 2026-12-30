@@ -9,7 +9,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Rask.Generators.CodeFixes;
 
 /// <summary>
-///     RASK369 — a <c>[Required]</c> or a <c>[DataType]</c> Rask no longer asks comes off the member. A
+///     RASK369 — a <c>[Required]</c> or a <c>[DataType]</c> Rask does not ask comes off the member. A
 ///     <c>[Required] public CompanyId? Company</c> becomes <c>public CompanyId Company</c>: a value type, a typed id or a
 ///     value object held without <c>?</c> is required by its type.
 /// </summary>
@@ -28,7 +28,7 @@ public sealed class ValidationAttributeCodeFixProvider : RaskCodeFixProvider<Att
 
     public override ImmutableArray<string> FixableDiagnosticIds { get; } = ["RASK369"];
 
-    protected override string Title => "Remove the attribute Rask no longer asks";
+    protected override string Title => "Remove the attribute Rask does not ask";
 
     protected override string EquivalenceKey => "RASK369_RemoveAttribute";
 

@@ -3,7 +3,7 @@ using Rask.Generators.CodeFixes;
 
 namespace Rask.Generators.Tests;
 
-/// <summary>RASK369's and RASK370's quick-fixes: validation Rask no longer asks moves to the value object and Rules().</summary>
+/// <summary>RASK369's and RASK370's quick-fixes: validation Rask does not ask moves to the value object and Rules().</summary>
 public class ValidationAttributeCodeFixTests
 {
     private static string Model(string members) => $$"""
