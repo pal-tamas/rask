@@ -18,6 +18,6 @@ internal sealed record ToggleGroupScope(Ui.ToggleVariant? Variant, Ui.ToggleSize
         Markup.Div.Role("group").Style(string.Create(CultureInfo.InvariantCulture, $"--gap:{scope.Spacing}"))
             .Data(Pairs.Of(
                 ("slot", "toggle-group"), ("variant", ToggleLook.Name(scope.Variant)), ("size", ToggleLook.Name(scope.Size)), ("spacing", scope.Spacing.ToString(CultureInfo.InvariantCulture)),
-                ("orientation", vertical ? "vertical" : "horizontal"), (vertical ? "vertical" : "horizontal", ""), ("rask-bar", vertical ? "vertical" : "horizontal"),
+                ("orientation", vertical ? "vertical" : "horizontal"), ("rask-bar", vertical ? "vertical" : "horizontal"),
                 Pairs.When(!several, "rask-pressed-one", "")));
 }

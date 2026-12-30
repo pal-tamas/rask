@@ -20,7 +20,7 @@ internal sealed record SliderTrack(double Min, double Max, double Step, bool Ver
     internal HTMLDivElement Draw(double[] values, string? id, string? own, IReadOnlyDictionary<string, string?>? aria, IReadOnlyDictionary<string, string?>? data, IReadOnlyDictionary<string, string?> names,
         string? posts, Func<int, HTMLInputElement<string>, HTMLInputElement<string>> hears)
     {
-        (string, string?) way = (Vertical ? "vertical" : "horizontal", "");
+        (string, string?) way = ("orientation", Vertical ? "vertical" : "horizontal");
         (string, string?) off = Pairs.When(Off, "disabled", "");
         return (HTMLDivElement)Markup.Div.Class(UiLook.Slider, own).Style(Stands(values)).Aria(aria)
             .Data(Pairs.With(data, ("slot", "slider"), way, off, ("rask-slider", Text(Min) + " " + Text(Max) + " 0")))[

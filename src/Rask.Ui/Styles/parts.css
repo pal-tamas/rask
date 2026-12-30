@@ -181,7 +181,7 @@
       position: absolute;
       inset-inline: calc(var(--from) * 100%) calc((1 - var(--to)) * 100%);
     }
-    .ui-slider-fill[data-vertical] {
+    .ui-slider-fill[data-orientation="vertical"] {
       inset-inline: 0;
       inset-block: calc((1 - var(--to)) * 100%) calc(var(--from) * 100%);
     }
@@ -193,7 +193,7 @@
     .ui-slider-seat:dir(rtl) {
       translate: calc(var(--at) * 100%);
     }
-    [data-vertical] > .ui-slider-seat {
+    [data-orientation="vertical"] > .ui-slider-seat {
       inset-inline-start: auto;
       bottom: calc(var(--at) * 100%);
       translate: 0 calc(var(--at) * 100%);

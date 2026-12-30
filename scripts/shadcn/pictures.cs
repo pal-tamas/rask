@@ -299,6 +299,8 @@ async Task Sliders(IPage page)
     await slider.ScrollIntoViewIfNeededAsync();
     var box = (await slider.BoundingBoxAsync())!;
     var y = box.Y + box.Height / 2;
+    var track = (await slider.Locator("[data-slot=slider-track]").BoundingBoxAsync())!;
+    await Said($"its track is drawn from end to end: {track.Width:0.#} by {track.Height:0.#}", track.Height >= 4 && Math.Abs(track.Width - box.Width) < 1);
     await page.Mouse.MoveAsync(box.X + box.Width * 0.3f, y);
     await page.Mouse.DownAsync();
     await page.Mouse.MoveAsync(box.X + box.Width * 0.5f, y, new() { Steps = 4 });

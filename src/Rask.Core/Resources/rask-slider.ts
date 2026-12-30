@@ -46,7 +46,7 @@ function draw(slider: HTMLElement): void {
 function under(slider: Element, thumb: Element, e: PointerEvent): number {
     const track = slider.getBoundingClientRect();
     const size = thumb.getBoundingClientRect();
-    if (slider.hasAttribute("data-vertical")) {
+    if (slider.getAttribute("data-orientation") === "vertical") {
         return part(track.bottom - e.clientY - size.height / 2, 0, track.height - size.height);
     }
     const along = getComputedStyle(slider).direction === "rtl" ? track.right - e.clientX : e.clientX - track.left;
