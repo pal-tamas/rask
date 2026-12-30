@@ -40,6 +40,36 @@ public sealed class DeadCatchAnalyzer : DiagnosticAnalyzer
     private const string KeyNotFound = "KeyNotFoundException";
     private const string InvalidOperation = "InvalidOperationException";
 
+    /// <summary>RASK298: A catch Rask's reads and writes never reach.</summary>
+    /// <example>
+    ///     <code><![CDATA[
+    /// public sealed partial class Order : Aggregate<OrderId> { }
+    ///
+    /// public static class Lookup
+    /// {
+    ///     public static async Task<bool> Exists(OrderId id)
+    ///     {
+    ///         try
+    ///         {
+    ///             await Order.Find(id);
+    ///             return true;
+    ///         }
+    ///         catch (InvalidOperationException)   // RASK298
+    ///         {
+    ///             return false;
+    ///         }
+    ///     }
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed partial class Order : Aggregate<OrderId> { }
+    ///
+    /// public static class Lookup
+    /// {
+    ///     public static async Task<bool> Exists(OrderId id) => await Order.FindOrDefault(id) is not null;
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rule = new(
         Id,
         "A catch Rask's reads and writes never reach",

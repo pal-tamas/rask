@@ -19,6 +19,29 @@ namespace Rask.Generators.Analyzers;
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class DelegateEventAnalyzer : DiagnosticAnalyzer
 {
+    /// <summary>RASK096: Event declared as a delegate.</summary>
+    /// <example>
+    ///     <code><![CDATA[
+    /// public sealed record Order(int Number);
+    ///
+    /// public sealed partial class Editor : Component
+    /// {
+    ///     public Action<Order>? OnSave { get; set; }   // RASK096
+    ///
+    ///     protected override Component? Render() => P["Editor"];
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed record Order(int Number);
+    ///
+    /// public sealed partial class Editor : Component
+    /// {
+    ///     public Callback<Order> OnSave { get; set; }
+    ///
+    ///     protected override Component? Render() => P["Editor"];
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask096 = new(
         "RASK096",
         "Event declared as a delegate",

@@ -29,6 +29,17 @@ public sealed class ScopedScriptCallsGenerator : IIncrementalGenerator
 {
     private const string SourceMetadataKey = "build_metadata.AdditionalFiles.RaskTsSource";
 
+    /// <summary>RASK094: Scoped TypeScript export has no typed method.</summary>
+    /// <example>
+    ///     <code lang="text"><![CDATA[
+    /// Features/Cart/Cart.cs     public sealed partial class Cart : Component
+    /// Features/Cart/Cart.ts     export const TaxRate = 0.2;   // RASK094: a value, not a function
+    ///     ]]></code>
+    ///     <code lang="text"><![CDATA[
+    /// Features/Cart/Cart.cs     public sealed partial class Cart : Component
+    /// Features/Cart/Cart.ts     export function taxRate(): number { return 0.2; }
+    ///     ]]></code>
+    /// </example>
     internal static readonly DiagnosticDescriptor Rask094 = new(
         "RASK094",
         "Scoped TypeScript export has no typed method",

@@ -28,6 +28,21 @@ namespace Rask.Generators.Shared;
 /// </remarks>
 public abstract class RegistryGeneratorBase : IIncrementalGenerator
 {
+    /// <summary>RASK035: Background job type cannot be registered.</summary>
+    /// <example>
+    ///     <code><![CDATA[
+    /// public sealed class Mailbox<T>
+    /// {
+    ///     public sealed record SendReceipt(int Order) : IJob;   // RASK035
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public static class Mailbox
+    /// {
+    ///     public sealed record SendReceipt(int Order) : IJob;
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask035 = new(
         "RASK035",
         "Background job type cannot be registered",

@@ -26,6 +26,158 @@ namespace Rask.Core.Forms;
 // The kit's controls (Rask.Ui: Ui.Select/Ui.CheckboxGroup/Ui.RadioGroup) are the worked
 // examples. In Render, hand the rule to the EditContext through the carrier — `RegisterValidator` below
 // passes `Validate?.Rule` to `ctx.RegisterFieldValidator` together with the accessor's getter.
+/// <summary>
+///     What a form control implements to be bound: <c>Bind</c>, <c>Validate</c> and <c>AfterBind</c> for a value the model owns,
+///     <c>Value</c> and <c>OnChange</c> for one its parent owns. The build gives such a control a chain with both openings and
+///     nothing else to write.
+/// </summary>
+/// <remarks>
+///     <para>
+///         <c>Input</c>, <c>Select</c> and <c>Textarea</c> are built on it, and so is every bound control of the kit. A control of
+///         your own gets the same two-way binding, per-field rules and controlled mode when it declares the five members and
+///         calls the helpers below. This is for a control that draws itself from several elements; one that wraps a single
+///         <c>&lt;input&gt;</c> forwards <c>Bind</c> to Core's <c>Input</c> and does nothing else.
+///     </para>
+///     <para><b>The shape</b></para>
+///     <para>
+///         A control is a <c>sealed partial</c> generic <c>Component</c> over its value type, declaring five properties of fixed
+///         names. <c>Validator&lt;T&gt;</c> takes a rule written synchronously or with <c>async</c>, and <c>Callback&lt;T&gt;</c>
+///         an <c>Action&lt;T&gt;</c> or a <c>Func&lt;T, Task&gt;</c>: one property for each, no pair of them and no <c>…Async</c>
+///         twin. They are structs, not delegates, so that <c>.Validate(rule)</c> on the chain reaches the step and not the
+///         property. Read them through <c>Invoke</c>, or the helpers.
+///     </para>
+///     <list type="table">
+///         <listheader><term>Opening the chain with</term><description>Mode</description></listheader>
+///         <item><term><c>MyControl.Bind(() =&gt; model.Field)</c></term>
+///             <description>bound: <c>Validate</c> and <c>AfterBind</c> apply; a second <c>Validate</c> adds a rule</description></item>
+///         <item><term><c>MyControl.Value(v).OnChange(…)</c>, <c>MyControl.Of&lt;T&gt;()</c></term>
+///             <description>controlled: the parent owns the value</description></item>
+///     </list>
+///     <para>
+///         The two openings are on the entry only, so once one is taken the other is not there. The steps after it are not
+///         gated: <c>Validate</c> on a controlled control compiles and is never read. <c>Of&lt;T&gt;()</c> is there for every
+///         generic control, for the one that has no value yet. A control over a value type has a plain <c>Value</c>, and also
+///         takes <c>Bind</c> over the nullable: <c>bool?</c> binds a <c>bool</c> control. The getter returns
+///         <c>null</c> while it is unset, so read it with <c>accessor.Getter() is bool b &amp;&amp; b</c>, never with a cast.
+///     </para>
+///     <para><b>What a Render does</b></para>
+///     <list type="number">
+///         <item><description>Bound: <c>ExpressionAccessor.Parse(Bind)</c>, then <c>Binding.ResolveBindingContext(accessor.Target)</c>
+///             for the form's <see cref="EditContext" />, which is <c>null</c> outside a form.</description></item>
+///         <item><description>Bound: <c>RegisterValidator(accessor, context)</c> on every render. Handing it the rule each
+///             time also drops the rule of a consumer that stopped giving one.</description></item>
+///         <item><description>Draw the value from <c>accessor.Getter()</c> when bound, from <c>Value</c> when controlled.</description></item>
+///         <item><description>On a change, bound: <c>accessor.Setter(value)</c>, <c>Binding.NotifyAndValidateField(context,
+///             accessor.Field)</c> and <c>InvokeAfterBind(value)</c>. Controlled: <c>InvokeOnChange(value)</c>.</description></item>
+///         <item><description>Bound: draw <c>Validation.Message.Template(…).For(Bind)</c> where the messages should be.</description></item>
+///     </list>
+///     <para>
+///         The helpers are called through the interface, <c>((IFormControl&lt;T&gt;)this).RegisterValidator(…)</c>.
+///         <c>ControlledChangeHandler()</c> is a DOM change handler for a control that wraps a native element: it parses the
+///         text to <c>T</c> and calls <c>OnChange</c>.
+///         Beside them <c>Binding</c> has <c>FormatValue</c> and <c>TryParseValue</c> for the text of a value and back, and
+///         <c>SetCollectionMembership</c> for a control bound to an <c>ICollection&lt;T&gt;</c>.
+///         <c>RaskValidation.IsRequired(Bind)</c> says whether the bound field must be filled, from its type: write
+///         <c>aria-required</c> from it, on a role that has the state, and never work it out yourself.
+///     </para>
+///     <para><b>When it writes</b></para>
+///     <para>
+///         A control that commits from a handler of its own writes as it is chosen, as the example does. One that wraps a Core
+///         <c>Input</c> takes the timing of the wrapped input: pass <c>Bind</c>, <c>Validate</c> and <c>Live</c>,
+///         <c>Blur</c> and <c>Debounce</c> on, and the control writes when a bound input would.
+///     </para>
+///     <para><b>The common mistake</b></para>
+///     <para>
+///         Calling <c>RegisterValidator</c> once, or not at all, and using <c>new MyControl()</c>. Register on every render, and
+///         build the control through its chain: the chain is what sets <c>Bind</c> and the rule.
+///     </para>
+/// </remarks>
+/// <example>
+///     <code><![CDATA[
+/// using System.Linq.Expressions;
+///
+/// public sealed partial class SegmentedControl<TValue> : Component, IFormControl<TValue>
+/// {
+///     public required IEnumerable<TValue> Options { get; set; }
+///
+///     public TValue? Value { get; set; }
+///     public Callback<TValue> OnChange { get; set; }
+///
+///     public Expression<Func<TValue>>? Bind { get; set; }
+///     public Validator<TValue>? Validate { get; set; }
+///     public Callback<TValue> AfterBind { get; set; }
+///
+///     protected override Component? Render()
+///     {
+///         var self = (IFormControl<TValue>)this;
+///         ExpressionAccessor.Accessor? accessor = null;
+///         EditContext? context = null;
+///         var current = Value;
+///         if (Bind is not null)
+///         {
+///             accessor = ExpressionAccessor.Parse(Bind);
+///             context = Binding.ResolveBindingContext(accessor.Target);
+///             self.RegisterValidator(accessor, context);
+///             current = accessor.Getter() is TValue held ? held : default;
+///         }
+///
+///         var children = new List<Component?>(Options.Select(option =>
+///             Button.Key(option).Type(ButtonType.Button)
+///                 .Class(EqualityComparer<TValue>.Default.Equals(option, current) ? "active" : "")
+///                 .OnClick(() => Pick(accessor, context, option))[option?.ToString() ?? ""]));
+///         if (Bind is not null)
+///         {
+///             children.Add(Validation.Message.Template(errors => Div[errors[0]]).For(Bind));
+///         }
+///
+///         return Div[children];
+///     }
+///
+///     private async Task Pick(ExpressionAccessor.Accessor? accessor, EditContext? context, TValue value)
+///     {
+///         var self = (IFormControl<TValue>)this;
+///         if (accessor is null)
+///         {
+///             await self.InvokeOnChange(value);
+///             return;
+///         }
+///
+///         accessor.Setter(value);
+///         await Binding.NotifyAndValidateField(context, accessor.Field);
+///         await self.InvokeAfterBind(value);
+///     }
+/// }
+///     ]]></code>
+/// </example>
+/// <example>
+///     <para>Bound, with a rule, and controlled:</para>
+///     <code><![CDATA[
+/// public sealed partial class PlanPage : Component
+/// {
+///     private static readonly string[] Plans = ["Free", "Pro", "Team"];
+///     private readonly Subscription _subscription = new();
+///     private string _picked = "Free";
+///
+///     protected override Component? Render() => [
+///         Form.Model(_subscription).OnSubmit(_ => { })[
+///             SegmentedControl.Bind(() => _subscription.Plan).Options(Plans)
+///                 .Validate(plan => plan == "" ? ["Pick a plan."] : []),
+///             Button.Type(ButtonType.Submit)["Subscribe"]
+///         ],
+///         SegmentedControl.Value(_picked).Options(Plans).OnChange(plan => _picked = plan),
+///         P[_picked]
+///     ];
+///
+///     private sealed class Subscription
+///     {
+///         public string Plan { get; set; } = "";
+///     }
+/// }
+///     ]]></code>
+/// </example>
+/// <page address="form-controls" title="Building form controls" group="Forms" order="6" steps="none"
+///       description="Write a control of your own that binds to a model property, takes rules and works controlled too, by implementing IFormControl."
+///       search="Custom form controls in C#: IFormControl bind" />
 public interface IFormControl<T> : IFormControl
 {
     // Bound mode — two-way binds an lvalue of type T and drives the ambient EditContext.

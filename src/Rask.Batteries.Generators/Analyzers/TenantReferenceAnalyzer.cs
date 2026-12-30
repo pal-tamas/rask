@@ -29,6 +29,29 @@ public sealed class TenantReferenceAnalyzer : DiagnosticAnalyzer
     /// <summary>The diagnostic property naming the tenant's metadata name, for the quick-fix.</summary>
     public const string TenantProperty = "Tenant";
 
+    /// <summary>RASK238: An aggregate names a tenant's aggregate but belongs to no tenant.</summary>
+    /// <example>
+    ///     <code><![CDATA[
+    /// public sealed partial class Tenant : Aggregate<int>, ITenant { }
+    ///
+    /// public sealed partial class Product : Aggregate<ProductId>, IBelongsTo<Tenant> { }
+    ///
+    /// public sealed partial class Order : Aggregate<OrderId>
+    /// {
+    ///     public BelongsTo<Product> Product { get; private set; }   // RASK238
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed partial class Tenant : Aggregate<int>, ITenant { }
+    ///
+    /// public sealed partial class Product : Aggregate<ProductId>, IBelongsTo<Tenant> { }
+    ///
+    /// public sealed partial class Order : Aggregate<OrderId>, IBelongsTo<Tenant>
+    /// {
+    ///     public BelongsTo<Product> Product { get; private set; }
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask238 = new(
         "RASK238",
         "An aggregate names a tenant's aggregate but belongs to no tenant",

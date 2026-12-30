@@ -42,6 +42,20 @@ public sealed class ComponentScopedJsGenerator : IIncrementalGenerator
     /// <summary>The <c>.js</c> files found beside components, which Rask no longer compiles.</summary>
     private const string StrayJsPropertyKey = "build_property.RaskStrayScopedJs";
 
+    /// <summary>RASK017: Orphan scoped-TS file.</summary>
+    /// <example>
+    ///     <code lang="text"><![CDATA[
+    /// Features/Cart/Cart.cs
+    /// Features/Cart/Cart.ts
+    /// Features/Cart/Summary.ts       // RASK017: no component named Summary in this folder
+    ///     ]]></code>
+    ///     <code lang="text"><![CDATA[
+    /// Features/Cart/Cart.cs
+    /// Features/Cart/Cart.ts
+    /// Features/Cart/CartSummary.cs
+    /// Features/Cart/CartSummary.ts
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask017 = new(
         "RASK017",
         "Orphan scoped-TS file",
@@ -55,6 +69,19 @@ public sealed class ComponentScopedJsGenerator : IIncrementalGenerator
                      + "a script with no component of that name beside it is registered against nothing.",
         helpLinkUri: DiagnosticHelp.Link("RASK017"));
 
+    /// <summary>RASK018: Ambiguous scoped-TS match.</summary>
+    /// <example>
+    ///     <code lang="text"><![CDATA[
+    /// Features/Cart/Card.cs          // namespace Shop.Features.Cart, class Card
+    /// Features/Cart/PaymentCard.cs   // namespace Shop.Features.Payment, class Card
+    /// Features/Cart/Card.ts          // RASK018: two components named Card in this folder
+    ///     ]]></code>
+    ///     <code lang="text"><![CDATA[
+    /// Features/Cart/Card.cs          // namespace Shop.Features.Cart, class Card
+    /// Features/Cart/Card.ts
+    /// Features/Payment/Card.cs       // namespace Shop.Features.Payment, class Card
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask018 = new(
         "RASK018",
         "Ambiguous scoped-TS match",
@@ -66,6 +93,21 @@ public sealed class ComponentScopedJsGenerator : IIncrementalGenerator
                      + "pairing arbitrary.",
         helpLinkUri: DiagnosticHelp.Link("RASK018"));
 
+    /// <summary>RASK020: Scoped-TS simple-name collision.</summary>
+    /// <example>
+    ///     <code lang="text"><![CDATA[
+    /// Features/Cart/Card.cs          // namespace Shop.Features.Cart, class Card
+    /// Features/Cart/Card.ts
+    /// Features/Payment/Card.cs       // namespace Shop.Features.Payment, class Card
+    /// Features/Payment/Card.ts       // RASK020: both register window.Rask["Card"]
+    ///     ]]></code>
+    ///     <code lang="text"><![CDATA[
+    /// Features/Cart/Card.cs          // namespace Shop.Features.Cart, class Card
+    /// Features/Cart/Card.ts
+    /// Features/Payment/PaymentCard.cs
+    /// Features/Payment/PaymentCard.ts
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask020 = new(
         "RASK020",
         "Scoped-TS simple-name collision",
@@ -79,6 +121,17 @@ public sealed class ComponentScopedJsGenerator : IIncrementalGenerator
                      + "<WarningsAsErrors>RASK020</WarningsAsErrors>.",
         helpLinkUri: DiagnosticHelp.Link("RASK020"));
 
+    /// <summary>RASK055: Scoped JavaScript is no longer supported.</summary>
+    /// <example>
+    ///     <code lang="text"><![CDATA[
+    /// Features/Cart/Cart.cs
+    /// Features/Cart/Cart.js    // RASK055
+    ///     ]]></code>
+    ///     <code lang="text"><![CDATA[
+    /// Features/Cart/Cart.cs
+    /// Features/Cart/Cart.ts
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask055 = new(
         "RASK055",
         "Scoped JavaScript is no longer supported",

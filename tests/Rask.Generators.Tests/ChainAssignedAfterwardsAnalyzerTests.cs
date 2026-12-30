@@ -10,7 +10,7 @@ namespace Rask.Generators.Tests;
 /// </summary>
 /// <remarks>
 ///     <para>
-///         The rule was documented in <c>docs/diagnostics.md</c> as an active warning, with an example
+///         The rule was documented in <c>https://rask.sh/docs/guides/diagnostics/</c> as an active warning, with an example
 ///         and suppression instructions, and had no descriptor anywhere in <c>src/</c> — so it never
 ///         fired. A documented diagnostic that cannot fire is worse than an undocumented gap: a reader
 ///         cannot tell it apart from a codebase with no violations, which is precisely how RASK034 spent

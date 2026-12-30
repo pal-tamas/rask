@@ -18,6 +18,48 @@ namespace Rask.Batteries.Generators;
 /// </remarks>
 internal sealed class ConfiguredReferences
 {
+    /// <summary>RASK112: A configured relationship's read navigation has no free name.</summary>
+    /// <example>
+    ///     <code><![CDATA[
+    /// using Microsoft.EntityFrameworkCore.Metadata.Builders;
+    ///
+    /// public sealed partial class Person : Aggregate<int> { }
+    ///
+    /// public sealed partial class Note : Aggregate<int>
+    /// {
+    ///     public int Owner { get; private set; }
+    ///
+    ///     public int Editor { get; private set; }
+    ///
+    ///     public static void Configure(EntityTypeBuilder<Note> b)
+    ///     {
+    ///         b.HasOne<Person>().WithMany().HasForeignKey(n => n.Owner);    // RASK112
+    ///         b.HasOne<Person>().WithMany().HasForeignKey(n => n.Editor);   // RASK112
+    ///     }
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// using Microsoft.EntityFrameworkCore;
+    /// using Microsoft.EntityFrameworkCore.Metadata.Builders;
+    ///
+    /// public sealed partial class Person : Aggregate<int> { }
+    ///
+    /// public sealed partial class Note : Aggregate<int>
+    /// {
+    ///     public int OwnerId { get; private set; }
+    ///
+    ///     public int EditorId { get; private set; }
+    ///
+    ///     public static void Configure(EntityTypeBuilder<Note> b)
+    ///     {
+    ///         b.HasOne<Person>().WithMany().HasForeignKey(n => n.OwnerId);
+    ///         b.HasOne<Person>().WithMany().HasForeignKey(n => n.EditorId);
+    ///         b.Property(n => n.OwnerId).HasColumnName("Owner");
+    ///         b.Property(n => n.EditorId).HasColumnName("Editor");
+    ///     }
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask112 = new(
         "RASK112",
         "A configured relationship's read navigation has no free name",

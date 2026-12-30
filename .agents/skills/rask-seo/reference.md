@@ -36,13 +36,13 @@
 | DDD aggregates and value objects in C#, EF Core value object validation, strongly-typed ids, no service layer | `domain` |
 | a DDD aggregate in C# end to end, aggregate example with value objects, rules, events and tests | `aggregate` |
 | EF Core bulk insert, ExecuteUpdate / ExecuteDelete batch updates, data migration of existing rows | `data-writes` |
-| show a database unique-constraint / duplicate-key error under the form field in C#, EF Core unique index validation message | `forms-validation` (#the-database-said-no) |
-| show an error message when a form's save throws in C#, exception in a submit handler without try/catch, IFieldFailures to the form | `forms-validation` (#a-save-that-fails) |
+| show a database unique-constraint / duplicate-key error under the form field in C#, EF Core unique index validation message | `refusals` |
+| show an error message when a form's save throws in C#, exception in a submit handler without try/catch, IFieldFailures to the form | `forms` (#when-the-handler-throws) |
 | show a "cannot delete, still referenced" message from a click handler in C#, validation exception from an event handler as a toast instead of an error page | `composition-lists` (#a-handler-that-refuses) |
-| unsaved changes warning / confirm before leaving a form in a C# web app | `forms` (#ask-before-leaving-unsaved-changes) |
-| styled confirm dialog instead of `window.confirm` in C#, Livewire `wire:confirm` in .NET, type the name to confirm a delete | `/ui/confirm/`, `forms` (#asking-before-an-action) |
-| unsaved changes warning dialog before leaving a form page in C#, styled "leave site?" prompt for ASP.NET Core or WebAssembly | `/ui/confirm-leave/`, `forms` (#ask-before-leaving-unsaved-changes) |
-| number input reads as empty / "required" shown for an invalid number, input type=number validation message in C#, whole-number field rejects a decimal | `forms-validation` (#what-a-number-field-says-when-it-cannot-read-what-was-typed) |
+| unsaved changes warning / confirm before leaving a form in a C# web app | `forms` (#other-forms) |
+| styled confirm dialog instead of `window.confirm` in C#, Livewire `wire:confirm` in .NET, type the name to confirm a delete | `/ui/confirm/`, `forms` (#other-forms) |
+| unsaved changes warning dialog before leaving a form page in C#, styled "leave site?" prompt for ASP.NET Core or WebAssembly | `/ui/confirm-leave/`, `forms` (#other-forms) |
+| number input reads as empty / "required" shown for an invalid number, input type=number validation message in C#, whole-number field rejects a decimal | `form-binding` (#what-an-emptied-field-becomes) |
 | page title in a layout's breadcrumb / dynamic document title per route in a C# web app, no flash on first load | `routing` (#a-pages-title--pagetitle-and-routetitle) |
 | full-text search EF Core, SQLite FTS5 / PostgreSQL tsvector / in the browser | `full-text-search` |
 | .NET One Person Framework (the philosophy guide) | `one-person-framework` |

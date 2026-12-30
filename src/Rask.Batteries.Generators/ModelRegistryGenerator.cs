@@ -34,6 +34,37 @@ public sealed partial class ModelRegistryGenerator : IIncrementalGenerator
     private const string BuilderType = "EntityTypeBuilder";
     private const string BuilderNamespace = "Microsoft.EntityFrameworkCore.Metadata.Builders";
 
+    /// <summary>RASK072: Entity Configure method will not be called.</summary>
+    /// <example>
+    ///     <code><![CDATA[
+    /// using Microsoft.EntityFrameworkCore.Metadata.Builders;
+    ///
+    /// public sealed partial record ProductName(string Value) : Text(Value, MaxLength: 200);
+    ///
+    /// public sealed partial class Product : Aggregate<ProductId>
+    /// {
+    ///     public ProductName Name { get; private set; }
+    ///
+    ///     public static Task<Product> Create(ProductName name) => Create<Product>(() => new Product { Name = name });
+    ///
+    ///     public void Configure(EntityTypeBuilder<Product> builder) => builder.HasIndex(p => p.Name).IsUnique();   // RASK072
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// using Microsoft.EntityFrameworkCore.Metadata.Builders;
+    ///
+    /// public sealed partial record ProductName(string Value) : Text(Value, MaxLength: 200);
+    ///
+    /// public sealed partial class Product : Aggregate<ProductId>
+    /// {
+    ///     public ProductName Name { get; private set; }
+    ///
+    ///     public static Task<Product> Create(ProductName name) => Create<Product>(() => new Product { Name = name });
+    ///
+    ///     public static void Configure(EntityTypeBuilder<Product> builder) => builder.HasIndex(p => p.Name).IsUnique();
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask072 = new(
         "RASK072",
         "Entity Configure method will not be called",
@@ -49,6 +80,19 @@ public sealed partial class ModelRegistryGenerator : IIncrementalGenerator
                      + "conventions alone, and the missing index or length is discovered in production.",
         helpLinkUri: DiagnosticHelp.Link("RASK072"));
 
+    /// <summary>RASK073: Strongly-typed id has no usable value.</summary>
+    /// <example>
+    ///     <code><![CDATA[
+    /// public readonly record struct ProductId(Guid Value, string Label);   // RASK073
+    ///
+    /// public sealed partial class Product : Aggregate<ProductId> { }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public readonly record struct ProductId(Guid Value);
+    ///
+    /// public sealed partial class Product : Aggregate<ProductId> { }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask073 = new(
         "RASK073",
         "Strongly-typed id has no usable value",
@@ -64,6 +108,31 @@ public sealed partial class ModelRegistryGenerator : IIncrementalGenerator
                      + "message names the property and not the reason.",
         helpLinkUri: DiagnosticHelp.Link("RASK073"));
 
+    /// <summary>RASK090: DbContext set name cannot be generated.</summary>
+    /// <example>
+    ///     <code><![CDATA[
+    /// namespace Shop.Sales
+    /// {
+    ///     public sealed partial class Order : Aggregate<OrderId> { }   // RASK090
+    /// }
+    ///
+    /// namespace Shop.Warehouse
+    /// {
+    ///     public sealed partial class Order : Aggregate<OrderId> { }   // RASK090
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// namespace Shop.Sales
+    /// {
+    ///     public sealed partial class Order : Aggregate<OrderId> { }
+    /// }
+    ///
+    /// namespace Shop.Warehouse
+    /// {
+    ///     public sealed partial class Shipment : Aggregate<ShipmentId> { }
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask090 = new(
         "RASK090",
         "DbContext set name cannot be generated",

@@ -3,16 +3,38 @@ using Rask.Values;
 namespace Rask.Core.Globalization;
 
 /// <summary>
-///     The app's languages, and how a visitor's is chosen. Configured through <c>AddRaskCulture</c> on
-///     the server or <c>UseCulture</c> on WASM.
+///     An address for each language, so that a search engine finds every page in each: <c>/rolunk</c> in the first language of the app,
+///     <c>/en/rolunk</c> in English.
 /// </summary>
 /// <remarks>
-///     Culture support is <b>off until <see cref="SupportedCultures" /> has an entry</b>. That is what
-///     keeps this whole subsystem free for the apps that never asked for it: with no supported cultures
-///     the render path never resolves a culture service, <c>&lt;html lang&gt;</c> stays exactly
-///     <c>"en"</c>, and no <c>dir</c> attribute is emitted — so existing apps render byte-identical HTML.
+///     <para>
+///         One setting turns it on; the pages stay as they are. The address then decides the language, whatever the visitor's browser says.
+///         Only a visitor to <c>/</c> is sent to their own.
+///     </para>
+///     <code lang="json">
+/// { "Rask": { "Cultures": { "SupportedCultures": ["hu", "en", "de"], "UrlPrefix": true } } }
+///     </code>
+///     <para>
+///         A link of <c>Routes</c> stays in the language of the page it is on. Each page names its other languages for search engines by
+///         itself, and so does the sitemap of <see href="https://rask.sh/docs/guides/prerendering/">pages written at publish</see>.
+///     </para>
+///     <para><b>The common mistake</b></para>
+///     <para>
+///         A menu that calls <c>IRaskCulture.Set</c> here. The address would say one language and the page another: link to the page in the
+///         other language with <c>route.In("en")</c>.
+///     </para>
 /// </remarks>
+/// <example>
+///     <code><![CDATA[
+/// public sealed partial class LanguageLinks(RouteState route) : Component
+/// {
+///     protected override Component? Render() =>
+///         Nav[A.Href(route.In("hu"))["Magyar"], A.Href(route.In("en"))["English"]];
+/// }
+///     ]]></code>
+/// </example>
 /// <settings section="Rask:Cultures" page="localization" />
+/// <page address="url-per-language" title="An address per language" group="Languages" order="5" steps="none" search="One URL per language with hreflang in C#" />
 public sealed class RaskCultureOptions : IAppLanguageSource
 {
     /// <summary>

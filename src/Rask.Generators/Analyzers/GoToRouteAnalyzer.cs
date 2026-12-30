@@ -15,6 +15,33 @@ public sealed class GoToRouteAnalyzer : DiagnosticAnalyzer
     private const string GoFullName = "Rask.Core.Go";
     private const string RouteUrlFullName = "Rask.Core.Routing.RouteUrl";
 
+    /// <summary>RASK243: A route is gone to by its own Go().</summary>
+    /// <example>
+    ///     <code><![CDATA[
+    /// [Route("/products")]
+    /// public sealed partial class ProductsPage : Component
+    /// {
+    ///     protected override Component? Render() => P["Products"];
+    /// }
+    ///
+    /// public static class Moves
+    /// {
+    ///     public static void Open() => Go.To(Routes.ProductsPage());   // RASK243
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// [Route("/products")]
+    /// public sealed partial class ProductsPage : Component
+    /// {
+    ///     protected override Component? Render() => P["Products"];
+    /// }
+    ///
+    /// public static class Moves
+    /// {
+    ///     public static void Open() => Routes.ProductsPage().Go();
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask243 = new(
         "RASK243",
         "A route is gone to by its own Go()",

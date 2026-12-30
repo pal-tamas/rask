@@ -41,9 +41,18 @@ foreach (var twice in pages.GroupBy(static p => p.Address, StringComparer.Ordina
     problems.Add($"{string.Join(" and ", twice.Select(static p => p.File))} are both the page \"{twice.Key}\".");
 }
 
+// The tool's commands, in the order its help lists them.
+var tool = texts.Where(static s => s.File.StartsWith("src/Rask.Cli/", StringComparison.Ordinal)).ToList();
+var router = tool.Single(static s => s.File.EndsWith("/CliApplication.cs", StringComparison.Ordinal)).Text;
+var commands = tool.SelectMany(s => CSharpSyntaxTree.ParseText(s.Text, options).GetRoot().DescendantNodes().OfType<ClassDeclarationSyntax>())
+    .Where(static t => t.BaseList?.Types.Any(static b => b.Type.ToString() is "CliCommand") == true)
+    .OrderBy(t => router.IndexOf($"new {t.Identifier.Text}(", StringComparison.Ordinal))
+    .Select(t => new Command(Said(t, "Name")[0], Said(t, "Summary")[0], t, pages.FirstOrDefault(p => p.Name == t.Identifier.Text)?.Address)).ToList();
+
 var byType = pages.ToLookup(static p => p.Name, StringComparer.Ordinal);
 var entries = pages.Select(p => new Entry(p.Address, p.File, p.Page, OfType(p)))
-    .Concat(Directory.EnumerateDirectories(Path.Combine(root, Lessons)).Order(StringComparer.Ordinal).SelectMany(OfLesson))
+    .Concat(Directory.EnumerateDirectories(Path.Combine(root, Lessons)).Where(static f => !IsBuilt(f)).Order(StringComparer.Ordinal)
+        .SelectMany(OfLesson))
     .DistinctBy(static e => e.Address).ToList();
 var written = entries.ToDictionary(static e => e.Address, e => e.Text + Rest(e.Address), StringComparer.Ordinal);
 entries.ForEach(CheckLinks);
@@ -72,9 +81,12 @@ Save(Path.Combine(output, "sources.txt"), string.Concat(entries.Select(static e 
 Console.WriteLine($"{written.Count} page(s) from the code.");
 return 0;
 
+// What a build leaves beside the files it was made from.
+static bool IsBuilt(string folder) => Path.GetFileName(folder) is "bin" or "obj";
+
 static IEnumerable<string> Sources(string folder)
 {
-    if (Path.GetFileName(folder) is "bin" or "obj" or "wwwroot" or "node_modules")
+    if (IsBuilt(folder) || Path.GetFileName(folder) is "wwwroot" or "node_modules")
     {
         return [];
     }
@@ -115,7 +127,7 @@ IEnumerable<Settings> SettingsIn(string file, string text) =>
     let comment = Comment(type, file)
     let settings = comment?.Element("settings")
     where settings is not null && Says(file, settings, "section", "page")
-    select new Settings(settings.Attribute("section")!.Value, settings.Attribute("page")!.Value, file, type, comment);
+    select new Settings(settings.Attribute("section")!.Value, settings.Attribute("page")!.Value, settings.Attribute("file")?.Value, file, type, comment);
 
 bool Says(string file, XElement page, params string[] names)
 {
@@ -185,6 +197,7 @@ IEnumerable<Entry> OfLesson(string folder)
 string OfType(PageOfCode page)
 {
     var md = new StringBuilder($"# {page.Page.Attribute("title")!.Value}\n\n{Prose(page, page.Comment.Element("summary")!)}\n\n");
+    CommandOf(page.Type, "##", md);
     foreach (var part in page.Comment.Elements().Where(static e => e.Name.LocalName is "example").Concat(page.Comment.Elements("remarks")))
     {
         Blocks(page, md, part);
@@ -193,6 +206,12 @@ string OfType(PageOfCode page)
     Steps(page, md);
     MembersOf(page, md);
     SettingsOf(page, md);
+    foreach (var command in page.Comment.Descendants("commands").Any() ? commands.Where(static c => c.Page is null) : [])
+    {
+        md.Append($"## `rask {command.Name}`\n\n{command.Summary}\n\n");
+        CommandOf(command.Type, "###", md);
+    }
+
     return md.ToString().TrimEnd() + "\n";
 }
 
@@ -238,9 +257,24 @@ void Blocks(PageOfCode page, StringBuilder md, XElement parent)
             // Every section of appsettings.json and the page that has it.
             case "sections":
                 md.Append("| Section | |\n|---|---|\n");
-                foreach (var section in settings)
+                foreach (var section in settings.Where(static s => s.InFile is null))
                 {
                     md.Append($"| [`{section.Section}`]({section.Page}.md{(pages.Any(p => p.Address == section.Page) ? "#settings" : "")}) | {InCell(Prose(page, section.Comment.Element("summary")!))} |\n");
+                }
+
+                md.Append('\n');
+                break;
+            // Every diagnostic, as its descriptor and the comment on it say it.
+            case "diagnostics":
+                Diagnostics(page, md);
+                break;
+            // Every command of the tool. One that has no page of its own follows at the end of this one.
+            case "commands":
+                md.Append("| Command | |\n|---|---|\n");
+                foreach (var command in commands)
+                {
+                    var name = $"`rask {command.Name}`";
+                    md.Append($"| {(command.Page is { } own ? $"[{name}]({own}.md)" : name)} | {InCell(command.Summary)} |\n");
                 }
 
                 md.Append('\n');
@@ -322,7 +356,15 @@ void SettingsOf(PageOfCode page, StringBuilder md)
         return;
     }
 
-    md.Append($"## Settings\n\nIn `appsettings.json`, or in the environment with `__` for each colon: `{own[0].Section.Replace(":", "__", StringComparison.Ordinal)}__{Values(own[0]).OrderBy(static v => Default(v).Length == 0).First().Identifier.Text}`.\n\n");
+    if (own[0].InFile is { } file)
+    {
+        md.Append($"## Settings\n\nIn `{file}`; each may be left out.\n\n");
+    }
+    else
+    {
+        md.Append($"## Settings\n\nIn `appsettings.json`, or in the environment with `__` for each colon: `{own[0].Section.Replace(":", "__", StringComparison.Ordinal)}__{Values(own[0]).OrderBy(static v => Default(v).Length == 0).First().Identifier.Text}`.\n\n");
+    }
+
     foreach (var section in own)
     {
         md.Append($"| `{section.Section}` | Default | |\n|---|---|---|\n");
@@ -334,7 +376,8 @@ void SettingsOf(PageOfCode page, StringBuilder md)
                 continue;
             }
 
-            md.Append($"| `{value.Identifier.Text}` | {Default(value)} | {InCell(WithoutDefault(Prose(page, summary)))} |\n");
+            var name = section.InFile is null ? value.Identifier.Text : char.ToLowerInvariant(value.Identifier.Text[0]) + value.Identifier.Text[1..];
+            md.Append($"| `{name}` | {Default(value)} | {InCell(WithoutDefault(Prose(page, summary)))} |\n");
         }
 
         md.Append('\n');
@@ -384,13 +427,177 @@ static string Default(PropertyDeclarationSyntax property)
     return text is "" or "null" or "null!" or "\"\"" or "string.Empty" or "[]" ? "" : text.StartsWith("new", StringComparison.Ordinal) ? "" : $"`{InCell(text)}`";
 }
 
+// ---- The diagnostics ----
+
+// A descriptor has the id, the title, what the compiler says and the explanation; the comment on its field has the code that is
+// reported and the code that is right, and whatever the explanation leaves open.
+void Diagnostics(PageOfCode page, StringBuilder md)
+{
+    var fixable = texts.Where(static s => s.File.StartsWith("src/Rask.Generators.CodeFixes/", StringComparison.Ordinal))
+        .SelectMany(s => CSharpSyntaxTree.ParseText(s.Text, options).GetRoot().DescendantNodes()
+            .Where(static n => n is PropertyDeclarationSyntax { Identifier.Text: "FixableDiagnosticIds" }
+                || (n is FieldDeclarationSyntax f && f.Modifiers.Any(SyntaxKind.ConstKeyword)))
+            .SelectMany(static n => Regex.Matches(n.ToString(), @"""(\w+\d+)""").Select(static m => m.Groups[1].Value))).ToHashSet(StringComparer.Ordinal);
+    var all = texts.Where(static s => s.Text.Contains("DiagnosticDescriptor ", StringComparison.Ordinal))
+        .SelectMany(s => CSharpSyntaxTree.ParseText(s.Text, options).GetRoot().DescendantNodes().OfType<FieldDeclarationSyntax>()
+            .Where(static f => f.Declaration.Type.ToString() is "DiagnosticDescriptor").Select(f => (s.File, Field: f)))
+        .Select(d => (d.File, d.Field, Type: (TypeDeclarationSyntax)d.Field.Parent!, Given: Given(d.Field)))
+        .Select(d => (d.File, d.Field, d.Type, Id: Text(d.Type, d.Given("id", 0)!), Title: Text(d.Type, d.Given("title", 1)!),
+            Explained: Text(d.Type, d.Given("description", d.Field.Declaration.Variables[0].Initializer!.Value is BaseObjectCreationExpressionSyntax ? 6 : 3)!),
+            Severity: Regex.Match(d.Field.ToString(), @"DiagnosticSeverity\.(\w+)") is { Success: true } m ? m.Groups[1].Value : d.Field.ToString().Contains("= Error(", StringComparison.Ordinal) ? "Error" : "Info"))
+        .OrderBy(static d => d.Id, StringComparer.Ordinal).ToList();
+    md.Append("| Id | | |\n|---|---|---|\n");
+    foreach (var d in all)
+    {
+        md.Append($"| [{d.Id}](#{Section(d.Id)}) | {d.Severity} | {InCell(Plain(d.Title))} |\n");
+    }
+
+    md.Append('\n');
+    foreach (var d in all)
+    {
+        md.Append($"## {d.Id}\n\n**{Plain(d.Title)}** · {d.Severity}\n\n{Plain(d.Explained)}\n\n");
+        var comment = Comment(d.Field, d.File);
+        // The title again, for the comment to have one, is not said twice.
+        if (comment?.Element("summary") is { } more && !more.Value.StartsWith(d.Id, StringComparison.Ordinal))
+        {
+            md.Append(Prose(page, more)).Append("\n\n");
+        }
+
+        if (comment?.Element("example")?.Elements("code").ToList() is not [var reported, var right])
+        {
+            problems.Add($"{d.File}: the comment on {d.Id}'s descriptor has an <example> of two <code>s, what is reported and what is right.");
+            continue;
+        }
+
+        md.Append($"Reported:\n\n{Fenced(reported)}Right:\n\n{Fenced(right)}");
+        if (fixable.Contains(d.Id))
+        {
+            md.Append("Your editor offers to write it (Ctrl+. or Alt+Enter).\n\n");
+        }
+    }
+
+    static string Fenced(XElement code) => $"```{code.Attribute("lang")?.Value ?? "csharp"}\n{Code(code)}\n```\n\n";
+
+    // An argument by its name, or by its place when it has none.
+    static Func<string, int, ExpressionSyntax?> Given(FieldDeclarationSyntax field)
+    {
+        var arguments = field.Declaration.Variables[0].Initializer!.Value.ChildNodes().OfType<ArgumentListSyntax>().Single().Arguments;
+        return (name, place) => (arguments.FirstOrDefault(a => a.NameColon?.Name.Identifier.Text == name)
+            ?? (place < arguments.Count && arguments[place].NameColon is null ? arguments[place] : null))?.Expression;
+    }
+
+    // What the compiler says is no Markdown: a type's <T> and a * stand for themselves.
+    static string Plain(string text) => text.Replace("<", "&lt;", StringComparison.Ordinal).Replace("*", "\\*", StringComparison.Ordinal).Replace("_", "\\_", StringComparison.Ordinal);
+}
+
+// ---- A command of the tool, as its own --help says it ----
+
+void CommandOf(TypeDeclarationSyntax type, string heading, StringBuilder md)
+{
+    if (commands.All(c => c.Type.Identifier.Text != type.Identifier.Text))
+    {
+        return;
+    }
+
+    md.Append($"```bash\n{string.Join('\n', Said(type, "Examples"))}\n```\n\n`{Said(type, "Usage")[0]}`\n\n");
+    var arguments = Said(type, "Arguments");
+    if (arguments.Count > 0)
+    {
+        Rows(arguments.Chunk(2).Select(static a => (a[0], a[1])), "Argument");
+    }
+
+    var declared = type.Members.OfType<MethodDeclarationSyntax>().SingleOrDefault(static m => m.Identifier.Text is "CreateSchema")
+        ?.DescendantNodes().OfType<InvocationExpressionSyntax>().Select(static i => (Call: i, Name: (i.Expression as MemberAccessExpressionSyntax)?.Name.Identifier))
+        .Where(static c => c.Name is not null).OrderBy(static c => c.Name!.Value.SpanStart)
+        .Select(static c => (Method: c.Name!.Value.Text, Given: c.Call.ArgumentList.Arguments)).ToList() ?? [];
+    var verbs = declared.Where(static d => d.Method is "Verb").Select(d => d.Given.Select(a => Text(type, a.Expression)).ToList()).ToList();
+    if (verbs.Count > 0)
+    {
+        Rows(verbs.Select(static v => (string.Join("`, `", v.Where(static (_, i) => i != 1)), v[1])), "Action");
+    }
+
+    var switches = declared.Where(static d => d.Method is "Option" or "MultiOption" or "Flag" or "WithJson").Select(d => d.Method is "WithJson"
+        ? (Name: "--json", Description: "Print the result as JSON instead of a human-readable report.", Group: "")
+        : Switch(d.Method, d.Given)).ToList();
+    foreach (var group in switches.GroupBy(static o => o.Group))
+    {
+        if (group.Key.Length > 0)
+        {
+            md.Append($"{heading} {group.Key}\n\n");
+        }
+
+        Rows(group.Select(static o => (o.Name, o.Description)), "Option");
+    }
+
+    void Rows(IEnumerable<(string Name, string Description)> rows, string head)
+    {
+        md.Append($"| {head} | |\n|---|---|\n");
+        foreach (var (name, description) in rows)
+        {
+            md.Append($"| `{InCell(name)}` | {InCell(description.Replace("<", "&lt;", StringComparison.Ordinal).Replace("*", "\\*", StringComparison.Ordinal))} |\n");
+        }
+
+        md.Append('\n');
+    }
+
+    (string Name, string Description, string Group) Switch(string method, SeparatedSyntaxList<ArgumentSyntax> given)
+    {
+        string? Of(string name, int place) =>
+            (given.FirstOrDefault(a => a.NameColon?.Name.Identifier.Text == name) ?? given.Take(place + 1).Skip(place).FirstOrDefault(static a => a.NameColon is null))
+            is { Expression: var e } && !e.IsKind(SyntaxKind.NullLiteralExpression) ? Text(type, e) : null;
+        var value = method is "Flag" ? 0 : 1;
+        return ((Of("shortName", 1) is { } letter ? $"-{letter}, " : "") + $"--{Of("longName", 0)}" + (value == 1 && Of("valueHint", 2) is { } hint ? $" <{hint}>" : ""),
+            Of("description", 2 + value) ?? "", Of("group", 3 + value) ?? "");
+    }
+}
+
+// What a command answers with one of its properties: every text in it, in order.
+List<string> Said(TypeDeclarationSyntax type, string property) => type.Members.OfType<PropertyDeclarationSyntax>()
+    .Where(p => p.Identifier.Text == property).SelectMany(static p => p.DescendantNodes().OfType<LiteralExpressionSyntax>())
+    .Where(static l => l.IsKind(SyntaxKind.StringLiteralExpression)).Select(static l => l.Token.ValueText).ToList();
+
+string Text(TypeDeclarationSyntax type, ExpressionSyntax said)
+{
+    switch (said)
+    {
+        case LiteralExpressionSyntax literal:
+            return literal.Token.ValueText;
+        case BinaryExpressionSyntax { RawKind: (int)SyntaxKind.AddExpression } sum:
+            return Text(type, sum.Left) + Text(type, sum.Right);
+        case ParenthesizedExpressionSyntax { Expression: var inside }:
+            return Text(type, inside);
+        case InterpolatedStringExpressionSyntax sentence:
+            return string.Concat(sentence.Contents.Select(part => part is InterpolationSyntax hole ? Text(type, hole.Expression) : ((InterpolatedStringTextSyntax)part).TextToken.ValueText));
+        case IdentifierNameSyntax name when type.Members.OfType<FieldDeclarationSyntax>().SelectMany(static f => f.Declaration.Variables)
+            .FirstOrDefault(v => v.Identifier.Text == name.Identifier.Text)?.Initializer is { Value: var value }:
+            return Text(type, value);
+        default:
+            problems.Add($"{type.Identifier.Text}: {said} is no text a page can take over; write it out where the option is declared.");
+            return "";
+    }
+}
+
 // <page members="Jobs Enqueuing">: what those types of the page's project offer, each public member with its summary; "Db.Lock" is
-// one of a type's members alone.
+// one of a type's members alone, and an enum gives its names.
 void MembersOf(PageOfCode page, StringBuilder md)
 {
     var project = string.Join('/', page.File.Split('/')[..2]) + "/";
     foreach (var asked in (page.Page.Attribute("members")?.Value ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries))
     {
+        // The names of an enum, each with what its comment says.
+        var names = texts.Where(s => s.File.StartsWith(project, StringComparison.Ordinal) && Regex.IsMatch(s.Text, $@"\benum {asked}\b"))
+            .SelectMany(s => CSharpSyntaxTree.ParseText(s.Text, options).GetRoot().DescendantNodes().OfType<EnumDeclarationSyntax>()
+                .Where(e => e.Identifier.Text == asked).SelectMany(static e => e.Members)
+                .Select(m => (Call: m.Identifier.Text, Summary: Comment(m, s.File)?.Element("summary"))))
+            .Where(static m => m.Summary is not null).ToList();
+        if (names.Count > 0)
+        {
+            md.Append($"## `{asked}`\n\n| | |\n|---|---|\n");
+            names.ForEach(row => md.Append($"| `{row.Call}` | {InCell(Prose(page, row.Summary!))} |\n"));
+            md.Append('\n');
+            continue;
+        }
+
         var (name, only) = asked.Split('.') is [var type, var member] ? (type, member) : (asked, null);
         var rows = texts.Where(s => s.File.StartsWith(project, StringComparison.Ordinal) && Regex.IsMatch(s.Text, $@"\b(class|struct|record|interface) {name}\b"))
             .SelectMany(s => CSharpSyntaxTree.ParseText(s.Text, options).GetRoot().DescendantNodes().OfType<TypeDeclarationSyntax>()
@@ -612,8 +819,11 @@ static void Save(string file, string text)
 // A type that is a page, or a method that is one and its type.
 internal sealed record PageOfCode(string Address, string File, string Name, TypeDeclarationSyntax Type, XElement Comment, XElement Page);
 
-// The options class of one section of appsettings.json, and the page its table stands on.
-internal sealed record Settings(string Section, string Page, string File, TypeDeclarationSyntax Type, XElement Comment);
+// The options class of one section of appsettings.json, or of the file it names, and the page its table stands on.
+internal sealed record Settings(string Section, string Page, string? InFile, string File, TypeDeclarationSyntax Type, XElement Comment);
+
+// A command of the tool and the page about it, if it has one.
+internal sealed record Command(string Name, string Summary, TypeDeclarationSyntax Type, string? Page);
 
 // A page as the site gets it, a type's or a lesson's; its text without what docs/ still adds.
 internal sealed record Entry(string Address, string File, XElement Page, string Text)

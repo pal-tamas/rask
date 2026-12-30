@@ -21,6 +21,37 @@ public sealed partial class OperationGenerator
         "Id", "TenantId", "Version", "CreatedAt", "UpdatedAt", "ArchivedAt",
     };
 
+    /// <summary>RASK352: A draft names a member the aggregate does not store.</summary>
+    /// <example>
+    ///     <code><![CDATA[
+    /// public sealed partial record ProductName(string Value) : Text(Value, MaxLength: 100);
+    ///
+    /// public sealed partial class Product : Aggregate<ProductId>
+    /// {
+    ///     public ProductName Name { get; private set; }
+    ///
+    ///     public int Stock { get; private set; }
+    ///
+    ///     public static Task<Product> Create(ProductDraft d) => Create<Product>(d);
+    /// }
+    ///
+    /// public sealed record ProductDraft(string Name, int Stock, string Colour);   // RASK352
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed partial record ProductName(string Value) : Text(Value, MaxLength: 100);
+    ///
+    /// public sealed partial class Product : Aggregate<ProductId>
+    /// {
+    ///     public ProductName Name { get; private set; }
+    ///
+    ///     public int Stock { get; private set; }
+    ///
+    ///     public static Task<Product> Create(ProductDraft d) => Create<Product>(d);
+    /// }
+    ///
+    /// public sealed record ProductDraft(string Name, int Stock);
+    ///     ]]></code>
+    /// </example>
     internal static readonly DiagnosticDescriptor Rask352 = new(
         "RASK352",
         "A draft names a member the aggregate does not store",
@@ -33,6 +64,37 @@ public sealed partial class OperationGenerator
                      + "silently, so it is refused at compile time.",
         helpLinkUri: DiagnosticHelp.Link("RASK352"));
 
+    /// <summary>RASK353: A draft member's type does not map onto the stored member.</summary>
+    /// <example>
+    ///     <code><![CDATA[
+    /// public sealed partial record ProductName(string Value) : Text(Value, MaxLength: 100);
+    ///
+    /// public sealed partial class Product : Aggregate<ProductId>
+    /// {
+    ///     public ProductName Name { get; private set; }
+    ///
+    ///     public int Stock { get; private set; }
+    ///
+    ///     public static Task<Product> Create(ProductDraft d) => Create<Product>(d);
+    /// }
+    ///
+    /// public sealed record ProductDraft(string Name, string Stock);   // RASK353
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed partial record ProductName(string Value) : Text(Value, MaxLength: 100);
+    ///
+    /// public sealed partial class Product : Aggregate<ProductId>
+    /// {
+    ///     public ProductName Name { get; private set; }
+    ///
+    ///     public int Stock { get; private set; }
+    ///
+    ///     public static Task<Product> Create(ProductDraft d) => Create<Product>(d);
+    /// }
+    ///
+    /// public sealed record ProductDraft(string Name, int Stock);
+    ///     ]]></code>
+    /// </example>
     internal static readonly DiagnosticDescriptor Rask353 = new(
         "RASK353",
         "A draft member's type does not map onto the stored member",
@@ -46,6 +108,37 @@ public sealed partial class OperationGenerator
                      + "has no mapping the generator can write.",
         helpLinkUri: DiagnosticHelp.Link("RASK353"));
 
+    /// <summary>RASK354: A create draft leaves out a required stored member.</summary>
+    /// <example>
+    ///     <code><![CDATA[
+    /// public sealed partial record ProductName(string Value) : Text(Value, MaxLength: 100);
+    ///
+    /// public sealed partial class Product : Aggregate<ProductId>
+    /// {
+    ///     public ProductName Name { get; private set; }
+    ///
+    ///     public int Stock { get; private set; }
+    ///
+    ///     public static Task<Product> Create(ProductDraft d) => Create<Product>(d);
+    /// }
+    ///
+    /// public sealed record ProductDraft(string Name);   // RASK354: Stock is left out
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed partial record ProductName(string Value) : Text(Value, MaxLength: 100);
+    ///
+    /// public sealed partial class Product : Aggregate<ProductId>
+    /// {
+    ///     public ProductName Name { get; private set; }
+    ///
+    ///     public int Stock { get; private set; }
+    ///
+    ///     public static Task<Product> Create(ProductDraft d) => Create<Product>(d);
+    /// }
+    ///
+    /// public sealed record ProductDraft(string Name, int Stock);
+    ///     ]]></code>
+    /// </example>
     internal static readonly DiagnosticDescriptor Rask354 = new(
         "RASK354",
         "A create draft leaves out a required stored member",
@@ -60,6 +153,31 @@ public sealed partial class OperationGenerator
                      + "update draft may leave members out: they are kept as stored.",
         helpLinkUri: DiagnosticHelp.Link("RASK354"));
 
+    /// <summary>RASK355: A draft's static type is unknown, so no mapping can be generated.</summary>
+    /// <example>
+    ///     <code><![CDATA[
+    /// public sealed partial record ProductName(string Value) : Text(Value, MaxLength: 100);
+    ///
+    /// public sealed partial class Product : Aggregate<ProductId>
+    /// {
+    ///     public ProductName Name { get; private set; }
+    ///
+    ///     public static Task<Product> Create(object d) => Create<Product>(d);   // RASK355
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed partial record ProductName(string Value) : Text(Value, MaxLength: 100);
+    ///
+    /// public sealed partial class Product : Aggregate<ProductId>
+    /// {
+    ///     public ProductName Name { get; private set; }
+    ///
+    ///     public static Task<Product> Create(ProductDraft d) => Create<Product>(d);
+    /// }
+    ///
+    /// public sealed record ProductDraft(string Name);
+    ///     ]]></code>
+    /// </example>
     internal static readonly DiagnosticDescriptor Rask355 = new(
         "RASK355",
         "A draft's static type is unknown, so no mapping can be generated",
@@ -72,6 +190,41 @@ public sealed partial class OperationGenerator
                      + "parameter names none.",
         helpLinkUri: DiagnosticHelp.Link("RASK355"));
 
+    /// <summary>RASK356: A draft names something a draft never writes.</summary>
+    /// <example>
+    ///     <code><![CDATA[
+    /// public sealed partial record ProductName(string Value) : Text(Value, MaxLength: 100);
+    ///
+    /// public sealed partial class Product : Aggregate<ProductId>
+    /// {
+    ///     public ProductName Name { get; private set; }
+    ///
+    ///     public int Stock { get; private set; }
+    ///
+    ///     public bool InStock => Stock > 0;
+    ///
+    ///     public static Task<Product> Create(ProductDraft d) => Create<Product>(d);
+    /// }
+    ///
+    /// public sealed record ProductDraft(string Name, int Stock, bool InStock);   // RASK356
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed partial record ProductName(string Value) : Text(Value, MaxLength: 100);
+    ///
+    /// public sealed partial class Product : Aggregate<ProductId>
+    /// {
+    ///     public ProductName Name { get; private set; }
+    ///
+    ///     public int Stock { get; private set; }
+    ///
+    ///     public bool InStock => Stock > 0;
+    ///
+    ///     public static Task<Product> Create(ProductDraft d) => Create<Product>(d);
+    /// }
+    ///
+    /// public sealed record ProductDraft(string Name, int Stock);
+    ///     ]]></code>
+    /// </example>
     internal static readonly DiagnosticDescriptor Rask356 = new(
         "RASK356",
         "A draft names something a draft never writes",

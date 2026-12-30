@@ -73,3 +73,37 @@ A version stated twice is held together by a test:
 | `PackagePinFamilyTests` | the Spectre and SQLitePCLRaw pairs, the one-version platform stack, and that every SQLite project can still reach the patched SQLitePCLRaw |
 | `EfToolProbeTests` | the `dotnet-ef` floor the CLI checks for vs. the EF Core version in `Directory.Packages.props` |
 | `ResolveTypeScriptToolTaskTests` | reads `RaskTsgoVersion`/`RaskEsbuildVersion` out of `Rask.Core.targets` instead of restating them |
+
+## Restoring a nightly from GitHub Packages
+
+It is there seconds after the push; nuget.org lists the same version after its own check. GitHub Packages asks for a token even for a
+public package: a classic personal access token with the scope `read:packages`, kept in the environment.
+
+```xml
+<!-- nuget.config, beside your solution -->
+<configuration>
+  <packageSources>
+    <add key="nuget.org" value="https://api.nuget.org/v3/index.json" />
+    <add key="rask-nightly" value="https://nuget.pkg.github.com/pal-tamas/index.json" />
+  </packageSources>
+  <packageSourceCredentials>
+    <rask-nightly>
+      <add key="Username" value="%RASK_NIGHTLY_USER%" />
+      <add key="ClearTextPassword" value="%RASK_NIGHTLY_TOKEN%" />
+    </rask-nightly>
+  </packageSourceCredentials>
+  <!-- Rask from the nightly feed, everything else from nuget.org. -->
+  <packageSourceMapping>
+    <packageSource key="rask-nightly">
+      <package pattern="Rask" />
+      <package pattern="Rask.*" />
+    </packageSource>
+    <packageSource key="nuget.org">
+      <package pattern="*" />
+    </packageSource>
+  </packageSourceMapping>
+</configuration>
+```
+
+In CI both variables come from secrets: the `GITHUB_TOKEN` of another owner's repository cannot read these packages.
+`gh release view nightly --repo pal-tamas/rask` names the newest nightly and its commit.

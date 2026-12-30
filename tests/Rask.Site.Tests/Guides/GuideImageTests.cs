@@ -59,14 +59,13 @@ public sealed partial class GuideImageTests
     public void Every_picture_a_guide_shows_is_a_file_the_site_serves()
     {
         var root = RepositoryRoot();
-        var docs = Path.Combine(root, "docs");
         var missing = new List<string>();
         var seen = 0;
 
-        foreach (var file in Directory.GetFiles(docs, "*.md", SearchOption.AllDirectories))
+        foreach (var slug in GuideCatalog.All.Select(static guide => guide.Slug))
         {
-            var sourcePath = Path.GetRelativePath(docs, file).Replace('\\', '/');
-            foreach (Match match in ImageRegex().Matches(File.ReadAllText(file)))
+            var sourcePath = GuideCatalog.SourcePath(slug);
+            foreach (Match match in ImageRegex().Matches(GuideCatalog.ReadMarkdown(slug) ?? ""))
             {
                 var link = match.Groups["path"].Value;
                 if (link.Contains("://", StringComparison.Ordinal))

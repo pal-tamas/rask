@@ -27,6 +27,41 @@ public sealed class ValueInQueryAnalyzer : DiagnosticAnalyzer
 
     private const string Value = "Value";
 
+    /// <summary>RASK301: A query reads .Value where the value object says it.</summary>
+    /// <example>
+    ///     <code><![CDATA[
+    /// public sealed partial record ProductName(string Value) : Text(Value, MaxLength: 100);
+    ///
+    /// public sealed partial class Product : Aggregate<ProductId>
+    /// {
+    ///     public ProductName Name { get; private set; }
+    /// }
+    ///
+    /// public static class Search
+    /// {
+    ///     public static async Task Run(string typed)
+    ///     {
+    ///         var found = await Product.Where(p => p.Name.Value.Contains(typed));   // RASK301
+    ///     }
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed partial record ProductName(string Value) : Text(Value, MaxLength: 100);
+    ///
+    /// public sealed partial class Product : Aggregate<ProductId>
+    /// {
+    ///     public ProductName Name { get; private set; }
+    /// }
+    ///
+    /// public static class Search
+    /// {
+    ///     public static async Task Run(string typed)
+    ///     {
+    ///         var found = await Product.Where(p => p.Name.Contains(typed));
+    ///     }
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask301 = new(
         Id,
         "A query reads .Value where the value object says it",

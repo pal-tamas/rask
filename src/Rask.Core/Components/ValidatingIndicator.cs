@@ -4,8 +4,8 @@ using Rask.Core.Forms;
 namespace Rask.Core.Components;
 
 /// <summary>
-///     Renders the validation errors recorded for one bound field — the message half of a form, where
-///     <c>Input.Bind</c> is the binding half. Renders nothing while the field is valid.
+///     Draws its template while an asynchronous rule of one bound field is still running, and for
+///     <see cref="EditContext.ValidatingStickyMs" /> after it, so that a quick check is seen. Draws nothing otherwise.
 /// </summary>
 [RaskChainGroup(typeof(global::Rask.Validation), "Indicator")]
 public sealed partial class ValidatingIndicator : Component
@@ -22,13 +22,13 @@ public sealed partial class ValidatingIndicator : Component
     // sticky-window expiry.
 
     /// <summary>
-    ///     The field whose errors to show, as the same expression the control was bound to — <c>() =>
-    ///     model.Email</c>.
+    ///     The field whose check to watch, as the same expression the control was bound to: <c>() =&gt; model.Username</c>.
     /// </summary>
     public LambdaExpression? For { get; set; }
 
     /// <summary>
-    ///     Your own markup for the errors, given the messages. Without it, a default is rendered.
+    ///     Your own markup for the wait: <c>Validation.Indicator.Template(() =&gt; Span["Checking…"]).For(() =&gt; _model.Username)</c>.
+    ///     Required, and written first.
     /// </summary>
     public required Func<Component> Template { get; set; }
 

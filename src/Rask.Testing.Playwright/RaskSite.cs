@@ -6,31 +6,61 @@ using Microsoft.Playwright;
 namespace Rask.Testing;
 
 /// <summary>
-///     A Rask app, running for browser tests: its own build as a process of its own, on a free port, over a database of
-///     its own — and one browser to open its pages in. Usually <see cref="RaskSite{TProgram}" />, for the app the test
-///     project references.
+///     Your app, running for tests in a real browser, with a database of its own. For what only a browser shows: styles, focus and keys,
+///     a live connection that breaks, a phone's width.
 /// </summary>
 /// <remarks>
 ///     <para>
-///         Nothing starts until a test needs it: the first <see cref="Walk" />, <see cref="SignedIn" />,
-///         <see cref="SignedOut" /> or <see cref="Start" /> starts the app and waits for its health check; the first page
-///         launches Chromium (installing it once). Disposing the site ends the app and every process it started, closes the
-///         browser and deletes the run's <see cref="Folder" />. The browser contexts a test opened are closed once it is
-///         over — before the next test of its collection opens one — and the rest close with the browser.
+///         The app is the build your test project references; it starts when the first test needs it and is removed at the end. The browser
+///         is fetched once. Every test has a page of its own, and <c>site.SignedIn("ann")</c> hands one with her signed in.
 ///     </para>
 ///     <para>
-///         The app runs with <c>ASPNETCORE_ENVIRONMENT=Testing</c>, and its database and log store as SQLite files in
-///         <see cref="Folder" /> unless it is given its own: <c>Rask__ConnectionStrings__App</c> and
-///         <c>Rask__ConnectionStrings__Logs</c>, each set in <see cref="Environment" /> or in the test process's own
-///         environment, are left as they are — an app on SQL Server names its test database there.
+///         <c>site.Walk(path)</c> opens a page and fails on whatever is wrong with it: an error in the console, a request that failed, a
+///         connection that closed, something wider than a phone. That one test over all pages finds most of what breaks.
 ///     </para>
+///     <para><b>A flow</b></para>
 ///     <para>
-///         Set up before it starts — <see cref="Environment" />, <see cref="SignIn" />, <see cref="Health" /> — in a derived
-///         class's constructor or an object initializer. Independent of the test framework; on xUnit v3 one site serves the
-///         whole assembly: <c>[assembly: AssemblyFixture(typeof(RaskSite&lt;Program&gt;))]</c>, and a test takes
-///         <c>RaskSite&lt;Program&gt; site</c>.
+///         A journey is what one person does, in named steps on one page. It stops at the first that fails and keeps a picture, the
+///         page and a trace of it under <c>TestResults/E2E</c>. Write one for each thing the app must never lose, not one for each page.
+///     </para>
+///     <code lang="cs">
+/// await using var journey = await site.Journey("Orders", site.Admin);
+/// var page = journey.Page;
+///
+/// await journey.Step("adds a product", async () =>
+/// {
+///     await page.GotoAsync(Routes.ProductCreate());
+///     await page.Fill(("Name", "Tea"), ("Price", "3.50"));
+///     await page.Submit();
+///     await Controls.Said(page, "Tea saved.");
+/// });
+///     </code>
+///     <para>
+///         What a journey needs to be there is written in the site's <c>Arrange</c>, through the aggregates' own methods.
+///     </para>
+///     <para><b>The common mistake</b></para>
+///     <para>
+///         Looking at the page right after <c>ClickAsync</c>. The click is over before the app has answered: <c>await page.WaitForRask()</c>
+///         waits until the answer is drawn. The calls of a journey do it themselves.
 ///     </para>
 /// </remarks>
+/// <example>
+///     <code lang="cs">
+/// using Rask.Testing;
+///
+/// [assembly: AssemblyFixture(typeof(RaskSite&lt;Program&gt;))]
+///
+/// public sealed class EveryPageTests(RaskSite&lt;Program&gt; site)
+/// {
+///     public static TheoryData&lt;string&gt; Pages() => [.. RaskSite.Pages&lt;Program&gt;().Without("/logout")];
+///
+///     [Theory]
+///     [MemberData(nameof(Pages))]
+///     public Task Every_page_opens_whole(string path) => site.Walk(path).As(site.Admin);
+/// }
+///     </code>
+/// </example>
+/// <page address="testing-e2e" description="Run your C# web app in a real browser with Playwright: walk every page, sign in once, and write a journey for each flow the app must never lose." title="Testing in a real browser" group="Testing" order="5" steps="none" members="RaskSite Journey" search="Playwright tests of a C# web app, with journeys" />
 public partial class RaskSite : IAsyncDisposable
 {
     private const int PhoneHeight = 844;

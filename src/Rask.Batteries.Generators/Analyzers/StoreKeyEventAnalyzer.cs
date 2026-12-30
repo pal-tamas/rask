@@ -40,6 +40,39 @@ namespace Rask.Batteries.Generators.Analyzers;
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class StoreKeyEventAnalyzer : DiagnosticAnalyzer
 {
+    /// <summary>RASK145: An event reads a key the database has not produced yet.</summary>
+    /// <example>
+    ///     <code><![CDATA[
+    /// public sealed record OrderPlaced(int Order) : IEvent;
+    ///
+    /// public sealed partial class Order : Aggregate<int>
+    /// {
+    ///     public string Reference { get; private set; } = "";
+    ///
+    ///     public static Order Place(string reference)
+    ///     {
+    ///         var order = new Order { Reference = reference };
+    ///         order.Raise(new OrderPlaced(order.Id));   // RASK145: the id is 0 until the insert
+    ///         return order;
+    ///     }
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed record OrderPlaced(OrderId Order) : IEvent;
+    ///
+    /// public sealed partial class Order : Aggregate<OrderId>
+    /// {
+    ///     public string Reference { get; private set; } = "";
+    ///
+    ///     public static Task<Order> Place(string reference) => Create<Order>(() =>
+    ///     {
+    ///         var order = new Order { Reference = reference };
+    ///         order.Raise(new OrderPlaced(order.Id));
+    ///         return order;
+    ///     });
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask145 = new(
         "RASK145",
         "An event reads a key the database has not produced yet",

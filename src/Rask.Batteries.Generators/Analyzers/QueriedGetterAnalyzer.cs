@@ -31,6 +31,41 @@ public sealed class QueriedGetterAnalyzer : DiagnosticAnalyzer
 {
     private const string ReadModel = "Rask.Data.IReadModel";
 
+    /// <summary>RASK297: A query reads a getter whose body no query can hold.</summary>
+    /// <example>
+    ///     <code><![CDATA[
+    /// using Microsoft.EntityFrameworkCore;
+    ///
+    /// public sealed partial class Product : Aggregate<ProductId>
+    /// {
+    ///     public decimal Price { get; private set; }
+    ///
+    ///     public bool Cheap => IsBelow(Price, 10m);
+    ///
+    ///     private static bool IsBelow(decimal price, decimal limit) => price < limit;
+    /// }
+    ///
+    /// public static class Shelf
+    /// {
+    ///     public static Task<List<Product>> Cheap(DbContext db) => db.Set<Product>().Where(p => p.Cheap).ToListAsync();   // RASK297
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// using Microsoft.EntityFrameworkCore;
+    ///
+    /// public sealed partial class Product : Aggregate<ProductId>
+    /// {
+    ///     public decimal Price { get; private set; }
+    ///
+    ///     public bool Cheap => Price < 10m;
+    /// }
+    ///
+    /// public static class Shelf
+    /// {
+    ///     public static Task<List<Product>> Cheap(DbContext db) => db.Set<Product>().Where(p => p.Cheap).ToListAsync();
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask297 = new(
         "RASK297",
         "A query reads a getter whose body no query can hold",

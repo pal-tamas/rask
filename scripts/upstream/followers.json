@@ -58,8 +58,7 @@
         "src/Rask.Core/build/Rask.Core.targets",
         "src/Rask.TypeScript.Tasks/TypeScriptToolPins.cs",
         "src/Rask.Tailwind/build/Rask.Tailwind.props",
-        "src/Rask.Tailwind.Tasks/TailwindPins.cs",
-        "docs/tailwind.md"
+        "src/Rask.Tailwind.Tasks/TailwindPins.cs"
       ]
     },
     {

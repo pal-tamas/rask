@@ -279,8 +279,9 @@ public partial class KitStringsTests
     [Fact]
     public void Every_key_is_documented_with_the_english_its_call_site_writes()
     {
-        var docs = File.ReadAllText(Path.Combine(RepoRoot.FullPath, "docs", "localization.md"));
-        var documented = DocumentedRow().Matches(docs).ToDictionary(row => row.Groups[1].Value, row => row.Groups[2].Value, StringComparer.Ordinal);
+        var keys = File.ReadAllText(Path.Combine(RepoRoot.FullPath, "src", "Rask.Core", "Globalization", "RaskString.cs"));
+        var documented = DocumentedKey().Matches(keys)
+            .ToDictionary(key => key.Groups[2].Value, key => System.Net.WebUtility.HtmlDecode(key.Groups[1].Value), StringComparer.Ordinal);
 
         var written = KitEnglish();
 
@@ -428,8 +429,8 @@ public partial class KitStringsTests
     [GeneratedRegex("""(?:\.Aria\("(?:label|valuetext|description|roledescription|placeholder)",|\["(?:label|valuetext|placeholder|title)"\] =|\("(?:title|placeholder|alt|aria-label)",|\.(?:AriaLabel|Placeholder|Title|Alt|Content)\()\s*\$?"((?:[^"\\]|\\.)*[A-Za-z](?:[^"\\]|\\.)*)"\s*[,)\];]""")]
     private static partial Regex Sink();
 
-    [GeneratedRegex(@"^\| `(\w+)` \| [^|]+ \| `(.+)` \|$", RegexOptions.Multiline)]
-    private static partial Regex DocumentedRow();
+    [GeneratedRegex(@"English: <c>(.*?)</c>\s*(?:///\s*)?</summary>\s*(\w+)(?: = \d+)?,")]
+    private static partial Regex DocumentedKey();
 
     private sealed class AppCatalog(string culture, RaskString key, string text) : IRaskStringSource
     {

@@ -21,6 +21,44 @@ namespace Rask.Generators.Analyzers;
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class ForLoopCallbackCaptureAnalyzer : DiagnosticAnalyzer
 {
+    /// <summary>RASK120: An event callback captures a for loop's variable.</summary>
+    /// <example>
+    ///     <code><![CDATA[
+    /// public sealed partial class Basket : Component
+    /// {
+    ///     private readonly List<string> _items = ["Tea", "Coffee"];
+    ///
+    ///     protected override Component? Render()
+    ///     {
+    ///         var rows = new List<Component>();
+    ///         for (var i = 0; i < _items.Count; i++)
+    ///         {
+    ///             rows.Add(Button.OnClick(() => _items.RemoveAt(i))["Remove"]);   // RASK120
+    ///         }
+    ///
+    ///         return Div[rows];
+    ///     }
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed partial class Basket : Component
+    /// {
+    ///     private readonly List<string> _items = ["Tea", "Coffee"];
+    ///
+    ///     protected override Component? Render()
+    ///     {
+    ///         var rows = new List<Component>();
+    ///         for (var i = 0; i < _items.Count; i++)
+    ///         {
+    ///             var row = i;
+    ///             rows.Add(Button.OnClick(() => _items.RemoveAt(row))["Remove"]);
+    ///         }
+    ///
+    ///         return Div[rows];
+    ///     }
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask120 = new(
         "RASK120",
         "An event callback captures a for loop's variable",

@@ -18,6 +18,30 @@ namespace Rask.Batteries.Generators.Analyzers;
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class DomainServiceLocatorAnalyzer : DiagnosticAnalyzer
 {
+    /// <summary>RASK141: Domain code looks up a service.</summary>
+    /// <example>
+    ///     <code><![CDATA[
+    /// public interface IPriceList
+    /// {
+    ///     decimal Of(string sku);
+    /// }
+    ///
+    /// public sealed partial class Order : Aggregate<OrderId>
+    /// {
+    ///     public decimal Total { get; private set; }
+    ///
+    ///     public void Price(string sku) => Total = Current.Service<IPriceList>().Of(sku);   // RASK141
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed partial class Order : Aggregate<OrderId>
+    /// {
+    ///     public decimal Total { get; private set; }
+    ///
+    ///     public void Price(decimal price) => Total = price;
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask141 = new(
         "RASK141",
         "Domain code looks up a service",

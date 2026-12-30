@@ -283,6 +283,7 @@ public static partial class RaskEndpointExtensions
         // Behind a proxy (Rask:BehindProxy, which `rask deploy` sets), its X-Forwarded-Proto/-For rewrite the request
         // FIRST — registered before every other startup filter, so a hand-wired host gets it as RaskApp does.
         Http.ProxyHeaders.Register(services);
+        Http.AppCultureRequests.Register(services);
         Rask.Hosting.Shared.OwnPage.Register(services); // then the page cookie Rask's own endpoints ask back
 
         // The app's compiled stylesheet, compressed and cacheable, ahead of the app's own static files — so a
@@ -590,7 +591,7 @@ public static partial class RaskEndpointExtensions
     {
         services.AddSingleton<RaskLiveMarker>();
 
-        // Each live event gets the app's scoped services fresh, as a request would (docs/composition-callbacks-context.md).
+        // Each live event gets the app's scoped services fresh, as a request would (https://rask.sh/docs/guides/callbacks/).
         EventScopeCatalog.Add(services);
 
         // Outside an event, a render and a job, a static call reaches the HTTP request in progress (Current.Service<T>()).
@@ -717,7 +718,7 @@ public static partial class RaskEndpointExtensions
         // activation, a live document/handle, or the installed-PWA instance the WebSocket round-trip loses,
         // so they are provided only by the WASM host (IShare and the rest of the WASM-only set — see
         // RaskWasmBrowserApis). Server can still reach the
-        // activation-gated APIs declaratively via Trigger.Gesture — see docs/browser-apis-reference.md.
+        // activation-gated APIs declaratively via Trigger.Gesture — see https://rask.sh/docs/guides/browser-apis/.
         services.AddCoreBrowserApis(ServiceLifetime.Scoped);
         AddSignInRelay(services);
         services.AddSingleton<IRaskRuntimeScript, ServerRuntimeScript>();
@@ -947,7 +948,7 @@ public static partial class RaskEndpointExtensions
         var liveOptions = endpoints.ServiceProvider.GetService<RaskLiveOptions>();
 
         var cultures = endpoints.ServiceProvider.GetService<RaskCultureOptions>();
-        UseAppCulture(cultures);
+        RaskCulture.StartApp(cultures);
 
         if (cultures is { SupportedCultures.Count: > 0 })
         {
@@ -961,15 +962,6 @@ public static partial class RaskEndpointExtensions
         // This host's own: another host in the process keeps its own, and the process's stays the WASM/standalone one.
         LiveOptions.UseForHost(endpoints.ServiceProvider, pathBaseNormalized, liveOptions?.MinifyScopedAssets);
         return pathBaseNormalized;
-    }
-
-    // The app's language decides how its text is ordered and compared (RaskCulture.App): the database's columns read it
-    // off the same options, and the process's default culture is made it here, so a bare OrderBy over a list in memory
-    // — a job's, a handler's — orders as the database does. A render still formats in the visitor's culture.
-    private static void UseAppCulture(RaskCultureOptions? cultures)
-    {
-        _ = RaskCulture.UseApp(cultures);
-        RaskCulture.UseAppAsProcessDefault();
     }
 
     // The route table says whether this path fell through to the not-found page; it does

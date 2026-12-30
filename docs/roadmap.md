@@ -28,7 +28,7 @@ service to operate.
 | **Cache** | ✅ | [`Rask.Cache`](cache.md) — a developer-facing cache on the app's own database; standard `IDistributedCache` plus a typed `ICache` with `Cache.Remember(…).For(…)`, absolute/sliding expiry. |
 | **File storage** | ✅ | [`Rask.Storage`](file-storage.md) — uploads kept in the app's own database by default, or on disk, in an S3-compatible bucket or in Azure Blob, with a `StoredFile` row per file on the app's own database; content types sniffed from the bytes, public and temporary URLs, downloads behind your own check. Files on the disk provider are backed up only by `rask db backup` (not by Litestream or snapshots). |
 | **Production SQLite** | ✅ | [`sqlite.md`](sqlite.md) — WAL/busy-timeout pragmas, continuous backup (Litestream), snapshots. |
-| **The door out of one box** | ❌ | Not shipped — the PostgreSQL and SQL Server providers exist, but `rask new` starts on SQLite and `rask deploy` provisions SQLite only ([below](#another-database)). Jobs, mail and the outbox do **lease** the work they claim ([`scaling.md`](scaling.md#running-more-than-one-instance)), so the claim is safe when several processors race and a lease bounds, but does not eliminate, a duplicate side effect. See [below](#not-shipped). |
+| **The door out of one box** | ❌ | Not shipped — the PostgreSQL and SQL Server providers exist, but `rask new` starts on SQLite and `rask deploy` provisions SQLite only ([below](#another-database)). Jobs, mail and the outbox do **lease** the work they claim ([`scaling.md`](scaling.md#more-than-one-host)), so the claim is safe when several processors race and a lease bounds, but does not eliminate, a duplicate side effect. See [below](#not-shipped). |
 | **Auth — sign-in** | ✅ | [`authentication.md`](authentication.md) — the cookie session, claims, authorization, and hardening guidance. |
 | **Auth — user store** | ✅ | Accounts on the app's own `User` aggregate, with a revocable session row per device, on by default. Register, sign in and sign out work in a fresh app with no auth code; the first account to register is the administrator. Email confirmation, password reset, passkeys and sign-in throttling ship on; MFA beyond passkeys and external sign-in providers are [not shipped](#not-shipped) yet. |
 | **Web Push (server send)** | ✅ | [`webpush.md`](webpush.md) — `Rask.WebPush`: VAPID (RFC 8292) + aes128gcm (RFC 8291), zero deps. |
@@ -36,7 +36,7 @@ service to operate.
 | **Dead letters & queue health** | ✅ | [`dashboard.md`](dashboard.md) — `Rask.Dashboard` mounts `/_rask` over the outbox, jobs, mail and cache: queue depth, **what has given up**, the error behind it, and one click to retry. Plus the log (a live tail, and searchable history with [`Rask.Logging`](logging.md)) and the live SQLite pragmas. Fail-closed behind an authorization policy. |
 | **Logs that survive a restart** | ✅ | [`logging.md`](logging.md) — `Rask.Logging` keeps the `ILogger` pipeline in a database of its own: buffered off the request thread, batched to disk, retention by age **and** row count, searchable from `/_rask`. |
 | **Operate what you shipped** | ✅ | [`rask deploy status` / `logs` / `rollback`](cli.md) — what's running, its logs, and putting the previous image back. |
-| **Continuous backup** | ✅ | [`sqlite.md`](sqlite.md) — `rask new` wires [Litestream](sqlite.md#continuous-backup-with-litestream); one variable at deploy time turns it on. |
+| **Continuous backup** | ✅ | [`sqlite.md`](sqlite.md) — `rask new` wires [Litestream](sqlite-backups.md); one variable at deploy time turns it on. |
 | **Secrets** | ◐ | [`secrets.md`](secrets.md) — environment variables, remembered by name so a redeploy can't drop one. **No** vault, rotation, or encryption at rest. |
 
 ## Planned — DB-backed pillars
@@ -100,7 +100,7 @@ See [`secrets.md`](secrets.md) for what does exist and, at the bottom, a blunt l
 ### Horizontal scale
 No `rask deploy --replicas`. Not an oversight, and not a "later" — it would be a flag that is wrong for
 the shape of app this framework tells you to build. Every DB-backed pillar writes to the app's own SQLite
-database, and [SQLite runs one writer](sqlite.md#in-a-docker-container), so a second replica of a normal
+database, and [SQLite runs one writer](sqlite-backups.md#one-machine-writes), so a second replica of a normal
 Rask app is a corruption risk rather than a scaling step.
 
 What one box actually does is [measured, not asserted](scaling.md) — sessions held and events served,

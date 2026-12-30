@@ -2,7 +2,7 @@
 // render cannot do it (it only writes attributes) and a round trip would be too late or would lose the gesture.
 //
 // One module per concern, each installing delegated listeners on the document and nothing per element.
-// docs/js-interop-runtime.md lists every attribute.
+// https://rask.sh/docs/guides/element-refs/ lists every attribute.
 //
 // This is the ENTRY of a bundle of its own (rask-hooks.js), not part of either host runtime: a page loads it
 // when it first carries one of those attributes, and a page that never does never downloads it

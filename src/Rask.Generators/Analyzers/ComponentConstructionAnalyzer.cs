@@ -13,6 +13,31 @@ public sealed class ComponentConstructionAnalyzer : DiagnosticAnalyzer
 {
     private const string RaskCoreAssembly = "Rask.Core";
 
+    /// <summary>RASK014: Components must be built through a chain.</summary>
+    /// <example>
+    ///     <code><![CDATA[
+    /// public sealed partial class Greeting : Component
+    /// {
+    ///     protected override Component? Render() => P["Hello"];
+    /// }
+    ///
+    /// public sealed partial class Shell : Component
+    /// {
+    ///     protected override Component? Render() => Div[new Greeting()];   // RASK014
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed partial class Greeting : Component
+    /// {
+    ///     protected override Component? Render() => P["Hello"];
+    /// }
+    ///
+    /// public sealed partial class Shell : Component
+    /// {
+    ///     protected override Component? Render() => Div[Greeting];
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask014 = new(
         "RASK014",
         "Components must be built through a chain",

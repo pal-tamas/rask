@@ -93,7 +93,7 @@ page — so there's nothing to delete before you start building.
 > **C# Hot Reload** applies the change to the running app and Rask re-renders the open session in place, no
 > manual rebuild or browser refresh. A small "Hot reload applied" pill confirms it landed. Edits the
 > runtime can't apply (adding a type, changing a signature) restart the app instead, and the page reloads
-> itself. The full list is in [what hot-reloads](cli.md#what-hot-reloads).
+> itself. The full list is in [what hot-reloads](rask-dev.md#what-an-edit-does).
 
 > **First build is slower, and the IDE may look broken — that's expected.** The first build is when
 > Rask's source generators run. Until then your IDE may flag `HomePage` or
@@ -122,7 +122,7 @@ WASM templates differ mainly in `Program.cs`):
   around it — charset, viewport, the UI kit's stylesheet and theme, your `Styles/app.css` — so `App.cs` is a
   title and `Render() => [Router, Ui.Confirm]` (the page, and the dialog `Ui.Confirm.Ask` and an editor's Delete ask in). A battery
   is configured here or in `appsettings.json`, and the database is the one an app can do without: a scaffold
-  made with `--no-data` ([`rask new`](cli.md#rask-new--scaffold-a-project)) has that line written for it:
+  made with `--no-data` ([`rask new`](rask-new.md)) has that line written for it:
 
   ```csharp
   var app = RaskApp.Create(args);
@@ -458,7 +458,7 @@ The snags you're most likely to hit on a fresh project:
   under a URL prefix the framework doesn't know about — set `PathBase` ([configuration](configuration.md)),
   and build any hand-written asset URL as `LiveOptions.PathBase + "/…"` ([JS interop](js-interop.md)).
   For a WASM bundle published under a prefix (GitHub Pages project sites), publish with
-  `-p:RaskPathBase=/my-repo` — see [Deploying to a sub-path](pwa.md#deploying-github-pages--sub-paths).
+  `-p:RaskPathBase=/my-repo` — see [Deploying to a sub-path](pwa.md#the-manifest).
 
 ## Next steps
 
@@ -485,7 +485,7 @@ Read **[the doctrine](one-person-framework.md)** for the why. Reference guides f
 - **Query and store it** → [Rask.Data — storage](data.md) — the read face, mapping rules, indexes, migrations, the
   same model on SQLite, SQL Server and PostgreSQL.
 - **Run code on mount / after render** → [lifecycle](lifecycle.md) — `OnMount`, `OnUpdated`, `OnFirstRender`, `OnRendered`, `OnUnmount`.
-- **Share state without prop-drilling** → [composition](composition.md) — context, callbacks, `VirtualizeModel`.
+- **Share state without prop-drilling** → [composition](building-components.md) — context, callbacks, `VirtualizeModel`.
 - **Add a login** → [authentication](authentication.md) — cookie sessions and OIDC on Server and WASM.
 - **Test it** → [testing](testing.md) — the domain on SQLite in memory (`TestDatabase.Start<T>()`,
   `Test.Refuses`), components and rendered HTML.

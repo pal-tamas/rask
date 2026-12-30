@@ -2,7 +2,7 @@ using Microsoft.Data.Sqlite;
 
 namespace Rask.SQLite.Limitations.Tests;
 
-// Pins the single-writer limitation docs/sqlite.md documents. It is about the database FILE's write lock — the
+// Pins the single-writer limitation https://rask.sh/docs/guides/sqlite/ documents. It is about the database FILE's write lock — the
 // SQLITE_BUSY a second writer gets — so, unlike the rest of the limitations, it keeps a file of its own: a database in
 // shared-cache memory locks per table and answers SQLITE_LOCKED instead.
 public sealed class SqliteSingleWriterTests : IDisposable

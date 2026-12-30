@@ -10,6 +10,25 @@ namespace Rask.Generators;
 
 public sealed partial class ComponentFactoryGenerator
 {
+    /// <summary>RASK001: Property is a required chain step.</summary>
+    /// <example>
+    ///     <code><![CDATA[
+    /// public sealed partial class Badge : Component
+    /// {
+    ///     public string Label { get; set; }   // RASK001
+    ///
+    ///     protected override Component? Render() => Div[Label];
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed partial class Badge : Component
+    /// {
+    ///     public required string Label { get; set; }
+    ///
+    ///     protected override Component? Render() => Div[Label];
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask001 = new(
         "RASK001",
         "Property is a required chain step",
@@ -23,6 +42,37 @@ public sealed partial class ComponentFactoryGenerator
                      + "nullable instead if the value really is optional.",
         helpLinkUri: DiagnosticHelp.Link("RASK001"));
 
+    /// <summary>RASK002: 'required' property cannot be honored by the chain.</summary>
+    /// <example>
+    ///     <code><![CDATA[
+    /// public interface IPriceList;
+    ///
+    /// public sealed partial class Price : Component
+    /// {
+    ///     public Price() { }
+    ///
+    ///     public Price(IPriceList prices) { }
+    ///
+    ///     public required string Sku { get; set; } = "";   // RASK002
+    ///
+    ///     protected override Component? Render() => P[Sku];
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public interface IPriceList;
+    ///
+    /// public sealed partial class Price : Component
+    /// {
+    ///     public Price() { }
+    ///
+    ///     public Price(IPriceList prices) { }
+    ///
+    ///     public required string Sku { get; set; }
+    ///
+    ///     protected override Component? Render() => P[Sku];
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask002 = new(
         "RASK002",
         "'required' property cannot be honored by the chain",
@@ -37,6 +87,31 @@ public sealed partial class ComponentFactoryGenerator
                      + "sibling is fine and does not trip this.",
         helpLinkUri: DiagnosticHelp.Link("RASK002"));
 
+    /// <summary>RASK036: A chain-entry host must be partial.</summary>
+    /// <example>
+    ///     <code><![CDATA[
+    /// public sealed partial class SalesCard : Component
+    /// {
+    ///     protected override Component? Render() => P["Sales"];
+    /// }
+    ///
+    /// public sealed class Dashboard : Component   // RASK036
+    /// {
+    ///     protected override Component? Render() => Div[SalesCard];
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed partial class SalesCard : Component
+    /// {
+    ///     protected override Component? Render() => P["Sales"];
+    /// }
+    ///
+    /// public sealed partial class Dashboard : Component
+    /// {
+    ///     protected override Component? Render() => Div[SalesCard];
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask036 = new(
         "RASK036",
         "A chain-entry host must be partial",
@@ -52,6 +127,43 @@ public sealed partial class ComponentFactoryGenerator
                      + "— so all that is lost is naming a non-framework component unqualified.",
         helpLinkUri: DiagnosticHelp.Link("RASK036"));
 
+    /// <summary>RASK040: Two components share a simple name, so neither can have a chain entry.</summary>
+    /// <example>
+    ///     <code><![CDATA[
+    /// namespace Shop.Products
+    /// {
+    ///     public sealed partial class Card : Component   // RASK040
+    ///     {
+    ///         protected override Component? Render() => P["Product"];
+    ///     }
+    /// }
+    ///
+    /// namespace Shop.Orders
+    /// {
+    ///     public sealed partial class Card : Component   // RASK040
+    ///     {
+    ///         protected override Component? Render() => P["Order"];
+    ///     }
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// namespace Shop.Products
+    /// {
+    ///     public sealed partial class ProductCard : Component
+    ///     {
+    ///         protected override Component? Render() => P["Product"];
+    ///     }
+    /// }
+    ///
+    /// namespace Shop.Orders
+    /// {
+    ///     public sealed partial class OrderCard : Component
+    ///     {
+    ///         protected override Component? Render() => P["Order"];
+    ///     }
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask040 = new(
         "RASK040",
         "Two components share a simple name, so neither can have a chain entry",
@@ -68,6 +180,15 @@ public sealed partial class ComponentFactoryGenerator
                      + "references; only two of one compilation, or two libraries unrelated to each other, do.",
         helpLinkUri: DiagnosticHelp.Link("RASK040"));
 
+    /// <summary>It is about Rask's own code; no app sees it.</summary>
+    /// <example>
+    ///     <code lang="text"><![CDATA[
+    /// one more public property on Element, past the budget
+    ///     ]]></code>
+    ///     <code lang="text"><![CDATA[
+    /// a larger budget, or the property on the elements that have it
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask041 = new(
         "RASK041",
         "The chain surface's shared pending-bit budget is exhausted",

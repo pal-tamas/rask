@@ -14,7 +14,7 @@ namespace Rask.Mailing;
 /// exponential backoff up to <see cref="MailOptions.MaxAttempts"/> (after which it is left as a dead letter).
 /// Sent messages are pruned by <c>QueuedMail</c>'s own <c>b.Prune(…)</c> (<c>Prune:QueuedMail</c>). A failing send — or a transient
 /// database error — never crashes the app. Each processor <b>leases</b> the batch it claims, so several
-/// instances is safe; see <c>docs/scaling.md</c> for what a lease does and does not guarantee.
+/// instances is safe; see <c>https://rask.sh/docs/guides/scaling/</c> for what a lease does and does not guarantee.
 /// </summary>
 /// <typeparam name="TContext">The application's <see cref="DbContext"/> that owns the mail table.</typeparam>
 public sealed partial class MailProcessor<TContext>(

@@ -12,7 +12,7 @@ internal sealed class RehearsalQuery
     /// <summary><c>key</c> (the SQL stores <c>$(TokenHash)</c>, sha256 of the bearer), <c>jwt</c> (the SQL answers the claims) or <c>none</c>.</summary>
     public string? Token { get; set; }
 
-    /// <summary>What a <c>key</c> bearer starts with (<c>tracker_</c>).</summary>
+    /// <summary>What a <c>key</c> bearer starts with (<c>shop_</c>).</summary>
     public string? KeyPrefix { get; set; }
 
     /// <summary>The statuses that pass (default 200).</summary>

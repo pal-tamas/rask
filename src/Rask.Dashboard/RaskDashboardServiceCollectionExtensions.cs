@@ -13,7 +13,105 @@ using Rask.Hosting.Shared;
 
 namespace Rask.Dashboard;
 
-/// <summary>Registers the batteries dashboard into an <see cref="IServiceCollection"/>.</summary>
+/// <summary>
+///     An operator's page at <c>/_rask</c> over the queues, mail, cache, files and log of the app, read straight from the app's
+///     own database: no exporter, no second datastore, no agent. A <c>RaskApp</c> has it on, for the administrator.
+/// </summary>
+/// <remarks>
+///     <para>
+///         Every battery keeps its state in a table of your database, so the dashboard only reads them. A panel appears when its
+///         battery is registered and its table is in the model. A host wired by hand calls
+///         <c>services.AddRaskDashboard&lt;AppDb&gt;()</c> after the batteries and defines who may use it; a browser app's host
+///         mounts it with <c>app.MapRask&lt;RaskDashboardShell&gt;("/_rask/{**path}")</c> before <c>app.MapRaskSpa()</c>. The
+///         dashboard is its own application: it changes nothing of yours.
+///     </para>
+///     <list type="table">
+///         <listheader><term>Panel</term><description>Answers</description></listheader>
+///         <item><term>Overview</term><description>Is anything wrong? A card for each queue and a banner when a dead letter
+///             exists</description></item>
+///         <item><term>Queues: outbox, jobs, mail</term><description>Due, delayed, failed and processed; a row opens to its last
+///             error and stored payload</description></item>
+///         <item><term>Events</term><description>Every event the app hears, who raises it, and the waiting, retrying and dead
+///             rows of a durable one</description></item>
+///         <item><term>Cache, Storage</term><description>Keys, sizes and expiry; files and bytes held, by provider</description></item>
+///         <item><term>Logs</term><description>A live tail, and a searchable history when
+///             <see href="https://rask.sh/docs/guides/logging/">the log is kept</see></description></item>
+///         <item><term>System</term><description>The SQLite settings, the database size, the recurring jobs and when each last
+///             ran, and the backup card</description></item>
+///     </list>
+///     <para>
+///         Failed is the number that matters. Delivery is at least once with backoff, so a queue that retries itself to death
+///         still shows a healthy processed count: failed above zero is the alert.
+///     </para>
+///     <para><b>Who may open it</b></para>
+///     <para>
+///         It shows job payloads, stored mail bodies, log lines and file names: treat <c>/_rask</c> as a view of your database.
+///         Every page carries the policy <c>RaskDashboardPolicies.Access</c>. A <c>RaskApp</c> with accounts defines it as the
+///         <c>admin</c> role, which the first account to register holds; a definition of your own, from any role or claim, wins.
+///         Without one it is open in Development with a warning, and denied to everyone elsewhere. <c>Rask:Ops:AllowAnonymousAccess</c>
+///         is honoured in Development only.
+///     </para>
+///     <para><b>What it may do</b></para>
+///     <para>
+///         <c>Rask:Ops:Actions</c> chooses the tiers, <c>Safe</c> by default; a button of a tier that is off is hidden. The
+///         other settings are the table on this page.
+///     </para>
+///     <list type="table">
+///         <listheader><term>Tier</term><description>Actions</description></listheader>
+///         <item><term><c>Safe</c></term><description>retry a dead letter or all of them; purge processed rows older than a cutoff
+///             (never outstanding work or dead letters); evict one cache key; take a snapshot now</description></item>
+///         <item><term><c>Destructive</c></term><description>delete an outstanding row; cancel a pending job; flush the whole
+///             cache; run a recurring job now</description></item>
+///     </list>
+///     <para>
+///         The Logs tail keeps <c>LogBufferSize</c> entries in memory, from <c>LogMinimumLevel</c> up, after your
+///         <c>Logging:LogLevel</c> filter. Lines can hold secrets, which is one more reason the policy fails closed. Panels
+///         re-read every <c>RefreshInterval</c> and stop after <c>MaxPollDuration</c> with a Resume button: every open tab
+///         competes with the processors for SQLite's write lock, so do not leave one on a wall display.
+///     </para>
+///     <para>
+///         The system page shows a SQLite app its backups with nothing to register: whether Litestream is replicating, when a
+///         restore was last proven, and the newest snapshots. On PostgreSQL and SQL Server there is no file to copy, and the
+///         cards are hidden. An app that backs up in its own way registers an <c>IDashboardBackupProbe</c>, as below, and it wins.
+///     </para>
+///     <para><b>The common mistake</b></para>
+///     <para>
+///         Defining the policy with a role the visitor does not hold. Development is open, so everything looks fine until the
+///         deployed app answers <c>403</c>. Open <c>/_rask</c> once on the deployed app as the administrator and as somebody else.
+///     </para>
+/// </remarks>
+/// <example>
+///     <code><![CDATA[
+/// using Rask.Dashboard;
+/// using Rask.Dashboard.Panels;
+///
+/// // Backups the app takes by itself, one file a night.
+/// public sealed class NightlyDumps : IDashboardBackupProbe
+/// {
+///     public Task<BackupReplicationInfo?> Replication(CancellationToken ct) => Task.FromResult<BackupReplicationInfo?>(null);
+///
+///     public Task<IReadOnlyList<BackupSnapshotInfo>> Snapshots(CancellationToken ct) =>
+///         Task.FromResult<IReadOnlyList<BackupSnapshotInfo>>(
+///         [
+///             .. new DirectoryInfo("/backups").EnumerateFiles().OrderByDescending(f => f.CreationTimeUtc)
+///                 .Select(f => new BackupSnapshotInfo(f.Name, f.Length, f.CreationTimeUtc)),
+///         ]);
+/// }
+///
+/// public static class DashboardWiring
+/// {
+///     public static void Add(IServiceCollection services)
+///     {
+///         services.AddSingleton<IDashboardBackupProbe, NightlyDumps>();
+///         services.AddAuthorization(o => o.AddPolicy(RaskDashboardPolicies.Access, p => p.RequireRole("operations")));
+///     }
+/// }
+///     ]]></code>
+///     <code lang="json"><![CDATA[
+/// { "Rask": { "Ops": { "Actions": "All", "RefreshInterval": "00:00:05", "PageSize": 50 } } }
+///     ]]></code>
+/// </example>
+/// <page address="dashboard" title="The operator dashboard" group="Deploy &amp; operate" order="13" steps="none" search="Operator dashboard for queues, mail, cache and logs" description="An operator's page over your own database: queues, dead letters, mail, cache, files and logs, who may open it, and what its actions may do." />
 public static class RaskDashboardServiceCollectionExtensions
 {
     /// <summary>

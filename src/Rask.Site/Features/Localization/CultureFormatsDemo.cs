@@ -36,7 +36,7 @@ public sealed partial class CultureFormatsDemo : Component
         if (!Rask.Core.Globalization.RaskCultureResolver.IsGlobalizationSupported)
         {
             return Ui.Callout.Warning.Icon(Ui.IconName.ExclamationCircle)[
-                Ui.CalloutText["This build runs with ", Code["InvariantGlobalization"], ", so every culture formats identically. Set ", Code["<RaskGlobalization>true</RaskGlobalization>"], " to ship ICU — see the WASM section of this guide."]
+                Ui.CalloutText["This build runs with ", Code["InvariantGlobalization"], ", so every culture formats identically. Set ", Code["<RaskGlobalization>true</RaskGlobalization>"], " to ship ICU."]
             ];
         }
 

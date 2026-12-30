@@ -29,7 +29,7 @@ public sealed partial class DataPage(NotesReady ready) : Component
     {
         var notes = Notes;
         return Section[
-            notes.Error is { } failed ? P.Id("data-error")[failed.ToString()] : null,
+            notes.State is Failed { Error: var failed } ? P.Id("data-error")[failed.ToString()] : null,
             P.Id("db-status")[$"db={ready.Task.Status} {ready.Task.Exception?.GetBaseException()}"],
             Ui.Form.Model(_note).OnSubmit(Add)[f => [
                 Ui.Field.Bind(() => f.Title).Label("Title"),

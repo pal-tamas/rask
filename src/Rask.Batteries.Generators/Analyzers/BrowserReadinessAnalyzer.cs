@@ -6,7 +6,7 @@ using Rask.Generators.Shared;
 namespace Rask.Batteries.Generators.Analyzers;
 
 /// <summary>
-///     The browser-readiness rules: what in a component cannot move to the browser as written (<c>docs/render-modes.md</c>).
+///     The browser-readiness rules: what in a component cannot move to the browser as written (<c>https://rask.sh/docs/guides/render-modes/</c>).
 ///     The project's <c>&lt;RaskRender&gt;</c> sets how loud they are — an Info while it is <c>server</c> (or absent), an
 ///     Error under <c>wasm</c> and <c>auto</c> — except RASK331, which is an Error on every host.
 /// </summary>
@@ -27,6 +27,32 @@ public sealed partial class BrowserReadinessAnalyzer : DiagnosticAnalyzer
     /// <summary>Set on a RASK336 whose field would be carried as <c>readonly</c>: built only from constructor parameters, assigned nowhere else.</summary>
     public const string ReadonlyProperty = "Readonly";
 
+    /// <summary>RASK331: A component is handed a DbContext.</summary>
+    /// <example>
+    ///     <code><![CDATA[
+    /// using Microsoft.EntityFrameworkCore;
+    ///
+    /// public sealed partial class OrdersPage(DbContext db) : Component   // RASK331
+    /// {
+    ///     protected override Component? Render() => P["Orders"];
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// using Microsoft.EntityFrameworkCore;
+    ///
+    /// public sealed class OrderStore(DbContext db)
+    /// {
+    ///     public Task<int> Count() => db.Set<Order>().CountAsync();
+    /// }
+    ///
+    /// public sealed partial class Order : Aggregate<OrderId> { }
+    ///
+    /// public sealed partial class OrdersPage(OrderStore store) : Component
+    /// {
+    ///     protected override Component? Render() => P["Orders"];
+    /// }
+    ///     ]]></code>
+    /// </example>
     internal static readonly DiagnosticDescriptor Rask331 = Descriptor(
         "RASK331",
         "A component is handed a DbContext",
@@ -36,6 +62,35 @@ public sealed partial class BrowserReadinessAnalyzer : DiagnosticAnalyzer
         + "every host.",
         DiagnosticSeverity.Error);
 
+    /// <summary>RASK332: A component resolves a server-only service.</summary>
+    /// <example>
+    ///     <code><![CDATA[
+    /// public sealed class Payments(System.Net.Sockets.TcpClient client)
+    /// {
+    ///     public Task Charge(int order) => Task.CompletedTask;
+    /// }
+    ///
+    /// public sealed partial class OrderPage : Component
+    /// {
+    ///     public Task Pay(int order) => Current.Service<Payments>().Charge(order);   // RASK332
+    ///
+    ///     protected override Component? Render() => P["Order"];
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed class Payments(System.Net.Sockets.TcpClient client)
+    /// {
+    ///     public Task Charge(int order) => Task.CompletedTask;
+    /// }
+    ///
+    /// public sealed partial class OrderPage(Payments payments) : Component
+    /// {
+    ///     public Task Pay(int order) => payments.Charge(order);
+    ///
+    ///     protected override Component? Render() => P["Order"];
+    /// }
+    ///     ]]></code>
+    /// </example>
     internal static readonly DiagnosticDescriptor Rask332 = Descriptor(
         "RASK332",
         "A component resolves a server-only service",
@@ -43,6 +98,35 @@ public sealed partial class BrowserReadinessAnalyzer : DiagnosticAnalyzer
         "A service a component is handed in its constructor is a stub in the browser, and a call on it runs on the server. "
         + "Current.Service<T>() resolves the service where the call is, and the browser has no server-only service to give.");
 
+    /// <summary>RASK333: A component holds the service container.</summary>
+    /// <example>
+    ///     <code><![CDATA[
+    /// public sealed class Payments(System.Net.Sockets.TcpClient client)
+    /// {
+    ///     public Task Charge(int order) => Task.CompletedTask;
+    /// }
+    ///
+    /// public sealed partial class OrderPage(IServiceProvider services) : Component   // RASK333
+    /// {
+    ///     public Task Pay(int order) => services.GetRequiredService<Payments>().Charge(order);
+    ///
+    ///     protected override Component? Render() => P["Order"];
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed class Payments(System.Net.Sockets.TcpClient client)
+    /// {
+    ///     public Task Charge(int order) => Task.CompletedTask;
+    /// }
+    ///
+    /// public sealed partial class OrderPage(Payments payments) : Component
+    /// {
+    ///     public Task Pay(int order) => payments.Charge(order);
+    ///
+    ///     protected override Component? Render() => P["Order"];
+    /// }
+    ///     ]]></code>
+    /// </example>
     internal static readonly DiagnosticDescriptor Rask333 = Descriptor(
         "RASK333",
         "A component holds the service container",
@@ -50,6 +134,42 @@ public sealed partial class BrowserReadinessAnalyzer : DiagnosticAnalyzer
         "The browser has its own container, which holds none of the server's services, so code that resolves from a container "
         + "it was handed cannot move there. A component names what it needs in its constructor.");
 
+    /// <summary>RASK334: A frozen call takes a value that cannot travel.</summary>
+    /// <example>
+    ///     <code><![CDATA[
+    /// public sealed class Payments(System.Net.Sockets.TcpClient client)
+    /// {
+    ///     public Task Charge(int order, string note) => Task.CompletedTask;
+    /// }
+    ///
+    /// public interface IRefundRows
+    /// {
+    ///     int Count { get; }
+    /// }
+    ///
+    /// public sealed partial class Refunds(Payments payments) : Component
+    /// {
+    ///     public Func<Task> Row(IRefundRows rows, int order) =>
+    ///         async () => await payments.Charge(order, rows.Count.ToString());   // RASK334
+    ///
+    ///     protected override Component? Render() => P["Refunds"];
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed class Payments(System.Net.Sockets.TcpClient client)
+    /// {
+    ///     public Task Charge(int order, string note) => Task.CompletedTask;
+    /// }
+    ///
+    /// public sealed partial class Refunds(Payments payments) : Component
+    /// {
+    ///     public Func<Task> Row(int count, int order) =>
+    ///         async () => await payments.Charge(order, count.ToString());
+    ///
+    ///     protected override Component? Render() => P["Refunds"];
+    /// }
+    ///     ]]></code>
+    /// </example>
     internal static readonly DiagnosticDescriptor Rask334 = Descriptor(
         "RASK334",
         "A frozen call takes a value that cannot travel",
@@ -57,6 +177,39 @@ public sealed partial class BrowserReadinessAnalyzer : DiagnosticAnalyzer
         "A lambda that reaches the server (a read, an entry, a service's method) runs there, and the values it takes from where it is "
         + "written travel with the call. A value with no wire shape — a server-only type, an interface, a stream — cannot.");
 
+    /// <summary>RASK335: A frozen call takes a delegate.</summary>
+    /// <example>
+    ///     <code><![CDATA[
+    /// public sealed class Payments(System.Net.Sockets.TcpClient client)
+    /// {
+    ///     public Task Ask(int order, Func<string, bool> answered) => Task.CompletedTask;
+    /// }
+    ///
+    /// public sealed partial class OrderPage(Payments payments) : Component
+    /// {
+    ///     public Func<Task> Ask(int order, Func<string, bool> answered) =>
+    ///         async () => await payments.Ask(order, answered);   // RASK335
+    ///
+    ///     protected override Component? Render() => P["Order"];
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public enum Question { Refund, Cancel }
+    ///
+    /// public sealed class Payments(System.Net.Sockets.TcpClient client)
+    /// {
+    ///     public Task Ask(int order, Question question) => Task.CompletedTask;
+    /// }
+    ///
+    /// public sealed partial class OrderPage(Payments payments) : Component
+    /// {
+    ///     public Func<Task> Ask(int order, Question question) =>
+    ///         async () => await payments.Ask(order, question);
+    ///
+    ///     protected override Component? Render() => P["Order"];
+    /// }
+    ///     ]]></code>
+    /// </example>
     internal static readonly DiagnosticDescriptor Rask335 = Descriptor(
         "RASK335",
         "A frozen call takes a delegate",
@@ -65,6 +218,29 @@ public sealed partial class BrowserReadinessAnalyzer : DiagnosticAnalyzer
         + "delegate is code the browser holds: hand the server the value instead (a record of the choice, an enum). A local the "
         + "lambda changes is copied back after the call.");
 
+    /// <summary>RASK336: A component field cannot move with the page.</summary>
+    /// <example>
+    ///     <code lang="text"><![CDATA[
+    /// <RaskRender>auto</RaskRender>
+    ///
+    /// public sealed partial class OrderPage : Component
+    /// {
+    ///     private Task? _loading;   // RASK336
+    ///
+    ///     protected override Component? Render() => P["Order"];
+    /// }
+    ///     ]]></code>
+    ///     <code lang="text"><![CDATA[
+    /// <RaskRender>auto</RaskRender>
+    ///
+    /// public sealed partial class OrderPage : Component
+    /// {
+    ///     private Query<int> Count => Query(() => Order.Where(o => o.Open).Count());
+    ///
+    ///     protected override Component? Render() => P[$"{Count.Data}"];
+    /// }
+    ///     ]]></code>
+    /// </example>
     internal static readonly DiagnosticDescriptor Rask336 = Descriptor(
         "RASK336",
         "A component field cannot move with the page",

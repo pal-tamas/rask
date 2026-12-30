@@ -3,31 +3,45 @@ using Rask.Core.Live;
 namespace Rask.Core.Components;
 
 /// <summary>
-///     Context propagation — supply a value to an entire descendant subtree without threading
-///     it through the intermediate components. One type hosts both sides.
-///     <para>Provide with <see cref="Provide{TValue}" />; consume with the static readers:</para>
-///     <code>
-///     // provide (inside a Render)
-///     Context.Provide&lt;Theme&gt;(Value: dark)[ Sidebar(), Content() ]
-/// 
-///     // consume (inside any descendant's Render)
-///     var theme = Context.Required&lt;Theme&gt;();   // throws if no provider
-///     var maybe = Context.Get&lt;Theme&gt;();        // null if no provider
-///     if (Context.Has&lt;Theme&gt;()) { ... }
-///     </code>
+///     Hands a value to everything below it on the page, whatever stands between: the theme, the open order, the unit prices are shown in.
 /// </summary>
 /// <remarks>
-///     The provider node is transparent (like <see cref="Fragment" />) and special-cased in
-///     <see cref="HtmlSerializer" />, which pushes <see cref="Value" /> onto the ambient
-///     <see cref="ContextStack" /> for the duration of the children walk. Reading a value marks
-///     the calling component as a context consumer, which opts it out of the render cache so a
-///     later change to the provided value re-runs its <see cref="Component.Render" />.
 ///     <para>
-///         The instance members (<see cref="Value" />/<see cref="ValueType" />/<see cref="Name" />)
-///         are the erased provider state, set by the generic <c>Context&lt;TValue&gt;</c> factory;
-///         the class is <c>[SkipFactory]</c> so the generator does not emit a factory over them.
+///         The nearest value of that type is the one that is read. <c>Context.Get&lt;Theme&gt;()</c> is <c>null</c> where nobody provides
+///         one, and <c>Context.Required&lt;Theme&gt;()</c> throws. Whoever read it is drawn again when it changes. A value provided as a class
+///         can be read as an interface of it, and a <c>Name</c> tells two values of one type apart.
+///     </para>
+///     <code source="ContextThemeDemo.cs">https://rask.sh/docs/guides/context/</code>
+///     <para><b>The common mistake</b></para>
+///     <para>
+///         Reading it in a handler or after an <c>await</c>. It is there while <c>Render</c> runs and no longer: read it there, and give the
+///         handler what was read.
 ///     </para>
 /// </remarks>
+/// <example>
+///     <code><![CDATA[
+/// using Rask.Core.Components;
+///
+/// public sealed record Theme(string Name, bool Dark);
+///
+/// public sealed partial class Shell : Component
+/// {
+///     private Theme _theme = new("Day", Dark: false);
+///
+///     protected override Component? Render() =>
+///         Context.Provide(_theme)[
+///             Button.OnClick(() => _theme = new("Night", Dark: true))["Night"],
+///             Badge
+///         ];
+/// }
+///
+/// public sealed partial class Badge : Component
+/// {
+///     protected override Component? Render() => Span[Context.Required<Theme>().Name];
+/// }
+///     ]]></code>
+/// </example>
+/// <page address="context" title="Values for everything below" steps="none" group="Frontend" order="2" search="Pass a value down a C# component tree" />
 [SkipFactory]
 public sealed class Context : Component
 {

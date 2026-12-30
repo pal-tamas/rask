@@ -246,7 +246,7 @@ departure in behaviour carries none.
   gets ITS members as steps too: `.Outline`, `.Mini`, `.Micro` on `Ui.Badge` set the icon's drawing, not the
   badge's look.
 - **Rask's own idiom where Flux's is Livewire's:** `wire:model` → `Bind`/`Value` (see
-  `docs/building-form-controls.md`); an event → a non-nullable `Callback`/`Callback<T>`; a link →
+  `https://rask.sh/docs/guides/form-controls/`); an event → a non-nullable `Callback`/`Callback<T>`; a link →
   `RouteUrl? Href`; a slot → children (the indexer) or a `Component?` property for a named slot.
 - **Marker:** the root writes `data-ui-<part>` where Flux writes `data-flux-<part>` (`data-ui-button`,
   `data-ui-button-group`), bare, through the ONE helper: `private static readonly UiPartMarker Marker =
@@ -280,7 +280,7 @@ departure in behaviour carries none.
   (`src/Rask.Ui/Styles/ui.css`), `dark:` for dark. **No class from another library, no `base-*`, no `--color-ui-*`** (`FluxThemeOnlyTests`).
   Never build a class by concatenation — Tailwind only emits what it can read whole.
   Write Flux's classes exactly as Flux writes them: an app compiles them into its ONE stylesheet from
-  the kit's class list (`@import "./vendor/rask-ui.css"`, `docs/tailwind.md`), so a `dark:` or `sm:`
+  the kit's class list (`@import "./vendor/rask-ui.css"`, `https://rask.sh/docs/guides/tailwind/`), so a `dark:` or `sm:`
   variant follows its base utility by Tailwind's own order. Between a kit DEFAULT and an app's utility for
   the same property that order is no one's intent (`first:ps-0` beat a cell's `ps-10`; `text-zinc-500` beat
   `text-red-600`): a default the call site must be able to change is written `[:where(&)]:…`, with ONE rule
@@ -963,7 +963,7 @@ match (`flux-parity` green in the same run) is relocked by the run itself and op
 
 ## Runtime hooks that exist (Flux does it in script; the component writes the attribute)
 The kit ships no script but the editor's (`UiEditor.ts`, which only loads the engine). Rask's RUNTIME carries generic hooks keyed on attributes
-(`src/Rask.Core/Resources/rask-hooks.ts`, one module per concern; `docs/js-interop-runtime.md#behaviour-hooks-data-rask-`
+(`src/Rask.Core/Resources/rask-hooks.ts`, one module per concern; `https://rask.sh/docs/guides/js-interop/`
 is the reference; `tests/Rask.Server.E2E.Tests/RuntimeHook*Tests.cs` pin each one to what Flux did). A
 component reaches Flux's behaviour by writing exactly these — never by a handler that round-trips:
 
@@ -1118,7 +1118,7 @@ A child WITHOUT a `Key` beside keyed ones of its type keeps its instance, by its
 (#1215) — there is no need to key every sibling. A component's `Key` names one component of its type among
 everything its owner writes, NOT among the children of one element: the same rows written into two menus of
 one demo need keys that differ per menu (`Key($"{menu}-{row}")`). A repeat still gets an instance and values
-of its own, told apart by order, and is reported once as a `Rask.Live` warning (`docs/composition.md`).
+of its own, told apart by order, and is reported once as a `Rask.Live` warning (`https://rask.sh/docs/guides/building-components/`).
 
 - File upload (2026-10-08): `Ui.FileUpload` is a `<label>` around the real, `sr-only` input, and writes
   `data-rask-dropzone` and `data-rask-loading` on itself. Its states are the plain idiom (`in-data-dragging:`,

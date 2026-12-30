@@ -1,6 +1,6 @@
 ---
 name: add-diagnostic
-description: Add a new RASK0xx compile-time diagnostic to the Rask Roslyn generators/analyzers. Use when introducing a new warning or error in src/Rask.Generators. Defines the DiagnosticDescriptor, wires DiagnosticHelp.Link, documents it in docs/diagnostics.md (TOC row + section), and adds a generator test.
+description: Add a new RASK0xx compile-time diagnostic to the Rask Roslyn generators/analyzers. Use when introducing a new warning or error in src/Rask.Generators. Defines the DiagnosticDescriptor, wires DiagnosticHelp.Link, writes its two examples on the descriptor, and adds a generator test.
 ---
 
 # add-diagnostic
@@ -8,7 +8,7 @@ description: Add a new RASK0xx compile-time diagnostic to the Rask Roslyn genera
 ## 1. Pick the next ID
 **No number is written here, on purpose** — every one this skill ever named went stale, each time
 because the id was already taken on a branch base ahead of the checkout it was picked against. Run the
-grep, and run it again before you merge. A retired id (listed in `docs/diagnostics.md`) is absent from
+grep, and run it again before you merge. A retired id (listed in `https://rask.sh/docs/guides/diagnostics/`) is absent from
 the grep, so never take one for a gap: retired ids are never recycled. Several assemblies allocate in this space, and RS1019 only checks one compilation:
 
 ```bash
@@ -33,15 +33,15 @@ private static readonly DiagnosticDescriptor Rask023 = new(
 ```
 Report it with `context.ReportDiagnostic(Diagnostic.Create(Rask023, location, args))`.
 
-## 3. Document it — `docs/diagnostics.md`
-- Add a TOC table row (ID · Severity · Summary) in the table near the top.
-- Add a `## RASK023` section (the anchor must match `DiagnosticHelp.Link` →
-  `#rask023`): what triggers it, severity, fix, and a code example. Match the existing entries.
+## 3. Document it: the comment on the descriptor
+The page https://rask.sh/docs/guides/diagnostics/ is made from the descriptors: id, title, severity and `description:`. The `///` on the
+descriptor's field adds an `<example>` of two `<code>`s, first what is reported, then what is right, and a `<summary>` when a reader needs
+a sentence more. `DiagnosticExamplesTests` builds both as an app: the first must be reported, the second compile and not be. One about a
+file or a project property has `lang="text"` and is not built. The site's build fails without the two.
 
 ## 4. Test it — `tests/Rask.Generators.Tests`
 Add a generator test asserting the diagnostic is/ isn't produced for the trigger and the
 non-trigger case.
 
 ## 5. Finish
-Run the **`rask-ship`** gate. `docs/diagnostics.md` is the user-facing index; descriptors are
-the source of truth — keep them in sync.
+Run the **`rask-ship`** gate. The descriptors are the source of truth.

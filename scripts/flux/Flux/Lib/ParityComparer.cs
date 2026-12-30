@@ -169,7 +169,7 @@ public sealed partial class ParityComparer(string slug, bool layout, IReadOnlySe
     // floats beside, like every other node's.
     private static readonly string[] Placement = ["position", "marginTop", "marginRight", "marginBottom", "marginLeft"];
 
-    // A group whose parts are the browser's while they are typed into (docs/js-interop-runtime.md, rask-bound.ts)
+    // A group whose parts are the browser's while they are typed into (https://rask.sh/docs/guides/js-interop/, rask-bound.ts)
     // holds ONE <input type="hidden"> that the page binds. Flux's custom element carries its value itself and
     // has no such node, so that field is no child here.
     private static readonly string[] Bound = ["data-rask-otp"];

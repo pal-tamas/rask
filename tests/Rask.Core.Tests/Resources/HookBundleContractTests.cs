@@ -179,7 +179,7 @@ public partial class HookBundleContractTests
             + "host (rask-host.ts), dirty fields (rask-morph.ts), what is loading (rask-loading.ts), the socket — "
             + "exists twice, and the hooks' copy is the one nobody set up. A hook module imports hook modules, "
             + "rask-bound.ts and rask-owned.ts only; what it needs from the runtime goes on the seam in "
-            + "rask-owned.ts (docs/js-interop-runtime.md, \"What a hook module may import\"). In both bundles: "
+            + "rask-owned.ts. In both bundles: "
             + string.Join(", ", inBoth));
     }
 

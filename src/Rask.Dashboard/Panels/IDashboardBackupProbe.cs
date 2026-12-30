@@ -1,8 +1,9 @@
 namespace Rask.Dashboard.Panels;
 
 /// <summary>
-/// Backup state for the system panel. A SQLite app has one already: Litestream's supervisor and the stored snapshots. Register
-/// your own for backups Rask does not take; it wins. Without one the backup cards stay hidden.
+///     What the System panel's backup cards show. A SQLite app has one already: Litestream's state and the stored snapshots.
+///     Register your own for backups Rask does not take, and it wins. Without one the cards are hidden: "no backups" would be a
+///     claim the dashboard cannot support.
 /// </summary>
 public interface IDashboardBackupProbe
 {

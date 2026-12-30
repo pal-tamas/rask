@@ -165,6 +165,6 @@ The job runs twice and one receipt goes out: the order remembered.
 - `dotnet test` passes.
 
 **Learn more:** [transactional email](../mail.md) · [background jobs](../jobs.md) ·
-[a flow across batteries](../testing.md#a-flow-across-batteries)
+[a flow across batteries](../testing-pages.md)
 
 Next → **[Chapter 6: Caching the catalog](06-cache.md)**

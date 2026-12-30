@@ -54,23 +54,23 @@ public sealed partial class Demo : Component
                 .Result(BindingTextareaDemo),
 
             // --- Forms guide: validation ---
-            ["validation-inline"] = () => CodeSample
+            ["inline-validate"] = () => CodeSample
                 .Files(["InlineValidateDemo.cs", "LoginModel.cs"])
                 .Notes("Inline Validate: on a field or the whole form — no extra package. Return the error "
                 + "strings for the value; an empty result means valid.")
                 .Result(InlineValidateDemo),
-            ["validation-value-object"] = () => CodeSample
+            ["value-object-validate"] = () => CodeSample
                 .Files(["ValueObjectValidateDemo.cs", "DestinationName.cs", "DestinationModel.cs"])
                 .Notes("The rules live in a value object and the field's Validate names them — required, length "
                 + "and format in one place, shared with the domain.")
                 .Result(ValueObjectValidateDemo),
-            ["validation-date-range"] = () => CodeSample
+            ["date-range"] = () => CodeSample
                 .Files(["DateRangeDemo.cs", "HolidayDates.cs"])
                 .Notes("One DateRange property, two date pickers under one label. A last day before the first and the "
                 + "holiday's own two-week rule are both said under the second picker; what is booked reads its days, "
                 + "whether it lies in this month and this quarter, and whether it takes in today.")
                 .Result(DateRangeDemo),
-            ["validation-bind-timing"] = () => CodeSample
+            ["bind-timing"] = () => CodeSample
                 .Files(["BindTimingDemo.cs", "DestinationName.cs", "ItineraryModel.cs"])
                 .Notes("A bound field waits for the next action. Live sends it as you type, Blur when you leave "
                 + "it. A list, a switch or a date follows the same rule: the list shows the pick at once and "
@@ -85,42 +85,42 @@ public sealed partial class Demo : Component
                 .Result(ValidationFieldsDemo),
 
             // --- Browser APIs guide: the typed wrappers over the platform, one live demo each (their
-            //     standalone example pages folded into docs/browser-apis.md). ---
-            ["web-apis"] = () => CodeSample.Files(["WebApiDemo.cs"]).Result(WebApiDemo),
-            ["browser-intersection"] = () => CodeSample.Files(["IntersectionObserverDemo.cs"]).Result(IntersectionObserverDemo),
-            ["browser-resize"] = () => CodeSample.Files(["ResizeObserverDemo.cs"]).Result(ResizeObserverDemo),
-            ["browser-mutation"] = () => CodeSample.Files(["MutationObserverDemo.cs"]).Result(MutationObserverDemo),
-            ["browser-geolocation"] = () => CodeSample.Files(["GeolocationDemo.cs"]).Result(GeolocationDemo),
-            ["browser-geolocation-watch"] = () => CodeSample.Files(["GeolocationWatchDemo.cs"]).Result(GeolocationWatchDemo),
-            ["browser-device-sensors"] = () => CodeSample.Files(["DeviceSensorsDemo.cs"]).Result(DeviceSensorsDemo),
-            ["browser-gamepad"] = () => CodeSample.Files(["GamepadDemo.cs"]).Result(GamepadDemo),
-            ["browser-vibration"] = () => CodeSample.Files(["VibrationDemo.cs"]).Result(VibrationDemo),
-            ["browser-navigator-info"] = () => CodeSample.Files(["NavigatorInfoDemo.cs"]).Result(NavigatorInfoDemo),
-            ["browser-network"] = () => CodeSample.Files(["NetworkInfoDemo.cs"]).Result(NetworkInfoDemo),
-            ["browser-battery"] = () => CodeSample.Files(["BatteryDemo.cs"]).Result(BatteryDemo),
-            ["browser-screen"] = () => CodeSample.Files(["ScreenInfoDemo.cs"]).Result(ScreenInfoDemo),
-            ["browser-visual-viewport"] = () => CodeSample.Files(["VisualViewportDemo.cs"]).Result(VisualViewportDemo),
-            ["browser-media-query"] = () => CodeSample.Files(["MediaQueryDemo.cs"]).Result(MediaQueryDemo),
-            ["browser-page-visibility"] = () => CodeSample.Files(["PageVisibilityDemo.cs"]).Result(PageVisibilityDemo),
-            ["browser-performance"] = () => CodeSample.Files(["PerformanceDemo.cs"]).Result(PerformanceDemo),
-            ["browser-permissions"] = () => CodeSample.Files(["PermissionsDemo.cs"]).Result(PermissionsDemo),
-            ["browser-storage"] = () => CodeSample.Files(["StorageDemo.cs"]).Result(StorageDemo),
-            ["browser-indexeddb"] = () => CodeSample.Files(["IndexedDbDemo.cs"]).Result(IndexedDbDemo),
-            ["browser-cookies"] = () => CodeSample.Files(["CookiesDemo.cs"]).Result(CookiesDemo),
-            ["browser-storage-estimate"] = () => CodeSample.Files(["StorageEstimateDemo.cs"]).Result(StorageEstimateDemo),
-            ["browser-clipboard"] = () => CodeSample.Files(["ClipboardDemo.cs"]).Result(ClipboardDemo),
-            ["browser-speech"] = () => CodeSample.Files(["SpeechDemo.cs"]).Result(SpeechDemo),
-            ["browser-speech-recognition"] = () => CodeSample.Files(["SpeechRecognitionDemo.cs"]).Result(SpeechRecognitionDemo),
-            ["browser-media-session"] = () => CodeSample.Files(["MediaSessionDemo.cs"]).Result(MediaSessionDemo),
-            ["browser-crypto"] = () => CodeSample.Files(["CryptoDemo.cs"]).Result(CryptoDemo),
-            ["browser-file-system"] = () => CodeSample.Files(["FileSystemAccessDemo.cs"]).Result(FileSystemAccessDemo),
-            ["browser-opfs"] = () => CodeSample.Files(["OriginPrivateFileSystemDemo.cs"]).Result(OriginPrivateFileSystemDemo),
-            ["browser-webauthn"] = () => CodeSample.Files(["WebAuthnDemo.cs"]).Result(WebAuthnDemo),
-            ["browser-broadcast-channel"] = () => CodeSample.Files(["BroadcastChannelDemo.cs"]).Result(BroadcastChannelDemo),
-            ["browser-web-locks"] = () => CodeSample.Files(["WebLocksDemo.cs"]).Result(WebLocksDemo),
-            ["browser-webrtc"] = () => CodeSample.Files(["WebRtcDemo.cs"]).Result(WebRtcDemo),
-            ["browser-notifications"] = () => CodeSample.Files(["NotificationsDemo.cs"]).Result(NotificationsDemo),
-            ["browser-share"] = () => CodeSample
+            //     standalone example pages folded into https://rask.sh/docs/guides/browser-apis/). ---
+            ["web-api"] = () => CodeSample.Files(["WebApiDemo.cs"]).Result(WebApiDemo),
+            ["intersection-observer"] = () => CodeSample.Files(["IntersectionObserverDemo.cs"]).Result(IntersectionObserverDemo),
+            ["resize-observer"] = () => CodeSample.Files(["ResizeObserverDemo.cs"]).Result(ResizeObserverDemo),
+            ["mutation-observer"] = () => CodeSample.Files(["MutationObserverDemo.cs"]).Result(MutationObserverDemo),
+            ["geolocation"] = () => CodeSample.Files(["GeolocationDemo.cs"]).Result(GeolocationDemo),
+            ["geolocation-watch"] = () => CodeSample.Files(["GeolocationWatchDemo.cs"]).Result(GeolocationWatchDemo),
+            ["device-sensors"] = () => CodeSample.Files(["DeviceSensorsDemo.cs"]).Result(DeviceSensorsDemo),
+            ["gamepad"] = () => CodeSample.Files(["GamepadDemo.cs"]).Result(GamepadDemo),
+            ["vibration"] = () => CodeSample.Files(["VibrationDemo.cs"]).Result(VibrationDemo),
+            ["navigator-info"] = () => CodeSample.Files(["NavigatorInfoDemo.cs"]).Result(NavigatorInfoDemo),
+            ["network-info"] = () => CodeSample.Files(["NetworkInfoDemo.cs"]).Result(NetworkInfoDemo),
+            ["battery"] = () => CodeSample.Files(["BatteryDemo.cs"]).Result(BatteryDemo),
+            ["screen-info"] = () => CodeSample.Files(["ScreenInfoDemo.cs"]).Result(ScreenInfoDemo),
+            ["visual-viewport"] = () => CodeSample.Files(["VisualViewportDemo.cs"]).Result(VisualViewportDemo),
+            ["media-query"] = () => CodeSample.Files(["MediaQueryDemo.cs"]).Result(MediaQueryDemo),
+            ["page-visibility"] = () => CodeSample.Files(["PageVisibilityDemo.cs"]).Result(PageVisibilityDemo),
+            ["performance"] = () => CodeSample.Files(["PerformanceDemo.cs"]).Result(PerformanceDemo),
+            ["permissions"] = () => CodeSample.Files(["PermissionsDemo.cs"]).Result(PermissionsDemo),
+            ["storage"] = () => CodeSample.Files(["StorageDemo.cs"]).Result(StorageDemo),
+            ["indexed-db"] = () => CodeSample.Files(["IndexedDbDemo.cs"]).Result(IndexedDbDemo),
+            ["cookies"] = () => CodeSample.Files(["CookiesDemo.cs"]).Result(CookiesDemo),
+            ["storage-estimate"] = () => CodeSample.Files(["StorageEstimateDemo.cs"]).Result(StorageEstimateDemo),
+            ["clipboard"] = () => CodeSample.Files(["ClipboardDemo.cs"]).Result(ClipboardDemo),
+            ["speech"] = () => CodeSample.Files(["SpeechDemo.cs"]).Result(SpeechDemo),
+            ["speech-recognition"] = () => CodeSample.Files(["SpeechRecognitionDemo.cs"]).Result(SpeechRecognitionDemo),
+            ["media-session"] = () => CodeSample.Files(["MediaSessionDemo.cs"]).Result(MediaSessionDemo),
+            ["crypto"] = () => CodeSample.Files(["CryptoDemo.cs"]).Result(CryptoDemo),
+            ["file-system-access"] = () => CodeSample.Files(["FileSystemAccessDemo.cs"]).Result(FileSystemAccessDemo),
+            ["origin-private-file-system"] = () => CodeSample.Files(["OriginPrivateFileSystemDemo.cs"]).Result(OriginPrivateFileSystemDemo),
+            ["web-authn"] = () => CodeSample.Files(["WebAuthnDemo.cs"]).Result(WebAuthnDemo),
+            ["broadcast-channel"] = () => CodeSample.Files(["BroadcastChannelDemo.cs"]).Result(BroadcastChannelDemo),
+            ["web-locks"] = () => CodeSample.Files(["WebLocksDemo.cs"]).Result(WebLocksDemo),
+            ["web-rtc"] = () => CodeSample.Files(["WebRtcDemo.cs"]).Result(WebRtcDemo),
+            ["notifications"] = () => CodeSample.Files(["NotificationsDemo.cs"]).Result(NotificationsDemo),
+            ["share"] = () => CodeSample
                 .Files(["ShareDemo.cs"])
                 .Notes("Shareable (Rask.Core) is headless — you render the trigger element, it hands you the "
                 + "data-rask-share attribute to spread onto it. The shared client fires navigator.share inside "
@@ -128,7 +128,7 @@ public sealed partial class Demo : Component
                 + "(an imperative round-trip would lose it), and it works on every host. For a code-driven "
                 + "share on the WASM host, await Navigator.Share(…) from Rask.Web.")
                 .Result(ShareDemo),
-            ["browser-gesture-bridge"] = () => CodeSample
+            ["gesture-bridge"] = () => CodeSample
                 .Files(["GestureBridgeDemo.cs"])
                 .Notes("The GestureTrigger family (Rask.Core) is headless like Shareable: each trigger hands your "
                 + "element a data-rask-gesture attribute and the shared client runs the activation-gated API "
@@ -142,11 +142,11 @@ public sealed partial class Demo : Component
                 .Result(GestureBridgeDemo),
 
             // --- Forms guide: the remaining two-way-binding variants (their standalone /binding page
-            //     folded into docs/forms.md). ---
+            //     folded into https://rask.sh/docs/guides/forms/). ---
             ["binding-nullable"] = () => CodeSample.Files(["BindingNullableDemo.cs"]).Result(BindingNullableDemo),
             ["binding-clear-default"] = () => CodeSample.Files(["BindingClearDefaultDemo.cs"]).Result(BindingClearDefaultDemo),
-            ["binding-afterbind"] = () => CodeSample.Files(["BindingAfterBindDemo.cs"]).Result(BindingAfterBindDemo),
-            ["binding-afterbind-async"] = () => CodeSample.Files(["BindingAfterBindAsyncDemo.cs"]).Result(BindingAfterBindAsyncDemo),
+            ["binding-after-bind"] = () => CodeSample.Files(["BindingAfterBindDemo.cs"]).Result(BindingAfterBindDemo),
+            ["binding-after-bind-async"] = () => CodeSample.Files(["BindingAfterBindAsyncDemo.cs"]).Result(BindingAfterBindAsyncDemo),
 
             // --- Forms guide: the form-controls matrix (each control controlled + bound). ---
             ["form-controls-input"] = () => CodeSample.Files(["FormControlsInputDemo.cs"]).Result(FormControlsInputDemo),
@@ -159,25 +159,25 @@ public sealed partial class Demo : Component
 
             // --- Forms guide: the remaining validation demos (their standalone /validation page folded in). ---
             ["validation-summary"] = () => CodeSample.Files(["ValidationSummaryDemo.cs"]).Result(ValidationSummaryDemo),
-            ["validation-inline-async"] = () => CodeSample.Files(["InlineAsyncValidateDemo.cs", "PromoModel.cs"]).Result(InlineAsyncValidateDemo),
-            ["validation-refused-save"] = () => CodeSample.Files(["RefusedSaveDemo.cs", "RouteNameTakenException.cs", "RouteModel.cs"]).Result(RefusedSaveDemo),
-            ["validation-save-fails"] = () => CodeSample.Files(["SaveFailsDemo.cs", "RouteModel.cs"]).Result(SaveFailsDemo),
-            ["validation-model-rules"] = () => CodeSample.Files(["ModelRulesDemo.cs", "BookingModel.cs"]).Result(ModelRulesDemo),
-            ["validation-async"] = () => CodeSample.Files(["AsyncValidationDemo.cs", "SignupModel.cs", "UniqueUsernameValidator.cs"]).Result(AsyncValidationDemo),
-            ["validation-programmatic"] = () => CodeSample.Files(["ProgrammaticValidateDemo.cs", "TaskModel.cs", "SlowTitleValidator.cs"]).Result(ProgrammaticValidateDemo),
-            ["validation-first-error-wins"] = () => CodeSample.Files(["FirstErrorWinsDemo.cs", "LicenseModel.cs"]).Result(FirstErrorWinsDemo),
-            ["validation-cross-field"] = () => CodeSample.Files(["CrossFieldSummaryDemo.cs", "TripModel.cs"]).Result(CrossFieldSummaryDemo),
-            ["validation-nested-async"] = () => CodeSample.Files(["NestedAsyncWithLiveTotalsDemo.cs", "StorefrontModel.cs", "StorefrontAddress.cs", "StorefrontLineItem.cs"]).Result(NestedAsyncWithLiveTotalsDemo),
+            ["inline-async-validate"] = () => CodeSample.Files(["InlineAsyncValidateDemo.cs", "PromoModel.cs"]).Result(InlineAsyncValidateDemo),
+            ["refused-save"] = () => CodeSample.Files(["RefusedSaveDemo.cs", "RouteNameTakenException.cs", "RouteModel.cs"]).Result(RefusedSaveDemo),
+            ["save-fails"] = () => CodeSample.Files(["SaveFailsDemo.cs", "RouteModel.cs"]).Result(SaveFailsDemo),
+            ["model-rules"] = () => CodeSample.Files(["ModelRulesDemo.cs", "BookingModel.cs"]).Result(ModelRulesDemo),
+            ["async-validation"] = () => CodeSample.Files(["AsyncValidationDemo.cs", "SignupModel.cs", "UniqueUsernameValidator.cs"]).Result(AsyncValidationDemo),
+            ["programmatic-validate"] = () => CodeSample.Files(["ProgrammaticValidateDemo.cs", "TaskModel.cs", "SlowTitleValidator.cs"]).Result(ProgrammaticValidateDemo),
+            ["first-error-wins"] = () => CodeSample.Files(["FirstErrorWinsDemo.cs", "LicenseModel.cs"]).Result(FirstErrorWinsDemo),
+            ["cross-field-summary"] = () => CodeSample.Files(["CrossFieldSummaryDemo.cs", "TripModel.cs"]).Result(CrossFieldSummaryDemo),
+            ["nested-async-with-live-totals"] = () => CodeSample.Files(["NestedAsyncWithLiveTotalsDemo.cs", "StorefrontModel.cs", "StorefrontAddress.cs", "StorefrontLineItem.cs"]).Result(NestedAsyncWithLiveTotalsDemo),
 
             // --- Forms guide: nested / complex models (their standalone /nested-forms page folded in). ---
-            ["nested-subobject"] = () => CodeSample.Files(["NestedSubObjectDemo.cs", "CheckoutModel.cs", "AddressModel.cs"]).Result(NestedSubObjectDemo),
+            ["nested-sub-object"] = () => CodeSample.Files(["NestedSubObjectDemo.cs", "CheckoutModel.cs", "AddressModel.cs"]).Result(NestedSubObjectDemo),
             ["nested-list-foreach"] = () => CodeSample.Files(["NestedListForeachDemo.cs", "CartModel.cs", "LineItem.cs"]).Result(NestedListForeachDemo),
             ["nested-list-indexer"] = () => CodeSample.Files(["NestedListIndexerDemo.cs", "InvoiceModel.cs", "SkuRow.cs"]).Result(NestedListIndexerDemo),
 
             // --- Forms guide: radio/checkbox groups + multi-select example components. ---
 
             // --- Composition guide: context, callbacks, virtualize, keyed lists, drag & drop, error
-            //     boundaries (their standalone example pages folded into docs/composition.md). ---
+            //     boundaries (their standalone example pages folded into https://rask.sh/docs/guides/building-components/). ---
             // The three ways to author a reusable unit — static method, stateless component, stateful
             // component — shown side by side; the three code tabs are the tiers themselves.
             ["component-tiers"] = () => CodeSample
@@ -190,7 +190,7 @@ public sealed partial class Demo : Component
             ["virtualize-log"] = () => CodeSample.Files(["VirtualizeLogDemo.cs"]).Result(VirtualizeLogDemo),
             ["keyed-lists-reorder"] = () => CodeSample.Files(["KeyedListsReorderDemo.cs"]).Result(KeyedListsReorderDemo),
             ["master-detail"] = () => CodeSample.Files(["MasterDetailDemo.cs"]).Result(MasterDetailDemo),
-            ["toast-built-in"] = () => CodeSample.Files(["BuiltInToastDemo.cs"]).Result(BuiltInToastDemo),
+            ["built-in-toast"] = () => CodeSample.Files(["BuiltInToastDemo.cs"]).Result(BuiltInToastDemo),
             ["drag-drop-sortable"] = () => CodeSample.Files(["DragDropSortableDemo.cs"]).Result(DragDropSortableDemo),
             ["drag-drop-kanban"] = () => CodeSample.Files(["DragDropKanbanDemo.cs"]).Result(DragDropKanbanDemo),
             ["boom-handler"] = () => CodeSample.Files(["BoomHandlerDemo.cs"]).Result(BoomHandlerDemo),
@@ -216,14 +216,14 @@ public sealed partial class Demo : Component
             ["cancellation"] = () => CodeSample.Files(["CancellationProbe.cs"]).Result(CancellationDemo),
 
             // --- JS-interop guide: element refs, scoped CSS, scoped JS / IJSRuntime, and the asset-
-            //     loading story (their standalone example pages folded into docs/js-interop.md). ---
-            ["js-interop-elementref"] = () => CodeSample
+            //     loading story (their standalone example pages folded into https://rask.sh/docs/guides/js-interop/). ---
+            ["element-ref"] = () => CodeSample
                 .Files(["ElementRefDemo.cs", "ElementRefDemo.ts"])
                 .Result(ElementRefDemo),
-            ["js-interop-scoped-css"] = () => CodeSample
+            ["scoped-red"] = () => CodeSample
                 .Files(["ScopedRed.cs", "ScopedBlue.cs", "ScopedRed.css", "ScopedBlue.css"])
                 .Result(Div.Class("flex gap-2 flex-col")[ScopedRed, ScopedBlue]),
-            ["js-interop-jsruntime"] = () => CodeSample.Files(["JsRuntimeDemo.cs"]).Result(JsRuntimeDemo),
+            ["js-runtime"] = () => CodeSample.Files(["JsRuntimeDemo.cs"]).Result(JsRuntimeDemo),
 
             // --- Query guide: a query on ?page=, a query waiting for a pick, a search query and a per-row
             //     command, over the in-process parcel slice. ---
@@ -239,7 +239,7 @@ public sealed partial class Demo : Component
                 .Files(["BasicScopedCss.cs", "BasicScopedCss.css"])
                 .Result(BasicScopedCss),
             ["asset-js-only"] = () => CodeSample.Files(["JsOnlyDemo.cs", "JsOnlyDemo.ts"]).Result(JsOnlyDemo),
-            ["js-interop-script-calls"] = () => CodeSample
+            ["script-calls"] = () => CodeSample
                 .Files(["ScriptCallsDemo.cs", "ScriptCallsDemo.ts"])
                 .Result(ScriptCallsDemo),
             ["asset-twin-bundle"] = () => CodeSample
@@ -251,19 +251,19 @@ public sealed partial class Demo : Component
                 + "says draw #1. Forget it, then hide and show: it is drawn afresh. In the browser the copy lives in "
                 + "the tab; on a server, in the app's HybridCache or an in-process store, for every later request.")
                 .Result(CachedReportDemo),
-            ["asset-lazy-mount"] = () => CodeSample
+            ["lazy-mount"] = () => CodeSample
                 .Files(["LazyMount.cs", "LazyChild.cs", "LazyChild.css"])
                 .Result(LazyMount),
 
             // --- Localization guide ---
-            ["localization-formats"] = () => CodeSample.Files(["CultureFormatsDemo.cs"])
+            ["culture-formats"] = () => CodeSample.Files(["CultureFormatsDemo.cs"])
                 .Title("The same values, four languages")
                 .Notes("Fixed sample values and an explicit CultureInfo per call — a demo that read the "
                        + "ambient culture would reformat every other demo on this page.")
                 .Result(CultureFormatsDemo),
 
             // --- Elements & the DSL guide: primitives, tag factories, universal props, SVG, and the
-            //     HTML element catalog (their standalone example pages folded into docs/elements.md).
+            //     HTML element catalog (their standalone example pages folded into https://rask.sh/docs/guides/elements/).
             //     Each demo already lived in its own *Demo.cs. ---
             ["primitives-text"] = () => CodeSample.Files(["PrimitivesTextDemo.cs"]).Result(PrimitivesTextDemo),
             ["primitives-raw"] = () => CodeSample.Files(["PrimitivesRawDemo.cs"]).Result(PrimitivesRawDemo),

@@ -1,40 +1,54 @@
 namespace Rask.Core.Live;
 
 /// <summary>
-///     Supplies the concrete paths for a route a prerender pass cannot enumerate on its own.
+///     Writes the pages of a WebAssembly app as finished HTML when it is published. A visitor reads the page at once, and a search
+///     engine finds it, before the app has loaded.
 /// </summary>
 /// <remarks>
+///     <para>Two lines in the project file turn it on. The second gives the site its <c>sitemap.xml</c> and <c>robots.txt</c>:</para>
+///     <code lang="xml">
+/// &lt;PropertyGroup&gt;
+///   &lt;RaskPrerender&gt;true&lt;/RaskPrerender&gt;
+///   &lt;RaskSiteUrl&gt;https://shop.example.com&lt;/RaskSiteUrl&gt;
+/// &lt;/PropertyGroup&gt;
+///     </code>
 ///     <para>
-///         A pass walks the route table and keeps the routes whose every segment is a literal, because a
-///         parameterised one has no path without data. That is correct and it is also where most of a
-///         real site lives: a documentation site's <c>/guides/{slug}</c> is one route and eighty pages,
-///         and every one of them ships as an empty boot shell to a crawler unless something says what the
-///         slugs are.
+///         <c>dotnet publish</c> then writes a file for each page whose address is fixed, with what its <c>OnMount</c> loads. For an
+///         address with a part that varies, this interface names the ones there are. A page is written once for each language, when the
+///         <see href="https://rask.sh/docs/guides/url-per-language/">languages are in the address</see>.
 ///     </para>
 ///     <para>
-///         The app is the only thing that knows. Register an implementation and the pass renders its
-///         paths alongside the literal ones — same waves, same skip rules, same sitemap. Paths are
-///         rooted and carry no <c>PathBase</c>: they are route paths, exactly as
-///         <c>RouteState.Path</c> holds them, so a generated <c>Routes.X(value)</c> helper is what to
-///         return rather than an interpolated string.
+///         The publish names what it left out: an address nobody spelled out, a page that threw or did not finish in 30 seconds. Those work
+///         as before once the app has loaded, through <c>404.html</c>, which a static host serves for an address it has no file for.
+///         The sitemap leaves out a page with <c>noindex</c> and one whose canonical address is another, and takes the date of a page's
+///         last change from its <c>article:modified_time</c>.
 ///     </para>
+///     <para><b>Before the app has loaded</b></para>
 ///     <para>
-///         Several implementations may be registered; their paths are concatenated, and anything already
-///         in the literal plan is ignored rather than rendered twice.
+///         The page can be read, and a link goes where it says, but a button does nothing yet. Until then <c>html</c> has the attribute
+///         <c>data-rask-prerendered</c>, for a style that says so.
+///     </para>
+///     <para><b>The common mistake</b></para>
+///     <para>
+///         A page that asks the browser for something while it is drawn. There is no browser when it is published, so it throws and is not
+///         written: ask in <c>OnFirstRender</c>.
 ///     </para>
 /// </remarks>
 /// <example>
-///     <code>
-///     public sealed class GuidePaths : IPrerenderPaths
-///     {
-///         public IEnumerable&lt;string&gt; Paths() =>
-///             GuideCatalog.All.Select(guide =&gt; Routes.GuidePage(guide.Slug));
-///     }
+///     <code><![CDATA[
+/// using Rask.Core.Live;
 ///
-///     // in Program.cs
-///     host.Services.AddSingleton&lt;IPrerenderPaths, GuidePaths&gt;();
+/// public sealed class ArticlePaths : IPrerenderPaths
+/// {
+///     public IEnumerable<string> Paths() => ["/articles/harbour", "/articles/lighthouse"];
+/// }
+///     ]]></code>
+///     <code lang="cs">
+/// // Program.cs
+/// host.Services.AddSingleton&lt;IPrerenderPaths, ArticlePaths&gt;();
 ///     </code>
 /// </example>
+/// <page address="prerendering" description="Write the pages of a C# WebAssembly app as finished HTML at publish, with sitemap.xml and robots.txt, so visitors and search engines read them at once." title="Pages written at publish" group="Browser &amp; devices" order="3" steps="none" search="Prerender a C# WebAssembly app to HTML" />
 public interface IPrerenderPaths
 {
     /// <summary>The paths to render, rooted and without a <c>PathBase</c>.</summary>

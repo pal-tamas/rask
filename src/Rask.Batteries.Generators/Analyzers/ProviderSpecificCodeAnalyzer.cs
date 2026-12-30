@@ -38,6 +38,28 @@ namespace Rask.Batteries.Generators.Analyzers;
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class ProviderSpecificCodeAnalyzer : DiagnosticAnalyzer
 {
+    /// <summary>RASK177: Code written for one database.</summary>
+    /// <example>
+    ///     <code><![CDATA[
+    /// using Microsoft.EntityFrameworkCore;
+    /// using Microsoft.EntityFrameworkCore.Metadata.Builders;
+    ///
+    /// public sealed partial class Product : Aggregate<ProductId>
+    /// {
+    ///     public decimal Price { get; private set; }
+    ///
+    ///     public static void Configure(EntityTypeBuilder<Product> b) => b.Property(p => p.Price).HasColumnType("decimal(18, 9)");   // RASK177
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed partial record ProductPrice(decimal Value) : Number(Value, Scale: 2);
+    ///
+    /// public sealed partial class Product : Aggregate<ProductId>
+    /// {
+    ///     public ProductPrice Price { get; private set; }
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask177 = new(
         "RASK177",
         "Code written for one database",
@@ -54,6 +76,31 @@ public sealed class ProviderSpecificCodeAnalyzer : DiagnosticAnalyzer
                      + "under <RaskStrict>.",
         helpLinkUri: DiagnosticHelp.Link("RASK177"));
 
+    /// <summary>RASK209: Raw SQL in app code.</summary>
+    /// <example>
+    ///     <code><![CDATA[
+    /// using Microsoft.EntityFrameworkCore;
+    ///
+    /// public sealed partial class Order : Aggregate<OrderId>
+    /// {
+    ///     public int Quantity { get; private set; }
+    /// }
+    ///
+    /// public static class Orders
+    /// {
+    ///     public static Task<List<Order>> Empty(DbContext db) =>
+    ///         db.Set<Order>().FromSqlRaw("SELECT * FROM orders WHERE quantity = 0").ToListAsync();   // RASK209
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed partial class Order : Aggregate<OrderId>
+    /// {
+    ///     public int Quantity { get; private set; }
+    /// }
+    ///
+    /// var empty = await Order.Where(o => o.Quantity == 0);
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask209 = new(
         "RASK209",
         "Raw SQL in app code",

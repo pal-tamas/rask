@@ -17,8 +17,158 @@ namespace Rask.Core;
 
 /// <summary>
 ///     An <c>&lt;input&gt;</c> typed by the value it edits: <c>Bind</c> takes an expression naming the field, and
-///     Rask parses, validates and writes back the value for you. Every input needs a <c>label</c>.
+///     Rask parses, validates and writes back the value for you. Every input needs a label.
 /// </summary>
+/// <remarks>
+///     <para>
+///         <c>Bind</c> is on <c>Select</c> and <c>Textarea</c> too, and on every control of the kit. What they do is the same.
+///         When the value is written is on <see href="https://rask.sh/docs/guides/forms/">forms</see>.
+///     </para>
+///     <para><b>What Bind reads</b></para>
+///     <list type="table">
+///         <listheader><term>From the property</term><description>The input gets</description></listheader>
+///         <item><term>its name</term>
+///             <description><c>name</c> is the property's name; <c>.Name(…)</c> says another</description></item>
+///         <item><term>its type</term><description>
+///             <c>bool</c> a checkbox; a number <c>number</c>; <c>DateOnly</c> <c>date</c>; <c>DateTime</c> and <c>DateTimeOffset</c>
+///             <c>datetime-local</c>; <c>TimeOnly</c> and <c>TimeSpan</c> <c>time</c>; anything else <c>text</c>. <c>.Type(…)</c>
+///             says another</description></item>
+///         <item><term>a fractional type</term>
+///             <description><c>step="any"</c>, so <c>42.50</c> is accepted; <c>.Step("0.01")</c> says another</description></item>
+///         <item><term>a value object</term><description>the value it holds, shaped by its rules: see
+///             <see href="https://rask.sh/docs/guides/value-objects/">value objects</see></description></item>
+///     </list>
+///     <para>
+///         Every <c>IParsable&lt;T&gt;</c> of .NET binds with no setup, and so does an enum, by its name. A type of
+///         your own is registered once with <see cref="Rask.Core.Forms.RaskBinding.RegisterParsable{T}" /> when the app is
+///         published as WebAssembly with AOT. A password, and a field whose <c>autocomplete</c> is <c>current-password</c>,
+///         <c>new-password</c> or <c>one-time-code</c>, sends what was typed to the model and never gets it back: the server
+///         writes nothing to it but an empty text.
+///     </para>
+///     <para><b>Bound or controlled</b></para>
+///     <para>The step that opens the chain says where the value lives, and the other opening is then not on the chain.</para>
+///     <list type="table">
+///         <listheader><term>Opened with</term><description>The value lives</description></listheader>
+///         <item><term><c>.Bind(() =&gt; model.Field)</c></term>
+///             <description>in the model; <c>Validate</c> and <c>AfterBind</c> apply</description></item>
+///         <item><term><c>.Value(v)</c> or <c>.Of&lt;T&gt;()</c></term>
+///             <description>in your code; <c>OnInput</c> and <c>OnChange</c> apply</description></item>
+///     </list>
+///     <para>
+///         A step of the other mode compiles and does nothing: a bound input writes the model itself, so its <c>OnInput</c> is
+///         never called. For a side effect on each write, say <c>AfterBind</c>. A controlled input is not bound: it hears
+///         every key, as <c>OnInput</c> gives it.
+///     </para>
+///     <para><b>What an emptied field becomes</b></para>
+///     <list type="table">
+///         <listheader><term>The property</term><description>Emptied, it holds</description></listheader>
+///         <item><term>a nullable value type: <c>int?</c>, <c>DateOnly?</c></term><description><c>null</c></description></item>
+///         <item><term><c>string?</c></term>
+///             <description><c>null</c>; <c>""</c> with <c>[DisplayFormat(ConvertEmptyStringToNull = false)]</c></description></item>
+///         <item><term><c>string</c></term><description><c>""</c></description></item>
+///         <item><term><c>int</c>, <c>DateOnly</c> or an enum, in a form, when the field must be filled</term>
+///             <description>what it held, and the field says <c>This field is required.</c></description></item>
+///     </list>
+///     <para>
+///         Text the property cannot hold, <c>1.5</c> in an <c>int</c> or half a date, is not an empty field and never the old value:
+///         the model keeps what it held, the field says <c>Enter a whole number.</c>, <c>Enter a number.</c>,
+///         <c>The number is out of range.</c>, <c>Enter a valid date.</c> or <c>Enter a valid time.</c> in the reader's
+///         language, and the submit does not run until a value arrives that fits. A required field says this instead of
+///         "required", and a <c>.Validate(…)</c> is not asked.
+///     </para>
+///     <para><b>After the write</b></para>
+///     <para>
+///         A write marks the field changed, runs <c>AfterBind</c> (only when a value was written), marks it touched and runs
+///         its rules. <c>AfterBind</c> takes a synchronous or an asynchronous handler, and an async one is awaited before the
+///         page is drawn again, so a dependent list can show that it is loading with no <c>StateHasChanged</c>.
+///     </para>
+///     <para><b>What a choice takes</b></para>
+///     <para>
+///         A <c>Select</c> takes a value only when an enabled <c>&lt;option&gt;</c> of the latest render sends it. Anything else,
+///         an id the reader was never shown, is refused: the model keeps its value, no rule runs, and a warning that names the
+///         control is written to the <c>Rask.Forms</c> log. It is not an authorization check: the choices you draw are the ones
+///         you decided this reader may pick. A control drawn disabled takes no event at all. <c>Select.Bind(…).Multiple()</c>
+///         binds a <c>string[]</c>, <c>List&lt;string&gt;</c>, <c>HashSet&lt;string&gt;</c> or one of the string collection
+///         interfaces, and each change replaces the whole collection; <c>OnSelect</c> hands over the picked values as a list.
+///     </para>
+///     <para><b>Files</b></para>
+///     <para>
+///         A file input does not bind. Give it <c>OnFiles</c>, which receives the chosen files, and constrain it with
+///         <c>Accept</c> and <c>Multiple</c>. Check a file's name, size and type again on the server: they come from the browser.
+///         Storing the bytes is on <see href="https://rask.sh/docs/guides/http-and-files/">files</see>.
+///     </para>
+///     <para><b>A model with parts and rows</b></para>
+///     <para>
+///         A nested member binds as a top-level one does, and takes its own <c>.Validate(…)</c>. A field is the object that owns
+///         it plus its name, so removing a row drops what its fields said. In a loop, bind the loop's variable, which each
+///         iteration has of its own. With <c>for</c>, copy the index into a local first, or every row binds the last one.
+///     </para>
+///     <para>
+///         Validating a nested model reads its types by reflection. Whatever keeps the root model's public properties from being
+///         trimmed must keep every nested type's too.
+///     </para>
+///     <para><b>After a redeploy</b></para>
+///     <para>
+///         A field the reader typed into is put back when the page reloads after a redeploy
+///         (<see href="https://rask.sh/docs/guides/surviving-a-deploy/">surviving a deploy</see>), if it has an <c>id</c> or a
+///         <c>name</c>; a bound input has its property's. Put <c>Data("rask-no-restore")</c> on a field, or on an element around
+///         several, to keep them from being restored. A password, a file, a hidden field and a one-time code never are.
+///     </para>
+///     <para><b>To try</b></para>
+///     <code source="NestedSubObjectDemo.cs">https://rask.sh/docs/guides/form-binding/</code>
+///     <code source="NestedListForeachDemo.cs">https://rask.sh/docs/guides/form-binding/</code>
+///     <code source="NestedListIndexerDemo.cs">https://rask.sh/docs/guides/form-binding/</code>
+///     <code source="NestedAsyncWithLiveTotalsDemo.cs">https://rask.sh/docs/guides/form-binding/</code>
+///     <para><b>The common mistake</b></para>
+///     <para>
+///         Writing <c>OnInput</c> or <c>OnChange</c> on a bound input and waiting for it. It compiles and is never called: the
+///         input is bound, and <c>AfterBind</c> is the step for a side effect.
+///     </para>
+/// </remarks>
+/// <example>
+///     <code><![CDATA[
+/// public sealed partial class Cart : Component
+/// {
+///     private readonly CartModel _cart = new() { Items = { new LineItem(), new LineItem() } };
+///
+///     protected override Component? Render() =>
+///         Form.Model(_cart).OnSubmit(m => Console.WriteLine(m.Items.Count))[
+///             Input.Bind(() => _cart.Customer.Street)
+///                 .Validate(street => street.Length > 0 ? [] : ["Street is required."]),
+///             Validation.Message.Template(errors => Div[errors[0]]).For(() => _cart.Customer.Street),
+///             Input.Bind(() => _cart.Discount).Step("0.01"),
+///             Table[Tbody[_cart.Items.Select(item => Tr.Key(item)[
+///                 Td[Input.Bind(() => item.Description)],
+///                 Td[Input.Bind(() => item.Quantity).Live()],
+///                 Td[Button.Type(ButtonType.Button).OnClick(() => _cart.Items.Remove(item))["Remove"]]
+///             ])]],
+///             P[$"{_cart.Items.Sum(i => i.Quantity)} pieces"],
+///             Button.Type(ButtonType.Submit)["Order"]
+///         ];
+///
+///     private sealed class CartModel
+///     {
+///         public Address Customer { get; set; } = new();
+///         public decimal Discount { get; set; }
+///         public List<LineItem> Items { get; set; } = [];
+///     }
+///
+///     private sealed class Address
+///     {
+///         public string Street { get; set; } = "";
+///     }
+///
+///     private sealed class LineItem
+///     {
+///         public string Description { get; set; } = "";
+///         public int Quantity { get; set; }
+///     }
+/// }
+///     ]]></code>
+/// </example>
+/// <page address="form-binding" title="Binding" group="Forms" order="2" steps="none"
+///       description="Bind an input to a property of your model: its name, type and step come from the property, and what is typed is read back."
+///       search="Two-way binding of inputs to C# properties" />
 public sealed partial class HTMLInputElement<T> : HTMLInputElement, IFormControl<T>, IFormControlElement
 {
     // Drawn disabled — itself or by its fieldset — it takes no event: every handler it registers is refused (#1273).

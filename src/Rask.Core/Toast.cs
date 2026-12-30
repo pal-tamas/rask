@@ -4,24 +4,57 @@ using Rask.Core.Messaging;
 namespace Rask.Core;
 
 /// <summary>
-///     A short message to the person using the app, with nothing injected and nothing mounted — from an event
-///     handler, a save, a render:
+///     A short message to whoever uses the app, said from anywhere: a handler, a save, a job's page. Nothing is injected and nothing
+///     is placed on the page.
 /// </summary>
 /// <remarks>
-///     <code>
-///     Toast.Success("Saved");
-///     Toast.Success("Your order was placed").Heading("Order 42");
-///     Toast.Info("Order placed").Action("View order", () => Routes.OrderPage(order.Id).Go());
-///     Toast.Error("Payment failed").For(30.Seconds);
-///     Toast.Error("Couldn't reach the server").UntilDismissed();
-///     </code>
 ///     <para>
-///         A toast belongs to the session, not the page, so one raised just before navigating shows on the page the
-///         person lands on. The host draws them — in the UI kit's look, or Rask's own with the kit off — until the
-///         app mounts a <c>ToastOutlet</c> of its own. Where they appear and how long they stay by default is
-///         <c>c.Toasts</c>.
+///         It belongs to the visit and not to the page, so one said just before going to another page is shown there. Where toasts stand and
+///         for how long is said once, in <c>Rask:Toasts</c> or <c>c.Toasts.At(Ui.ToastPosition.TopEnd).For(8.Seconds)</c>.
+///     </para>
+///     <code source="BuiltInToastDemo.cs">https://rask.sh/docs/guides/toasts/</code>
+///     <para><b>What the app says by itself</b></para>
+///     <para>
+///         A <see href="https://rask.sh/docs/guides/refusals/">refusal</see> that a handler lets through is a toast with its sentence, and a
+///         handler that fails is one with a reference for the log. Neither is yours to write.
+///     </para>
+///     <code source="RefusedHandlerDemo.cs">https://rask.sh/docs/guides/toasts/</code>
+///     <para><b>A look of your own</b></para>
+///     <para>Place a <c>ToastOutlet</c> in the layout: it draws every toast from then on.</para>
+///     <code><![CDATA[
+/// public sealed partial class Layout : Component
+/// {
+///     protected override Component? Render() =>
+///     [
+///         Router,
+///         ToastOutlet.Template((messages, dismiss) => Div.Class("notices")[
+///             messages.Select(m => P.Key(m.Id)[m.Message, Button.OnClick(() => dismiss(m.Id))["Close"]])
+///         ])
+///     ];
+/// }
+///     ]]></code>
+///     <para><b>In a test</b></para>
+///     <code><![CDATA[
+/// using var toasts = Toast.Fake();
+/// Toast.Success("Saved");
+/// toasts.Shown("Saved").Once();
+///     ]]></code>
+///     <para><b>The common mistake</b></para>
+///     <para>
+///         A toast for what the reader must not miss. It goes away by itself: an error in a form stands at its field, and what they have to
+///         decide is a dialog.
 ///     </para>
 /// </remarks>
+/// <example>
+///     <code><![CDATA[
+/// Toast.Success("Saved");
+/// Toast.Success("Your order was placed").Heading("Order 42");
+/// Toast.Info("Moved to the archive").Action("Undo", () => { });
+/// Toast.Error("The printer does not answer").For(30.Seconds);
+/// Toast.Error("No connection").UntilDismissed();
+///     ]]></code>
+/// </example>
+/// <page address="toasts" title="Toasts" group="Frontend" order="8" search="Toast messages in a C# web app" members="Toast ShowingToast" />
 public static class Toast
 {
     /// <summary>Something went right: <c>Toast.Success("Saved")</c>.</summary>

@@ -24,7 +24,7 @@
     <TrimMode>full</TrimMode>
     <!--
       The Rask.Data page (DataPage.cs) proves a TRIMMED publish saves and queries. EF Core builds its model and queries by
-      reflection the trimmer cannot follow, so it is rooted below, as docs/sqlite.md tells an app to; Rask.Data and
+      reflection the trimmer cannot follow, so it is rooted below, as https://rask.sh/docs/guides/sqlite/ tells an app to; Rask.Data and
       Rask.SQLite.EntityFrameworkCore are IsTrimmable and are NOT rooted or suppressed — a trim warning raised in them
       fails this publish. IL2026 is EF Core's DbContext options constructor [RequiresUnreferencedCode] at this app's
       own registrations, IL2104 the warnings inside the rooted assemblies, WASM0001 the SQLite native build's two

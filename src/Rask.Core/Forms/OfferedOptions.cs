@@ -68,7 +68,7 @@ internal sealed class OfferedOptions(string control, string? name)
     internal void Refused() =>
         RaskDiagnostics.Report(
             RaskLogLevel.Warning, "Rask.Forms",
-            $"Rask forms: the {control} '{name ?? "(unnamed)"}' was sent a value none of its choices offered; it was refused and the field keeps its value. See {DocsSite.Guides}forms/#a-choice-takes-only-what-it-offered");
+            $"Rask forms: the {control} '{name ?? "(unnamed)"}' was sent a value none of its choices offered; it was refused and the field keeps its value. See {DocsSite.Guides}form-binding/#what-a-choice-takes");
 
     private void Take(HTMLOptionElement option)
     {

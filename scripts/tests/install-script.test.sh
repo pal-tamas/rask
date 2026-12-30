@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# gate-inputs: rask\.(sh|ps1)$|README\.md$|NUGET\.md$|llms\.txt$|docs/|src/Rask\.Cli/NUGET\.md$|src/Rask\.Site/Features/(Home/InstallTabs|Guides/GuidesIndexPage)\.cs$|\.github/workflows/pages\.yml$
+# gate-inputs: rask\.(sh|ps1)$|README\.md$|NUGET\.md$|llms\.txt$|docs/|src/Rask\.Cli/(NUGET\.md|CliApplication\.cs|CliMetadata\.cs)$|src/Rask\.Site/Features/(Home/InstallTabs|Guides/GuidesIndexPage)\.cs$|\.github/workflows/pages\.yml$
 # Table test for rask.sh — the public installer served at https://rask.sh/rask.sh.
 #
 # Two halves, and the second is the point.
@@ -412,9 +412,9 @@ for f in \
     README.md \
     NUGET.md \
     src/Rask.Cli/NUGET.md \
-    docs/cli.md \
+    src/Rask.Cli/CliApplication.cs \
     docs/getting-started.md \
-    docs/installation.md \
+    src/Rask.Cli/CliMetadata.cs \
     llms.txt \
     src/Rask.Site/Features/Home/InstallTabs.cs \
     src/Rask.Site/Features/Guides/GuidesIndexPage.cs; do
@@ -422,7 +422,7 @@ for f in \
         "$(grep -qF "$sh_url" "$f" && printf yes || printf no)"
 done
 
-for f in rask.ps1 README.md docs/installation.md \
+for f in rask.ps1 README.md src/Rask.Cli/CliMetadata.cs \
     src/Rask.Site/Features/Guides/GuidesIndexPage.cs; do
     check "$f carries the canonical rask.ps1 URL" yes \
         "$(grep -qF "$ps1_url" "$f" && printf yes || printf no)"

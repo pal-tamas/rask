@@ -43,6 +43,25 @@ public sealed class AggregateBoundaryAnalyzer : DiagnosticAnalyzer
 
     private const string DataNamespace = "Rask.Data";
 
+    /// <summary>RASK319: An aggregate holds another aggregate as its part.</summary>
+    /// <example>
+    ///     <code><![CDATA[
+    /// public sealed partial class Order : Aggregate<OrderId> { }
+    ///
+    /// public sealed partial class Customer : Aggregate<CustomerId>
+    /// {
+    ///     public HasMany<Order> Orders { get; } = [];   // RASK319
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed partial class Customer : Aggregate<CustomerId> { }
+    ///
+    /// public sealed partial class Order : Aggregate<OrderId>
+    /// {
+    ///     public BelongsTo<Customer> Customer { get; private set; }
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor AggregateHeld = new(
         AggregateHeldId,
         "An aggregate holds another aggregate as its part",
@@ -55,6 +74,37 @@ public sealed class AggregateBoundaryAnalyzer : DiagnosticAnalyzer
                      + "belongs holds the key (BelongsTo<X>), and the other reads it back through a query.",
         helpLinkUri: DiagnosticHelp.Link(AggregateHeldId));
 
+    /// <summary>RASK320: An entity is the part of more than one parent.</summary>
+    /// <example>
+    ///     <code><![CDATA[
+    /// public sealed class Line : Entity<Guid>;
+    ///
+    /// public sealed partial class Cart : Aggregate<CartId>
+    /// {
+    ///     public HasMany<Line> Lines { get; } = [];   // RASK320
+    /// }
+    ///
+    /// public sealed partial class Order : Aggregate<OrderId>
+    /// {
+    ///     public HasMany<Line> Lines { get; } = [];   // RASK320
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed class CartLine : Entity<Guid>;
+    ///
+    /// public sealed class OrderLine : Entity<Guid>;
+    ///
+    /// public sealed partial class Cart : Aggregate<CartId>
+    /// {
+    ///     public HasMany<CartLine> Lines { get; } = [];
+    /// }
+    ///
+    /// public sealed partial class Order : Aggregate<OrderId>
+    /// {
+    ///     public HasMany<OrderLine> Lines { get; } = [];
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor ManyParents = new(
         ManyParentsId,
         "An entity is the part of more than one parent",
@@ -70,6 +120,41 @@ public sealed class AggregateBoundaryAnalyzer : DiagnosticAnalyzer
         helpLinkUri: DiagnosticHelp.Link(ManyParentsId),
         customTags: WellKnownDiagnosticTags.CompilationEnd);
 
+    /// <summary>RASK321: A delete cascades across aggregates.</summary>
+    /// <example>
+    ///     <code><![CDATA[
+    /// using Microsoft.EntityFrameworkCore;
+    /// using Microsoft.EntityFrameworkCore.Metadata.Builders;
+    ///
+    /// public sealed partial class Product : Aggregate<ProductId> { }
+    ///
+    /// public sealed class OrderLine : Entity<Guid>
+    /// {
+    ///     public BelongsTo<Product> Product { get; private set; }
+    ///
+    ///     public static void Configure(EntityTypeBuilder<OrderLine> b) =>
+    ///         b.Reference(l => l.Product).OnDelete(DeleteBehavior.Cascade);   // RASK321
+    /// }
+    ///
+    /// public sealed partial class Order : Aggregate<OrderId>
+    /// {
+    ///     public HasMany<OrderLine> Lines { get; } = [];
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed partial class Product : Aggregate<ProductId> { }
+    ///
+    /// public sealed class OrderLine : Entity<Guid>
+    /// {
+    ///     public BelongsTo<Product> Product { get; private set; }
+    /// }
+    ///
+    /// public sealed partial class Order : Aggregate<OrderId>
+    /// {
+    ///     public HasMany<OrderLine> Lines { get; } = [];
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor CascadeAcross = new(
         CascadeAcrossId,
         "A delete cascades across aggregates",

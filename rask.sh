@@ -353,7 +353,7 @@ Options:
   --help           show this text
 
 Every option also has an environment equivalent, and every install location is overridable —
-see docs/installation.md. Windows: use rask.ps1.
+see https://rask.sh/docs/guides/installation/. Windows: use rask.ps1.
 RASK_USAGE
 }
 

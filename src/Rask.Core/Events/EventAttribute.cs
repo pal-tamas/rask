@@ -11,7 +11,7 @@ namespace Rask;
 ///     </para>
 ///     <para>
 ///         The names a project stores are listed in its <c>events.manifest</c>, one per line. An event deleted while its
-///         name is still listed is RASK202: rows may still wait for it, so keep a no-op handler of an event with that name
+///         name is still listed is RASK210: rows may still wait for it, so keep a no-op handler of an event with that name
 ///         until the outbox is empty, then delete the line (<c>https://rask.sh/docs/guides/outbox/</c>).
 ///     </para>
 /// </remarks>

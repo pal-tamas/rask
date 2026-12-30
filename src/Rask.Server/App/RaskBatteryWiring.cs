@@ -266,7 +266,7 @@ internal static class RaskBatteryWiring
             BatteryStatuses.Add(services, "Snapshots", _ =>
                 $"{RaskDatabase.ProviderKey} is {name}, so there is no SQLite file to snapshot; its backups are Rask:Backups'");
 
-            // The server's own backups instead: full and log, off the box, on Rask's schedule (docs/database-backups.md).
+            // The server's own backups instead: full and log, off the box, on Rask's schedule (https://rask.sh/docs/guides/database-backups/).
             BackupWiring.Add(services, builder.Configuration, provider);
             var destination = builder.Configuration["Rask:Backups:Destination"];
             BatteryStatuses.Add(services, "Backups", _ => BackupsMissing(provider, name, destination));

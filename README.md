@@ -17,8 +17,8 @@ cached [query layer](docs/query.md); accounts, [jobs](https://rask.sh/docs/guide
 [outbox](https://rask.sh/docs/guides/outbox/), [cache](https://rask.sh/docs/guides/cache/) and [file storage](https://rask.sh/docs/guides/file-storage/) on your own
 database; [multi-tenancy](https://rask.sh/docs/guides/multi-tenancy/) and
 [full-text search](https://rask.sh/docs/guides/full-text-search/); the
-[`/_rask` operator console](docs/dashboard.md); and `rask new` → `rask db` → `rask deploy` from the
-[CLI](docs/cli.md). SQLite is the production default; PostgreSQL and SQL Server are a package away.
+[`/_rask` operator console](https://rask.sh/docs/guides/dashboard/); and `rask new` → `rask db` → `rask deploy` from the
+[CLI](https://rask.sh/docs/guides/cli/). SQLite is the production default; PostgreSQL and SQL Server are a package away.
 Small teams ship like big ones, and one developer can still ship the whole thing alone.
 
 The UI is C# too. Components are plain C# classes that return a tree of HTML from `Render()`: state is a
@@ -45,7 +45,7 @@ On Windows, in PowerShell: `irm https://rask.sh/rask.ps1 | iex`.
 
 **Prerequisites: none.** The installer adds whatever is missing — the .NET SDK and the `wasm-tools`
 workload — all under `$HOME`, no `sudo`. Already have the SDK and want only the tool?
-`dotnet tool install -g Rask.Cli`. See [installation](docs/installation.md).
+`dotnet tool install -g Rask.Cli`. See [installation](https://rask.sh/docs/guides/installation/).
 
 Adding Rask to a project you already have is one package — the host, with every battery:
 
@@ -65,7 +65,7 @@ EF Core rather than replacing them.
 rask new Shop
 ```
 
-→ [Render modes](docs/render-modes.md) · [Building components](https://rask.sh/docs/guides/building-components/)
+→ [Render modes](https://rask.sh/docs/guides/render-modes/) · [Building components](https://rask.sh/docs/guides/building-components/)
 
 ## Ship it
 
@@ -96,17 +96,17 @@ and reset their password with no auth code written.
   and `Cache.Forget(key)`.
 - **[Data](https://rask.sh/docs/guides/data/)** · **[Events](https://rask.sh/docs/guides/outbox/)** — audit stamps, opt-in archiving, optimistic
   concurrency and domain events on EF Core, published through a source-generated, reflection-free fan-out.
-- **[Production SQLite](docs/sqlite.md)** — WAL and busy-timeout pragmas, continuous Litestream backup,
+- **[Production SQLite](https://rask.sh/docs/guides/sqlite/)** — WAL and busy-timeout pragmas, continuous Litestream backup,
   scheduled snapshots.
 - **[Logging](https://rask.sh/docs/guides/logging/)** — the `ILogger` pipeline kept in a SQLite file of its own, with
   retention by age and row count.
-- **[Operator console](docs/dashboard.md)** — `/_rask`: queue depth, dead letters and the errors behind
+- **[Operator console](https://rask.sh/docs/guides/dashboard/)** — `/_rask`: queue depth, dead letters and the errors behind
   them, cache contents and a log tail, behind an authorization policy.
-- **[PWA](docs/pwa.md)** · **[Web Push](https://rask.sh/docs/guides/webpush/)** — installable, offline apps, and push sent
+- **[PWA](https://rask.sh/docs/guides/pwa/)** · **[Web Push](https://rask.sh/docs/guides/webpush/)** — installable, offline apps, and push sent
   from your backend on your own VAPID keys.
 - **[File storage](https://rask.sh/docs/guides/file-storage/)** — uploads in your own database by default, or on disk, in S3-compatible
   storage or in Azure Blob, with a row per file on your database and public or expiring links.
-- **[Deploy](docs/deployment.md)** — `rask deploy` takes a bare VPS to a live HTTPS site with
+- **[Deploy](https://rask.sh/docs/guides/deployment/)** — `rask deploy` takes a bare VPS to a live HTTPS site with
   zero-downtime swaps.
 
 They build on the standard .NET pieces — EF Core, hosted services, `ILogger`, `IDistributedCache`,
@@ -119,12 +119,12 @@ box to operate.
 |---|---|
 | **[Philosophy: the One Person Framework](docs/one-person-framework.md)** | One codebase, one server, the batteries — and why that lets one developer or a whole team ship fast |
 | **[Getting started](docs/getting-started.md)** · **[Tutorial](docs/tutorial/00-overview.md)** | The UI end to end; then a whole product, one pillar per chapter |
-| **[Building components](https://rask.sh/docs/guides/building-components/)** · **[Routing](https://rask.sh/docs/guides/routing/)** · **[Forms](docs/forms.md)** | How markup is written, the URLs it answers, and the form pipeline |
-| **[The `rask` CLI](docs/cli.md)** · **[Deployment](docs/deployment.md)** | `new` / `dev` / `db` / `deploy`; Docker over SSH, auto-HTTPS, bare-VPS setup |
-| **[DevTools](docs/devtools.md)** | A panel in the page while you develop: the wire traffic and the component tree with props. Gone from every Release build |
-| **[Data](https://rask.sh/docs/guides/data/)** · **[Events](https://rask.sh/docs/guides/outbox/)** · **[Auth](https://rask.sh/docs/guides/authentication/)** · **[Jobs](https://rask.sh/docs/guides/jobs/)** · **[File storage](https://rask.sh/docs/guides/file-storage/)** · **[SQLite](docs/sqlite.md)** | The database-backed pillars |
+| **[Building components](https://rask.sh/docs/guides/building-components/)** · **[Routing](https://rask.sh/docs/guides/routing/)** · **[Forms](https://rask.sh/docs/guides/forms/)** | How markup is written, the URLs it answers, and the form pipeline |
+| **[The `rask` CLI](https://rask.sh/docs/guides/cli/)** · **[Deployment](https://rask.sh/docs/guides/deployment/)** | `new` / `dev` / `db` / `deploy`; Docker over SSH, auto-HTTPS, bare-VPS setup |
+| **[DevTools](https://rask.sh/docs/guides/devtools/)** | A panel in the page while you develop: the wire traffic and the component tree with props. Gone from every Release build |
+| **[Data](https://rask.sh/docs/guides/data/)** · **[Events](https://rask.sh/docs/guides/outbox/)** · **[Auth](https://rask.sh/docs/guides/authentication/)** · **[Jobs](https://rask.sh/docs/guides/jobs/)** · **[File storage](https://rask.sh/docs/guides/file-storage/)** · **[SQLite](https://rask.sh/docs/guides/sqlite/)** | The database-backed pillars |
 | **[HTTP endpoints](https://rask.sh/docs/guides/http-endpoints/)** | Plain ASP.NET minimal APIs and controllers, with the tenant, the data and typed refusals answered as problem documents inside them |
-| **[Diagnostics](docs/diagnostics.md)** | Every RASK build error and its fix |
+| **[Diagnostics](https://rask.sh/docs/guides/diagnostics/)** | Every RASK build error and its fix |
 
 The full index is **[`docs/`](docs/)**, and the other packages are listed in
 **[NUGET.md](NUGET.md)**. To see it running, [rask.sh](https://rask.sh) *is* a Rask app — landing page,

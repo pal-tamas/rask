@@ -17,6 +17,25 @@ public sealed class RequestOpenerPartialAnalyzer : DiagnosticAnalyzer
 {
     internal const string Id = "RASK361";
 
+    /// <summary>RASK361: A request opener on an aggregate that is not partial.</summary>
+    /// <example>
+    ///     <code><![CDATA[
+    /// public sealed class Order : Aggregate<OrderId>   // RASK361 at the opener below
+    /// {
+    ///     public int Quantity { get; private set; }
+    ///
+    ///     public static Task<Order> Create(CreateRequest r) => Create<Order>(r);
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed partial class Order : Aggregate<OrderId>
+    /// {
+    ///     public int Quantity { get; private set; }
+    ///
+    ///     public static Task<Order> Create(CreateRequest r) => Create<Order>(r);
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask361 = new(
         Id,
         "A request opener on an aggregate that is not partial",

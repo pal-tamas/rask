@@ -26,6 +26,7 @@ public sealed partial class BoardApp : Component
 /// </summary>
 public sealed class PumpBoard
 {
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<int, TaskCompletionSource> _ticks = new();
     private TaskCompletionSource? _held;
     private Action<int>? _onWalk;
     private Action<int>? _onNoticesWalk;
@@ -111,6 +112,19 @@ public sealed class PumpBoard
         if (Interlocked.Exchange(ref _held, null) is { } held)
         {
             OnThreadsOfTheirOwn(1, held.SetResult);
+        }
+    }
+
+    /// <summary>Holds the reads of push <paramref name="value" /> until the source returned is completed.</summary>
+    public TaskCompletionSource HoldTick(int value) =>
+        _ticks.GetOrAdd(value, static _ => new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously));
+
+    public async Task Tick(int value)
+    {
+        await Task.Yield();
+        if (_ticks.TryGetValue(value, out var held))
+        {
+            await held.Task;
         }
     }
 
@@ -296,7 +310,7 @@ public sealed partial class BoardTicksPage(PumpBoard board) : Component
 }
 
 /// <summary>Reads each push it is handed, and shows it once read.</summary>
-public sealed partial class BoardTick : Component
+public sealed partial class BoardTick(PumpBoard board) : Component
 {
     private int _read;
 
@@ -306,8 +320,13 @@ public sealed partial class BoardTick : Component
     protected override async Task OnUpdated()
     {
         var value = Value ?? 0;
-        await Task.Yield();
-        _read = value;
+        await board.Tick(value);
+
+        // The read for the push before may still be under way, and come back last: the older answer is not shown over the newer.
+        if (value == (Value ?? 0))
+        {
+            _read = value;
+        }
     }
 
     protected override Component? Render() => P.Id("tick")[$"read {_read}."];

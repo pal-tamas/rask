@@ -85,7 +85,7 @@ internal sealed class ProviderServer : IAsyncDisposable
     /// <summary>Where the SQL Server container's backup directory is on this machine.</summary>
     internal static string SqlServerBackupStaging { get; } = Path.Combine(Path.GetTempPath(), "rask-mssql-backup-" + Environment.ProcessId);
 
-    // Set-group-id and open to all, as docs/database-backups.md has the host's: the server (uid 10001 in the container)
+    // Set-group-id and open to all, as https://rask.sh/docs/guides/database-backups/ has the host's: the server (uid 10001 in the container)
     // writes into it, and what it writes takes the directory's group — this process's — so it is readable here.
     private static string PrepareSqlServerBackupStaging()
     {

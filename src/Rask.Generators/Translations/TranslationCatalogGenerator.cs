@@ -9,23 +9,47 @@ using Rask.Generators.Shared;
 namespace Rask.Generators.Translations;
 
 /// <summary>
-///     Turns <c>Resources/{Family}.{culture}.json</c> into compile-checked members:
-///     <c>Strings.Greeting(user.Name)</c>.
+///     The app's texts, one JSON file for each language. The build makes a member of every text, so a misspelled one does not
+///     compile.
 /// </summary>
 /// <remarks>
 ///     <para>
-///         The point is that a missing key or a wrong argument count is a <b>C# compile error</b> —
-///         CS0117 and CS1501 — rather than a blank on a page or a bare key shown to a user, which is
-///         what a stringly-typed lookup gives you. Nothing here reflects, and nothing ships in a
-///         satellite assembly, so a fully trimmed WASM publish keeps every string.
+///         The files stand in <c>Resources</c>, and the name says the class and the language. English decides which texts there are, unless
+///         <c>&lt;RaskNeutralLanguage&gt;</c> in the project file names another. A group inside is <c>Strings.Home.Title</c>.
 ///     </para>
 ///     <para>
-///         Lookup is keyed on a plain BCP 47 <b>string</b>, never a <c>CultureInfo</c>. That is what lets
-///         translated text work under <c>InvariantGlobalization</c>, where constructing a culture throws:
-///         an app can ship in three languages with no ICU at all, and only placeholder <em>formatting</em>
-///         falls back to invariant.
+///         A value has a name in the text and may have a type and a format: <c>{name}</c>, <c>{count:int}</c>, <c>{price:decimal:C}</c>.
+///         Another language may put them in another order, but must have the same ones: a different name is
+///         <see href="https://rask.sh/docs/guides/diagnostics/#rask051">an error of the build</see>. A text that is not translated yet is
+///         <see href="https://rask.sh/docs/guides/diagnostics/#rask052">a warning</see>, and the page shows the English one.
+///     </para>
+///     <para><b>Counts</b></para>
+///     <para>A text with a number has a form for each kind of number the language knows:</para>
+///     <code lang="json">
+/// { "Cart": { "$plural": "count", "one": "{count} item", "other": "{count} items" } }
+///     </code>
+///     <code lang="json">
+/// { "Cart": { "$plural": "n", "one": "{n} plik", "few": "{n} pliki", "many": "{n} plików" } }
+///     </code>
+///     <para><b>The common mistake</b></para>
+///     <para>
+///         Putting a sentence together: <c>Strings.Total + " " + count</c>. Another language has the number first. Keep the whole sentence in
+///         the file, with its values.
 ///     </para>
 /// </remarks>
+/// <example>
+///     <code lang="json">
+/// {
+///   "Greeting": "Hello, {name}!",
+///   "Home": { "Title": "Dashboard" }
+/// }
+///     </code>
+///     <code lang="cs">
+/// // Resources/Strings.en.json as above, Resources/Strings.hu.json beside it
+/// Div[H1[Strings.Home.Title], P[Strings.Greeting(user.Name)]]
+///     </code>
+/// </example>
+/// <page address="translations" title="Your own texts" group="Languages" order="2" steps="none" search="Translate a C# web app: typed JSON files, plurals" />
 [Generator]
 public sealed class TranslationCatalogGenerator : IIncrementalGenerator
 {

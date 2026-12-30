@@ -33,6 +33,25 @@ public sealed class EventManifestAnalyzer : DiagnosticAnalyzer
     /// <summary>The file a project lists its stored event names in.</summary>
     internal const string FileName = "events.manifest";
 
+    /// <summary>RASK210: An event in events.manifest is gone, and its rows may still wait.</summary>
+    /// <example>
+    ///     <code lang="text"><![CDATA[
+    /// events.manifest
+    /// Orders.OrderPlaced
+    /// order.closed
+    /// Cart.ItemsMerged      // RASK210: no event is stored as 'Cart.ItemsMerged' any more
+    ///     ]]></code>
+    ///     <code lang="text"><![CDATA[
+    /// events.manifest
+    /// Orders.OrderPlaced
+    /// order.closed
+    /// Cart.ItemsMerged
+    ///
+    /// Cart.cs
+    /// [Event("Cart.ItemsMerged")]
+    /// public sealed record CartsMerged(Guid Cart) : IEvent;
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask210 = new(
         "RASK210",
         "An event in events.manifest is gone, and its rows may still wait",
@@ -50,6 +69,26 @@ public sealed class EventManifestAnalyzer : DiagnosticAnalyzer
         helpLinkUri: DiagnosticHelp.Link("RASK210"),
         customTags: WellKnownDiagnosticTags.CompilationEnd);
 
+    /// <summary>RASK211: An event is not in events.manifest.</summary>
+    /// <example>
+    ///     <code lang="text"><![CDATA[
+    /// events.manifest
+    /// Orders.OrderPlaced
+    ///
+    /// OrderClosed.cs
+    /// [Event("order.closed")]   // RASK211: events.manifest does not list 'order.closed'
+    /// public sealed record OrderClosed(Guid Order) : IEvent;
+    ///     ]]></code>
+    ///     <code lang="text"><![CDATA[
+    /// events.manifest
+    /// Orders.OrderPlaced
+    /// order.closed
+    ///
+    /// OrderClosed.cs
+    /// [Event("order.closed")]
+    /// public sealed record OrderClosed(Guid Order) : IEvent;
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask211 = new(
         "RASK211",
         "An event is not in events.manifest",

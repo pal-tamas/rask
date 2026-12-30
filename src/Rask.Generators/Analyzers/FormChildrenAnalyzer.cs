@@ -19,6 +19,37 @@ namespace Rask.Generators.Analyzers;
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class FormChildrenAnalyzer : DiagnosticAnalyzer
 {
+    /// <summary>RASK385: A form is given children it does not draw.</summary>
+    /// <example>
+    ///     <code><![CDATA[
+    /// public sealed class Signup
+    /// {
+    ///     public string? Name { get; set; }
+    /// }
+    ///
+    /// public sealed partial class SignupPage : Component
+    /// {
+    ///     private readonly Signup Model = new();
+    ///
+    ///     protected override Component? Render() =>
+    ///         Ui.Form.Model(Model)[Ui.Input.Bind(() => Model.Name)];   // RASK385
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed class Signup
+    /// {
+    ///     public string? Name { get; set; }
+    /// }
+    ///
+    /// public sealed partial class SignupPage : Component
+    /// {
+    ///     private readonly Signup Model = new();
+    ///
+    ///     protected override Component? Render() =>
+    ///         Ui.Form.Model(Model)[r => [Ui.Input.Bind(() => r.Name)]];
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask385 = new(
         "RASK385",
         "A form is given children it does not draw",

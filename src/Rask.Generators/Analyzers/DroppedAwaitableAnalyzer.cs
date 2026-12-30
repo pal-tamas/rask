@@ -21,6 +21,21 @@ namespace Rask.Generators.Analyzers;
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class DroppedAwaitableAnalyzer : DiagnosticAnalyzer
 {
+    /// <summary>RASK093: Awaitable result is dropped.</summary>
+    /// <example>
+    ///     <code><![CDATA[
+    /// public static class Reminders
+    /// {
+    ///     public static void Wait() => Task.Delay(5.Seconds);   // RASK093
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public static class Reminders
+    /// {
+    ///     public static async Task Wait() => await Task.Delay(5.Seconds);
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask093 = new(
         "RASK093",
         "Awaitable result is dropped",

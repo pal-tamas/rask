@@ -10,16 +10,99 @@ using Rask.Core.Live;
 namespace Rask.Core.ScopedAssets;
 
 /// <summary>
-///     Infrastructure behind the private methods Rask generates for a component's scoped TypeScript:
-///     <c>export function width(el: HTMLElement): number</c> in <c>Card.ts</c> becomes
-///     <c>ValueTask&lt;double&gt; Width(ElementRef? el)</c> on <c>Card</c>. <b>Not for application use</b> —
-///     call the generated method.
+///     A component's own style and script are two files beside it: <c>Card.css</c> is styled for <c>Card</c> alone, and the exports
+///     of <c>Card.ts</c> are private methods of <c>Card</c>, typed from the TypeScript. Nothing to register, import or inject.
 /// </summary>
 /// <remarks>
-///     The calls ride the host's own <see cref="IJSRuntime" />, found through the component's session, so
-///     the component injects nothing. Everything a call hands to the browser that outlives it — a callback,
-///     an object — is released when the component unmounts.
+///     <para>
+///         <c>ScopedScript</c> is what the generated methods call. Call the generated method, not this.
+///     </para>
+///     <para><b>Styles that belong to one component</b></para>
+///     <para>
+///         A <c>Card.css</c> in the folder of <c>Card.cs</c> applies only to the elements of <c>Card</c>, so two components may both
+///         say <c>.box</c> and never meet. A stylesheet with no component of that name beside it is
+///         <see href="https://rask.sh/docs/guides/diagnostics/#rask015">RASK015</see>. What is global, such as <c>:root</c>
+///         variables, goes in a plain file under <c>wwwroot</c>, linked from the <c>HeadAssets</c> of your app component. A component
+///         that appears later, by navigating or by an <c>if</c>, is styled the moment it arrives.
+///     </para>
+///     <code source="ScopedRed.cs">Two components, one class name, two colours: https://rask.sh/docs/guides/js-interop/</code>
+///     <code source="LazyMount.cs">A component that appears later, already styled: https://rask.sh/docs/guides/js-interop/</code>
+///     <para><b>A script that belongs to one component</b></para>
+///     <para>
+///         Each <c>export function</c> of <c>Card.ts</c> is a method of the partial class <c>Card</c>, so a renamed or retyped export
+///         is a compile error. It returns a <c>ValueTask</c>, and the export's doc comment is its help in the IDE.
+///     </para>
+///     <list type="table">
+///         <listheader><term>TypeScript</term><description>C#</description></listheader>
+///         <item><term><c>string</c>, <c>number</c>, <c>boolean</c>, <c>Date</c></term>
+///             <description><c>string</c>, <c>double</c>, <c>bool</c>, <c>DateTimeOffset</c></description></item>
+///         <item><term><c>T | null</c>, <c>x?: T</c></term><description><c>T?</c>, <c>T? x = null</c></description></item>
+///         <item><term><c>T[]</c>, <c>Record&lt;string, T&gt;</c></term>
+///             <description><c>IReadOnlyList&lt;T&gt;</c>, <c>IReadOnlyDictionary&lt;string, T&gt;</c></description></item>
+///         <item><term><c>HTMLElement</c>, as a parameter</term><description><c>ElementRef?</c></description></item>
+///         <item><term><c>void</c>, <c>Promise&lt;T&gt;</c></term>
+///             <description><c>ValueTask</c>, <c>ValueTask&lt;T&gt;</c></description></item>
+///         <item><term><c>(n: number) =&gt; void</c></term>
+///             <description>a sync and an async overload: <c>OnTick(n =&gt; _n = n)</c></description></item>
+///         <item><term><c>export interface</c>, <c>export class</c></term>
+///             <description>a nested <c>record</c>; a nested class made by <c>NewChart(…)</c></description></item>
+///     </list>
+///     <para>
+///         An export with no C# shape, such as a generic, is left out with
+///         <see href="https://rask.sh/docs/guides/diagnostics/#rask094">RASK094</see>, which names the reason. A callback lives until
+///         the component leaves, so hand it over once, from <c>OnFirstRender</c>. A class instance lives in the browser until the
+///         component leaves, or <c>await chart.DisposeAsync()</c>. An event that arrives after a render reaches the handler it was
+///         sent to, or nothing, never a neighbour's: give a row that is a component <c>.Key(row.Id)</c>.
+///     </para>
+///     <code source="ScriptCallsDemo.cs">A record, a tuple, a class: https://rask.sh/docs/guides/js-interop/</code>
+///     <para>
+///         The scripts are TypeScript: a <c>.js</c> beside a component is
+///         <see href="https://rask.sh/docs/guides/diagnostics/#rask055">RASK055</see>, so rename it to <c>.ts</c>. The build fetches
+///         the compiler once, with no npm. It does not check types: do that in a test with <c>--noEmit --strict</c>.
+///     </para>
+///     <para><b>A script of someone else</b></para>
+///     <para>
+///         For a library's global, inject <c>IJSRuntime</c> through the constructor and call it from a lifecycle method or a handler,
+///         handing over what the function needs, an <see href="https://rask.sh/docs/guides/js-libraries/">element ref</see> included.
+///         For what the browser ships, prefer <see href="https://rask.sh/docs/guides/web-apis/">its own members in C#</see>.
+///         A C# union crosses as the case it holds; cases that no set of properties tells apart need
+///         <c>[JsonUnion(TypeClassifier = …)]</c>.
+///     </para>
+///     <code source="JsRuntimeDemo.cs">sessionStorage through IJSRuntime: https://rask.sh/docs/guides/js-interop/</code>
+///     <para><b>The common mistake</b></para>
+///     <para>
+///         Changing in a script an element of the head that Rask renders. The head is made again on every full navigation, so the
+///         change is put back. Host the file yourself and link it plainly, or add the element from the script.
+///     </para>
 /// </remarks>
+/// <example>
+///     <code><![CDATA[
+/// using Microsoft.JSInterop;
+///
+/// public sealed partial class CodeSample(IJSRuntime js) : Component
+/// {
+///     // Not the component's own script: a library's global, by name.
+///     protected override async Task OnRendered() => await js.InvokeVoidAsync("hljs.highlightAll");
+/// }
+///
+/// // The app's own page: a stylesheet that is nobody's in particular, from wwwroot/global.css.
+/// public sealed partial class Shell : Component
+/// {
+///     protected override Component? HeadAssets => Link.Rel("stylesheet").Href(LiveOptions.PathBase + "/global.css");
+/// }
+///     ]]></code>
+///     <code lang="ts"><![CDATA[
+/// // Card.ts, beside Card.cs: Card gets Width(el) and Copy(text), returning ValueTask.
+/// export function width(el: HTMLElement | null): number {
+///     return el ? el.getBoundingClientRect().width : 0;
+/// }
+///
+/// export async function copy(text: string): Promise<void> {
+///     await navigator.clipboard.writeText(text);
+/// }
+///     ]]></code>
+/// </example>
+/// <page address="js-interop" description="Put Card.css and Card.ts beside Card.cs: the style applies to that component alone, and each export of the script is a typed method of it." title="Styles and scripts of a component" group="Frontend" order="14" search="Scoped CSS and TypeScript for C# components" />
 [EditorBrowsable(EditorBrowsableState.Never)]
 public static class ScopedScript
 {

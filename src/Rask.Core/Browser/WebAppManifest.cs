@@ -5,14 +5,108 @@ using System.Text.Json.Serialization;
 namespace Rask.Core.Browser;
 
 /// <summary>
-///     A typed <see href="https://developer.mozilla.org/en-US/docs/Web/Manifest">web app manifest</see>.
-///     Configure it in <c>Program.cs</c> with <c>WasmHostBuilder.UsePwa(...)</c> (WASM) or
-///     <c>AddRaskPwa(...)</c> (Server); the framework emits the <c>&lt;link rel="manifest"&gt;</c> and
-///     <c>&lt;meta name="theme-color"&gt;</c> for you, so you don't hand-write <c>manifest.webmanifest</c>.
-///     Relative URLs (<see cref="StartUrl" />, <see cref="Scope" />, icon <c>src</c>) stay correct under a
-///     sub-path deploy (e.g. GitHub Pages): the WASM host resolves them against the page at boot, and the
-///     Server host roots them at its base path via <see cref="ToJson(string)" />.
+///     A Rask app is an installable web app. Say its name, colours and icons once, in one record, and the browser offers to put it
+///     on the home screen, where it opens full screen. A WebAssembly app also works offline, and a server app takes push
+///     notifications.
 /// </summary>
+/// <remarks>
+///     <list type="table">
+///         <listheader><term>App</term><description>Gets</description></listheader>
+///         <item><term>WebAssembly</term>
+///             <description>install, true offline from the service worker, push</description></item>
+///         <item><term>Server</term>
+///             <description>install and push. Not offline: it draws over a live connection, so a page that cannot be reached shows
+///                 <c>offline.html</c>. Its install button is <c>Trigger.Install</c></description></item>
+///     </list>
+///     <para>
+///         <c>rask new MyApp --template wasm</c> writes a manifest, an icon and the registration of the service worker;
+///         <c>--no-pwa</c> leaves them out. A server app's PWA is always on.
+///     </para>
+///     <para><b>The manifest</b></para>
+///     <para>
+///         Fill in a <c>WebAppManifest</c>. In a WebAssembly app pass it to <c>host.UsePwa(manifest)</c> before <c>Run</c>; there is
+///         no <c>manifest.webmanifest</c> to ship. A server app has one already, named after the app:
+///         <c>app.Configure(c =&gt; c.Pwa.Configure(m =&gt; m.ThemeColor = "#512BD4"))</c>. A host wired by hand calls
+///         <c>services.AddRaskPwa(manifest)</c> after <c>AddRask()</c>. Put the icons in <c>wwwroot</c>. To publish under a
+///         sub-path, build with <c>dotnet publish -c Release /p:RaskPathBase=/my-repo</c>: the manifest and the worker's scope
+///         follow it.
+///     </para>
+///     <para><b>The service worker</b></para>
+///     <para>
+///         <c>rask-sw.js</c> is registered by the templates. In a WebAssembly app it keeps the app shell: network first, from the
+///         cache when offline, so a deep link opens. Under both hosts it shows a push notification and focuses a window on a click.
+///         It keeps what is the shell and not what is private: a response marked <c>Cache-Control: no-store</c> or <c>private</c>
+///         never, and a call such as <c>fetch("/api/orders")</c> only when the server marks it <c>public</c>. Rask's sign-out
+///         empties the cache. Data the app must read offline belongs in
+///         <see href="https://rask.sh/docs/guides/indexeddb/">IndexedDB</see>.
+///     </para>
+///     <para>
+///         Background sync is MDN's <c>SyncManager</c> from
+///         <see href="https://rask.sh/docs/guides/web-apis/">the browser's members</see>, registered at every start. The default
+///         worker does not handle the <c>sync</c> event: register a worker of yours that drains your queue. Push is
+///         <c>worker.PushManager.Subscribe(…)</c>, sent from <see href="https://rask.sh/docs/guides/webpush/">your server</see>.
+///     </para>
+///     <para><b>Your own install button</b></para>
+///     <para>
+///         The browser fires <c>beforeinstallprompt</c> once, at load, before any component can listen, so Rask keeps it and gives
+///         it to each later <c>Window.OnBeforeInstallPrompt</c> subscriber until it is used. Show your button only after it
+///         arrives, and hide it when <c>(display-mode: standalone)</c> matches. <c>Trigger.Install</c> shows the prompt inside the
+///         click on every host, and <c>Window.OnAppInstalled</c> says when the reader installed.
+///     </para>
+///     <para><b>The common mistake</b></para>
+///     <para>
+///         Expecting an install button where the browser's rules are not met: a valid manifest, a service worker and HTTPS (or
+///         <c>localhost</c>), and one offer per page load. iOS Safari has no install event: readers add the app from the share sheet,
+///         so keep a line that says so.
+///     </para>
+/// </remarks>
+/// <example>
+///     <code lang="cs"><![CDATA[
+/// var manifest = new WebAppManifest
+/// {
+///     Name = "My Rask App",
+///     ShortName = "Rask App",
+///     ThemeColor = "#512BD4",
+///     Display = DisplayMode.Standalone,
+///     Icons = [new ManifestIcon("icon.svg", "any", "image/svg+xml", "any maskable")],
+/// };
+///
+/// // A WebAssembly app, before host.Run<App>().
+/// host.UsePwa(manifest);
+///     ]]></code>
+///     <code><![CDATA[
+/// public sealed partial class InstallButton : Component
+/// {
+///     private IAsyncDisposable? _offer;
+///     private bool _offered;
+///     private string? _outcome;
+///
+///     protected override async Task OnFirstRender()
+///     {
+///         if (await Window.MatchMedia("(display-mode: standalone)").Matches)
+///         {
+///             return;   // already installed
+///         }
+///
+///         _offer = await Window.OnBeforeInstallPrompt(_ => _offered = true);
+///     }
+///
+///     // Trigger.Install shows the kept prompt in the click, on every host.
+///     protected override Component? Render() => _offered
+///         ? Trigger.Install.Template(g => Button.Type(ButtonType.Button).Data(g)["Install app"]).OnOutcome(o => _outcome = o)
+///         : P[_outcome ?? ""];
+///
+///     protected override async Task OnUnmount()
+///     {
+///         if (_offer is not null)
+///         {
+///             await _offer.DisposeAsync();
+///         }
+///     }
+/// }
+///     ]]></code>
+/// </example>
+/// <page address="pwa" description="Make a Rask app installable: one WebAppManifest sets its name, colours and icons, for a WebAssembly app that works offline or a server app with push." title="Mobile and PWA" group="Browser &amp; devices" order="10" members="WebAppManifest" search="Installable PWA in C#: manifest, icons and offline" />
 public sealed record WebAppManifest
 {
     // Settable rather than init-only, so the Pwa battery can hand this to a configure delegate

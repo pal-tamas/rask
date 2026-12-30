@@ -28,6 +28,33 @@ public sealed class InternalRouteStringAnalyzer : DiagnosticAnalyzer
     private const string RouteUrlFullName = "Rask.Core.Routing.RouteUrl";
     private const string RaskCoreAssembly = "Rask.Core";
 
+    /// <summary>RASK033: Prefer the generated route URL over a hardcoded path.</summary>
+    /// <example>
+    ///     <code><![CDATA[
+    /// [Route("orders")]
+    /// public sealed partial class OrdersPage : Component
+    /// {
+    ///     protected override Component? Render() => P["Orders"];
+    /// }
+    ///
+    /// public static class Menu
+    /// {
+    ///     public static void Open() => Go.To("/orders");   // RASK033
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// [Route("orders")]
+    /// public sealed partial class OrdersPage : Component
+    /// {
+    ///     protected override Component? Render() => P["Orders"];
+    /// }
+    ///
+    /// public static class Menu
+    /// {
+    ///     public static void Open() => Routes.OrdersPage().Go();
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask033 = new(
         "RASK033",
         "Prefer the generated route URL over a hardcoded path",

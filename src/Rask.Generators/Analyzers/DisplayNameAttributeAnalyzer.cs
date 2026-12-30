@@ -22,6 +22,28 @@ public sealed class DisplayNameAttributeAnalyzer : DiagnosticAnalyzer
 {
     private const string DisplayNameAttribute = "System.ComponentModel.DisplayNameAttribute";
 
+    /// <summary>RASK131: [DisplayName] is not read by Rask.</summary>
+    /// <example>
+    ///     <code><![CDATA[
+    /// using System.ComponentModel;
+    /// using System.ComponentModel.DataAnnotations;
+    ///
+    /// public sealed class SignUp
+    /// {
+    ///     [DisplayName("Given name")]   // RASK131
+    ///     public string? First { get; set; }
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// using System.ComponentModel.DataAnnotations;
+    ///
+    /// public sealed class SignUp
+    /// {
+    ///     [Display(Name = "Given name")]
+    ///     public string? First { get; set; }
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask131 = new(
         "RASK131",
         "[DisplayName] is not read by Rask",

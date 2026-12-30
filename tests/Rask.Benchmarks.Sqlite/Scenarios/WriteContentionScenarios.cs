@@ -8,7 +8,7 @@ namespace Rask.Benchmarks.Sqlite.Scenarios;
 
 // Workload A — the write path under contention, four ways against one WAL database. Every arm does the same
 // INSERT in one transaction; what differs is who waits for the write lock and how. This is the head-to-head
-// that turns docs/sqlite.md's prose into numbers.
+// that turns https://rask.sh/docs/guides/sqlite/'s prose into numbers.
 
 /// <summary>Shared plumbing: one private database, the same INSERT, the same read-back.</summary>
 internal abstract class WriteScenario(string label) : LoadScenario

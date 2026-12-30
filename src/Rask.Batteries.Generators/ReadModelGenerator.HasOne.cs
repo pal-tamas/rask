@@ -11,6 +11,49 @@ public sealed partial class ReadModelGenerator
 {
     private const string Linq = "global::System.Linq.Enumerable.";
 
+    /// <summary>RASK302: A HasOne or BelongsToThrough cannot be read.</summary>
+    /// <example>
+    ///     <code><![CDATA[
+    /// using Microsoft.EntityFrameworkCore.Metadata.Builders;
+    ///
+    /// public sealed class Order : Aggregate<int>
+    /// {
+    ///     private Order() { }
+    ///
+    ///     public HasOne<OrderNote> Note { get; }   // RASK302
+    /// }
+    ///
+    /// public sealed class OrderNote : Aggregate<int>
+    /// {
+    ///     private OrderNote() { }
+    ///
+    ///     public int OrderId { get; private set; }
+    ///
+    ///     public static void Configure(EntityTypeBuilder<OrderNote> b) =>
+    ///         b.HasOne<Order>().WithMany().HasForeignKey(n => n.OrderId);
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// using Microsoft.EntityFrameworkCore.Metadata.Builders;
+    ///
+    /// public sealed class Order : Aggregate<int>
+    /// {
+    ///     private Order() { }
+    ///
+    ///     public HasOne<OrderNote> Note { get; }
+    /// }
+    ///
+    /// public sealed class OrderNote : Aggregate<int>
+    /// {
+    ///     private OrderNote() { }
+    ///
+    ///     public int OrderId { get; private set; }
+    ///
+    ///     public static void Configure(EntityTypeBuilder<OrderNote> b) =>
+    ///         b.HasOne<Order>().WithOne().HasForeignKey<OrderNote>(n => n.OrderId);
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask302 = new(
         "RASK302",
         "A HasOne or BelongsToThrough cannot be read",

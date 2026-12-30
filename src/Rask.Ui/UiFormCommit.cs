@@ -16,7 +16,7 @@ namespace Rask;
 /// many to repeat it in.
 /// </para>
 /// <para>
-/// It follows <c>docs/building-form-controls.md</c> §2 exactly; the point here is that it follows it in
+/// It follows <c>https://rask.sh/docs/guides/form-controls/</c> §2 exactly; the point here is that it follows it in
 /// one place.
 /// </para>
 /// <para>

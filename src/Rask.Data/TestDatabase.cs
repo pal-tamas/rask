@@ -7,56 +7,51 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Rask.Data;
 
 /// <summary>
-///     A real database for a test, in one line — so a method on a <see cref="Aggregate{TId}" /> that reads or
-///     writes can be tested as directly as one that only changes fields.
+///     A new database for one test, in one line: SQLite in memory, with the app's tables. An aggregate is saved and read in it as in the
+///     app, with every rule, and nothing is mocked.
 /// </summary>
 /// <remarks>
 ///     <para>
-///         Model behaviour splits in two, and only the second half needs this. A method that just changes
-///         the model's own state — <c>order.Cancel()</c> setting a status and raising an event — is a
-///         plain object with plain fields, so it needs no database, no fixture and no mock. A method that
-///         asks the database something needs a database, and this is the cheapest honest one:
+///         Make the data as the app makes it, through the aggregate's own methods; then the test meets the rules a page meets. A method that
+///         only changes the aggregate's fields needs no database. Tests run side by side and never see each other's rows.
 ///     </para>
-///     <example>
-///         <code>
-/// await using var database = await TestDatabase.Start();   // SQLite in memory, the test's own
-///
-/// database.Context.Add(Order.Place("A-1"));
-/// await database.Context.SaveChangesAsync();
-///
-/// Assert.Equal(1, await Order.Count());
-///         </code>
-///     </example>
+///     <list type="table">
+///         <listheader><term>Write</term><description>For</description></listheader>
+///         <item><term><c>User.SignIn("ann", Role.Admin)</c></term><description>the rest of the test runs as her</description></item>
+///         <item><term><c>TestDatabase.Start&lt;AppDbContext&gt;(tenant: acme)</c>, <c>database.InTenant(globex)</c></term><description>the tenant it runs in</description></item>
+///         <item><term><c>Order.IgnoreQueryFilters()</c></term><description>every row of the table, of every tenant and archived ones too</description></item>
+///         <item><term><c>database.Mail.Sent()</c>, <c>database.Jobs.Enqueued&lt;SendReceipt&gt;()</c></term><description>what a save would have sent or started</description></item>
+///         <item><term><c>using var events = Events.Fake()</c></term><description>the events: <c>events.Raised&lt;OrderPlaced&gt;().Once()</c></description></item>
+///         <item><term><c>database.Arrange&lt;Order&gt;(where, set)</c></term><description>a state no method leads to, such as a row older than a rule</description></item>
+///     </list>
+///     <para><b>A real database server</b></para>
 ///     <para>
-///         It builds the generated model (so every <see cref="Aggregate{TId}" /> in the test assembly is mapped),
-///         creates the schema, wires the interceptors an app's context has so the conventions behave
-///         as they do in production, and points both <see cref="Db" /> and <see cref="ReadDb" /> at it for the
-///         test that started it — the flow it runs in, never the process — so <c>Order.Where(…)</c> queries the same
-///         rows the write side just saved, and tests side by side each read their own. Disposing lets go of it.
+///         What an app writes is the same on every database, so its tests need no server. One about the server itself is
+///         <c>TestDatabase.FromEnvironment&lt;AppDbContext&gt;("SHOP_TEST_DB", …)</c>: it runs where the variable names one, and is skipped
+///         elsewhere.
 ///     </para>
+///     <para><b>The common mistake</b></para>
 ///     <para>
-///         <b>Provider-agnostic on purpose.</b> The options callback is yours, so this adds no provider
-///         dependency to <c>Rask.Data</c>. With nothing to configure — <c>TestDatabase.Start&lt;AppDbContext&gt;()</c>,
-///         from <c>Rask.SQLite.EntityFrameworkCore</c> — it is a SQLite database in memory of the test's own, which every
-///         context it hands out shares; that is the usual choice.
-///     </para>
-///     <para>
-///         <b>A save runs what it runs in the app.</b> The interceptors come from services registered as the host
-///         registers them — Rask.Data's whole chain, in its order, and the outbox's when the model maps its table — so
-///         a saved aggregate's domain events are published after the commit to the same <c>IEventHandler</c>s, and a
-///         durable handler's event is stored in the save's own transaction (or recorded by <c>Outbox.Fake()</c>). A
-///         handler is resolved from those services, and a context it opens is this database's.
-///     </para>
-///     <para>
-///         <b>The batteries are their fakes.</b> When the model maps a battery's table — a RaskApp's context maps them all —
-///         that battery is its test fake for the database's lifetime: <c>Mail.Send</c>, <c>Jobs.Enqueue</c>,
-///         <c>Cache.Remember</c>, <c>Push.Send</c> and <c>Files.Save</c> in a save handler record what they would have done
-///         instead of throwing for want of a host, and the test reads them back: <c>database.Mail.Sent().Once()</c>,
-///         <c>await database.Jobs.Run()</c>. A fake the test made before starting the database (<c>using var mail = Mail.Fake();</c>)
-///         is the one used; a battery the test registers itself through <c>services</c> replaces the fake.
+///         Writing the rows with Entity Framework because it is quicker. The test then stands on data the app would have refused, and proves
+///         nothing about it.
 ///     </para>
 /// </remarks>
-/// <seealso cref="TestDatabase{TContext}" />
+/// <example>
+///     <code lang="cs">
+/// public sealed class OrderTests
+/// {
+///     [Fact]
+///     public async Task An_unpaid_order_does_not_ship()
+///     {
+///         await using var database = await TestDatabase.Start&lt;AppDbContext&gt;();
+///         var order = await Order.Place(OrderReference.Create("PO-1"));
+///
+///         (await Test.Refuses(() => Order.Ship(order.Id))).Whole();
+///     }
+/// }
+///     </code>
+/// </example>
+/// <page address="testing-data" description="Test an aggregate on a new SQLite database in memory, made from the app's own model: sign in, choose the tenant, read what a save sent or started." title="Testing an aggregate" group="Testing" order="3" steps="none" search="Test aggregates on SQLite in memory with EF Core" />
 public partial class TestDatabase : IAsyncDisposable
 {
     private readonly RaskDbContext _schemaOwner;

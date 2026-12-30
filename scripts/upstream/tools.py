@@ -82,7 +82,6 @@ def follow_tailwind():
     substitute(TAILWIND, r"(<RaskTailwindVersion [^>]*>)[\d.]+(<)", rf"\g<1>{latest}\g<2>")
     substitute(TAILWIND_PINS, r'(Version = ")[\d.]+(")', rf"\g<1>{latest}\g<2>")
     substitute(TAILWIND_PINS, row, lambda m: f'["{m.group(1)}"] = "{digests[m.group(1)]}"')
-    substitute("docs/tailwind.md", r"(\| `RaskTailwindVersion` \| `)[\d.]+(`)", rf"\g<1>{latest}\g<2>")
     return f"tailwind {stated} -> {latest}"
 
 

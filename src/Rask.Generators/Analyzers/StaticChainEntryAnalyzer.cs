@@ -28,6 +28,25 @@ namespace Rask.Generators.Analyzers;
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class StaticChainEntryAnalyzer : DiagnosticAnalyzer
 {
+    /// <summary>RASK104: A static member keeps a component built from a chain entry.</summary>
+    /// <example>
+    ///     <code><![CDATA[
+    /// public sealed partial class Panel : Component
+    /// {
+    ///     private static readonly Component Empty = Div;   // RASK104
+    ///
+    ///     protected override Component? Render() => Empty;
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed partial class Panel : Component
+    /// {
+    ///     private static Component Empty => Div;
+    ///
+    ///     protected override Component? Render() => Empty;
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask104 = new(
         "RASK104",
         "A static member keeps a component built from a chain entry",

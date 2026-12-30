@@ -21,6 +21,10 @@ namespace Rask.Xlsx;
 ///         Several sheets are <c>Xlsx.Write(new Xlsx.Sheet(…), …)</c>. A row that was read is found by its heading, in any case, and a cell
 ///         converts to the type you name.
 ///     </para>
+///     <para>
+///         When a title stands above the table, say which rows hold the headings: <c>Xlsx.Read(file).HeadingsOn(3, 4)</c>. A file that is
+///         no workbook throws an <c>InvalidDataException</c>; so does one larger than <c>ReadLimits</c> allows.
+///     </para>
 ///     <para><b>The common mistake</b></para>
 ///     <para>
 ///         Reading a large upload in a page's handler. It computes and does not wait, so the page stands still: read it in an
@@ -52,7 +56,7 @@ namespace Rask.Xlsx;
 /// Download.File("invoices.xlsx", file, Rask.Xlsx.Xlsx.ContentType);
 ///     ]]></code>
 /// </example>
-/// <page address="xlsx" title="Excel" group="Backend services" order="8" description="Write an Excel workbook from headings and rows, with real numbers, dates, a filter and a total, and read one back with every cell found by its heading." steps="none" members="Xlsx" search="Read and write Excel files in C#, no dependency" />
+/// <page address="xlsx" title="Excel" group="Backend services" order="8" description="Write an Excel workbook from headings and rows, with real numbers, dates, a filter and a total, and read one back with every cell found by its heading." steps="none" members="Xlsx Sheet.HeadingsOn" search="Read and write Excel files in C#, no dependency" />
 [System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "MA0049:Type name should not match containing namespace", Justification = "The namespace is the package's name and the type its front door (owner, 2026-12-03); a call site imports one and calls the other.")]
 public static partial class Xlsx
 {

@@ -20,6 +20,20 @@ public sealed class LazyLoadingProxiesAnalyzer : DiagnosticAnalyzer
     private const string ProxiesType = "Microsoft.EntityFrameworkCore.ProxiesExtensions";
     private const string OptIn = "AllowLazyLoading";
 
+    /// <summary>RASK126: Lazy-loading proxies on a context that does not allow lazy loading.</summary>
+    /// <example>
+    ///     <code lang="text"><![CDATA[
+    /// services.AddDbContextFactory<AppDbContext>((sp, o) => o
+    ///     .UseRaskSqlite(sp)
+    ///     .UseLazyLoadingProxies()   // RASK126
+    ///     .AddInterceptors(sp.GetServices<ISaveChangesInterceptor>()));
+    ///     ]]></code>
+    ///     <code lang="text"><![CDATA[
+    /// services.AddDbContextFactory<AppDbContext>((sp, o) => o
+    ///     .UseRaskSqlite(sp)
+    ///     .AddInterceptors(sp.GetServices<ISaveChangesInterceptor>()));
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask126 = new(
         "RASK126",
         "Lazy-loading proxies on a context that does not allow lazy loading",

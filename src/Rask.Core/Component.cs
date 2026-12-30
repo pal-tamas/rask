@@ -39,6 +39,13 @@ namespace Rask.Core;
 ///         <item><term><c>Ui.Button.Primary["Save"]</c></term><description>a component of the <see href="https://rask.sh/docs/guides/ui-kit/">kit</see></description></item>
 ///     </list>
 ///     <para>A text is always written as text: what a user typed cannot become markup.</para>
+///     <para><b>A method, a component</b></para>
+///     <para>
+///         Markup that comes back in one class is a method that returns it. Make it a component when it has something to remember, a
+///         moment of its own such as <c>OnMount</c>, or a second place to stand. An instance you made yourself, of a type known only at
+///         run time, is a child like any other.
+///     </para>
+///     <code source="ComponentTiersDemo.cs">https://rask.sh/docs/guides/building-components/</code>
 ///     <para><b>Its moments</b></para>
 ///     <list type="table">
 ///         <listheader><term>Override</term><description>Runs</description></listheader>
@@ -107,7 +114,7 @@ namespace Rask.Core;
 /// }
 ///     ]]></code>
 /// </example>
-/// <page address="building-components" title="Components" group="Frontend" order="1" steps="none" search="C# web components: markup, properties and events" />
+/// <page address="building-components" title="Writing components" group="Frontend" order="1" steps="none" search="C# web components: markup, properties and events" />
 [CollectionBuilder(typeof(Component), "RaskFragment")]
 public abstract partial class Component : RaskMarkup
 {

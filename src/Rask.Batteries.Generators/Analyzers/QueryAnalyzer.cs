@@ -46,6 +46,33 @@ public sealed class QueryAnalyzer : DiagnosticAnalyzer
 
     private const int MaxDepth = 4;
 
+    /// <summary>RASK260: Data is read in Render.</summary>
+    /// <example>
+    ///     <code><![CDATA[
+    /// public sealed partial class Order : Aggregate<OrderId>
+    /// {
+    ///     public bool Open { get; private set; }
+    /// }
+    ///
+    /// public sealed partial class OpenOrders : Component
+    /// {
+    ///     protected override Component? Render() => P[$"{Order.Where(o => o.Open).Count().Result} open"];   // RASK260
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed partial class Order : Aggregate<OrderId>
+    /// {
+    ///     public bool Open { get; private set; }
+    /// }
+    ///
+    /// public sealed partial class OpenOrders : Component
+    /// {
+    ///     private Query<int> OpenCount => Query(() => Order.Where(o => o.Open).Count());
+    ///
+    ///     protected override Component? Render() => P[$"{OpenCount.Data} open"];
+    /// }
+    ///     ]]></code>
+    /// </example>
     internal static readonly DiagnosticDescriptor Rask260 = Error(
         "RASK260",
         "Data is read in Render",
@@ -54,6 +81,39 @@ public sealed class QueryAnalyzer : DiagnosticAnalyzer
         + "again when what it reads is saved — or, for a service's own state, when the event its '.On<E>()' names is published — "
         + "and lets Render show the rows it has.");
 
+    /// <summary>RASK261: A component runs an aggregate's method.</summary>
+    /// <example>
+    ///     <code><![CDATA[
+    /// public sealed partial class Product : Aggregate<ProductId>
+    /// {
+    ///     public string Name { get; private set; } = "";
+    ///
+    ///     public void Rename(string name) => Name = name;
+    /// }
+    ///
+    /// public sealed partial class ProductRow : Component
+    /// {
+    ///     public void Save(Product product) => product.Rename("Tea");   // RASK261
+    ///
+    ///     protected override Component? Render() => P["Tea"];
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed partial class Product : Aggregate<ProductId>
+    /// {
+    ///     public string Name { get; private set; } = "";
+    ///
+    ///     public void Rename(string name) => Name = name;
+    /// }
+    ///
+    /// public sealed partial class ProductRow : Component
+    /// {
+    ///     public Task Save(Product product) => Product.Rename(product.Id, product.Version, "Tea");
+    ///
+    ///     protected override Component? Render() => P["Tea"];
+    /// }
+    ///     ]]></code>
+    /// </example>
     internal static readonly DiagnosticDescriptor Rask261 = Error(
         "RASK261",
         "A component runs an aggregate's method",
@@ -61,6 +121,39 @@ public sealed class QueryAnalyzer : DiagnosticAnalyzer
         "Every public method of an aggregate has a generated entry that loads it, asks the roles its Configure names, runs "
         + "the method and saves, in one transaction. A component calls the entry; the aggregate it shows is a read.");
 
+    /// <summary>RASK262: A query writes.</summary>
+    /// <example>
+    ///     <code><![CDATA[
+    /// public sealed partial class Product : Aggregate<ProductId>
+    /// {
+    ///     public string Name { get; private set; } = "";
+    ///
+    ///     public static Task<Product> Create(string name) => Create<Product>(() => new Product { Name = name });
+    /// }
+    ///
+    /// public sealed partial class NewProduct : Component
+    /// {
+    ///     private Query<Product> Made => Query(() => Product.Create("Tea"));   // RASK262
+    ///
+    ///     protected override Component? Render() => P["Tea"];
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed partial class Product : Aggregate<ProductId>
+    /// {
+    ///     public string Name { get; private set; } = "";
+    ///
+    ///     public static Task<Product> Create(string name) => Create<Product>(() => new Product { Name = name });
+    /// }
+    ///
+    /// public sealed partial class NewProduct : Component
+    /// {
+    ///     private Command Make => Command(() => Product.Create("Tea"));
+    ///
+    ///     protected override Component? Render() => P["Tea"];
+    /// }
+    ///     ]]></code>
+    /// </example>
     internal static readonly DiagnosticDescriptor Rask262 = Error(
         "RASK262",
         "A query writes",
@@ -68,6 +161,41 @@ public sealed class QueryAnalyzer : DiagnosticAnalyzer
         "A Query runs when it is first shown and again on every save it reads, so a write in it runs an unknown number of "
         + "times. Writes go in a Command(…) or a handler.");
 
+    /// <summary>RASK263: An On only reloads a query.</summary>
+    /// <example>
+    ///     <code><![CDATA[
+    /// public sealed partial class Order : Aggregate<OrderId>
+    /// {
+    ///     public bool Open { get; private set; }
+    /// }
+    ///
+    /// public sealed record OrdersChanged : IEvent;
+    ///
+    /// public sealed partial class OpenOrders : Component
+    /// {
+    ///     private Query<int> OpenCount => Query(() => Order.Where(o => o.Open).Count());
+    ///
+    ///     private void On(OrdersChanged e) => OpenCount.Reload();   // RASK263
+    ///
+    ///     protected override Component? Render() => P[$"{OpenCount.Data} open"];
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed partial class Order : Aggregate<OrderId>
+    /// {
+    ///     public bool Open { get; private set; }
+    /// }
+    ///
+    /// public sealed record OrdersChanged : IEvent;
+    ///
+    /// public sealed partial class OpenOrders : Component
+    /// {
+    ///     private Query<int> OpenCount => Query(() => Order.Where(o => o.Open).Count()).On<OrdersChanged>();
+    ///
+    ///     protected override Component? Render() => P[$"{OpenCount.Data} open"];
+    /// }
+    ///     ]]></code>
+    /// </example>
     internal static readonly DiagnosticDescriptor Rask263 = Error(
         "RASK263",
         "An On only reloads a query",
@@ -75,6 +203,39 @@ public sealed class QueryAnalyzer : DiagnosticAnalyzer
         "A handler whose whole body reloads one query is the query naming the event it reads again on. "
         + "'.On<E>()' on the query says it where the query is declared.");
 
+    /// <summary>RASK264: A query or command reads a local.</summary>
+    /// <example>
+    ///     <code><![CDATA[
+    /// public sealed partial class Product : Aggregate<ProductId>
+    /// {
+    ///     public string Name { get; private set; } = "";
+    ///
+    ///     public static Task<Product> Create(string name) => Create<Product>(() => new Product { Name = name });
+    /// }
+    ///
+    /// public sealed partial class NewProduct : Component
+    /// {
+    ///     private Command MakeNamed(string name) => Command(() => Product.Create(name));   // RASK264
+    ///
+    ///     protected override Component? Render() => P["Tea"];
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed partial class Product : Aggregate<ProductId>
+    /// {
+    ///     public string Name { get; private set; } = "";
+    ///
+    ///     public static Task<Product> Create(string name) => Create<Product>(() => new Product { Name = name });
+    /// }
+    ///
+    /// public sealed partial class NewProduct : Component
+    /// {
+    ///     private Command<string, Product> Make => Command((string name) => Product.Create(name));
+    ///
+    ///     protected override Component? Render() => P["Tea"];
+    /// }
+    ///     ]]></code>
+    /// </example>
     internal static readonly DiagnosticDescriptor Rask264 = Error(
         "RASK264",
         "A query or command reads a local",
@@ -83,6 +244,39 @@ public sealed class QueryAnalyzer : DiagnosticAnalyzer
         + "keeps the value of the first call. Component state (a field, a property, a [QueryParam]) is read afresh, and a "
         + "change to it reads the query again.");
 
+    /// <summary>RASK265: A query listens for what is not an event.</summary>
+    /// <example>
+    ///     <code><![CDATA[
+    /// public sealed partial class Order : Aggregate<OrderId>
+    /// {
+    ///     public bool Open { get; private set; }
+    /// }
+    ///
+    /// public sealed record OrderFilter(bool Open);
+    ///
+    /// public sealed partial class OpenOrders : Component
+    /// {
+    ///     private Query<int> OpenCount => Query(() => Order.Where(o => o.Open).Count()).On<OrderFilter>();   // RASK265
+    ///
+    ///     protected override Component? Render() => P[$"{OpenCount.Data} open"];
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed partial class Order : Aggregate<OrderId>
+    /// {
+    ///     public bool Open { get; private set; }
+    /// }
+    ///
+    /// public sealed record OrdersChanged : IEvent;
+    ///
+    /// public sealed partial class OpenOrders : Component
+    /// {
+    ///     private Query<int> OpenCount => Query(() => Order.Where(o => o.Open).Count()).On<OrdersChanged>();
+    ///
+    ///     protected override Component? Render() => P[$"{OpenCount.Data} open"];
+    /// }
+    ///     ]]></code>
+    /// </example>
     internal static readonly DiagnosticDescriptor Rask265 = Error(
         "RASK265",
         "A query listens for what is not an event",

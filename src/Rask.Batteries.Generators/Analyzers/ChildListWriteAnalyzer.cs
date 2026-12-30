@@ -32,6 +32,29 @@ public sealed class ChildListWriteAnalyzer : DiagnosticAnalyzer
 {
     private const string RaskData = "Rask.Data";
 
+    /// <summary>RASK309: A child list is written by hand.</summary>
+    /// <example>
+    ///     <code><![CDATA[
+    /// public sealed class OrderLine : Entity<Guid>;
+    ///
+    /// public sealed partial class Order : Aggregate<OrderId>
+    /// {
+    ///     public List<OrderLine> Lines { get; private set; } = [];
+    ///
+    ///     public void Replace(List<OrderLine> lines) => Lines = lines;   // RASK309
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed class OrderLine : Entity<Guid>;
+    ///
+    /// public sealed partial class Order : Aggregate<OrderId>
+    /// {
+    ///     public List<OrderLine> Lines { get; private set; } = [];
+    ///
+    ///     public void Take(OrderLine line) => Lines.Add(line);
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask309 = new(
         "RASK309",
         "A child list is written by hand",

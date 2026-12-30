@@ -4,10 +4,47 @@ using Rask.Cli.Scaffolding;
 namespace Rask.Cli;
 
 /// <summary>
-/// The tool's top-level router: it resolves the first token to a <see cref="CliCommand"/>, handles the
-/// built-in <c>help</c> / <c>--version</c> verbs, and prints usage. Everything is injectable so the whole
-/// dispatch is unit-testable without a real console or process.
+///     The command line of Rask: it writes a new project, runs it with hot reload, looks after its database and ships it to a server.
 /// </summary>
+/// <remarks>
+///     <commands />
+///     <para><b>Help and typing mistakes</b></para>
+///     <para>
+///         <c>rask new --help</c> shows a command's options and examples. <c>rask</c> alone, on a terminal, asks what to create. A mistyped
+///         command or option is answered with the one you probably meant, and a wrong value with the ones there are.
+///     </para>
+///     <para><b>See it first: --dry-run</b></para>
+///     <para>
+///         <c>--dry-run</c> prints what a command would do and changes nothing. <c>--json</c> prints a document and nothing else, for a
+///         script; a value nobody knows is left out of it.
+///     </para>
+///     <para><b>In a script</b></para>
+///     <list type="table">
+///         <listheader><term>Exit code</term><description>Meaning</description></listheader>
+///         <item><term><c>0</c></term><description>It is done.</description></item>
+///         <item><term><c>1</c></term><description>What you asked for failed: a build error, a server out of reach, a refused deploy.</description></item>
+///         <item><term><c>2</c></term><description>The command line was wrong: an unknown option, a missing value.</description></item>
+///         <item><term><c>130</c></term><description>Stopped with Ctrl+C.</description></item>
+///     </list>
+///     <para>
+///         A command that asks before it destroys something refuses when nobody can answer. <c>--yes</c> answers for you.
+///         <c>--force</c> on <c>rask new</c> is another thing: it overwrites files.
+///     </para>
+///     <para><b>The common mistake</b></para>
+///     <para>
+///         Looking for a command that writes a page or an aggregate. There is none: that is C# you write, and every guide shows it as code
+///         you can copy. <see href="https://rask.sh/docs/guides/00-overview/">The tutorial</see> builds a whole app that way.
+///     </para>
+/// </remarks>
+/// <example>
+///     <code lang="bash">
+/// curl -sSL https://rask.sh/rask.sh | sh
+/// rask new Shop
+/// cd Shop
+/// rask dev
+///     </code>
+/// </example>
+/// <page address="cli" title="The rask CLI" group="Command line" order="1" search="The rask CLI: create, run, migrate, deploy" description="Every command of the rask tool with its options and examples: create a C# web app, run it with hot reload, migrate its database and deploy it to a server." />
 internal sealed class CliApplication
 {
     private readonly IConsole _console;

@@ -15,7 +15,7 @@ Every finding is a build error, so a green build means the shipped code is analy
 
 The generator projects additionally run the Roslyn author rules (`EnforceExtendedAnalyzerRules`).
 
-Tests and benchmarks keep the SDK's default set, plus [RASK116](../docs/diagnostics.md#rask116) as an error in every `*.Tests`
+Tests and benchmarks keep the SDK's default set, plus [RASK116](https://rask.sh/docs/guides/diagnostics/#rask116) as an error in every `*.Tests`
 project: a test is named as a sentence. `Directory.Build.targets` gives each one the analyzer — Rask.Generators where
 the project already loads it, else `tests/Rask.TestNames.Analyzer`, the same source file alone — and `.editorconfig`
 raises it under `tests/`.
@@ -83,4 +83,4 @@ Because every finding is an error, adding a rule set turns its findings into bui
    `PublicAPI/<tfm>/` and the CHANGELOG, and follow [Public API style](api-style.md).
 3. Run the `rask-ship` gate, including benchmarks when a fix touches the render hot path.
 
-An app's own switch is `<RaskStrict>` ([docs/code-analysis.md](../docs/code-analysis.md)).
+An app's own switch is `<RaskStrict>` ([https://rask.sh/docs/guides/code-analysis/](https://rask.sh/docs/guides/code-analysis/)).

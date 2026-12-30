@@ -37,6 +37,11 @@ namespace Rask.Mailing;
 /// }
 ///     ]]></code>
 ///     <code lang="bash">Rask__Mail__Smtp__Password=…</code>
+///     <para>
+///         A mail is drawn when it is sent to the queue, so what it shows is as of that moment, also with <c>.In(24.Hours)</c>. The
+///         connection to the server is encrypted, and one that offers no encryption is refused. To send through a provider's own
+///         interface, register an <see cref="IMailSender" />.
+///     </para>
 ///     <para><b>The common mistake</b></para>
 ///     <para>
 ///         Taking "sent" for "arrived once". A server that drops the line at the last moment may have the mail and get it again. Do

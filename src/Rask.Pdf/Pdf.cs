@@ -31,7 +31,7 @@ namespace Rask.Pdf;
 ///     <para><b>The browser that prints</b></para>
 ///     <para>
 ///         Building the app fetches a pinned Chrome and checks its SHA-256; the running app downloads nothing. The Dockerfile that
-///         <c>rask new</c> writes copies it into the image with the libraries and fonts it needs, half a gigabyte. On CI keep the <see href="https://rask.sh/docs/guides/deployment/#caching-the-builds-tools-in-ci">tool cache</see>.
+///         <c>rask new</c> writes copies it into the image with the libraries and fonts it needs, half a gigabyte. On CI keep the <see href="https://rask.sh/docs/guides/deployment/#from-github-actions">tool cache</see>.
 ///     </para>
 ///     <para>
 ///         For a browser of your own, set <c>ChromiumPath</c> and turn the fetch off in the project:

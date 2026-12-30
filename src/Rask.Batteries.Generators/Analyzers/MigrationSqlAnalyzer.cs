@@ -34,6 +34,38 @@ public sealed class MigrationSqlAnalyzer : DiagnosticAnalyzer
     /// <summary>The MSBuild property naming the app's newest legacy migration, as the analyzer reads it.</summary>
     internal const string LegacyMigrationsThrough = "build_property.RaskLegacyMigrationsThrough";
 
+    /// <summary>RASK213: A migration sends hand-written SQL.</summary>
+    /// <example>
+    ///     <code><![CDATA[
+    /// using Microsoft.EntityFrameworkCore.Migrations;
+    ///
+    /// [Migration("20261202080000_FillQuantity")]
+    /// public partial class FillQuantity : Migration
+    /// {
+    ///     protected override void Up(MigrationBuilder migrationBuilder)
+    ///     {
+    ///         migrationBuilder.Sql("UPDATE orders SET quantity = 1 WHERE quantity = 0");   // RASK213
+    ///     }
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// using Microsoft.EntityFrameworkCore.Migrations;
+    ///
+    /// public sealed partial class Order : Aggregate<OrderId>
+    /// {
+    ///     public int Quantity { get; private set; }
+    /// }
+    ///
+    /// [Migration("20261202080000_FillQuantity")]
+    /// public partial class FillQuantity : Migration
+    /// {
+    ///     protected override void Up(MigrationBuilder migrationBuilder)
+    ///     {
+    ///         migrationBuilder.Data(() => Order.UpdateWhere(o => o.Quantity == 0, s => s.SetProperty(o => o.Quantity, 1)));
+    ///     }
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask213 = new(
         "RASK213",
         "A migration sends hand-written SQL",

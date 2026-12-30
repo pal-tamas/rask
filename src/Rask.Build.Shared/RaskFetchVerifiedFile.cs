@@ -110,7 +110,7 @@ public sealed class RaskFetchVerifiedFile : Task
                 $"{Product}: could not download {Url}{tried} ({ex.Message}). Put the file at '{DestinationFile}' "
                 + $"yourself (SHA-256 {(Sha256.Length == 0 ? "unpinned" : Sha256.ToLowerInvariant())}), or keep '{Where()}' "
                 + "between CI runs so a release host's outage never reaches the build (actions/cache: see "
-                + "https://rask.sh/docs/guides/deployment/#caching-the-builds-tools-in-ci)."
+                + "https://rask.sh/docs/guides/deployment/#from-github-actions)."
                 + (Remedy.Length == 0 ? string.Empty : " " + Remedy);
             if (Required)
             {

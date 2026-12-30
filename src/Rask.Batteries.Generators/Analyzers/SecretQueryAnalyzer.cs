@@ -19,6 +19,39 @@ namespace Rask.Batteries.Generators.Analyzers;
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class SecretQueryAnalyzer : DiagnosticAnalyzer
 {
+    /// <summary>RASK168: A query compares a secret.</summary>
+    /// <example>
+    ///     <code><![CDATA[
+    /// public sealed partial record PartnerKey(string Value) : Secret;
+    ///
+    /// public sealed partial class Partner : Aggregate<PartnerId>
+    /// {
+    ///     public PartnerKey ApiKey { get; private set; }
+    /// }
+    ///
+    /// public static class Reads
+    /// {
+    ///     public static IQueryable<Partner> With(IQueryable<Partner> q, PartnerKey key) =>
+    ///         q.Where(p => p.ApiKey == key);   // RASK168
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed partial record PartnerKey(string Value) : Secret;
+    ///
+    /// public sealed partial class Partner : Aggregate<PartnerId>
+    /// {
+    ///     public string Name { get; private set; } = "";
+    ///
+    ///     public PartnerKey ApiKey { get; private set; }
+    /// }
+    ///
+    /// public static class Reads
+    /// {
+    ///     public static Partner? With(IQueryable<Partner> q, string name, PartnerKey key) =>
+    ///         q.Where(p => p.Name == name).AsEnumerable().FirstOrDefault(p => p.ApiKey == key);
+    /// }
+    ///     ]]></code>
+    /// </example>
     private static readonly DiagnosticDescriptor Rask168 = new(
         "RASK168",
         "A query compares a secret",
