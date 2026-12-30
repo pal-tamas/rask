@@ -13,7 +13,7 @@ forward, first.
 | `ci.yml`: a push to `main` or `ci/**`, a pull request | the **push** set, only the gates the change can reach (`scripts/lib/affected_gates.py`), fail fast |
 | `full.yml`: daily on `main`, and by hand | the whole push set, no fail fast, no cache, no formatter |
 | `release.yml` on a `v*` tag, `ci.yml` on `ci/release/**` | the push set plus the **release** set: watch hot reload, deploy, storage providers, installer |
-| only when you ask | BenchmarkDotNet timings, `run-sqlite-load-local.sh`, `run-devhost-linux-local.sh` |
+| only when you ask | BenchmarkDotNet timings, `run-sqlite-load-local.sh` |
 
 The gates are listed once, in `.github/workflows/gates.yml`, which the three workflows call. In the push set: `unit K/N`
 (by test project, `scripts/lib/unit-shards.txt`), `analyzers K/N` (the build, warnings as errors, and the formatter;

@@ -23,19 +23,23 @@ namespace Rask.Cli.E2E.Tests;
 ///     </para>
 ///     <para>
 ///         It is destructive by nature — it modifies the trust store, the hosts file and a sysctl — so it
-///         is opt-in and belongs in a throwaway container. <c>scripts/run-devhost-linux-local.sh</c>
-///         builds that container and runs exactly this class inside it.
+///         is opt-in and belongs on a throwaway machine. <c>scripts/run-devhost-linux-local.sh</c> builds a
+///         container and runs it inside; in CI the runner is that machine.
 ///     </para>
 /// </remarks>
+[Collection(Machine)]
 public sealed class DevHostLinuxE2ETests
 {
+    /// <summary>The one machine these tests change: a class at a time.</summary>
+    internal const string Machine = "the machine under the dev host";
+
     private const string Hostname = "appname.test";
 
     internal const string SkipReason =
         "Linux dev-host gate: set RASK_DEVHOST_E2E=1 to run it. It rewrites /etc/hosts, the system CA "
-        + "anchors and a sysctl, so run it in a container — see scripts/run-devhost-linux-local.sh.";
+        + "anchors and a sysctl, so run it on a throwaway machine — see scripts/run-devhost-linux-local.sh.";
 
-    private static bool Enabled => Environment.GetEnvironmentVariable("RASK_DEVHOST_E2E") == "1";
+    internal static bool Enabled => Environment.GetEnvironmentVariable("RASK_DEVHOST_E2E") == "1";
 
     [Fact]
     public async Task The_whole_linux_path_ends_in_a_trusted_handshake()
