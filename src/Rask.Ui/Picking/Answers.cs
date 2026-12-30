@@ -51,7 +51,12 @@ internal static class Answers
     /// <summary>The type of one answer: what a collection holds, or the member's own, without its "or nothing".</summary>
     internal static Type One(Type member)
     {
-        var one = !Several(member) ? member : member.IsArray ? member.GetElementType()! : member.IsGenericType ? member.GetGenericArguments()[0] : member;
+        var one = Several(member) switch
+        {
+            true when member.IsArray => member.GetElementType()!,
+            true when member.IsGenericType => member.GetGenericArguments()[0],
+            _ => member,
+        };
         return Nullable.GetUnderlyingType(one) ?? one;
     }
 

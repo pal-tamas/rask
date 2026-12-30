@@ -30,6 +30,13 @@ internal static class DayWriting
         (accessor.Target as Component)?.StateHasChanged();
     }
 
+    /// <summary>What picking <paramref name="day" /> writes to a <paramref name="member" />: a moment keeps its time, or starts at midnight; no day is nothing.</summary>
+    internal static string Spelled(Type member, DateOnly? day, TimeOnly? time)
+    {
+        TimeOnly? kept = ReaderDays.AreMoments(member) ? time ?? TimeOnly.MinValue : null;
+        return day is { } chosen ? ReaderDays.Spell(chosen, kept) : "";
+    }
+
     /// <summary>The culture's long date without the weekday: <c>January 5, 2027</c>, <c>2027. január 5.</c>.</summary>
     internal static string Long(CultureInfo culture) => culture.DateTimeFormat.LongDatePattern.Replace("dddd", "", StringComparison.Ordinal).Trim(' ', ',');
 

@@ -1449,6 +1449,49 @@ public sealed partial class ComboboxPopupExample : Component
     }
 }
 
+public sealed partial class CommandDemoExample : Component
+{
+    protected override Component? Render() =>
+        Ui.Command.Class("max-w-sm rounded-lg border")[
+            Ui.CommandInput.Placeholder("Type a command or search..."),
+            Ui.CommandList[
+                Ui.CommandEmpty["No results found."],
+                Ui.CommandGroup.Heading("Suggestions")[
+                    Ui.CommandItem[
+                        Lucide.Calendar,
+                        Span["Calendar"]
+                    ],
+                    Ui.CommandItem[
+                        Lucide.Smile,
+                        Span["Search Emoji"]
+                    ],
+                    Ui.CommandItem.Disabled()[
+                        Lucide.Calculator,
+                        Span["Calculator"]
+                    ]
+                ],
+                Ui.CommandSeparator,
+                Ui.CommandGroup.Heading("Settings")[
+                    Ui.CommandItem[
+                        Lucide.User,
+                        Span["Profile"],
+                        Ui.CommandShortcut["⌘P"]
+                    ],
+                    Ui.CommandItem[
+                        Lucide.CreditCard,
+                        Span["Billing"],
+                        Ui.CommandShortcut["⌘B"]
+                    ],
+                    Ui.CommandItem[
+                        Lucide.Settings,
+                        Span["Settings"],
+                        Ui.CommandShortcut["⌘S"]
+                    ]
+                ]
+            ]
+        ];
+}
+
 public sealed partial class ContextMenuBasicExample : Component
 {
     protected override Component? Render() =>

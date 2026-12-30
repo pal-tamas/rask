@@ -40,7 +40,7 @@ public sealed partial class UiBoundDatePicker<T> : UiBound<T>
         var picker = DayPopup.Ask(new DayPopupAsk
         {
             Opener = Button(day is null)[words, Lucide.ChevronDown], Name = words, Day = day, Written = written, Keeps = !Answers.MayBeNone(typeof(T), Bind), Last = DayWriting.Last(Bind),
-            Pick = picked => Write(picked is { } chosen ? ReaderDays.Spell(chosen, Moments ? time ?? _waiting.Value ?? TimeOnly.MinValue : null) : ""),
+            Pick = picked => Write(DayWriting.Spelled(typeof(T), picked, time ?? _waiting.Value)),
         });
         return Moments
             ? Div.Class("ui-date-time")[picker, DayTime.Ask(DayTimeAsk.Of(this, _form, held, _waiting, IsLocked, Write))]
@@ -58,17 +58,24 @@ public sealed partial class UiBoundDatePicker<T> : UiBound<T>
             .Aria(Names().Where(static n => !string.Equals(n.Key, "required", StringComparison.Ordinal)).ToDictionary(StringComparer.Ordinal)).Data("empty", empty ? "true" : "false");
 
     // shadcn's range recipe: the calendar's icon first, two months, and it stays open.
-    private Component Range(DateRange? held, UiCalendar? written)
+    private DayPopup Range(DateRange? held, UiCalendar? written)
     {
         var words = held is null ? Waits() : Format.Value(held);
         return DayPopup.Ask(new DayPopupAsk
         {
             Opener = Button(held is null).Data("range", "true")[Lucide.Calendar, words], Name = words,
-            Whole = () => (written ?? Ui.Calendar).Showing(
-                (Bind is { } bind ? Ui.Calendar.Bind(bind).Validate(Validate).AfterBind(AfterBind) : Ui.Calendar.Value(_kept ? _own : Value).OnChange(Chosen))
-                    .Id(ControlId + "-days").NumberOfMonths(2),
-                DayWriting.Last(Bind)),
+            Whole = () => (written ?? Ui.Calendar).Showing(Months().Id(ControlId + "-days").NumberOfMonths(2), DayWriting.Last(Bind)),
         });
+    }
+
+    private UiBoundCalendar<T> Months()
+    {
+        if (Bind is { } bind)
+        {
+            return Ui.Calendar.Bind(bind).Validate(Validate).AfterBind(AfterBind);
+        }
+
+        return Ui.Calendar.Value(_kept ? _own : Value).OnChange(Chosen);
     }
 
     private Task Chosen(T? value)

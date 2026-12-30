@@ -51,6 +51,7 @@ public partial class HookBundleContractTests
         ["data-rask-carousel-track"] = "inside a data-rask-carousel",
         ["data-rask-carousel-indicators"] = "inside a data-rask-carousel or a data-rask-carousel-controls",
         ["data-rask-dismiss-after"] = "the runtime's own countdown (rask-dom.ts); a data-rask-dismiss-scope holds it",
+        ["data-rask-searching"] = "written by the command hook",
         ["data-rask-day-typed"] = "beside a data-rask-calendar",
         ["data-rask-measuring"] = "written by the stack hook",
         ["data-rask-settling"] = "written by the stack hook",

@@ -61,7 +61,7 @@ if (look != "today")
     }
 
     var parts = await Open("en", 1280, false);
-    foreach (var (name, journey) in new (string, Func<IPage, Task>)[] { ("tabs", Tabs), ("lists", Lists), ("picks", Picks), ("amounts", Amounts), ("days", Days), ("otp", Otp), ("toggles", Toggles), ("sliders", Sliders), ("hover", Hover), ("context", ContextMenus), ("menubar", Menubars), ("accordion", Accordion), ("collapsible", Collapsible), ("tooltip", Tooltip), ("menu", Menu), ("radio", Radio), ("dialog", Dialogs), ("avatar", Avatar) })
+    foreach (var (name, journey) in new (string, Func<IPage, Task>)[] { ("tabs", Tabs), ("lists", Lists), ("picks", Picks), ("amounts", Amounts), ("days", Days), ("otp", Otp), ("command", Commands), ("toggles", Toggles), ("sliders", Sliders), ("hover", Hover), ("context", ContextMenus), ("menubar", Menubars), ("accordion", Accordion), ("collapsible", Collapsible), ("tooltip", Tooltip), ("menu", Menu), ("radio", Radio), ("dialog", Dialogs), ("avatar", Avatar) })
     {
         await Try($"{look}-{name}", parts, () => journey(parts));
     }
@@ -367,6 +367,35 @@ async Task Otp(IPage page)
     await Shot(page, look + "-otp");
     var (first, second) = ((await cells.Nth(0).BoundingBoxAsync())!, (await cells.Nth(1).BoundingBoxAsync())!);
     await Said($"the cells stand side by side, {first.Width:0} by {first.Height:0}", Math.Abs(second.X - first.X - first.Width) < 1.5 && Math.Abs(first.Width - first.Height) < 1);
+}
+
+async Task Commands(IPage page)
+{
+    await page.GotoAsync(url + "/docs/command");
+    var demo = Example(page, "command-demo").First;
+    async Task<string?> Lit() => string.Join('|', (await demo.Locator("[role=option][data-active]").AllInnerTextsAsync()).Select(static t => t.Trim().Split('\n')[0]));
+    async Task<string?> Shown() => string.Join('|', (await demo.Locator("[role=option]:visible").AllInnerTextsAsync()).Select(static t => t.Trim().Split('\n')[0]));
+    await Assert("the first command is lit from the start", Lit, "Calendar");
+    await demo.Locator("[data-slot=command-input]").ClickAsync();
+    await page.Keyboard.PressAsync("ArrowDown");
+    await page.Keyboard.PressAsync("ArrowDown");
+    await Assert("the arrows step over one that is off", Lit, "Profile");
+    await page.Keyboard.PressAsync("End");
+    await Assert("End goes to the last", Lit, "Settings");
+    await Shot(page, look + "-command");
+    await page.Keyboard.TypeAsync("bil");
+    await Assert("typing narrows", Shown, "Billing");
+    await Assert("and lights the first left", Lit, "Billing");
+    await Said("a heading with nothing under it goes", !await demo.GetByText("Suggestions").IsVisibleAsync());
+    await page.Keyboard.TypeAsync("zz");
+    await Assert("nothing found is said", async () => (await demo.Locator("[data-slot=command-empty]").IsVisibleAsync()).ToString(), "True");
+    await Example(page, "command-basic").First.GetByRole(AriaRole.Button, new() { Name = "Open Menu" }).ClickAsync();
+    var dialog = page.GetByRole(AriaRole.Dialog);
+    await dialog.WaitForAsync();
+    await page.Keyboard.TypeAsync("emo");
+    await Assert("in a dialog it is typed into at once", async () => string.Join('|', (await dialog.Locator("[role=option]:visible").AllInnerTextsAsync()).Select(static t => t.Trim())), "Search Emoji");
+    await Shot(page, look + "-command-dialog");
+    await page.Keyboard.PressAsync("Escape");
 }
 
 async Task Toggles(IPage page)

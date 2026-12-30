@@ -45,7 +45,7 @@ public sealed partial class UiBoundInput<T> : UiBoundTextInput<T>
         }
 
         var name = RaskStrings.Get(RaskString.DatePickerPlaceholder, "Pick a date");
-        return Ui.InputGroup.Class(Class).Data("disabled", locked ? "true" : null)[
+        return Ui.InputGroup.Class(Class).Data(Pairs.Of(Pairs.When(locked, "disabled", "true")))[
             input.Id(ControlId).Type(InputType.Text).Class(UiLook.Input, UiLook.InputGroupInput).Data(("slot", "input-group-control"), ("rask-day-typed", "")).Placeholder(Placeholder ?? DisplayNames.PromptOf(Bind))
                 .Autofocus(Autofocus == true).Autocomplete(Autocomplete ?? "off").Disabled(locked).ReadOnly(ReadOnly == true).Aria("describedby", scope?.DescribedBy),
             Ui.InputGroupAddon.InlineEnd[
@@ -53,7 +53,7 @@ public sealed partial class UiBoundInput<T> : UiBoundTextInput<T>
                 {
                     Opener = Ui.InputGroupButton.IconXs.Disabled(locked || ReadOnly == true).Aria("label", name)[Lucide.Calendar], Name = name, Day = day, Keeps = !Answers.MayBeNone(typeof(T), Bind),
                     Last = DayWriting.Last(Bind), Align = Ui.Align.End, Gap = 10, Shift = -8,
-                    Pick = picked => Take(picked is { } chosen ? ReaderDays.Spell(chosen, moments ? time ?? _waiting.Value ?? TimeOnly.MinValue : null) : ""),
+                    Pick = picked => Take(DayWriting.Spelled(typeof(T), picked, time ?? _waiting.Value)),
                 })
             ]
         ];

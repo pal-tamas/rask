@@ -32,7 +32,8 @@ public sealed partial class UiBoundInputOTP<T> : UiBound<T>
         var code = Current() as string ?? "";
         var field = FieldScope.For(ControlId);
         var scope = new OtpScope(ControlId, total, Math.Min(code.Length, total), IsLocked, field?.Invalid == true, Required == true, Pattern);
-        var hidden = Bind is { } bind ? Input.Bind(bind).Validate(Validate).AfterBind(Bound).Live(OnComplete.HasValue) : Input.Value(Value).OnChange(OnChange.HasValue || OnComplete.HasValue ? Changed : default);
+        Func<T, Task>? heard = OnChange.HasValue || OnComplete.HasValue ? Changed : null;
+        var hidden = Bind is { } bind ? Input.Bind(bind).Validate(Validate).AfterBind(Bound).Live(OnComplete.HasValue) : Input.Value(Value).OnChange(heard!);
 
         return Div.Class(UiLook.InputOtp, Class).Role("group").Aria(Names().Where(static n => n.Key is "labelledby" or "describedby").ToDictionary(StringComparer.Ordinal))
             .Data(("slot", "input-otp"), ("rask-otp", Pattern switch { Ui.InputOTPPattern.Digits => "", Ui.InputOTPPattern.Chars => "alpha", _ => "alphanumeric" }))[
@@ -40,7 +41,7 @@ public sealed partial class UiBoundInputOTP<T> : UiBound<T>
             Context.Provide(scope)[cells]
         ];
 
-        async Task Changed(T? value)
+        async Task Changed(T value)
         {
             await OnChange.Invoke(value!);
             await Completed(value);

@@ -26,7 +26,7 @@ string[] components =
     "table", "pagination", "empty", "select", "combobox", "popover", "calendar", "checkbox", "switch",
     "badge", "alert", "card", "tabs", "radio-group", "breadcrumb", "tooltip", "skeleton", "spinner", "item", "scroll-area", "progress",
     "collapsible", "accordion", "kbd", "native-select", "avatar", "aspect-ratio",
-    "toggle", "toggle-group", "hover-card", "slider", "context-menu", "menubar", "input-otp",
+    "toggle", "toggle-group", "hover-card", "slider", "context-menu", "menubar", "input-otp", "command",
 ];
 
 string[] documented = [.. components, "date-picker"]; // a recipe of several components, with a page of its own
@@ -35,7 +35,7 @@ string[] looks = ["nova", "vega"];
 // The element a Base UI piece is when nothing but its look is asked of it, and the role Base UI gives it.
 var tags = new Dictionary<string, (string Tag, string? Role)>(StringComparer.Ordinal)
 {
-    ["ButtonPrimitive"] = ("button", null), ["SeparatorPrimitive"] = ("div", "separator"),
+    ["ButtonPrimitive"] = ("button", null), ["CommandPrimitive.Separator"] = ("div", "separator"), ["SeparatorPrimitive"] = ("div", "separator"),
     ["SheetPrimitive.Title"] = ("h2", null), ["SheetPrimitive.Description"] = ("p", null),
     ["DialogPrimitive.Title"] = ("h2", null), ["DialogPrimitive.Description"] = ("p", null),
     ["AlertDialogPrimitive.Title"] = ("h2", null), ["AlertDialogPrimitive.Description"] = ("p", null),
@@ -72,7 +72,7 @@ string[] hand =
     "ContextMenuCheckboxItem", "ContextMenuRadioGroup", "ContextMenuRadioItem",
     "Menubar", "MenubarMenu", "MenubarTrigger", "MenubarContent", "MenubarItem", "MenubarSub", "MenubarSubTrigger", "MenubarSubContent",
     "MenubarCheckboxItem", "MenubarRadioGroup", "MenubarRadioItem",
-    "InputOTP", "InputOTPSlot",
+    "InputOTP", "InputOTPSlot", "Command", "CommandDialog", "CommandInput", "CommandList", "CommandEmpty", "CommandGroup", "CommandItem",
 ];
 
 // Parts with nothing to be in Rask: what they do is there without them. An example is written without them.
@@ -108,6 +108,8 @@ var says = new Dictionary<string, (string From, string To)[]>(StringComparer.Ord
     // The browser's own checkbox and radio: ticked is :checked.
     ["Checkbox"] = [("data-checked:", "native-checked:"), ("aria-checked:", "native-checked:")], ["RadioGroupItem"] = [("data-checked:", "native-checked:"), ("aria-checked:", "native-checked:")],
     ["Switch"] = [("data-checked:", "native-checked:"), ("data-unchecked:", "not-native-checked:"), ("data-disabled:", "disabled:")], ["FieldLabel"] = [("has-data-checked:", "has-native-checked:")],
+    // Core lights the command, and says so by its own name.
+    ["CommandItem"] = [("data-selected:", "data-highlighted:")], ["CommandShortcut"] = [("group-data-selected/", "group-data-active/")],
     // A cell is an input of its own: the one the reader is in has the focus, and the browser draws the caret in it.
     ["InputOTPSlot"] = [("data-[active=true]:", "focus:")],
     // The browser's own <details> opens, and its <summary> has no aria-expanded to read.
@@ -132,7 +134,7 @@ var stands = new Dictionary<string, string>(StringComparer.Ordinal)
 string[] plain =
 [
     "Field", "Input", "Textarea", "Checkbox", "Switch", "InputGroupInput", "InputGroupTextarea", "RadioGroup", "RadioGroupItem", "NativeSelect", "Tabs", "TabsList", "Table",
-    "Toggle", "ToggleGroup", "ToggleGroupItem", "Slider", "InputOTP", "InputOTPSlot", "HoverCardContent", "ContextMenuTrigger",
+    "Toggle", "ToggleGroup", "ToggleGroupItem", "Slider", "InputOTP", "InputOTPSlot", "Command", "CommandInput", "CommandGroup", "CommandItem", "HoverCardContent", "ContextMenuTrigger",
     "TabsContent", "TooltipContent", "ComboboxInput", "SelectTrigger", "ScrollArea", "Progress", "Collapsible", "CollapsibleContent", "Accordion", "AccordionItem", "AccordionContent",
 ];
 
@@ -1166,7 +1168,7 @@ string Markup(JsxElement element, int indent, Dictionary<string, string>? names 
         attributes.RemoveAll(static a => a is JsxAttribute { Name: JsxIdentifier { Name: "className" } });
         name = "Button";
     }
-    else if (byName.ContainsKey(name) && !later.Contains(name))
+    else if (byName.ContainsKey(name) && !later.Contains(name) && !drawnIcons.Contains(name))
     {
         chain.Append("Ui.").Append(name);
     }
@@ -1273,6 +1275,7 @@ string Step(string element, JsxAttribute attribute, Dictionary<string, string> s
         "delay" or "closeDelay" or "spacing" => $".{Pascal(name)}({given})",
         "step" when element == "Slider" => $".Step({given})",
         "pressed" or "defaultPressed" => text == "true" ? ".Pressed()" : text == "false" ? ".Pressed(false)" : $".Pressed({given})",
+        "heading" => $".Heading({quoted})",
         "alignItemWithTrigger" => text == "true" ? "" : $".AlignItemWithTrigger({given})",
         "key" => $".Key({given})",
         "className" => $".Class({quoted})",

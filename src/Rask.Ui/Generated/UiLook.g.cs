@@ -211,4 +211,16 @@ internal static class UiLook
     internal const string InputOtpSlot = "ui-input-otp-slot";
     internal const string InputOtpCaret = "ui-input-otp-caret";
     internal const string InputOtpCaretLine = "ui-input-otp-caret-line";
+    internal const string Command = "ui-command";
+    internal const string CommandDialogDialogHeader = "ui-command-dialog-dialog-header";
+    internal const string CommandDialog = "ui-command-dialog";
+    internal const string CommandInputWrapper = "ui-command-input-wrapper";
+    internal const string CommandInputGroup = "ui-command-input-group";
+    internal const string CommandInput = "ui-command-input";
+    internal const string CommandInputIcon = "ui-command-input-icon";
+    internal const string CommandList = "ui-command-list";
+    internal const string CommandEmpty = "ui-command-empty";
+    internal const string CommandGroup = "ui-command-group";
+    internal const string CommandItem = "ui-command-item group/command-item";
+    internal const string CommandItemIndicator = "ui-command-item-indicator";
 }
