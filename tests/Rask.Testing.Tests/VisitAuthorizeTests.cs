@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.Extensions.DependencyInjection;
 using Rask.Core.Authentication;
 using Rask.Core.Routing;
 
@@ -45,6 +46,19 @@ public sealed class VisitAuthorizeTests
 
         page.IsAt("/login");
         page.DoesNotShow("Order 42");
+    }
+
+    [Fact]
+    public void A_reader_nobody_signed_in_is_sent_to_the_sign_in_page_the_app_names()
+    {
+        using var services = new ServiceCollection()
+            .AddSingleton<IUserProvider, AnonymousUserProvider>()
+            .AddSingleton(new SignInPage("/signin"))
+            .BuildServiceProvider();
+
+        var page = Rendered.Visit("/visit-tests/orders/42", services);
+
+        page.IsAt("/signin?returnUrl=/visit-tests/orders/42");
     }
 
     [Fact]

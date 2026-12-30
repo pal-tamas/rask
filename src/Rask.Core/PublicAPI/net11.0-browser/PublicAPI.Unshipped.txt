@@ -4842,7 +4842,6 @@ RaskBuilderSettersRask_Core.extension<T>(Rask.Core.HTMLInputElement<T>!).Time.ge
 RaskBuilderSettersRask_Core.extension<T>(Rask.Core.HTMLInputElement<T>!).Url.get -> Rask.Core.HTMLInputElement<T>!
 RaskBuilderSettersRask_Core.extension<T>(Rask.Core.HTMLInputElement<T>!).Week.get -> Rask.Core.HTMLInputElement<T>!
 RaskEntriesRask_Core
-const Rask.Core.Authorization.RouteAuthorizationGuard.ChallengePath = "/login" -> string!
 const Rask.Core.BuilderRuntime.OwnPendingBit = 32 -> int
 const Rask.Core.BuilderRuntime.SharedComponentPending = 0 -> ulong
 const Rask.Core.Diagnostics.DevTools.PropsDescriber.MaxLength = 256 -> int
@@ -21234,24 +21233,12 @@ static Rask.Values.DateRange.operator !=(Rask.Values.DateRange? left, Rask.Value
 static Rask.Values.DateRange.operator ==(Rask.Values.DateRange? left, Rask.Values.DateRange? right) -> bool
 virtual Rask.Values.DateRange.Equals(Rask.Values.DateRange? other) -> bool
 Rask.Core.Command
-Rask.Core.Command.Error.get -> System.Exception?
-Rask.Core.Command.IsPending.get -> bool
 Rask.Core.Command.Reset() -> void
-Rask.Core.Command.Send() -> System.Threading.Tasks.Task!
 static Rask.Core.Command.implicit operator System.Func<System.Threading.Tasks.Task!>!(Rask.Core.Command! command) -> System.Func<System.Threading.Tasks.Task!>!
 Rask.Core.Command<TArg>
-Rask.Core.Command<TArg>.Error.get -> System.Exception?
-Rask.Core.Command<TArg>.IsPending.get -> bool
-Rask.Core.Command<TArg>.IsPendingFor(TArg argument) -> bool
 Rask.Core.Command<TArg>.Reset() -> void
-Rask.Core.Command<TArg>.Send(TArg argument) -> System.Threading.Tasks.Task!
 Rask.Core.Command<TArg, TResult>
-Rask.Core.Command<TArg, TResult>.Data.get -> TResult?
-Rask.Core.Command<TArg, TResult>.Error.get -> System.Exception?
-Rask.Core.Command<TArg, TResult>.IsPending.get -> bool
-Rask.Core.Command<TArg, TResult>.IsPendingFor(TArg argument) -> bool
 Rask.Core.Command<TArg, TResult>.Reset() -> void
-Rask.Core.Command<TArg, TResult>.Send(TArg argument) -> System.Threading.Tasks.Task<TResult>!
 Rask.Core.Component.Command(System.Func<System.Threading.Tasks.Task!>! run, string! member = "", int line = 0) -> Rask.Core.Command!
 Rask.Core.Component.Command<TArg, TResult>(System.Func<TArg, System.Threading.Tasks.Task<TResult>!>! run, string! member = "", int line = 0) -> Rask.Core.Command<TArg, TResult>!
 Rask.Core.Component.Command<TArg>(System.Func<TArg, System.Threading.Tasks.Task!>! run, string! member = "", int line = 0) -> Rask.Core.Command<TArg>!
@@ -21264,21 +21251,11 @@ Rask.Core.IRead<T>
 Rask.Core.IRead<T>.Run(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<T>!
 Rask.Core.Query<T>
 Rask.Core.Query<T>.Data.get -> T?
-Rask.Core.Query<T>.Error.get -> System.Exception?
 Rask.Core.Query<T>.GetAwaiter() -> System.Runtime.CompilerServices.TaskAwaiter<T>
-Rask.Core.Query<T>.IsError.get -> bool
 Rask.Core.Query<T>.IsFetching.get -> bool
-Rask.Core.Query<T>.IsLoading.get -> bool
-Rask.Core.Query<T>.IsPlaceholderData.get -> bool
-Rask.Core.Query<T>.IsSuccess.get -> bool
 Rask.Core.Query<T>.On<TEvent>() -> Rask.Core.Query<T>!
 Rask.Core.Query<T>.On<TEvent>(System.Func<TEvent, bool>! when) -> Rask.Core.Query<T>!
 Rask.Core.Query<T>.Reload() -> System.Threading.Tasks.Task!
-Rask.Core.Query<T>.Status.get -> Rask.Core.QueryStatus
-Rask.Core.QueryStatus
-Rask.Core.QueryStatus.Error = 1 -> Rask.Core.QueryStatus
-Rask.Core.QueryStatus.Pending = 0 -> Rask.Core.QueryStatus
-Rask.Core.QueryStatus.Success = 2 -> Rask.Core.QueryStatus
 Rask.Core.QuerySites
 static Rask.Core.QuerySites.Add(System.Type! component, string! member, int line, System.Type![]? reads, System.Func<Rask.Core.Component!, object?[]!>? key) -> void
 static Rask.Core.QuerySites.AddShared(System.Type! component, string! member, int line, System.Type![]! reads) -> void
@@ -22235,3 +22212,165 @@ static Rask.Values.Culture.Zu.get -> Rask.Values.Culture!
 static Rask.Values.Culture.ZuZA.get -> Rask.Values.Culture!
 Rask.Core.Globalization.CldrData
 static Rask.Core.Globalization.CldrData.Register(string! language, System.Func<System.ReadOnlySpan<byte>>! money, System.Func<System.ReadOnlySpan<byte>>! text) -> void
+override Rask.Core.Pending.Equals(object? obj) -> bool
+override Rask.Core.Pending.GetHashCode() -> int
+override Rask.Core.Pending.ToString() -> string!
+Rask.Core.Pending
+Rask.Core.Pending.<Clone>$() -> Rask.Core.Pending!
+Rask.Core.Pending.Equals(Rask.Core.Pending? other) -> bool
+Rask.Core.Pending.Pending() -> void
+static Rask.Core.Pending.operator !=(Rask.Core.Pending? left, Rask.Core.Pending? right) -> bool
+static Rask.Core.Pending.operator ==(Rask.Core.Pending? left, Rask.Core.Pending? right) -> bool
+override Rask.Core.Loaded<T>.Equals(object? obj) -> bool
+override Rask.Core.Loaded<T>.GetHashCode() -> int
+override Rask.Core.Loaded<T>.ToString() -> string!
+Rask.Core.Loaded<T>
+Rask.Core.Loaded<T>.<Clone>$() -> Rask.Core.Loaded<T>!
+Rask.Core.Loaded<T>.Equals(Rask.Core.Loaded<T>? other) -> bool
+Rask.Core.Loaded<T>.Loaded(T Data) -> void
+static Rask.Core.Loaded<T>.operator !=(Rask.Core.Loaded<T>? left, Rask.Core.Loaded<T>? right) -> bool
+static Rask.Core.Loaded<T>.operator ==(Rask.Core.Loaded<T>? left, Rask.Core.Loaded<T>? right) -> bool
+Rask.Core.Loaded<T>.Deconstruct(out T Data) -> void
+Rask.Core.Loaded<T>.Data.get -> T
+Rask.Core.Loaded<T>.Data.init -> void
+Rask.Core.Loaded<T>.IsPlaceholder.get -> bool
+Rask.Core.Loaded<T>.IsPlaceholder.init -> void
+Rask.Core.Loaded<T>.Error.get -> System.Exception?
+Rask.Core.Loaded<T>.Error.init -> void
+override Rask.Core.Failed.Equals(object? obj) -> bool
+override Rask.Core.Failed.GetHashCode() -> int
+override Rask.Core.Failed.ToString() -> string!
+Rask.Core.Failed
+Rask.Core.Failed.<Clone>$() -> Rask.Core.Failed!
+Rask.Core.Failed.Equals(Rask.Core.Failed? other) -> bool
+Rask.Core.Failed.Failed(System.Exception! Error) -> void
+static Rask.Core.Failed.operator !=(Rask.Core.Failed? left, Rask.Core.Failed? right) -> bool
+static Rask.Core.Failed.operator ==(Rask.Core.Failed? left, Rask.Core.Failed? right) -> bool
+Rask.Core.Failed.Deconstruct(out System.Exception! Error) -> void
+Rask.Core.Failed.Error.get -> System.Exception!
+Rask.Core.Failed.Error.init -> void
+override Rask.Core.Idle.Equals(object? obj) -> bool
+override Rask.Core.Idle.GetHashCode() -> int
+override Rask.Core.Idle.ToString() -> string!
+Rask.Core.Idle
+Rask.Core.Idle.<Clone>$() -> Rask.Core.Idle!
+Rask.Core.Idle.Equals(Rask.Core.Idle? other) -> bool
+Rask.Core.Idle.Idle() -> void
+static Rask.Core.Idle.operator !=(Rask.Core.Idle? left, Rask.Core.Idle? right) -> bool
+static Rask.Core.Idle.operator ==(Rask.Core.Idle? left, Rask.Core.Idle? right) -> bool
+override Rask.Core.Running.Equals(object? obj) -> bool
+override Rask.Core.Running.GetHashCode() -> int
+override Rask.Core.Running.ToString() -> string!
+Rask.Core.Running
+Rask.Core.Running.<Clone>$() -> Rask.Core.Running!
+Rask.Core.Running.Equals(Rask.Core.Running? other) -> bool
+Rask.Core.Running.Running() -> void
+static Rask.Core.Running.operator !=(Rask.Core.Running? left, Rask.Core.Running? right) -> bool
+static Rask.Core.Running.operator ==(Rask.Core.Running? left, Rask.Core.Running? right) -> bool
+override Rask.Core.Running<TArg>.Equals(object? obj) -> bool
+override Rask.Core.Running<TArg>.GetHashCode() -> int
+override Rask.Core.Running<TArg>.ToString() -> string!
+Rask.Core.Running<TArg>
+Rask.Core.Running<TArg>.<Clone>$() -> Rask.Core.Running<TArg>!
+Rask.Core.Running<TArg>.Equals(Rask.Core.Running<TArg>? other) -> bool
+Rask.Core.Running<TArg>.Running(TArg Argument) -> void
+static Rask.Core.Running<TArg>.operator !=(Rask.Core.Running<TArg>? left, Rask.Core.Running<TArg>? right) -> bool
+static Rask.Core.Running<TArg>.operator ==(Rask.Core.Running<TArg>? left, Rask.Core.Running<TArg>? right) -> bool
+Rask.Core.Running<TArg>.Deconstruct(out TArg Argument) -> void
+Rask.Core.Running<TArg>.Argument.get -> TArg
+Rask.Core.Running<TArg>.Argument.init -> void
+override Rask.Core.Done.Equals(object? obj) -> bool
+override Rask.Core.Done.GetHashCode() -> int
+override Rask.Core.Done.ToString() -> string!
+Rask.Core.Done
+Rask.Core.Done.<Clone>$() -> Rask.Core.Done!
+Rask.Core.Done.Equals(Rask.Core.Done? other) -> bool
+Rask.Core.Done.Done() -> void
+static Rask.Core.Done.operator !=(Rask.Core.Done? left, Rask.Core.Done? right) -> bool
+static Rask.Core.Done.operator ==(Rask.Core.Done? left, Rask.Core.Done? right) -> bool
+override Rask.Core.Done<TResult>.Equals(object? obj) -> bool
+override Rask.Core.Done<TResult>.GetHashCode() -> int
+override Rask.Core.Done<TResult>.ToString() -> string!
+Rask.Core.Done<TResult>
+Rask.Core.Done<TResult>.<Clone>$() -> Rask.Core.Done<TResult>!
+Rask.Core.Done<TResult>.Equals(Rask.Core.Done<TResult>? other) -> bool
+Rask.Core.Done<TResult>.Done(TResult Data) -> void
+static Rask.Core.Done<TResult>.operator !=(Rask.Core.Done<TResult>? left, Rask.Core.Done<TResult>? right) -> bool
+static Rask.Core.Done<TResult>.operator ==(Rask.Core.Done<TResult>? left, Rask.Core.Done<TResult>? right) -> bool
+Rask.Core.Done<TResult>.Deconstruct(out TResult Data) -> void
+Rask.Core.Done<TResult>.Data.get -> TResult
+Rask.Core.Done<TResult>.Data.init -> void
+override Rask.Core.Refused.Equals(object? obj) -> bool
+override Rask.Core.Refused.GetHashCode() -> int
+override Rask.Core.Refused.ToString() -> string!
+Rask.Core.Refused
+Rask.Core.Refused.<Clone>$() -> Rask.Core.Refused!
+Rask.Core.Refused.Equals(Rask.Core.Refused? other) -> bool
+Rask.Core.Refused.Refused(System.Collections.Generic.IReadOnlyList<Rask.Wire.FieldFailure!>! Failures, string! Sentence) -> void
+static Rask.Core.Refused.operator !=(Rask.Core.Refused? left, Rask.Core.Refused? right) -> bool
+static Rask.Core.Refused.operator ==(Rask.Core.Refused? left, Rask.Core.Refused? right) -> bool
+Rask.Core.Refused.Deconstruct(out System.Collections.Generic.IReadOnlyList<Rask.Wire.FieldFailure!>! Failures, out string! Sentence) -> void
+Rask.Core.Refused.Failures.get -> System.Collections.Generic.IReadOnlyList<Rask.Wire.FieldFailure!>!
+Rask.Core.Refused.Failures.init -> void
+Rask.Core.Refused.Sentence.get -> string!
+Rask.Core.Refused.Sentence.init -> void
+override Rask.Core.Faulted.Equals(object? obj) -> bool
+override Rask.Core.Faulted.GetHashCode() -> int
+override Rask.Core.Faulted.ToString() -> string!
+Rask.Core.Faulted
+Rask.Core.Faulted.<Clone>$() -> Rask.Core.Faulted!
+Rask.Core.Faulted.Equals(Rask.Core.Faulted? other) -> bool
+Rask.Core.Faulted.Faulted(System.Exception! Error) -> void
+static Rask.Core.Faulted.operator !=(Rask.Core.Faulted? left, Rask.Core.Faulted? right) -> bool
+static Rask.Core.Faulted.operator ==(Rask.Core.Faulted? left, Rask.Core.Faulted? right) -> bool
+Rask.Core.Faulted.Deconstruct(out System.Exception! Error) -> void
+Rask.Core.Faulted.Error.get -> System.Exception!
+Rask.Core.Faulted.Error.init -> void
+Rask.Core.QueryState<T>
+Rask.Core.QueryState<T>.QueryState() -> void
+Rask.Core.QueryState<T>.Value.get -> object?
+Rask.Core.QueryState<T>.QueryState(Rask.Core.Pending! value) -> void
+Rask.Core.QueryState<T>.QueryState(Rask.Core.Loaded<T>! value) -> void
+Rask.Core.QueryState<T>.QueryState(Rask.Core.Failed! value) -> void
+Rask.Core.CommandState
+Rask.Core.CommandState.CommandState() -> void
+Rask.Core.CommandState.Value.get -> object?
+Rask.Core.CommandState.CommandState(Rask.Core.Idle! value) -> void
+Rask.Core.CommandState.CommandState(Rask.Core.Running! value) -> void
+Rask.Core.CommandState.CommandState(Rask.Core.Done! value) -> void
+Rask.Core.CommandState.CommandState(Rask.Core.Refused! value) -> void
+Rask.Core.CommandState.CommandState(Rask.Core.Faulted! value) -> void
+Rask.Core.CommandState<TArg>
+Rask.Core.CommandState<TArg>.CommandState() -> void
+Rask.Core.CommandState<TArg>.Value.get -> object?
+Rask.Core.CommandState<TArg>.CommandState(Rask.Core.Idle! value) -> void
+Rask.Core.CommandState<TArg>.CommandState(Rask.Core.Running<TArg>! value) -> void
+Rask.Core.CommandState<TArg>.CommandState(Rask.Core.Done! value) -> void
+Rask.Core.CommandState<TArg>.CommandState(Rask.Core.Refused! value) -> void
+Rask.Core.CommandState<TArg>.CommandState(Rask.Core.Faulted! value) -> void
+Rask.Core.CommandState<TArg, TResult>
+Rask.Core.CommandState<TArg, TResult>.CommandState() -> void
+Rask.Core.CommandState<TArg, TResult>.Value.get -> object?
+Rask.Core.CommandState<TArg, TResult>.CommandState(Rask.Core.Idle! value) -> void
+Rask.Core.CommandState<TArg, TResult>.CommandState(Rask.Core.Running<TArg>! value) -> void
+Rask.Core.CommandState<TArg, TResult>.CommandState(Rask.Core.Done<TResult>! value) -> void
+Rask.Core.CommandState<TArg, TResult>.CommandState(Rask.Core.Refused! value) -> void
+Rask.Core.CommandState<TArg, TResult>.CommandState(Rask.Core.Faulted! value) -> void
+Rask.Core.Query<T>.State.get -> Rask.Core.QueryState<T>
+Rask.Core.Command.State.get -> Rask.Core.CommandState
+Rask.Core.Command.IsRunning.get -> bool
+Rask.Core.Command.Run() -> System.Threading.Tasks.Task!
+Rask.Core.Command.OnSuccess(System.Action! then) -> Rask.Core.Command!
+Rask.Core.Command.OnSuccess(System.Func<System.Threading.Tasks.Task!>! then) -> Rask.Core.Command!
+Rask.Core.Command<TArg>.State.get -> Rask.Core.CommandState<TArg>
+Rask.Core.Command<TArg>.IsRunning(TArg argument) -> bool
+Rask.Core.Command<TArg>.Run(TArg argument) -> System.Threading.Tasks.Task!
+Rask.Core.Command<TArg>.OnSuccess(System.Action! then) -> Rask.Core.Command<TArg>!
+Rask.Core.Command<TArg>.OnSuccess(System.Func<System.Threading.Tasks.Task!>! then) -> Rask.Core.Command<TArg>!
+static Rask.Core.Command<TArg>.implicit operator System.Func<TArg, System.Threading.Tasks.Task!>!(Rask.Core.Command<TArg>! command) -> System.Func<TArg, System.Threading.Tasks.Task!>!
+Rask.Core.Command<TArg, TResult>.State.get -> Rask.Core.CommandState<TArg, TResult>
+Rask.Core.Command<TArg, TResult>.IsRunning(TArg argument) -> bool
+Rask.Core.Command<TArg, TResult>.Run(TArg argument) -> System.Threading.Tasks.Task<TResult>!
+Rask.Core.Command<TArg, TResult>.OnSuccess(System.Action<TResult>! then) -> Rask.Core.Command<TArg, TResult>!
+Rask.Core.Command<TArg, TResult>.OnSuccess(System.Func<TResult, System.Threading.Tasks.Task!>! then) -> Rask.Core.Command<TArg, TResult>!
+static Rask.Core.Command<TArg, TResult>.implicit operator System.Func<TArg, System.Threading.Tasks.Task!>!(Rask.Core.Command<TArg, TResult>! command) -> System.Func<TArg, System.Threading.Tasks.Task!>!

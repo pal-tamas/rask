@@ -85,20 +85,29 @@ public sealed class LiveRenderContext : IDisposable
 
         // A render with no session — a build-time prerender — takes the culture its caller pushed for it.
         var pushed = _handle is null ? Globalization.RaskCultureScope.Current : null;
-        var culture = _handle?.Culture ?? pushed?.Culture ?? System.Globalization.CultureInfo.CurrentCulture;
-        // Values are written in the language's country's culture: "en" names no currency, and wrote ¤19.99 (#1305).
-        Culture = Globalization.RaskCulture.IsEnabled ? Globalization.FormattingCulture.Of(culture) : culture;
+        // Values are written in the language's country's culture: "en" names no currency, and wrote ¤19.99 (#1305). A
+        // render that is nobody's stays in its thread's culture, untouched.
+        Culture = (_handle?.Culture ?? pushed?.Culture) is { } culture
+            ? Globalization.FormattingCulture.Of(culture)
+            : System.Globalization.CultureInfo.CurrentCulture;
         UICulture = _handle?.UICulture ?? pushed?.UICulture ?? System.Globalization.CultureInfo.CurrentUICulture;
         HasCulture = _handle?.HasCulture ?? pushed is not null;
 
         // Pin the ambient culture for the walk, so code that formats through CultureInfo.CurrentCulture
         // — including code Rask does not own, and a grid's linguistic string sort, which reaches
-        // Comparer<T>.Default and has no seam to route through — agrees with the session.
-        if (Globalization.RaskCulture.IsEnabled)
+        // Comparer<T>.Default and has no seam to route through — agrees with the session. Written only where it differs:
+        // an app alone in its process is in its own language already, and pays two reads.
+        var ambient = System.Globalization.CultureInfo.CurrentCulture;
+        if (!ReferenceEquals(ambient, Culture))
         {
-            _pinnedCulture = System.Globalization.CultureInfo.CurrentCulture;
-            _pinnedUICulture = System.Globalization.CultureInfo.CurrentUICulture;
+            _pinnedCulture = ambient;
             System.Globalization.CultureInfo.CurrentCulture = Culture;
+        }
+
+        var ambientUI = System.Globalization.CultureInfo.CurrentUICulture;
+        if (!ReferenceEquals(ambientUI, UICulture))
+        {
+            _pinnedUICulture = ambientUI;
             System.Globalization.CultureInfo.CurrentUICulture = UICulture;
         }
     }

@@ -9,7 +9,7 @@ namespace Rask.Jobs;
 /// </summary>
 /// <typeparam name="TResult">What the job's handler answers.</typeparam>
 [EditorBrowsable(EditorBrowsableState.Never)]
-public readonly struct Running<TResult>
+public readonly struct RunningJob<TResult>
 {
     private readonly IJobs? _jobs;
     private readonly IJob<TResult> _job;
@@ -19,12 +19,12 @@ public readonly struct Running<TResult>
     private readonly bool _shared;
     private readonly CancellationToken _cancellationToken;
 
-    internal Running(IJobs? jobs, IJob<TResult> job, string? lane, TimeSpan? within, CancellationToken cancellationToken)
+    internal RunningJob(IJobs? jobs, IJob<TResult> job, string? lane, TimeSpan? within, CancellationToken cancellationToken)
         : this(jobs, job, lane, within, notice: null, shared: false, cancellationToken)
     {
     }
 
-    private Running(IJobs? jobs, IJob<TResult> job, string? lane, TimeSpan? within, string? notice, bool shared, CancellationToken cancellationToken)
+    private RunningJob(IJobs? jobs, IJob<TResult> job, string? lane, TimeSpan? within, string? notice, bool shared, CancellationToken cancellationToken)
     {
         _jobs = jobs;
         _job = job ?? throw new ArgumentNullException(nameof(job));
@@ -39,10 +39,10 @@ public readonly struct Running<TResult>
     ///     Runs the job in a lane: one at a time with every other job of that lane, on every host, while different lanes run
     ///     side by side — a lane per printer, per customer, per mailbox.
     /// </summary>
-    public Running<TResult> InLane(string lane)
+    public RunningJob<TResult> InLane(string lane)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(lane);
-        return new Running<TResult>(_jobs, _job, lane, _within, _notice, _shared, _cancellationToken);
+        return new RunningJob<TResult>(_jobs, _job, lane, _within, _notice, _shared, _cancellationToken);
     }
 
     /// <summary>
@@ -51,17 +51,17 @@ public readonly struct Running<TResult>
     /// </summary>
     /// <param name="lane">Which of the tenant's lanes, or null for its one lane.</param>
     /// <exception cref="InvalidOperationException">No tenant is in flight.</exception>
-    public Running<TResult> InTenantLane(string? lane = null) =>
+    public RunningJob<TResult> InTenantLane(string? lane = null) =>
         new(_jobs, _job, TenantLanes.Of(lane, "Jobs.Run(job).InTenantLane()"), _within, _notice, _shared, _cancellationToken);
 
     /// <summary>
     ///     Waits at most <paramref name="wait"/> for the answer, then throws <see cref="TimeoutException"/>: <c>.Within(2.Minutes)</c>.
     ///     It bounds the WAIT, not the job, which still runs — and keeps its answer on its row — with nobody awaiting it.
     /// </summary>
-    public Running<TResult> Within(TimeSpan wait)
+    public RunningJob<TResult> Within(TimeSpan wait)
     {
-        Running.RefuseNonPositive(wait);
-        return new Running<TResult>(_jobs, _job, _lane, wait, _notice, _shared, _cancellationToken);
+        RunningJob.RefuseNonPositive(wait);
+        return new RunningJob<TResult>(_jobs, _job, _lane, wait, _notice, _shared, _cancellationToken);
     }
 
     /// <summary>
@@ -69,14 +69,14 @@ public readonly struct Running<TResult>
     ///     (<see cref="WorkReported" />), as <see cref="Enqueuing.Shown" /> does for an enqueued job.
     /// </summary>
     /// <param name="title">What the work is, in words for the person who started it — at most 256 characters.</param>
-    public Running<TResult> Shown(string title) =>
+    public RunningJob<TResult> Shown(string title) =>
         new(_jobs, _job, _lane, _within, JobNotice.Checked(title), _shared, _cancellationToken);
 
     /// <summary>
     ///     Shows the noticed job to its tenant's other users too, those who pass its handler's <c>[Authorize]</c> — as
     ///     <see cref="Enqueuing.ByTenant" /> does for an enqueued job. Awaiting it throws with no <c>.Shown(…)</c> or no tenant.
     /// </summary>
-    public Running<TResult> ByTenant() => new(_jobs, _job, _lane, _within, _notice, shared: true, _cancellationToken);
+    public RunningJob<TResult> ByTenant() => new(_jobs, _job, _lane, _within, _notice, shared: true, _cancellationToken);
 
     /// <summary>Runs it and waits for its answer.</summary>
     public TaskAwaiter<TResult> GetAwaiter() => AsTask().GetAwaiter();

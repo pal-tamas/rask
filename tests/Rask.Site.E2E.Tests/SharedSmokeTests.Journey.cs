@@ -321,7 +321,7 @@ public abstract partial class SharedSmokeTests
     {
         var text = new LocatorAssertionsToHaveTextOptions { Timeout = 15_000 };
         var contains = new LocatorAssertionsToContainTextOptions { Timeout = 15_000 };
-        await SideAsync("Queries and commands", "Queries and commands", "main .markdown-body h1");
+        await SideAsync("Queries", "Queries", "main .markdown-body h1");
         await AssertGuideDemosAsync(1, "query");
 
         var demo = Page.Locator("#query-demo");

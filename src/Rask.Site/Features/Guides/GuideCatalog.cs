@@ -7,12 +7,6 @@ public static class GuideCatalog
     /// <summary>Every guide: the ones of <c>docs/</c>, named here, and the ones written in the comments of <c>src/</c>, which name themselves.</summary>
     public static readonly ImmutableArray<GuideEntry> All = WithPagesOfCode(
     [
-        new("query", "Queries and commands", "A component's reads and writes as members: keyed, cached, read again when the data moves.", "Data")
-        {
-            SearchTitle = "TanStack Query-style data caching for C#",
-            Description = "A TanStack Query-style cache for C# components: request dedup, staleness, background refetch, keys, invalidation and commands.",
-        },
-
         new("ui-kit", "UI kit", "The components the framework's own surfaces are drawn with.", "Frontend")
         {
             SearchTitle = "Flux UI components as typed C# components",

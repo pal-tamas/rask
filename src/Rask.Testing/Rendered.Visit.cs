@@ -125,7 +125,7 @@ public partial class Rendered
         return () => [router, outlet];
     }
 
-    // Where the app actually lands for url: the page's own address, or /login when nobody is signed in to see it —
+    // Where the app actually lands for url: the page's own address, or the sign-in page when nobody is signed in to see it —
     // the redirect a host makes before rendering anything. A signed-in user the route forbids stays on it, and
     // Forbidden names the page the app draws as the forbidden sentence inside its layouts.
     private static (string Url, Type? Forbidden) Guarded(string url, IServiceProvider? services)
@@ -137,10 +137,11 @@ public partial class Rendered
         }
 
         var user = services.GetService<IUserProvider>()?.Current ?? new ClaimsPrincipal(new ClaimsIdentity());
+        var signInPath = SignInPage.PathIn(services);
         var result = RouteAuthorizationGuard.Evaluate(services, chain, user).GetAwaiter().GetResult();
         return result.Outcome switch
         {
-            RouteAuthorizationOutcome.Challenge => (RouteAuthorizationGuard.ChallengePath + ChallengeReturnUrl.Query(url), null),
+            RouteAuthorizationOutcome.Challenge => (signInPath + ChallengeReturnUrl.Query(url, signInPath), null),
             RouteAuthorizationOutcome.Forbid => (url, result.FailedOnPage),
             RouteAuthorizationOutcome.Redirect => (LocalUrl.Sanitize(result.RedirectTo), null),
             _ => (url, null),

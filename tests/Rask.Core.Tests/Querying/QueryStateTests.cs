@@ -13,7 +13,7 @@ using static Rask.Markup;
 /// </summary>
 public sealed class QueryStateTests
 {
-    private const string Loaded = "Success data:level:1 placeholder:False fetching:False loading:False success:True failed:False error:none";
+    private const string OnScreen = "Loaded(level:1) fetching:False";
 
     [Fact]
     public void A_loaded_query_is_a_success_with_nothing_on_its_way()
@@ -22,7 +22,7 @@ public sealed class QueryStateTests
 
         var rendered = Rendered.Render(stock);
 
-        rendered.Shows(Loaded);
+        rendered.Shows(OnScreen);
     }
 
     [Fact]
@@ -33,7 +33,7 @@ public sealed class QueryStateTests
 
         var rendered = Rendered.Render(stock);
 
-        rendered.Shows("Error data:none placeholder:False fetching:False loading:False success:False failed:True error:no such aisle");
+        rendered.Shows("Failed(no such aisle) fetching:False");
         Assert.Equal(1, stock.Reads);
     }
 
@@ -45,7 +45,7 @@ public sealed class QueryStateTests
 
         var rendered = Rendered.Render(stock);
 
-        rendered.Shows("Success data:level:2");
+        rendered.Shows("Loaded(level:2)");
         Assert.Equal(2, stock.Reads);
     }
 
@@ -60,8 +60,37 @@ public sealed class QueryStateTests
         var rendered = Rendered.Render(stock);
         rendered.Patience = TimeSpan.FromSeconds(15);
 
-        rendered.Shows("Error data:none placeholder:False fetching:False loading:False success:False failed:True error:down");
+        rendered.Shows("Failed(down) fetching:False");
         Assert.Equal(3, stock.Reads);
+    }
+
+    [Fact]
+    public void A_first_read_on_its_way_is_loading_and_the_rows_before_stand_in_for_another_ones()
+    {
+        var stock = new Stock();
+        var first = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+        stock.Answer(_ => first.Task);
+        var rendered = Rendered.Render(stock);
+        rendered.Shows("Pending fetching:True");
+        first.SetResult("aisle:1");
+        rendered.Shows("Loaded(aisle:1) fetching:False");
+
+        var second = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+        stock.Answer(_ => second.Task);
+        stock.GoTo(aisle: 2);
+        rendered.Shows("Loaded(aisle:1, placeholder) fetching:True");
+        second.SetResult("aisle:2");
+
+        rendered.Shows("Loaded(aisle:2) fetching:False");
+    }
+
+    [Fact]
+    public void The_state_is_one_object_as_long_as_it_says_the_same()
+    {
+        var stock = new Stock();
+        Rendered.Render(stock).Shows(OnScreen);
+
+        Assert.Same(stock.Level.State.Value, stock.Level.State.Value);
     }
 
     [Fact]
@@ -69,13 +98,13 @@ public sealed class QueryStateTests
     {
         var stock = new Stock();
         var rendered = Rendered.Render(stock);
-        rendered.Shows(Loaded);
+        rendered.Shows(OnScreen);
         stock.Answer(_ => throw new KeyNotFoundException("gone"));
 
         await stock.Level.Reload();
         var rows = await stock.Level;
 
-        rendered.Shows("Error data:level:1 placeholder:False fetching:False loading:False success:False failed:True error:gone");
+        rendered.Shows("Loaded(level:1, error gone) fetching:False");
         Assert.Equal("level:1", rows);
     }
 
@@ -84,7 +113,7 @@ public sealed class QueryStateTests
     {
         var stock = new Stock();
         stock.Answer(_ => throw new KeyNotFoundException("no such aisle"));
-        Rendered.Render(stock).Shows("failed:True");
+        Rendered.Render(stock).Shows("Failed(");
 
         var error = await Assert.ThrowsAsync<KeyNotFoundException>(async () => await stock.Level);
 
@@ -95,7 +124,7 @@ public sealed class QueryStateTests
     public async Task Reloading_while_a_read_is_on_its_way_waits_for_that_same_read()
     {
         var stock = new Stock();
-        Rendered.Render(stock).Shows(Loaded);
+        Rendered.Render(stock).Shows(OnScreen);
         var gate = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
         stock.Answer(_ => gate.Task);
         var first = stock.Level.Reload();
@@ -121,7 +150,7 @@ public sealed class QueryStateTests
         QueryChanges.Saved([typeof(Crate)], QueryChanges.Next(), Clock.Now);
         gate.SetResult("level:before the save");
 
-        rendered.Shows("Success data:level:2");
+        rendered.Shows("Loaded(level:2)");
         Assert.Equal(2, stock.Reads);
     }
 
@@ -140,7 +169,7 @@ public sealed class QueryStateTests
 
         Assert.Equal(1, stock.Reads);
         Assert.False(stock.Level.IsFetching);
-        Assert.Null(stock.Level.Error);
+        Assert.True(stock.Level.State is Pending);
     }
 
     [Fact]
@@ -157,7 +186,7 @@ public sealed class QueryStateTests
         await reading.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
 
         Assert.Equal(1, stock.Reads);
-        Assert.Null(stock.Level.Error);
+        Assert.True(stock.Level.State is Pending);
     }
 
     [Fact]
@@ -166,7 +195,7 @@ public sealed class QueryStateTests
         var stock = new Stock();
         var shown = true;
         var rendered = Rendered.Render(() => Div[shown ? stock : null]);
-        rendered.Shows("data:level:1");
+        rendered.Shows("Loaded(level:1)");
         shown = false;
         rendered.Render();
 
@@ -185,7 +214,7 @@ public sealed class QueryStateTests
     {
         var stock = new Stock();
         var rendered = Rendered.Render(stock);
-        rendered.Shows(Loaded);
+        rendered.Shows(OnScreen);
         var gate = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
         stock.Answer(Late(gate, outcome));
         var reading = stock.Level.Reload();
@@ -194,7 +223,7 @@ public sealed class QueryStateTests
         Land(gate, outcome);
         await reading.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
 
-        rendered.Shows("Success data:level:3 placeholder:False");
+        rendered.Shows("Loaded(level:3)");
         Assert.DoesNotContain("stale", rendered.Html, StringComparison.Ordinal);
     }
 
@@ -203,15 +232,15 @@ public sealed class QueryStateTests
     {
         var stock = new Stock();
         var rendered = Rendered.Render(stock);
-        rendered.Shows(Loaded);
+        rendered.Shows(OnScreen);
         var change = QueryChanges.Next();
         QueryChanges.Saved([typeof(Crate)], change, DateTimeOffset.MaxValue);
-        rendered.Shows("data:level:2");
+        rendered.Shows("Loaded(level:2)");
 
         QueryChanges.Saved([typeof(Crate)], change, DateTimeOffset.MaxValue);
         rendered.Render();
 
-        rendered.Shows("data:level:2");
+        rendered.Shows("Loaded(level:2)");
         Assert.Equal(2, stock.Reads);
     }
 
@@ -220,12 +249,12 @@ public sealed class QueryStateTests
     {
         var stock = new Stock();
         var rendered = Rendered.Render(stock);
-        rendered.Shows(Loaded);
+        rendered.Shows(OnScreen);
 
         QueryChanges.Saved([typeof(Crate)], QueryChanges.Next(), DateTimeOffset.MinValue);
         rendered.Render();
 
-        rendered.Shows(Loaded);
+        rendered.Shows(OnScreen);
         Assert.Equal(1, stock.Reads);
     }
 
@@ -234,20 +263,20 @@ public sealed class QueryStateTests
     {
         var stock = new Stock();
         var rendered = Rendered.Render(stock);
-        rendered.Shows(Loaded);
+        rendered.Shows(OnScreen);
         QueryChanges.Saved([typeof(Crate)], 0, DateTimeOffset.MaxValue);
-        rendered.Shows("data:level:2");
+        rendered.Shows("Loaded(level:2)");
 
         QueryChanges.Saved([typeof(Crate)], 0, DateTimeOffset.MaxValue);
 
-        rendered.Shows("data:level:3");
+        rendered.Shows("Loaded(level:3)");
     }
 
     [Fact]
     public async Task An_event_no_query_names_reads_nothing()
     {
         var stock = new Stock();
-        Rendered.Render(stock).Shows(Loaded);
+        Rendered.Render(stock).Shows(OnScreen);
 
         await stock.ReloadOn(new Restocked());
 
@@ -352,12 +381,25 @@ public sealed class QueryStateTests
                 return _answers.TryDequeue(out var answer) ? answer(ct) : Task.FromResult($"level:{read}");
             });
 
+        public void GoTo(int aisle)
+        {
+            Aisle = aisle;
+            StateHasChanged();
+        }
+
         /// <summary>What the next read answers, in place of <c>level:{n}</c>.</summary>
         public void Answer(Func<CancellationToken, Task<string>> answer) => _answers.Enqueue(answer);
 
         protected override Component? Render() =>
-            P[$"{Level.Status} data:{Level.Data ?? "none"} placeholder:{Level.IsPlaceholderData} fetching:{Level.IsFetching} "
-              + $"loading:{Level.IsLoading} success:{Level.IsSuccess} failed:{Level.IsError} error:{Level.Error?.Message ?? "none"}"];
+            P[$"{Shown} fetching:{Level.IsFetching}"];
+
+        private string Shown => Level.State switch
+        {
+            Pending => "Pending",
+            Failed failed => $"Failed({failed.Error.Message})",
+            Loaded<string> loaded => $"Loaded({loaded.Data}{(loaded.IsPlaceholder ? ", placeholder" : "")}"
+                                     + $"{(loaded.Error is { } error ? $", error {error.Message}" : "")})",
+        };
     }
 
     private sealed partial class Shelf : Component

@@ -54,8 +54,9 @@ Each link below is the Markdown source of one guide; the same guide as a web pag
 - [An existing database](https://rask.sh/docs/guides/existing-database.md): Put a context of Rask's beside the DbContext and the migrations you have, over the same tables, and write the new parts of the app as aggregates.
 - [Full-text search](https://rask.sh/docs/guides/full-text-search.md): Name the texts of an aggregate that are searched, and a search is a query like any other: every word, best match first, on SQLite and on PostgreSQL.
 - [SQLite in production](https://rask.sh/docs/guides/sqlite.md): SQLite as the database of a live .NET app: the settings Rask makes on every connection, one writer at a time, strict tables, and how it compares text.
-- [Queries and commands](https://rask.sh/docs/guides/query.md): A TanStack Query-style cache for C# components: request dedup, staleness, background refetch, keys, invalidation and commands.
+- [Commands](https://rask.sh/docs/guides/commands.md): Write from a C# component and show how it stands: a command runs an aggregate's method, once at a time for each row, and says running, refused or done.
 - [SQLite without EF Core](https://rask.sh/docs/guides/sqlite-raw.md): Open SQLite from plain ADO.NET with the production settings on every connection, and write inside a transaction that waits for the lock without a thread.
+- [Queries](https://rask.sh/docs/guides/query.md): Read data in a C# component as a member: kept, keyed by the values it uses, and read again by itself when anybody saves what it shows.
 
 ## Auth
 

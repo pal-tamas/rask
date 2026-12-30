@@ -202,8 +202,8 @@ Rask.Jobs.RecurringJobStateRead.RecurringJobStateRead() -> void
 Rask.Jobs.RecurringJobStateRead.UpdatedAt.init -> void
 Rask.Jobs.RecurringJobStateReadAccess
 Rask.Jobs.RecurringJobStateReadAccess.extension(Rask.Jobs.RecurringJobState!)
-Rask.Jobs.Running.Shown(string! title) -> Rask.Jobs.Running
-Rask.Jobs.Running<TResult>.Shown(string! title) -> Rask.Jobs.Running<TResult>
+Rask.Jobs.RunningJob.Shown(string! title) -> Rask.Jobs.RunningJob
+Rask.Jobs.RunningJob<TResult>.Shown(string! title) -> Rask.Jobs.RunningJob<TResult>
 Rask.Jobs.Schedule
 Rask.Jobs.WeeklyDayJob
 Rask.Jobs.WeeklyDayJob.At(System.TimeOnly time) -> Rask.Jobs.RecurringJob!
@@ -385,26 +385,26 @@ Rask.Jobs.JobRead.Awaited.get -> bool
 Rask.Jobs.JobRead.Awaited.init -> void
 Rask.Jobs.JobRead.Result.get -> string?
 Rask.Jobs.JobRead.Result.init -> void
-Rask.Jobs.JobsExtensions.extension(Rask.Jobs.IJobs!).Run(Rask.Jobs.IJob! job, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Rask.Jobs.Running
-Rask.Jobs.JobsExtensions.extension(Rask.Jobs.IJobs!).Run<TResult>(Rask.Jobs.IJob<TResult>! job, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Rask.Jobs.Running<TResult>
-Rask.Jobs.Running
-Rask.Jobs.Running.AsTask() -> System.Threading.Tasks.Task!
-Rask.Jobs.Running.ConfigureAwait(bool continueOnCapturedContext) -> System.Runtime.CompilerServices.ConfiguredTaskAwaitable
-Rask.Jobs.Running.GetAwaiter() -> System.Runtime.CompilerServices.TaskAwaiter
-Rask.Jobs.Running.InLane(string! lane) -> Rask.Jobs.Running
-Rask.Jobs.Running.Running() -> void
-Rask.Jobs.Running.Within(System.TimeSpan wait) -> Rask.Jobs.Running
-Rask.Jobs.Running<TResult>
-Rask.Jobs.Running<TResult>.AsTask() -> System.Threading.Tasks.Task<TResult>!
-Rask.Jobs.Running<TResult>.ConfigureAwait(bool continueOnCapturedContext) -> System.Runtime.CompilerServices.ConfiguredTaskAwaitable<TResult>
-Rask.Jobs.Running<TResult>.GetAwaiter() -> System.Runtime.CompilerServices.TaskAwaiter<TResult>
-Rask.Jobs.Running<TResult>.InLane(string! lane) -> Rask.Jobs.Running<TResult>
-Rask.Jobs.Running<TResult>.Running() -> void
-Rask.Jobs.Running<TResult>.Within(System.TimeSpan wait) -> Rask.Jobs.Running<TResult>
-static Rask.Jobs.Jobs.Run(Rask.Jobs.IJob! job, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Rask.Jobs.Running
-static Rask.Jobs.Jobs.Run<TResult>(Rask.Jobs.IJob<TResult>! job, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Rask.Jobs.Running<TResult>
-static Rask.Jobs.JobsExtensions.Run(this Rask.Jobs.IJobs! jobs, Rask.Jobs.IJob! job, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Rask.Jobs.Running
-static Rask.Jobs.JobsExtensions.Run<TResult>(this Rask.Jobs.IJobs! jobs, Rask.Jobs.IJob<TResult>! job, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Rask.Jobs.Running<TResult>
+Rask.Jobs.JobsExtensions.extension(Rask.Jobs.IJobs!).Run(Rask.Jobs.IJob! job, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Rask.Jobs.RunningJob
+Rask.Jobs.JobsExtensions.extension(Rask.Jobs.IJobs!).Run<TResult>(Rask.Jobs.IJob<TResult>! job, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Rask.Jobs.RunningJob<TResult>
+Rask.Jobs.RunningJob
+Rask.Jobs.RunningJob.AsTask() -> System.Threading.Tasks.Task!
+Rask.Jobs.RunningJob.ConfigureAwait(bool continueOnCapturedContext) -> System.Runtime.CompilerServices.ConfiguredTaskAwaitable
+Rask.Jobs.RunningJob.GetAwaiter() -> System.Runtime.CompilerServices.TaskAwaiter
+Rask.Jobs.RunningJob.InLane(string! lane) -> Rask.Jobs.RunningJob
+Rask.Jobs.RunningJob.RunningJob() -> void
+Rask.Jobs.RunningJob.Within(System.TimeSpan wait) -> Rask.Jobs.RunningJob
+Rask.Jobs.RunningJob<TResult>
+Rask.Jobs.RunningJob<TResult>.AsTask() -> System.Threading.Tasks.Task<TResult>!
+Rask.Jobs.RunningJob<TResult>.ConfigureAwait(bool continueOnCapturedContext) -> System.Runtime.CompilerServices.ConfiguredTaskAwaitable<TResult>
+Rask.Jobs.RunningJob<TResult>.GetAwaiter() -> System.Runtime.CompilerServices.TaskAwaiter<TResult>
+Rask.Jobs.RunningJob<TResult>.InLane(string! lane) -> Rask.Jobs.RunningJob<TResult>
+Rask.Jobs.RunningJob<TResult>.RunningJob() -> void
+Rask.Jobs.RunningJob<TResult>.Within(System.TimeSpan wait) -> Rask.Jobs.RunningJob<TResult>
+static Rask.Jobs.Jobs.Run(Rask.Jobs.IJob! job, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Rask.Jobs.RunningJob
+static Rask.Jobs.Jobs.Run<TResult>(Rask.Jobs.IJob<TResult>! job, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Rask.Jobs.RunningJob<TResult>
+static Rask.Jobs.JobsExtensions.Run(this Rask.Jobs.IJobs! jobs, Rask.Jobs.IJob! job, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Rask.Jobs.RunningJob
+static Rask.Jobs.JobsExtensions.Run<TResult>(this Rask.Jobs.IJobs! jobs, Rask.Jobs.IJob<TResult>! job, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Rask.Jobs.RunningJob<TResult>
 Rask.Jobs.IJobs.Lanes(System.Collections.Generic.IEnumerable<string!>! lanes, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyDictionary<string!, Rask.Jobs.JobLane!>!>!
 Rask.Jobs.IJobs.Stop(System.Guid id, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
 Rask.Jobs.Job.Stopped.get -> Rask.Jobs.JobStop?
@@ -511,15 +511,15 @@ Rask.Jobs.JobRead.Detail.get -> string?
 Rask.Jobs.JobRead.Detail.init -> void
 Rask.Jobs.JobRead.Uninterruptible.get -> bool
 Rask.Jobs.JobRead.Uninterruptible.init -> void
-Rask.Jobs.Running<TResult>.ByTenant() -> Rask.Jobs.Running<TResult>
-Rask.Jobs.Running.ByTenant() -> Rask.Jobs.Running
+Rask.Jobs.RunningJob<TResult>.ByTenant() -> Rask.Jobs.RunningJob<TResult>
+Rask.Jobs.RunningJob.ByTenant() -> Rask.Jobs.RunningJob
 Rask.Jobs.RecurringJob.RunOnFirstStart() -> Rask.Jobs.RecurringJob!
 Rask.Jobs.RecurringJob.RunsOnFirstStart.get -> bool
 Rask.Jobs.Enqueuing.InTenantLane(string? lane = null) -> Rask.Jobs.Enqueuing
 Rask.Jobs.Enqueuing.UnlessWaiting(string! key) -> Rask.Jobs.Enqueuing
 Rask.Jobs.Enqueuing<TJob>.InTenantLane(string? lane = null) -> Rask.Jobs.Enqueuing<TJob>
-Rask.Jobs.Running.InTenantLane(string? lane = null) -> Rask.Jobs.Running
-Rask.Jobs.Running<TResult>.InTenantLane(string? lane = null) -> Rask.Jobs.Running<TResult>
+Rask.Jobs.RunningJob.InTenantLane(string? lane = null) -> Rask.Jobs.RunningJob
+Rask.Jobs.RunningJob<TResult>.InTenantLane(string? lane = null) -> Rask.Jobs.RunningJob<TResult>
 static Rask.Jobs.Jobs.TenantLane(string? lane = null) -> string!
 static Rask.Jobs.JobReadAccess.Across(string! reason) -> Rask.Data.ModelQuery<Rask.Jobs.JobRead!>!
 static Rask.Jobs.JobReadAccess.ForUpdate() -> Rask.Data.ModelQuery<Rask.Jobs.JobRead!>!

@@ -1,8 +1,8 @@
 # The documentation is written in the code
 
 A guide on rask.sh is the `///` comment of the type it is about. `scripts/docs/pages.cs` makes the pages from it; the site's
-build runs it, and the same text is the IDE's help, the search copy, the page's `.md` twin, `llms.txt` and `llms-full.txt`. Two
-guides are still files, `docs/query.md` and `docs/ui-kit.md`.
+build runs it, and the same text is the IDE's help, the search copy, the page's `.md` twin, `llms.txt` and `llms-full.txt`. One
+guide is still a file, `docs/ui-kit.md`.
 
 ## A page
 

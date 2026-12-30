@@ -164,6 +164,9 @@ echo "==> Live-session capacity: session-load (smoke, real Kestrel + real socket
 echo
 echo "==> Allocation gate (a live update of the 20-row page, tiered compilation and PGO off)"
 DOTNET_TieredCompilation=0 DOTNET_TieredPGO=0 "$standalone_bin" allocation-profile --check || status=1
+# The same update in a started app, an app a process: with no language named, and with two.
+DOTNET_TieredCompilation=0 DOTNET_TieredPGO=0 "$standalone_bin" allocation-profile --check host || status=1
+DOTNET_TieredCompilation=0 DOTNET_TieredPGO=0 "$standalone_bin" allocation-profile --check languages || status=1
 
 if [ "$status" -ne 0 ]; then
   cat >&2 <<'EOF'

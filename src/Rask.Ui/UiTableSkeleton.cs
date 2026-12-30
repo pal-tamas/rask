@@ -26,17 +26,17 @@ internal static class UiTableSkeleton
     internal const string Loading = "loading";
 
     // How many rows each query's table last showed, for a load that keeps nothing on screen meanwhile.
-    private static readonly ConditionalWeakTable<IQueryState, StrongBox<int>> Shown = new();
+    private static readonly ConditionalWeakTable<IQueryLoad, StrongBox<int>> Shown = new();
 
     /// <summary>The box's <c>data-rask-skeleton</c>: <see cref="Loading" />, or empty when the rows are the query's.</summary>
-    internal static string Word(IQueryState query) => query.IsLoading || query.IsPlaceholderData ? Loading : "";
+    internal static string Word(IQueryLoad query) => query.IsLoading || query.IsPlaceholder ? Loading : "";
 
     /// <summary>Puts skeleton rows, or the empty row, in the table's row group when the query calls for them.</summary>
     /// <param name="query">What the rows come from.</param>
     /// <param name="parts">The table's parts: its headings and its rows.</param>
     /// <param name="pager">The pager under the rows, which says how many a page holds.</param>
     /// <param name="empty">What the empty row says; the kit's "No results." when nothing.</param>
-    internal static void Fill(IQueryState query, IEnumerable<Component?>? parts, Component? pager, Component? empty)
+    internal static void Fill(IQueryLoad query, IEnumerable<Component?>? parts, Component? pager, Component? empty)
     {
         UiTableRows? rows = null;
         var columns = 1;
@@ -60,14 +60,14 @@ internal static class UiTableSkeleton
         // Counted against the rows' own query: a table waiting for several is handed a new view of them each render.
         var shown = Shown.GetOrCreateValue(query is UiTableQueries all ? all.Rows : query);
         // A query holding the previous key's rows says it is loading too: those rows stay, and the sheet draws them.
-        if (query.IsLoading && !query.IsPlaceholderData)
+        if (query.IsLoading && !query.IsPlaceholder)
         {
             rows.Children = Placeholders(shown.Value > 0 ? shown.Value : PageRows(pager), columns);
             return;
         }
 
         shown.Value = Count<UiTableRow>(rows.Children);
-        if (shown.Value == 0 && !query.IsPlaceholderData)
+        if (shown.Value == 0 && !query.IsPlaceholder)
         {
             rows.Children = [Empty(columns, empty)];
         }

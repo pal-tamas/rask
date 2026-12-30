@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
+using Rask.Core.Globalization;
 using Rask.Server.Http;
 
 namespace Rask.Server.Tests.Endpoints;
@@ -13,7 +14,10 @@ public sealed class ConnectionTextsTests
     [Fact]
     public void With_no_language_configured_the_words_are_the_english_the_runtime_falls_back_to()
     {
-        var json = ConnectionTexts.Json();
+        using var services = new ServiceCollection().AddRaskCulture().BuildServiceProvider();
+        using var work = Ambient.Enter(services);
+
+        var json = ConnectionTexts.Json(services);
 
         var texts = JsonSerializer.Deserialize<string[]>(json)!;
 
@@ -26,9 +30,10 @@ public sealed class ConnectionTextsTests
     [Fact]
     public void The_array_is_written_once_and_handed_back_as_it_was()
     {
-        var first = ConnectionTexts.Json();
+        using var services = new ServiceCollection().AddRaskCulture().BuildServiceProvider();
+        var first = ConnectionTexts.Json(services);
 
-        var second = ConnectionTexts.Json();
+        var second = ConnectionTexts.Json(services);
 
         Assert.Same(first, second);
     }

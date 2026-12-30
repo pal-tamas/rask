@@ -41,6 +41,7 @@ public static class RaskAuthClientServiceCollectionExtensions
         configure?.Invoke(options);
 
         services.TryAddSingleton(options);
+        services.TryAddSingleton(static sp => new SignInPage(sp.GetRequiredService<AuthClientOptions>().LoginPath));
 
         // Not TryAdd: the browser host registers AnonymousUserProvider as the default, and the whole
         // point of this call is to replace it. TryAdd would leave every page anonymous forever, which

@@ -25,7 +25,7 @@ namespace Rask.Server.Tests.Authentication;
 ///     other test here reads.
 /// </remarks>
 [Collection(MountNavigationTests.Name)]
-public sealed class SignInOutsideTheAppTests : IDisposable
+public sealed partial class SignInOutsideTheAppTests : IDisposable
 {
     private const string UserHeader = "X-Test-User";
 
@@ -234,10 +234,10 @@ public sealed class SignInOutsideTheAppTests : IDisposable
         return next(ctx);
     }
 
-    private static async Task<(string SessionId, string Save)> OpenAsync(RaskTestHost host, string url)
+    private static async Task<(string SessionId, string Save)> OpenAsync(RaskTestHost host, string url, string user = "alice")
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, url);
-        request.Headers.Add(UserHeader, "alice");
+        request.Headers.Add(UserHeader, user);
         using var response = await host.Http.SendAsync(request, TestContext.Current.CancellationToken);
         var html = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         var save = Regex.Match(html, "<button[^>]*data-rask-on-click=\"(h\\d+)\"[^>]*>save").Groups[1].Value;
@@ -246,11 +246,11 @@ public sealed class SignInOutsideTheAppTests : IDisposable
         return (MarkupAssert.SessionId(html), save);
     }
 
-    private static async Task<WebSocket> AttachAsync(RaskTestHost host, string sessionId)
+    private static async Task<WebSocket> AttachAsync(RaskTestHost host, string sessionId, string user = "alice")
     {
         var session = host.Store.Peek(sessionId)!;
         var settled = session.AttachesSettled;
-        host.WebSockets.ConfigureRequest = request => request.Headers[UserHeader] = "alice";
+        host.WebSockets.ConfigureRequest = request => request.Headers[UserHeader] = user;
         var ws = await host.WebSockets.ConnectAsync(host.WebSocketUri, TestContext.Current.CancellationToken);
         await ws.SendJsonAsync(new { type = "hello", session = sessionId }, TestContext.Current.CancellationToken);
         await ws.AttachedAsync(host, sessionId);

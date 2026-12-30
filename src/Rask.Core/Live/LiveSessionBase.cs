@@ -125,10 +125,10 @@ internal abstract partial class LiveSessionBase : IRenderHandle, ILiveJsHost, IL
     // the constructor rather than per walk: the service is scoped to this session, so the instance never
     // changes — only the culture inside it does.
     System.Globalization.CultureInfo IRenderHandle.Culture =>
-        _culture?.Culture ?? System.Globalization.CultureInfo.CurrentCulture;
+        _culture?.Culture ?? _appCulture ?? System.Globalization.CultureInfo.CurrentCulture;
 
     System.Globalization.CultureInfo IRenderHandle.UICulture =>
-        _culture?.UICulture ?? System.Globalization.CultureInfo.CurrentUICulture;
+        _culture?.UICulture ?? _appCulture ?? System.Globalization.CultureInfo.CurrentUICulture;
 
     // Only once the app has actually named a language. An unconfigured culture service reports no
     // supported cultures and sits on the invariant culture, which is not a document language.
@@ -167,6 +167,10 @@ internal abstract partial class LiveSessionBase : IRenderHandle, ILiveJsHost, IL
     // can unsubscribe on dispose, and so the render walk never pays a service resolution.
     private readonly Globalization.IRaskCulture? _culture;
 
+    // The language of a host that names none to choose from: the page's for as long as it is open, whatever host starts
+    // beside it and sets the process's default culture. Null for a session with no host, which is in its caller's.
+    private readonly System.Globalization.CultureInfo? _appCulture;
+
     // Entered around this session's work so ambient state follows its flow — the tenant of the signed-in
     // user, and the session's data scope. Optional and held per session: the render path resolves nothing,
     // and a host that registers none pays one null check.
@@ -192,14 +196,15 @@ internal abstract partial class LiveSessionBase : IRenderHandle, ILiveJsHost, IL
             navigator.TakesTurnsOn(_turn);
         }
 
-        // Only when an app actually configured cultures — otherwise this costs nothing and the whole
-        // subsystem stays inert (see RaskCulture.IsEnabled).
-        if (Globalization.RaskCulture.IsEnabled
-            && services.GetService(typeof(Globalization.IRaskCulture)) is Globalization.IRaskCulture culture)
+        // Asked of the host, never of the process: whether some other host in it names languages says nothing of this one.
+        var hostCulture = Globalization.HostCulture.Of(services);
+        _appCulture = hostCulture?.App;
+        if (hostCulture?.Visitor is { } culture)
         {
             _culture = culture;
             _culture.Changed += OnCultureChanged;
         }
+
         // RootErrorBoundary wraps the user's App; forward the handle to the inner so its
         // StateHasChanged() reaches the session even before the first GetOrCreate would attach it.
         if (view is RootErrorBoundary root)
@@ -555,6 +560,7 @@ internal abstract partial class LiveSessionBase : IRenderHandle, ILiveJsHost, IL
         set
         {
             _inHandlerScope = value;
+            _startingReads = false;
             if (value)
             {
                 // Where the scope starts: the quiet that ends a row of renders is measured up to here (RenderPace).
@@ -572,6 +578,9 @@ internal abstract partial class LiveSessionBase : IRenderHandle, ILiveJsHost, IL
     // Volatile for the handoff described at _pendingRenderInScope.
     private volatile bool _inHandlerScope;
 
+    // What has the session only starts the reads a save asked for (EnterReads): no handler, and nothing is being drawn.
+    private volatile bool _startingReads;
+
     /// <summary>
     ///     Enters the scope for a render the page was asked for, not for an event: as <see cref="InHandlerScope" />, but the
     ///     row of renders it may belong to goes on (<see cref="RenderPace.AskedFromOutside" />).
@@ -580,6 +589,13 @@ internal abstract partial class LiveSessionBase : IRenderHandle, ILiveJsHost, IL
     {
         _inHandlerScope = true;
         _pace.Began();
+    }
+
+    /// <summary>Enters the scope in which the reads a save asked for are started (<see cref="RunReadsAsync" />).</summary>
+    protected void EnterReads()
+    {
+        _startingReads = true;
+        EnterRequestedRender();
     }
 
     /// <summary>

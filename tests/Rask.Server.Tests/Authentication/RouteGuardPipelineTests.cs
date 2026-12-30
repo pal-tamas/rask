@@ -98,6 +98,27 @@ public class RouteGuardPipelineTests
         Assert.DoesNotContain("vault-keys", body);
     }
 
+    // The scheme's AccessDeniedPath is for an endpoint that is no page: a page answers for itself, however it is opened.
+    [Fact]
+    public async Task A_forbidden_page_opened_from_another_page_keeps_its_address_and_says_so_inside_its_layout()
+    {
+        using var host = CreateHost();
+        var cookie = await SignInAsync(host, "alice", "user");
+        var opened = await GetWithCookieAsync(host, "/e2e/public", cookie);
+        var sessionId = MarkupAssert.SessionId(await opened.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+        host.WebSockets.ConfigureRequest = request => request.Headers.Cookie = cookie;
+        using var ws = await host.WebSockets.ConnectAsync(host.WebSocketUri, TestContext.Current.CancellationToken);
+        await ws.SendJsonAsync(new { type = "hello", session = sessionId }, TestContext.Current.CancellationToken);
+        await ws.AttachedAsync(host, sessionId);
+
+        await ws.SendJsonAsync(new { type = "navigate", path = "/e2e/vault/keys" }, TestContext.Current.CancellationToken);
+        var frame = await ws.ReceiveUntilAsync(static f => LiveFrames.HistoryUrl(f) is not null, "the frame that moves the address");
+
+        Assert.Equal("/e2e/vault/keys", LiveFrames.HistoryUrl(frame));
+        Assert.Contains("You do not have permission to view this page.", LiveFrames.Decoded(frame), StringComparison.Ordinal);
+        Assert.DoesNotContain("vault-keys", frame, StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task An_anonymous_visitor_to_a_forbidden_layouts_page_is_still_sent_to_sign_in()
     {

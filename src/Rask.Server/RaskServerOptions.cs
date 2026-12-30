@@ -150,8 +150,9 @@ public sealed class RaskServerOptions
     public bool CompressPageHtml { get; set; } = true;
 
     /// <summary>
-    ///     The sign-in page of an app that has it outside Rask, such as an older one on the same site. A page whose user is gone goes there
-    ///     with its address as <c>returnUrl</c>. A page of the app at <c>/login</c> wins over it.
+    ///     The sign-in page of an app that has it outside Rask, such as an older one on the same site. A page whose user is gone goes
+    ///     there with its address as <c>returnUrl</c>, and so does a protected one opened with nobody signed in. A sign-in page of the
+    ///     app's own wins over it.
     /// </summary>
     public string? SignInPath { get; set; }
 

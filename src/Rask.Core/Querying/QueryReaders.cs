@@ -96,7 +96,14 @@ internal sealed class QueryReaders
             {
                 collected = true;
             }
-            else if (rendering is null ? component.OwesItsRender : Shows(reader, component, rendering, pass))
+            else if (rendering is null)
+            {
+                if (component.OwesItsRender)
+                {
+                    component.RenderIsOwedBecause(saved);
+                }
+            }
+            else if (Shows(reader, component, rendering, pass))
             {
                 component.StateHasChangedBecause(saved);
             }

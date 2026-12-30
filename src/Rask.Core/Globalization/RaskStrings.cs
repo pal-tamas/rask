@@ -149,7 +149,7 @@ public static class RaskStrings
     // The app's language when it named one — then a library speaks it too, the language being the app's word and not
     // the machine's — else the visitor's.
     private static string? AppTranslation(RaskString key) =>
-        global::Rask.AppLanguage.Named is { } language ? Translation(key, culture: null, language) : Translation(key);
+        global::Rask.AppLanguage.Named(Ambient.Services) is { } language ? Translation(key, culture: null, language) : Translation(key);
 
     /// <summary>Test-only: forgets every registered source, but Core's own Hungarian, which ships with the framework.</summary>
     internal static void ResetForTests()
@@ -169,7 +169,7 @@ public static class RaskStrings
         // No culture service lists a language a visitor may choose, so the active culture is the app's (RaskCulture.App):
         // Hungarian when that is hu, the default text otherwise — never the machine's.
         // With languages configured, the culture in effect decides as before: a render's, a handler's, a job's app scope.
-        if (tag is null && culture is null && !RaskCulture.IsEnabled && global::Rask.AppLanguage.Named is { } appLanguage)
+        if (tag is null && culture is null && !RaskCulture.IsEnabled && global::Rask.AppLanguage.Named(Ambient.Services) is { } appLanguage)
         {
             tag = appLanguage;
         }

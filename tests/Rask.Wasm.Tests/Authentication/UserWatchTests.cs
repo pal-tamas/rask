@@ -5,6 +5,7 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.JSInterop;
+using Rask.Auth.Client;
 using Rask.Core;
 using Rask.Core.Authentication;
 using Rask.Core.Live;
@@ -169,10 +170,23 @@ public sealed class UserWatchTests() : ResettingTestBase(LiveDiffMode.DisabledFu
         users.Next = Nobody();
 
         await watch.Ask();
-        await WaitFor.True(() => route.Path == "/login", "the render the ended sign-in asked for");
+        await WaitFor.True(() => WasSentOn(route), "the render the ended sign-in asked for");
 
-        Assert.Equal("/uw/desk?tab=2", route.Query["returnUrl"].ToString());
+        Assert.Equal(("/login", "/uw/desk?tab=2"), (route.Path, route.Query["returnUrl"].ToString()));
         Assert.False(watch.HasEnded);
+    }
+
+    [Fact]
+    public async Task A_tab_whose_sign_in_ended_goes_to_the_sign_in_page_the_app_names()
+    {
+        var (session, users, watch, route) = Open("/uw/desk", signIn: "/uw/signin");
+        await session.InitialRenderAsync();
+        users.Next = Nobody();
+
+        await watch.Ask();
+        await WaitFor.True(() => WasSentOn(route), "the render the ended sign-in asked for");
+
+        Assert.Equal(("/uw/signin", "/uw/desk"), (route.Path, route.Query["returnUrl"].ToString()));
     }
 
     [Fact]
@@ -218,11 +232,12 @@ public sealed class UserWatchTests() : ResettingTestBase(LiveDiffMode.DisabledFu
         Assert.False(watch.HasEnded);
     }
 
-    private (WasmLiveSession Session, Users Users, WasmUserWatch Watch, RouteState Route) Open(string path)
+    private (WasmLiveSession Session, Users Users, WasmUserWatch Watch, RouteState Route) Open(string path, string signIn = "/login")
     {
         var users = new Users(Person("ana")) { Next = Person("ana") };
         var (session, services) = WasmSessionHarness.NewSession<UserWatchApp>(
             configure: s => s.AddLogging().AddAuthorizationCore()
+                .AddRaskAuthClient(o => o.LoginPath = signIn)
                 .AddSingleton<IUserProvider>(users)
                 .AddSingleton<IJSRuntime>(new TestJSRuntime())
                 .AddSingleton<WasmUserWatch>(),
@@ -233,6 +248,9 @@ public sealed class UserWatchTests() : ResettingTestBase(LiveDiffMode.DisabledFu
         route.Query = at < 0 ? QueryCollection.Empty : QueryString.Parse(path[at..]);
         return (session, users, services.GetRequiredService<WasmUserWatch>(), route);
     }
+
+    // The render runs on a thread of its own here: its path is there a moment before the way back, which is the last it writes.
+    private static bool WasSentOn(RouteState route) => route.Query.ContainsKey("returnUrl");
 
     private static (HttpClient Http, WasmUserWatch Watch) Client(Users users, HttpStatusCode status)
     {
@@ -338,4 +356,10 @@ internal sealed partial class UserWatchDesk(IUserProvider users) : Component
 internal sealed partial class UserWatchSignIn : Component
 {
     protected override Component? Render() => P["sign-in-here"];
+}
+
+[Route("/uw/signin")]
+internal sealed partial class UserWatchNamedSignIn : Component
+{
+    protected override Component? Render() => P["sign-in-there"];
 }

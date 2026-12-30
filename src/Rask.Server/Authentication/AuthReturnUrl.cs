@@ -1,5 +1,4 @@
 using Rask.Core.Authentication;
-using Rask.Core.Authorization;
 using Rask.Core.Routing;
 
 namespace Rask.Server.Authentication;
@@ -24,12 +23,13 @@ internal static class AuthReturnUrl
     /// <summary>The address the browser loads after <paramref name="action" />.</summary>
     /// <param name="action">What the ticket does.</param>
     /// <param name="returnUrl">The return address the handler named.</param>
+    /// <param name="signInPath">The app's sign-in page.</param>
     /// <param name="route">The session's router, which takes a language prefix off a path; null when there is none.</param>
-    public static string For(AuthAction action, string? returnUrl, RouteState? route)
+    public static string For(AuthAction action, string? returnUrl, string signInPath, RouteState? route)
     {
         var url = LocalUrl.Sanitize(returnUrl);
         var path = ChallengeReturnUrl.PathOf(url);
-        if (IsRasks(path) || (action == AuthAction.SignIn && IsSignInPage(route?.RoutePathOf(path) ?? path)))
+        if (IsRasks(path) || (action == AuthAction.SignIn && string.Equals(route?.RoutePathOf(path) ?? path, signInPath, StringComparison.OrdinalIgnoreCase)))
         {
             return "/";
         }
@@ -40,7 +40,4 @@ internal static class AuthReturnUrl
     private static bool IsRasks(string path) =>
         path.StartsWith(RaskPaths, StringComparison.OrdinalIgnoreCase)
         && (path.Length == RaskPaths.Length || path[RaskPaths.Length] == '/');
-
-    private static bool IsSignInPage(string path) =>
-        string.Equals(path, RouteAuthorizationGuard.ChallengePath, StringComparison.OrdinalIgnoreCase);
 }
