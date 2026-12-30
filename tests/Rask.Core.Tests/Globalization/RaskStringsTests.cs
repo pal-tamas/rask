@@ -81,10 +81,10 @@ public partial class RaskStringsTests : IDisposable
         // first call that writes it, so a test that wrote other English here would read whichever call came first.
         var highest = Enum.GetValues<RaskString>()[^1];
 
-        var text = RaskStrings.Get(highest, "Sidebar");
+        var text = RaskStrings.Get(highest, "{0} of {1} row(s) selected.", 1, 5);
 
-        Assert.Equal(RaskString.SidebarName, highest);
-        Assert.Equal("Sidebar", text);
+        Assert.Equal(RaskString.DataTableSelected, highest);
+        Assert.Equal("1 of 5 row(s) selected.", text);
     }
 
     [Fact]

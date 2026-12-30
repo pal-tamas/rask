@@ -64,7 +64,7 @@ public sealed partial class CalendarTests : ComponentTest
 
         await Announce(page, "2026-11-20/2026-12-02");
 
-        Assert.Equal(new DateRange(new DateOnly(2026, 11, 20), new DateOnly(2026, 12, 2)), _booking.Stay);
+        Assert.Equal(DateRange.Create(new DateOnly(2026, 11, 20), new DateOnly(2026, 12, 2)), _booking.Stay);
         Assert.Equal(2, page.FindAll("[role=\"grid\"]").Count);
     }
 

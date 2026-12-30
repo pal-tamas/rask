@@ -21332,6 +21332,16 @@ Rask.Core.Globalization.RaskString.PaginationNextText = 404 -> Rask.Core.Globali
 Rask.Core.Globalization.RaskString.PaginationPreviousLabel = 405 -> Rask.Core.Globalization.RaskString
 Rask.Core.Globalization.RaskString.PaginationNextLabel = 406 -> Rask.Core.Globalization.RaskString
 Rask.Core.Globalization.RaskString.SidebarName = 410 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.DataTableSelectAll = 411 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.DataTableSelectRow = 412 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.DataTableOpenMenu = 413 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.DataTableView = 414 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.DataTableToggleColumns = 415 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.DataTablePageSize = 416 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.DataTablePage = 417 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.DataTableFirstPage = 418 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.DataTableLastPage = 419 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.DataTableSelected = 420 -> Rask.Core.Globalization.RaskString
 Rask.Core.Forms.EnumOptions
 static Rask.Core.Forms.EnumOptions.Of(System.Type! enumType) -> System.Collections.Generic.IReadOnlyList<Rask.Core.Forms.FieldOption!>!
 static Rask.Core.Forms.EnumOptions.Register(System.Type! enumType, System.Collections.Generic.IReadOnlyList<Rask.Core.Forms.FieldOption!>! options) -> void
