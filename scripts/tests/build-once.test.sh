@@ -85,6 +85,45 @@ fails "a change to the rules is refused: every project needs its analyzers then"
 holds "...and the refusal says the shards are the way" grep -q 'keeps the analyzer shards' <<<"$out"
 fails "no change range at all is refused" sh -c "cd '$repo' && env PATH='$tmp/bin:$PATH' RASK_UNIT_PART=prebuild RASK_ANALYZE=changed RASK_PREBUILD_PROJECTS=x scripts/run-unit-local.sh --lane-slots 1"
 
+echo "==> what a car reaches and nothing else of it compiles"
+g "$repo" reset -q --hard "$base"
+printf '\n// a change\n' >>"$repo/src/Rask.Core/$(cd "$repo/src/Rask.Core" && git ls-files '*.cs' | head -1)"
+g "$repo" commit -qam "touch Rask.Core"
+reached() {  # env... -> the reached part's log over base..HEAD
+  : >"$FAKE_CALLS"; rm -f "$FAKE_CALLS.built"
+  ( cd "$repo" && env PATH="$tmp/bin:$PATH" RASK_UNIT_PART=reached RASK_TEST_SCOPE=affected RASK_SCOPE_RANGE="$base..HEAD" \
+      RASK_GATE_REUSE=0 "$@" scripts/run-unit-local.sh --lane-slots 2 2>&1 )
+}
+out="$(reached)"
+holds "the WebAssembly fixture is compiled" grep -q 'tests/Rask.Wasm.Fixture.Wasm/Rask.Wasm.Fixture.Wasm.csproj' "$FAKE_CALLS.built"
+holds "...with the analyzers off" grep -q -- '-p:RunAnalyzers=false' "$FAKE_CALLS"
+fails "the project the change touched is the build job's" grep -q '"[^"]*/src/Rask.Core/Rask.Core.csproj"' "$FAKE_CALLS.built"
+fails "a unit test project is its shard's" grep -q 'tests/Rask.Core.Tests/Rask.Core.Tests.csproj' "$FAKE_CALLS.built"
+holds "it runs no test" grep -q 'reaches compiles (RASK_UNIT_PART=reached): no tests here' <<<"$out"
+# Every solution project the change reaches is in a unit shard's build, the build job's or this one: none is left out.
+missed="$(cd "$repo" && python3 - "$base" <<'PY'
+import re, subprocess, sys
+sys.path.insert(0, "scripts/lib")
+from pathlib import Path
+import affected_projects, reached_unbuilt
+graph = affected_projects.Graph(Path(".").resolve())
+changed = subprocess.run(["git", "diff", "--name-only", sys.argv[1] + "..HEAD"], capture_output=True, text=True, check=True).stdout.split()
+solution = set(re.findall(r'Path="([^"]*\.csproj)"', Path("Rask.slnx").read_text()))
+reached = sorted(graph.reach(changed) & solution)
+units = [p for p in reached if re.search(r"\.Tests/[^/]+\.csproj$", p) and ".E2E.Tests/" not in p]
+here = subprocess.run(["env", "RASK_UNIT_PLAN=1", "RASK_UNIT_PART=reached", "RASK_TEST_SCOPE=affected", f"RASK_SCOPE_RANGE={sys.argv[1]}..HEAD",
+    "scripts/run-unit-local.sh", "--lane-slots", "1"], capture_output=True, text=True).stdout.split("no other job of this run compiles:")[1]
+built = units + ["src/Rask.Core/Rask.Core.csproj"] + re.findall(r"\S+\.csproj", here)
+print(" ".join(reached_unbuilt.unbuilt(graph, reached, built)) or f"none of {len(reached) > 10}")
+PY
+)"
+check "every project the change reaches is compiled by some job" "none of True" "$missed"
+g "$repo" reset -q --hard "$base"
+printf '\n// a change\n' >>"$repo/tests/Rask.Core.Tests/$(cd "$repo/tests/Rask.Core.Tests" && git ls-files '*.cs' | head -1)"
+g "$repo" commit -qam "touch a test"
+out="$(reached RASK_UNIT_PLAN=1)"
+fails "a change its unit shard compiles alone starts no such job" grep -qx 'plan: this part has work' <<<"$out"
+
 echo "==> the build job hands on its pack before its formatter"
 g "$repo" reset -q --hard "$base"
 printf '\n// a change\n' >>"$repo/src/Rask.Jobs/$(cd "$repo/src/Rask.Jobs" && git ls-files '*.cs' | head -1)"

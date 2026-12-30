@@ -165,6 +165,9 @@ fi
 #                  of them. Until 2026-11-25 `build` ran every test after the whole build, one runner for 44
 #                  assemblies: 16 minutes, the run's critical path.
 #   checks         the gate script tests and nothing else: no build (a change to the CI's own files).
+#   reached        what a car's change reaches and no other job of it compiles (scripts/lib/reached_unbuilt.py):
+#                  the browser fixtures, the E2E suites, the benchmarks. A car's unit shards compile the unit test
+#                  projects, its build job the projects it touched; everywhere else the analyzer shards compile all.
 #   analyzers      the gate script tests, the same build with the analyzers ON, and the formatter over the
 #                  files the change touched (below); no tests. CI runs it as the shards below.
 #   analyzers-K    the analyzers of shard K's projects alone (scripts/lib/analyzer-shards.txt;
@@ -209,18 +212,18 @@ esac
 unit_shard_max=0
 for n in ${unit_shard//+/ }; do [ "$n" -le "$unit_shard_max" ] || unit_shard_max="$n"; done
 case "$unit_part" in
-  ""|build|analyzers|checks|prebuild) ;;
+  ""|build|analyzers|checks|prebuild|reached) ;;
   *)
     if { [ -z "$analyzer_shard" ] || [ "$analyzer_shard" -gt "$shard_count" ]; } \
       && { [ -z "$unit_shard" ] || [ "$unit_shard_max" -gt "$unit_count" ]; }; then
-      echo "run-unit-local: RASK_UNIT_PART must be build, prebuild, analyzers, checks, analyzers-1..analyzers-$shard_count, unit-1..unit-$unit_count or several of those joined by + (unit-2+3+4), or unset — not '$unit_part'." >&2
+      echo "run-unit-local: RASK_UNIT_PART must be build, prebuild, reached, analyzers, checks, analyzers-1..analyzers-$shard_count, unit-1..unit-$unit_count or several of those joined by + (unit-2+3+4), or unset — not '$unit_part'." >&2
       exit 1
     fi
     ;;
 esac
 # The parts that compile with the analyzers off and format nothing: `build` and the unit shards.
 analyzers_off=0
-[ "$unit_part" != "build" ] && [ "$unit_part" != "prebuild" ] && [ -z "$unit_shard" ] || analyzers_off=1
+[ "$unit_part" != "build" ] && [ "$unit_part" != "prebuild" ] && [ "$unit_part" != "reached" ] && [ -z "$unit_shard" ] || analyzers_off=1
 # Whether this part runs the gate script tests: a hand run, `analyzers` and shard 1 do; `build`, the unit
 # shards and every other analyzer shard do not. The formatter runs in the analyzer parts, each shard
 # over its own files.
@@ -408,6 +411,25 @@ if [ -n "$unit_shard" ]; then
   fi
   echo "==> Scope: unit shard $unit_shard of $unit_count — $(printf '%s\n' "$unit_tests" | grep -c .) test project(s), built with what they reference:"
   printf '        %s\n' "$unit_runs"
+fi
+
+# What the change reaches and neither a unit shard nor the build job of a car compiles.
+if [ "$unit_part" = "reached" ]; then
+  [ -n "${RASK_SCOPE_RANGE:-}" ] || { echo "run-unit-local: RASK_UNIT_PART=reached needs RASK_SCOPE_RANGE (the change)." >&2; exit 1; }
+  reached_all="$(rask_format_deal "$unit_list" "$root/Rask.slnx" | cut -f3)"
+  # shellcheck disable=SC2086  # deliberate word split: the set is one project per word
+  [ -z "$scope_projects" ] || reached_all="$(printf '%s\n' "$reached_all" | grep -xF -f <(printf '%s\n' $scope_projects) || true)"
+  reached_built="$(printf '%s\n' "$reached_all" | grep -E '\.Tests/[^/]+\.csproj$' | grep -vE '\.E2E\.Tests/' || true)
+$(git diff --name-only --diff-filter=d "$RASK_SCOPE_RANGE" \
+    | rask_format_owner <(rask_format_deal "$shard_list" "$root/Rask.slnx") | cut -f3)"
+  # shellcheck disable=SC2086  # deliberate word split: one argument per project
+  scope_projects="$(printf '%s\n' "$reached_all" | python3 "$root/scripts/lib/reached_unbuilt.py" "$root" $reached_built)"
+  if [ -z "$scope_projects" ]; then
+    echo "==> Reached projects: the unit shards and the build job compile every one — nothing to build."
+    exit 0
+  fi
+  echo "==> Scope: $(printf '%s\n' "$scope_projects" | grep -c .) reached project(s) no other job of this run compiles:"
+  printf '        %s\n' $scope_projects
 fi
 
 # THE TEST-RESULT CACHE (scripts/lib/test-cache.sh; contributing/ci.md, "The test-result cache"). A test
@@ -692,6 +714,10 @@ if [ -n "$unit_shard" ] && [ "$skip_build" = 0 ] && [ -n "$scope_projects" ] && 
   echo "==> Sharing the build (scripts/lib/build_cache.sh pack)"
   "$root/scripts/lib/build_cache.sh" pack "$RASK_BUILD_PACK" || echo "    (not shared: a later run builds these again)"
   rask_phase "build shared"
+fi
+if [ "$unit_part" = "reached" ]; then
+  echo "==> Every project the change reaches compiles (RASK_UNIT_PART=reached): no tests here."
+  exit 0
 fi
 if [ "$unit_part" = "prebuild" ] && [ "$analyze_changed" = 0 ]; then
   echo "==> Built for the run's unit shards (RASK_UNIT_PART=prebuild): no tests here."
