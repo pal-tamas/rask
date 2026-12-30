@@ -58,8 +58,10 @@ public sealed partial class UiCollapsible : UiBlock
         }
 
         (_told, _drawn) = (null, open);
-        return string.Create(CultureInfo.InvariantCulture, $"{_turn} {(open ? "open" : "closed")}");
+        return string.Create(CultureInfo.InvariantCulture, $"{_turn} {Word(open)}");
     }
+
+    private static string Word(bool open) => open ? "open" : "closed";
 
     /// <inheritdoc />
     protected override Component? Render()
@@ -67,8 +69,8 @@ public sealed partial class UiCollapsible : UiBlock
         var open = IsOpen;
         var heard = Bind is not null || OnOpenChange.HasValue;
         _own ??= "ui-collapsible-" + InstanceNumbers.Next().ToString(CultureInfo.InvariantCulture);
-        return Box("collapsible", null, (open ? "open" : "closed", ""), ("rask-disclosure", Says(open)), Pairs.When(Disabled == true, "disabled", ""))[
-            heard ? Input.Value(open ? "open" : "closed").Type(InputType.Hidden).Data("rask-unguarded", "").Disabled(Disabled == true).OnChange(new Callback<string>(Told)) : null,
+        return Box("collapsible", null, (Word(open), ""), ("rask-disclosure", Says(open)), Pairs.When(Disabled == true, "disabled", ""))[
+            heard ? Input.Value(Word(open)).Type(InputType.Hidden).Data("rask-unguarded", "").Disabled(Disabled == true).OnChange(new Callback<string>(Told)) : null,
             Context.Provide(new CollapsibleScope(_own, open, Disabled == true))[Children ?? []]
         ];
     }
