@@ -50,9 +50,6 @@ internal sealed class ExampleTranslator(ExampleTables tables)
     // date-fns's patterns the examples write a day in, and .NET's.
     private static readonly Dictionary<string, string> Days = new(StringComparer.Ordinal) { ["PPP"] = "MMMM d, yyyy", ["LLL dd, y"] = "MMM dd, yyyy" };
 
-    // Lists of words, by name: a row of one is the word itself.
-    private readonly HashSet<string> plainLists = [];
-
     // What the functions inside the function speak of.
     private readonly HashSet<string> heard = [];
 
@@ -136,7 +133,7 @@ internal sealed class ExampleTranslator(ExampleTables tables)
     }
 
     // A block of the text: a function, or its body, or only what it returns, over names the text around it speaks of.
-    public string Block(string code)
+    public Example Block(string code)
     {
         loose = true;
         var bare = Regex.Replace(code, @"^import (?:[^;`]*?) from ""[^""]*""\n?|^import ""[^""]*""\n?|^""use client""\n?|^;(?=<)", static m => m.Value.Contains("lucide", StringComparison.Ordinal) ? m.Value : "", RegexOptions.Multiline).Trim();
@@ -146,7 +143,7 @@ internal sealed class ExampleTranslator(ExampleTables tables)
             bare = at.Value == "<" ? $"export function Block() {{\n{bare[..at.Index]}\nreturn (<>{bare[at.Index..]}</>)\n}}" : $"export function Block() {{\n{bare}\n}}";
         }
 
-        return Translate(bare).Shown;
+        return Translate(bare);
     }
 
     private void Declare(Node declared, Dictionary<string, string> scope, List<string> before)
@@ -207,11 +204,6 @@ internal sealed class ExampleTranslator(ExampleTables tables)
                 }
 
                 var list = Listed(data, scope) ?? (data is ArrayExpression ? throw new NotSupportedException("has logic") : Value(data, scope));
-                if (list.StartsWith('['))
-                {
-                    plainLists.Add(name);
-                }
-
                 before.Add((list.StartsWith('[') ? $"string[] {name} = {list}" : $"var {name} = {list}") + ";");
                 scope[name] = name;
                 return;
@@ -297,7 +289,7 @@ internal sealed class ExampleTranslator(ExampleTables tables)
     // type FileTreeItem = { name: string } | { name: string; items: FileTreeItem[] }: a record; what not every kind of it has may be missing.
     private bool Shape(string called)
     {
-        if (shapes.Contains(called) || Regex.Match(source, $@"^type {called} = (.*)$", RegexOptions.Multiline) is not { Success: true } declared)
+        if (shapes.Contains(called) || Regex.Match(source, $@"^type {called} = ((?:[^\n{{]|\{{[^}}]*\}})*)", RegexOptions.Multiline) is not { Success: true } declared)
         {
             return shapes.Contains(called);
         }
@@ -589,7 +581,7 @@ internal sealed class ExampleTranslator(ExampleTables tables)
         string Held(Node value) => value switch
         {
             BooleanLiteral or NumericLiteral => ((Literal)value).Raw,
-            ArrayExpression => Listed(value) is { } inner ? inner.StartsWith('[') && plainLists.Add("Items") is var _ ? "new[] { " + inner[1..^1] + " }" : inner.Replace("\n", "\n    ", StringComparison.Ordinal) : throw new NotSupportedException("has lists in its list"),
+            ArrayExpression => Listed(value) is { } inner ? inner.StartsWith('[') ? "new[] { " + inner[1..^1] + " }" : inner.Replace("\n", "\n    ", StringComparison.Ordinal) : throw new NotSupportedException("has lists in its list"),
             Identifier { Name: var drawn } when drawnIcons.Contains(drawn) => "Lucide." + tables.IconName(drawn),
             _ => Text(value) is { } text ? Said(Picture(text)) : throw new NotSupportedException("has a list of more than words"),
         };
@@ -778,6 +770,13 @@ internal sealed class ExampleTranslator(ExampleTables tables)
         // A row's key first, as Rask reads it; what an assistive or a data attribute says last.
         foreach (var attribute in attributes.OrderBy(static a => a is JsxAttribute { Name: JsxIdentifier { Name: var n } } ? n == "key" ? 0 : n is "variant" or "size" ? 1 : n is "value" or "defaultValue" ? 2 : n.StartsWith("data-", StringComparison.Ordinal) || n.StartsWith("aria-", StringComparison.Ordinal) ? 4 : 3 : 3))
         {
+            if (name == "ComboboxItem" && attribute is JsxAttribute { Name: JsxIdentifier { Name: "value" }, Value: JsxExpressionContainer { Expression: Identifier { Name: var row } } }
+                && element.Children.Any(c => c is JsxExpressionContainer { Expression: Identifier { Name: var shown } } && shown == row))
+            {
+                chain.Append(CultureInfo.InvariantCulture, $".Value({scope.GetValueOrDefault(row, row)})"); // written out whole, the row is words: its own value
+                continue;
+            }
+
             chain.Append(attribute is JsxAttribute said ? Indented(Step(name, said, scope), indent) : attribute is JsxSpreadAttribute { Argument: Identifier { Name: var given } } && given == spreads ? "" : throw new NotSupportedException("spreads props"));
         }
 
@@ -966,11 +965,7 @@ internal sealed class ExampleTranslator(ExampleTables tables)
                 return $"{Value(listed, scope)}.Select({method})";
             case JsxExpressionContainer { Expression: ArrowFunctionExpression { Params: var drawnBy, Body: JsxElementOrFragment line } } when scope.TryGetValue("#items", out var lines):
                 var one = new Dictionary<string, string>(scope, StringComparer.Ordinal) { [((Identifier)drawnBy[0]).Name] = ((Identifier)drawnBy[0]).Name };
-                if (!plainLists.Contains(lines[(lines.LastIndexOf('.') + 1)..]))
-                {
-                    records.Add(((Identifier)drawnBy[0]).Name);
-                }
-
+                records.Add(((Identifier)drawnBy[0]).Name);
                 var each = ((Identifier)drawnBy[0]).Name;
                 if (drawnBy.Count > 1)
                 {

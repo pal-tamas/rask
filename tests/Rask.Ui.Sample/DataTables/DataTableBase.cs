@@ -14,9 +14,6 @@ public abstract partial class DataTableBase<TRow> : Component, IDataTable
     /// <summary>What it says without a row.</summary>
     public Component? Empty { get; set; }
 
-    /// <summary>What unfolds under a row, drawn once it is opened: <c>.Unfold(p => Ui.Table[…])</c>.</summary>
-    public Func<TRow, Component?>? Unfold { get; set; }
-
     /// <summary>Its columns: <c>[t => [t.Column(p => p.Name), t.Actions(p => […])]]</c>.</summary>
     public Component this[Func<DataTableColumns<TRow>, IEnumerable<DataTableColumn<TRow>>> columns]
     {
@@ -49,11 +46,18 @@ public abstract partial class DataTableBase<TRow> : Component, IDataTable
 
     protected abstract Component? NoRow { get; }
 
+    /// <summary>What unfolds under a row; none does while it is null.</summary>
+    private protected Func<TRow, Component?>? Under { get; set; }
+
     protected override bool BypassRenderCache => true;
 
     public abstract void Resize(int size);
 
-    public abstract Component Step(UiButton button, int page, LucideIcon icon);
+    public virtual string? PageKey => null;
+
+    public virtual void Turn(int page)
+    {
+    }
 
     public void Show(string column, bool shown) => _ = shown ? _hidden.Remove(column) : _hidden.Add(column);
 
@@ -67,7 +71,7 @@ public abstract partial class DataTableBase<TRow> : Component, IDataTable
     protected override Component? Render()
     {
         _all = [.. _columns(new DataTableColumns<TRow>())];
-        DataTableColumn<TRow>[] columns = [.. Unfold is null ? [] : new[] { Unfolding() }, .. _all.Where(c => !_hidden.Contains(c.Key))];
+        DataTableColumn<TRow>[] columns = [.. Under is null ? [] : new[] { Unfolding() }, .. _all.Where(c => !_hidden.Contains(c.Key))];
         var rows = Rows;
         return Context.Provide<IDataTable>(this)[
             Toolbar is null ? null : Div.Key("toolbar").Class("flex flex-wrap items-center gap-2 py-4")[Toolbar],
@@ -104,9 +108,9 @@ public abstract partial class DataTableBase<TRow> : Component, IDataTable
     {
         yield return Ui.TableRow.Key(key).Data("state", _all.Any(c => c.IsChosen?.Invoke(row) == true) ? "selected" : null)[
             columns.Select(c => Ui.TableCell.Key(c.Key).Class(c.Classes)[c.Cells(row)])];
-        if (Unfold is not null && _unfolded.Contains(key))
+        if (Under is not null && _unfolded.Contains(key))
         {
-            yield return Ui.TableRow.Key("under-" + key).Id(UnderId(key))[Ui.TableCell.ColSpan(columns.Length).Class("whitespace-normal")[Unfold(row)]];
+            yield return Ui.TableRow.Key("under-" + key).Id(UnderId(key))[Ui.TableCell.ColSpan(columns.Length).Class("whitespace-normal")[Under(row)]];
         }
     }
 

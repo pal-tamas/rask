@@ -31,7 +31,7 @@
   <ItemGroup>
     <Using Include="Rask"/>
     <Using Include="Rask.Core"/>
-    <Using Include="Rask.Core.Browser"/>
+    <Using Include="Rask.Web"/>
     <Using Include="Rask.Core.Components"/>
     <Using Include="Rask.Core.Routing"/>
   </ItemGroup>

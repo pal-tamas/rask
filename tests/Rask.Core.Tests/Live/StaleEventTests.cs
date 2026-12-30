@@ -783,12 +783,7 @@ public partial class StaleEventTests
     public async Task An_amount_read_from_the_page_before_is_written()
     {
         decimal? held = null;
-        var view = new StubComponent(() =>
-        {
-            var field = Input.Value(held).OnChange((decimal? typed) => held = typed).Class("amount");
-            field.Money = new global::Rask.Core.Forms.MoneyMarks('.', ',', 2);
-            return Div[field];
-        });
+        var view = new StubComponent(() => Div[Marked(Input.Value(held).OnChange((decimal? typed) => held = typed).Class("amount"))]);
         var id = IdOn(Ship(view), "amount", "change");
         Ship(view);
         Ship(view);
@@ -797,6 +792,12 @@ public partial class StaleEventTests
 
         Assert.True(ran);
         Assert.Equal(9876m, held);
+
+        static HTMLInputElement<decimal?> Marked(HTMLInputElement<decimal?> field)
+        {
+            field.Money = new global::Rask.Core.Forms.MoneyMarks('.', ',', 2);
+            return field;
+        }
     }
 
     // A host whose events wait their turn in a line, as the Server session's do.

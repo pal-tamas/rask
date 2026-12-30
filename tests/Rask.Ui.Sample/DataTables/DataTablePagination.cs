@@ -1,7 +1,9 @@
+using System.Globalization;
+
 namespace Parcels;
 
 /// <summary>The steps under the app's table, which draws them by itself.</summary>
-public sealed partial class DataTablePagination : Component
+public sealed partial class DataTablePagination(RouteState route) : Component
 {
     protected override Component? Render()
     {
@@ -26,9 +28,11 @@ public sealed partial class DataTablePagination : Component
         ];
     }
 
-    private static Component Step(IDataTable table, int page, bool leads, string? look, string name, LucideIcon icon)
+    private Component Step(IDataTable table, int page, bool leads, string? look, string name, LucideIcon icon)
     {
-        var button = Ui.Button.Outline.IconSm.Aria("label", name);
-        return Ui.PaginationItem.Class(look)[leads ? table.Step(button, page, icon) : button.Disabled()[icon]];
+        var button = Ui.Button.Outline.IconSm.Aria("label", name).Disabled(!leads);
+        return Ui.PaginationItem.Class(look)[leads && table.PageKey is { } key
+            ? button.Href(route.With(key, page == 1 ? null : page.ToString(CultureInfo.InvariantCulture)))[icon]
+            : button.OnClick(() => table.Turn(page))[icon]];
     }
 }

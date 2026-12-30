@@ -40,9 +40,16 @@ public sealed partial class DataTable<TRow> : DataTableBase<TRow>
         }
     }
 
+    /// <summary>What unfolds under a row, drawn once it is opened: <c>.Unfold(p => Ui.Table[…])</c>.</summary>
+    public DataTable<TRow> Unfold(Func<TRow, Component?> under)
+    {
+        Under = under;
+        return this;
+    }
+
     public override void Resize(int size) => (_size, _page) = (size, 1);
 
-    public override Component Step(UiButton button, int page, LucideIcon icon) => button.OnClick(() => _page = page)[icon];
+    public override void Turn(int page) => _page = page;
 
     protected override SortDirection? Sorted(DataTableColumn<TRow> column) => column.Key != _by ? null : _isDown ? SortDirection.Descending : SortDirection.Ascending;
 

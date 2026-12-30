@@ -8,7 +8,7 @@ namespace Parcels;
 /// <summary>The app's table over a query's page of rows: the database sorts and pages, and the page's address keeps both.</summary>
 /// <remarks><c>DataTable.Of(Rows).SortIn(Sort, Dir).PageIn(Page, Size)[t => [t.Column(p => p.Email).Sortable(PaymentSort.Email)]]</c>, over the page's own query parameters.</remarks>
 [RaskChainEntry("DataTable")]
-public sealed partial class PagedDataTable<TRow>(RouteState route) : DataTableBase<TRow>
+public sealed partial class PagedDataTable<TRow> : DataTableBase<TRow>
 {
     private string? _sortKey, _wayKey, _pageKey, _sizeKey;
     private Enum? _sort;
@@ -35,10 +35,7 @@ public sealed partial class PagedDataTable<TRow>(RouteState route) : DataTableBa
 
     protected override IEnumerable<TRow> Countable => Of.Data?.Rows ?? [];
 
-    protected override Component? NoRow => (IsNarrowed ? NoMatch : null) ?? Empty ?? DataTableWords.NoRow;
-
-    // Every key of the address but the table's own: a search, a tab, a filter.
-    private bool IsNarrowed => route.Query.Any(q => !string.IsNullOrEmpty(q.Value) && !new[] { _sortKey, _wayKey, _pageKey, _sizeKey }.Contains(q.Key, StringComparer.OrdinalIgnoreCase));
+    protected override Component? NoRow => DataTableNoRow.Own([_sortKey, _wayKey, _pageKey, _sizeKey]).NothingYet(Empty).NoMatch(NoMatch);
 
     /// <summary>Sorts by the page's own query parameters. Each sortable column names its member of the enum.</summary>
     public PagedDataTable<TRow> SortIn<TSort>(TSort sort, SortDirection direction, [CallerArgumentExpression(nameof(sort))] string sortMember = "", [CallerArgumentExpression(nameof(direction))] string wayMember = "")
@@ -62,9 +59,16 @@ public sealed partial class PagedDataTable<TRow>(RouteState route) : DataTableBa
         return PageIn(page, pageMember);
     }
 
+    /// <summary>What unfolds under a row, drawn once it is opened: <c>.Unfold(p => Ui.Table[…])</c>.</summary>
+    public PagedDataTable<TRow> Unfold(Func<TRow, Component?> under)
+    {
+        Under = under;
+        return this;
+    }
+
     public override void Resize(int size) => Go.With([KeyValuePair.Create<string, string?>(_sizeKey!, size.ToString(CultureInfo.InvariantCulture)), new(_pageKey!, null)]);
 
-    public override Component Step(UiButton button, int page, LucideIcon icon) => button.Href(route.With(_pageKey!, page == 1 ? null : page.ToString(CultureInfo.InvariantCulture)))[icon];
+    public override string? PageKey => _pageKey;
 
     protected override SortDirection? Sorted(DataTableColumn<TRow> column) => Equals(column.SortsBy, _sort) ? _way : null;
 

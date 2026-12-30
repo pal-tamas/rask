@@ -24,6 +24,8 @@ public interface IDataTable
 
     void Resize(int size);
 
-    /// <summary><paramref name="button" /> as a step to a page: a link where the address keeps the page, else a press.</summary>
-    Component Step(UiButton button, int page, LucideIcon icon);
+    /// <summary>The query parameter that keeps the page in the address, so a step is a link; null where the table keeps it.</summary>
+    string? PageKey { get; }
+
+    void Turn(int page);
 }

@@ -113,7 +113,7 @@ protected override Component? Render() =>
         ]
     ];
 
-private sealed record Framework();
+private sealed record Framework(string Label, string Value);
 ```
 
 ## Multiple Selection
@@ -137,7 +137,7 @@ protected override Component? Render()
         Ui.ComboboxContent[
             Ui.ComboboxEmpty["No items found."],
             Ui.ComboboxList[
-                frameworks.Select(item => Ui.ComboboxItem.Key(item).Value(item.Value)[item])
+                frameworks.Select(item => Ui.ComboboxItem.Key(item).Value(item)[item])
             ]
         ]
     ];

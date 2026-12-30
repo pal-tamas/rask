@@ -1026,6 +1026,9 @@ List<KitPage> WritePages()
         list.Append(CultureInfo.InvariantCulture, $"        (\"{component}\", {Said(page.Title)}, {Said(page.Description)}),\n");
     }
 
+    // What a page shows in its text compiles as well.
+    output[$"{Sample}/Docs/Generated/Blocks.g.cs"] = Notice("//", "") + "#nullable enable\nusing Rask.Values;\nusing Rask.Wire;\n\nnamespace Parcels.Docs;\n"
+        + string.Concat(documented.Zip(all).SelectMany(static p => p.Second.Compiled.Select((block, i) => $"\npublic sealed partial class {Pascal(p.First)}Block{i + 1} : Component\n{{\n    {Indented(block, 4)}\n}}\n")));
     output[$"{Sample}/Docs/Generated/KitPages.g.cs"] = list.Append("    ];\n}\n").ToString();
     output["scripts/shadcn/left-out.md"] = "What shadcn's pages say and the kit's do not, under the rule of prose.cs or docs.cs that left it out. Written by generate.cs.\n"
         + string.Concat(prose.Left.GroupBy(static l => l.About, StringComparer.Ordinal).OrderBy(static g => g.Key, StringComparer.Ordinal).Select(static g => $"\n## {char.ToUpperInvariant(g.Key[0])}{g.Key[1..]}\n\n{string.Concat(g.Select(static l => $"- {l.Page}: {l.Sentence.ReplaceLineEndings(" ")}\n"))}"));
