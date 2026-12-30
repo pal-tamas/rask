@@ -36,7 +36,7 @@
   <!-- What a test reads from disk outside this project (the scoped gates run these tests when it changes). -->
   <ItemGroup Condition="false">
     <RaskTestReads Include="..\..\src\Rask.Old\Styles\ui.css" />
-    <RaskTestReads Include="..\..\src\Rask.Ui\Styles\**" />
+    <RaskTestReads Include="..\..\src\Rask.Ui\**" />
   </ItemGroup>
 
 </Project>

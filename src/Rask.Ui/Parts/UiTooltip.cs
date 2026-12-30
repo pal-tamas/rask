@@ -10,7 +10,6 @@ public sealed partial class UiTooltip : Component
     protected override Component? Render()
     {
         _own ??= "ui-tooltip-" + InstanceNumbers.Next().ToString(CultureInfo.InvariantCulture);
-        // The runtime opens the words while the pointer is over this box, which draws nothing itself.
-        return Span.Class("contents").Data(("slot", "tooltip"), ("rask-tooltip", _own))[Context.Provide(new TooltipScope(new PopupScope(_own)))[Children ?? []]];
+        return Context.Provide(new TooltipScope(new PopupScope(_own)))[Children ?? []];
     }
 }

@@ -383,6 +383,13 @@ public sealed class TranslationCatalogGenerator : IIncrementalGenerator
         ("ChangedMeanwhileReread", 0),
         ("DeletedAlready", 0),
         ("DeletedMeanwhile", 0),
+        ("BreadcrumbNavigation", 0),
+        ("BreadcrumbMore", 0),
+        ("PaginationNavigation", 0),
+        ("PaginationPreviousText", 0),
+        ("PaginationNextText", 0),
+        ("PaginationPreviousLabel", 0),
+        ("PaginationNextLabel", 0),
     ];
 
     /// <summary>Test seam: the key list this generator accepts, mirrored from <c>RaskString</c>.</summary>

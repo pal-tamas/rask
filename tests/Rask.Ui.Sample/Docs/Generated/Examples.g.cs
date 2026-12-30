@@ -924,7 +924,7 @@ public sealed partial class ButtonIconExample : Component
 public sealed partial class ButtonLinkExample : Component
 {
     protected override Component? Render() =>
-        Ui.Button.Variant(Ui.ButtonVariant.Link)["Link"];
+        Ui.Button.Link["Link"];
 }
 
 public sealed partial class ButtonOutlineExample : Component
@@ -1147,7 +1147,7 @@ public sealed partial class CheckboxGroupExample : Component
 {
     protected override Component? Render() =>
         Ui.FieldSet[
-            Ui.FieldLegend.Variant(Ui.FieldLegendVariant.Label)["Show these items on the desktop:"],
+            Ui.FieldLegend.Label["Show these items on the desktop:"],
             Ui.FieldDescription["Select the items you want to show on the desktop."],
             Ui.FieldGroup.Class("gap-3")[
                 Ui.Field.Horizontal[
@@ -1831,7 +1831,7 @@ public sealed partial class EmptyDemoExample : Component
                 Ui.Button["Create Project"],
                 Ui.Button.Outline["Import Project"]
             ],
-            Ui.Button.Variant(Ui.ButtonVariant.Link).Class("text-muted-foreground").Sm.Href("#")["Learn More ", Lucide.ArrowUpRight]
+            Ui.Button.Link.Class("text-muted-foreground").Sm.Href("#")["Learn More ", Lucide.ArrowUpRight]
         ];
 }
 
@@ -1879,7 +1879,7 @@ public sealed partial class FieldCheckboxExample : Component
     protected override Component? Render() =>
         Ui.FieldGroup.Class("w-full max-w-xs")[
             Ui.FieldSet[
-                Ui.FieldLegend.Variant(Ui.FieldLegendVariant.Label)["Show these items on the desktop"],
+                Ui.FieldLegend.Label["Show these items on the desktop"],
                 Ui.FieldDescription["Select the items you want to show on the desktop."],
                 Ui.FieldGroup.Class("gap-3")[
                     Ui.Field.Horizontal[
@@ -1918,7 +1918,7 @@ public sealed partial class FieldChoiceCardExample : Component
     protected override Component? Render() =>
         Ui.FieldGroup.Class("w-full max-w-xs")[
             Ui.FieldSet[
-                Ui.FieldLegend.Variant(Ui.FieldLegendVariant.Label)["Compute Environment"],
+                Ui.FieldLegend.Label["Compute Environment"],
                 Ui.FieldDescription["Select the compute environment for your cluster."],
                 Ui.RadioGroup.Value("kubernetes")[
                     Ui.FieldLabel.For("kubernetes-r2h")[
@@ -2028,7 +2028,7 @@ public sealed partial class FieldRadioExample : Component
 {
     protected override Component? Render() =>
         Ui.FieldSet.Class("w-full max-w-xs")[
-            Ui.FieldLegend.Variant(Ui.FieldLegendVariant.Label)["Subscription Plan"],
+            Ui.FieldLegend.Label["Subscription Plan"],
             Ui.FieldDescription["Yearly and lifetime plans offer significant savings."],
             Ui.RadioGroup.Value("monthly")[
                 Ui.Field.Horizontal[
@@ -3175,7 +3175,7 @@ public sealed partial class RadioGroupFieldsetExample : Component
 {
     protected override Component? Render() =>
         Ui.FieldSet.Class("w-full max-w-xs")[
-            Ui.FieldLegend.Variant(Ui.FieldLegendVariant.Label)["Subscription Plan"],
+            Ui.FieldLegend.Label["Subscription Plan"],
             Ui.FieldDescription["Yearly and lifetime plans offer significant savings."],
             Ui.RadioGroup.Value("monthly")[
                 Ui.Field.Horizontal[
@@ -3198,7 +3198,7 @@ public sealed partial class RadioGroupInvalidExample : Component
 {
     protected override Component? Render() =>
         Ui.FieldSet.Class("w-full max-w-xs")[
-            Ui.FieldLegend.Variant(Ui.FieldLegendVariant.Label)["Notification Preferences"],
+            Ui.FieldLegend.Label["Notification Preferences"],
             Ui.FieldDescription["Choose how you want to receive notifications."],
             Ui.RadioGroup.Value("email")[
                 Ui.Field.Horizontal.Data(("invalid", "true"))[

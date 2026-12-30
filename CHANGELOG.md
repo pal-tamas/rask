@@ -16,6 +16,8 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 - `Ui.Form` and `Form.Model(query)` take `.Class("…")` and every other step of a plain form.
 - `await Ui.Confirm.Require("…")`: Yes goes on, any other answer ends the handler and a form stays open as typed. Write it instead of `if (!await Ui.Confirm.Ask("…")) return;`.
 - The Dockerfile `rask new` writes compiles the app ahead of time, so a deployed app starts sooner; the image takes longer to build. In an app you have, add `-p:PublishReadyToRun=true --use-current-runtime --self-contained false` to its `dotnet publish`.
+- `data-rask-tooltip="id"` works on the trigger itself, with the bubble anywhere in the page, as well as around the two.
+- A first step takes a component's `Data` and `Aria` as pairs: `Ui.Field.Data(("row", "7"))`.
 
 ### Changed
 - **BREAKING** The UI kit stands in `Rask.Old`, namespace and package, while its successor is built under the name `Rask.Ui`. Write one `global using Rask.Old;`, and `Rask.Old` for a `PackageReference` to `Rask.Ui`; your stylesheet, its `--color-accent` and the `RaskUi…` settings stay.

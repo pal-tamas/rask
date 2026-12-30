@@ -7,9 +7,9 @@
 // keyboard, with no delay — measured on Flux UI's live tooltip and `flux:dropdown hover`, both of which open
 // in the pointerenter's own task.
 //
-// Both are keyed on the ROOT that wraps the trigger and its popover, so "over the root" means over either:
-// the popover is the root's descendant in the DOM even though it paints in the top layer. The pixels between
-// the two belong to neither.
+// Both are keyed on the ROOT, the element that names the popover: the trigger itself, with the popover anywhere in
+// the page, or an element around the two. "Over the root" means over it or over its popover, wherever that stands
+// in the DOM. The pixels between the two belong to neither.
 //
 // Neither closes in the pointerleave. Measured on Flux's popover page (2026-10-12) and its tooltip page
 // (2026-11-02): once the pointer has been over the trigger or the popover, Flux looks at a pointer move at most
@@ -80,16 +80,45 @@ export function handedBack(to: Node, from: Pick<Element, "closest"> | null, last
     return !!panel && !panel.contains(to);
 }
 
+// The root's own, or its popover's: a popover a trigger names may stand anywhere in the page.
+function has(root: Element, at: EventTarget | null | undefined): boolean {
+    return at instanceof Node && (root.contains(at)
+        || !!named(root, TOOLTIP)?.contains(at) || !!named(root, HOVER)?.contains(at));
+}
+
+function pointed(root: Element): boolean {
+    return root.matches(":hover") || !!named(root, TOOLTIP)?.matches(":hover") || !!named(root, HOVER)?.matches(":hover");
+}
+
+// The tooltip an event is about: the nearest root around its target, or the root whose bubble, shown, holds it. Of two,
+// the inner one: a trigger inside an interactive bubble has a tooltip of its own.
+function tooltipAt(target: EventTarget | null): Element | null {
+    const around = near(target, "[" + TOOLTIP + "]");
+    for (const root of showing) {
+        const bubble = named(root, TOOLTIP);
+        if (target instanceof Node && bubble && bubble.contains(target) && !(around && bubble.contains(around))) {
+            return root;
+        }
+    }
+    return around;
+}
+
+// Whether an event is on the bubble itself: a press there uses it, and does not dismiss it.
+function inBubble(root: Element, target: EventTarget | null): boolean {
+    return target instanceof Node && !!named(root, TOOLTIP)?.contains(target);
+}
+
 function focusVisibleIn(root: Element): boolean {
     const active = page!.activeElement;
     try {
-        return !!active && active !== root && root.contains(active) && active.matches(":focus-visible");
+        return has(root, active) && active!.matches(":focus-visible");
     } catch (e) {
         return false; // an engine without :focus-visible
     }
 }
 
-// The interactive variant says which element has the state: the one inside the root carrying aria-expanded.
+// The interactive variant says which element has the state: the one inside the root carrying aria-expanded. A trigger
+// that is the root itself keeps its own: a menu's button says there whether its MENU is open.
 function mirror(root: Element, open: boolean): void {
     const trigger = root.querySelector("[aria-expanded]");
     if (!trigger) {
@@ -109,10 +138,9 @@ function tip(root: Element, open: boolean): void {
     mirror(root, open);
 }
 
-// Leaving `root` for somewhere outside it — not a move between two of its own descendants.
+// Leaving `root` for somewhere outside it: not a move between two of its own descendants, nor onto its popover.
 function crosses(root: Element, e: Event): boolean {
-    const other = (e as PointerEvent).relatedTarget;
-    return !(other instanceof Node && root.contains(other));
+    return !has(root, (e as PointerEvent).relatedTarget);
 }
 
 // A panel the pointer opens takes no focus: on Flux UI's rail the menu of a group opens under the pointer and
@@ -163,7 +191,7 @@ function look(e: PointerEvent): void {
             continue;
         }
         at.looked = e.timeStamp;
-        if (!(e.target instanceof Node && root.contains(e.target))) {
+        if (!has(root, e.target)) {
             leave(root);
         }
     }
@@ -188,7 +216,7 @@ function leave(root: Element): void {
 // never came back leaves nothing open.
 function leftWhileAway(e: Event): void {
     for (const root of Array.from(watched.keys())) {
-        if (e.target instanceof Node && root.contains(e.target) && crosses(root, e) && !root.matches(":hover")) {
+        if (has(root, e.target) && crosses(root, e) && !pointed(root)) {
             leave(root);
         }
     }
@@ -214,7 +242,7 @@ function hoverable(root: Element): boolean {
 if (page) {
     listen("pointerover", function (e) {
         const touch = (e as PointerEvent).pointerType === "touch";
-        const tooltip = near(e.target, "[" + TOOLTIP + "]");
+        const tooltip = tooltipAt(e.target);
         if (tooltip && crosses(tooltip, e) && !dismissed.has(tooltip) && !(touch && touched)) {
             tip(tooltip, true);
             if (touch) {
@@ -243,7 +271,7 @@ if (page) {
     }, {capture: true, passive: true});
 
     listen("pointerout", function (e) {
-        const tooltip = near(e.target, "[" + TOOLTIP + "]");
+        const tooltip = tooltipAt(e.target);
         // A lifted finger leaves nothing. A mouse that left may come back: a press or Escape no longer keeps the
         // tooltip away. Whether it closes is the next move's to say (look).
         if (tooltip && crosses(tooltip, e) && (e as PointerEvent).pointerType !== "touch") {
@@ -258,7 +286,7 @@ if (page) {
     // "did this arrive by keyboard". Focus handed back to the trigger is not keyboard navigation, whatever
     // :focus-visible says of it (handedBack).
     listen("focusin", function (e) {
-        const tooltip = near(e.target, "[" + TOOLTIP + "]");
+        const tooltip = tooltipAt(e.target);
         const from = (e as FocusEvent).relatedTarget;
         if (tooltip && !dismissed.has(tooltip) && focusVisibleIn(tooltip)
             && !handedBack(e.target as Node, from instanceof Element ? from : null, lastInput)) {
@@ -271,11 +299,11 @@ if (page) {
     // trigger carries aria-expanded) open: Flux UI's stays until a press outside, so that what is in it can
     // still be reached. A plain one closes, and so does either when focus moves on to another element.
     listen("focusout", function (e) {
-        const tooltip = near(e.target, "[" + TOOLTIP + "]");
+        const tooltip = tooltipAt(e.target);
         if (tooltip && crosses(tooltip, e)) {
             keyed.delete(tooltip);
         }
-        if (tooltip && crosses(tooltip, e) && !tooltip.matches(":hover")
+        if (tooltip && crosses(tooltip, e) && !pointed(tooltip)
             && ((e as FocusEvent).relatedTarget instanceof Node || !tooltip.querySelector("[aria-expanded]"))) {
             tip(tooltip, false);
         }
@@ -287,7 +315,7 @@ if (page) {
             fingerAt = e.timeStamp;
             fingerHeld = Infinity;
         }
-        const tooltip = near(e.target, "[" + TOOLTIP + "]");
+        const tooltip = tooltipAt(e.target);
         if (tooltip) {
             keyed.delete(tooltip);
         }
@@ -299,7 +327,7 @@ if (page) {
         }
         // A press inside the bubble itself (a link in an interactive tooltip) is using it, not dismissing it.
         // A finger's press is not yet one: it is the mousedown it ends in (below).
-        if (tooltip && !near(e.target, "[popover]") && (e as PointerEvent).pointerType !== "touch") {
+        if (tooltip && !inBubble(tooltip, e.target) && (e as PointerEvent).pointerType !== "touch") {
             dismissed.add(tooltip);
             tip(tooltip, false);
         }
@@ -313,8 +341,8 @@ if (page) {
 
     // The press a tap ends in, on the tooltip a finger showed: it hides it, unless that finger only tapped.
     listen("mousedown", function (e) {
-        const tooltip = near(e.target, "[" + TOOLTIP + "]");
-        if (tooltip && tooltip === touched && fingerHeld >= TAP_MS && !near(e.target, "[popover]")) {
+        const tooltip = tooltipAt(e.target);
+        if (tooltip && tooltip === touched && fingerHeld >= TAP_MS && !inBubble(tooltip, e.target)) {
             tip(tooltip, false);
         }
     }, {capture: true, passive: true});

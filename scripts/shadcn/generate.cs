@@ -103,7 +103,7 @@ var says = new Dictionary<string, (string From, string To)[]>(StringComparer.Ord
 string[] links = ["Button", "Badge", "BreadcrumbLink", "Item"];
 
 // Words a part says by itself, in the reader's language.
-var spoken = new Dictionary<string, string>(StringComparer.Ordinal) { ["Loading"] = "SelectLoading" };
+var spoken = new Dictionary<string, string>(StringComparer.Ordinal) { ["Loading"] = "SelectLoading", ["breadcrumb"] = "BreadcrumbNavigation", ["More"] = "BreadcrumbMore", ["pagination"] = "PaginationNavigation" };
 
 // What takes a part's look without being written: a form whose own children are fields lays them out as shadcn's FieldGroup does.
 var stands = new Dictionary<string, string>(StringComparer.Ordinal) 
@@ -1195,8 +1195,6 @@ string Step(string element, JsxAttribute attribute, Dictionary<string, string> s
         "className" => $".Class({quoted})",
         "variant" or "size" or "orientation" when byName.GetValueOrDefault(element)?.Choices().FirstOrDefault(a => a.Name == name)?.Default == text => "",
         "variant" or "size" or "orientation" when byName.GetValueOrDefault(element)?.Defaults.GetValueOrDefault(name) == text => "",
-        // `Ui.Button.Link` is the <link> tag every component inherits an entry for, so the step can't be said by its value alone.
-        "variant" when text is "link" or "label" => $".Variant(Ui.{element}Variant.{Pascal(text)})",
         "variant" or "size" or "orientation" => "." + Pascal(text!),
         "align" when byName.GetValueOrDefault(element)?.Choices().FirstOrDefault(static a => a.Name == "align") is { } axis => axis.Default == text ? "" : "." + Pascal(text!),
         "align" when element.EndsWith("Content", StringComparison.Ordinal) => $".Align(Ui.Align.{Pascal(text!)})",

@@ -28,7 +28,7 @@ public sealed partial class CollapsibleFileTreeExample : Component
 
     private static Component Drawn(File file) =>
         file.Files is []
-            ? Ui.Button.Variant(Ui.ButtonVariant.Link).Sm.Key(file.Name).Class("w-full justify-start gap-2 text-foreground")[Lucide.File, Span[file.Name]]
+            ? Ui.Button.Link.Sm.Key(file.Name).Class("w-full justify-start gap-2 text-foreground")[Lucide.File, Span[file.Name]]
             : Ui.Collapsible.Key(file.Name)[
                 Ui.CollapsibleTrigger[
                     Ui.Button.Ghost.Sm.Class("group w-full justify-start transition-none hover:bg-accent hover:text-accent-foreground")[

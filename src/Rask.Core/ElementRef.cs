@@ -51,7 +51,7 @@ namespace Rask.Core;
 ///     </para>
 ///     <list type="table">
 ///         <listheader><term>Attribute</term><description>What the runtime does</description></listheader>
-///         <item><term><c>data-rask-tooltip="id"</c> on the trigger's wrapper</term>
+///         <item><term><c>data-rask-tooltip="id"</c> on the trigger, or around it and the bubble</term>
 ///             <description>shows the <c>popover="manual"</c> bubble with that id on hover and focus</description></item>
 ///         <item><term><c>data-rask-modal-open="true"</c> on a <c>&lt;dialog&gt;</c></term>
 ///             <description>calls <c>showModal()</c>, or <c>close()</c> for <c>"false"</c></description></item>
@@ -132,8 +132,8 @@ namespace Rask.Core;
 /// public sealed partial class Token : Component
 /// {
 ///     protected override Component? Render() =>
-///         Div.Data("rask-tooltip", "token-tip")[
-///             Button.Type(ButtonType.Button)["What is this?"],
+///         Div[
+///             Button.Type(ButtonType.Button).Data("rask-tooltip", "token-tip").Aria("describedby", "token-tip")["What is this?"],
 ///             Div.Id("token-tip").Popover(Popover.Manual)["A key for the API."]
 ///         ];
 /// }

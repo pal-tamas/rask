@@ -1,0 +1,17 @@
+{
+  "PickerPreviousMonth": "Előző hónap",
+  "PickerNextMonth": "Következő hónap",
+  "DatePickerPlaceholder": "Válasszon dátumot",
+  "DatetimePickerTime": "Időpont",
+  "SelectLoading": "Betöltés…",
+  "SelectEmpty": "Nincs találat",
+  "SelectChoose": "Válasszon…",
+  "ModalClose": "Bezárás",
+  "BreadcrumbNavigation": "morzsamenü",
+  "BreadcrumbMore": "Továbbiak",
+  "PaginationNavigation": "lapozás",
+  "PaginationPreviousText": "Előző",
+  "PaginationNextText": "Következő",
+  "PaginationPreviousLabel": "Ugrás az előző oldalra",
+  "PaginationNextLabel": "Ugrás a következő oldalra"
+}
