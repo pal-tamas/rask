@@ -44,6 +44,15 @@ public sealed class SqliteScaffoldTests
         Assert.DoesNotContain("litestream", dockerfile, StringComparison.OrdinalIgnoreCase);
     }
 
+    // /app is not the app's to write to, and a relative folder would be under it.
+    [Fact]
+    public void The_dockerfile_keeps_the_mails_of_an_app_without_a_mail_server_beside_its_databases()
+    {
+        var dockerfile = Generate("data", "docker")["Dockerfile"];
+
+        Assert.Contains("ENV Rask__Mail__PickupDirectory=/data/mail-pickup", dockerfile, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void The_next_steps_name_the_database_file_the_migration_lands_in()
     {

@@ -104,7 +104,8 @@ internal sealed class ModelChoices<[DynamicallyAccessedMembers(DataTrimming.Enti
         return _rows.WithArchived().Read(
             async (_, rows, token) =>
             {
-                var found = await rows.Where(Holds([id])).Select(_row).Take(1).ToListAsync(token).ConfigureAwait(false);
+                // The id bounds it to one: a limit with no order is one EF Core warns of.
+                var found = await rows.Where(Holds([id])).Select(_row).ToListAsync(token).ConfigureAwait(false);
                 return found.Count == 0 ? (ChoiceRow<TKey>?)null : found[0];
             },
             cancellationToken);

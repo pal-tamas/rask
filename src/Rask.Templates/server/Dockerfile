@@ -49,6 +49,8 @@ USER root
 RUN mkdir -p /data && chown $APP_UID:$APP_UID /data
 # rask:if data
 ENV Rask__ConnectionStrings__App="Data Source=/data/app.db"
+# The mails of an app with no mail server set (Rask:Mail:Smtp), each a file.
+ENV Rask__Mail__PickupDirectory=/data/mail-pickup
 # rask:end
 ENV Rask__ConnectionStrings__Logs="Data Source=/data/logs.db"
 # Rask.Pdf's browser, only when the app has one: the libraries the headless shell links against and fonts with
