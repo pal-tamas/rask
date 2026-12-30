@@ -21,7 +21,7 @@ namespace Rask;
 ///     <para>
 ///         Code that holds the aggregate (<c>Find</c>, change, <c>Save()</c>) keeps the plain refusal. So does a write staged
 ///         on a context passed as <c>db:</c>, whose own <c>SaveChangesAsync</c> throws EF Core's
-///         <see cref="Microsoft.EntityFrameworkCore.DbUpdateConcurrencyException" />.
+///         <c>DbUpdateConcurrencyException</c>.
 ///     </para>
 /// </remarks>
 #pragma warning disable CA1710 // named by HTTP, as the web says it (contributing/api-style.md); an Exception suffix would read worse at every throw and catch
