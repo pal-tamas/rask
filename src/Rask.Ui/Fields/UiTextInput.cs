@@ -22,6 +22,9 @@ public abstract partial class UiTextInput : UiPlain
     /// <summary>The most characters it takes.</summary>
     public int? MaxLength { get; set; }
 
+    /// <summary>The regular expression the browser holds what is typed against, before it submits.</summary>
+    public string? Pattern { get; set; }
+
     /// <summary>What the browser may fill it with.</summary>
     public string? Autocomplete { get; set; }
 
@@ -37,5 +40,5 @@ public abstract partial class UiTextInput : UiPlain
     /// <inheritdoc />
     protected override Component? Render() =>
         Input.Of<string>().Id(Id).Name(Name).Class(Drawn, Class).Data(Pairs.With(Data, ("slot", Slot))).Aria(Aria).Type(Type).Placeholder(Placeholder).Autocomplete(Autocomplete)
-            .MaxLength(MaxLength).Disabled(Disabled == true).ReadOnly(ReadOnly == true).Autofocus(Autofocus == true).Attributes(Pairs.Of(Pairs.When(Required == true, "required", null)));
+            .MaxLength(MaxLength).Pattern(Pattern).Disabled(Disabled == true).ReadOnly(ReadOnly == true).Autofocus(Autofocus == true).Attributes(Pairs.Of(Pairs.When(Required == true, "required", null)));
 }

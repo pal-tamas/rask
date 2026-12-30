@@ -25,7 +25,7 @@ Ui.Calendar.Bind(() => Day).Class("rounded-lg border")
         H2["About"],
         DocText.Text("The browser turns the months and walks the days: the arrows by a day and a week, Home and End to the ends of the week, PageUp and PageDown by a month, with Shift by a year."),
         H2["Date Picker"],
-        DocText.Text("You can use the `Calendar` component to build a date picker. See the Date Picker page for more information."),
+        DocText.Text("You can use the `Calendar` component to build a date picker. See the [Date Picker](/docs/date-picker) page for more information."),
         H2["Selected Date (With TimeZone)"],
         DocText.Text("A day is a `DateOnly`: it has no time zone, and is the one the reader pressed."),
         DocCode.Code(""""

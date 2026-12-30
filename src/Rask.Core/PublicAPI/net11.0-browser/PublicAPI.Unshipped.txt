@@ -22389,3 +22389,6 @@ Rask.Core.Command<TArg, TResult>.Run(TArg argument) -> System.Threading.Tasks.Ta
 Rask.Core.Command<TArg, TResult>.OnSuccess(System.Action<TResult>! then) -> Rask.Core.Command<TArg, TResult>!
 Rask.Core.Command<TArg, TResult>.OnSuccess(System.Func<TResult, System.Threading.Tasks.Task!>! then) -> Rask.Core.Command<TArg, TResult>!
 static Rask.Core.Command<TArg, TResult>.implicit operator System.Func<TArg, System.Threading.Tasks.Task!>!(Rask.Core.Command<TArg, TResult>! command) -> System.Func<TArg, System.Threading.Tasks.Task!>!
+Rask.ChoiceRows
+static Rask.ChoiceRows.Name<TKey>(this System.Collections.Generic.IEnumerable<Rask.ChoiceRow<TKey>>! rows, TKey? id) -> string?
+static Rask.ChoiceRows.Name<TKey>(this System.Collections.Generic.IEnumerable<Rask.ChoiceRow<TKey!>>! rows, TKey? key) -> string?

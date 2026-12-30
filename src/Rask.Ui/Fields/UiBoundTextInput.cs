@@ -20,6 +20,9 @@ public abstract partial class UiBoundTextInput<T> : UiBound<T>
     /// <inheritdoc cref="UiTextInput.MaxLength" />
     public int? MaxLength { get; set; }
 
+    /// <inheritdoc cref="UiTextInput.Pattern" />
+    public string? Pattern { get; set; }
+
     /// <inheritdoc cref="UiTextInput.Autocomplete" />
     public string? Autocomplete { get; set; }
 
@@ -43,6 +46,6 @@ public abstract partial class UiBoundTextInput<T> : UiBound<T>
         }
 
         return input.Id(ControlId).Class(Drawn, Class).Data(Pairs.Of(("slot", Slot), Pairs.When(marks is not null, "rask-mask-money", marks?.Attribute))).Type(marks is null ? Type : InputType.Text).Placeholder(Placeholder ?? DisplayNames.PromptOf(Bind)).Autofocus(Autofocus == true)
-            .MaxLength(MaxLength).Autocomplete(Autocomplete).Disabled(Disabled == true).ReadOnly(ReadOnly == true).Aria("describedby", FieldScope.For(ControlId)?.DescribedBy);
+            .MaxLength(MaxLength).Pattern(Pattern).Autocomplete(Autocomplete).Disabled(Disabled == true).ReadOnly(ReadOnly == true).Aria("describedby", FieldScope.For(ControlId)?.DescribedBy);
     }
 }

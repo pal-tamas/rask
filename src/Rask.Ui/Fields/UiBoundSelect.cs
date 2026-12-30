@@ -28,8 +28,12 @@ public sealed partial class UiBoundSelect<T> : UiBoundPick<T>
     // The rows handed over, or the member's own values; before them the one that chooses nothing, where nothing is an answer.
     private HeldRows<T> Rows()
     {
-        var rows = Offered?.Whole ?? [.. ((Bind is { } bind ? RaskValidation.ShapeOf(ExpressionAccessor.Parse(bind))?.Options : null)
-            ?? EnumOptions.Of(Nullable.GetUnderlyingType(typeof(T)) ?? typeof(T))).Select(static option => new PickRow(option.Value, option.Label))];
+        var rows = Offered?.Whole ?? [.. OwnValues.Of(Bind, typeof(T), Answers.In(Current(), Several)).Select(static option => new PickRow(option.Value, option.Label))];
+        if (Offered is null && rows.Count == 0)
+        {
+            throw new InvalidOperationException("Ui.Select has no rows to pick from, and its member no values of its own: write .Items(years), or its items inside.");
+        }
+
         return new HeldRows<T>(!Several && Answers.MayBeNone(typeof(T), Bind) ? [new PickRow(null, Prompt), .. rows] : rows);
     }
 

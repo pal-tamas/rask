@@ -43,7 +43,7 @@ public sealed partial class CallSiteClassTests
         var styled = Sheets.SelectMany(static sheet => Styled().Matches(Sheet(sheet)).Select(static m => m.Groups[1].Value)).ToHashSet(StringComparer.Ordinal);
         var written = Directory.EnumerateFiles(Path.Combine(Root(), "src/Rask.Ui"), "*.cs", SearchOption.AllDirectories)
             .Where(static file => !file.Contains(Path.DirectorySeparatorChar + "obj" + Path.DirectorySeparatorChar, StringComparison.Ordinal) && !file.EndsWith("UiLook.g.cs", StringComparison.Ordinal))
-            .SelectMany(static file => ClassesOf(Doc().Replace(File.ReadAllText(file), "")).Select(name => (file: Path.GetFileName(file), name))).ToArray();
+            .SelectMany(static file => ClassesOf(Remark().Replace(File.ReadAllText(file), "")).Select(name => (file: Path.GetFileName(file), name))).ToArray();
 
         // An app's Tailwind reads the app's files: a utility written here is styled only while the app happens to write the same one.
         var lost = written.Where(w => !styled.Contains(w.name)).Select(static w => w.file + ": " + w.name).Distinct().ToArray();
@@ -115,6 +115,9 @@ public sealed partial class CallSiteClassTests
     [GeneratedRegex(@"\.Class\(")]
     private static partial Regex ClassCall();
 
+    [GeneratedRegex(@"^\s*//.*$", RegexOptions.Multiline)]
+    private static partial Regex Remark();
+
     [GeneratedRegex("\"([^\"]*)\"")]
     private static partial Regex Quoted();
 
@@ -123,10 +126,6 @@ public sealed partial class CallSiteClassTests
 
     [GeneratedRegex(@"!\s*important|@apply[^;]*(\s!|:!|\w!)")]
     private static partial Regex Important();
-
-    // An example in a comment is a call site's.
-    [GeneratedRegex("^ *///.*$", RegexOptions.Multiline)]
-    private static partial Regex Doc();
 
     [GeneratedRegex(@"/\*.*?\*/", RegexOptions.Singleline)]
     private static partial Regex Comment();

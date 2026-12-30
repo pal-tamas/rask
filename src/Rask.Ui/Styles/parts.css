@@ -16,8 +16,45 @@
     .ui-no-box {
       display: contents;
     }
+    /* A shut popup is not seen, whatever `display` a class at the call site gives its content: shadcn's own hover card says `flex`. */
+    .ui-popup:not(:popover-open),
+    .ui-menu-sub:not([data-open]) > .ui-menu-flyout {
+      visibility: hidden;
+    }
+    /* It comes in by an animation, whose `duration-100` times transitions as well: of all it has, its place too, so it flew in from where it stood last. */
+    .ui-popup,
+    .ui-menu-flyout {
+      transition-property: none;
+    }
+    .ui-popup[data-slot="context-menu-content"] {
+      --transform-origin: left top;
+    }
     .ui-select-whole {
       width: 100%;
+    }
+    /* Heard and not seen. */
+    .ui-unseen {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+    /* What a search leaves out of a list of commands, the headings of groups with nothing left, and the lines between them while it lasts. */
+    :is([data-slot="command-item"], [data-slot="command-empty"])[data-hidden],
+    [data-slot="command-group"]:not(:has([role="option"]:not([data-hidden]))),
+    [data-rask-searching] [data-slot="command-separator"] {
+      display: none;
+    }
+    /* A cell is an input: its one character stands in the middle, and is chosen whole as the cell is. */
+    .ui-otp-cell {
+      padding: 0;
+      background-color: transparent;
+      text-align: center;
+    }
+    .ui-date-picker[data-range="true"] {
+      justify-content: flex-start;
     }
     .ui-choice-label {
       font-weight: 400;
@@ -101,7 +138,6 @@
       inset: 0;
     }
 
-    /* The words of a row of a list, on one line. */
     /* A list: the browser hides the rows a search leaves out, and shows the words for no match once none is left. */
     :is([data-slot="combobox-item"], [data-slot="combobox-empty"], [data-slot="combobox-group"], [data-slot="select-item"])[data-hidden],
     [data-slot="combobox-group"]:not(:has([role="option"]:not([data-hidden]))),
@@ -129,6 +165,7 @@
     [data-rask-list-chips]:has(> [data-rask-list-coming="on"]) > input::placeholder {
       color: transparent;
     }
+    /* The words of a row of a list, on one line. */
     .ui-row {
       min-width: 0;
       overflow: hidden;

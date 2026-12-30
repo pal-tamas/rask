@@ -3,7 +3,8 @@
 // Writes the pilot kit (src/Rask.Ui) from shadcn's published files in scripts/shadcn/snapshot: C# parts, their CSS in both looks,
 // the icons, the examples in C# and their docs pages.
 //   dotnet run scripts/shadcn/generate.cs            writes
-//   dotnet run scripts/shadcn/generate.cs -- --check writes nothing; exit 1 when a file differs from what the snapshot gives
+//   dotnet run scripts/shadcn/generate.cs -- --check writes nothing; exit 1 when a file differs from what the snapshot gives, or a part shadcn changed has a half by hand
+//   dotnet run scripts/shadcn/generate.cs -- --hands prints what is by hand; -- --seen says a person has looked at the changed originals
 // It stops, by name, on anything it has no line for: a Base UI piece missing from Tags and Hand, a class it can't place, a file whose
 // SHA-256 is not the snapshot's, a class list that is not the one shadcn's site serves.
 using System.Diagnostics;
@@ -26,17 +27,17 @@ string[] components =
     "table", "pagination", "empty", "select", "combobox", "popover", "calendar", "checkbox", "switch",
     "badge", "alert", "card", "tabs", "radio-group", "breadcrumb", "tooltip", "skeleton", "spinner", "item", "scroll-area", "progress",
     "collapsible", "accordion", "kbd", "native-select", "avatar", "aspect-ratio",
-    "toggle", "toggle-group", "hover-card", "slider", "context-menu", "menubar",
+    "toggle", "toggle-group", "hover-card", "slider", "context-menu", "menubar", "input-otp", "command",
     "sidebar",
 ];
 
-string[] documented = components;
+string[] documented = [.. components, "date-picker"]; // a recipe of several components, with a page of its own
 string[] looks = ["nova", "vega"];
 
 // The element a Base UI piece is when nothing but its look is asked of it, and the role Base UI gives it.
 var tags = new Dictionary<string, (string Tag, string? Role)>(StringComparer.Ordinal)
 {
-    ["ButtonPrimitive"] = ("button", null), ["SeparatorPrimitive"] = ("div", "separator"),
+    ["ButtonPrimitive"] = ("button", null), ["CommandPrimitive.Separator"] = ("div", "separator"), ["SeparatorPrimitive"] = ("div", "separator"),
     ["SheetPrimitive.Title"] = ("h2", null), ["SheetPrimitive.Description"] = ("p", null),
     ["DialogPrimitive.Title"] = ("h2", null), ["DialogPrimitive.Description"] = ("p", null),
     ["AlertDialogPrimitive.Title"] = ("h2", null), ["AlertDialogPrimitive.Description"] = ("p", null),
@@ -75,6 +76,7 @@ string[] hand =
     "MenubarCheckboxItem", "MenubarRadioGroup", "MenubarRadioItem",
     "SidebarProvider", "Sidebar", "SidebarTrigger", "SidebarRail", "SidebarInput", "SidebarGroupLabel", "SidebarGroupAction", "SidebarMenuButton", "SidebarMenuAction",
     "SidebarMenuSkeleton", "SidebarMenuSubButton",
+    "InputOTP", "InputOTPSlot", "Command", "CommandDialog", "CommandInput", "CommandList", "CommandEmpty", "CommandGroup", "CommandItem",
 ];
 
 // Of these, `x ? "…" : "…"` and `x && "…"` in a class list are rules of their own, -when and -else: the part written by hand asks the question.
@@ -114,6 +116,10 @@ var says = new Dictionary<string, (string From, string To)[]>(StringComparer.Ord
     // The browser's own checkbox and radio: ticked is :checked.
     ["Checkbox"] = [("data-checked:", "native-checked:"), ("aria-checked:", "native-checked:")], ["RadioGroupItem"] = [("data-checked:", "native-checked:"), ("aria-checked:", "native-checked:")],
     ["Switch"] = [("data-checked:", "native-checked:"), ("data-unchecked:", "not-native-checked:"), ("data-disabled:", "disabled:")], ["FieldLabel"] = [("has-data-checked:", "has-native-checked:")],
+    // Core lights the command, and says so by its own name.
+    ["CommandItem"] = [("data-selected:", "data-highlighted:")], ["CommandShortcut"] = [("group-data-selected/", "group-data-active/")],
+    // A cell is an input of its own: the one the reader is in has the focus, and the browser draws the caret in it.
+    ["InputOTPSlot"] = [("data-[active=true]:", "focus:")],
     // The browser's own <details> opens, and its <summary> has no aria-expanded to read.
     ["AccordionTrigger"] = [("group-aria-expanded/accordion-trigger:", "[details[open]>summary_&]:")],
 };
@@ -136,7 +142,7 @@ var stands = new Dictionary<string, string>(StringComparer.Ordinal)
 string[] plain =
 [
     "Field", "Input", "Textarea", "Checkbox", "Switch", "InputGroupInput", "InputGroupTextarea", "RadioGroup", "RadioGroupItem", "NativeSelect", "Tabs", "TabsList", "Table",
-    "Toggle", "ToggleGroup", "ToggleGroupItem", "Slider", "HoverCardContent", "ContextMenuTrigger",
+    "Toggle", "ToggleGroup", "ToggleGroupItem", "Slider", "InputOTP", "InputOTPSlot", "Command", "CommandInput", "CommandGroup", "CommandItem", "HoverCardContent", "ContextMenuTrigger",
     "SidebarProvider", "Sidebar", "SidebarTrigger", "SidebarInput",
     "TabsContent", "TooltipContent", "ComboboxInput", "SelectTrigger", "ScrollArea", "Progress", "Collapsible", "CollapsibleContent", "Accordion", "AccordionItem", "AccordionContent",
 ];
@@ -182,6 +188,7 @@ foreach (var component in components)
 }
 
 var byName = parts.ToDictionary(static p => p.Name, StringComparer.Ordinal);
+var hands = File.Exists("scripts/shadcn/hand.json") ? JsonNode.Parse(File.ReadAllText("scripts/shadcn/hand.json"))!.AsObject() : [];
 var known = hand.Concat(later).ToHashSet(StringComparer.Ordinal);
 foreach (var stale in known.Where(name => !byName.ContainsKey(name)))
 {
@@ -189,6 +196,7 @@ foreach (var stale in known.Where(name => !byName.ContainsKey(name)))
 }
 
 CrossCheck();
+CheckHands();
 WriteCss();
 WriteParts();
 WriteLook();
@@ -209,6 +217,19 @@ if (stops.Count > 0)
 {
     Console.Error.WriteLine(string.Join('\n', stops.Distinct().Select(static stop => "STOP " + stop)));
     return 1;
+}
+
+// What is by hand, why, and how much of it: a table for a person.
+if (args.Contains("--hands"))
+{
+    Console.WriteLine("| part | shadcn's file | by hand | lines | why it is not in the source |\n|---|---|---|---|---|");
+    foreach (var part in parts.Where(p => hand.Contains(p.Name)))
+    {
+        var files = HandFiles(part.Name);
+        Console.WriteLine($"| {part.Name} | ui/{part.Component}.tsx | {string.Join(", ", files.Select(Path.GetFileName))} | {files.Sum(static f => File.ReadLines(f).Count())} | {(string?)hands[part.Name]?["why"]} |");
+    }
+
+    return 0;
 }
 
 var changed = 0;
@@ -249,6 +270,58 @@ string Esbuild()
     var folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".rask/typescript/esbuild");
     return (Directory.Exists(folder) ? Directory.EnumerateFiles(folder, "esbuild", SearchOption.AllDirectories).Order(StringComparer.Ordinal).LastOrDefault() : null)
            ?? throw new FileNotFoundException("esbuild is not in ~/.rask yet: build src/Rask.Core once, which fetches and verifies it.");
+}
+
+// The part as shadcn writes it: from its name to the brace that ends it.
+string Original(Part part)
+{
+    var text = File.ReadAllText($"{Snapshot}/shadcn/ui/{part.Component}.tsx");
+    var from = text.IndexOf($"function {part.Name}(", StringComparison.Ordinal);
+    return from < 0 ? text : text[from..(text.IndexOf("\n}\n", from, StringComparison.Ordinal) + 2)];
+}
+
+// The files a person wrote for a part: its own, and the one over a member.
+string[] HandFiles(string part) =>
+    [.. Directory.EnumerateFiles(Kit, "*.cs", SearchOption.AllDirectories).Select(static f => f.Replace('\\', '/')).Where(f => !f.Contains("/obj/", StringComparison.Ordinal) && !f.Contains("/bin/", StringComparison.Ordinal) && !f.Contains("/Generated/", StringComparison.Ordinal))
+        .Where(f => Path.GetFileNameWithoutExtension(f) is { } name && (name == "Ui" + part || name == "UiBound" + part)).Order(StringComparer.Ordinal)];
+
+// A half written by hand goes with the original it was written beside. When shadcn changes that, a person looks at both (hand.json; `-- --seen` takes the new ones).
+void CheckHands()
+{
+    foreach (var part in parts.Where(p => hand.Contains(p.Name)))
+    {
+        var now = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(Original(part))));
+        if ((string?)hands[part.Name]?["original"] == now)
+        {
+            continue;
+        }
+
+        if (args.Contains("--seen"))
+        {
+            hands[part.Name] = new JsonObject { ["original"] = now, ["why"] = (string?)hands[part.Name]?["why"] ?? "" };
+            continue;
+        }
+
+        stops.Add($"shadcn changed {part.Name} (ui/{part.Component}.tsx): look at {string.Join(", ", HandFiles(part.Name))}, then run this with -- --seen.");
+    }
+
+    foreach (var gone in hands.Select(static h => h.Key).Where(name => !hand.Contains(name)).ToList())
+    {
+        if (args.Contains("--seen"))
+        {
+            hands.Remove(gone);
+        }
+        else
+        {
+            stops.Add($"hand.json says {gone}, which nobody writes by hand any more.");
+        }
+    }
+
+    if (args.Contains("--seen"))
+    {
+        File.WriteAllText("scripts/shadcn/hand.json", new JsonObject(hands.OrderBy(static h => h.Key, StringComparer.Ordinal).Select(static h => KeyValuePair.Create(h.Key, h.Value?.DeepClone())))
+            .ToJsonString(new() { WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping }) + "\n");
+    }
 }
 
 void VerifySnapshot()
@@ -436,7 +509,8 @@ static Node? Attribute(JsxElement element, string name) =>
 
 void ReadClasses(Part part, JsxElement element, bool main, Dictionary<string, Cva> variants)
 {
-    if (Attribute(element, "className") is not { } value)
+    // input-otp draws a box around its input: the part is the box.
+    if ((Attribute(element, "containerClassName") ?? Attribute(element, "className")) is not { } value)
     {
         return;
     }
@@ -1161,10 +1235,16 @@ string Markup(JsxElement element, int indent, Dictionary<string, string>? names 
         }
     }
 
+    if (name == "InputOTPSlot")
+    {
+        attributes.RemoveAll(static a => a is JsxAttribute { Name: JsxIdentifier { Name: "index" } }); // where it stands says it
+    }
+
     if (attributes.OfType<JsxAttribute>().FirstOrDefault(static a => a.Name is JsxIdentifier { Name: "render" }) is { Value: JsxExpressionContainer { Expression: JsxElement drawn } } render)
     {
         attributes.Remove(render);
         attributes.RemoveAll(static a => a is JsxAttribute { Name: JsxIdentifier { Name: "nativeButton" } });
+
         if (links.Contains(name) && Name(drawn) is "a" or "Link")
         {
             attributes.AddRange(drawn.OpeningElement.Attributes); // an address makes it a link
@@ -1192,7 +1272,7 @@ string Markup(JsxElement element, int indent, Dictionary<string, string>? names 
         attributes.RemoveAll(static a => a is JsxAttribute { Name: JsxIdentifier { Name: "className" } });
         name = "Button";
     }
-    else if (byName.ContainsKey(name) && !later.Contains(name))
+    else if (byName.ContainsKey(name) && !later.Contains(name) && !drawnIcons.Contains(name))
     {
         chain.Append("Ui.").Append(name);
     }
@@ -1271,6 +1351,11 @@ string Step(string element, JsxAttribute attribute, Dictionary<string, string> s
 {
     var name = ((JsxIdentifier)attribute.Name).Name;
     var value = attribute.Value is JsxExpressionContainer { Expression: var inner } ? inner : attribute.Value;
+    if (element == "InputOTP" && name == "pattern" && value is Identifier { Name: var made })
+    {
+        return made switch { "REGEXP_ONLY_DIGITS" => ".Digits", "REGEXP_ONLY_CHARS" => ".Chars", _ => ".DigitsAndChars" };
+    }
+
     if (name == "defaultValue" && value is ArrayExpression { Elements: var several })
     {
         return $".Value({string.Join(", ", several.Select(e => Value(e!, scope)))})";
@@ -1298,6 +1383,7 @@ string Step(string element, JsxAttribute attribute, Dictionary<string, string> s
         "delay" or "closeDelay" or "spacing" => $".{Pascal(name)}({given})",
         "step" when element == "Slider" => $".Step({given})",
         "pressed" or "defaultPressed" => text == "true" ? ".Pressed()" : text == "false" ? ".Pressed(false)" : $".Pressed({given})",
+        "heading" => $".Heading({quoted})",
         "alignItemWithTrigger" => text == "true" ? "" : $".AlignItemWithTrigger({given})",
         "key" => $".Key({given})",
         "className" => $".Class({quoted})",

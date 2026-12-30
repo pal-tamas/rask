@@ -214,7 +214,30 @@ Ui.ButtonGroup[
 """")[ButtonGroupDropdownExample],
         H2["Select"],
         DocText.Text("Pair with a `Select` component."),
-        DocMissing.Name("button-group-select"),
+        DocExample.Name("button-group-select").Code(""""
+public sealed partial class ButtonGroupSelectExample : Component
+{
+    private static readonly (string Sign, string Name)[] Currencies = [("$", "US Dollar"), ("€", "Euro"), ("£", "British Pound")];
+
+    private string Currency { get; set; } = "$";
+
+    protected override Component? Render() =>
+        Ui.ButtonGroup[
+            Ui.ButtonGroup[
+                Ui.Select.Bind(() => Currency)[
+                    Ui.SelectTrigger.Class("font-mono")[Currency],
+                    Ui.SelectContent.AlignItemWithTrigger(false).Align(Ui.Align.Start)[
+                        Ui.SelectGroup[
+                            Currencies.Select(currency => Ui.SelectItem.Key(currency.Sign).Value(currency.Sign)[currency.Sign, " ", Span.Class("text-muted-foreground")[currency.Name]])
+                        ]
+                    ]
+                ],
+                Ui.Input.Placeholder("10.00").Pattern("[0-9]*")
+            ],
+            Ui.ButtonGroup[Ui.Button.Outline.Icon.Aria("label", "Send")[Lucide.ArrowRight]]
+        ];
+}
+"""")[ButtonGroupSelectExample],
         H2["Popover"],
         DocText.Text("Use with a `Popover` component."),
         DocExample.Name("button-group-popover").Code(""""

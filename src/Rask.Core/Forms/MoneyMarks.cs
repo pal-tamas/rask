@@ -7,7 +7,9 @@ namespace Rask.Core.Forms;
 // so many decimals — Alpine's $money, which the runtime's data-rask-mask-money shapes as the reader types
 // (rask-field.ts, maskMoney). This is the same shape for the value the server writes into the field, and the
 // way back: the text read with these marks, whatever the reader's culture says a comma is.
-internal sealed class MoneyMarks : IFieldNumbers
+// Equal to the same marks made by another render: a field's handler closes over them, and an event that arrives from the page
+// before is matched by what its handler reads (HandlerSameness).
+internal sealed class MoneyMarks : IFieldNumbers, IEquatable<MoneyMarks>
 {
     private readonly NumberFormatInfo _format;
 
@@ -89,4 +91,11 @@ internal sealed class MoneyMarks : IFieldNumbers
 
         return dotted ? shaped.Append(Decimals).Append(fraction).ToString() : shaped.ToString();
     }
+
+    public bool Equals(MoneyMarks? other) =>
+        other is not null && (Decimals, Thousands, Precision) == (other.Decimals, other.Thousands, other.Precision);
+
+    public override bool Equals(object? obj) => Equals(obj as MoneyMarks);
+
+    public override int GetHashCode() => HashCode.Combine(Decimals, Thousands, Precision);
 }

@@ -20,6 +20,12 @@
 // * A press on a command leaves focus on the list, which takes the arrows and does nothing with them.
 // * Enter presses the lit command. A command pressed — by Enter or a click — empties the box and lights the first
 //   command again, and nothing else: the palette stays open, and Escape is the modal's.
+//
+// `data-rask-command="held"` is cmdk's palette (shadcn/ui's Command, read off its page): the first command is lit from the
+// start and one always is, Home and End go to the ends, a command that is off (`aria-disabled`) is stepped over, the lit
+// one is scrolled to, and one that is pressed leaves what was typed. While something is typed the palette says
+// `data-rask-searching`.
+//
 // The lit command is `data-active` on it and `aria-activedescendant` on the box. All of it is held against the morph
 // (rask-owned.ts).
 
@@ -75,7 +81,11 @@ function optionsOf(palette: Element): HTMLElement[] {
 }
 
 function shown(option: Element): boolean {
-    return !option.hasAttribute("data-hidden");
+    return !option.hasAttribute("data-hidden") && option.getAttribute("aria-disabled") !== "true";
+}
+
+function held(palette: Element): boolean {
+    return palette.getAttribute("data-rask-command") === "held";
 }
 
 // The commands the pointer lit, rather than the keys or a search: only those go out with it.
@@ -111,6 +121,7 @@ function narrow(palette: Element): void {
     if (empty) {
         set(empty, "data-hidden", left ? "" : null);
     }
+    set(palette, "data-rask-searching", query ? "" : null);
     light(palette, first(palette));
 }
 
@@ -129,7 +140,7 @@ if (page) {
 
     listen("focusin", function (e) {
         const palette = inBox(e.target);
-        if (palette) {
+        if (palette && !(held(palette) && palette.querySelector(OPTION + "[data-active]"))) {
             (e.target as HTMLInputElement).select();
             light(palette, first(palette));
         }
@@ -137,7 +148,7 @@ if (page) {
 
     listen("focusout", function (e) {
         const palette = inBox(e.target);
-        if (palette) {
+        if (palette && !held(palette)) {
             light(palette, null);
         }
     });
@@ -163,21 +174,25 @@ if (page) {
             }
             return;
         }
-        const step = e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0;
+        const ends = held(palette) && (e.key === "Home" || e.key === "End");
+        const step = e.key === "ArrowDown" || (ends && e.key === "Home") ? 1 : e.key === "ArrowUp" || ends ? -1 : 0;
         if (step === 0) {
             return;
         }
         e.preventDefault();
-        const to = stepTo(options.map(shown), at, step);
+        const to = stepTo(options.map(shown), ends ? -1 : at, step);
         if (to >= 0) {
             light(palette, options[to]);
+            if (held(palette)) {
+                options[to].scrollIntoView({block: "nearest"});
+            }
         }
     });
 
     listen("mouseover", function (e) {
         const option = near(e.target, OPTION);
         const palette = option ? near(option, PALETTE) : null;
-        if (palette && option && !option.hasAttribute("data-active")) {
+        if (palette && option && !option.hasAttribute("data-active") && (!held(palette) || shown(option))) {
             light(palette, option);
             pointed.add(option);
         }
@@ -187,7 +202,7 @@ if (page) {
     listen("mouseout", function (e) {
         const option = near(e.target, OPTION);
         const palette = option ? near(option, PALETTE) : null;
-        if (palette && option && pointed.has(option) && option.hasAttribute("data-active") && near(e.relatedTarget, OPTION) === null) {
+        if (palette && option && !held(palette) && pointed.has(option) && option.hasAttribute("data-active") && near(e.relatedTarget, OPTION) === null) {
             light(palette, null);
         }
     });
@@ -197,10 +212,18 @@ if (page) {
         const option = near(e.target, OPTION);
         const palette = option ? near(option, PALETTE) : null;
         const box = palette ? boxOf(palette) : null;
-        if (!palette || !box || box.value === "") {
+        if (!palette || !box || box.value === "" || held(palette)) {
             return;
         }
         box.value = "";
         narrow(palette);
     });
+
+    // One is lit from the start: as the palette is drawn, and again when a render took the lit one away.
+    new MutationObserver(function () {
+        page!.querySelectorAll(PALETTE + "[data-rask-command=held]:not(:has([data-active]))").forEach(function (palette) {
+            light(palette, first(palette));
+        });
+    }).observe(page.documentElement, {subtree: true, childList: true});
+    page.querySelectorAll("[data-rask-command=held]").forEach(narrow);
 }

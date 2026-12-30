@@ -1,7 +1,7 @@
 #pragma warning disable CA1707, S101, IDE1006, MA0048 // the generated seed's name, which this half only extends
 namespace Rask;
 
-/// <summary>What <c>Ui.Slider</c> starts with that no property can hold: several values.</summary>
+/// <summary>What <c>Ui.Slider</c> starts with that no property can hold: several values written one by one.</summary>
 public readonly partial struct RaskSeed_UiSlider
 {
     /// <inheritdoc cref="UiSlider.Value(double[])" />

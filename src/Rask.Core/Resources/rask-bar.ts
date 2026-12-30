@@ -60,6 +60,7 @@ function openIn(bar: Element): HTMLElement | null {
 function turn(from: HTMLElement, to: HTMLElement): void {
     if (from !== to) {
         setShown(menuOf(from), false);
+        to.focus({preventScroll: true}); // where Escape hands the focus back to
         setShown(menuOf(to), true);
     }
 }

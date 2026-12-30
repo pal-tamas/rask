@@ -57,11 +57,11 @@ public sealed class ParcelFormTests(PlaywrightFixture playwright) : IClassFixtur
 
         await journey.StepAsync("a day is picked from the calendar", async () =>
         {
-            var day = sheet.GetByRole(AriaRole.Button, new() { Name = "Pick-up day" });
-            await day.ClickAsync();
+            var day = sheet.GetByRole(AriaRole.Textbox, new() { Name = "Pick-up day" });
+            await day.PressAsync("ArrowDown");
             await page.GetByRole(AriaRole.Gridcell).Filter(new() { HasText = "15" }).First.GetByRole(AriaRole.Button).ClickAsync();
 
-            await Expect(day).ToContainTextAsync("15");
+            await Expect(day).ToHaveValueAsync(new Regex("15"));
         });
 
         await journey.StepAsync("Escape asks before the typed name is lost, and Stay keeps it", async () =>
