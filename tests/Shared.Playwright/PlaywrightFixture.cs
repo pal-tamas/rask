@@ -53,7 +53,8 @@ public sealed class PlaywrightFixture : IAsyncLifetime
         }
 
         var playwright = await Microsoft.Playwright.Playwright.CreateAsync();
-        var browser = await playwright.Chromium.LaunchAsync(new BrowserTypeLaunchOptions { Headless = true });
+        // English on every machine: a new context's language is the browser's own, which is the machine's when nothing says it.
+        var browser = await playwright.Chromium.LaunchAsync(new BrowserTypeLaunchOptions { Headless = true, Args = ["--lang=en-US"] });
         return (playwright, browser);
     }
 }

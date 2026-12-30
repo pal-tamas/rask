@@ -9,7 +9,7 @@ public abstract partial class KitDrawsWithoutAskingTests
 {
     /// <summary>A component, the page it is on and what a reader does to it there.</summary>
     internal sealed record Family(
-        Type Page, IReadOnlyList<string> Gestures, Func<PlaywrightFixture, Task<IReadOnlyList<KitCount>>> Count);
+        Type Page, IReadOnlyList<string> Gestures, Func<PlaywrightFixture, string, Action<IReadOnlyList<KitCount>>, Task> Count);
 
     private const string NextMonth = " [aria-label='Next month']";
     private const string PreviousMonth = " [aria-label='Previous month']";
@@ -344,7 +344,7 @@ public abstract partial class KitDrawsWithoutAskingTests
         where TPage : Component
     {
         KitGesture[] gestures = [Pointer(), Tab(), .. own];
-        return new Family(typeof(TPage), [.. gestures.Select(gesture => gesture.Name)], playwright => KitFrameCount.OfAsync<TPage>(playwright, gestures));
+        return new Family(typeof(TPage), [.. gestures.Select(gesture => gesture.Name)], (playwright, component, held) => KitFrameCount.OfAsync<TPage>(playwright, component, gestures, held));
     }
 
     // The pointer over every part and Tab through them, which every component is put through, then its own.
@@ -353,6 +353,6 @@ public abstract partial class KitDrawsWithoutAskingTests
     {
         var root = $"[data-c='{part}']";
         KitGesture[] gestures = [Pointer(root), Tab(root), .. own];
-        return new Family(typeof(TPage), [.. gestures.Select(gesture => gesture.Name)], playwright => KitFrameCount.OfAsync<TPage>(playwright, gestures));
+        return new Family(typeof(TPage), [.. gestures.Select(gesture => gesture.Name)], (playwright, component, held) => KitFrameCount.OfAsync<TPage>(playwright, component, gestures, held));
     }
 }

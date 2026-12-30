@@ -133,9 +133,14 @@ public sealed class TenantReferenceAnalyzer : DiagnosticAnalyzer
         }
     }
 
-    // BelongsTo<X>, X's typed id, or {X}Id of X's key type.
+    // BelongsTo<X>, a BelongsToMany<X>, X's typed id, or {X}Id of X's key type.
     private static INamedTypeSymbol? Target(string name, ITypeSymbol held, Lazy<List<INamedTypeSymbol>> owned)
     {
+        if (BelongsToShape.ManyTargetOf(held) is { } many)
+        {
+            return many;
+        }
+
         if (held is INamedTypeSymbol { Name: "BelongsTo", TypeArguments.Length: 1 } belongsTo && IsRaskData(belongsTo))
         {
             return belongsTo.TypeArguments[0] as INamedTypeSymbol;
@@ -163,9 +168,11 @@ public sealed class TenantReferenceAnalyzer : DiagnosticAnalyzer
         type.SpecialType is SpecialType.System_Int32 or SpecialType.System_Int64 or SpecialType.System_String ||
         string.Equals(type.ToDisplayString(), "System.Guid", StringComparison.Ordinal);
 
-    // The child entity a collection holds; a collection of aggregates is dependents, not a part.
+    // The child entity a collection holds; a collection of aggregates is dependents, not a part, and one of references names
+    // parts of another.
     private static INamedTypeSymbol? Child(ITypeSymbol type) =>
         type is INamedTypeSymbol { IsGenericType: true, TypeArguments.Length: 1 } collection &&
+        BelongsToShape.ManyTargetOf(type) is null &&
         collection.TypeArguments[0] is INamedTypeSymbol element &&
         !string.Equals(collection.Name, "BelongsTo", StringComparison.Ordinal) &&
         collection.OriginalDefinition.SpecialType != SpecialType.System_Nullable_T &&

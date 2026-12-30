@@ -58,4 +58,26 @@ public sealed class FormShowsStoreTests
         await shows;
         Assert.True(shows.IsCompletedSuccessfully);
     }
+
+    [Fact]
+    public async Task Another_tenants_row_in_a_list_of_references_is_shown_under_the_list_in_the_lists_words()
+    {
+        await using var database = await TestDatabase.Start<StandsContext>(cancellationToken: Ct);
+        var (ours, theirs) = (WharfOperator.Named("acme"), WharfOperator.Named("globex"));
+        using (TenantInFlight.Use(Globex))
+        {
+            await theirs.Save(cancellationToken: Ct);
+        }
+
+        using var acme = TenantInFlight.Use(Acme);
+        await ours.Save(cancellationToken: Ct);
+        var rota = await WharfRota.Create(new() { Turns = [ours.Id] }, Ct);
+
+        var made = Test.FormShows<WharfRota.CreateRequest>(m => m.Turns, new List<Guid> { ours.Id, theirs.Id }, WharfRota.NoSuchTurn);
+        var changed = Test.FormShows(await WharfRota.UpdateRequest.Of(rota.Id, Ct), m => m.Turns, new List<Guid> { theirs.Id }, WharfRota.NoSuchTurn);
+
+        await made;
+        await changed;
+        Assert.Equal([ours.Id], (await WharfRota.UpdateRequest.Of(rota.Id, Ct)).Turns);
+    }
 }

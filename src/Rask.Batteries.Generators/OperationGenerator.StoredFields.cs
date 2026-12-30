@@ -89,7 +89,10 @@ public sealed partial class OperationGenerator
         else if (field.Values)
         {
             AppendToldValue(s, indent, held + member + "Count", filled);
-            s.Append(indent).Append("foreach (var __value in ").Append(rowsOf).AppendLine(")");
+            // A set comes back from the store in any order, which is no change of anybody's.
+            s.Append(indent).Append("foreach (var __value in ")
+                .Append(field.AnyOrder ? "global::System.Linq.Enumerable.OrderBy(" + rowsOf + ", static __v => __v.ToString(), global::System.StringComparer.Ordinal)" : rowsOf)
+                .AppendLine(")");
             s.Append(indent).AppendLine("{");
             AppendToldValue(s, indent + "    ", "__value", filled);
             s.Append(indent).AppendLine("}");

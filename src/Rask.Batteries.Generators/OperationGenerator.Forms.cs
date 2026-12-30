@@ -107,6 +107,9 @@ public sealed partial class OperationGenerator
         /// <summary>Whether it is a list of ids a written entry is handed, in the list type its parameter declares.</summary>
         public bool Listed { get; init; }
 
+        /// <summary>Whether its values are a set the store gives back in any order: another order of them is no change.</summary>
+        public bool AnyOrder { get; init; }
+
         /// <summary>
         ///     Whether it holds a secret or a password: never read off the aggregate, never written as JSON, and on an update a
         ///     blank one says nothing.
@@ -169,6 +172,10 @@ public sealed partial class OperationGenerator
     private static ITypeSymbol? ListWrittenBy(EntryValue value, INamedTypeSymbol aggregate) =>
         value.Annotated is IPropertySymbol made ? made.Type : KeptAs(aggregate, Capitalised(value.Name))?.Type;
 
+    // The member of the aggregate a value is written to, as far as its name says.
+    private static IPropertySymbol? WrittenTo(EntryValue value, INamedTypeSymbol aggregate) =>
+        GivenIdListOf(value) is null ? PropertyNamed(aggregate, Capitalised(value.Name)) : KeptAs(aggregate, Capitalised(value.Name));
+
     // A value of the generated Update made from a member that carries [Authorize]: the field its rule is kept in, which the
     // Update's write of it asks (DefaultBuilder.Guarded). A written operation's parameter is the author's to check.
     private static string? LockedRule(EntryValue value, INamedTypeSymbol aggregate) =>
@@ -183,13 +190,14 @@ public sealed partial class OperationGenerator
     // that of the aggregate's property of its name, which the entry writes (`VehicleId vehicle` → `Vehicle`).
     private static AttributeData? DisplayedBy(EntryValue value, INamedTypeSymbol aggregate) =>
         DisplaySource.DisplayOf(value.Annotated)
-        ?? DisplaySource.DisplayOf(PropertyNamed(aggregate, Capitalised(value.Name)));
+        ?? DisplaySource.DisplayOf(WrittenTo(value, aggregate));
 
     // A list of links as the ids each names: a field that holds a list of ids (a multiple select), filled from the links.
     private static FormField IdsFieldOf(EntryValue value, IdList ids) =>
         new(Capitalised(value.Name), "global::System.Collections.Generic.List<" + ids.Element + ">", null, Optional: false, Required: false, Text: false, ids.Fill)
         {
             Values = true,
+            AnyOrder = true,
         };
 
     // The id a parameter is a list of — `IReadOnlyList<ShelfId> shelves` — or null for a parameter that is none.
@@ -208,42 +216,75 @@ public sealed partial class OperationGenerator
     };
 
     // A list of ids a step or an opener is handed: one field that holds them, as a list of links is (a pillbox, a multiple
-    // select), read off what the aggregate keeps under that name. A collection whose rows name two such rows is not guessed
-    // at — the form would open empty and its save clear it — so its entry takes no request.
+    // select), read off what the aggregate keeps under that name. One it cannot be read off is not guessed at — the form
+    // would open empty and its save clear it — so its entry takes no request.
     private static FormField? GivenIdsFieldOf(EntryValue value, ITypeSymbol id, INamedTypeSymbol aggregate)
     {
         var property = Capitalised(value.Name);
-        string? fill = null;
-        if (KeptAs(aggregate, property) is { } kept)
+        var kept = KeptAs(aggregate, property);
+        var fill = kept is null ? null : IdsReadOff(aggregate, kept, id);
+        if (kept is not null && fill is null && !MakesANew(value))
         {
-            if (ListElementOf(kept.Type) is { } element && Same(element, id))
-            {
-                fill = "[.. aggregate." + kept.Name + "]";
-            }
-            else if (ChildrenOf(aggregate, kept.Name) is { } child)
-            {
-                if (IdNamedBy(child, id) is not { } named)
-                {
-                    return null;
-                }
-
-                fill = "[.. global::System.Linq.Enumerable.Select(aggregate." + kept.Name + ", static __c => " + named + ")]";
-            }
+            return null;
         }
 
         return new FormField(property, "global::System.Collections.Generic.List<" + id.ToDisplayString(TypeFormat) + ">", null, Optional: false, Required: false, Text: false, fill)
         {
             Values = true,
             Listed = true,
+            AnyOrder = kept is not null && BelongsToShape.ManyTargetOf(kept.Type) is not null,
         };
     }
 
-    // The aggregate's member a list of ids is kept in: of its name (`shelves` → Shelves), or a collection it is the ids of as
-    // a form names one (`shelfIds` → Shelves).
+    // Whether the value is handed to what makes a new aggregate: nothing is stored to read it off, so nothing is lost.
+    private static bool MakesANew(EntryValue value) => value.Annotated is IParameterSymbol { ContainingSymbol: IMethodSymbol { IsStatic: true } };
+
+    // The C# that reads a list of ids off the member that keeps it — the ids themselves, references (BelongsToMany), or parts
+    // each naming one — or null where it holds none of that type, or none generated code reaches.
+    private static string? IdsReadOff(INamedTypeSymbol aggregate, IPropertySymbol kept, ITypeSymbol id)
+    {
+        if (kept.DeclaredAccessibility is not (Accessibility.Public or Accessibility.Internal or Accessibility.ProtectedOrInternal))
+        {
+            return null;
+        }
+
+        if (BelongsToShape.ManyTargetOf(kept.Type) is { } target)
+        {
+            return AggregateShape.TryGetIdType(target, out var key) && key is not null && SameId(key, id) ? ReferencedIds(kept.Name, id.ToDisplayString(TypeFormat)) : null;
+        }
+
+        if (ListElementOf(kept.Type) is { } element && SameId(element, id))
+        {
+            return "[.. aggregate." + kept.Name + "]";
+        }
+
+        return ChildrenOf(aggregate, kept.Name) is { } child && IdNamedBy(child, id) is { } named
+            ? "[.. global::System.Linq.Enumerable.Select(aggregate." + kept.Name + ", static __c => " + named + ")]"
+            : null;
+    }
+
+    // An id nobody declared is a name that binds to nothing here, and two of one name are the same id.
+    private static bool SameId(ITypeSymbol left, ITypeSymbol right) =>
+        Same(left, right) || (TypedIdShape.IsImplied(left) && TypedIdShape.IsImplied(right) && string.Equals(left.Name, right.Name, StringComparison.Ordinal));
+
+    // `[.. aggregate.Lamps → their ids]`: the ids a list of references holds.
+    private static string ReferencedIds(string list, string id) =>
+        "[.. global::System.Linq.Enumerable.Select(aggregate." + list + ", static __r => (" + id + ")__r.Key!)]";
+
+    // The aggregate's member a list of ids is kept in: of its name (`shelves` → Shelves), a list it is the ids of as a form
+    // names one (`shelfIds` → Shelves), or one of the ids it lists (`shelves` → ShelfIds).
     private static IPropertySymbol? KeptAs(INamedTypeSymbol aggregate, string property) =>
         PropertyNamed(aggregate, property) ??
-        aggregate.GetMembers().OfType<IPropertySymbol>().FirstOrDefault(p =>
-            !p.IsStatic && string.Equals(FormListName.Ids(p.Name), property, StringComparison.Ordinal) && ChildrenOf(aggregate, p.Name) is not null);
+        GeneratedModelShape.Properties(aggregate).FirstOrDefault(p =>
+            !p.IsStatic && ListElementOf(p.Type) is not null &&
+            (string.Equals(FormListName.Ids(p.Name), property, StringComparison.Ordinal) || string.Equals(p.Name, FormListName.Ids(property), StringComparison.Ordinal)));
+
+    // The member a list a step is handed is named as and cannot be read off, for which it gets no request; null for any other.
+    private static IPropertySymbol? UnreadListOf(EntryValue value, INamedTypeSymbol aggregate) =>
+        !MakesANew(value) && ListOf(value.Type) is not null && KeptAs(aggregate, Capitalised(value.Name)) is { } kept &&
+        (GivenIdListOf(value) is not null || BelongsToShape.ManyTargetOf(kept.Type) is not null)
+            ? kept
+            : null;
 
     // The C# that reads the one id of that type a child row holds — as an id, or as what it belongs to; null for none, or two.
     private static string? IdNamedBy(INamedTypeSymbol child, ITypeSymbol id)

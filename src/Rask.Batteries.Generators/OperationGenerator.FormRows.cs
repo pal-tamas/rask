@@ -42,7 +42,8 @@ public sealed partial class OperationGenerator
         var property = Capitalised(parameter.Name);
         var child = ChildrenOf(aggregate, property);
         var held = "__" + property + "Child";
-        if (RowsOf(parameter) is not { } members || RowFieldsOf(members, child, property, held, request) is not { } fields)
+        // Rows over a list of references: it keeps ids alone, so the form would open empty and its save clear it.
+        if (RowsOf(parameter) is not { } members || UnreadListOf(parameter, aggregate) is not null || RowFieldsOf(members, child, property, held, request) is not { } fields)
         {
             return null;
         }

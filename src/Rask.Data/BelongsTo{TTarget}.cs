@@ -31,6 +31,11 @@ namespace Rask.Data;
 ///         <c>Delete</c>.
 ///     </para>
 ///     <para>
+///         Tables you have already, where the key of a part says <c>NO ACTION</c> too, say it once for the context, in
+///         <c>ConfigureConventions</c>: <c>c.DeleteBehavior(children: DeleteBehavior.ClientCascade, others: DeleteBehavior.Restrict)</c>.
+///         A part still goes with its aggregate.
+///     </para>
+///     <para>
 ///         A reference to a row that is not there is refused under its field, "No such customer.", in the app's language and with the name its
 ///         <c>[Display]</c> gives it. Do not look first.
 ///     </para>

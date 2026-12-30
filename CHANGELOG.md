@@ -44,6 +44,11 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 - **BREAKING** The `type` of a refused body is `https://rask.sh/docs/guides/validation/#a-rejected-request`: a client that compares it takes the new address. Messages and help links open rask.sh.
 
 ### Fixed
+- `X.UpdateRequest.Of(id)` of an `Update` you write yourself, `Update(IReadOnlyList<LampId> lamps)`, opens with the ids of its `BelongsToMany` or `BelongsToOneOrMany`. The list was empty, so a save cleared it and a change made meanwhile went unnoticed. The ids in another order are the same list.
+- **BREAKING** A step handed a list named as a member it cannot be read off has no request: RASK383 where one is written. Its form opened empty, and a save cleared the member. Call the step with its parameters, or name the list otherwise.
+- The refusal of an id in a list of references is named by the list's `[Display]`, as a single reference's is, no longer by the type.
+- `b.Reference(m => m.Lamps).OnDelete("…")` says the sentence alone: the key stays what the app's `DeleteBehavior(…)` says.
+- RASK238 is said of a `BelongsToMany` too: an aggregate of no tenant that refers to a tenant's rows.
 - A button pressed as its page is drawn anew is clicked: a page that arrives while the button is down waits for the click, a second at most, where it moved the button from under the pointer and the press was lost.
 - The image `rask new` writes runs as it is: both databases are in `/data`, which the app may write to. In an app you have, copy the two `ENV Rask__ConnectionStrings__…` lines of a new Dockerfile.
 - `Rask:Snapshots:DestinationDirectory`, when relative, lies beside the database file: a deployed app's snapshots are on its data volume, not in the container that a deploy replaces.

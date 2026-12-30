@@ -64,6 +64,8 @@ public sealed partial class HarbourLight : Aggregate<HarbourLightId>, IBelongsTo
     public string Name { get; private set; } = "";
 
     public static Task<HarbourLight> Create(string name) => Create<HarbourLight>(() => new HarbourLight { Name = name });
+
+    public new void Delete() => base.Delete();
 }
 
 /// <summary>A watch over lights of the same harbour.</summary>

@@ -27,13 +27,14 @@ public abstract partial class KitDrawsWithoutAskingTests(PlaywrightFixture playw
     {
         var family = Families[component];
 
-        var counted = await family.Count(playwright);
-        KitFrameCount.Report(component, counted);
-
-        var wrong = counted
-            .Select(row => row.Error is { } error ? $"{component}: {row.Gesture} — could not be made: {error}" : Judge(component + ": " + row.Gesture, row.Frames))
-            .OfType<string>().ToList();
-        Assert.True(wrong.Count == 0, string.Join(Environment.NewLine, wrong));
+        await family.Count(playwright, component, counted =>
+        {
+            KitFrameCount.Report(component, counted);
+            var wrong = counted
+                .Select(row => row.Error is { } error ? $"{component}: {row.Gesture} — could not be made: {error}" : Judge(component + ": " + row.Gesture, row.Frames))
+                .OfType<string>().ToList();
+            Assert.True(wrong.Count == 0, string.Join(Environment.NewLine, wrong));
+        });
     }
 
     /// <summary>The budgets that name no gesture any family counts: a row left behind by a rename.</summary>

@@ -58,7 +58,7 @@ public sealed partial class NightRoundLampRow : Entity<(NightRoundBefore, LampBe
         b.ToTable("night_round_lamps");
         b.Property(l => l.NightRoundBeforeId).HasColumnName("night_round_id");
         b.Property(l => l.LampBeforeId).HasColumnName("lamp_id");
-        b.HasOne<LampBefore>().WithMany().HasForeignKey(l => l.LampBeforeId).OnDelete(DeleteBehavior.NoAction);
+        b.HasOne<LampBefore>().WithMany().HasForeignKey(l => l.LampBeforeId);
     }
 }
 
@@ -90,7 +90,7 @@ public sealed class BorrowedBollardRow : Entity<Guid>
         b.ToTable("borrowed_bollards");
         b.Property(l => l.BoatId).HasColumnName("numbered_boat_id");
         b.Property(l => l.BollardId).HasColumnName("numbered_bollard_id");
-        b.HasOne<NumberedBollardBefore>().WithMany().HasForeignKey(l => l.BollardId).OnDelete(DeleteBehavior.NoAction);
+        b.HasOne<NumberedBollardBefore>().WithMany().HasForeignKey(l => l.BollardId);
         b.HasIndex(l => l.BoatId);
     }
 }
@@ -107,7 +107,7 @@ public sealed class NumberedBoatBollardRow : Entity<int>
         b.ToTable("numbered_boat_bollards");
         b.Property(l => l.BoatId).HasColumnName("numbered_boat_id");
         b.Property(l => l.BollardId).HasColumnName("numbered_bollard_id");
-        b.HasOne<NumberedBollardBefore>().WithMany().HasForeignKey(l => l.BollardId).OnDelete(DeleteBehavior.NoAction);
+        b.HasOne<NumberedBollardBefore>().WithMany().HasForeignKey(l => l.BollardId);
         b.HasIndex(l => l.BoatId);
     }
 }
@@ -120,16 +120,19 @@ public sealed partial class NumberedBoatSpareRow : Entity<(NumberedBoatBefore, N
         b.ToTable("numbered_boat_spares");
         b.Property(l => l.NumberedBoatBeforeId).HasColumnName("numbered_boat_id");
         b.Property(l => l.NumberedBollardBeforeId).HasColumnName("numbered_bollard_id");
-        b.HasOne<NumberedBollardBefore>().WithMany().HasForeignKey(l => l.NumberedBollardBeforeId).OnDelete(DeleteBehavior.NoAction);
+        b.HasOne<NumberedBollardBefore>().WithMany().HasForeignKey(l => l.NumberedBollardBeforeId);
     }
 }
 
 /// <summary>The links as rows with a class.</summary>
-public sealed class LinkRowContext(DbContextOptions<LinkRowContext> options) : DbContext(options), ITenantScoped
+public class LinkRowContext(DbContextOptions options) : DbContext(options), ITenantScoped
 {
+    /// <summary>What the keys of the schema say of a delete, but a part's to its aggregate.</summary>
+    protected virtual DeleteBehavior OfOthers => DeleteBehavior.NoAction;
+
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
-        Links.LinkContext.Conventions(configurationBuilder);
+        Links.LinkContext.Conventions(configurationBuilder, OfOthers);
         var text = Links.LinkContext.TextType(Database);
         configurationBuilder.Properties<LampBeforeId>().HaveColumnType(text);
         configurationBuilder.Properties<MastBeforeId>().HaveColumnType(text);
@@ -157,4 +160,10 @@ public sealed class LinkRowContext(DbContextOptions<LinkRowContext> options) : D
         modelBuilder.ApplyRaskConventions(this);
         ModelBuilderExtensions.SettleTenancyThroughParents(modelBuilder, this);
     }
+}
+
+/// <summary>The same tables in a schema whose keys all say <c>RESTRICT</c>.</summary>
+public sealed class RestrictedLinkRowContext(DbContextOptions<RestrictedLinkRowContext> options) : LinkRowContext(options)
+{
+    protected override DeleteBehavior OfOthers => DeleteBehavior.Restrict;
 }
