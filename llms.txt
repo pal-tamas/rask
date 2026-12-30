@@ -36,10 +36,12 @@ Each link below is the Markdown source of one guide; the same guide as a web pag
 - [Refusals](https://rask.sh/docs/guides/refusals.md): A refusal is how the app says no: the reader is told why in one sentence, and nothing is saved. It is an answer, not a fault, so no page has to catch it.
 - [Rules of a save](https://rask.sh/docs/guides/rules.md): Rules an aggregate and its parts are asked at every save: what they refuse is said at the field it is about, in the form and in an answer over HTTP.
 - [Reading data](https://rask.sh/docs/guides/data.md): Read rows with LINQ from the aggregate itself: one row, a figure, a joined table, a page of a filtered and sorted list. The database does the work.
+- [Queries](https://rask.sh/docs/guides/query.md): Read data in a C# component as a member: kept, keyed by the values it uses, and read again by itself when anybody saves what it shows.
 - [Parts of an aggregate](https://rask.sh/docs/guides/children.md): The parts an aggregate holds: an order's lines. They are loaded, saved and deleted with it, everyone reads them, and only the aggregate changes them.
 - [References](https://rask.sh/docs/guides/references.md): A reference to another aggregate: the row keeps its id, and nothing of the other is loaded or saved with it. What a delete does, and which word to use.
 - [Transactions and locks](https://rask.sh/docs/guides/transactions.md): Several reads and writes that hold together or not at all. A single write needs none of this: each is a transaction of its own.
 - [Many rows at once](https://rask.sh/docs/guides/data-writes.md): Writes over many rows. A rule decides the new value: walk the rows and let each aggregate do it. No rule does: one statement changes them all.
+- [Commands](https://rask.sh/docs/guides/commands.md): Write from a C# component and show how it stands: a command runs an aggregate's method, once at a time for each row, and says running, refused or done.
 - [Ids](https://rask.sh/docs/guides/ids.md): Name the id of an aggregate and Rask writes its type: who gives the key, how an address and JSON carry it, and why another id does not compile.
 - [Events](https://rask.sh/docs/guides/outbox.md): Something that happened: an order was placed. An aggregate raises it, its save stores it, and whoever has to do something about it hears it afterwards.
 - [Archiving](https://rask.sh/docs/guides/archiving.md): A row put away but kept: out of every list and picker, still named where it was used, and no longer written. What a write to it is refused with.
@@ -54,9 +56,7 @@ Each link below is the Markdown source of one guide; the same guide as a web pag
 - [An existing database](https://rask.sh/docs/guides/existing-database.md): Put a context of Rask's beside the DbContext and the migrations you have, over the same tables, and write the new parts of the app as aggregates.
 - [Full-text search](https://rask.sh/docs/guides/full-text-search.md): Name the texts of an aggregate that are searched, and a search is a query like any other: every word, best match first, on SQLite and on PostgreSQL.
 - [SQLite in production](https://rask.sh/docs/guides/sqlite.md): SQLite as the database of a live .NET app: the settings Rask makes on every connection, one writer at a time, strict tables, and how it compares text.
-- [Commands](https://rask.sh/docs/guides/commands.md): Write from a C# component and show how it stands: a command runs an aggregate's method, once at a time for each row, and says running, refused or done.
 - [SQLite without EF Core](https://rask.sh/docs/guides/sqlite-raw.md): Open SQLite from plain ADO.NET with the production settings on every connection, and write inside a transaction that waits for the lock without a thread.
-- [Queries](https://rask.sh/docs/guides/query.md): Read data in a C# component as a member: kept, keyed by the values it uses, and read again by itself when anybody saves what it shows.
 
 ## Auth
 
@@ -87,6 +87,8 @@ Each link below is the Markdown source of one guide; the same guide as a web pag
 ## Frontend
 
 - [Writing components](https://rask.sh/docs/guides/building-components.md): Everything on a page is a component: a tag, a button of the kit, a class of your own. You name it and chain onto it, and its children stand in brackets.
+- [Handlers and callbacks](https://rask.sh/docs/guides/callbacks.md): Handle a click or any browser event in C#, and give a component events of its own with Callback: declaring, raising, typed event data and cancellation.
+- [Values for everything below](https://rask.sh/docs/guides/context.md): Hands a value to everything below it on the page, whatever stands between: the theme, the open order, the unit prices are shown in.
 - [Tags](https://rask.sh/docs/guides/elements.md): Every HTML and SVG element in C#: attributes as typed steps, enums for fixed values, ARIA and data attributes, inline styles, and MDN's reference in the editor.
 - [Routing](https://rask.sh/docs/guides/routing.md): Makes a component a page at the address you write, with no table of routes to keep. The build makes a method for every page, so a link is code that compiles.
 - [Moving the reader](https://rask.sh/docs/guides/navigation.md): Move a reader from C#: go to a page by its route, change the query, redirect as a page opens, and know what Back does after each move.
@@ -103,11 +105,9 @@ Each link below is the Markdown source of one guide; the same guide as a web pag
 - [Element refs](https://rask.sh/docs/guides/element-refs.md): Focus an input, open a dialog or measure a box from C#: a ref typed to an element carries its MDN members, named as MDN names them.
 - [Wrap a JavaScript library](https://rask.sh/docs/guides/js-libraries.md): Wrap a chart, editor or map in a component: render an empty element, hand it to the library in OnFirstRender, and Rask never touches what it builds.
 - [Styles with Tailwind](https://rask.sh/docs/guides/tailwind.md): Tailwind CSS in every project, compiled by dotnet build from the classes your C# names: your own colours and rules, build properties, builds without a network.
-- [Values for everything below](https://rask.sh/docs/guides/context.md): Hands a value to everything below it on the page, whatever stands between: the theme, the open order, the unit prices are shown in.
 - [Accessibility](https://rask.sh/docs/guides/accessibility.md): A page everybody can use, with a keyboard or with a screen reader. Most of it is the right tag; the rest is a few words the eye does not need.
 - [Beside an app you have](https://rask.sh/docs/guides/beside-an-app.md): Puts Rask pages into an ASP.NET Core app you already have, under a prefix of their own. The old pages and its API stay as they are, and move over one at a time.
 - [WebAssembly app on its host](https://rask.sh/docs/guides/spa.md): Serves an app that runs in the browser from the server that answers its API. One publish holds both, and every address the server does not know opens the app.
-- [Handlers and callbacks](https://rask.sh/docs/guides/callbacks.md): Handle a click or any browser event in C#, and give a component events of its own with Callback: declaring, raising, typed event data and cancellation.
 - [UI kit](https://rask.sh/docs/guides/ui-kit.md): Flux UI's components as typed C# components, no npm or Tailwind config: accessible menus, modals, a sortable paged table, a sidebar layout, dark mode.
 
 ## Forms

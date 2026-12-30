@@ -90,7 +90,7 @@ namespace Rask.Data;
 /// }
 ///     ]]></code>
 /// </example>
-/// <page address="data-writes" title="Many rows at once" group="Data" order="9" steps="none" search="Bulk update, import and upsert in EF Core, with rules" />
+/// <page address="data-writes" title="Many rows at once" group="Data" order="10" steps="none" search="Bulk update, import and upsert in EF Core, with rules" />
 public static class BulkWrites
 {
     extension<[DynamicallyAccessedMembers(DataTrimming.Entity)] T>(T)

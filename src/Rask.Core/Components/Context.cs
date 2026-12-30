@@ -41,7 +41,7 @@ namespace Rask.Core.Components;
 /// }
 ///     ]]></code>
 /// </example>
-/// <page address="context" title="Values for everything below" steps="none" group="Frontend" order="2" search="Pass a value down a C# component tree" />
+/// <page address="context" title="Values for everything below" steps="none" group="Frontend" order="3" search="Pass a value down a C# component tree" />
 [SkipFactory]
 public sealed class Context : Component
 {

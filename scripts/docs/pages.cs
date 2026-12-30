@@ -56,6 +56,10 @@ var entries = pages.Select(p => new Entry(p.Address, p.File, p.Page, OfType(p)))
     .DistinctBy(static e => e.Address).ToList();
 var written = entries.ToDictionary(static e => e.Address, e => e.Text + Rest(e.Address), StringComparer.Ordinal);
 entries.ForEach(CheckLinks);
+foreach (var place in entries.GroupBy(static e => (Group: e.Said("group"), Order: e.Said("order"))).Where(static p => p.Count() > 1))
+{
+    problems.Add($"{string.Join(" and ", place.Select(static e => e.File))} both ask for place {place.Key.Order} of \"{place.Key.Group}\".");
+}
 
 var catalog = Catalog();
 if (problems.Count > 0)

@@ -46,7 +46,7 @@ namespace Rask.Core.Http;
 /// }
 ///     ]]></code>
 /// </example>
-/// <page address="page-response" title="What a page answers" group="Frontend" order="7" search="Status codes and redirects of a C# web page" />
+/// <page address="page-response" title="What a page answers" group="Frontend" order="9" search="Status codes and redirects of a C# web page" />
 public interface IPageResponse
 {
     /// <summary>

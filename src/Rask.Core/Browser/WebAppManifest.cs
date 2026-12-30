@@ -106,7 +106,7 @@ namespace Rask.Core.Browser;
 /// }
 ///     ]]></code>
 /// </example>
-/// <page address="pwa" description="Make a Rask app installable: one WebAppManifest sets its name, colours and icons, for a WebAssembly app that works offline or a server app with push." title="Mobile and PWA" group="Browser &amp; devices" order="10" members="WebAppManifest" search="Installable PWA in C#: manifest, icons and offline" />
+/// <page address="pwa" description="Make a Rask app installable: one WebAppManifest sets its name, colours and icons, for a WebAssembly app that works offline or a server app with push." title="Mobile and PWA" group="Browser &amp; devices" order="8" members="WebAppManifest" search="Installable PWA in C#: manifest, icons and offline" />
 public sealed record WebAppManifest
 {
     // Settable rather than init-only, so the Pwa battery can hand this to a configure delegate

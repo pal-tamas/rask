@@ -167,7 +167,7 @@ namespace Rask.Core.Browser;
 /// }
 ///     ]]></code>
 /// </example>
-/// <page address="browser-apis" description="Which browser API to reach for from C#, where each one works and what to do when the browser says no, with every demo live." title="Browser APIs" group="Browser &amp; devices" order="9" steps="none" members="RaskBrowserApis" search="Browser APIs from C#: storage, sensors, media, files" />
+/// <page address="browser-apis" description="Which browser API to reach for from C#, where each one works and what to do when the browser says no, with every demo live." title="Browser APIs" group="Browser &amp; devices" order="7" steps="none" members="RaskBrowserApis" search="Browser APIs from C#: storage, sensors, media, files" />
 public static class RaskBrowserApis
 {
     /// <summary>

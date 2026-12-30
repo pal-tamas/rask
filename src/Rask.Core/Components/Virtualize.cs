@@ -93,7 +93,7 @@ namespace Rask.Core.Components;
 /// }
 ///     ]]></code>
 /// </example>
-/// <page address="long-lists" steps="none" title="Long lists" group="Frontend" order="7" search="Long lists in C#: draw only the rows in view" />
+/// <page address="long-lists" steps="none" title="Long lists" group="Frontend" order="12" search="Long lists in C#: draw only the rows in view" />
 public static partial class Virtualize
 {
     // Wrapper-cache: dedup erased-provider closures per typed user delegate. Without this,

@@ -102,7 +102,7 @@ namespace Rask.Core.ScopedAssets;
 /// }
 ///     ]]></code>
 /// </example>
-/// <page address="js-interop" description="Put Card.css and Card.ts beside Card.cs: the style applies to that component alone, and each export of the script is a typed method of it." title="Styles and scripts of a component" group="Frontend" order="14" search="Scoped CSS and TypeScript for C# components" />
+/// <page address="js-interop" description="Put Card.css and Card.ts beside Card.cs: the style applies to that component alone, and each export of the script is a typed method of it." title="Styles and scripts of a component" group="Frontend" order="16" search="Scoped CSS and TypeScript for C# components" />
 [EditorBrowsable(EditorBrowsableState.Never)]
 public static class ScopedScript
 {

@@ -24,7 +24,7 @@ The comment of the type a reader starts from, or of a method that is a subject o
 
 | Element | On the page |
 |---|---|
-| `<page>` | `address` under `/docs/guides/`; `group` and `order` in the sidebar (1 is first); `search` is the title of a search result; `description` when the summary's sentences are not 110 to 160 characters |
+| `<page>` | `address` under `/docs/guides/`; `group` and `order` in the sidebar (1 is first, and no two pages of a group share a place); `search` is the title of a search result; `description` when the summary's sentences are not 110 to 160 characters |
 | `<para><b>…</b></para>` | a heading |
 | `<code>` | C#, compiled as an app with the page's other examples (`ExamplesInCommentsTests`). Write it in CDATA: `=>` stays readable. Statements may stand alone, beside types |
 | `<code lang="bash">` | another language, not compiled |
