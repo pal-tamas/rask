@@ -3228,10 +3228,10 @@ public sealed partial class ScrollAreaDemoExample : Component
         return Ui.ScrollArea.Class("h-72 w-48 rounded-md border")[
             Div.Class("p-4")[
                 H4.Class("mb-4 text-sm leading-none font-medium")["Tags"],
-                tags.Select(tag => (Component)[
+                tags.Select(tag => (Component)([
                     Div.Class("text-sm")[tag],
                     Ui.Separator.Class("my-2")
-                ])
+                ]))
             ]
         ];
     }

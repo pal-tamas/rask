@@ -1066,7 +1066,7 @@ static string? Sign(BinaryExpression sum) => sum.Operator switch { Operator.Addi
 string Whole(JsxElementOrFragment drawn, int indent, Dictionary<string, string> scope) => drawn switch
 {
     JsxFragment { Children: var several } when several.Where(static c => c is not JsxText { Value: var space } || !string.IsNullOrWhiteSpace(space)).ToList() is [JsxElement only] => Markup(only, indent, scope),
-    JsxFragment { Children: var several } => "(Component)" + Inside(several, "(Component)", indent, scope),
+    JsxFragment { Children: var several } => "(Component)(" + Inside(several, "(Component)(", indent, scope) + ")",
     _ => Markup((JsxElement)drawn, indent, scope),
 };
 
@@ -1110,7 +1110,7 @@ string Markup(JsxElement element, int indent, Dictionary<string, string>? names 
     }
     else if (name == "React.Fragment")
     {
-        return "(Component)" + Inside(written, "(Component)", indent, scope); // its key is React's: a row of these has no element to key
+        return "(Component)(" + Inside(written, "(Component)(", indent, scope) + ")"; // its key is React's: a row of these has no element to key
     }
     else if (name.EndsWith("Icon", StringComparison.Ordinal) || Regex.IsMatch(name, "^Icon[A-Z]") || drawnIcons.Contains(name))
     {
