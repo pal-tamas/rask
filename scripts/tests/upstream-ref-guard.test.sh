@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 # gate-inputs: ^\.github/workflows/upstream(-follow)?\.yml$
-# A dispatch of upstream.yml from any ref (a ci/ branch, to prove a flux car's parity) must only measure and
-# report. This reads both workflows and fails when a step or job that writes — `git push`, `gh workflow run`,
-# `gh pr`, `gh issue`, `gh api` with a write verb, scripts/upstream/issue.sh or report.sh — does not sit behind
+# A dispatch of upstream.yml from any ref (a ci/ branch, to prove something in CI) must write nothing. This reads both workflows and fails when a step or job that writes — `git push`, `gh workflow run`,
+# `gh pr`, `gh issue`, `gh api` with a write verb, scripts/upstream/issue.sh, report.sh or watch.cs's wait and yield — does not sit behind
 # `github.ref == 'refs/heads/main'` (its step's `if:`, or its job's), or when a job that calls
 # upstream-follow.yml lacks it. In a reusable workflow github.ref is the caller's ref.
 #
@@ -17,7 +16,7 @@ python3 -I - .github/workflows/upstream.yml .github/workflows/upstream-follow.ym
 import re, sys
 
 GUARD = "github.ref == 'refs/heads/main'"
-WRITE = re.compile(r"git push|gh workflow run|gh (pr|issue) |gh api[^\n]*(-X|--method|-f |-F )|upstream/(issue|report)\.sh")
+WRITE = re.compile(r"git push|gh workflow run|gh (pr|issue) |gh api[^\n]*(-X|--method|-f |-F )|upstream/((issue|report)\.sh|watch\.cs -- (wait|yield))")
 failures = []
 checked = 0
 

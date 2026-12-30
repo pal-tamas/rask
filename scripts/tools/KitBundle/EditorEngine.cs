@@ -10,8 +10,8 @@ namespace KitBundle;
 ///     icons are drawn from in C# — and the content hash <c>UiEditorEngine.Version</c> carries.
 /// </summary>
 /// <remarks>
-///     Tiptap follows npm's latest, every <c>@tiptap/</c> package at one release; <c>prosemirror-model</c> is held
-///     (bundle.json's overrides) to the last release whose serialised HTML is what Flux's live editor answers.
+///     Every <c>@tiptap/</c> package stands at one release; <c>prosemirror-model</c> is held (bundle.json's overrides) to
+///     the last one that writes a style attribute with no trailing semicolon. Tiptap 3.35.3 asks for a newer one.
 ///     <c>notices/</c> holds the one licence text the registry does not deliver: Lucide's, which is not a
 ///     dependency of the bundle at all (lucide-icons/lucide at 0.300.0). Refresh it when that pin moves.
 /// </remarks>
@@ -22,8 +22,6 @@ internal sealed partial class EditorEngine : Engine
     internal override string Name => "editor";
 
     internal override IReadOnlyList<string> Bundles => ["ui-editor.js"];
-
-    internal override string? Family => "@tiptap/";
 
     protected override string Entry => "ui-editor.ts";
 

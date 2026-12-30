@@ -1,10 +1,13 @@
 #!/usr/bin/env bash
-# gate-inputs: scripts/upstream/(follow|issue|main-already-red|report)\.sh$
+# gate-inputs: scripts/upstream/((follow|issue|main-already-red|report)\.sh|watch\.cs|followers\.json)$
 # What upstream-follow.yml leans on, against a fake `gh` that answers from saved API replies:
 # follow.sh names its followers and refuses one it does not have; issue.sh --close closes only the open
 # issue of that exact title; main-already-red.sh calls a red main's only when EVERY red gate is red on
 # main too — in its last decided ci push run, or in its last decided full run unless a newer ci run passed
 # it — and anything else must open the follower's issue.
+#
+# watch.cs tells when a ci/** run of ours is on its way (a follower never runs or lands beside one), makes way for one
+# that starts, and says when the followers have come to no verdict for days.
 #
 # This decides, with nobody reading it, whether a person is asked. Calling upstream's red main's would
 # silence a broken release; the other way round is the daily false alarm it replaces.
@@ -29,14 +32,17 @@ cat > "$tmp/bin/gh" <<'FAKE'
 echo "$*" >> "$FAKE/calls"
 case "$1" in
   api)
-    shift; url=""; expr="."
+    shift; url=""; expr="."; write=""
     while [ $# -gt 0 ]; do
-      case "$1" in --paginate) ;; --jq) expr="$2"; shift ;; *) url="$1" ;; esac
+      case "$1" in --paginate) ;; --jq) expr="$2"; shift ;; -X) write=1; shift ;; -f|-F) shift ;; *) url="$1" ;; esac
       shift
     done
+    [ -z "$write" ] || exit 0
+    [ -f "$FAKE/$(printf '%s' "${url%%\?*}" | tr -c 'A-Za-z0-9\n' '_').json" ] || exit 1
     jq -r "$expr" "$FAKE/$(printf '%s' "${url%%\?*}" | tr -c 'A-Za-z0-9\n' '_').json" ;;
   issue)
-    if [ "$2" = list ]; then cat "$FAKE/issues.json"; fi ;;
+    if [ "$2" = list ]; then cat "$FAKE/issues.json"; fi
+    while [ $# -gt 0 ]; do if [ "$1" = --body-file ]; then cp "$2" "$FAKE/body"; fi; shift; done ;;
 esac
 FAKE
 chmod +x "$tmp/bin/gh"
@@ -50,7 +56,6 @@ listed="$("$root/scripts/upstream/follow.sh" --list)"
 check "--list names MDN and CLDR"             2 "$(grep -cxE 'mdn|cldr' <<<"$listed")"
 status=0; "$root/scripts/upstream/follow.sh" no-such 2>/dev/null || status=$?
 check "an unknown follower is refused"        2 "$status"
-check "Flux is measured in its own job, not listed" 0 "$(grep -cxE 'flux|flux-parity' <<<"$listed" || true)"
 
 rm -rf "$FAKE"; mkdir -p "$FAKE"
 printf '[{"number":7,"title":"Upstream: mdn could not be followed","state":"CLOSED"},{"number":9,"title":"Upstream: mdn could not be followed!","state":"OPEN"}]' > "$FAKE/issues.json"
@@ -99,7 +104,7 @@ for f in moved:0 down:75 broken:1; do
   chmod +x "$agg/scripts/upstream/${f%%:*}.sh"
 done
 printf '{"followers":[%s]}' \
-  '{"name":"moved","kind":"regenerate","run":"scripts/upstream/moved.sh"},{"name":"down","kind":"regenerate","run":"scripts/upstream/down.sh"},{"name":"broken","kind":"regenerate","run":"scripts/upstream/broken.sh"}' \
+  '{"name":"moved","run":"scripts/upstream/moved.sh"},{"name":"down","run":"scripts/upstream/down.sh"},{"name":"broken","run":"scripts/upstream/broken.sh"}' \
   > "$agg/scripts/upstream/followers.json"
 exited() { "$@" && echo 0 || echo $?; }
 check "one follower whose upstream did not answer exits 75"   75 "$(exited "$agg/scripts/upstream/follow.sh" down)"
@@ -110,22 +115,92 @@ check "a broken follower is a failure, whatever else did not answer" 1 "$(exited
 check "nothing moved is 0"                                    0 "$(exited "$agg/scripts/upstream/follow.sh" moved)"
 
 # report.sh: what the report job does with the follower's issue.
-# report <unanswered> <followed> <gated> <landed> — the issue.sh / gh calls it made
+# report <unanswered> <followed> <gated> <landed> [<sha> [<waits>]] — the issue.sh / gh calls it made, then "decided"
+issues='[{"number":12,"title":"Upstream: images could not be followed","state":"OPEN"}]'
 report() {
   rm -rf "$FAKE"; mkdir -p "$FAKE"
-  printf '[{"number":12,"title":"Upstream: tiptap could not be followed","state":"OPEN"}]' > "$FAKE/issues.json"
-  FOLLOWER=tiptap RUN=https://run/5 SHA="" BRANCH="" UNANSWERED="$1" FOLLOWED="$2" GATED="$3" LANDED="$4" \
-    GITHUB_RUN_ID=5 RUNNER_TEMP="$tmp" "$root/scripts/upstream/report.sh" >/dev/null
-  grep -E '^issue (close|comment|reopen|edit|create)' "$FAKE/calls" | cut -d' ' -f1-3 || true
+  printf '%s' "$issues" > "$FAKE/issues.json"
+  reply repos/o/r/actions/runs/5/jobs '{"jobs":[{"id":77,"html_url":"https://job/77","name":"images / gates / unit 1/6","conclusion":"failure"}]}'
+  reply repos/o/r/check-runs/77/annotations '[{"annotation_level":"failure","message":"RED GATE: unit 1/6: UiEditorTests.It_opens"}]'
+  reply repos/o/r/actions/workflows/ci.yml/runs '{"workflow_runs":[{"id":3,"conclusion":"success","created_at":"2026-11-09T13:56:00Z"}]}'
+  reply repos/o/r/actions/workflows/full.yml/runs '{"workflow_runs":[]}'
+  : > "$tmp/output"; : > "$FAKE/calls"
+  FOLLOWER=images RUN=https://run/5 SHA="${5:-}" BRANCH="${5:+upstream/images/5}" UNANSWERED="$1" FOLLOWED="$2" GATED="$3" LANDED="$4" WAITS="${6:-false}" \
+    SAID="the growth is 9000 bytes" GITHUB_RUN_ID=5 GITHUB_OUTPUT="$tmp/output" RUNNER_TEMP="$tmp" "$root/scripts/upstream/report.sh" >/dev/null
+  { grep -E '^issue (close|comment|reopen|edit|create)' "$FAKE/calls" | cut -d' ' -f1-3 || true
+    grep -oE 'upstream-waits/[a-z-]+' "$FAKE/calls" | sort -u || true
+    if grep -qx 'decided=true' "$tmp/output"; then echo decided; fi; } | tr '\n' ' ' | sed 's/ $//'
 }
-check "upstream did not answer: the open issue gets a note and stays open" "issue comment 12" "$(report true success skipped skipped)"
-check "nothing moved, upstream answering: the open issue closes"            "issue close 12"   "$(report "" success skipped skipped)"
-check "what moved landed: the open issue closes"                            "issue close 12"   "$(report "" success success success)"
-printf '[]' > "$FAKE/issues.json"
-rm -f "$FAKE/calls"
-FOLLOWER=tiptap RUN=https://run/5 UNANSWERED=true FOLLOWED=success GATED=skipped LANDED=skipped GITHUB_RUN_ID=5 RUNNER_TEMP="$tmp" \
-  "$root/scripts/upstream/report.sh" >/dev/null
-check "upstream did not answer and no issue is open: none is opened" 0 "$(grep -cE '^issue (comment|create|reopen|edit)' "$FAKE/calls" || true)"
+check "upstream did not answer: the open issue gets a note and stays open" "issue comment 12"         "$(report true success skipped skipped)"
+check "nothing moved, upstream answering: the open issue closes"            "issue close 12 decided"   "$(report "" success skipped skipped)"
+check "what moved landed: the open issue closes"                            "issue close 12 decided"   "$(report "" success success success abc)"
+check "main moved, or a car of ours was on its way: it waits, no issue"     "upstream-waits/images"    "$(report "" success success success abc true)"
+check "...and so when main moved while it was generated"                    "upstream-waits/images"    "$(report "" success skipped skipped "" true)"
+check "a rerun lands nothing, and says nothing"                             ""                         "$(report "" success success skipped abc)"
+check "a run stopped for a car of ours asks nobody"                         ""                         "$(report "" success cancelled skipped abc)"
+check "a gate main passes is a person's: the issue is opened"               "issue reopen 12 issue edit 12 decided" "$(report "" success failure skipped abc)"
+check "...naming the gate, what it said and what to do"                     3 "$(grep -cE '\[unit 1/6\]\(https://job/77\)|RED GATE: unit 1/6: UiEditorTests.It_opens|^\*\*To do:\*\* take the regenerated tree' "$FAKE/body")"
+check "a generator that stopped is a person's too"                          "issue reopen 12 issue edit 12 decided" "$(report "" failure skipped skipped)"
+check "...naming what it stopped on and what to do"                         2 "$(grep -cE '^the growth is 9000 bytes$|^\*\*To do:\*\* run `scripts/upstream/follow.sh images`' "$FAKE/body")"
+issues='[]'
+check "upstream did not answer and no issue is open: none is opened"        ""                         "$(report true success skipped skipped)"
+
+echo "==> upstream watch: never beside a ci/** run of ours, and never silent for days"
+dotnet build "$root/scripts/upstream/watch.cs" -o "$tmp/watch" >"$tmp/build.log" 2>&1 || { tail -20 "$tmp/build.log" >&2; echo "upstream watch: it did not build" >&2; exit 1; }
+export GH_PAUSE=0 YIELD_EVERY=0
+watch() { (cd "$root" && dotnet "$tmp/watch/watch.dll" "$@") >"$tmp/said" 2>&1 && echo 0 || echo $?; }
+ago() { python3 -c 'import datetime, sys; print((datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(hours=float(sys.argv[1]))).strftime("%Y-%m-%dT%H:%M:%SZ"))' "$1"; }
+# ours <status> <conclusion> <hours ago> [<branch standing at the run's commit>]
+ours() {
+  rm -rf "$FAKE"; mkdir -p "$FAKE"
+  reply repos/o/r/actions/runs "{\"workflow_runs\":[
+    {\"id\":1,\"status\":\"in_progress\",\"conclusion\":null,\"head_branch\":\"main\",\"head_sha\":\"m\",\"updated_at\":\"$(ago 0)\",\"path\":\".github/workflows/ci.yml\"},
+    {\"id\":2,\"status\":\"$1\",\"conclusion\":\"$2\",\"head_branch\":\"ci/car\",\"head_sha\":\"abc\",\"updated_at\":\"$(ago "$3")\",\"path\":\".github/workflows/full.yml\"}]}"
+  reply repos/o/r/git/matching-refs/heads/ci/ "$(jq -nc --arg branch "${4:-}" '[$branch | select(length > 0) | {ref: "refs/heads/\(.)", object: {sha: "abc"}}]')"
+  reply repos/o/r/git/ref/heads/main '{"object":{"sha":"m"}}'
+}
+ours completed failure 1 ci/car
+check "a red car is on nobody's way, and main's own run is not ours" 0 "$(watch quiet)"
+ours in_progress "" 0 ci/car
+check "a ci/** run that is going: the followers wait"       3 "$(watch quiet)"
+ours queued "" 0 ci/car
+check "...one that is queued as well"                       3 "$(watch quiet)"
+ours completed success 1 ci/car
+check "a car that passed and has not landed"                3 "$(watch quiet)"
+ours completed success 1
+check "...one that landed (its branch is gone) is done"     0 "$(watch quiet)"
+ours completed success 13 ci/car
+check "...one nobody landed for half a day is not waited for" 0 "$(watch quiet)"
+rm -rf "$FAKE"; mkdir -p "$FAKE"
+check "GitHub not answering is no quiet"                    3 "$(watch quiet)"
+
+followers_jobs() { jobs_json "$@" > "$FAKE/repos_o_r_actions_runs_5_jobs.json"; }
+jobs_json() { local out='{"jobs":[' sep=''; for j in "$@"; do out+="$sep{\"name\":\"${j%=*}\",\"status\":\"${j##*=}\"}"; sep=','; done; printf '%s]}' "$out"; }
+ours in_progress "" 0 ci/car
+followers_jobs 'mdn / report=completed' 'images / gates / unit 1/6=in_progress'
+check "a car that starts beside them: the run ends"         0 "$(watch yield 5 mdn images chrome)"
+check "...is cancelled"                                     1 "$(grep -cx 'run cancel 5 --repo o/r' "$FAKE/calls")"
+check "...and what had not finished waits, what had does not" "upstream-waits/chrome upstream-waits/images" "$(grep -oE 'upstream-waits/[a-z]+' "$FAKE/calls" | sort -u | tr '\n' ' ' | sed 's/ $//')"
+ours in_progress "" 0 ci/car
+followers_jobs 'mdn / report=completed' 'images / report=completed'
+check "once every follower is done nothing is cancelled"    "0 0" "$(watch yield 5 mdn images) $(grep -c '^run cancel' "$FAKE/calls" || true)"
+
+# silent: <hours since the list changed> <upstream.yml's state> <the names a run decided>
+silent() {
+  rm -rf "$FAKE"; mkdir -p "$FAKE"
+  printf '[]' > "$FAKE/issues.json"
+  reply repos/o/r/commits "[{\"commit\":{\"committer\":{\"date\":\"$(ago "$1")\"}}}]"
+  reply repos/o/r/actions/workflows/upstream.yml "{\"state\":\"$2\"}"
+  reply repos/o/r/actions/workflows/upstream-follow.yml "{\"state\":\"$2\"}"
+  reply repos/o/r/actions/workflows/upstream.yml/runs '{"workflow_runs":[{"id":5,"conclusion":"success"}]}'
+  reply repos/o/r/actions/runs/5/jobs "$(for name in $3; do printf '%s\n' "$name"; done | jq -Rn '{jobs: [inputs | {name: "\(.) / report", steps: [{name: "Decided", conclusion: "success"}]}]}')"
+  watch silent 3
+}
+all="$(tr '\n' ' ' <<<"$listed")"
+check "every follower decided: nothing is said"             "0 0" "$(silent 200 active "$all") $(grep -c '^issue create' "$FAKE/calls" || true)"
+check "one that is missing is named"                        "0 1" "$(silent 200 active "${all/mdn /}") $(grep -c '^No verdict for 3 days: `mdn`\.$' "$FAKE/body" || true)"
+check "a switched-off workflow is said, with the way back"  "0 1" "$(silent 200 disabled_manually "") $(grep -c '^gh workflow enable upstream\.yml -R o/r$' "$FAKE/body" || true)"
+check "a list younger than that is given its days"          "0 0" "$(silent 5 active "") $(grep -c '^issue create' "$FAKE/calls" || true)"
 
 if [ "$failures" -gt 0 ]; then
   echo "upstream follow: $failures check(s) failed" >&2

@@ -2,8 +2,8 @@
 
   <!--
     A maintainer tool, not a product: builds Rask.Old's two script engines (Ui.Editor's Tiptap, Ui.Phone's
-    intl-tel-input) from npm's registry with no npm and no Node, and follows their pins daily
-    (scripts/upstream/followers.json). It is in no solution and is never packed; the empty Directory.Build.*
+    intl-tel-input) from npm's registry with no npm and no Node, and its icons and flags
+    from npm's latest, daily (scripts/upstream/followers.json). It is in no solution and is never packed; the empty Directory.Build.*
     and Directory.Packages.props beside the tools folder cut it off from the rules for what ships. Usage: Program.cs.
   -->
   <PropertyGroup>

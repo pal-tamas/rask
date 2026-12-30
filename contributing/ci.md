@@ -24,7 +24,9 @@ benchmark budgets, `coverage`, `gate scripts`. One gate alone: `gh workflow run 
 The other workflows:
 
 - `nightly.yml`, `pages.yml`: publishing ([below](#what-a-red-main-stops)).
-- `upstream.yml`, `upstream-follow.yml`, `dependabot-merge.yml`: what follows upstream ([releases](releases.md#dependencies)).
+- `upstream.yml`, `upstream-follow.yml`, `dependabot-merge.yml`: what follows upstream ([releases](releases.md#dependencies)). A
+  follower waits while a `ci/**` run is on its way or a car that passed has not landed; `nightly.yml` opens an issue when
+  one has come to no verdict for three days.
 - `commitlint.yml`: the commits and the title of a pull request, the squash subject no local hook sees.
 - `ci-sweep.yml`: weekly, deletes landed or 14-day-old `ci/**` branches and the caches of deleted branches.
 - `ci-cancel-deleted.yml`: cancels the run of a deleted `ci/**` branch.
@@ -118,7 +120,6 @@ Until 1.0, CI speed comes before caution. Each loosening is marked `restore at 1
 | `main` runs once: `full.yml` no longer runs behind every push, only daily and by hand. | `full.yml` | the `push: branches: [main]` trigger (and its half of `scripts/lib/cancel_superseded.sh`) |
 | Publishing follows `main`'s scoped `ci` run, not the whole set. | `nightly.yml`, `pages.yml`, `upstream.yml`, `scripts/upstream/main-already-red.sh` | `workflow_run` of `full`, and `pick` querying `full.yml`'s green runs |
 | `main`'s run is measured from the newest earlier run that STARTED its gates, red or green — a red gate is not run again under the pushes after it. | `scripts/lib/green_base.sh main` | measure from the newest GREEN push run (`status=success`) |
-| Flux UI is followed weekly, not daily: `flux` and `flux-parity` run Mondays (and by hand). | `upstream.yml` (the `'41 4 * * 1'` schedule) | both jobs on the daily schedule, with the followers |
 | No soak: the release set no longer runs against `main` every three hours (`soak.yml` deleted), so an image or a download that disappears is found on a `ci/release/**` branch or at the release. | — | `soak.yml` (`schedule: '23 */3 * * *'`, `gates.yml` with `set: release`), from the history |
 | A nightly is pushed in one wave: a package can be served ahead of a dependency while nuget.org validates. | `nightly.yml` (`--waves 1 --jobs 8`) | level by level: drop `--waves`/`--jobs`, as `release.yml` |
 | The formatter checks only the `.cs` files a change touched (every file when it touches an `.editorconfig`, a `Directory.*.props`/`.targets` or `global.json`), inside the `analyzers K/N` jobs, each over its own projects' files; with no scope base — the daily whole run, a release — it checks nothing. | `scripts/run-unit-local.sh` (the `analyzers-K` parts), `scripts/lib/format-scope.sh` | the whole tree in the daily `full` run: a job there running `dotnet format Rask.slnx --verify-no-changes` |
