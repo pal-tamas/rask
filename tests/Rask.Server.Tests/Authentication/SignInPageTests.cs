@@ -13,7 +13,7 @@ public sealed class SignInPageTests
     {
         IReadOnlyList<Route> routes = [new Route(typeof(Orders), "/orders"), new Route(typeof(Login), "/login")];
 
-        var has = RaskEndpointExtensions.HasSignInPage(routes);
+        var has = SignInPlace.HasPageAt("/login", routes);
 
         Assert.True(has);
     }
@@ -23,7 +23,7 @@ public sealed class SignInPageTests
     {
         IReadOnlyList<Route> routes = [new Route(typeof(Orders), "/orders")];
 
-        var has = RaskEndpointExtensions.HasSignInPage(routes);
+        var has = SignInPlace.HasPageAt("/login", routes);
 
         Assert.False(has);
     }
@@ -33,7 +33,7 @@ public sealed class SignInPageTests
     {
         IReadOnlyList<Route> routes = [new Route(typeof(Shell), "/", [new Route(typeof(Login), "login")])];
 
-        var has = RaskEndpointExtensions.HasSignInPage(routes);
+        var has = SignInPlace.HasPageAt("/login", routes);
 
         Assert.True(has);
     }
@@ -44,7 +44,7 @@ public sealed class SignInPageTests
     {
         IReadOnlyList<Route> routes = [new Route(typeof(Orders), "/orders"), new Route(typeof(Missing), "{**__rask_notfound}")];
 
-        var has = RaskEndpointExtensions.HasSignInPage(routes);
+        var has = SignInPlace.HasPageAt("/login", routes);
 
         Assert.False(has);
     }
@@ -54,7 +54,7 @@ public sealed class SignInPageTests
     {
         IReadOnlyList<Route> routes = [];
 
-        var has = RaskEndpointExtensions.HasSignInPage(routes);
+        var has = SignInPlace.HasPageAt("/login", routes);
 
         Assert.False(has);
     }

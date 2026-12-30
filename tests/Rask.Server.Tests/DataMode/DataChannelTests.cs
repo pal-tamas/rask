@@ -232,6 +232,24 @@ public sealed class DataChannelTests
         Assert.DoesNotContain("broken", fault.ToString(), StringComparison.Ordinal);
     }
 
+    // A POST ends when its frames are taken, often before the call it brought: a fault's log line then asked the ended
+    // request for its services, and the call was never answered.
+    [Theory]
+    [MemberData(nameof(Transports))]
+    public async Task A_call_is_the_channels_work_and_none_of_the_request_that_brought_it(LiveTransportKind transport)
+    {
+        var answered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var host = DataTestConnection.Host(new DataProbe(), postsLastUntil: answered.Task);
+        await using var page = await DataTestConnection.ReadyAsync(host, transport);
+
+        var sent = page.SendAsync(Query(1, "InARequest"));
+        var reply = await page.ReplyAsync();
+        answered.SetResult();
+        await sent;
+
+        Assert.False(reply.GetProperty("ok").GetBoolean());
+    }
+
     // ── Resend after a drop ────────────────────────────────────────────────────────────────────────────────────
 
     [Theory]

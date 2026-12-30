@@ -255,7 +255,7 @@ public sealed partial class QueryForm<[DynamicallyAccessedMembers(DynamicallyAcc
         if (_query is not { Data: { } read } query)
         {
             _copy = null;
-            if (_query is not { IsError: true, Error: { } error })
+            if (_query is not { Error: { } error })
             {
                 return _loading;
             }
@@ -300,7 +300,7 @@ public sealed partial class QueryForm<[DynamicallyAccessedMembers(DynamicallyAcc
         }
 
         // The record before stays while another one is read.
-        if (ReferenceEquals(read, _from) || _submitting || query.IsPlaceholderData)
+        if (ReferenceEquals(read, _from) || _submitting || query.IsPlaceholder)
         {
             return copy;
         }
@@ -334,7 +334,7 @@ public sealed partial class QueryForm<[DynamicallyAccessedMembers(DynamicallyAcc
     private T Take(Query<T> query, T read)
     {
         // Drawn first while another record is read, the one before is only standing in for it.
-        (_copy, _from, _question, _held) = (read, read, query.IsPlaceholderData ? null : query.Question, StoredFields.OfAny(read));
+        (_copy, _from, _question, _held) = (read, read, query.IsPlaceholder ? null : query.Question, StoredFields.OfAny(read));
         (_sent, _own, _changedMeanwhile) = (null, null, false);
         return read;
     }

@@ -197,7 +197,7 @@ public sealed partial class NotesDraft(NoteLedger ledger, NoteDb db) : Component
         }
 
         _sent = true;
-        await Save.Send();
+        await Save.Run();
     }
 
     protected override Task OnUnmount()

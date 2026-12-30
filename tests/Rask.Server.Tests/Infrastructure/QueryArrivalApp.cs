@@ -85,7 +85,7 @@ public sealed partial class QueryArrivalList(QueryArrivalStore store) : Componen
     private Query<string[]> Orders => Query(() => store.Rows());
 
     protected override Component? Render() =>
-        Orders.IsLoading
+        Orders.State is Pending
             ? P.Id("spinner")["spinner"]
             : Ul.Id("orders")[(Orders.Data ?? []).Select(static row => (Component)Li.Key(row)[row]).ToArray()];
 }

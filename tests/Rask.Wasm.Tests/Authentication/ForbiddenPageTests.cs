@@ -2,6 +2,7 @@ using System.Security.Claims;
 using System.Text.Json;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.DependencyInjection;
+using Rask.Auth.Client;
 using Rask.Core;
 using Rask.Core.Authentication;
 using Rask.Core.Live;
@@ -40,10 +41,21 @@ public sealed class ForbiddenPageTests() : ResettingTestBase(LiveDiffMode.Disabl
         Assert.DoesNotContain("keys-content", Html(frame), StringComparison.Ordinal);
     }
 
-    private WasmLiveSession Open(ClaimsPrincipal person, string path)
+    [Fact]
+    public async Task Someone_not_signed_in_is_sent_to_the_sign_in_page_the_app_names()
+    {
+        var session = Open(new ClaimsPrincipal(new ClaimsIdentity()), "/wf/keys", signIn: "/wf/signin");
+
+        var frame = await session.InitialRenderAsync();
+
+        using var doc = JsonDocument.Parse(frame.AsMemory());
+        Assert.Equal("/wf/signin?returnUrl=%2Fwf%2Fkeys", doc.RootElement.GetProperty("history").GetProperty("url").GetString());
+    }
+
+    private WasmLiveSession Open(ClaimsPrincipal person, string path, string signIn = "/login")
     {
         var (session, services) = NewSession<WasmForbidApp>(
-            configure: s => s.AddLogging().AddAuthorizationCore().AddSingleton<IUserProvider>(new OnePerson(person)),
+            configure: s => s.AddLogging().AddAuthorizationCore().AddRaskAuthClient(o => o.LoginPath = signIn).AddSingleton<IUserProvider>(new OnePerson(person)),
             diffMode: DiffMode);
         services.GetRequiredService<RouteState>().Path = path;
         return session;

@@ -1069,7 +1069,7 @@ Ui.Callout.Color(Ui.Color.Purple).Icon(Ui.IconName.Sparkles).Inline()      // ac
 read out over the page's own heading. One that APPEARS because something happened says so where it is written:
 
 ```csharp
-save.IsError ? Ui.Callout.Danger.Role("alert").Heading("Something went wrong.") : null     // interrupts
+Save.State is Faulted ? Ui.Callout.Danger.Role("alert").Heading("Something went wrong.") : null     // interrupts
 saved ? Ui.Callout.Success.Role("status").Heading("Saved.") : null                            // waits its turn
 ```
 

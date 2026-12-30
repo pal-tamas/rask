@@ -110,14 +110,14 @@ public static class Jobs
     ///     <see cref="JobFailedException" /> here. Cancelling the wait, or <c>.Within(…)</c> running out, stops the waiting,
     ///     never the job.
     /// </summary>
-    public static Running<TResult> Run<TResult>(IJob<TResult> job, CancellationToken cancellationToken = default) =>
+    public static RunningJob<TResult> Run<TResult>(IJob<TResult> job, CancellationToken cancellationToken = default) =>
         new(null, job, null, null, cancellationToken);
 
     /// <summary>
     ///     Runs <paramref name="job" /> as a job and waits until it has run: <c>await Jobs.Run(new Calibrate(pump.Id)).InLane(pump.Id);</c>.
     ///     As <see cref="Run{TResult}" />, for a job whose handler answers nothing.
     /// </summary>
-    public static Running Run(IJob job, CancellationToken cancellationToken = default) =>
+    public static RunningJob Run(IJob job, CancellationToken cancellationToken = default) =>
         new(null, job, null, null, cancellationToken);
 
     /// <summary>

@@ -152,7 +152,7 @@ public sealed class QueryTests
 
         protected override Component? Render() =>
             Div[
-                P[Rows.Data is { } rows ? rows + (Rows.IsPlaceholderData ? " previous" : "") : "loading"],
+                P[Rows.Data is { } rows ? rows + (Rows.State is Loaded<string> { IsPlaceholder: true } ? " previous" : "") : "loading"],
                 Button.OnClick(() => _page++)["Next"],
                 Button.OnClick(() => _page--)["Back"],
                 Button.OnClick(() => Rows.Reload())["Reload"]

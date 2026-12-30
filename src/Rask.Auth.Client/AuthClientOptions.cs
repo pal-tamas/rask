@@ -9,7 +9,8 @@ public sealed class AuthClientOptions
     private string _loginPath = "/login";
 
     /// <summary>
-    /// Where a sign-out lands when it names nowhere else: the sign-in page. Must match the server's
+    /// The sign-in page: where a page that needs a signed-in reader sends anybody else, with the way back in
+    /// <c>returnUrl</c>, and where a sign-out lands when it names nowhere else. Must match the server's
     /// <c>AuthOptions.LoginPath</c>; <c>/login</c>, as there, unless set.
     /// </summary>
     /// <exception cref="ArgumentException">The value is empty, or does not start with <c>/</c>.</exception>

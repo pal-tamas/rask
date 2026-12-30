@@ -78,7 +78,7 @@ public sealed partial class UiTable : UiElement, IUiHost
     // The least width in rem of this render's columns, or null when no heading names a width.
     private decimal? _least;
 
-    private IQueryState? _query;
+    private IQueryLoad? _query;
 
     // What the table keeps in the page's address, once SortIn, PageIn or Empty is asked for.
     private UiTableAddress? _address;

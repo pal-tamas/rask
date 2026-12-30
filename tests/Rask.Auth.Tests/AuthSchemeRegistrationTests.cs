@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
+using Rask.Core.Authentication;
 
 namespace Rask.Auth.Tests;
 
@@ -52,8 +53,19 @@ public sealed class AuthSchemeRegistrationTests
 
         // The battery's default, not the app's /sign-in. The battery configures the named options last,
         // which is what "Rask.Auth owns the cookie scheme" has to mean to be worth anything: /login is
-        // where the built-in page lives and where the guards redirect.
+        // where rask new puts the sign-in page.
         Assert.Equal("/login", cookie.LoginPath);
+    }
+
+    // One address for a first request (the scheme's), an open page and a test's visit (the guard's).
+    [Fact]
+    public void The_route_guard_sends_to_the_same_sign_in_page_as_the_cookie_scheme()
+    {
+        using var provider = Build(static s => s.AddRaskAuth<AuthDbContext>(static o => o.LoginPath = "/signin"));
+
+        var guard = SignInPage.PathIn(provider);
+
+        Assert.Equal(("/signin", "/signin"), (guard, Cookie(provider).LoginPath.Value));
     }
 
     [Fact]
