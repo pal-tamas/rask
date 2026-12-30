@@ -9,7 +9,7 @@ public sealed class Brazier : Aggregate<Guid>
 
     internal static Brazier Lit()
     {
-        var brazier = new Brazier { Id = Guid.CreateVersion7() };
+        var brazier = new Brazier();
         brazier.Raise(new BrazierLit(brazier.Id));
         return brazier;
     }
