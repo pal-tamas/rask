@@ -159,10 +159,15 @@ public sealed class AppHomeZoneTests : AppZoneScope
         host.Http.DefaultRequestHeaders.AcceptLanguage.Add(new StringWithQualityHeaderValue("en"));
 
         var html = await host.Http.GetStringAsync("/", TestContext.Current.CancellationToken);
+        Country home;
+        using (Ambient.Enter(host.Services))
+        {
+            home = RaskCulture.HomeRegion;
+        }
 
         Assert.Contains("lang=\"en\"", html, StringComparison.Ordinal);
         Assert.Contains("<p>en|HU|Europe/Budapest</p>", html, StringComparison.Ordinal);
-        Assert.Equal(Country.HU, RaskCulture.HomeRegion);
+        Assert.Equal(Country.HU, home);
     }
 
     [Fact]

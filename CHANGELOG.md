@@ -33,7 +33,7 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 - **BREAKING** The `type` of a refused body is `https://rask.sh/docs/guides/validation/#a-rejected-request`: a client that compares it takes the new address. Messages and help links open rask.sh.
 
 ### Fixed
-- A host stays in its own language when another starts in the same process, two test hosts say: its pages, handlers, endpoints and jobs. The process's default culture is the first started host's.
+- A host stays in its own language when another starts in the same process, two test hosts say: its pages, handlers, endpoints and jobs. A page of an app that names no language in `Rask:Cultures` is written in English (en-US) whatever culture the app sets on the thread or the request.
 - An open page could stay on old rows after a save made elsewhere, when another save came at the same moment or its read could not begin. It shows the newest now.
 - A WebAssembly page on the HTTP fallback gets its answer when a call fails: some were left waiting.
 - `Rask:Cache:DefaultLifetime` in `appsettings.json` is read.

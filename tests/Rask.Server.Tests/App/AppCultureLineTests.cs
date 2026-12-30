@@ -48,7 +48,12 @@ public sealed class AppCultureLineTests
 
             string[] names = ["Zsolt", "Csaba", "Cukor", "Ödön", "Olga"];
             var ordered = names.Order(TextOrder.App).ToArray();
+            var onAThreadOfItsOwn = "";
+            var thread = new Thread(() => onAThreadOfItsOwn = $"{CultureInfo.CurrentCulture.Name}|{CultureInfo.CurrentUICulture.Name}");
+            thread.UnsafeStart();
+            thread.Join();
 
+            Assert.Equal("hu-HU|hu", onAThreadOfItsOwn);
             Assert.Equal("hu", RaskCulture.App.Name);
             Assert.Equal("hu-HU", CultureInfo.DefaultThreadCurrentCulture?.Name);
             Assert.Equal("hu", CultureInfo.DefaultThreadCurrentUICulture?.Name);
