@@ -137,6 +137,21 @@
     .ui-modal[popover] {
       pointer-events: none;
     }
+    /* The box a navigation menu's panel is placed by: the browser's popover, with nothing of its own to see. */
+    [data-rask-navigation-panel] {
+      --available-width: calc(100vw - 10px);
+      --transform-origin: top;
+      border: 0;
+      padding: 0;
+      overflow: visible;
+      background: transparent;
+      color: inherit;
+      transition-property: top, left, right, bottom, display, overlay;
+      transition-behavior: allow-discrete;
+    }
+    [data-rask-navigation-panel]:not(:popover-open) {
+      pointer-events: none;
+    }
     .ui-toast-link {
       text-decoration: underline;
       text-underline-offset: 4px;

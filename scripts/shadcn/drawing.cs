@@ -424,7 +424,7 @@ internal sealed class Drawing(Part own, DrawingTables tables)
             return Icon(name is "IconPlaceholder" ? element : (JsxElement)Attribute(element, "render")!);
         }
 
-        if (tables.Nothing.Contains(name) || real.EndsWith(".Portal", StringComparison.Ordinal) || real.EndsWith(".Positioner", StringComparison.Ordinal) || name.EndsWith(".Provider", StringComparison.Ordinal))
+        if (tables.Nothing.Contains(name) || real.EndsWith(".Portal", StringComparison.Ordinal) || (real.EndsWith(".Positioner", StringComparison.Ordinal) && !Spreads(element)) || name.EndsWith(".Provider", StringComparison.Ordinal))
         {
             // No element of its own: the browser's top layer is where a popup is, and where it hangs is told to the popup.
             _place.AddRange(real.EndsWith(".Positioner", StringComparison.Ordinal) ? Own(element) : []);
@@ -595,7 +595,7 @@ internal sealed class Drawing(Part own, DrawingTables tables)
             return $".{Pascal(name)}({Truth(value)})"; // its own preset may be the other one
         }
 
-        return value is Identifier { Name: var given } && tables.Hand.Has(_type, Pascal(given)) ? $".{Pascal(name)}({Pascal(given)})" : $".{Pascal(name)}({Value(value!)})";
+        return value is Identifier { Name: var given } && tables.Hand.Has(_type, Pascal(given)) ? $".{Pascal(name)}({Pascal(given)})" : $".{Pascal(name)}({Typed(value!)})";
     }
 
     private static string? Call(string real, string piece, HandCode hand, bool own) => own ? piece : hand.Has(real.Split('.')[0], piece) ? real.Split('.')[0] + "." + piece : null;
@@ -700,6 +700,7 @@ internal sealed class Drawing(Part own, DrawingTables tables)
     {
         JsxText { Value: var words } => string.IsNullOrWhiteSpace(words) ? null : tables.Spoken(Regex.Replace(words, @"\s+", " ").Trim()),
         JsxExpressionContainer { Expression: JsxEmptyExpression } => null,
+        JsxExpressionContainer { Expression: StringLiteral { Value: " " } } => "\" \"", // {" "}
         JsxExpressionContainer { Expression: var expression } => Kid(expression, indent),
         Identifier { Name: "children" } => Inside(),
         Identifier { Name: var given } when part.Given.ContainsKey(given) => Pascal(given),

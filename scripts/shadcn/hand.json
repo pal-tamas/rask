@@ -391,6 +391,30 @@
     "original": "bd8a8e0c592cb8060b1796cc1f15f69b5da457e3e2af6f7d75ab80f19814508d",
     "why": "binding, and the browser's own select, which marks the chosen one of its options"
   },
+  "NavigationMenu": {
+    "original": "b69d95329b106c28c272d9d13f30642c87c8a097d8924c98cd9d38db79b9f751",
+    "why": "which edge its panels line up with"
+  },
+  "NavigationMenuContent": {
+    "original": "a373c7762312316c30bc38da2a7f64e8486b40660c06e1d3e61f7cf7c6fc2ea9",
+    "why": "its own box, where shadcn's items share one"
+  },
+  "NavigationMenuItem": {
+    "original": "1dd0d94f00910af5b464a9b45246fa8f7676428f8dd3be94a73bb4fad32e99a0",
+    "why": "the id its trigger and its panel share"
+  },
+  "NavigationMenuLink": {
+    "original": "369062abc20e1ae361d1c370fd68b4862eee3ad44457144dc730f4ebb52c91d1",
+    "why": "the page that is shown"
+  },
+  "NavigationMenuPositioner": {
+    "original": "c36a5fe86f34a623ce0bc6327fe2f8087d1322cff03853cd6f1bbb373ee37481",
+    "why": "the browser's popover, and where it hangs; it is drawn around each panel"
+  },
+  "NavigationMenuTrigger": {
+    "original": "206da0dc0c7395fad95c9ecd0526d7e8ad8086cba59a25677ba070f578200899",
+    "why": "ties the button to its panel, which the browser opens on a press"
+  },
   "PaginationEllipsis": {
     "original": "a76da203b0ac087bf907bc440d2963f90e22690a7579ef8cae47e0ad4b915fac",
     "why": ""

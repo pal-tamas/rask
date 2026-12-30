@@ -23,7 +23,7 @@
     }
   }
 }
-@custom-variant data-ending-style (&:is([data-ending-style], dialog:not([open]) *, .ui-modal[popover]:not(:popover-open) *));
+@custom-variant data-ending-style (&:is([data-ending-style], dialog:not([open]) *, .ui-modal[popover]:not(:popover-open) *, [data-rask-navigation-panel]:not(:popover-open) *));
 
 /*
   Open and shut as the browser has it: a popup it shows, a dialog that is open. What was open and is not any more is on its way out, and

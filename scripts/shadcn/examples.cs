@@ -37,6 +37,9 @@ internal sealed class ExampleTranslator(ExampleTables tables)
     // Names that are a row of a list of objects.
     private readonly HashSet<string> records = [];
 
+    // The example's own components that are a method already.
+    private readonly HashSet<string> rows = [];
+
     // What not every row of a list has: Row.key.
     private readonly HashSet<string> sometimes = new(StringComparer.Ordinal);
 
@@ -530,6 +533,32 @@ internal sealed class ExampleTranslator(ExampleTables tables)
     }
 
     // Another function of the file that draws, as a method of the component. What it is given it finds where it stands.
+    // function ListItem({ title, children, href, ...props }): a method that takes them. Only a key comes in by `props`, and it is said of what the method draws.
+    private string? Rows(FunctionDeclaration helper, List<JsxNode> given, NodeList<JsxNode> written, Dictionary<string, string> scope, int indent)
+    {
+        if (helper.Params is not [ObjectPattern { Properties: var takes }] || !takes.Any(static t => t is RestElement) || takes.OfType<Property>().Select(static p => Key(p)).Where(static k => k is not ("className" or "children")).ToList() is not { Count: > 0 } props)
+        {
+            return null;
+        }
+
+        var name = helper.Id!.Name;
+        if (rows.Add(name))
+        {
+            var outer = spreads;
+            spreads = "props";
+            var inner = props.ToDictionary(static p => p, static p => p, StringComparer.Ordinal);
+            inner["children"] = "children";
+            var drawn = Markup((JsxElement)((ReturnStatement)helper.Body.Body.Single()).Argument!, 0, inner);
+            methods.Add($"private static Component {name}({string.Concat(props.Select(static p => $"string {p}, "))}Component? children) =>\n    {Indented(drawn, 4)};");
+            spreads = outer;
+        }
+
+        string Said(string prop) => Value(given.OfType<JsxAttribute>().First(a => ((JsxIdentifier)a.Name).Name == prop) is { Value: var value } ? value is JsxExpressionContainer { Expression: var e } ? e : value! : throw new NotSupportedException($"gives no {prop}"), scope);
+        var key = given.OfType<JsxAttribute>().Any(static a => a.Name is JsxIdentifier { Name: "key" }) ? $".Key({Said("key")})" : "";
+        var inside = written.Select(c => Child(c, indent + 4, scope)).OfType<string>().ToList() is [var only] ? only : throw new NotSupportedException($"holds several in {name}");
+        return $"{name}({string.Join(", ", props.Select(Said).Append(inside))}){key}";
+    }
+
     private string Helper(FunctionDeclaration helper, List<JsxNode> given, Dictionary<string, string> scope, int indent)
     {
         var name = helper.Id!.Name;
@@ -702,6 +731,7 @@ internal sealed class ExampleTranslator(ExampleTables tables)
         // On a phone a menu turns to where there is room by itself.
         ConditionalExpression { Test: Identifier { Name: "isMobile" }, Alternate: var desktop } => Value(desktop, scope),
         ConditionalExpression { Test: var test, Consequent: var yes, Alternate: var no } => $"({Truth(test, scope)} ? {Value(yes, scope)} : {Value(no, scope)})",
+        CallExpression { Callee: Identifier { Name: var style }, Arguments: [] } when style.EndsWith("Style", StringComparison.Ordinal) => "Ui." + Pascal(style),
         _ when Text(node) is { } text => Said(text),
         NumericLiteral or BooleanLiteral => ((Literal)node).Raw,
         Identifier { Name: var name } when scope.TryGetValue(name, out var held) => held,
@@ -827,7 +857,7 @@ internal sealed class ExampleTranslator(ExampleTables tables)
         }
         else if (helpers.TryGetValue(name, out var helper))
         {
-            return Helper(helper, attributes, scope, indent);
+            return Rows(helper, attributes, written, scope, indent) ?? Helper(helper, attributes, scope, indent);
         }
         else if (name.EndsWith("Icon", StringComparison.Ordinal) || Regex.IsMatch(name, "^Icon[A-Z]") || drawnIcons.Contains(name))
         {

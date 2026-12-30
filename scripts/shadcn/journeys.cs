@@ -10,7 +10,7 @@ using var playwright = await Playwright.CreateAsync();
 await using var browser = await playwright.Chromium.LaunchAsync();
 var failed = 0;
 
-foreach (var (name, journey) in new (string, Func<Task>)[] { ("sidebar", Sidebar), ("sidebar-phone", SidebarOnAPhone), ("sidebar-moves", SidebarOverPages), ("table", DataTables), ("toast", Toasts), ("toast-swipe", ToastSwiped), ("drawer", Drawers) })
+foreach (var (name, journey) in new (string, Func<Task>)[] { ("sidebar", Sidebar), ("sidebar-phone", SidebarOnAPhone), ("sidebar-moves", SidebarOverPages), ("table", DataTables), ("toast", Toasts), ("toast-swipe", ToastSwiped), ("drawer", Drawers), ("navigation", Navigation) })
 {
     if (args.Length > 3 && args[3] != name)
     {
@@ -147,6 +147,48 @@ async Task Toasts()
         Holds("one toast says both", await page.Locator("[data-slot=toast]").CountAsync() == 1);
         await page.WaitForFunctionAsync("() => !document.querySelector('[data-slot=toast]')", null, new() { Timeout = 8000 });
         await page.CloseAsync();
+    }
+}
+
+async Task Navigation()
+{
+    const string Open_ = "[...document.querySelectorAll('[data-rask-navigation-panel]')].filter(p => p.matches(':popover-open'))";
+    const string Still = $"{Open_}.every(p => p.getAnimations({{ subtree: true }}).length === 0)";
+    foreach (var dark in new[] { false, true })
+    {
+        var shade = dark ? "-dark" : "";
+        var page = await Open(1280, dark);
+        await page.GotoAsync(url + "/view/navigation-menu-demo");
+        await Live(page);
+        var (first, second) = (page.GetByRole(AriaRole.Button, new() { Name = "Getting started" }), page.GetByRole(AriaRole.Button, new() { Name = "Components" }));
+        await first.HoverAsync();
+        await Until(page, "the pointer opens it", $"() => {Open_}.length === 1 && {Still} && {Open_}[0].textContent.startsWith('Introduction')");
+        await second.HoverAsync();
+        await Until(page, "the next one takes over from where it stood", $"() => {{ const p = {Open_}; return p.length === 1 && p[0].textContent.startsWith('Alert Dialog') && p[0].querySelector('[data-rask-managed]') !== null; }}");
+        await Until(page, "and comes to rest under its own trigger, with nothing left of the last", $"() => {{ const p = {Open_}[0], t = document.querySelector('[popovertarget=' + p.id + ']'); return {Still} && !p.querySelector('[data-rask-managed]') && Math.abs(p.getBoundingClientRect().left - t.getBoundingClientRect().left) < 1 && p.offsetWidth === 608 && p.getBoundingClientRect().top - t.getBoundingClientRect().bottom === 8; }}");
+        await Shot(page, "navigation" + shade);
+        await page.Mouse.MoveAsync(1200, 700);
+        await Until(page, "away from it, it closes", $"() => {Open_}.length === 0");
+
+        await first.ClickAsync();
+        await Until(page, "a press opens it", $"() => {Open_}.length === 1");
+        await page.Mouse.MoveAsync(1200, 700);
+        await page.WaitForTimeoutAsync(400);
+        Holds("and it stays, whatever the pointer does", await page.EvaluateAsync<bool>($"() => {Open_}.length === 1"));
+        await page.Mouse.ClickAsync(1200, 700);
+        await Until(page, "until a press outside", $"() => {Open_}.length === 0");
+
+        await first.FocusAsync();
+        await page.Keyboard.PressAsync("ArrowRight");
+        await Until(page, "the arrow goes to the next", "() => document.activeElement.textContent.trim() === 'Components'");
+        await page.Keyboard.PressAsync("ArrowDown");
+        await Until(page, "and down opens it", $"() => {Open_}.length === 1 && {Still}");
+        await page.Keyboard.PressAsync("Tab");
+        await Until(page, "Tab goes in", $"() => {Open_}[0].contains(document.activeElement) && document.activeElement.textContent.startsWith('Alert Dialog')");
+        await page.Keyboard.PressAsync("ArrowDown");
+        await Until(page, "the arrows go from link to link", "() => document.activeElement.textContent.startsWith('Hover Card')");
+        await page.Keyboard.PressAsync("Escape");
+        await Until(page, "Escape closes it and is back at its trigger", $"() => {Open_}.length === 0 && document.activeElement.textContent.trim() === 'Components'");
     }
 }
 

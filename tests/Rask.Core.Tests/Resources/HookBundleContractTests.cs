@@ -123,6 +123,7 @@ public partial class HookBundleContractTests
         ["data-rask-loading"] = "the runtime's own loading mark (rask-loading.ts); the skeleton hook reads it on a control by a data-rask-skeleton",
         ["data-rask-on-load"] = "the runtime's own handler mark (rask-events.ts); on a data-rask-lazy here",
         ["data-rask-dismiss"] = "a toast's cross, inside a data-rask-toaster",
+        ["data-rask-navigation-panel"] = "inside a data-rask-navigation, which is what loads the hooks",
         ["data-rask-drawer-stays"] = "on a data-rask-drawer, which is what loads the hooks",
         ["data-rask-drawer-snaps"] = "on a data-rask-drawer, which is what loads the hooks",
         ["data-rask-drawer-snap"] = "on a data-rask-drawer, which is what loads the hooks",

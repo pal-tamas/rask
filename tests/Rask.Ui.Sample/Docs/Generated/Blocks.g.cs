@@ -1226,6 +1226,29 @@ public sealed partial class DrawerBlock2 : Component
         ];
 }
 
+public sealed partial class NavigationMenuBlock1 : Component
+{
+    protected override Component? Render() =>
+        Ui.NavigationMenu[
+            Ui.NavigationMenuList[
+                Ui.NavigationMenuItem[
+                    Ui.NavigationMenuTrigger["Item One"],
+                    Ui.NavigationMenuContent[
+                        Ui.NavigationMenuLink["Link"]
+                    ]
+                ]
+            ]
+        ];
+}
+
+public sealed partial class NavigationMenuBlock2 : Component
+{
+    protected override Component? Render() =>
+        Ui.NavigationMenuItem[
+            Ui.NavigationMenuLink.Class(Ui.NavigationMenuTriggerStyle).Href("/docs")["Documentation"]
+        ];
+}
+
 public sealed partial class DatePickerBlock1 : Component
 {
     private DateOnly? ChosenDate { get; set; }

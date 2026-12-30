@@ -274,6 +274,7 @@ What shadcn's pages say and the kit's do not, under the rule of prose.cs or docs
 - breadcrumb: To use a custom link component from your routing library, you can use the `render` prop on `<BreadcrumbLink />`.
 - item: Use the `render` prop to render the item as a link.
 - sidebar: By default, the `SidebarMenuButton` renders a button but you can use the `render` prop to render a different component such as a `Link` or an `a` tag.
+- navigation-menu: Use the `render` prop to compose a custom link component such as Next.js `Link`.
 
 ## Props handed on to Base UI
 

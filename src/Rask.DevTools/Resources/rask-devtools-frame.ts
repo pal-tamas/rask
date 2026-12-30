@@ -49,6 +49,7 @@ import "../../Rask.Core/Resources/rask-hooks/pressed.js";
 import "../../Rask.Core/Resources/rask-hooks/slider.js";
 import "../../Rask.Core/Resources/rask-hooks/toaster.js";
 import "../../Rask.Core/Resources/rask-hooks/drawer.js";
+import "../../Rask.Core/Resources/rask-hooks/navigation.js";
 import "../../Rask.Core/Resources/rask-hooks/sidebar.js";
 import "../../Rask.Core/Resources/rask-hooks/indeterminate.js";
 
