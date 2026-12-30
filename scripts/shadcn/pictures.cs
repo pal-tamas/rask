@@ -1,13 +1,14 @@
 #:package Microsoft.Playwright@1.66.0
 #:property PublishAot=false
 // The pilot's pictures and its one journey, over the running sample.
-//   dotnet run scripts/shadcn/pictures.cs -- <url> <nova | vega | today> <out dir>
+//   dotnet run scripts/shadcn/pictures.cs -- <url> <nova | vega | today> <out dir> [only these journeys, a regular expression over their names]
 using System.Text.RegularExpressions;
 using Microsoft.Playwright;
 
 var (url, look, folder) = (args[0], args[1], Directory.CreateDirectory(args[2]).FullName);
 using var playwright = await Playwright.CreateAsync();
 await using var browser = await playwright.Chromium.LaunchAsync();
+var only = new Regex(args.Length > 3 ? $"^({args[3]})$" : "");
 var failed = 0;
 
 foreach (var (language, width, dark) in new[] { ("en", 1280, false), ("en", 1280, true), ("en", 390, false), ("en", 390, true), ("hu", 1280, false) })
@@ -261,10 +262,15 @@ async Task Amounts(IPage page)
         await own.Keyboard.TypeAsync("9876");
         await year.FillAsync("2027");
         await own.Keyboard.PressAsync("Tab");
-        await Assert($"{language}: what was typed is what is held", async () => Regex.Replace(await own.Locator("output").InnerTextAsync(), " ...", ""), "1234567.25|9876|2027");
+        await Assert($"{language}: what was typed is what is held", async () => Regex.Replace(await own.Locator("output").InnerTextAsync(), @" ...\|\d+$", ""), "1234567.25|9876"); // the year waits for the next action, as any bound field
         await Assert($"{language}: money is grouped as well", async () => Plain(await price.InputValueAsync()), Plain($"9{group}876"));
         await own.Locator("[data-slot=input-group] select").SelectOptionAsync("USD");
         await Assert($"{language}: another currency keeps the amount", async () => await own.Locator("output").InnerTextAsync(), "1234567.25|9876 USD|2027");
+        // Picked and typed on: the amount leaves before the page has answered the currency.
+        await own.Locator("[data-slot=input-group] select").SelectOptionAsync("EUR");
+        await price.FillAsync("55");
+        await own.Keyboard.PressAsync("Tab");
+        await Assert($"{language}: an amount typed right after its currency is in it", async () => await own.Locator("output").InnerTextAsync(), "1234567.25|55 EUR|2027");
         await Said($"{language}: a year has no groups", await year.InputValueAsync() == "2027");
         await Shot(own, $"{look}-amounts-{language}");
         await own.CloseAsync();
@@ -528,6 +534,11 @@ Task Said(string what, bool holds)
 
 async Task Try(string name, IPage page, Func<Task> steps)
 {
+    if (!only.IsMatch(name[(name.IndexOf('-', StringComparison.Ordinal) + 1)..]))
+    {
+        return;
+    }
+
     try
     {
         await steps();
