@@ -3890,6 +3890,11 @@ public static partial class RaskEndpointExtensions
             historyReplace = true;
         }
 
+        if (authInstruction is null)
+        {
+            navigator.FollowPages();
+        }
+
         if (navigator.TryConsumeHistory(out var url, out var replace) && authInstruction is null)
         {
             historyUrl = url;

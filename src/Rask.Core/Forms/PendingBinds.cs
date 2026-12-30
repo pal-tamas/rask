@@ -1,4 +1,5 @@
 using Rask.Core.Live;
+using Rask.Core.Routing;
 
 namespace Rask.Core.Forms;
 
@@ -109,7 +110,7 @@ internal sealed class PendingBinds(Component root)
     }
 
     /// <summary>Whether a control's events are its own drawing rather than an action.</summary>
-    internal static bool Waits(Component control) => control is IDeferredBind { Live: not true };
+    internal static bool Waits(Component control) => control is IDeferredBind { Live: not true } drawn && !AddressMember.Speaks(drawn);
 
     /// <summary>Writes what waits before code a component of the page wrote runs, when a control raises it.</summary>
     internal static void Precede(Component author)

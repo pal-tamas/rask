@@ -71,7 +71,7 @@ internal sealed partial class Picker : Component
     {
         (true, _) => [Ui.SelectTrigger.Class("ui-select-whole", Ask.Look)[Ui.SelectValue], Ui.SelectContent],
         (_, true) => [Ui.ComboboxChips.Class(Ask.Look)[Ui.ComboboxValue, Ui.ComboboxChipsInput], Ui.ComboboxContent],
-        _ => [Ui.ComboboxInput.ShowClear(Ask.Clears).Class(Ask.Look), Ui.ComboboxContent],
+        _ => [Ui.ComboboxInput.ShowClear(Ask.Clears || _view?.Faces.Count > _faces.Length).Class(Ask.Look), Ui.ComboboxContent],
     };
 
     // What kind of list the browser keeps (rask-list.ts).
@@ -128,8 +128,23 @@ internal sealed partial class Picker : Component
             ? [.. _faces.Where(face => !offered.Any(row => Equals(row.Value, face.Value))), .. offered]
             : offered;
         var shown = Shown(rows);
-        return new PickerView(shown, picked, _faces, WindowOf(shown.Count), _found?.Length ?? 0);
+        return new PickerView(shown, picked, Missing(offered, picked) is { Length: > 0 } missing ? [.. _faces, .. missing] : _faces, WindowOf(shown.Count), _found?.Length ?? 0);
     }
+
+    // What is held, was asked for by its id and is no row: one the address named, of a row that is gone or not this reader's. It is said, and can be cleared.
+    private PickRow[] Missing(IReadOnlyList<PickRow> offered, IReadOnlyList<object?> picked) =>
+        Ask.Bound is not { } bound || Ask.Items is null || (Asks && _found is null) ? []
+            : [.. picked.Where(value => IsSaid(value) && (Asks ? _askedFor.Contains(value) : !offered.Any(row => Equals(row.Value, value))) && !_faces.Any(face => Equals(face.Value, value)))
+                .Select(value => new PickRow(value, DisplayNames.NoSuch(bound)))];
+
+    // Zero, an empty text or an empty id is nothing chosen yet, not a row that is gone.
+    private static bool IsSaid(object? value) => !TypedIds.IsUnset(value) && value switch
+    {
+        null or "" => false,
+        Guid id => id != Guid.Empty,
+        int or long or short or byte => Convert.ToInt64(value, CultureInfo.InvariantCulture) != 0,
+        _ => true,
+    };
 
     private IReadOnlyList<PickRow> Offered(Component?[] written) =>
         Asks ? _found ?? [] : Ask.Items?.Whole ?? [.. UiPickItem.In(written).Select(static item => item.AsRow())];

@@ -115,7 +115,7 @@ public sealed partial class ListAnswersTests : ComponentTest
         page.Render();
 
         Assert.Equal("Graz", before);
-        Assert.True(string.IsNullOrEmpty(page.Find(Field).Attribute("value")));
+        Assert.Equal("No such company.", page.Find(Field).Attribute("value"));
         Assert.All(page.FindAll("[role=\"option\"]"), static row => Assert.Equal("false", row.Attribute("aria-selected")));
     }
 

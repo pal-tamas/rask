@@ -194,14 +194,14 @@ public sealed partial class ComboboxTests : ComponentTest
     }
 
     [Fact]
-    public void A_chosen_id_with_no_row_names_nothing()
+    public void A_chosen_id_with_no_row_says_there_is_none_and_is_no_row_of_the_list()
     {
         var companies = new Companies(20);
         _shipment.Company = 999;
 
         var page = Render(() => Ui.Combobox.Bind(() => _shipment.Company).Items(companies.Source()));
 
-        Assert.True(string.IsNullOrEmpty(Says(page)));
+        Assert.Equal("No such company.", Says(page));
         Assert.Equal(NameOf(1), Rows(page)[0]);
     }
 

@@ -13,6 +13,7 @@ public static class QuerySites
 {
     private static readonly ConcurrentDictionary<(Type Component, string Member, int Line), QuerySite> Sites = new();
     private static readonly ConcurrentDictionary<(Type Component, string Member), QuerySite?> ByMember = new();
+    private static readonly ConcurrentDictionary<Type, (string[] Paging, string[] Others)[]> Paged = new();
 
     /// <summary>Describes the call site on <paramref name="line" /> of <paramref name="member" /> of <paramref name="component" />.</summary>
     /// <param name="component">The component type.</param>
@@ -42,6 +43,28 @@ public static class QuerySites
         ArgumentNullException.ThrowIfNull(reads);
         Register(component, member, line, QuerySite.SharedBy(reads));
     }
+
+    /// <summary>Describes a query that reads one page of its rows, and what else of the address it reads them under.</summary>
+    /// <param name="component">The component type.</param>
+    /// <param name="paging">The <c>[QueryParam]</c> members that say which page: what <c>Paginate</c> or <c>Skip</c> is handed.</param>
+    /// <param name="others">The other <c>[QueryParam]</c> members it reads: one that moves takes the paging back to its first page.</param>
+    public static void AddPaged(Type component, string[] paging, string[] others)
+    {
+        ArgumentNullException.ThrowIfNull(component);
+        ArgumentNullException.ThrowIfNull(paging);
+        ArgumentNullException.ThrowIfNull(others);
+        Paged.AddOrUpdate(component, [(paging, others)], (_, known) => [.. known, (paging, others)]);
+    }
+
+    /// <summary>
+    ///     The paging members of <paramref name="component" /> that start over once <paramref name="written" /> have moved: a list
+    ///     read under something else is another list. One written with them stays as it was written.
+    /// </summary>
+    internal static HashSet<string> StartOver(Type component, HashSet<string> written) =>
+        Paged.TryGetValue(component, out var queries)
+            ? queries.Where(query => query.Others.Any(written.Contains)).SelectMany(static query => query.Paging)
+                .Where(member => !written.Contains(member)).ToHashSet(StringComparer.Ordinal)
+            : new(StringComparer.Ordinal);
 
     private static void Register(Type component, string member, int line, QuerySite site)
     {

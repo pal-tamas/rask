@@ -154,6 +154,8 @@ public abstract partial class UiSelectControl<T> : Component, IUiFormControl, ID
     /// <inheritdoc />
     LambdaExpression? IUiFieldControl.Bound => Bound;
 
+    LambdaExpression? IDeferredBind.Bound => Bound;
+
     /// <summary>The expression the select is bound with, when it is.</summary>
     private protected abstract LambdaExpression? Bound { get; }
 

@@ -89,6 +89,8 @@ public sealed partial class QuerySiteGenerator : IIncrementalGenerator
             new EquatableArray<string>(reading.Reads.Select(static t => t.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)).OrderBy(static t => t, System.StringComparer.Ordinal)),
             new EquatableArray<string>(reading.Key),
             new EquatableArray<string>(reading.Accessors.OrderBy(static a => a, System.StringComparer.Ordinal)),
+            new EquatableArray<string>(reading.PagedBy.OrderBy(static m => m, System.StringComparer.Ordinal)),
+            new EquatableArray<string>(reading.Addressed.OrderBy(static m => m, System.StringComparer.Ordinal)),
             reading.UsesItems,
             reading.TenantOnly && reading.Key.Count == 0 && reading.Reads.Count > 0);
     }
@@ -255,6 +257,14 @@ public sealed partial class QuerySiteGenerator : IIncrementalGenerator
                 .AppendLine(");");
         }
 
+        foreach (var site in sites.Where(static site => site.PagedBy.Count > 0))
+        {
+            // Another member it reads moves: its paging member goes back to the first page.
+            s.Append("        global::Rask.Core.QuerySites.AddPaged(typeof(").Append(fqn).Append("), [")
+                .Append(string.Join(", ", site.PagedBy.Select(CodeText.Literal))).Append("], [")
+                .Append(string.Join(", ", site.Addressed.Where(member => !site.PagedBy.Contains(member, System.StringComparer.Ordinal)).Select(CodeText.Literal))).AppendLine("]);");
+        }
+
         if (heard.Count > 0)
         {
             s.Append("        global::Rask.EventRegistry.ReplaceListeners(typeof(").Append(holder).AppendLine("),");
@@ -312,6 +322,8 @@ public sealed partial class QuerySiteGenerator : IIncrementalGenerator
         EquatableArray<string> Reads,
         EquatableArray<string> Key,
         EquatableArray<string> Accessors,
+        EquatableArray<string> PagedBy,
+        EquatableArray<string> Addressed,
         bool UsesItems,
         bool Shared);
 

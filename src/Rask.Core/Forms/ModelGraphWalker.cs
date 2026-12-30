@@ -79,10 +79,10 @@ public static class ModelGraphWalker
     }
 
     // What is never walked into: a query (enumerating it runs it — a DbSet, an IQueryable navigation), reflection's
-    // own objects (a Type's properties reach every assembly loaded), a delegate, a stream, a task, and EF's lazy loader
-    // (it leads to the DbContext).
+    // own objects (a Type's properties reach every assembly loaded), a delegate, a stream, a task, a component, and EF's
+    // lazy loader (it leads to the DbContext).
     private static bool IsOpaque(object value) =>
-        value is IQueryable or MemberInfo or Assembly or Delegate or Stream or Task
+        value is IQueryable or Component or MemberInfo or Assembly or Delegate or Stream or Task
         || UnloadedNavigation.IsLoader(value.GetType());
 
     private static void ReportCapped(object root) =>
@@ -199,6 +199,7 @@ public static class ModelGraphWalker
             // would load it — UnloadedNavigation).
             if (prop.GetIndexParameters().Length > 0
                 || !prop.CanRead
+                || IsMarkup(prop)
                 || IsLeaf(prop.PropertyType)
                 || leavesOut?.Invoke(prop) == true
                 || UnloadedNavigation.Is(instance, prop))
@@ -219,6 +220,11 @@ public static class ModelGraphWalker
             yield return value;
         }
     }
+
+    // A page is the model of a form over its own members (`Form.Model(this)`): what it is made of as a component is no part of
+    // that, and reading its children would build them a second time in the middle of the drawing.
+    internal static bool IsMarkup(PropertyInfo property) =>
+        property.DeclaringType == typeof(Component) || typeof(Component).IsAssignableFrom(property.PropertyType);
 
     internal static bool IsLeaf(Type type)
     {

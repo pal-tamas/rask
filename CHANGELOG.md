@@ -28,8 +28,12 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 - RASK390 (error): money or a range of days bound to one input. Write `[Ui.Calendar]` for the days, a control of your own for the money.
 - `data-rask-disclosure` on a box and `data-rask-discloses` on its button: a part of the page shown and hidden with no round trip. `data-rask-focus` with no id, beside a field: a press there is a press in the field.
 - An image that failed before the page was live runs its `OnError`.
+- RASK389 (info): a page number handed to another class's method, where Rask cannot take it back to 1 by itself.
 
 ### Changed
+- **BREAKING** A `[QueryParam]` member is the address: `Page = 2` in a handler, or a control bound to it, moves it in place of the current history entry, and a list goes back to its first page when a filter it is read under changes. Write that instead of `Go.With("page", "2")` and `.Live().AfterBind(…)`; keep a value that is not for the address in a plain property.
+- A day or a time in an address is written as ISO: `?day=2026-03-05`, was `03/05/2026`, which is still read.
+- A picker over an id no row has says so: "No such depot."
 - **BREAKING** A form's content is handed its model: `Form.Model(m)[r => [ … ]]`. The state of the submit is the second argument: `[(r, submit) => [ … ]]`, over a query too.
 - A panel with `data-rask-place` that says `data-side` is told the side it took, and one that grows into view is placed by its own size.
 - A page loads the browser script of a calendar, a list with a search, a chart, a colour picker and the like only where one is drawn: `rask-hooks.js` is 56 KB, was 143 KB.
@@ -57,6 +61,7 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 - **BREAKING** The `type` of a refused body is `https://rask.sh/docs/guides/validation/#a-rejected-request`: a client that compares it takes the new address. Messages and help links open rask.sh.
 
 ### Fixed
+- `Form.Model(this)`, a form over the page's own members, left a select beside it on the wrong option.
 - `await page.WaitForRask()` waits for the submit of a form whose field the browser calls invalid too: a test could read the page before the save.
 - `X.UpdateRequest.Of(id)` of an `Update` you write yourself, `Update(IReadOnlyList<LampId> lamps)`, opens with the ids of its `BelongsToMany` or `BelongsToOneOrMany`. The list was empty, so a save cleared it and a change made meanwhile went unnoticed. The ids in another order are the same list.
 - **BREAKING** A step handed a list named as a member it cannot be read off has no request: RASK383 where one is written. Its form opened empty, and a save cleared the member. Call the step with its parameters, or name the list otherwise.
