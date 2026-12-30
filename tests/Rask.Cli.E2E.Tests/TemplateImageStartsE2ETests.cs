@@ -160,8 +160,6 @@ public sealed class TemplateImageStartsE2ETests
             "RaskApp.Create(args).MapEndpoints(e => e.MapPost(\"/send-a-mail\", async () => await Mail.To(\"ada@example.com\").Send(new Greeting()))).Run<App>();",
             StringComparison.Ordinal));
         File.WriteAllText(Path.Combine(project, "Features", "Shared", "Greeting.cs"), $$"""
-            using Rask.Core;
-
             namespace {{Name}}.Features.Shared;
 
             public sealed partial class Greeting : Mail
