@@ -79,8 +79,8 @@ public sealed class BelongsToManyPartTests : IDisposable
         var north = await DepotMast.Create(new() { Name = "north", Lamps = [red, green] }, Token);
 
         List<DepotMastId> masts = [north.Id, DepotMastId.Create()];
-        var both = await DepotLamp.Any(l => l.Id == red && l.Mast!.Id == north.Id);
-        var among = await DepotLamp.Any(l => l.Id == blue && masts.Contains(l.Mast!.Id)) || !await DepotLamp.Any(l => l.Id == red && masts.Contains(l.Mast!.Id));
+        var both = await DepotLamp.Any(l => l.Id == red && l.Mast!.Id == north.Id, Token);
+        var among = await DepotLamp.Any(l => l.Id == blue && masts.Contains(l.Mast!.Id), Token) || !await DepotLamp.Any(l => l.Id == red && masts.Contains(l.Mast!.Id), Token);
         var ofOwner = await DepotLamp.Where(l => l.Mast!.Id == north.Id).Select(l => l.Id);
         List<DepotLampId> asked = [red, blue];
         var owners = (await DepotLamp.Where(l => asked.Contains(l.Id) && l.Mast != null).Select(l => new { l.Id, Mast = l.Mast!.Id })).ToDictionary(l => l.Id, l => l.Mast);

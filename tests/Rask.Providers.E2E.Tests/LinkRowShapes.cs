@@ -31,17 +31,16 @@ public sealed partial class MastLampRow : Entity<MastLampRowId>
 
     public MastBeforeId MastBeforeId { get; private set; }
 
-    public LampBeforeId LampBeforeId { get; private set; }
+    public BelongsTo<LampBefore> Lamp { get; private set; }
 
     public static void AsItWas(EntityTypeBuilder<MastLampRow> b)
     {
         b.ToTable("MastLamp");
         b.Property(l => l.Id).HasColumnName("id");
         b.Property(l => l.MastBeforeId).HasColumnName("mastId");
-        b.Property(l => l.LampBeforeId).HasColumnName("lampId");
-        b.HasOne<LampBefore>().WithMany().HasForeignKey(l => l.LampBeforeId).OnDelete(DeleteBehavior.NoAction);
+        b.Property(l => l.Lamp).HasColumnName("lampId");
         b.HasIndex(l => l.MastBeforeId);
-        b.HasIndex(l => l.LampBeforeId).IsUnique().Refused(Taken);
+        b.HasIndex(l => l.Lamp).IsUnique().Refused(Taken);
     }
 }
 
