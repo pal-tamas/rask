@@ -1,4 +1,4 @@
-// Script fixture for the runtime's scroll edges (Rask.Core/Resources/rask-scroll-edges.ts `edges`): which sides of a
+// Script fixture for the runtime's scroll edges (Rask.Core/Resources/rask-hooks/scroll-edges.ts `edges`): which sides of a
 // table's scroll area hide something, the marks a sticky column's shadow is drawn on. The C# test (ScrollEdgesTests)
 // runs this and asserts what it reports.
 //
@@ -6,7 +6,7 @@
 // land on a scrolled table and draw its shadow is the site's E2E (UiKitDataDisplayTests).
 
 import {report} from "../../Rask.TestSupport/ScriptFixtures/fixture.js";
-import {edges} from "../../../src/Rask.Core/Resources/rask-scroll-edges.js";
+import {edges} from "../../../src/Rask.Core/Resources/rask-hooks/scroll-edges.js";
 
 // A table 1000px wide in a box 400px wide: 600px to scroll.
 report({

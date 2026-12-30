@@ -326,7 +326,7 @@ public partial class FormSubmitFaultTests
         private Component Draw() =>
             ErrorBoundary.Fallback(static (_, _) => P.Id("boundary-fallback")["failed"])[
                 _readsError
-                    ? Markup.Form.Model(Model).Context(Form).OnSubmit(Save)[f =>
+                    ? Markup.Form.Model(Model).Context(Form).OnSubmit(Save)[(_, f) =>
                     [
                         Input.Bind(() => Model.Name).Id("name"),
                         f.Error is { } error ? P.Id("failed")[error.GetType().Name] : null,

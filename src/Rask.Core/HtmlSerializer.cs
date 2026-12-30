@@ -592,7 +592,7 @@ internal static class HtmlSerializer
         {
             // Materialised BEFORE anything is written, then committed, then walked.
             //
-            // A children-function (Form's `submitting => [ … ]`) builds its chains HERE, in
+            // A children-function (a form's `r => [ … ]`) builds its chains HERE, in
             // the serializer, long after the owning component's Render() returned — so those
             // entries never reached RenderForLive's commit point. Walking one straight away
             // reaches its render cache with PropsDirty unset and serves the subtree from

@@ -34,6 +34,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- The kit's sheets stand outside this project: without this an edit of one leaves app.css as it was. -->
+    <RaskTailwindSource Include="..\..\src\Rask.Ui\Styles\**\*.css"/>
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- The host brings the old kit and links its sheet beside the app's unless the app says it has one: this one draws nothing of it. -->
     <AssemblyMetadata Include="Rask.Old.Stylesheet" Value="compiled-in"/>
     <ProjectReference Include="..\..\src\Rask.Ui\Rask.Ui.csproj"/>

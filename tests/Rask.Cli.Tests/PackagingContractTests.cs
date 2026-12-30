@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using System.Xml.Linq;
 
 namespace Rask.Cli.Tests;
@@ -28,7 +29,7 @@ namespace Rask.Cli.Tests;
 ///         them for real by compiling a scaffolded app against a packed feed.
 ///     </para>
 /// </summary>
-public sealed class PackagingContractTests
+public sealed partial class PackagingContractTests
 {
     private static readonly string _repoRoot = CliBuildE2E.FindRepoRoot();
 
@@ -130,7 +131,8 @@ public sealed class PackagingContractTests
             var packed = project.Descendants("None")
                 .Where(none => none.Attribute("Pack")?.Value.Equals("true", StringComparison.OrdinalIgnoreCase) == true)
                 .SelectMany(none => (none.Attribute("Include")?.Value ?? "")
-                    .Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
+                    .Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                .SelectMany(include => Transformed(project, directory, include));
 
             foreach (var include in packed)
             {
@@ -153,7 +155,7 @@ public sealed class PackagingContractTests
                     unbuilt.Add($"{name} packs '{include}', produced by its ProjectReference to "
                         + $"{Path.GetFileNameWithoutExtension(assembly)}");
                 }
-                else if (bundled.Contains(include.Replace('\\', '/')))
+                else if (bundled.Contains(include.Replace('\\', '/')) || bundled.Contains(Path.GetDirectoryName(include.Replace('\\', '/')) + "/"))
                 {
                     unbuilt.Add($"{name} packs '{include}', written by its own bundle step");
                 }
@@ -189,6 +191,21 @@ public sealed class PackagingContractTests
         var outputs = BundleOutputs(project);
 
         Assert.Equal(["Browser/app.js"], outputs);
+    }
+
+    // A folder of scripts is packed as `@(Source->'Browser\folder\%(Filename).js')`: one file for each source the project,
+    // or a props file it imports, names. A glob over the output would be expanded before the build has written it.
+    [Fact]
+    public void A_file_packed_for_each_source_of_a_folder_is_checked_one_by_one()
+    {
+        var directory = Path.Combine(_repoRoot, "src", "Rask.Wasm");
+        var project = XDocument.Load(Path.Combine(directory, "Rask.Wasm.csproj"));
+
+        var packed = Transformed(project, directory, @"@(RaskHookTs->'Browser\rask-hooks\%(Filename).js')").ToList();
+
+        Assert.Contains(@"Browser\rask-hooks\calendar.js", packed);
+        Assert.Contains("Browser/rask-hooks/", BundleOutputs(project));
+        Assert.Throws<InvalidOperationException>(() => Transformed(project, directory, @"@(Nothing->'Browser\%(Filename).js')").ToList());
     }
 
     [Fact]
@@ -326,32 +343,53 @@ public sealed class PackagingContractTests
             + "second time under buildTransitive\\:\n  " + string.Join("\n  ", offenders));
     }
 
-    // The project-relative files a project's own esbuild steps write, read off each Exec's --outfile.
+    // The project-relative files a project's own esbuild steps write, read off each Exec's --outfile, and the folders they
+    // fill, off its --outdir: those end with a slash.
     private static HashSet<string> BundleOutputs(XDocument project)
     {
-        const string Marker = "--outfile=\"$(MSBuildProjectDirectory)/";
         var outputs = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-        foreach (var command in project.Descendants("Exec").Select(e => e.Attribute("Command")?.Value))
+        foreach (var command in project.Descendants("Exec").Select(e => e.Attribute("Command")?.Value ?? ""))
         {
-            var start = command?.IndexOf(Marker, StringComparison.Ordinal) ?? -1;
-
-            if (start < 0)
+            foreach (Match written in BundleOutput().Matches(command))
             {
-                continue;
-            }
-
-            start += Marker.Length;
-            var end = command!.IndexOf('"', start);
-
-            if (end > start)
-            {
-                outputs.Add(command[start..end]);
+                outputs.Add(written.Groups["path"].Value + (written.Groups["kind"].Value is "dir" ? "/" : ""));
             }
         }
 
         return outputs;
     }
+
+    // `@(Item->'folder\%(Filename).js')` as the files it names; anything else as it is.
+    private static IEnumerable<string> Transformed(XDocument project, string directory, string include)
+    {
+        if (FileNameTransform().Match(include) is not { Success: true } transform)
+        {
+            return [include];
+        }
+
+        var item = transform.Groups["item"].Value;
+        var files = Declaring(project, directory)
+            .SelectMany(file => file.Project.Descendants(item).Select(found => (file.Directory, Glob: found.Attribute("Include")!.Value.Replace("$(MSBuildThisFileDirectory)", "", StringComparison.Ordinal))))
+            .SelectMany(found => Directory.EnumerateFiles(Path.Combine(found.Directory, Path.GetDirectoryName(found.Glob.Replace('\\', '/'))!), Path.GetFileName(found.Glob.Replace('\\', '/'))))
+            .Select(file => transform.Groups["before"].Value + Path.GetFileNameWithoutExtension(file) + transform.Groups["after"].Value)
+            .ToList();
+        return files.Count > 0 ? files : throw new InvalidOperationException($"{include} names no file: nothing declares {item}, or its folder is empty.");
+    }
+
+    // The project, and each file beside it or elsewhere in the tree that it imports by a path of its own.
+    private static IEnumerable<(XDocument Project, string Directory)> Declaring(XDocument project, string directory) =>
+        project.Descendants("Import")
+            .Select(import => Path.GetFullPath(Path.Combine(directory, (import.Attribute("Project")?.Value ?? "").Replace('\\', '/'))))
+            .Where(File.Exists)
+            .Select(file => (XDocument.Load(file), Path.GetDirectoryName(file)!))
+            .Prepend((project, directory));
+
+    [GeneratedRegex("""--out(?<kind>file|dir)="\$\(MSBuildProjectDirectory\)/(?<path>[^"]+)["]""", RegexOptions.ExplicitCapture)]
+    private static partial Regex BundleOutput();
+
+    [GeneratedRegex("""^@\((?<item>\w+)->'(?<before>[^%']*)%\(Filename\)(?<after>[^%']*)'\)$""", RegexOptions.ExplicitCapture)]
+    private static partial Regex FileNameTransform();
 
     private static Dictionary<string, string> SourceProjects() =>
         RepoFiles.EnumerateSourceFiles(Path.Combine(_repoRoot, "src")).Where(f => f.EndsWith(".csproj", StringComparison.Ordinal))

@@ -396,9 +396,9 @@ internal sealed class ExampleTranslator(ExampleTables tables)
         }
 
         chain.Append(CultureInfo.InvariantCulture, $".Bind(() => {field})");
-        if (kinds.GetValueOrDefault(state) is "int" or "double" or "int[]" or "double[]")
+        if (name is "InputOTP" || kinds.GetValueOrDefault(state) is "int" or "double" or "int[]" or "double[]")
         {
-            chain.Append(".Live()"); // as it moves, which is when onValueChange runs
+            chain.Append(".Live()"); // as it moves or is typed, which is when shadcn's page hears of it
         }
 
         if (handler is ArrowFunctionExpression { Body: BlockStatement { Body: var does } })

@@ -225,8 +225,6 @@ You can use the `Table` component to build more complex data tables.
 
 See the Data Table documentation for more information.
 
-You can also see an example of a data table in the [Tasks](/examples/tasks) demo.
-
 Sorting, paging and choosing rows are your app's: a component over these parts, written once.
 
 ## API Reference

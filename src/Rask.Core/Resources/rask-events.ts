@@ -37,6 +37,24 @@ var raskOwnListener = new Set(["click", "keydown", "keyup", "dragstart", "dragov
 var raskReadersInterface = /^(Pointer|Mouse|Keyboard|Input|Focus|Drag|Wheel|Touch|Composition|Clipboard|Command|Toggle)Event$/;
 var raskReadersPlain = new Set(["cancel", "close", "invalid", "reset", "select", "selectionchange"]);
 
+// The images whose `error` the page has been told, each with the address that failed.
+var toldImages = new WeakMap<HTMLImageElement, string>();
+
+/**
+ * AN IMAGE THAT FAILED BEFORE THE PAGE WAS LIVE. The browser starts on a page's images as it reads the HTML, and one that
+ * cannot be had may have failed before this script was there to hear it. A host calls this once its page can answer, and
+ * the images with an OnError nobody has heard of fail again. `again` counts what was heard too: a host that had nobody to
+ * tell it to.
+ */
+export function tellFailedImages(again: boolean): void {
+    document.querySelectorAll<HTMLImageElement>("img[data-rask-on-error]").forEach(function (img) {
+        // Complete with nothing in it: it was tried and failed. One with no address, or still on its way, was not.
+        if (img.complete && img.naturalWidth === 0 && img.currentSrc && (again || toldImages.get(img) !== img.currentSrc)) {
+            img.dispatchEvent(new Event("error"));
+        }
+    });
+}
+
 domEvents.forEach(function (row) {
     var name = row[0], bubbles = row[2], prevent = row[3], attr = "data-rask-on-" + name;
     var readers = raskReadersInterface.test(row[1]) || raskReadersPlain.has(name);
@@ -52,6 +70,7 @@ domEvents.forEach(function (row) {
         var ours = opens && isOurs(target, e);
         if (ours && name !== "close") { return; }
         if (prevent) { e.preventDefault(); }
+        if (name === "error" && target instanceof HTMLImageElement) { toldImages.set(target, target.currentSrc); }
         var msg = raskDomPayload(e, name);
         msg.id = target.getAttribute(attr);
         msg.type = name;

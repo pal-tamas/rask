@@ -1,4 +1,5 @@
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.Diagnostics;
 using Rask.Generators.Analyzers;
 using Rask.Generators.CodeFixes;
 
@@ -45,6 +46,45 @@ public sealed class FormChildrenAnalyzerTests
 
         Assert.Empty(diagnostics);
     }
+
+    // ---------- RASK387: the submit read off the model ----------
+
+    [Theory]
+    [InlineData("Form.Model(Model)[f => [Button.Disabled(f.Submitting)[\"Save\"]]]", "Submitting", "f")]
+    [InlineData("Form.Model(Model)[f => [f.Error is not null ? \"Failed\" : null]]", "Error", "f")]
+    [InlineData("Form.Model(Model).OnSubmit(Save)[(r) => { return [r.Submitting ? \"…\" : \"Save\"]; }]", "Submitting", "r")]
+    [InlineData("Form.Model(Read)[r => [Button.Disabled(r.Submitting)[\"Save\"]]]", "Submitting", "r")]
+    // A model with a member of that name compiles, and would mean something else without a word.
+    [InlineData("Form.Model(_twice)[f => [Button.Disabled(f.Submitting)[f.Name]]]", "Submitting", "f")]
+    public async Task The_submit_read_off_the_only_parameter_is_an_error_that_says_what_to_write(string rendered, string member, string model)
+    {
+        // The compiler has a line of its own where the model has no such member, and no other.
+        var compilation = Compiled(Page(Members + Twice, rendered));
+        var refused = compilation.GetDiagnostics(TestContext.Current.CancellationToken).Where(static d => d.Severity == DiagnosticSeverity.Error).Select(static d => d.Id);
+        var diagnostics = await compilation.WithAnalyzers([new FormChildrenAnalyzer()]).GetAnalyzerDiagnosticsAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal(rendered.Contains("_twice", StringComparison.Ordinal) ? [] : ["CS1061"], refused);
+        var only = Assert.Single(diagnostics);
+        Assert.Equal(("RASK387", DiagnosticSeverity.Error), (only.Id, only.Severity));
+        Assert.Equal(
+            $"'{model}' is the form's model, and .{member} is what its submit is doing: write [({model}, submit) => [ … ]] and read submit.{member}",
+            only.GetMessage(System.Globalization.CultureInfo.InvariantCulture));
+    }
+
+    [Theory]
+    [InlineData("Form.Model(Model)[(r, submit) => [Input.Bind(() => r.Name), Button.Disabled(submit.Submitting)[submit.Error is null ? \"Save\" : \"Again\"]]]")]
+    [InlineData("Form.Model(Read)[(r, submit) => [Input.Bind(() => r.Name), Button.Disabled(submit.Submitting)[\"Save\"]]]")]
+    [InlineData("Form.Model(_twice)[(r, submit) => [r.Submitting ? \"mine\" : null]]")]
+    [InlineData("Form.Model(_twice)[r => [Input.Bind(() => r.Submitting)]]")]
+    [InlineData("Form.Model(Model)[r => [new[] { _twice }.Select(t => (Component)Div[t.Submitting ? \"a\" : \"b\"]).First()]]")]
+    public async Task Both_parameters_and_a_member_of_the_models_own_are_left_alone(string rendered)
+    {
+        var diagnostics = await Analyzed(Page(Members + Twice, rendered));
+
+        Assert.Empty(diagnostics);
+    }
+
+    private const string Twice = " private readonly Sender _twice = new(); private sealed class Sender { public string? Name { get; set; } public bool Submitting { get; set; } }";
 
     // ---------- the quick-fix ----------
 
@@ -165,6 +205,8 @@ public sealed class FormChildrenAnalyzerTests
 
     // Compiled whole: what the fix writes has to build, and so has what is left alone.
     private static async Task<IReadOnlyList<Diagnostic>> Analyzed(string source) =>
-        await CompiledAnalysis.RunAsync(
-            BuilderGeneratorHarness.Compile(source, references: [GeneratorDriverFixture.AssemblyReference("Rask.Old")]), new FormChildrenAnalyzer());
+        await CompiledAnalysis.RunAsync(Compiled(source), new FormChildrenAnalyzer());
+
+    private static Compilation Compiled(string source) =>
+        BuilderGeneratorHarness.Compile(source, references: [GeneratorDriverFixture.AssemblyReference("Rask.Old")]);
 }

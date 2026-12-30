@@ -44,6 +44,8 @@ Ui.Collapsible[
 ]
 ```
 
+Opening is the browser's, with no round trip. `Bind` or `OnOpenChange` hears whether it is open; with neither, the page isn't told.
+
 ## Composition
 
 Use the following composition to build a `Collapsible`:

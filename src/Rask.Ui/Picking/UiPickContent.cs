@@ -9,7 +9,7 @@ public abstract partial class UiPickContent : UiBlock
     private protected static HTMLDivElement Popup(HTMLDivElement popup, Ui.Side side, Ui.Align align, int sideOffset, int alignOffset, bool alignItemWithTrigger = false)
     {
         var (picker, view, _) = PickerScope.Of("SelectContent or ComboboxContent");
-        popup = popup.Id(picker.PanelId).Popover(Rask.Core.Popover.Auto).TabIndex(-1).Class("ui-popup ui-popup-list")
+        popup = popup.Id(picker.PanelId).Popover(Rask.Core.Popover.Auto).TabIndex(-1).Class("ui-popup")
             .Style(new PopupScope(picker.ListId).Hangs(side, align, sideOffset, alignOffset))
             .Data(Pairs.Of([
                 ("open", ""), ("side", PopupScope.Name(side)), ("rask-place", PopupScope.Told(side, align, sideOffset, alignOffset) + (alignItemWithTrigger ? " over" : "")),

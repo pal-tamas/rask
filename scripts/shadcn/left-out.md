@@ -38,6 +38,8 @@ What shadcn's pages say and the kit's do not, under the rule of prose.cs or docs
 ## A page of shadcn's about React's form libraries or its other sites
 
 - collapsible: In a conversation, this is the [File Tree](/docs/ai-elements/base/file-tree) pattern.
+- sidebar: [Browse the Blocks Library](/blocks).
+- table: You can also see an example of a data table in the [Tasks](/examples/tasks) demo.
 
 ## A picture of shadcn's site
 

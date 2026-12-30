@@ -10,7 +10,7 @@ public sealed partial class UiCollapsibleTrigger : UiBlock
             return opener;
         }
 
-        opener = Kit.Off(opener, scope.Disabled).OnClick(new Callback<PointerEvent>(_ => scope.Turn()));
+        opener = Kit.Off(opener, scope.Disabled);
 
         // Base UI's mark for an open one, which a class at the call site may read.
         var marks = Pairs.With(opener.Data);
@@ -20,6 +20,6 @@ public sealed partial class UiCollapsibleTrigger : UiBlock
             marks["panel-open"] = "";
         }
 
-        return Opener(opener.Data(marks), slot, null, null, [("aria-expanded", scope.Open ? "true" : "false"), ("aria-controls", scope.ContentId)]);
+        return Opener(opener.Data(marks), slot, null, null, [("aria-expanded", scope.Open ? "true" : "false"), ("aria-controls", scope.ContentId), ("data-rask-discloses", null)]);
     }
 }

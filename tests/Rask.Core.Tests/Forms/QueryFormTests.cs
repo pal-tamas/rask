@@ -1,5 +1,7 @@
 #pragma warning disable RASK014 // the test owns the roots it renders; there is no parent to build them
 
+using Rask.Core.Forms;
+
 namespace Rask.Core.Tests.Forms;
 
 using static Rask.Markup;
@@ -64,6 +66,47 @@ public sealed class QueryFormTests
 
         Assert.Equal(typed ? "Mine" : "First", page.Find("#text").Attribute("value"));
         Assert.DoesNotContain("Someone changed this meanwhile.", page.Render(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task The_apps_look_is_drawn_wherever_the_form_says_none_of_its_own()
+    {
+        var look = new QueryFormLook
+        {
+            Loading = () => P.Id("app-waiting")["…"],
+            Failed = _ => P.Id("app-failed")["No."],
+            ChangedMeanwhile = reload => P.Id("app-meanwhile")[Button.Id("app-take").Type(ButtonType.Button).OnClick(() => reload())["Theirs"]],
+        };
+        var pending = new QueryNoteForm(new TaskCompletionSource<QueryNote>().Task);
+        var own = new QueryNoteForm(new TaskCompletionSource<QueryNote>().Task) { Waiting = P.Id("waiting")["…"] };
+        var form = new QueryNoteForm(null) { Stored = "First" };
+        var changing = Rendered.Render(Context.Provide(look)[form]);
+
+        form.Stored = "Second";
+        await changing.On("#reread").Click();
+        var told = changing.Exists("#app-meanwhile");
+        await changing.On("#app-take").Click();
+
+        Assert.True(Rendered.Render(Context.Provide(look)[pending]).Exists("#app-waiting"));
+        Assert.False(Rendered.Render(Context.Provide(look)[own]).Exists("#app-waiting"));
+        Assert.True(told);
+        Assert.Equal("Second", changing.Find("#text").Attribute("value"));
+    }
+
+    [Fact]
+    public async Task Its_content_is_told_while_the_submit_runs()
+    {
+        var saved = new TaskCompletionSource();
+        var page = Rendered.Render(new QueryNoteForm(null) { Stored = "First", Submits = _ => saved.Task });
+
+        var submit = page.On("form").Submit();
+        page.Render();
+        var during = page.TextOf("form button");
+        saved.SetResult();
+        await submit;
+
+        Assert.Equal("Saving", during);
+        Assert.Equal("Save", page.TextOf("form button"));
     }
 
     [Fact]
@@ -231,9 +274,9 @@ internal sealed partial class QueryNoteForm(Task<QueryNote>? pending) : Componen
         return
         [
             Button.Id("reread").OnClick(() => Read.Reload())["Re-read"],
-            (Own ? form.ChangedMeanwhile(reload => P.Id("meanwhile")["Changed. ", Button.Id("take").Type(ButtonType.Button).OnClick(() => reload())["Take theirs"]]) : form)[n => [
+            (Own ? form.ChangedMeanwhile(reload => P.Id("meanwhile")["Changed. ", Button.Id("take").Type(ButtonType.Button).OnClick(() => reload())["Take theirs"]]) : form)[(n, submit) => [
                 Input.Bind(() => n.Text).Id("text"),
-                Button.Type(ButtonType.Submit)["Save"]
+                Button.Type(ButtonType.Submit)[submit.Submitting ? "Saving" : "Save"]
             ]],
         ];
     }

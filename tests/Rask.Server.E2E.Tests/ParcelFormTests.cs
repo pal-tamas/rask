@@ -80,6 +80,29 @@ public sealed class ParcelFormTests(PlaywrightFixture playwright) : IClassFixtur
             await Expect(Row(page)).ToBeVisibleAsync();
         });
 
+        await journey.StepAsync("a menu fades where it stood, untouchable, and is gone", async () =>
+        {
+            await page.GetByRole(AriaRole.Button, new() { Name = "Actions: Szabó Ilona" }).ClickAsync();
+            var menu = page.Locator("[role=menu]:popover-open");
+            await Expect(menu).ToHaveCountAsync(1);
+            var leaving = await menu.EvaluateAsync<string[]>("""
+                async menu => {
+                    const at = () => { const b = menu.getBoundingClientRect(); return Math.round(b.x + b.width / 2) + ' ' + getComputedStyle(menu).position; };
+                    await Promise.all(menu.getAnimations().map(a => a.finished));
+                    const before = at();
+                    menu.hidePopover();
+                    await new Promise(done => requestAnimationFrame(done));
+                    const style = getComputedStyle(menu);
+                    const during = [style.animationName, style.pointerEvents, style.display === 'none' ? 'gone' : 'drawn', at() === before ? 'in place' : before + ' > ' + at()];
+                    await Promise.allSettled(menu.getAnimations().map(a => a.finished));
+                    await new Promise(done => requestAnimationFrame(done));
+                    return [...during, getComputedStyle(menu).display, String(menu.hasAttribute('data-rask-placed'))];
+                }
+                """);
+
+            Assert.Equal(["exit", "none", "drawn", "in place", "none", "false"], leaving);
+        });
+
         await journey.StepAsync("a delete asks, and its button deletes", async () =>
         {
             await page.GetByRole(AriaRole.Button, new() { Name = "Actions: Szabó Ilona" }).FocusAsync();

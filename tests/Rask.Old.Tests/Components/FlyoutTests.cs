@@ -90,7 +90,7 @@ public sealed partial class FlyoutCrewAsk : Component
     /// <inheritdoc />
     protected override Component? Render() =>
         Ui.Dialog.Flyout()[
-            Form.Model(Model).ConfirmLeave("Leave?").OnSubmit(Save)[f => [
+            Form.Model(Model).ConfirmLeave("Leave?").OnSubmit(Save)[(_, f) => [
                 P.Id("state")[$"{(f.Submitting ? "saving" : "idle")} {(f.Error is null ? "no error" : "error")}"],
                 Ui.Input.Bind(() => Model.Name).Label("Name").Id("name"),
                 Ui.Button.Submit["Save"]

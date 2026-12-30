@@ -65,7 +65,7 @@ public sealed partial class UiSelectTrigger
 
     /// <inheritdoc />
     protected override Component? Render() =>
-        Box(Trigger(Markup.Button.Role("combobox")), "select-trigger", "ui-select-trigger", ("size", SizeName))[Inside(Children ?? []), Lucide.ChevronDown.Class("ui-select-trigger-icon")];
+        Box(Trigger(Markup.Button.Role("combobox")), "select-trigger", "ui-select-trigger", ("size", SizeName))[Inside(Children ?? []), Lucide.ChevronDown.Class("ui-select-trigger-icon ui-size-own")];
 }
 
 public sealed partial class UiSelectContent

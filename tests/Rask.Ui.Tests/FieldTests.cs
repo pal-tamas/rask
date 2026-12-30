@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Linq.Expressions;
 using Rask.Testing;
 
 namespace UiTests;
@@ -16,8 +17,36 @@ public sealed class Order
     public Guid Company { get; set; }
 }
 
+/// <summary>An app's own control, written as the docs say: a box for a code, over any text.</summary>
+public sealed partial class CodeBox : Component, IFormControl<string>
+{
+    public Expression<Func<string>>? Bind { get; set; }
+    public Validator<string>? Validate { get; set; }
+    public Callback<string> AfterBind { get; set; }
+    public string? Value { get; set; }
+    public Callback<string> OnChange { get; set; }
+
+    protected override Component? Render() => Div.Class("code")[Input.Bind(Bind!).Validate(Validate).Id(FieldScope.Here?.ControlId).AriaDescribedBy(FieldScope.Here?.DescribedBy)];
+}
+
+/// <summary>A page that keeps the member itself, in no form, and says it beside the control.</summary>
+public sealed partial class DayPage : Component
+{
+    public DateOnly? Day { get; set; } = new DateOnly(2026, 3, 4);
+
+    internal int Drawn { get; private set; }
+
+    protected override Component? Render()
+    {
+        Drawn++;
+        return Div[Ui.Calendar.Bind(() => Day), P.Id("said")[Day?.Day.ToString(System.Globalization.CultureInfo.InvariantCulture)]];
+    }
+}
+
 public sealed partial class FieldTests : ComponentTest
 {
+    private const string Days = "input[type=\"hidden\"]";
+
     private readonly Order _order = new();
 
     [Fact]
@@ -81,7 +110,9 @@ public sealed partial class FieldTests : ComponentTest
     [Fact]
     public void An_id_without_its_rows_says_so_at_once()
     {
+#pragma warning disable RASK388 // the build says it first; this is what an id it can't see says
         var refused = Assert.ThrowsAny<Exception>(() => Render(Ui.Field.Bind(() => _order.Company)));
+#pragma warning restore RASK388
 
         Assert.Contains("Ui.Combobox.Items(", refused.ToString(), StringComparison.Ordinal);
     }
@@ -100,11 +131,78 @@ public sealed partial class FieldTests : ComponentTest
     }
 
     [Fact]
+    public async Task What_is_picked_in_a_control_of_the_kits_own_answers_the_forms_refusal_at_once()
+    {
+        _order.Day = new DateOnly(2026, 3, 4);
+        var page = Render(Form.Model(_order).OnSubmit(_ => { })[
+            Ui.Field[Ui.FieldLabel["Day"], Ui.Calendar.Bind(() => _order.Day).Validate(day => day?.Day == 4 ? ["Closed that day."] : [])], Ui.Button.Submit["Save"]]);
+        await page.On("form").Submit();
+        var refused = page.Html;
+
+        await page.On(Days).Change("2026-03-05");
+        await page.On("form").Submit();
+        await page.On(Days).Change("2026-03-04");
+        var pickedAgain = page.Html;
+        await page.On(Days).Change("2026-03-05");
+
+        Assert.Contains("Closed that day.", refused, StringComparison.Ordinal);
+        Assert.Contains("Closed that day.", pickedAgain, StringComparison.Ordinal);
+        Assert.DoesNotContain("Closed that day.", page.Html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_page_that_keeps_the_member_itself_says_the_pick_everywhere_and_is_drawn_once_for_it()
+    {
+#pragma warning disable RASK014 // the test counts how often this very page is drawn
+        var page = new DayPage();
+#pragma warning restore RASK014
+        var shown = Render(page);
+        var before = page.Drawn;
+
+        await shown.On(Days).Change("2026-03-05");
+
+        Assert.Equal("5", shown.Find("#said").TextContent);
+        Assert.Equal(1, page.Drawn - before);
+    }
+
+    [Fact]
     public void A_field_the_form_has_nothing_against_draws_no_message()
     {
         var page = Render(Form.Model(_order).OnSubmit(_ => { })[Ui.Field[Ui.FieldLabel["Name"], Ui.Input.Bind(() => _order.Name)]]);
 
         Assert.DoesNotContain("role=\"alert\"", page.Html, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_control_of_the_apps_own_and_a_plain_tag_are_a_fields_control_too(bool own)
+    {
+        var page = Render(Form.Model(_order).OnSubmit(_ => { })[r => [
+            Ui.Field[
+                Ui.FieldLabel["Name"],
+                own ? CodeBox.Bind(() => r.Name).Validate(_ => ["No."]) : Input.Bind(() => r.Name).Validate(_ => ["No."]),
+                Ui.FieldDescription["As on the letter."]],
+            Ui.Button.Submit["Save"]]]);
+        await page.On("form").Submit();
+
+        var input = page.Find("input");
+
+        Assert.Equal("f-name", input.Attribute("id"));
+        Assert.Equal("f-name", page.Find("label").Attribute("for"));
+        Assert.Equal("f-name-error f-name-description", input.Attribute("aria-describedby"));
+        Assert.Equal("No.", page.Find("#f-name-error").TextContent);
+    }
+
+    [Fact]
+    public void A_member_handed_over_as_an_expression_is_bound_as_one_written_in_place()
+    {
+        Expression<Func<string>> name = () => _order.Name;
+
+        var page = Render(Ui.Field.Bind(name)[Ui.Input.Autofocus()]);
+
+        Assert.Contains("Full name</label>", page.Html, StringComparison.Ordinal);
+        Assert.True(page.Find("#f-name").Attributes.ContainsKey("autofocus"));
     }
 
     [Fact]

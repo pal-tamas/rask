@@ -14,8 +14,8 @@
 // Before the engine has arrived the field is a plain tel input beside the server's drawing of the country, and
 // what is typed into it then is formatted once the engine mounts.
 
-import {announce, bind, boundOf} from "./rask-bound.js";
-import {listen, own, page, unasked} from "./rask-owned.js";
+import {announce, bind, boundOf} from "../rask-bound.js";
+import {listen, own, page, unasked} from "../rask-owned.js";
 
 /** What the engine module exports (Rask.Old's Resources/phone/ui-phone.ts). */
 interface Engine {

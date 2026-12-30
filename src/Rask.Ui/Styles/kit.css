@@ -16,6 +16,21 @@
 }
 @custom-variant data-ending-style (dialog:not([open]) &);
 
+/*
+  Open and shut as the browser has it: a popup it shows, a dialog that is open. What was open and is not any more is on its way out, and
+  is drawn until it is gone (below).
+*/
+@custom-variant data-open {
+  &:where([data-open]:not([data-open="false"], .ui-popup:not(:popover-open), dialog:not([open]) *)) {
+    @slot;
+  }
+}
+@custom-variant data-closed {
+  &:where([data-closed]:not([data-closed="false"]), [data-open]:is(.ui-popup:not(:popover-open), dialog:not([open]) *)) {
+    @slot;
+  }
+}
+
 /* A trigger while its popup is open: Core keeps aria-expanded true to it. */
 @custom-variant data-popup-open (&[aria-expanded="true"]);
 
@@ -39,6 +54,9 @@
       overflow: visible;
       transition: display 0.2s allow-discrete, overlay 0.2s allow-discrete;
     }
+    .ui-modal:not([open]) > * {
+      animation-fill-mode: forwards;
+    }
     .ui-modal::backdrop {
       background: transparent;
     }
@@ -53,12 +71,21 @@
       --available-height: calc(100dvh - 2rem);
       --transform-origin: top;
       color: var(--popover-foreground);
+      transition: display 0.1s allow-discrete, overlay 0.1s allow-discrete;
+    }
+    .ui-popup[data-side="top"] {
+      --transform-origin: bottom;
+    }
+    .ui-popup[data-side="left"] {
+      --transform-origin: right;
+    }
+    .ui-popup[data-side="right"] {
+      --transform-origin: left;
     }
     .ui-popup:not(:popover-open) {
       display: none;
-    }
-    .ui-popup-list {
-      min-width: anchor-size(width);
+      pointer-events: none;
+      animation-fill-mode: forwards;
     }
     .ui-popup[data-slot="dropdown-menu-content"] {
       width: max-content;
