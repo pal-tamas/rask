@@ -11,6 +11,6 @@ public sealed partial class UiTooltip : Component
     {
         _own ??= "ui-tooltip-" + InstanceNumbers.Next().ToString(CultureInfo.InvariantCulture);
         // The runtime opens the words while the pointer is over this box, which draws nothing itself.
-        return Span.Class("contents").Data(("slot", "tooltip"), ("rask-tooltip", _own))[Context.Provide(new TooltipScope(new PopupScope(_own)))[Children ?? []]];
+        return Span.Class("ui-no-box").Data(("slot", "tooltip"), ("rask-tooltip", _own))[Context.Provide(new TooltipScope(new PopupScope(_own)))[Children ?? []]];
     }
 }

@@ -38,6 +38,7 @@
   <ItemGroup>
     <RaskTestReads Include="..\..\src\Rask.Old\Styles\ui.css" />
     <RaskTestReads Include="..\..\src\Rask.Ui\Styles\**" />
+    <RaskTestReads Include="..\..\src\Rask.Ui\**\*.cs" Exclude="..\..\src\Rask.Ui\obj\**;..\..\src\Rask.Ui\bin\**" />
   </ItemGroup>
 
 </Project>

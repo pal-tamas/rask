@@ -24,7 +24,7 @@ internal sealed record PopupScope(string Id)
     internal string Hangs(string align) => Hangs(Ui.Side.Bottom, align switch { "end" => Ui.Align.End, "center" => Ui.Align.Center, _ => Ui.Align.Start });
 
     /// <summary>The panel where it is written, unseen by the classes of what is around it: a group of buttons rounds its last [data-slot]. shadcn moves it to the end of the page.</summary>
-    internal static Component Aside(Component panel) => Markup.Div.Class("contents")[panel];
+    internal static Component Aside(Component panel) => Markup.Div.Class("ui-no-box")[panel];
 
     /// <summary>The same in the runtime's words.</summary>
     internal static string Told(Ui.Side side, Ui.Align align, int gap = 4, int shift = 0) => string.Create(CultureInfo.InvariantCulture, $"{Name(side)} {Name(align)} {gap} {shift}");

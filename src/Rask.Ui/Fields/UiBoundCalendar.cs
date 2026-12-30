@@ -111,7 +111,7 @@ public sealed partial class UiBoundCalendar<T> : UiBound<T>, ILockedControl
                     Step("previous", RaskStrings.Get(RaskString.PickerPreviousMonth, "Previous month"), UiLook.CalendarButtonPrevious, ask.Min is { } min && ask.View.AddDays(-1) < min)[Lucide.ChevronLeft],
                     Step("next", RaskStrings.Get(RaskString.PickerNextMonth, "Next month"), UiLook.CalendarButtonNext, ask.Max is { } max && ask.View.AddMonths(months) > max)[Lucide.ChevronRight]
                 ],
-                OpaqueBox.Key("grids").Class("contents").Data(("rask-calendar-part", "months"), ("rask-contain-keys", "Arrows Home End PageUp PageDown"))[CalendarDrawing.Months(ask)]
+                OpaqueBox.Key("grids").Class("ui-no-box").Data(("rask-calendar-part", "months"), ("rask-contain-keys", "Arrows Home End PageUp PageDown"))[CalendarDrawing.Months(ask)]
             ]
         ];
     }

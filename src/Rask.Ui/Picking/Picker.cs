@@ -53,7 +53,7 @@ internal sealed partial class Picker : Component
         HasButton = written.Any(static c => c is UiComboboxTrigger);
         var view = _view = Read(written);
 
-        return Div.Data("rask-list", Kind()).Class("contents")[
+        return Div.Data("rask-list", Kind()).Class("ui-no-box")[
             Context.Provide(new PickerScope(this, view))[written.Length > 0 ? written : Drawn()],
             SeekField(view)
         ];
@@ -62,7 +62,7 @@ internal sealed partial class Picker : Component
     // What is drawn where no part is written.
     private Component?[] Drawn() => (Ask.Select, Ask.Many) switch
     {
-        (true, _) => [Ui.SelectTrigger.Class("w-full", Ask.Look)[Ui.SelectValue], Ui.SelectContent],
+        (true, _) => [Ui.SelectTrigger.Class("ui-select-whole", Ask.Look)[Ui.SelectValue], Ui.SelectContent],
         (_, true) => [Ui.ComboboxChips.Class(Ask.Look), Ui.ComboboxContent],
         _ => [Ui.ComboboxInput.Class(Ask.Look), Ui.ComboboxContent],
     };

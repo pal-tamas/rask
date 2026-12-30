@@ -12,6 +12,17 @@
   @layer ui-look, ui-states, ui-kit;
 
   @layer ui-kit {
+    /* An app's Tailwind reads the app's files only: a utility the kit writes in its C# would be in no sheet. What it needs has its own class here. */
+    .ui-no-box {
+      display: contents;
+    }
+    .ui-select-whole {
+      width: 100%;
+    }
+    .ui-choice-label {
+      font-weight: 400;
+    }
+
     /* The browser's own radio, drawn as shadcn's: its dot is the box's own ::before, whose look is the generated one's. */
     input[data-slot="radio-group-item"] {
       appearance: none;
