@@ -58,6 +58,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Rask.Core\Rask.Core.csproj"/>
+    <!-- ParcelFormTests runs it as an app of its own: built with this project, and none of its types seen here. -->
+    <ProjectReference Include="..\Rask.Ui.Sample\Rask.Ui.Sample.csproj" ReferenceOutputAssembly="false"/>
     <ProjectReference Include="..\..\src\Rask.Server\Rask.Server.csproj"/>
     <ProjectReference Include="..\..\src\Rask.Web\Rask.Web.csproj"/>
     <!-- WaitForRaskTests: the browser-test wait the package ships, driven against this host. -->
