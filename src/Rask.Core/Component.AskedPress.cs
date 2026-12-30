@@ -64,7 +64,7 @@ public abstract partial class Component
         }
 
         var siblings = new List<Delegate>();
-        var issued = Math.Min(1 + (state.Rest?.Length ?? 0), MaxSlotsSearched);
+        var issued = 1 + (state.Rest?.Length ?? 0);
         for (var i = 0; i < issued; i++)
         {
             ref var beside = ref i == 0 ? ref state.Slot0 : ref state.Rest![i - 1];

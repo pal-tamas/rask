@@ -129,8 +129,6 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK035](#rask035) | Warning | Background job type cannot be registered |
 | [RASK036](#rask036) | Warning | A chain-entry host must be `partial` |
 | [RASK037](#rask037) | Warning | `using` alias is hidden by a chain entry |
-| [RASK038](#rask038) | Error | Chain does not set a required property |
-| [RASK039](#rask039) | Warning | Chain is split across statements, so its required properties can't be checked |
 | [RASK040](#rask040) | Warning | Two components share a simple name, so neither can have a chain entry |
 | [RASK041](#rask041) | Warning | The chain surface's shared pending-bit budget is exhausted |
 | [RASK043](#rask043) | Warning | Markup is written outside a component, a test or a mail |
@@ -850,63 +848,6 @@ that declare no component are left alone.
 The two-letter tag names are the ones that bite: `A`, `B`, `I`, `P`, `Td`, `Tr`. Suppress with
 `#pragma warning disable RASK037` / `.editorconfig` (`dotnet_diagnostic.RASK037.severity = none`) if
 the alias is only ever used outside a component body.
-
-## RASK038
-**Chain does not set a required property** · Error
-
-A non-nullable property with no member initializer is **required** — see [RASK001](#rask001). Most
-required properties are enforced by the chain's own type: they are steps the component does not exist
-until you take. This analyzer covers what that cannot reach — a chain the compiler cannot follow end to
-end (see [RASK039](#rask039)), where the property is set by a setter somewhere along the way and leaving
-it out compiles cleanly, rendering with a `null` it was never supposed to hold.
-
-```csharp
-public sealed partial class Card : Component
-{
-    public string Title { get; set; }          // required: non-nullable, no initializer
-    public string? Note  { get; set; }         // optional
-}
-
-Card.Note("later")                             // ✗ RASK038 — 'Title' is never set
-Card.Title("Q3").Note("later")                 // ✓
-```
-
-Order does not matter, and child indexing (`Card.Title("Q3")[…]`) is part of the same expression.
-
-Properties **declared in your own compilation** are read straight off the syntax, where the member
-initializer is right there. A property from a **referenced assembly** cannot be: an initializer
-compiles into the constructor and leaves no trace in metadata, so `string Title` and
-`string Title = ""` are the same symbol from outside. The owning assembly therefore publishes the
-answer — the chain generator emits one
-`[assembly: RaskRequiredProperties("Lib.Card", "Title")]` per component with such a
-property — and this analyzer reads it back. A library built by an older Rask, or by no Rask at all,
-publishes nothing, and its properties are then counted only when they carry the language's `required`
-modifier, which metadata does preserve.
-
-**Fix:** add the setter to the chain, or — if the property really is optional — give it a nullable
-type or a member initializer, which is what marks it optional for both surfaces. Suppress with
-`#pragma warning disable RASK038` / `.editorconfig` (`dotnet_diagnostic.RASK038.severity = none`).
-
-## RASK039
-**Chain is split across statements, so its required properties can't be checked** · Warning
-
-[RASK038](#rask038) is only sound while the chain is a single expression. Store it in a local or a
-field and the remaining setters can be applied anywhere — in a branch, a loop, another method — so
-claiming a property is missing would be a guess. Rask reports the gap in the analysis instead of a
-wrong answer:
-
-```csharp
-var card = Card.Note("later");          // ✗ RASK039 — 'Title' may or may not be set below
-if (highlight) card = card.Title("!");  //   …and here it depends on a runtime value
-return card;
-```
-
-The warning only appears when something is still missing at the end of the visible chain: a stored
-chain that is already complete says nothing.
-
-**Fix:** keep the chain in one expression, or set the required properties before storing it.
-Suppress with `#pragma warning disable RASK039` / `.editorconfig`
-(`dotnet_diagnostic.RASK039.severity = none`) if you assemble components across statements by design.
 
 ## RASK040
 **Two components share a simple name, so neither can have a chain entry** · Warning
@@ -3586,7 +3527,7 @@ public sealed class Destination : Aggregate<DestinationId>
 
 Rask maps `{ get; }` through the compiler's backing field: EF Core loads, saves and change-tracks it there, a generated
 form write reaches it through an `[UnsafeAccessor]`, and the column is the one the setter had — no migration. A type
-with a nested type is left alone, since the nested type could reach the setter too.
+nested in it reaches the setter too: what it assigns keeps it.
 
 **Fix:** declare it `{ get; }`. The quick-fix removes `private set;`, and **Fix all** converts a whole document,
 project or solution. The other way round is the compiler's own error: assigning a `{ get; }` property in a method or in

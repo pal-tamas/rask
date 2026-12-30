@@ -17,6 +17,7 @@ using Rask.Core.Browser;
 using Rask.Core.Forms;
 using Rask.Core.Live;
 using Rask.Dashboard;
+using Rask.Dashboard.Panels;
 using Rask.Data;
 using Rask.Jobs;
 using Rask.Logging;
@@ -69,7 +70,8 @@ internal static class RaskBatteryWiring
         ["Rask:Mail:From"] = "no-reply@example.com",
         ["Rask:Mail:PickupDirectory"] = "mail-pickup",
 
-        // A DESTINATION IS REQUIRED — AddRaskSqliteSnapshots validates and refuses to start without one.
+        // A DESTINATION IS REQUIRED — AddRaskSqliteSnapshots validates and refuses to start without one. Relative, so beside
+        // the database file, wherever that is.
         ["Rask:Snapshots:DestinationDirectory"] = "snapshots",
     };
 
@@ -232,6 +234,9 @@ internal static class RaskBatteryWiring
 
         if (provider == RaskDatabaseProvider.Sqlite)
         {
+            // The dashboard's Backup card: it takes no SQLite package itself, and this one has both. An app's own probe wins.
+            services.TryAddSingleton<IDashboardBackupProbe, SqliteBackupProbe>();
+
             // Continuous backup, inert until a replica is configured. It is what makes one box a safe place to
             // keep your only copy: if the machine dies, a fresh one restores from the replica and carries on. The
             // database it replicates defaults to the file behind Rask:ConnectionStrings:App.

@@ -19,6 +19,7 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 - A command runs once at a time for each argument, a form takes one as its submit (`.OnSubmit(Save)`), and `.OnSuccess(…)` says what follows it.
 - **BREAKING** What `Jobs.Run(…)` hands back is a `RunningJob`, not a `Running`.
 - **BREAKING** `RefusedRow<TRow>.Refusal` is an `IRefusal`: a `Conflict`, a `NotFound` or a `Forbidden` names its row in `RowsRefused<TRow>` too. Catch that around `X.Create(rows)`, and read `Refusal.Failures`.
+- RASK038 and RASK039 are gone, with `[RaskRequiredProperties]`: a chain that leaves out a required property has not compiled for long.
 - **BREAKING** What only served code written against an older Rask is gone: RASK134, 207, 208, 230, 303, 337, 349, 362, 364, 368, 379 and 381, the quick-fixes that moved old code, and `rask new`'s answers to retired flags. An old name is now the compiler's own error.
 - **BREAKING** Nothing of an app derives from `RaskMarkup`: markup is written in a `Component`, a `ComponentTest` or a `Mail`.
 - **BREAKING** A list of ids an entry takes is `List<TId>` on its request: `new() { Pistols = [id] }`, not `[new() { Value = id.Value }]`.
@@ -34,6 +35,12 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 - **BREAKING** The `type` of a refused body is `https://rask.sh/docs/guides/validation/#a-rejected-request`: a client that compares it takes the new address. Messages and help links open rask.sh.
 
 ### Fixed
+- `Rask:Snapshots:DestinationDirectory`, when relative, lies beside the database file: a deployed app's snapshots are on its data volume, not in the container that a deploy replaces.
+- The dashboard's Backup and Snapshots cards show a SQLite app Litestream's status and its snapshots, with nothing to register.
+- A press on one of more than 4,096 handlers of one component reaches it after the page changed, as in a shorter list.
+- RASK166 is said of a partial aggregate too: the request the generator nests in it no longer hides it.
+- An open page is never left on the rows from before a save when another save comes at the same moment, or when the question its read asks throws.
+- A WebAssembly page on the HTTP fallback gets its answer when a call fails: some were left waiting.
 - `Rask:Cache:DefaultLifetime` in `appsettings.json` is read.
 - `Rask:Auth:LoginPath` is where an open page sends a reader to sign in as well, not only a first request; a WebAssembly app says it in `AddRaskAuthClient(o => o.LoginPath = "/signin")`. **BREAKING** `RouteAuthorizationGuard.ChallengePath` is gone.
 - A bare `Ui.Error` and a `Ui.Label` in a `Ui.Field` belong to its `Ui.Pillbox`, as they do to a select.

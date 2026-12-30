@@ -38,6 +38,22 @@ public sealed class SqliteSnapshotsOptionsBindingTests
         Assert.IsType<DirectorySnapshotStore>(provider.GetRequiredService<ISqliteSnapshotStore>());
     }
 
+    [Theory]
+    [InlineData("Data Source=/data/app.db", "snapshots", "/data/snapshots")]
+    [InlineData("Data Source=/data/app.db", "/backups", "/backups")]
+    [InlineData("Data Source=app.db", "snapshots", "snapshots")]
+    [InlineData("Data Source=file:/data/app.db", "snapshots", "snapshots")]
+    public void A_relative_destination_lies_beside_the_database(string connectionString, string destination, string expected)
+    {
+        using var provider = Provider(new()
+        {
+            ["Rask:ConnectionStrings:App"] = connectionString,
+            ["Rask:Snapshots:DestinationDirectory"] = destination,
+        });
+
+        Assert.Equal(expected, provider.GetRequiredService<SqliteSnapshotOptions>().DestinationDirectory);
+    }
+
     [Fact]
     public void A_path_set_in_code_wins_over_the_derived_one()
     {

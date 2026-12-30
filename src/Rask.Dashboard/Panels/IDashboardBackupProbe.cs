@@ -1,14 +1,8 @@
 namespace Rask.Dashboard.Panels;
 
 /// <summary>
-/// Backup state for the system panel. The dashboard deliberately takes no dependency on
-/// <c>Rask.SQLite.Litestream</c> or <c>Rask.SQLite.Snapshots</c>: those pull a native SQLitePCLRaw provider
-/// bundle, and the dashboard itself is provider-agnostic — it reads EF entities and works just as well on
-/// Postgres. Register an implementation to light up the backup tiles; without one they stay hidden.
-/// <para>
-/// The data it needs is public API: <c>LitestreamStatus.Current</c> and
-/// <c>ISqliteSnapshotStore.List(ct)</c>.
-/// </para>
+/// Backup state for the system panel. A SQLite app has one already: Litestream's supervisor and the stored snapshots. Register
+/// your own for backups Rask does not take; it wins. Without one the backup cards stay hidden.
 /// </summary>
 public interface IDashboardBackupProbe
 {

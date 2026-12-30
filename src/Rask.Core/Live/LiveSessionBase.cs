@@ -555,6 +555,7 @@ internal abstract partial class LiveSessionBase : IRenderHandle, ILiveJsHost, IL
         set
         {
             _inHandlerScope = value;
+            _startingReads = false;
             if (value)
             {
                 // Where the scope starts: the quiet that ends a row of renders is measured up to here (RenderPace).
@@ -572,6 +573,9 @@ internal abstract partial class LiveSessionBase : IRenderHandle, ILiveJsHost, IL
     // Volatile for the handoff described at _pendingRenderInScope.
     private volatile bool _inHandlerScope;
 
+    // What has the session only starts the reads a save asked for (EnterReads): no handler, and nothing is being drawn.
+    private volatile bool _startingReads;
+
     /// <summary>
     ///     Enters the scope for a render the page was asked for, not for an event: as <see cref="InHandlerScope" />, but the
     ///     row of renders it may belong to goes on (<see cref="RenderPace.AskedFromOutside" />).
@@ -580,6 +584,13 @@ internal abstract partial class LiveSessionBase : IRenderHandle, ILiveJsHost, IL
     {
         _inHandlerScope = true;
         _pace.Began();
+    }
+
+    /// <summary>Enters the scope in which the reads a save asked for are started (<see cref="RunReadsAsync" />).</summary>
+    protected void EnterReads()
+    {
+        _startingReads = true;
+        EnterRequestedRender();
     }
 
     /// <summary>

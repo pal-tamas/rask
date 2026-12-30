@@ -13,7 +13,8 @@ public static class SqliteSnapshotsServiceCollectionExtensions
     /// Registers the snapshotter and a background service that snapshots the database on
     /// <see cref="SqliteSnapshotOptions.Interval"/>. The options read the <c>Rask:Snapshots</c> configuration section
     /// first and then <paramref name="configure"/>, so code wins; <see cref="SqliteSnapshotOptions.DatabasePath"/>
-    /// defaults to the file named by <c>Rask:ConnectionStrings:App</c>. Uses a <see cref="DirectorySnapshotStore"/>
+    /// defaults to the file named by <c>Rask:ConnectionStrings:App</c>, and a relative
+    /// <see cref="SqliteSnapshotOptions.DestinationDirectory"/> lies beside that file. Uses a <see cref="DirectorySnapshotStore"/>
     /// over <see cref="SqliteSnapshotOptions.DestinationDirectory"/> unless you have already registered your own
     /// <see cref="ISqliteSnapshotStore"/>. Idempotent.
     /// </summary>
@@ -40,7 +41,10 @@ public static class SqliteSnapshotsServiceCollectionExtensions
         // The database being snapshotted is the app's own unless something said otherwise. PostConfigure, so a path
         // from the section or the callback wins and validation still sees the result.
         services.AddOptions<SqliteSnapshotOptions>().PostConfigure<IServiceProvider>(static (o, sp) =>
-            o.DatabasePath = string.IsNullOrEmpty(o.DatabasePath) ? AppDatabasePath(sp) ?? o.DatabasePath : o.DatabasePath);
+        {
+            o.DatabasePath = string.IsNullOrEmpty(o.DatabasePath) ? AppDatabasePath(sp) ?? o.DatabasePath : o.DatabasePath;
+            o.DestinationDirectory = BesideTheDatabase(o.DestinationDirectory, o.DatabasePath);
+        });
 
         if (!hasCustomStore)
         {
@@ -59,6 +63,14 @@ public static class SqliteSnapshotsServiceCollectionExtensions
 
         return services;
     }
+
+    // A relative directory is the database's neighbour, not the process's: in a container the database is on the mounted
+    // volume and the working directory is not, so a snapshot written there went with the container.
+    private static string? BesideTheDatabase(string? directory, string? database) =>
+        string.IsNullOrWhiteSpace(directory) || Path.IsPathRooted(directory)
+        || database?.StartsWith("file:", StringComparison.OrdinalIgnoreCase) == true || Path.GetDirectoryName(database) is not { Length: > 0 } home
+            ? directory
+            : Path.Combine(home, directory);
 
     // The file behind Rask:ConnectionStrings:App, or null when there is none. Rask.SQLite.Litestream carries the same
     // two lines: sharing them through InternalsVisibleTo would put a second copy of the source-linked options helper

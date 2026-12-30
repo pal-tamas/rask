@@ -208,43 +208,26 @@ at a time.
 
 ## Backups
 
-The backup card is opt-in. Reading Litestream and snapshot state directly would pull a native SQLitePCLRaw
-provider bundle into every consumer and tie a provider-agnostic dashboard to SQLite, so instead you supply
-a probe:
+The system page's Backup and Snapshots cards show a SQLite app what it has: whether Litestream is replicating, how often it
+restarted, when a restore was last proven, and the newest snapshots. There is nothing to register. An app that sends its
+snapshots elsewhere (`ISqliteSnapshotStore`) sees what that store lists.
+
+An app that backs up in its own way says so in a probe of its own, which wins:
 
 ```csharp
-// Both dependencies are OPTIONAL on purpose — see the warning below.
-public sealed class BackupProbe(LitestreamStatus? litestream = null, ISqliteSnapshotStore? snapshots = null)
-    : IDashboardBackupProbe
+public sealed class BackupProbe(NightlyDumps dumps) : IDashboardBackupProbe
 {
-    public Task<BackupReplicationInfo?> Replication(CancellationToken ct)
-    {
-        if (litestream is null)
-        {
-            return Task.FromResult<BackupReplicationInfo?>(null);
-        }
-
-        var s = litestream.Current;
-        return Task.FromResult<BackupReplicationInfo?>(
-            new(s.IsReplicating, s.LastStartedAt, s.RestartCount, s.LastError));
-    }
+    public Task<BackupReplicationInfo?> Replication(CancellationToken ct) => Task.FromResult<BackupReplicationInfo?>(null);
 
     public async Task<IReadOnlyList<BackupSnapshotInfo>> Snapshots(CancellationToken ct) =>
-        snapshots is null
-            ? []
-            : [.. (await snapshots.List(ct)).Select(s => new BackupSnapshotInfo(s.Name, s.SizeBytes, s.CreatedAt))];
+        [.. (await dumps.List(ct)).Select(d => new BackupSnapshotInfo(d.Name, d.Size, d.TakenAt))];
 }
 
 builder.Services.AddSingleton<IDashboardBackupProbe, BackupProbe>();
 ```
 
-> **Take those dependencies as optional.** `AddRaskSqliteLitestream` is config-gated in everything
-> `rask new` scaffolds: with no `Rask:Litestream:ReplicaUrl` set it never runs, so `LitestreamStatus` is not in
-> the container. A probe that requires it starts cleanly and then throws the first time somebody opens the
-> System panel — a failure that shows up only in the environment which skipped the configuration.
-
-Without a probe the card stays hidden — reporting "no backups" when the app simply never said is a claim
-the dashboard can't support.
+On PostgreSQL and SQL Server there is no file to copy, and the cards stay away unless the app registers a probe: "no
+backups" would be a claim the dashboard cannot support.
 
 ## Cost
 

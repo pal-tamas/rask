@@ -12,7 +12,8 @@ public sealed class SqliteSnapshotOptions
 
     /// <summary>
     /// The directory the default store writes snapshots to. Required unless you register your own
-    /// <see cref="ISqliteSnapshotStore"/> (e.g. an object-storage implementation). Created if missing.
+    /// <see cref="ISqliteSnapshotStore"/> (e.g. an object-storage implementation). A relative one lies beside the
+    /// database file: <c>snapshots</c> is <c>/data/snapshots</c> for <c>/data/app.db</c>. Created if missing.
     /// </summary>
     public string? DestinationDirectory { get; set; }
 

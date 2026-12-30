@@ -43,8 +43,8 @@ connection string:
 }
 ```
 
-It snapshots the database behind `Rask:ConnectionStrings:App`, so there is no second path to keep in step
-with the first.
+It snapshots the database behind `Rask:ConnectionStrings:App`, into a directory beside that file, so there is no second
+path to keep in step with the first. The dashboard's system page lists the newest.
 
 These go through SQLite's **Online Backup API**, not a file copy. That distinction is the whole value: with
 WAL on, `cp app.db backup.db` can capture a torn database, because the committed data you want is split

@@ -23,10 +23,9 @@ namespace Rask.Batteries.Generators.Analyzers;
 ///     </para>
 ///     <para>
 ///         What counts as assigning it is any assignment, compound assignment, <c>++</c>/<c>--</c>, deconstruction or object
-///         initializer naming it anywhere in the type — its partial halves and generated code included — except a constructor
-///         of the type setting its own (<c>Plate = plate;</c>, <c>this.Plate = …</c>), and not from a lambda or local
-///         function there. A type with nested types is left alone: a nested type can reach the private setter too. The
-///         reverse needs no diagnostic of Rask's: assigning a <c>{ get; }</c> property in a method is the compiler's CS0200,
+///         initializer naming it anywhere in the type — its partial halves, the types nested in it and generated code
+///         included — except a constructor of the type setting its own (<c>Plate = plate;</c>, <c>this.Plate = …</c>), and
+///         not from a lambda or local function there. The reverse needs no diagnostic of Rask's: assigning a <c>{ get; }</c> property in a method is the compiler's CS0200,
 ///         and the fix is to give it <c>private set</c>.
 ///     </para>
 /// </remarks>
@@ -58,13 +57,27 @@ public sealed class UnassignedSetterAnalyzer : DiagnosticAnalyzer
 
         // Generated code is read — a generated half that assigns the property keeps its setter — but never reported in.
         context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.Analyze);
-        context.RegisterSymbolStartAction(Start, SymbolKind.NamedType);
+        context.RegisterCompilationStartAction(static start =>
+        {
+            // What each type assigns, its nested types with it: they reach the private setter too, and end before it does.
+            var assignedIn = new ConcurrentDictionary<INamedTypeSymbol, ConcurrentDictionary<IPropertySymbol, bool>>(SymbolEqualityComparer.Default);
+            start.RegisterSymbolStartAction(c => Start(c, assignedIn), SymbolKind.NamedType);
+        });
     }
 
-    private static void Start(SymbolStartAnalysisContext context)
+    private static void Start(
+        SymbolStartAnalysisContext context, ConcurrentDictionary<INamedTypeSymbol, ConcurrentDictionary<IPropertySymbol, bool>> assignedIn)
     {
         var type = (INamedTypeSymbol)context.Symbol;
-        if (type.TypeKind != TypeKind.Class || !AggregateShape.IsEntity(type) || !type.GetTypeMembers().IsEmpty)
+        for (var outer = type.ContainingType; outer is not null; outer = outer.ContainingType)
+        {
+            if (IsAsked(outer))
+            {
+                Watch(context, outer, AssignedIn(assignedIn, outer));
+            }
+        }
+
+        if (!IsAsked(type))
         {
             return;
         }
@@ -75,12 +88,8 @@ public sealed class UnassignedSetterAnalyzer : DiagnosticAnalyzer
             return;
         }
 
-        var assigned = new ConcurrentDictionary<IPropertySymbol, bool>(SymbolEqualityComparer.Default);
-        context.RegisterOperationAction(
-            c => Record(c, type, assigned),
-            OperationKind.SimpleAssignment, OperationKind.CompoundAssignment, OperationKind.CoalesceAssignment,
-            OperationKind.Increment, OperationKind.Decrement, OperationKind.DeconstructionAssignment);
-
+        var assigned = AssignedIn(assignedIn, type);
+        Watch(context, type, assigned);
         context.RegisterSymbolEndAction(c =>
         {
             foreach (var property in candidates.Where(p => !assigned.ContainsKey(p)))
@@ -94,6 +103,12 @@ public sealed class UnassignedSetterAnalyzer : DiagnosticAnalyzer
             }
         });
     }
+
+    private static bool IsAsked(INamedTypeSymbol type) => type.TypeKind == TypeKind.Class && AggregateShape.IsEntity(type);
+
+    private static ConcurrentDictionary<IPropertySymbol, bool> AssignedIn(
+        ConcurrentDictionary<INamedTypeSymbol, ConcurrentDictionary<IPropertySymbol, bool>> assignedIn, INamedTypeSymbol type) =>
+        assignedIn.GetOrAdd(type, static _ => new ConcurrentDictionary<IPropertySymbol, bool>(SymbolEqualityComparer.Default));
 
     // `public string Plate { get; private set; }`, declared here once. A stamp — `CreatedAt`, `UpdatedAt` — is Rask's to
     // write on save, and keeps the shape the docs give it.
@@ -109,6 +124,12 @@ public sealed class UnassignedSetterAnalyzer : DiagnosticAnalyzer
         !declaration.Modifiers.Any(SyntaxKind.PartialKeyword) &&
         declaration is { ExpressionBody: null, AccessorList.Accessors: { Count: 2 } accessors } &&
         accessors.All(static a => a is { Body: null, ExpressionBody: null });
+
+    private static void Watch(SymbolStartAnalysisContext context, INamedTypeSymbol type, ConcurrentDictionary<IPropertySymbol, bool> assigned) =>
+        context.RegisterOperationAction(
+            c => Record(c, type, assigned),
+            OperationKind.SimpleAssignment, OperationKind.CompoundAssignment, OperationKind.CoalesceAssignment,
+            OperationKind.Increment, OperationKind.Decrement, OperationKind.DeconstructionAssignment);
 
     private static void Record(OperationAnalysisContext context, INamedTypeSymbol type, ConcurrentDictionary<IPropertySymbol, bool> assigned)
     {

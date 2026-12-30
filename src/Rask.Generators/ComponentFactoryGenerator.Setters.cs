@@ -177,8 +177,7 @@ public sealed partial class ComponentFactoryGenerator
                 // `Bind` and `Value` are both steps, so choosing one leaves the other unreachable: a
                 // bound control cannot also be given a Value, which used to compile and quietly meant
                 // two sources of truth. A required property is a step, so it cannot be omitted — the
-                // component does not exist until it is supplied, which is a stronger statement than
-                // RASK038 reporting it afterwards. And a property that pins a type argument is a step,
+                // component does not exist until it is supplied. And a property that pins a type argument is a step,
                 // because there is no component to hang a setter on until it has been.
                 if (IsExclusiveOpening(c, p.Name))
                 {
@@ -272,7 +271,7 @@ public sealed partial class ComponentFactoryGenerator
     // ARGUMENT, so it is never stale there; a chain that stops naming it has nothing to re-apply, and
     // because the entry hands back the same instance, `BsIcon.Name(Star)` on one render and a bare
     // `BsIcon` on the next still rendered the star. That staleness is a SEPARATE half of the problem
-    // from the missing setter RASK038 reports — the analyzer says the value is absent, this says the
+    // from the missing step — the seed says the value is absent, this says the
     // OLD one must not survive — and withholding the entry was what covered both at once.
     private static bool IsResettableProp(PropInfo p) => IsParamProperty(p);
 
@@ -510,7 +509,7 @@ public sealed partial class ComponentFactoryGenerator
         // flattens the route leaves, so the factory's `Routes: null` on every render is what builds the
         // routing table at all. Skipping the write because Routes is already null leaves the leaves empty,
         // nothing matches, and the whole page renders as nothing — with no diagnostic, because a nullable
-        // prop is not a required one and RASK038 has no claim on it.
+        // prop is not a required one.
         //
         // The fold still has to mean what it meant, so the comparison moves to the other side of the
         // assignment: what changed is `before` vs `after`, not `before` vs the literal. For an ordinary
@@ -553,7 +552,7 @@ public sealed partial class ComponentFactoryGenerator
     ///     Answered from syntax, which is always available where it is asked: an assembly emits the resets
     ///     for the components it DECLARES. A prop inherited from an intermediate base in a REFERENCED
     ///     assembly has no syntax here and reads as <c>false</c> — the same blind spot a member
-    ///     initializer has (see <c>PublishedRequiredProperties</c>), and unreached by anything in this
+    ///     initializer has, and unreached by anything in this
     ///     repo, since the bases that cross an assembly boundary (<c>BsBlock</c>,
     ///     <c>BsFormControl&lt;T&gt;</c>) are auto-properties throughout.
     /// </remarks>
