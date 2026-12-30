@@ -181,6 +181,8 @@ async Task SidebarOverPages()
         await Quiet(page);
     }
 
+    // Off the row just pressed: the words of a narrow sidebar's row come beside it, over the button that opens it again.
+    await page.Mouse.MoveAsync(640, 500);
     Holds("it is the same page all along", await page.EvaluateAsync<bool>("() => window.samePage === true"));
     foreach (var state in new[] { "collapsed", "expanded" })
     {

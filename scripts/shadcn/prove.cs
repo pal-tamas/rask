@@ -5,7 +5,7 @@
 //   dotnet run scripts/shadcn/prove.cs -- <file> <work folder> [<folder with nova-docs-*.txt of pictures.cs>]
 // 1. Same page twice, our classes and shadcn's: every computed property of every element is the same, at rest and in each state.
 //    With the folder, so is every example of the docs, as the site draws it.
-// 2. A class at the call site: what it sets is what the element has, on every part it is tried on.
+// 2. A class at the call site does to ours what it does to shadcn's, on every part it is tried on.
 using System.Diagnostics;
 using System.Text;
 using System.Text.Json;
@@ -89,7 +89,7 @@ foreach (var look in args.Contains("--rest") ? [] : new[] { "nova", "vega" }) //
     var words = string.Join(' ', calls.Select(static c => c.Class));
     var layered = Sheet($"@import \"tailwindcss\" source(none);\n@import \"{kit}/theme.css\";\n@import \"{kit}/../kit.css\";\n@import \"{kit}/../parts.css\";\n@import \"{kit}/{look}.css\";\n@source inline(\"{words}\");");
     File.WriteAllText(Path.Combine(work, "theirs.html"), theirs.Replace("&#39;", "'", StringComparison.Ordinal));
-    var classed = Sheet($"@import \"tailwindcss\" source(none);\n@import \"{kit}/theme.css\";\n@import \"{kit}/../kit.css\";\n@import \"{kit}/../parts.css\";\n@source \"{work}/theirs.html\";");
+    var classed = Sheet($"@import \"tailwindcss\" source(none);\n@import \"{kit}/theme.css\";\n@import \"{kit}/../kit.css\";\n@import \"{kit}/../parts.css\";\n@source \"{work}/theirs.html\";\n@source inline(\"{words}\");");
     Console.WriteLine($"{look}: our sheet {layered.Length / 1024} KB, shadcn's for the same page {classed.Length / 1024} KB; our markup {ours.Length / 1024} KB, shadcn's {theirs.Length / 1024} KB");
 
     foreach (var dark in new[] { "", "dark" })
@@ -106,37 +106,27 @@ foreach (var look in args.Contains("--rest") ? [] : new[] { "nova", "vega" }) //
         }
     }
 
-    // The call site: each class on every element of the page.
-    var plain = await Open(Fill(page.ToString(), static _ => "", "@@"), layered, "dark");
+    // The call site: each class on every element of the page, beside ours and merged into shadcn's.
     var (tried, lost) = (0, new List<string>());
     foreach (var (call, property) in calls)
     {
         var with = await Open(Fill(page.ToString(), name => (string)rules[name]!["ours"]!, call), layered, "dark");
-        var alone = await Open(ours.Replace(" @@", "", StringComparison.Ordinal), layered, "dark");
-        // What the class says is read off the declaration that wins: inline !important may not change it.
-        var result = await with.EvaluateAsync<JsonElement>("""
-            ([call, property]) => { const out = []; for (const el of document.body.querySelectorAll('[class]')) {
-              const won = getComputedStyle(el).getPropertyValue(property);
-              const rest = el.className; el.className = rest.split(' ').filter(c => !c.startsWith('ui-')).join(' ');
-              const set = new CSSStyleSheet(); el.className = rest;
-              const strong = document.createElement('style'); strong.textContent = '[data-probe]{' + (window.said[call] ?? [call + ' NOT IN SHEET']).map(d => d + ' !important').join(';') + '}'; document.head.append(strong);
-              el.setAttribute('data-probe', ''); const want = getComputedStyle(el).getPropertyValue(property); el.removeAttribute('data-probe'); strong.remove();
-              if (won !== want) out.push(rest + ' -> ' + won + ' not ' + want); } return [document.body.querySelectorAll('[class]').length, out]; }
-            """, new[] { call, property });
-        tried += result[0].GetInt32();
-        lost.AddRange(result[1].EnumerateArray().Select(l => call + ": " + l.GetString()));
+        var merged = await Open(Regex.Replace(Fill(page.ToString(), name => ((string)rules[name]![look]!).Replace("'", "&#39;", StringComparison.Ordinal), call), "class='([^']*)'", static m => $"class='{Merge(m.Groups[1].Value)}'"), classed, "dark");
+        const string Read = "property => [...document.body.querySelectorAll('[class]')].map(e => e.getAttribute('class') + ' -> ' + getComputedStyle(e).getPropertyValue(property))";
+        var (mine, other) = (await with.EvaluateAsync<string[]>(Read, property), await merged.EvaluateAsync<string[]>(Read, property));
+        tried += mine.Length;
+        lost.AddRange(mine.Zip(other).Where(static p => p.First.Split(" -> ")[1] != p.Second.Split(" -> ")[1]).Select(p => $"{call}: {p.First} not {p.Second.Split(" -> ")[1]}"));
         await with.CloseAsync();
-        await alone.CloseAsync();
+        await merged.CloseAsync();
     }
 
-    Console.WriteLine($"{look}: {tried} call-site classes tried on {calls.Length} kinds, {lost.Count} lost");
+    Console.WriteLine($"{look}: {tried} call-site classes tried on {calls.Length} kinds, {lost.Count} not as shadcn's");
     foreach (var line in lost.Take(12))
     {
         Console.WriteLine("   " + line);
     }
 
     failed += lost.Count;
-    await plain.CloseAsync();
 }
 
 // Every example, as it was drawn: our classes, and the same markup with shadcn's in their place.
@@ -262,7 +252,7 @@ static (Regex Of, Regex What, string Why)[] Reasons() =>
 // What tailwind-merge does to the classes of one element, for the kinds of class that meet here: the later of two that say one thing.
 static string Merge(string classes)
 {
-    string[] text = ["text-xs", "text-sm", "text-base", "text-lg", "text-[0.8rem]"];
+    string[] text = ["text-xs", "text-sm", "text-base", "text-lg", "text-xl", "text-2xl", "text-3xl", "text-[0.8rem]"];
     var kept = new List<(string Key, string Word)>();
     foreach (var word in classes.Split(' ', StringSplitOptions.RemoveEmptyEntries))
     {
@@ -275,10 +265,11 @@ static string Merge(string classes)
         }
 
         var (state, rest) = (word[..at] + (word.EndsWith('!') ? "!" : ""), word[at..].TrimEnd('!'));
-        var kind = text.Contains(rest.Split('/')[0]) ? "text" : rest is "flex" or "inline-flex" or "grid" or "block" ? "display" : rest is "absolute" or "relative" or "fixed" or "static" ? "position"
-            : Regex.Match(rest, "^(rounded|size|gap|h|w|px|py|p|pl|pr|mx|my|mt|mb|ml|mr|m|leading|items|justify|min-w|max-w|top|right|shadow|opacity)-(?!.*(foreground))") is { Success: true } m && !Regex.IsMatch(rest, "^rounded-[tblrse]{1,2}-") ? m.Groups[1].Value
-            : Regex.IsMatch(rest, @"^ring(-\d+|-\[\d+px\])?$") ? "ring" : Regex.IsMatch(rest, @"^border(-\d+)?$") ? "border": rest.StartsWith("bg-", StringComparison.Ordinal) && rest != "bg-clip-padding" && !rest.StartsWith("bg-blend-", StringComparison.Ordinal) ? "bg" : Regex.IsMatch(rest, "^border-(?![0-9trblxy]$|[trblxy]-)") ? "border-color" : Regex.IsMatch(rest, "^ring-(?![0-9]$)") ? "ring-color" : rest.StartsWith("text-", StringComparison.Ordinal) && rest is not ("text-balance" or "text-pretty" or "text-wrap" or "text-nowrap" or "text-ellipsis" or "text-left" or "text-center" or "text-right" or "text-start" or "text-end") ? "color" : rest;
-        string[] over = kind == "text" ? ["text", "leading"] : kind == "p" ? ["p", "px", "py", "pl", "pr"] : kind == "m" ? ["m", "mx", "my", "mt", "mb", "ml", "mr"] : kind == "mx" ? ["mx", "ml", "mr"] : kind == "size" ? ["size", "w", "h"] : Regex.IsMatch(rest, @"^flex-(\d+|auto|initial|none)$") ? [kind, "shrink-0", "shrink", "grow-0", "grow"] : rest.StartsWith("line-clamp-", StringComparison.Ordinal) ? [rest, "display", "overflow"] : [kind];
+        rest = rest.StartsWith("-m", StringComparison.Ordinal) ? rest[1..] : rest;
+        var kind = rest.StartsWith("[--", StringComparison.Ordinal) ? rest[..rest.IndexOf(':', StringComparison.Ordinal)] : text.Contains(rest.Split('/')[0]) ? "text" : rest is "flex" or "inline-flex" or "grid" or "block" or "hidden" ? "display" : rest is "absolute" or "relative" or "fixed" or "static" ? "position"
+            : Regex.Match(rest, "^(rounded|size|gap|whitespace|overflow-x|overflow-y|overflow|z|tracking|h|w|px|py|p|pl|pr|mx|my|mt|mb|ml|mr|m|leading|items|justify|min-w|max-w|top|right|shadow|opacity)-(?!.*(foreground))") is { Success: true } m && !Regex.IsMatch(rest, "^rounded-[tblrse]{1,2}-") ? m.Groups[1].Value
+            : Regex.IsMatch(rest, @"^ring(-\d+|-\[\d+px\])?$") ? "ring" : Regex.IsMatch(rest, @"^border(-\d+)?$") ? "border": rest.StartsWith("bg-", StringComparison.Ordinal) && rest != "bg-clip-padding" && !rest.StartsWith("bg-blend-", StringComparison.Ordinal) ? "bg" : rest is "underline" or "no-underline" or "line-through" ? "decoration" : Regex.IsMatch(rest, "^font-(normal|medium|semibold|bold|light)$") ? "weight" : Regex.IsMatch(rest, "^border-(?![0-9trblxy]$|[trblxy]-)") ? "border-color" : Regex.IsMatch(rest, "^ring-(?![0-9]$)") ? "ring-color" : rest.StartsWith("text-", StringComparison.Ordinal) && rest is not ("text-balance" or "text-pretty" or "text-wrap" or "text-nowrap" or "text-ellipsis" or "text-left" or "text-center" or "text-right" or "text-start" or "text-end") ? "color" : rest;
+        string[] over = kind == "text" ? ["text", "leading"] : kind == "p" ? ["p", "px", "py", "pl", "pr"] : kind == "m" ? ["m", "mx", "my", "mt", "mb", "ml", "mr"] : kind == "overflow" ? ["overflow", "overflow-x", "overflow-y"] : kind == "gap" ? ["gap", "gap-x", "gap-y"] : kind == "px" ? ["px", "pl", "pr"] : kind == "border" ? ["border", "border-t", "border-b", "border-l", "border-r"] : kind == "mx" ? ["mx", "ml", "mr"] : kind == "size" ? ["size", "w", "h"] : Regex.IsMatch(rest, @"^flex-(\d+|auto|initial|none)$") ? [kind, "shrink-0", "shrink", "grow-0", "grow"] : rest.StartsWith("line-clamp-", StringComparison.Ordinal) ? [rest, "display", "overflow"] : [kind];
         kept.RemoveAll(k => over.Any(o => k.Key == state + "|" + o));
         kept.Add((state + "|" + kind, word));
     }

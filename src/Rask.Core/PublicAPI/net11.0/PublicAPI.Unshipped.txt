@@ -4485,6 +4485,7 @@ Rask.Core.Messaging.ToastAction.Href.init -> void
 Rask.Core.Messaging.ToastLevel
 Rask.Core.Messaging.ToastLevel.Error = 3 -> Rask.Core.Messaging.ToastLevel
 Rask.Core.Messaging.ToastLevel.Info = 0 -> Rask.Core.Messaging.ToastLevel
+Rask.Core.Messaging.ToastLevel.Plain = 4 -> Rask.Core.Messaging.ToastLevel
 Rask.Core.Messaging.ToastLevel.Success = 1 -> Rask.Core.Messaging.ToastLevel
 Rask.Core.Messaging.ToastLevel.Warning = 2 -> Rask.Core.Messaging.ToastLevel
 Rask.Core.Messaging.ToastLink
@@ -18557,6 +18558,7 @@ static Rask.Core.Messaging.ToastAction.operator ==(Rask.Core.Messaging.ToastActi
 static Rask.Core.Toast.Error(string! message) -> Rask.Core.Messaging.ShowingToast
 static Rask.Core.Toast.Fake() -> Rask.Core.Messaging.ToastFake!
 static Rask.Core.Toast.Info(string! message) -> Rask.Core.Messaging.ShowingToast
+static Rask.Core.Toast.Show(string! message) -> Rask.Core.Messaging.ShowingToast
 static Rask.Core.Toast.Success(string! message) -> Rask.Core.Messaging.ShowingToast
 static Rask.Core.Toast.Warning(string! message) -> Rask.Core.Messaging.ShowingToast
 Rask.Core.Messaging.ShowingToast.Action(string! label, System.Action! run) -> Rask.Core.Messaging.ShowingToast

@@ -77,14 +77,14 @@ public partial class RaskStringsTests : IDisposable
     [Fact]
     public void The_english_of_the_highest_pinned_key_is_written()
     {
-        // The key's own English, as its one call site writes it (Ui.Sidebar): a key's template is kept from the
+        // The key's own English, as its one call site writes it (Ui.CommandDialog): a key's template is kept from the
         // first call that writes it, so a test that wrote other English here would read whichever call came first.
         var highest = Enum.GetValues<RaskString>()[^1];
 
-        var text = RaskStrings.Get(highest, "Sidebar");
+        var text = RaskStrings.Get(highest, "Search for a command to run...");
 
-        Assert.Equal(RaskString.SidebarName, highest);
-        Assert.Equal("Sidebar", text);
+        Assert.Equal(RaskString.CommandDescription, highest);
+        Assert.Equal("Search for a command to run...", text);
     }
 
     [Fact]

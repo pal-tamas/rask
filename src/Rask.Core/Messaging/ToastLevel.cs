@@ -10,5 +10,8 @@ public enum ToastLevel
     Info,
     Success,
     Warning,
-    Error
+    Error,
+
+    /// <summary>News of no kind, drawn with no icon: <c>Toast.Show("…")</c>.</summary>
+    Plain
 }

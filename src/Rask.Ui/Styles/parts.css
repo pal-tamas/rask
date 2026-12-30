@@ -3,13 +3,15 @@
 */
 
 /* The tab that is shown: Core moves data-selected as the reader chooses. */
-@custom-variant data-chosen (&:where([data-selected]));
+@custom-variant own-data-chosen (&:where([data-selected]));
+@custom-variant data-chosen (&:where([data-selected]):not(ui));
 
 /* The browser's own box, ticked. */
-@custom-variant native-checked (&:where(:checked));
+@custom-variant own-native-checked (&:where(:checked));
+@custom-variant native-checked (&:where(:checked):not(ui));
 
 @layer components {
-  @layer ui-look, ui-states, ui-kit;
+  @layer ui-look, ui-kit;
 
   @layer ui-kit {
     /* An app's Tailwind reads the app's files only: a utility the kit writes in its C# would be in no sheet. What it needs has its own class here. */
@@ -21,10 +23,11 @@
     .ui-menu-sub:not([data-open]) > .ui-menu-flyout {
       visibility: hidden;
     }
-    /* It comes in by an animation, whose `duration-100` times transitions as well: of all it has, its place too, so it flew in from where it stood last. */
+    /* It comes in by an animation, whose `duration-100` times transitions as well: of all it has, its place too, so it flew in from where it stood last.
+       Only that it goes is timed (kit.css): it is drawn, and seen, until its way out is over. */
     .ui-popup,
     .ui-menu-flyout {
-      transition-property: none;
+      transition-property: display, overlay, visibility;
     }
     .ui-popup[data-slot="context-menu-content"] {
       --transform-origin: left top;
