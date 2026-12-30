@@ -12,5 +12,5 @@ public sealed partial class UiCheckbox : UiPlain
 
     /// <inheritdoc />
     protected override Component? Render() =>
-        Input.Of<bool>().Type(InputType.Checkbox).Role("checkbox").Id(Id).Class(UiLook.Checkbox, Class).Data(Pairs.With(Data, ("slot", "checkbox"))).Aria(Aria).Checked(Checked).Disabled(Disabled == true);
+        Input.Of<bool>().Type(InputType.Checkbox).Role("checkbox").Id(Id).Name(Name).Class(UiLook.Checkbox, Class).Data(Pairs.With(Data, ("slot", "checkbox"))).Aria(Aria).Checked(Checked).Disabled(Disabled == true);
 }

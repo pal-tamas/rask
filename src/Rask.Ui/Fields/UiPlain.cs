@@ -18,6 +18,9 @@ public abstract partial class UiPlain : Component, IFieldControl
     /// <summary>Whether it takes no input.</summary>
     public bool? Disabled { get; set; }
 
+    /// <summary>What it is posted under, in a form of the browser's own.</summary>
+    public string? Name { get; set; }
+
     string IFieldControl.ControlId => Id ?? "";
 
     LambdaExpression? IFieldControl.Bound => null;

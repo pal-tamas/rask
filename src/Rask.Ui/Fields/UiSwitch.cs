@@ -15,6 +15,6 @@ public sealed partial class UiSwitch : UiPlain
 
     /// <inheritdoc />
     protected override Component? Render() =>
-        Input.Of<bool>().Type(InputType.Checkbox).Role("switch").Id(Id).Class(UiLook.Switch, Class).Aria(Aria).Checked(Checked).Disabled(Disabled == true)
+        Input.Of<bool>().Type(InputType.Checkbox).Role("switch").Id(Id).Name(Name).Class(UiLook.Switch, Class).Aria(Aria).Checked(Checked).Disabled(Disabled == true)
             .Data(Pairs.With(Data, ("slot", "switch"), ("size", Size == Ui.SwitchSize.Sm ? "sm" : "default")));
 }

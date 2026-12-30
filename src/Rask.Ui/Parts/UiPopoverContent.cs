@@ -3,8 +3,14 @@ namespace Rask;
 /// <summary>shadcn's <c>PopoverContent</c>.</summary>
 public sealed partial class UiPopoverContent : Component
 {
+    /// <summary>The side of the trigger it opens on; below when unset.</summary>
+    public Ui.Side? Side { get; set; }
+
     /// <summary>Which edge of the trigger it lines up with; centred when unset.</summary>
     public Ui.Align? Align { get; set; }
+
+    /// <summary>How many pixels it keeps from the trigger; 4 when unset.</summary>
+    public int? SideOffset { get; set; }
 
     /// <summary>Classes for the panel.</summary>
     public string? Class { get; set; }
@@ -21,13 +27,13 @@ public sealed partial class UiPopoverContent : Component
     /// <inheritdoc />
     protected override Component? Render()
     {
-        var align = Align switch { Ui.Align.Start => "start", Ui.Align.End => "end", _ => "center" };
+        var (side, align, gap) = (Side ?? Ui.Side.Bottom, Align ?? Ui.Align.Center, SideOffset ?? 4);
         var panel = Div.Id(PopupScope.Here?.Id).Popover(Rask.Core.Popover.Auto).Role("dialog").Aria("label", AriaLabel).TabIndex(-1)
-            .Class("ui-popup", UiLook.PopoverContent, Class).Style(PopupScope.Here?.Hangs(align))
-            .Data(Pairs.Of(("slot", "popover-content"), ("open", ""), ("side", "bottom"), ("rask-place", $"bottom {align} 4 0"),
+            .Class("ui-popup", UiLook.PopoverContent, Class).Style(PopupScope.Here?.Hangs(side, align, gap))
+            .Data(Pairs.Of(("slot", "popover-content"), ("open", ""), ("side", PopupScope.Name(side)), ("rask-place", PopupScope.Told(side, align, gap)),
                 Pairs.When(Shown is not null, "rask-popover-open", Shown == true ? "true" : "false")));
 
-        return (Toggled is { } toggled ? panel.OnToggle(e => toggled(string.Equals(e.NewState, "open", StringComparison.Ordinal))) : panel)[Children ?? []];
+        return PopupScope.Aside((Toggled is { } toggled ? panel.OnToggle(e => toggled(e.NewState is "open")) : panel)[Children ?? []]);
     }
 
     internal UiPopoverContent Held(bool shown, Func<bool, Task> toggled)

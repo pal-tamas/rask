@@ -180,7 +180,26 @@ Ui.FieldGroup.Class("w-full max-w-xs")[
 ]
 """")[FieldCheckboxExample],
         H2["Radio"],
-        DocMissing.Name("field-radio"),
+        DocExample.Name("field-radio").Code(""""
+Ui.FieldSet.Class("w-full max-w-xs")[
+    Ui.FieldLegend.Variant(Ui.FieldLegendVariant.Label)["Subscription Plan"],
+    Ui.FieldDescription["Yearly and lifetime plans offer significant savings."],
+    Ui.RadioGroup.Value("monthly")[
+        Ui.Field.Horizontal[
+            Ui.RadioGroupItem.Value("monthly").Id("plan-monthly"),
+            Ui.FieldLabel.For("plan-monthly").Class("font-normal")["Monthly ($9.99/month)"]
+        ],
+        Ui.Field.Horizontal[
+            Ui.RadioGroupItem.Value("yearly").Id("plan-yearly"),
+            Ui.FieldLabel.For("plan-yearly").Class("font-normal")["Yearly ($99.99/year)"]
+        ],
+        Ui.Field.Horizontal[
+            Ui.RadioGroupItem.Value("lifetime").Id("plan-lifetime"),
+            Ui.FieldLabel.For("plan-lifetime").Class("font-normal")["Lifetime ($299.99)"]
+        ]
+    ]
+]
+"""")[FieldRadioExample],
         H2["Switch"],
         DocExample.Name("field-switch").Code(""""
 Ui.Field.Horizontal.Class("w-fit")[
@@ -190,16 +209,41 @@ Ui.Field.Horizontal.Class("w-fit")[
 """")[FieldSwitchExample],
         H2["Choice Card"],
         DocText.Text("Wrap `Field` components inside `FieldLabel` to create selectable field groups. This works with `RadioItem`, `Checkbox` and `Switch` components."),
-        DocMissing.Name("field-choice-card"),
+        DocExample.Name("field-choice-card").Code(""""
+Ui.FieldGroup.Class("w-full max-w-xs")[
+    Ui.FieldSet[
+        Ui.FieldLegend.Variant(Ui.FieldLegendVariant.Label)["Compute Environment"],
+        Ui.FieldDescription["Select the compute environment for your cluster."],
+        Ui.RadioGroup.Value("kubernetes")[
+            Ui.FieldLabel.For("kubernetes-r2h")[
+                Ui.Field.Horizontal[
+                    Ui.FieldContent[
+                        Ui.FieldTitle["Kubernetes"],
+                        Ui.FieldDescription["Run GPU workloads on a K8s cluster."]
+                    ],
+                    Ui.RadioGroupItem.Value("kubernetes").Id("kubernetes-r2h")
+                ]
+            ],
+            Ui.FieldLabel.For("vm-z4k")[
+                Ui.Field.Horizontal[
+                    Ui.FieldContent[
+                        Ui.FieldTitle["Virtual Machine"],
+                        Ui.FieldDescription["Access a cluster to run GPU workloads."]
+                    ],
+                    Ui.RadioGroupItem.Value("vm").Id("vm-z4k")
+                ]
+            ]
+        ]
+    ]
+]
+"""")[FieldChoiceCardExample],
         H2["Field Group"],
         DocText.Text("Stack `Field` components with `FieldGroup`. Add `FieldSeparator` to divide them."),
         DocExample.Name("field-group").Code(""""
 Ui.FieldGroup.Class("w-full max-w-xs")[
     Ui.FieldSet[
         Ui.FieldLabel["Responses"],
-        Ui.FieldDescription[
-            "Get notified when ChatGPT responds to requests that take time, like research or image generation."
-        ],
+        Ui.FieldDescription["Get notified when ChatGPT responds to requests that take time, like research or image generation."],
         Ui.FieldGroup.Data("slot", "checkbox-group")[
             Ui.Field.Horizontal[
                 Ui.Checkbox.Id("push").Checked().Disabled(),
@@ -234,7 +278,39 @@ Ui.FieldGroup.Class("w-full max-w-xs")[
 - **Horizontal fields:** Set `.Horizontal` on `Field` to align the label and control side-by-side. Pair with `FieldContent` to keep descriptions aligned.
 - **Responsive fields:** Set `.Responsive` for automatic column layouts inside container-aware parents. Apply `@container/field-group` classes on `FieldGroup` to switch orientations at specific breakpoints.
 """"),
-        DocMissing.Name("field-responsive"),
+        DocExample.Name("field-responsive").Code(""""
+public sealed partial class FieldResponsiveExample : Component
+{
+    private readonly Profile _profile = new();
+
+    protected override Component? Render() =>
+        Div.Class("w-full max-w-4xl")[
+            Form.Model(_profile).OnSubmit(_ => Task.CompletedTask)[
+                Ui.FieldSet[
+                    Ui.FieldLegend["Profile"],
+                    Ui.FieldDescription["Fill in your profile information."],
+                    Ui.FieldSeparator,
+                    Ui.FieldGroup[
+                        Ui.Field.Responsive[
+                            Ui.FieldContent[Ui.FieldLabel["Name"], Ui.FieldDescription["Provide your full name for identification"]],
+                            Ui.Input.Bind(() => _profile.Name).Placeholder("Evil Rabbit")
+                        ],
+                        Ui.FieldSeparator,
+                        Ui.Field.Responsive[
+                            Ui.Button.Submit["Submit"],
+                            Ui.Button.Outline["Cancel"]
+                        ]
+                    ]
+                ]
+            ]
+        ];
+
+    private sealed class Profile
+    {
+        [Required] public string Name { get; set; } = "";
+    }
+}
+"""")[FieldResponsiveExample],
         H2["Validation and Errors"],
         DocText.Text(""""
 - Add `data-invalid` to `Field` to switch the entire block into an error state.

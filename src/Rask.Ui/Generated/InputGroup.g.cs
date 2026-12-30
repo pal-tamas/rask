@@ -14,6 +14,41 @@ public static partial class Ui
         /// <summary><c>block-end</c></summary>
         BlockEnd,
     }
+
+    /// <summary>shadcn's <c>size</c> of <c>InputGroupButton</c>. Unset, it is <c>xs</c>.</summary>
+    public enum InputGroupButtonSize
+    {
+        /// <summary><c>sm</c></summary>
+        Sm,
+        /// <summary><c>icon-xs</c></summary>
+        IconXs,
+        /// <summary><c>icon-sm</c></summary>
+        IconSm,
+    }
+
+    /// <summary>shadcn's <c>type</c> of <c>InputGroupButton</c>. Unset, it is <c>button</c>.</summary>
+    public enum InputGroupButtonType
+    {
+        /// <summary><c>submit</c></summary>
+        Submit,
+        /// <summary><c>reset</c></summary>
+        Reset,
+    }
+
+    /// <summary>shadcn's <c>variant</c> of <c>InputGroupButton</c>. Unset, it is <c>ghost</c>.</summary>
+    public enum InputGroupButtonVariant
+    {
+        /// <summary><c>default</c></summary>
+        Default,
+        /// <summary><c>outline</c></summary>
+        Outline,
+        /// <summary><c>secondary</c></summary>
+        Secondary,
+        /// <summary><c>destructive</c></summary>
+        Destructive,
+        /// <summary><c>link</c></summary>
+        Link,
+    }
 }
 
 /// <summary>shadcn's <c>InputGroup</c>: a <c>&lt;div&gt;</c>.</summary>
@@ -42,7 +77,7 @@ public sealed partial class UiInputGroupAddon : UiPart
 
     private protected override string? PartRole => "group";
 
-    private protected override (string Name, string Value)? Mark => ("align", Align switch { Ui.InputGroupAddonAlign.InlineEnd => "inline-end", Ui.InputGroupAddonAlign.BlockStart => "block-start", Ui.InputGroupAddonAlign.BlockEnd => "block-end", _ => "inline-start" });
+    private protected override (string Name, string Value)[] Marks => [("align", Align switch { Ui.InputGroupAddonAlign.InlineEnd => "inline-end", Ui.InputGroupAddonAlign.BlockStart => "block-start", Ui.InputGroupAddonAlign.BlockEnd => "block-end", _ => "inline-start" })];
 
     private protected override string? Look => "ui-input-group-addon" + " " + (Align switch { Ui.InputGroupAddonAlign.InlineEnd => "ui-input-group-addon-align-inline-end", Ui.InputGroupAddonAlign.BlockStart => "ui-input-group-addon-align-block-start", Ui.InputGroupAddonAlign.BlockEnd => "ui-input-group-addon-align-block-end", _ => "ui-input-group-addon-align-inline-start" });
 }
@@ -53,7 +88,6 @@ public sealed partial class UiInputGroupText : UiPart
     /// <inheritdoc />
     protected override string? TagName => "span";
 
-    private protected override string Slot => "";
 
     private protected override string? Look => "ui-input-group-text";
 }

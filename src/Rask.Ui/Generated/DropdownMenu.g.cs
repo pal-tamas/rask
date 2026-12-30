@@ -26,6 +26,17 @@ public sealed partial class UiDropdownMenuGroup : UiPart
 /// <summary>shadcn's <c>DropdownMenuLabel</c>: a <c>&lt;div&gt;</c>.</summary>
 public sealed partial class UiDropdownMenuLabel : UiPart
 {
+    /// <summary>Whether it is indented, in line with rows that have an icon.</summary>
+    public bool? Inset { get; set; }
+
+    private protected override void Say(Dictionary<string, string?> data, Dictionary<string, string?> aria)
+    {
+        if (Inset == true)
+        {
+            data["inset"] = "true";
+        }
+    }
+
     /// <inheritdoc />
     protected override string? TagName => "div";
 

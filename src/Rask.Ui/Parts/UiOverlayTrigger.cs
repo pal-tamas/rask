@@ -13,11 +13,5 @@ public abstract partial class UiOverlayTrigger : Component
     internal void Anchors(string name) => _style = "anchor-name:--" + name;
 
     /// <inheritdoc />
-    protected override Component? Render()
-    {
-        Component?[] children = [.. Children ?? []];
-        var button = children is [UiButton own] ? own : (UiButton)Ui.Button.Outline[children];
-        button = button.Drawn(TriggerSlot, null).Asking(_asks);
-        return _style is null ? button : button.Style(_style);
-    }
+    protected override Component? Render() => TriggerButton.Asked(TriggerButton.Of(Children), TriggerSlot, _asks, _style);
 }

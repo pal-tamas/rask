@@ -45,7 +45,7 @@ public sealed partial class UiEmptyMedia : UiPart
 
     private protected override string Slot => "empty-icon";
 
-    private protected override (string Name, string Value)? Mark => ("variant", Variant switch { Ui.EmptyMediaVariant.Icon => "icon", _ => "default" });
+    private protected override (string Name, string Value)[] Marks => [("variant", Variant switch { Ui.EmptyMediaVariant.Icon => "icon", _ => "default" })];
 
     private protected override string? Look => "ui-empty-media" + " " + (Variant switch { Ui.EmptyMediaVariant.Icon => "ui-empty-media-variant-icon", _ => "ui-empty-media-variant-default" });
 }

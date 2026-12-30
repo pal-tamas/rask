@@ -2,4 +2,5 @@
 @import "tailwindcss";
 @import "./generated/theme.css";
 @import "./kit.css";
+@import "./parts.css";
 @import "./generated/vega.css";

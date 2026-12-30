@@ -32,7 +32,6 @@ Ui.Field[
 ]
 """"),
         DocMissing.Name("field-demo"),
-        H2["API Reference"],
-        DocText.Text("See the [Base UI Label](https://base-ui.com/react/components/label#api-reference) documentation for more information.")
+        H2["API Reference"]
     ];
 }

@@ -27,7 +27,7 @@ foreach (var line in Directory.EnumerateFiles(ours, "nova-docs-*.txt").Order(Str
 File.WriteAllText(Path.Combine(folder, "theirs.txt"), System.Net.WebUtility.HtmlDecode(string.Join('\n', pairs.Select(static p => p.Theirs))));
 File.WriteAllText(Path.Combine(folder, "ours.txt"), string.Join('\n', pairs.Select(static p => p.Ours)));
 var theirSheet = Sheet($"@import \"tailwindcss\" source(none);\n@import \"{kit}/generated/theme.css\";\n@source \"{folder}/theirs.txt\";");
-var ourSheet = Sheet($"@import \"tailwindcss\" source(none);\n@import \"{kit}/generated/theme.css\";\n@import \"{kit}/kit.css\";\n@import \"{kit}/generated/nova.css\";\n@source \"{folder}/ours.txt\";");
+var ourSheet = Sheet($"@import \"tailwindcss\" source(none);\n@import \"{kit}/generated/theme.css\";\n@import \"{kit}/kit.css\";\n@import \"{kit}/parts.css\";\n@import \"{kit}/generated/nova.css\";\n@source \"{folder}/ours.txt\";");
 
 using var playwright = await Playwright.CreateAsync();
 await using var browser = await playwright.Chromium.LaunchAsync();

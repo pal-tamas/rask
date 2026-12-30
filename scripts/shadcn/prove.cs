@@ -2,8 +2,9 @@
 #:property PublishAot=false
 // The kit's look in a layer under Tailwind's utilities, held against shadcn's own way (its classes in the markup, tailwind-merge) in a browser.
 //   dotnet run scripts/shadcn/generate.cs -- --yardstick <file>
-//   dotnet run scripts/shadcn/prove.cs -- <file> <work folder>
+//   dotnet run scripts/shadcn/prove.cs -- <file> <work folder> [<folder with nova-docs-*.txt of pictures.cs>]
 // 1. Same page twice, our classes and shadcn's: every computed property of every element is the same, at rest and in each state.
+//    With the folder, so is every example of the docs, as the site draws it.
 // 2. A class at the call site: what it sets is what the element has, on every part it is tried on.
 using System.Diagnostics;
 using System.Text;
@@ -86,9 +87,9 @@ foreach (var look in new[] { "nova", "vega" })
     var theirs = Regex.Replace(Fill(page.ToString(), name => ((string)rules[name]![look]!).Replace("'", "&#39;", StringComparison.Ordinal), ""), "class='([^']*)'", static m => $"class='{Merge(m.Groups[1].Value)}'");
     var kit = Path.Combine(root, "src/Rask.Ui/Styles/generated");
     var words = string.Join(' ', calls.Select(static c => c.Class));
-    var layered = Sheet($"@import \"tailwindcss\" source(none);\n@import \"{kit}/theme.css\";\n@import \"{kit}/{look}.css\";\n@source inline(\"{words}\");");
+    var layered = Sheet($"@import \"tailwindcss\" source(none);\n@import \"{kit}/theme.css\";\n@import \"{kit}/../kit.css\";\n@import \"{kit}/../parts.css\";\n@import \"{kit}/{look}.css\";\n@source inline(\"{words}\");");
     File.WriteAllText(Path.Combine(work, "theirs.html"), theirs.Replace("&#39;", "'", StringComparison.Ordinal));
-    var classed = Sheet($"@import \"tailwindcss\" source(none);\n@import \"{kit}/theme.css\";\n@source \"{work}/theirs.html\";");
+    var classed = Sheet($"@import \"tailwindcss\" source(none);\n@import \"{kit}/theme.css\";\n@import \"{kit}/../kit.css\";\n@import \"{kit}/../parts.css\";\n@source \"{work}/theirs.html\";");
     Console.WriteLine($"{look}: our sheet {layered.Length / 1024} KB, shadcn's for the same page {classed.Length / 1024} KB; our markup {ours.Length / 1024} KB, shadcn's {theirs.Length / 1024} KB");
 
     foreach (var dark in new[] { "", "dark" })
@@ -137,6 +138,39 @@ foreach (var look in new[] { "nova", "vega" })
     failed += lost.Count;
     await plain.CloseAsync();
 }
+
+// Every example, as it was drawn: our classes, and the same markup with shadcn's in their place.
+if (args.Length > 2)
+{
+    var known = rules.Where(static r => r.Value is not null).ToDictionary(static r => ((string)r.Value!["ours"]!).Split(' ')[0], static r => r.Value!, StringComparer.Ordinal);
+    var kit = Path.Combine(root, "src/Rask.Ui/Styles");
+    foreach (var look in new[] { "nova", "vega" })
+    {
+        var drawn = Directory.EnumerateFiles(args[2], "nova-docs-*.txt").Order(StringComparer.Ordinal).SelectMany(File.ReadAllLines).Select(static l => l.Split('\t')).DistinctBy(static l => l[0]).ToList();
+        var ours = string.Concat(drawn.Select(static l => $"<section data-example=\"{l[0]}\" style=\"padding:16px\">{Shown(l[1])}</section>"));
+        var theirs = Regex.Replace(ours, "class=\"([^\"]*)\"", m => "class=\"" + System.Net.WebUtility.HtmlEncode(Merge(string.Join(' ', System.Net.WebUtility.HtmlDecode(m.Groups[1].Value).Split(' ').Select(c => known.TryGetValue(c, out var rule) ? (string)rule[look]! : c)))) + "\"");
+        File.WriteAllText(Path.Combine(work, "examples-ours.html"), System.Net.WebUtility.HtmlDecode(ours));
+        File.WriteAllText(Path.Combine(work, "examples-theirs.html"), System.Net.WebUtility.HtmlDecode(theirs));
+        var layered = Sheet($"@import \"tailwindcss\" source(none);\n@import \"{kit}/generated/theme.css\";\n@import \"{kit}/kit.css\";\n@import \"{kit}/parts.css\";\n@import \"{kit}/generated/{look}.css\";\n@source \"{work}/examples-ours.html\";");
+        var classed = Sheet($"@import \"tailwindcss\" source(none);\n@import \"{kit}/generated/theme.css\";\n@import \"{kit}/kit.css\";\n@import \"{kit}/parts.css\";\n@source \"{work}/examples-theirs.html\";");
+        foreach (var dark in new[] { "", "dark" })
+        {
+            var a = await Open(ours, layered, dark);
+            var b = await Open(theirs, classed, dark);
+            var which = await a.EvaluateAsync<string[]>("() => [...document.body.querySelectorAll('*')].map(e => (e.closest('[data-example]')?.dataset.example ?? '') + ' ' + e.tagName + ' ' + e.getAttribute('class'))");
+            failed += Compare($"examples {look} {dark} at rest", await Styles(a), await Styles(b), which);
+            foreach (var state in new[] { "hover", "focus-visible,focus", "active" })
+            {
+                await Force(a, state.Split(','));
+                await Force(b, state.Split(','));
+                failed += Compare($"examples {look} {dark} {state}", await Styles(a), await Styles(b), which);
+            }
+        }
+    }
+}
+
+// A popup is shown to be measured: in the page's flow, as only the top layer would hold it.
+static string Shown(string html) => Regex.Replace(html, " popover=\"[a-z]*\"| hidden=\"\"", "").Replace("ui-popup ", "", StringComparison.Ordinal).Replace("<dialog ", "<dialog open ", StringComparison.Ordinal);
 
 Console.WriteLine(failed == 0 ? "holds" : $"{failed} differences");
 return failed == 0 ? 0 : 1;
@@ -206,7 +240,7 @@ int Compare(string what, string[] ours, string[] theirs, string[] which)
     }
 
     Console.WriteLine($"{what}: {ours.Length / 5} elements, {elements} differ");
-    foreach (var (key, count) in different.OrderByDescending(static d => d.Value).Take(8))
+    foreach (var (key, count) in different.OrderByDescending(static d => d.Value).Take(40))
     {
         Console.WriteLine($"   {count} x {key}");
     }
@@ -232,8 +266,8 @@ static string Merge(string classes)
         var (state, rest) = (word[..at], word[at..]);
         var kind = text.Contains(rest.Split('/')[0]) ? "text" : rest is "flex" or "inline-flex" or "grid" or "block" ? "display" : rest is "absolute" or "relative" or "fixed" or "static" ? "position"
             : Regex.Match(rest, "^(rounded|size|gap|h|w|px|py|p|pl|pr|leading|items|justify|min-w|max-w|top|right|shadow|opacity)-(?!.*(foreground))") is { Success: true } m && !Regex.IsMatch(rest, "^rounded-[tblrse]{1,2}-") ? m.Groups[1].Value
-            : rest.StartsWith("bg-", StringComparison.Ordinal) && rest != "bg-clip-padding" ? "bg" : Regex.IsMatch(rest, "^border-(?![0-9trblxy]$|[trblxy]-)") ? "border-color" : Regex.IsMatch(rest, "^ring-(?![0-9]$)") ? "ring-color" : rest.StartsWith("text-", StringComparison.Ordinal) && !rest.StartsWith("text-balance", StringComparison.Ordinal) && rest is not ("text-left" or "text-center") ? "color" : rest;
-        string[] over = kind == "text" ? ["text", "leading"] : kind == "p" ? ["p", "px", "py", "pl", "pr"] : kind == "size" ? ["size", "w", "h"] : [kind];
+            : Regex.IsMatch(rest, @"^ring(-\d+|-\[\d+px\])?$") ? "ring" : Regex.IsMatch(rest, @"^border(-\d+)?$") ? "border": rest.StartsWith("bg-", StringComparison.Ordinal) && rest != "bg-clip-padding" ? "bg" : Regex.IsMatch(rest, "^border-(?![0-9trblxy]$|[trblxy]-)") ? "border-color" : Regex.IsMatch(rest, "^ring-(?![0-9]$)") ? "ring-color" : rest.StartsWith("text-", StringComparison.Ordinal) && rest is not ("text-balance" or "text-pretty" or "text-wrap" or "text-nowrap" or "text-ellipsis" or "text-left" or "text-center" or "text-right" or "text-start" or "text-end") ? "color" : rest;
+        string[] over = kind == "text" ? ["text", "leading"] : kind == "p" ? ["p", "px", "py", "pl", "pr"] : kind == "size" ? ["size", "w", "h"] : rest.StartsWith("line-clamp-", StringComparison.Ordinal) ? [rest, "display", "overflow"] : [kind];
         kept.RemoveAll(k => over.Any(o => k.Key == state + "|" + o));
         kept.Add((state + "|" + kind, word));
     }
