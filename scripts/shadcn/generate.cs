@@ -287,7 +287,7 @@ Part ReadPart(string component, FunctionDeclaration function, Dictionary<string,
             // react-day-picker's parts by name: month_caption, range_start. One rule each.
             foreach (var entry in map.Properties.OfType<Property>())
             {
-                part.Add($"{Kebab(part.Name)}-{Key(entry).Replace('_', '-')}", [.. Strings(entry.Value).Where(static w => w != "default")], false);
+                part.Add($"{Kebab(part.Name)}-{Key(entry).Replace('_', '-')}", [.. Chosen(entry.Value, part.Defaults)], false);
             }
         }
     }
@@ -374,6 +374,15 @@ void ReadClasses(Part part, JsxElement element, bool main, Dictionary<string, Cv
 }
 
 static IEnumerable<string> Strings(Node node) => Text(node) is { } text ? Words(text) : node.ChildNodes.Where(static c => c is not null).SelectMany(static c => Strings(c!));
+
+// The same, one side of a condition only: the one the function's own defaults take.
+static IEnumerable<string> Chosen(Node node, Dictionary<string, string?> defaults) => node switch
+{
+    ConditionalExpression { Test: BinaryExpression { Left: Identifier { Name: var name }, Right: var right }, Consequent: var yes, Alternate: var no } =>
+        Chosen(defaults.GetValueOrDefault(name) == Text(right) ? yes : no, defaults),
+    ConditionalExpression { Alternate: var no } => Chosen(no, defaults),
+    _ => Text(node) is { } text ? Words(text) : node.ChildNodes.Where(static c => c is not null).SelectMany(c => Chosen(c!, defaults)),
+};
 
 static string Kebab(string name) => Regex.Replace(name, "(?<=[a-z0-9])(?=[A-Z])", "-").ToLowerInvariant();
 

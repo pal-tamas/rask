@@ -467,7 +467,7 @@
       @apply absolute inset-0 bg-popover opacity-0;
     }
     .ui-calendar-caption-label {
-      @apply font-medium select-none label text-sm h-6 pr-1 pl-1.5 flex items-center gap-1 rounded-(--cell-radius);
+      @apply font-medium select-none text-sm;
     }
     .ui-calendar-month-grid {
       @apply w-full border-collapse;
@@ -835,11 +835,8 @@
     .ui-calendar-dropdown-root {
       @apply has-focus:border-ring has-focus:ring-ring/50 has-focus:ring-3;
     }
-    .ui-calendar-caption-label {
-      @apply [&>svg]:size-3.5 [&>svg]:text-muted-foreground;
-    }
     .ui-calendar-day {
-      @apply [&:last-child[data-selected=true]_button]:rounded-r-(--cell-radius) [&:nth-child(2)[data-selected=true]_button]:rounded-l-(--cell-radius) [&:first-child[data-selected=true]_button]:rounded-l-(--cell-radius);
+      @apply [&:last-child[data-selected=true]_button]:rounded-r-(--cell-radius) [&:first-child[data-selected=true]_button]:rounded-l-(--cell-radius);
     }
     .ui-calendar-range-start {
       @apply after:absolute after:inset-y-0 after:right-0 after:w-4 after:bg-muted;
