@@ -306,6 +306,16 @@ dotnet_diagnostic.MA0004.severity = none
 [src/Rask.Ui/{Fields,Parts}/Ui*.cs]
 dotnet_diagnostic.RCS1139.severity = none
 
+# An example and a recipe are an app's code, shown on a page to be copied: judged as an app's build judges it, without the rules Rask holds its own
+# source to (a comparer and ConfigureAwait on every call, one type to a file, no nested choice).
+[src/Rask.Site.Kit/{Examples,Recipes}/**.cs]
+dotnet_diagnostic.MA0002.severity = none
+dotnet_diagnostic.MA0004.severity = none
+dotnet_diagnostic.MA0006.severity = none
+dotnet_diagnostic.MA0048.severity = none
+dotnet_diagnostic.S3358.severity = none
+dotnet_diagnostic.S3878.severity = none
+
 # CA1716 is about Visual Basic's keywords (Get, Set, Select, Option, Stop, Error, Module, Shared, …). Rask is a C#
 # framework — nothing consumes it from VB — so a name that is the HTML tag or the repo's verb stays that name.
 [src/**.cs]

@@ -952,9 +952,10 @@ internal sealed class ExampleTranslator(ExampleTables tables)
             "defaultOpen" when text is null => $".Open({given})",
             "value" when element is "ComboboxItem" && value is Identifier { Name: var whole } && records.Contains(whole) => $".Value({given}.Value){(scope.TryGetValue("#text", out var called) ? $".Text({given}.{called})" : "")}",
             "anchor" or "ref" when given.Length == 0 => "",
-            "showClear" or "showTrigger" or "showRemove" => text == "true" ? $".{Pascal(name)}()" : $".{Pascal(name)}(false)",
+            "showClear" or "showTrigger" or "showRemove" or "withHandle" => text == "true" ? $".{Pascal(name)}()" : $".{Pascal(name)}(false)",
             "delay" or "closeDelay" or "spacing" => $".{Pascal(name)}({given})",
             "step" when element == "Slider" => $".Step({given})",
+            "defaultSize" or "minSize" or "maxSize" when text?.EndsWith('%') == true => $".{Pascal(name)}({text[..^1]})", // hundredths of the group
             "pressed" or "defaultPressed" => text == "true" ? ".Pressed()" : text == "false" ? ".Pressed(false)" : $".Pressed({given})",
             "alignItemWithTrigger" => text == "true" ? "" : $".AlignItemWithTrigger({given})",
             "key" => $".Key({given})",

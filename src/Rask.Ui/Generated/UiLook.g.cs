@@ -256,4 +256,7 @@ internal static class UiLook
     internal const string SidebarMenuSkeletonIcon = "ui-sidebar-menu-skeleton-icon";
     internal const string SidebarMenuSkeletonText = "ui-sidebar-menu-skeleton-text";
     internal const string SidebarMenuSubButton = "ui-sidebar-menu-sub-button";
+    internal const string ResizablePanelGroup = "ui-resizable-panel-group";
+    internal const string ResizableHandle = "ui-resizable-handle";
+    internal const string ResizableHandleIcon = "ui-resizable-handle-icon";
 }

@@ -16,9 +16,9 @@ public sealed partial class KitExample : Component
     private string? Least => Room?.Contains("min-h-", StringComparison.Ordinal) == true ? null : "min-h-72";
 
     protected override Component? Render() =>
-        Div.Class("overflow-hidden rounded-xl border").Data("example", Name)[
+        Div.Class("overflow-hidden rounded-xl border").Data("slot", "example")[
             View is not null
-                ? Iframe.Src(View).Title(Name).Class("h-150 w-full")
-                : Div.Class("flex items-center justify-center p-4 sm:p-10 *:min-w-0", Least, Room)[KitExampleOf.Name(Name)],
+                ? Iframe.Src(View).Title(Name).Class("h-150 w-full").Data("example", Name)
+                : Div.Class("flex items-center justify-center p-4 sm:p-10 *:min-w-0", Least, Room).Data("example", Name)[KitExampleOf.Name(Name)],
             CodePane.Source(Code).IsUnder()];
 }

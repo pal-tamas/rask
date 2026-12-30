@@ -342,9 +342,28 @@ void Each(PageOfCode page, StringBuilder md, IEnumerable<XElement> blocks)
 void Example(PageOfCode page, StringBuilder md, XElement block, string source)
 {
     var type = Path.GetFileNameWithoutExtension(source);
-    if (kit.Shown(type) is not { } code || !type.EndsWith("Example", StringComparison.Ordinal))
+    if (!type.EndsWith("Example", StringComparison.Ordinal))
+    {
+        // A file to copy, as an app has it: under its name, without the lines that say where it stands here.
+        if (texts.FirstOrDefault(s => s.File.StartsWith("src/Rask.Site.Kit/", StringComparison.Ordinal) && s.File.EndsWith("/" + source, StringComparison.Ordinal)).Text is { } file)
+        {
+            md.Append($"`{source}`:\n\n```csharp\n{Regex.Replace(file.ReplaceLineEndings("\n"), @"^namespace Rask\.Site\.Kit;\n\n", "", RegexOptions.Multiline).Trim()}\n```\n\n");
+            return;
+        }
+
+        problems.Add($"{page.File}: <code source=\"{source}\"> names no file of src/Rask.Site.Kit.");
+        return;
+    }
+
+    if (kit.Shown(type) is not { } code)
     {
         problems.Add($"{page.File}: <code source=\"{source}\"> names no example of src/Rask.Site.Kit.");
+        return;
+    }
+
+    if (block.Attribute("live")?.Value is "false")
+    {
+        md.Append($"```csharp\n{code}\n```\n\n");
         return;
     }
 
@@ -926,8 +945,11 @@ string KitCatalog()
         var text = drawn[page.Name];
         var opening = Opening(text);
         CheckResult(page.File, page.Said("search")!, page.Said("description") ?? opening);
+        // A heading said twice has a number after its id, as the page's own Markdown gives it.
+        var ids = new Dictionary<string, int>(StringComparer.Ordinal);
         var headings = Regex.Matches(Regex.Replace(text, "^```.*?^```", "", RegexOptions.Multiline | RegexOptions.Singleline), "^(###?) (.*)$", RegexOptions.Multiline)
-            .Select(static m => $"new({m.Groups[1].Length}, {Literal(Section(m.Groups[2].Value))}, {Literal(m.Groups[2].Value)})");
+            .Select(m => (Level: m.Groups[1].Length, Words: m.Groups[2].Value, Id: Section(m.Groups[2].Value))).ToList()
+            .Select(h => $"new({h.Level}, {Literal(ids.TryAdd(h.Id, 0) ? h.Id : $"{h.Id}-{++ids[h.Id]}")}, {Literal(h.Words)})").ToList();
         return $"        new({Literal(page.Name)}, {Literal(page.Said("title")!)}, {Literal(opening)}, [{string.Join(", ", headings)}]) {{ {(page.Said("group") is { } group ? $"Group = {Literal(group)}, " : "")}SearchTitle = {Literal(page.Said("search")!)}, SearchDescription = {Literal(page.Said("description") ?? opening)} }}{end}\n";
     }
 }

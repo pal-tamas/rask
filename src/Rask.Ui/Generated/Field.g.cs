@@ -171,6 +171,7 @@ public sealed partial class UiFieldDescription : UiPart
 ///     ]
 /// ]
 ///     ]]></code>
+///     <para><b>Composition</b></para>
 ///     <para><b><i>Field</i></b></para>
 ///     <para>A single control with label, helper text, and validation.</para>
 ///     <code lang="text"><![CDATA[

@@ -160,6 +160,7 @@ public sealed partial class UiComboboxChipsInput
 ///     ]
 /// ];
 ///     ]]></code>
+///     <para><b>Composition</b></para>
 ///     <para><b><i>Simple</i></b></para>
 ///     <para>A single-line input and a flat list (see <see href="#basic">Basic</see>).</para>
 ///     <code lang="text"><![CDATA[

@@ -10,7 +10,7 @@ using var playwright = await Playwright.CreateAsync();
 await using var browser = await playwright.Chromium.LaunchAsync();
 var failed = 0;
 
-foreach (var (name, journey) in new (string, Func<Task>)[] { ("sidebar", Sidebar), ("sidebar-phone", SidebarOnAPhone), ("sidebar-moves", SidebarOverPages), ("table", DataTables) })
+foreach (var (name, journey) in new (string, Func<Task>)[] { ("sidebar", Sidebar), ("sidebar-phone", SidebarOnAPhone), ("sidebar-moves", SidebarOverPages), ("table", DataTables), ("resizable", Resizable) })
 {
     if (args.Length > 3 && args[3] != name)
     {
@@ -39,6 +39,41 @@ foreach (var (name, journey) in new (string, Func<Task>)[] { ("sidebar", Sidebar
 }
 
 return failed;
+
+async Task Resizable()
+{
+    var page = await Open(1280, false);
+    await page.GotoAsync(url + "/view/resizable-demo");
+    await Live(page);
+    const string Wide = "document.querySelector('[data-slot=resizable-panel]').getBoundingClientRect().width / document.querySelector('[data-slot=resizable-panel-group]').getBoundingClientRect().width";
+    var line = page.Locator("[data-slot=resizable-handle][aria-orientation=vertical]").First;
+    await Until(page, "the panels begin as the page says", $"() => Math.abs({Wide} - 0.5) < 0.01");
+    await Until(page, "the line says where it stands", "() => document.querySelector('[data-slot=resizable-handle]').getAttribute('aria-valuenow') === '50'");
+    await Shot(page, "resizable");
+
+    var box = (await line.BoundingBoxAsync())!;
+    await page.Mouse.MoveAsync(box.X + (box.Width / 2), box.Y + 40);
+    await page.Mouse.DownAsync();
+    await page.Mouse.MoveAsync(box.X - 60, box.Y + 40, new() { Steps = 5 });
+    await page.Mouse.UpAsync();
+    await Until(page, "the pointer moves it", $"() => {Wide} < 0.4 && {Wide} > 0.25");
+
+    await line.FocusAsync();
+    var before = await page.EvaluateAsync<double>("() => " + Wide);
+    await page.Keyboard.PressAsync("ArrowRight");
+    await Until(page, "an arrow moves it by five hundredths", FormattableString.Invariant($"() => Math.abs({Wide} - {before} - 0.05) < 0.01"));
+    await page.Keyboard.PressAsync("Home");
+    await Until(page, "Home closes the first", $"() => {Wide} < 0.01");
+    await page.Keyboard.PressAsync("End");
+    await Until(page, "End gives it all there is", $"() => {Wide} > 0.98");
+
+    // The group inside stands the other way, and its line is its own.
+    var lies = page.Locator("[data-slot=resizable-handle][aria-orientation=horizontal]");
+    await page.Keyboard.PressAsync("Home");
+    await lies.FocusAsync();
+    await page.Keyboard.PressAsync("ArrowDown");
+    await Until(page, "the one inside moves down", "() => document.querySelector('[data-slot=resizable-handle][aria-orientation=horizontal]').getAttribute('aria-valuenow') === '30'");
+}
 
 async Task Sidebar()
 {

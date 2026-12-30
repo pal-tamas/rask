@@ -27,6 +27,7 @@ public static partial class Ui
 ///     Ui.NativeSelectOption.Value("pineapple")["Pineapple"]
 /// ]
 ///     ]]></code>
+///     <para><b>Composition</b></para>
 ///     <para><b><i>Simple</i></b></para>
 ///     <para>Options placed directly under <c>NativeSelect</c> (no <c>NativeSelectOptGroup</c>).</para>
 ///     <code lang="text"><![CDATA[

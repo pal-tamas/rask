@@ -1,6 +1,7 @@
 using System.Globalization;
+using Rask.Core.Components;
 
-namespace Parcels;
+namespace Rask.Site.Kit;
 
 /// <summary>The steps under the app's table, which draws them by itself.</summary>
 public sealed partial class DataTablePagination(RouteState route) : Component

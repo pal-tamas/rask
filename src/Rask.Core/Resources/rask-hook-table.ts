@@ -52,6 +52,7 @@ export const HOOKS: {[script: string]: string} = {
     slider: "slider",
     sidebar: "sidebar",
     indeterminate: "indeterminate",
+    resizable: "resizable",
 };
 
 /**

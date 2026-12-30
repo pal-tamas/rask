@@ -1108,6 +1108,15 @@
     .ui-sidebar-menu-sub-button {
       @apply text-sidebar-foreground ring-sidebar-ring h-7 gap-2 rounded-md px-2 flex min-w-0 -translate-x-px items-center overflow-hidden outline-hidden;
     }
+    .ui-resizable-panel-group {
+      @apply flex h-full w-full;
+    }
+    .ui-resizable-handle {
+      @apply relative flex w-px items-center justify-center bg-border ring-offset-background;
+    }
+    .ui-resizable-handle-icon {
+      @apply bg-border h-6 w-1 rounded-lg z-10 flex shrink-0;
+    }
   }
 }
 
@@ -1459,6 +1468,9 @@
   }
   .ui-sidebar-menu-sub-button {
     @apply [&>svg]:text-sidebar-accent-foreground own-data-active:bg-sidebar-accent own-data-active:text-sidebar-accent-foreground [&>svg]:size-4 [&>svg]:shrink-0;
+  }
+  .ui-resizable-handle {
+    @apply after:absolute after:inset-y-0 after:left-1/2 after:w-1 after:-translate-x-1/2;
   }
   :where(.ui-button):not(ui ui) {
     @apply focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-3;
@@ -2065,5 +2077,11 @@
   }
   :where(.ui-sidebar-menu-sub-button):not(ui ui) {
     @apply hover:bg-sidebar-accent hover:text-sidebar-accent-foreground active:bg-sidebar-accent active:text-sidebar-accent-foreground focus-visible:ring-2 data-[size=md]:text-sm data-[size=sm]:text-xs group-data-[collapsible=icon]:hidden disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 [&>span:last-child]:truncate;
+  }
+  :where(.ui-resizable-panel-group):not(ui ui) {
+    @apply aria-[orientation=vertical]:flex-col;
+  }
+  :where(.ui-resizable-handle):not(ui ui) {
+    @apply focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-hidden aria-[orientation=horizontal]:h-px aria-[orientation=horizontal]:w-full aria-[orientation=horizontal]:after:left-0 aria-[orientation=horizontal]:after:h-1 aria-[orientation=horizontal]:after:w-full aria-[orientation=horizontal]:after:translate-x-0 aria-[orientation=horizontal]:after:-translate-y-1/2 [&[aria-orientation=horizontal]>div]:rotate-90;
   }
 }

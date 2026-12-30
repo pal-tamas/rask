@@ -34,8 +34,9 @@ internal sealed partial class KitDocument : Component
         {
             yield return Prose(page[from..piece.Index], from);
             var (example, code, language) = (piece.Groups["example"].Value, piece.Groups["code"].Value, piece.Groups["language"].Value);
+            var file = piece.Groups["file"].Success ? piece.Groups["file"].Value : null;
             var view = string.Equals(piece.Groups["kind"].Value, "block", StringComparison.Ordinal) ? View.Invoke(example).ToString() : null;
-            yield return example.Length == 0 ? CodePane.Key("code-" + from).Source(code).Language(language) : KitExample.Key(example).Name(example).Code(code).Room(piece.Groups["room"].Value).View(view);
+            yield return example.Length == 0 ? CodePane.Key("code-" + from).Source(code).Language(language).Title(file).IsLow(true) : KitExample.Key(example).Name(example).Code(code).Room(piece.Groups["room"].Value).View(view);
             from = piece.Index + piece.Length;
         }
 
@@ -45,8 +46,8 @@ internal sealed partial class KitDocument : Component
     private Component? Prose(string markdown, int at) =>
         string.IsNullOrWhiteSpace(markdown) ? null : Div.Key("text-" + at).Class(Text)[Raw.Value(Beside().Replace(Markdig.Markdown.ToHtml(markdown, Pipeline), m => m.Groups["name"].Success ? $"href=\"{Address.Invoke(m.Groups["name"].Value)}\" data-rask-nav" : $"href=\"{Address.Invoke(Name)}{m.Groups["section"].Value}\""))];
 
-    // <!-- example:button-demo --> and the code under it, or a block of code by itself.
-    [GeneratedRegex("^(<!-- (?<kind>example|block):(?<example>[\\w-]+)( (?<room>[^>]*?))? -->\\n\\n)?```(?<language>\\w*)\\n(?<code>.*?)\\n```$", RegexOptions.Multiline | RegexOptions.Singleline | RegexOptions.ExplicitCapture, 2000)]
+    // <!-- example:button-demo --> and the code under it, or a block of code by itself or under the name of its file.
+    [GeneratedRegex("^(`(?<file>[\\w.]+)`:\\n\\n|<!-- (?<kind>example|block):(?<example>[\\w-]+)( (?<room>[^>]*?))? -->\\n\\n)?```(?<language>\\w*)\\n(?<code>.*?)\\n```$", RegexOptions.Multiline | RegexOptions.Singleline | RegexOptions.ExplicitCapture, 2000)]
     private static partial Regex Piece();
 
     [GeneratedRegex("href=\"((?<name>[\\w-]+)\\.md|(?<section>#[\\w-]+))\"", RegexOptions.ExplicitCapture, 1000)]

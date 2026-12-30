@@ -1,4 +1,4 @@
-namespace Parcels;
+namespace Rask.Site.Kit;
 
 /// <summary>What a list says without a row: that there is none yet, or that what the address narrows it by leaves none.</summary>
 public sealed partial class DataTableNoRow(RouteState route) : Component

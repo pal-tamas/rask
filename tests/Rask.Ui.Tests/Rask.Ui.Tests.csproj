@@ -32,7 +32,7 @@
 
   <!-- The sample's own table: an app component over the kit's parts, tested as an app tests one. -->
   <ItemGroup>
-    <Compile Include="..\Rask.Ui.Sample\DataTables\*.cs" LinkBase="DataTables"/>
+    <Compile Include="..\..\src\Rask.Site.Kit\Recipes\DataTables\*.cs" LinkBase="DataTables"/>
   </ItemGroup>
 
   <ItemGroup>

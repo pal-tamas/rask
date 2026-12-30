@@ -3,7 +3,7 @@ using System.Runtime.CompilerServices;
 using System.Text.Json;
 using Rask.Core.Querying;
 
-namespace Parcels;
+namespace Rask.Site.Kit;
 
 /// <summary>The app's table over a query's page of rows: the database sorts and pages, and the page's address keeps both.</summary>
 /// <remarks><c>DataTable.Of(Rows).SortIn(Sort, Dir).PageIn(Page, Size)[t => [t.Column(p => p.Email).Sortable(PaymentSort.Email)]]</c>, over the page's own query parameters.</remarks>

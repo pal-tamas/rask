@@ -5,13 +5,13 @@ using System.Text;
 using System.Text.RegularExpressions;
 using static Jsx;
 
-internal sealed class KitComment(string component, string mdx, IReadOnlyList<string> parts, PartsCode code, Prose prose, IReadOnlySet<string> examples, Func<string, Example> translate)
+internal sealed class KitComment(string component, string mdx, IReadOnlyList<string> parts, PartsCode code, Prose prose, IReadOnlySet<string> examples, Func<string, Example> translate, Func<string, string[]?> byHand)
 {
     private const int Width = 150;
 
     // What an app of Rask's has no part in, by its heading: installing, right to left (said by the page's language), the CLI's switches, other frameworks.
     // The Persian calendar is another package of React's; a DateOnly is a day of the Gregorian one.
-    private static readonly string[] Left = ["Installation", "RTL", "Cursor", "Changelog", "Next.js", "Upgrade Guide", "Persian / Hijri / Jalali Calendar", "Base Colors", "Without CSS Variables"];
+    private static readonly string[] Left = ["Installation", "RTL", "Cursor", "Changelog", "Next.js", "Upgrade Guide", "Persian / Hijri / Jalali Calendar", "Base Colors", "Without CSS Variables", "Project Structure", "Set up Table Features", "Pagination is already enabled"];
 
     // What a search result says after shadcn's own sentence, the longest that fits.
     private static readonly string[] Endings =
@@ -45,10 +45,11 @@ internal sealed class KitComment(string component, string mdx, IReadOnlyList<str
         var description = prose.Say(component, Regex.Match(front.Value, @"^description: (.*)$", RegexOptions.Multiline).Groups[1].Value, _steps);
         var remarks = new StringBuilder();
         var under = int.MaxValue;
+        var over = "";
         foreach (var section in Regex.Split(mdx[front.Length..], @"^(?=##+ )", RegexOptions.Multiline))
         {
             var heading = Regex.Match(section, @"\A(##+) (.*)\n");
-            var (depth, name) = (heading.Groups[1].Length, heading.Groups[2].Value.Trim());
+            var (depth, name) = (heading.Groups[1].Length, Regex.Replace(heading.Groups[2].Value.Trim(), @"`<(\w+)(?: /)?>`", "$1"));
             if (heading.Success && depth <= under)
             {
                 under = Left.Contains(name) ? depth : int.MaxValue;
@@ -60,9 +61,21 @@ internal sealed class KitComment(string component, string mdx, IReadOnlyList<str
             }
 
             var body = Body(section[heading.Length..], Slug(name));
+            if (heading.Success && depth == 2)
+            {
+                over = "";
+            }
+
             if (heading.Success && (body.Length > 0 || _own.Contains(name)))
             {
+                remarks.Append(over);
+                over = "";
                 remarks.Append(Line(depth == 2 ? $"<para><b>{Xml(name)}</b></para>" : $"<para><b><i>{Xml(name)}</i></b></para>"));
+            }
+
+            else if (heading.Success && depth == 2)
+            {
+                over = Line($"<para><b>{Xml(name)}</b></para>"); // written with the first of its parts that has something to say
             }
 
             remarks.Append(body);
@@ -96,6 +109,7 @@ internal sealed class KitComment(string component, string mdx, IReadOnlyList<str
             var preview = Regex.Match(Regex.Replace(block, @"\A<figure[^>]*>\s*|\s*<figcaption.*\z", "", RegexOptions.Singleline), @"\A<ComponentPreview\b[^>]*?\bname=""([\w-]+)""[^>]*/>\z", RegexOptions.Singleline);
             body.Append(preview.Success ? Preview(preview.Groups[1].Value, Regex.IsMatch(block, @"\btype=""block"""), Regex.Match(block, @"\bpreviewClassName=""([^""]*)""").Groups[1].Value, at)
                 : block.StartsWith("```", StringComparison.Ordinal) ? Code(block)
+                : Regex.IsMatch(block, @"\A<ComponentSource\b") ? byHand(block) is { } sources ? Shows(sources) : throw new NotSupportedException($"{component} shows a file, and written.json has no line for it: {block.ReplaceLineEndings(" ")}")
                 : block.StartsWith('|') ? Table(block)
                 : Text(prose.Say(component, block, _steps)));
         }
@@ -143,6 +157,11 @@ internal sealed class KitComment(string component, string mdx, IReadOnlyList<str
             return ""; // nothing to import: Ui is there
         }
 
+        if (byHand(text) is { } written)
+        {
+            return Shows(written);
+        }
+
         try
         {
             return Fenced("<code>", translate(text).Shown);
@@ -155,6 +174,9 @@ internal sealed class KitComment(string component, string mdx, IReadOnlyList<str
 
         static string Fenced(string open, string code) => $"///     {open}<![CDATA[\n" + string.Concat(code.Split('\n').Select(static l => l.Length == 0 ? "///\n" : "/// " + l + "\n")) + Line("]]></code>");
     }
+
+    // Code of the site's kit in place of shadcn's: a file, or what an example returns.
+    private string Shows(string[] sources) => string.Concat(sources.Select(source => Line($"<code source=\"{source}\"{(source.EndsWith("Example.cs", StringComparison.Ordinal) ? " live=\"false\"" : "")}>{Address}</code>")));
 
     // A table of props is what the reference is made of; any other is as it is written.
     private string Table(string block)

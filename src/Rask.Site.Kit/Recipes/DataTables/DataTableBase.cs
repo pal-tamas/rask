@@ -1,4 +1,6 @@
-namespace Parcels;
+using Rask.Core.Components;
+
+namespace Rask.Site.Kit;
 
 /// <summary>What the app's two tables share: a <c>Ui.Table</c> drawn from columns that say their heading and their cells in one place.</summary>
 public abstract partial class DataTableBase<TRow> : Component, IDataTable

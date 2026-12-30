@@ -411,6 +411,18 @@
     "original": "9d306fbfd577ce12d75c1e22ae6f8a56aaf059be65c84c2b7b88c855463cf6b3",
     "why": "binding, and the browser's own control under the drawing"
   },
+  "ResizableHandle": {
+    "original": "69a924fb3b8ba3b0ab5f0af4f9e90a1ae78133f0f63f04e8def9784ff911761e",
+    "why": "react-resizable-panels': the line, its keys and the way it lies"
+  },
+  "ResizablePanel": {
+    "original": "020d01d31923189252ae93190fa90731d246624301273ecf6a7d65cfdca1790a",
+    "why": "react-resizable-panels': how large it is, and may be made"
+  },
+  "ResizablePanelGroup": {
+    "original": "f4d0c4b5c338633bd52d376dcc8372f76ef840ee9a8343c5660985858f020489",
+    "why": "react-resizable-panels': which way its panels stand, and what is left for one with no size"
+  },
   "ScrollArea": {
     "original": "e7073780723f3c32b67a4559e125590cabf58ba457096d441a764f7d5da918d4",
     "why": "the keyboard's stop"

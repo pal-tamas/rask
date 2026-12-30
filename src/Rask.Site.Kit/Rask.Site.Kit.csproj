@@ -17,6 +17,8 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="Rask.Site"/>
+    <!-- The same site, built once more to draw its pages as it is published. -->
+    <InternalsVisibleTo Include="Rask.Site.Prerender"/>
     <InternalsVisibleTo Include="Rask.Site.Tests"/>
   </ItemGroup>
 

@@ -49,6 +49,7 @@ What shadcn's pages say and the kit's do not, under the rule of prose.cs or docs
 
 - theming: Use [shadcn/create](/create) to preview colors, radius, fonts, and icons, then generate a preset for your project.
 - collapsible: In a conversation, this is the [File Tree](/docs/ai-elements/base/file-tree) pattern.
+- data-table: This is from the [Tasks](/examples/tasks) demo, which shares its features object (and the matching `TasksTableFeatures` type) across every component via a `data-table-features.ts` module — the same pattern we set up in [Set up Table Features](#set-up-table-features).
 - sidebar: [Browse the Blocks Library](/blocks).
 - table: You can also see an example of a data table in the [Tasks](/examples/tasks) demo.
 
@@ -142,6 +143,10 @@ What shadcn's pages say and the kit's do not, under the rule of prose.cs or docs
 - sidebar: | Prop        | Description                                                  |
 - sidebar: | Property        | Type                      | Description                                   |
 
+## An element of React's, alone
+
+- data-table: `<DataTable columns={columns} data={data} />`
+
 ## Drawing one element as another: in Rask an address makes a link, and a trigger holds its button
 
 - badge: Use the `render` prop to render a link as a badge.
@@ -153,6 +158,20 @@ What shadcn's pages say and the kit's do not, under the rule of prose.cs or docs
 - combobox: You can trigger the combobox from a button or any other component by using the `render` prop.
 - item: Use the `render` prop to render the item as a link.
 - sidebar: By default, the `SidebarMenuButton` renders a button but you can use the `render` prop to render a different component such as a `Link` or an `a` tag.
+
+## How TanStack Table is written
+
+- data-table: [Set up Table Features](#set-up-table-features)
+- data-table: **`<table.FlexRender />` vs `flexRender`:** This guide uses v9's `<table.FlexRender header={header} />` and `<table.FlexRender cell={cell} />` component, available right on the table instance — no extra import needed.
+- data-table: The classic `flexRender(component, context)` helper from v8 still works too, if you prefer the function form (or need to render outside the component that owns `table`, where you can also import the standalone `<FlexRender />`).
+- data-table: Update the `header` and `cell` definitions for amount as follows:
+- data-table: Update our columns definition to add a new `actions` column.
+- data-table: The `actions` cell returns a `<DropdownMenu />` component.
+- data-table: You can access the row data using `row.original` in the `cell` function.
+- data-table: We can add pagination controls to our table using the `<Button />` component and the `table.previousPage()`, `table.nextPage()` API methods.
+- data-table: The `rowSortingFeature` and sorted row model are already registered in our features object, so all that's left is wiring up the sorting state.
+- data-table: The `columnFilteringFeature` and filtered row model are already part of our features object, so we only need to wire up the filter state and render an input.
+- data-table: You can show the number of selected rows using the `table.getFilteredSelectedRowModel()` API.
 
 ## Props handed on to Base UI
 
@@ -179,14 +198,20 @@ What shadcn's pages say and the kit's do not, under the rule of prose.cs or docs
 - calendar: See the [React DayPicker](https://react-day-picker.js.org) documentation for more information.
 - calendar: The `Calendar` component is built on top of [React DayPicker](https://react-day-picker.js.org).
 - command: The `<Command />` component uses the [`cmdk`](https://github.com/dip/cmdk) component by [Dip](https://www.dip.org/).
+- data-table: If we do that, we'll lose the flexibility that [headless UI](https://tanstack.com/table/latest/docs/overview#what-is-headless-ui) provides.
+- data-table: This guide will show you how to use [TanStack Table](https://tanstack.com/table) and the `<Table />` component to build your own custom data table.
+- data-table: See the [filtering docs](https://tanstack.com/table/latest/docs/framework/react/guide/column-filtering) for more information on customizing filters.
+- data-table: Adding column visibility is fairly simple using `@tanstack/react-table` visibility API.
 - date-picker: See the [React DayPicker](https://react-day-picker.js.org) documentation for more information.
 - date-picker: This component uses the `chrono-node` library to parse natural language dates.
 - input-otp: Input OTP is built on top of [input-otp](https://github.com/guilhermerodz/input-otp) by [@guilherme_rodz](https://twitter.com/guilherme_rodz).
+- resizable: The `Resizable` component is built on top of [react-resizable-panels](https://github.com/bvaughn/react-resizable-panels) by [bvaughn](https://github.com/bvaughn).
 - table: Combine it with [@tanstack/react-table](https://tanstack.com/table/latest) to create tables with sorting, filtering and pagination.
 
 ## The file shadcn's CLI copies into an app: Rask's parts come in a package
 
 - theming: To use CSS variables for theming, set `tailwind.cssVariables` to `true` in your `components.json` file.
+- data-table: **Tip**: If you find yourself using `<DataTable />` in multiple places, this is the component you could make reusable by extracting it to `components/ui/data-table.tsx`.
 - sidebar: If you have a single sidebar in your application, you can use the `SIDEBAR_WIDTH` and `SIDEBAR_WIDTH_MOBILE` variables in `sidebar.tsx` to set the width of the sidebar.
 
 ## The settings of shadcn's CLI

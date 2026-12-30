@@ -25,7 +25,7 @@ namespace Rask;
 ///         Ui.SidebarContent[
 ///             Ui.SidebarGroup[
 ///                 Ui.SidebarMenu[
-///                     Ui.SidebarMenuItem[Ui.SidebarMenuButton.Href("/")[Lucide.House, Span["Home"]]]
+///                     Ui.SidebarMenuItem[Ui.SidebarMenuButton.Href("/")[Lucide.Home, Span["Home"]]]
 ///                 ]
 ///             ]
 ///         ]

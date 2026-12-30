@@ -15,7 +15,7 @@ public sealed class ExamplesInCommentsTests
 {
     public static TheoryData<string> Pages() =>
         new(RepoFiles.EnumerateSourceFiles(Path.Combine(RepoRoot(), "src"))
-            .Where(static file => file.EndsWith(".cs", StringComparison.Ordinal) && File.ReadAllText(file).Contains("/// <page ", StringComparison.Ordinal))
+            .Where(static file => file.EndsWith(".cs", StringComparison.Ordinal) && File.ReadAllText(file) is var text && (text.Contains("/// <page ", StringComparison.Ordinal) || (IsKit(file) && text.Contains("<code><![CDATA[", StringComparison.Ordinal))))
             .Select(static file => Path.GetRelativePath(RepoRoot(), file).Replace('\\', '/'))
             .Order(StringComparer.Ordinal));
 
@@ -24,18 +24,26 @@ public sealed class ExamplesInCommentsTests
     public void The_examples_of_a_page_compile_as_an_app(string file)
     {
         // What `rask new` gives every file of an app; one that draws with Rask.Ui has it in place of the older kit.
-        var isKit = file.StartsWith("src/Rask.Ui/", StringComparison.Ordinal) || file.StartsWith("src/Rask.Site.Kit/", StringComparison.Ordinal);
+        var isKit = IsKit(file);
         var given = File.ReadAllText(Path.Combine(RepoRoot(), "src/Rask.Templates/server/GlobalUsings.cs"));
         var usings = (Path: "GlobalUsings.cs", Text: isKit ? given.Replace("global using Rask.Old;", "", StringComparison.Ordinal) : given);
-        var examples = Examples(File.ReadAllText(Path.Combine(RepoRoot(), file)))
+        var examples = Examples(File.ReadAllText(Path.Combine(RepoRoot(), file)), isKit)
             .Select(static (code, index) => (Path: $"Example{index + 1}.cs", Text: InAComponent(code, index + 1) ?? InAnApp(code)))
-            .Append(usings);
+            .Append(usings)
+            .Concat(file.StartsWith("src/Rask.Site.Kit/Examples/", StringComparison.Ordinal) ? Recipes() : []);
 
         var errors = AppCompilation.Errors(examples, AppCompilation.ServerUsings, OutputKind.DynamicallyLinkedLibrary,
             isKit ? [GeneratorDriverFixture.AssemblyReference("Rask.Ui")] : []);
 
         Assert.True(errors.Count == 0, $"{file} has examples that do not compile:\n" + string.Join('\n', errors.Select(Say)));
     }
+
+    private static bool IsKit(string file) => file.Contains("src/Rask.Ui/", StringComparison.Ordinal) || file.Contains("src/Rask.Site.Kit/Examples/", StringComparison.Ordinal) || file.Contains("src/Rask.Site.Kit/Guides/", StringComparison.Ordinal) || file.Contains("src/Rask.Site.Kit/Generated/", StringComparison.Ordinal);
+
+    // What a page shows as files to copy: the app has them.
+    private static IEnumerable<(string Path, string Text)> Recipes() =>
+        Directory.EnumerateFiles(Path.Combine(RepoRoot(), "src/Rask.Site.Kit/Recipes"), "*.cs", SearchOption.AllDirectories)
+            .Select(static file => (Path.GetFileName(file), File.ReadAllText(file).Replace("namespace Rask.Site.Kit;", "namespace Shop;", StringComparison.Ordinal)));
 
     private static string Say(Diagnostic error)
     {
@@ -44,15 +52,16 @@ public sealed class ExamplesInCommentsTests
         return $"  {place.Path}: {error.Id} {error.GetMessage()}\n      {line}";
     }
 
-    private static IEnumerable<string> Examples(string source) =>
+    // A part of the kit says what only Rask has to in its half by hand, which has no <page> of its own.
+    private static IEnumerable<string> Examples(string source, bool isKit) =>
         CSharpSyntaxTree.ParseText(source, new CSharpParseOptions(LanguageVersion.Latest)).GetRoot().DescendantNodes().OfType<MemberDeclarationSyntax>()
-            .Select(static member => member.GetLeadingTrivia().ToFullString()).Where(static comment => comment.Contains("<page ", StringComparison.Ordinal))
+            .Select(static member => member.GetLeadingTrivia().ToFullString()).Where(comment => comment.Contains(isKit ? "<code><![CDATA[" : "<page ", StringComparison.Ordinal))
             .Select(static comment => comment.Split('\n')
                 .Select(static line => line.Trim())
                 .Where(static line => line.StartsWith("///", StringComparison.Ordinal))
                 .Select(static line => line[3..]))
             .Select(static lines => XElement.Parse($"<doc>{string.Join('\n', lines)}</doc>", LoadOptions.PreserveWhitespace))
-            .Where(static comment => comment.Element("page") is not null)
+            .Where(comment => isKit || comment.Element("page") is not null)
             .SelectMany(static comment => comment.Descendants("code"))
             .Where(static code => !code.HasAttributes)
             .Select(static code => code.Value);

@@ -49,6 +49,7 @@ import "../../Rask.Core/Resources/rask-hooks/pressed.js";
 import "../../Rask.Core/Resources/rask-hooks/slider.js";
 import "../../Rask.Core/Resources/rask-hooks/sidebar.js";
 import "../../Rask.Core/Resources/rask-hooks/indeterminate.js";
+import "../../Rask.Core/Resources/rask-hooks/resizable.js";
 
 const decoder = new TextDecoder();
 

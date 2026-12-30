@@ -1,4 +1,4 @@
-namespace Parcels;
+namespace Rask.Site.Kit;
 
 /// <summary>A column of the app's table: its heading, and what a row shows under it.</summary>
 public sealed record DataTableColumn<TRow>(string Key, string? Heading, Func<TRow, Component?> Cells)

@@ -1,4 +1,4 @@
-namespace Parcels;
+namespace Rask.Site.Kit;
 
 /// <summary>What the parts around a table ask of it: the columns that can be hidden, and its pages.</summary>
 public interface IDataTable

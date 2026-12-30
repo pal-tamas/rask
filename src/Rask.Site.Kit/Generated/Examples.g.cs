@@ -5602,6 +5602,70 @@ public sealed partial class RadioGroupInvalidExample : Component
         ];
 }
 
+public sealed partial class ResizableDemoExample : Component
+{
+    protected override Component? Render() =>
+        Ui.ResizablePanelGroup.Horizontal.Class("max-w-sm rounded-lg border")[
+            Ui.ResizablePanel.DefaultSize(50)[
+                Div.Class("flex h-[200px] items-center justify-center p-6")[
+                    Span.Class("font-semibold")["One"]
+                ]
+            ],
+            Ui.ResizableHandle.WithHandle(),
+            Ui.ResizablePanel.DefaultSize(50)[
+                Ui.ResizablePanelGroup.Vertical[
+                    Ui.ResizablePanel.DefaultSize(25)[
+                        Div.Class("flex h-full items-center justify-center p-6")[
+                            Span.Class("font-semibold")["Two"]
+                        ]
+                    ],
+                    Ui.ResizableHandle.WithHandle(),
+                    Ui.ResizablePanel.DefaultSize(75)[
+                        Div.Class("flex h-full items-center justify-center p-6")[
+                            Span.Class("font-semibold")["Three"]
+                        ]
+                    ]
+                ]
+            ]
+        ];
+}
+
+public sealed partial class ResizableHandleExample : Component
+{
+    protected override Component? Render() =>
+        Ui.ResizablePanelGroup.Horizontal.Class("min-h-[200px] max-w-sm rounded-lg border")[
+            Ui.ResizablePanel.DefaultSize(25)[
+                Div.Class("flex h-full items-center justify-center p-6")[
+                    Span.Class("font-semibold")["Sidebar"]
+                ]
+            ],
+            Ui.ResizableHandle.WithHandle(),
+            Ui.ResizablePanel.DefaultSize(75)[
+                Div.Class("flex h-full items-center justify-center p-6")[
+                    Span.Class("font-semibold")["Content"]
+                ]
+            ]
+        ];
+}
+
+public sealed partial class ResizableVerticalExample : Component
+{
+    protected override Component? Render() =>
+        Ui.ResizablePanelGroup.Vertical.Class("min-h-[200px] max-w-sm rounded-lg border")[
+            Ui.ResizablePanel.DefaultSize(25)[
+                Div.Class("flex h-full items-center justify-center p-6")[
+                    Span.Class("font-semibold")["Header"]
+                ]
+            ],
+            Ui.ResizableHandle,
+            Ui.ResizablePanel.DefaultSize(75)[
+                Div.Class("flex h-full items-center justify-center p-6")[
+                    Span.Class("font-semibold")["Content"]
+                ]
+            ]
+        ];
+}
+
 public sealed partial class ScrollAreaDemoExample : Component
 {
     protected override Component? Render()
@@ -7349,6 +7413,7 @@ public sealed partial class KitExampleOf : Component
         "context-menu-shortcuts" => ContextMenuShortcutsExample,
         "context-menu-sides" => ContextMenuSidesExample,
         "context-menu-submenu" => ContextMenuSubmenuExample,
+        "data-table-demo" => DataTableDemoExample,
         "date-picker-basic" => DatePickerBasicExample,
         "date-picker-demo" => DatePickerDemoExample,
         "date-picker-dob" => DatePickerDobExample,
@@ -7470,6 +7535,9 @@ public sealed partial class KitExampleOf : Component
         "radio-group-disabled" => RadioGroupDisabledExample,
         "radio-group-fieldset" => RadioGroupFieldsetExample,
         "radio-group-invalid" => RadioGroupInvalidExample,
+        "resizable-demo" => ResizableDemoExample,
+        "resizable-handle" => ResizableHandleExample,
+        "resizable-vertical" => ResizableVerticalExample,
         "scroll-area-demo" => ScrollAreaDemoExample,
         "scroll-area-horizontal-demo" => ScrollAreaHorizontalDemoExample,
         "select-align-item" => SelectAlignItemExample,
@@ -7557,3 +7625,98 @@ public sealed partial class KitExampleOf : Component
         _ => null,
     };
 }
+
+/// <summary>Powerful table and datagrids.</summary>
+/// <remarks>
+///     <code source="DataTableDemoExample.cs" room="items-start px-4 md:px-8">https://rask.sh/ui/components/data-table/</code>
+///     <para><b>Introduction</b></para>
+///     <para>Every data table or datagrid I've created has been unique. They all behave differently, have specific sorting and filtering
+///     requirements, and work with different data sources.</para>
+///     <para>It doesn't make sense to combine all of these variations into a single component.</para>
+///     <para>So instead of a data-table component, I thought it would be more helpful to provide a guide on how to build your own.</para>
+///     <para>We'll start with the basic <c>Table</c> component and build a complex data table from scratch.</para>
+///     <para><b>Tip:</b> If you find yourself using the same table in multiple places in your app, you can always extract it into a reusable
+///     component.</para>
+///     <para><b>Table of Contents</b></para>
+///     <para>We'll cover the following topics:</para>
+///     <list type="bullet">
+///         <item><description><see href="#basic-table">Basic Table</see></description></item>
+///         <item><description><see href="#row-actions">Row Actions</see></description></item>
+///         <item><description><see href="#pagination">Pagination</see></description></item>
+///         <item><description><see href="#sorting">Sorting</see></description></item>
+///         <item><description><see href="#filtering">Filtering</see></description></item>
+///         <item><description><see href="#visibility">Visibility</see></description></item>
+///         <item><description><see href="#row-selection">Row Selection</see></description></item>
+///         <item><description><see href="#reusable-components">Reusable Components</see></description></item>
+///     </list>
+///     <para><b>Prerequisites</b></para>
+///     <para>We are going to build a table to show recent payments. Here's what our data looks like:</para>
+///     <code source="Payments.cs">https://rask.sh/ui/components/data-table/</code>
+///     <para><b>Basic Table</b></para>
+///     <para>Let's start by building a basic table.</para>
+///     <para><b><i>Column Definitions</i></b></para>
+///     <para>First, we'll define our columns.</para>
+///     <code source="DataTableColumn.cs">https://rask.sh/ui/components/data-table/</code>
+///     <code source="DataTableColumns.cs">https://rask.sh/ui/components/data-table/</code>
+///     <para><b>Note:</b> Columns are where you define the core of what your table will look like. They define the data that will be displayed, how
+///     it will be formatted, sorted and filtered.</para>
+///     <para><b><i>DataTable component</i></b></para>
+///     <para>Next, we'll create a <c>DataTable</c> component to render our table.</para>
+///     <code source="DataTable.cs">https://rask.sh/ui/components/data-table/</code>
+///     <code source="DataTableBase.cs">https://rask.sh/ui/components/data-table/</code>
+///     <code source="IDataTable.cs">https://rask.sh/ui/components/data-table/</code>
+///     <code source="DataTableText.cs">https://rask.sh/ui/components/data-table/</code>
+///     <code source="DataTableWords.cs">https://rask.sh/ui/components/data-table/</code>
+///     <para><b><i>Render the table</i></b></para>
+///     <para>Finally, we'll render our table in our page component.</para>
+///     <code source="DataTablePageExample.cs" live="false">https://rask.sh/ui/components/data-table/</code>
+///     <para><b>Cell Formatting</b></para>
+///     <para>Let's format the amount cell to display the dollar amount. We'll also align the cell to the right.</para>
+///     <para><b><i>Update columns definition</i></b></para>
+///     <code source="DataTableCellExample.cs" live="false">https://rask.sh/ui/components/data-table/</code>
+///     <para>You can use the same approach to format other cells and headers.</para>
+///     <para><b>Row Actions</b></para>
+///     <para>Let's add row actions to our table. We'll use a <c>DropdownMenu</c> component for this.</para>
+///     <para><b><i>Update columns definition</i></b></para>
+///     <code source="DataTableActionsExample.cs" live="false">https://rask.sh/ui/components/data-table/</code>
+///     <para>Use this to handle actions for your row eg. use the <c>id</c> to make a DELETE call to your API.</para>
+///     <para><b>Pagination</b></para>
+///     <para>Next, we'll add pagination to our table.</para>
+///     <para><b><i>Add pagination controls</i></b></para>
+///     <para>See <see href="#reusable-components">Reusable Components</see> section for a more advanced pagination component.</para>
+///     <para><b>Sorting</b></para>
+///     <para>Let's make the email column sortable.</para>
+///     <para><b><i>Make header cell sortable</i></b></para>
+///     <para>We can now update the <c>email</c> header cell to add sorting controls.</para>
+///     <code source="DataTableSortingExample.cs" live="false">https://rask.sh/ui/components/data-table/</code>
+///     <para>This will automatically sort the table (asc and desc) when the user toggles on the header cell.</para>
+///     <para><b>Filtering</b></para>
+///     <para>Let's add a search input to filter emails in our table.</para>
+///     <para><b><i>Update DataTable</i></b></para>
+///     <code source="DataTableFilteringExample.cs" live="false">https://rask.sh/ui/components/data-table/</code>
+///     <para>Filtering is now enabled for the <c>email</c> column. You can add filters to other columns as well.</para>
+///     <para><b>Visibility</b></para>
+///     <para><b><i>Update DataTable</i></b></para>
+///     <code source="DataTableVisibilityExample.cs" live="false">https://rask.sh/ui/components/data-table/</code>
+///     <para>This adds a dropdown menu that you can use to toggle column visibility.</para>
+///     <para><b>Row Selection</b></para>
+///     <para>Next, we're going to add row selection to our table.</para>
+///     <para><b><i>Update column definitions</i></b></para>
+///     <code source="DataTableSelectionExample.cs" live="false">https://rask.sh/ui/components/data-table/</code>
+///     <para><b><i>Update DataTable</i></b></para>
+///     <para>This adds a checkbox to each row and a checkbox in the header to select all rows.</para>
+///     <para><b>Reusable Components</b></para>
+///     <para>Here are some components you can use to build your data tables.</para>
+///     <para><b><i>Column header</i></b></para>
+///     <para>Make any column header sortable and hideable.</para>
+///     <code source="DataTableSortingExample.cs" live="false">https://rask.sh/ui/components/data-table/</code>
+///     <para><b><i>Pagination</i></b></para>
+///     <para>Add pagination controls to your table including page size and selection count.</para>
+///     <code source="DataTablePagination.cs">https://rask.sh/ui/components/data-table/</code>
+///     <para><b><i>Column toggle</i></b></para>
+///     <para>A component to toggle column visibility.</para>
+///     <code source="DataTableViewOptions.cs">https://rask.sh/ui/components/data-table/</code>
+/// </remarks>
+/// <page address="/ui/components/data-table" title="Data Table" search="Data Table component in C#, from shadcn/ui"
+///     description="Powerful table and datagrids. shadcn/ui's Data Table as a C# component for ASP.NET Core and WebAssembly, with live examples and every step." />
+public partial class DataTableDemoExample;

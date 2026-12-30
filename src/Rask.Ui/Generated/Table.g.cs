@@ -136,7 +136,7 @@ public sealed partial class UiTableCaption : UiPart
 ///     <code source="TableActionsExample.cs">https://rask.sh/ui/components/table/#actions</code>
 ///     <para><b>Data Table</b></para>
 ///     <para>You can use the <c>Table</c> component to build more complex data tables.</para>
-///     <para>See the Data Table documentation for more information.</para>
+///     <para>See the <see href="https://rask.sh/ui/components/data-table/">Data Table</see> documentation for more information.</para>
 /// </remarks>
 /// <page address="/ui/components/table" title="Table" parts="Table TableHeader TableBody TableFooter TableRow TableHead TableCell TableCaption" shares="UiBlock" search="Table component in C#, from shadcn/ui"
 ///     description="A responsive table component. shadcn/ui's Table as a C# component for ASP.NET Core and WebAssembly, with live examples and every step." />

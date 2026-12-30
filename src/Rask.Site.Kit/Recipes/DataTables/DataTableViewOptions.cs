@@ -1,4 +1,6 @@
-namespace Parcels;
+using Rask.Core.Components;
+
+namespace Rask.Site.Kit;
 
 /// <summary>The menu that hides and shows the table's columns. It stands in the table's toolbar.</summary>
 public sealed partial class DataTableViewOptions : Component

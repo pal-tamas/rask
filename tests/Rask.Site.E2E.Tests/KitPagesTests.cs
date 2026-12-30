@@ -56,7 +56,7 @@ public sealed partial class KitPagesTests(WasmExampleAppFixture app, PlaywrightF
         {
             var example = Page.Locator("[data-example='dialog-demo']");
             var trigger = example.GetByRole(AriaRole.Button, new() { Name = "Open Dialog" });
-            await Expect(example).ToContainTextAsync("Ui.DialogTrigger");
+            await Expect(Page.Locator("[data-slot='example']", new() { Has = example }).Locator("pre")).ToContainTextAsync("Ui.DialogTrigger");
 
             await trigger.ClickAsync();
             var dialog = Page.GetByRole(AriaRole.Dialog, new() { Name = "Edit profile" });
@@ -97,7 +97,7 @@ public sealed partial class KitPagesTests(WasmExampleAppFixture app, PlaywrightF
     {
         await OpenKitPageAsync("card", "Card");
         var card = Page.Locator("[data-example='card-demo'] [data-slot='card']");
-        var code = Page.Locator("[data-example='card-demo'] pre").First;
+        var code = Page.Locator("[data-slot='example']", new() { Has = card }).Locator("pre");
         Assert.True(await LightnessAsync(card) > 0.9, "the card of a light page is not light.");
 
         await Page.Locator("header button[data-appearance-toggle]").ClickAsync();

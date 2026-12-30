@@ -20,6 +20,8 @@ internal sealed class Prose(HashSet<string> documented, List<string> stops)
         ("state kept in a pair of props: in Rask a member is bound", new(@"`on(?:Open|Value|Checked|Selected|Month)?Change`|`onSelect`|`errors`|react-hook-form")),
         ("the documentation of the library under shadcn's component", new(@"\]\(https?://(?:base-ui\.com|react-day-picker|daypicker|tanstack|(?:www\.)?npmjs|github\.com|input-otp|cmdk|ui\.shadcn)|chrono-node|cmdk|@tanstack|DayPicker|recharts|date-fns")),
         ("a page of shadcn's about React's form libraries or its other sites", new(@"\]\(/(?:docs/(?:forms|ai-elements|rtl|installation|changelog)|(?!docs/))")),
+        ("an element of React's, alone", new(@"\A`<[A-Z]\w* [^`]*/>`\z")),
+        ("how TanStack Table is written", new(@"@tanstack|[Tt]an[Ss]tack|`table\.|`row\.|`header`|`cell`|`actions`|[Ff]eatures object|Table Features|`\w+Feature`|[Ff]lexRender|`useTable`|row model|columns definition|visibility API")),
         ("props handed on to Base UI", new(@"passed through|accepts all|Base UI")),
         ("React's theme provider: in Rask the page's head begins with the script that knows the theme", new(@"[Tt]heme ?[Pp]rovider")),
         ("a slot shadcn's CSS looks for", new(@"`data-slot=")),
@@ -35,7 +37,7 @@ internal sealed class Prose(HashSet<string> documented, List<string> stops)
     // What is left of a paragraph or a list; empty when nothing is. `steps`: the steps the page's parts have.
     public string Say(string page, string block, IReadOnlySet<string> steps)
     {
-        var bare = Regex.Replace(block, @"</?(?:Callout|CodeCollapsibleWrapper)[^>]*>|<Kbd>|</Kbd>", "").Trim();
+        var bare = Regex.Replace(block, @"</?(?:Callout|CodeCollapsibleWrapper|Steps)[^>]*>|<Kbd>|</Kbd>", "").Trim();
         if (bare.StartsWith("<Image", StringComparison.Ordinal))
         {
             Left.Add((page, LeftOut[0].About, Regex.Match(bare, @"alt=""([^""]*)""").Groups[1].Value));
@@ -76,6 +78,7 @@ internal sealed class Prose(HashSet<string> documented, List<string> stops)
 
     private string One(string page, string sentence, IReadOnlySet<string> steps)
     {
+        sentence = Regex.Replace(sentence, @"(?:, | and | )built using [A-Z]\w*(?: [A-Z]\w*)*(?=[.,])", ""); // the library under shadcn's
         if (LeftOut.FirstOrDefault(rule => rule.When.IsMatch(sentence)) is { About: { } about })
         {
             Left.Add((page, about, sentence));

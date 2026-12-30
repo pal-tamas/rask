@@ -5,7 +5,7 @@ using System.Reflection;
 using Rask.Core.Forms;
 using Rask.Values;
 
-namespace Parcels;
+namespace Rask.Site.Kit;
 
 /// <summary>A member of a row as people read it: its name from <c>[Display]</c>, its value in the reader's language.</summary>
 internal sealed record DataTableText(PropertyInfo Property)
@@ -22,7 +22,7 @@ internal sealed record DataTableText(PropertyInfo Property)
             ? new DataTableText(property)
             : throw new ArgumentException($"A column needs a member of the row, p => p.Name, or a heading and a cell, t.Column(\"Name\", p => …). Got: {member}", nameof(member));
 
-    public string Of(object? value) => value switch
+    public static string Of(object? value) => value switch
     {
         null => "–",
         bool yes => yes ? DataTableWords.Yes : DataTableWords.No,

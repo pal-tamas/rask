@@ -1,6 +1,6 @@
 using System.Linq.Expressions;
 
-namespace Parcels;
+namespace Rask.Site.Kit;
 
 /// <summary>What the columns are written with: <c>[t => [t.Column(p => p.Name), …]]</c>.</summary>
 public sealed class DataTableColumns<TRow>
@@ -10,7 +10,7 @@ public sealed class DataTableColumns<TRow>
     {
         var text = DataTableText.Of(member);
         var value = member.Compile();
-        return new DataTableColumn<TRow>(text.Name, text.Label, row => text.Of(value(row))) { Name = text.Label, Value = value, Classes = text.IsNumber ? "text-end" : null };
+        return new DataTableColumn<TRow>(text.Name, text.Label, row => DataTableText.Of(value(row))) { Name = text.Label, Value = value, Classes = text.IsNumber ? "text-end" : null };
     }
 
     /// <summary>A column that is drawn: its heading, and what each row shows.</summary>

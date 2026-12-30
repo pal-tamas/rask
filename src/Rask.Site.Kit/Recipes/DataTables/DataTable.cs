@@ -1,4 +1,4 @@
-namespace Parcels;
+namespace Rask.Site.Kit;
 
 /// <summary>The app's table over rows at hand, which it sorts and pages by itself: <c>DataTable.Of(payments)[t => [t.Column(p => p.Email).Sortable()]]</c>.</summary>
 public sealed partial class DataTable<TRow> : DataTableBase<TRow>

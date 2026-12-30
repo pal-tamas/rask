@@ -42,6 +42,7 @@ public sealed partial class UiProgressLabel : UiPart
 ///     <code><![CDATA[
 /// Ui.Progress.Value(33)
 ///     ]]></code>
+///     <para><b>Composition</b></para>
 ///     <para><b><i>With label and value</i></b></para>
 ///     <para>Use <c>ProgressLabel</c> and <c>ProgressValue</c> to add a label and value display.</para>
 ///     <code><![CDATA[

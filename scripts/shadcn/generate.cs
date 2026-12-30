@@ -37,16 +37,16 @@ string[] components =
     "badge", "alert", "card", "tabs", "radio-group", "breadcrumb", "tooltip", "skeleton", "spinner", "item", "scroll-area", "progress",
     "collapsible", "accordion", "kbd", "native-select", "avatar", "aspect-ratio",
     "toggle", "toggle-group", "hover-card", "slider", "context-menu", "menubar", "input-otp", "command",
-    "sidebar",
+    "sidebar", "resizable",
 ];
 
 // Of shadcn's, not here yet. Any other file of theirs that is in neither list stops the run.
 string[] waiting =
 [
-    "attachment", "bubble", "carousel", "chart", "code-block", "direction", "drawer", "marker", "message", "message-scroller", "navigation-menu", "questionnaire", "resizable", "toast", "trace",
+    "attachment", "bubble", "carousel", "chart", "code-block", "direction", "drawer", "marker", "message", "message-scroller", "navigation-menu", "questionnaire", "toast", "trace",
 ];
 
-string[] documented = [.. components, "date-picker", "typography"]; // recipes, each with a page of its own
+string[] documented = [.. components, "data-table", "date-picker", "typography"]; // recipes, each with a page of its own
 string[] guides = ["theming", "dark-mode"]; // what holds for all of them, first in the menu; each stands on a class of the site's kit, ThemingGuide
 string[] looks = ["nova", "vega"];
 string[] widths = ["sm", "md", "lg", "xl", "2xl"];
@@ -96,6 +96,7 @@ string[] hand =
     "MenubarCheckboxItem", "MenubarRadioGroup", "MenubarRadioItem",
     "SidebarProvider", "Sidebar", "SidebarTrigger", "SidebarRail", "SidebarInput", "SidebarGroupLabel", "SidebarGroupAction", "SidebarMenuButton", "SidebarMenuAction",
     "SidebarMenuSkeleton", "SidebarMenuSubButton",
+    "ResizablePanelGroup", "ResizablePanel", "ResizableHandle",
     "InputOTP", "InputOTPSlot", "Command", "CommandDialog", "CommandInput", "CommandList", "CommandEmpty", "CommandGroup", "CommandItem",
 ];
 
@@ -120,7 +121,7 @@ string[] drawn =
     "Menubar", "MenubarTrigger", "MenubarContent", "MenubarItem", "MenubarCheckboxItem", "MenubarRadioGroup", "MenubarRadioItem",
     "MenubarSub", "MenubarSubTrigger", "MenubarSubContent",
     "ComboboxInput", "CommandDialog", "Slider", "InputOTP", "InputOTPSlot", "Calendar", "CalendarDayButton",
-    "SidebarProvider", "Sidebar", "SidebarTrigger",
+    "SidebarProvider", "Sidebar", "SidebarTrigger", "ResizablePanelGroup", "ResizablePanel", "ResizableHandle",
 ];
 
 // What a Base UI piece is before anything is written by hand: its element, the role Base UI gives it, and the class a part made of it stands on.
@@ -148,6 +149,7 @@ var pieces = new Dictionary<string, Piece>(StringComparer.Ordinal)
     ["RadioPrimitive.Root"] = new("input", "radio"), ["RadioPrimitive.Indicator"] = new(""), ["TogglePrimitive.Root"] = new("button"), ["ToggleGroupPrimitive.Root"] = new("div", "group"),
     ["SelectPrimitive.Popup"] = new("div", null, "UiPickContent"), ["SelectPrimitive.List"] = new("div", "listbox"), ["SelectPrimitive.Item"] = new("div", "option", "UiPickItem"),
     ["SliderPrimitive.Root"] = new("div"), ["SliderPrimitive.Control"] = new("div"), ["SliderPrimitive.Track"] = new("div"), ["SliderPrimitive.Indicator"] = new("div"), ["SliderPrimitive.Thumb"] = new("div"),
+    ["ResizablePrimitive.Group"] = new("div"), ["ResizablePrimitive.Panel"] = new("div"), ["ResizablePrimitive.Separator"] = new("div", "separator"),
     ["SelectPrimitive.ItemText"] = new("span"), ["SelectPrimitive.ItemIndicator"] = new("span"), ["SelectPrimitive.Icon"] = new("svg"),
 };
 
@@ -209,7 +211,7 @@ var steps = new Dictionary<string, string>(StringComparer.Ordinal)
     ["Sidebar.side"] = "The side of the page it stands on.", ["Sidebar.variant"] = "How it stands beside the page: against its edge, <c>.Floating</c> over it, or <c>.Inset</c>, where the page is the card.",
     ["Sidebar.collapsible"] = "What closing it leaves: nothing, or with <c>.Icon</c> its icons. <c>.None</c> can't be closed.",
     ["size"] = "How large it is.",
-    ["showOnHover"] = "Whether it is seen only while the pointer or the keyboard is on its row; a phone always shows it.", ["showIcon"] = "Whether the row has an icon.",
+    ["showOnHover"] = "Whether it is seen only while the pointer or the keyboard is on its row; a phone always shows it.", ["showIcon"] = "Whether the row has an icon.", ["withHandle"] = "Whether a grip is drawn on it.",
     ["inset"] = "Whether its words are indented, in line with rows that have an icon.",
     ["variant"] = "How it is drawn.", ["variant=destructive"] = "How it is drawn: <c>.Destructive</c> for what can't be undone.",
     ["TabsList.variant"] = "How it is drawn: <c>.Line</c> underlines the chosen tab in place of a filled one.", ["Tabs.orientation"] = "Whether the tabs stand over the panels, or, <c>.Vertical</c>, beside them.",
@@ -297,6 +299,7 @@ string[] plain =
     "Field", "Input", "Textarea", "Checkbox", "Switch", "InputGroupInput", "InputGroupTextarea", "RadioGroup", "RadioGroupItem", "NativeSelect", "Tabs", "TabsList", "Table",
     "Toggle", "ToggleGroup", "ToggleGroupItem", "Slider", "InputOTP", "InputOTPSlot", "Command", "CommandInput", "CommandGroup", "CommandItem", "HoverCardContent", "ContextMenuTrigger",
     "SidebarProvider", "Sidebar", "SidebarTrigger", "SidebarInput",
+    "ResizablePanelGroup", "ResizablePanel", "ResizableHandle",
     "TabsContent", "TooltipContent", "ComboboxInput", "SelectTrigger", "ScrollArea", "Progress", "Collapsible", "CollapsibleContent", "Accordion", "AccordionItem", "AccordionContent",
 ];
 
@@ -1401,7 +1404,7 @@ void WriteIcons()
     var skipped = new List<string>();
     var source = new StringBuilder(Notice("//", "") + "#nullable enable\nusing Rask.Values;\nusing Rask.Wire;\n\nnamespace Rask.Site.Kit;\n");
     var shown = documented.SelectMany(static c => Regex.Matches(File.ReadAllText($"{Snapshot}/shadcn/docs/{c}.mdx"), @"<ComponentPreview\b[^>]*?\bname=""([\w-]+)""").Select(static m => m.Groups[1].Value)).Where(static n => !n.EndsWith("-rtl", StringComparison.Ordinal)).ToHashSet(StringComparer.Ordinal);
-    var byHand = JsonNode.Parse(File.ReadAllText("scripts/shadcn/written.json"))!.AsObject().ToDictionary(static w => w.Key, static w => w.Value!, StringComparer.Ordinal);
+    var byHand = JsonNode.Parse(File.ReadAllText("scripts/shadcn/written.json"))!.AsObject().Where(static w => w.Value!["shows"] is null).ToDictionary(static w => w.Key, static w => w.Value!, StringComparer.Ordinal);
     foreach (var name in shown.Order(StringComparer.Ordinal))
     {
         var file = $"{Snapshot}/shadcn/examples/{name}.tsx";
@@ -1448,14 +1451,18 @@ void WriteIcons()
 // of shadcn's text, by the rule that did.
 void WriteComments()
 {
+    // The code of a page that is a library's of React's, and what stands for it: by its own hash, so a word shadcn changes in it stops the run.
+    var blocks = JsonNode.Parse(File.ReadAllText("scripts/shadcn/written.json"))!.AsObject().Where(static w => w.Value!["shows"] is not null)
+        .ToDictionary(static w => (string)w.Value!["original"]!, static w => (w.Key, Shows: w.Value!["shows"]!.AsArray().Select(static s => (string)s!).ToArray()), StringComparer.Ordinal);
+    var asked = new HashSet<string>(StringComparer.Ordinal);
     foreach (var component in guides.Concat(documented.Order(StringComparer.Ordinal)))
     {
         var isGuide = guides.Contains(component);
         string[] own = [.. parts.Where(p => p.Component == component && !nothing.Contains(p.Name)).Select(static p => p.Name)];
-        var page = Array.Find(own, p => string.Equals(p, component.Replace("-", "", StringComparison.Ordinal), StringComparison.OrdinalIgnoreCase));
+        var page = Array.Find(own, p => string.Equals(p, component.Replace("-", "", StringComparison.Ordinal), StringComparison.OrdinalIgnoreCase)) ?? own.FirstOrDefault(); // ResizablePanelGroup has the page of Resizable
         var file = isGuide ? $"{Site}/Generated/Guides.g.cs" : own.Length == 0 ? $"{Site}/Generated/Examples.g.cs" : $"{Kit}/Generated/{Pascal(component)}.g.cs";
         var text = output.GetValueOrDefault(file) ?? Notice("//", "") + $"#nullable enable\nnamespace {(isGuide ? "Rask.Site.Kit" : "Rask")};\n";
-        var comment = new KitComment(component, Mdx(component), own, kit, prose, examples.Written, code => new ExampleTranslator(tables).Block(code));
+        var comment = new KitComment(component, Mdx(component), own, kit, prose, examples.Written, code => new ExampleTranslator(tables).Block(code), text => Block(component, text));
         if (page is not null && kit.Summary("Ui" + page) is { } summary && drawings.Hand.Speaks("Ui" + page) && drawings.Hand.About("Ui" + page) is not null)
         {
             stops.Add($"Ui{page} has the page of {component}, whose summary is shadcn's sentence: say `{summary.Value}` under <para><b>API Reference</b></para>.");
@@ -1479,8 +1486,26 @@ void WriteComments()
         }
     }
 
+    stops.AddRange(blocks.Where(b => !asked.Contains(b.Key)).Select(static b => $"written.json has the block {b.Value.Key}, which no page shows any more."));
     output["scripts/shadcn/left-out.md"] = "What shadcn's pages say and the kit's do not, under the rule of prose.cs or docs.cs that left it out. Written by generate.cs.\n"
         + string.Concat(prose.Left.GroupBy(static l => l.About, StringComparer.Ordinal).OrderBy(static g => g.Key, StringComparer.Ordinal).Select(static g => $"\n## {char.ToUpperInvariant(g.Key[0])}{g.Key[1..]}\n\n{string.Concat(g.Select(static l => $"- {l.Page}: {l.Sentence.ReplaceLineEndings(" ")}\n"))}"));
+
+    string[]? Block(string component, string text)
+    {
+        var hash = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(text)));
+        if (blocks.TryGetValue(hash, out var found))
+        {
+            asked.Add(hash);
+            return found.Shows;
+        }
+
+        if (blocks.Values.Any(b => b.Key.StartsWith(component + "/", StringComparison.Ordinal)))
+        {
+            stops.Add($"{component} shows code that has no line in written.json, {hash}: {text.ReplaceLineEndings(" ")[..Math.Min(text.Length, 200)]}");
+        }
+
+        return null;
+    }
 
     // How a page goes dark is a page for each framework: its first page says what it is, and Vite's how, for an app that is only the browser's.
     static string Mdx(string component) => File.ReadAllText($"{Snapshot}/shadcn/docs/{component}.mdx") is var text && component == "dark-mode"
