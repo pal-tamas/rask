@@ -61,8 +61,9 @@ namespace Rask.Core;
 ///         is not held: a write that must not run twice belongs in a form.
 ///     </para>
 ///     <para>
-///         Give the form a function for its children and it is called with the state of the submit: <c>f.Submitting</c>
-///         while the handler runs, <c>f.Error</c> for what the last one threw. Only an <c>async</c> handler can be seen in
+///         Give the form a function for its children and it is called with the model: <c>[r =&gt; [Input.Bind(() =&gt; r.Name)]]</c>.
+///         One of two parameters is handed the state of the submit too, <c>[(r, submit) =&gt; …]</c>: <c>submit.Submitting</c>
+///         while the handler runs, <c>submit.Error</c> for what the last one threw. Only an <c>async</c> handler can be seen in
 ///         that state.
 ///     </para>
 ///     <para><b>When the handler throws</b></para>
@@ -133,7 +134,7 @@ namespace Rask.Core;
 /// <example>
 ///     <para>
 ///         A rule over two fields is on the form, and its message is the form's own, so a summary draws it. The children
-///         are a function of the submit, to draw it while it runs:
+///         are a function of the order and of the submit, to draw it while it runs:
 ///     </para>
 ///     <code><![CDATA[
 /// public sealed partial class Checkout : Component
@@ -143,11 +144,11 @@ namespace Rask.Core;
 ///     protected override Component? Render() =>
 ///         Form.Model(_order)
 ///             .OnSubmit(Place)
-///             .Validate(o => o.Express && o.Note.Length == 0 ? ["Say why it is express."] : [])[f => [
-///                 Input.Bind(() => _order.Express),
-///                 Input.Bind(() => _order.Note),
+///             .Validate(o => o.Express && o.Note.Length == 0 ? ["Say why it is express."] : [])[(o, submit) => [
+///                 Input.Bind(() => o.Express),
+///                 Input.Bind(() => o.Note),
 ///                 Validation.Summary.Template(entries => Ul[entries.Select(e => Li[e.Message])]),
-///                 Button.Type(ButtonType.Submit).Disabled(f.Submitting)[f.Submitting ? "Placing…" : "Place order"]
+///                 Button.Type(ButtonType.Submit).Disabled(submit.Submitting)[submit.Submitting ? "Placing…" : "Place order"]
 ///             ]];
 ///
 ///     private static async Task Place(Order order) => await Task.Delay(500);
@@ -170,7 +171,8 @@ public sealed partial class HTMLFormElement<[DynamicallyAccessedMembers(Dynamica
 
     private EditContext? _context;
 
-    private Func<FormSubmit, IEnumerable<Component?>>? _childrenFactory;
+    private Func<TModel, IEnumerable<Component?>>? _overModel;
+    private Func<TModel, FormSubmit, IEnumerable<Component?>>? _overSubmit;
     private bool _submitting;
     private Exception? _submitError;
 
@@ -313,37 +315,32 @@ public sealed partial class HTMLFormElement<[DynamicallyAccessedMembers(Dynamica
     }
 
     /// <summary>
-    ///     Gives the form children that depend on how its submit is going, ending the chain:
-    ///     <c>Form.Model(m)[f =&gt; [ Button.Disabled(f.Submitting)[ … ] ]]</c>.
+    ///     The form's content over its model, ending the chain: <c>Form.Model(order)[r =&gt; [Input.Bind(() =&gt; r.Note), Button["Save"]]]</c>.
     /// </summary>
     /// <remarks>
-    ///     <para>
-    ///         This lived on a chain type of its own (<c>FormBuild&lt;T&gt;</c>) for exactly one reason: an
-    ///         indexer cannot be constrained, so offering it on a form and nowhere else meant giving the
-    ///         form's chain a different TYPE. The chain receives on the component now, so the indexer can
-    ///         simply be declared on the only component it was ever meant for, and the third chain shape is
-    ///         gone.
-    ///     </para>
-    ///     <para>
-    ///         The factory is stored, not called: it runs on every render, inside the render walk, so a
-    ///         component it builds keeps its identity — and its state — across the two renders a submit
-    ///         causes. Building the children here instead would freeze them at the state the chain was
-    ///         written in, which is always <see langword="false" />, and then rebuild them from scratch
-    ///         every render.
-    ///     </para>
-    ///     <para>
-    ///         It binds without ambiguity beside the three inherited fixed-list indexers because a lambda
-    ///         whose parameter is untyped and whose body is a collection expression has NO natural type,
-    ///         so it is not a candidate for the <c>params object?[]</c> overload that would otherwise take
-    ///         anything.
-    ///     </para>
+    ///     The function is kept, not called here: it runs as the form is drawn, each time, so what it builds keeps its
+    ///     identity and its state from one drawing to the next.
     /// </remarks>
-    /// <param name="children">Builds the children, given what the submit is doing — see <see cref="FormSubmit" />.</param>
-    public Component this[Func<FormSubmit, IEnumerable<Component?>> children]
+    /// <param name="children">The content, given the model.</param>
+    public Component this[Func<TModel, IEnumerable<Component?>> children]
     {
         get
         {
-            _childrenFactory = children;
+            (_overModel, _overSubmit) = (children, null);
+            return this;
+        }
+    }
+
+    /// <summary>
+    ///     The content over the model and how its submit is going:
+    ///     <c>Form.Model(order)[(r, submit) =&gt; [Input.Bind(() =&gt; r.Note), Button.Disabled(submit.Submitting)["Save"]]]</c>.
+    /// </summary>
+    /// <param name="children">The content, given the model and what the submit is doing (see <see cref="FormSubmit" />).</param>
+    public Component this[Func<TModel, FormSubmit, IEnumerable<Component?>> children]
+    {
+        get
+        {
+            (_overModel, _overSubmit) = (null, children);
             return this;
         }
     }
@@ -368,12 +365,12 @@ public sealed partial class HTMLFormElement<[DynamicallyAccessedMembers(Dynamica
 
     private IEnumerable<Component?> Content()
     {
-        if (_childrenFactory is not { } factory)
+        var built = _overModel is { } over ? over(_model) : _overSubmit?.Invoke(_model, new FormSubmit(_submitting, _submitError));
+        if (built is null)
         {
             return base.RenderChildren();
         }
 
-        var built = factory(new FormSubmit(_submitting, _submitError));
         return built is IReadOnlyCollection<Component?> ? built : built.ToArray();
     }
 

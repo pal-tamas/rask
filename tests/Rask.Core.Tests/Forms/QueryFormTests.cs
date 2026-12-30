@@ -67,6 +67,22 @@ public sealed class QueryFormTests
     }
 
     [Fact]
+    public async Task Its_content_is_told_while_the_submit_runs()
+    {
+        var saved = new TaskCompletionSource();
+        var page = Rendered.Render(new QueryNoteForm(null) { Stored = "First", Submits = _ => saved.Task });
+
+        var submit = page.On("form").Submit();
+        page.Render();
+        var during = page.TextOf("form button");
+        saved.SetResult();
+        await submit;
+
+        Assert.Equal("Saving", during);
+        Assert.Equal("Save", page.TextOf("form button"));
+    }
+
+    [Fact]
     public async Task A_row_added_to_a_list_of_the_model_is_something_else()
     {
         var form = new QueryNoteForm(null) { Stored = "First" };
@@ -231,9 +247,9 @@ internal sealed partial class QueryNoteForm(Task<QueryNote>? pending) : Componen
         return
         [
             Button.Id("reread").OnClick(() => Read.Reload())["Re-read"],
-            (Own ? form.ChangedMeanwhile(reload => P.Id("meanwhile")["Changed. ", Button.Id("take").Type(ButtonType.Button).OnClick(() => reload())["Take theirs"]]) : form)[n => [
+            (Own ? form.ChangedMeanwhile(reload => P.Id("meanwhile")["Changed. ", Button.Id("take").Type(ButtonType.Button).OnClick(() => reload())["Take theirs"]]) : form)[(n, submit) => [
                 Input.Bind(() => n.Text).Id("text"),
-                Button.Type(ButtonType.Submit)["Save"]
+                Button.Type(ButtonType.Submit)[submit.Submitting ? "Saving" : "Save"]
             ]],
         ];
     }

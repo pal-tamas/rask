@@ -486,7 +486,7 @@ public partial class FormFieldFailureTests
         }
 
         private Component Draw() =>
-            Markup.Form.Model(Model).Context(Form).OnSubmit(Save)[f =>
+            Markup.Form.Model(Model).Context(Form).OnSubmit(Save)[(_, f) =>
             {
                 Errors.Add(f.Error);
                 Submitting.Add(f.Submitting);

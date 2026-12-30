@@ -68,7 +68,7 @@ internal sealed partial class StoreRuledApp : Component
     [
         P[$"saves={_saves}"],
         P[$"asked={string.Join(',', _place.Asked)}"],
-        Form.Model(_place).OnSubmit(_ => _saves++)[f =>
+        Form.Model(_place).OnSubmit(_ => _saves++)[(_, f) =>
         [
             Input.Bind(() => _place.Name).Blur(),
             Validation.Message.Template(messages => P.Class("said")[messages[0]]).For(() => _place.Name),

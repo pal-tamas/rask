@@ -117,7 +117,7 @@ public abstract partial class Component
         public bool HasEntryChildren;
 
         // An element in this component's subtree built entries during the WALK rather than during Render() —
-        // a form's children function, `Form.Model(m)[f => [ … ]]`. Such entries are numbered on from this
+        // a form's children function, `Form.Model(m)[(_, f) => [ … ]]`. Such entries are numbered on from this
         // component's child counter, which only a real render resets, so a render served from the cache would
         // build them all afresh: new instances, new handler ids, and an event already in flight against the
         // old ids dropped. Set by the walk, cleared by the next real render, read by the cache check.

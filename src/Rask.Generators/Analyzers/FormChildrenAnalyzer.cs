@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using System.Linq;
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Operations;
@@ -61,10 +62,59 @@ public sealed class FormChildrenAnalyzer : DiagnosticAnalyzer
         + "brackets are never drawn, and over a query they could name no working copy to be bound to.",
         DiagnosticHelp.Link("RASK385"));
 
+    /// <summary>RASK387: A form's content reads the submit off its model.</summary>
+    /// <remarks>
+    ///     Reported for a model that has a <c>Submitting</c> or an <c>Error</c> of its own too, since nothing tells the two apart: with both
+    ///     parameters written, <c>r.Error</c> is the model's.
+    /// </remarks>
+    /// <example>
+    ///     <code><![CDATA[
+    /// public sealed class Signup
+    /// {
+    ///     public string? Name { get; set; }
+    ///     public bool Submitting { get; set; }
+    /// }
+    ///
+    /// public sealed partial class SignupPage : Component
+    /// {
+    ///     private readonly Signup Model = new();
+    ///
+    ///     protected override Component? Render() =>
+    ///         Form.Model(Model)[r => [Input.Bind(() => r.Name), Button.Disabled(r.Submitting)["Save"]]];   // RASK387
+    /// }
+    ///     ]]></code>
+    ///     <code><![CDATA[
+    /// public sealed class Signup
+    /// {
+    ///     public string? Name { get; set; }
+    /// }
+    ///
+    /// public sealed partial class SignupPage : Component
+    /// {
+    ///     private readonly Signup Model = new();
+    ///
+    ///     protected override Component? Render() =>
+    ///         Form.Model(Model)[(r, submit) => [Input.Bind(() => r.Name), Button.Disabled(submit.Submitting)["Save"]]];
+    /// }
+    ///     ]]></code>
+    /// </example>
+    private static readonly DiagnosticDescriptor Rask387 = new(
+        "RASK387",
+        "A form's content reads the submit off its model",
+        "'{0}' is the form's model, and .{1} is what its submit is doing: write [({0}, submit) => [ … ]] and read submit.{1}",
+        DiagnosticHelp.Category,
+        DiagnosticSeverity.Error,
+        true,
+        "A form hands its content the model first and the state of the submit second. Written with both parameters, "
+        + "a member of the model's own by that name is read off the first.",
+        DiagnosticHelp.Link("RASK387"));
+
+    private static readonly ImmutableArray<string> SubmitForms = ["Rask.Core.HTMLFormElement`1", "Rask.Core.Forms.QueryForm`1"];
+
     private static readonly ImmutableArray<string> Forms = ["Rask.Old.UiForm`1", "Rask.Core.Forms.QueryForm`1"];
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } =
-        ImmutableArray.Create(Rask385);
+        ImmutableArray.Create(Rask385, Rask387);
 
     public override void Initialize(AnalysisContext context)
     {
@@ -76,6 +126,13 @@ public sealed class FormChildrenAnalyzer : DiagnosticAnalyzer
             if (!forms.IsEmpty)
             {
                 start.RegisterOperationAction(ctx => Analyze(ctx, forms), OperationKind.PropertyReference);
+            }
+
+            var submits = SubmitForms.Select(start.Compilation.GetTypeByMetadataName).OfType<INamedTypeSymbol>().ToImmutableArray();
+            if (!submits.IsEmpty)
+            {
+                // The syntax, since a model with no such member leaves the lambda unbound.
+                start.RegisterSyntaxNodeAction(ctx => AnalyzeSubmit(ctx, submits), SyntaxKind.ElementAccessExpression);
             }
         });
     }
@@ -93,4 +150,40 @@ public sealed class FormChildrenAnalyzer : DiagnosticAnalyzer
             context.ReportDiagnostic(Diagnostic.Create(Rask385, children.GetLocation()));
         }
     }
+
+    private static void AnalyzeSubmit(SyntaxNodeAnalysisContext context, ImmutableArray<INamedTypeSymbol> forms)
+    {
+        var access = (ElementAccessExpressionSyntax)context.Node;
+        if (access.ArgumentList.Arguments.Count != 1
+            || access.ArgumentList.Arguments[0].Expression is not LambdaExpressionSyntax content
+            || OnlyParameter(content) is not { } model
+            || context.SemanticModel.GetTypeInfo(access.Expression, context.CancellationToken).Type?.OriginalDefinition is not INamedTypeSymbol form
+            || !forms.Contains(form, SymbolEqualityComparer.Default))
+        {
+            return;
+        }
+
+        foreach (var read in content.Body.DescendantNodesAndSelf().OfType<MemberAccessExpressionSyntax>())
+        {
+            if (read.Name.Identifier.ValueText is "Submitting" or "Error"
+                && read.Expression is IdentifierNameSyntax name
+                && context.SemanticModel.GetSymbolInfo(name, context.CancellationToken).Symbol is IParameterSymbol parameter
+                && parameter.DeclaringSyntaxReferences.Any(declared => declared.Span == model.Span)
+                && !BindsIt(read))
+            {
+                context.ReportDiagnostic(Diagnostic.Create(Rask387, read.GetLocation(), model.Identifier.ValueText, read.Name.Identifier.ValueText));
+            }
+        }
+    }
+
+    private static ParameterSyntax? OnlyParameter(LambdaExpressionSyntax content) => content switch
+    {
+        SimpleLambdaExpressionSyntax { Parameter: var one } => one,
+        ParenthesizedLambdaExpressionSyntax { ParameterList.Parameters: { Count: 1 } several } => several[0],
+        _ => null,
+    };
+
+    // `.Bind(() => r.Error)`: a member is bound, which no state of a submit can be.
+    private static bool BindsIt(MemberAccessExpressionSyntax read) =>
+        read.Parent is ParenthesizedLambdaExpressionSyntax { ParameterList.Parameters.Count: 0 } bound && bound.Body == read;
 }
