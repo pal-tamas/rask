@@ -61,7 +61,7 @@ if (look != "today")
     }
 
     var parts = await Open("en", 1280, false);
-    foreach (var (name, journey) in new (string, Func<IPage, Task>)[] { ("tabs", Tabs), ("lists", Lists), ("picks", Picks), ("amounts", Amounts), ("days", Days), ("otp", Otp), ("command", Commands), ("toggles", Toggles), ("sliders", Sliders), ("hover", Hover), ("context", ContextMenus), ("menubar", Menubars), ("accordion", Accordion), ("collapsible", Collapsible), ("tooltip", Tooltip), ("menu", Menu), ("radio", Radio), ("dialog", Dialogs), ("avatar", Avatar) })
+    foreach (var (name, journey) in new (string, Func<IPage, Task>)[] { ("tabs", Tabs), ("lists", Lists), ("picks", Picks), ("amounts", Amounts), ("days", Days), ("own-days", DaysOfOnesOwn), ("otp", Otp), ("command", Commands), ("toggles", Toggles), ("sliders", Sliders), ("hover", Hover), ("context", ContextMenus), ("menubar", Menubars), ("accordion", Accordion), ("collapsible", Collapsible), ("tooltip", Tooltip), ("menu", Menu), ("radio", Radio), ("dialog", Dialogs), ("avatar", Avatar) })
     {
         await Try($"{look}-{name}", parts, () => journey(parts));
     }
@@ -349,6 +349,22 @@ async Task Days(IPage page)
         await Shot(own, $"{look}-days-birth-{language}");
         await own.CloseAsync();
     }
+}
+
+// A page that draws more in a day than its number is asked for the months the reader turns to.
+async Task DaysOfOnesOwn(IPage page)
+{
+    await page.GotoAsync(url + "/docs/calendar");
+    var example = Example(page, "calendar-custom-days");
+    var year = DateTime.Today.Year;
+    await Assert("a day has its price", async () => await example.Locator($"td[data-date='{year}-12-10'] button").TextContentAsync(), "10$100");
+    await example.GetByLabel("Month", new() { Exact = true }).SelectOptionAsync("3");
+    await Assert("so has one of the month turned to", async () => await example.Locator($"td[data-date='{year}-03-31'] button").TextContentAsync(), "31" + (new DateTime(year, 3, 31).DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday ? "$120" : "$100"));
+    await Said("a day of the month beside it has its number alone", !(await example.Locator("td[data-outside] button").AllTextContentsAsync()).Any(static words => words.Contains('$', StringComparison.Ordinal)));
+    await example.Locator($"td[data-date='{year}-03-10'] button").ClickAsync();
+    await example.Locator($"td[data-date='{year}-03-12'] button").ClickAsync();
+    await Assert("picked, it is there still", async () => (await example.Locator("td[data-selected] button").AllTextContentsAsync()).Count(static words => words.Contains('$', StringComparison.Ordinal)).ToString(), "3");
+    await Shot(page, $"{look}-calendar-custom-days");
 }
 
 async Task Otp(IPage page)

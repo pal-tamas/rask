@@ -49,11 +49,11 @@
   },
   "Calendar": {
     "original": "5fe14e18074c83f5ae476b5b038cf56e6208e34f44e378a65042d1cb3a559994",
-    "why": "the months, the choosing and the keys are react-day-picker's, no source of shadcn's; its classes are, by name"
+    "why": "the months, the weeks, the choosing and the keys: shadcn's source names their classes, and another package, react-day-picker, draws them; here the first month by the page and every other by the browser"
   },
   "CalendarDayButton": {
     "original": "c8d56778bcc942435a59eea7c94d8adbc7dfc18b394850ef8d32832e016db882",
-    "why": "a day is drawn by the browser as months turn: react-day-picker's part, its classes are shadcn's"
+    "why": ""
   },
   "Checkbox": {
     "original": "1bab726a18a403698f6ffcee792d75e90b389e906c3a641cf0579cd1159a239d",
@@ -89,7 +89,7 @@
   },
   "ComboboxClear": {
     "original": "06636853856d018e66ffd608dae6a197024d1d6d74c76d15697afed7227bb3e2",
-    "why": ""
+    "why": "there while something is chosen, and takes it off"
   },
   "ComboboxContent": {
     "original": "c0a251b879820c0a02d60e0baeeb377b84222fee1fe5740eab7682ba0bf1d64d",
@@ -105,7 +105,7 @@
   },
   "ComboboxInput": {
     "original": "b73b09626e16fc94f11e6439be0435bcfda5e359cd22a3b8c7d676ae3c94acb9",
-    "why": "STILL DRAWN BY HAND: one input both of the field and of the open list, with its clear button; to be generated"
+    "why": "what is typed, and its tie to the list"
   },
   "ComboboxItem": {
     "original": "1415937d156bfc7d8877325145d7268c0294648b66de2cafc731195804d38031",
@@ -129,7 +129,7 @@
   },
   "CommandDialog": {
     "original": "a7fe2a260d55f8b91ec9258d7de908984fa04168efa9344d827255c5998fb623",
-    "why": "STILL DRAWN BY HAND: a trigger may stand in it, and its hidden heading is in the window"
+    "why": "who is open, handed on to the dialog it is"
   },
   "CommandEmpty": {
     "original": "e3c6f234277ee6ae474bead83b47233c915b18cad84c8304d7fde02890ac3ef4",
@@ -305,11 +305,11 @@
   },
   "InputOTP": {
     "original": "06c39b9c5c01e847e4b6d298f038d8416cb54d04a2696635e413023b0688b225",
-    "why": "each cell is an input of its own: the input-otp library's, which draws them over one hidden input"
+    "why": "the cells are inputs of their own, which the browser fills and walks; in shadcn's source they are drawn over the one hidden input of another package, input-otp"
   },
   "InputOTPSlot": {
     "original": "70812263b7104f6160824ed20cbdd371d414b24b823184b5d06c68ff93eab1a5",
-    "why": "each cell is an input of its own: the input-otp library's, which draws them over one hidden input"
+    "why": "a cell is the browser's own input: its character, its caret and the focus are the browser's; in shadcn's source the package input-otp says them"
   },
   "Menubar": {
     "original": "1a31f9d7b8e9254e36b1e231904caa66673f539ce14b4c0e12a05ec94e2c17d2",
@@ -505,7 +505,7 @@
   },
   "Slider": {
     "original": "49878ee90b2e8c92ab0463af83eba063b878adefee43c7783078d6804d2a2870",
-    "why": "the thumb is the browser's own range input in a seat of ours; shadcn's source computes its values in a script"
+    "why": "its numbers, and the browser's own range input in each thumb, where Base UI draws one of its own"
   },
   "Switch": {
     "original": "e95a099eb896ada53a5db78c00a9866e87adaa352f72effe77b17b652b420d72",

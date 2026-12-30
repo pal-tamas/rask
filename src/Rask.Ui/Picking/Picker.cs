@@ -66,7 +66,7 @@ internal sealed partial class Picker : Component
     {
         (true, _) => [Ui.SelectTrigger.Class("ui-select-whole", Ask.Look)[Ui.SelectValue], Ui.SelectContent],
         (_, true) => [Ui.ComboboxChips.Class(Ask.Look), Ui.ComboboxContent],
-        _ => [Ui.ComboboxInput.Class(Ask.Look), Ui.ComboboxContent],
+        _ => [Ui.ComboboxInput.ShowClear(Ask.Clears).Class(Ask.Look), Ui.ComboboxContent],
     };
 
     // What kind of list the browser keeps (rask-list.ts).

@@ -393,6 +393,8 @@ public sealed class TranslationCatalogGenerator : IIncrementalGenerator
         ("PaginationNextLabel", 0),
         ("PaginationMore", 0),
         ("SidebarName", 0),
+        ("CommandName", 0),
+        ("CommandDescription", 0),
     ];
 
     /// <summary>Test seam: the key list this generator accepts, mirrored from <c>RaskString</c>.</summary>

@@ -362,15 +362,15 @@ shadcn's `Command`: a search box over a list of commands. Typing narrows it, the
 
 ### CommandDialog
 
-shadcn's `CommandDialog`: a `Command` in a dialog. A trigger inside opens it, or the page does, by `Open`.
+shadcn's `CommandDialog`: a `Command` in a dialog, open for as long as the page says so.
 
 | Step | Takes | |
 |---|---|---|
 | `.Open` | `bool` | Whether it is open, where the page decides it. |
 | `.OnClose` | `Callback` | Runs when it has closed: Escape, the cross, a press outside, a `Close` part. |
-| `.Title` | `string` | Its name for a screen reader; nothing is drawn. |
-| `.Description` | `string` | What it is for, for a screen reader. |
-| `.ShowCloseButton` | `bool` | Whether it has a cross. It has none. |
+| `.Title` | `string` | Its name for a screen reader; nothing is drawn. `Command Palette` when unset. |
+| `.Description` | `string` | What it is for, for a screen reader. `Search for a command to run...` when unset. |
+| `.ShowCloseButton` | `bool` | Whether it has a button that closes it. `false` when unset. |
 
 ### CommandInput
 

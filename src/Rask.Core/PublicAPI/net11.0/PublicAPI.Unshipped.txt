@@ -21332,6 +21332,8 @@ Rask.Core.Globalization.RaskString.PaginationNextText = 404 -> Rask.Core.Globali
 Rask.Core.Globalization.RaskString.PaginationPreviousLabel = 405 -> Rask.Core.Globalization.RaskString
 Rask.Core.Globalization.RaskString.PaginationNextLabel = 406 -> Rask.Core.Globalization.RaskString
 Rask.Core.Globalization.RaskString.SidebarName = 410 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.CommandName = 411 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.CommandDescription = 412 -> Rask.Core.Globalization.RaskString
 Rask.Core.Forms.EnumOptions
 static Rask.Core.Forms.EnumOptions.Of(System.Type! enumType) -> System.Collections.Generic.IReadOnlyList<Rask.Core.Forms.FieldOption!>!
 static Rask.Core.Forms.EnumOptions.Register(System.Type! enumType, System.Collections.Generic.IReadOnlyList<Rask.Core.Forms.FieldOption!>! options) -> void

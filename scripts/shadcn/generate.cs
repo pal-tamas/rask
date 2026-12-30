@@ -107,6 +107,7 @@ string[] drawn =
     "ComboboxTrigger", "ComboboxClear", "ComboboxList", "ComboboxEmpty", "ComboboxGroup", "ComboboxChips", "ComboboxChip", "ComboboxChipsInput",
     "Menubar", "MenubarTrigger", "MenubarContent", "MenubarItem", "MenubarCheckboxItem", "MenubarRadioGroup", "MenubarRadioItem",
     "MenubarSub", "MenubarSubTrigger", "MenubarSubContent",
+    "ComboboxInput", "CommandDialog", "Slider", "InputOTP", "InputOTPSlot", "Calendar", "CalendarDayButton",
 ];
 
 // What a Base UI piece is before anything is written by hand: its element, the role Base UI gives it, and the class a part made of it stands on.
@@ -133,6 +134,7 @@ var pieces = new Dictionary<string, Piece>(StringComparer.Ordinal)
     ["SwitchPrimitive.Root"] = new("input", "switch"), ["SwitchPrimitive.Thumb"] = new(""), ["RadioGroupPrimitive.Root"] = new("div", "radiogroup"),
     ["RadioPrimitive.Root"] = new("input", "radio"), ["RadioPrimitive.Indicator"] = new(""), ["TogglePrimitive.Root"] = new("button"), ["ToggleGroupPrimitive.Root"] = new("div", "group"),
     ["SelectPrimitive.Popup"] = new("div", null, "UiPickContent"), ["SelectPrimitive.List"] = new("div", "listbox"), ["SelectPrimitive.Item"] = new("div", "option", "UiPickItem"),
+    ["SliderPrimitive.Root"] = new("div"), ["SliderPrimitive.Control"] = new("div"), ["SliderPrimitive.Track"] = new("div"), ["SliderPrimitive.Indicator"] = new("div"), ["SliderPrimitive.Thumb"] = new("div"),
     ["SelectPrimitive.ItemText"] = new("span"), ["SelectPrimitive.ItemIndicator"] = new("span"), ["SelectPrimitive.Icon"] = new("svg"),
 };
 
@@ -155,7 +157,7 @@ pieces["ContextMenuPrimitive.Trigger"] = new("div");
 // The browser's own controls. Two classes draw each, plain and over a member, so its drawing is a method of its own.
 var controls = new HashSet<string>(StringComparer.Ordinal)
 {
-    "Input", "SidebarInput", "Textarea", "InputGroupInput", "InputGroupTextarea", "Checkbox", "Switch", "RadioGroup", "RadioGroupItem", "NativeSelect", "NativeSelectOption", "NativeSelectOptGroup", "Toggle", "ToggleGroup", "ToggleGroupItem",
+    "Input", "SidebarInput", "Textarea", "InputGroupInput", "InputGroupTextarea", "Checkbox", "Switch", "RadioGroup", "RadioGroupItem", "NativeSelect", "NativeSelectOption", "NativeSelectOptGroup", "Toggle", "ToggleGroup", "ToggleGroupItem", "InputOTP", "InputOTPSlot", "Calendar",
 };
 
 // Parts of the kit that other parts of it are, with everything that can be said of them.
@@ -167,12 +169,19 @@ var standsOn = new Dictionary<string, string>(StringComparer.Ordinal)
     ["DropdownMenuSubContent"] = "UiMenuSubContent", ["ContextMenuSubContent"] = "UiMenuSubContent", ["MenubarSubContent"] = "UiMenuSubContent",
 };
 
+// Drawn by two components, plain and over a member, with state of their own: the class both draw with.
+var drawnIn = new Dictionary<string, string>(StringComparer.Ordinal) { ["Slider"] = "SliderDrawing" };
+
 // Props of shadcn's a part of Rask does not take: what they are for is known without them.
 var leftOut = new Dictionary<string, string[]>(StringComparer.Ordinal)
 {
     ["SidebarMenuButton"] = ["isActive", "tooltip"], ["SidebarMenuSubButton"] = ["isActive"], // a link knows by its address whether it is lit; a tooltip is by hand
     ["FieldError"] = ["errors"], // a form's refusals are found by the field
     ["ComboboxContent"] = ["anchor"], // the list hangs from its own field
+    ["Slider"] = ["value", "defaultValue", "min", "max"], // numbers of the class it is drawn in
+    // react-day-picker's: the page says them in C#, and the days are drawn by the browser.
+    ["Calendar"] = ["classNames", "showOutsideDays", "captionLayout", "buttonVariant", "locale", "formatters", "components"], ["CalendarDayButton"] = ["day", "modifiers", "locale"],
+    ["InputOTP"] = ["containerClassName"], ["InputOTPSlot"] = ["index", "isActive", "char", "hasFakeCaret"], // a cell is the browser's own input: its character, its caret and which one has the focus are the browser's
     // The menu beside a row stands on the side where there is room.
     ["DropdownMenuSubContent"] = ["side", "align", "sideOffset", "alignOffset"], ["ContextMenuSubContent"] = ["side", "align", "sideOffset", "alignOffset"], ["MenubarSubContent"] = ["side", "align", "sideOffset", "alignOffset"],
 };
@@ -189,6 +198,8 @@ var steps = new Dictionary<string, string>(StringComparer.Ordinal)
     ["Field.orientation"] = "Label over the control, or, <c>.Horizontal</c>, beside it.",
     ["isActive"] = "Whether it is the page shown.", ["text"] = "Its words.",
     ["orientation"] = "Which way it lies.", ["showRemove"] = "Whether its cross is drawn.",
+    ["showTrigger"] = "Whether the button that opens the list is drawn.", ["showClear"] = "Whether what is chosen can be cleared with a button.", ["disabled"] = "Whether it takes no input.",
+    ["title"] = "Its name for a screen reader; nothing is drawn.", ["description"] = "What it is for, for a screen reader.",
     ["showCloseButton"] = "Whether it has a button that closes it.",
     ["side"] = "The side of what opened it that it opens on.", ["align"] = "Which edge of what opened it that it lines up with.",
     ["sideOffset"] = "How many pixels it keeps from what opened it.", ["alignOffset"] = "How many pixels it is moved along what opened it.",
@@ -251,7 +262,7 @@ string[] links = ["Button", "Badge", "BreadcrumbLink", "Item", "SidebarMenuButto
 
 // Words a part says by itself, in the reader's language.
 var spoken = new Dictionary<string, string>(StringComparer.Ordinal) { ["Loading"] = "SelectLoading", ["breadcrumb"] = "BreadcrumbNavigation", ["More"] = "BreadcrumbMore", ["pagination"] = "PaginationNavigation", ["Close"] = "ModalClose", ["Toggle Sidebar"] = "SidebarToggle", ["More pages"] = "PaginationMore",
-    ["Go to previous page"] = "PaginationPreviousLabel", ["Go to next page"] = "PaginationNextLabel", ["Previous"] = "PaginationPreviousText", ["Next"] = "PaginationNextText",
+    ["Go to previous page"] = "PaginationPreviousLabel", ["Go to next page"] = "PaginationNextLabel", ["Command Palette"] = "CommandName", ["Search for a command to run..."] = "CommandDescription", ["Previous"] = "PaginationPreviousText", ["Next"] = "PaginationNextText",
 };
 
 // What takes a part's look without being written: a form whose own children are fields lays them out as shadcn's FieldGroup does.
@@ -300,7 +311,7 @@ foreach (var component in components)
 
 var byName = parts.ToDictionary(static p => p.Name, StringComparer.Ordinal);
 var hands = File.Exists("scripts/shadcn/hand.json") ? JsonNode.Parse(File.ReadAllText("scripts/shadcn/hand.json"))!.AsObject() : [];
-var drawings = new DrawingTables(byName, pieces, new HandCode(KitFiles().Select(File.ReadAllText)), nothing.ToHashSet(StringComparer.Ordinal), open, controls, standsOn, leftOut, steps, Spoken, IconName, static p => File.ReadAllText($"{Snapshot}/shadcn/ui/{p.Component}.tsx"));
+var drawings = new DrawingTables(byName, pieces, new HandCode(KitFiles().Select(File.ReadAllText)), nothing.ToHashSet(StringComparer.Ordinal), open, controls, standsOn, drawnIn, leftOut, steps, Spoken, IconName, static p => File.ReadAllText($"{Snapshot}/shadcn/ui/{p.Component}.tsx"));
 var known = hand.Concat(later).ToHashSet(StringComparer.Ordinal);
 foreach (var stale in known.Where(name => !byName.ContainsKey(name)))
 {
@@ -665,6 +676,11 @@ void ReadClasses(Part part, JsxElement element, bool main, Dictionary<string, Cv
 
     var own = literal.FirstOrDefault(word => word.StartsWith("cn-", StringComparison.Ordinal) && !cliWords.Contains(word) && !word.EndsWith("-logical", StringComparison.Ordinal) && word != "cn-font-heading");
     var name = own?[3..] ?? (main ? Kebab(part.Name) : Text(Attribute(element, "data-slot")) ?? $"{Kebab(part.Name)}-{Kebab(Name(element).Split('.')[^1])}");
+    if (own is null && !main && parts.Exists(p => p.Rules.Exists(r => r.Name == name)))
+    {
+        name = $"{Kebab(part.Name)}-{name}"; // `data-slot="input-group-button"` on what a combobox opens its list with: another part's name, and other classes
+    }
+
     if (literal is ["group", "peer", ..])
     {
         name += "-frame"; // the box others look at from outside, beside the part of the same slot

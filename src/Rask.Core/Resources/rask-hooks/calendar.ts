@@ -19,8 +19,14 @@
 //   text      a date picker button's words; presets the list of preset ranges, each `[role=radio]` row with its
 //             key as `value` and its range as `data-rask-calendar-range`; preset-select the phone's; confirm the
 //             box around the button that confirms; clear the slot of the button that empties the picker
+//   days      what the page draws in its days (below); turned the hidden field that asks it for other months
 // The JSON says what to draw: the mode, today, the limits, the week, the culture's names and patterns, and the
 // classes the page draws each state with.
+//
+// DAYS OF THE PAGE'S OWN. A page that draws more in a day than its number, a price, renders it for the months shown in a
+// box nobody sees: an element for each day, `data-day`, whose content and class are the button's. The box says which
+// months it has and changes with every render, `data-rask-calendar-days="<turn> <first day of a month>…"`. Turned to a
+// month it lacks, the days are numbers until the page has answered `turned`, which is told that month's first day.
 //
 // THE RULES, measured on Flux's live calendar and date picker (2026-10-15):
 //   * a step, a select and the paging keys page the month and announce nothing; Home / End / PageUp / PageDown
@@ -57,6 +63,7 @@ const TYPED = "[data-rask-segments], input[data-rask-date]";
 // The calendar's own inputs over its months (`with-inputs`), which the reader types the choice into.
 const INPUTS = "[data-rask-calendar-part=inputs]";
 const PART = "data-rask-calendar-part";
+const DAYS = "data-rask-calendar-days";
 // A datetime picker's time field, and which end it is.
 const TIME = "[data-rask-calendar-part=time]";
 const SLOT = "data-rask-calendar-slot";
@@ -77,6 +84,8 @@ interface Culture {
 
 // The classes of shadcn's parts, by react-day-picker's names for them.
 interface PlainLook {
+    /** The box around a week\'s number. */
+    weekNumberBox?: string;
     month: string; caption: string; label: string; dropdowns: string; dropdownRoot: string; dropdown: string; dropdownLabel: string; arrow: string;
     grid: string; week: string; weekNumber: string; day: string; start: string; middle: string; end: string; today: string; outside: string;
     disabled: string; hidden: string; button: string; outsideDays: boolean; years?: [number, number]; monthName: string; yearName: string;
@@ -114,6 +123,8 @@ interface State {
     hover: number | null;
     /** The tab stop does not ask for the focus: a paging key let it fall. */
     dropped: boolean;
+    /** The month the page was last asked its days of. */
+    asked: number | null;
 }
 
 const states = new WeakMap<Element, State>();
@@ -307,7 +318,7 @@ function stateOf(root: Element): State | null {
         if (!config) return null;
         const bound = boundOf(root);
         const value = readValue(bound ? bound.getAttribute("value") || "" : "", config);
-        states.set(root, state = {config, value, pending: null, view: null, cursor: null, anchor: null, hover: null, dropped: false});
+        states.set(root, state = {config, value, pending: null, view: null, cursor: null, anchor: null, hover: null, dropped: false, asked: null});
     }
     return state;
 }
@@ -587,7 +598,7 @@ function plainMonth(state: State, look: PlainLook, month: number, first: boolean
     for (const week of weeksOf(month, c.startDay, !!c.fixedWeeks)) {
         const tr = el("tr", look.week);
         if (c.weekNumbers) {
-            const number = el("td", look.weekNumber), inner = el("div");
+            const number = el("td", look.weekNumber), inner = el("div", look.weekNumberBox);
             inner.textContent = String(isoWeek(week));
             number.appendChild(inner);
             tr.appendChild(number);
@@ -745,12 +756,37 @@ function draw(root: Element, focus: boolean = false): void {
         const again = list ? part(root, list) : null;
         if (again) again.focus();
     }
+    dress(root, state, months);
     drawHeader(root, state, months);
     drawInputs(root, state);
     drawTimes(root, state);
     if (focus) {
         const button = grids.querySelector<HTMLElement>("button[tabindex='0']");
         if (button) button.focus();
+    }
+}
+
+// What the page draws in the days, put in them; a month it has not drawn is asked for.
+function dress(root: Element, state: State, months: number[]): void {
+    const own = part(root, "days"), grids = part(root, "months"), look = state.config.plain;
+    if (!own || !grids || !look) return;
+    const has = (own.getAttribute(DAYS) || "").split(" ").slice(1).map(dayOf);
+    grids.querySelectorAll<HTMLElement>("td[data-date]").forEach(function (td) {
+        const button = td.querySelector("button");
+        const drawn = td.hasAttribute("data-outside") ? null : own.querySelector("[data-day='" + td.getAttribute("data-date") + "']");
+        if (!button) return;
+        const content = drawn ? drawn.innerHTML : String(parts(dayOf(td.getAttribute("data-date")!)).d);
+        if (button.innerHTML !== content) button.innerHTML = content;
+        set(button, "class", drawn ? drawn.className : look.button);
+    });
+    const turned = part(root, "turned") as HTMLInputElement | null;
+    if (turned && state.asked !== months[0] && months.some(function (m) { return has.indexOf(m) < 0; })) {
+        state.asked = months[0];
+        turned.value = isoOf(months[0]);
+        turned.dispatchEvent(new Event("input", {bubbles: true}));
+        turned.dispatchEvent(new Event("change", {bubbles: true}));
+    } else if (months.every(function (m) { return has.indexOf(m) >= 0; })) {
+        state.asked = null;
     }
 }
 
@@ -1185,6 +1221,15 @@ function rootOf(target: EventTarget | null): HTMLElement | null {
 
 function partOf(target: EventTarget | null): HTMLElement | null {
     return near(target, "[" + PART + "]");
+}
+
+if (page && typeof MutationObserver === "function") {
+    new MutationObserver(function (records) {
+        for (const record of records) {
+            const root = (record.target as Element).closest(ROOT), state = root ? stateOf(root) : null;
+            if (root && state) dress(root, state, monthsShown(root, state));
+        }
+    }).observe(page.documentElement, {subtree: true, attributes: true, attributeFilter: [DAYS]});
 }
 
 bind(ROOT, function (root) {

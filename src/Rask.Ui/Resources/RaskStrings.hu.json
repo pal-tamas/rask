@@ -23,6 +23,8 @@
   "SelectLoading": "Betöltés…",
   "SelectSearchPlaceholder": "Keresés…",
   "SidebarName": "Oldalsáv",
+  "CommandName": "Parancsok",
+  "CommandDescription": "Keressen egy parancsot...",
   "SidebarToggle": "Oldalsáv nyitása és zárása",
   "SliderRangeEnd": "{0}, a tartomány vége",
   "SliderRangeStart": "{0}, a tartomány eleje"

@@ -1378,7 +1378,7 @@
     .ui-combobox-trigger {
       @apply [&_svg:not([class*='size-'])]:size-4;
     }
-    .ui-input-group-button {
+    .ui-combobox-input-input-group-button {
       @apply group-has-data-[slot=combobox-clear]/input-group:hidden data-pressed:bg-transparent;
     }
     .ui-combobox-content {

@@ -70,7 +70,7 @@ internal static class CalendarHook
                  {
                      ("month", UiLook.CalendarMonth), ("caption", UiLook.CalendarMonthCaption), ("label", UiLook.CalendarCaptionLabel), ("dropdowns", UiLook.CalendarDropdowns),
                      ("dropdownRoot", UiLook.CalendarDropdownRoot), ("dropdown", UiLook.CalendarDropdown), ("dropdownLabel", CalendarDrawing.ListLabel), ("arrow", CalendarDrawing.Arrow),
-                     ("grid", UiLook.CalendarMonthGrid), ("week", UiLook.CalendarWeek), ("weekNumber", UiLook.CalendarWeekNumber), ("day", UiLook.CalendarDay),
+                     ("grid", UiLook.CalendarMonthGrid), ("week", UiLook.CalendarWeek), ("weekNumber", UiLook.CalendarWeekNumber), ("weekNumberBox", UiLook.CalendarDiv), ("day", UiLook.CalendarDay),
                      ("start", UiLook.CalendarRangeStart), ("middle", UiLook.CalendarRangeMiddle), ("end", UiLook.CalendarRangeEnd), ("today", UiLook.CalendarToday),
                      ("outside", UiLook.CalendarOutside), ("disabled", UiLook.CalendarDisabled), ("hidden", UiLook.CalendarHidden), ("button", CalendarDrawing.DayButton),
                      ("monthName", RaskStrings.Get(RaskString.DatePickerMonth, "Month")), ("yearName", RaskStrings.Get(RaskString.DatePickerYear, "Year")),

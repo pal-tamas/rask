@@ -8,7 +8,7 @@ public sealed partial class UiComboboxContent : UiPickContent
         var scope = PickerScope.Of("ComboboxContent");
         Component?[] written = [.. children];
         return Context.Provide(scope with { Inside = true })[
-            scope.Picker.HasButton && !written.Any(static c => c is UiComboboxInput) ? Ui.ComboboxInput : null,
+            scope.Picker.HasButton && !written.Any(static c => c is UiComboboxInput) ? Ui.ComboboxInput.ShowTrigger(false) : null,
             written.Any(static c => c is UiComboboxEmpty) ? null : Ui.ComboboxEmpty,
             Markup.Fragment[written],
             written.Any(static c => c is UiComboboxList) ? null : Ui.ComboboxList];

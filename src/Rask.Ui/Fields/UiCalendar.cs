@@ -4,6 +4,8 @@ namespace Rask;
 /// <remarks>Written inside a <c>Ui.DatePicker</c> it is the one that opens: <c>Ui.DatePicker.Bind(() =&gt; r.Born)[Ui.Calendar.Dropdown()]</c>.</remarks>
 public sealed partial class UiCalendar : Component
 {
+    private Func<DateOnly, Component?>? _draws;
+
     /// <summary>Classes for it.</summary>
     public string? Class { get; set; }
 
@@ -34,10 +36,20 @@ public sealed partial class UiCalendar : Component
     /// <inheritdoc cref="UiBoundCalendar{T}.FixedWeeks" />
     public bool? FixedWeeks { get; set; }
 
+    /// <summary>What a day of the month is drawn as, where that is more than its number: <c>.DayButton(day =&gt; Ui.CalendarDayButton[$"{day.Day}", Span[PriceOf(day)]])</c>.</summary>
+    /// <remarks>Of the button the calendar takes what is written in it and its <c>Class</c>. The page is asked again for the months the reader turns to.</remarks>
+    /// <param name="draws">The button of a day.</param>
+    public UiCalendar DayButton(Func<DateOnly, Component?>? draws)
+    {
+        _draws = draws;
+        BuilderRuntime.MarkChanged(this);
+        return this;
+    }
+
     /// <summary><paramref name="calendar" />, with what this one says of itself.</summary>
     internal UiBoundCalendar<T> Showing<T>(UiBoundCalendar<T> calendar, DateOnly? last = null) =>
         calendar.Class(Class).Min(Min).Max(Max ?? last).Unavailable(Unavailable).Month(Month).NumberOfMonths(NumberOfMonths ?? calendar.NumberOfMonths).Dropdown(Dropdown)
-            .ShowOutsideDays(ShowOutsideDays).ShowWeekNumber(ShowWeekNumber).FixedWeeks(FixedWeeks);
+            .ShowOutsideDays(ShowOutsideDays).ShowWeekNumber(ShowWeekNumber).FixedWeeks(FixedWeeks).DayButton(_draws);
 
     /// <inheritdoc />
     protected override Component? Render() => Showing(Ui.Calendar.Value((DateOnly?)null));

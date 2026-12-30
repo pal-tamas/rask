@@ -33,6 +33,28 @@ public sealed partial class UiCommand
         Scoped(Box(Root(Markup.Div), "command", "ui-command")[Children ?? []]);
 }
 
+public sealed partial class UiCommandDialog
+{
+    /// <summary>Its name for a screen reader; nothing is drawn. <c>Command Palette</c> when unset.</summary>
+    public string? Title { get; set; }
+
+    /// <summary>What it is for, for a screen reader. <c>Search for a command to run...</c> when unset.</summary>
+    public string? Description { get; set; }
+
+    /// <summary>Whether it has a button that closes it. <c>false</c> when unset.</summary>
+    public bool? ShowCloseButton { get; set; }
+
+    /// <inheritdoc />
+    protected override Component? Render() =>
+        Dialog(Ui.Dialog)[
+            Ui.DialogHeader.Class("ui-command-dialog-dialog-header")[
+                Ui.DialogTitle[Title ?? RaskStrings.Get(RaskString.CommandName, "Command Palette")],
+                Ui.DialogDescription[Description ?? RaskStrings.Get(RaskString.CommandDescription, "Search for a command to run...")]
+            ],
+            Ui.DialogContent.ShowCloseButton(ShowCloseButton == true).Class("ui-command-dialog", Class)[Children ?? []]
+        ];
+}
+
 public sealed partial class UiCommandInput
 {
     /// <inheritdoc />

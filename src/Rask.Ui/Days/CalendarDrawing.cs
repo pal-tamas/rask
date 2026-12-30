@@ -50,7 +50,7 @@ internal static class CalendarDrawing
     private static Component Week(CalendarAsk ask, DateOnly month, DateOnly first, DateOnly stop) =>
         Markup.Tr.Key(first.DayNumber).Class(UiLook.CalendarWeek)[
             ask.WeekNumbers
-                ? Markup.Td.Key("week").Class(UiLook.CalendarWeekNumber)[Markup.Div[
+                ? Markup.Td.Key("week").Class(UiLook.CalendarWeekNumber)[Markup.Div.Class(UiLook.CalendarDiv)[
                     ISOWeek.GetWeekOfYear(first.AddDays(((int)DayOfWeek.Thursday - (int)first.DayOfWeek + 7) % 7).ToDateTime(default)).ToString(ask.Culture)]]
                 : null,
             Enumerable.Range(0, 7).Select(i => Day(ask, month, first.AddDays(i), stop))
@@ -63,18 +63,37 @@ internal static class CalendarDrawing
         var middle = ranged && !start && !end && day > ask.Chosen[0] && day < ask.Chosen[^1];
         var chosen = start || middle || end || (!ranged && ask.Chosen.Contains(day));
         var (outside, today, off) = (day.Month != month.Month, day == ask.Today, ask.Refuses(day));
+        var (own, content) = OwnOf(day, outside ? null : ask.DayButton);
         return Markup.Td.Key(day.DayNumber).Role("gridcell")
             .Class(UiLook.CalendarDay, start ? UiLook.CalendarRangeStart : null, middle ? UiLook.CalendarRangeMiddle : null, end ? UiLook.CalendarRangeEnd : null,
                 today ? UiLook.CalendarToday : null, outside ? UiLook.CalendarOutside : null, off ? UiLook.CalendarDisabled : null, outside && !ask.OutsideDays ? UiLook.CalendarHidden : null)
             .Aria(Pairs.Of(("selected", chosen ? "true" : "false"), Pairs.When(off, "disabled", "true")))
             .Data(Pairs.Of(
                 ("date", ChosenDays.Text(day)), Pairs.When(chosen, "selected", "true"), Pairs.When(today, "today", "true"), Pairs.When(outside, "outside", "true"), Pairs.When(off, "disabled", "true")))[
-            Markup.Button.Type(ButtonType.Button).Class(DayButton).Disabled(off).TabIndex(day == stop && !outside ? 0 : -1).Aria("label", day.ToString("D", ask.Culture))
+            Markup.Button.Type(ButtonType.Button).Class(DayButton, own).Disabled(off).TabIndex(day == stop && !outside ? 0 : -1).Aria("label", day.ToString("D", ask.Culture))
                 .Data(Pairs.Of(
                     ("slot", "button"), ("day", ChosenDays.Text(day)), Pairs.When(chosen && !ranged, "selected-single", "true"), Pairs.When(start, "range-start", "true"),
-                    Pairs.When(middle, "range-middle", "true"), Pairs.When(end, "range-end", "true")))[day.Day.ToString(CultureInfo.InvariantCulture)]
+                    Pairs.When(middle, "range-middle", "true"), Pairs.When(end, "range-end", "true")))[content]
         ];
     }
+
+    /// <summary>What the page draws in the days of <paramref name="months" />, for the browser, which draws the months anew as they are turned.</summary>
+    internal static HTMLDivElement Days(Func<DateOnly, Component?> draws, DateOnly[] months, int turn) =>
+        (HTMLDivElement)Markup.Div.Hidden(true).Data(("rask-calendar-part", "days"), ("rask-calendar-days", string.Join(' ', months.Select(ChosenDays.Text).Prepend(turn.ToString(CultureInfo.InvariantCulture)))))[
+            months.SelectMany(static month => Enumerable.Range(0, DateTime.DaysInMonth(month.Year, month.Month)).Select(month.AddDays)).Select(day =>
+            {
+                var (own, content) = OwnOf(day, draws);
+                return Markup.Span.Key(day.DayNumber).Class(DayButton, own).Data("day", ChosenDays.Text(day))[content];
+            })
+        ];
+
+    // The class and the content of the page's own day button; the number where it draws none.
+    private static (string? Class, IEnumerable<Component?> Content) OwnOf(DateOnly day, Func<DateOnly, Component?>? draws) => draws?.Invoke(day) switch
+    {
+        UiCalendarDayButton button => (button.Class, button.Children ?? []),
+        { } other => (null, [other]),
+        null => (null, [day.Day.ToString(CultureInfo.InvariantCulture)]),
+    };
 
     private static Component Lists(CalendarAsk ask, DateOnly month)
     {
