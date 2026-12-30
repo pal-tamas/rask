@@ -62,7 +62,7 @@ public sealed partial class UiTabs : UiBlock
     }
 
     // Written by the runtime as a tab is chosen. It takes only the name of a tab the reader could press.
-    private Component? Field(string? chosen, OfferedOptions offered)
+    private HTMLInputElement<string>? Field(string? chosen, OfferedOptions offered)
     {
         if (Bind is { } bind)
         {
