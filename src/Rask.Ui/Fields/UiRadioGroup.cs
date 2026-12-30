@@ -1,6 +1,10 @@
 namespace Rask;
 
 /// <summary>shadcn's <c>RadioGroup</c>: one of a few, all in sight. Inside <c>Ui.Field.Bind(…)</c> it takes the field's member.</summary>
+/// <remarks>
+///     <para><b>Invalid</b></para>
+///     <para>In a bound field nothing is written for this: what the form refuses is drawn so, with its message, and assistive tech hears it. <c>Ui.Field.Data(("invalid", "true"))</c> and <c>.Aria(("invalid", "true"))</c> say it by hand.</para>
+/// </remarks>
 public sealed partial class UiRadioGroup : UiPlain
 {
     private string? _own;
@@ -13,7 +17,7 @@ public sealed partial class UiRadioGroup : UiPlain
 
     /// <inheritdoc />
     protected override Component? Render() =>
-        Div.Id(Id).Role("radiogroup").Class(UiLook.RadioGroup, Class).Data(Pairs.With(Data, ("slot", "radio-group"))).Aria(Aria)[
+        Drawn(Div.Id(Id).Data(Data ?? Pairs.None).Aria(Aria), Class)[
             Context.Provide(new RadioScope(Name ?? Id ?? (_own ??= "ui-radio-" + InstanceNumbers.Next().ToString(CultureInfo.InvariantCulture)), null, Disabled == true, false, null))[Children ?? []]
         ];
 }

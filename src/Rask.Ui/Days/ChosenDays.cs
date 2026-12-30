@@ -59,7 +59,10 @@ internal static class ChosenDays
             ([var first, var last], _) when holds == typeof(Rask.Values.DateRange) => new Rask.Values.DateRange(first, last),
             ([var day, ..], _) when holds == typeof(DateOnly) => day,
             // A moment on the reader's clocks, or a value object, made as typed text makes it.
-            ([var day, ..], _) => BoundFieldHandlers.TryParseTyped(type, DayWriting.Spelled(type, day, ReaderDays.Parts(before).Time), out var read) ? read : before,
+            ([var day, ..], _) => BoundFieldHandlers.TryParseTyped(type, Spelled(type, day, ReaderDays.Parts(before).Time), out var read) ? read : before,
         };
     }
+
+    // A moment keeps its time, or starts at midnight.
+    private static string Spelled(Type member, DateOnly day, TimeOnly? time) => ReaderDays.Spell(day, ReaderDays.AreMoments(member) ? time ?? TimeOnly.MinValue : null);
 }

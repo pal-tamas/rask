@@ -23,14 +23,21 @@
   <ItemGroup>
     <Using Include="Rask"/>
     <Using Include="Rask.Core"/>
+    <Using Include="Rask.Web"/>
     <Using Include="Rask.Core.Components"/>
     <Using Include="Rask.Core.Routing"/>
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The kit's sheets stand outside this project: without this an edit of one leaves app.css as it was. -->
+    <RaskTailwindSource Include="..\..\src\Rask.Ui\Styles\**\*.css"/>
   </ItemGroup>
 
   <ItemGroup>
     <!-- The host brings the old kit and links its sheet beside the app's unless the app says it has one: this one draws nothing of it. -->
     <AssemblyMetadata Include="Rask.Old.Stylesheet" Value="compiled-in"/>
     <ProjectReference Include="..\..\src\Rask.Ui\Rask.Ui.csproj"/>
+    <ProjectReference Include="..\..\src\Rask.Site.Kit\Rask.Site.Kit.csproj"/>
     <ProjectReference Include="..\..\src\Rask.Server\Rask.Server.csproj"/>
     <ProjectReference Include="..\..\src\Rask.Core\Rask.Core.csproj"/>
     <ProjectReference Include="..\..\src\Rask.Generators\Rask.Generators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false"/>

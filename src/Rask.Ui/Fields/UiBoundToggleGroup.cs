@@ -30,9 +30,8 @@ public sealed partial class UiBoundToggleGroup<T> : UiBound<T>
     protected override Component? Render()
     {
         var scope = new ToggleGroupScope(Variant, Size, Spacing ?? 2, IsLocked, Answers.In(_kept ? _own : Current(), Several), Press);
-        return ToggleGroupScope.Box(scope, Orientation is Ui.ToggleGroupOrientation.Vertical, Several).Id(Bind is null ? Id : ControlId).Class(UiLook.ToggleGroup, Class).Aria(Names())[
-            Context.Provide(scope)[Children ?? Own()]
-        ];
+        var row = ToggleGroupScope.Row(Orientation is Ui.ToggleGroupOrientation.Vertical, Several).Id(Bind is null ? Id : ControlId).Aria(Names());
+        return UiToggleGroup.Drawn(row, Class, Variant, Size, Spacing, Orientation, [Context.Provide(scope)[Children ?? Own()]]);
     }
 
     private IEnumerable<Component?> Own() =>

@@ -6,10 +6,7 @@ public sealed partial class UiCommand : UiBlock
 {
     private string? _own;
 
-    /// <inheritdoc />
-    protected override Component? Render()
-    {
-        var scope = new CommandScope(_own ??= "ui-command-" + InstanceNumbers.Next().ToString(CultureInfo.InvariantCulture));
-        return Box("command", UiLook.Command, ("rask-command", "held"))[Context.Provide(scope)[Children ?? []]];
-    }
+    private static HTMLDivElement Root(HTMLDivElement command) => command.Data("rask-command", "held");
+
+    private Component Scoped(Component drawn) => Context.Provide(new CommandScope(_own ??= "ui-command-" + InstanceNumbers.Next().ToString(CultureInfo.InvariantCulture)))[drawn];
 }

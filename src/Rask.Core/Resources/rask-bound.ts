@@ -96,7 +96,7 @@ export function hold(group: Element, value: string): void {
 
 /**
  * Tells the page about the bound field again though its value has not moved: what the group holds has, and the
- * field says so beside its value (rask-segments.ts).
+ * field says so beside its value (rask-hooks/segments.ts).
  */
 export function restate(group: Element): void {
     const bound = boundOf(group);

@@ -12,7 +12,7 @@ using static Rask.Markup;
 ///     A form that asks before it is left (<c>ConfirmLeave</c>) is unsaved from the reader's first change — and
 ///     a control the kit draws in C# changes on a press the browser raises no <c>input</c> for. The page hears
 ///     that press, so the page says it: the form carries <c>data-rask-edited</c> until an accepted submit has
-///     carried the value (<c>ReaderEdits</c>, read by <c>rask-leave.ts</c>).
+///     carried the value (<c>ReaderEdits</c>, read by <c>rask-hooks/leave.ts</c>).
 /// </summary>
 /// <remarks>
 ///     One row per control the kit draws, and <see cref="Every_control_that_chooses_is_in_the_table_or_heard_by_the_browser" />

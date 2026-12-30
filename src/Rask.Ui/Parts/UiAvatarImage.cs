@@ -11,10 +11,7 @@ public sealed partial class UiAvatarImage : UiBlock
     /// <summary>Who or what it shows.</summary>
     public string? Alt { get; set; }
 
-    /// <inheritdoc />
-    protected override Component? Render() =>
-        string.IsNullOrEmpty(Src) || string.Equals(Src, _missing, StringComparison.Ordinal)
-            ? null
-            : Img.Src(Src).Alt(Alt).Id(Id).Class(UiLook.AvatarImage, Class).Style(Style).Aria(Aria).Data(Pairs.With(Data, ("slot", "avatar-image")))
-                .OnError(() => { _missing = Src; });
+    private bool IsDrawn => !string.IsNullOrEmpty(Src) && !string.Equals(Src, _missing, StringComparison.Ordinal);
+
+    private HTMLImageElement Image(HTMLImageElement picture) => picture.Src(Src).Alt(Alt).OnError(() => { _missing = Src; });
 }

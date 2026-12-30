@@ -30,3 +30,19 @@ public sealed partial class UiInputOTPSeparator : UiPart
 
     private protected override string? Look => "ui-input-otp-separator";
 }
+
+public sealed partial class UiInputOTP
+{
+    /// <summary>shadcn's drawing of it over the browser's own control, which is handed over plain or bound to a member.</summary>
+    internal static T Drawn<T>(T control, string? Class)
+        where T : Element =>
+        Kit.Part(control, "input-otp", Kit.Joined("ui-input-otp", Class, " "));
+}
+
+public sealed partial class UiInputOTPSlot
+{
+    /// <summary>shadcn's drawing of it over the browser's own control, which is handed over plain or bound to a member.</summary>
+    internal static T Drawn<T>(T control, string? Class)
+        where T : Element =>
+        Kit.Part(control, "input-otp-slot", Kit.Joined("ui-input-otp-slot", Class, " "));
+}

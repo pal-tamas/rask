@@ -74,7 +74,7 @@ const HOLDS_BACK = /^(number|date|datetime-local|month|week|time)$/;
 /**
  * The kind of text a field holds and reports as "", or null for a field whose value is its value: the type of
  * an input the browser calls bad, or what a group of parts left half filled wrote on its one bound field
- * (`data-rask-unread`, rask-segments.ts).
+ * (`data-rask-unread`, rask-hooks/segments.ts).
  */
 function unread(el: Element): string | null {
     const input = el as HTMLInputElement;
@@ -276,7 +276,7 @@ function ask(el: ValueElement, composing: boolean): void {
         asking.delete(el);
         const id = el.getAttribute(ON_PAUSE);
         if (id && el.isConnected) {
-            // Kept for whoever rewrites the field later (rask-list.ts): it tells the page only what the page does not know.
+            // Kept for whoever rewrites the field later (rask-hooks/list.ts): it tells the page only what the page does not know.
             seam.told!.set(el, el.value);
             sendOwn(function () { send({ id, type: "input", value: el.value }); });
         }
@@ -285,7 +285,7 @@ function ask(el: ValueElement, composing: boolean): void {
     noteTyping();
 }
 
-// A field the runtime itself rewrote (rask-list.ts): the pause it was counting ends, and its handler hears
+// A field the runtime itself rewrote (rask-hooks/list.ts): the pause it was counting ends, and its handler hears
 // what it says now — or nothing, when what was typed is simply gone.
 seam.hear = function (el: Element, now: boolean): void {
     const field = el as ValueElement;

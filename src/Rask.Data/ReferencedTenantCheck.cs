@@ -392,9 +392,10 @@ internal static class ReferencedTenantCheck
 
     /// <summary>
     ///     What an id of <paramref name="principal" /> that names no row says: "No such …", called <paramref name="name" />
-    ///     where the parameter has one.
+    ///     where the parameter has one; one of a list by its class's own name first.
     /// </summary>
-    internal static string SentenceOf(IReadOnlyEntityType principal, string? name) => MissingSentence.Of(principal.ClrType, name);
+    internal static string SentenceOf(IReadOnlyEntityType principal, string? name, bool ofAList) =>
+        ofAList ? MissingSentence.OfList(principal.ClrType, name) : MissingSentence.Of(principal.ClrType, name);
 
     internal static string Joined(object?[] values) => string.Join('\u001f', values);
 }

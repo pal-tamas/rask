@@ -1,35 +1,17 @@
 namespace Rask;
 
 /// <summary>shadcn's <c>SidebarMenuButton</c>: a row's button, and a link once it is given an address.</summary>
-/// <remarks>A link to a page of the app is lit while that page is on screen. Give the words a <c>Span</c>, so a long one is cut and not wrapped.</remarks>
+/// <remarks>
+///     <para>A link to a page of the app is lit while that page is on screen. Give the words a <c>Span</c>, so a long one is cut and not wrapped.</para>
+///     <para><b>SidebarMenuButton</b></para>
+///     <para>With an address it is a link, lit while its page is shown.</para>
+/// </remarks>
 public sealed partial class UiSidebarMenuButton : UiSidebarRow
 {
     private string? _bubble;
 
-    /// <summary>How it is drawn; plain when unset.</summary>
-    public Ui.SidebarMenuButtonVariant? Variant { get; set; }
-
-    /// <summary>How tall it is.</summary>
-    public Ui.SidebarMenuButtonSize? Size { get; set; }
-
     /// <summary>The words beside its icon while the sidebar shows icons alone.</summary>
     public string? Tooltip { get; set; }
-
-    private protected override string PressSlot => "sidebar-menu-button";
-
-    private protected override string Part => "menu-button";
-
-    private protected override string SizeName => Size switch { Ui.SidebarMenuButtonSize.Sm => "sm", Ui.SidebarMenuButtonSize.Lg => "lg", _ => "default" };
-
-    private protected override string? Look => string.Join(' ',
-        UiLook.SidebarMenuButton,
-        Variant == Ui.SidebarMenuButtonVariant.Outline ? UiLook.SidebarMenuButtonVariantOutline : UiLook.SidebarMenuButtonVariantDefault,
-        Size switch
-        {
-            Ui.SidebarMenuButtonSize.Sm => UiLook.SidebarMenuButtonSizeSm,
-            Ui.SidebarMenuButtonSize.Lg => UiLook.SidebarMenuButtonSizeLg,
-            _ => UiLook.SidebarMenuButtonSizeDefault,
-        });
 
     private protected override string? PartStyle => Tooltip is null ? null : "anchor-name:--" + BubbleId;
 

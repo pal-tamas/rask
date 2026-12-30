@@ -20,3 +20,11 @@ public static partial class Ui
         Lg,
     }
 }
+
+public sealed partial class UiToggle
+{
+    /// <summary>shadcn's drawing of it over the browser's own control, which is handed over plain or bound to a member.</summary>
+    internal static T Drawn<T>(T control, string? Class, Ui.ToggleVariant? Variant = null, Ui.ToggleSize? Size = null)
+        where T : Element =>
+        Kit.Part(control, "toggle", Kit.Joined("ui-toggle group/toggle " + (Variant switch { Ui.ToggleVariant.Outline => "ui-toggle-variant-outline", _ => "ui-toggle-variant-default" }) + " " + (Size switch { Ui.ToggleSize.Sm => "ui-toggle-size-sm", Ui.ToggleSize.Lg => "ui-toggle-size-lg", _ => "ui-toggle-size-default" }), Class, " "));
+}

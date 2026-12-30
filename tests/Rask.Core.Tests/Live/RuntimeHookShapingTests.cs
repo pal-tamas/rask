@@ -7,7 +7,7 @@ namespace Rask.Core.Tests.Live;
 ///     one-time-code cell takes, the triangle towards a submenu, and the attributes a hook holds against a render.
 /// </summary>
 /// <remarks>
-///     Drives the production <c>rask-field.ts</c>, <c>rask-otp.ts</c>, <c>rask-menu.ts</c> and <c>rask-owned.ts</c>
+///     Drives the production <c>rask-field.ts</c>, <c>rask-hooks/otp.ts</c>, <c>rask-menu.ts</c> and <c>rask-owned.ts</c>
 ///     in-process on Jint (<c>RuntimeHooksFixture.ts</c>). The expected strings are what Flux UI's live input
 ///     page produced for the same keys on 2026-10-07; the pointer, focus and top-layer half of every hook is
 ///     driven in a real browser by the <c>RuntimeHook*Tests</c> of <c>Rask.Server.E2E.Tests</c>.

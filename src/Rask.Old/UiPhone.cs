@@ -205,7 +205,7 @@ public sealed partial class UiPhone : Component, IFormControl<string?>, IUiFormC
         return marks;
     }
 
-    // The ONE bound field: what the engine reads off the number, written into it and announced (rask-phone.ts).
+    // The ONE bound field: what the engine reads off the number, written into it and announced (rask-hooks/phone.ts).
     // Read-only, it carries the value and wires no write: the browser lets nobody change the number, so a frame
     // that writes the hidden field was written by hand and finds nothing to run. Core leaves a hidden input to its
     // control to say (DrawnReadOnly reads only fields that are typed into).

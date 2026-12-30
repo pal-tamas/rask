@@ -21,6 +21,9 @@ public sealed partial class UiBoundInputOTP<T> : UiBound<T>
     /// <summary>Whether the browser asks for every character before it submits.</summary>
     public bool? Required { get; set; }
 
+    /// <summary>Whether the member hears every character. Unset, it hears the code with the next press or submit.</summary>
+    public bool? Live { get; set; }
+
     /// <summary>Runs with the code once its last character is typed.</summary>
     public Callback<string> OnComplete { get; set; }
 
@@ -33,10 +36,10 @@ public sealed partial class UiBoundInputOTP<T> : UiBound<T>
         var field = FieldScope.For(ControlId);
         var scope = new OtpScope(ControlId, total, Math.Min(code.Length, total), IsLocked, field?.Invalid == true, Required == true, Pattern);
         Func<T, Task>? heard = OnChange.HasValue || OnComplete.HasValue ? Changed : null;
-        var hidden = Bind is { } bind ? Input.Bind(bind).Validate(Validate).AfterBind(Bound).Live(OnComplete.HasValue) : Input.Value(Value).OnChange(heard!);
+        var hidden = Bind is { } bind ? Input.Bind(bind).Validate(Validate).AfterBind(Bound).Live(Live == true || OnComplete.HasValue) : Input.Value(Value).OnChange(heard!);
 
-        return Div.Class(UiLook.InputOtp, Class).Role("group").Aria(Names().Where(static n => n.Key is "labelledby" or "describedby").ToDictionary(StringComparer.Ordinal))
-            .Data(("slot", "input-otp"), ("rask-otp", Pattern switch { Ui.InputOTPPattern.Digits => "", Ui.InputOTPPattern.Chars => "alpha", _ => "alphanumeric" }))[
+        return UiInputOTP.Drawn(Div.Role("group").Aria(Names().Where(static n => n.Key is "labelledby" or "describedby").ToDictionary(StringComparer.Ordinal))
+            .Data("rask-otp", Pattern switch { Ui.InputOTPPattern.Digits => "", Ui.InputOTPPattern.Chars => "alpha", _ => "alphanumeric" }), Class)[
             hidden.Key("code").Type(InputType.Hidden).Disabled(IsLocked),
             Context.Provide(scope)[cells]
         ];

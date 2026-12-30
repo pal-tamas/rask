@@ -12,7 +12,7 @@ using static Rask.Markup;
 ///     <c>Ui.DatePicker</c> as it draws unless told otherwise, the day typed in the culture's own order.
 /// </summary>
 /// <remarks>
-///     The parts are the browser's (<c>rask-segments.ts</c>): what reaches the page is each picker's one hidden
+///     The parts are the browser's (<c>rask-hooks/segments.ts</c>): what reaches the page is each picker's one hidden
 ///     field, "yyyy-mm-dd" for the day and "HH:mm" for the time, empty when the parts were emptied, with <c>bad</c>
 ///     beside it when they were left half filled.
 /// </remarks>

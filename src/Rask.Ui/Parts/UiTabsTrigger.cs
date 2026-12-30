@@ -12,15 +12,6 @@ public sealed partial class UiTabsTrigger : UiPart
     /// <inheritdoc />
     protected override bool BypassRenderCache => true;
 
-    /// <inheritdoc />
-    protected override string? TagName => "button";
-
-    private protected override string Slot => "tabs-trigger";
-
-    private protected override string? PartRole => "tab";
-
-    private protected override string? Look => UiLook.TabsTrigger;
-
     private protected override string? PartId => TabsScope.Here?.TabId(Value ?? "");
 
     private protected override void Say(Dictionary<string, string?> data, Dictionary<string, string?> aria)

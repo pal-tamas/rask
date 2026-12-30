@@ -25,8 +25,7 @@ namespace Rask.Core.Forms;
 ///     <para>
 ///         Until the query has answered the form draws <see cref="Loading" />, and a query that failed draws
 ///         <see cref="Failed" /> — nothing, unless given; a record that is not there (<c>NotFound</c>) answers the page's
-///         first request 404. The kit's <c>Ui.Form.Model(query)</c> is this form with its
-///         own look in those places.
+///         first request 404. An app says those three once, for all its forms, with a <see cref="QueryFormLook" />.
 ///     </para>
 /// </remarks>
 /// <typeparam name="T">What the query reads: the form's model.</typeparam>
@@ -41,7 +40,7 @@ public sealed partial class QueryForm<[DynamicallyAccessedMembers(DynamicallyAcc
     private FormLook _look = new();
     private Component? _loading;
     private Func<Exception, Component?>? _failed;
-    private Func<Action, Component?> _changed = DefaultChanged;
+    private Func<Action, Component?>? _changed;
 
     // The copy the form edits, the answer of the query looked at last, and the question (whose record) the copy answers.
     private T? _copy;
@@ -265,12 +264,13 @@ public sealed partial class QueryForm<[DynamicallyAccessedMembers(DynamicallyAcc
     /// <inheritdoc />
     protected override Component? Render()
     {
+        var app = Context.Get<QueryFormLook>();
         if (_query is not { Data: { } read } query)
         {
             _copy = null;
             if (_query is not { Error: { } error })
             {
-                return _loading;
+                return Waiting();
             }
 
             // The address of a record that is not there: the page stays, says so, and the first response answers 404.
@@ -280,7 +280,7 @@ public sealed partial class QueryForm<[DynamicallyAccessedMembers(DynamicallyAcc
                 route.MarkSaidMissing();
             }
 
-            return _failed is { } failed ? failed(error) : _loading;
+            return (_failed ?? app?.Failed) is { } failed ? failed(error) : Waiting();
         }
 
         var copy = Copied(query, read);
@@ -300,7 +300,9 @@ public sealed partial class QueryForm<[DynamicallyAccessedMembers(DynamicallyAcc
         form = _look.Applied(form);
 
         // Built in the form's own walk, as its children are, so what they hold lives as long as the form does.
-        return form[(r, submit) => changed ? [_changed(Reload), .. _body(r, submit)] : _body(r, submit)];
+        return form[(r, submit) => changed ? [(_changed ?? app?.ChangedMeanwhile ?? DefaultChanged)(Reload), .. _body(r, submit)] : _body(r, submit)];
+
+        Component? Waiting() => _loading ?? app?.Loading?.Invoke();
     }
 
     // The copy the form edits: the reader's own until their save has been read again, the query asks for another record, or

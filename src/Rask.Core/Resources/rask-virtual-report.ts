@@ -1,6 +1,6 @@
 // What a scroll of a measured virtual list's box tells its server beside MDN's scroll state (`raskVirtual` on the
 // event's target, VirtualReport.cs): where the list starts in the box, how tall the rows between its two spacers
-// stand, which rows those are, and the last scroll to a row the box carried out (rask-virtual.ts).
+// stand, which rows those are, and the last scroll to a row the box carried out (rask-hooks/virtual.ts).
 //
 // A list is measured when its render draws the context's spacers (ctx.Above / ctx.Below, VirtualSpacers.cs). The
 // server takes one running average of those heights, as .NET's Virtualize does, and finds the rows in view from

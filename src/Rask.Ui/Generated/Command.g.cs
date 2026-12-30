@@ -25,3 +25,72 @@ public sealed partial class UiCommandShortcut : UiPart
 
     private protected override string? Look => "ui-command-shortcut";
 }
+
+public sealed partial class UiCommand
+{
+    /// <inheritdoc />
+    protected override Component? Render() =>
+        Scoped(Box(Root(Markup.Div), "command", "ui-command")[Children ?? []]);
+}
+
+public sealed partial class UiCommandDialog
+{
+    /// <summary>Its name for a screen reader; nothing is drawn. <c>Command Palette</c> when unset.</summary>
+    public string? Title { get; set; }
+
+    /// <summary>What it is for, for a screen reader. <c>Search for a command to run...</c> when unset.</summary>
+    public string? Description { get; set; }
+
+    /// <summary>Whether it has a button that closes it. <c>false</c> when unset.</summary>
+    public bool? ShowCloseButton { get; set; }
+
+    /// <inheritdoc />
+    protected override Component? Render() =>
+        Dialog(Ui.Dialog)[
+            Ui.DialogHeader.Class("ui-command-dialog-dialog-header")[
+                Ui.DialogTitle[Title ?? RaskStrings.Get(RaskString.CommandName, "Command Palette")],
+                Ui.DialogDescription[Description ?? RaskStrings.Get(RaskString.CommandDescription, "Search for a command to run...")]
+            ],
+            Ui.DialogContent.ShowCloseButton(ShowCloseButton == true).Class("ui-command-dialog", Class)[Children ?? []]
+        ];
+}
+
+public sealed partial class UiCommandInput
+{
+    /// <inheritdoc />
+    protected override Component? Render() =>
+        Markup.Div.Class("ui-command-input-wrapper").Data("slot", "command-input-wrapper")[
+            Ui.InputGroup.Class("ui-command-input-group")[
+                Box(Input(), "command-input", "ui-command-input"),
+                Ui.InputGroupAddon[Lucide.Search.Class("ui-command-input-icon ui-size-own")]
+            ]
+        ];
+}
+
+public sealed partial class UiCommandList
+{
+    /// <inheritdoc />
+    protected override Component? Render() =>
+        Box(List(Markup.Div.Role("listbox")), "command-list", "ui-command-list")[Children ?? []];
+}
+
+public sealed partial class UiCommandEmpty
+{
+    /// <inheritdoc />
+    protected override Component? Render() =>
+        Box(Empty(Markup.Div.Role("presentation")), "command-empty", "ui-command-empty")[Inside(Children ?? [])];
+}
+
+public sealed partial class UiCommandGroup
+{
+    /// <inheritdoc />
+    protected override Component? Render() =>
+        Box(Group(Markup.Div.Role("group")), "command-group", "ui-command-group")[Inside(Children ?? [])];
+}
+
+public sealed partial class UiCommandItem
+{
+    /// <inheritdoc />
+    protected override Component? Render() =>
+        Box(Item(Markup.Div.Role("option")), "command-item", "ui-command-item group/command-item")[Children ?? [], Lucide.Check.Class("ui-command-item-indicator")];
+}

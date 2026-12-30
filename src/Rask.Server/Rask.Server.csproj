@@ -130,8 +130,10 @@
     <EnableConfigurationBindingGenerator>true</EnableConfigurationBindingGenerator>
   </PropertyGroup>
 
+  <Import Project="..\Rask.Core\Resources\rask-hooks\hook-scripts.props"/>
+
   <!--
-    Every file the two bundles can reach, so an edit to any of them re-bundles. Stated as an
+    Every file the bundles can reach, so an edit to any of them re-bundles. Stated as an
     ItemGroup rather than in the targets' Inputs because a target's Inputs does not expand
     wildcards — it would treat the pattern as a literal filename and rebuild unconditionally.
   -->
@@ -144,6 +146,7 @@
   <ItemGroup>
     <EmbeddedResource Include="$(IntermediateOutputPath)rask.js" LogicalName="Rask.Server.Resources.rask.js"/>
     <EmbeddedResource Include="$(IntermediateOutputPath)rask-hooks.js" LogicalName="Rask.Server.Resources.rask-hooks.js"/>
+    <EmbeddedResource Include="@(RaskHookTs->'$(IntermediateOutputPath)rask-hooks\%(Filename).js')" LogicalName="Rask.Server.Resources.rask-hooks.%(Filename).js"/>
     <EmbeddedResource Include="$(IntermediateOutputPath)rask-sw.js" LogicalName="Rask.Server.Resources.rask-sw.js"/>
   </ItemGroup>
 
@@ -160,7 +163,7 @@
   -->
   <Target Name="_RaskBundleClientJs" BeforeTargets="PrepareForBuild" DependsOnTargets="ResolveProjectReferences"
           Inputs="@(_RaskServerClientTs)"
-          Outputs="$(IntermediateOutputPath)rask.js;$(IntermediateOutputPath)rask-hooks.js">
+          Outputs="$(IntermediateOutputPath)rask.js;$(IntermediateOutputPath)rask-hooks.js;@(RaskHookTs->'$(IntermediateOutputPath)rask-hooks\%(Filename).js')">
     <ResolveTypeScriptToolTask Tool="esbuild"
                                Version="$(RaskEsbuildVersion)"
                                CacheRoot="$(RaskTypeScriptCacheRoot)"
@@ -180,11 +183,13 @@
           WorkingDirectory="$(MSBuildProjectDirectory)"/>
 
     <!--
-      The behaviour hooks, a second script the first one loads when a page first asks for a hook
-      (Rask.Core/Resources/rask-hook-loader.ts). An entry of its own because an iife cannot be split;
-      the two share state through one object on the global (rask-owned.ts), not through the bundler.
+      The behaviour hooks, scripts the first one loads when a page first asks for one
+      (Rask.Core/Resources/rask-hook-loader.ts). Entries of their own because an iife cannot be split;
+      they share state through one object on the global (rask-owned.ts), not through the bundler.
     -->
-    <Exec Command="&quot;$(_RaskEsbuildPath)&quot; &quot;$(MSBuildProjectDirectory)/../Rask.Core/Resources/rask-hooks.ts&quot; --bundle --format=iife --target=es2019 --log-level=warning --outfile=&quot;$(IntermediateOutputPath)rask-hooks.js&quot; $(_RaskEsbuildMinify)"
+    <Exec Command="&quot;$(_RaskEsbuildPath)&quot; $(RaskHooksArguments) --outfile=&quot;$(IntermediateOutputPath)rask-hooks.js&quot; $(_RaskEsbuildMinify)"
+          WorkingDirectory="$(MSBuildProjectDirectory)"/>
+    <Exec Command="&quot;$(_RaskEsbuildPath)&quot; $(RaskHookScriptsArguments) --outdir=&quot;$(IntermediateOutputPath)rask-hooks&quot; $(_RaskEsbuildMinify)"
           WorkingDirectory="$(MSBuildProjectDirectory)"/>
   </Target>
 

@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using Rask.Core.Querying;
 using Rask.Core.Routing;
 using Rask.Testing;
+using Parcels;
 
 namespace UiTests;
 
@@ -45,7 +46,7 @@ public sealed partial class PaymentsPage(RouteState route) : Component
     }
 
     protected override Component? Render() =>
-        Main[P.Id("at")[string.Join('&', route.Query.Select(static said => said.Key + "=" + said.Value))], Ui.DataTable.Of(Rows).SortIn(Sort, Dir).PageIn(Page, Size).Empty("No payment yet.", "No payment matches.")[t => [
+        Main[P.Id("at")[string.Join('&', route.Query.Select(static said => said.Key + "=" + said.Value))], DataTable.Of(Rows).SortIn(Sort, Dir).PageIn(Page, Size).Empty("No payment yet.").NoMatch("No payment matches.")[t => [
             t.Column(p => p.Email).Sortable(PaymentSort.Email),
             t.Column(p => p.Amount).Sortable(PaymentSort.Amount)
         ]]];
@@ -63,20 +64,20 @@ public sealed partial class DataTableTests : ComponentTest
     [Fact]
     public void A_member_is_its_heading_and_its_text_and_a_number_stands_at_the_end()
     {
-        var page = Render(() => Ui.DataTable.Of(Five)[t => [t.Column(p => p.Email), t.Column(p => p.Amount).Header("Sum"), t.Column(p => p.Paid)]]);
+        var page = Render(() => DataTable.Of(Five)[t => [t.Column(p => p.Email), t.Column(p => p.Amount).Header("Sum"), t.Column(p => p.Paid)]]);
 
         var heads = page.FindAll("th").Select(static head => head.TextContent).ToArray();
 
         Assert.Equal(["E-mail", "Sum", "Paid"], heads);
         Assert.Equal("316", Cells(page, 1)[0]);
         Assert.Equal("–", Cells(page, 2)[0]);
-        Assert.Contains("ui-data-table-end", page.FindAll("th")[1].Attribute("class"), StringComparison.Ordinal);
+        Assert.Contains("text-end", page.FindAll("th")[1].Attribute("class"), StringComparison.Ordinal);
     }
 
     [Fact]
     public async Task A_press_on_a_heading_sorts_as_people_do_and_the_next_one_turns_it()
     {
-        var page = Render(() => Ui.DataTable.Of(Five)[t => [t.Column(p => p.Email).Sortable(), t.Column(p => p.Amount)]]);
+        var page = Render(() => DataTable.Of(Five)[t => [t.Column(p => p.Email).Sortable(), t.Column(p => p.Amount)]]);
 
         await page.On("th button").Click();
         var up = Cells(page, 0);
@@ -92,7 +93,7 @@ public sealed partial class DataTableTests : ComponentTest
     public async Task Rows_at_hand_are_paged_and_a_page_past_the_end_is_the_last()
     {
         var rows = Enumerable.Range(1, 23).Select(static i => new Payment(i, $"p{i}", i)).ToList();
-        var page = Render(() => Div[Ui.Button.Id("fewer").OnClick(() => rows.RemoveRange(5, 18))["Fewer"], Ui.DataTable.Of(rows)[t => [t.Column(p => p.Id)]]]);
+        var page = Render(() => Div[Ui.Button.Id("fewer").OnClick(() => rows.RemoveRange(5, 18))["Fewer"], DataTable.Of(rows)[t => [t.Column(p => p.Id)]]]);
 
         await page.On("[aria-label=\"Go to last page\"]").Click();
         var last = Cells(page, 0);
@@ -106,10 +107,10 @@ public sealed partial class DataTableTests : ComponentTest
     [Fact]
     public async Task Rows_are_chosen_one_by_one_and_all_together()
     {
-        var page = Render(() => Ui.DataTable.Of(Five)[t => [t.Select(_chosen, p => p.Id), t.Column(p => p.Email)]]);
+        var page = Render(() => DataTable.Of(Five)[t => [t.Select(_chosen, p => p.Id), t.Column(p => p.Email)]]);
 
         await page.On("tbody tr:has-text(\"Abe\") input").Change("true");
-        var one = page.Find("[data-slot=\"data-table-pagination\"]").TextContent;
+        var one = page.Find(".py-4").TextContent;
         await page.On("[aria-label=\"Select all\"]").Change("true");
 
         Assert.Contains("1 of 5 row(s) selected.", one, StringComparison.Ordinal);
@@ -119,9 +120,43 @@ public sealed partial class DataTableTests : ComponentTest
     }
 
     [Fact]
+    public void The_box_over_the_rows_is_half_ticked_while_some_of_them_are_chosen()
+    {
+        _chosen.Add(2);
+        var page = Render(() => DataTable.Of(Five)[t => [t.Select(_chosen, p => p.Id), t.Column(p => p.Email)]]);
+
+        var box = page.Find("thead input");
+
+        Assert.Equal("true", box.Attribute("data-rask-indeterminate"));
+        Assert.Null(box.Attribute("checked"));
+    }
+
+    [Fact]
+    public async Task A_row_unfolds_what_is_drawn_only_then_and_folds_again()
+    {
+        var drawn = new List<int>();
+        var page = Render(() => DataTable.Of(Five).Unfold(p =>
+        {
+            drawn.Add(p.Id);
+            return $"Paid by {p.Email}";
+        })[t => [t.Column(p => p.Email)]]);
+
+        await page.On("tbody tr:has-text(\"Abe\") button").Click();
+        var under = page.FindAll("tbody tr")[2];
+        var button = page.Find("tbody tr:has-text(\"Abe\") button");
+        var open = (Expanded: button.Attribute("aria-expanded"), Controls: button.Attribute("aria-controls"));
+        await page.On("tbody tr:has-text(\"Abe\") button").Click();
+
+        Assert.Equal("Paid by Abe@example.com", under.TextContent);
+        Assert.Equal(("true", under.Attribute("id")), open);
+        Assert.Equal([2], drawn.Distinct());
+        Assert.Equal(5, page.FindAll("tbody tr").Count);
+    }
+
+    [Fact]
     public async Task A_column_is_hidden_from_the_menu_and_the_ones_without_a_name_are_not_in_it()
     {
-        var page = Render(() => Ui.DataTable.Of(Five).Toolbar(Ui.DataTableViewOptions)[t => [
+        var page = Render(() => DataTable.Of(Five).Toolbar(DataTableViewOptions)[t => [
             t.Select(_chosen, p => p.Id), t.Column(p => p.Email), t.Column(p => p.Amount), t.Actions(p => [Ui.DropdownMenuItem["Copy " + p.Id]])]]);
         var named = page.FindAll("[role=\"menuitemcheckbox\"]").Select(static item => item.TextContent.Trim()).ToArray();
 
@@ -135,13 +170,13 @@ public sealed partial class DataTableTests : ComponentTest
     [Fact]
     public void No_row_says_so_across_every_column()
     {
-        var page = Render(() => Ui.DataTable.Of(Array.Empty<Payment>()).Empty("Nobody paid.")[t => [t.Column(p => p.Email), t.Column(p => p.Amount)]]);
+        var page = Render(() => DataTable.Of(Array.Empty<Payment>()).Empty("Nobody paid.")[t => [t.Column(p => p.Email), t.Column(p => p.Amount)]]);
 
         var cell = page.Find("tbody td");
 
         Assert.Equal("Nobody paid.", cell.TextContent);
         Assert.Equal("2", cell.Attribute("colspan"));
-        Assert.Empty(page.FindAll("[data-slot=\"data-table-pagination\"]"));
+        Assert.Empty(page.FindAll(".py-4"));
     }
 
     [Fact]
@@ -158,7 +193,7 @@ public sealed partial class DataTableTests : ComponentTest
         Assert.Equal("/payments?page=4", next);
         Assert.Equal("sort=amount", page.Find("#at").TextContent);
         Assert.Equal("ascending", page.FindAll("th")[1].Attribute("aria-sort"));
-        Assert.Contains("Page 1 of 40", page.Find("[data-slot=\"data-table-pagination\"]").TextContent, StringComparison.Ordinal);
+        Assert.Contains("Page 1 of 40", page.Find(".py-4").TextContent, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -186,7 +221,7 @@ public sealed partial class DataTableTests : ComponentTest
     {
         var page = Visit("/payments?page=3");
 
-        await page.On("select").Change("50");
+        await page.On("#rows-per-page-list-5").Click();
         await page.Settled();
 
         Assert.Equal("size=50", page.Find("#at").TextContent);

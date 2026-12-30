@@ -10,7 +10,7 @@ public sealed partial class UiBreadcrumb : UiPart
 
     private protected override string Slot => "breadcrumb";
 
-    private protected override (string Name, string Value)[] Names => [("label", Rask.Core.Globalization.RaskStrings.Get(Rask.Core.Globalization.RaskString.BreadcrumbNavigation, "breadcrumb"))];
+    private protected override (string Name, string? Value)[] Names => [("label", RaskStrings.Get(RaskString.BreadcrumbNavigation, "breadcrumb"))];
 
     private protected override string? Look => "ui-breadcrumb";
 }
@@ -37,7 +37,6 @@ public sealed partial class UiBreadcrumbItem : UiPart
     private protected override string? Look => "ui-breadcrumb-item";
 }
 
-/// <summary>shadcn's <c>BreadcrumbLink</c>: a <c>&lt;a&gt;</c>.</summary>
 public sealed partial class UiBreadcrumbLink : UiLinkPart
 {
     private protected override string PlainTag => "a";
@@ -57,7 +56,7 @@ public sealed partial class UiBreadcrumbPage : UiPart
 
     private protected override string? PartRole => "link";
 
-    private protected override (string Name, string Value)[] Names => [("disabled", "true"), ("current", "page")];
+    private protected override (string Name, string? Value)[] Names => [("disabled", "true"), ("current", "page")];
 
     private protected override string? Look => "ui-breadcrumb-page";
 }
@@ -72,7 +71,7 @@ public sealed partial class UiBreadcrumbSeparator : UiPart
 
     private protected override string? PartRole => "presentation";
 
-    private protected override (string Name, string Value)[] Names => [("hidden", "true")];
+    private protected override (string Name, string? Value)[] Names => [("hidden", "true")];
 
     internal override Component?[]? ChildrenArray => null;
 
@@ -92,12 +91,12 @@ public sealed partial class UiBreadcrumbEllipsis : UiPart
 
     private protected override string? PartRole => "presentation";
 
-    private protected override (string Name, string Value)[] Names => [("hidden", "true")];
+    private protected override (string Name, string? Value)[] Names => [("hidden", "true")];
 
     internal override Component?[]? ChildrenArray => null;
 
     /// <inheritdoc />
-    protected override IEnumerable<Component?> RenderChildren() => [Lucide.Ellipsis, Markup.Span.Class("ui-breadcrumb-ellipsis-span")[Rask.Core.Globalization.RaskStrings.Get(Rask.Core.Globalization.RaskString.BreadcrumbMore, "More")]];
+    protected override IEnumerable<Component?> RenderChildren() => [Lucide.Ellipsis, Markup.Span.Class("ui-breadcrumb-ellipsis-span")[RaskStrings.Get(RaskString.BreadcrumbMore, "More")]];
 
     private protected override string? Look => "ui-breadcrumb-ellipsis";
 }

@@ -70,7 +70,7 @@ public sealed partial class UiDatePickerButton : Component
             .Disabled(locked)
             .Aria(aria)
             // Enter and Space press the button, which is the browser's; the arrows open it too, as on Flux, and
-            // the runtime keeps them from scrolling the page on their way (rask-calendar.ts opens it).
+            // the runtime keeps them from scrolling the page on their way (rask-hooks/calendar.ts opens it).
             .Attributes(("popovertarget", scope.PopoverId), ("data-rask-contain-keys", "ArrowUp ArrowDown"))[
             Ui.Icon.Name(Ui.IconName.Calendar).Mini.Class(UiDatePickerLook.Leading),
             Div.Class(UiDatePickerLook.Selected).Attributes(UiCalendarHook.Named("text"))[

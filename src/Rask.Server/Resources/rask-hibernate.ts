@@ -5,7 +5,7 @@
 //
 //   - shown:   the tab is in sight again — the reader is back, and the session is the one they are using;
 //   - input:   something the reader typed or chose that the page has not saved — a guarded form's edits
-//              (rask-leave.ts), a field still waiting to be sent (rask-input.ts), a field edited away from what
+//              (rask-hooks/leave.ts), a field still waiting to be sent (rask-input.ts), a field edited away from what
 //              the page drew before the edit (outside a guarded form, which knows better whether it was saved);
 //   - media:   a video or a sound playing;
 //   - interop: a call into the browser under way, or a call into .NET waiting on its answer;

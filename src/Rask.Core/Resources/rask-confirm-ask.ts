@@ -3,7 +3,7 @@
 // null when the page has no Ui.Confirm (and the C# says what to add).
 //
 // In the runtime every page loads, because .NET may ask before the hooks have arrived: the dialog itself is asked in
-// by rask-confirm-dialog.ts, in the hooks bundle, which a Ui.Confirm on the page is what loads (its data-rask-modal).
+// by rask-hooks/confirm-dialog.ts, in the hooks bundle, which a Ui.Confirm on the page is what loads (its data-rask-modal).
 // So a question that comes first waits for it, and one asked on a page with no dialog is answered null at once.
 
 import {page, seam} from "./rask-owned.js";

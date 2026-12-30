@@ -177,7 +177,7 @@ public sealed partial class HTMLFormElement<[DynamicallyAccessedMembers(Dynamica
     private Exception? _submitError;
 
     // How many submits passed validation and ran their handler to the end. The browser decides that a
-    // guarded form is unsaved (rask-leave.ts) and cannot know a save went through; this number changing
+    // guarded form is unsaved (rask-hooks/leave.ts) and cannot know a save went through; this number changing
     // on the <form> is how it learns that it did.
     private int _acceptedSubmits;
 

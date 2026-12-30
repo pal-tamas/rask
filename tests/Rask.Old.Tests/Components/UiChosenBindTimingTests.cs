@@ -15,7 +15,7 @@ using static Rask.Markup;
 /// </summary>
 public partial class UiChosenBindTimingTests
 {
-    // The one field a calendar's page hears the choice through: the browser picks (rask-calendar.ts).
+    // The one field a calendar's page hears the choice through: the browser picks (rask-hooks/calendar.ts).
     private const string CalendarField = "[data-ui-calendar] > input[type=\"hidden\"]";
 
     private static readonly DateOnly Today = new(2026, 1, 15);

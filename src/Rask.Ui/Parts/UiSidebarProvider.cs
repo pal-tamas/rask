@@ -10,6 +10,12 @@ namespace Rask;
 ///         browser remembers it for a week, and the next page is drawn as it was left. On a phone the same sidebar is a sheet over the
 ///         page, which closes when a link in it is followed.
 ///     </para>
+///     <para><b>Width</b></para>
+///     <para><c>--sidebar-width</c> and <c>--sidebar-width-mobile</c> on the provider say how wide its sidebar is.</para>
+///     <para><b>Keyboard Shortcut</b></para>
+///     <para>Ctrl+B, or Cmd+B on a Mac, opens and closes it.</para>
+///     <para><b>Controlled Sidebar</b></para>
+///     <para>Bound, the member is written as the reader opens and closes the sidebar.</para>
 /// </remarks>
 /// <example>
 ///     <code><![CDATA[

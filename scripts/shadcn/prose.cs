@@ -18,7 +18,7 @@ internal sealed class Prose(HashSet<string> documented, List<string> stops)
         ("what a control and its field are marked with: in Rask the form marks them", new(@"`(?:aria|data)-(?:invalid|disabled)`")),
         ("state kept in a pair of props: in Rask a member is bound", new(@"`on(?:Open|Value|Checked|Selected|Month)?Change`|`onSelect`|`errors`|react-hook-form")),
         ("the documentation of the library under shadcn's component", new(@"\]\(https?://(?:base-ui\.com|react-day-picker|daypicker|tanstack|(?:www\.)?npmjs|github\.com|input-otp|cmdk|ui\.shadcn)|chrono-node|cmdk|@tanstack|DayPicker|recharts|date-fns")),
-        ("a page of shadcn's about React's form libraries or its other sites", new(@"\]\(/docs/(?:forms|ai-elements|rtl|dark-mode|installation|changelog)")),
+        ("a page of shadcn's about React's form libraries or its other sites", new(@"\]\(/(?:docs/(?:forms|ai-elements|rtl|dark-mode|installation|changelog)|(?!docs/))")),
         ("props handed on to Base UI", new(@"passed through|accepts all|Base UI")),
         ("a slot shadcn's CSS looks for", new(@"`data-slot=")),
     ];

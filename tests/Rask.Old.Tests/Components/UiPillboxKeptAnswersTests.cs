@@ -92,7 +92,7 @@ public partial class UiPillboxKeptAnswersTests
         Assert.Equal(["Marketing", "Development"], Pills(page));
     }
 
-    // Backspace in the empty input is the browser pressing the last cross (`data-rask-list-remove`, rask-list.ts).
+    // Backspace in the empty input is the browser pressing the last cross (`data-rask-list-remove`, rask-hooks/list.ts).
     [Fact]
     public async Task Backspace_in_the_empty_input_takes_the_last_pill_off_though_its_option_is_not_among_the_rows()
     {

@@ -1,140 +1,19 @@
 {
-  "button-group-input-group": {
-    "original": "e49b3a2facf6bedd4b0f9541d9ec2a379ee3f6f3fec1f64b20d1020a3aef1452"
+  "calendar-custom-days": {
+    "original": "3c02d04e7bf38a28e76f9b1af92294d07e9b247f38d3dc8bc6dfd12c5a80de28",
+    "why": "its day's button is a component written into react-day-picker's `components`; Rask's calendar is asked for it by day"
   },
-  "button-group-select": {
-    "original": "96ae1d7e4353746a31014f19bcb6fff2b39bcbad49e71aa695398ede3e2d7deb"
-  },
-  "calendar-basic": {
-    "original": "25ea2299bdd3d12a47c243751fde9501b764b675bff0c056d09ff3f481321f20"
-  },
-  "calendar-booked-dates": {
-    "original": "d6274e34b293a4ef2806128ed956fa8607e78e0751d62348cb2443b3667a4a98"
-  },
-  "calendar-caption": {
-    "original": "26d7e7cd2c35d14e66d3627e0ecbf3f34cb1cb9760bc5da19428c862b88c9584"
-  },
-  "calendar-demo": {
-    "original": "44d94271b4a9db359e9839ebbb04ad9b0b6f4bd865ad602592fa4b35c54b07c5"
-  },
-  "calendar-presets": {
-    "original": "bc22d26cef3332e03b2780ac10b5a91ac3eab559b8fdc6fe2699b20a5249ae09"
-  },
-  "calendar-range": {
-    "original": "3b351b58e636f8217a322ea25c983f4cb2081b2e64247f7b7cd70e975395fac9"
-  },
-  "calendar-time": {
-    "original": "e37be5ba3337e3240673205b29445c5fd856fa0ac06a6b61adba3765e45bbf64"
-  },
-  "calendar-week-numbers": {
-    "original": "bac39e488b8ceffc030f1bd121cb591b456d347f3569d70d9b52ddd701e9c101"
-  },
-  "card-demo": {
-    "original": "9fe011a4cd18ee259b8a149ad977751d046916d03636da3c97ca88173d16e276"
-  },
-  "card-spacing": {
-    "original": "c34775b8a6e54e34d5e5e62640f01fc48f07f20478af49557423a83ca9359bf9"
-  },
-  "checkbox-table": {
-    "original": "3e7067a5e41fc07e0301353c890a09492ac89ad3b0edaac0a8b52112f317ab67"
-  },
-  "collapsible-file-tree": {
-    "original": "9e47a67f0f36f1e46cac81a84fe03c2f9bcfad635a9f11ccaed90a7289a12117"
-  },
-  "combobox-custom": {
-    "original": "b5a1a81a8d295a100ac0de85575cc8d17e8e90422bcdf9500f54513e3fd9be30"
-  },
-  "combobox-groups": {
-    "original": "6c0b501ef81f7f18f58bde3cb5f88e2ab07b4ac77a1a62f363f87347edf3c146"
-  },
-  "combobox-multiple": {
-    "original": "90f60e0bcefc53844a48b01fdfc473e69ed3962c404a58c4cbf98590f5b6ac92"
-  },
-  "command-basic": {
-    "original": "dea002832db68402ea3d33cc977330478c528dcc9e862f099c153e2ee13952ef"
-  },
-  "command-groups": {
-    "original": "3295a2aebdff29479bea05dd46c1348bd3a5fbcc80b450de6797b8cebac0a1e9"
-  },
-  "command-scrollable": {
-    "original": "88b78d2047fdbbe8facd25b04882eea196ddda039a38045599153541f15cedff"
-  },
-  "command-shortcuts": {
-    "original": "538f88c0e1d11e5bd0866cf74888dde6949a1510c3f0c45b91cd76ed7025d90e"
-  },
-  "date-picker-basic": {
-    "original": "3a362e0d7d7458fe3a1a6b1267841d83145fa7028d48c14062ccab5c9a168aa2"
-  },
-  "date-picker-demo": {
-    "original": "6e2e2191ee17d699aa3821c6fef0ef14401ef0c7a9c59241d3c50b67d71591df"
-  },
-  "date-picker-dob": {
-    "original": "55148d52178286a57bca51a6911a76fe2dd568d155e43ddc256f778f14ae6723"
+  "calendar-hijri": {
+    "original": "e715a8b0003b1a5ffa924c96e0c1aa9e635ce5cb4bd0a7414074389496943a05",
+    "why": "the Persian calendar of another package; a DateOnly is a day of the Gregorian one",
+    "missing": true
   },
   "date-picker-input": {
-    "original": "3f9601a170b0dc21996e761f097462bed504e3195fa801d6bcd549b3011a04a6"
+    "original": "3f9601a170b0dc21996e761f097462bed504e3195fa801d6bcd549b3011a04a6",
+    "why": "reads a day out of typed text with JavaScript's Date"
   },
   "date-picker-natural-language": {
-    "original": "cab7dd423fa2fe787417204d839edbea27935637e171ea0a72c11abbc0c3de22"
-  },
-  "date-picker-range": {
-    "original": "d3a623938f4dc9f66cc89295af62947e00ba8813fd845b0fb45f395770bbe140"
-  },
-  "date-picker-time": {
-    "original": "4a65399ebf3ddebad365e04d7a876236311fd099dcf67fd64712fc2f704b72a2"
-  },
-  "dialog-demo": {
-    "original": "35e451795f40bfd4ed6db6d3aad892d2a52f45af819739d8bf3fdaecd121cfbc"
-  },
-  "field-demo": {
-    "original": "4ac44250626b200412bd8d7f933bfb9ad227b97e6f5c8e73164c0a6b792dc7cf"
-  },
-  "field-responsive": {
-    "original": "25b2536183afaddfe7a8410fbbb91a825ffd3ea7ab7ee05772f8f27df31cc9be"
-  },
-  "field-slider": {
-    "original": "1f9423dbb0fc94f99d0abed9beeac8b2d15124793a8c96cc0ee9195b098f969f"
-  },
-  "hover-card-sides": {
-    "original": "8e9cbaaf54f0a4e245049cff65bf470fc56ff3762e5f36df335ddcce30fe9e6d"
-  },
-  "input-form": {
-    "original": "12b07dbd02b5a2c8afc2cfce4a0357b2be0efc556232b1d4c617c50d802909a3"
-  },
-  "input-group-button": {
-    "original": "322e95a18440c816ba21bcefae608a853cf84e38bd036f3a36c80404f93a700c"
-  },
-  "input-group-custom": {
-    "original": "298c10caab67021320956f494c6c55dd331161832cbcf72db8a3a5effe4cf3ce"
-  },
-  "input-otp-controlled": {
-    "original": "5ea554f9448b5eff972a42f94bc69bda5bd84fb5fd9437f3bedcdafc43ed3762"
-  },
-  "input-otp-invalid": {
-    "original": "1b34272f970da77a2f42471f8bf565819c69cb3addaa310f3fa9c4439307c951"
-  },
-  "progress-controlled": {
-    "original": "6cc9730406838b8cd1c70693b92483a6db7bcf5ddb4246cbed9a150882707afb"
-  },
-  "progress-demo": {
-    "original": "649b235601426323bbab0a9b73245c88eb6e46db90847bc843396bfac2573787"
-  },
-  "sheet-side": {
-    "original": "6cf5c159aa8e8427a46027de4ce10c5c93333feb616c1b60b8ce43c321761e5c"
-  },
-  "sidebar-demo": {
-    "original": "14bfec1e374257b63c62c6a21f8f7882e2c3a0422d6c02579f91f810e1139c3e"
-  },
-  "slider-controlled": {
-    "original": "5147f33d8728822adb66224a25125c66147c2d58bf357b56fc13b59edca4b70d"
-  },
-  "spinner-custom": {
-    "original": "dc53a72966ce9a8bbf60d75dc2980a8609ad4f87e631bab8c167091f3a5c26fa"
-  },
-  "toggle-group-font-weight-selector": {
-    "original": "63b34b46744a736bea96532b72f97bc5335322b13b0b70dedd00874e090ebf97"
-  },
-  "tooltip-sides": {
-    "original": "b74fa2335fafddf37a8246b6b18bf34acfabca08376ef189fa4c16be81a4aaa9"
+    "original": "cab7dd423fa2fe787417204d839edbea27935637e171ea0a72c11abbc0c3de22",
+    "why": "reads \"in 2 days\" with the package chrono-node"
   }
 }

@@ -119,6 +119,7 @@ async Task DataTables()
         await Live(page);
         await page.GetByRole(AriaRole.Checkbox, new() { Name = "Select row" }).Nth(1).ClickAsync();
         await page.GetByText("1 of 5 row(s) selected.").WaitForAsync();
+        await Until(page, "the box over them is half ticked", "() => document.querySelector('thead input[type=checkbox]').indeterminate");
         await page.GetByRole(AriaRole.Button, new() { Name = "Email" }).ClickAsync();
         await Until(page, "sorted as people do", "() => document.querySelector('tbody tr').innerText.toLowerCase().includes('abe45')");
         await Shot(page, "table" + name);
@@ -144,10 +145,15 @@ async Task DataTables()
     await list.Keyboard.PressAsync("Enter");
     await Until(list, "the keys turned it round", "() => document.querySelector('th[aria-sort=descending]')?.innerText.includes('Amount')");
     Holds("the address says it", new Uri(list.Url).Query == "?sort=amount&dir=descending");
-    await list.GetByLabel("Rows per page").SelectOptionAsync("50");
+    await list.GetByLabel("Rows per page").ClickAsync();
+    await list.GetByRole(AriaRole.Option, new() { Name = "50", Exact = true }).ClickAsync();
     await Until(list, "fifty rows", "() => document.querySelectorAll('tbody tr').length === 50");
     await list.GoBackAsync();
     await Until(list, "back is ten rows", "() => document.querySelectorAll('tbody tr').length === 10");
+
+    await list.GetByRole(AriaRole.Button, new() { Name = "Show details" }).First.ClickAsync();
+    await list.GetByText("on the first try.").WaitForAsync();
+    await Shot(list, "table-unfolded");
 
     var phone = await Open(390, false);
     await phone.GotoAsync(url + "/payments");

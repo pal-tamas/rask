@@ -21,7 +21,7 @@ public sealed partial class UiComboboxValue : Component
         }
 
         // Marked, so the browser can say a pick in it before the page has.
-        var words = view.Says ?? Placeholder ?? picker.Ask.Placeholder ?? RaskStrings.Get(RaskString.SelectChoose, "Choose...");
+        var words = view.Says ?? Placeholder ?? picker.Waits ?? "";
         return Span.Class("ui-no-box").Data("rask-list-words", words)[words];
     }
 }

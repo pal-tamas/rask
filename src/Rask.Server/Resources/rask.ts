@@ -63,7 +63,7 @@ import { hibernationRefusal, holdsEdits, mediaPlaying } from "./rask-hibernate.j
 import { tellIfHidden } from "../../Rask.Core/Resources/rask-visibility.js";
 
 import "../../Rask.Core/Resources/rask-api.js";
-import "../../Rask.Core/Resources/rask-events.js";
+import { tellFailedImages } from "../../Rask.Core/Resources/rask-events.js";
 // Before the connection opens, which is a request that carries it: the reader's time zone (Reader.TimeZone).
 import "../../Rask.Core/Resources/rask-zone.js";
 import { loadHooksOnDemand } from "../../Rask.Core/Resources/rask-hook-loader.js";
@@ -522,6 +522,7 @@ import {
             for (const payload of pendingConverge) send(payload);
         });
         pendingConverge.length = 0;
+        tellFailedImages(false);
         // A page opened, or reconnected, in a background tab: what it polls waits until the reader looks.
         tellIfHidden();
         // Auth reconnect completed — restore the default message for any future drop.
@@ -677,7 +678,7 @@ import {
             const target = new URL(data.outside ? data.url : prependBase(data.url), location.href);
             if (target.origin !== location.origin) return;
             // The server sent the reader there, as a handler's Go.To does, so the unsaved-changes guard is not
-            // asked: a form that no longer says it is guarded guards nothing (rask-leave.ts).
+            // asked: a form that no longer says it is guarded guards nothing (rask-hooks/leave.ts).
             if (data.outside) {
                 document.querySelectorAll("form[data-rask-confirm-leave]").forEach(function (form) {
                     form.removeAttribute("data-rask-confirm-leave");

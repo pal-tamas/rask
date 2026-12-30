@@ -26,7 +26,7 @@ public sealed partial class UiToggle : UiPlain
     {
         var pressed = _own ?? Pressed == true;
         UiDrawing.Space(Children);
-        var button = ToggleLook.Button(Id, Class, Variant, Size, pressed, Disabled == true ? null : () => { _own = !pressed; return Task.CompletedTask; });
-        return button.Aria(Pairs.With(Aria, ("pressed", pressed ? "true" : "false"))).Data(Pairs.With(Data, [.. button.Data!.Select(static d => (d.Key, d.Value))]))[Children ?? []];
+        var button = TogglePrimitive.Root(Id, pressed, Disabled == true ? null : () => { _own = !pressed; return Task.CompletedTask; });
+        return Drawn(button.Aria(Pairs.With(Aria, ("pressed", pressed ? "true" : "false"))).Data(Pairs.With(Data, ("rask-pressed", pressed ? "true" : "false"))), Class, Variant, Size)[Children ?? []];
     }
 }

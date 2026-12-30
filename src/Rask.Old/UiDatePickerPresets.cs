@@ -22,7 +22,7 @@ internal abstract partial class UiDatePickerPresets
 
     private static readonly Dictionary<string, string?> CheckedStop = new(StringComparer.Ordinal) { ["active"] = "", ["checked"] = "" };
 
-    // A preset is picked in the browser (rask-calendar.ts), which reads its range from the row: the page wrote
+    // A preset is picked in the browser (rask-hooks/calendar.ts), which reads its range from the row: the page wrote
     // what each means today.
     private static readonly Dictionary<string, string?> ListMarks = new(StringComparer.Ordinal)
     {

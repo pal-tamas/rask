@@ -4,7 +4,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using static Jsx;
 
-internal sealed class KitPage(string component, string mdx, IReadOnlyList<string> parts, KitCode code, Prose prose, IReadOnlyDictionary<string, string> examples, Func<string, string> translate, List<string> stops)
+internal sealed class KitPage(string component, string mdx, IReadOnlyList<string> parts, KitCode code, Prose prose, IReadOnlyDictionary<string, string> examples, Func<string, Example> translate, List<string> stops)
 {
     // What an app of Rask's has no part in, by its heading: installing, right to left (said by the page's language), the CLI's switches, other frameworks.
     // The Persian calendar is another package of React's; a DateOnly is a day of the Gregorian one.
@@ -19,6 +19,10 @@ internal sealed class KitPage(string component, string mdx, IReadOnlyList<string
     public string Description { get; private set; } = "";
     public List<string> Blocks { get; } = [];
     public List<string> Missing { get; } = [];
+
+    /// <summary>The blocks of code of the text, each as the class body it compiles in.</summary>
+    public List<string> Compiled { get; } = [];
+
     public int Own { get; private set; }
 
     public string Write()
@@ -103,7 +107,7 @@ internal sealed class KitPage(string component, string mdx, IReadOnlyList<string
         foreach (var block in Regex.Split(section, @"\n\s*\n(?=(?:(?:(?!```)[\s\S])*```(?:(?!```)[\s\S])*```)*(?:(?!```)[\s\S])*\z)").Select(static b => b.Trim()).Where(static b => b.Length > 0))
         {
             var preview = Regex.Match(Regex.Replace(block, @"\A<figure[^>]*>\s*|\s*<figcaption.*\z", "", RegexOptions.Singleline), @"\A<ComponentPreview\b[^>]*?\bname=""([\w-]+)""[^>]*/>\z", RegexOptions.Singleline);
-            var text = preview.Success ? Preview(preview.Groups[1].Value, Regex.IsMatch(block, @"\btype=""block"""))
+            var text = preview.Success ? Preview(preview.Groups[1].Value, Regex.IsMatch(block, @"\btype=""block"""), Regex.Match(block, @"\bpreviewClassName=""([^""]*)""").Groups[1].Value)
                 : block.StartsWith("```", StringComparison.Ordinal) ? Code(block)
                 : block.StartsWith('|') ? Table(block)
                 : prose.Say(component, block, _steps);
@@ -117,7 +121,7 @@ internal sealed class KitPage(string component, string mdx, IReadOnlyList<string
     }
 
     // The marker the site draws the example at; its code follows, for whoever reads the Markdown.
-    private string Preview(string name, bool isBlock)
+    private string Preview(string name, bool isBlock, string room)
     {
         if (!examples.TryGetValue(name, out var shown))
         {
@@ -131,7 +135,9 @@ internal sealed class KitPage(string component, string mdx, IReadOnlyList<string
         }
 
         _drawn.Add(name);
-        return $"<!-- {(isBlock ? "block" : "example")}:{name} -->\n\n```csharp\n{shown}\n```";
+        // How high shadcn's page makes the box, and how wide what stands in it; the site's own box is at least that.
+        var look = string.Join(' ', Words(room).Where(static w => !w.EndsWith("h-auto", StringComparison.Ordinal)).Select(static w => Regex.Replace(w, "(?<=^|:)h-", "min-h-")));
+        return $"<!-- {(isBlock ? "block" : "example")}:{name}{(look.Length == 0 ? "" : " " + look)} -->\n\n```csharp\n{shown}\n```";
     }
 
     private string Code(string block)
@@ -150,7 +156,9 @@ internal sealed class KitPage(string component, string mdx, IReadOnlyList<string
 
         try
         {
-            return $"```csharp\n{translate(text)}\n```";
+            var made = translate(text);
+            Compiled.Add(made.Class);
+            return $"```csharp\n{made.Shown}\n```";
         }
         catch (NotSupportedException why)
         {

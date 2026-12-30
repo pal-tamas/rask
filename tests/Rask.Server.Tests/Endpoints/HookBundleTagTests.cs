@@ -7,15 +7,22 @@ namespace Rask.Server.Tests.Endpoints;
 /// </summary>
 public sealed class HookBundleTagTests
 {
-    private const string Url = "/rask/rask-hooks.js?v=0123456789abcdef";
+    private const string Version = "?v=0123456789abcdef";
+
+    private static readonly string[] Urls = [.. HookBundleTag.Scripts.Select(script => Url(script.Name))];
+
     private const string Runtime = "<script src=\"/rask/rask.js?v=0123456789abcdef\"></script>";
+
+    private static string Url(string script) => "/rask/rask-hooks" + (script.Length == 0 ? "" : "/" + script) + ".js" + Version;
+
+    private static string Tag(string script) => $"<script src=\"{Url(script)}\" data-rask-hooks=\"{script}\" data-rask-managed></script>";
 
     [Fact]
     public void A_page_with_no_hooked_attribute_is_sent_as_it_was_rendered()
     {
         var html = $"<html><head></head><body><button data-rask-on-click=\"h0\" data-rask-focus-trap>go</button>{Runtime}</body></html>";
 
-        var sent = HookBundleTag.AddTo(html, string.Empty, Url);
+        var sent = HookBundleTag.AddTo(html, string.Empty, Urls);
 
         Assert.Same(html, sent);
     }
@@ -32,11 +39,36 @@ public sealed class HookBundleTagTests
     {
         var html = $"<html><head></head><body>{hooked}{Runtime}</body></html>";
 
-        var sent = HookBundleTag.AddTo(html, string.Empty, Url);
+        var sent = HookBundleTag.AddTo(html, string.Empty, Urls);
 
         Assert.Equal(
-            $"<html><head></head><body>{hooked}{Runtime}<script src=\"{Url}\" data-rask-hooks data-rask-managed></script></body></html>",
+            $"<html><head></head><body>{hooked}{Runtime}{Tag("")}</body></html>",
             sent);
+    }
+
+    [Theory]
+    [InlineData("<div data-rask-calendar=\"{}\"></div>", "calendar")]
+    [InlineData("<div data-rask-list=\"\"></div>", "list")]
+    [InlineData("<form data-rask-confirm-leave=\"\"></form>", "leave")]
+    public void A_component_with_a_script_of_its_own_gets_it_after_the_hooks_it_leans_on(string drawn, string script)
+    {
+        var html = $"<html><head></head><body>{drawn}{Runtime}</body></html>";
+
+        var sent = HookBundleTag.AddTo(html, string.Empty, Urls);
+
+        Assert.Equal($"<html><head></head><body>{drawn}{Runtime}{Tag("")}{Tag(script)}</body></html>", sent);
+    }
+
+    [Fact]
+    public void A_page_that_draws_everything_gets_every_script_once_in_the_order_they_run_in()
+    {
+        var drawn = string.Concat(HookBundleTag.Scripts.Reverse().SelectMany(script => script.Attributes).Select(name => $"<div {name}=\"menu\"></div>"));
+        var html = $"<html><body>{drawn}{drawn}{Runtime}</body></html>";
+
+        var sent = HookBundleTag.AddTo(html, "/shop", Urls);
+
+        var tags = string.Concat(HookBundleTag.Scripts.Select(script => Tag(script.Name).Replace("src=\"", "src=\"/shop", StringComparison.Ordinal)));
+        Assert.Equal($"<html><body>{drawn}{drawn}{Runtime}{tags}</body></html>", sent);
     }
 
     [Fact]
@@ -44,7 +76,7 @@ public sealed class HookBundleTagTests
     {
         var html = $"<html><head></head><body><p role=\"status\" data-rask-focus-trap><button role=\"menuitem\"></button></p><p data-rask-popover-open=\"true\">(data-rask-tooltip)</p>{Runtime}</body></html>";
 
-        var sent = HookBundleTag.AddTo(html, string.Empty, Url);
+        var sent = HookBundleTag.AddTo(html, string.Empty, Urls);
 
         Assert.Same(html, sent);
     }
@@ -52,10 +84,10 @@ public sealed class HookBundleTagTests
     [Fact]
     public void The_tag_goes_before_the_last_body_end_tag_when_a_script_spells_one_out()
     {
-        var html = $"<html><body><div data-rask-otp></div><script>var s = \"</body>\";</script>{Runtime}</body></html>";
+        var html = $"<html><body><div data-rask-lock></div><script>var s = \"</body>\";</script>{Runtime}</body></html>";
 
-        var sent = HookBundleTag.AddTo(html, string.Empty, Url);
+        var sent = HookBundleTag.AddTo(html, string.Empty, Urls);
 
-        Assert.EndsWith($"{Runtime}<script src=\"{Url}\" data-rask-hooks data-rask-managed></script></body></html>", sent, StringComparison.Ordinal);
+        Assert.EndsWith($"{Runtime}{Tag("")}</body></html>", sent, StringComparison.Ordinal);
     }
 }

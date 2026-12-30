@@ -7,18 +7,18 @@
 
 import {report} from "../../Rask.TestSupport/ScriptFixtures/fixture.js";
 import {maskMoney, maskPattern, COPIED_MS} from "../../../src/Rask.Core/Resources/rask-field.js";
-import {otpChars} from "../../../src/Rask.Core/Resources/rask-otp.js";
+import {otpChars} from "../../../src/Rask.Core/Resources/rask-hooks/otp.js";
 import {safeArea} from "../../../src/Rask.Core/Resources/rask-menu.js";
 import {disown, own, ownsAttr, ownsChecked} from "../../../src/Rask.Core/Resources/rask-owned.js";
 import {listsKey, rove} from "../../../src/Rask.Core/Resources/rask-keys.js";
 import {scrollBy} from "../../../src/Rask.Core/Resources/rask-focus.js";
-import {dragFraction, dragText} from "../../../src/Rask.Core/Resources/rask-drag.js";
+import {dragFraction, dragText} from "../../../src/Rask.Core/Resources/rask-hooks/lib/drag.js";
 import {provides} from "../../../src/Rask.Core/Resources/rask-requires.js";
-import {daysIn, pastedDate, pivotYear, segmentDigit, yearDigit} from "../../../src/Rask.Core/Resources/rask-segments.js";
-import {beside, lineOf, nearestRow, sameBox, sizeText} from "../../../src/Rask.Core/Resources/rask-plot.js";
+import {daysIn, pastedDate, pivotYear, segmentDigit, yearDigit} from "../../../src/Rask.Core/Resources/rask-hooks/segments.js";
+import {beside, lineOf, nearestRow, sameBox, sizeText} from "../../../src/Rask.Core/Resources/rask-hooks/plot.js";
 import {progressOf} from "../../../src/Rask.Core/Resources/rask-upload.js";
 import {framed, landing} from "../../../src/Rask.Core/Resources/rask-place.js";
-import {filtered, fold} from "../../../src/Rask.Core/Resources/rask-list.js";
+import {filtered, fold} from "../../../src/Rask.Core/Resources/rask-hooks/list.js";
 import {stepFrom, typeAhead} from "../../../src/Rask.Core/Resources/rask-menu-keys.js";
 import {handedBack} from "../../../src/Rask.Core/Resources/rask-hover.js";
 

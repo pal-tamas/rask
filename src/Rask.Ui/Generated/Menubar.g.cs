@@ -58,3 +58,145 @@ public sealed partial class UiMenubarShortcut : UiPart
 
     private protected override string? Look => "ui-dropdown-menu-shortcut ui-menubar-shortcut";
 }
+
+/// <summary>shadcn's <c>Menubar</c>.</summary>
+public sealed partial class UiMenubar : UiBlock
+{
+    /// <inheritdoc />
+    protected override Component? Render() =>
+        Box(MenubarPrimitive.Root(Markup.Div.Role("menubar")), "menubar", "ui-menubar")[Children ?? []];
+}
+
+public sealed partial class UiMenubarTrigger
+{
+    /// <inheritdoc />
+    protected override Component? Render() =>
+        Trigger(Kit.Written(Children), "menubar-trigger", "ui-menubar-trigger");
+}
+
+public sealed partial class UiMenubarContent
+{
+    /// <summary>Which edge of what opened it that it lines up with. <c>start</c> when unset.</summary>
+    public Ui.Align? Align { get; set; }
+
+    /// <summary>How many pixels it is moved along what opened it. <c>-4</c> when unset.</summary>
+    public int? AlignOffset { get; set; }
+
+    /// <summary>The side of what opened it that it opens on. <c>bottom</c> when unset.</summary>
+    public Ui.Side? Side { get; set; }
+
+    /// <summary>How many pixels it keeps from what opened it. <c>8</c> when unset.</summary>
+    public int? SideOffset { get; set; }
+
+    /// <inheritdoc />
+    protected override Component? Render() =>
+        Portal(Box(Popup(Markup.Div.Role("menu"), align: Align ?? Ui.Align.Start, alignOffset: AlignOffset ?? -4, side: Side ?? Ui.Side.Bottom, sideOffset: SideOffset ?? 8), "menubar-content", "ui-dropdown-menu-content ui-menubar-content")[Children ?? []]);
+}
+
+/// <summary>shadcn's <c>MenubarItem</c>: a row that runs something, or, with an <c>Href</c>, goes somewhere. The runtime's arrows, letters and Enter reach it.</summary>
+public sealed partial class UiMenubarItem : UiMenuRow
+{
+    /// <summary>Whether its words are indented, in line with rows that have an icon.</summary>
+    public bool? Inset { get; set; }
+
+    /// <summary>How it is drawn: <c>.Destructive</c> for what can't be undone. <c>default</c> when unset.</summary>
+    public Ui.DropdownMenuItemVariant? Variant { get; set; }
+
+    private string VariantName => Variant switch { Ui.DropdownMenuItemVariant.Destructive => "destructive", _ => "default" };
+
+    private protected override string Slot => "menubar-item";
+
+    private protected override string? Look => "ui-dropdown-menu-item group/dropdown-menu-item ui-menubar-item group/menubar-item";
+
+    private protected override (string Name, string? Value)[] Marks => [Pairs.When(Inset == true, "inset", "true"), ("variant", VariantName)];
+}
+
+/// <summary>shadcn's <c>MenubarCheckboxItem</c>: a row that is on or off. The menu stays open.</summary>
+public sealed partial class UiMenubarCheckboxItem : UiMenuCheckboxItem
+{
+    /// <summary>Whether its words are indented, in line with rows that have an icon.</summary>
+    public bool? Inset { get; set; }
+
+    private protected override string Slot => "menubar-checkbox-item";
+
+    private protected override string? Look => "ui-menubar-checkbox-item";
+
+    private protected override (string Name, string? Value)[] Marks => [Pairs.When(Inset == true, "inset", "true")];
+
+    internal override Component?[]? ChildrenArray => null; // what is written is not all it draws
+
+    /// <inheritdoc />
+    protected override IEnumerable<Component?> RenderChildren() =>
+    [
+        Markup.Span.Class("ui-menubar-checkbox-item-indicator")[ShowsCheckboxItemIndicator ? Lucide.Check : null],
+        .. base.RenderChildren()
+    ];
+}
+
+/// <summary>shadcn's <c>MenubarRadioGroup</c>: rows of which one is chosen. The menu stays open.</summary>
+public sealed partial class UiMenubarRadioGroup : UiMenuRadioGroup
+{
+    /// <inheritdoc />
+    protected override Component? Render() =>
+        Box(Markup.Div.Role("group"), "menubar-radio-group", null)[Inside(Children ?? [])];
+}
+
+/// <summary>shadcn's <c>MenubarRadioItem</c>: one of the group's rows.</summary>
+public sealed partial class UiMenubarRadioItem : UiMenuRadioItem
+{
+    /// <summary>Whether its words are indented, in line with rows that have an icon.</summary>
+    public bool? Inset { get; set; }
+
+    private protected override string Slot => "menubar-radio-item";
+
+    private protected override string? Look => "ui-menubar-radio-item";
+
+    private protected override (string Name, string? Value)[] Marks => [Pairs.When(Inset == true, "inset", "true")];
+
+    internal override Component?[]? ChildrenArray => null; // what is written is not all it draws
+
+    /// <inheritdoc />
+    protected override IEnumerable<Component?> RenderChildren() =>
+    [
+        Markup.Span.Class("ui-menubar-radio-item-indicator")[ShowsRadioItemIndicator ? Lucide.Check : null],
+        .. base.RenderChildren()
+    ];
+}
+
+/// <summary>shadcn's <c>MenubarSub</c>: a row and the menu that opens beside it.</summary>
+public sealed partial class UiMenubarSub : UiMenuSub
+{
+    /// <inheritdoc />
+    protected override Component? Render() =>
+        Box(SubmenuRoot(Markup.Div), "menubar-sub", null)[Inside(Children ?? [])];
+}
+
+/// <summary>shadcn's <c>MenubarSubTrigger</c>: the row that opens a menu beside it.</summary>
+public sealed partial class UiMenubarSubTrigger : UiMenuSubTrigger
+{
+    /// <summary>Whether its words are indented, in line with rows that have an icon.</summary>
+    public bool? Inset { get; set; }
+
+    private protected override string Slot => "menubar-sub-trigger";
+
+    private protected override string? Look => "ui-dropdown-menu-sub-trigger ui-menubar-sub-trigger";
+
+    private protected override (string Name, string? Value)[] Marks => [Pairs.When(Inset == true, "inset", "true")];
+
+    internal override Component?[]? ChildrenArray => null; // what is written is not all it draws
+
+    /// <inheritdoc />
+    protected override IEnumerable<Component?> RenderChildren() =>
+    [
+        .. base.RenderChildren(),
+        Lucide.ChevronRight.Class("ui-dropdown-menu-sub-trigger-icon-placeholder")
+    ];
+}
+
+/// <summary>shadcn's <c>MenubarSubContent</c>: the menu beside the row.</summary>
+public sealed partial class UiMenubarSubContent : UiMenuSubContent
+{
+    /// <inheritdoc />
+    protected override Component? Render() =>
+        Portal(Box(Popup(Markup.Div.Role("menu")), "menubar-sub-content", "ui-dropdown-menu-content ui-dropdown-menu-sub-content ui-menubar-sub-content")[Children ?? []]);
+}

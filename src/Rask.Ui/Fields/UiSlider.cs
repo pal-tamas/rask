@@ -36,6 +36,6 @@ public sealed partial class UiSlider : UiPlain
     {
         var track = new SliderTrack(Min ?? 0, Max ?? 100, Step ?? 1, Orientation is Ui.SliderOrientation.Vertical, Disabled == true);
         var id = Id ?? (_own ??= "ui-slider-" + InstanceNumbers.Next().ToString(CultureInfo.InvariantCulture));
-        return track.Draw(track.Kept(_values ?? [track.Min, track.Max]), id, Class, null, Data, Aria ?? Pairs.None, Name, static (_, input) => input);
+        return new SliderDrawing(track, track.Kept(_values ?? [track.Min, track.Max])) { Id = id, Class = Class, Data = Data, Names = Aria ?? Pairs.None, Posts = Name }.Drawn();
     }
 }

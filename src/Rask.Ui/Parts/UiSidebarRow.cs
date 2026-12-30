@@ -11,8 +11,6 @@ public abstract partial class UiSidebarRow : UiSidebarPress
     /// <summary>Whether it is the page on screen. Unset, a link knows by its address; say it for a page beneath it.</summary>
     public bool? IsActive { get; set; }
 
-    private protected abstract string SizeName { get; }
-
     private bool IsLit => IsActive ?? (Goal is { PageType: not null } page && NavLink.Shows(page, NavLinkMatch.Exact));
 
     /// <inheritdoc />
@@ -41,7 +39,6 @@ public abstract partial class UiSidebarRow : UiSidebarPress
     private protected override void Say(Dictionary<string, string?> data, Dictionary<string, string?> aria)
     {
         base.Say(data, aria);
-        data["size"] = SizeName;
         if (IsLit)
         {
             data["active"] = "";

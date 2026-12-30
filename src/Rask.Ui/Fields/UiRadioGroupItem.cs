@@ -18,8 +18,8 @@ public sealed partial class UiRadioGroupItem : UiBlock
     {
         var group = RadioScope.Here;
         var posts = Value is null ? "" : Convert.ToString(Value, CultureInfo.InvariantCulture) ?? "";
-        var radio = Input.Value(posts).Type(InputType.Radio).Role("radio").Id(Id).Name(group?.Name).Class(UiLook.RadioGroupItem, Class).Checked(group?.Chosen is { } chosen && Equals(chosen, Value))
-            .Disabled(Disabled == true || group?.Disabled == true).Data(Pairs.With(Data, ("slot", "radio-group-item"))).Aria(Pairs.With(Aria, Pairs.When(group?.Invalid == true, "invalid", "true")));
+        var radio = Drawn(Input.Value(posts).Type(InputType.Radio).Id(Id).Name(group?.Name).Checked(group?.Chosen is { } chosen && Equals(chosen, Value))
+            .Disabled(Disabled == true || group?.Disabled == true).Data(Data ?? Pairs.None).Aria(Pairs.With(Aria, Pairs.When(group?.Invalid == true, "invalid", "true"))), Class);
         return group?.Choose is { } choose
             ? radio.OnChange(new Callback<string>(OfferedGuard.One(_ => choose(Value), OfferedOptions.Choice("radio", group.Name, Disabled == true || group.Disabled, posts))))
             : radio;

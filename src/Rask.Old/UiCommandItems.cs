@@ -22,7 +22,7 @@ public sealed partial class UiCommandItems : Component
         Component?[] content =
         [
             .. Children ?? [],
-            // Hidden until the search leaves no command shown: the runtime says so (rask-command.ts).
+            // Hidden until the search leaves no command shown: the runtime says so (rask-hooks/command.ts).
             Div.Class("block data-hidden:hidden").Attributes(("data-hidden", null), ("data-rask-command-empty", null))[
                 Div.Class("flex h-10 items-center justify-center")[
                     Div.Class("text-sm font-medium text-zinc-500 dark:text-zinc-400")[

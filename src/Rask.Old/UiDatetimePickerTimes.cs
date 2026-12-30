@@ -8,7 +8,7 @@ namespace Rask.Old;
 ///     under it — Flux's own time pickers, one for a moment and one for each end of a range.
 /// </summary>
 /// <remarks>
-///     Everything a reader does to them is the browser's (<c>rask-calendar.ts</c>): which time is chosen, which cannot
+///     Everything a reader does to them is the browser's (<c>rask-hooks/calendar.ts</c>): which time is chosen, which cannot
 ///     be picked on the day chosen, the field's words. Nothing here carries a handler; the page hears the value.
 /// </remarks>
 internal abstract partial class UiDatetimePickerTimes
@@ -51,7 +51,7 @@ internal abstract partial class UiDatetimePickerTimes
     }
 
     // One time of the column. The list opens scrolled to the row it starts on, two rows down from its top, with no
-    // script — the platform's answer — and the runtime puts it there again at every opening (rask-calendar.ts).
+    // script — the platform's answer — and the runtime puts it there again at every opening (rask-hooks/calendar.ts).
     private static global::Rask.Core.Component ColumnRow(UiDatetimeTimes times, int index, TimeOnly time, bool selected, bool stop, bool off, bool top)
     {
         var data = new Dictionary<string, string?>(StringComparer.Ordinal)
@@ -102,7 +102,7 @@ internal abstract partial class UiDatetimePickerTimes
             ["ui-datetime-picker-time"] = name,
             ["ui-control"] = "",
             ["ui-time-picker"] = "",
-            // The list's cursor, walked in the browser (rask-time-list.ts).
+            // The list's cursor, walked in the browser (rask-hooks/time-list.ts).
             ["rask-time-list"] = "",
         };
 
@@ -133,7 +133,7 @@ internal abstract partial class UiDatetimePickerTimes
             Ui.Icon.Name(Ui.IconName.ChevronDown).Mini.Class(UiTimePickerLook.ButtonChevron)
         ];
 
-    // The hour and minute typed as one field (rask-segments.ts), its whole time in the one hidden field the
+    // The hour and minute typed as one field (rask-hooks/segments.ts), its whole time in the one hidden field the
     // calendar reads; anything in the box but a part opens the list of suggestions.
     private static global::Rask.Core.Component Typed(UiDatetimeTimes times, string list, TimeOnly? chosen) =>
         Div.Class(UiTimePickerLook.InputBox, UiTimePickerLook.BoxSize(Ui.TimePickerSize.Base))

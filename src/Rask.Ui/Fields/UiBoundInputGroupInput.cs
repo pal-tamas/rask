@@ -5,7 +5,5 @@ namespace Rask;
 [RaskChainEntry("UiInputGroupInput")]
 public sealed partial class UiBoundInputGroupInput<T> : UiBoundTextInput<T>
 {
-    private protected override string Slot => "input-group-control";
-
-    private protected override string Drawn => UiLook.Input + " " + UiLook.InputGroupInput;
+    private protected override HTMLInputElement<T> Shown(HTMLInputElement<T> input) => UiInputGroupInput.Drawn(input, Class);
 }

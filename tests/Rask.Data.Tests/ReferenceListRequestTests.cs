@@ -144,6 +144,29 @@ public sealed class ReferenceListRequestTests : IDisposable
         }
     }
 
+    // A list's label is its plural, "Jelzőrakéták": the one row that is missing is called by its own class's name.
+    [Theory]
+    [InlineData("en", "No such jelzőrakéta.", "No such kéznél lévő rakéta.")]
+    [InlineData("hu", "Nincs ilyen jelzőrakéta.", "Nincs ilyen kéznél lévő rakéta.")]
+    public async Task A_missing_row_of_a_list_is_called_by_its_classs_own_name_and_a_single_reference_by_its_label(string language, string ofList, string single)
+    {
+        await using var db = await Start(services => services.AddRaskCulture(c => c.SupportedCultures.Add(Culture.Of(language))));
+        var red = (await Flare.Create("red")).Id;
+        var box = await FlareBox.Create([red], null);
+
+        var made = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => FlareBox.Create([FlareId.Create()], null));
+        var changed = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => FlareBox.Pack(box.Id, [red, FlareId.Create()], null, Token));
+        var tried = await FlareBox.DryRunPack(box.Id, [red, FlareId.Create()], null, Token);
+        var atHand = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => FlareBox.Pack(box.Id, [red], FlareId.Create(), Token));
+        var opened = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => FlareBox.Create([red], FlareId.Create()));
+
+        Assert.Equal(ofList, Assert.Single(Assert.Single(made.Errors).Value));
+        Assert.Equal(ofList, Assert.Single(Assert.Single(changed.Errors).Value));
+        Assert.Equal(ofList, Assert.Single(tried).Message);
+        Assert.Equal(single, Assert.Single(Assert.Single(atHand.Errors).Value));
+        Assert.Equal(single, Assert.Single(Assert.Single(opened.Errors).Value));
+    }
+
     [Fact]
     public async Task The_delete_of_a_row_a_list_names_is_refused_in_the_lists_own_words()
     {

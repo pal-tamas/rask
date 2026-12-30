@@ -51,7 +51,7 @@ public partial class ReportedYardFormTests : ComponentTest
         var said = new List<string>();
         foreach (var option in new[] { "option 1", "option 2", "option 2", "option 1" })
         {
-            // Bound, the browser holds the pick (rask-list-held.ts); held by the page, the press is sent.
+            // Bound, the browser holds the pick (rask-hooks/lib/list-held.ts); held by the page, the press is sent.
             await (bound ? HeldList.Switch(page, option) : page.On($"[data-ui-option]:has-text(\"{option}\")").Click());
 
             // A bound list writes its member with the next action, so the page acts before it is read.

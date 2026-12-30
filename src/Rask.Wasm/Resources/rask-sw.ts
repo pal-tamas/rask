@@ -15,6 +15,7 @@ declare const self: ServiceWorkerGlobalScope & typeof globalThis;
 // Replaces the @@RASK_SW@@ splice marker — imported for its side effects, which register the push
 // and notificationclick listeners.
 import "../../Rask.Core/Resources/rask-sw-shared.js";
+import { HOOKS } from "../../Rask.Core/Resources/rask-hook-table.js";
 import { keptOffline, RASK_CACHE } from "./rask-offline-cache.js";
 
 self.addEventListener("install", () => self.skipWaiting());
@@ -49,24 +50,52 @@ const raskHeldByBrowser = async (res: Response): Promise<Response> => {
     return new Response(await res.blob(), {status: res.status, statusText: res.statusText, headers: res.headers});
 };
 
-const raskFetchAndStore = async (cache: Cache, req: Request): Promise<Response> => {
+// The behaviour hooks are a script per component beside rask-hooks.js, each loaded where that component is first drawn —
+// which may be on a page opened offline. So a rask-hooks.js the cache does not hold yet, or holds an older copy of,
+// brings the others with it.
+const RASK_HOOKS = /\/rask-hooks\.js$/;
+
+const raskKeepHooks = async (cache: Cache, req: Request, res: Response): Promise<void> => {
+    const before = await cache.match(req);
+    await cache.put(req, res);
+    const version = res.headers.get("ETag");
+    if (before && version && before.headers.get("ETag") === version) {
+        return;
+    }
+    await Promise.all(Object.keys(HOOKS).filter(Boolean).map(async (name) => {
+        const url = req.url.replace(/\.js$/, `/${name}.js`);
+        const beside = await fetch(url);
+        if (beside.ok) {
+            await cache.put(url, beside);
+        }
+    }));
+};
+
+const raskFetchAndStore = async (cache: Cache, event: FetchEvent): Promise<Response> => {
+    const req = event.request;
     const res = await fetch(req);
     if (res && keptOffline(req, res)) {
-        cache.put(req, res.clone());
+        if (RASK_HOOKS.test(new URL(req.url).pathname)) {
+            // The page does not wait for them; one that cannot be fetched is left for its own request.
+            event.waitUntil(raskKeepHooks(cache, req, res.clone()).catch(() => undefined));
+        } else {
+            cache.put(req, res.clone());
+        }
     }
     return res;
 };
 
 // Cache-first for content-addressed files — a repeat visit must not download the runtime again —
 // and network-first with cache fallback for everything else.
-const raskAnswer = async (req: Request, url: URL): Promise<Response> => {
+const raskAnswer = async (event: FetchEvent, url: URL): Promise<Response> => {
+    const req = event.request;
     const cache = await caches.open(RASK_CACHE);
     if (raskIsContentAddressed(url.pathname)) {
-        return await cache.match(req) || raskFetchAndStore(cache, req);
+        return await cache.match(req) || raskFetchAndStore(cache, event);
     }
 
     try {
-        return await raskFetchAndStore(cache, req);
+        return await raskFetchAndStore(cache, event);
     } catch (err) {
         const cached = await cache.match(req);
         if (cached) {
@@ -92,7 +121,7 @@ self.addEventListener("fetch", (event) => {
         return;
     }
 
-    event.respondWith(raskAnswer(req, url).then(raskHeldByBrowser));
+    event.respondWith(raskAnswer(event, url).then(raskHeldByBrowser));
 });
 
 export {};

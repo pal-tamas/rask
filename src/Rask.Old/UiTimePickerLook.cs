@@ -62,7 +62,7 @@ internal static class UiTimePickerLook
     /// <summary>
     ///     One time in the list. The cursor's is tinted, and only while the list is open: the markup names the row
     ///     it starts on, so a list the browser opens before the runtime's hooks are there already shows one; from
-    ///     then on the runtime lights it (<c>data-active</c>, rask-time-list.ts).
+    ///     then on the runtime lights it (<c>data-active</c>, rask-hooks/time-list.ts).
     /// </summary>
     internal const string Option =
         "flex items-center justify-start gap-2 w-full px-1 py-1.5 rounded-lg text-sm tabular-nums "
@@ -80,7 +80,7 @@ internal static class UiTimePickerLook
     {
         ["ui-control"] = null,
         ["ui-time-picker"] = null,
-        // The list's cursor, walked in the browser (rask-time-list.ts).
+        // The list's cursor, walked in the browser (rask-hooks/time-list.ts).
         ["rask-time-list"] = "",
     };
 

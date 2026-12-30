@@ -103,14 +103,14 @@ public static partial class LlmsText
         return sb.ToString();
     }
 
-    // Rask.Ui's own pages: web pages rather than Markdown twins, each with the line it gives a search engine.
+    // The kit's pages, each with its Markdown twin, as the guides have.
     private static void AppendUiPages(StringBuilder sb)
     {
         sb.Append("\n## UI components (Rask.Ui)\n\n")
-            .Append("Flux UI's components in C#, one web page each, with live examples and a reference of every step:\n\n");
-        foreach (var page in UiDocs.UiDocsCatalog.All)
+            .Append("shadcn/ui's components in C#, one page each: its examples as they compile, and every step of its parts.\n\n");
+        foreach (var page in Kit.KitPages.All)
         {
-            sb.Append("- [").Append(page.Title).Append("](").Append(Root).Append(PageMeta.CanonicalPath(page.Path))
+            sb.Append("- [").Append(page.Title).Append("](").Append(Root).Append(Components.KitDocs.MarkdownPath(page.Address))
                 .Append("): ").Append(page.Description).Append('\n');
         }
     }
@@ -208,11 +208,24 @@ public static partial class LlmsText
             written++;
         }
 
+        // The kit's pages; the marks of their examples say nothing to whoever reads the code under them.
+        foreach (var name in Kit.KitPages.All.Select(static page => page.Address))
+        {
+            var file = Path.Combine([root, .. Components.KitDocs.MarkdownPath(name).TrimStart('/').Split('/')]);
+            Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+            File.WriteAllText(file, KitTwin(name));
+            written++;
+        }
+
         // Said out loud, like the prerender pass's own counts: a missing llms.txt is invisible in a browser.
         Console.WriteLine(
             $"[Rask.Site] wrote {IndexFileName}, {FullFileName} and {written} Markdown guide(s) to {root}");
         return written;
     }
+
+    /// <summary>A page of the kit as it is published: no marks of its examples, and links that resolve anywhere.</summary>
+    internal static string KitTwin(string name) =>
+        KitLink().Replace(KitMark().Replace(Kit.KitPages.Markdown(name), ""), m => $"]({Root}{Components.KitDocs.MarkdownPath(m.Groups["name"].Value)})");
 
     // The line with its links rewritten everywhere but inside `code spans`: splitting on the backtick leaves
     // prose at the even indexes and code at the odd ones. A reference definition can only open the line.
@@ -266,4 +279,10 @@ public static partial class LlmsText
     // [label]: path#frag — a reference-style link definition.
     [GeneratedRegex(@"^(?<lead>\s*\[[^\]]+\]:\s*)(?<path>(?![a-zA-Z][a-zA-Z0-9+.-]*:|/|#)[^\s#]+)(?<frag>#\S*)?", RegexOptions.None, matchTimeoutMilliseconds: Timeout.Infinite)]
     private static partial Regex ReferenceLink();
+
+    [GeneratedRegex("^<!-- (example|block):[^>]+ -->\n\n", RegexOptions.Multiline | RegexOptions.ExplicitCapture, matchTimeoutMilliseconds: Timeout.Infinite)]
+    private static partial Regex KitMark();
+
+    [GeneratedRegex("\\]\\((?<name>[\\w-]+)\\.md\\)", RegexOptions.ExplicitCapture, matchTimeoutMilliseconds: Timeout.Infinite)]
+    private static partial Regex KitLink();
 }

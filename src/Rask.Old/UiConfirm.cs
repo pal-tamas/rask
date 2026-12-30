@@ -34,7 +34,7 @@ public sealed partial class UiConfirm : Component
     /// <summary>The dialog's id: one per page, which is what a layout places.</summary>
     internal const string DialogId = "ui-confirm";
 
-    // What the runtime looks for (rask-confirm-dialog.ts): the question, the field an answer is typed into, and yes.
+    // What the runtime looks for (rask-hooks/confirm-dialog.ts): the question, the field an answer is typed into, and yes.
     private const string Part = "rask-confirm-dialog";
 
     private const string MessageId = DialogId + "-message";
@@ -69,7 +69,7 @@ public sealed partial class UiConfirm : Component
             Go(Yes ?? RaskStrings.Get(RaskString.ConfirmYes, "Yes")));
 
     // Yes in the dialog's own tone, carrying the other tone's look for a question asked in that one: the runtime
-    // puts it on while that question is asked (rask-confirm-dialog.ts), and the dialog's own back after.
+    // puts it on while that question is asked (rask-hooks/confirm-dialog.ts), and the dialog's own back after.
     private Component Go(string text)
     {
         var primary = Primary == true;

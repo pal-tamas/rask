@@ -20,7 +20,7 @@ namespace Rask.Old;
 /// A field that shows the choice and opens the date picker's calendar with the times beside it. Picking a time
 /// closes it; changing only the day writes the value at once. A range, typed times (<c>.Time(Ui.DatetimePickerTime.Input)</c>),
 /// <c>WithConfirmation()</c> and every picker on a phone wait for the Select button instead. Everything a reader does
-/// in the popup is the browser's (<c>rask-calendar.ts</c>): the page hears the value.
+/// in the popup is the browser's (<c>rask-hooks/calendar.ts</c>): the page hears the value.
 /// </para>
 /// </remarks>
 /// <typeparam name="T">What is chosen: a moment or a range.</typeparam>
@@ -443,7 +443,7 @@ public abstract partial class UiDatetimePickerControl<T> : Component, IFormContr
                 .Attributes(UiCalendarHook.Named("confirm"))[ConfirmLabel]
         ];
 
-    // What the browser needs to draw and rule the times (rask-calendar.ts).
+    // What the browser needs to draw and rule the times (rask-hooks/calendar.ts).
     private void Write(Utf8JsonWriter json, UiDatetimeTimes times, CultureInfo culture)
     {
         json.WriteStartObject("time");

@@ -27,7 +27,7 @@ public abstract partial class UiModal : Component
 
     // A title or a description written anywhere in what the page wrote: a name nothing carries is no name.
     private static bool Holds(IEnumerable<Component?> parts, Func<Component, bool> wanted) =>
-        parts.Any(part => part is not null && (wanted(part) || (part is UiPart or UiModalContent && Holds(part.Children ?? [], wanted))));
+        parts.Any(part => part is not null && (wanted(part) || (part is not UiModal && Holds(part.Children ?? [], wanted))));
 
     /// <inheritdoc />
     protected override Component? Render()

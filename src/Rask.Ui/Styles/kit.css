@@ -16,6 +16,21 @@
 }
 @custom-variant data-ending-style (dialog:not([open]) &);
 
+/*
+  Open and shut as the browser has it: a popup it shows, a dialog that is open. What was open and is not any more is on its way out, and
+  is drawn until it is gone (below).
+*/
+@custom-variant data-open {
+  &:where([data-open]:not([data-open="false"], .ui-popup:not(:popover-open), dialog:not([open]) *)) {
+    @slot;
+  }
+}
+@custom-variant data-closed {
+  &:where([data-closed]:not([data-closed="false"]), [data-open]:is(.ui-popup:not(:popover-open), dialog:not([open]) *)) {
+    @slot;
+  }
+}
+
 /* A trigger while its popup is open: Core keeps aria-expanded true to it. */
 @custom-variant data-popup-open (&[aria-expanded="true"]);
 
@@ -39,6 +54,9 @@
       overflow: visible;
       transition: display 0.2s allow-discrete, overlay 0.2s allow-discrete;
     }
+    .ui-modal:not([open]) > * {
+      animation-fill-mode: forwards;
+    }
     .ui-modal::backdrop {
       background: transparent;
     }
@@ -53,19 +71,21 @@
       --available-height: calc(100dvh - 2rem);
       --transform-origin: top;
       color: var(--popover-foreground);
+      transition: display 0.1s allow-discrete, overlay 0.1s allow-discrete;
+    }
+    .ui-popup[data-side="top"] {
+      --transform-origin: bottom;
+    }
+    .ui-popup[data-side="left"] {
+      --transform-origin: right;
+    }
+    .ui-popup[data-side="right"] {
+      --transform-origin: left;
     }
     .ui-popup:not(:popover-open) {
       display: none;
-    }
-    .ui-popup-list {
-      min-width: anchor-size(width);
-    }
-    .ui-popup[data-slot="dropdown-menu-content"] {
-      width: max-content;
-    }
-    .ui-row-detail {
-      margin-inline-start: 0.5rem;
-      color: var(--muted-foreground);
+      pointer-events: none;
+      animation-fill-mode: forwards;
     }
 
     /* The red star of a field that has to be filled. */
@@ -81,12 +101,16 @@
     input[data-slot="switch"] {
       appearance: none;
     }
-    input[data-slot="checkbox"]:checked::before {
+    input[data-slot="checkbox"]:is(:checked, :indeterminate)::before {
       content: "";
       width: 0.875rem;
       height: 0.875rem;
       background: var(--primary-foreground);
       mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center / contain no-repeat;
+    }
+    /* Half ticked: shadcn draws the same tick, in an unfilled box. */
+    input[data-slot="checkbox"]:indeterminate::before {
+      background: var(--foreground);
     }
     input[data-slot="switch"]::before {
       content: "";
@@ -98,52 +122,6 @@
     }
     input[data-slot="switch"]:checked::before {
       transform: translateX(calc(100% - 2px));
-    }
-
-    /* A form in a sheet: its fields scroll, its footer stays. shadcn writes this box by hand each time. */
-    [data-slot="sheet-content"] > form {
-      display: flex;
-      flex: 1;
-      flex-direction: column;
-      min-height: 0;
-      overflow-y: auto;
-    }
-    [data-slot="sheet-content"] > form > :not([data-slot="sheet-footer"]) {
-      width: auto;
-      margin-inline: 1rem;
-    }
-    [data-slot="sheet-content"] > form > [data-slot="sheet-footer"] {
-      position: sticky;
-      bottom: 0;
-      background: var(--popover);
-    }
-
-    /* The date recipe: a button as wide as the field, its words at the start; a time beside it. */
-    .ui-date-picker {
-      width: 100%;
-      justify-content: space-between;
-      font-weight: 400;
-    }
-    .ui-date-picker[data-empty="true"] {
-      color: var(--muted-foreground);
-    }
-    .ui-date-picker-content {
-      width: auto;
-      padding: 0;
-    }
-    .ui-date-time {
-      display: flex;
-      gap: 0.5rem;
-    }
-    .ui-date-time > .ui-date-picker {
-      flex: 1 1 0;
-      width: auto;
-      min-width: 0;
-      overflow: hidden;
-    }
-    .ui-date-time > input {
-      width: 8rem;
-      flex: none;
     }
   }
 }

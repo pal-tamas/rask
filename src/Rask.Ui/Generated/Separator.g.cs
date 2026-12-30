@@ -25,7 +25,7 @@ public sealed partial class UiSeparator : UiPart
 
     private protected override string? PartRole => "separator";
 
-    private protected override (string Name, string Value)[] Marks => [("orientation", Orientation switch { Ui.SeparatorOrientation.Vertical => "vertical", _ => "horizontal" })];
+    private protected override (string Name, string? Value)[] Marks => [("orientation", Orientation switch { Ui.SeparatorOrientation.Vertical => "vertical", _ => "horizontal" })];
 
     private protected override string? Look => "ui-separator";
 }

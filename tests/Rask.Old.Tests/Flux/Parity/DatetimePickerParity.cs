@@ -22,7 +22,7 @@ public sealed partial class DatetimePickerOpenParity : DatetimePickerExamples
     // that opened one stays in the middle of the screen.
     private const string Room = "<style>body{padding:900px 0}</style>";
 
-    // The press opens the popup with no script. What the runtime does as it opens (rask-calendar.ts) — bring the
+    // The press opens the popup with no script. What the runtime does as it opens (rask-hooks/calendar.ts) — bring the
     // column's start row two rows down from its top — this static page does here, as the runtime would.
     private const string Mark =
         "<script>for (const picker of document.currentScript.parentElement.querySelectorAll('[data-ui-datetime-picker]')) {"

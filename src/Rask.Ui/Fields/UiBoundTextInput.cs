@@ -4,9 +4,7 @@ namespace Rask;
 /// <typeparam name="T">The member's type.</typeparam>
 public abstract partial class UiBoundTextInput<T> : UiBound<T>
 {
-    private protected virtual string Slot => "input";
-
-    private protected virtual string Drawn => UiLook.Input;
+    private protected abstract HTMLInputElement<T> Shown(HTMLInputElement<T> input);
 
     /// <inheritdoc cref="UiTextInput.Placeholder" />
     public string? Placeholder { get; set; }
@@ -45,7 +43,7 @@ public abstract partial class UiBoundTextInput<T> : UiBound<T>
             input = NumberMarks.On(input, marks);
         }
 
-        return input.Id(ControlId).Class(Drawn, Class).Data(Pairs.Of(("slot", Slot), Pairs.When(marks is not null, "rask-mask-money", marks?.Attribute))).Type(marks is null ? Type : InputType.Text).Placeholder(Placeholder ?? DisplayNames.PromptOf(Bind)).Autofocus(Autofocus == true)
-            .MaxLength(MaxLength).Pattern(Pattern).Autocomplete(Autocomplete).Disabled(Disabled == true).ReadOnly(ReadOnly == true).Aria("describedby", FieldScope.For(ControlId)?.DescribedBy);
+        return Shown(input.Id(ControlId).Data(Pairs.Of(Pairs.When(marks is not null, "rask-mask-money", marks?.Attribute))).Type(marks is null ? Type : InputType.Text).Placeholder(Placeholder ?? DisplayNames.PromptOf(Bind)).Autofocus(Autofocus == true)
+            .MaxLength(MaxLength).Pattern(Pattern).Autocomplete(Autocomplete).Disabled(Disabled == true).ReadOnly(ReadOnly == true).Aria("describedby", FieldScope.For(ControlId)?.DescribedBy));
     }
 }

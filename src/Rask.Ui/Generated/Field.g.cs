@@ -43,7 +43,7 @@ public sealed partial class UiFieldLegend : UiPart
 
     private protected override string Slot => "field-legend";
 
-    private protected override (string Name, string Value)[] Marks => [("variant", Variant switch { Ui.FieldLegendVariant.Label => "label", _ => "legend" })];
+    private protected override (string Name, string? Value)[] Marks => [("variant", Variant switch { Ui.FieldLegendVariant.Label => "label", _ => "legend" })];
 
     private protected override string? Look => "ui-field-legend";
 }
@@ -101,4 +101,57 @@ public sealed partial class UiFieldDescription : UiPart
     private protected override string Slot => "field-description";
 
     private protected override string? Look => "ui-field-description";
+}
+
+public sealed partial class UiField
+{
+    /// <summary>Label over the control, or, <c>.Horizontal</c>, beside it. <c>vertical</c> when unset.</summary>
+    public Ui.FieldOrientation? Orientation { get; set; }
+
+    private string OrientationLook => Orientation switch
+    {
+        Ui.FieldOrientation.Horizontal => "ui-field-orientation-horizontal",
+        Ui.FieldOrientation.Responsive => "ui-field-orientation-responsive",
+        _ => "ui-field-orientation-vertical",
+    };
+
+    private string OrientationName => Orientation switch
+    {
+        Ui.FieldOrientation.Horizontal => "horizontal",
+        Ui.FieldOrientation.Responsive => "responsive",
+        _ => "vertical",
+    };
+
+    /// <inheritdoc />
+    protected override Component? Render() =>
+        Scoped(Box(Root(Markup.Div.Role("group")), "field", "ui-field group/field " + OrientationLook, ("orientation", OrientationName))[Inside(Children ?? [])]);
+}
+
+/// <summary>shadcn's <c>FieldSeparator</c>.</summary>
+public sealed partial class UiFieldSeparator : UiPart
+{
+    /// <inheritdoc />
+    protected override string? TagName => "div";
+
+    private protected override string Slot => "field-separator";
+
+    private protected override string? Look => "ui-field-separator";
+
+    private protected override (string Name, string? Value)[] Marks => [("content", Children is not null ? "true" : "false")];
+
+    internal override Component?[]? ChildrenArray => null; // what is written is not all it draws
+
+    /// <inheritdoc />
+    protected override IEnumerable<Component?> RenderChildren() =>
+    [
+        Ui.Separator.Class("ui-field-separator-separator"),
+        Children is not null ? Markup.Span.Class("ui-field-separator-content").Data("slot", "field-separator-content")[Children ?? []] : null
+    ];
+}
+
+public sealed partial class UiFieldError
+{
+    /// <inheritdoc />
+    protected override Component? Render() =>
+        !IsDrawn ? null : Box(Root(Markup.Div.Role("alert")), "field-error", "ui-field-error")[Content];
 }

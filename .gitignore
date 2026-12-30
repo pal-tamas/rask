@@ -159,6 +159,7 @@ tests/Rask.Benchmarks.Sqlite/Results/
 src/Rask.Wasm/Browser/main.js
 src/Rask.Wasm/Browser/rask.wasm.js
 src/Rask.Wasm/Browser/rask-hooks.js
+src/Rask.Wasm/Browser/rask-hooks/
 src/Rask.Wasm/Browser/rask-sw.js
 src/Rask.Wasm/Browser/rask-offthread.js
 src/Rask.Wasm/Browser/rask-worker.js

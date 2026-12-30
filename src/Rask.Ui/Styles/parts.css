@@ -29,17 +29,10 @@
     .ui-popup[data-slot="context-menu-content"] {
       --transform-origin: left top;
     }
-    .ui-select-whole {
+    .ui-select-whole,
+    /* A field is as wide as what it holds; a select's button stands in the list's own box there. */
+    .ui-field-orientation-vertical > .ui-no-box > [data-slot="select-trigger"] {
       width: 100%;
-    }
-    /* Heard and not seen. */
-    .ui-unseen {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
-      clip-path: inset(50%);
-      white-space: nowrap;
     }
     /* What a search leaves out of a list of commands, the headings of groups with nothing left, and the lines between them while it lasts. */
     :is([data-slot="command-item"], [data-slot="command-empty"])[data-hidden],
@@ -50,11 +43,7 @@
     /* A cell is an input: its one character stands in the middle, and is chosen whole as the cell is. */
     .ui-otp-cell {
       padding: 0;
-      background-color: transparent;
       text-align: center;
-    }
-    .ui-date-picker[data-range="true"] {
-      justify-content: flex-start;
     }
     .ui-choice-label {
       font-weight: 400;
@@ -154,7 +143,7 @@
     .ui-input-group-button[data-slot="combobox-clear"] {
       display: flex;
     }
-    /* A pick the page has not answered yet (rask-list-sent.ts): what is going is not seen, and a chip that is coming stands before the input. */
+    /* A pick the page has not answered yet (rask-hooks/lib/list-sent.ts): what is going is not seen, and a chip that is coming stands before the input. */
     [data-slot="combobox-chip"][data-rask-list-coming="off"],
     [role="option"][data-rask-list-coming="off"] > [aria-hidden="true"]:last-child {
       display: none;
@@ -188,18 +177,6 @@
       background-repeat: repeat-y;
     }
 
-    /* The currency of an amount, chosen where it stands: the browser's own list, in the look of the group's text. */
-    .ui-money-currency {
-      background: transparent;
-      color: var(--muted-foreground);
-      font-size: 0.875rem;
-      outline: none;
-    }
-    .ui-money-currency:focus-visible {
-      color: var(--foreground);
-      text-decoration: underline;
-    }
-
     /* The words over a calendar's list of months or years: shadcn's caption label of a dropdown, whose arrow is part of it. */
     .ui-calendar-list-label {
       display: flex;
@@ -223,20 +200,19 @@
       inset-inline: 0;
       inset-block: calc((1 - var(--to)) * 100%) calc(var(--from) * 100%);
     }
-    .ui-slider-seat {
-      position: absolute;
+    .ui-slider-at {
       inset-inline-start: calc(var(--at) * 100%);
       translate: calc(var(--at) * -100%);
     }
-    .ui-slider-seat:dir(rtl) {
+    .ui-slider-at:dir(rtl) {
       translate: calc(var(--at) * 100%);
     }
-    [data-orientation="vertical"] > .ui-slider-seat {
+    [data-orientation="vertical"] > .ui-slider-at {
       inset-inline-start: auto;
       bottom: calc(var(--at) * 100%);
       translate: 0 calc(var(--at) * 100%);
     }
-    .ui-slider-seat input {
+    .ui-slider-at input {
       position: absolute;
       inset: 0;
       width: 100%;
@@ -315,50 +291,6 @@
     /* The words of a row stand beside its icon alone. */
     [data-slot="sidebar"]:not([data-collapsible="icon"]) .ui-sidebar-menu-button > [data-slot="tooltip-content"] {
       display: none;
-    }
-
-    /* A data table: what shadcn's recipe and its Tasks example write around the table. */
-    .ui-data-table-toolbar {
-      @apply flex flex-wrap items-center gap-2 py-4;
-    }
-    .ui-data-table-view {
-      @apply ml-auto;
-    }
-    .ui-data-table-frame {
-      @apply overflow-hidden rounded-md border;
-    }
-    .ui-data-table-sort {
-      @apply -ml-3 h-8;
-    }
-    .ui-data-table-end {
-      @apply text-right;
-    }
-    .ui-data-table-end > .ui-data-table-sort {
-      @apply -mr-3 ml-0;
-    }
-    .ui-data-table-empty {
-      @apply h-24 text-center;
-    }
-    .ui-data-table-wait {
-      @apply h-4 w-full;
-    }
-    .ui-data-table-pages {
-      @apply flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-2 py-4;
-    }
-    .ui-data-table-count {
-      @apply text-muted-foreground flex-1 text-sm;
-    }
-    .ui-data-table-size {
-      @apply flex items-center gap-2 text-sm font-medium;
-    }
-    .ui-data-table-at {
-      @apply flex items-center justify-center text-sm font-medium;
-    }
-    .ui-data-table-steps {
-      @apply flex items-center gap-2;
-    }
-    .ui-data-table-far {
-      @apply hidden lg:inline-flex;
     }
 
     /* The browser's own bars, thin and in shadcn's colour. */

@@ -122,11 +122,14 @@
     files together at `// @@RASK_*@@` markers, because the spliced result was the only place the
     whole runtime could be read as one thing. Edit Resources/*.ts and Browser/main.ts instead.
   -->
+  <Import Project="..\Rask.Core\Resources\rask-hooks\hook-scripts.props"/>
   <ItemGroup>
     <None Include="Browser\index.html" Pack="true" PackagePath="Browser\"/>
     <None Include="Browser\main.js" Pack="true" PackagePath="Browser\"/>
     <None Include="Browser\rask.wasm.js" Pack="true" PackagePath="Browser\"/>
     <None Include="Browser\rask-hooks.js" Pack="true" PackagePath="Browser\"/>
+    <!-- From the sources, not a glob over Browser\: that is expanded before the build has written them. -->
+    <None Include="@(RaskHookTs->'Browser\rask-hooks\%(Filename).js')" Pack="true" PackagePath="Browser\rask-hooks\"/>
     <None Include="Browser\rask-sw.js" Pack="true" PackagePath="Browser\"/>
     <None Include="Browser\rask-offthread.js" Pack="true" PackagePath="Browser\"/>
     <None Include="Browser\rask-worker.js" Pack="true" PackagePath="Browser\"/>
@@ -158,7 +161,7 @@
     <_RaskWasmClientTs Include="Resources\rask.wasm.ts;Resources\rask-wasm-api.ts;Resources\rask-wasm-auth.ts;Resources\rask-offline-cache.ts;@(_RaskWasmSharedTs)"/>
     <_RaskWasmMainTs Include="Browser\main.ts"/>
     <_RaskWasmOffThreadTs Include="Resources\rask-offthread.ts;Resources\rask-worker.ts"/>
-    <_RaskWasmSwTs Include="Resources\rask-sw.ts;Resources\rask-offline-cache.ts;..\Rask.Core\Resources\rask-sw-shared.ts"/>
+    <_RaskWasmSwTs Include="Resources\rask-sw.ts;Resources\rask-offline-cache.ts;..\Rask.Core\Resources\rask-sw-shared.ts;..\Rask.Core\Resources\rask-hook-table.ts"/>
   </ItemGroup>
 
   <PropertyGroup>
@@ -197,10 +200,14 @@
     <Exec Command="&quot;$(_RaskEsbuildPath)&quot; &quot;$(MSBuildProjectDirectory)/Resources/rask.wasm.ts&quot; --bundle --format=esm --target=es2020 --log-level=warning --outfile=&quot;$(MSBuildProjectDirectory)/Browser/rask.wasm.js&quot; $(_RaskEsbuildMinify)"
           WorkingDirectory="$(MSBuildProjectDirectory)"/>
     <!--
-      The behaviour hooks, a classic script served beside the module, which loads it when a page first
-      asks for a hook (Rask.Core/Resources/rask-hook-loader.ts). The same bytes the Server host embeds.
+      The behaviour hooks, classic scripts served beside the module, which loads each when a page first
+      asks for it (Rask.Core/Resources/rask-hook-loader.ts). The same bytes the Server host embeds. The folder is
+      emptied first: what it holds is what an app is served, and a hook that was renamed must not stay in it.
     -->
-    <Exec Command="&quot;$(_RaskEsbuildPath)&quot; &quot;$(MSBuildProjectDirectory)/../Rask.Core/Resources/rask-hooks.ts&quot; --bundle --format=iife --target=es2019 --log-level=warning --outfile=&quot;$(MSBuildProjectDirectory)/Browser/rask-hooks.js&quot; $(_RaskEsbuildMinify)"
+    <Exec Command="&quot;$(_RaskEsbuildPath)&quot; $(RaskHooksArguments) --outfile=&quot;$(MSBuildProjectDirectory)/Browser/rask-hooks.js&quot; $(_RaskEsbuildMinify)"
+          WorkingDirectory="$(MSBuildProjectDirectory)"/>
+    <RemoveDir Directories="$(MSBuildProjectDirectory)/Browser/rask-hooks"/>
+    <Exec Command="&quot;$(_RaskEsbuildPath)&quot; $(RaskHookScriptsArguments) --outdir=&quot;$(MSBuildProjectDirectory)/Browser/rask-hooks&quot; $(_RaskEsbuildMinify)"
           WorkingDirectory="$(MSBuildProjectDirectory)"/>
     <MakeDir Directories="$(IntermediateOutputPath)rask-bundles\"/>
     <Touch Files="$(IntermediateOutputPath)rask-bundles\rask.wasm.stamp" AlwaysCreate="true"/>

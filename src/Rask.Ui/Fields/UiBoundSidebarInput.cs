@@ -5,7 +5,5 @@ namespace Rask;
 [RaskChainEntry("UiSidebarInput")]
 public sealed partial class UiBoundSidebarInput<T> : UiBoundTextInput<T>
 {
-    private protected override string Slot => "sidebar-input";
-
-    private protected override string Drawn => UiLook.Input + " " + UiLook.SidebarInput;
+    private protected override HTMLInputElement<T> Shown(HTMLInputElement<T> input) => UiSidebarInput.Drawn(input, Class);
 }

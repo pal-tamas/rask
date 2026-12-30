@@ -20,18 +20,11 @@ public sealed partial class UiCommandItem : UiBlock
     /// <summary>Runs as it is pressed, or as Enter is while it is lit.</summary>
     public Callback OnClick { get; set; }
 
-    /// <inheritdoc />
-    protected override Component? Render()
+    private HTMLDivElement Item(HTMLDivElement row)
     {
-        Id ??= _own ??= "ui-command-item-" + InstanceNumbers.Next().ToString(CultureInfo.InvariantCulture);
-        Component?[] children = [.. Children ?? []];
-        var row = Box("command-item", UiLook.CommandItem, ("rask-match", (Value ?? UiPickItem.WordsIn(children)) + " " + Keywords), Pairs.When(Disabled == true, "disabled", "true"), Pairs.When(Checked == true, "checked", "true"))
-            .Role("option");
-        if (Disabled == true)
-        {
-            row = row.Aria("disabled", "true");
-        }
-
-        return (Disabled != true && OnClick.HasValue ? row.OnClick(OnClick) : row)[Markup.Fragment[children], Lucide.Check.Class(UiLook.CommandItemIndicator)];
+        row = row.Id(_own ??= "ui-command-item-" + InstanceNumbers.Next().ToString(CultureInfo.InvariantCulture))
+            .Data(Pairs.Of(("rask-match", (Value ?? UiPickItem.WordsIn(Children)) + " " + Keywords), Pairs.When(Disabled == true, "disabled", "true"), Pairs.When(Checked == true, "checked", "true")))
+            .Aria(Pairs.Of(Pairs.When(Disabled == true, "disabled", "true")));
+        return Disabled != true && OnClick.HasValue ? row.OnClick(OnClick) : row;
     }
 }

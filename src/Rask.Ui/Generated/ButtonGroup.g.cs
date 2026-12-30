@@ -19,7 +19,6 @@ public static partial class Ui
     }
 }
 
-/// <summary>shadcn's <c>ButtonGroup</c>: a <c>&lt;div&gt;</c>.</summary>
 public sealed partial class UiButtonGroup : UiPart
 {
     /// <summary>shadcn's <c>orientation</c>; <c>horizontal</c> when unset.</summary>
@@ -32,7 +31,7 @@ public sealed partial class UiButtonGroup : UiPart
 
     private protected override string? PartRole => "group";
 
-    private protected override (string Name, string Value)[] Marks => [("orientation", Orientation switch { Ui.ButtonGroupOrientation.Vertical => "vertical", _ => "horizontal" })];
+    private protected override (string Name, string? Value)[] Marks => [("orientation", Orientation switch { Ui.ButtonGroupOrientation.Vertical => "vertical", _ => "horizontal" })];
 
     private protected override string? Look => "ui-button-group" + " " + (Orientation switch { Ui.ButtonGroupOrientation.Vertical => "ui-button-group-orientation-vertical", _ => "ui-button-group-orientation-horizontal" });
 }
@@ -61,7 +60,7 @@ public sealed partial class UiButtonGroupSeparator : UiPart
 
     private protected override string? PartRole => "separator";
 
-    private protected override (string Name, string Value)[] Marks => [("orientation", Orientation switch { Ui.ButtonGroupSeparatorOrientation.Horizontal => "horizontal", _ => "vertical" })];
+    private protected override (string Name, string? Value)[] Marks => [("orientation", Orientation switch { Ui.ButtonGroupSeparatorOrientation.Horizontal => "horizontal", _ => "vertical" })];
 
     private protected override string? Look => "ui-separator ui-button-group-separator";
 }

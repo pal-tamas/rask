@@ -3,7 +3,7 @@ using System.Text.Json;
 namespace Rask.Core.Tests.Live;
 
 /// <summary>
-///     The rules of the runtime's command palette (<c>rask-command.ts</c>), run on Jint: which commands a query
+///     The rules of the runtime's command palette (<c>rask-hooks/command.ts</c>), run on Jint: which commands a query
 ///     leaves in the list, and which one an arrow key lights.
 /// </summary>
 public class CommandPaletteTests

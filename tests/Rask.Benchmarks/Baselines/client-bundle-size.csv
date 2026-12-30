@@ -788,3 +788,11 @@ bundle,bytes
 rask.js,122286
 rask.wasm.js,106484
 rask-hooks.js,142879
+#
+# Refreshed 2026-12-30 with what one component needs taken out of rask-hooks.js: thirteen scripts of its own (the calendar, the
+# list, the colour picker, the chart …), each loaded where that component is drawn (rask-hook-table.ts). The two
+# runtimes' rows stand as they were: the loader that knows which script is whose is within them.
+bundle,bytes
+rask.js,122286
+rask.wasm.js,106484
+rask-hooks.js,58462

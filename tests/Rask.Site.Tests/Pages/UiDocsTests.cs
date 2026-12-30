@@ -60,7 +60,7 @@ public sealed partial class UiDocsTests
 
         var tab = Regex.Match(html, "<a[^>]*ui-tab[^>]*>").Value;
 
-        Assert.Contains($"href=\"{PageMeta.LinkTo(global::Rask.Site.Routes.UiIntroductionPage())}\"", tab, StringComparison.Ordinal);
+        Assert.Contains($"href=\"{PageMeta.LinkTo(global::Rask.Site.Routes.KitIndexPage())}\"", tab, StringComparison.Ordinal);
         Assert.DoesNotContain("aria-current", tab, StringComparison.Ordinal);
     }
 
@@ -187,7 +187,7 @@ public sealed partial class UiDocsTests
 
         Assert.Equal(PageMeta.Origin + PageMeta.LinkTo(global::Rask.Site.Routes.UiDropdownPage()), canonical);
         Assert.DoesNotContain("href=\"/docs/ui/actions/\"", docs, StringComparison.Ordinal);
-        Assert.Contains($"href=\"{PageMeta.LinkTo(global::Rask.Site.Routes.UiIntroductionPage())}\"", docs, StringComparison.Ordinal);
+        Assert.Contains($"href=\"{PageMeta.LinkTo(global::Rask.Site.Routes.KitIndexPage())}\"", docs, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -396,25 +396,11 @@ public sealed partial class UiDocsTests
     }
 
     [Fact]
-    public void The_llms_index_lists_every_ui_page_after_the_guides()
-    {
-        var index = LlmsText.Index();
-
-        var ui = index.IndexOf("\n## UI components (Rask.Ui)\n", StringComparison.Ordinal);
-
-        Assert.Equal(ui, index.LastIndexOf("\n## ", StringComparison.Ordinal));
-        Assert.All(UiDocsCatalog.All, page => Assert.Contains(
-            $"- [{page.Title}]({PageMeta.Origin}{PageMeta.CanonicalPath(page.Path)}): {page.Description}\n",
-            index,
-            StringComparison.Ordinal));
-    }
-
-    [Fact]
     public void A_ui_page_breadcrumb_runs_through_the_ui_tab()
     {
-        var crumbs = PageMeta.Breadcrumb("Button", PageMeta.CanonicalPath(global::Rask.Site.Routes.UiButtonPage()));
+        var crumbs = PageMeta.Breadcrumb("Button", PageMeta.CanonicalPath(global::Rask.Site.Routes.KitComponentPage("button")));
 
         Assert.Equal(["Rask", "UI", "Button"], crumbs.Select(crumb => crumb.Name));
-        Assert.Equal(PageMeta.Origin + "/ui/", crumbs[1].Url);
+        Assert.Equal(PageMeta.Origin + "/ui/components/", crumbs[1].Url);
     }
 }

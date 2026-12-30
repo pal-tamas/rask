@@ -178,75 +178,55 @@ Each link below is the Markdown source of one guide; the same guide as a web pag
 
 ## UI components (Rask.Ui)
 
-Flux UI's components in C#, one web page each, with live examples and a reference of every step:
+shadcn/ui's components in C#, one page each: its examples as they compile, and every step of its parts.
 
-- [Introduction](https://rask.sh/ui/): Rask.Ui is Flux UI's component catalogue as typed C# components for ASP.NET Core and WebAssembly: one package, one stylesheet import, no npm.
-- [Theming](https://rask.sh/ui/theming/): Re-skin Rask.Ui from your own Tailwind theme: point the zinc base and the three accent tokens at other colours, and keep or replace the Inter font.
-- [Dark mode](https://rask.sh/ui/dark-mode/): Rask.Ui's dark mode is a dark class on html, set before the first paint from the reader's choice or their system, and switched with no C# handler.
-- [Header](https://rask.sh/ui/header/): Flux UI's header layout in C#: a full-width bar with the brand, a navbar and the account over the main, and a sidebar that takes the links on a phone.
-- [Sidebar](https://rask.sh/ui/sidebar/): Flux UI's sidebar layout in C#: navigation down the side that slides over the page on a phone and narrows to a rail of icons, with no script.
-- [App layout](https://rask.sh/ui/app-frame/): An app's whole layout from Flux's parts: the menu in the sidebar, a one-press sign-out in the profile menu, and each page with its own breadcrumbs.
-- [Accordion](https://rask.sh/ui/accordion/): Flux UI's accordion in C#: items on native details that open with no handler, one at a time when exclusive, animated, and opened by find-in-page.
-- [Autocomplete](https://rask.sh/ui/autocomplete/): Flux UI's autocomplete in C#: an input that suggests what to type, writes the picked text into itself, and asks the server once typing has paused.
-- [Avatar](https://rask.sh/ui/avatar/): Flux UI's avatar in C#: a picture, or initials or an icon when there is none, in five sizes and seventeen hues, with a badge, and stacked in groups.
-- [Badge](https://rask.sh/ui/badge/): Flux UI's badge as a C# component: a status, category or count in any Tailwind colour and three sizes, pressable, removable and set into a line of text.
-- [Brand](https://rask.sh/ui/brand/): Flux UI's brand in C#: the product's mark and name linking home, at the head of a header or a sidebar, from an image or a mark you draw.
-- [Button](https://rask.sh/ui/button/): Flux UI's button in C#: six variants, three sizes, any Tailwind colour, icons, a spinner while its handler runs, links that stay in the app, and button groups.
-- [Breadcrumbs](https://rask.sh/ui/breadcrumbs/): Flux UI's breadcrumbs in C#: the trail to the page being shown, with chevrons or slashes, icons for words, and the folded steps in a dropdown.
-- [Calendar](https://rask.sh/ui/calendar/): Flux UI's calendar in C#: a day, several days or a range from a month grid, with limits, unavailable days, week numbers, inputs and the keyboard.
-- [Callout](https://rask.sh/ui/callout/): Flux UI's callout in C#: an icon, a heading, text and actions to draw attention to a message, in four variants or any colour, inline or dismissible.
-- [Card](https://rask.sh/ui/card/): Flux UI's card in C#: a header, body and footer with the spacing, dividers and corners between them, in five surfaces, four sizes and six body treatments.
-- [Carousel](https://rask.sh/ui/carousel/): Flux UI's carousel in C#: slides that scroll and snap in the browser, with arrows, indicators, autoplay and controls elsewhere, and nothing sent to the server.
-- [Chart](https://rask.sh/ui/chart/): Flux UI's chart in C#: line, area, bar and pie charts drawn as SVG in the render, with axes, a tooltip, a cursor, a live summary and a legend.
-- [Checkbox](https://rask.sh/ui/checkbox/): Flux UI's checkbox in C#: one bound to a bool, a group bound to a collection with a check-all, drawn as cards, pills or buttons.
-- [Color picker](https://rask.sh/ui/color-picker/): Flux UI's color picker in C#: swatches, a saturation area, hue and alpha sliders, hex, rgb or hsl typed in, a button trigger, a dropper and copy.
-- [Command palette](https://rask.sh/ui/command/): Flux UI's command palette in C#: a searchable list of commands that narrows as you type, walks with the arrows, and opens as a modal from a shortcut.
-- [Context menu](https://rask.sh/ui/context/): Flux UI's context menu in C#: the menu a dropdown opens, at the pointer on a right-click, with the same rows, submenus and keyboard.
-- [Composer](https://rask.sh/ui/composer/): Flux UI's composer in C#: a message box with buttons around it for a chat or a prompt, sent on Cmd+Enter or Enter, growing a line at a time.
-- [Confirm](https://rask.sh/ui/confirm/): A styled dialog in place of window.confirm: placed once in a layout, it asks every .Confirm("…") on the page, and can wait for a name typed exactly.
-- [Confirm leave](https://rask.sh/ui/confirm-leave/): The dialog a form with unsaved changes asks in before the reader leaves the page: placed once in a layout, in your words, in place of the browser's confirm.
-- [Date picker](https://rask.sh/ui/date-picker/): Flux UI's date picker in C#: a day or range typed or picked from a calendar, bound to a DateOnly, DateTime or value object, with presets and limits.
-- [Datetime picker](https://rask.sh/ui/datetime-picker/): Flux UI's datetime picker in C#: a date and a time, or a range, from one field: a calendar beside a list of times, typed times, limits and unavailable slots.
-- [Day and time](https://rask.sh/ui/day-and-time/): A typed day and a typed time in one row, bound to one DateTime?: the time drops beneath the day on a phone, and unchanged seconds are kept.
-- [Dropdown](https://rask.sh/ui/dropdown/): Flux UI's dropdown in C#: a menu of actions or links under a button, with submenus, checkbox and radio rows, groups, shortcuts and Flux's keyboard.
-- [Rich text editor](https://rask.sh/ui/editor/): Flux UI's rich text editor in C#: Tiptap under a toolbar you name or compose, bound to HTML, with Markdown shortcuts and buttons of your own.
-- [Empty state](https://rask.sh/ui/empty/): What a list says when it has nothing to show: one centred status line, in a table's spanning row or in place of the table, as Flux's own demo draws it.
-- [Field](https://rask.sh/ui/field/): Flux UI's field in C#: a label, a control, help text and the message the form holds for it, with badges, split rows and fieldsets.
-- [File upload](https://rask.sh/ui/file-upload/): Flux UI's file upload in C#: a dropzone that takes files clicked, dropped or reached by keyboard, file items, progress, and an uploader of your own.
-- [Filters](https://rask.sh/ui/filters/): List filters kept in the page's address: a Filters button opening a flyout of fields that apply as chosen, and a badge for each filter in force.
-- [Flag](https://rask.sh/ui/flag/): Flux UI's flag in C#: a country's flag from its two-letter region code, 3:2 or round, in five widths, each a small file the page fetches when it shows it.
-- [Form buttons](https://rask.sh/ui/form-buttons/): A form's footer in one line: Delete that asks first, Cancel back to the list and Save, drawn as Flux draws a form's footer and worded in the reader's language.
-- [Form tabs](https://rask.sh/ui/form-tabs/): A long form's tabs: a red badge on each tab counts its invalid fields as they are corrected, and a refused save opens the first tab that holds one.
-- [Heading](https://rask.sh/ui/heading/): Flux UI's heading in C#: four sizes, an outline level kept apart from the size, and the line of text that sits under a heading.
-- [Icon](https://rask.sh/ui/icon/): Every Heroicon as a C# component: Ui.Icon in outline, solid, mini and micro, sized and coloured with a Tailwind class, and taken by every Rask.Ui component.
-- [Input](https://rask.sh/ui/input/): Flux UI's input in C#: every input type, icons, a keyboard hint, clear, copy and reveal buttons, masks, and prefixes and buttons joined to it.
-- [Item](https://rask.sh/ui/item/): Flux UI's item in C#: rows with a heading, a line of text and a control at the end, grouped on one surface for settings, accounts and people.
-- [Kanban](https://rask.sh/ui/kanban/): Flux UI's kanban in C#: cards in columns, one per stage, with counts, actions and a footer, and cards that open as buttons. The page owns the lists.
-- [Modal](https://rask.sh/ui/modal/): Flux UI's modal in C#: a real dialog its trigger opens with no handler, as a confirmation, a flyout from any edge, or opened by a C# field.
-- [Navbar](https://rask.sh/ui/navbar/): Flux UI's navbar in C#: a header's links in a row, the current one underlined in the accent, with icons, badges and an item that opens a menu.
-- [Navlist](https://rask.sh/ui/navlist/): Flux UI's navlist in C#: a sidebar's links in a column, with icons, badges, and groups that fold away with no script, the current page found from the route.
-- [Not found and forbidden](https://rask.sh/ui/not-found/): The built-in 404 and 403 of an app on Rask.Ui: one sentence in a Flux callout, inside the app's own frame, with the menu still in reach.
-- [OTP input](https://rask.sh/ui/otp-input/): Flux UI's OTP input in C#: a cell per character bound as one string, pasted codes, letters or digits, private cells, groups and separators.
-- [Page header](https://rask.sh/ui/page-header/): A page's title row in one line: its h1, a line under it, actions at the end and breadcrumbs above, laid out as Flux's demos lay out a heading.
-- [Pagination](https://rask.sh/ui/pagination/): Flux UI's pagination in C#: a summary, Previous and Next and the pages numbered where there is room, as buttons or links that keep the page in the URL.
-- [Phone](https://rask.sh/ui/phone/): Flux UI's phone field in C#: an international number with a searchable list of flags, formatted as it is typed and bound as E.164.
-- [Pillbox](https://rask.sh/ui/pillbox/): Flux UI's pillbox in C#: several answers shown as pills to take off again, with search, an input among the pills, a create row and options from the server.
-- [Popover](https://rask.sh/ui/popover/): Flux UI's popover in C#: a panel of extra content beside a button (filters, a form, a profile card) opened by a press or by the pointer.
-- [Profile](https://rask.sh/ui/profile/): Flux UI's profile in C#: the signed-in person as a button, an avatar or initials, a name and a chevron, that opens the account menu.
-- [Progress](https://rask.sh/ui/progress/): Flux UI's progress bar in C#: a value out of any maximum, in the accent or any Tailwind colour, announced as a progressbar and moving to each new value.
-- [Radio](https://rask.sh/ui/radio/): Flux UI's radio in C#: a group bound to one value of any type, drawn as a list, a segmented control, cards, pills or buttons.
-- [Row actions](https://rask.sh/ui/row-actions/): A list row's actions behind one ⋯ in C#: view, edit, your own items and delete, held at the table's right edge; the delete asks first.
-- [Select](https://rask.sh/ui/select/): Flux UI's select in C#: the browser's own, a listbox with icons and avatars, search, several picks, a combobox and options found on the server.
-- [Separator](https://rask.sh/ui/separator/): Flux UI's separator in C#: a line between sections or between items in a row, across or down, subtle, or with a word such as "or" in the middle.
-- [Skeleton](https://rask.sh/ui/skeleton/): Flux UI's skeleton in C#: blocks and lines in the shape of what is loading, so the layout does not jump, still or animated together with a shimmer or a pulse.
-- [Slider](https://rask.sh/ui/slider/): Flux UI's slider in C#: a value or a range between two thumbs, steps, big steps on Shift, and ticks, dots or labels under the track.
-- [Switch](https://rask.sh/ui/switch/): Flux UI's switch in C#: a setting turned on or off at once, bound to a bool, with a label and a description, after its words or before them.
-- [Table](https://rask.sh/ui/table/): Flux UI's table in C#: sortable headings, a pager, sticky headings and columns, rows that dim while a slow page loads, and widths that hold from page to page.
-- [Tabs](https://rask.sh/ui/tabs/): Flux UI's tabs in C#: a row, segmented control or pills over panels, switched in the browser, with the selected tab a value the page can bind.
-- [Text & link](https://rask.sh/ui/text/): Flux UI's text and link in C#: body copy in three inks, four sizes or any Tailwind hue, and a link that stays in the app for a route or leaves it for a URL.
-- [Textarea](https://rask.sh/ui/textarea/): Flux UI's textarea in C#: several lines of text with a label, a set number of rows or a height that grows with what is typed, and a resize handle.
-- [Timeline](https://rask.sh/ui/timeline/): Flux UI's timeline in C#: events or steps in order, down the page or across it, with status, coloured or bare indicators, blocks and spacing.
-- [Time picker](https://rask.sh/ui/time-picker/): Flux UI's time picker in C#: one time or several from a list or typed in parts, 12- or 24-hour, with intervals, limits and unavailable times.
-- [Toast](https://rask.sh/ui/toast/): Flux UI's toast in C#: raised from any handler with Toast.Success("Saved"), with a heading, an action or a link, in any corner, one at a time or stacked.
-- [Toggle](https://rask.sh/ui/toggle/): Flux UI's toggle in C#: a setting turned on or off from a compact button whose icon fills in, with a tooltip, a label and a spinner while it saves.
-- [Tooltip](https://rask.sh/ui/tooltip/): Flux UI's tooltip in C#: a line of help on hover and keyboard focus that names an icon button, on any side, or opened by a tap where it must reach a phone.
+- [Accordion](https://rask.sh/ui/components/accordion.md): A vertically stacked set of interactive headings that each reveal a section of content.
+- [Alert](https://rask.sh/ui/components/alert.md): Displays a callout for user attention.
+- [Alert Dialog](https://rask.sh/ui/components/alert-dialog.md): A modal dialog that interrupts the user with important content and expects a response.
+- [Aspect Ratio](https://rask.sh/ui/components/aspect-ratio.md): Displays content within a desired ratio.
+- [Avatar](https://rask.sh/ui/components/avatar.md): An image element with a fallback for representing the user.
+- [Badge](https://rask.sh/ui/components/badge.md): Displays a badge or a component that looks like a badge.
+- [Breadcrumb](https://rask.sh/ui/components/breadcrumb.md): Displays the path to the current resource using a hierarchy of links.
+- [Button](https://rask.sh/ui/components/button.md): Displays a button or a component that looks like a button.
+- [Button Group](https://rask.sh/ui/components/button-group.md): A container that groups related buttons together with consistent styling.
+- [Calendar](https://rask.sh/ui/components/calendar.md): A calendar component that allows users to select a date or a range of dates.
+- [Card](https://rask.sh/ui/components/card.md): Displays a card with header, content, and footer.
+- [Checkbox](https://rask.sh/ui/components/checkbox.md): A control that allows the user to toggle between checked and not checked.
+- [Collapsible](https://rask.sh/ui/components/collapsible.md): An interactive component which expands/collapses a panel.
+- [Combobox](https://rask.sh/ui/components/combobox.md): Autocomplete input with a list of suggestions.
+- [Command](https://rask.sh/ui/components/command.md): Command menu for search and quick actions.
+- [Context Menu](https://rask.sh/ui/components/context-menu.md): Displays a menu of actions triggered by a right click.
+- [Date Picker](https://rask.sh/ui/components/date-picker.md): A date picker component with range and presets.
+- [Dialog](https://rask.sh/ui/components/dialog.md): A window overlaid on either the primary window or another dialog window, rendering the content underneath inert.
+- [Dropdown Menu](https://rask.sh/ui/components/dropdown-menu.md): Displays a menu to the user — such as a set of actions or functions — triggered by a button.
+- [Empty](https://rask.sh/ui/components/empty.md): Use the Empty component to display an empty state.
+- [Field](https://rask.sh/ui/components/field.md): Combine labels, controls, and help text to compose accessible form fields and grouped inputs.
+- [Hover Card](https://rask.sh/ui/components/hover-card.md): For sighted users to preview content available behind a link.
+- [Input](https://rask.sh/ui/components/input.md): A text input component for forms and user data entry with built-in styling and accessibility features.
+- [Input Group](https://rask.sh/ui/components/input-group.md): Add addons, buttons, and helper content to inputs.
+- [Input OTP](https://rask.sh/ui/components/input-otp.md): Accessible one-time password component with copy-paste functionality.
+- [Item](https://rask.sh/ui/components/item.md): A versatile component for displaying content with media, title, description, and actions.
+- [Kbd](https://rask.sh/ui/components/kbd.md): Used to display textual user input from keyboard.
+- [Label](https://rask.sh/ui/components/label.md): Renders an accessible label associated with controls.
+- [Menubar](https://rask.sh/ui/components/menubar.md): A visually persistent menu common in desktop applications that provides quick access to a consistent set of commands.
+- [Native Select](https://rask.sh/ui/components/native-select.md): A styled native HTML select element with consistent design system integration.
+- [Pagination](https://rask.sh/ui/components/pagination.md): Pagination with page navigation, next and previous links.
+- [Popover](https://rask.sh/ui/components/popover.md): Displays rich content in a portal, triggered by a button.
+- [Progress](https://rask.sh/ui/components/progress.md): Displays an indicator showing the completion progress of a task, typically displayed as a progress bar.
+- [Radio Group](https://rask.sh/ui/components/radio-group.md): A set of checkable buttons—known as radio buttons—where no more than one of the buttons can be checked at a time.
+- [Scroll Area](https://rask.sh/ui/components/scroll-area.md): Augments native scroll functionality for custom, cross-browser styling.
+- [Select](https://rask.sh/ui/components/select.md): Displays a list of options for the user to pick from—triggered by a button.
+- [Separator](https://rask.sh/ui/components/separator.md): Visually or semantically separates content.
+- [Sheet](https://rask.sh/ui/components/sheet.md): Extends the Dialog component to display content that complements the main content of the screen.
+- [Sidebar](https://rask.sh/ui/components/sidebar.md): A composable, themeable and customizable sidebar component.
+- [Skeleton](https://rask.sh/ui/components/skeleton.md): Use to show a placeholder while content is loading.
+- [Slider](https://rask.sh/ui/components/slider.md): An input where the user selects a value from within a given range.
+- [Spinner](https://rask.sh/ui/components/spinner.md): An indicator that can be used to show a loading state.
+- [Switch](https://rask.sh/ui/components/switch.md): A control that allows the user to toggle between checked and not checked.
+- [Table](https://rask.sh/ui/components/table.md): A responsive table component.
+- [Tabs](https://rask.sh/ui/components/tabs.md): A set of layered sections of content—known as tab panels—that are displayed one at a time.
+- [Textarea](https://rask.sh/ui/components/textarea.md): Displays a form textarea or a component that looks like a textarea.
+- [Toggle](https://rask.sh/ui/components/toggle.md): A two-state button that can be either on or off.
+- [Toggle Group](https://rask.sh/ui/components/toggle-group.md): A set of two-state buttons that can be toggled on or off.
+- [Tooltip](https://rask.sh/ui/components/tooltip.md): A popup that displays information related to an element when the element receives keyboard focus or the mouse hovers over it.
+- [Typography](https://rask.sh/ui/components/typography.md): Styles for headings, paragraphs, lists, etc.

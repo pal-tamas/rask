@@ -78,3 +78,10 @@ public sealed partial class UiTableCaption : UiPart
 
     private protected override string? Look => "ui-table-caption";
 }
+
+public sealed partial class UiTable
+{
+    /// <inheritdoc />
+    protected override Component? Render() =>
+        Markup.Div.Class("ui-table-container").Data("slot", "table-container")[Box(Markup.Table, "table", "ui-table")[Children ?? []]];
+}
