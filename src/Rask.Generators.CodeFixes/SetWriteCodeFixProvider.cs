@@ -13,8 +13,8 @@ namespace Rask.Generators.CodeFixes;
 
 /// <summary>
 ///     RASK187 — a raw set write becomes the aggregate's own:
-///     <c>await db.Pairings.Where(p =&gt; p.Pump == id).ExecuteDeleteAsync(token)</c> →
-///     <c>await Pairing.DeleteWhere(p =&gt; p.Pump == id, token)</c>, and <c>ExecuteUpdateAsync(s =&gt; …)</c> →
+///     <c>await db.Pairings.Where(p =&gt; p.Stand == id).ExecuteDeleteAsync(token)</c> →
+///     <c>await Pairing.DeleteWhere(p =&gt; p.Stand == id, token)</c>, and <c>ExecuteUpdateAsync(s =&gt; …)</c> →
 ///     <c>Pairing.UpdateWhere(p =&gt; …, s =&gt; …)</c>.
 /// </summary>
 /// <remarks>

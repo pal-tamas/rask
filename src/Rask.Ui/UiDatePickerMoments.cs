@@ -30,7 +30,7 @@ public static class UiDatePickerMoments
         public UiDatePicker Bind(Expression<Func<DateTime?>> bind) => entry.Value(default).BindMember(UiDayMembers.Moment(bind));
 
         /// <summary>Binds the day of a moment value object, which may be unset.</summary>
-        /// <param name="bind">The model's moment: <c>() =&gt; m.FueledAt</c>.</param>
+        /// <param name="bind">The model's moment: <c>() =&gt; m.PackedAt</c>.</param>
         /// <typeparam name="TMoment">The value object.</typeparam>
         /// <returns>The picker, bound to it.</returns>
         public UiDatePicker Bind<TMoment>(Expression<Func<TMoment?>> bind)

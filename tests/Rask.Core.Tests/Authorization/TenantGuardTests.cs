@@ -14,7 +14,7 @@ public sealed class TenantGuardTests
     {
         var services = Services(hasTenant: false);
 
-        var result = await RouteAuthorizationGuard.Evaluate(services, [typeof(AppLayout), typeof(PumpsPage)], SignedIn());
+        var result = await RouteAuthorizationGuard.Evaluate(services, [typeof(AppLayout), typeof(PrintersPage)], SignedIn());
 
         Assert.Equal((RouteAuthorizationOutcome.Redirect, "/partners"), (result.Outcome, result.RedirectTo));
     }
@@ -24,7 +24,7 @@ public sealed class TenantGuardTests
     {
         var services = Services(hasTenant: true);
 
-        var result = await RouteAuthorizationGuard.Evaluate(services, [typeof(AppLayout), typeof(PumpsPage)], SignedIn());
+        var result = await RouteAuthorizationGuard.Evaluate(services, [typeof(AppLayout), typeof(PrintersPage)], SignedIn());
 
         Assert.Equal(RouteAuthorizationOutcome.Allow, result.Outcome);
     }
@@ -46,7 +46,7 @@ public sealed class TenantGuardTests
         var services = Services(hasTenant: false);
 
         var open = await RouteAuthorizationGuard.Evaluate(services, [typeof(SignInPage)], Anonymous());
-        var guarded = await RouteAuthorizationGuard.Evaluate(services, [typeof(AppLayout), typeof(PumpsPage)], Anonymous());
+        var guarded = await RouteAuthorizationGuard.Evaluate(services, [typeof(AppLayout), typeof(PrintersPage)], Anonymous());
 
         Assert.Equal((RouteAuthorizationOutcome.Allow, RouteAuthorizationOutcome.Challenge), (open.Outcome, guarded.Outcome));
     }
@@ -57,7 +57,7 @@ public sealed class TenantGuardTests
         var services = new ServiceCollection().AddLogging().AddAuthorizationCore()
             .AddSingleton<ITenantPresence>(new Presence(false)).BuildServiceProvider();
 
-        var result = await RouteAuthorizationGuard.Evaluate(services, [typeof(AppLayout), typeof(PumpsPage)], SignedIn());
+        var result = await RouteAuthorizationGuard.Evaluate(services, [typeof(AppLayout), typeof(PrintersPage)], SignedIn());
 
         Assert.Equal(RouteAuthorizationOutcome.Allow, result.Outcome);
     }
@@ -71,7 +71,7 @@ public sealed class TenantGuardTests
             .RequireTenant(new RouteUrl("/partners", PageType: typeof(PartnersPage)), administration: 1)
             .BuildServiceProvider();
 
-        var result = await RouteAuthorizationGuard.Evaluate(services, [typeof(AppLayout), typeof(PumpsPage)], SignedIn());
+        var result = await RouteAuthorizationGuard.Evaluate(services, [typeof(AppLayout), typeof(PrintersPage)], SignedIn());
 
         Assert.Equal((RouteAuthorizationOutcome.Redirect, (object?)1), (result.Outcome, presence.Administration));
     }
@@ -104,7 +104,7 @@ public sealed class TenantGuardTests
         protected override Component? Render() => this;
     }
 
-    private sealed class PumpsPage : Component
+    private sealed class PrintersPage : Component
     {
         protected override Component? Render() => this;
     }

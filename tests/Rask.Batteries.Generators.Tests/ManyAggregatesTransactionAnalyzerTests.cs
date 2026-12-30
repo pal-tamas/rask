@@ -13,51 +13,51 @@ public class ManyAggregatesTransactionAnalyzerTests
         using System.Threading.Tasks;
         using Rask.Data;
         namespace Shop;
-        public sealed partial class Tank : Aggregate<Guid>
+        public sealed partial class Yard : Aggregate<Guid>
         {
-            private Tank() { }
+            private Yard() { }
             public void Fill(int litres) { }
-            public static Task<Tank> Open(string name, int code) => Create<Tank>(() => new Tank());
+            public static Task<Yard> Open(string name, int code) => Create<Yard>(() => new Yard());
             public static Task<int> Probe(Guid id) => Task.FromResult(0);
         }
         // What the operation generator writes into the aggregate: an entry beside an operation and a factory.
-        public sealed partial class Tank
+        public sealed partial class Yard
         {
             public static Task Fill(Guid id, int litres) => Task.CompletedTask;
             public static Task<Guid> Open(string name) => Task.FromResult(Guid.Empty);
         }
-        public sealed class Pump : Aggregate<Guid>
+        public sealed class Stand : Aggregate<Guid>
         {
-            private Pump() { }
+            private Stand() { }
         }
-        public static class TankModelExtensions
+        public static class YardModelExtensions
         {
-            extension(Tank)
+            extension(Yard)
             {
-                public static Task<Tank?> Find(Guid id) => Task.FromResult<Tank?>(null);
+                public static Task<Yard?> Find(Guid id) => Task.FromResult<Yard?>(null);
                 public static Task<int> Count() => Task.FromResult(0);
                 public static Task Delete(Guid id) => Task.CompletedTask;
             }
-            extension(Tank tank)
+            extension(Yard yard)
             {
                 public Task Save() => Task.CompletedTask;
             }
         }
-        public static class PumpModelExtensions
+        public static class StandModelExtensions
         {
-            extension(Pump)
+            extension(Stand)
             {
-                public static Task<Pump?> Find(Guid id) => Task.FromResult<Pump?>(null);
+                public static Task<Stand?> Find(Guid id) => Task.FromResult<Stand?>(null);
                 public static Task<int> Count() => Task.FromResult(0);
             }
-            extension(Pump pump)
+            extension(Stand stand)
             {
                 public Task Save() => Task.CompletedTask;
             }
         }
         public static class Moves
         {
-            public static async Task Run(Guid id, Tank tank, Pump pump)
+            public static async Task Run(Guid id, Yard yard, Stand stand)
             {
                 {{work}}
             }
@@ -65,11 +65,11 @@ public class ManyAggregatesTransactionAnalyzerTests
         """;
 
     [Theory]
-    [InlineData("await Db.Transaction(async () => { await tank.Save(); await pump.Save(); });")]
-    [InlineData("await Db.Transaction(async () => { await Tank.Fill(id, 5); await pump.Save(); });")]
-    [InlineData("await Db.Transaction(async () => { await Tank.Open(\"a\"); await pump.Save(); });")]
-    [InlineData("await Db.Transaction(async () => { await Tank.Delete(id); await Task.Run(async () => await pump.Save()); });")]
-    [InlineData("var n = await Db.Transaction(async () => { await tank.Save(); await pump.Save(); return 1; }, IsolationLevel.Serializable);")]
+    [InlineData("await Db.Transaction(async () => { await yard.Save(); await stand.Save(); });")]
+    [InlineData("await Db.Transaction(async () => { await Yard.Fill(id, 5); await stand.Save(); });")]
+    [InlineData("await Db.Transaction(async () => { await Yard.Open(\"a\"); await stand.Save(); });")]
+    [InlineData("await Db.Transaction(async () => { await Yard.Delete(id); await Task.Run(async () => await stand.Save()); });")]
+    [InlineData("var n = await Db.Transaction(async () => { await yard.Save(); await stand.Save(); return 1; }, IsolationLevel.Serializable);")]
     public async Task Two_different_aggregates_written_in_one_transaction_without_a_reason_are_RASK178(string work)
     {
         var source = Transaction(work);
@@ -78,15 +78,15 @@ public class ManyAggregatesTransactionAnalyzerTests
 
         var flagged = Assert.Single(diagnostics);
         Assert.StartsWith("Db.Transaction(", flagged.Flagged(), StringComparison.Ordinal);
-        Assert.Contains("writes 'Tank' and 'Pump'", flagged.GetMessage(), StringComparison.Ordinal);
+        Assert.Contains("writes 'Yard' and 'Stand'", flagged.GetMessage(), StringComparison.Ordinal);
         Assert.Equal(DiagnosticSeverity.Info, flagged.Severity);
     }
 
     [Theory]
-    [InlineData("await Db.Transaction(async () => { await tank.Save(); await Tank.Fill(id, 5); await tank.Save(); });")]
-    [InlineData("await Db.Transaction(async () => { await tank.Save(); await pump.Save(); }, manyAggregates: \"The filling and its pump are only valid together\");")]
-    [InlineData("await Db.Transaction(async () => { await Tank.Count(); await Tank.Probe(id); await Pump.Find(id); await tank.Save(); });")]
-    [InlineData("await tank.Save(); await pump.Save();")]
+    [InlineData("await Db.Transaction(async () => { await yard.Save(); await Yard.Fill(id, 5); await yard.Save(); });")]
+    [InlineData("await Db.Transaction(async () => { await yard.Save(); await stand.Save(); }, manyAggregates: \"The filling and its stand are only valid together\");")]
+    [InlineData("await Db.Transaction(async () => { await Yard.Count(); await Yard.Probe(id); await Stand.Find(id); await yard.Save(); });")]
+    [InlineData("await yard.Save(); await stand.Save();")]
     public async Task One_aggregate_a_stated_reason_or_reads_only_are_not_RASK178(string work)
     {
         var source = Transaction(work);
@@ -100,7 +100,7 @@ public class ManyAggregatesTransactionAnalyzerTests
     public async Task An_app_that_sets_RaskStrict_is_warned_about_a_transaction_of_two_aggregates()
     {
         var strict = StrictConfig.Severity("RASK178");
-        var source = Transaction("await Db.Transaction(async () => { await tank.Save(); await pump.Save(); });");
+        var source = Transaction("await Db.Transaction(async () => { await yard.Save(); await stand.Save(); });");
 
         var diagnostics = await ModelStateAnalyzerHarness.RunAsync(
             new ManyAggregatesTransactionAnalyzer(), source, options => options.WithSpecificDiagnosticOptions([new("RASK178", strict)]));

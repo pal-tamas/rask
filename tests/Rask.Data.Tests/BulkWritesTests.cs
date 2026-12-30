@@ -45,7 +45,7 @@ public sealed class BulkWritesTests : IDisposable
         await using var database = await StartAsync();
         var closed = await PeriodAsync(database, "March", close: false);
         var open = await PeriodAsync(database, "April", close: false);
-        await GeneratedModelWrites.Create(FirkinSlip.Into(closed.Id, "fuel"), cancellationToken: Token);
+        await GeneratedModelWrites.Create(FirkinSlip.Into(closed.Id, "package"), cancellationToken: Token);
         await GeneratedModelWrites.Create(FirkinSlip.Into(open.Id, "oil"), cancellationToken: Token);
         closed.Close();
         await database.Context.SaveChangesAsync(Token);
@@ -105,7 +105,7 @@ public sealed class BulkWritesTests : IDisposable
         await using var database = await StartAsync();
         var closed = await PeriodAsync(database, "March", close: true);
         var open = await PeriodAsync(database, "April", close: false);
-        var note = TallyNote.Into(open.Id, "Fuel");
+        var note = TallyNote.Into(open.Id, "Package");
         database.Context.Add(note);
         await database.Context.SaveChangesAsync(Token);
 
@@ -120,7 +120,7 @@ public sealed class BulkWritesTests : IDisposable
     public async Task UpdateWhere_of_only_the_excepted_columns_passes_under_a_locked_parent_and_any_other_is_refused()
     {
         await using var database = await StartAsync();
-        var refund = TallyRefund.Named("Gas 2026");
+        var refund = TallyRefund.Named("Spring 2026");
         var transaction = TallyTransaction.Of(30);
         transaction.ClaimFor(refund.Id);
         database.Context.AddRange(refund, transaction);
@@ -129,12 +129,12 @@ public sealed class BulkWritesTests : IDisposable
         await database.Context.SaveChangesAsync(Token);
         var foreign = Guid.CreateVersion7();
 
-        await TallyTransaction.UpdateWhere(t => t.Id == transaction.Id, s => s.SetProperty(t => t.ForeignRefundId, foreign), Token);
+        await TallyTransaction.UpdateWhere(t => t.Id == transaction.Id, s => s.SetProperty(t => t.OtherRefundId, foreign), Token);
         var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() =>
             TallyTransaction.UpdateWhere(t => t.Id == transaction.Id, s => s.SetProperty(t => t.Litres, 40m), Token));
 
         var stored = (await database.Load<TallyTransaction>(transaction.Id, Token))!;
-        Assert.Equal((foreign, 30m), (stored.ForeignRefundId, stored.Litres));
+        Assert.Equal((foreign, 30m), (stored.OtherRefundId, stored.Litres));
         Assert.Contains("holds these", Assert.Single(refused.Failures).Message, StringComparison.Ordinal);
     }
 

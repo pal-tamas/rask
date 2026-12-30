@@ -53,6 +53,6 @@ internal static class UninterruptibleDiagnostics
     public static bool Marked(IMethodSymbol method) =>
         method.GetAttributes().Any(a => CallShape.Is(a.AttributeClass, "Rask.Core", "UninterruptibleAttribute"));
 
-    /// <summary>The method as a stopping host names it: <c>PumpWork.Reset</c>.</summary>
+    /// <summary>The method as a stopping host names it: <c>PrinterWork.Reset</c>.</summary>
     public static string ShortName(IMethodSymbol method) => method.ContainingType.Name + "." + method.Name;
 }

@@ -303,7 +303,7 @@ public static class EditorDialogScene
 /// <summary>The app as the reporting apps lay it out: a router, and the leave guard's dialog beside it.</summary>
 public sealed partial class EditorDialogApp : Component
 {
-    private PumpTicker? _ticker;
+    private PrinterTicker? _ticker;
     private int _ticks;
 
     protected override Component? HeadAssets => Markup.Title["editor dialog"];
@@ -314,7 +314,7 @@ public sealed partial class EditorDialogApp : Component
     {
         if (EditorDialogScene.Ticking == "around")
         {
-            _ticker = new PumpTicker(() =>
+            _ticker = new PrinterTicker(() =>
             {
                 _ticks++;
                 StateHasChanged();

@@ -34,7 +34,7 @@ public sealed class MigrationSqlAnalyzerTests
     [Fact]
     public async Task A_migration_that_sends_SQL_is_RASK213_naming_a_data_step()
     {
-        var source = Migration("20261202080000_FillPistols", "migrationBuilder.Sql(\"UPDATE Tanks SET Pistols = 1\");");
+        var source = Migration("20261202080000_FillShelves", "migrationBuilder.Sql(\"UPDATE Yards SET Shelves = 1\");");
 
         var diagnostics = await Analyzed(source);
 
@@ -42,7 +42,7 @@ public sealed class MigrationSqlAnalyzerTests
         Assert.Equal("RASK213", diagnostic.Id);
         Assert.Equal(DiagnosticSeverity.Info, diagnostic.Severity);
         Assert.Equal("Sql", diagnostic.Flagged());
-        Assert.Contains("'20261202080000_FillPistols'", diagnostic.GetMessage(), StringComparison.Ordinal);
+        Assert.Contains("'20261202080000_FillShelves'", diagnostic.GetMessage(), StringComparison.Ordinal);
         Assert.Contains("b.Data(", diagnostic.GetMessage(), StringComparison.Ordinal);
         Assert.Contains("Db.Lock(name)", diagnostic.GetMessage(), StringComparison.Ordinal);
         Assert.Contains("<RaskLegacyMigrationsThrough>", diagnostic.GetMessage(), StringComparison.Ordinal);
@@ -54,7 +54,7 @@ public sealed class MigrationSqlAnalyzerTests
     [InlineData("20261201093000_Initial", "20261201093000")]
     public async Task A_migration_at_or_before_the_legacy_one_is_history_and_not_RASK213(string id, string through)
     {
-        var source = Migration(id, "migrationBuilder.Sql(\"UPDATE Tanks SET Pistols = 1\");");
+        var source = Migration(id, "migrationBuilder.Sql(\"UPDATE Yards SET Shelves = 1\");");
 
         var diagnostics = await Analyzed(source, through);
 
@@ -64,7 +64,7 @@ public sealed class MigrationSqlAnalyzerTests
     [Fact]
     public async Task A_migration_after_the_legacy_one_is_RASK213()
     {
-        var source = Migration("20261202080000_FillPistols", "migrationBuilder.Sql(\"UPDATE Tanks SET Pistols = 1\");");
+        var source = Migration("20261202080000_FillShelves", "migrationBuilder.Sql(\"UPDATE Yards SET Shelves = 1\");");
 
         var diagnostics = await Analyzed(source, "20261201093000_Initial");
 
@@ -76,7 +76,7 @@ public sealed class MigrationSqlAnalyzerTests
     {
         var source = Migration(
             "20261202080000_AddNotes",
-            "migrationBuilder.AddColumn<int>(\"Pistols\", \"Tanks\", nullable: false, defaultValue: 0);");
+            "migrationBuilder.AddColumn<int>(\"Shelves\", \"Yards\", nullable: false, defaultValue: 0);");
 
         var diagnostics = await Analyzed(source);
 
@@ -90,7 +90,7 @@ public sealed class MigrationSqlAnalyzerTests
 
         var diagnostics = await ModelStateAnalyzerHarness.RunAsync(
             new MigrationSqlAnalyzer(),
-            Migration("20261202080000_FillPistols", "migrationBuilder.Sql(\"UPDATE Tanks SET Pistols = 1\");"),
+            Migration("20261202080000_FillShelves", "migrationBuilder.Sql(\"UPDATE Yards SET Shelves = 1\");"),
             options => options.WithSpecificDiagnosticOptions([new("RASK213", strict)]));
 
         Assert.Equal(ReportDiagnostic.Error, strict);

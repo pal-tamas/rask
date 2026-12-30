@@ -226,7 +226,7 @@ internal static class UniqueViolation
         !typeof(IInfrastructure).IsAssignableFrom(type) &&
         !typeof(IUser).IsAssignableFrom(type);
 
-    // Where the rows the failed command wrote sit on their aggregate's form: "" for a root, "Pistols[2]." for a child.
+    // Where the rows the failed command wrote sit on their aggregate's form: "" for a root, "Shelves[2]." for a child.
     // Only an added or changed row can collide. Two rows of the save holding one value: the later on the form, the one
     // entered second, whichever the database wrote first. Otherwise several, and the error does not say which, take one each.
     private static List<string> RowsOf(DbContext context, DbUpdateException failure, IIndex index)

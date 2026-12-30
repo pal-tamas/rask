@@ -304,7 +304,7 @@ public sealed class DeskLedger
     public void Add(string desk) => _saved.AddOrUpdate(desk, 1, static (_, n) => n + 1);
 }
 
-/// <summary>What every page follows in its frame, ticked from another thread: an app's pump board.</summary>
+/// <summary>What every page follows in its frame, ticked from another thread: an app's printer board.</summary>
 public sealed class DeskBoard
 {
     private int _ticks;

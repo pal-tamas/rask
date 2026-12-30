@@ -157,15 +157,15 @@ public partial class UnreadableQueryValueTests
 
         var reported = Reported(true, () =>
         {
-            PageBinder.Bind(page, NoSegments, Query(("tanks[0]", "3"), ("tanks[1]", "s3cret-abc")));
-            PageBinder.Bind(page, NoSegments, Query(("tanks[0]", "s3cret-abc"), ("tanks[1]", "2")));
+            PageBinder.Bind(page, NoSegments, Query(("yards[0]", "3"), ("yards[1]", "s3cret-abc")));
+            PageBinder.Bind(page, NoSegments, Query(("yards[0]", "s3cret-abc"), ("yards[1]", "2")));
         });
 
         var said = Assert.Single(reported, e => string.Equals(e.Category, "Rask.Routing", StringComparison.Ordinal));
-        Assert.Contains("'tanks'", said.Message, StringComparison.Ordinal);
+        Assert.Contains("'yards'", said.Message, StringComparison.Ordinal);
         Assert.Contains("Int32", said.Message, StringComparison.Ordinal);
         Assert.DoesNotContain("s3cret-abc", said.Message, StringComparison.Ordinal);
-        Assert.Equal([2], page.Tanks);
+        Assert.Equal([2], page.Yards);
     }
 
     [Theory]
@@ -247,7 +247,7 @@ public partial class UnreadableQueryValueTests
     [SkipFactory]
     private sealed class LoggedListPage : Component
     {
-        [QueryParam] public IReadOnlyList<int> Tanks { get; set; } = [];
+        [QueryParam] public IReadOnlyList<int> Yards { get; set; } = [];
         protected override Component? Render() => Span;
     }
 

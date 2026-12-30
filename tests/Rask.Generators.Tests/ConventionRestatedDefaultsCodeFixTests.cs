@@ -13,20 +13,20 @@ public class ConventionRestatedDefaultsCodeFixTests
         using Microsoft.EntityFrameworkCore.Metadata.Builders;
         using Rask.Data;
         using Rask.Values;
-        namespace Fuel;
-        public readonly partial record struct TankId(Guid Value);
+        namespace Package;
+        public readonly partial record struct YardId(Guid Value);
         public sealed record DriverName(string Value) : Text(Value, MaxLength: 100);
-        public sealed class Pistol : Entity<Guid>
+        public sealed class Shelf : Entity<Guid>
         {
-            private Pistol() { }
+            private Shelf() { }
         }
-        public sealed class Tank : Aggregate<TankId>
+        public sealed class Yard : Aggregate<YardId>
         {
-            private Tank() { }
-            public List<Pistol> Pistols { get; } = [];
+            private Yard() { }
+            public List<Shelf> Shelves { get; } = [];
             public DriverName Driver { get; private set; } = null!;
             public string Label { get; private set; } = "";
-            public static void Configure(EntityTypeBuilder<Tank> b)
+            public static void Configure(EntityTypeBuilder<Yard> b)
             {
                 {{configure}}
                 b.Property(x => x.Label).HasMaxLength(9);
@@ -40,7 +40,7 @@ public class ConventionRestatedDefaultsCodeFixTests
             "Rask.Data", "Rask.Wire", "Microsoft.EntityFrameworkCore", "Microsoft.EntityFrameworkCore.Relational");
 
     [Theory]
-    [InlineData("b.HasMany(x => x.Pistols).WithOne().OnDelete(DeleteBehavior.Cascade);", "b.HasMany(x => x.Pistols).WithOne();")]
+    [InlineData("b.HasMany(x => x.Shelves).WithOne().OnDelete(DeleteBehavior.Cascade);", "b.HasMany(x => x.Shelves).WithOne();")]
     [InlineData("b.Property(x => x.Driver).HasMaxLength(100).HasColumnName(\"name\");", "b.Property(x => x.Driver).HasColumnName(\"name\");")]
     [InlineData("b.Property(x => x.Label).IsRequired().HasColumnName(\"title\");", "b.Property(x => x.Label).HasColumnName(\"title\");")]
     public async Task The_RASK192_fix_takes_a_restated_default_out_of_its_chain(string configure, string kept)
@@ -56,7 +56,7 @@ public class ConventionRestatedDefaultsCodeFixTests
     [InlineData("b.HasKey(x => x.Id);", "HasKey")]
     [InlineData("b.Property(x => x.Id).ValueGeneratedNever();", "ValueGeneratedNever")]
     [InlineData("b.Property(x => x.Version).IsConcurrencyToken();", "IsConcurrencyToken")]
-    [InlineData("b.Property(x => x.Id).HasConversion(v => v.Value, v => new TankId(v));", "HasConversion")]
+    [InlineData("b.Property(x => x.Id).HasConversion(v => v.Value, v => new YardId(v));", "HasConversion")]
     [InlineData("b.Property(x => x.Label).IsRequired();", "IsRequired")]
     public async Task The_RASK192_fix_deletes_a_statement_that_only_restated_a_default(string configure, string gone)
     {

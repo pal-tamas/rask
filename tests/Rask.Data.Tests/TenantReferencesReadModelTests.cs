@@ -2,7 +2,7 @@ using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.Caching.Memory;
-using Rask.Data.Tests.Excise;
+using Rask.Data.Tests.Shop;
 
 namespace Rask.Data.Tests;
 

@@ -14,8 +14,8 @@ using Rask.Data;
 namespace Rask.SqlServer;
 
 /// <summary>
-///     A moment's day on the app's wall calendar in a query — <c>f.FueledAt.Day</c>, which
-///     <c>GroupBy(f =&gt; f.FueledAt.Day)</c> reads — off a column that keeps the moment as UTC:
+///     A moment's day on the app's wall calendar in a query — <c>f.PackedAt.Day</c>, which
+///     <c>GroupBy(f =&gt; f.PackedAt.Day)</c> reads — off a column that keeps the moment as UTC:
 ///     <c>CAST(([column] AT TIME ZONE 'UTC') AT TIME ZONE N'Central Europe Standard Time' AS date)</c>.
 /// </summary>
 /// <remarks>

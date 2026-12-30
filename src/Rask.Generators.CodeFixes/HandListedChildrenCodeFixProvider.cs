@@ -14,8 +14,8 @@ using Microsoft.CodeAnalysis.Simplification;
 namespace Rask.Generators.CodeFixes;
 
 // Quick-fix for RASK193 (a child list exposed by hand). Rewrites the aggregate's children into one HasMany of them: a
-// private List of Pistol named _pistols with a read-only view named Pistols becomes one HasMany property named
-// Pistols — `public HasMany<Pistol> Pistols { get; } = [];` — the field goes, and every use of the field in the
+// private List of Shelf named _shelves with a read-only view named Shelves becomes one HasMany property named
+// Shelves — `public HasMany<Shelf> Shelves { get; } = [];` — the field goes, and every use of the field in the
 // aggregate names the property instead (AddRange is called as Add). A public List, ICollection, IList or other mutable
 // collection property becomes the same HasMany property, its AddRange calls Add. Callers outside the aggregate are left alone: changing the children there is what RASK180 then reports.
 //

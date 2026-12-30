@@ -129,7 +129,7 @@ public sealed partial class BrowserReadinessAnalyzer
         /// <summary>
         ///     A lambda whose own body — not a lambda inside it — reaches the server: a read, an entry, a call on a service the
         ///     component is handed, a server-only symbol. Not a <c>Query</c>/<c>Command</c> lambda (RASK264 already keeps those to
-        ///     component state) and not one that runs in place (<c>pumps.Select(p =&gt; …)</c>, which RASK260 reads).
+        ///     component state) and not one that runs in place (<c>stands.Select(p =&gt; …)</c>, which RASK260 reads).
         /// </summary>
         private bool IsFrozen(IAnonymousFunctionOperation lambda, INamedTypeSymbol component)
         {

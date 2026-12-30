@@ -8,7 +8,7 @@ namespace Rask.SqlServer.Tests;
 public enum MeterKind
 {
     Manual,
-    Pump,
+    Stand,
 }
 
 /// <summary>A reading whose columns the database computes.</summary>
@@ -16,9 +16,9 @@ public sealed class Meter
 {
     public Guid Id { get; set; }
 
-    public int Pistol { get; set; }
+    public int Shelf { get; set; }
 
-    public int? ModifiedPistol { get; set; }
+    public int? ModifiedShelf { get; set; }
 
     public int Year { get; set; }
 
@@ -32,7 +32,7 @@ public sealed class Meter
 
     public string Label { get; private set; } = "";
 
-    public bool SamePistol { get; private set; }
+    public bool SameShelf { get; private set; }
 }
 
 /// <summary>A partner's grant: one live per partner.</summary>
@@ -49,7 +49,7 @@ public sealed class Permit
     public MeterKind Kind { get; set; }
 }
 
-/// <summary>A tank the database defaults for rows written without its columns.</summary>
+/// <summary>A yard the database defaults for rows written without its columns.</summary>
 public sealed class Vessel
 {
     public Guid Id { get; set; }
@@ -78,15 +78,15 @@ public sealed class NeutralContext(DbContextOptions<NeutralContext> options) : R
     {
         modelBuilder.Entity<Meter>(b =>
         {
-            b.Computed(m => m.CountedAt, m => m.ModifiedPistol ?? m.Pistol);
+            b.Computed(m => m.CountedAt, m => m.ModifiedShelf ?? m.Shelf);
             b.Computed(m => m.Name, m => m.Year + "." + m.Month);
-            b.Computed(m => m.Label, m => m.Note + "#" + m.ModifiedPistol);
-            b.Computed(m => m.SamePistol, m => m.ModifiedPistol == m.Pistol);
+            b.Computed(m => m.Label, m => m.Note + "#" + m.ModifiedShelf);
+            b.Computed(m => m.SameShelf, m => m.ModifiedShelf == m.Shelf);
         });
         modelBuilder.Entity<Permit>(b =>
         {
             b.HasIndex(p => p.Partner).IsUnique().HasAnnotation("Rask:ViolationMessage", "A live grant already.").Where(p => p.RevokedAt == null);
-            b.HasIndex(p => p.Kind).Where(p => p.Active && p.Kind == MeterKind.Pump);
+            b.HasIndex(p => p.Kind).Where(p => p.Active && p.Kind == MeterKind.Stand);
         });
         modelBuilder.Entity<Vessel>(b =>
         {
@@ -125,7 +125,7 @@ public sealed class NeutralModelTests
 
         var script = context.Database.GenerateCreateScript();
 
-        Assert.Contains("[counted_at] AS ISNULL([modified_pistol], [pistol]) PERSISTED", script, StringComparison.Ordinal);
+        Assert.Contains("[counted_at] AS ISNULL([modified_shelf], [shelf]) PERSISTED", script, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -137,7 +137,7 @@ public sealed class NeutralModelTests
 
         Assert.Contains("[name] AS (CAST([year] AS nvarchar(20)) + N'.' + CAST([month] AS nvarchar(20))) PERSISTED", script, StringComparison.Ordinal);
         Assert.Contains(
-            "[label] AS (COALESCE([note], N'') + N'#' + COALESCE(CAST([modified_pistol] AS nvarchar(20)), N'')) PERSISTED", script, StringComparison.Ordinal);
+            "[label] AS (COALESCE([note], N'') + N'#' + COALESCE(CAST([modified_shelf] AS nvarchar(20)), N'')) PERSISTED", script, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -148,7 +148,7 @@ public sealed class NeutralModelTests
         var script = context.Database.GenerateCreateScript();
 
         Assert.Contains(
-            "[same_pistol] AS CASE WHEN ([modified_pistol] IS NOT NULL AND [modified_pistol] = [pistol]) THEN CAST(1 AS bit) ELSE CAST(0 AS bit) END PERSISTED",
+            "[same_shelf] AS CASE WHEN ([modified_shelf] IS NOT NULL AND [modified_shelf] = [shelf]) THEN CAST(1 AS bit) ELSE CAST(0 AS bit) END PERSISTED",
             script,
             StringComparison.Ordinal);
     }

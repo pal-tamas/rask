@@ -203,7 +203,7 @@ public class LiveEventListenerTests
         Assert.True(before <= 2, $"the press started after {before} of {ticks} deliveries: {string.Join(", ", log.Order)}");
     }
 
-    // A pump download saved a record and told the pumps page of it every few milliseconds, and every
+    // A printer download saved a record and told the printers page of it every few milliseconds, and every
     // delivery's render read the page's query again — 1-2.6 s each — so the page fell further behind with every record.
     // The deliveries queued while one runs are handled as one batch, and the batch's render reads once. Counted, not
     // timed: the first delivery is held while the rest are published, so all of them wait behind it, every run.
@@ -630,7 +630,7 @@ public sealed partial class BoardListener(ListenerLog log, IUserProvider users) 
     protected override Component? Render() => Span[$"heard={_heard}"];
 }
 
-// A pump's progress: heard on every tick, and drawn again from inside its own handler, as a pump page does.
+// A printer's progress: heard on every tick, and drawn again from inside its own handler, as a printer page does.
 public sealed partial class TickListener(ListenerLog log, IUserProvider users) : Component, IEventHandler<Ticked>
 {
     private int _tick;
@@ -747,7 +747,7 @@ public sealed class DownloadLedger
     }
 }
 
-// A pump page: told of every record the download saves, and showing the saved lines through a query that reads them.
+// A printer page: told of every record the download saves, and showing the saved lines through a query that reads them.
 public sealed partial class DownloadListener(DownloadLedger ledger) : Component, IEventHandler<LineRecorded>
 {
     private Query<string> Lines => Query(new QuerySite([typeof(DownloadLine)], null), _ => Task.FromResult(ledger.ReadLines()));

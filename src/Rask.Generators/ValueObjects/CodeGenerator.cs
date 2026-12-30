@@ -14,8 +14,8 @@ using Rask.Generators.Shared;
 namespace Rask.Generators;
 
 /// <summary>
-/// Writes the generated half of a fixed set of values declared in code — <c>public sealed partial record FuelType : Code</c>
-/// with <c>public static readonly FuelType Diesel = new(1, "D");</c> — from its static fields of its own type, with no
+/// Writes the generated half of a fixed set of values declared in code — <c>public sealed partial record PackageType : Code</c>
+/// with <c>public static readonly PackageType Box = new(1, "D");</c> — from its static fields of its own type, with no
 /// reflection: <c>All</c>, <c>Every</c>, <c>Create</c>, <c>TryCreate</c>, <c>Check</c>, <c>Code</c>, <c>Name</c> (each
 /// value's <c>[Display(Name)]</c>), <c>IsRetired</c> (<c>[Retired]</c>), <c>IsKnown</c>, equality by the stored value, and
 /// the JSON converter that writes the stored value.

@@ -142,20 +142,20 @@ public class DomainCodeAnalyzerTests
         using Rask.Data;
         using Rask.Values;
         namespace Shop;
-        public sealed class Tank : Aggregate<Guid>
+        public sealed class Yard : Aggregate<Guid>
         {
-            private Tank() { }
+            private Yard() { }
             public static Task<int> Count() => Task.FromResult(0);
-            public static Task<Tank?> Load(Guid id) => Task.FromResult<Tank?>(null);
+            public static Task<Yard?> Load(Guid id) => Task.FromResult<Yard?>(null);
         }
         // The shape the generated reads and writes take: an extension block over the aggregate.
-        public static class TankModelExtensions
+        public static class YardModelExtensions
         {
-            extension(Tank)
+            extension(Yard)
             {
-                public static Task<Tank?> Find(Guid id) => Task.FromResult<Tank?>(null);
+                public static Task<Yard?> Find(Guid id) => Task.FromResult<Yard?>(null);
             }
-            extension(Tank tank)
+            extension(Yard yard)
             {
                 public Task Save() => Task.CompletedTask;
             }
@@ -170,13 +170,13 @@ public class DomainCodeAnalyzerTests
         """;
 
     [Theory]
-    [InlineData("await Db.Transaction(async () => { await Task.WhenAll(Tank.Count(), Tank.Count()); });")]
-    [InlineData("await Db.Transaction(async () => { var a = Tank.Count(); var b = Tank.Load(ids[0]); await Task.WhenAll(a, b); });")]
-    [InlineData("await Db.Transaction(async () => { await Task.WhenAll(ids.Select(id => Tank.Load(id))); });")]
-    [InlineData("var n = await Db.Transaction(async () => { var all = await Task.WhenAll(ids.Select(Tank.Load)); return all.Length; });")]
-    [InlineData("await Db.Transaction(async () => { await Task.WhenAll(Tank.Find(ids[0]), Tank.Find(ids[1])); });")]
-    [InlineData("await Db.Transaction(async () => { var t = (await Tank.Find(ids[0]))!; await Task.WhenAll(t.Save(), t.Save()); });")]
-    [InlineData("await Db.Transaction(async () => { await Task.Run(async () => await Task.WhenAll(Tank.Count(), Tank.Count())); });")]
+    [InlineData("await Db.Transaction(async () => { await Task.WhenAll(Yard.Count(), Yard.Count()); });")]
+    [InlineData("await Db.Transaction(async () => { var a = Yard.Count(); var b = Yard.Load(ids[0]); await Task.WhenAll(a, b); });")]
+    [InlineData("await Db.Transaction(async () => { await Task.WhenAll(ids.Select(id => Yard.Load(id))); });")]
+    [InlineData("var n = await Db.Transaction(async () => { var all = await Task.WhenAll(ids.Select(Yard.Load)); return all.Length; });")]
+    [InlineData("await Db.Transaction(async () => { await Task.WhenAll(Yard.Find(ids[0]), Yard.Find(ids[1])); });")]
+    [InlineData("await Db.Transaction(async () => { var t = (await Yard.Find(ids[0]))!; await Task.WhenAll(t.Save(), t.Save()); });")]
+    [InlineData("await Db.Transaction(async () => { await Task.Run(async () => await Task.WhenAll(Yard.Count(), Yard.Count())); });")]
     public async Task Database_work_run_side_by_side_inside_a_transaction_is_RASK142(string work)
     {
         var source = Transaction(work);
@@ -185,12 +185,12 @@ public class DomainCodeAnalyzerTests
 
         var flagged = Assert.Single(diagnostics);
         Assert.StartsWith("Task.WhenAll(", flagged.Flagged(), StringComparison.Ordinal);
-        Assert.Contains("starts 'Tank.", flagged.GetMessage(), StringComparison.Ordinal);
+        Assert.Contains("starts 'Yard.", flagged.GetMessage(), StringComparison.Ordinal);
     }
 
     [Theory]
-    [InlineData("await Task.WhenAll(Tank.Count(), Tank.Count());")]
-    [InlineData("await Db.Transaction(async () => { await Tank.Count(); await Tank.Count(); });")]
+    [InlineData("await Task.WhenAll(Yard.Count(), Yard.Count());")]
+    [InlineData("await Db.Transaction(async () => { await Yard.Count(); await Yard.Count(); });")]
     [InlineData("await Db.Transaction(async () => { await Task.WhenAll(http.GetAsync(\"a\"), http.GetAsync(\"b\")); });")]
     public async Task Work_one_after_the_other_or_outside_a_transaction_is_not_RASK142(string work)
     {
@@ -205,7 +205,7 @@ public class DomainCodeAnalyzerTests
     public async Task An_app_that_sets_RaskStrict_is_warned_about_side_by_side_work_in_a_transaction()
     {
         var strict = StrictConfig.Severity("RASK142");
-        var source = Transaction("await Db.Transaction(async () => { await Task.WhenAll(Tank.Count(), Tank.Count()); });");
+        var source = Transaction("await Db.Transaction(async () => { await Task.WhenAll(Yard.Count(), Yard.Count()); });");
 
         var diagnostics = await ModelStateAnalyzerHarness.RunAsync(
             new ConcurrentTransactionWorkAnalyzer(), source, options => options.WithSpecificDiagnosticOptions([new("RASK142", strict)]));

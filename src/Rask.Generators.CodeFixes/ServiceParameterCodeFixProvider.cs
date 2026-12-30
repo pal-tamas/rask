@@ -14,8 +14,8 @@ using static Microsoft.CodeAnalysis.CSharp.SyntaxFactory;
 
 namespace Rask.Generators.CodeFixes;
 
-// Quick-fix for RASK332 (a component resolves a server-only service). `Current.Service<PumpTalk>().AtPump(id)` becomes
-// `talk.AtPump(id)`, and the component takes `PumpTalk talk` in its primary constructor — the one it has, or a new one. A
+// Quick-fix for RASK332 (a component resolves a server-only service). `Current.Service<StandTalk>().AtStand(id)` becomes
+// `talk.AtStand(id)`, and the component takes `StandTalk talk` in its primary constructor — the one it has, or a new one. A
 // parameter of that type already there is used as it is. Withheld where the constructor cannot be the primary one (a
 // constructor written out, or a primary one in another part of the class), and for a DbContext, which a component is never
 // handed (RASK331), and anywhere but the render path — Render and what it calls synchronously — since a handler, hook or
@@ -176,7 +176,7 @@ public sealed class ServiceParameterCodeFixProvider : CodeFixProvider
             return root.ReplaceNode(holder, updated.WithParameterList(list.WithParameters(separated)));
         }
 
-        // `class Board : Component` → `class Board(PumpTalk talk) : Component`: the space after the name moves after the list.
+        // `class Board : Component` → `class Board(StandTalk talk) : Component`: the space after the name moves after the list.
         var anchor = updated.TypeParameterList is { } generic ? generic.GetLastToken() : updated.Identifier;
         var trailing = anchor.TrailingTrivia;
         var added = ParameterList(SingletonSeparatedList(parameter)).WithTrailingTrivia(trailing);
@@ -186,7 +186,7 @@ public sealed class ServiceParameterCodeFixProvider : CodeFixProvider
         return root.ReplaceNode(holder, updated.WithParameterList(added));
     }
 
-    // `PumpTalk` → `pumpTalk`, `IRefundRows` → `refundRows`.
+    // `StandTalk` → `standTalk`, `IShippingRows` → `shippingRows`.
     private static string NameFor(ITypeSymbol type)
     {
         var name = type.Name;

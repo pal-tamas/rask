@@ -365,7 +365,7 @@ public sealed class ValueObjectFacetOwnerAnalyzer : DiagnosticAnalyzer
             : constant.ContainingType.ToMinimalDisplayString(model, declaration.Span.Start) + "." + constant.Name;
     }
 
-    // The name the compilation finds the value object by: `Fuel.Limits+Name` for a nested one.
+    // The name the compilation finds the value object by: `Package.Limits+Name` for a nested one.
     private static string MetadataName(INamedTypeSymbol type)
     {
         var nesting = new List<string> { type.MetadataName };

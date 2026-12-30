@@ -3,11 +3,11 @@ using Microsoft.EntityFrameworkCore.Migrations.Operations;
 namespace Rask.Data;
 
 /// <summary>
-///     On SQLite, a table or column renamed only in its case — <c>Fuelings</c> to <c>fuelings</c>, <c>Id</c> to
+///     On SQLite, a table or column renamed only in its case — <c>Parcels</c> to <c>parcels</c>, <c>Id</c> to
 ///     <c>id</c>, what Rask's names do to a database EF Core named — renamed in two steps, through a name of its own.
 /// </summary>
 /// <remarks>
-///     SQLite compares names without their case, so <c>ALTER TABLE "Fuelings" RENAME TO "fuelings"</c> is refused: there
+///     SQLite compares names without their case, so <c>ALTER TABLE "Parcels" RENAME TO "parcels"</c> is refused: there
 ///     is already a table of that name. PostgreSQL tells the two apart and SQL Server's <c>sp_rename</c> changes the
 ///     case, so there the one rename stands.
 /// </remarks>

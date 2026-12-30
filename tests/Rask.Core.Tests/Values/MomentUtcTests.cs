@@ -16,8 +16,8 @@ public sealed class MomentUtcTests
     {
         using var zone = AmbientClock.UseZone(Budapest);
 
-        var fromUtc = PumpReading.Create(new DateTime(2026, 7, 8, 8, 0, 0, DateTimeKind.Utc));
-        var fromColumn = PumpReading.Create(new DateTime(2026, 7, 8, 8, 0, 0, DateTimeKind.Unspecified));
+        var fromUtc = PrinterReading.Create(new DateTime(2026, 7, 8, 8, 0, 0, DateTimeKind.Utc));
+        var fromColumn = PrinterReading.Create(new DateTime(2026, 7, 8, 8, 0, 0, DateTimeKind.Unspecified));
 
         Assert.Equal(new DateTimeOffset(2026, 7, 8, 8, 0, 0, TimeSpan.Zero), fromUtc.Utc);
         Assert.Equal(TimeSpan.Zero, fromUtc.Utc.Offset);
@@ -29,9 +29,9 @@ public sealed class MomentUtcTests
     {
         using var zone = AmbientClock.UseZone(Budapest);
 
-        var earlier = PumpReading.Create(new DateTime(2026, 10, 25, 0, 30, 0, DateTimeKind.Utc));
-        var later = PumpReading.FromLocal(new DateTime(2026, 10, 25, 2, 30, 0), TimeZoneInfo.Utc);
-        var same = PumpReading.FromLocal(new DateTime(2026, 10, 25, 2, 30, 0), Budapest);
+        var earlier = PrinterReading.Create(new DateTime(2026, 10, 25, 0, 30, 0, DateTimeKind.Utc));
+        var later = PrinterReading.FromLocal(new DateTime(2026, 10, 25, 2, 30, 0), TimeZoneInfo.Utc);
+        var same = PrinterReading.FromLocal(new DateTime(2026, 10, 25, 2, 30, 0), Budapest);
 
         Assert.True(earlier < later);
         Assert.Equal(earlier, same);
@@ -47,7 +47,7 @@ public sealed class MomentUtcTests
     {
         using var zone = AmbientClock.UseZone(Budapest);
 
-        var reading = PumpReading.Create(DateTimeOffset.Parse(instant, CultureInfo.InvariantCulture).UtcDateTime);
+        var reading = PrinterReading.Create(DateTimeOffset.Parse(instant, CultureInfo.InvariantCulture).UtcDateTime);
 
         Assert.Equal(DateOnly.Parse(day, CultureInfo.InvariantCulture), reading.Day);
     }
@@ -62,8 +62,8 @@ public sealed class MomentUtcTests
         using var zone = AmbientClock.UseZone(Budapest);
         var wall = DateTime.Parse(local, CultureInfo.InvariantCulture);
 
-        var reading = PumpReading.FromLocal(wall);
-        var back = PumpReading.Parse(reading.ToString());
+        var reading = PrinterReading.FromLocal(wall);
+        var back = PrinterReading.Parse(reading.ToString());
 
         Assert.Equal(instant, reading.ToString());
         Assert.Equal(reading, back);
@@ -75,7 +75,7 @@ public sealed class MomentUtcTests
     {
         using var zone = AmbientClock.UseZone(Budapest);
 
-        var reading = PumpReading.Create(new DateTime(2026, 7, 8, 8, 5, 0, DateTimeKind.Utc));
+        var reading = PrinterReading.Create(new DateTime(2026, 7, 8, 8, 5, 0, DateTimeKind.Utc));
 
         Assert.Equal(Format.Moment(new DateTime(2026, 7, 8, 8, 5, 0, DateTimeKind.Utc)), Format.Moment(reading));
         Assert.Contains("10:05", Format.Moment(reading), StringComparison.Ordinal);
@@ -100,7 +100,7 @@ public sealed class MomentUtcTests
     public void No_wall_clock_value_is_left_on_the_public_surface()
     {
         var momentValue = typeof(Moment).GetProperty("Value", BindingFlags.Public | BindingFlags.Instance);
-        var readingValue = typeof(PumpReading).GetProperty("Value", BindingFlags.Public | BindingFlags.Instance);
+        var readingValue = typeof(PrinterReading).GetProperty("Value", BindingFlags.Public | BindingFlags.Instance);
         var clock = typeof(Clock).GetMembers(BindingFlags.Public | BindingFlags.Static).Select(m => m.Name);
 
         Assert.Null(momentValue);

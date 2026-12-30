@@ -151,7 +151,7 @@ internal static partial class AggregateShape
 
     /// <summary>
     ///     Whether <paramref name="type" /> is Rask.Values' <c>DateRange</c> or a range an app derives from it
-    ///     (<c>sealed partial record RefundPeriod : DateRange</c>): two days, <c>From</c> and <c>To</c>, stored as
+    ///     (<c>sealed partial record RentalPeriod : DateRange</c>): two days, <c>From</c> and <c>To</c>, stored as
     ///     <c>&lt;Property&gt;From</c> and <c>&lt;Property&gt;To</c>.
     /// </summary>
     public static bool IsDateRange(INamedTypeSymbol type) =>

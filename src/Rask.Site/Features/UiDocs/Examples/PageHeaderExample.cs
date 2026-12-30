@@ -6,7 +6,7 @@ public sealed partial class PageHeaderExample : Component
 {
     protected override Component? Render() =>
         Div.Class("p-6 lg:p-8")[
-            Ui.PageHeader.Heading("Suppliers").Subheading("Everyone you buy fuel and parts from.").Class("mb-6")
+            Ui.PageHeader.Heading("Suppliers").Subheading("Everyone you buy boxes and parts from.").Class("mb-6")
                 .Breadcrumbs(Ui.Breadcrumbs[Ui.BreadcrumbsItem.Href(Routes.UiIntroductionPage())["Home"], Ui.BreadcrumbsItem["Suppliers"]])[
                 Ui.Button.Key("export").Icon(Ui.IconName.ArrowDownTray)["Export"],
                 Ui.Button.Key("new").Primary.Icon(Ui.IconName.Plus).Href(Routes.UiFormButtonsPage())["New supplier"]

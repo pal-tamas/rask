@@ -14,7 +14,7 @@ public sealed class XlsxConvertibleCellTests
     [Fact]
     public void A_value_converting_as_a_number_is_a_number_cell()
     {
-        var file = Xlsx.Write("Fuel", ["Litres", "Km"], [[new Held(TypeCode.Decimal, 41.25m), new Held(TypeCode.Int64, 120_000L)]]);
+        var file = Xlsx.Write("Package", ["Litres", "Km"], [[new Held(TypeCode.Decimal, 41.25m), new Held(TypeCode.Int64, 120_000L)]]);
 
         var book = new OpenedWorkbook(file);
 
@@ -27,7 +27,7 @@ public sealed class XlsxConvertibleCellTests
     public void A_value_converting_as_a_date_and_time_is_a_moment_or_a_day_cell()
     {
         var file = Xlsx.Write(
-            "Fuel",
+            "Package",
             ["At", "Day"],
             [[new Held(TypeCode.DateTime, new DateTime(2026, 10, 14, 9, 30, 0)), new Held(TypeCode.DateTime, new DateTime(2026, 10, 14))]]);
 

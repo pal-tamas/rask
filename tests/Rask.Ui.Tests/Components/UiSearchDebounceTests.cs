@@ -24,7 +24,7 @@ public partial class UiSearchDebounceTests
 {
     private const string Input = "input[role=\"combobox\"]";
 
-    private static readonly string[] Pistols = ["Glock", "Beretta", "Walther", "Bersa"];
+    private static readonly string[] Shelves = ["Glock", "Beretta", "Walther", "Bersa"];
 
     private readonly List<string> _heard = [];
     private string? _picked;
@@ -34,30 +34,30 @@ public partial class UiSearchDebounceTests
     private Component Combobox(TimeSpan? pause, bool? filter = false) =>
         Ui.Select.Value(_picked).OnChange(value => _picked = value).Combobox.Filter(filter)[
             Ui.SelectInput.OnInput(_heard.Add).Debounce(pause),
-            Pistols.Select(name => Ui.SelectOption.Key(name).Value(name)[name])
+            Shelves.Select(name => Ui.SelectOption.Key(name).Value(name)[name])
         ];
 
     private Component Listbox() =>
         Ui.Select.Value(_picked).OnChange(value => _picked = value).Listbox.Searchable().Filter(false)[
             Ui.SelectSearch.OnInput(_heard.Add),
-            Pistols.Select(name => Ui.SelectOption.Key(name).Value(name)[name])
+            Shelves.Select(name => Ui.SelectOption.Key(name).Value(name)[name])
         ];
 
     private Component SearchedPills(TimeSpan? pause) =>
         Ui.Pillbox.Values(_several).OnChange(values => _several = values).Filter(false)[
             Ui.PillboxSearch.OnInput(_heard.Add).Debounce(pause),
-            Pistols.Select(name => Ui.PillboxOption.Key(name).Value(name)[name])
+            Shelves.Select(name => Ui.PillboxOption.Key(name).Value(name)[name])
         ];
 
     private Component TypedPills(TimeSpan? pause) =>
         Ui.Pillbox.Values(_several).OnChange(values => _several = values).Combobox.Filter(false)[
             Ui.PillboxInput.OnInput(_heard.Add).Debounce(pause),
-            Pistols.Select(name => Ui.PillboxOption.Key(name).Value(name)[name])
+            Shelves.Select(name => Ui.PillboxOption.Key(name).Value(name)[name])
         ];
 
     private Component Suggesting(TimeSpan? pause) =>
         Ui.Autocomplete.Value(_text).OnChange(text => { _text = text; _heard.Add(text); }).Debounce(pause)[
-            Pistols.Select(name => Ui.AutocompleteItem.Key(name)[name])
+            Shelves.Select(name => Ui.AutocompleteItem.Key(name)[name])
         ];
 
     // What the browser sends once typing has paused.
@@ -357,7 +357,7 @@ public partial class UiSearchDebounceTests
     {
         var model = new Holder();
         var page = Acting.Render(() => Ui.Autocomplete.Bind(() => model.City).Debounce(250.Milliseconds)[
-            Pistols.Select(name => Ui.AutocompleteItem.Key(name)[name])
+            Shelves.Select(name => Ui.AutocompleteItem.Key(name)[name])
         ]);
         var whileTyping = model.City;
 

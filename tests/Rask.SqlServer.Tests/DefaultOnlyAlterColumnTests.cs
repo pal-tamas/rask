@@ -10,7 +10,7 @@ namespace Rask.SqlServer.Tests;
 /// <summary>
 ///     The SQL SqlServer writes for an <c>AlterColumn</c> that changes only the column's default, read without a server: the
 ///     default constraint alone, never an <c>ALTER COLUMN</c>, which SQL Server refuses for a column a filtered index reads
-///     (<c>Transaction.state</c> under <c>Transaction_moved_tank_idx</c>). The run against a server, with the
+///     (<c>Transaction.state</c> under <c>Transaction_moved_yard_idx</c>). The run against a server, with the
 ///     filtered index there, is Rask.Providers.E2E.Tests' DefaultOnlyAlterColumnTests.
 /// </summary>
 public sealed class DefaultOnlyAlterColumnTests

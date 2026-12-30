@@ -16,7 +16,7 @@ public sealed partial class PrintTestApp : Component
     /// <summary>A receipt for one customer, built through its chain as an app's handler builds one.</summary>
     internal static Component ReceiptFor(string customer) => Receipt.Customer(customer);
 
-    /// <summary>rask.sh's refund report, styled as the site draws it.</summary>
+    /// <summary>rask.sh's shipping report, styled as the site draws it.</summary>
     internal static Component SiteReport() => SiteReportSheet;
 
     /// <summary>A kit page with its chrome and controls round a long table and an accordion, on the kit's sheet.</summary>
@@ -27,9 +27,9 @@ public sealed partial class PrintTestApp : Component
         Div[P["Első"], P.Style("break-before: page")["Második"], P.Style("break-before: page")["Harmadik"]];
 }
 
-[Route("/print/refund")]
+[Route("/print/shipping")]
 [AllowAnonymous]
-public sealed partial class RefundReportPage : Component
+public sealed partial class ShippingReportPage : Component
 {
     protected override Component? Render() => Div[H1["Árvíztűrő tükörfúrógép"], P["őű ŐŰ"]];
 }
@@ -54,7 +54,7 @@ public sealed partial class RedirectingPage : Component
 {
     protected override Task OnMount()
     {
-        Rask.Pdf.Tests.Routes.RefundReportPage().Go();
+        Rask.Pdf.Tests.Routes.ShippingReportPage().Go();
         return Task.CompletedTask;
     }
 

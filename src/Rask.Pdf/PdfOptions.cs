@@ -1,6 +1,6 @@
 namespace Rask.Pdf;
 
-/// <summary>How a PDF is laid out: <c>new PdfOptions { Page = PdfPage.A4.Landscape, Footer = "Visszatérítés 2026 Q3" }</c>.</summary>
+/// <summary>How a PDF is laid out: <c>new PdfOptions { Page = PdfPage.A4.Landscape, Footer = "Szállítás 2026 Q3" }</c>.</summary>
 public sealed class PdfOptions
 {
     /// <summary>The paper; A4 upright unless set.</summary>

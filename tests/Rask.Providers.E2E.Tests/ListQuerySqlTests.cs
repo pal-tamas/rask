@@ -22,11 +22,11 @@ public sealed class ListQuerySqlTests
     {
         using var bound = Db.Use(() => Write(provider));
         using var read = Read(provider);
-        var tankers = read.Set<FuelboatRead>();
+        var flatbeds = read.Set<HouseboatRead>();
 
-        var tied = Flat(RowPaging.Stable(tankers.OrderBy(t => t.Axles).Where(t => t.Axles.Value > 2)).Skip(20).Take(10).ToQueryString());
-        var keyed = Flat(RowPaging.Stable(tankers.OrderByDescending(t => t.Id)).Skip(20).Take(10).ToQueryString());
-        var unordered = Flat(RowPaging.Stable(tankers.Where(t => t.Axles.Value > 2)).Take(10).ToQueryString());
+        var tied = Flat(RowPaging.Stable(flatbeds.OrderBy(t => t.Axles).Where(t => t.Axles.Value > 2)).Skip(20).Take(10).ToQueryString());
+        var keyed = Flat(RowPaging.Stable(flatbeds.OrderByDescending(t => t.Id)).Skip(20).Take(10).ToQueryString());
+        var unordered = Flat(RowPaging.Stable(flatbeds.Where(t => t.Axles.Value > 2)).Take(10).ToQueryString());
 
         Assert.True(Regex.IsMatch(tied, Ordered("axles", "id")), tied);
         Assert.True(Regex.IsMatch(keyed, Ordered("id DESC")), keyed);
@@ -40,9 +40,9 @@ public sealed class ListQuerySqlTests
     {
         using var bound = Db.Use(() => Write(provider));
         using var read = Read(provider);
-        var tankers = read.Set<FuelboatRead>();
+        var flatbeds = read.Set<HouseboatRead>();
 
-        var sql = Flat(tankers.OrderByDescending(t => t.Plate).ThenBy(t => t.Axles).ToQueryString());
+        var sql = Flat(flatbeds.OrderByDescending(t => t.Plate).ThenBy(t => t.Axles).ToQueryString());
 
         Assert.Matches(Ordered("plate DESC", "axles"), sql);
     }
@@ -53,9 +53,9 @@ public sealed class ListQuerySqlTests
     {
         using var bound = Db.Use(() => Write(provider));
         using var read = Read(provider);
-        var pair = ModelQuery<FuelboatRead>.Pair(t => t.Id, t => t.Plate);
+        var pair = ModelQuery<HouseboatRead>.Pair(t => t.Id, t => t.Plate);
 
-        var sql = Flat(read.Set<FuelboatRead>().Select(pair).ToQueryString());
+        var sql = Flat(read.Set<HouseboatRead>().Select(pair).ToQueryString());
 
         Assert.Matches(@"^SELECT \W?f\W?\.\W?id\W?, \W?f\W?\.\W?plate\W? FROM", sql);
     }
@@ -66,12 +66,12 @@ public sealed class ListQuerySqlTests
     {
         using var bound = Db.Use(() => Write(provider));
         using var read = Read(provider);
-        var tankers = read.Set<FuelboatRead>();
+        var flatbeds = read.Set<HouseboatRead>();
 
-        var sql = Flat(tankers.GroupBy(_ => 1).Select(g => new
+        var sql = Flat(flatbeds.GroupBy(_ => 1).Select(g => new
         {
-            Sum = g.Sum(t => (decimal?)t.Tank!.Value),
-            Mean = g.Average(t => (decimal?)t.Tank!.Value),
+            Sum = g.Sum(t => (decimal?)t.Yard!.Value),
+            Mean = g.Average(t => (decimal?)t.Yard!.Value),
             Least = g.Min(t => (long?)t.Axles.Value),
             Latest = g.Max(t => (DateOnly?)t.Inspected!.Value),
         }).ToQueryString());
@@ -85,10 +85,10 @@ public sealed class ListQuerySqlTests
     {
         using var bound = Db.Use(() => Write(provider));
         using var read = Read(provider);
-        var tankers = read.Set<FuelboatRead>();
+        var flatbeds = read.Set<HouseboatRead>();
 
-        var bare = Flat(tankers.Where(t => t.Plate.Contains("AB")).ToQueryString());
-        var valued = Flat(tankers.Where(t => t.Plate.Value.Contains("AB")).ToQueryString());
+        var bare = Flat(flatbeds.Where(t => t.Plate.Contains("AB")).ToQueryString());
+        var valued = Flat(flatbeds.Where(t => t.Plate.Value.Contains("AB")).ToQueryString());
 
         Assert.Equal(valued, bare);
     }
@@ -99,11 +99,11 @@ public sealed class ListQuerySqlTests
     {
         using var bound = Db.Use(() => Write(provider));
         using var read = Read(provider);
-        var trips = read.Set<FuelboatTripRead>();
-        var id = new FuelboatId(7);
+        var trips = read.Set<HouseboatTripRead>();
+        var id = new HouseboatId(7);
 
-        var navigation = Flat(trips.Where(t => t.Fuelboat == id).ToQueryString());
-        var column = Flat(trips.Where(t => t.FuelboatId == id).ToQueryString());
+        var navigation = Flat(trips.Where(t => t.Houseboat == id).ToQueryString());
+        var column = Flat(trips.Where(t => t.HouseboatId == id).ToQueryString());
 
         Assert.Equal(column, navigation);
         Assert.DoesNotContain("JOIN", navigation, StringComparison.OrdinalIgnoreCase);

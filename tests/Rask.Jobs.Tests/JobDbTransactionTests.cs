@@ -53,12 +53,12 @@ public sealed class JobDbTransactionTests : IDisposable
     public async Task Unless_waiting_answers_false_inside_and_the_rest_of_the_work_still_commits()
     {
         await using var h = Configured(new JobsHarness());
-        await h.Queue.Enqueue(new RecordJob("ask"), TestContext.Current.CancellationToken).InLane("pump-7").UnlessWaiting();
+        await h.Queue.Enqueue(new RecordJob("ask"), TestContext.Current.CancellationToken).InLane("printer-7").UnlessWaiting();
         var again = true;
 
         await Db.Transaction(async () =>
         {
-            again = await h.Queue.Enqueue(new RecordJob("ask"), TestContext.Current.CancellationToken).InLane("pump-7").UnlessWaiting();
+            again = await h.Queue.Enqueue(new RecordJob("ask"), TestContext.Current.CancellationToken).InLane("printer-7").UnlessWaiting();
             await h.Queue.Enqueue(new RecordJob("chips"), TestContext.Current.CancellationToken);
         }, cancellationToken: TestContext.Current.CancellationToken);
 

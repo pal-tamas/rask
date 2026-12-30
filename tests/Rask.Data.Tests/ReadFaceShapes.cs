@@ -7,58 +7,58 @@ namespace Rask.Data.Tests.ReadFaces;
 
 // Linked into Rask.Providers.E2E.Tests as well, so the read face's columns and queries are proved on every provider.
 
-public sealed partial record FuelboatPlate(string Value) : Text(Value, MaxLength: 12);
+public sealed partial record HouseboatPlate(string Value) : Text(Value, MaxLength: 12);
 
-public sealed partial record FuelboatLitres(decimal Value) : Number(Value, Min: 0, Scale: 2, Precision: 9);
+public sealed partial record HouseboatLitres(decimal Value) : Number(Value, Min: 0, Scale: 2, Precision: 9);
 
-public sealed partial record FuelboatAxles(long Value) : Integer(Value, Min: 2, Max: 9);
+public sealed partial record HouseboatAxles(long Value) : Integer(Value, Min: 2, Max: 9);
 
-public sealed partial record FuelboatInspected(DateOnly Value) : Day(Value);
+public sealed partial record HouseboatInspected(DateOnly Value) : Day(Value);
 
-public sealed partial record FuelboatFueled(DateTime Value) : Moment(Value);
+public sealed partial record HouseboatPacked(DateTime Value) : Moment(Value);
 
-public sealed record FuelboatPrice(decimal Amount, string Currency);
+public sealed record HouseboatPrice(decimal Amount, string Currency);
 
-public sealed record FuelboatSettings(int Interval, string Mode);
+public sealed record HouseboatSettings(int Interval, string Mode);
 
-public readonly partial record struct FuelboatId(int Value);
+public readonly partial record struct HouseboatId(int Value);
 
 /// <summary>An aggregate holding one value object of each kind a read face keeps as itself.</summary>
-public sealed class Fuelboat : Aggregate<FuelboatId>
+public sealed class Houseboat : Aggregate<HouseboatId>
 {
     public global::Rask.Values.Moment CreatedAt { get; }
     public global::Rask.Values.Moment UpdatedAt { get; }
 
-    private Fuelboat() { }
+    private Houseboat() { }
 
-    public FuelboatPlate Plate { get; private set; }
+    public HouseboatPlate Plate { get; private set; }
 
-    public FuelboatLitres? Tank { get; private set; }
+    public HouseboatLitres? Yard { get; private set; }
 
-    public FuelboatAxles Axles { get; private set; }
+    public HouseboatAxles Axles { get; private set; }
 
-    public FuelboatInspected? Inspected { get; private set; }
+    public HouseboatInspected? Inspected { get; private set; }
 
-    public FuelboatFueled? Fueled { get; private set; }
+    public HouseboatPacked? Packed { get; private set; }
 
-    public FuelboatPrice Price { get; private set; } = new(0m, "HUF");
+    public HouseboatPrice Price { get; private set; } = new(0m, "HUF");
 
-    public FuelboatPrice? Deposit { get; private set; }
+    public HouseboatPrice? Deposit { get; private set; }
 
-    public FuelboatSettings Settings { get; private set; } = new(1, "auto");
+    public HouseboatSettings Settings { get; private set; } = new(1, "auto");
 
-    public static void Configure(EntityTypeBuilder<Fuelboat> b) => b.Json(t => t.Settings);
+    public static void Configure(EntityTypeBuilder<Houseboat> b) => b.Json(t => t.Settings);
 
     public new void Delete() => base.Delete();
 }
 
-/// <summary>A row pointing at a tanker by its typed id: the read face joins it.</summary>
-public sealed class FuelboatTrip : Aggregate<Guid>
+/// <summary>A row pointing at a flatbed by its typed id: the read face joins it.</summary>
+public sealed class HouseboatTrip : Aggregate<Guid>
 {
-    private FuelboatTrip() { }
+    private HouseboatTrip() { }
 
 #pragma warning disable RASK269 // the read face's join over a hand-held typed id is what this shape tests
-    public FuelboatId FuelboatId { get; private set; }
+    public HouseboatId HouseboatId { get; private set; }
 #pragma warning restore RASK269
 }
 

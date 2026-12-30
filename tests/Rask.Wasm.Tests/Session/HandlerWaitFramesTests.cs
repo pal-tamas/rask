@@ -379,7 +379,7 @@ internal static class HeldAcross
     }
 }
 
-// What redraws a page from outside every few milliseconds, as a board of pumps does while another pump talks: a timer
+// What redraws a page from outside every few milliseconds, as a board of printers does while another printer talks: a timer
 // of its own, never started by a handler.
 internal sealed class HeldTicker : IDisposable
 {

@@ -1,7 +1,7 @@
 namespace Rask.Jobs;
 
 /// <summary>
-///     A lane at one moment, as <c>await Jobs.Lane(pump.Id)</c> reads it: what runs in it now, if anything, and what waits, in
+///     A lane at one moment, as <c>await Jobs.Lane(printer.Id)</c> reads it: what runs in it now, if anything, and what waits, in
 ///     the order the lane will take it.
 /// </summary>
 /// <param name="Name">The lane's name — what <c>.InLane(…)</c> was given.</param>

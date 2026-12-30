@@ -11,7 +11,7 @@ namespace Rask.Batteries.Generators.Analyzers;
 
 /// <summary>
 ///     RASK187 — EF Core's <c>ExecuteUpdate</c>/<c>ExecuteDelete</c> over an aggregate's rows:
-///     <c>await db.Pairings.Where(p =&gt; p.Pump == id).ExecuteDeleteAsync()</c> is <c>await Pairing.DeleteWhere(p =&gt; p.Pump == id)</c>.
+///     <c>await db.Pairings.Where(p =&gt; p.Stand == id).ExecuteDeleteAsync()</c> is <c>await Pairing.DeleteWhere(p =&gt; p.Stand == id)</c>.
 /// </summary>
 /// <remarks>
 ///     <para>

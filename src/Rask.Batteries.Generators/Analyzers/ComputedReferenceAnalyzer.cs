@@ -10,9 +10,9 @@ using Rask.Generators.Shared;
 namespace Rask.Batteries.Generators.Analyzers;
 
 /// <summary>
-///     RASK296 — <c>b.Computed(f =&gt; f.CountedAt, f =&gt; f.ModifiedPistol ?? f.Pistol)</c> over a
+///     RASK296 — <c>b.Computed(f =&gt; f.CountedAt, f =&gt; f.ModifiedShelf ?? f.Shelf)</c> over a
 ///     <c>{ get; private set; }</c> property computes a reference, which the getter says by itself:
-///     <c>public BelongsTo&lt;Pistol&gt; CountedAt =&gt; ModifiedPistol ?? Pistol;</c>.
+///     <c>public BelongsTo&lt;Shelf&gt; CountedAt =&gt; ModifiedShelf ?? Shelf;</c>.
 /// </summary>
 /// <remarks>
 ///     Reported where the value is made of the row's <c>BelongsTo</c> references — what a computed reference's getter
@@ -62,8 +62,8 @@ public sealed class ComputedReferenceAnalyzer : DiagnosticAnalyzer
         DiagnosticHelp.Category,
         DiagnosticSeverity.Info,
         isEnabledByDefault: true,
-        description: "b.Computed(f => f.CountedAt, f => f.ModifiedPistol ?? f.Pistol) over { get; private set; } is said once by "
-                     + "public BelongsTo<Pistol> CountedAt => ModifiedPistol ?? Pistol;, the same stored computed column (named "
+        description: "b.Computed(f => f.CountedAt, f => f.ModifiedShelf ?? f.Shelf) over { get; private set; } is said once by "
+                     + "public BelongsTo<Shelf> CountedAt => ModifiedShelf ?? Shelf;, the same stored computed column (named "
                      + "CountedAtId unless the configuration names it), computed in C# on every read rather than read back after a save.",
         helpLinkUri: DiagnosticHelp.Link(Id));
 

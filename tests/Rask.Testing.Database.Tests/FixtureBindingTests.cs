@@ -1,4 +1,4 @@
-using Rask.Testing.Fixture.Pumps;
+using Rask.Testing.Fixture.Stands;
 
 namespace Rask.Testing.Database.Tests;
 
@@ -10,11 +10,11 @@ public abstract class SeededDatabase(int companies) : IAsyncLifetime
 {
     public int Companies { get; } = companies;
 
-    public TestDatabase<PumpsContext> Database { get; private set; }
+    public TestDatabase<StandsContext> Database { get; private set; }
 
     public async ValueTask InitializeAsync()
     {
-        Database = await TestDatabase.Start<PumpsContext>();
+        Database = await TestDatabase.Start<StandsContext>();
         for (var i = 0; i < Companies; i++)
         {
             Database.Context.Add(Company.Named($"Company {i}"));
@@ -73,9 +73,9 @@ public sealed class BindTests
     }
 
     // An async method of its own, so the flow it binds the database to ends with it.
-    private static async Task<TestDatabase<PumpsContext>> Seeded(int companies)
+    private static async Task<TestDatabase<StandsContext>> Seeded(int companies)
     {
-        var database = await TestDatabase.Start<PumpsContext>(cancellationToken: Ct);
+        var database = await TestDatabase.Start<StandsContext>(cancellationToken: Ct);
         for (var i = 0; i < companies; i++)
         {
             database.Context.Add(Company.Named($"Company {i}"));

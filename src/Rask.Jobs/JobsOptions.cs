@@ -151,7 +151,7 @@ public sealed class JobsOptions
 
     /// <summary>
     /// Says when a running <typeparamref name="TJob"/> stops by itself — the limit is a step:
-    /// <c>Limit&lt;AtPump&gt;().After(30.Minutes)</c>, <c>Limit&lt;AtPump&gt;().After(job =&gt; job.Cap)</c>,
+    /// <c>Limit&lt;AtPrinter&gt;().After(30.Minutes)</c>, <c>Limit&lt;AtPrinter&gt;().After(job =&gt; job.Cap)</c>,
     /// <c>Limit&lt;Import&gt;().IdleFor(5.Minutes)</c>. The bare call sets nothing. A job stopped at a limit ends stopped,
     /// not failed: it is not tried again. <c>Rask:Jobs:Limit:&lt;TypeName&gt;:After</c> and <c>…:IdleFor</c> set the same
     /// limits from configuration; what code says wins.

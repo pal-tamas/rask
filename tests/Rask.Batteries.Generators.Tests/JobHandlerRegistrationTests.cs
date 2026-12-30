@@ -12,7 +12,7 @@ public sealed class JobHandlerRegistrationTests
         using Rask.Jobs;
         namespace Demo;
         public sealed record SendReceipt(int OrderId) : IJob;
-        public sealed record AtPump(int Pump) : IJob<bool>;
+        public sealed record AtStand(int Stand) : IJob<bool>;
         """;
 
     [Fact]
@@ -38,16 +38,16 @@ public sealed class JobHandlerRegistrationTests
     public void A_job_handler_that_answers_is_registered_with_its_answer()
     {
         var run = Run(Preamble + """
-            public sealed class AtPumpHandler : IJobHandler<AtPump, bool>
+            public sealed class AtStandHandler : IJobHandler<AtStand, bool>
             {
-                public Task<bool> Handle(AtPump job) => Task.FromResult(true);
+                public Task<bool> Handle(AtStand job) => Task.FromResult(true);
             }
             """);
 
         var source = run.GeneratedSource("__RaskJobHandlers");
 
         Assert.Empty(run.GeneratedCompileErrors());
-        Assert.Contains("global::Rask.Jobs.JobRegistry.Handler<global::Demo.AtPump, bool, global::Demo.AtPumpHandler>(),", source, StringComparison.Ordinal);
+        Assert.Contains("global::Rask.Jobs.JobRegistry.Handler<global::Demo.AtStand, bool, global::Demo.AtStandHandler>(),", source, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -131,9 +131,9 @@ public sealed class JobHandlerRegistrationTests
                 private SendReceiptHandler() { }
                 public Task Handle(SendReceipt job) => Task.CompletedTask;
             }
-            public sealed class AtPumpHandler : IJobHandler<AtPump, bool>
+            public sealed class AtStandHandler : IJobHandler<AtStand, bool>
             {
-                public Task<bool> Handle(AtPump job) => Task.FromResult(true);
+                public Task<bool> Handle(AtStand job) => Task.FromResult(true);
             }
             """);
 
@@ -170,9 +170,9 @@ public sealed class JobHandlerRegistrationTests
             {
                 public Task Handle(SendReceipt job) => Task.CompletedTask;
             }
-            public sealed class AtPumpHandler : IJobHandler<AtPump, bool>
+            public sealed class AtStandHandler : IJobHandler<AtStand, bool>
             {
-                public Task<bool> Handle(AtPump job) => Task.FromResult(true);
+                public Task<bool> Handle(AtStand job) => Task.FromResult(true);
             }
             """);
 
@@ -183,7 +183,7 @@ public sealed class JobHandlerRegistrationTests
             "(typeof(global::Demo.SendReceipt), new global::Rask.Jobs.RequestAuthorization(new string[] { \"loader\" }, new string[] {  })),",
             source,
             StringComparison.Ordinal);
-        Assert.DoesNotContain("(typeof(global::Demo.AtPump), new global::Rask.Jobs.RequestAuthorization", source, StringComparison.Ordinal);
+        Assert.DoesNotContain("(typeof(global::Demo.AtStand), new global::Rask.Jobs.RequestAuthorization", source, StringComparison.Ordinal);
     }
 
     [Fact]

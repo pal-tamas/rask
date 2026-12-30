@@ -3,7 +3,7 @@ using Rask.Pdf.Tests;
 namespace Rask.Pdf.Tests.Host;
 
 // A page whose data has not arrived when its time to settle runs out is not the page: printed, it is its first render —
-// "Betöltés…" and a footer, as a customer once got for a refund. Pdf.From refuses it, and says which page, how long it
+// "Betöltés…" and a footer, as a customer once got for a report. Pdf.From refuses it, and says which page, how long it
 // had, and what it was still waiting for. None of these needs a browser: the page is refused before anything prints.
 public sealed class UnsettledPageTests
 {

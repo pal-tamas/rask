@@ -33,13 +33,13 @@ public sealed class SharedQueryTests
     public void The_same_tenant_of_two_databases_never_shares_a_result()
     {
         var stocks = new Stocks();
-        var site = QuerySite.SharedBy([typeof(Fuel)]);
+        var site = QuerySite.SharedBy([typeof(Package)]);
         using var acme = In(Acme);
 
         Database.Value = "first database";
-        var first = Rendered.Render(new Tanks(stocks, site));
+        var first = Rendered.Render(new Yards(stocks, site));
         Database.Value = "second database";
-        var second = Rendered.Render(new Tanks(stocks, site));
+        var second = Rendered.Render(new Yards(stocks, site));
 
         first.Shows($"{Acme}:1");
         second.Shows($"{Acme}:2");
@@ -50,14 +50,14 @@ public sealed class SharedQueryTests
     public void Two_pages_of_a_tenant_read_once_and_once_again_after_a_save()
     {
         var stocks = new Stocks();
-        var site = QuerySite.SharedBy([typeof(Fuel)]);
+        var site = QuerySite.SharedBy([typeof(Package)]);
         using var acme = In(Acme);
-        var first = Rendered.Render(new Tanks(stocks, site));
-        var second = Rendered.Render(new Tanks(stocks, site));
+        var first = Rendered.Render(new Yards(stocks, site));
+        var second = Rendered.Render(new Yards(stocks, site));
         first.Shows($"{Acme}:1");
         second.Shows($"{Acme}:1");
 
-        QueryChanges.Saved([typeof(Fuel)], QueryChanges.Next(), Clock.Now);
+        QueryChanges.Saved([typeof(Package)], QueryChanges.Next(), Clock.Now);
 
         first.Shows($"{Acme}:2");
         second.Shows($"{Acme}:2");
@@ -70,13 +70,13 @@ public sealed class SharedQueryTests
         var stocks = new Stocks();
         var gate = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
         stocks.Answer(_ => gate.Task);
-        var site = QuerySite.SharedBy([typeof(Fuel)]);
+        var site = QuerySite.SharedBy([typeof(Package)]);
         using var acme = In(Acme);
-        var first = Rendered.Render(new Tanks(stocks, site));
-        var second = Rendered.Render(new Tanks(stocks, site));
+        var first = Rendered.Render(new Yards(stocks, site));
+        var second = Rendered.Render(new Yards(stocks, site));
         first.Shows("none error:none");
 
-        QueryChanges.Saved([typeof(Fuel)], QueryChanges.Next(), Clock.Now);
+        QueryChanges.Saved([typeof(Package)], QueryChanges.Next(), Clock.Now);
         gate.SetResult("before the save");
 
         first.Shows($"{Acme}:2");
@@ -88,16 +88,16 @@ public sealed class SharedQueryTests
     public void Another_tenants_page_reads_its_own_and_never_sees_the_first_ones()
     {
         var stocks = new Stocks();
-        var site = QuerySite.SharedBy([typeof(Fuel)]);
+        var site = QuerySite.SharedBy([typeof(Package)]);
         using (In(Acme))
         {
-            Rendered.Render(new Tanks(stocks, site)).Shows($"{Acme}:1");
+            Rendered.Render(new Yards(stocks, site)).Shows($"{Acme}:1");
         }
 
         Rendered globex;
         using (In(Globex))
         {
-            globex = Rendered.Render(new Tanks(stocks, site));
+            globex = Rendered.Render(new Yards(stocks, site));
             globex.Shows($"{Globex}:2");
         }
 
@@ -110,12 +110,12 @@ public sealed class SharedQueryTests
     public void A_read_of_the_sessions_own_is_read_by_every_page()
     {
         var stocks = new Stocks();
-        var site = new QuerySite([typeof(Fuel)], null);
+        var site = new QuerySite([typeof(Package)], null);
         using var acme = In(Acme);
-        var first = Rendered.Render(new Tanks(stocks, site));
+        var first = Rendered.Render(new Yards(stocks, site));
         first.Shows($"{Acme}:1");
 
-        var second = Rendered.Render(new Tanks(stocks, site));
+        var second = Rendered.Render(new Yards(stocks, site));
 
         second.Shows($"{Acme}:2");
         Assert.Equal(2, stocks.Reads);
@@ -125,10 +125,10 @@ public sealed class SharedQueryTests
     public void With_no_tenant_in_flight_every_page_reads_its_own()
     {
         var stocks = new Stocks();
-        var site = QuerySite.SharedBy([typeof(Fuel)]);
-        Rendered.Render(new Tanks(stocks, site)).Shows("none-tenant:1");
+        var site = QuerySite.SharedBy([typeof(Package)]);
+        Rendered.Render(new Yards(stocks, site)).Shows("none-tenant:1");
 
-        var second = Rendered.Render(new Tanks(stocks, site));
+        var second = Rendered.Render(new Yards(stocks, site));
 
         second.Shows("none-tenant:2");
         Assert.Equal(0, site.Shared!.Count);
@@ -138,13 +138,13 @@ public sealed class SharedQueryTests
     public void A_failed_read_is_not_kept_and_the_next_page_reads_again()
     {
         var stocks = new Stocks();
-        stocks.Answer(_ => throw new KeyNotFoundException("no tanks"));
-        var site = QuerySite.SharedBy([typeof(Fuel)]);
+        stocks.Answer(_ => throw new KeyNotFoundException("no yards"));
+        var site = QuerySite.SharedBy([typeof(Package)]);
         using var acme = In(Acme);
-        var first = Rendered.Render(new Tanks(stocks, site));
-        first.Shows("error:no tanks");
+        var first = Rendered.Render(new Yards(stocks, site));
+        first.Shows("error:no yards");
 
-        var second = Rendered.Render(new Tanks(stocks, site));
+        var second = Rendered.Render(new Yards(stocks, site));
 
         second.Shows($"{Acme}:2 error:none");
         Assert.Equal(2, stocks.Reads);
@@ -172,8 +172,8 @@ public sealed class SharedQueryTests
 
             return "never";
         });
-        var site = QuerySite.SharedBy([typeof(Fuel)]);
-        var (one, other, shown) = (new Tanks(stocks, site), new Tanks(stocks, site), true);
+        var site = QuerySite.SharedBy([typeof(Package)]);
+        var (one, other, shown) = (new Yards(stocks, site), new Yards(stocks, site), true);
         using var acme = In(Acme);
         var first = Rendered.Render(() => Div[shown ? one : null]);
         var second = Rendered.Render(() => Div[shown ? other : null]);
@@ -189,23 +189,23 @@ public sealed class SharedQueryTests
         Assert.Equal(1, stocks.Reads);
     }
 
-    // PumpNotices, a tenant's shared Query(…).On<PumpBoardChanged>(), showed the pump board read before the
+    // PrinterNotices, a tenant's shared Query(…).On<PrinterBoardChanged>(), showed the printer board read before the
     // event to a page of another session of the partner. Publishing it outdates the shared result for every session: one
     // opening now reads it again, and the sessions handed the event read it once between them.
     [Fact]
     public async Task An_event_a_shared_query_reads_again_on_outdates_the_tenants_result_for_every_session()
     {
         var stocks = new Stocks();
-        var site = QuerySite.SharedBy([typeof(Fuel)]);
+        var site = QuerySite.SharedBy([typeof(Package)]);
         using var acme = In(Acme);
-        var (one, other) = (new HeardTanks(stocks, site), new HeardTanks(stocks, site));
+        var (one, other) = (new HeardYards(stocks, site), new HeardYards(stocks, site));
         var first = Rendered.Render(one);
         var second = Rendered.Render(other);
         first.Shows($"{Acme}:1");
         second.Shows($"{Acme}:1");
 
         LiveEvents.Publish(new Refilled());
-        var opened = Rendered.Render(new HeardTanks(stocks, site));
+        var opened = Rendered.Render(new HeardYards(stocks, site));
         opened.Shows($"{Acme}:2");
         await one.ReloadOn(new Refilled());
         await other.ReloadOn(new Refilled());
@@ -220,8 +220,8 @@ public sealed class SharedQueryTests
     [Fact]
     public async Task A_shared_read_runs_on_no_page_even_started_from_a_handler_and_a_sessions_own_read_on_its_page()
     {
-        var shared = new PageProbe(QuerySite.SharedBy([typeof(Fuel)]));
-        var own = new PageProbe(new QuerySite([typeof(Fuel)], null));
+        var shared = new PageProbe(QuerySite.SharedBy([typeof(Package)]));
+        var own = new PageProbe(new QuerySite([typeof(Package)], null));
         using var acme = In(Acme);
         var sharedPage = Rendered.Render(shared);
         var ownPage = Rendered.Render(own);
@@ -239,7 +239,7 @@ public sealed class SharedQueryTests
 
     private static Scope In(Guid tenant) => new(tenant);
 
-    private sealed record Fuel;
+    private sealed record Package;
 
     private sealed record Refilled : IEvent;
 
@@ -272,21 +272,21 @@ public sealed class SharedQueryTests
         }
     }
 
-    private sealed partial class Tanks(Stocks stocks, QuerySite site) : Component
+    private sealed partial class Yards(Stocks stocks, QuerySite site) : Component
     {
         public Query<string> Level => Query(site, stocks.Read);
 
         protected override Component? Render() => P[$"{Level.Data ?? "none"} error:{Level.Error?.Message ?? "none"}"];
     }
 
-    // The listener table a generated registration installs for HeardTanks, installed as a generated one is: once, as the
+    // The listener table a generated registration installs for HeardYards, installed as a generated one is: once, as the
     // assembly loads, and never taken back. Installed by a test and removed after it, the process's listener table changed
     // under every page the tests beside it mounted and unmounted meanwhile.
     internal static class HeardListeners
     {
         [ModuleInitializer]
         internal static void Install() =>
-            EventTable.Process.ReplaceListeners(typeof(HeardListeners), [(typeof(HeardTanks), typeof(Refilled), static (component, e) => ((Component)component).ReloadOn(e))]);
+            EventTable.Process.ReplaceListeners(typeof(HeardListeners), [(typeof(HeardYards), typeof(Refilled), static (component, e) => ((Component)component).ReloadOn(e))]);
     }
 
     // Whether each read ran on a page: what a Find inside it asks before it notes what it loaded (PageVersions.Page).
@@ -308,8 +308,8 @@ public sealed class SharedQueryTests
         }
     }
 
-    // A shared query that reads again when the tanks are refilled, as PumpNotices does on PumpBoardChanged.
-    private sealed partial class HeardTanks(Stocks stocks, QuerySite site) : Component
+    // A shared query that reads again when the yards are refilled, as PrinterNotices does on PrinterBoardChanged.
+    private sealed partial class HeardYards(Stocks stocks, QuerySite site) : Component
     {
         public Query<string> Level => Query(site, stocks.Read).On<Refilled>();
 

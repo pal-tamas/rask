@@ -112,7 +112,7 @@ internal static class QueryStubs
                 public bool OnlyActive { get; set; }
             }
 
-            public sealed class PumpBoard
+            public sealed class StandBoard
             {
                 public List<string> Statuses() => [];
                 public Task<int> CountAsync(int depot, CancellationToken ct) => Task.FromResult(depot);

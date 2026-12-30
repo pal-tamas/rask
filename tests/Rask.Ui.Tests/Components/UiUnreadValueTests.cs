@@ -12,23 +12,23 @@ using static Rask.Markup;
 public partial class UiUnreadValueTests
 {
     [Theory]
-    [InlineData(nameof(Tank.Weight), "1.5", "Egész számot adjon meg.")]
-    [InlineData(nameof(Tank.Weight), "99999999999", "A szám kívül esik a megengedett tartományon.")]
-    [InlineData(nameof(Tank.Price), "12.5.0", "Számot adjon meg.")]
-    [InlineData(nameof(Tank.Day), "2026-02-31", "Érvényes dátumot adjon meg.")]
-    [InlineData(nameof(Tank.At), "25:99", "Érvényes időpontot adjon meg.")]
+    [InlineData(nameof(Yard.Weight), "1.5", "Egész számot adjon meg.")]
+    [InlineData(nameof(Yard.Weight), "99999999999", "A szám kívül esik a megengedett tartományon.")]
+    [InlineData(nameof(Yard.Price), "12.5.0", "Számot adjon meg.")]
+    [InlineData(nameof(Yard.Day), "2026-02-31", "Érvényes dátumot adjon meg.")]
+    [InlineData(nameof(Yard.At), "25:99", "Érvényes időpontot adjon meg.")]
     public async Task The_kits_input_says_in_hungarian_what_it_could_not_read_and_keeps_the_stored_value(
         string member, string typed, string hungarian)
     {
-        var m = new Tank();
+        var m = new Yard();
         var before = m.ToString();
         var saved = 0;
         var page = Rendered.Render(() => Form.Model(m).OnSubmit(_ => saved++)[
             member switch
             {
-                nameof(Tank.Weight) => Ui.Input.Bind(() => m.Weight).Label("Weight").Id("field"),
-                nameof(Tank.Price) => Ui.Input.Bind(() => m.Price).Label("Price").Id("field"),
-                nameof(Tank.Day) => Ui.Input.Bind(() => m.Day).Label("Day").Id("field"),
+                nameof(Yard.Weight) => Ui.Input.Bind(() => m.Weight).Label("Weight").Id("field"),
+                nameof(Yard.Price) => Ui.Input.Bind(() => m.Price).Label("Price").Id("field"),
+                nameof(Yard.Day) => Ui.Input.Bind(() => m.Day).Label("Day").Id("field"),
                 _ => (Rask.Core.Component)Ui.Input.Bind(() => m.At).Label("At").Id("field"),
             }
         ]);
@@ -48,7 +48,7 @@ public partial class UiUnreadValueTests
     [Fact]
     public async Task A_correction_the_member_can_hold_takes_the_sentence_away_and_saves()
     {
-        var m = new Tank();
+        var m = new Yard();
         var saved = 0;
         var page = Rendered.Render(() => Form.Model(m).OnSubmit(_ => saved++)[
             Ui.Input.Bind(() => m.Weight).Label("Weight").Id("field")]);
@@ -64,7 +64,7 @@ public partial class UiUnreadValueTests
         Assert.Equal(1, saved);
     }
 
-    private sealed class Tank
+    private sealed class Yard
     {
         public int? Weight { get; set; } = 6500;
 

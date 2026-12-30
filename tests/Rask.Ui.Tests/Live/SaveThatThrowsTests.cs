@@ -45,13 +45,13 @@ public partial class SaveThatThrowsTests
     private static Rendered Draw()
     {
         var services = new ServiceCollection().AddSingleton<IToaster, Toaster>().BuildServiceProvider();
-        var pistol = new Pistol();
+        var shelf = new Shelf();
 
         return Rendered.Render(
             () => Div[
                 Main[
-                    Form.Model(pistol).OnSubmit(Save)[
-                        Ui.Field[Ui.Label["Name"], Ui.Input.Bind(() => pistol.Name), Ui.Error],
+                    Form.Model(shelf).OnSubmit(Save)[
+                        Ui.Field[Ui.Label["Name"], Ui.Input.Bind(() => shelf.Name), Ui.Error],
                         Ui.Button.Primary.Submit["Save"]
                     ]
                 ],
@@ -60,7 +60,7 @@ public partial class SaveThatThrowsTests
             services);
     }
 
-    private static Task Save(Pistol pistol) =>
+    private static Task Save(Shelf shelf) =>
         Task.FromException(new InvalidOperationException("Login failed for user 'sa' with password 'hunter2'."));
 
     private static async Task In(string language, Func<Task> act)
@@ -77,7 +77,7 @@ public partial class SaveThatThrowsTests
         }
     }
 
-    private sealed class Pistol
+    private sealed class Shelf
     {
         public string Name { get; set; } = "";
     }

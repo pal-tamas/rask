@@ -536,7 +536,7 @@ public sealed class QueryAnalyzer : DiagnosticAnalyzer
             }
         }
 
-        // The operations Render runs as it renders: those of a lambda that runs in place (`pistols.Select(p => board.StatusOf(p.Id))`)
+        // The operations Render runs as it renders: those of a lambda that runs in place (`shelves.Select(p => board.StatusOf(p.Id))`)
         // too, not those of one a handler or a query runs later.
         private static IEnumerable<IOperation> Operations(IOperation root)
         {

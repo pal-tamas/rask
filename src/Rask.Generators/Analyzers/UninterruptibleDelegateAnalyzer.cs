@@ -10,7 +10,7 @@ namespace Rask.Generators.Analyzers;
 // RASK215 — where an [Uninterruptible] method is reached by something no interceptor sees.
 //
 // The hold is an interceptor written around each CALL (UninterruptibleCallGenerator). Two ways in bypass every call
-// site the build can see: the method taken as a delegate (`.OnClick(pumps.Restart)`, `Func<…> f = Restart`), which is
+// site the build can see: the method taken as a delegate (`.OnClick(printers.Restart)`, `Func<…> f = Restart`), which is
 // invoked later through the delegate; and a call through an interface member or a base method the marked method
 // implements or overrides, whose target symbol carries no attribute. Both still compile and run the method — unheld,
 // which a shutdown then cuts in the middle. Reflection is the third way, and cannot be seen at all.

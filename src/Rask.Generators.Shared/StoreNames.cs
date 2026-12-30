@@ -7,8 +7,8 @@ namespace Rask.Generators.Shared;
 
 /// <summary>
 ///     Rask's own names for what a model stores, PostgreSQL's style on every database: a table is its class in snake case
-///     and plural (<c>DeliveryNote</c> → <c>delivery_notes</c>), a column its property in snake case (<c>PistolId</c> →
-///     <c>pistol_id</c>), and a constraint its kind's prefix, its table and its columns (<c>ix_fuelings_pistol_id</c>).
+///     and plural (<c>DeliveryNote</c> → <c>delivery_notes</c>), a column its property in snake case (<c>ShelfId</c> →
+///     <c>shelf_id</c>), and a constraint its kind's prefix, its table and its columns (<c>ix_parcels_shelf_id</c>).
 /// </summary>
 /// <remarks>
 ///     <para>
@@ -31,16 +31,16 @@ internal static class StoreNames
     /// <summary>The longest name, in UTF-8 bytes: PostgreSQL's 63.</summary>
     public const int MaxBytes = 63;
 
-    /// <summary>A primary key's prefix: <c>pk_fuelings</c>.</summary>
+    /// <summary>A primary key's prefix: <c>pk_parcels</c>.</summary>
     public const string PrimaryKey = "pk";
 
-    /// <summary>A foreign key's prefix: <c>fk_fuelings_pistol_id</c>.</summary>
+    /// <summary>A foreign key's prefix: <c>fk_parcels_shelf_id</c>.</summary>
     public const string ForeignKey = "fk";
 
     /// <summary>A unique index's or alternate key's prefix: <c>uq_users_tenant_key_email</c>.</summary>
     public const string Unique = "uq";
 
-    /// <summary>An index's prefix: <c>ix_fuelings_pistol_id</c>.</summary>
+    /// <summary>An index's prefix: <c>ix_parcels_shelf_id</c>.</summary>
     public const string Index = "ix";
 
     /// <summary>A check constraint's prefix: <c>ck_bookings_ends_after_start</c>.</summary>
@@ -93,7 +93,7 @@ internal static class StoreNames
         return Fit(name.ToString());
     }
 
-    /// <summary>A constraint's name: its prefix, its table and its columns, <c>ix_fuelings_pistol_id</c>.</summary>
+    /// <summary>A constraint's name: its prefix, its table and its columns, <c>ix_parcels_shelf_id</c>.</summary>
     public static string Constraint(string prefix, string table, IEnumerable<string> columns)
     {
         var name = new StringBuilder(prefix).Append('_').Append(table);

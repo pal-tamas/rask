@@ -4,7 +4,7 @@ using System.Runtime.CompilerServices;
 namespace Rask.Jobs;
 
 /// <summary>
-///     A <c>Run</c> still being worded: <c>var done = await Jobs.Run(new AtPump(pump.Id)).InLane(pump.Id);</c>. Nothing is
+///     A <c>Run</c> still being worded: <c>var done = await Jobs.Run(new AtPrinter(printer.Id)).InLane(printer.Id);</c>. Nothing is
 ///     written until it is awaited; the await stores the job, waits for it to run and hands back what its handler answered.
 /// </summary>
 /// <typeparam name="TResult">What the job's handler answers.</typeparam>
@@ -37,7 +37,7 @@ public readonly struct Running<TResult>
 
     /// <summary>
     ///     Runs the job in a lane: one at a time with every other job of that lane, on every host, while different lanes run
-    ///     side by side — a lane per pump, per customer, per mailbox.
+    ///     side by side — a lane per printer, per customer, per mailbox.
     /// </summary>
     public Running<TResult> InLane(string lane)
     {

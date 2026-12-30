@@ -24,7 +24,7 @@ namespace Rask.Generators.CodeFixes;
 ///         <item><c>HasOne&lt;Vehicle&gt;().WithMany().HasForeignKey(x =&gt; x.VehicleId)</c> — gone, or
 ///         <c>Reference(x =&gt; x.Vehicle)</c> keeping what follows it (an <c>OnDelete</c> other than NoAction, a constraint
 ///         name); a lone <c>HasIndex(x =&gt; x.VehicleId)</c> — gone, the relationship's index is the same one.</item>
-///         <item>Inside any other configuration lambda — <c>HasIndex(x =&gt; new { x.Pump, x.VehicleId })</c>,
+///         <item>Inside any other configuration lambda — <c>HasIndex(x =&gt; new { x.Stand, x.VehicleId })</c>,
 ///         <c>Property(x =&gt; x.VehicleId).HasColumnName(…)</c> — the reference: <c>x.Vehicle</c>.</item>
 ///         <item>The generated form model's <c>VehicleId</c> — its <c>Vehicle</c>, the name the model carries it under now.</item>
 ///         <item>Any other read — <c>x.Vehicle?.Id</c> (<c>x.Vehicle.Id</c> for a required one).</item>

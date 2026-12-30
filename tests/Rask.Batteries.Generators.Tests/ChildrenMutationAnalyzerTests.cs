@@ -11,7 +11,7 @@ public class ChildrenMutationAnalyzerTests
             using System;
             using System.Collections.Generic;
             using Rask.Data;
-            namespace Fuel;
+            namespace Package;
             public sealed record PartSpec(Guid? Id);
             public sealed class SupplyPart : Entity<Guid>
             {

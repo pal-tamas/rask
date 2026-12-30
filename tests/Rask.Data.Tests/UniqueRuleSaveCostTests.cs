@@ -5,7 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Rask.Data.Tests;
 
-/// <summary>A pump reading whose number a message-less unique index keeps apart.</summary>
+/// <summary>A stand reading whose number a message-less unique index keeps apart.</summary>
 public sealed class PlainReading
 {
     public int Id { get; set; }

@@ -10,7 +10,7 @@ namespace Rask.Providers.E2E.Tests;
 /// <summary>When a card is lent: from a day, to the day it is given back (that day no longer its), or open.</summary>
 public sealed record LeasePeriod(DateOnly From, DateOnly? To);
 
-/// <summary>A fuel card lent to a driver for a while — an app's chips: one code is one holder's at a time.</summary>
+/// <summary>A package card lent to a driver for a while — an app's chips: one code is one holder's at a time.</summary>
 public sealed class CardLease
 {
     public int Id { get; set; }

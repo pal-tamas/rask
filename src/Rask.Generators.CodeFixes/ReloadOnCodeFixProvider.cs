@@ -11,8 +11,8 @@ using static Microsoft.CodeAnalysis.CSharp.SyntaxFactory;
 
 namespace Rask.Generators.CodeFixes;
 
-// Quick-fix for RASK263 (an On only reloads a query). `void On(PumpBoardChanged e) => Statuses.Reload();` goes, and
-// `Query<…> Statuses => Query(() => board.Statuses());` becomes `… => Query(() => board.Statuses()).On<PumpBoardChanged>();`.
+// Quick-fix for RASK263 (an On only reloads a query). `void On(StandBoardChanged e) => Statuses.Reload();` goes, and
+// `Query<…> Statuses => Query(() => board.Statuses());` becomes `… => Query(() => board.Statuses()).On<StandBoardChanged>();`.
 // Offered only when the query is an expression-bodied property of the same declaration.
 [ExportCodeFixProvider(LanguageNames.CSharp, Name = nameof(ReloadOnCodeFixProvider))]
 [Shared]

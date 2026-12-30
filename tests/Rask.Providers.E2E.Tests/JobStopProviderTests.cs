@@ -113,15 +113,15 @@ public abstract class JobStopProviderTests<TContext, TBefore> : IAsyncLifetime
         }
 
         var now = _clock.GetUtcNow().UtcDateTime;
-        var pending = await InsertBeforeUpgrade(new NoteJob("pending"), "pump-1");
-        var running = await InsertBeforeUpgrade(new NoteJob("running"), "pump-2", s => s
+        var pending = await InsertBeforeUpgrade(new NoteJob("pending"), "stand-1");
+        var running = await InsertBeforeUpgrade(new NoteJob("running"), "stand-2", s => s
             .SetProperty(j => j.ClaimToken, Guid.NewGuid())
             .SetProperty(j => j.ClaimedUntil, Moment.Create(now - Minute)) // its host went down with the old version
             .SetProperty(j => j.Attempts, 1));
         var processed = await InsertBeforeUpgrade(new NoteJob("processed"), null, s => s
             .SetProperty(j => j.ProcessedAt, Moment.Create(now - Minute))
             .SetProperty(j => j.Attempts, 1));
-        var dead = await InsertBeforeUpgrade(new NoteJob("dead"), "pump-3", s => s
+        var dead = await InsertBeforeUpgrade(new NoteJob("dead"), "stand-3", s => s
             .SetProperty(j => j.Attempts, 25)
             .SetProperty(j => j.Error, "boom"));
         var stale = NewHost();
@@ -173,17 +173,17 @@ public abstract class JobStopProviderTests<TContext, TBefore> : IAsyncLifetime
         var host = NewHost();
         var jobs = host.GetRequiredService<IJobs>();
         var now = _clock.GetUtcNow().UtcDateTime;
-        var later = await Enqueue(jobs, new HoldJob("a-later"), "pump-a", TimeSpan.FromMinutes(2));
-        var running = await Enqueue(jobs, new HoldJob("a-running"), "pump-a");
-        var second = await Enqueue(jobs, new HoldJob("a-second"), "pump-a");
-        var third = await Enqueue(jobs, new HoldJob("a-third"), "pump-a");
-        var first = await Enqueue(jobs, new HoldJob("a-first"), "pump-a");
-        var dead = await Enqueue(jobs, new HoldJob("a-dead"), "pump-a");
-        var done = await Enqueue(jobs, new HoldJob("a-done"), "pump-a");
-        var expired = await Enqueue(jobs, new HoldJob("b-expired"), "pump-b");
-        var next = await Enqueue(jobs, new HoldJob("b-next"), "pump-b");
-        var lastTry = await Enqueue(jobs, new HoldJob("c-last-try"), "pump-c");
-        await Enqueue(jobs, new HoldJob("z"), "pump-z");
+        var later = await Enqueue(jobs, new HoldJob("a-later"), "stand-a", TimeSpan.FromMinutes(2));
+        var running = await Enqueue(jobs, new HoldJob("a-running"), "stand-a");
+        var second = await Enqueue(jobs, new HoldJob("a-second"), "stand-a");
+        var third = await Enqueue(jobs, new HoldJob("a-third"), "stand-a");
+        var first = await Enqueue(jobs, new HoldJob("a-first"), "stand-a");
+        var dead = await Enqueue(jobs, new HoldJob("a-dead"), "stand-a");
+        var done = await Enqueue(jobs, new HoldJob("a-done"), "stand-a");
+        var expired = await Enqueue(jobs, new HoldJob("b-expired"), "stand-b");
+        var next = await Enqueue(jobs, new HoldJob("b-next"), "stand-b");
+        var lastTry = await Enqueue(jobs, new HoldJob("c-last-try"), "stand-c");
+        await Enqueue(jobs, new HoldJob("z"), "stand-z");
         await Update(running, s => s
             .SetProperty(j => j.ClaimToken, Guid.NewGuid())
             .SetProperty(j => j.ClaimedUntil, Moment.Create(now + TimeSpan.FromMinutes(5)))
@@ -204,19 +204,19 @@ public abstract class JobStopProviderTests<TContext, TBefore> : IAsyncLifetime
             .SetProperty(j => j.Attempts, 25));
         var reads = Reads.Count;
 
-        var lanes = await jobs.Lanes(["pump-a", "pump-b", "pump-c", "pump-idle", "pump-a"], Ct);
+        var lanes = await jobs.Lanes(["stand-a", "stand-b", "stand-c", "stand-idle", "stand-a"], Ct);
 
         Assert.Equal(reads + 1, Reads.Count);
-        Assert.Equal(["pump-a", "pump-b", "pump-c", "pump-idle"], lanes.Keys.Order(StringComparer.Ordinal));
-        Assert.Equal(running, lanes["pump-a"].Running?.Id);
-        Assert.Equal(new HoldJob("a-running"), lanes["pump-a"].Running?.Job);
-        AssertSameMoment(now, lanes["pump-a"].Running?.Started);
-        Assert.Equal([first, second, third, later], lanes["pump-a"].Waiting.Select(j => j.Id));
-        Assert.Null(lanes["pump-b"].Running);
-        Assert.Equal([expired, next], lanes["pump-b"].Waiting.Select(j => j.Id));
-        Assert.Equal(lastTry, lanes["pump-c"].Running?.Id);
-        Assert.Empty(lanes["pump-c"].Waiting);
-        Assert.True(lanes["pump-idle"].IsIdle);
+        Assert.Equal(["stand-a", "stand-b", "stand-c", "stand-idle"], lanes.Keys.Order(StringComparer.Ordinal));
+        Assert.Equal(running, lanes["stand-a"].Running?.Id);
+        Assert.Equal(new HoldJob("a-running"), lanes["stand-a"].Running?.Job);
+        AssertSameMoment(now, lanes["stand-a"].Running?.Started);
+        Assert.Equal([first, second, third, later], lanes["stand-a"].Waiting.Select(j => j.Id));
+        Assert.Null(lanes["stand-b"].Running);
+        Assert.Equal([expired, next], lanes["stand-b"].Waiting.Select(j => j.Id));
+        Assert.Equal(lastTry, lanes["stand-c"].Running?.Id);
+        Assert.Empty(lanes["stand-c"].Waiting);
+        Assert.True(lanes["stand-idle"].IsIdle);
     }
 
     [Fact]
@@ -225,11 +225,11 @@ public abstract class JobStopProviderTests<TContext, TBefore> : IAsyncLifetime
         Assert.SkipUnless(Available, SkipReason);
         var host = NewHost();
         var jobs = host.GetRequiredService<IJobs>();
-        var stopped = await Enqueue(jobs, new HoldJob("first"), "pump-1");
-        var next = await Enqueue(jobs, new HoldJob("next"), "pump-1");
+        var stopped = await Enqueue(jobs, new HoldJob("first"), "stand-1");
+        var next = await Enqueue(jobs, new HoldJob("next"), "stand-1");
         await Start(host);
         await Stage.Entered("first");
-        var lane = (await jobs.Lanes(["pump-1"], Ct))["pump-1"];
+        var lane = (await jobs.Lanes(["stand-1"], Ct))["stand-1"];
 
         var asked = await jobs.Stop(stopped, Ct);
         await Stage.Entered("next");
@@ -250,7 +250,7 @@ public abstract class JobStopProviderTests<TContext, TBefore> : IAsyncLifetime
         Assert.Equal(1, row.Attempts);
         Assert.Equal(["first:stopped:Asked", "next:done"], Stage.Notes);
         Assert.Null((await Row(next))!.Stopped);
-        Assert.True((await jobs.Lanes(["pump-1"], Ct))["pump-1"].IsIdle);
+        Assert.True((await jobs.Lanes(["stand-1"], Ct))["stand-1"].IsIdle);
     }
 
     [Fact]
@@ -259,9 +259,9 @@ public abstract class JobStopProviderTests<TContext, TBefore> : IAsyncLifetime
         Assert.SkipUnless(Available, SkipReason);
         var host = NewHost();
         var jobs = host.GetRequiredService<IJobs>();
-        await Enqueue(jobs, new HoldJob("first"), "pump-1");
-        var waiting = await Enqueue(jobs, new HoldJob("waiting"), "pump-1");
-        var after = await Enqueue(jobs, new HoldJob("after"), "pump-1");
+        await Enqueue(jobs, new HoldJob("first"), "stand-1");
+        var waiting = await Enqueue(jobs, new HoldJob("waiting"), "stand-1");
+        var after = await Enqueue(jobs, new HoldJob("after"), "stand-1");
         await Start(host);
         await Stage.Entered("first");
 
@@ -288,7 +288,7 @@ public abstract class JobStopProviderTests<TContext, TBefore> : IAsyncLifetime
         Assert.SkipUnless(Available, SkipReason);
         var host = NewHost(o => o.Limit<HoldJob>().After(TimeSpan.FromMinutes(10)));
         var jobs = host.GetRequiredService<IJobs>();
-        var id = await Enqueue(jobs, new HoldJob("a"), "pump-1");
+        var id = await Enqueue(jobs, new HoldJob("a"), "stand-1");
         await Start(host);
         await Stage.Entered("a");
 
@@ -312,7 +312,7 @@ public abstract class JobStopProviderTests<TContext, TBefore> : IAsyncLifetime
         Assert.SkipUnless(Available, SkipReason);
         var host = NewHost(o => o.Limit<PulseJob>().IdleFor(TimeSpan.FromMinutes(5)));
         var jobs = host.GetRequiredService<IJobs>();
-        var id = await Enqueue(jobs, new PulseJob("a"), "pump-1");
+        var id = await Enqueue(jobs, new PulseJob("a"), "stand-1");
         await Start(host);
         await Stage.Entered("a");
 
@@ -337,7 +337,7 @@ public abstract class JobStopProviderTests<TContext, TBefore> : IAsyncLifetime
         Assert.SkipUnless(Available, SkipReason);
         var host = NewHost(o => o.Limit<DeafJob>().After(TimeSpan.FromMinutes(10)));
         var jobs = host.GetRequiredService<IJobs>();
-        var id = await Enqueue(jobs, new DeafJob("a"), "pump-1");
+        var id = await Enqueue(jobs, new DeafJob("a"), "stand-1");
         await Start(host);
         await Stage.Entered("a");
         _clock.Advance(TimeSpan.FromMinutes(10));
@@ -362,7 +362,7 @@ public abstract class JobStopProviderTests<TContext, TBefore> : IAsyncLifetime
         Assert.SkipUnless(Available, SkipReason);
         var host = NewHost(o => o.Limit<DeafJob>().After(TimeSpan.FromMinutes(10)));
         var other = NewHost().GetRequiredService<IJobs>();
-        var id = await Enqueue(host.GetRequiredService<IJobs>(), new DeafJob("a"), "pump-1");
+        var id = await Enqueue(host.GetRequiredService<IJobs>(), new DeafJob("a"), "stand-1");
         await Start(host);
         await Stage.Entered("a");
 
@@ -389,8 +389,8 @@ public abstract class JobStopProviderTests<TContext, TBefore> : IAsyncLifetime
         Assert.SkipUnless(Available, SkipReason);
         var host = NewHost();
         var jobs = host.GetRequiredService<IJobs>();
-        var id = await Enqueue(jobs, new HoldJob("a"), "pump-1");
-        var next = await Enqueue(jobs, new NoteJob("next"), "pump-1");
+        var id = await Enqueue(jobs, new HoldJob("a"), "stand-1");
+        var next = await Enqueue(jobs, new NoteJob("next"), "stand-1");
         await Start(host);
         await Stage.Entered("a");
 
@@ -411,8 +411,8 @@ public abstract class JobStopProviderTests<TContext, TBefore> : IAsyncLifetime
         Assert.SkipUnless(Available, SkipReason);
         var host = NewHost();
         var jobs = host.GetRequiredService<IJobs>();
-        var id = await Enqueue(jobs, new HoldJob("a"), "pump-1");
-        var next = await Enqueue(jobs, new NoteJob("next"), "pump-1");
+        var id = await Enqueue(jobs, new HoldJob("a"), "stand-1");
+        var next = await Enqueue(jobs, new NoteJob("next"), "stand-1");
         await Start(host);
         await Stage.Entered("a");
         var doneAt = _clock.GetUtcNow().UtcDateTime - TimeSpan.FromHours(1);

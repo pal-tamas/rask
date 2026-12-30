@@ -46,18 +46,18 @@ public class BrowserReadinessAnalyzerTests
 
             public sealed class FleetDb(DbContextOptions<FleetDb> options) : DbContext(options);
 
-            public sealed class PumpTalk(System.Net.Sockets.TcpClient client)
+            public sealed class StandTalk(System.Net.Sockets.TcpClient client)
             {
-                public Task<int> AtPump(int pump, string text) => Task.FromResult(pump);
-                public Task Ask(int pump, Func<string, bool> answered) => Task.CompletedTask;
+                public Task<int> AtStand(int stand, string text) => Task.FromResult(stand);
+                public Task Ask(int stand, Func<string, bool> answered) => Task.CompletedTask;
             }
 
-            public interface IRefundRows
+            public interface IShippingRows
             {
                 int Count { get; }
             }
 
-            public sealed class RefundRows(PumpBoard? board) : IRefundRows
+            public sealed class ShippingRows(StandBoard? board) : IShippingRows
             {
                 public int Count => board is null ? 0 : 1;
             }
@@ -82,7 +82,7 @@ public class BrowserReadinessAnalyzerTests
     public async Task A_DbContext_or_its_factory_handed_to_a_component_is_an_Error_on_every_host(string? render)
     {
         var source = """
-            public sealed class Pumps(IDbContextFactory<FleetDb> contexts, FleetDb db, PumpBoard board) : Component
+            public sealed class Stands(IDbContextFactory<FleetDb> contexts, FleetDb db, StandBoard board) : Component
             {
             }
             """;
@@ -101,18 +101,18 @@ public class BrowserReadinessAnalyzerTests
     public async Task Current_Service_of_a_server_only_service_is_RASK332_as_loud_as_the_render_mode_says(string? render, DiagnosticSeverity severity)
     {
         var source = """
-            public sealed class Pumps : Component
+            public sealed class Stands : Component
             {
-                public Task Ping() => Current.Service<PumpTalk>().AtPump(1, "ping");
+                public Task Ping() => Current.Service<StandTalk>().AtStand(1, "ping");
 
-                public int Seen() => Current.Service<PumpBoard>().Statuses().Count;
+                public int Seen() => Current.Service<StandBoard>().Statuses().Count;
             }
             """;
 
         var diagnostics = await Analyze(source, render);
 
-        Assert.Equal([("Current.Service<PumpTalk>()", severity)], Found(diagnostics, "RASK332"));
-        Assert.Equal("PumpTalk", Assert.Single(diagnostics, static d => d.Id == "RASK332").Properties[BrowserReadinessAnalyzer.ServiceProperty]);
+        Assert.Equal([("Current.Service<StandTalk>()", severity)], Found(diagnostics, "RASK332"));
+        Assert.Equal("StandTalk", Assert.Single(diagnostics, static d => d.Id == "RASK332").Properties[BrowserReadinessAnalyzer.ServiceProperty]);
     }
 
     [Theory]
@@ -144,16 +144,16 @@ public class BrowserReadinessAnalyzerTests
     public async Task A_frozen_lambda_taking_along_a_value_with_no_wire_shape_is_RASK334_naming_it(string? render, DiagnosticSeverity severity)
     {
         var source = """
-            public sealed class Refunds(PumpTalk talk) : Component
+            public sealed class Shippings(StandTalk talk) : Component
             {
-                public Func<Task> Row(IRefundRows rows, int pump) => async () => await talk.AtPump(pump, rows.Count.ToString());
+                public Func<Task> Row(IShippingRows rows, int stand) => async () => await talk.AtStand(stand, rows.Count.ToString());
             }
             """;
 
         var diagnostics = await Analyze(source, render);
 
         Assert.Equal([("rows", severity)], Found(diagnostics, "RASK334"));
-        Assert.Contains("'rows' (IRefundRows)", Assert.Single(diagnostics, static d => d.Id == "RASK334").GetMessage(), StringComparison.Ordinal);
+        Assert.Contains("'rows' (IShippingRows)", Assert.Single(diagnostics, static d => d.Id == "RASK334").GetMessage(), StringComparison.Ordinal);
     }
 
     [Theory]
@@ -162,15 +162,15 @@ public class BrowserReadinessAnalyzerTests
     public async Task A_frozen_lambda_taking_along_a_delegate_is_RASK335_and_a_local_it_changes_is_not(string? render, DiagnosticSeverity severity)
     {
         var source = """
-            public sealed class Pumps(PumpTalk talk) : Component
+            public sealed class Stands(StandTalk talk) : Component
             {
-                public Func<Task> Admin(int pump, Func<string, bool> answered)
+                public Func<Task> Admin(int stand, Func<string, bool> answered)
                 {
                     var asked = 0;
                     return async () =>
                     {
                         asked++;
-                        await talk.Ask(pump, answered);
+                        await talk.Ask(stand, answered);
                     };
                 }
             }
@@ -186,11 +186,11 @@ public class BrowserReadinessAnalyzerTests
     public async Task A_lambda_that_reaches_nothing_on_the_server_or_runs_in_place_takes_anything_along()
     {
         var source = """
-            public sealed class Pumps(PumpBoard board) : Component
+            public sealed class Stands(StandBoard board) : Component
             {
-                public Func<bool> Local(Func<string, bool> answered, IRefundRows rows) => () => answered(rows.Count.ToString());
+                public Func<bool> Local(Func<string, bool> answered, IShippingRows rows) => () => answered(rows.Count.ToString());
 
-                public int Counted(IRefundRows rows) => new[] { 1, 2 }.Select(p => board.Statuses().Count + rows.Count).Sum();
+                public int Counted(IShippingRows rows) => new[] { 1, 2 }.Select(p => board.Statuses().Count + rows.Count).Sum();
 
                 public Query<int> Seen => Query(() => board.Statuses().Count);
             }
@@ -210,15 +210,15 @@ public class BrowserReadinessAnalyzerTests
     public async Task A_component_field_with_no_wire_shape_is_RASK336_under_auto_alone(string? render, int count)
     {
         var source = """
-            public sealed class Refunds(PumpBoard board) : Component
+            public sealed class Shippings(StandBoard board) : Component
             {
-                private IRefundRows? _rows;
+                private IShippingRows? _rows;
                 private Task<int>? _loading;
                 // TODO(ci/wire-shapes): a dictionary of wire-capable keys and values gets a wire shape there; drop it from the expected.
-                private System.Collections.Generic.Dictionary<int, string> _byPump = new();
+                private System.Collections.Generic.Dictionary<int, string> _byStand = new();
                 private System.Collections.Generic.List<int> _open = [];
                 private string? _search;
-                private readonly PumpBoard _board = board;
+                private readonly StandBoard _board = board;
                 private Query<int>? _count;
             }
             """;
@@ -230,7 +230,7 @@ public class BrowserReadinessAnalyzerTests
         Assert.All(found, static f => Assert.Equal(DiagnosticSeverity.Error, f.Severity));
         if (count > 0)
         {
-            Assert.Equal(["_rows", "_loading", "_byPump"], found.Select(static f => f.Flagged));
+            Assert.Equal(["_rows", "_loading", "_byStand"], found.Select(static f => f.Flagged));
         }
     }
 
@@ -294,7 +294,7 @@ public class BrowserReadinessAnalyzerTests
         var source = """
             public sealed class Loader(IServiceProvider services, IDbContextFactory<FleetDb> contexts)
             {
-                public Task Ping() => Current.Service<PumpTalk>().AtPump(1, "ping");
+                public Task Ping() => Current.Service<StandTalk>().AtStand(1, "ping");
             }
             """;
 
@@ -307,11 +307,11 @@ public class BrowserReadinessAnalyzerTests
     public async Task A_DbContext_handed_through_a_constructor_written_out_is_RASK331_and_a_field_or_local_of_one_is_not()
     {
         var source = """
-            public sealed class Pumps : Component
+            public sealed class Stands : Component
             {
                 private readonly FleetDb? _held;
 
-                public Pumps(FleetDb db) => _held = null;
+                public Stands(FleetDb db) => _held = null;
 
                 public void Use()
                 {
@@ -330,9 +330,9 @@ public class BrowserReadinessAnalyzerTests
     public async Task Current_Service_inside_a_handler_lambda_is_RASK332_and_of_a_DbContext_too()
     {
         var source = """
-            public sealed class Pumps : Component
+            public sealed class Stands : Component
             {
-                public Func<Task> Ping => () => Current.Service<PumpTalk>().AtPump(1, "ping");
+                public Func<Task> Ping => () => Current.Service<StandTalk>().AtStand(1, "ping");
 
                 public int Open() => Current.Service<FleetDb>().GetHashCode();
             }
@@ -341,7 +341,7 @@ public class BrowserReadinessAnalyzerTests
         var diagnostics = await Analyze(source, "wasm");
 
         Assert.Equal(
-            [("Current.Service<PumpTalk>()", DiagnosticSeverity.Error), ("Current.Service<FleetDb>()", DiagnosticSeverity.Error)],
+            [("Current.Service<StandTalk>()", DiagnosticSeverity.Error), ("Current.Service<FleetDb>()", DiagnosticSeverity.Error)],
             Found(diagnostics, "RASK332"));
     }
 
@@ -366,10 +366,10 @@ public class BrowserReadinessAnalyzerTests
     public async Task A_frozen_lambda_taking_ids_records_strings_and_a_cancellation_takes_nothing_that_cannot_travel()
     {
         var source = """
-            public sealed class Pumps(PumpTalk talk) : Component
+            public sealed class Stands(StandTalk talk) : Component
             {
-                public Func<Task> Row(int pump, string text, DriverRead row, System.Collections.Generic.List<int> ids, System.Threading.CancellationToken cancellation) =>
-                    async () => await talk.AtPump(pump + row.Id + ids.Count + cancellation.GetHashCode(), text);
+                public Func<Task> Row(int stand, string text, DriverRead row, System.Collections.Generic.List<int> ids, System.Threading.CancellationToken cancellation) =>
+                    async () => await talk.AtStand(stand + row.Id + ids.Count + cancellation.GetHashCode(), text);
             }
             """;
 
@@ -383,10 +383,10 @@ public class BrowserReadinessAnalyzerTests
     public async Task A_lambda_inside_a_frozen_one_runs_on_the_server_too_and_is_reported_once()
     {
         var source = """
-            public sealed class Pumps(PumpTalk talk) : Component
+            public sealed class Stands(StandTalk talk) : Component
             {
-                public Func<Task> Ask(int pump, Func<string, bool> answered) =>
-                    async () => await talk.Ask(pump, text => answered(text) && talk.AtPump(pump, text).IsCompleted);
+                public Func<Task> Ask(int stand, Func<string, bool> answered) =>
+                    async () => await talk.Ask(stand, text => answered(text) && talk.AtStand(stand, text).IsCompleted);
             }
             """;
 
@@ -399,16 +399,16 @@ public class BrowserReadinessAnalyzerTests
     public async Task A_delegate_task_and_token_source_field_are_RASK336_under_auto()
     {
         var source = """
-            public sealed class Pumps : Component
+            public sealed class Stands : Component
             {
                 private Func<int, bool>? _filter;
                 private System.Threading.CancellationTokenSource? _stop;
                 private const int Max = 3;
-                private static PumpTalk? _shared;
-                private PumpStatus _status;
+                private static StandTalk? _shared;
+                private StandStatus _status;
             }
 
-            public enum PumpStatus { Free, Busy }
+            public enum StandStatus { Free, Busy }
             """;
 
         var diagnostics = await Analyze(source, "auto");
@@ -455,9 +455,9 @@ public class BrowserReadinessAnalyzerTests
     public async Task A_tuple_field_is_still_RASK336_under_auto_until_tuples_travel()
     {
         var source = """
-            public sealed class Pumps : Component
+            public sealed class Stands : Component
             {
-                private (int Pump, string Name) _picked;
+                private (int Stand, string Name) _picked;
             }
             """;
 
@@ -470,26 +470,26 @@ public class BrowserReadinessAnalyzerTests
     public async Task A_read_only_field_built_only_from_constructor_parameters_is_no_RASK336()
     {
         var source = """
-            public sealed class Refunds(PumpBoard board) : Component
+            public sealed class Shippings(StandBoard board) : Component
             {
-                private readonly IRefundRows _rows = new RefundRows(board);
+                private readonly IShippingRows _rows = new ShippingRows(board);
             }
 
             public sealed class Invoices : Component
             {
-                private readonly IRefundRows _rows;
+                private readonly IShippingRows _rows;
 
-                public Invoices(PumpBoard board)
+                public Invoices(StandBoard board)
                 {
-                    _rows = new RefundRows(board);
+                    _rows = new ShippingRows(board);
                 }
             }
 
             public sealed class Returns : Component
             {
-                private readonly IRefundRows _rows;
+                private readonly IShippingRows _rows;
 
-                public Returns(PumpBoard board) => _rows = new RefundRows(board);
+                public Returns(StandBoard board) => _rows = new ShippingRows(board);
             }
             """;
 
@@ -502,21 +502,21 @@ public class BrowserReadinessAnalyzerTests
     public async Task A_field_built_from_anything_but_constructor_parameters_stays_RASK336()
     {
         var source = """
-            public sealed class Refunds(PumpBoard board) : Component
+            public sealed class Shippings(StandBoard board) : Component
             {
-                private readonly IRefundRows _none = new RefundRows(null);
-                private IRefundRows _settable = new RefundRows(board);
-                private readonly IRefundRows _fromLocal;
-                private readonly IRefundRows _fromState;
-                private readonly IRefundRows _twice = new RefundRows(board);
-                private readonly PumpBoard? _board = board;
+                private readonly IShippingRows _none = new ShippingRows(null);
+                private IShippingRows _settable = new ShippingRows(board);
+                private readonly IShippingRows _fromLocal;
+                private readonly IShippingRows _fromState;
+                private readonly IShippingRows _twice = new ShippingRows(board);
+                private readonly StandBoard? _board = board;
 
-                public Refunds(PumpBoard given, int pump) : this(given)
+                public Shippings(StandBoard given, int stand) : this(given)
                 {
                     var copy = given;
-                    _fromLocal = new RefundRows(copy);
-                    _fromState = new RefundRows(_board);
-                    _twice = new RefundRows(null);
+                    _fromLocal = new ShippingRows(copy);
+                    _fromState = new ShippingRows(_board);
+                    _twice = new ShippingRows(null);
                 }
             }
             """;

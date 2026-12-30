@@ -129,17 +129,17 @@ public sealed class JobWorkNoticeTests
     public async Task A_lane_view_shows_how_far_along_its_running_job_is()
     {
         await using var h = new JobsHarness();
-        await h.Queue.Enqueue(new BurstJob("a", Burst: 2, Of: 8), Ct).InLane("pump-1");
+        await h.Queue.Enqueue(new BurstJob("a", Burst: 2, Of: 8), Ct).InLane("printer-1");
 
         await h.Processor.StartAsync(CancellationToken.None);
         try
         {
             await h.Entered("a");
-            var lane = await h.Queue.Lanes(["pump-1"], Ct);
+            var lane = await h.Queue.Lanes(["printer-1"], Ct);
 
-            Assert.Equal(2, lane["pump-1"].Running!.Done);
-            Assert.Equal(8, lane["pump-1"].Running!.Of);
-            Assert.Equal("2 of 8 rows", lane["pump-1"].Running!.Progress);
+            Assert.Equal(2, lane["printer-1"].Running!.Done);
+            Assert.Equal(8, lane["printer-1"].Running!.Of);
+            Assert.Equal("2 of 8 rows", lane["printer-1"].Running!.Progress);
         }
         finally
         {

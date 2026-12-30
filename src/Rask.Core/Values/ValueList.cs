@@ -11,7 +11,7 @@ namespace Rask.Values;
 /// <remarks>
 ///     <para>
 ///         Made from a collection expression (<c>[a, b]</c>) or <see cref="ValueList.Of{T}(IEnumerable{T})" />. A value object
-///         that holds one — <c>record LocalWell(…, ValueList&lt;Pair&gt; Tanks)</c> — compares by what the list holds, as a
+///         that holds one — <c>record LocalWell(…, ValueList&lt;Pair&gt; Yards)</c> — compares by what the list holds, as a
 ///         record holding a <c>List&lt;T&gt;</c> does not.
 ///     </para>
 ///     <para>

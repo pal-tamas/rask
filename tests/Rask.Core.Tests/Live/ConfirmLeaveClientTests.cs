@@ -13,7 +13,7 @@ namespace Rask.Core.Tests.Live;
 /// </remarks>
 public sealed class ConfirmLeaveClientTests
 {
-    private const string Asks = "Leave the tank?";
+    private const string Asks = "Leave the yard?";
 
     private static JsonElement Run() => ScriptFixture.Run("ConfirmLeaveFixture");
 

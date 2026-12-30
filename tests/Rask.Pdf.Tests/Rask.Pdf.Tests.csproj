@@ -47,8 +47,8 @@
 
   <!-- rask.sh's PDF demo: the very report the site shows, printed here — the site is static and cannot print. -->
   <ItemGroup>
-    <Compile Include="..\..\src\Rask.Site\Features\Pdf\RefundReport.cs" Link="SiteDemo\RefundReport.cs" />
-    <Compile Include="..\..\src\Rask.Site\Features\Pdf\RefundData.cs" Link="SiteDemo\RefundData.cs" />
+    <Compile Include="..\..\src\Rask.Site\Features\Pdf\ShippingReport.cs" Link="SiteDemo\ShippingReport.cs" />
+    <Compile Include="..\..\src\Rask.Site\Features\Pdf\ShippingData.cs" Link="SiteDemo\ShippingData.cs" />
     <ProjectReference Include="..\..\src\Rask.Ui\Rask.Ui.csproj" />
   </ItemGroup>
 

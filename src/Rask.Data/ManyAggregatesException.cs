@@ -35,7 +35,7 @@ public sealed class ManyAggregatesException : InvalidOperationException
         : base(MessageFor(aggregates, alone)) =>
         Aggregates = aggregates;
 
-    /// <summary>The aggregates the transaction wrote, each as <c>Type key</c> — <c>Supply 42</c>, <c>Tank 7</c>.</summary>
+    /// <summary>The aggregates the transaction wrote, each as <c>Type key</c> — <c>Supply 42</c>, <c>Yard 7</c>.</summary>
     public IReadOnlyList<string> Aggregates { get; }
 
     /// <summary>What the refusal, and the warning <see cref="AggregatePolicy.Warn" /> logs, says.</summary>

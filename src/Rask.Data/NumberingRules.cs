@@ -11,7 +11,7 @@ namespace Rask.Data;
 /// </summary>
 internal static class NumberingRules
 {
-    /// <summary><paramref name="lambda" /> as text: <c>p0 =&gt; p0.Pistol</c>.</summary>
+    /// <summary><paramref name="lambda" /> as text: <c>p0 =&gt; p0.Shelf</c>.</summary>
     internal static string Text(LambdaExpression lambda) => new Plain().Visit(lambda).ToString();
 
     /// <summary><paramref name="expression" /> with every captured local read as the constant it holds.</summary>

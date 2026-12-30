@@ -1,5 +1,5 @@
 using Microsoft.EntityFrameworkCore;
-using Rask.Testing.Fixture.Pumps;
+using Rask.Testing.Fixture.Stands;
 
 namespace Rask.Testing.Database.Tests;
 
@@ -17,7 +17,7 @@ public sealed class FixtureContextTenantRefusalTests
     [Fact]
     public async Task A_save_refused_for_another_tenants_reference_does_not_ride_along_with_the_next()
     {
-        await using var database = await TestDatabase.Start<PumpsContext>(cancellationToken: Ct);
+        await using var database = await TestDatabase.Start<StandsContext>(cancellationToken: Ct);
         var theirs = WharfOperator.Named("globex");
         using (TenantInFlight.Use(Globex))
         {

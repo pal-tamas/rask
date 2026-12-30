@@ -109,21 +109,21 @@ public sealed class FormBoundSelectPickTests(PlaywrightFixture playwright) : ICl
             });
         }
 
-        await session.StepAsync("a named listbox in the form posts one field a picked pistol, in the order of the list", async () =>
+        await session.StepAsync("a named listbox in the form posts one field a picked shelf, in the order of the list", async () =>
         {
             await GoAsync(session, frames, "new-named");
-            var none = await PostedAsync(page, "pistols");
+            var none = await PostedAsync(page, "shelves");
 
             await OpenListAsync(page);
             await Option(page, "Walther").ClickAsync();
             await Expect(page.Locator(Trigger)).ToHaveTextAsync("Walther");
-            var one = await PostedAsync(page, "pistols");
+            var one = await PostedAsync(page, "shelves");
             await Option(page, "Glock").ClickAsync();
             await Expect(page.Locator(Trigger)).ToHaveTextAsync("2 selected");
-            var two = await PostedAsync(page, "pistols");
+            var two = await PostedAsync(page, "shelves");
             await Option(page, "Walther").ClickAsync();
             await Expect(page.Locator(Trigger)).ToHaveTextAsync("Glock");
-            var fewer = await PostedAsync(page, "pistols");
+            var fewer = await PostedAsync(page, "shelves");
 
             Assert.Equal([string.Empty], none);
             Assert.Equal(["7f3c"], one);

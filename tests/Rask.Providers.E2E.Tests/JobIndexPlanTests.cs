@@ -58,12 +58,12 @@ public sealed class JobIndexPlanTests : IAsyncLifetime
         {
             await processor.StopAsync(CancellationToken.None);
         }
-        await queue.Enqueue(new ProbeJob("waits"), TestContext.Current.CancellationToken).InLane("pump-1");
+        await queue.Enqueue(new ProbeJob("waits"), TestContext.Current.CancellationToken).InLane("stand-1");
 
         var claim = await PlanAsync(
             "SELECT id FROM jobs WHERE processed_at IS NULL AND attempts < 5 AND run_at <= '2999-01-01 00:00:00' " +
             "AND (claimed_until IS NULL OR claimed_until <= '2999-01-01 00:00:00') ORDER BY run_at, id LIMIT 10");
-        var lane = await PlanAsync("SELECT id FROM jobs WHERE lane = 'pump-1' AND processed_at IS NULL AND claimed_until > '2000-01-01 00:00:00'");
+        var lane = await PlanAsync("SELECT id FROM jobs WHERE lane = 'stand-1' AND processed_at IS NULL AND claimed_until > '2000-01-01 00:00:00'");
         var runAtIndex = await IndexNamedAsync("ix_jobs_run_at");
         var endedIndex = await IndexNamedAsync("ix_jobs_processed_at");
         var openHeld = await ScalarAsync($"SELECT COUNT(*) FROM jobs INDEXED BY {runAtIndex} WHERE processed_at IS NULL");

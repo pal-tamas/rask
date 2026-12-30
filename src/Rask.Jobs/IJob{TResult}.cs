@@ -2,7 +2,7 @@ namespace Rask.Jobs;
 
 /// <summary>
 ///     A job whose handler answers a <typeparamref name="TResult"/>:
-///     <c>var done = await Jobs.Run(new AtPump(pump.Id)).InLane(pump.Id);</c>. Its handler is an
+///     <c>var done = await Jobs.Run(new AtPrinter(printer.Id)).InLane(printer.Id);</c>. Its handler is an
 ///     <see cref="IJobHandler{TJob, TResult}"/>. Run (<c>Jobs.Run</c>), the caller awaits the answer; enqueued
 ///     (<c>Jobs.Enqueue</c>), it runs like any job and the answer is kept on its row.
 /// </summary>

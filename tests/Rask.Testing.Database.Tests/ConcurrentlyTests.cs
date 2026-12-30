@@ -1,4 +1,4 @@
-using Rask.Testing.Fixture.Pumps;
+using Rask.Testing.Fixture.Stands;
 
 namespace Rask.Testing.Database.Tests;
 
@@ -11,7 +11,7 @@ public sealed class ConcurrentlyTests
     [Fact]
     public async Task Two_saves_of_one_version_side_by_side_keep_one_and_refuse_the_other()
     {
-        await using var database = await TestDatabase.Start<PumpsContext>(cancellationToken: Ct);
+        await using var database = await TestDatabase.Start<StandsContext>(cancellationToken: Ct);
         var company = Company.Named("Acme");
         database.Context.Add(company);
         await database.Context.SaveChangesAsync(Ct);

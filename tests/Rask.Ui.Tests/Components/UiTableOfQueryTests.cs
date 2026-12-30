@@ -129,10 +129,10 @@ public sealed partial class UiTableOfQueryTests
         answer.SetResult(Names);
         var columns = new TaskCompletionSource<string[]>();
         var shown = new TableOfQueryReader(_ => columns.Task).Rows;
-        var fuel = new TaskCompletionSource<string[]>();
-        var more = new TableOfQueryReader(_ => fuel.Task).Rows;
+        var package = new TaskCompletionSource<string[]>();
+        var more = new TableOfQueryReader(_ => package.Task).Rows;
         columns.SetResult(["Customer"]);
-        fuel.SetResult([]);
+        package.SetResult([]);
         await Settle(rows);
         await Settle(shown);
         await Settle(more);

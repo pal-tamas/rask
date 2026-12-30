@@ -26,8 +26,8 @@ public sealed class NamingRenameDiffTests
         var operations = Differences(legacy, named);
 
         Assert.All(operations, o => Assert.Contains(o.GetType(), SqliteRenames));
-        Assert.Contains(operations, o => o is RenameTableOperation { Name: "Fueling", NewName: "fuelings" });
-        Assert.Contains(operations, o => o is RenameColumnOperation { Name: "pistolId", NewName: "pistol_id" });
+        Assert.Contains(operations, o => o is RenameTableOperation { Name: "Parcel", NewName: "parcels" });
+        Assert.Contains(operations, o => o is RenameColumnOperation { Name: "shelfId", NewName: "shelf_id" });
         Assert.Contains(operations, o => o is RenameColumnOperation { Name: "Id", NewName: "Id_rask_renamed" });
         Assert.Contains(operations, o => o is RenameColumnOperation { Name: "Id_rask_renamed", NewName: "id" });
     }
@@ -42,10 +42,10 @@ public sealed class NamingRenameDiffTests
         var sql = operations.OfType<SqlOperation>().Select(static s => s.Sql).ToList();
 
         Assert.All(operations, o => Assert.Contains(o.GetType(), Renames));
-        Assert.Contains("EXEC sp_rename N'[Fueling_pkey]', N'pk_fuelings', N'OBJECT';", sql);
-        Assert.Contains(sql, s => Renamed(s, "sp_rename N'[FK_Fueling_Pistol", "N'fk_fuelings_pistol_id', N'OBJECT'"));
-        Assert.Contains(sql, s => Renamed(s, "sp_rename N'[AK_Pistol_Number]'", "N'uq_pistols_number', N'OBJECT'"));
-        Assert.Contains(sql, s => s.Contains("c.name = N'flagged'", StringComparison.Ordinal) && s.Contains("N'df_fuelings_flagged', N'OBJECT'", StringComparison.Ordinal));
+        Assert.Contains("EXEC sp_rename N'[Parcel_pkey]', N'pk_parcels', N'OBJECT';", sql);
+        Assert.Contains(sql, s => Renamed(s, "sp_rename N'[FK_Parcel_Shelf", "N'fk_parcels_shelf_id', N'OBJECT'"));
+        Assert.Contains(sql, s => Renamed(s, "sp_rename N'[AK_Shelf_Number]'", "N'uq_shelves_number', N'OBJECT'"));
+        Assert.Contains(sql, s => s.Contains("c.name = N'flagged'", StringComparison.Ordinal) && s.Contains("N'df_parcels_flagged', N'OBJECT'", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -58,9 +58,9 @@ public sealed class NamingRenameDiffTests
         var sql = operations.OfType<SqlOperation>().Select(static s => s.Sql).ToList();
 
         Assert.All(operations, o => Assert.Contains(o.GetType(), Renames));
-        Assert.Contains("ALTER TABLE fuelings RENAME CONSTRAINT \"Fueling_pkey\" TO pk_fuelings;", sql);
-        Assert.Contains(sql, s => Renamed(s, "ALTER TABLE fuelings RENAME CONSTRAINT \"FK_Fueling_Pistol", "TO fk_fuelings_pistol_id;"));
-        Assert.Contains(operations, o => o is RenameIndexOperation { Name: "Fueling_createdAt_idx", NewName: "ix_fuelings_created_at" });
+        Assert.Contains("ALTER TABLE parcels RENAME CONSTRAINT \"Parcel_pkey\" TO pk_parcels;", sql);
+        Assert.Contains(sql, s => Renamed(s, "ALTER TABLE parcels RENAME CONSTRAINT \"FK_Parcel_Shelf", "TO fk_parcels_shelf_id;"));
+        Assert.Contains(operations, o => o is RenameIndexOperation { Name: "Parcel_createdAt_idx", NewName: "ix_parcels_created_at" });
     }
 
     [Fact]

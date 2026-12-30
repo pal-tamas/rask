@@ -12,7 +12,7 @@ public class FactorySetMemberSuppressorTests
     private const string Chips = """
         using Rask.Data;
         using Rask.Values;
-        namespace Fuel;
+        namespace Package;
 
         public sealed partial record ChipValidity(string Value) : Text(Value, MaxLength: 20);
 
@@ -65,12 +65,12 @@ public class FactorySetMemberSuppressorTests
     {
         var source = """
             using Rask.Data;
-            namespace Fuel;
+            namespace Package;
 
-            public sealed class Tank : Entity<int>
+            public sealed class Yard : Entity<int>
             {
-                public Tank() { }
-                public Tank(int size) { Size = size; }
+                public Yard() { }
+                public Yard(int size) { Size = size; }
                 public string Name { get; private set; }
                 public int Size { get; private set; }
             }
@@ -86,18 +86,18 @@ public class FactorySetMemberSuppressorTests
     {
         var source = """
             using Rask.Data;
-            namespace Fuel;
+            namespace Package;
 
-            public sealed class Pump : Aggregate<int>
+            public sealed class Stand : Aggregate<int>
             {
                 public string Serial { get; }
                 public string Display => Serial + "!";
             }
 
-            public sealed class Nozzle : Entity<int>
+            public sealed class Rail : Entity<int>
             {
-                private Nozzle() { }
-                public Nozzle(string grade) { Grade = grade; }
+                private Rail() { }
+                public Rail(string grade) { Grade = grade; }
                 public string Grade { get; }
             }
 
@@ -118,9 +118,9 @@ public class FactorySetMemberSuppressorTests
         var source = """
             using Rask.Data;
             using Rask.Values;
-            namespace Fuel;
+            namespace Package;
 
-            public sealed class Pump : Aggregate<int>
+            public sealed class Stand : Aggregate<int>
             {
                 public Moment CreatedAt { get; }
                 public Moment UpdatedAt { get; private set; }
@@ -132,9 +132,9 @@ public class FactorySetMemberSuppressorTests
                 private Moment UpdatedAt { get; }
             }
 
-            public sealed class Nozzle : Entity<int>
+            public sealed class Rail : Entity<int>
             {
-                public Nozzle(string grade) { Grade = grade; }
+                public Rail(string grade) { Grade = grade; }
                 public string Grade { get; }
                 public Moment CreatedAt { get; }
             }

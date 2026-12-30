@@ -354,7 +354,7 @@ internal static class FullTextSearchDdl
         string ColumnList,
         string Watched);
 
-    // Rask's names for the three triggers: tr_fuelings_fts_insert, cut to 63 bytes.
+    // Rask's names for the three triggers: tr_parcels_fts_insert, cut to 63 bytes.
     private static string[] Triggers(string table) =>
         [StoreNames.Fit($"tr_{table}_fts_insert"), StoreNames.Fit($"tr_{table}_fts_delete"), StoreNames.Fit($"tr_{table}_fts_update")];
 

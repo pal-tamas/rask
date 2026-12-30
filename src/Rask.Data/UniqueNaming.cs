@@ -6,7 +6,7 @@ namespace Rask.Data;
 
 /// <summary>
 ///     What a refused unique value says: the sentence made of the [Display] names of the property and its type —
-///     "Ilyen néven már létezik tartály.", "Ilyen rendszám már létezik: jármű." (<see cref="ModelSentences" />) — in the
+///     "Ilyen néven már létezik raktár.", "Ilyen rendszám már létezik: jármű." (<see cref="ModelSentences" />) — in the
 ///     reader's language; a fixed sentence an index was declared with; and the neutral sentence of a row it cannot name.
 /// </summary>
 /// <remarks>
@@ -48,7 +48,7 @@ internal static class UniqueNaming
 
     /// <summary>
     ///     The sentence of a unique value over <paramref name="member" /> of <paramref name="holder" />: a <c>Name</c>'s
-    ///     "A tank with this name already exists.", any other's "A vehicle with this plate already exists." — the names
+    ///     "A yard with this name already exists.", any other's "A vehicle with this plate already exists." — the names
     ///     read once, the sentence in the reader's language each time.
     /// </summary>
     private static Func<string> TakenOf(Type holder, string member, string display)
@@ -87,8 +87,8 @@ internal static class UniqueNaming
         return UniqueViolation.KeptAsEfIndex(index) ? OfFields(index) : Sentence();
     }
 
-    // An index no unique value says, kept as EF Core's own: a one-to-one reference is "The tank already belongs to another
-    // pump."; any other names its fields — "A vehicle with this license plate, name already exists." — the tenant aside.
+    // An index no unique value says, kept as EF Core's own: a one-to-one reference is "The yard already belongs to another
+    // stand."; any other names its fields — "A vehicle with this license plate, name already exists." — the tenant aside.
     private static string OfFields(IReadOnlyIndex index)
     {
         var entity = index.DeclaringEntityType;

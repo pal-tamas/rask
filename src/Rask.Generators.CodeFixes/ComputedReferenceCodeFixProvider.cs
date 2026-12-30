@@ -12,9 +12,9 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Rask.Generators.CodeFixes;
 
-// Quick-fix for RASK296: `b.Computed(f => f.CountedAt, f => f.ModifiedPistol ?? f.Pistol);` over
-// `public BelongsTo<Pistol> CountedAt { get; private set; }` becomes the getter
-// `public BelongsTo<Pistol> CountedAt => ModifiedPistol ?? Pistol;`, and the line goes. Offered where the declaration is a
+// Quick-fix for RASK296: `b.Computed(f => f.CountedAt, f => f.ModifiedShelf ?? f.Shelf);` over
+// `public BelongsTo<Shelf> CountedAt { get; private set; }` becomes the getter
+// `public BelongsTo<Shelf> CountedAt => ModifiedShelf ?? Shelf;`, and the line goes. Offered where the declaration is a
 // statement of its own and the property an auto-property of this solution; a chained declaration is the author's to split.
 [ExportCodeFixProvider(LanguageNames.CSharp, Name = nameof(ComputedReferenceCodeFixProvider))]
 [Shared]

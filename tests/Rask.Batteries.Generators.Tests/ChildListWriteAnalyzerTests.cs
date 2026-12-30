@@ -12,7 +12,7 @@ public class ChildListWriteAnalyzerTests
             using System.Collections.Generic;
             using System.Linq;
             using Rask.Data;
-            namespace Fuel;
+            namespace Package;
             public sealed record PartRow(Guid? Id);
             public sealed class SupplyPart : Entity<Guid>
             {

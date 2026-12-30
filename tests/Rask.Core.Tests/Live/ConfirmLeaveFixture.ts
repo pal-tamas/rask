@@ -132,7 +132,7 @@ function render(form: Stub, name: string, value: string | null): void {
 }
 
 // Nothing typed, nothing chosen: nothing to lose.
-let form = guarded("Leave the tank?");
+let form = guarded("Leave the yard?");
 const untouched = unsavedMessage(doc);
 
 // A list the page draws: the pick raised no `input`, and the page says so on the form.
@@ -148,7 +148,7 @@ const afterTheSave = unsavedMessage(doc);
 
 // Typed into as well, and saved: both are saved. A pick after that is unsaved again.
 forms.length = 0;
-form = guarded("Leave the tank?");
+form = guarded("Leave the yard?");
 const name = new Stub("input", {}, form);
 typed(name);
 const afterTyping = unsavedMessage(doc);
@@ -162,7 +162,7 @@ const pickedAgain = unsavedMessage(doc);
 
 // Typed and typed back to what the form opened with: nothing is lost, and the tab does not ask.
 forms.length = 0;
-form = guarded("Leave the tank?");
+form = guarded("Leave the yard?");
 const revert = new Stub("input", {}, form);
 revert.defaultValue = "Notes";
 revert.value = "Notes";
@@ -173,7 +173,7 @@ const afterTypingBack = unsavedMessage(doc);
 
 // A submit the page refused changes nothing on the form: the pick is still unsaved.
 forms.length = 0;
-form = guarded("Leave the tank?");
+form = guarded("Leave the yard?");
 render(form, "data-rask-edited", "");
 raise("submit", form);
 const afterARefusedSubmit = unsavedMessage(doc);
@@ -181,7 +181,7 @@ const afterARefusedSubmit = unsavedMessage(doc);
 // A list's search field and a calendar's month are in the form and are none of its data: they say so, on the
 // field or around it, and what is typed or chosen there loses nothing. The field beside them still counts.
 forms.length = 0;
-form = guarded("Leave the tank?");
+form = guarded("Leave the yard?");
 const search = new Stub("input", {"data-rask-unguarded": ""}, new Stub("div", {}, form));
 const month = new Stub("select", {}, new Stub("div", {"data-rask-unguarded": ""}, form));
 typed(search);
@@ -202,7 +202,7 @@ const aFormThatDoesNotAsk = unsavedMessage(doc);
 forms.length = 0;
 const dialog = new Stub("dialog", {});
 dialog.open = true;
-form = guarded("Leave the tank?", dialog);
+form = guarded("Leave the yard?", dialog);
 const escapeUntouchedRefused = raise("keydown", new Stub("input", {}, form), "Escape");
 
 // Typed into: Escape and a press outside ask, and the reader who stays keeps the dialog and the edits.
@@ -227,7 +227,7 @@ const inAClosedDialog = unsavedMessage(doc);
 
 // Cancel (Mégse) is the reader's answer: pressed, the form it stands in is let go, and nothing asks.
 forms.length = 0;
-form = guarded("Leave the tank?");
+form = guarded("Leave the yard?");
 typed(new Stub("input", {}, form));
 const beforeCancel = unsavedMessage(doc);
 raise("click", new Stub("a", {"data-rask-discard": ""}, new Stub("div", {}, form)));
@@ -235,7 +235,7 @@ const afterCancel = unsavedMessage(doc);
 
 // A value only the page heard chosen (`data-rask-edited`), even after a submit it refused: Cancel lets that go too.
 forms.length = 0;
-form = guarded("Leave the tank?");
+form = guarded("Leave the yard?");
 render(form, "data-rask-edited", "");
 raise("submit", form);
 const pickedBeforeCancel = unsavedMessage(doc);
@@ -247,7 +247,7 @@ forms.length = 0;
 const cancelDialog = new Stub("dialog", {});
 cancelDialog.open = true;
 byId.x = cancelDialog;
-form = guarded("Leave the tank?", cancelDialog);
+form = guarded("Leave the yard?", cancelDialog);
 typed(new Stub("input", {}, form));
 const askedBeforeDialogCancel = asked;
 const dialogCancelRefused = raise("click", new Stub("button", {"data-rask-discard": "", "commandfor": "x", "command": "close"}, cancelDialog));

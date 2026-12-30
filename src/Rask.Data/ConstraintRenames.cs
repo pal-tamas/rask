@@ -214,7 +214,7 @@ internal static class ConstraintRenames
         return before.Count == after.Count && before.All(a => after.TryGetValue(a.Key, out var value) && Equals(a.Value, value));
     }
 
-    // The server may have named the default itself (DF__fuelings__flagg__3B75D760), so it is found by its column.
+    // The server may have named the default itself (DF__parcels__flagg__3B75D760), so it is found by its column.
     private static SqlOperation RenameDefault(AlterColumnOperation altered, ISqlGenerationHelper sql)
     {
         var table = sql.DelimitIdentifier(altered.Table, altered.Schema);

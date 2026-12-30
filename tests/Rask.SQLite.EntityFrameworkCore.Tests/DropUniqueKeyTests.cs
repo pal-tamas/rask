@@ -21,7 +21,7 @@ public sealed class DropUniqueKeyTests : IAsyncLifetime
     {
         await _keeper.OpenAsync(Ct);
         await using var command = _keeper.CreateCommand();
-        command.CommandText = "CREATE TABLE tanks (name TEXT NOT NULL); CREATE UNIQUE INDEX uq_tanks_name ON tanks (name);";
+        command.CommandText = "CREATE TABLE yards (name TEXT NOT NULL); CREATE UNIQUE INDEX uq_yards_name ON yards (name);";
         await command.ExecuteNonQueryAsync(Ct);
     }
 
@@ -36,11 +36,11 @@ public sealed class DropUniqueKeyTests : IAsyncLifetime
     {
         await using var db = Open();
 
-        var sql = Sql(db, "uq_tanks_name");
+        var sql = Sql(db, "uq_yards_name");
         await db.Database.ExecuteSqlRawAsync(sql, Ct);
         await db.Database.ExecuteSqlRawAsync(sql, Ct);
 
-        Assert.StartsWith("DROP INDEX IF EXISTS \"uq_tanks_name\";", sql, StringComparison.Ordinal);
+        Assert.StartsWith("DROP INDEX IF EXISTS \"uq_yards_name\";", sql, StringComparison.Ordinal);
         Assert.Equal(0L, await Indexes(db));
     }
 
@@ -48,7 +48,7 @@ public sealed class DropUniqueKeyTests : IAsyncLifetime
     public async Task A_plain_drop_index_of_a_name_the_database_lacks_still_stops()
     {
         await using var db = Open();
-        var plain = new DropIndexOperation { Name = "uq_nowhere", Table = "tanks" };
+        var plain = new DropIndexOperation { Name = "uq_nowhere", Table = "yards" };
 
         var refused = await Record.ExceptionAsync(() => db.Database.ExecuteSqlRawAsync(Generate(db, [plain]), Ct));
 
@@ -58,7 +58,7 @@ public sealed class DropUniqueKeyTests : IAsyncLifetime
     private static string Sql(DbContext db, string name)
     {
         var builder = new MigrationBuilder(db.Database.ProviderName);
-        builder.DropUniqueKey(name, "tanks");
+        builder.DropUniqueKey(name, "yards");
         return Generate(db, builder.Operations);
     }
 
@@ -70,7 +70,7 @@ public sealed class DropUniqueKeyTests : IAsyncLifetime
         var connection = (SqliteConnection)db.Database.GetDbConnection();
         await db.Database.OpenConnectionAsync(Ct);
         await using var count = connection.CreateCommand();
-        count.CommandText = "SELECT count(*) FROM sqlite_master WHERE type = 'index' AND name = 'uq_tanks_name'";
+        count.CommandText = "SELECT count(*) FROM sqlite_master WHERE type = 'index' AND name = 'uq_yards_name'";
         return (long)(await count.ExecuteScalarAsync(Ct))!;
     }
 

@@ -14,9 +14,9 @@ namespace Rask.Batteries.Generators.Analyzers;
 
 /// <summary>
 ///     RASK192 — a line of an entity's configuration that says what Rask's conventions (or EF Core's) already say: a
-///     <c>ToTable("fuelings")</c>, <c>HasColumnName("pistol_id")</c>, <c>HasDatabaseName("ix_fuelings_pistol_id")</c>,
-///     <c>HasName("pk_fuelings")</c>, <c>HasConstraintName("fk_fuelings_pistol_id")</c>, <c>[Table("fuelings")]</c> or
-///     <c>[Column("pistol_id")]</c> that names it exactly as Rask would — and an <c>OnDelete</c>, <c>HasMaxLength</c>,
+///     <c>ToTable("parcels")</c>, <c>HasColumnName("shelf_id")</c>, <c>HasDatabaseName("ix_parcels_shelf_id")</c>,
+///     <c>HasName("pk_parcels")</c>, <c>HasConstraintName("fk_parcels_shelf_id")</c>, <c>[Table("parcels")]</c> or
+///     <c>[Column("shelf_id")]</c> that names it exactly as Rask would — and an <c>OnDelete</c>, <c>HasMaxLength</c>,
 ///     <c>HasPrecision</c>, <c>IsRequired()</c>, <c>HasKey(x =&gt; x.Id)</c>, <c>ValueGeneratedNever()</c>,
 ///     <c>IsConcurrencyToken()</c> or <c>HasConversion</c> equal to the default, a <c>HasIndex(x =&gt; x.TenantId)</c> on a
 ///     tenant's aggregate and a <c>HasIndex(x =&gt; x.Vehicle)</c> over a <c>BelongsTo</c>, which Rask indexes itself
@@ -72,8 +72,8 @@ public sealed partial class ConventionRestatedAnalyzer : DiagnosticAnalyzer
         DiagnosticHelp.Category,
         DiagnosticSeverity.Info,
         isEnabledByDefault: true,
-        description: "Rask names every table, column and constraint itself — delivery_notes, pistol_id, "
-                     + "ix_fuelings_pistol_id — and gives every column its value object's length, every key its generation, "
+        description: "Rask names every table, column and constraint itself — delivery_notes, shelf_id, "
+                     + "ix_parcels_shelf_id — and gives every column its value object's length, every key its generation, "
                      + "every child its cascade. A line in Configure, or a [Table]/[Column], that says exactly that "
                      + "is a line to keep in step with nothing: delete it, and the model is the same.",
         helpLinkUri: DiagnosticHelp.Link(Id),

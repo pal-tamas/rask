@@ -1,6 +1,6 @@
 # Rask.Pdf
 
-**A PDF of a Rask page or component** — `await Pdf.From(Routes.RefundReport(id))` returns the PDF's bytes, drawn
+**A PDF of a Rask page or component** — `await Pdf.From(Routes.ShippingReport(id))` returns the PDF's bytes, drawn
 by a headless Chromium beside the app, exactly as the calling user sees the page.
 
 - **The page as its first GET renders it**, on the server, for the caller — the session's user in a handler, the
@@ -19,15 +19,15 @@ by a headless Chromium beside the app, exactly as the calling user sees the page
 ```csharp
 using Rask.Pdf;
 
-var pdf = await Pdf.From(Routes.RefundReport(id), new PdfOptions
+var pdf = await Pdf.From(Routes.ShippingReport(id), new PdfOptions
 {
     Page = PdfPage.A4.Landscape,
-    Footer = "Visszatérítés — 2026. III. negyedév",
+    Footer = "Szállítás — 2026. III. negyedév",
 });
-Download.File("visszaterites.pdf", pdf, Pdf.ContentType);   // from a button's handler
+Download.File("szallitas.pdf", pdf, Pdf.ContentType);   // from a button's handler
 
-app.MapGet("/refunds/{id}.pdf", async (Guid id) =>
-    Results.File(await Pdf.From(Routes.RefundReport(id)), Pdf.ContentType));
+app.MapGet("/reports/{id}.pdf", async (Guid id) =>
+    Results.File(await Pdf.From(Routes.ShippingReport(id)), Pdf.ContentType));
 ```
 
 Referencing the package turns it on: a `RaskApp` and a hand-wired `builder.AddRask()` host both

@@ -217,7 +217,7 @@ internal sealed class ModelExpressionSql
             return null;
         }
 
-        // A BelongsTo of the row is the column it is mapped to: ModifiedPistol is ModifiedPistolId.
+        // A BelongsTo of the row is the column it is mapped to: ModifiedShelf is ModifiedShelfId.
         if (path.Count == 1 && Reference(path.Peek().Name) is { } key)
         {
             return new Fragment(_sql.Column(key.GetColumnName()), key.IsNullable, _sql.Mapping(key), key.ClrType);

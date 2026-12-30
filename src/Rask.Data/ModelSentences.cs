@@ -36,7 +36,7 @@ internal static class ModelSentences
     /// <summary>The English of an overlap with a row the check can name, its <c>{0}</c> the row's title and <c>{1}</c> its period.</summary>
     internal const string OverlapsWithMessage = "This period overlaps {0}, {1}.";
 
-    /// <summary>"A tank with this name already exists." — "Ilyen néven már létezik tartály." in a Hungarian app.</summary>
+    /// <summary>"A yard with this name already exists." — "Ilyen néven már létezik raktár." in a Hungarian app.</summary>
     internal static Func<string, string> NameTaken { get; } =
         static type => RaskStrings.InAppLanguage(RaskString.ValidationNameTaken, NameTakenMessage, type);
 

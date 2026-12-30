@@ -10,7 +10,7 @@ namespace Rask.Cli.Tests;
 /// </summary>
 public sealed partial class DeployCommandTests
 {
-    private const string PumpWork = "AtPump 0193 in lane pump-7, started 2026-11-28T09:14:03Z\n";
+    private const string PrinterWork = "AtPrinter 0193 in lane printer-7, started 2026-11-28T09:14:03Z\n";
 
     [Fact]
     public async Task A_port_deploy_waits_out_uninterruptible_work_before_it_stops_the_old_container()
@@ -31,7 +31,7 @@ public sealed partial class DeployCommandTests
         Assert.True(lastAsk >= 0 && lastAsk < stopped, "asked until free, then the old container stopped");
         Assert.Equal(3, all.Count(IsBusyAsk));
         Assert.Equal([TimeSpan.FromSeconds(15), TimeSpan.FromSeconds(15)], clock.Pauses);
-        Assert.Contains("AtPump 0193 in lane pump-7", console.OutText, StringComparison.Ordinal);
+        Assert.Contains("AtPrinter 0193 in lane printer-7", console.OutText, StringComparison.Ordinal);
         Assert.Contains("uninterruptible work has ended", console.OutText, StringComparison.Ordinal);
     }
 
@@ -69,7 +69,7 @@ public sealed partial class DeployCommandTests
         Assert.Single(runner.Invocations, IsBusyAsk);
         Assert.Empty(clock.Pauses);
         Assert.Contains("--force: deploying over shop's uninterruptible work", console.ErrorText, StringComparison.Ordinal);
-        Assert.Contains("AtPump 0193", console.ErrorText, StringComparison.Ordinal);
+        Assert.Contains("AtPrinter 0193", console.ErrorText, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -203,7 +203,7 @@ public sealed partial class DeployCommandTests
         return command;
     }
 
-    private static ProcessResult Busy() => new(DeployCommand.BusyExitCode, PumpWork, "");
+    private static ProcessResult Busy() => new(DeployCommand.BusyExitCode, PrinterWork, "");
 
     private static bool IsBusyAsk(ProcessInvocation invocation) =>
         invocation.Arguments.Count > 3 && invocation.Arguments[^1] == "busy" && invocation.Arguments[^2] == "jobs";

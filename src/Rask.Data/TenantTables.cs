@@ -39,8 +39,8 @@ internal sealed class TenantTables
     {
         var sql = context.GetService<ISqlGenerationHelper>();
 
-        // A table as a query reads it: after FROM or JOIN, and named by an alias — ` "fuelings" AS "f"`. A column of the
-        // same name is written after its alias and a dot ("f"."fuelings"), so it is never taken for the table.
+        // A table as a query reads it: after FROM or JOIN, and named by an alias — ` "parcels" AS "f"`. A column of the
+        // same name is written after its alias and a dot ("f"."parcels"), so it is never taken for the table.
         _names =
         [
             .. context.Model.GetEntityTypes()

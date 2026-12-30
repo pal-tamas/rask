@@ -24,14 +24,14 @@ public class ReadonlyFieldCodeFixTests
         {
             using Rask.Core;
 
-            public sealed class PumpBoard { }
+            public sealed class StandBoard { }
 
-            public interface IRefundRows
+            public interface IShippingRows
             {
                 int Count { get; }
             }
 
-            public sealed class RefundRows(PumpBoard? board) : IRefundRows
+            public sealed class ShippingRows(StandBoard? board) : IShippingRows
             {
                 public int Count => board is null ? 0 : 1;
             }
@@ -57,61 +57,61 @@ public class ReadonlyFieldCodeFixTests
     public async Task A_field_initialized_from_a_primary_constructor_parameter_becomes_readonly()
     {
         var component = """
-            public sealed class Refunds(PumpBoard board) : Component
+            public sealed class Shippings(StandBoard board) : Component
             {
-                private IRefundRows _rows = new RefundRows(board);
+                private IShippingRows _rows = new ShippingRows(board);
             }
             """;
 
         var fixed_ = await Fix(component);
 
-        Assert.Contains("private readonly IRefundRows _rows = new RefundRows(board);", fixed_, StringComparison.Ordinal);
+        Assert.Contains("private readonly IShippingRows _rows = new ShippingRows(board);", fixed_, StringComparison.Ordinal);
     }
 
     [Fact]
     public async Task A_field_assigned_in_a_constructor_written_out_becomes_readonly()
     {
         var component = """
-            public sealed class Refunds : Component
+            public sealed class Shippings : Component
             {
-                private IRefundRows _rows;
+                private IShippingRows _rows;
 
-                public Refunds(PumpBoard board) => _rows = new RefundRows(board);
+                public Shippings(StandBoard board) => _rows = new ShippingRows(board);
             }
             """;
 
         var fixed_ = await Fix(component);
 
-        Assert.Contains("private readonly IRefundRows _rows;", fixed_, StringComparison.Ordinal);
+        Assert.Contains("private readonly IShippingRows _rows;", fixed_, StringComparison.Ordinal);
     }
 
     [Fact]
     public async Task A_field_with_no_modifier_gains_readonly_before_its_type()
     {
         var component = """
-            public sealed class Refunds(PumpBoard board) : Component
+            public sealed class Shippings(StandBoard board) : Component
             {
-                IRefundRows _rows = new RefundRows(board);
+                IShippingRows _rows = new ShippingRows(board);
             }
             """;
 
         var fixed_ = await Fix(component);
 
-        Assert.Contains("readonly IRefundRows _rows = new RefundRows(board);", fixed_, StringComparison.Ordinal);
-        Assert.DoesNotContain("readonlyIRefundRows", fixed_, StringComparison.Ordinal);
+        Assert.Contains("readonly IShippingRows _rows = new ShippingRows(board);", fixed_, StringComparison.Ordinal);
+        Assert.DoesNotContain("readonlyIShippingRows", fixed_, StringComparison.Ordinal);
     }
 
     [Theory]
-    [InlineData("public void Reset() => _rows = new RefundRows(null);")]
-    [InlineData("public void Swap(ref IRefundRows other) => System.Threading.Interlocked.Exchange(ref _rows, other);")]
-    [InlineData("public void Pair(IRefundRows a, int n) { int m; (_rows, m) = (a, n); }")]
-    [InlineData("public void Reset() => this._rows = new RefundRows(null);")]
+    [InlineData("public void Reset() => _rows = new ShippingRows(null);")]
+    [InlineData("public void Swap(ref IShippingRows other) => System.Threading.Interlocked.Exchange(ref _rows, other);")]
+    [InlineData("public void Pair(IShippingRows a, int n) { int m; (_rows, m) = (a, n); }")]
+    [InlineData("public void Reset() => this._rows = new ShippingRows(null);")]
     public async Task A_field_assigned_outside_the_constructor_keeps_its_diagnostic_but_is_offered_no_fix(string member)
     {
         var component = $$"""
-            public sealed class Refunds(PumpBoard board) : Component
+            public sealed class Shippings(StandBoard board) : Component
             {
-                private IRefundRows _rows = new RefundRows(board);
+                private IShippingRows _rows = new ShippingRows(board);
 
                 {{member}}
             }
@@ -127,15 +127,15 @@ public class ReadonlyFieldCodeFixTests
     public async Task A_field_assigned_in_a_lambda_inside_the_constructor_is_offered_no_fix()
     {
         var component = """
-            public sealed class Refunds : Component
+            public sealed class Shippings : Component
             {
-                private IRefundRows _rows;
+                private IShippingRows _rows;
                 private readonly System.Action _reset;
 
-                public Refunds(PumpBoard board)
+                public Shippings(StandBoard board)
                 {
-                    _rows = new RefundRows(board);
-                    _reset = () => _rows = new RefundRows(board);
+                    _rows = new ShippingRows(board);
+                    _reset = () => _rows = new ShippingRows(board);
                 }
             }
             """;
@@ -146,13 +146,13 @@ public class ReadonlyFieldCodeFixTests
     }
 
     [Theory]
-    [InlineData("private IRefundRows _rows = new RefundRows(null);")]
-    [InlineData("private IRefundRows _rows = new RefundRows(board), _more = new RefundRows(board);")]
-    [InlineData("private volatile IRefundRows _rows = new RefundRows(board);")]
+    [InlineData("private IShippingRows _rows = new ShippingRows(null);")]
+    [InlineData("private IShippingRows _rows = new ShippingRows(board), _more = new ShippingRows(board);")]
+    [InlineData("private volatile IShippingRows _rows = new ShippingRows(board);")]
     public async Task A_field_readonly_would_not_carry_or_cannot_take_is_offered_no_fix(string field)
     {
         var component = $$"""
-            public sealed class Refunds(PumpBoard board) : Component
+            public sealed class Shippings(StandBoard board) : Component
             {
                 {{field}}
             }

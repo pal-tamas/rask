@@ -20,10 +20,10 @@ public sealed class ReadFaceValueObjectQueryTests : IDisposable
         var row = await Rig.First(r => r.Driver == RigDriver.Create("Ada"), TestContext.Current.CancellationToken);
 
         Assert.Equal(RigPlate.Create("ABC-123"), row.Plate);
-        Assert.Equal(RigLitres.Create(10.5m), row.Tank);
+        Assert.Equal(RigLitres.Create(10.5m), row.Yard);
         Assert.Equal(RigAxles.Create(3), row.Axles);
         Assert.Null(row.Chip);
-        Assert.Equal(RigFueled.Create(new DateTime(2024, 1, 1)), row.Fueled);
+        Assert.Equal(RigPacked.Create(new DateTime(2024, 1, 1)), row.Packed);
     }
 
     [Fact]
@@ -35,7 +35,7 @@ public sealed class ReadFaceValueObjectQueryTests : IDisposable
         var token = TestContext.Current.CancellationToken;
 
         var byPlate = await Rig.Where(r => r.Plate == plate).Select(r => r.Driver);
-        var large = await Rig.Count(r => r.Tank >= least, token);
+        var large = await Rig.Count(r => r.Yard >= least, token);
 
         Assert.Equal([RigDriver.Create("Bea")], byPlate);
         Assert.Equal(2, large);
@@ -46,11 +46,11 @@ public sealed class ReadFaceValueObjectQueryTests : IDisposable
     {
         await using var database = await StartWithRigsAsync();
 
-        var byMoment = await Rig.OrderBy(r => r.Fueled).Select(r => r.Driver.Value);
-        var byTank = await Rig.OrderByDescending(r => r.Tank).Skip(1).Take(1).Select(r => r.Driver.Value);
+        var byMoment = await Rig.OrderBy(r => r.Packed).Select(r => r.Driver.Value);
+        var byYard = await Rig.OrderByDescending(r => r.Yard).Skip(1).Take(1).Select(r => r.Driver.Value);
 
         Assert.Equal(["Ada", "Cid", "Bea"], byMoment);
-        Assert.Equal(["Bea"], byTank);
+        Assert.Equal(["Bea"], byYard);
     }
 
     [Fact]
@@ -61,7 +61,7 @@ public sealed class ReadFaceValueObjectQueryTests : IDisposable
 
         var named = await Rig.Count(r => r.Driver.Value.StartsWith("B"), token);
         var holding = await Rig.Count(r => r.Plate.Value.Contains("12"), token);
-        var large = await Rig.Where(r => r.Tank.Value > 15).OrderBy(r => r.Driver).Select(r => r.Driver.Value);
+        var large = await Rig.Where(r => r.Yard.Value > 15).OrderBy(r => r.Driver).Select(r => r.Driver.Value);
 
         Assert.Equal(1, named);
         Assert.Equal(3, holding);
@@ -108,7 +108,7 @@ public sealed class ReadFaceValueObjectQueryTests : IDisposable
         var token = TestContext.Current.CancellationToken;
 
         var page = await Rig.ChoicePage(r => r.Driver, "b", 0, 10, cancellationToken: token);
-        var all = await Rig.Where(r => r.Tank.Value > 0).Choices(r => r.Id, r => r.Driver, r => r.Chip).Page("", 0, 10, cancellationToken: token);
+        var all = await Rig.Where(r => r.Yard.Value > 0).Choices(r => r.Id, r => r.Driver, r => r.Chip).Page("", 0, 10, cancellationToken: token);
 
         Assert.Equal(["Bea"], page.Rows.Select(r => r.Text));
         Assert.Equal(["Ada", "Bea", "Cid"], all.Rows.Select(r => r.Text));
@@ -122,13 +122,13 @@ public sealed class ReadFaceValueObjectQueryTests : IDisposable
         await using var read = database.OpenRead();
 
         var differences = ReadFaces.ReadFaceColumns.Differences(database.Context, read);
-        var tanker = ReadFaces.ReadFaceColumns.Of(read, typeof(ReadFaces.FuelboatRead));
+        var flatbed = ReadFaces.ReadFaceColumns.Of(read, typeof(ReadFaces.HouseboatRead));
 
         Assert.Empty(differences);
-        Assert.Contains("plate", tanker);
-        Assert.Contains("price_amount", tanker);
-        Assert.Contains("deposit_currency", tanker);
-        Assert.Contains("settings", tanker);
+        Assert.Contains("plate", flatbed);
+        Assert.Contains("price_amount", flatbed);
+        Assert.Contains("deposit_currency", flatbed);
+        Assert.Contains("settings", flatbed);
     }
 
     // Not async: a TestDatabase binds the flow that starts it, and a binding made inside an async helper ends when the
@@ -139,9 +139,9 @@ public sealed class ReadFaceValueObjectQueryTests : IDisposable
     {
         var database = await starting;
         var token = TestContext.Current.CancellationToken;
-        await Rig.Of("Ada", "ABC-123", 10.5m, 3, fueled: new DateTime(2024, 1, 1)).Save(cancellationToken: token);
-        await Rig.Of("Bea", "ABC-124", 20, 3, fueled: new DateTime(2024, 3, 1)).Save(cancellationToken: token);
-        await Rig.Of("Cid", "ABC-125", 30, 3, fueled: new DateTime(2024, 2, 1)).Save(cancellationToken: token);
+        await Rig.Of("Ada", "ABC-123", 10.5m, 3, packed: new DateTime(2024, 1, 1)).Save(cancellationToken: token);
+        await Rig.Of("Bea", "ABC-124", 20, 3, packed: new DateTime(2024, 3, 1)).Save(cancellationToken: token);
+        await Rig.Of("Cid", "ABC-125", 30, 3, packed: new DateTime(2024, 2, 1)).Save(cancellationToken: token);
         return database;
     }
 

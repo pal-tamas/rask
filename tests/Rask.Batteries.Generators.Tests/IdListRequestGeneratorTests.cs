@@ -14,33 +14,33 @@ public class IdListRequestGeneratorTests
 
         namespace Shop;
 
-        public readonly partial record struct PumpId(Guid Value);
+        public readonly partial record struct StandId(Guid Value);
 
-        public sealed partial class Pump : Aggregate<PumpId>
+        public sealed partial class Stand : Aggregate<StandId>
         {
         }
 
         public sealed partial class Depot : Aggregate<Guid>
         {
-            public HasMany<DepotPump> Pumps { get; } = [];
+            public HasMany<DepotStand> Stands { get; } = [];
             public HasMany<Hose> Hoses { get; } = [];
 
-            public void Draw(IReadOnlyList<PumpId> pumps) { }
-            public void Keep(PumpId[] pumpIds) { }
-            public void Try(List<PumpId> spares) { }
-            public void Couple(IReadOnlyList<PumpId> hoses) { }
+            public void Draw(IReadOnlyList<StandId> stands) { }
+            public void Keep(StandId[] standIds) { }
+            public void Try(List<StandId> spares) { }
+            public void Couple(IReadOnlyList<StandId> hoses) { }
         }
 
-        public sealed partial class DepotPump : Entity<int>
+        public sealed partial class DepotStand : Entity<int>
         {
-            public PumpId Pump { get; private set; }
+            public StandId Stand { get; private set; }
             public int Order { get; private set; }
         }
 
         public sealed partial class Hose : Entity<int>
         {
-            public PumpId From { get; private set; }
-            public PumpId To { get; private set; }
+            public StandId From { get; private set; }
+            public StandId To { get; private set; }
         }
         """;
 
@@ -49,9 +49,9 @@ public class IdListRequestGeneratorTests
     {
         var forms = Run().GeneratedSource("Shop.Depot.OperationForms");
 
-        Assert.Contains("public global::System.Collections.Generic.List<global::Shop.PumpId> Pumps { get; set; } = [];", forms, StringComparison.Ordinal);
-        Assert.Contains("Pumps = [.. global::System.Linq.Enumerable.Select(aggregate.Pumps, static __c => __c.Pump)]", forms, StringComparison.Ordinal);
-        Assert.Contains("PumpIds = [.. global::System.Linq.Enumerable.Select(aggregate.Pumps, static __c => __c.Pump)]", forms, StringComparison.Ordinal);
+        Assert.Contains("public global::System.Collections.Generic.List<global::Shop.StandId> Stands { get; set; } = [];", forms, StringComparison.Ordinal);
+        Assert.Contains("Stands = [.. global::System.Linq.Enumerable.Select(aggregate.Stands, static __c => __c.Stand)]", forms, StringComparison.Ordinal);
+        Assert.Contains("StandIds = [.. global::System.Linq.Enumerable.Select(aggregate.Stands, static __c => __c.Stand)]", forms, StringComparison.Ordinal);
         Assert.DoesNotContain("Spares = [.. ", forms, StringComparison.Ordinal);
     }
 

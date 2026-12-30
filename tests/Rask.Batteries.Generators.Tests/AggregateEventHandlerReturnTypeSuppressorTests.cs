@@ -11,15 +11,15 @@ namespace Rask.Batteries.Generators.Tests;
 // and the place, not on who reported it.
 public class AggregateEventHandlerReturnTypeSuppressorTests
 {
-    private const string Fuelings = """
+    private const string Parcels = """
         using System.Threading.Tasks;
         using Rask;
         using Rask.Data;
-        namespace Fuel;
+        namespace Package;
 
         public sealed record DriverChipsChanged(string Code) : IEvent;
 
-        public sealed partial class Fueling : Aggregate<int>
+        public sealed partial class Parcel : Aggregate<int>
         {
             MEMBER
         }
@@ -33,7 +33,7 @@ public class AggregateEventHandlerReturnTypeSuppressorTests
     [Fact]
     public async Task An_aggregates_event_handler_answering_a_write_is_not_asked_for_a_concrete_return_type()
     {
-        var source = Fuelings.Replace("MEMBER", "private static Task On(DriverChipsChanged e) => Task.FromResult(1);", StringComparison.Ordinal);
+        var source = Parcels.Replace("MEMBER", "private static Task On(DriverChipsChanged e) => Task.FromResult(1);", StringComparison.Ordinal);
 
         var (reported, surviving) = await RunAsync(source);
 
@@ -47,12 +47,12 @@ public class AggregateEventHandlerReturnTypeSuppressorTests
     [InlineData("private Task On(DriverChipsChanged e) => Task.FromResult(1);")]
     public async Task Any_other_private_method_answering_Task_still_hears_CA1859(string member)
     {
-        var source = Fuelings.Replace("MEMBER", member, StringComparison.Ordinal);
+        var source = Parcels.Replace("MEMBER", member, StringComparison.Ordinal);
 
         var (reported, surviving) = await RunAsync(source);
 
         Assert.Equal(2, reported);
-        Assert.Equal(["Elsewhere", "Fueling"], surviving);
+        Assert.Equal(["Elsewhere", "Parcel"], surviving);
     }
 
     private static async Task<(int Reported, IReadOnlyList<string> Surviving)> RunAsync(string source)

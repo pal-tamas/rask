@@ -2,7 +2,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Rask.Data.Tests;
 
-// b.Projects(g => new { g.Level, g.Tank }, changed => …): a save that adds, removes, or moves a watched
+// b.Projects(g => new { g.Level, g.Yard }, changed => …): a save that adds, removes, or moves a watched
 // member of a meter raises one event, made from the rows it changed, as the meter's own.
 public sealed class ProjectionTests : IDisposable
 {
@@ -23,7 +23,7 @@ public sealed class ProjectionTests : IDisposable
 
         var moved = events.Published<MeterLevelsMoved>().Only();
         Assert.Equal([(null, 10), (null, 20)], moved.Levels);
-        Assert.Equal(["North", "South"], moved.Tanks);
+        Assert.Equal(["North", "South"], moved.Yards);
     }
 
     [Fact]
@@ -39,7 +39,7 @@ public sealed class ProjectionTests : IDisposable
 
         var moved = events.Published<MeterLevelsMoved>().Only();
         Assert.Equal([(10, 15)], moved.Levels);
-        Assert.Equal(["North", "South"], moved.Tanks);
+        Assert.Equal(["North", "South"], moved.Yards);
     }
 
     [Fact]

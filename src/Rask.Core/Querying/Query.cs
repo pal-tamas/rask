@@ -15,7 +15,7 @@ namespace Rask.Core;
 ///     </para>
 ///     <para>
 ///         A save of an aggregate the lambda reads — by this session or any other — reads it again. A query over a
-///         service names the events that change it: <c>Query(() =&gt; board.Statuses()).On&lt;PumpBoardChanged&gt;()</c>.
+///         service names the events that change it: <c>Query(() =&gt; board.Statuses()).On&lt;PrinterBoardChanged&gt;()</c>.
 ///     </para>
 /// </remarks>
 /// <typeparam name="T">What the query reads.</typeparam>
@@ -142,7 +142,7 @@ public sealed class Query<T> : IQueryState, ILiveQuery
 
     /// <summary>
     ///     Reads again when <typeparamref name="TEvent" /> is published — the events that change what a service
-    ///     answers: <c>Query(() =&gt; board.Statuses()).On&lt;PumpBoardChanged&gt;()</c>. Chain one per event.
+    ///     answers: <c>Query(() =&gt; board.Statuses()).On&lt;PrinterBoardChanged&gt;()</c>. Chain one per event.
     /// </summary>
     /// <typeparam name="TEvent">The event that changes what this query reads.</typeparam>
     /// <returns>This query.</returns>

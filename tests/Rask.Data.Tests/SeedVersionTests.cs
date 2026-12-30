@@ -6,9 +6,9 @@ using Microsoft.EntityFrameworkCore.Metadata;
 namespace Rask.Data.Tests;
 
 /// <summary>A catalogue an app seeds with <c>HasData</c>: anonymous rows, since its setters are private.</summary>
-public sealed class SeededFuelType : Aggregate<int>
+public sealed class SeededPackageType : Aggregate<int>
 {
-    private SeededFuelType() { }
+    private SeededPackageType() { }
 
     public string Name { get; private set; } = "";
 }
@@ -18,12 +18,12 @@ public sealed class SeededContext(DbContextOptions<SeededContext> options) : Ras
 {
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        modelBuilder.Entity<SeededFuelType>();
+        modelBuilder.Entity<SeededPackageType>();
         modelBuilder.Entity<Depot>();
         base.OnModelCreating(modelBuilder);
-        modelBuilder.Entity<SeededFuelType>().HasData(
-            new { Id = 1, Name = "Diesel" },
-            new { Id = 2, Name = "Petrol", Version = new RowVersion(4) });
+        modelBuilder.Entity<SeededPackageType>().HasData(
+            new { Id = 1, Name = "Box" },
+            new { Id = 2, Name = "Tube", Version = new RowVersion(4) });
     }
 }
 
@@ -39,8 +39,8 @@ public sealed class SeedVersionTests
 
         await context.Database.EnsureCreatedAsync(TestContext.Current.CancellationToken);
 
-        var rows = await context.Set<SeededFuelType>().AsNoTracking().OrderBy(t => t.Id).ToListAsync(TestContext.Current.CancellationToken);
-        Assert.Equal(["Diesel", "Petrol"], rows.Select(r => r.Name));
+        var rows = await context.Set<SeededPackageType>().AsNoTracking().OrderBy(t => t.Id).ToListAsync(TestContext.Current.CancellationToken);
+        Assert.Equal(["Box", "Tube"], rows.Select(r => r.Name));
         Assert.Equal([new RowVersion(1), new RowVersion(4)], rows.Select(r => r.Version));
     }
 
@@ -51,7 +51,7 @@ public sealed class SeedVersionTests
 
         var model = context.GetService<IDesignTimeModel>().Model;
 
-        Assert.Equal("1", model.FindEntityType(typeof(SeededFuelType))!.FindProperty(Columns.Version)!.GetDefaultValueSql());
+        Assert.Equal("1", model.FindEntityType(typeof(SeededPackageType))!.FindProperty(Columns.Version)!.GetDefaultValueSql());
         Assert.Null(model.FindEntityType(typeof(Depot))!.FindProperty(Columns.Version)!.GetDefaultValueSql());
     }
 

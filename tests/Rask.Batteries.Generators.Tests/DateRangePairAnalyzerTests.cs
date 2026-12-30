@@ -20,8 +20,8 @@ public class DateRangePairAnalyzerTests
             public sealed class Vehicle : Aggregate<Guid>
             {
                 private Vehicle() { }
-                public RegistrationDay? RefundFrom { get; private set; }
-                public RegistrationDay? RefundTo { get; private set; }
+                public RegistrationDay? RentalFrom { get; private set; }
+                public RegistrationDay? RentalTo { get; private set; }
                 public DateOnly From { get; private set; }
                 public DateOnly To { get; private set; }
                 public ChipMoment? ChipFrom { get; private set; }
@@ -35,11 +35,11 @@ public class DateRangePairAnalyzerTests
 
         var diagnostics = await ModelStateAnalyzerHarness.RunAsync(new RangePairAnalyzer(), source);
 
-        Assert.Equal(["RefundFrom", "From"], diagnostics.Select(d => d.Flagged()));
+        Assert.Equal(["RentalFrom", "From"], diagnostics.Select(d => d.Flagged()));
         Assert.All(diagnostics, d => Assert.Equal(DiagnosticSeverity.Info, d.Severity));
         Assert.Equal(
-            "'Vehicle.RefundFrom' and 'RefundTo' are the two ends of one range of days — hold them as one "
-            + "'public DateRange? Refund { get; private set; }', stored in the same two columns",
+            "'Vehicle.RentalFrom' and 'RentalTo' are the two ends of one range of days — hold them as one "
+            + "'public DateRange? Rental { get; private set; }', stored in the same two columns",
             diagnostics[0].GetMessage());
         Assert.Contains("'public DateRange Dates { get; private set; }'", diagnostics[1].GetMessage(), StringComparison.Ordinal);
     }

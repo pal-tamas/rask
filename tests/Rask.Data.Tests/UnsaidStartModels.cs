@@ -17,7 +17,7 @@ internal static class CatamaranStart
 }
 
 /// <summary>What a catamaran carries: a value object of several values, each of which may be missing.</summary>
-public sealed partial record CatamaranStores(string? Water, string? Fuel) : Value;
+public sealed partial record CatamaranStores(string? Water, string? Package) : Value;
 
 // An aggregate whose members start where its CreateRequest cannot (UnsaidStartTests): the clock, a new id, a computed static.
 public sealed partial class Catamaran : Aggregate<Guid>

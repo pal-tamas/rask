@@ -12,16 +12,16 @@ public class ManyAggregatesReasonCodeFixTests
         using System.Threading.Tasks;
         using Rask.Data;
         namespace Shop;
-        public sealed class Tank : Aggregate<Guid> { private Tank() { } }
-        public sealed class Pump : Aggregate<Guid> { private Pump() { } }
+        public sealed class Yard : Aggregate<Guid> { private Yard() { } }
+        public sealed class Stand : Aggregate<Guid> { private Stand() { } }
         public static class Writes
         {
-            extension(Tank tank) { public Task Save() => Task.CompletedTask; }
-            extension(Pump pump) { public Task Save() => Task.CompletedTask; }
+            extension(Yard yard) { public Task Save() => Task.CompletedTask; }
+            extension(Stand stand) { public Task Save() => Task.CompletedTask; }
         }
         public static class Moves
         {
-            public static async Task Run(Tank tank, Pump pump)
+            public static async Task Run(Yard yard, Stand stand)
             {
                 {{work}}
             }
@@ -34,11 +34,11 @@ public class ManyAggregatesReasonCodeFixTests
 
     [Theory]
     [InlineData(
-        "await Db.Transaction(async () => { await tank.Save(); await pump.Save(); });",
-        "await Db.Transaction(async () => { await tank.Save(); await pump.Save(); }, manyAggregates: \"TODO: why\");")]
+        "await Db.Transaction(async () => { await yard.Save(); await stand.Save(); });",
+        "await Db.Transaction(async () => { await yard.Save(); await stand.Save(); }, manyAggregates: \"TODO: why\");")]
     [InlineData(
-        "await Db.Transaction(async () => { await tank.Save(); await pump.Save(); }, IsolationLevel.Serializable);",
-        "await Db.Transaction(async () => { await tank.Save(); await pump.Save(); }, manyAggregates: \"TODO: why\", IsolationLevel.Serializable);")]
+        "await Db.Transaction(async () => { await yard.Save(); await stand.Save(); }, IsolationLevel.Serializable);",
+        "await Db.Transaction(async () => { await yard.Save(); await stand.Save(); }, manyAggregates: \"TODO: why\", IsolationLevel.Serializable);")]
     public async Task The_RASK178_fix_states_a_reason_right_after_the_work(string written, string expected)
     {
         var source = Source(written);

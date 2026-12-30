@@ -4,52 +4,52 @@ namespace Rask.Site.Features.UiDocs.Examples;
 
 public sealed partial class TableForMembersExample : Component
 {
-    private static readonly Tank[] Tanks =
+    private static readonly Yard[] Yards =
     [
-        new() { Name = "North yard", Size = 12000, Stock = 8450.5m, Fuel = Fuel.Diesel, Inspected = new DateOnly(2026, 3, 14), Shared = true },
-        new() { Name = "Depot B", Size = 5000, Stock = 1200m, Fuel = Fuel.Petrol, Shared = false, Code = "T-7" },
+        new() { Name = "North yard", Size = 12000, Stock = 8450.5m, Package = Package.Box, Inspected = new DateOnly(2026, 3, 14), Shared = true },
+        new() { Name = "Depot B", Size = 5000, Stock = 1200m, Package = Package.Tube, Shared = false, Code = "T-7" },
     ];
 
     protected override Component? Render() =>
-        Ui.Table.Id("ui-tanks")[
+        Ui.Table.Id("ui-yards")[
             Ui.TableColumns[
                 // Each heading is the member's [Display(Name)]; a number keeps to the end; Code is [ScaffoldColumn(false)].
-                Ui.TableColumn.For<Tank>(t => t.Name),
-                Ui.TableColumn.For<Tank>(t => t.Fuel),
-                Ui.TableColumn.For<Tank>(t => t.Size),
-                Ui.TableColumn.For<Tank>(t => t.Stock),
-                Ui.TableColumn.For<Tank>(t => t.Inspected),
-                Ui.TableColumn.For<Tank>(t => t.Shared),
-                Ui.TableColumn.For<Tank>(t => t.Code)
+                Ui.TableColumn.For<Yard>(t => t.Name),
+                Ui.TableColumn.For<Yard>(t => t.Package),
+                Ui.TableColumn.For<Yard>(t => t.Size),
+                Ui.TableColumn.For<Yard>(t => t.Stock),
+                Ui.TableColumn.For<Yard>(t => t.Inspected),
+                Ui.TableColumn.For<Yard>(t => t.Shared),
+                Ui.TableColumn.For<Yard>(t => t.Code)
             ],
-            Ui.TableRows[Tanks.Select(tank => Ui.TableRow.Key(tank.Name)[
+            Ui.TableRows[Yards.Select(yard => Ui.TableRow.Key(yard.Name)[
                 // Each cell is the value written for the reader: the format, the enum's label, "–" for none, Yes or No.
-                Ui.TableCell.For(() => tank.Name).Variant(Ui.TableCellVariant.Strong),
-                Ui.TableCell.For(() => tank.Fuel),
-                Ui.TableCell.For(() => tank.Size),
-                Ui.TableCell.For(() => tank.Stock),
-                Ui.TableCell.For(() => tank.Inspected),
-                Ui.TableCell.For(() => tank.Shared),
-                Ui.TableCell.For(() => tank.Code)
+                Ui.TableCell.For(() => yard.Name).Variant(Ui.TableCellVariant.Strong),
+                Ui.TableCell.For(() => yard.Package),
+                Ui.TableCell.For(() => yard.Size),
+                Ui.TableCell.For(() => yard.Stock),
+                Ui.TableCell.For(() => yard.Inspected),
+                Ui.TableCell.For(() => yard.Shared),
+                Ui.TableCell.For(() => yard.Code)
             ])]
         ];
 
-    public enum Fuel
+    public enum Package
     {
-        Diesel,
+        Box,
 
-        [Display(Name = "Petrol (95)")]
-        Petrol,
+        [Display(Name = "Tube (large)")]
+        Tube,
     }
 
     // An ordinary row: the attributes say how a list names and writes each member.
-    public sealed class Tank
+    public sealed class Yard
     {
-        [Display(Name = "Tank")]
+        [Display(Name = "Yard")]
         public string Name { get; init; } = "";
 
-        [Display(Name = "Fuel")]
-        public Fuel Fuel { get; init; }
+        [Display(Name = "Package")]
+        public Package Package { get; init; }
 
         [Display(Name = "Size (L)")]
         public int Size { get; init; }

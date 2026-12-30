@@ -18,24 +18,24 @@ public sealed class DropUniqueKeyTests
     {
         using var db = Open();
         var builder = new MigrationBuilder(db.Database.ProviderName);
-        builder.DropUniqueKey("uq_tanks_name", "tanks", "fleet");
+        builder.DropUniqueKey("uq_yards_name", "yards", "fleet");
 
         var sql = Generate(db, builder.Operations);
 
-        Assert.Contains("ALTER TABLE fleet.tanks DROP CONSTRAINT IF EXISTS uq_tanks_name;", sql, StringComparison.Ordinal);
-        Assert.Contains("DROP INDEX IF EXISTS fleet.uq_tanks_name;", sql, StringComparison.Ordinal);
+        Assert.Contains("ALTER TABLE fleet.yards DROP CONSTRAINT IF EXISTS uq_yards_name;", sql, StringComparison.Ordinal);
+        Assert.Contains("DROP INDEX IF EXISTS fleet.uq_yards_name;", sql, StringComparison.Ordinal);
     }
 
     [Fact]
     public void A_plain_drop_index_is_ef_cores_own()
     {
         using var db = Open();
-        var plain = new DropIndexOperation { Name = "uq_tanks_name", Table = "tanks", Schema = "fleet" };
+        var plain = new DropIndexOperation { Name = "uq_yards_name", Table = "yards", Schema = "fleet" };
 
         var sql = Generate(db, [plain]);
 
-        Assert.Contains("DROP INDEX fleet.uq_tanks_name;", sql, StringComparison.Ordinal);
-        Assert.DoesNotContain("IF EXISTS fleet.uq_tanks_name", sql, StringComparison.Ordinal);
+        Assert.Contains("DROP INDEX fleet.uq_yards_name;", sql, StringComparison.Ordinal);
+        Assert.DoesNotContain("IF EXISTS fleet.uq_yards_name", sql, StringComparison.Ordinal);
     }
 
     private static string Generate(DbContext db, IReadOnlyList<MigrationOperation> operations) =>

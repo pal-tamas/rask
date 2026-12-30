@@ -15,7 +15,7 @@ public sealed partial class KitPageSheet : Component
                 Ui.Sidebar[Ui.SidebarNav[Ui.SidebarItem.Href("#")["Oldalsáv menüpont"]]],
                 Ui.Header[Ui.SidebarToggle, Ui.Text["Fejléc felirat"]],
                 Ui.Main[
-                    Ui.Heading.Level(1)["Visszatérítések"],
+                    Ui.Heading.Level(1)["Szállítások"],
                     Div.Class("flex gap-2")[Ui.Button.Primary["Mentés gomb"], Ui.Badge["Admin", Ui.BadgeClose]],
                     Ui.Accordion.Class("my-4")[
                         Ui.AccordionItem.Heading("Nyitott tétel").Expanded()["Nyitott tartalom."],

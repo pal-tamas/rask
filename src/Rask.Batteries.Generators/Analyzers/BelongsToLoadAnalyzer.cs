@@ -10,7 +10,7 @@ namespace Rask.Batteries.Generators.Analyzers;
 
 /// <summary>
 ///     RASK195 — EF Core is asked to load a <c>BelongsTo</c> with the aggregate that holds it:
-///     <c>db.Fuelings.Include(f =&gt; f.Vehicle)</c>, a <c>ThenInclude</c> onto one, or <c>Entry(f).Reference(f =&gt; f.Vehicle)</c>.
+///     <c>db.Parcels.Include(p =&gt; p.Vehicle)</c>, a <c>ThenInclude</c> onto one, or <c>Entry(p).Reference(p =&gt; p.Vehicle)</c>.
 /// </summary>
 /// <remarks>
 ///     A <c>BelongsTo</c> is no navigation of the write model: the other aggregate is never loaded, tracked or saved as part

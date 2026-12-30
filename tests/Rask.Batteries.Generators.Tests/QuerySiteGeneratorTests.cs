@@ -139,7 +139,7 @@ public class QuerySiteGeneratorTests
     public void A_method_group_off_this_off_component_state_or_static_is_read_as_its_lambda()
     {
         const string Page = """
-            public sealed class Depots(PumpBoard board) : Component
+            public sealed class Depots(StandBoard board) : Component
             {
                 private readonly Window _window = new();
                 private int _depot = 1;
@@ -295,7 +295,7 @@ public class QuerySiteGeneratorTests
     public void A_service_handed_to_the_constructor_is_not_keyed_but_a_value_handed_with_it_is()
     {
         var run = Run("""
-            public sealed class ParcelsPage(PumpBoard store, int depot) : Component
+            public sealed class ParcelsPage(StandBoard store, int depot) : Component
             {
                 private int? _picked;
 
@@ -321,7 +321,7 @@ public class QuerySiteGeneratorTests
     public void A_query_over_nothing_the_component_holds_has_no_key()
     {
         var run = Run("""
-            public sealed class Board(PumpBoard board) : Component
+            public sealed class Board(StandBoard board) : Component
             {
                 private Query<System.Collections.Generic.List<string>> Statuses => Query(() => board.Statuses());
             }
@@ -612,7 +612,7 @@ public class QuerySiteGeneratorTests
     public void A_read_that_depends_on_the_tenant_alone_is_shared_by_the_tenants_sessions()
     {
         var run = Run("""
-            public sealed class Tanks : Component
+            public sealed class Yards : Component
             {
                 private Query<int> Levels => Query(() => Stocks.Of());
             }
@@ -625,10 +625,10 @@ public class QuerySiteGeneratorTests
             }
             """);
 
-        var registration = run.GeneratedSource("Fleet.Tanks.Queries");
+        var registration = run.GeneratedSource("Fleet.Yards.Queries");
 
         Assert.Empty(run.GeneratedCompileErrors());
-        Assert.Matches(@"QuerySites\.AddShared\(typeof\(global::Fleet\.Tanks\), ""Levels"", \d+, \[typeof\(global::Fleet\.Driver\)\]\);", registration);
+        Assert.Matches(@"QuerySites\.AddShared\(typeof\(global::Fleet\.Yards\), ""Levels"", \d+, \[typeof\(global::Fleet\.Driver\)\]\);", registration);
     }
 
     // An app is free to name its namespace after Rask's: only Rask's own assemblies' session namespaces are refused.
@@ -647,7 +647,7 @@ public class QuerySiteGeneratorTests
                 using Rask.Core;
                 using global::Fleet;
 
-                public sealed class Tanks : Component
+                public sealed class Yards : Component
                 {
                     private Query<int> Levels => Query(() => Stocks.Of());
                 }
@@ -663,11 +663,11 @@ public class QuerySiteGeneratorTests
             [new QuerySiteGenerator()],
             "Rask.Data", "Rask.Core", "Microsoft.EntityFrameworkCore");
 
-        var registration = run.GeneratedSource(ns + ".Tanks.Queries");
+        var registration = run.GeneratedSource(ns + ".Yards.Queries");
 
         Assert.Empty(run.GeneratedCompileErrors());
         Assert.Matches(
-            @"QuerySites\.AddShared\(typeof\(global::" + System.Text.RegularExpressions.Regex.Escape(ns) + @"\.Tanks\), ""Levels"", \d+, \[typeof\(global::Fleet\.Driver\)\]\);",
+            @"QuerySites\.AddShared\(typeof\(global::" + System.Text.RegularExpressions.Regex.Escape(ns) + @"\.Yards\), ""Levels"", \d+, \[typeof\(global::Fleet\.Driver\)\]\);",
             registration);
     }
 
@@ -758,14 +758,14 @@ public class QuerySiteGeneratorTests
     [InlineData("the signed-in principal", "Driver.Where(d => d.Name == global::Rask.Current.Principal!.Identity!.Name).Count()")]
     [InlineData("a generated current row other than the tenant's", "Driver.Where(d => d.Name == Driver.Current!.Name).Count()")]
     [InlineData("the clock", "Driver.Where(d => d.Active == (System.DateTime.Now.Year > 2000)).Count()")]
-    [InlineData("a service asked for", "Driver.Where(d => d.Name == global::Rask.Current.Service<PumpBoard>().Name(1)).Count()")]
+    [InlineData("a service asked for", "Driver.Where(d => d.Name == global::Rask.Current.Service<StandBoard>().Name(1)).Count()")]
     [InlineData("a delegate", "Task.WhenAll(Reader(), Driver.Where(d => d.Active).Count()).ContinueWith(t => t.Result[0], TaskScheduler.Default)")]
     [InlineData("an interface", "Task.WhenAll(Store.Count(), Driver.Where(d => d.Active).Count()).ContinueWith(t => t.Result[0], TaskScheduler.Default)")]
     public void A_read_that_may_depend_on_more_than_the_tenant_stays_the_sessions_own(string reads, string read)
     {
         _ = reads;
         var run = Run($$"""
-            public sealed class Tanks(PumpBoard board) : Component
+            public sealed class Yards(StandBoard board) : Component
             {
                 private static readonly System.Func<Task<int>> Reader = () => Driver.Where(d => d.Active).Count();
                 private static readonly ICount Store = null!;
@@ -782,9 +782,9 @@ public class QuerySiteGeneratorTests
             }
             """);
 
-        var registration = run.GeneratedSource("Fleet.Tanks.Queries");
+        var registration = run.GeneratedSource("Fleet.Yards.Queries");
 
         Assert.DoesNotContain("AddShared", registration, StringComparison.Ordinal);
-        Assert.Contains("QuerySites.Add(typeof(global::Fleet.Tanks), \"Levels\"", registration, StringComparison.Ordinal);
+        Assert.Contains("QuerySites.Add(typeof(global::Fleet.Yards), \"Levels\"", registration, StringComparison.Ordinal);
     }
 }

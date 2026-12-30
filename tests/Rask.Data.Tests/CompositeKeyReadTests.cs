@@ -3,18 +3,18 @@ using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace Rask.Data.Tests.Fuel;
+namespace Rask.Data.Tests.Package;
 
 /// <summary>A delivery note of an existing app: numbered tenants, no framework columns.</summary>
 public sealed class DeliveryNote : Aggregate<int>, IBelongsTo<GuidShop>
 {
-    private readonly List<DeliveryNoteTransaction> _fuellings = [];
+    private readonly List<DeliveryNoteTransaction> _packings = [];
 
     public int? TenantId { get; private set; }
 
     public string Number { get; private set; } = "";
 
-    public IReadOnlyList<DeliveryNoteTransaction> Fuellings => _fuellings;
+    public IReadOnlyList<DeliveryNoteTransaction> Packings => _packings;
 
     public static DeliveryNote Issue(string number, IEnumerable<(int TransactionId, decimal Quantity)> rows)
     {
@@ -23,17 +23,17 @@ public sealed class DeliveryNote : Aggregate<int>, IBelongsTo<GuidShop>
         return note;
     }
 
-    /// <summary>What the old app did on every save of a note: its fuellings cleared and refilled from the form's list.</summary>
+    /// <summary>What the old app did on every save of a note: its packings cleared and refilled from the form's list.</summary>
     public void Fill(IEnumerable<(int TransactionId, decimal Quantity)> rows)
     {
-        _fuellings.Clear();
-        _fuellings.AddRange(rows.Select(static r => DeliveryNoteTransaction.For(r.TransactionId, r.Quantity)));
+        _packings.Clear();
+        _packings.AddRange(rows.Select(static r => DeliveryNoteTransaction.For(r.TransactionId, r.Quantity)));
     }
 
     public static void Configure(EntityTypeBuilder<DeliveryNote> builder) => builder.ToTable("DeliveryNotes");
 }
 
-/// <summary>A fuel transaction of the same app.</summary>
+/// <summary>A package transaction of the same app.</summary>
 public sealed class Transaction : Aggregate<int>, IBelongsTo<GuidShop>
 {
     public int? TenantId { get; private set; }
@@ -43,7 +43,7 @@ public sealed class Transaction : Aggregate<int>, IBelongsTo<GuidShop>
     public static void Configure(EntityTypeBuilder<Transaction> builder) => builder.ToTable("Transactions");
 }
 
-/// <summary>Which transactions fuelled a note, keyed by the pair: no Id, no TenantId, no stamps.</summary>
+/// <summary>Which transactions packed a note, keyed by the pair: no Id, no TenantId, no stamps.</summary>
 public sealed partial class DeliveryNoteTransaction : Entity<(DeliveryNote, Transaction)>
 {
     public decimal Quantity { get; private set; }
@@ -61,10 +61,10 @@ public sealed partial class DeliveryNoteTransaction : Entity<(DeliveryNote, Tran
 }
 
 /// <summary>The context the read tests open.</summary>
-public sealed class FuelContext(DbContextOptions<FuelContext> options) : RaskDbContext(options);
+public sealed class PackageContext(DbContextOptions<PackageContext> options) : RaskDbContext(options);
 
 /// <summary>A context of the app's own, wired by hand: it maps the tables and asks for Rask's conventions.</summary>
-public sealed class HandWiredFuelContext(DbContextOptions<HandWiredFuelContext> options) : DbContext(options), ITenantScoped
+public sealed class HandWiredPackageContext(DbContextOptions<HandWiredPackageContext> options) : DbContext(options), ITenantScoped
 {
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -97,8 +97,8 @@ public sealed class CompositeKeyReadTests : IAsyncLifetime
         var connection = _sqlite.ConnectionString;
         var services = new ServiceCollection();
         services.AddRaskEvents();
-        services.AddRaskData<FuelContext>();
-        services.AddDbContextFactory<FuelContext>((sp, o) => o
+        services.AddRaskData<PackageContext>();
+        services.AddDbContextFactory<PackageContext>((sp, o) => o
             .UseSqlite(connection)
             .AddInterceptors(sp.GetServices<ISaveChangesInterceptor>()));
         services.AddDbContextFactory<RaskReadDbContext>(o => o.UseSqlite(connection));
@@ -147,7 +147,7 @@ public sealed class CompositeKeyReadTests : IAsyncLifetime
     [Fact]
     public void A_context_wired_by_hand_keys_the_table_by_the_same_parts()
     {
-        using var context = new HandWiredFuelContext(OptionsLayout.LikeAddDbContext<HandWiredFuelContext>()
+        using var context = new HandWiredPackageContext(OptionsLayout.LikeAddDbContext<HandWiredPackageContext>()
             .UseSqlite(_sqlite.ConnectionString).Options);
 
         var entity = context.Model.FindEntityType(typeof(DeliveryNoteTransaction))!;
@@ -214,19 +214,19 @@ public sealed class CompositeKeyReadTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Including_the_fuellings_from_the_note_loads_them_with_their_key_parts()
+    public async Task Including_the_packings_from_the_note_loads_them_with_their_key_parts()
     {
         DeliveryNoteRead? note;
         using (TenantInFlight.Use(Acme))
         {
-            note = await DeliveryNote.Include(n => n.Fuellings).First(n => n.Id == 1, TestContext.Current.CancellationToken);
+            note = await DeliveryNote.Include(n => n.Packings).First(n => n.Id == 1, TestContext.Current.CancellationToken);
         }
 
         Assert.NotNull(note);
-        Assert.Equal([10, 11], note.Fuellings.Select(static f => f.TransactionId).Order());
-        Assert.All(note.Fuellings, static f => Assert.Equal(1, f.DeliveryNoteId));
+        Assert.Equal([10, 11], note.Packings.Select(static f => f.TransactionId).Order());
+        Assert.All(note.Packings, static f => Assert.Equal(1, f.DeliveryNoteId));
     }
 
-    private Task<FuelContext> OpenAsync() =>
-        _app.GetRequiredService<IDbContextFactory<FuelContext>>().CreateDbContextAsync(TestContext.Current.CancellationToken);
+    private Task<PackageContext> OpenAsync() =>
+        _app.GetRequiredService<IDbContextFactory<PackageContext>>().CreateDbContextAsync(TestContext.Current.CancellationToken);
 }

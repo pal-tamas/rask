@@ -1,4 +1,4 @@
-using Rask.Testing.Fixture.Pumps;
+using Rask.Testing.Fixture.Stands;
 
 namespace Rask.Testing.Database.Tests;
 
@@ -16,7 +16,7 @@ public sealed class FormShowsStoreTests
     [Fact]
     public async Task A_name_another_row_holds_is_shown_under_its_field_by_a_factorys_form()
     {
-        await using var database = await TestDatabase.Start<PumpsContext>(cancellationToken: Ct);
+        await using var database = await TestDatabase.Start<StandsContext>(cancellationToken: Ct);
         using var acme = TenantInFlight.Use(Acme);
         await Wharf.Build("North", Ct);
 
@@ -29,7 +29,7 @@ public sealed class FormShowsStoreTests
     [Fact]
     public async Task A_name_another_row_holds_is_shown_under_its_field_by_an_operations_form()
     {
-        await using var database = await TestDatabase.Start<PumpsContext>(cancellationToken: Ct);
+        await using var database = await TestDatabase.Start<StandsContext>(cancellationToken: Ct);
         using var acme = TenantInFlight.Use(Acme);
         await Wharf.Build("North", Ct);
         var south = (await Wharf.Build("South", Ct)).Id;
@@ -43,7 +43,7 @@ public sealed class FormShowsStoreTests
     [Fact]
     public async Task A_reference_to_another_tenants_row_is_shown_under_its_field_by_an_operations_form()
     {
-        await using var database = await TestDatabase.Start<PumpsContext>(cancellationToken: Ct);
+        await using var database = await TestDatabase.Start<StandsContext>(cancellationToken: Ct);
         var theirs = WharfOperator.Named("globex");
         using (TenantInFlight.Use(Globex))
         {

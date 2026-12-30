@@ -8,15 +8,15 @@ namespace Rask.Batteries.Generators.Tests;
 /// <summary>RASK205: an event handler changes another aggregate through its entry.</summary>
 public class EventShapeAnalyzerTests
 {
-    private const string Fuel = """
+    private const string Package = """
         using System.Threading.Tasks;
         using Rask;
         using Rask.Data;
-        namespace Fuel;
+        namespace Package;
 
-        public sealed record ChipsChanged(int Tank) : IEvent;
+        public sealed record ChipsChanged(int Yard) : IEvent;
 
-        public sealed class Tank : Aggregate<int>
+        public sealed class Yard : Aggregate<int>
         {
             public void Refill() { }
         }
@@ -26,7 +26,7 @@ public class EventShapeAnalyzerTests
 
     private static async Task<IReadOnlyList<string>> Ids(string member)
     {
-        var compilation = ModelStateAnalyzerHarness.Compile(Fuel.Replace("MEMBER", member, StringComparison.Ordinal));
+        var compilation = ModelStateAnalyzerHarness.Compile(Package.Replace("MEMBER", member, StringComparison.Ordinal));
 
         var diagnostics = await compilation
             .WithAnalyzers(ImmutableArray.Create<DiagnosticAnalyzer>(new EventShapeAnalyzer()))
@@ -41,9 +41,9 @@ public class EventShapeAnalyzerTests
         var ids = await Ids("""
             public static class Refills
             {
-                static Task On(ChipsChanged e, Tank tank)
+                static Task On(ChipsChanged e, Yard yard)
                 {
-                    tank.Refill();
+                    yard.Refill();
                     return Task.CompletedTask;
                 }
             }
@@ -56,19 +56,19 @@ public class EventShapeAnalyzerTests
     public async Task A_step_ForEach_runs_on_the_aggregate_it_loaded_is_let_through()
     {
         var ids = await Ids("""
-            public static class TankReadAccess
+            public static class YardReadAccess
             {
-                public static Task ForEach(this ModelQuery<Tank> query, System.Action<Tank> each) => Task.CompletedTask;
+                public static Task ForEach(this ModelQuery<Yard> query, System.Action<Yard> each) => Task.CompletedTask;
             }
 
             public static class Refills
             {
-                static Task On(ChipsChanged e, ModelQuery<Tank> tanks) => tanks.ForEach(t => t.Refill());
+                static Task On(ChipsChanged e, ModelQuery<Yard> yards) => yards.ForEach(t => t.Refill());
             }
 
             public static class RefillsAsync
             {
-                static Task On(ChipsChanged e, AggregatePages<Tank> tanks) => tanks.ForEach(t =>
+                static Task On(ChipsChanged e, AggregatePages<Yard> yards) => yards.ForEach(t =>
                 {
                     t.Refill();
                     return Task.CompletedTask;
@@ -85,15 +85,15 @@ public class EventShapeAnalyzerTests
         var ids = await Ids("""
             public static class Refills
             {
-                static Task On(ChipsChanged e, Tank tank, AggregatePages<Tank> tanks) => tanks.ForEach(t => tank.Refill());
+                static Task On(ChipsChanged e, Yard yard, AggregatePages<Yard> yards) => yards.ForEach(t => yard.Refill());
             }
 
             public static class RefillsByHand
             {
-                static Task On(ChipsChanged e, Tank tank)
+                static Task On(ChipsChanged e, Yard yard)
                 {
-                    System.Action<Tank> refill = t => t.Refill();
-                    refill(tank);
+                    System.Action<Yard> refill = t => t.Refill();
+                    refill(yard);
                     return Task.CompletedTask;
                 }
             }

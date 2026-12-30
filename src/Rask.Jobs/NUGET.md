@@ -56,22 +56,22 @@ them. On SQLite you will still usually run one, because SQLite is single-writer,
 work by polling and writing sequentially. Need a job to commit atomically with a business change? Raise a domain event and deliver it with
 [Rask.Outbox](https://www.nuget.org/packages/Rask.Outbox) instead — the two pillars are complementary.
 
-**Lanes.** `Jobs.Enqueue(job).InLane(pump.Id)`: jobs of one lane run one at a time, different lanes side by side - a
+**Lanes.** `Jobs.Enqueue(job).InLane(printer.Id)`: jobs of one lane run one at a time, different lanes side by side - a
 ten-minute job holds up its own lane only. Adds the `Lane` column: `rask db add AddJobLane && rask db update`.
 
-**Work a deploy must not cut.** `Jobs.Enqueue(job).InLane(pump.Id).Uninterruptible()`: `rask deploy` asks the running
+**Work a deploy must not cut.** `Jobs.Enqueue(job).InLane(printer.Id).Uninterruptible()`: `rask deploy` asks the running
 version `dotnet App.dll rask jobs busy` and waits while such a job runs (up to `--wait-for-work`, 30 minutes) before it
 stops or switches it. Adds the `Uninterruptible` column: `rask db add AddJobUninterruptible && rask db update`.
 
-**Await a job's answer.** `var done = await Jobs.Run(new AtPump(pump.Id)).InLane(pump.Id);` stores the job (an
-`IJob<Done>`, handled by an `IJobHandler<AtPump, Done>`), runs it in its lane on whichever host, and hands back its
+**Await a job's answer.** `var done = await Jobs.Run(new AtPrinter(printer.Id)).InLane(printer.Id);` stores the job (an
+`IJob<Done>`, handled by an `IJobHandler<AtPrinter, Done>`), runs it in its lane on whichever host, and hands back its
 answer - or throws `JobFailedException` with its error; it is tried once. Cancelling the wait (or `.Within(2.Minutes)`
 running out) stops the waiting, never the job. Adds two columns: `rask db add AddJobResult && rask db update`.
 
 **Stop a job, or let it stop itself.** `await Jobs.Stop(id)` cancels a running job's `Current.Cancellation` on whichever
-host runs it (a waiting one never runs); `c.Jobs.Limit<AtPump>().After(30.Minutes).IdleFor(5.Minutes)` stops it at a
+host runs it (a waiting one never runs); `c.Jobs.Limit<AtPrinter>().After(30.Minutes).IdleFor(5.Minutes)` stops it at a
 time limit, or when no `Jobs.Report(…)` came for that long. A stopped job is not failed and not retried, and its lane
-moves on at once. `await Jobs.Lanes(pumpIds)` reads what runs and what waits in many lanes in one query. Adds two
+moves on at once. `await Jobs.Lanes(printerIds)` reads what runs and what waits in many lanes in one query. Adds two
 columns: `rask db add AddJobStop && rask db update`.
 
 **Show a job to the person who started it.** `await Jobs.Enqueue(job).Shown($"Import of {file.Name}")` titles the

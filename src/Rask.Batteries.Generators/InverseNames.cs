@@ -18,7 +18,7 @@ namespace Rask.Batteries.Generators;
 ///     </para>
 ///     <para>
 ///         Only a clash between navigations is settled here: a name the target's own members hold is RASK108, as is
-///         one whose own words are taken too, or that cannot tell it from another — two <c>FuelingId</c>s.
+///         one whose own words are taken too, or that cannot tell it from another — two <c>ParcelId</c>s.
 ///     </para>
 /// </remarks>
 internal sealed class InverseNames
@@ -117,7 +117,7 @@ internal sealed class InverseNames
         return words;
     }
 
-    // Whether the navigations wanting one name have words of their own that differ: two FuelingIds from two
+    // Whether the navigations wanting one name have words of their own that differ: two ParcelIds from two
     // Distribution types do not, and neither keeps the name over the other.
     private static bool Separable(List<Proposal> wanting) =>
         wanting.Select(static p => p.Distinct).Distinct(StringComparer.Ordinal).Count() == wanting.Count;

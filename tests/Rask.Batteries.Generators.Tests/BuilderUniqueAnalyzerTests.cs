@@ -31,11 +31,11 @@ public sealed class BuilderUniqueAnalyzerTests
 
             public sealed partial record CardNumber(string Value) : Text(Value);
 
-            public sealed class Pump : Aggregate<Guid>;
+            public sealed class Stand : Aggregate<Guid>;
 
-            public sealed class Pistol : Aggregate<Guid>;
+            public sealed class Shelf : Aggregate<Guid>;
 
-            public sealed class Fueling : Aggregate<Guid>;
+            public sealed class Parcel : Aggregate<Guid>;
 
             public sealed class Provider : Aggregate<Guid>;
 
@@ -48,33 +48,33 @@ public sealed class BuilderUniqueAnalyzerTests
                 public static void Configure(EntityTypeBuilder<Vehicle> b) => b.HasIndex(x => new { x.LicensePlate, x.Name }).IsUnique();
             }
 
-            public sealed class PumpRecord : Aggregate<Guid>
+            public sealed class StandRecord : Aggregate<Guid>
             {
-                private PumpRecord() { }
-                public BelongsTo<Pump> Pump { get; private set; }
+                private StandRecord() { }
+                public BelongsTo<Stand> Stand { get; private set; }
                 public ChipCode Driver { get; private set; } = null!;
                 public ChipCode Card { get; private set; } = null!;
                 public int Litres { get; private set; }
                 public int Counter { get; private set; }
                 public DateTime At { get; private set; }
-                public int Nozzle { get; private set; }
-                public int Tank { get; private set; }
+                public int Rail { get; private set; }
+                public int Yard { get; private set; }
                 public int Product { get; private set; }
                 public int Price { get; private set; }
                 public int Total { get; private set; }
                 public int Station { get; private set; }
-                public static void Configure(EntityTypeBuilder<PumpRecord> b)
+                public static void Configure(EntityTypeBuilder<StandRecord> b)
                 {
-                    b.HasIndex(x => new { x.Pump, x.Driver, x.Card, x.Litres, x.Counter, x.At, x.Nozzle, x.Tank, x.Product, x.Price, x.Total, x.Station }).IsUnique();
-                    b.HasIndex(x => new { x.Pump, x.Driver, x.Card }).IsUnique();
+                    b.HasIndex(x => new { x.Stand, x.Driver, x.Card, x.Litres, x.Counter, x.At, x.Rail, x.Yard, x.Product, x.Price, x.Total, x.Station }).IsUnique();
+                    b.HasIndex(x => new { x.Stand, x.Driver, x.Card }).IsUnique();
                 }
             }
 
             public sealed class Split : Aggregate<Guid>
             {
                 private Split() { }
-                public BelongsTo<Fueling> From { get; private set; }
-                public BelongsTo<Fueling> To { get; private set; }
+                public BelongsTo<Parcel> From { get; private set; }
+                public BelongsTo<Parcel> To { get; private set; }
                 public PartName Part { get; private set; } = null!;
                 public static void Configure(EntityTypeBuilder<Split> b) => b.HasIndex(x => new { x.From, x.To, x.Part }).IsUnique();
             }
@@ -82,8 +82,8 @@ public sealed class BuilderUniqueAnalyzerTests
             public sealed class Holster : Aggregate<Guid>
             {
                 private Holster() { }
-                public BelongsTo<Pistol> Pistol { get; private set; }
-                public static void Configure(EntityTypeBuilder<Holster> b) => b.HasIndex(x => x.Pistol).IsUnique();
+                public BelongsTo<Shelf> Shelf { get; private set; }
+                public static void Configure(EntityTypeBuilder<Holster> b) => b.HasIndex(x => x.Shelf).IsUnique();
             }
 
             public sealed class Card : Aggregate<Guid>
@@ -207,10 +207,10 @@ public sealed class BuilderUniqueAnalyzerTests
         Assert.Empty(driver);
     }
 
-    // Indexes no unique value can say: a record kept once over twelve columns, a pump and two chip codes, two references to one
+    // Indexes no unique value can say: a record kept once over twelve columns, a stand and two chip codes, two references to one
     // aggregate and a part, a one-to-one reference, and two values of one value object — none is a Unique<…> form's.
     [Theory]
-    [InlineData("'PumpRecord'")]
+    [InlineData("'StandRecord'")]
     [InlineData("'Split'")]
     [InlineData("'Holster'")]
     [InlineData("'Vehicle'")]

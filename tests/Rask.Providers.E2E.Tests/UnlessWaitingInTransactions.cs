@@ -27,7 +27,7 @@ internal static class UnlessWaitingInTransactions
                     var written = await Db.Transaction(async () =>
                     {
                         var shared = await queue.Enqueue(new ProbeJob("ask"), TestContext.Current.CancellationToken)
-                            .InLane("pump-7").UnlessWaiting();
+                            .InLane("stand-7").UnlessWaiting();
                         await queue.Enqueue(new ProbeJob($"own-{i}"), TestContext.Current.CancellationToken);
                         return shared;
                     }, cancellationToken: TestContext.Current.CancellationToken);

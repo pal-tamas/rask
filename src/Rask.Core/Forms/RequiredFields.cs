@@ -152,7 +152,7 @@ internal sealed class RequiredFields
         return false;
     }
 
-    // A value object a hand model holds as it is, in a property that may not be null: `TankCapacity Size`.
+    // A value object a hand model holds as it is, in a property that may not be null: `YardCapacity Size`.
     private static bool HoldsValue(Type owner, string name) =>
         Property(owner, name) is { } property
         && Rask.Values.ValueFields.Of(property.PropertyType) is not null

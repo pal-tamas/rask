@@ -1,4 +1,4 @@
-using Rask.Testing.Fixture.Pumps;
+using Rask.Testing.Fixture.Stands;
 
 namespace Rask.Testing.Database.Tests;
 
@@ -18,7 +18,7 @@ public sealed class ExclusiveDaysTests
     [Fact]
     public async Task A_let_from_the_last_day_of_another_overlaps_it_and_names_the_quay_by_its_type()
     {
-        await using var database = await TestDatabase.Start<PumpsContext>(cancellationToken: Ct);
+        await using var database = await TestDatabase.Start<StandsContext>(cancellationToken: Ct);
         using var acme = TenantInFlight.Use(Acme);
         var north = await Quay.Open(Ct);
         await Quay.Let(north.Id, "D-1", First, Tenth, Ct);
@@ -34,7 +34,7 @@ public sealed class ExclusiveDaysTests
     [Fact]
     public async Task A_let_from_the_last_day_of_another_is_refused_by_the_database_too_naming_the_quay()
     {
-        await using var database = await TestDatabase.Start<PumpsContext>(cancellationToken: Ct);
+        await using var database = await TestDatabase.Start<StandsContext>(cancellationToken: Ct);
         using var acme = TenantInFlight.Use(Acme);
         var north = await Quay.Open(Ct);
         await Quay.Let(north.Id, "D-1", First, Tenth, Ct);
@@ -49,7 +49,7 @@ public sealed class ExclusiveDaysTests
     [Fact]
     public async Task A_let_from_the_day_after_another_s_last_is_free()
     {
-        await using var database = await TestDatabase.Start<PumpsContext>(cancellationToken: Ct);
+        await using var database = await TestDatabase.Start<StandsContext>(cancellationToken: Ct);
         using var acme = TenantInFlight.Use(Acme);
         var north = await Quay.Open(Ct);
         await Quay.Let(north.Id, "D-1", First, Tenth, Ct);
@@ -65,7 +65,7 @@ public sealed class ExclusiveDaysTests
     [Fact]
     public async Task A_one_day_let_on_another_s_first_day_overlaps_it()
     {
-        await using var database = await TestDatabase.Start<PumpsContext>(cancellationToken: Ct);
+        await using var database = await TestDatabase.Start<StandsContext>(cancellationToken: Ct);
         using var acme = TenantInFlight.Use(Acme);
         var north = await Quay.Open(Ct);
         await Quay.Let(north.Id, "D-1", First, Tenth, Ct);

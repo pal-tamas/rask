@@ -1,4 +1,4 @@
-using Rask.Testing.Fixture.Pumps;
+using Rask.Testing.Fixture.Stands;
 
 namespace Rask.Testing.Playwright.Tests;
 
@@ -37,7 +37,7 @@ public sealed class RaskSiteArrangeTests
 
     private static async Task<bool> Connects(RaskSite site)
     {
-        await using var database = await site.Database<PumpsContext>();
+        await using var database = await site.Database<StandsContext>();
         return await database.Context.Database.CanConnectAsync(Ct);
     }
 
@@ -54,7 +54,7 @@ public sealed class RaskSiteArrangeTests
         {
             Arranged++;
             AnsweredFirst = Address.IsLoopback;
-            await using var database = await Database<PumpsContext>();
+            await using var database = await Database<StandsContext>();
             Connected = await database.Context.Database.CanConnectAsync();
         }
     }

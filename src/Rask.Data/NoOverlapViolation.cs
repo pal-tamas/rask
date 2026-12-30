@@ -127,7 +127,7 @@ internal static class NoOverlapViolation
         return new(message, under, marked.Count > 0 ? marked : null, Source: rule.Name);
     }
 
-    // The collection a child's row sits in: `Chips` of `Chips[2].`, `Pistols[1].Parts` of `Pistols[1].Parts[0].`; null
+    // The collection a child's row sits in: `Chips` of `Chips[2].`, `Shelves[1].Parts` of `Shelves[1].Parts[0].`; null
     // for a root.
     private static string? Collection(string row) =>
         row.EndsWith("].", StringComparison.Ordinal) && row.LastIndexOf('[') is > 0 and var at ? row[..at] : null;

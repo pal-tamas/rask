@@ -9,9 +9,9 @@ namespace Rask.Batteries.Generators.Tests;
 /// </summary>
 public class DraftStartGeneratorTests
 {
-    private const string DraftOpener = "public static Task<Tank> Create(TankDraft d) => Create<Tank>(d);";
+    private const string DraftOpener = "public static Task<Yard> Create(YardDraft d) => Create<Yard>(d);";
 
-    private const string RequestOpener = "public static Task<Tank> Create(CreateRequest r) => Create<Tank>(r);\n        public void Update(UpdateRequest r) => base.Update(r);";
+    private const string RequestOpener = "public static Task<Yard> Create(CreateRequest r) => Create<Yard>(r);\n        public void Update(UpdateRequest r) => base.Update(r);";
 
     private const string Starts = """
 
@@ -23,7 +23,7 @@ public class DraftStartGeneratorTests
                 }
         """;
 
-    private static string Fuel(string members, string opener) => $$"""
+    private static string Package(string members, string opener) => $$"""
         using System;
         using System.Collections.Generic;
         using System.Threading.Tasks;
@@ -31,9 +31,9 @@ public class DraftStartGeneratorTests
         using Rask.Data;
         using Rask.Values;
 
-        namespace Fuel
+        namespace Package
         {
-            public enum Grade { Diesel, Petrol }
+            public enum Grade { Box, Tube }
 
             public sealed partial record Label(string Value) : Text(Value, MaxLength: 10);
 
@@ -46,16 +46,16 @@ public class DraftStartGeneratorTests
                 public static Total Today => new(DateTime.UtcNow.Day, "EUR");
             }
 
-            public sealed partial class Tank : Aggregate<Guid>
+            public sealed partial class Yard : Aggregate<Guid>
             {
-                private Tank() { }
+                private Yard() { }
                 public string Name { get; private set; } = "";
                 {{members}}
 
                 {{opener}}
             }
 
-            public sealed record TankDraft(string Name);
+            public sealed record YardDraft(string Name);
         }
         """;
 
@@ -65,16 +65,16 @@ public class DraftStartGeneratorTests
     [InlineData("public bool Active { get; private set; } = true;")]
     [InlineData("public bool Active { get; private set; } = false;")]
     [InlineData("public int Slots { get; private set; } = 0;")]
-    [InlineData("public Grade Grade { get; private set; } = Grade.Petrol;")]
+    [InlineData("public Grade Grade { get; private set; } = Grade.Tube;")]
     [InlineData("public Label Label { get; private set; } = Label.Create(\"main\");")]
     [InlineData("public Total Sum { get; private set; } = new(0m, \"EUR\");")]
     [InlineData("public DateTimeOffset At { get; private set; } = Clock.Now;")]
     [InlineData("public List<string> Tags { get; private set; } = [];")]
     public void A_member_that_starts_somewhere_may_be_left_off_the_draft_and_is_not_written(string member)
     {
-        var run = Run(Fuel(member, DraftOpener));
+        var run = Run(Package(member, DraftOpener));
 
-        var mapping = Method(run.GeneratedSource("Fuel.Tank.Operations"), " __Draft0(");
+        var mapping = Method(run.GeneratedSource("Package.Yard.Operations"), " __Draft0(");
 
         Assert.Empty(run.GeneratedCompileErrors());
         Assert.DoesNotContain(run.Diagnostics, static d => d.Id == "RASK354");
@@ -93,12 +93,12 @@ public class DraftStartGeneratorTests
     [InlineData("Code", "public string Code { get; private set; } = string.Empty;")]
     public void A_member_that_starts_at_nothing_is_RASK354_when_the_draft_leaves_it_out(string name, string member)
     {
-        var run = Run(Fuel(member, DraftOpener));
+        var run = Run(Package(member, DraftOpener));
 
         var diagnostic = Assert.Single(run.Diagnostics, static d => d.Id == "RASK354");
 
         Assert.Contains(
-            "has no '" + name + "', which Tank may not be without and gives no value of its own",
+            "has no '" + name + "', which Yard may not be without and gives no value of its own",
             diagnostic.GetMessage(CultureInfo.InvariantCulture),
             StringComparison.Ordinal);
     }
@@ -109,18 +109,18 @@ public class DraftStartGeneratorTests
     [InlineData("public bool Active { get; private set; } = true;", "public bool Active { get; set; } = true;")]
     [InlineData("public int Slots { get; private set; } = 12;", "internal int? __Slots = 12;")]
     [InlineData("public int? Slots { get; private set; } = 12;", "public int? Slots { get; set; } = 12;")]
-    [InlineData("public Grade Grade { get; private set; } = Grade.Petrol;", "internal global::Fuel.Grade? __Grade = (global::Fuel.Grade)(1);")]
-    [InlineData("public Label? Label { get; private set; } = Label.Create(\"main\");", "public string? Label { get; set; } = (global::Fuel.Label.Create(\"main\")).Value;")]
-    [InlineData("public Total? Sum { get; private set; } = new(1m, \"EUR\");", "public global::Fuel.Total? Sum { get; set; } = new global::Fuel.Total(@Amount: 1m, @Currency: \"EUR\");")]
-    [InlineData("public Total? Sum { get; private set; } = Total.None;", "public global::Fuel.Total? Sum { get; set; } = global::Fuel.Total.None;")]
-    [InlineData("public Total? Sum { get; private set; } = Total.Unset;", "public global::Fuel.Total? Sum { get; set; } = global::Fuel.Total.Unset;")]
+    [InlineData("public Grade Grade { get; private set; } = Grade.Tube;", "internal global::Package.Grade? __Grade = (global::Package.Grade)(1);")]
+    [InlineData("public Label? Label { get; private set; } = Label.Create(\"main\");", "public string? Label { get; set; } = (global::Package.Label.Create(\"main\")).Value;")]
+    [InlineData("public Total? Sum { get; private set; } = new(1m, \"EUR\");", "public global::Package.Total? Sum { get; set; } = new global::Package.Total(@Amount: 1m, @Currency: \"EUR\");")]
+    [InlineData("public Total? Sum { get; private set; } = Total.None;", "public global::Package.Total? Sum { get; set; } = global::Package.Total.None;")]
+    [InlineData("public Total? Sum { get; private set; } = Total.Unset;", "public global::Package.Total? Sum { get; set; } = global::Package.Total.Unset;")]
     [InlineData("public List<string> Tags { get; private set; } = [\"a\", \"b\"];", "Tags { get; set; } = [\"a\", \"b\"];")]
-    [InlineData("public Box? Box { get; private set; } = Box.Create(3, 4);", "public BoxFields Box { get; set { field = value ?? new(); } } = (global::Fuel.Box.Create(3, 4)) is { } __Box ? new global::Fuel.Tank.CreateRequest.BoxFields { __Width = __Box.Width, __Height = __Box.Height } : new();")]
+    [InlineData("public Box? Box { get; private set; } = Box.Create(3, 4);", "public BoxFields Box { get; set { field = value ?? new(); } } = (global::Package.Box.Create(3, 4)) is { } __Box ? new global::Package.Yard.CreateRequest.BoxFields { __Width = __Box.Width, __Height = __Box.Height } : new();")]
     public void The_create_request_starts_at_the_initializer_and_the_update_request_does_not(string member, string started)
     {
-        var run = Run(Fuel(member, RequestOpener));
+        var run = Run(Package(member, RequestOpener));
 
-        var forms = run.GeneratedSource("Fuel.Tank.OperationForms");
+        var forms = run.GeneratedSource("Package.Yard.OperationForms");
         var update = forms.IndexOf("partial class UpdateRequest", StringComparison.Ordinal);
         var start = started.Substring(started.IndexOf("= ", StringComparison.Ordinal));
 
@@ -135,14 +135,14 @@ public class DraftStartGeneratorTests
     [Theory]
     [InlineData("public DateTimeOffset At { get; private set; } = Clock.Now;", "internal global::System.DateTimeOffset? __At;")]
     [InlineData("public Guid? Token { get; private set; } = Guid.NewGuid();", "Token { get; set { field = value; __set_Token = true; } }\n")]
-    [InlineData("public Total? Sum { get; private set; } = Total.Today;", "public global::Fuel.Total? Sum { get; set { field = value; __set_Sum = true; } }\n")]
+    [InlineData("public Total? Sum { get; private set; } = Total.Today;", "public global::Package.Total? Sum { get; set { field = value; __set_Sum = true; } }\n")]
     [InlineData("public string Code { get; private set; } = Guid.NewGuid().ToString();", "public string Code { get; set { field = value; __set_Code = true; } } = \"\";")]
     [InlineData("public bool Active { get; private set; } = DateTime.UtcNow.Day > 0;", "public bool Active { get; set { field = value; __set_Active = true; } }\n")]
     public void An_initializer_that_cannot_be_said_again_leaves_the_request_empty(string member, string started)
     {
-        var run = Run(Fuel(member, RequestOpener));
+        var run = Run(Package(member, RequestOpener));
 
-        var forms = run.GeneratedSource("Fuel.Tank.OperationForms");
+        var forms = run.GeneratedSource("Package.Yard.OperationForms");
 
         Assert.Empty(run.GeneratedCompileErrors());
         Assert.Contains(started, forms.Substring(0, forms.IndexOf("partial class UpdateRequest", StringComparison.Ordinal)), StringComparison.Ordinal);
@@ -155,10 +155,10 @@ public class DraftStartGeneratorTests
     [InlineData("public Box? Size { get; private set; } = Box.Create(DateTime.UtcNow.Day, 4);", "Size", "!request.__set_Size && !request.Size.__touched")]
     public void A_member_nothing_set_is_not_written_over_an_initializer_the_request_cannot_say(string member, string name, string unset)
     {
-        var run = Run(Fuel(member, RequestOpener));
+        var run = Run(Package(member, RequestOpener));
 
-        var create = Method(run.GeneratedSource("Fuel.Tank.Operations"), " __Create0(");
-        var drafted = Method(run.GeneratedSource("Fuel.Tank.OperationForms"), " __CreateDrafted(");
+        var create = Method(run.GeneratedSource("Package.Yard.Operations"), " __Create0(");
+        var drafted = Method(run.GeneratedSource("Package.Yard.OperationForms"), " __CreateDrafted(");
 
         Assert.Empty(run.GeneratedCompileErrors());
         Assert.Contains(", bool __unset_" + name + " = false)", create, StringComparison.Ordinal);
@@ -176,23 +176,23 @@ public class DraftStartGeneratorTests
     [InlineData("public Label Label { get; private set; } = Label.Create(Guid.NewGuid().ToString());")]
     public void Only_a_member_the_request_cannot_start_and_takes_unset_is_tracked(string member)
     {
-        var run = Run(Fuel(member, RequestOpener));
+        var run = Run(Package(member, RequestOpener));
 
         // The UpdateRequest after it tracks every member, as it keeps what is stored.
-        var forms = run.GeneratedSource("Fuel.Tank.OperationForms");
+        var forms = run.GeneratedSource("Package.Yard.OperationForms");
         var create = forms.Substring(0, forms.IndexOf("partial class UpdateRequest", StringComparison.Ordinal));
 
         Assert.Empty(run.GeneratedCompileErrors());
         Assert.DoesNotContain("__set_", create, StringComparison.Ordinal);
-        Assert.DoesNotContain("__unset_", run.GeneratedSource("Fuel.Tank.Operations"), StringComparison.Ordinal);
+        Assert.DoesNotContain("__unset_", run.GeneratedSource("Package.Yard.Operations"), StringComparison.Ordinal);
     }
 
     [Fact]
     public void What_an_app_calls_says_nothing_of_the_members_nothing_set()
     {
-        var run = Run(Fuel("public Guid? Token { get; private set; } = Guid.NewGuid();", RequestOpener));
+        var run = Run(Package("public Guid? Token { get; private set; } = Guid.NewGuid();", RequestOpener));
 
-        var said = (run.GeneratedSource("Fuel.Tank.OperationForms") + run.GeneratedSource("Fuel.Tank.Operations"))
+        var said = (run.GeneratedSource("Package.Yard.OperationForms") + run.GeneratedSource("Package.Yard.Operations"))
             .Split('\n')
             .Where(static line => line.TrimStart().StartsWith("public ", StringComparison.Ordinal) && line.Contains('('));
 
@@ -206,13 +206,13 @@ public class DraftStartGeneratorTests
     [InlineData("Starts.Asked()")]
     public void A_bool_the_create_request_cannot_start_where_the_aggregate_does_is_RASK380(string starts)
     {
-        var run = Run(Fuel("public bool Active { get; private set; } = " + starts + ";" + Starts, RequestOpener));
+        var run = Run(Package("public bool Active { get; private set; } = " + starts + ";" + Starts, RequestOpener));
 
         var diagnostic = Assert.Single(run.Diagnostics, static d => d.Id == "RASK380");
 
         Assert.Equal(Microsoft.CodeAnalysis.DiagnosticSeverity.Warning, diagnostic.Severity);
         Assert.StartsWith(
-            "'Tank.Active' starts at '" + starts + "', which the generated Tank.CreateRequest cannot say again: a form over it draws the box unticked",
+            "'Yard.Active' starts at '" + starts + "', which the generated Yard.CreateRequest cannot say again: a form over it draws the box unticked",
             diagnostic.GetMessage(CultureInfo.InvariantCulture),
             StringComparison.Ordinal);
     }
@@ -228,7 +228,7 @@ public class DraftStartGeneratorTests
     [InlineData("public bool Active { get; private set; } = Starts.Active;" + Starts, DraftOpener)]
     public void No_other_member_is_RASK380(string member, string opener)
     {
-        var run = Run(Fuel(member, opener));
+        var run = Run(Package(member, opener));
 
         var told = run.Diagnostics.Where(static d => d.Id == "RASK380");
 
@@ -239,7 +239,7 @@ public class DraftStartGeneratorTests
     [Fact]
     public void RASK380_is_silenced_at_its_line()
     {
-        var run = Run(Fuel(
+        var run = Run(Package(
             "\n#pragma warning disable RASK380\npublic bool Active { get; private set; } = Starts.Active;\n#pragma warning restore RASK380\n" + Starts,
             RequestOpener));
 
@@ -251,10 +251,10 @@ public class DraftStartGeneratorTests
     [Fact]
     public void A_bool_of_a_child_row_the_request_holds_is_RASK380_too()
     {
-        var run = Run(Fuel(
+        var run = Run(Package(
             "public HasMany<Valve> Valves { get; } = [];" + Starts,
             RequestOpener).Replace(
-            "public sealed record TankDraft(string Name);",
+            "public sealed record YardDraft(string Name);",
             """
             public sealed partial class Valve : Entity<Guid>
                 {

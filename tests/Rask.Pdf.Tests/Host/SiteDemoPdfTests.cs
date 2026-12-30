@@ -10,7 +10,7 @@ namespace Rask.Pdf.Tests.Host;
 /// </summary>
 public sealed partial class SiteDemoPdfTests
 {
-    private const string Footer = "Költség-visszatérítés — 2026. III. negyedév";
+    private const string Footer = "Szállítási költség — 2026. III. negyedév";
 
     [Fact]
     public async Task The_pdf_rask_sh_serves_is_still_the_report_the_site_shows()
@@ -58,7 +58,7 @@ public sealed partial class SiteDemoPdfTests
     };
 
     private static string SitePdf() =>
-        Path.Combine(Repo(), "src", "Rask.Site", "wwwroot", "demos", "pdf", "visszaterites.pdf");
+        Path.Combine(Repo(), "src", "Rask.Site", "wwwroot", "demos", "pdf", "szallitas.pdf");
 
     private static string Repo([CallerFilePath] string here = "") =>
         Path.GetFullPath(Path.Combine(Path.GetDirectoryName(here)!, "..", "..", ".."));

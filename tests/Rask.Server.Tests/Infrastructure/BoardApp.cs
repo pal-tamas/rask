@@ -24,7 +24,7 @@ public sealed partial class BoardApp : Component
 ///     The singleton the pages follow. Its event is raised by the test from threads of its own, as a
 ///     background poller raises it: synchronously, from several threads at once, with no dispatcher.
 /// </summary>
-public sealed class PumpBoard
+public sealed class PrinterBoard
 {
     private TaskCompletionSource? _held;
     private Action<int>? _onWalk;
@@ -150,7 +150,7 @@ public sealed partial class BoardLayout : Component
 }
 
 /// <summary>The header's follower: there on every page of the layout, so it survives every navigation.</summary>
-public sealed partial class BoardNotices(PumpBoard board) : Component
+public sealed partial class BoardNotices(PrinterBoard board) : Component
 {
     protected override Task OnMount()
     {
@@ -174,7 +174,7 @@ public sealed partial class BoardNotices(PumpBoard board) : Component
 /// <summary>The list: its filter is in its address, and its rows are read when the address changes.</summary>
 [Route("list")]
 [ParentRoute(typeof(BoardLayout))]
-public sealed partial class BoardListPage(PumpBoard board) : Component
+public sealed partial class BoardListPage(PrinterBoard board) : Component
 {
     private string[]? _rows;
 
@@ -227,7 +227,7 @@ public sealed partial class BoardListPage(PumpBoard board) : Component
 /// <summary>A page that asks for a render from every render.</summary>
 [Route("runaway")]
 [ParentRoute(typeof(BoardLayout))]
-public sealed partial class BoardRunawayPage(PumpBoard board) : Component
+public sealed partial class BoardRunawayPage(PrinterBoard board) : Component
 {
     protected override Component? Render()
     {
@@ -243,7 +243,7 @@ public sealed partial class BoardRunawayPage(PumpBoard board) : Component
 /// </summary>
 [Route("echo")]
 [ParentRoute(typeof(BoardLayout))]
-public sealed partial class BoardEchoPage(PumpBoard board) : Component
+public sealed partial class BoardEchoPage(PrinterBoard board) : Component
 {
     protected override bool BypassRenderCache => true;
 
@@ -255,7 +255,7 @@ public sealed partial class BoardEchoPage(PumpBoard board) : Component
 }
 
 /// <summary>Reads again whenever it is handed something new, and is drawn once its read is back.</summary>
-public sealed partial class BoardEcho(PumpBoard board) : Component
+public sealed partial class BoardEcho(PrinterBoard board) : Component
 {
     /// <summary>What it reads by.</summary>
     public object? Asked { get; set; }
@@ -278,7 +278,7 @@ public sealed partial class BoardEcho(PumpBoard board) : Component
 /// <summary>A live page: drawn by every push of a source it follows, each of which its child reads.</summary>
 [Route("ticks")]
 [ParentRoute(typeof(BoardLayout))]
-public sealed partial class BoardTicksPage(PumpBoard board) : Component
+public sealed partial class BoardTicksPage(PrinterBoard board) : Component
 {
     protected override Task OnMount()
     {
@@ -316,7 +316,7 @@ public sealed partial class BoardTick : Component
 /// <summary>A page that waits a moment after every render and then asks for the next, in so many words.</summary>
 [Route("after-render")]
 [ParentRoute(typeof(BoardLayout))]
-public sealed partial class BoardAfterRenderPage(PumpBoard board) : Component
+public sealed partial class BoardAfterRenderPage(PrinterBoard board) : Component
 {
     protected override async Task OnRendered()
     {
@@ -331,7 +331,7 @@ public sealed partial class BoardAfterRenderPage(PumpBoard board) : Component
 /// <summary>The same from twenty components, each answered in its own time: the asks of one render are spread over the next ones.</summary>
 [Route("after-render-many")]
 [ParentRoute(typeof(BoardLayout))]
-public sealed partial class BoardAfterRenderManyPage(PumpBoard board) : Component
+public sealed partial class BoardAfterRenderManyPage(PrinterBoard board) : Component
 {
     protected override bool BypassRenderCache => true;
 

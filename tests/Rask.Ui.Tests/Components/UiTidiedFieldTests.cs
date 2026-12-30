@@ -6,9 +6,9 @@ namespace Rask.UiTests.Components;
 
 using static Rask.Markup;
 
-/// <summary>A fuel card's number: its quotes and equals signs dropped, kept in capitals.</summary>
+/// <summary>A package card's number: its quotes and equals signs dropped, kept in capitals.</summary>
 /// <param name="Value">The number.</param>
-public sealed partial record FuelCardNumber(string Value) : Text(Value, MaxLength: 50, Upper: true)
+public sealed partial record PackageCardNumber(string Value) : Text(Value, MaxLength: 50, Upper: true)
 {
     protected override string Normalize(string text) => text.Replace("=", "").Replace("\"", "").Replace("'", "");
 }
@@ -26,12 +26,12 @@ public sealed partial class UiTidiedFieldTests
 {
     static UiTidiedFieldTests() =>
         RaskValidation.RegisterFieldShapes(typeof(TypedCardForm), static name => name == nameof(TypedCardForm.Number)
-            ? FuelCardNumber.__Field
+            ? PackageCardNumber.__Field
             : null);
 
     private sealed class CardForm
     {
-        public FuelCardNumber? Number { get; set; }
+        public PackageCardNumber? Number { get; set; }
 
         public LowerAddress? Email { get; set; }
     }
@@ -49,7 +49,7 @@ public sealed partial class UiTidiedFieldTests
 
         await page.Type(" ='ab12' ").Into("Number");
 
-        Assert.Equal(FuelCardNumber.Create("AB12"), m.Number);
+        Assert.Equal(PackageCardNumber.Create("AB12"), m.Number);
         Assert.Equal("AB12", page.Find("input[name=\"Number\"]").Attribute("value"));
     }
 

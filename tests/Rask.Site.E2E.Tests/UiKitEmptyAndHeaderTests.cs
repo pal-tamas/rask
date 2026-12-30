@@ -76,7 +76,7 @@ public sealed class UiKitEmptyAndHeaderTests(WasmExampleAppFixture app, Playwrig
             await actionsHeader.ScrollIntoViewIfNeededAsync();
 
             await Expect(actionsHeader.Locator("[data-ui-breadcrumbs]")).ToContainTextAsync("Home");
-            await Expect(actionsHeader.Locator("[data-ui-subheading]")).ToHaveTextAsync("Everyone you buy fuel and parts from.");
+            await Expect(actionsHeader.Locator("[data-ui-subheading]")).ToHaveTextAsync("Everyone you buy boxes and parts from.");
             var wide = await Boxes(title, add, actionsHeader);
 
             Assert.True(wide.Add.Y < wide.Title.Y + wide.Title.Height, "the actions are not on the title's row on a desktop");
@@ -89,7 +89,7 @@ public sealed class UiKitEmptyAndHeaderTests(WasmExampleAppFixture app, Playwrig
             await Expect(besideFrame.Locator("h1")).ToHaveCountAsync(1, new() { Timeout = 30_000 });
             await besideHeader.ScrollIntoViewIfNeededAsync();
 
-            await Expect(besideHeader.GetByRole(AriaRole.Heading, new() { Name = "Diesel refund claim" })).ToBeVisibleAsync();
+            await Expect(besideHeader.GetByRole(AriaRole.Heading, new() { Name = "Parcel refund claim" })).ToBeVisibleAsync();
             await Expect(badge).ToHaveTextAsync("Submitted");
             var wide = await InFrame(besideHeader);
 

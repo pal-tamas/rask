@@ -55,7 +55,7 @@ for every open page of that tenant, not once per session:
 private Query<Dictionary<string, double>> Stocks => Query(() => CurrentStocks.Of());
 ```
 
-A save of a `Fueling` then reads it once, and every open page of that tenant shows the new figures; a page that asks
+A save of a `Parcel` then reads it once, and every open page of that tenant shows the new figures; a page that asks
 while the read is on its way waits for that same read. Nothing changes at the call site: the source generator follows
 the read through the methods it calls and shares it only when it can prove all of that. Anything it cannot follow — a
 service, an interface, a delegate, a library outside the BCL, EF Core and Rask's data — keeps the query the session's

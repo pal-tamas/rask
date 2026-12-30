@@ -28,7 +28,7 @@ public sealed partial class DeployCommandTests
     public async Task A_wait_for_work_longer_than_the_stop_budget_is_the_wait_printed_and_applied_at_the_stop()
     {
         // "waitForWork": "40m" and no stopTimeout printed "waited 1m of 30m" at the stop, and would have
-        // killed an AtPump job claimed after the wait at 30 minutes.
+        // killed an AtPrinter job claimed after the wait at 30 minutes.
         var fs = new FakeFileSystem();
         fs.Seed("/proj/.rask/deploy.json", """{"host":"deploy@box","name":"demo","domain":"demo.example.com","waitForWork":"40m"}""");
         var inner = new FakeProcessRunner { CaptureHandler = Captures("demo-blue\tdemo\tdemo.example.com\tblue\n") };
@@ -42,7 +42,7 @@ public sealed partial class DeployCommandTests
         Assert.Contains(inner.Invocations, i => i.Arguments.SequenceEqual(DockerCommands.BuildStopArguments("deploy@box", "demo-blue", TimeSpan.FromMinutes(40))));
         Assert.Contains(inner.Invocations, i => i.Arguments.Contains("run") && i.Arguments.Contains("ASPNETCORE_SHUTDOWNTIMEOUTSECONDS=2395"));
         Assert.Contains("(up to 40m)", console.OutText, StringComparison.Ordinal);
-        Assert.Contains("demo-blue is finishing 1 job: AtPump (3m12s) — waited ", console.OutText, StringComparison.Ordinal);
+        Assert.Contains("demo-blue is finishing 1 job: AtPrinter (3m12s) — waited ", console.OutText, StringComparison.Ordinal);
         Assert.Contains(" of 40m", console.OutText, StringComparison.Ordinal);
         Assert.DoesNotContain("of 30m", console.OutText, StringComparison.Ordinal);
         var saved = DeployConfig.Load(fs, WorkingDir);
@@ -100,7 +100,7 @@ public sealed partial class DeployCommandTests
         var exit = await command.ExecuteAsync(["--host", "deploy@box", "--domain", "demo.example.com", "--app", "demo"], CancellationToken.None);
 
         Assert.Equal(0, exit);
-        Assert.Contains("demo-blue is finishing 1 job: AtPump (3m12s)", console.OutText, StringComparison.Ordinal);
+        Assert.Contains("demo-blue is finishing 1 job: AtPrinter (3m12s)", console.OutText, StringComparison.Ordinal);
         Assert.Contains("of 30m", console.OutText, StringComparison.Ordinal);
         Assert.Contains(inner.Invocations, i => i.Arguments is [.., "rm", "-f", "demo-blue"]);
         Assert.DoesNotContain("killed", console.ErrorText, StringComparison.Ordinal);
@@ -123,7 +123,7 @@ public sealed partial class DeployCommandTests
 
         Assert.Equal(0, exit);
         Assert.Contains("demo-blue was still running when its 30m stop budget ran out and was killed", console.ErrorText, StringComparison.Ordinal);
-        Assert.Contains("1 job: AtPump (3m12s)", console.ErrorText, StringComparison.Ordinal);
+        Assert.Contains("1 job: AtPrinter (3m12s)", console.ErrorText, StringComparison.Ordinal);
         Assert.Contains("\"stopTimeout\"", console.ErrorText, StringComparison.Ordinal);
     }
 
@@ -163,7 +163,7 @@ public sealed partial class DeployCommandTests
         int Start = all.FindIndex(i => i.Arguments.Contains("run") && i.Arguments.Contains("-d") && i.Arguments.Contains("shop:current"));
         Assert.True(Stop >= 0 && Stop < Start, "the old container is stopped within the short budget before the new one starts");
         Assert.Contains(all, i => i.Arguments.Contains("run") && i.Arguments.Contains("ASPNETCORE_SHUTDOWNTIMEOUTSECONDS=15"));
-        Assert.Contains("shop is finishing 1 job: AtPump (3m12s)", console.OutText, StringComparison.Ordinal);
+        Assert.Contains("shop is finishing 1 job: AtPrinter (3m12s)", console.OutText, StringComparison.Ordinal);
         Assert.Contains(" of 20s", console.OutText, StringComparison.Ordinal);
         Assert.Contains("--domain", console.ErrorText, StringComparison.Ordinal);
         Assert.Contains("running jobs", console.ErrorText, StringComparison.Ordinal);

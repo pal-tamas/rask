@@ -34,7 +34,7 @@ public static class ModelQueryIncludeExtensions
     /// <typeparam name="TElement">A row of the list just included.</typeparam>
     /// <typeparam name="TNext">The navigation's type.</typeparam>
     /// <param name="query">The query, just after the <c>Include</c>.</param>
-    /// <param name="navigation">The navigation — <c>d =&gt; d.ToFueling</c>.</param>
+    /// <param name="navigation">The navigation — <c>d =&gt; d.ToParcel</c>.</param>
     /// <returns>The query, which another <c>ThenInclude</c> continues.</returns>
     public static ModelQuery<TEntity, TNext> ThenInclude<[DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity, TElement, TNext>(
         this ModelQuery<TEntity, IReadOnlyList<TElement>> query, Expression<Func<TElement, TNext>> navigation)

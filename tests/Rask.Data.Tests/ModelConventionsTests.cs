@@ -39,37 +39,37 @@ public sealed class ModelConventionsTests
     }
 
     [Fact]
-    public void Two_tanks_of_one_value_object_each_default_to_their_own_initializer()
+    public void Two_yards_of_one_value_object_each_default_to_their_own_initializer()
     {
-        using var tanks = Tanks();
+        using var yards = Yards();
 
-        var tank = Crate(tanks, typeof(FuelTank)).FindProperty(nameof(FuelTank.Size))!;
-        var virtualTank = Crate(tanks, typeof(VirtualFuelTank)).FindProperty(nameof(VirtualFuelTank.Size))!;
+        var yard = Crate(yards, typeof(PackageYard)).FindProperty(nameof(PackageYard.Size))!;
+        var virtualYard = Crate(yards, typeof(VirtualPackageYard)).FindProperty(nameof(VirtualPackageYard.Size))!;
 
-        Assert.Equal("10000", tank.GetDefaultValueSql());
-        Assert.Equal("2000", virtualTank.GetDefaultValueSql());
-        Assert.Equal(ValueGenerated.Never, tank.ValueGenerated);
+        Assert.Equal("10000", yard.GetDefaultValueSql());
+        Assert.Equal("2000", virtualYard.GetDefaultValueSql());
+        Assert.Equal(ValueGenerated.Never, yard.ValueGenerated);
     }
 
     [Fact]
     public void A_clock_initializer_is_the_database_s_clock_in_UTC()
     {
-        using var tanks = Tanks();
+        using var yards = Yards();
 
-        var tank = Crate(tanks, typeof(FuelTank));
+        var yard = Crate(yards, typeof(PackageYard));
 
-        Assert.Equal("strftime('%Y-%m-%d %H:%M:%f', 'now')", tank.FindProperty(nameof(FuelTank.OpenedAt))!.GetDefaultValueSql());
-        Assert.Equal("strftime('%Y-%m-%d %H:%M:%f', 'now') || '+00:00'", tank.FindProperty(nameof(FuelTank.CountedAt))!.GetDefaultValueSql());
+        Assert.Equal("strftime('%Y-%m-%d %H:%M:%f', 'now')", yard.FindProperty(nameof(PackageYard.OpenedAt))!.GetDefaultValueSql());
+        Assert.Equal("strftime('%Y-%m-%d %H:%M:%f', 'now') || '+00:00'", yard.FindProperty(nameof(PackageYard.CountedAt))!.GetDefaultValueSql());
     }
 
     [Fact]
     public void A_member_left_at_c_sharp_s_nothing_has_no_default()
     {
-        using var tanks = Tanks();
+        using var yards = Yards();
 
-        var tank = Crate(tanks, typeof(FuelTank));
+        var yard = Crate(yards, typeof(PackageYard));
 
-        Assert.Null(tank.FindProperty(nameof(FuelTank.Sealed))!.GetDefaultValueSql());
+        Assert.Null(yard.FindProperty(nameof(PackageYard.Sealed))!.GetDefaultValueSql());
     }
 
     [Fact]
@@ -129,7 +129,7 @@ public sealed class ModelConventionsTests
     }
 
     // Every entity of this assembly, as an app's context maps it: the value objects too.
-    private static NeutralContext Tanks() =>
+    private static NeutralContext Yards() =>
         new(OptionsLayout.LikeAddDbContext<NeutralContext>().UseSqlite("Data Source=:memory:").Options);
 
     private static IEntityType Crate(DbContext context, Type crate) =>

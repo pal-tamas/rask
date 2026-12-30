@@ -10,26 +10,26 @@ namespace Rask.Batteries.Generators.Tests;
 /// </summary>
 public sealed class ConventionRestatedReferenceIndexTests
 {
-    private static Task<IReadOnlyList<Diagnostic>> Analyzed(string tank) =>
+    private static Task<IReadOnlyList<Diagnostic>> Analyzed(string yard) =>
         ModelStateAnalyzerHarness.RunAsync(new ConventionRestatedAnalyzer(), $$"""
             using System;
             using Microsoft.EntityFrameworkCore;
             using Microsoft.EntityFrameworkCore.Metadata.Builders;
             using Rask.Data;
-            namespace Fuel;
+            namespace Package;
             public sealed class Station : Aggregate<Guid>
             {
                 private Station() { }
             }
-            public sealed class Tank : Aggregate<Guid>
+            public sealed class Yard : Aggregate<Guid>
             {
-                private Tank() { }
+                private Yard() { }
                 public BelongsTo<Station>? Station { get; private set; }
                 public BelongsTo<Station>? Spare => Station;
                 public string Label { get; private set; } = "";
-                public static void Configure(EntityTypeBuilder<Tank> b)
+                public static void Configure(EntityTypeBuilder<Yard> b)
                 {
-                    {{tank}}
+                    {{yard}}
                 }
             }
             """);
@@ -55,9 +55,9 @@ public sealed class ConventionRestatedReferenceIndexTests
     [InlineData("b.HasIndex(x => x.Station); b.HasAlternateKey(x => new { x.Station, x.Label });")]
     [InlineData("b.HasIndex(x => x.Spare);")]
     [InlineData("b.HasIndex(x => x.Label);")]
-    public async Task An_index_that_says_more_beside_another_led_by_the_reference_or_over_a_computed_one_is_left_alone(string tank)
+    public async Task An_index_that_says_more_beside_another_led_by_the_reference_or_over_a_computed_one_is_left_alone(string yard)
     {
-        var diagnostics = await Analyzed(tank);
+        var diagnostics = await Analyzed(yard);
 
         var none = diagnostics;
 

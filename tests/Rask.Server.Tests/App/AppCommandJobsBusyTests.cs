@@ -17,14 +17,14 @@ public sealed class AppCommandJobsBusyTests
     {
         var id = Guid.Parse("01937a2b-0000-7000-8000-000000000001");
         var started = Moment.At(new DateTimeOffset(2026, 11, 28, 9, 14, 3, TimeSpan.Zero));
-        await using var services = With(new StaticWork([new UninterruptibleRun(id, "AtPump", "pump-7", started), new UninterruptibleRun(id, "Sweep", null, null)]));
+        await using var services = With(new StaticWork([new UninterruptibleRun(id, "AtPrinter", "printer-7", started), new UninterruptibleRun(id, "Sweep", null, null)]));
         using var output = new StringWriter();
 
         var exit = await AppCommand.RunAsync(services, ["rask", "jobs", "busy"], output, TextWriter.Null, Token);
 
         Assert.Equal(AppCommand.Busy, exit);
         Assert.Equal(
-            [$"AtPump {id} in lane pump-7, started 2026-11-28T09:14:03Z", $"Sweep {id}"],
+            [$"AtPrinter {id} in lane printer-7, started 2026-11-28T09:14:03Z", $"Sweep {id}"],
             output.ToString().Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
     }
 

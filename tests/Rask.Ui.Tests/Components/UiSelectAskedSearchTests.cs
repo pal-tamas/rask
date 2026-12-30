@@ -356,10 +356,10 @@ public partial class UiSelectAskedSearchTests
         using var capture = RaskDiagnostics.Capture(reports.Add);
         try
         {
-            var page = Rendered.Visit("/ui-request-form/fuel-rows");
+            var page = Rendered.Visit("/ui-request-form/package-rows");
 
-            await HeldList.PickIn(page, "#fuel-0", "Diesel");
-            await HeldList.PickIn(page, "#fuel-1", "Diesel");
+            await HeldList.PickIn(page, "#package-0", "Box");
+            await HeldList.PickIn(page, "#package-1", "Box");
         }
         finally
         {

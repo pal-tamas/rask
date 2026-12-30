@@ -4,7 +4,7 @@ using Text = Rask.Values.Text;
 
 namespace Rask.Core.Tests.Values;
 
-/// <summary>A card number as a fuel card file writes it: quotes and an equals sign around it, kept in capitals.</summary>
+/// <summary>A card number as a package card file writes it: quotes and an equals sign around it, kept in capitals.</summary>
 public sealed partial record TidyCard(string Value) : Text(Value, MaxLength: 4, Pattern: "^[A-Z0-9]+$", Upper: true)
 {
     protected override string Normalize(string text) => text.Replace("=", "").Replace("\"", "").Replace("'", "");

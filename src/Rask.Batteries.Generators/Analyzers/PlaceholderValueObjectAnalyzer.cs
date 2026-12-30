@@ -99,7 +99,7 @@ public sealed class PlaceholderValueObjectAnalyzer : DiagnosticAnalyzer
             held.Name));
     }
 
-    // `TankCapacity.Create(10000)`: made of numbers, flags or enum values only, it is the column's default (the model
+    // `YardCapacity.Create(10000)`: made of numbers, flags or enum values only, it is the column's default (the model
     // generator registers it), not a made-up name — a text placeholder ("Unknown") is still one.
     private static bool IsColumnDefault(ExpressionSyntax value, SemanticModel model, System.Threading.CancellationToken cancellationToken)
     {

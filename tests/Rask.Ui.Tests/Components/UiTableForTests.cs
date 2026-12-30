@@ -15,10 +15,10 @@ using static Rask.Markup;
 public partial class UiTableForTests
 {
     static UiTableForTests() =>
-        RaskValidation.RegisterFieldShapes(typeof(TankRow), static name => name switch
+        RaskValidation.RegisterFieldShapes(typeof(YardRow), static name => name switch
         {
-            nameof(TankRow.Litres) => new FieldShape(FieldKind.Number, Scale: 2),
-            nameof(TankRow.Kind) => new FieldShape(FieldKind.Choice, Options: [new FieldOption(Fuel.Diesel, "Gázolaj"), new FieldOption(Fuel.Petrol, "Benzin")]),
+            nameof(YardRow.Litres) => new FieldShape(FieldKind.Number, Scale: 2),
+            nameof(YardRow.Kind) => new FieldShape(FieldKind.Choice, Options: [new FieldOption(Package.Box, "Doboz"), new FieldOption(Package.Tube, "Boríték")]),
             _ => null,
         });
 
@@ -26,9 +26,9 @@ public partial class UiTableForTests
     public void A_heading_is_named_by_the_members_display_and_a_label_in_its_brackets_wins()
     {
         var page = Rendered.Render(() => Ui.TableColumns[
-            Ui.TableColumn.For<TankRow>(t => t.Name),
-            Ui.TableColumn.For<TankRow>(t => t.Code),
-            Ui.TableColumn.For<TankRow>(t => t.Name)["Saját"]
+            Ui.TableColumn.For<YardRow>(t => t.Name),
+            Ui.TableColumn.For<YardRow>(t => t.Code),
+            Ui.TableColumn.For<YardRow>(t => t.Name)["Saját"]
         ]);
 
         Assert.Equal(["Megnevezés", "Code", "Saját"], page.FindAll("th").Select(th => th.TextContent.Trim()));
@@ -37,11 +37,11 @@ public partial class UiTableForTests
     [Fact]
     public void A_number_keeps_to_the_end_in_its_heading_and_its_cell_unless_told_otherwise()
     {
-        var row = new TankRow { Size = 12000 };
+        var row = new YardRow { Size = 12000 };
 
         var page = Rendered.Render(() => Div[
             Ui.Table[
-                Ui.TableColumns[Ui.TableColumn.For<TankRow>(t => t.Size), Ui.TableColumn.For<TankRow>(t => t.Name)],
+                Ui.TableColumns[Ui.TableColumn.For<YardRow>(t => t.Size), Ui.TableColumn.For<YardRow>(t => t.Name)],
                 Ui.TableRows[Ui.TableRow[Ui.TableCell.For(() => row.Size).Id("size"), Ui.TableCell.For(() => row.Name).Id("name")]]
             ],
             Ui.TableCell.For(() => row.Size).Align(Ui.Align.Start).Id("start")
@@ -57,17 +57,17 @@ public partial class UiTableForTests
     [Fact]
     public void A_cell_writes_its_value_for_the_reader_by_its_format_its_shape_or_what_it_holds()
     {
-        var row = new TankRow
+        var row = new YardRow
         {
-            Name = "Kút 1",
+            Name = "Polc 1",
             Size = 12000,
             Litres = 1234.5m,
             Ratio = 0.25m,
-            Kind = Fuel.Petrol,
+            Kind = Package.Tube,
             Opened = new DateOnly(2026, 3, 14),
             Active = true,
             Shut = false,
-            Spare = Fuel.Diesel,
+            Spare = Package.Box,
         };
 
         var cells = InHungary(() => Rendered.Render(() => Ui.TableRow[
@@ -76,13 +76,13 @@ public partial class UiTableForTests
             Ui.TableCell.For(() => row.Active), Ui.TableCell.For(() => row.Shut), Ui.TableCell.For(() => row.Spare)
         ]).FindAll("td").Select(td => td.TextContent).ToList());
 
-        Assert.Equal(["Kút 1", "12 000", "1 234,50", "25,0%", "Benzin", "2026. 03. 14.", "Igen", "Nem", "Gázolaj (dízel)"], cells);
+        Assert.Equal(["Polc 1", "12 000", "1 234,50", "25,0%", "Boríték", "2026. 03. 14.", "Igen", "Nem", "Doboz (karton)"], cells);
     }
 
     [Fact]
     public void No_value_is_its_null_display_text_else_a_dash()
     {
-        var row = new TankRow();
+        var row = new YardRow();
 
         var page = Rendered.Render(() => Ui.TableRow[Ui.TableCell.For(() => row.Note), Ui.TableCell.For(() => row.Code)]);
 
@@ -92,14 +92,14 @@ public partial class UiTableForTests
     [Fact]
     public void A_member_not_scaffolded_draws_neither_its_heading_nor_its_cells()
     {
-        var row = new TankRow { Secret = "x" };
+        var row = new YardRow { Secret = "x" };
 
         var html = Rendered.Render(() => Ui.Table[
-            Ui.TableColumns[Ui.TableColumn.For<TankRow>(t => t.Secret), Ui.TableColumn.For<TankRow>(t => t.Name)],
+            Ui.TableColumns[Ui.TableColumn.For<YardRow>(t => t.Secret), Ui.TableColumn.For<YardRow>(t => t.Name)],
             Ui.TableRows[Ui.TableRow[Ui.TableCell.For(() => row.Secret), Ui.TableCell.For(() => row.Name)]]
         ]).Render();
 
-        Assert.Single(Rendered.Render(() => Ui.TableColumns[Ui.TableColumn.For<TankRow>(t => t.Secret), Ui.TableColumn.For<TankRow>(t => t.Name)]).FindAll("th"));
+        Assert.Single(Rendered.Render(() => Ui.TableColumns[Ui.TableColumn.For<YardRow>(t => t.Secret), Ui.TableColumn.For<YardRow>(t => t.Name)]).FindAll("th"));
         Assert.Equal(1, html.Split("<td", StringSplitOptions.None).Length - 1);
         Assert.DoesNotContain(">x<", html, StringComparison.Ordinal);
     }
@@ -107,9 +107,9 @@ public partial class UiTableForTests
     [Fact]
     public void Content_in_a_bound_cells_brackets_wins_over_its_value()
     {
-        var row = new TankRow { Name = "Kút 1" };
+        var row = new YardRow { Name = "Polc 1" };
 
-        var page = Rendered.Render(() => Ui.TableRow[Ui.TableCell.For(() => row.Name)[Ui.Badge["Kút 1"]]]);
+        var page = Rendered.Render(() => Ui.TableRow[Ui.TableCell.For(() => row.Name)[Ui.Badge["Polc 1"]]]);
 
         Assert.True(page.Exists("td [data-ui-badge]"));
     }
@@ -136,15 +136,15 @@ public partial class UiTableForTests
         }
     }
 
-    private enum Fuel
+    private enum Package
     {
-        [Display(Name = "Gázolaj (dízel)")]
-        Diesel,
+        [Display(Name = "Doboz (karton)")]
+        Box,
 
-        Petrol,
+        Tube,
     }
 
-    private sealed class TankRow
+    private sealed class YardRow
     {
         [Display(Name = "Megnevezés")]
         public string Name { get; init; } = "";
@@ -158,7 +158,7 @@ public partial class UiTableForTests
         [DisplayFormat(DataFormatString = "{0:P1}")]
         public decimal Ratio { get; init; }
 
-        public Fuel Kind { get; init; }
+        public Package Kind { get; init; }
 
         public DateOnly Opened { get; init; }
 
@@ -166,7 +166,7 @@ public partial class UiTableForTests
 
         public bool Shut { get; init; }
 
-        public Fuel Spare { get; init; }
+        public Package Spare { get; init; }
 
         [DisplayFormat(NullDisplayText = "nincs")]
         public string? Note { get; init; }

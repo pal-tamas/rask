@@ -4,7 +4,7 @@ using System.Runtime.CompilerServices;
 namespace Rask.Jobs;
 
 /// <summary>
-///     A <c>Run</c> of a job that answers nothing, still being worded: <c>await Jobs.Run(new Calibrate(pump.Id)).InLane(pump.Id);</c>.
+///     A <c>Run</c> of a job that answers nothing, still being worded: <c>await Jobs.Run(new Calibrate(printer.Id)).InLane(printer.Id);</c>.
 ///     Nothing is written until it is awaited; the await stores the job and returns once it has run.
 /// </summary>
 [EditorBrowsable(EditorBrowsableState.Never)]
@@ -36,7 +36,7 @@ public readonly struct Running
 
     /// <summary>
     ///     Runs the job in a lane: one at a time with every other job of that lane, on every host, while different lanes run
-    ///     side by side — a lane per pump, per customer, per mailbox.
+    ///     side by side — a lane per printer, per customer, per mailbox.
     /// </summary>
     public Running InLane(string lane)
     {

@@ -1,7 +1,7 @@
 // These tests prove what a call given no token does, so they pass none — as a strict app's test project, where
 // xUnit1051 is off, writes them.
 #pragma warning disable xUnit1051
-using Rask.Testing.Fixture.Pumps;
+using Rask.Testing.Fixture.Stands;
 
 namespace Rask.Testing.Database.Tests;
 
@@ -51,7 +51,7 @@ public sealed class TestCancellationTests
         await stopped.CancelAsync();
 
         using var work = Ambient.Enter(stopped.Token);
-        var starting = TestDatabase.Start<PumpsContext>();
+        var starting = TestDatabase.Start<StandsContext>();
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => starting);
     }
@@ -59,7 +59,7 @@ public sealed class TestCancellationTests
     [Fact]
     public async Task A_database_started_and_read_with_no_token_runs_under_the_tests_cancellation()
     {
-        await using var database = await TestDatabase.Start<PumpsContext>();
+        await using var database = await TestDatabase.Start<StandsContext>();
         var company = Company.Named("Acme");
         database.Context.Add(company);
         await database.Context.SaveChangesAsync(TestContext.Current.CancellationToken);

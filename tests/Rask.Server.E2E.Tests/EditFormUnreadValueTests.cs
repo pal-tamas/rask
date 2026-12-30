@@ -21,7 +21,7 @@ public sealed class EditFormUnreadValueTests(PlaywrightFixture playwright) : ICl
     [Fact]
     public async Task A_number_too_large_for_the_stored_field_is_refused_and_the_old_value_is_not_saved_in_its_place()
     {
-        await using var session = await HookSession.OpenAsync<StoredTankPage>(playwright, journey: nameof(EditFormUnreadValueTests));
+        await using var session = await HookSession.OpenAsync<StoredYardPage>(playwright, journey: nameof(EditFormUnreadValueTests));
         var page = session.Page;
 
         await session.StepAsync("a number too large for the stored field is refused, kept in the field, and not saved", async () =>
@@ -44,29 +44,29 @@ public sealed class EditFormUnreadValueTests(PlaywrightFixture playwright) : ICl
     }
 }
 
-/// <summary>An edit form over a stored tank: both fields already hold a value.</summary>
-public sealed partial class StoredTankPage : Component
+/// <summary>An edit form over a stored yard: both fields already hold a value.</summary>
+public sealed partial class StoredYardPage : Component
 {
-    private readonly Tank _tank = new();
+    private readonly Yard _yard = new();
     private string _saved = "";
 
-    protected override Component? HeadAssets => Markup.Title["edit tank"];
+    protected override Component? HeadAssets => Markup.Title["edit yard"];
 
     protected override string? HtmlLang => "en";
 
     protected override Component? Render() =>
     [
         P.Id("saved")[$"saved={_saved}"],
-        Form.Model(_tank).OnSubmit(Save)[
-            Ui.Input.Bind(() => _tank.Weight).Label("Weight").Id("weight"),
-            Ui.Input.Bind(() => _tank.Share).Label("Share").Id("share"),
+        Form.Model(_yard).OnSubmit(Save)[
+            Ui.Input.Bind(() => _yard.Weight).Label("Weight").Id("weight"),
+            Ui.Input.Bind(() => _yard.Share).Label("Share").Id("share"),
             Ui.Button.Submit.Id("save")["Save"]
         ]
     ];
 
-    private void Save(Tank tank) => _saved = FormattableString.Invariant($"{tank.Weight}|{tank.Share}");
+    private void Save(Yard yard) => _saved = FormattableString.Invariant($"{yard.Weight}|{yard.Share}");
 
-    private sealed class Tank
+    private sealed class Yard
     {
         public int Weight { get; set; } = 6500;
 

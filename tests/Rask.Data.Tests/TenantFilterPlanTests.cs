@@ -156,7 +156,7 @@ public sealed class TenantFilterPlanTests : IDisposable
         using (TenantInFlight.Use(Globex))
         {
             var ledger = Ledger.For("GLOBEX");
-            ledger.Add("fuel");
+            ledger.Add("package");
             ledger.Add("tolls");
             await ledger.Save(cancellationToken: TestContext.Current.CancellationToken);
         }

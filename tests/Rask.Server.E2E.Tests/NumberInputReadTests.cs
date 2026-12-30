@@ -140,7 +140,7 @@ public sealed class NumberInputReadTests(PlaywrightFixture playwright) : IClassF
 /// <summary>A form of every kind of field a number, a date or a time is typed into.</summary>
 public sealed partial class NumberReadPage : Component
 {
-    private readonly Tank _tank = new();
+    private readonly Yard _yard = new();
     private string _saved = "";
 
     protected override Component? HeadAssets => Markup.Title["number read"];
@@ -151,26 +151,26 @@ public sealed partial class NumberReadPage : Component
     [
         P.Id("saved")[$"saved={_saved}"],
         P.Id("model")[Describe()],
-        Form.Model(_tank).OnSubmit(Save)[
-            Ui.Input.Bind(() => _tank.Weight).Validate(static weight => Rules.Given(weight)).Label("Weight").Id("weight"),
-            Ui.Input.Bind(() => _tank.Count).Label("Count").Id("count"),
-            Ui.Input.Bind(() => _tank.Price).Label("Price").Id("price"),
-            Ui.Input.Bind(() => _tank.Ratio).Label("Ratio").Id("ratio"),
-            Ui.Input.Bind(() => _tank.Day).Label("Day").Id("day"),
-            Ui.Input.Bind(() => _tank.At).Label("At").Id("at"),
-            Ui.Input.Bind(() => _tank.When).Label("When").Id("when"),
-            Ui.Input.Bind(() => _tank.Live).Live().Label("Live").Id("live"),
-            Ui.Input.Bind(() => _tank.Blur).Blur().Label("Blur").Id("blur"),
+        Form.Model(_yard).OnSubmit(Save)[
+            Ui.Input.Bind(() => _yard.Weight).Validate(static weight => Rules.Given(weight)).Label("Weight").Id("weight"),
+            Ui.Input.Bind(() => _yard.Count).Label("Count").Id("count"),
+            Ui.Input.Bind(() => _yard.Price).Label("Price").Id("price"),
+            Ui.Input.Bind(() => _yard.Ratio).Label("Ratio").Id("ratio"),
+            Ui.Input.Bind(() => _yard.Day).Label("Day").Id("day"),
+            Ui.Input.Bind(() => _yard.At).Label("At").Id("at"),
+            Ui.Input.Bind(() => _yard.When).Label("When").Id("when"),
+            Ui.Input.Bind(() => _yard.Live).Live().Label("Live").Id("live"),
+            Ui.Input.Bind(() => _yard.Blur).Blur().Label("Blur").Id("blur"),
             Ui.Button.Submit.Id("save")["Save"]
         ]
     ];
 
     private string Describe() => FormattableString.Invariant(
-        $"weight={_tank.Weight} count={_tank.Count} price={_tank.Price} ratio={_tank.Ratio} day={_tank.Day:yyyy-MM-dd} at={_tank.At:HH:mm} when={_tank.When:s} live={_tank.Live} blur={_tank.Blur}");
+        $"weight={_yard.Weight} count={_yard.Count} price={_yard.Price} ratio={_yard.Ratio} day={_yard.Day:yyyy-MM-dd} at={_yard.At:HH:mm} when={_yard.When:s} live={_yard.Live} blur={_yard.Blur}");
 
-    private void Save(Tank tank) => _saved = Describe();
+    private void Save(Yard yard) => _saved = Describe();
 
-    private sealed class Tank
+    private sealed class Yard
     {
         public int? Weight { get; set; }
 

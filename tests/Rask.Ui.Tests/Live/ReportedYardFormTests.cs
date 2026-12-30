@@ -13,7 +13,7 @@ using static Rask.Markup;
 ///     page, a fragment of the form and a confirmation, a multiple listbox over a table of rows whose cells are
 ///     unkeyed but for the last, and a button in that cell only while there are two rows.
 /// </summary>
-public partial class ReportedTankFormTests : ComponentTest
+public partial class ReportedYardFormTests : ComponentTest
 {
     private static Rendered Draw()
     {
@@ -22,7 +22,7 @@ public partial class ReportedTankFormTests : ComponentTest
         return Rendered.Render(
             () => Div[
                 Header[Nav[A.Href("/")["Home"]]],
-                Main[H1["Új tartály"], TankEditorShape],
+                Main[H1["Új raktár"], YardEditorShape],
                 Ui.Toast,
                 Ui.ConfirmLeave.Stay("Nem").Leave("Igen")
             ],
@@ -69,9 +69,9 @@ public partial class ReportedTankFormTests : ComponentTest
         var page = Draw();
 
         var said = new List<string>();
-        foreach (var pistol in new[] { "Glock", "Beretta", "Beretta", "Glock" })
+        foreach (var shelf in new[] { "Glock", "Beretta", "Beretta", "Glock" })
         {
-            await HeldList.Switch(page, pistol);
+            await HeldList.Switch(page, shelf);
             said.Add(page.TextOf("[data-ui-select-button]"));
         }
 
@@ -96,7 +96,7 @@ public partial class ReportedTankFormTests : ComponentTest
     {
         var page = Draw();
 
-        await page.Click("Új virtuális tartály");
+        await page.Click("Új virtuális raktár");
         var two = page.FindAll("tbody tr").Count;
         await page.Invoke(page.FindAll("button[data-rask-key=\"remove-row\"]")[0].Attribute("data-rask-on-click")!);
         var one = page.FindAll("tbody tr").Count;
@@ -113,12 +113,12 @@ internal sealed class Picks
 }
 
 /// <summary>The reported editor, its store stubbed: what it offers is read in <c>OnMount</c>.</summary>
-public sealed partial class TankEditorShape : Component
+public sealed partial class YardEditorShape : Component
 {
     private const string Required = "Kötelező kitölteni";
 
-    private Tank _form = new();
-    private List<(string Id, string Name)> _pistols = [];
+    private Yard _form = new();
+    private List<(string Id, string Name)> _shelves = [];
     private List<(string Id, string Name)> _companies = [];
     private bool _missing;
     private bool _confirmingRemoval;
@@ -126,15 +126,15 @@ public sealed partial class TankEditorShape : Component
     // Read before the first render here: a page under test is drawn once, and nothing waits for a store.
     protected override Task OnMount()
     {
-        _pistols = [("7f1c", "Glock"), ("7f2c", "Beretta"), ("7f3c", "Walther")];
+        _shelves = [("7f1c", "Glock"), ("7f2c", "Beretta"), ("7f3c", "Walther")];
         _companies = [("c1", "Acme"), ("c2", "Globex")];
-        _form = new Tank();
+        _form = new Yard();
 
         return Task.CompletedTask;
     }
 
     protected override Component? Render() => _missing
-        ? Ui.Callout.Danger.Heading("Nincs ilyen tartály.")
+        ? Ui.Callout.Danger.Heading("Nincs ilyen raktár.")
         :
         [
             Form.Model(_form).OnSubmit(() => { _missing = false; }).ConfirmLeave("Elveti a módosításokat?").Class("max-w-4xl space-y-6")[
@@ -150,14 +150,14 @@ public sealed partial class TankEditorShape : Component
                         Ui.Error
                     ],
                     Ui.Field[
-                        Ui.Label.Badge("Kötelező")["Pisztolyok"],
-                        Ui.Select.Bind(() => _form.PistolIds).Listbox.Multiple().Placeholder("Válasszon…").ShowValidation(false).Validate(AtLeastOne)[
-                            _pistols.Select(pistol => Ui.SelectOption.Key(pistol.Id).Value(pistol.Id)[pistol.Name])
+                        Ui.Label.Badge("Kötelező")["Polcok"],
+                        Ui.Select.Bind(() => _form.ShelfIds).Listbox.Multiple().Placeholder("Válasszon…").ShowValidation(false).Validate(AtLeastOne)[
+                            _shelves.Select(shelf => Ui.SelectOption.Key(shelf.Id).Value(shelf.Id)[shelf.Name])
                         ],
                         Ui.Error
                     ]
                 ],
-                Ui.Heading.Level(2).Lg["Virtuális tartályok"],
+                Ui.Heading.Level(2).Lg["Virtuális raktárok"],
                 Ui.Table[
                     Ui.TableColumns[
                         Ui.TableColumn.Key("name")["Megnevezés"],
@@ -166,9 +166,9 @@ public sealed partial class TankEditorShape : Component
                         Ui.TableColumn.Key("company")["Cég"],
                         Ui.TableColumn.Key("actions").End[Span.Class("sr-only")["Műveletek"]]
                     ],
-                    Ui.TableRows[_form.VirtualTanks.Select(Row)]
+                    Ui.TableRows[_form.VirtualYards.Select(Row)]
                 ],
-                Ui.Button.Key("add-row").Ghost.Icon(Ui.IconName.Plus).OnClick(() => _form.VirtualTanks.Add(new VirtualTank()))["Új virtuális tartály"],
+                Ui.Button.Key("add-row").Ghost.Icon(Ui.IconName.Plus).OnClick(() => _form.VirtualYards.Add(new VirtualYard()))["Új virtuális raktár"],
                 Div.Class("flex gap-2")[
                     Ui.Spacer,
                     Ui.Button.Key("cancel").Ghost["Mégse"],
@@ -178,7 +178,7 @@ public sealed partial class TankEditorShape : Component
             Ui.Dialog.Open(_confirmingRemoval).OnClose(() => { _confirmingRemoval = false; })[Ui.Heading["Tartály törlése"]]
         ];
 
-    private Component Row(VirtualTank row) =>
+    private Component Row(VirtualYard row) =>
         Ui.TableRow.Key(row.Key)[
             // Flux's cell: the bare control, and its message beside it — the column's header names it.
             Ui.TableCell.Class("align-top")[
@@ -192,9 +192,9 @@ public sealed partial class TankEditorShape : Component
                     _companies.Select(company => Ui.SelectOption.Key(company.Id).Value(company.Id)[company.Name])
                 ], Ui.Error.For(() => row.CompanyId)],
             Ui.TableCell.Key("actions").End.Class("align-top")[
-                _form.VirtualTanks.Count > 1
-                    ? Ui.Button.Key("remove-row").Ghost.Sm.Square(true).Icon(Ui.IconName.Trash).Tooltip("Virtuális tartály törlése")
-                        .OnClick(() => _form.VirtualTanks.Remove(row))
+                _form.VirtualYards.Count > 1
+                    ? Ui.Button.Key("remove-row").Ghost.Sm.Square(true).Icon(Ui.IconName.Trash).Tooltip("Virtuális raktár törlése")
+                        .OnClick(() => _form.VirtualYards.Remove(row))
                     : null
             ]
         ];
@@ -203,22 +203,22 @@ public sealed partial class TankEditorShape : Component
 
     private static IEnumerable<string> Litres(int? value) => value is >= 1 ? [] : [Required];
 
-    private static IEnumerable<string> AtLeastOne(ICollection<string> pistols) => pistols.Count > 0 ? [] : [Required];
+    private static IEnumerable<string> AtLeastOne(ICollection<string> shelves) => shelves.Count > 0 ? [] : [Required];
 
     private static IEnumerable<string> Chosen(string id) => id.Length > 0 ? [] : [Required];
 
-    private sealed class Tank
+    private sealed class Yard
     {
         public string Name { get; set; } = string.Empty;
 
         public int? Size { get; set; }
 
-        public List<string> PistolIds { get; set; } = [];
+        public List<string> ShelfIds { get; set; } = [];
 
-        public List<VirtualTank> VirtualTanks { get; set; } = [new()];
+        public List<VirtualYard> VirtualYards { get; set; } = [new()];
     }
 
-    private sealed class VirtualTank
+    private sealed class VirtualYard
     {
         public string Key { get; } = Guid.NewGuid().ToString();
 

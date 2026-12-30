@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
-using Rask.Data.Tests.Fuel;
+using Rask.Data.Tests.Package;
 using Rask.Data.Tests.Reports;
 
 namespace Rask.Data.Tests;
@@ -29,8 +29,8 @@ public sealed class CompositeKeyWriteTests : IAsyncLifetime
         var connection = _sqlite.ConnectionString;
         var services = new ServiceCollection();
         services.AddRaskEvents();
-        services.AddRaskData<FuelContext>();
-        services.AddDbContextFactory<FuelContext>((sp, o) => o
+        services.AddRaskData<PackageContext>();
+        services.AddDbContextFactory<PackageContext>((sp, o) => o
             .UseSqlite(connection)
             .AddInterceptors(sp.GetServices<ISaveChangesInterceptor>())
             .AddInterceptors(_log));
@@ -54,15 +54,15 @@ public sealed class CompositeKeyWriteTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task A_new_note_saved_from_its_factory_inserts_its_fuellings_under_its_new_key()
+    public async Task A_new_note_saved_from_its_factory_inserts_its_packings_under_its_new_key()
     {
         var note = await IssueAsync(Acme, "A-1", (10, 12.5m), (11, 3.25m));
 
-        var stored = await FuellingsAsync(Acme, note.Id);
+        var stored = await PackingsAsync(Acme, note.Id);
 
         Assert.NotEqual(0, note.Id);
         Assert.Equal([(10, 12.5m), (11, 3.25m)], stored);
-        Assert.All(note.Fuellings, f => Assert.Equal(note.Id, f.DeliveryNoteId));
+        Assert.All(note.Packings, f => Assert.Equal(note.Id, f.DeliveryNoteId));
     }
 
     [Fact]
@@ -79,7 +79,7 @@ public sealed class CompositeKeyWriteTests : IAsyncLifetime
 
         var writes = Writes();
         Assert.Equal(4, writes.Count);
-        // A change to a fuelling is a change to the note: its UpdatedAt and Version are written, alone.
+        // A change to a packing is a change to the note: its UpdatedAt and Version are written, alone.
         Assert.Single(writes, static w => w.StartsWith("UPDATE \"DeliveryNotes\" SET", StringComparison.Ordinal));
         Assert.Single(writes, static w => w.StartsWith("UPDATE \"DeliveryNoteTransactions\" SET \"quantity\" = @p", StringComparison.Ordinal)
                                           && w.Contains("WHERE \"delivery_note_id\" = @p", StringComparison.Ordinal)
@@ -88,7 +88,7 @@ public sealed class CompositeKeyWriteTests : IAsyncLifetime
         Assert.Single(writes, static w => w.StartsWith("DELETE FROM \"DeliveryNoteTransactions\"", StringComparison.Ordinal)
                                           && w.Contains("WHERE \"delivery_note_id\" = @p", StringComparison.Ordinal)
                                           && w.Contains("AND \"transaction_id\" = @p", StringComparison.Ordinal));
-        Assert.Equal([(10, 12.5m), (11, 4m), (12, 1m)], await FuellingsAsync(Acme, note.Id));
+        Assert.Equal([(10, 12.5m), (11, 4m), (12, 1m)], await PackingsAsync(Acme, note.Id));
     }
 
     [Fact]
@@ -104,7 +104,7 @@ public sealed class CompositeKeyWriteTests : IAsyncLifetime
         }
 
         Assert.Empty(Writes());
-        Assert.Equal([(10, 12.5m), (11, 3.25m)], await FuellingsAsync(Acme, note.Id));
+        Assert.Equal([(10, 12.5m), (11, 3.25m)], await PackingsAsync(Acme, note.Id));
     }
 
     [Fact]
@@ -136,7 +136,7 @@ public sealed class CompositeKeyWriteTests : IAsyncLifetime
 
         using (TenantInFlight.Use(Acme))
         {
-            var note = await db.Set<DeliveryNote>().Include(n => n.Fuellings)
+            var note = await db.Set<DeliveryNote>().Include(n => n.Packings)
                 .SingleAsync(n => n.Id == issued.Id, TestContext.Current.CancellationToken);
             note.Fill([]);
             db.ChangeTracker.DetectChanges();
@@ -144,11 +144,11 @@ public sealed class CompositeKeyWriteTests : IAsyncLifetime
             await db.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
 
-        Assert.Equal([(10, 12.5m), (11, 5m)], await FuellingsAsync(Acme, issued.Id));
+        Assert.Equal([(10, 12.5m), (11, 5m)], await PackingsAsync(Acme, issued.Id));
     }
 
     [Fact]
-    public async Task A_note_found_refilled_and_saved_syncs_its_fuellings_by_key()
+    public async Task A_note_found_refilled_and_saved_syncs_its_packings_by_key()
     {
         var issued = await IssueAsync(Acme, "A-1", (10, 12.5m), (11, 3.25m), (13, 2m));
         _log.Clear();
@@ -162,18 +162,18 @@ public sealed class CompositeKeyWriteTests : IAsyncLifetime
 
         var writes = Writes();
         Assert.Equal(4, writes.Count);
-        // A change to a fuelling is a change to the note: its UpdatedAt and Version are written, alone.
+        // A change to a packing is a change to the note: its UpdatedAt and Version are written, alone.
         Assert.Single(writes, static w => w.StartsWith("UPDATE \"DeliveryNotes\" SET", StringComparison.Ordinal));
         Assert.Single(writes, static w => w.StartsWith("UPDATE \"DeliveryNoteTransactions\" SET \"quantity\"", StringComparison.Ordinal));
         Assert.Single(writes, static w => w.StartsWith("INSERT INTO \"DeliveryNoteTransactions\"", StringComparison.Ordinal));
         Assert.Single(writes, static w => w.StartsWith("DELETE FROM \"DeliveryNoteTransactions\"", StringComparison.Ordinal));
-        Assert.Equal([(10, 12.5m), (11, 4m), (12, 1m)], await FuellingsAsync(Acme, issued.Id));
+        Assert.Equal([(10, 12.5m), (11, 4m), (12, 1m)], await PackingsAsync(Acme, issued.Id));
     }
 
     [Fact]
     public async Task A_relaid_report_syncs_its_columns_and_each_columns_totals_by_key()
     {
-        var report = await TitleAsync(Acme, "Fuel", [1, 2], [(1, 0, true, [100, 101]), (2, 1, false, []), (3, 2, false, [100])]);
+        var report = await TitleAsync(Acme, "Package", [1, 2], [(1, 0, true, [100, 101]), (2, 1, false, []), (3, 2, false, [100])]);
         _log.Clear();
 
         using (TenantInFlight.Use(Acme))
@@ -197,7 +197,7 @@ public sealed class CompositeKeyWriteTests : IAsyncLifetime
     [Fact]
     public async Task A_report_whose_tenant_it_does_not_declare_found_recovered_and_saved_syncs_its_sites()
     {
-        var report = await TitleAsync(Acme, "Fuel", [1, 2], [(1, 0, true, [100])]);
+        var report = await TitleAsync(Acme, "Package", [1, 2], [(1, 0, true, [100])]);
 
         using (TenantInFlight.Use(Acme))
         {
@@ -225,7 +225,7 @@ public sealed class CompositeKeyWriteTests : IAsyncLifetime
     [Fact]
     public async Task A_report_of_numbered_tenants_keeps_its_rows_from_every_other_tenant()
     {
-        var report = await TitleAsync(Acme, "Fuel", [1], [(1, 0, true, [100])]);
+        var report = await TitleAsync(Acme, "Package", [1], [(1, 0, true, [100])]);
         await TitleAsync(Globex, "Theirs", [2], [(1, 0, true, [100, 101])]);
 
         int ours;
@@ -253,7 +253,7 @@ public sealed class CompositeKeyWriteTests : IAsyncLifetime
     public async Task Two_aggregates_refilled_in_one_shared_context_are_saved_together()
     {
         var note = await IssueAsync(Acme, "A-1", (10, 12.5m), (11, 3.25m));
-        var report = await TitleAsync(Acme, "Fuel", [1, 2], [(1, 0, true, [100])]);
+        var report = await TitleAsync(Acme, "Package", [1, 2], [(1, 0, true, [100])]);
         _log.Clear();
 
         using (TenantInFlight.Use(Acme))
@@ -270,7 +270,7 @@ public sealed class CompositeKeyWriteTests : IAsyncLifetime
             await db.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
 
-        Assert.Equal([(10, 1m), (12, 2m)], await FuellingsAsync(Acme, note.Id));
+        Assert.Equal([(10, 1m), (12, 2m)], await PackingsAsync(Acme, note.Id));
         Assert.Equal([2, 3], await SitesAsync(Acme, report.Id));
         using (TenantInFlight.Use(Acme))
         {
@@ -279,7 +279,7 @@ public sealed class CompositeKeyWriteTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task A_fuelling_changed_without_its_note_is_refused()
+    public async Task A_packing_changed_without_its_note_is_refused()
     {
         var note = await IssueAsync(Acme, "A-1", (10, 12.5m));
         await using var context = await OpenAsync();
@@ -287,18 +287,18 @@ public sealed class CompositeKeyWriteTests : IAsyncLifetime
         InvalidOperationException refused;
         using (TenantInFlight.Use(Acme))
         {
-            var fuelling = await context.Set<DeliveryNoteTransaction>().SingleAsync(TestContext.Current.CancellationToken);
-            fuelling.Measure(99m);
+            var packing = await context.Set<DeliveryNoteTransaction>().SingleAsync(TestContext.Current.CancellationToken);
+            packing.Measure(99m);
             refused = await Assert.ThrowsAsync<InvalidOperationException>(
                 () => context.SaveChangesAsync(TestContext.Current.CancellationToken));
         }
 
         Assert.Contains("'DeliveryNoteTransaction' was changed on its own", refused.Message, StringComparison.Ordinal);
-        Assert.Equal([(10, 12.5m)], await FuellingsAsync(Acme, note.Id));
+        Assert.Equal([(10, 12.5m)], await PackingsAsync(Acme, note.Id));
     }
 
     [Fact]
-    public async Task A_fuelling_added_without_its_note_is_refused()
+    public async Task A_packing_added_without_its_note_is_refused()
     {
         await using var context = await OpenAsync();
         context.Add(DeliveryNoteTransaction.For(10, 1m));
@@ -334,7 +334,7 @@ public sealed class CompositeKeyWriteTests : IAsyncLifetime
         }
     }
 
-    private async Task<List<(int, decimal)>> FuellingsAsync(int tenant, int noteId)
+    private async Task<List<(int, decimal)>> PackingsAsync(int tenant, int noteId)
     {
         await using var context = await OpenAsync();
         using (TenantInFlight.Use(tenant))
@@ -383,6 +383,6 @@ public sealed class CompositeKeyWriteTests : IAsyncLifetime
                                || s.StartsWith("UPDATE", StringComparison.Ordinal)
                                || s.StartsWith("DELETE", StringComparison.Ordinal))];
 
-    private Task<FuelContext> OpenAsync() =>
-        _app.GetRequiredService<IDbContextFactory<FuelContext>>().CreateDbContextAsync(TestContext.Current.CancellationToken);
+    private Task<PackageContext> OpenAsync() =>
+        _app.GetRequiredService<IDbContextFactory<PackageContext>>().CreateDbContextAsync(TestContext.Current.CancellationToken);
 }

@@ -17,13 +17,13 @@ public class RawSetWriteAnalyzerTests
         public sealed class Pairing : Aggregate<Guid>
         {
             private Pairing() { }
-            public int Pump { get; private set; }
+            public int Stand { get; private set; }
             public bool Sent { get; private set; }
         }
         public sealed class Note
         {
             public int Id { get; set; }
-            public int Pump { get; set; }
+            public int Stand { get; set; }
         }
         public sealed class ShopDb(DbContextOptions options) : DbContext(options)
         {
@@ -32,7 +32,7 @@ public class RawSetWriteAnalyzerTests
         }
         public static class Page
         {
-            public static async Task Run(ShopDb db, int pump, CancellationToken token)
+            public static async Task Run(ShopDb db, int stand, CancellationToken token)
             {
                 {{work}}
             }
@@ -40,9 +40,9 @@ public class RawSetWriteAnalyzerTests
         """;
 
     [Theory]
-    [InlineData("await db.Pairings.Where(p => p.Pump == pump).ExecuteDeleteAsync(token);", "DeleteWhere")]
+    [InlineData("await db.Pairings.Where(p => p.Stand == stand).ExecuteDeleteAsync(token);", "DeleteWhere")]
     [InlineData("await db.Set<Pairing>().ExecuteDeleteAsync();", "DeleteWhere")]
-    [InlineData("await db.Pairings.Where(p => p.Pump == pump).ExecuteUpdateAsync(s => s.SetProperty(p => p.Sent, true));", "UpdateWhere")]
+    [InlineData("await db.Pairings.Where(p => p.Stand == stand).ExecuteUpdateAsync(s => s.SetProperty(p => p.Sent, true));", "UpdateWhere")]
     public async Task A_raw_set_write_on_an_aggregate_is_RASK187_with_its_fix(string work, string write)
     {
         var source = Source(work);
@@ -59,8 +59,8 @@ public class RawSetWriteAnalyzerTests
     public async Task A_synchronous_or_composed_set_write_is_reported_without_a_fix()
     {
         var source = Source("""
-            db.Pairings.Where(p => p.Pump == pump).ExecuteDelete();
-            await db.Pairings.Where(p => p.Pump == pump).OrderBy(p => p.Id).Take(5).ExecuteDeleteAsync();
+            db.Pairings.Where(p => p.Stand == stand).ExecuteDelete();
+            await db.Pairings.Where(p => p.Stand == stand).OrderBy(p => p.Id).Take(5).ExecuteDeleteAsync();
             """);
 
         var diagnostics = await ModelStateAnalyzerHarness.RunAsync(new RawSetWriteAnalyzer(), source);
@@ -73,8 +73,8 @@ public class RawSetWriteAnalyzerTests
     public async Task A_tests_Arrange_and_ArrangeGone_are_setup_and_not_RASK187()
     {
         var source = Source("""
-            await db.Arrange<Pairing>(p => p.Pump == pump, s => s.SetProperty(p => p.Sent, true));
-            await db.ArrangeGone<Pairing>(p => p.Pump == pump);
+            await db.Arrange<Pairing>(p => p.Stand == stand, s => s.SetProperty(p => p.Sent, true));
+            await db.ArrangeGone<Pairing>(p => p.Stand == stand);
             """) + """
 
             public static class Arranging
@@ -94,7 +94,7 @@ public class RawSetWriteAnalyzerTests
     [Fact]
     public async Task A_set_write_on_a_table_that_is_no_aggregate_is_not_RASK187()
     {
-        var source = Source("await db.Notes.Where(n => n.Pump == pump).ExecuteDeleteAsync(token);");
+        var source = Source("await db.Notes.Where(n => n.Stand == stand).ExecuteDeleteAsync(token);");
 
         var diagnostics = await ModelStateAnalyzerHarness.RunAsync(new RawSetWriteAnalyzer(), source);
 

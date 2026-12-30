@@ -1,6 +1,6 @@
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
-using Rask.Testing.Fixture.Pumps;
+using Rask.Testing.Fixture.Stands;
 
 namespace Rask.Testing.Database.Tests;
 
@@ -12,11 +12,11 @@ public sealed class SchemaTemplateTests
     [Fact]
     public async Task A_database_copied_from_the_model_s_schema_has_every_table_and_none_of_another_test_s_rows()
     {
-        await using var earlier = await TestDatabase.Start<PumpsContext>(cancellationToken: Ct);
+        await using var earlier = await TestDatabase.Start<StandsContext>(cancellationToken: Ct);
         earlier.Context.Add(Company.Named("Acme"));
         await earlier.Context.SaveChangesAsync(Ct);
 
-        await using var later = await TestDatabase.Start<PumpsContext>(cancellationToken: Ct);
+        await using var later = await TestDatabase.Start<StandsContext>(cancellationToken: Ct);
 
         Assert.Equal(await TablesAsync(earlier), await TablesAsync(later));
         Assert.Equal(0, await later.Context.Set<Company>().CountAsync(Ct));
@@ -25,11 +25,11 @@ public sealed class SchemaTemplateTests
     [Fact]
     public async Task A_copied_database_takes_writes_as_a_created_one_does()
     {
-        await using (await TestDatabase.Start<PumpsContext>(cancellationToken: Ct))
+        await using (await TestDatabase.Start<StandsContext>(cancellationToken: Ct))
         {
         }
 
-        await using var copied = await TestDatabase.Start<PumpsContext>(cancellationToken: Ct);
+        await using var copied = await TestDatabase.Start<StandsContext>(cancellationToken: Ct);
         copied.Context.Add(Invoice.For("Csaba", 1m));
         await copied.Context.SaveChangesAsync(Ct);
 

@@ -11,19 +11,19 @@ public class LoadInsideTransactionCodeFixTests
         using System.Threading.Tasks;
         using Rask.Data;
         namespace Shop;
-        public sealed class Tank : Aggregate<Guid>
+        public sealed class Yard : Aggregate<Guid>
         {
-            private Tank() { }
+            private Yard() { }
             public int Level { get; private set; }
             public void Fill(int litres) => Level += litres;
         }
-        public static class TankModelExtensions
+        public static class YardModelExtensions
         {
-            extension(Tank)
+            extension(Yard)
             {
-                public static Task<Tank?> Find(Guid id) => Task.FromResult<Tank?>(null);
+                public static Task<Yard?> Find(Guid id) => Task.FromResult<Yard?>(null);
             }
-            extension(Tank tank)
+            extension(Yard yard)
             {
                 public Task Save() => Task.CompletedTask;
             }
@@ -47,11 +47,11 @@ public class LoadInsideTransactionCodeFixTests
     public async Task The_RASK185_fix_moves_the_load_to_the_top_of_the_block()
     {
         var source = Source("""
-                    var tank = (await Tank.Find(id))!;
+                    var yard = (await Yard.Find(id))!;
                     await Db.Transaction(async () =>
                     {
-                        tank.Fill(5);
-                        await tank.Save();
+                        yard.Fill(5);
+                        await yard.Save();
                     });
                     return 0;
             """);
@@ -59,7 +59,7 @@ public class LoadInsideTransactionCodeFixTests
         var fixed_ = await Fix(source);
 
         Assert.Contains(
-            "{ await Db.Transaction(async () => { var tank = (await Tank.Find(id))!; tank.Fill(5); await tank.Save(); }); return 0; }",
+            "{ await Db.Transaction(async () => { var yard = (await Yard.Find(id))!; yard.Fill(5); await yard.Save(); }); return 0; }",
             Squashed(fixed_), StringComparison.Ordinal);
     }
 
@@ -67,14 +67,14 @@ public class LoadInsideTransactionCodeFixTests
     public async Task The_RASK185_fix_turns_an_expression_body_that_returns_into_a_block_that_returns()
     {
         var source = Source("""
-                    var tank = (await Tank.Find(id))!;
-                    return await Db.Transaction(async () => tank.Level);
+                    var yard = (await Yard.Find(id))!;
+                    return await Db.Transaction(async () => yard.Level);
             """);
 
         var fixed_ = await Fix(source);
 
         Assert.Contains(
-            "{ return await Db.Transaction(async () => { var tank = (await Tank.Find(id))!; return tank.Level; }); }",
+            "{ return await Db.Transaction(async () => { var yard = (await Yard.Find(id))!; return yard.Level; }); }",
             Squashed(fixed_), StringComparison.Ordinal);
     }
 
@@ -82,9 +82,9 @@ public class LoadInsideTransactionCodeFixTests
     public async Task The_RASK185_fix_is_withheld_when_the_local_is_read_after_the_block()
     {
         var source = Source("""
-                    var tank = (await Tank.Find(id))!;
-                    await Db.Transaction(async () => await tank.Save());
-                    return tank.Level;
+                    var yard = (await Yard.Find(id))!;
+                    await Db.Transaction(async () => await yard.Save());
+                    return yard.Level;
             """);
 
         var offered = await CodeFixHarness.IsAnalyzerFixOfferedAsync(

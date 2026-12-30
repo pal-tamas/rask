@@ -12,7 +12,7 @@ public class StaticWriteAcrossAnalyzerTests
             using System.Collections.Generic;
             using System.Threading.Tasks;
             using Rask.Data;
-            namespace Fuel;
+            namespace Package;
             public sealed class Chip : Aggregate<Guid>
             {
                 public string Code { get; private set; } = "";
@@ -20,10 +20,10 @@ public class StaticWriteAcrossAnalyzerTests
                 public void Rematch() => Code = Code.Trim();
                 public bool IsHeld() => Code.Length > 0;
             }
-            public sealed class Fueling : Aggregate<Guid>
+            public sealed class Parcel : Aggregate<Guid>
             {
                 public string Driver { get; private set; } = "";
-                public static Fueling Taken(string driver) => new() { Driver = driver };
+                public static Parcel Taken(string driver) => new() { Driver = driver };
                 public void Rematch() => Driver = Driver.Trim();
                 public void Touch(Chip chip) => chip.Rematch();
                 {{body}}
@@ -43,13 +43,13 @@ public class StaticWriteAcrossAnalyzerTests
         Assert.Equal(DiagnosticSeverity.Error, diagnostic.Severity);
         Assert.Equal(flagged, diagnostic.Flagged());
         Assert.Equal(
-            "A Fueling static method writes only Fuelings; change a Chip through its own method or an event",
+            "A Parcel static method writes only Parcels; change a Chip through its own method or an event",
             diagnostic.GetMessage());
     }
 
     [Theory]
-    [InlineData("public static void Own(List<Fueling> fuelings) => fuelings.ForEach(static f => f.Rematch());")]
-    [InlineData("public static Task Own(string[] drivers) => Fueling.Import(drivers, Taken);")]
+    [InlineData("public static void Own(List<Parcel> parcels) => parcels.ForEach(static f => f.Rematch());")]
+    [InlineData("public static Task Own(string[] drivers) => Parcel.Import(drivers, Taken);")]
     [InlineData("public static string Read(Chip chip) => chip.IsHeld() ? chip.Code : \"\";")]
     public async Task A_static_method_that_writes_its_own_type_or_reads_another_is_fine(string body)
     {

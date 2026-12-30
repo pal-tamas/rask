@@ -28,7 +28,7 @@ public class ValueObjectFactoryGeneratorTests
         public sealed partial record Litres(decimal Value) : Number(Value, Min: 1, Scale: 2);
         public sealed partial record Pieces(long Value) : Integer(Value, Min: 0, Max: 1000);
         public sealed partial record InvoiceDay(DateOnly Value) : Day(Value, NotAfterToday: true);
-        public sealed partial record FuelingMoment(DateTime Value) : Moment(Value);
+        public sealed partial record ParcelMoment(DateTime Value) : Moment(Value);
         public sealed partial record KmRange(int Start, int End) : Range(Start, End, Strict: true);
         public sealed partial record ChipPeriod(DateTime From, DateTime? To) : Range(From, To);
         public sealed partial record Opening(DateOnly? Date, decimal? Quantity) : Value
@@ -50,10 +50,10 @@ public class ValueObjectFactoryGeneratorTests
             private Delivery() { }
             public DriverName Driver { get; private set; } = DriverName.Create("x");
             public DriverName? Mate { get; private set; }
-            public Litres Fuel { get; private set; } = Litres.Create(1);
+            public Litres Package { get; private set; } = Litres.Create(1);
             public Pieces Count { get; private set; } = Pieces.Create(0);
             public InvoiceDay? Invoiced { get; private set; }
-            public FuelingMoment At { get; private set; } = FuelingMoment.Create(new DateTime(2026, 1, 1));
+            public ParcelMoment At { get; private set; } = ParcelMoment.Create(new DateTime(2026, 1, 1));
 
             public new void Delete() => base.Delete();
         }
@@ -70,7 +70,7 @@ public class ValueObjectFactoryGeneratorTests
     [InlineData("Litres")]
     [InlineData("Pieces")]
     [InlineData("InvoiceDay")]
-    [InlineData("FuelingMoment")]
+    [InlineData("ParcelMoment")]
     public void A_one_value_record_over_an_ordered_value_orders_like_it(string name)
     {
         var run = Run(ValueObjects);
@@ -109,7 +109,7 @@ public class ValueObjectFactoryGeneratorTests
     [InlineData("Litres", "decimal Value", "decimal? Value")]
     [InlineData("Pieces", "long Value", "long? Value")]
     [InlineData("InvoiceDay", "global::System.DateOnly Value", "global::System.DateOnly? Value")]
-    [InlineData("FuelingMoment", "global::System.DateTime Value", "global::System.DateTime? Value")]
+    [InlineData("ParcelMoment", "global::System.DateTime Value", "global::System.DateTime? Value")]
     [InlineData("KmRange", "int Start, int End", "int? Start, int? End")]
     [InlineData("ChipPeriod", "global::System.DateTime From, global::System.DateTime? To", "global::System.DateTime? From, global::System.DateTime? To")]
     [InlineData("Opening", "global::System.DateOnly? Date, decimal? Quantity", "global::System.DateOnly? Date, decimal? Quantity")]
@@ -121,7 +121,7 @@ public class ValueObjectFactoryGeneratorTests
 
         // A record declared from Moment or Day hides the base's own Create and CreateOptional, which Moment and Day have
         // as they are held as they are.
-        var hides = name is "InvoiceDay" or "FuelingMoment" ? "new " : "";
+        var hides = name is "InvoiceDay" or "ParcelMoment" ? "new " : "";
 
         Assert.Empty(run.GeneratedCompileErrors());
         Assert.Contains($"public static {hides}{name} Create({parameters}, string? field = null)", generated, StringComparison.Ordinal);
@@ -182,10 +182,10 @@ public class ValueObjectFactoryGeneratorTests
         var run = Run(ValueObjects + """
             public static class Use
             {
-                public static FuelingMoment Made(DateTime at) => FuelingMoment.TryCreate(at, out var made, out _) ? made : FuelingMoment.Parse("2026-01-01T00:00:00Z");
+                public static ParcelMoment Made(DateTime at) => ParcelMoment.TryCreate(at, out var made, out _) ? made : ParcelMoment.Parse("2026-01-01T00:00:00Z");
                 public static InvoiceDay Due(DateOnly on) => InvoiceDay.CreateOptional(on) ?? InvoiceDay.Create(on);
                 public static Moment Plain(DateTime at) => Moment.TryCreate(at, out var made, out _) ? made : Moment.Now;
-                public static bool Earlier(FuelingMoment a, FuelingMoment b) => a < b;
+                public static bool Earlier(ParcelMoment a, ParcelMoment b) => a < b;
             }
             """);
 
@@ -198,7 +198,7 @@ public class ValueObjectFactoryGeneratorTests
 
         Assert.Empty(run.GeneratedCompileErrors());
         Assert.Empty(warnings);
-        Assert.Contains("public static new FuelingMoment FromLocal(", run.GeneratedSource("FuelingMoment.Value.g.cs"), StringComparison.Ordinal);
+        Assert.Contains("public static new ParcelMoment FromLocal(", run.GeneratedSource("ParcelMoment.Value.g.cs"), StringComparison.Ordinal);
         Assert.Contains("public static new InvoiceDay Parse(", run.GeneratedSource("InvoiceDay.Value.g.cs"), StringComparison.Ordinal);
     }
 
@@ -595,8 +595,8 @@ public class ValueObjectFactoryGeneratorTests
     [Fact]
     public async Task A_moment_of_the_apps_own_made_with_new_is_still_RASK127()
     {
-        var source = Plate.Replace("ELSEWHERE", "public static Fuelled Make() => new Fuelled(System.DateTime.UtcNow);", StringComparison.Ordinal)
-            + "\npublic sealed partial record Fuelled(System.DateTime Value) : Moment(Value, NotAfterNow: true);\n";
+        var source = Plate.Replace("ELSEWHERE", "public static Packed Make() => new Packed(System.DateTime.UtcNow);", StringComparison.Ordinal)
+            + "\npublic sealed partial record Packed(System.DateTime Value) : Moment(Value, NotAfterNow: true);\n";
 
         var diagnostics = await ModelStateAnalyzerHarness.RunAsync(new ValueObjectCreationAnalyzer(), source);
 
@@ -644,7 +644,7 @@ public class ValueObjectFactoryGeneratorTests
             {
                 private Delivery() { }
                 public DriverName Driver { get; private set; } = null!;
-                public Litres Fuel { get; private set; } = null!;
+                public Litres Package { get; private set; } = null!;
                 public Note Remark { get; private set; } = null!;
                 public Ordered Line { get; private set; } = null!;
                 public static void Configure(EntityTypeBuilder<Delivery> builder)
@@ -658,8 +658,8 @@ public class ValueObjectFactoryGeneratorTests
     [InlineData("builder.Property(d => d.Driver).HasMaxLength(200);", "declares MaxLength: 1000, but 'HasMaxLength' gives its column a length of 200")]
     [InlineData("builder.Property(d => d.Line).HasMaxLength(200);", "declares MaxLength: 1000, but 'HasMaxLength' gives its column a length of 200")]
     [InlineData("builder.Property(d => d.Driver).HasColumnType(\"nvarchar(max)\");", "gives its column no length")]
-    [InlineData("builder.Property(d => d.Fuel).HasPrecision(18, 4);", "declares Precision: 9, Scale: 2, but 'HasPrecision' gives its column a precision of 18 and a scale of 4")]
-    [InlineData("builder.Property(d => d.Fuel).HasColumnType(\"decimal(9,3)\");", "a precision of 9 and a scale of 3")]
+    [InlineData("builder.Property(d => d.Package).HasPrecision(18, 4);", "declares Precision: 9, Scale: 2, but 'HasPrecision' gives its column a precision of 18 and a scale of 4")]
+    [InlineData("builder.Property(d => d.Package).HasColumnType(\"decimal(9,3)\");", "a precision of 9 and a scale of 3")]
     public async Task A_configured_facet_other_than_the_value_objects_is_RASK128(string configure, string said)
     {
         var diagnostics = await Configured(configure);
@@ -673,8 +673,8 @@ public class ValueObjectFactoryGeneratorTests
 
     [Theory]
     [InlineData("builder.Property(d => d.Driver).HasMaxLength(1000);")]
-    [InlineData("builder.Property(d => d.Fuel).HasPrecision(9, 2);")]
-    [InlineData("builder.Property(d => d.Fuel).HasColumnType(\"decimal(9, 2)\");")]
+    [InlineData("builder.Property(d => d.Package).HasPrecision(9, 2);")]
+    [InlineData("builder.Property(d => d.Package).HasColumnType(\"decimal(9, 2)\");")]
     [InlineData("builder.Property(d => d.Remark).HasMaxLength(50);")]
     [InlineData("var length = 200; builder.Property(d => d.Driver).HasMaxLength(length);")]
     public async Task A_configured_facet_that_agrees_or_is_not_literal_is_fine(string configure)
@@ -708,7 +708,7 @@ public class ValueObjectFactoryGeneratorTests
     [InlineData("[MaxLength(200)]", "public DriverName Driver { get; private set; } = null!;", "declares MaxLength: 1000, but [MaxLength] gives its column a length of 200")]
     [InlineData("[StringLength(50)]", "public DriverName? Driver { get; private set; }", "declares MaxLength: 1000, but [StringLength] gives its column a length of 50")]
     [InlineData("[MaxLength]", "public DriverName Driver { get; private set; } = null!;", "[MaxLength] gives its column no length")]
-    [InlineData("[Precision(18, 4)]", "public Litres Fuel { get; private set; } = null!;", "declares Precision: 9, Scale: 2, but [Precision] gives its column a precision of 18 and a scale of 4")]
+    [InlineData("[Precision(18, 4)]", "public Litres Package { get; private set; } = null!;", "declares Precision: 9, Scale: 2, but [Precision] gives its column a precision of 18 and a scale of 4")]
     public async Task An_attribute_giving_the_column_a_facet_other_than_the_value_objects_is_RASK128(string attribute, string property, string said)
     {
         var diagnostics = await Attributed(attribute, property);
@@ -723,7 +723,7 @@ public class ValueObjectFactoryGeneratorTests
     [Theory]
     [InlineData("[MaxLength(1000)]", "public DriverName Driver { get; private set; } = null!;")]
     [InlineData("[StringLength(1000)]", "public DriverName Driver { get; private set; } = null!;")]
-    [InlineData("[Precision(9, 2)]", "public Litres Fuel { get; private set; } = null!;")]
+    [InlineData("[Precision(9, 2)]", "public Litres Package { get; private set; } = null!;")]
     [InlineData("[Required]", "public DriverName? Driver { get; private set; }")]
     [InlineData("[MaxLength(10)]", "public string Name { get; private set; } = \"\";")]
     public async Task An_attribute_that_agrees_with_the_value_object_or_gives_no_facet_is_fine(string attribute, string property)
@@ -847,7 +847,7 @@ public class ValueObjectFactoryGeneratorTests
     {
         var run = GeneratorHarness.Run(
             Usings + """
-                public sealed partial record RefundPeriod : DateRange
+                public sealed partial record RentalPeriod : DateRange
                 {
                     protected override IEnumerable<Problem> Rules()
                     {
@@ -860,31 +860,31 @@ public class ValueObjectFactoryGeneratorTests
                 public sealed class Vehicle : Aggregate<Guid>
                 {
                     private Vehicle() { }
-                    public RefundPeriod? Refund { get; private set; }
+                    public RentalPeriod? Rental { get; private set; }
                     public DateRange Dates { get; private set; } = DateRange.Month(2026, 1);
-                    public void Refunded(DateOnly from, DateOnly to) => Refund = RefundPeriod.Create(from, to, nameof(Refund));
-                    public bool Covers(DateOnly day) => Refund is { } refund && refund.Contains(day) && Dates.Contains(day);
+                    public void Rentaled(DateOnly from, DateOnly to) => Rental = RentalPeriod.Create(from, to, nameof(Rental));
+                    public bool Covers(DateOnly day) => Rental is { } rental && rental.Contains(day) && Dates.Contains(day);
                 }
-                public static class Refunds
+                public static class Rentals
                 {
                     // The derived range's own TryCreate, its out variable typed as the derived range: no cast, no ambiguity.
-                    public static RefundPeriod? Tried(DateOnly from, DateOnly to) =>
-                        RefundPeriod.TryCreate(from, to, out var refund, out var problems) && problems.Count == 0 ? Kept(refund) : null;
+                    public static RentalPeriod? Tried(DateOnly from, DateOnly to) =>
+                        RentalPeriod.TryCreate(from, to, out var rental, out var problems) && problems.Count == 0 ? Kept(rental) : null;
 
-                    private static RefundPeriod Kept(RefundPeriod refund) => refund;
+                    private static RentalPeriod Kept(RentalPeriod rental) => rental;
                 }
                 """,
             [new ValueObjectFactoryGenerator(), new ModelRegistryGenerator()],
             ["Rask.Data", "Rask.Core", "Rask.Wire", "Microsoft.EntityFrameworkCore"]);
 
-        var range = run.GeneratedSource("RefundPeriod.Value.g.cs");
+        var range = run.GeneratedSource("RentalPeriod.Value.g.cs");
         var registry = run.GeneratedSource("__RaskModelRegistry");
 
         Assert.Empty(run.GeneratedCompileErrors());
-        Assert.Contains("public RefundPeriod(global::System.DateOnly From, global::System.DateOnly To)", range, StringComparison.Ordinal);
-        Assert.Contains("public static new RefundPeriod Create(global::System.DateOnly From, global::System.DateOnly To, string? field = null)", range, StringComparison.Ordinal);
-        Assert.Contains("public static new RefundPeriod? CreateOptional(global::System.DateOnly? From, global::System.DateOnly? To, string? field = null)", range, StringComparison.Ordinal);
-        Assert.Contains("global::Rask.Data.ValueObjectColumn.Held(b0.Property(x => x.From), \"RefundFrom\");", registry, StringComparison.Ordinal);
+        Assert.Contains("public RentalPeriod(global::System.DateOnly From, global::System.DateOnly To)", range, StringComparison.Ordinal);
+        Assert.Contains("public static new RentalPeriod Create(global::System.DateOnly From, global::System.DateOnly To, string? field = null)", range, StringComparison.Ordinal);
+        Assert.Contains("public static new RentalPeriod? CreateOptional(global::System.DateOnly? From, global::System.DateOnly? To, string? field = null)", range, StringComparison.Ordinal);
+        Assert.Contains("global::Rask.Data.ValueObjectColumn.Held(b0.Property(x => x.From), \"RentalFrom\");", registry, StringComparison.Ordinal);
         Assert.Contains("global::Rask.Data.ValueObjectColumn.Held(b0.Property(x => x.To), \"DatesTo\");", registry, StringComparison.Ordinal);
     }
 }

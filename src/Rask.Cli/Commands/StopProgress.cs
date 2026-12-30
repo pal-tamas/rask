@@ -5,15 +5,15 @@ namespace Rask.Cli.Commands;
 
 /// <summary>
 /// What a stopping app is still waiting for, read from its log. <c>Rask.Jobs</c> logs
-/// <c>Stopping: no new job is claimed; waiting for 1 running job(s) to finish: AtPump (3m12s)</c>, and Rask.Server
-/// <c>Stopping: waiting for 1 uninterruptible call(s) to finish: PumpWork.Reset (12s)</c>, every few seconds while it
+/// <c>Stopping: no new job is claimed; waiting for 1 running job(s) to finish: AtPrinter (3m12s)</c>, and Rask.Server
+/// <c>Stopping: waiting for 1 uninterruptible call(s) to finish: PrinterWork.Reset (12s)</c>, every few seconds while it
 /// drains; the log is the one signal every image has, whatever its base or its tools.
 /// </summary>
 internal static partial class StopProgress
 {
     /// <summary>
-    /// The last report of each kind in <paramref name="logs"/>, as <c>1 job: AtPump (3m12s)</c>,
-    /// <c>1 call: PumpWork.Reset (12s)</c>, or both joined by <c>; </c> — <c>null</c> when there is none.
+    /// The last report of each kind in <paramref name="logs"/>, as <c>1 job: AtPrinter (3m12s)</c>,
+    /// <c>1 call: PrinterWork.Reset (12s)</c>, or both joined by <c>; </c> — <c>null</c> when there is none.
     /// </summary>
     internal static string? Finishing(string logs)
     {

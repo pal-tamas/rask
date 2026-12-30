@@ -11,7 +11,7 @@ namespace Rask.Server.E2E.Tests;
 
 /// <summary>
 ///     A press on a header's notices bell — a keyed, tooltip'd square button in a child component — opens its flyout
-///     while the page renders on its own every 100 ms: a pump's progress in a row, pushed by the server, in the
+///     while the page renders on its own every 100 ms: a printer's progress in a row, pushed by the server, in the
 ///     layout itself, in a table beside the header, or in the notices through an event they handle.
 /// </summary>
 /// <remarks>
@@ -31,13 +31,13 @@ public sealed class PressOnARenderingPageTests(PlaywrightFixture playwright) : I
     public async Task A_press_on_a_page_that_renders_on_its_own_opens_the_flyout_however_far_behind_it_is_read()
     {
         // The page opened first is the first step's: the shape is read as the page mounts.
-        PumpScene.Shape = PumpShape.Parent;
-        await using var session = await HookSession.OpenAsync<PumpLayoutPage>(
+        PrinterScene.Shape = PrinterShape.Parent;
+        await using var session = await HookSession.OpenAsync<PrinterLayoutPage>(
             playwright, beforeLoad: InstallHolds, services: Cqrs, journey: nameof(PressOnARenderingPageTests));
         var page = session.Page;
         var opened = false;
 
-        foreach (var shape in new[] { PumpShape.Parent, PumpShape.Sibling, PumpShape.Itself })
+        foreach (var shape in new[] { PrinterShape.Parent, PrinterShape.Sibling, PrinterShape.Itself })
         {
             await session.StepAsync($"a press sent four pushed pages behind the server opens the flyout ({shape})", async () =>
             {
@@ -56,7 +56,7 @@ public sealed class PressOnARenderingPageTests(PlaywrightFixture playwright) : I
             });
         }
 
-        foreach (var (shape, behind) in new[] { (PumpShape.Parent, 0), (PumpShape.Itself, 3) })
+        foreach (var (shape, behind) in new[] { (PrinterShape.Parent, 0), (PrinterShape.Itself, 3) })
         {
             await session.StepAsync($"a press made on the first response {behind} live pages behind opens the flyout ({shape})", async () =>
             {
@@ -77,7 +77,7 @@ public sealed class PressOnARenderingPageTests(PlaywrightFixture playwright) : I
             var when = closeAnswerFirst ? "after" : "before";
             await session.StepAsync($"the bell pressed while the answer to escape is on its way opens the notices ({when} the close is answered)", async () =>
             {
-                await LoadAsync(session, PumpShape.Itself, holdFromTheStart: false, again: true);
+                await LoadAsync(session, PrinterShape.Itself, holdFromTheStart: false, again: true);
                 await NoticesButton(page).ClickAsync();
                 await Expect(page.Locator("dialog[open]")).ToContainTextAsync("chips sent");
                 await HeldReplies.HoldAsync(page);
@@ -110,9 +110,9 @@ public sealed class PressOnARenderingPageTests(PlaywrightFixture playwright) : I
 
     // The page in this shape: loaded afresh unless it is the one the session opened, and waited on as the old tests
     // waited — for the hooks, or not at all when what the server says is held from the start.
-    private static async Task LoadAsync(HookSession session, PumpShape shape, bool holdFromTheStart, bool again)
+    private static async Task LoadAsync(HookSession session, PrinterShape shape, bool holdFromTheStart, bool again)
     {
-        PumpScene.Shape = shape;
+        PrinterScene.Shape = shape;
         if (again)
         {
             await session.Page.GotoAsync(session.BaseUrl + (holdFromTheStart ? "/?hold" : "/"));
@@ -125,8 +125,8 @@ public sealed class PressOnARenderingPageTests(PlaywrightFixture playwright) : I
     }
 }
 
-/// <summary>Where the pump that renders on its own sits.</summary>
-public enum PumpShape
+/// <summary>Where the printer that renders on its own sits.</summary>
+public enum PrinterShape
 {
     /// <summary>In the layout itself: the header's parent renders on every tick.</summary>
     Parent = 1,
@@ -139,47 +139,47 @@ public enum PumpShape
 }
 
 /// <summary>The shape the next page opens with; set by <see cref="PressOnARenderingPageTests" />, one test at a time.</summary>
-public static class PumpScene
+public static class PrinterScene
 {
-    private static volatile PumpShape _shape = PumpShape.Parent;
+    private static volatile PrinterShape _shape = PrinterShape.Parent;
 
-    public static PumpShape Shape
+    public static PrinterShape Shape
     {
         get => _shape;
         set => _shape = value;
     }
 }
 
-/// <summary>A pump sending, its progress pushed every 100 ms.</summary>
-public sealed class PumpTicker : IDisposable
+/// <summary>A printer sending, its progress pushed every 100 ms.</summary>
+public sealed class PrinterTicker : IDisposable
 {
     private readonly Timer _timer;
 
-    public PumpTicker(Action tick) => _timer = new Timer(_ => tick(), null, 100, 100);
+    public PrinterTicker(Action tick) => _timer = new Timer(_ => tick(), null, 100, 100);
 
     public void Dispose() => _timer.Dispose();
 }
 
-/// <summary>A layout: a header with the notices button, and the pump's table.</summary>
-public sealed partial class PumpLayoutPage(IEvents dispatcher) : Component
+/// <summary>A layout: a header with the notices button, and the printer's table.</summary>
+public sealed partial class PrinterLayoutPage(IEvents dispatcher) : Component
 {
-    private PumpTicker? _ticker;
+    private PrinterTicker? _ticker;
     private int _ticks;
 
-    protected override Component? HeadAssets => Markup.Title["pump"];
+    protected override Component? HeadAssets => Markup.Title["printer"];
 
     protected override string? HtmlLang => "hu";
 
     protected override Task OnMount()
     {
-        _ticker = PumpScene.Shape switch
+        _ticker = PrinterScene.Shape switch
         {
-            PumpShape.Parent => new PumpTicker(() =>
+            PrinterShape.Parent => new PrinterTicker(() =>
             {
                 _ticks++;
                 StateHasChanged();
             }),
-            PumpShape.Itself => new PumpTicker(() => _ = dispatcher.Publish(new PumpHeard(Interlocked.Increment(ref _ticks)))),
+            PrinterShape.Itself => new PrinterTicker(() => _ = dispatcher.Publish(new PrinterHeard(Interlocked.Increment(ref _ticks)))),
             _ => null,
         };
 
@@ -194,44 +194,44 @@ public sealed partial class PumpLayoutPage(IEvents dispatcher) : Component
 
     protected override Component? Render() =>
     [
-        Header[PumpNotices],
-        PumpScene.Shape == PumpShape.Sibling ? PumpTable : PumpRows(_ticks)
+        Header[PrinterNotices],
+        PrinterScene.Shape == PrinterShape.Sibling ? PrinterTable : PrinterRows(_ticks)
     ];
 
     /// <summary>The tick the last stop was pressed on.</summary>
     public static int Stopped { get; private set; }
 
-    // A pump as a board reads it anew on every push: a new object every render, so the row's stop is a new handler.
-    internal static Component PumpRows(int ticks)
+    // A printer as a board reads it anew on every push: a new object every render, so the row's stop is a new handler.
+    internal static Component PrinterRows(int ticks)
     {
-        var pump = new LivePump(ticks);
+        var printer = new LivePrinter(ticks);
         return Ui.Table[
             Ui.TableRows[
-                Ui.TableRow.Key("pump-1")[
+                Ui.TableRow.Key("printer-1")[
                     Ui.TableCell[P.Id("ticks")[$"ticks={ticks}"]],
                     Ui.TableCell[Div.Style($"width:{ticks % 100}%")["sending"]],
-                    Ui.TableCell[Ui.Button.Key("stop").OnClick(() => Stopped = pump.Ticks)["Leállítás"]]
+                    Ui.TableCell[Ui.Button.Key("stop").OnClick(() => Stopped = printer.Ticks)["Leállítás"]]
                 ]
             ]
         ];
     }
 }
 
-/// <summary>What the pump board heard: published on every tick of a sending.</summary>
-public sealed record PumpHeard(int Number) : IEvent;
+/// <summary>What the printer board heard: published on every tick of a sending.</summary>
+public sealed record PrinterHeard(int Number) : IEvent;
 
-/// <summary>A pump's progress as read on one push.</summary>
-public sealed record LivePump(int Ticks);
+/// <summary>A printer's progress as read on one push.</summary>
+public sealed record LivePrinter(int Ticks);
 
-/// <summary>The pump's table, rendering on its own.</summary>
-public sealed partial class PumpTable : Component
+/// <summary>The printer's table, rendering on its own.</summary>
+public sealed partial class PrinterTable : Component
 {
-    private PumpTicker? _ticker;
+    private PrinterTicker? _ticker;
     private int _ticks;
 
     protected override Task OnMount()
     {
-        _ticker = new PumpTicker(() =>
+        _ticker = new PrinterTicker(() =>
         {
             _ticks++;
             StateHasChanged();
@@ -245,21 +245,21 @@ public sealed partial class PumpTable : Component
         return Task.CompletedTask;
     }
 
-    protected override Component? Render() => PumpLayoutPage.PumpRows(_ticks);
+    protected override Component? Render() => PrinterLayoutPage.PrinterRows(_ticks);
 }
 
 /// <summary>
 ///     The header's notices, as a notification centre draws them: a tooltip'd square bell opening a flyout that
-///     lists the last word on each pump, drawn again on every push of its own.
+///     lists the last word on each printer, drawn again on every push of its own.
 /// </summary>
-public sealed partial class PumpNotices : Component, IEventHandler<PumpHeard>
+public sealed partial class PrinterNotices : Component, IEventHandler<PrinterHeard>
 {
     private bool _open;
     private int _opened;
     private int _heard;
 
     // What the board heard is drawn again whenever it changes.
-    public Task Handle(PumpHeard e)
+    public Task Handle(PrinterHeard e)
     {
         _heard = e.Number;
         return Task.CompletedTask;
@@ -278,8 +278,8 @@ public sealed partial class PumpNotices : Component, IEventHandler<PumpHeard>
             Div.Id("notices-body").Class("min-w-[22rem] space-y-6")[
                 Ui.Heading.Level(2).Lg["Értesítés központ"],
                 Div.Key("list")[
-                    Enumerable.Range(0, 3).Select(pump =>
-                        Div.Key($"pump-{pump}").Class("py-3")[$"pump {pump}: {_heard + pump} chips sent"])
+                    Enumerable.Range(0, 3).Select(printer =>
+                        Div.Key($"printer-{printer}").Class("py-3")[$"printer {printer}: {_heard + printer} chips sent"])
                 ]
             ]
         ]

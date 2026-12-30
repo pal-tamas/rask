@@ -50,12 +50,12 @@ public sealed partial class RangeFormWholePagePickPage : RangeFormPage
     protected override Component? Summary(int picked) => picked > 0 ? Div.Id("summary")["Van pisztoly"] : Span.Id("summary")["Nincs pisztoly"];
 }
 
-/// <summary>The same form with the listbox named, so it posts one hidden field a picked pistol.</summary>
+/// <summary>The same form with the listbox named, so it posts one hidden field a picked shelf.</summary>
 [Route("new-named")]
 [ParentRoute(typeof(RangeLayout))]
 public sealed partial class RangeFormNamedPage : RangeFormPage
 {
-    protected override string? PostedAs => "pistols";
+    protected override string? PostedAs => "shelves";
 }
 
 [Route("new")]
@@ -70,7 +70,7 @@ public partial class RangeFormPage : Component
 
     private const string Required = "Kötelező kitölteni";
 
-    private static readonly (string Id, string Name)[] Pistols =
+    private static readonly (string Id, string Name)[] Shelves =
     [
         ("7f1c", "Glock"), ("7f2c", "Beretta"), ("7f3c", "Walther"), ("7f4c", "Sig Sauer"), ("7f5c", "Colt"),
         ("7f6c", "Ruger"), ("7f7c", "Smith & Wesson"), ("7f8c", "Heckler & Koch"), ("7f9c", "CZ"),
@@ -92,9 +92,9 @@ public partial class RangeFormPage : Component
                 Ui.Error
             ],
             Ui.Field[
-                Ui.Label["Pisztolyok"],
-                Ui.Select.Bind(() => _form.PistolIds).Listbox.Multiple().Placeholder("Válasszon…").Name(PostedAs)[
-                    Pistols.Select(pistol => Ui.SelectOption.Key(pistol.Id).Value(pistol.Id)[pistol.Name])
+                Ui.Label["Polcok"],
+                Ui.Select.Bind(() => _form.ShelfIds).Listbox.Multiple().Placeholder("Válasszon…").Name(PostedAs)[
+                    Shelves.Select(shelf => Ui.SelectOption.Key(shelf.Id).Value(shelf.Id)[shelf.Name])
                 ],
                 Ui.Error
             ],
@@ -122,18 +122,18 @@ public partial class RangeFormPage : Component
             ],
             Ui.Button.Primary.Submit.Id("save")["Mentés"]
         ],
-        Summary(_form.PistolIds.Count),
+        Summary(_form.ShelfIds.Count),
         P.Id("saved")[_saved],
     ];
 
     private void Save() =>
-        _saved = $"{_form.Name}|{string.Join(',', _form.PistolIds)}|{_form.Size}|{_form.Lanes}|{_form.Note}|{_form.Kind}";
+        _saved = $"{_form.Name}|{string.Join(',', _form.ShelfIds)}|{_form.Size}|{_form.Lanes}|{_form.Note}|{_form.Kind}";
 
     private sealed class Draft
     {
         public string Name { get; set; } = string.Empty;
 
-        public List<string> PistolIds { get; set; } = [];
+        public List<string> ShelfIds { get; set; } = [];
 
         public int? Size { get; set; }
 

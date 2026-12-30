@@ -4,7 +4,7 @@ using Rask.Batteries.Generators.Analyzers;
 namespace Rask.Batteries.Generators.Tests;
 
 /// <summary>
-///     <c>public BelongsTo&lt;Pistol&gt; Pistol =&gt; ModifiedPistol ?? OriginalPistol;</c>: a computed reference, registered with
+///     <c>public BelongsTo&lt;Shelf&gt; Shelf =&gt; ModifiedShelf ?? OriginalShelf;</c>: a computed reference, registered with
 ///     its body as a lambda of the row; a body the database cannot compute (RASK295); and the <c>b.Computed(…)</c> a getter
 ///     says by itself (RASK296).
 /// </summary>
@@ -15,16 +15,16 @@ public class ComputedReferenceGeneratorTests
         using Rask.Data;
         namespace Station;
 
-        public readonly partial record struct PistolId(string Value);
+        public readonly partial record struct ShelfId(string Value);
 
-        public enum FuelingState { Normal, Merged }
+        public enum ParcelState { Normal, Merged }
 
-        public sealed class Pistol : Aggregate<PistolId>
+        public sealed class Shelf : Aggregate<ShelfId>
         {
             public string Name { get; private set; } = "";
         }
 
-        public sealed class Fueling : Aggregate<Guid>
+        public sealed class Parcel : Aggregate<Guid>
         {
             public const int ByHand = -2;
 
@@ -32,11 +32,11 @@ public class ComputedReferenceGeneratorTests
 
             public decimal Litres { get; private set; }
 
-            public FuelingState State { get; private set; }
+            public ParcelState State { get; private set; }
 
-            public BelongsTo<Pistol> OriginalPistol { get; private set; }
+            public BelongsTo<Shelf> OriginalShelf { get; private set; }
 
-            public BelongsTo<Pistol>? ModifiedPistol { get; private set; }
+            public BelongsTo<Shelf>? ModifiedShelf { get; private set; }
 
             public bool IsByHand => Number == ByHand;
 
@@ -56,41 +56,41 @@ public class ComputedReferenceGeneratorTests
     [Fact]
     public void A_getter_of_a_reference_is_registered_with_its_body_as_a_lambda_of_the_row()
     {
-        var run = Run("public BelongsTo<Pistol> Pistol => ModifiedPistol ?? OriginalPistol;");
+        var run = Run("public BelongsTo<Shelf> Shelf => ModifiedShelf ?? OriginalShelf;");
 
-        var registration = run.GeneratedSource("Station.Fueling.BelongsTo").ReplaceLineEndings("\n");
+        var registration = run.GeneratedSource("Station.Parcel.BelongsTo").ReplaceLineEndings("\n");
 
         Assert.Empty(run.GeneratedCompileErrors());
         Assert.Empty(Rask295(run));
         Assert.DoesNotContain(run.Diagnostics, static d => d.Id == "RASK194");
         Assert.Contains(
-            "global::Rask.Data.ConventionRegistry.DeclareComputed<global::Station.Fueling, global::Station.Pistol, global::Station.PistolId>(\n            \"Pistol\", false,",
+            "global::Rask.Data.ConventionRegistry.DeclareComputed<global::Station.Parcel, global::Station.Shelf, global::Station.ShelfId>(\n            \"Shelf\", false,",
             registration,
             StringComparison.Ordinal);
-        Assert.Contains("static __row => __row.ModifiedPistol ?? __row.OriginalPistol);", registration, StringComparison.Ordinal);
-        Assert.DoesNotContain("set_Pistol", registration, StringComparison.Ordinal);
+        Assert.Contains("static __row => __row.ModifiedShelf ?? __row.OriginalShelf);", registration, StringComparison.Ordinal);
+        Assert.DoesNotContain("set_Shelf", registration, StringComparison.Ordinal);
     }
 
     [Fact]
     public void An_optional_getter_this_constants_and_a_conditional_are_named_so_the_generated_file_reaches_them()
     {
-        var run = Run("public BelongsTo<Pistol>? Pistol => this.Number == ByHand && State == FuelingState.Normal ? (BelongsTo<Pistol>?)OriginalPistol : ModifiedPistol;");
+        var run = Run("public BelongsTo<Shelf>? Shelf => this.Number == ByHand && State == ParcelState.Normal ? (BelongsTo<Shelf>?)OriginalShelf : ModifiedShelf;");
 
-        var registration = run.GeneratedSource("Station.Fueling.BelongsTo");
+        var registration = run.GeneratedSource("Station.Parcel.BelongsTo");
 
         Assert.Empty(run.GeneratedCompileErrors());
         Assert.Empty(Rask295(run));
-        Assert.Contains("\"Pistol\", true,", registration, StringComparison.Ordinal);
-        Assert.Contains("__row.Number == global::Station.Fueling.ByHand && __row.State == global::Station.FuelingState.Normal ? (", registration, StringComparison.Ordinal);
-        Assert.Contains(")__row.OriginalPistol : __row.ModifiedPistol", registration, StringComparison.Ordinal);
+        Assert.Contains("\"Shelf\", true,", registration, StringComparison.Ordinal);
+        Assert.Contains("__row.Number == global::Station.Parcel.ByHand && __row.State == global::Station.ParcelState.Normal ? (", registration, StringComparison.Ordinal);
+        Assert.Contains(")__row.OriginalShelf : __row.ModifiedShelf", registration, StringComparison.Ordinal);
     }
 
     [Fact]
     public void A_get_only_auto_property_is_a_reference_the_row_holds_not_a_computed_one()
     {
-        var run = Run("public BelongsTo<Pistol>? Spare { get; }");
+        var run = Run("public BelongsTo<Shelf>? Spare { get; }");
 
-        var registration = run.GeneratedSource("Station.Fueling.BelongsTo");
+        var registration = run.GeneratedSource("Station.Parcel.BelongsTo");
 
         Assert.Empty(run.GeneratedCompileErrors());
         Assert.Contains("DeclareBelongsTo<", registration, StringComparison.Ordinal);
@@ -98,36 +98,36 @@ public class ComputedReferenceGeneratorTests
     }
 
     [Theory]
-    [InlineData("public BelongsTo<Pistol> Pistol => Pick(ModifiedPistol, OriginalPistol);", "calls a method")]
-    [InlineData("public BelongsTo<Pistol> Pistol => ModifiedPistol is null ? OriginalPistol : ModifiedPistol.Value;", "tests a pattern")]
-    [InlineData("public BelongsTo<Pistol> Pistol => IsByHand ? OriginalPistol : ModifiedPistol ?? OriginalPistol;", "reads IsByHand, which C# computes and no column holds")]
-    [InlineData("public BelongsTo<Pistol> Pistol => Spare.OriginalPistol;", "reads Spare, another entity")]
-    [InlineData("public BelongsTo<Pistol> Pistol => Hidden ?? OriginalPistol;", "whose getter is private")]
-    [InlineData("public BelongsTo<Pistol> Pistol => DateTime.Now.Year > 2000 ? OriginalPistol : OriginalPistol;", "a static property")]
+    [InlineData("public BelongsTo<Shelf> Shelf => Pick(ModifiedShelf, OriginalShelf);", "calls a method")]
+    [InlineData("public BelongsTo<Shelf> Shelf => ModifiedShelf is null ? OriginalShelf : ModifiedShelf.Value;", "tests a pattern")]
+    [InlineData("public BelongsTo<Shelf> Shelf => IsByHand ? OriginalShelf : ModifiedShelf ?? OriginalShelf;", "reads IsByHand, which C# computes and no column holds")]
+    [InlineData("public BelongsTo<Shelf> Shelf => Spare.OriginalShelf;", "reads Spare, another entity")]
+    [InlineData("public BelongsTo<Shelf> Shelf => Hidden ?? OriginalShelf;", "whose getter is private")]
+    [InlineData("public BelongsTo<Shelf> Shelf => DateTime.Now.Year > 2000 ? OriginalShelf : OriginalShelf;", "a static property")]
     public void A_body_the_database_cannot_compute_is_RASK295_naming_the_part(string member, string why)
     {
         var run = Run(member + """
 
-            private BelongsTo<Pistol>? Hidden { get; set; }
+            private BelongsTo<Shelf>? Hidden { get; set; }
 
-            public Fueling? Spare { get; private set; }
+            public Parcel? Spare { get; private set; }
 
-            private static BelongsTo<Pistol> Pick(BelongsTo<Pistol>? one, BelongsTo<Pistol> other) => one ?? other;
+            private static BelongsTo<Shelf> Pick(BelongsTo<Shelf>? one, BelongsTo<Shelf> other) => one ?? other;
             """);
 
         var problems = Rask295(run);
 
         Assert.Contains(problems, p => p.Contains(why, StringComparison.Ordinal));
-        Assert.All(problems, static p => Assert.StartsWith("'Fueling.Pistol' cannot be a computed column", p, StringComparison.Ordinal));
-        Assert.DoesNotContain("DeclareComputed<", run.HasGeneratedSource("Station.Fueling.BelongsTo") ? run.GeneratedSource("Station.Fueling.BelongsTo") : "", StringComparison.Ordinal);
+        Assert.All(problems, static p => Assert.StartsWith("'Parcel.Shelf' cannot be a computed column", p, StringComparison.Ordinal));
+        Assert.DoesNotContain("DeclareComputed<", run.HasGeneratedSource("Station.Parcel.BelongsTo") ? run.GeneratedSource("Station.Parcel.BelongsTo") : "", StringComparison.Ordinal);
     }
 
     [Fact]
     public void A_getter_reading_another_computed_reference_is_RASK295_as_no_database_computes_from_one()
     {
         var run = Run("""
-            public BelongsTo<Pistol> Pistol => ModifiedPistol ?? OriginalPistol;
-            public BelongsTo<Pistol> Again => Pistol;
+            public BelongsTo<Shelf> Shelf => ModifiedShelf ?? OriginalShelf;
+            public BelongsTo<Shelf> Again => Shelf;
             """);
 
         Assert.Contains(Rask295(run), static p => p.Contains("another computed column", StringComparison.Ordinal));
@@ -137,11 +137,11 @@ public class ComputedReferenceGeneratorTests
     public async Task A_Computed_declaration_over_references_is_RASK296_saying_the_getter()
     {
         var diagnostics = await ModelStateAnalyzerHarness.RunAsync(new ComputedReferenceAnalyzer(), Station + """
-                public BelongsTo<Pistol>? CountedAt { get; private set; }
+                public BelongsTo<Shelf>? CountedAt { get; private set; }
 
-                public static void Configure(Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<Fueling> b)
+                public static void Configure(Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<Parcel> b)
                 {
-                    b.Computed(f => f.CountedAt, f => f.ModifiedPistol ?? f.OriginalPistol);
+                    b.Computed(f => f.CountedAt, f => f.ModifiedShelf ?? f.OriginalShelf);
                     b.Computed(f => f.Litres, f => f.Litres);
                 }
             }
@@ -150,6 +150,6 @@ public class ComputedReferenceGeneratorTests
         var diagnostic = Assert.Single(diagnostics);
         Assert.Equal("RASK296", diagnostic.Id);
         Assert.Equal(DiagnosticSeverity.Info, diagnostic.Severity);
-        Assert.Contains("'public BelongsTo<Pistol> CountedAt => ModifiedPistol ?? OriginalPistol;'", diagnostic.GetMessage(), StringComparison.Ordinal);
+        Assert.Contains("'public BelongsTo<Shelf> CountedAt => ModifiedShelf ?? OriginalShelf;'", diagnostic.GetMessage(), StringComparison.Ordinal);
     }
 }

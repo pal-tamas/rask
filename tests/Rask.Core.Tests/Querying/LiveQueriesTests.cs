@@ -23,16 +23,16 @@ public sealed class LiveQueriesTests
         var before = LiveQueries.Count;
         Gone();
         var kept = new Query();
-        LiveQueries.Add(kept, [typeof(Tank), typeof(Pump)]);
+        LiveQueries.Add(kept, [typeof(Yard), typeof(Printer)]);
         GC.Collect();
         GC.WaitForPendingFinalizers();
         GC.Collect();
 
         // Both lists hold the gone one: the first to find it counts it out, the second only lets it go.
-        LiveQueries.Remove(kept, [typeof(Tank), typeof(Pump)]);
+        LiveQueries.Remove(kept, [typeof(Yard), typeof(Printer)]);
 
         Assert.Equal(before, LiveQueries.Count);
-        Assert.Empty(LiveQueries.Reading([typeof(Tank), typeof(Pump)]));
+        Assert.Empty(LiveQueries.Reading([typeof(Yard), typeof(Printer)]));
     }
 
     [Fact]
@@ -44,17 +44,17 @@ public sealed class LiveQueriesTests
         var inSecond = new Query();
         using (Ambient.Enter(first))
         {
-            LiveQueries.Add(inFirst, [typeof(Tank)]);
+            LiveQueries.Add(inFirst, [typeof(Yard)]);
         }
 
         using (Ambient.Enter(second))
         {
-            LiveQueries.Add(inSecond, [typeof(Tank)]);
+            LiveQueries.Add(inSecond, [typeof(Yard)]);
         }
 
-        QueryChanges.Saved([typeof(Tank)], QueryChanges.Next(), Clock.Now, LiveQueries.TableOf(first));
-        LiveQueries.Remove(inFirst, [typeof(Tank)]);
-        LiveQueries.Remove(inSecond, [typeof(Tank)]);
+        QueryChanges.Saved([typeof(Yard)], QueryChanges.Next(), Clock.Now, LiveQueries.TableOf(first));
+        LiveQueries.Remove(inFirst, [typeof(Yard)]);
+        LiveQueries.Remove(inSecond, [typeof(Yard)]);
 
         Assert.Equal((1, 0), (inFirst.Outdates, inSecond.Outdates));
     }
@@ -66,7 +66,7 @@ public sealed class LiveQueriesTests
         using var other = new ServiceCollection().AddSingleton<LiveQueryTable>().BuildServiceProvider();
         var database = new LiveQueryTable();
         Query own = new(), inOpened = new(), inOther = new();
-        database.Add(own, [typeof(Tank)]);
+        database.Add(own, [typeof(Yard)]);
         Hold(opened, inOpened);
         Hold(other, inOther);
         using (Ambient.Enter(opened))
@@ -75,7 +75,7 @@ public sealed class LiveQueriesTests
             database.Opening();
         }
 
-        QueryChanges.Saved([typeof(Tank)], QueryChanges.Next(), Clock.Now, database);
+        QueryChanges.Saved([typeof(Yard)], QueryChanges.Next(), Clock.Now, database);
         Release(own, inOpened, inOther);
 
         Assert.Equal((1, 1, 0), (own.Outdates, inOpened.Outdates, inOther.Outdates));
@@ -88,9 +88,9 @@ public sealed class LiveQueriesTests
         var database = new LiveQueryTable { IsWholeProcess = true };
         Query inHost = new(), inNone = new();
         Hold(host, inHost);
-        LiveQueries.Process.Add(inNone, [typeof(Tank)]);
+        LiveQueries.Process.Add(inNone, [typeof(Yard)]);
 
-        QueryChanges.Saved([typeof(Tank)], QueryChanges.Next(), Clock.Now, database);
+        QueryChanges.Saved([typeof(Yard)], QueryChanges.Next(), Clock.Now, database);
         Release(inHost, inNone);
 
         Assert.Equal((1, 1), (inHost.Outdates, inNone.Outdates));
@@ -103,11 +103,11 @@ public sealed class LiveQueriesTests
         var database = new LiveQueryTable();
         Query inHost = new(), own = new();
         Hold(host, inHost);
-        database.Add(own, [typeof(Tank)]);
+        database.Add(own, [typeof(Yard)]);
 
         using (Ambient.Enter(host))
         {
-            QueryChanges.Saved([typeof(Tank)], QueryChanges.Next(), Clock.Now, database);
+            QueryChanges.Saved([typeof(Yard)], QueryChanges.Next(), Clock.Now, database);
         }
 
         Release(inHost, own);
@@ -122,9 +122,9 @@ public sealed class LiveQueriesTests
         var (wired, test) = (new LiveQueryTable { IsLoose = true }, new LiveQueryTable { IsTestDatabase = true });
         Query inHost = new(), inTest = new();
         Hold(host, inHost);
-        test.Add(inTest, [typeof(Tank)]);
+        test.Add(inTest, [typeof(Yard)]);
 
-        QueryChanges.Saved([typeof(Tank)], QueryChanges.Next(), Clock.Now, wired);
+        QueryChanges.Saved([typeof(Yard)], QueryChanges.Next(), Clock.Now, wired);
         Release(inHost, inTest);
 
         Assert.Equal((1, 0), (inHost.Outdates, inTest.Outdates));
@@ -135,11 +135,11 @@ public sealed class LiveQueriesTests
     {
         using var host = new ServiceCollection().AddSingleton<LiveQueryTable>().BuildServiceProvider();
         var inNone = new Query();
-        LiveQueries.Process.Add(inNone, [typeof(Tank)]);
+        LiveQueries.Process.Add(inNone, [typeof(Yard)]);
 
         using (Ambient.Enter(host))
         {
-            QueryChanges.Saved([typeof(Tank)], QueryChanges.Next(), Clock.Now, LiveQueries.TableOf(host));
+            QueryChanges.Saved([typeof(Yard)], QueryChanges.Next(), Clock.Now, LiveQueries.TableOf(host));
         }
 
         Release(inNone);
@@ -151,7 +151,7 @@ public sealed class LiveQueriesTests
     {
         using (Ambient.Enter(host))
         {
-            LiveQueries.Add(query, [typeof(Tank)]);
+            LiveQueries.Add(query, [typeof(Yard)]);
         }
     }
 
@@ -159,16 +159,16 @@ public sealed class LiveQueriesTests
     {
         foreach (var query in queries)
         {
-            LiveQueries.Remove(query, [typeof(Tank)]);
+            LiveQueries.Remove(query, [typeof(Yard)]);
         }
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
-    private static void Gone() => LiveQueries.Add(new Query(), [typeof(Tank), typeof(Pump)]);
+    private static void Gone() => LiveQueries.Add(new Query(), [typeof(Yard), typeof(Printer)]);
 
-    private sealed record Tank;
+    private sealed record Yard;
 
-    private sealed record Pump;
+    private sealed record Printer;
 
     private sealed class Query : ILiveQuery
     {

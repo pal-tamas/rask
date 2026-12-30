@@ -8,7 +8,7 @@ public class PlainNullForgivenTests
 {
     private const string Plain = """
         using System.Collections.Generic;
-        namespace Fuel;
+        namespace Package;
         public sealed class Report
         {
             public string Title { get; set; } = null!;
@@ -40,7 +40,7 @@ public class PlainNullForgivenTests
     public async Task The_RASK199_fixes_make_a_plain_property_required_or_nullable(string fix, string expected)
     {
         var source = """
-            namespace Fuel;
+            namespace Package;
             public sealed class Report
             {
                 public string Title { get; set; } = null!;
@@ -58,7 +58,7 @@ public class PlainNullForgivenTests
     public async Task The_RASK199_fix_gives_an_options_text_an_empty_default()
     {
         var source = """
-            namespace Fuel;
+            namespace Package;
             public sealed class ExportOptions
             {
                 public string Folder { get; set; } = null!;
@@ -75,7 +75,7 @@ public class PlainNullForgivenTests
     public async Task A_plain_holder_of_data_becomes_a_positional_record_with_its_callers()
     {
         var source = """
-            namespace Fuel;
+            namespace Package;
             public sealed class ExportRow
             {
                 public string Plate { get; set; } = null!;
@@ -100,7 +100,7 @@ public class PlainNullForgivenTests
     public async Task A_holder_whose_member_is_written_after_it_is_made_is_not_offered_the_record()
     {
         var source = """
-            namespace Fuel;
+            namespace Package;
             public sealed class ExportRow
             {
                 public string Plate { get; set; } = null!;

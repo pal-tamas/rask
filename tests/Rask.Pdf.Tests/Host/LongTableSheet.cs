@@ -3,7 +3,7 @@ using Rask.Core;
 
 namespace Rask.Pdf.Tests.Host;
 
-// A 14-column refund report, as an app prints one: the measured page of PrintMeasurements.
+// A 14-column shipping report, as an app prints one: the measured page of PrintMeasurements.
 public sealed partial class LongTableSheet : Component
 {
     private const string SmallPrint =
@@ -12,7 +12,7 @@ public sealed partial class LongTableSheet : Component
 
     private static readonly string[] Headings =
     [
-        "Dátum", "Számlaszám", "Rendszám", "Kút", "Liter", "Nettó", "ÁFA", "Bruttó", "Visszatérítés", "Sofőr", "Kártya",
+        "Dátum", "Számlaszám", "Rendszám", "Átvevőhely", "Súly", "Nettó", "ÁFA", "Bruttó", "Szállítás", "Sofőr", "Kártya",
         "Termék", "Megjegyzés", "Státusz",
     ];
 
@@ -24,7 +24,7 @@ public sealed partial class LongTableSheet : Component
         Div[
             Look is LongTableLook.KitSheet or LongTableLook.KitSheetSmall ? Style[Raw.Value(UiStylesheet.Css)] : null,
             Look is LongTableLook.KitSheetSmall ? Style[Raw.Value(SmallPrint)] : null,
-            H1["Költség-visszatérítés"],
+            H1["Szállítási költség"],
             Look is null or LongTableLook.Plain ? PlainTable() : KitTable()
         ];
 
@@ -54,7 +54,7 @@ public sealed partial class LongTableSheet : Component
         Forints(row * 37 % 12000),
         "Kovács János",
         string.Create(CultureInfo.InvariantCulture, $"K-{row % 77:D4}"),
-        "Gázolaj",
+        "Doboz",
         row % 10 == 0 ? "Hosszabb megjegyzés a tételhez" : "Rendben",
         "Elfogadva",
     ];

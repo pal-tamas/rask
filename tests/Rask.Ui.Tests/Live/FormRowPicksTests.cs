@@ -8,27 +8,27 @@ namespace Rask.UiTests.Live;
 ///     A form over rows, each row picking from the same options in a select of its own: the
 ///     options of every row are keyed alike, by the id they offer.
 /// </summary>
-[Route("/ui-request-form/fuel-rows")]
-public sealed partial class FormFuelRowsPage : Component
+[Route("/ui-request-form/package-rows")]
+public sealed partial class FormPackageRowsPage : Component
 {
-    /// <summary>The fuels every row offers, keyed by the same ids in each.</summary>
-    public static readonly (string Id, string Name)[] Fuels = [("diesel", "Diesel"), ("petrol", "Petrol"), ("gas", "Gas")];
+    /// <summary>The packages every row offers, keyed by the same ids in each.</summary>
+    public static readonly (string Id, string Name)[] Packages = [("box", "Box"), ("tube", "Tube"), ("gas", "Gas")];
 
-    /// <summary>What the last save wrote, a fuel per row.</summary>
+    /// <summary>What the last save wrote, a package per row.</summary>
     public static IReadOnlyList<string?> Saved { get; set; } = [];
 
-    private readonly TankRequest _tanks = new() { Tanks = [new TankRow(), new TankRow()] };
+    private readonly YardRequest _yards = new() { Yards = [new YardRow(), new YardRow()] };
 
     /// <inheritdoc />
     protected override Component? Render() =>
         Main[
-            Ui.Form.Model(_tanks).OnSubmit(Save)[f => [
+            Ui.Form.Model(_yards).OnSubmit(Save)[f => [
                 Ui.Table[
-                    Ui.TableColumns[Ui.TableColumn["Fuel"]],
-                    Ui.TableRows[f.Tanks.Select((row, i) => Ui.TableRow.Key(i)[
-                        Ui.TableCell[Div.Id("fuel-" + i)[
-                            Ui.Select.Bind(() => row.Fuel).Listbox.Placeholder("Choose…")[
-                                Fuels.Select(fuel => Ui.SelectOption.Key(fuel.Id).Value(fuel.Id)[fuel.Name])
+                    Ui.TableColumns[Ui.TableColumn["Package"]],
+                    Ui.TableRows[f.Yards.Select((row, i) => Ui.TableRow.Key(i)[
+                        Ui.TableCell[Div.Id("package-" + i)[
+                            Ui.Select.Bind(() => row.Package).Listbox.Placeholder("Choose…")[
+                                Packages.Select(package => Ui.SelectOption.Key(package.Id).Value(package.Id)[package.Name])
                             ]
                         ]]
                     ])]
@@ -39,47 +39,47 @@ public sealed partial class FormFuelRowsPage : Component
 
     private Task Save()
     {
-        Saved = [.. _tanks.Tanks.Select(static tank => tank.Fuel)];
+        Saved = [.. _yards.Yards.Select(static yard => yard.Package)];
         return Task.CompletedTask;
     }
 
     /// <summary>The form's model: the rows.</summary>
-    public sealed class TankRequest
+    public sealed class YardRequest
     {
         /// <summary>The rows.</summary>
-        public List<TankRow> Tanks { get; set; } = [];
+        public List<YardRow> Yards { get; set; } = [];
     }
 
-    /// <summary>One row: the fuel its tank holds.</summary>
-    public sealed class TankRow
+    /// <summary>One row: the package its yard holds.</summary>
+    public sealed class YardRow
     {
-        /// <summary>The fuel's id; none until one is picked.</summary>
-        public string? Fuel { get; set; }
+        /// <summary>The package's id; none until one is picked.</summary>
+        public string? Package { get; set; }
     }
 }
 
 /// <summary>Each row's select of a form over rows keeps its own pick, however the rows' picks follow one another.</summary>
 public sealed class FormRowPicksTests
 {
-    private static string[] Shown(Rendered page) => [page.TextOf("#fuel-0 [data-ui-select-button]"), page.TextOf("#fuel-1 [data-ui-select-button]")];
+    private static string[] Shown(Rendered page) => [page.TextOf("#package-0 [data-ui-select-button]"), page.TextOf("#package-1 [data-ui-select-button]")];
 
     [Fact]
     public async Task Picks_that_cross_between_two_rows_offering_the_same_ids_leave_each_row_its_own()
     {
-        var page = Rendered.Visit("/ui-request-form/fuel-rows");
+        var page = Rendered.Visit("/ui-request-form/package-rows");
 
         var said = new List<string[]>();
-        foreach (var (row, fuel) in new[] { (0, "Diesel"), (1, "Petrol"), (0, "Petrol"), (0, "Diesel") })
+        foreach (var (row, package) in new[] { (0, "Box"), (1, "Tube"), (0, "Tube"), (0, "Box") })
         {
-            await HeldList.PickIn(page, "#fuel-" + row, fuel);
+            await HeldList.PickIn(page, "#package-" + row, package);
             said.Add(Shown(page));
         }
 
         await page.On("form").Submit();
 
         Assert.Equal(
-            [["Diesel", "Choose…"], ["Diesel", "Petrol"], ["Petrol", "Petrol"], ["Diesel", "Petrol"]],
+            [["Box", "Choose…"], ["Box", "Tube"], ["Tube", "Tube"], ["Box", "Tube"]],
             said);
-        Assert.Equal(["diesel", "petrol"], FormFuelRowsPage.Saved);
+        Assert.Equal(["box", "tube"], FormPackageRowsPage.Saved);
     }
 }

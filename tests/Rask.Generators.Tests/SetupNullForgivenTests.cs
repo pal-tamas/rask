@@ -8,7 +8,7 @@ public class SetupNullForgivenTests
 {
     private const string Source = """
         using System.Threading.Tasks;
-        namespace Fuel;
+        namespace Package;
         public interface IAsyncLifetime { ValueTask InitializeAsync(); }
         public sealed class AppTests : IAsyncLifetime
         {
@@ -38,7 +38,7 @@ public class SetupNullForgivenTests
     {
         var source = """
             using System.Threading.Tasks;
-            namespace Fuel;
+            namespace Package;
             public interface IAsyncLifetime { ValueTask InitializeAsync(); }
             public sealed class AppTests : IAsyncLifetime
             {

@@ -26,11 +26,11 @@ public sealed class DatabaseDefaultTests
     {
         using var context = new NeutralContext(Options());
 
-        var tank = context.GetService<IDesignTimeModel>().Model.FindEntityType(typeof(StorageTank))!;
+        var yard = context.GetService<IDesignTimeModel>().Model.FindEntityType(typeof(StorageYard))!;
 
         Assert.All(
-            [nameof(StorageTank.Size), nameof(StorageTank.Kind), nameof(StorageTank.CreatedAt), nameof(StorageTank.CountedAt)],
-            name => Assert.Equal(ValueGenerated.Never, tank.FindProperty(name)!.ValueGenerated));
+            [nameof(StorageYard.Size), nameof(StorageYard.Kind), nameof(StorageYard.CreatedAt), nameof(StorageYard.CountedAt)],
+            name => Assert.Equal(ValueGenerated.Never, yard.FindProperty(name)!.ValueGenerated));
     }
 
     [Fact]
@@ -39,14 +39,14 @@ public sealed class DatabaseDefaultTests
         await using var connection = await Open();
         await using var context = new NeutralContext(Options(connection));
         await context.Database.EnsureCreatedAsync(TestContext.Current.CancellationToken);
-        var tank = new StorageTank { Name = "empty", Size = 0, Kind = PumpKind.Manual, CreatedAt = Clock.Now };
+        var yard = new StorageYard { Name = "empty", Size = 0, Kind = StandKind.Manual, CreatedAt = Clock.Now };
 
-        context.Add(tank);
+        context.Add(yard);
         await context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-        var read = await context.Set<StorageTank>().AsNoTracking().SingleAsync(TestContext.Current.CancellationToken);
+        var read = await context.Set<StorageYard>().AsNoTracking().SingleAsync(TestContext.Current.CancellationToken);
         Assert.Equal(0, read.Size);
-        Assert.Equal(PumpKind.Manual, read.Kind);
+        Assert.Equal(StandKind.Manual, read.Kind);
     }
 
     [Fact]
@@ -58,12 +58,12 @@ public sealed class DatabaseDefaultTests
         var before = DateTimeOffset.UtcNow.AddMinutes(-1);
 
         await context.Database.ExecuteSqlRawAsync(
-            "INSERT INTO \"storage_tanks\" (\"id\", \"name\") VALUES ('7d3f4b1e-0000-0000-0000-000000000001', 'legacy')",
+            "INSERT INTO \"storage_yards\" (\"id\", \"name\") VALUES ('7d3f4b1e-0000-0000-0000-000000000001', 'legacy')",
             TestContext.Current.CancellationToken);
 
-        var read = await context.Set<StorageTank>().AsNoTracking().SingleAsync(TestContext.Current.CancellationToken);
+        var read = await context.Set<StorageYard>().AsNoTracking().SingleAsync(TestContext.Current.CancellationToken);
         Assert.Equal(1000, read.Size);
-        Assert.Equal(PumpKind.Pump, read.Kind);
+        Assert.Equal(StandKind.Stand, read.Kind);
         Assert.InRange(read.CreatedAt, before, DateTimeOffset.UtcNow.AddMinutes(1));
         Assert.Equal(TimeSpan.Zero, read.CreatedAt.Offset);
         Assert.InRange(read.CountedAt, before.UtcDateTime, DateTime.UtcNow.AddMinutes(1));
@@ -74,8 +74,8 @@ public sealed class DatabaseDefaultTests
     {
         using var context = new NeutralContext(Options());
 
-        var tank = context.GetService<IDesignTimeModel>().Model.FindEntityType(typeof(StorageTank))!;
-        var size = tank.FindProperty(nameof(StorageTank.Size))!;
+        var yard = context.GetService<IDesignTimeModel>().Model.FindEntityType(typeof(StorageYard))!;
+        var size = yard.FindProperty(nameof(StorageYard.Size))!;
 
         Assert.Equal("1000", size.GetDefaultValueSql());
         Assert.False(size.TryGetDefaultValue(out _));
@@ -95,10 +95,10 @@ public sealed class DatabaseDefaultTests
     [Fact]
     public void A_stored_default_of_another_type_than_the_column_s_fails_the_model_build_naming_it()
     {
-        using var context = RefusedContext.Declaring(m => m.Entity<PumpNozzle>(b =>
+        using var context = RefusedContext.Declaring(m => m.Entity<StandRail>(b =>
         {
-            ValueObjectColumn.Map<NozzleNumber, int>(b.Property(n => n.Number), v => v.Value);
-            ValueObjectColumn.Map<NozzleSent, DateTime>(b.Property(n => n.Sent), v => v.Value);
+            ValueObjectColumn.Map<RailNumber, int>(b.Property(n => n.Number), v => v.Value);
+            ValueObjectColumn.Map<RailSent, DateTime>(b.Property(n => n.Sent), v => v.Value);
             b.StoredDefault(n => n.Number, "0");
         }));
 
@@ -128,11 +128,11 @@ public sealed class DatabaseDefaultTests
         var before = TimeProvider.System.GetUtcNow().UtcDateTime.AddMinutes(-1);
 
         await context.Database.ExecuteSqlRawAsync(
-            "INSERT INTO \"pump_nozzles\" (\"id\") VALUES ('7d3f4b1e-0000-0000-0000-000000000002')", TestContext.Current.CancellationToken);
+            "INSERT INTO \"stand_rails\" (\"id\") VALUES ('7d3f4b1e-0000-0000-0000-000000000002')", TestContext.Current.CancellationToken);
 
-        var row = await context.Database.SqlQueryRaw<int>("SELECT \"number\" AS \"Value\" FROM \"pump_nozzles\"")
+        var row = await context.Database.SqlQueryRaw<int>("SELECT \"number\" AS \"Value\" FROM \"stand_rails\"")
             .SingleAsync(TestContext.Current.CancellationToken);
-        var sent = await context.Database.SqlQueryRaw<DateTime>("SELECT \"seen_at\" AS \"Value\" FROM \"pump_nozzles\"")
+        var sent = await context.Database.SqlQueryRaw<DateTime>("SELECT \"seen_at\" AS \"Value\" FROM \"stand_rails\"")
             .SingleAsync(TestContext.Current.CancellationToken);
         Assert.Equal(0, row);
         Assert.InRange(sent, before, TimeProvider.System.GetUtcNow().UtcDateTime.AddMinutes(1));

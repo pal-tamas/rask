@@ -13,7 +13,7 @@ namespace Rask.Generators.Shutdown;
 /// </summary>
 /// <remarks>
 ///     <para>
-///         The call site stays plain — <c>Ui.Button.OnClick(() =&gt; pumps.Restart(pump.Id))</c> — because the call is
+///         The call site stays plain — <c>Ui.Button.OnClick(() =&gt; printers.Restart(printer.Id))</c> — because the call is
 ///         intercepted where it is written, from any method of the project, in a lambda or not. The rule belongs to the
 ///         method, not to how it was reached.
 ///     </para>
