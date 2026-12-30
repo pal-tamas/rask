@@ -64,6 +64,9 @@ internal sealed record ReadShape(
     /// <summary>The lists of references it declares (<c>BelongsToMany</c>), in source order.</summary>
     public EquatableArray<ReadLink> Links { get; init; } = new([]);
 
-    /// <summary>The foreign keys a unique index of its own <c>Configure</c> covers alone: one row at most names a row by them.</summary>
+    /// <summary>
+    ///     The foreign keys a unique index of its own <c>Configure</c> covers alone, and the lists of references that say <c>Unique()</c>:
+    ///     one row at most names a row by them.
+    /// </summary>
     public EquatableArray<string> UniqueKeys { get; init; } = new([]);
 }

@@ -146,3 +146,46 @@ public sealed partial class Slip : Entity<SlipId>
         return slip;
     }
 }
+
+/// <summary>A depot of one harbour, whose lamps are parts of it.</summary>
+public sealed partial class LampDepot : Aggregate<LampDepotId>, IBelongsTo<GuidShop>
+{
+    public HasMany<DepotLamp> Lamps { get; } = [];
+
+    public static Task<LampDepot> Create(IReadOnlyList<string> lamps) => Create<LampDepot>(() =>
+    {
+        var depot = new LampDepot();
+        depot.Lamps.Add(lamps.Select(DepotLamp.Named));
+        return depot;
+    });
+
+    public void Scrap(DepotLampId lamp) => Lamps.Remove(Lamps.Single(l => l.Id == lamp));
+
+    public new void Delete() => base.Delete();
+}
+
+/// <summary>A lamp of a depot, on one mast at most.</summary>
+public sealed partial class DepotLamp : Entity<DepotLampId>
+{
+    public string Name { get; private set; } = "";
+
+    public HasOne<DepotMast> Mast { get; }
+
+    internal static DepotLamp Named(string name) => new() { Name = name };
+}
+
+/// <summary>A mast that carries lamps of the depots, each lamp on one.</summary>
+public sealed partial class DepotMast : Aggregate<DepotMastId>, IBelongsTo<GuidShop>
+{
+    public string Name { get; private set; } = "";
+
+    public BelongsToOneOrMany<DepotLamp> Lamps { get; } = [];
+
+    public static Task<DepotMast> Create(CreateRequest r) => Create<DepotMast>(r);
+
+    public void Update(UpdateRequest r) => base.Update(r);
+
+    public new void Delete() => base.Delete();
+
+    public static void Configure(EntityTypeBuilder<DepotMast> b) => b.Reference(m => m.Lamps).Unique();
+}

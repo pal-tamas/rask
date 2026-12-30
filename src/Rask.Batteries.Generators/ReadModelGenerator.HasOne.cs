@@ -74,7 +74,8 @@ public sealed partial class ReadModelGenerator
         SourceProductionContext context,
         List<(ReadShape Shape, List<ReadNavigation> Navigations)> mappings,
         Dictionary<string, List<(string RootReadType, string Name)>> inverses,
-        Dictionary<string, List<(string Name, string SourceReadType, string ForeignKey)>> reverses)
+        Dictionary<string, List<(string Name, string SourceReadType, string ForeignKey)>> reverses,
+        Dictionary<string, List<Link>> links)
     {
         var found = new Dictionary<string, List<HasOneNavigation>>(StringComparer.Ordinal);
         var bySource = mappings.GroupBy(static m => m.Shape.SourceTypeName, StringComparer.Ordinal)
@@ -99,7 +100,7 @@ public sealed partial class ReadModelGenerator
                 var target = bySource[hasOne.TargetTypeName];
                 var paths = hasOne.ViaTypeName is { } via
                     ? Through(owner, target.Shape, bySource[via], inverses)
-                    : Direct(owner, target);
+                    : Direct(owner, target, links[target.Shape.FullyQualifiedName]);
 
                 if (paths.Count == 1 && paths[0].Read is { } read)
                 {
@@ -107,7 +108,7 @@ public sealed partial class ReadModelGenerator
                     continue;
                 }
 
-                Report(context, owner, hasOne, Problem(owner, hasOne, paths));
+                Report(context, owner, hasOne, Problem(owner, hasOne, paths, target.Shape));
                 list.Add(new HasOneNavigation(hasOne.Name, target.Shape.FullyQualifiedName, null, null, null));
             }
         }
@@ -144,7 +145,7 @@ public sealed partial class ReadModelGenerator
             : null;
     }
 
-    private static string Problem(ReadShape owner, ReadHasOne hasOne, List<HasOnePath> paths)
+    private static string Problem(ReadShape owner, ReadHasOne hasOne, List<HasOnePath> paths, ReadShape target)
     {
         if (hasOne.ViaTypeName is { } via)
         {
@@ -158,6 +159,9 @@ public sealed partial class ReadModelGenerator
 
         return paths.Count switch
         {
+            0 when target.Links.FirstOrDefault(l => string.Equals(l.TargetTypeName, owner.SourceTypeName, StringComparison.Ordinal)) is { } list =>
+                $"finds '{target.SourceName}.{list.Name}', which several {target.SourceName} rows may name one {owner.SourceName} in: "
+                + $"say b.Reference(x => x.{list.Name}).Unique() in {target.SourceName}.Configure",
             0 => $"finds no reference to {owner.SourceName} on {Simple(hasOne.TargetTypeName)} that a unique index covers alone: "
                  + "index it unique (one row at most may name it), or read it through a link with BelongsToThrough<X, Via>",
             1 => NoCollection(owner, paths[0]),
@@ -181,12 +185,14 @@ public sealed partial class ReadModelGenerator
 
     private static string Simple(string type) => type.Substring(type.LastIndexOf('.') + 1);
 
-    // HasOne: the target's own reference to the owner, which a unique index covers alone.
-    private static List<HasOnePath> Direct(ReadShape owner, (ReadShape Shape, List<ReadNavigation> Navigations) target) =>
-        [.. target.Navigations
-            .Where(n => Points(n, owner) && target.Shape.UniqueKeys.Contains(n.ForeignKey, StringComparer.Ordinal))
+    // HasOne: the target's own reference to the owner, which a unique index covers alone — one of its columns, or a list of them.
+    private static List<HasOnePath> Direct(
+        ReadShape owner, (ReadShape Shape, List<ReadNavigation> Navigations) target, List<Link> links) =>
+        [.. target.Navigations.Where(n => Points(n, owner)).Select(static n => (Name: n.ForeignKey, n.Inverse))
+            .Concat(links.Where(l => ReferenceEquals(l.Target, owner)).Select(static l => (l.Name, l.Inverse)))
+            .Where(back => target.Shape.UniqueKeys.Contains(back.Name, StringComparer.Ordinal))
             .Select(back => new HasOnePath(
-                $"{target.Shape.SourceName}.{back.ForeignKey}",
+                $"{target.Shape.SourceName}.{back.Name}",
                 back.Inverse is null ? null : row => Linq + "FirstOrDefault(" + row + back.Inverse + ")",
                 back.Inverse))];
 

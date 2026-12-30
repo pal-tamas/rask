@@ -354,7 +354,7 @@ public sealed partial class ReadModelGenerator : IIncrementalGenerator
 
         var links = LinksOf(shapes);
         var reverses = Reverses(context, mappings, inverses, links);
-        var hasOne = HasOneNavigations(context, mappings, inverses, reverses);
+        var hasOne = HasOneNavigations(context, mappings, inverses, reverses, links);
 
         foreach (var (shape, navigations) in mappings)
         {
