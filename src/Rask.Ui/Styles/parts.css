@@ -208,6 +208,80 @@
       pointer-events: none;
     }
 
+    /* A sidebar's box is a popover only for a phone: from there up it is the panel shadcn's classes make it, open or not. */
+    [data-slot="sidebar-container"] {
+      overflow: visible;
+      margin: 0;
+      border-width: 0;
+      background: transparent;
+      color: inherit;
+      height: 100svh;
+    }
+    /* On a phone it is shadcn's sheet. Its frame draws nothing there, and a popover can't be shown inside one that is hidden. */
+    @media (width < 48rem) {
+      .ui-sidebar-frame {
+        display: contents;
+      }
+      .ui-sidebar-frame > [data-slot="sidebar-gap"] {
+        display: none;
+      }
+      .ui-sidebar-frame > [data-slot="sidebar-container"] {
+        inset-block: 0;
+        width: var(--sidebar-width-mobile);
+        max-width: 24rem;
+        padding: 0;
+        background: var(--sidebar);
+        box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+        opacity: 0;
+        translate: -2.5rem;
+        transition: opacity 0.2s ease-in-out, translate 0.2s ease-in-out, display 0.2s allow-discrete, overlay 0.2s allow-discrete;
+      }
+      .ui-sidebar-frame > [data-slot="sidebar-container"][data-side="left"] {
+        inset-inline: 0 auto;
+        border-right-width: 1px;
+      }
+      .ui-sidebar-frame > [data-slot="sidebar-container"][data-side="right"] {
+        inset-inline: auto 0;
+        border-left-width: 1px;
+        translate: 2.5rem;
+      }
+      .ui-sidebar-frame > [data-slot="sidebar-container"]:popover-open {
+        display: flex;
+        opacity: 1;
+        translate: 0;
+      }
+      @starting-style {
+        .ui-sidebar-frame > [data-slot="sidebar-container"]:popover-open {
+          opacity: 0;
+          translate: -2.5rem;
+        }
+        .ui-sidebar-frame > [data-slot="sidebar-container"][data-side="right"]:popover-open {
+          translate: 2.5rem;
+        }
+      }
+      .ui-sidebar-frame > [data-slot="sidebar-container"]::backdrop {
+        background: rgb(0 0 0 / 0.1);
+        backdrop-filter: blur(4px);
+        opacity: 0;
+        transition: opacity 0.15s, display 0.15s allow-discrete, overlay 0.15s allow-discrete;
+      }
+      .ui-sidebar-frame > [data-slot="sidebar-container"]:popover-open::backdrop {
+        opacity: 1;
+      }
+      @starting-style {
+        .ui-sidebar-frame > [data-slot="sidebar-container"]:popover-open::backdrop {
+          opacity: 0;
+        }
+      }
+    }
+    .ui-sidebar-menu-button > [data-slot="tooltip-content"]::before {
+      content: attr(data-words);
+    }
+    /* The words of a row stand beside its icon alone. */
+    [data-slot="sidebar"]:not([data-collapsible="icon"]) .ui-sidebar-menu-button > [data-slot="tooltip-content"] {
+      display: none;
+    }
+
     /* The browser's own bars, thin and in shadcn's colour. */
     [data-slot="scroll-area-viewport"] {
       overflow: auto;

@@ -35,6 +35,17 @@ public sealed partial class DocExample : Component
             Pre.Class("overflow-x-auto border-t bg-muted p-4 text-sm")[Markup.Code[Code]]];
 }
 
+public sealed partial class DocBlock : Component
+{
+    public required string Name { get; set; }
+    public required string Code { get; set; }
+
+    protected override Component? Render() =>
+        Div.Class("rounded-lg border")[
+            Iframe.Src("/view/" + Name).Title(Name).Class("h-150 w-full rounded-t-lg"),
+            Pre.Class("max-h-96 overflow-auto border-t bg-muted p-4 text-sm")[Markup.Code[Code]]];
+}
+
 public sealed partial class DocTable : Component
 {
     public required IReadOnlyList<(string Step, string Values, string Preset)> Rows { get; set; }
@@ -42,6 +53,15 @@ public sealed partial class DocTable : Component
     protected override Component? Render() =>
         Ui.Table[Ui.TableHeader[Ui.TableRow[Ui.TableHead["Step"], Ui.TableHead["Written"], Ui.TableHead["Unset"]]],
             Ui.TableBody[Rows.Select(r => Ui.TableRow.Key(r.Step)[Ui.TableCell[r.Step], Ui.TableCell.Class("whitespace-normal")[r.Values], Ui.TableCell[r.Preset]])]];
+}
+
+public sealed partial class DocGrid : Component
+{
+    public required IReadOnlyList<string[]> Rows { get; set; }
+
+    protected override Component? Render() =>
+        Ui.Table[Ui.TableHeader[Ui.TableRow[Rows[0].Select(cell => Ui.TableHead.Key(cell)[cell])]],
+            Ui.TableBody[Rows.Skip(1).Select(row => Ui.TableRow.Key(row[0])[row.Select((cell, i) => Ui.TableCell.Key(Rows[0][i]).Class("whitespace-normal")[cell])])]];
 }
 
 public sealed partial class DocMissing : Component

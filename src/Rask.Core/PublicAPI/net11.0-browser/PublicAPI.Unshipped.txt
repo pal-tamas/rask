@@ -21324,6 +21324,7 @@ Rask.Core.Globalization.RaskString.ChangedMeanwhileReread = 391 -> Rask.Core.Glo
 Rask.Core.Globalization.RaskString.DeletedAlready = 392 -> Rask.Core.Globalization.RaskString
 Rask.Core.Globalization.RaskString.DeletedMeanwhile = 393 -> Rask.Core.Globalization.RaskString
 Rask.Core.Globalization.RaskString.ComboboxChipRemove = 394 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.SidebarName = 410 -> Rask.Core.Globalization.RaskString
 Rask.Core.Forms.EnumOptions
 static Rask.Core.Forms.EnumOptions.Of(System.Type! enumType) -> System.Collections.Generic.IReadOnlyList<Rask.Core.Forms.FieldOption!>!
 static Rask.Core.Forms.EnumOptions.Register(System.Type! enumType, System.Collections.Generic.IReadOnlyList<Rask.Core.Forms.FieldOption!>! options) -> void

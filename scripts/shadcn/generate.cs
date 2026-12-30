@@ -27,6 +27,7 @@ string[] components =
     "badge", "alert", "card", "tabs", "radio-group", "breadcrumb", "tooltip", "skeleton", "spinner", "item", "scroll-area", "progress",
     "collapsible", "accordion", "kbd", "native-select", "avatar", "aspect-ratio",
     "toggle", "toggle-group", "hover-card", "slider", "context-menu", "menubar",
+    "sidebar",
 ];
 
 string[] documented = components;
@@ -72,7 +73,12 @@ string[] hand =
     "ContextMenuCheckboxItem", "ContextMenuRadioGroup", "ContextMenuRadioItem",
     "Menubar", "MenubarMenu", "MenubarTrigger", "MenubarContent", "MenubarItem", "MenubarSub", "MenubarSubTrigger", "MenubarSubContent",
     "MenubarCheckboxItem", "MenubarRadioGroup", "MenubarRadioItem",
+    "SidebarProvider", "Sidebar", "SidebarTrigger", "SidebarRail", "SidebarInput", "SidebarGroupLabel", "SidebarGroupAction", "SidebarMenuButton", "SidebarMenuAction",
+    "SidebarMenuSkeleton", "SidebarMenuSubButton",
 ];
+
+// Of these, `x ? "…" : "…"` and `x && "…"` in a class list are rules of their own, -when and -else: the part written by hand asks the question.
+string[] forks = ["Sidebar", "SidebarMenuAction"];
 
 // Parts with nothing to be in Rask: what they do is there without them. An example is written without them.
 string[] nothing =
@@ -103,6 +109,7 @@ var says = new Dictionary<string, (string From, string To)[]>(StringComparer.Ord
     ["ContextMenuRadioItem"] = [("focus:", "data-highlighted:")], ["ContextMenuSubTrigger"] = [("focus:", "data-highlighted:")],
     ["MenubarItem"] = [("focus:", "data-highlighted:")], ["MenubarCheckboxItem"] = [("focus:", "data-highlighted:")],
     ["MenubarRadioItem"] = [("focus:", "data-highlighted:")], ["MenubarSubTrigger"] = [("focus:", "data-highlighted:")],
+    ["SidebarMenuButton"] = [("data-open:", "aria-expanded:")],
     ["TabsTrigger"] = [("data-active:", "data-chosen:")],
     // The browser's own checkbox and radio: ticked is :checked.
     ["Checkbox"] = [("data-checked:", "native-checked:"), ("aria-checked:", "native-checked:")], ["RadioGroupItem"] = [("data-checked:", "native-checked:"), ("aria-checked:", "native-checked:")],
@@ -112,7 +119,7 @@ var says = new Dictionary<string, (string From, string To)[]>(StringComparer.Ord
 };
 
 // The parts that are a link when they are given an address: Base UI is handed an <a> to draw them with.
-string[] links = ["Button", "Badge", "BreadcrumbLink", "Item"];
+string[] links = ["Button", "Badge", "BreadcrumbLink", "Item", "SidebarMenuButton", "SidebarMenuSubButton"];
 
 // Words a part says by itself, in the reader's language.
 var spoken = new Dictionary<string, string>(StringComparer.Ordinal) { ["Loading"] = "SelectLoading" };
@@ -130,6 +137,7 @@ string[] plain =
 [
     "Field", "Input", "Textarea", "Checkbox", "Switch", "InputGroupInput", "InputGroupTextarea", "RadioGroup", "RadioGroupItem", "NativeSelect", "Tabs", "TabsList", "Table",
     "Toggle", "ToggleGroup", "ToggleGroupItem", "Slider", "HoverCardContent", "ContextMenuTrigger",
+    "SidebarProvider", "Sidebar", "SidebarTrigger", "SidebarInput",
     "TabsContent", "TooltipContent", "ComboboxInput", "SelectTrigger", "ScrollArea", "Progress", "Collapsible", "CollapsibleContent", "Accordion", "AccordionItem", "AccordionContent",
 ];
 
@@ -263,14 +271,19 @@ Acornima.Ast.Module Parse(string source)
     process.StandardInput.Close();
     var script = process.StandardOutput.ReadToEnd();
     process.WaitForExit();
+    if (process.ExitCode != 0)
+    {
+        throw new NotSupportedException("can't be read: " + process.StandardError.ReadToEnd());
+    }
+
     return new JsxParser(new JsxParserOptions()).ParseModule(script);
 }
 
 // A component's file. What hands its props to useRender draws one element, and is read as if it were written as one.
 Acornima.Ast.Module ParseUi(string source)
 {
-    var read = Regex.Replace(source, @"return useRender\(\{\s*defaultTagName: ""(\w+)"",\s*props: mergeProps<""\w+"">\(\s*\{\s*className: (.*?),?\s*\},\s*props\s*\),\s*render,\s*state: \{(.*?)\},?\s*\}\)", static m =>
-        $"return <{m.Groups[1].Value} {string.Join(' ', m.Groups[3].Value.Split(',').Select(static p => p.Trim()).Where(static p => p.Length > 0).Select(static p => p.Contains(':', StringComparison.Ordinal) ? $"data-{p.Split(':')[0]}={p.Split(':')[1].Trim()}" : $"data-{p}={{{p}}}"))} className={{{m.Groups[2].Value}}} {{...props}} />", RegexOptions.Singleline);
+    var read = Regex.Replace(source, @"(?:return|const comp =) useRender\(\{\s*defaultTagName: ""(\w+)"",\s*props: mergeProps<""\w+"">\(\s*\{\s*className: (.*?),?\s*\},\s*props\s*\),\s*render(?:: [^\n]*)?,\s*state: \{(.*?)\},?\s*\}\)", static m =>
+        $"return <{m.Groups[1].Value} {string.Join(' ', m.Groups[3].Value.Split(',').Select(static p => p.Trim()).Where(static p => p.Length > 0).Select(static p => p.Contains(':', StringComparison.Ordinal) ? p.Split(':')[1].Trim() is var said && said.StartsWith('"') ? $"data-{p.Split(':')[0]}={said}" : $"data-{p.Split(':')[0]}={{{said}}}" : $"data-{p}={{{p}}}"))} className={{{m.Groups[2].Value}}} {{...props}} />", RegexOptions.Singleline);
     if (read.Contains("useRender({", StringComparison.Ordinal))
     {
         stops.Add("useRender is written in a way that isn't known: " + Regex.Match(read, @"function (\w+)\((?:(?!function ).)*?useRender\(\{", RegexOptions.Singleline).Groups[1].Value);
@@ -429,6 +442,7 @@ void ReadClasses(Part part, JsxElement element, bool main, Dictionary<string, Cv
     }
 
     var literal = new List<string>();
+    var forked = new List<Node>();
     Cva? cva = null;
     IEnumerable<Node> written = value is CallExpression { Callee: Identifier { Name: "cn" }, Arguments: var given } ? given : [value];
     foreach (var argument in written)
@@ -438,6 +452,7 @@ void ReadClasses(Part part, JsxElement element, bool main, Dictionary<string, Cv
             case Identifier { Name: "className" }: break;
             case var text when Text(text) is { } classes: literal.AddRange(Words(classes)); break;
             case CallExpression { Callee: Identifier { Name: var called } } when variants.TryGetValue(called, out var found): cva = found; break;
+            case ConditionalExpression or LogicalExpression when forks.Contains(part.Name): forked.Add(argument); break;
             default:
                 if (!hand.Contains(part.Name) && !later.Contains(part.Name))
                 {
@@ -461,10 +476,29 @@ void ReadClasses(Part part, JsxElement element, bool main, Dictionary<string, Cv
 
     var own = literal.FirstOrDefault(word => word.StartsWith("cn-", StringComparison.Ordinal) && !cliWords.Contains(word) && !word.EndsWith("-logical", StringComparison.Ordinal) && word != "cn-font-heading");
     var name = own?[3..] ?? (main ? Kebab(part.Name) : Text(Attribute(element, "data-slot")) ?? $"{Kebab(part.Name)}-{Kebab(Name(element).Split('.')[^1])}");
+    if (literal is ["group", "peer", ..])
+    {
+        name += "-frame"; // the box others look at from outside, beside the part of the same slot
+    }
+    else if (part.Name == "Sidebar" && Name(element) == "SheetContent")
+    {
+        name += "-phone";
+    }
+
     var rule = part.Add(name, literal, main);
     if (rule.Words.Any(static w => !w.StartsWith("cn-rtl-", StringComparison.Ordinal)))
     {
         part.ClassOf[element] = rule.Class;
+    }
+
+    foreach (var fork in forked)
+    {
+        var (yes, no) = fork is ConditionalExpression either ? (either.Consequent, either.Alternate) : (((LogicalExpression)fork).Right, null);
+        part.Add(name + "-when", Words(Text(yes)!), false);
+        if (no is not null)
+        {
+            part.Add(name + "-else", Words(Text(no)!), false);
+        }
     }
 
     if (cva is not null && main)
@@ -886,6 +920,8 @@ string IconName(string name)
     return File.Exists($"{Snapshot}/lucide-static/icons/{file}.svg") ? Pascal(file) : throw new NotSupportedException($"has no icon {name}");
 }
 
+bool HasIcon(string name) => File.Exists($"{Snapshot}/lucide-static/icons/{iconAliases.GetValueOrDefault(name) ?? Regex.Replace(name, "(?<=[a-z0-9])(?=[A-Z])", "-").ToLowerInvariant()}.svg");
+
 string IconDrawing(string name) => "\"\"\"" + Paths(File.ReadAllText(Directory.EnumerateFiles($"{Snapshot}/lucide-static/icons").Single(f => Pascal(Path.GetFileNameWithoutExtension(f)) == IconName(name)))) + "\"\"\"";
 
 static string Paths(string svg) => Regex.Replace(svg[(svg.IndexOf('>', svg.IndexOf("<svg", StringComparison.Ordinal)) + 1)..svg.LastIndexOf("</svg>", StringComparison.Ordinal)], @"\s*\n\s*", "").Replace(" />", "/>", StringComparison.Ordinal);
@@ -1168,6 +1204,10 @@ string Markup(JsxElement element, int indent, Dictionary<string, string>? names 
     {
         chain.Append("Lucide.").Append(IconName(name));
     }
+    else if (char.IsUpper(name[0]) && name is not ("Link" or "Image") && HasIcon(name))
+    {
+        chain.Append("Lucide.").Append(IconName(name)); // a block of the text imports nothing
+    }
     else if (name == "Link")
     {
         (name, _) = ("a", chain.Append('A'));
@@ -1269,6 +1309,10 @@ string Step(string element, JsxAttribute attribute, Dictionary<string, string> s
         "align" when byName.GetValueOrDefault(element)?.Choices().FirstOrDefault(static a => a.Name == "align") is { } axis => axis.Default == text ? "" : "." + Pascal(text!),
         "align" when element.EndsWith("Content", StringComparison.Ordinal) => $".Align(Ui.Align.{Pascal(text!)})",
         "sideOffset" or "alignOffset" => $".{Pascal(name)}({(value is NonUpdateUnaryExpression ? Value(value, scope) : given)})",
+        "side" when element is "Sidebar" => text == "left" ? "" : "." + Pascal(text!),
+        "collapsible" => text == "offcanvas" ? "" : $".Collapsible(Ui.{element}Collapsible.{Pascal(text!)})",
+        "tooltip" => $".Tooltip({quoted})",
+        "showOnHover" or "showIcon" => $".{Pascal(name)}()",
         "side" when element is "SheetContent" => text == "right" ? "" : "." + Pascal(text!),
         "side" when element.EndsWith("Content", StringComparison.Ordinal) => $".Side(Ui.Side.{Pascal(text!)})",
         "htmlFor" => $".For({quoted})",
@@ -1371,6 +1415,7 @@ void WritePages()
         var title = Regex.Match(front.Value, @"^title: (.*)$", RegexOptions.Multiline).Groups[1].Value;
         var description = Regex.Match(front.Value, @"^description: (.*)$", RegexOptions.Multiline).Groups[1].Value;
         var page = new StringBuilder(Notice("//", "") + $"#nullable enable\nnamespace Parcels.Docs;\n\n[Route(\"/docs/{component}\")]\npublic sealed partial class {Pascal(component)}Page : Component\n{{\n    protected override Component? Render() => DocPage.Title({Quote(title)}).Description({Quote(Say(description))})[\n");
+        var views = new StringBuilder();
         // The Persian calendar is another package of React's; a DateOnly is a day of the Gregorian one.
         string[] left = ["Installation", "RTL", "Cursor", "Changelog", "Next.js", "Upgrade Guide", "Persian / Hijri / Jalali Calendar"];
         var under = int.MaxValue;
@@ -1400,12 +1445,19 @@ void WritePages()
 
             foreach (var block in Regex.Split(section[heading.Length..], @"\n\s*\n(?=(?:(?:(?!```)[\s\S])*```(?:(?!```)[\s\S])*```)*(?:(?!```)[\s\S])*\z)").Select(static b => b.Trim()).Where(static b => b.Length > 0))
             {
-                var preview = Regex.Match(block, @"\A<ComponentPreview\b[^>]*?\bname=""([\w-]+)""[^>]*/>\z", RegexOptions.Singleline);
+                var preview = Regex.Match(Regex.Replace(block, @"\A<figure[^>]*>\s*|\s*<figcaption.*\z", "", RegexOptions.Singleline), @"\A<ComponentPreview\b[^>]*?\bname=""([\w-]+)""[^>]*/>\z", RegexOptions.Singleline);
                 if (preview.Success)
                 {
                     var name = preview.Groups[1].Value;
+                    // A block fills a window of its own, as on shadcn's site: a page of the example alone, shown in a frame.
+                    var isBlock = Regex.IsMatch(block, @"\btype=""block""");
+                    if (isBlock)
+                    {
+                        views.Append(CultureInfo.InvariantCulture, $"\n[Route(\"/view/{name}\")]\npublic sealed partial class {Pascal(name)}View : Component\n{{\n    protected override Component? Render() => {Pascal(name)}Example;\n}}\n");
+                    }
+
                     page.Append(examples.Written.TryGetValue(name, out var code)
-                        ? $"        DocExample.Name(\"{name}\").Code(\"\"\"\"\n{code}\n\"\"\"\")[{Pascal(name)}Example],\n"
+                        ? $"        {(isBlock ? "DocBlock" : "DocExample")}.Name(\"{name}\").Code(\"\"\"\"\n{code}\n\"\"\"\"){(isBlock ? "" : $"[{Pascal(name)}Example]")},\n"
                         : $"        DocMissing.Name(\"{name}\"),\n");
                     continue;
                 }
@@ -1426,6 +1478,12 @@ void WritePages()
                     var language = Regex.Match(block, @"\A```(\w*)").Groups[1].Value;
                     page.Append(CultureInfo.InvariantCulture, $"        DocCode.Code(\"\"\"\"\n{(language == "tsx" ? Said("```tsx\n" + code + "\n```") ?? Translated(code) : code)}\n\"\"\"\"),\n");
                 }
+                else if (block.StartsWith('|') && !block.Split('\n')[0].Contains("Default", StringComparison.Ordinal))
+                {
+                    // Any other table: its rows as they are written, the headings first.
+                    var rows = Say(block).Split('\n').Where(static (_, i) => i != 1).Select(static row => string.Join(", ", Regex.Split(row.Trim().Trim('|'), @"(?<!\\)\|").Select(static c => Quote(c.Trim().Replace("`", "", StringComparison.Ordinal)))));
+                    page.Append(CultureInfo.InvariantCulture, $"        DocGrid.Rows([{string.Join(", ", rows.Select(static row => $"[{row}]"))}]),\n");
+                }
                 else if (block.StartsWith("| Prop", StringComparison.Ordinal))
                 {
                     page.Append(CultureInfo.InvariantCulture, $"        DocTable.Rows([{string.Join(", ", Steps(block))}]),\n");
@@ -1437,7 +1495,7 @@ void WritePages()
             }
         }
 
-        output[$"{Sample}/Docs/Generated/{Pascal(component)}Page.g.cs"] = page.ToString().TrimEnd('\n').TrimEnd(',') + "\n    ];\n}\n";
+        output[$"{Sample}/Docs/Generated/{Pascal(component)}Page.g.cs"] = page.ToString().TrimEnd('\n').TrimEnd(',') + "\n    ];\n}\n" + views;
     }
 
     stops.AddRange(wordings.Keys.Where(key => !used.Contains(key)).Select(static key => "wordings.json says a sentence shadcn no longer does: " + key));

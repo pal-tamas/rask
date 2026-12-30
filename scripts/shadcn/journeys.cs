@@ -1,0 +1,158 @@
+#:package Microsoft.Playwright@1.66.0
+#:property PublishAot=false
+// What the kit's larger parts do in a browser, and their pictures, over the running sample.
+//   dotnet run scripts/shadcn/journeys.cs -- <url> <nova | vega> <out dir> [only this one]
+using System.Text.RegularExpressions;
+using Microsoft.Playwright;
+
+var (url, look, folder) = (args[0], args[1], Directory.CreateDirectory(args[2]).FullName);
+using var playwright = await Playwright.CreateAsync();
+await using var browser = await playwright.Chromium.LaunchAsync();
+var failed = 0;
+
+foreach (var (name, journey) in new (string, Func<Task>)[] { ("sidebar", Sidebar), ("sidebar-phone", SidebarOnAPhone) })
+{
+    if (args.Length > 3 && args[3] != name)
+    {
+        continue;
+    }
+
+    try
+    {
+        await journey();
+        Console.WriteLine($"RESULT {look}-{name} ok");
+    }
+    catch (Exception why) when (why is PlaywrightException or TimeoutException or InvalidOperationException)
+    {
+        failed++;
+        Console.WriteLine($"RESULT {look}-{name} FAILS: {string.Join(" | ", why.Message.Split('\n').Take(6))}");
+        foreach (var (page, at) in browser.Contexts.SelectMany(static c => c.Pages).Select(static (p, i) => (p, i)))
+        {
+            await page.ScreenshotAsync(new() { Path = $"{folder}/{look}-{name}-failed-{at}.png" });
+        }
+    }
+
+    foreach (var context in browser.Contexts.ToArray())
+    {
+        await context.CloseAsync();
+    }
+}
+
+return failed;
+
+async Task Sidebar()
+{
+    foreach (var dark in new[] { true, false })
+    {
+        var page = await Open(1280, dark);
+        await page.GotoAsync(url + "/view/sidebar-demo");
+        await Live(page);
+        await Shot(page, "sidebar" + (dark ? "-dark" : ""));
+        await page.GetByRole(AriaRole.Button, new() { Name = "Acme Inc" }).ClickAsync();
+        await page.GetByRole(AriaRole.Menuitem, new() { NameRegex = new Regex("Acme Corp") }).ClickAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Acme Corp." }).WaitForAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Models" }).ClickAsync();
+        await page.GetByRole(AriaRole.Link, new() { Name = "Genesis" }).WaitForAsync();
+
+        await page.Locator("[data-slot=sidebar-trigger]").ClickAsync();
+        await Until(page, "it is as wide as its icons", "() => document.querySelector('[data-slot=sidebar-container]').getBoundingClientRect().width === 48");
+        await Until(page, "the page has the rest", "() => document.querySelector('[data-slot=sidebar-inset]').getBoundingClientRect().left === 48");
+        await page.GetByRole(AriaRole.Button, new() { Name = "Models" }).HoverAsync();
+        await Until(page, "a row says its words beside its icon", "() => [...document.querySelectorAll('[data-slot=tooltip-content]')].filter(t => t.matches(':popover-open') && getComputedStyle(t).display !== 'none').map(t => t.dataset.words).join() === 'Models'");
+        await Shot(page, "sidebar-icons" + (dark ? "-dark" : ""));
+
+        // Remembered: the next page is drawn narrow from its first byte.
+        await Until(page, "the page was told", "() => !document.documentElement.hasAttribute('data-rask-busy')");
+        var html = await (await page.APIRequest.GetAsync(url + "/view/sidebar-demo")).TextAsync();
+        Holds("the first byte says it is collapsed", html.Contains("data-state=\"collapsed\"", StringComparison.Ordinal));
+        await page.ReloadAsync();
+        await Live(page);
+        await Until(page, "it is still narrow", "() => document.querySelector('[data-slot=sidebar-container]').getBoundingClientRect().width === 48");
+
+        await page.Keyboard.PressAsync("Control+b");
+        await Until(page, "the keys open it", "() => document.querySelector('[data-slot=sidebar-container]').getBoundingClientRect().width === 256");
+        // Quicker than the answers: what the reader said last stands.
+        for (var press = 0; press < 5; press++)
+        {
+            await page.Keyboard.PressAsync("Control+b");
+        }
+
+        await Quiet(page);
+        Holds("five presses close it", await page.EvaluateAsync<string>("() => document.querySelector('[data-slot=sidebar]').dataset.state") == "collapsed");
+        await page.Locator("[data-sidebar=rail]").ClickAsync(new() { Position = new() { X = 12, Y = 400 } });
+        await Until(page, "its edge opens it", "() => document.querySelector('[data-slot=sidebar]').dataset.state === 'expanded'");
+    }
+}
+
+async Task SidebarOnAPhone()
+{
+    var page = await Open(390, false);
+    await page.GotoAsync(url + "/view/sidebar-demo");
+    await Live(page);
+    var trigger = page.Locator("[data-slot=sidebar-trigger]");
+    var sheet = page.GetByRole(AriaRole.Dialog, new() { Name = "Sidebar" });
+    Holds("it is not seen", await page.GetByText("Playground").IsVisibleAsync() is false);
+    await Shot(page, "sidebar-phone-shut");
+    await trigger.ClickAsync();
+    await sheet.WaitForAsync();
+    await Until(page, "it came in", "() => { const b = document.querySelector('[data-slot=sidebar-container]').getBoundingClientRect(); return b.left === 0 && b.width === 288 && b.height === innerHeight; }");
+    await Until(page, "the focus is in it", "() => document.querySelector('[data-slot=sidebar-container]').contains(document.activeElement)");
+    Holds("the page behind it is out of reach", await page.EvaluateAsync<bool>("() => document.querySelector('[data-slot=sidebar-inset]').inert"));
+    await Shot(page, "sidebar-phone");
+    await page.Keyboard.PressAsync("Escape");
+    await sheet.WaitForAsync(new() { State = WaitForSelectorState.Hidden });
+    await Until(page, "the focus is back", "() => document.activeElement === document.querySelector('[data-slot=sidebar-trigger]')");
+    Holds("the page can be used", await page.EvaluateAsync<bool>("() => !document.querySelector('[data-slot=sidebar-inset]').inert && !document.querySelector('[inert]')"));
+    await trigger.ClickAsync();
+    await sheet.WaitForAsync();
+    await page.Mouse.ClickAsync(370, 500);
+    await sheet.WaitForAsync(new() { State = WaitForSelectorState.Hidden });
+}
+
+async Task Live(IPage page)
+{
+    await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+    await Quiet(page);
+}
+
+Task Quiet(IPage page) => Until(page, "the page is at rest", "() => !document.documentElement.hasAttribute('data-rask-busy') && !document.body.hasAttribute('data-rask-busy')");
+
+async Task Until(IPage page, string what, string holds)
+{
+    try
+    {
+        await page.WaitForFunctionAsync(holds);
+    }
+    catch (TimeoutException)
+    {
+        throw new InvalidOperationException("not so: " + what);
+    }
+}
+
+static void Holds(string what, bool so)
+{
+    if (!so)
+    {
+        throw new InvalidOperationException("not so: " + what);
+    }
+}
+
+async Task<IPage> Open(int width, bool dark)
+{
+    var context = await browser.NewContextAsync(new() { Locale = "en-GB", ViewportSize = new() { Width = width, Height = width == 390 ? 844 : 900 }, DeviceScaleFactor = width == 390 ? 2 : 1, ReducedMotion = ReducedMotion.Reduce });
+    context.SetDefaultTimeout(8000);
+    if (dark)
+    {
+        await context.AddInitScriptAsync("const d = () => { const h = document.documentElement; if (h && !h.classList.contains('dark')) h.classList.add('dark'); }; d(); new MutationObserver(d).observe(document, {childList: true, subtree: true, attributes: true, attributeFilter: ['class']});");
+    }
+
+    var page = await context.NewPageAsync();
+    page.PageError += (_, error) => { failed++; Console.WriteLine("RESULT a script fails: " + error); };
+    return page;
+}
+
+async Task Shot(IPage page, string name)
+{
+    await page.WaitForTimeoutAsync(350);
+    await page.ScreenshotAsync(new() { Path = $"{folder}/{look}-{name}.png" });
+}

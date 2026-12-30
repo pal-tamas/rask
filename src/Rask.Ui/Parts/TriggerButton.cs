@@ -32,6 +32,7 @@ internal static class TriggerButton
             element.Style = element.Style is { } said ? said + ";" + style : style;
         }
 
+        (element as IPressable)?.IsPressed();
         BuilderRuntime.MarkChanged(element);
         return element;
     }

@@ -1361,4 +1361,7 @@ public enum RaskString
     ///     The accessible name of the cross that takes one answer off a combobox of several. English: <c>Remove {0}</c>
     /// </summary>
     ComboboxChipRemove = 394,
+
+    /// <summary>What a sidebar shown over the page on a phone is called to a screen reader. English: <c>Sidebar</c></summary>
+    SidebarName = 410,
 }

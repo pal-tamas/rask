@@ -11,5 +11,7 @@
   "SelectClear": "Kiválasztás törlése",
   "SelectEmpty": "Nincs találat",
   "SelectLoading": "Betöltés…",
-  "SelectSearchPlaceholder": "Keresés…"
+  "SelectSearchPlaceholder": "Keresés…",
+  "SidebarName": "Oldalsáv",
+  "SidebarToggle": "Oldalsáv nyitása és zárása"
 }

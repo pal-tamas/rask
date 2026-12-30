@@ -615,7 +615,7 @@ public static partial class ScopedAssetRegistry
         lock (_lock)
         {
             // Read the bucket field inside the lock: the refresh path swaps it wholesale.
-            var bucket = kind == AssetKind.Css ? _cssByHash : _jsByHash;
+            var bucket = kind == AssetKind.Css ? _cssByHash : Together(_jsByHash);
             if (bucket.Count == 0)
             {
                 var empty = new BundleEntry(version, minify, string.Empty, default);
@@ -646,6 +646,13 @@ public static partial class ScopedAssetRegistry
         var entry = new BundleEntry(version, minify, hash, new AssetBytes(bytes, "\"" + hash + "\""), sourceMap);
         if (kind == AssetKind.Css) { _cssBundle = entry; } else { _jsBundle = entry; }
         return entry;
+    }
+
+    // The scripts every page carries: not those of the components that bring their own (ScriptWhenDrawnAttribute).
+    private static Dictionary<string, AssetEntry> Together(Dictionary<string, AssetEntry> scripts)
+    {
+        var alone = _jsHashByType.Where(static script => script.Key.IsDefined(typeof(ScriptWhenDrawnAttribute), inherit: false)).Select(static script => script.Value).ToHashSet(StringComparer.Ordinal);
+        return alone.Count == 0 ? scripts : scripts.Where(script => !alone.Contains(script.Key)).ToDictionary(StringComparer.Ordinal);
     }
 
     // Every entry in hash order, newline-separated, plus where each mapped entry's source starts: WrapPrefixLines

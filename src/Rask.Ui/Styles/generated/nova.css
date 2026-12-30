@@ -937,6 +937,117 @@
     .ui-menubar-sub-content {
       @apply bg-popover text-popover-foreground ring-foreground/10 min-w-32 rounded-lg p-1 shadow-lg ring-1 duration-100;
     }
+    .ui-sidebar-provider {
+      @apply flex min-h-svh w-full;
+    }
+    .ui-sidebar {
+      @apply flex h-full w-(--sidebar-width) flex-col bg-sidebar text-sidebar-foreground;
+    }
+    .ui-sidebar-phone {
+      @apply w-(--sidebar-width) bg-sidebar p-0 text-sidebar-foreground;
+    }
+    .ui-sidebar-sheet-header {
+      @apply sr-only;
+    }
+    .ui-sidebar-div {
+      @apply flex h-full w-full flex-col;
+    }
+    .ui-sidebar-frame {
+      @apply hidden text-sidebar-foreground;
+    }
+    .ui-sidebar-gap {
+      @apply transition-[width] duration-200 ease-linear relative w-(--sidebar-width) bg-transparent;
+    }
+    .ui-sidebar-container {
+      @apply fixed inset-y-0 z-10 hidden h-svh w-(--sidebar-width) transition-[left,right,width] duration-200 ease-linear;
+    }
+    .ui-sidebar-container-when {
+      @apply p-2;
+    }
+    .ui-sidebar-inner {
+      @apply bg-sidebar flex size-full flex-col;
+    }
+    .ui-sidebar-trigger-span {
+      @apply sr-only;
+    }
+    .ui-sidebar-rail {
+      @apply absolute inset-y-0 z-20 hidden w-4 transition-all ease-linear;
+    }
+    .ui-sidebar-inset {
+      @apply bg-background relative flex w-full flex-1 flex-col;
+    }
+    .ui-sidebar-input {
+      @apply bg-background h-8 w-full shadow-none;
+    }
+    .ui-sidebar-header {
+      @apply gap-2 p-2 flex flex-col;
+    }
+    .ui-sidebar-footer {
+      @apply gap-2 p-2 flex flex-col;
+    }
+    .ui-sidebar-separator {
+      @apply bg-sidebar-border mx-2 w-auto;
+    }
+    .ui-sidebar-content {
+      @apply no-scrollbar gap-0 flex min-h-0 flex-1 flex-col overflow-auto;
+    }
+    .ui-sidebar-group {
+      @apply p-2 relative flex w-full min-w-0 flex-col;
+    }
+    .ui-sidebar-group-label {
+      @apply text-sidebar-foreground/70 ring-sidebar-ring h-8 rounded-md px-2 text-xs font-medium transition-[margin,opacity] duration-200 ease-linear flex shrink-0 items-center outline-hidden;
+    }
+    .ui-sidebar-group-action {
+      @apply text-sidebar-foreground ring-sidebar-ring absolute top-3.5 right-3 w-5 rounded-md p-0 flex aspect-square items-center justify-center outline-hidden transition-transform;
+    }
+    .ui-sidebar-group-content {
+      @apply text-sm w-full;
+    }
+    .ui-sidebar-menu {
+      @apply gap-0 flex w-full min-w-0 flex-col;
+    }
+    .ui-sidebar-menu-item {
+      @apply relative;
+    }
+    .ui-sidebar-menu-button {
+      @apply ring-sidebar-ring gap-2 rounded-md p-2 text-left text-sm transition-[width,height,padding] flex w-full items-center overflow-hidden outline-hidden;
+    }
+    .ui-sidebar-menu-button-variant-outline {
+      @apply bg-background shadow-[0_0_0_1px_var(--sidebar-border)];
+    }
+    .ui-sidebar-menu-button-size-default {
+      @apply h-8 text-sm;
+    }
+    .ui-sidebar-menu-button-size-sm {
+      @apply h-7 text-xs;
+    }
+    .ui-sidebar-menu-button-size-lg {
+      @apply h-12 text-sm;
+    }
+    .ui-sidebar-menu-action {
+      @apply text-sidebar-foreground ring-sidebar-ring absolute top-1.5 right-1 aspect-square w-5 rounded-md p-0 flex items-center justify-center outline-hidden transition-transform;
+    }
+    .ui-sidebar-menu-badge {
+      @apply text-sidebar-foreground pointer-events-none absolute right-1 flex h-5 min-w-5 rounded-md px-1 text-xs font-medium items-center justify-center tabular-nums select-none;
+    }
+    .ui-sidebar-menu-skeleton {
+      @apply h-8 gap-2 rounded-md px-2 flex items-center;
+    }
+    .ui-sidebar-menu-skeleton-icon {
+      @apply size-4 rounded-md;
+    }
+    .ui-sidebar-menu-skeleton-text {
+      @apply h-4 max-w-(--skeleton-width) flex-1;
+    }
+    .ui-sidebar-menu-sub {
+      @apply border-sidebar-border mx-3.5 translate-x-px gap-1 border-l px-2.5 py-0.5 flex min-w-0 flex-col;
+    }
+    .ui-sidebar-menu-sub-item {
+      @apply relative;
+    }
+    .ui-sidebar-menu-sub-button {
+      @apply text-sidebar-foreground ring-sidebar-ring h-7 gap-2 rounded-md px-2 flex min-w-0 -translate-x-px items-center overflow-hidden outline-hidden;
+    }
   }
 
   @layer ui-states {
@@ -1527,6 +1638,81 @@
     }
     .ui-menubar-sub-content {
       @apply data-open:animate-in data-closed:animate-out data-closed:fade-out-0 data-open:fade-in-0 data-closed:zoom-out-95 data-open:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2;
+    }
+    .ui-sidebar-provider {
+      @apply has-data-[variant=inset]:bg-sidebar;
+    }
+    .ui-sidebar-phone {
+      @apply [&>button]:hidden;
+    }
+    .ui-sidebar-frame {
+      @apply md:block;
+    }
+    .ui-sidebar-gap {
+      @apply group-data-[collapsible=offcanvas]:w-0 group-data-[side=right]:rotate-180;
+    }
+    .ui-sidebar-gap-when {
+      @apply group-data-[collapsible=icon]:w-[calc(var(--sidebar-width-icon)+(--spacing(4)))];
+    }
+    .ui-sidebar-gap-else {
+      @apply group-data-[collapsible=icon]:w-(--sidebar-width-icon);
+    }
+    .ui-sidebar-container {
+      @apply data-[side=left]:left-0 data-[side=left]:group-data-[collapsible=offcanvas]:left-[calc(var(--sidebar-width)*-1)] data-[side=right]:right-0 data-[side=right]:group-data-[collapsible=offcanvas]:right-[calc(var(--sidebar-width)*-1)] md:flex;
+    }
+    .ui-sidebar-container-when {
+      @apply group-data-[collapsible=icon]:w-[calc(var(--sidebar-width-icon)+(--spacing(4))+2px)];
+    }
+    .ui-sidebar-container-else {
+      @apply group-data-[collapsible=icon]:w-(--sidebar-width-icon) group-data-[side=left]:border-r group-data-[side=right]:border-l;
+    }
+    .ui-sidebar-inner {
+      @apply group-data-[variant=floating]:ring-sidebar-border group-data-[variant=floating]:rounded-lg group-data-[variant=floating]:shadow-sm group-data-[variant=floating]:ring-1;
+    }
+    .ui-sidebar-rail {
+      @apply hover:after:bg-sidebar-border group-data-[side=left]:-right-4 group-data-[side=right]:left-0 after:absolute after:inset-y-0 after:start-1/2 after:w-[2px] sm:flex ltr:-translate-x-1/2 rtl:-translate-x-1/2 in-data-[side=left]:cursor-w-resize in-data-[side=right]:cursor-e-resize [[data-side=left][data-state=collapsed]_&]:cursor-e-resize [[data-side=right][data-state=collapsed]_&]:cursor-w-resize group-data-[collapsible=offcanvas]:translate-x-0 group-data-[collapsible=offcanvas]:after:left-full hover:group-data-[collapsible=offcanvas]:bg-sidebar [[data-side=left][data-collapsible=offcanvas]_&]:-right-2 [[data-side=right][data-collapsible=offcanvas]_&]:-left-2;
+    }
+    .ui-sidebar-inset {
+      @apply md:peer-data-[variant=inset]:m-2 md:peer-data-[variant=inset]:ml-0 md:peer-data-[variant=inset]:rounded-xl md:peer-data-[variant=inset]:shadow-sm md:peer-data-[variant=inset]:peer-data-[state=collapsed]:ml-2;
+    }
+    .ui-sidebar-content {
+      @apply group-data-[collapsible=icon]:overflow-hidden;
+    }
+    .ui-sidebar-group-label {
+      @apply group-data-[collapsible=icon]:-mt-8 group-data-[collapsible=icon]:opacity-0 focus-visible:ring-2 [&>svg]:size-4 [&>svg]:shrink-0;
+    }
+    .ui-sidebar-group-action {
+      @apply hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 [&>svg]:size-4 group-data-[collapsible=icon]:hidden after:absolute after:-inset-2 md:after:hidden [&>svg]:shrink-0;
+    }
+    .ui-sidebar-menu-button {
+      @apply hover:bg-sidebar-accent hover:text-sidebar-accent-foreground active:bg-sidebar-accent active:text-sidebar-accent-foreground focus-visible:ring-2;
+    }
+    .ui-sidebar-menu-button-variant-default {
+      @apply hover:bg-sidebar-accent hover:text-sidebar-accent-foreground;
+    }
+    .ui-sidebar-menu-button-variant-outline {
+      @apply hover:bg-sidebar-accent hover:text-sidebar-accent-foreground hover:shadow-[0_0_0_1px_var(--sidebar-accent)];
+    }
+    .ui-sidebar-menu-button {
+      @apply data-active:bg-sidebar-accent data-active:text-sidebar-accent-foreground aria-expanded:hover:bg-sidebar-accent aria-expanded:hover:text-sidebar-accent-foreground group-has-data-[sidebar=menu-action]/menu-item:pr-8 group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:p-2! data-active:font-medium disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0 [&>span:last-child]:truncate;
+    }
+    .ui-sidebar-menu-button-size-lg {
+      @apply group-data-[collapsible=icon]:p-0!;
+    }
+    .ui-sidebar-menu-action {
+      @apply hover:bg-sidebar-accent hover:text-sidebar-accent-foreground peer-hover/menu-button:text-sidebar-accent-foreground peer-data-[size=default]/menu-button:top-1.5 peer-data-[size=lg]/menu-button:top-2.5 peer-data-[size=sm]/menu-button:top-1 focus-visible:ring-2 [&>svg]:size-4 group-data-[collapsible=icon]:hidden after:absolute after:-inset-2 md:after:hidden [&>svg]:shrink-0;
+    }
+    .ui-sidebar-menu-action-when {
+      @apply group-focus-within/menu-item:opacity-100 group-hover/menu-item:opacity-100 peer-data-active/menu-button:text-sidebar-accent-foreground aria-expanded:opacity-100 md:opacity-0;
+    }
+    .ui-sidebar-menu-badge {
+      @apply peer-hover/menu-button:text-sidebar-accent-foreground peer-data-active/menu-button:text-sidebar-accent-foreground peer-data-[size=default]/menu-button:top-1.5 peer-data-[size=lg]/menu-button:top-2.5 peer-data-[size=sm]/menu-button:top-1 group-data-[collapsible=icon]:hidden;
+    }
+    .ui-sidebar-menu-sub {
+      @apply group-data-[collapsible=icon]:hidden;
+    }
+    .ui-sidebar-menu-sub-button {
+      @apply hover:bg-sidebar-accent hover:text-sidebar-accent-foreground active:bg-sidebar-accent active:text-sidebar-accent-foreground [&>svg]:text-sidebar-accent-foreground data-active:bg-sidebar-accent data-active:text-sidebar-accent-foreground focus-visible:ring-2 data-[size=md]:text-sm data-[size=sm]:text-xs [&>svg]:size-4 group-data-[collapsible=icon]:hidden disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 [&>span:last-child]:truncate [&>svg]:shrink-0;
     }
   }
 }
