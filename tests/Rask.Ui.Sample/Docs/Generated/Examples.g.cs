@@ -2754,9 +2754,9 @@ public sealed partial class DialogDemoExample : Component
 
     protected override Component? Render() =>
         Ui.Dialog[
-            Form.Model(_answers).OnSubmit(_ => { })[
-                Ui.DialogTrigger[Ui.Button.Outline["Open Dialog"]],
-                Ui.DialogContent.Class("sm:max-w-sm")[
+            Ui.DialogTrigger[Ui.Button.Outline["Open Dialog"]],
+            Ui.DialogContent.Class("sm:max-w-sm")[
+                Form.Model(_answers).OnSubmit(_ => { }).Class("contents")[
                     Ui.DialogHeader[
                         Ui.DialogTitle["Edit profile"],
                         Ui.DialogDescription["Make changes to your profile here. Click save when you're done."]
@@ -6301,7 +6301,10 @@ public sealed partial class SpinnerButtonExample : Component
 public sealed partial class SpinnerCustomExample : Component
 {
     protected override Component? Render() =>
-        Div.Class("flex items-center gap-4")[Ui.Spinner];
+        Div.Class("flex items-center gap-4")[Spinner()];
+
+    private Component Spinner() =>
+        Lucide.Loader.Role("status").Class("size-4 animate-spin").Aria("label", "Loading");
 }
 
 public sealed partial class SpinnerDemoExample : Component
@@ -7076,6 +7079,8 @@ public sealed partial class DocExampleOf : Component
         "date-picker-basic" => DatePickerBasicExample,
         "date-picker-demo" => DatePickerDemoExample,
         "date-picker-dob" => DatePickerDobExample,
+        "date-picker-input" => DatePickerInputExample,
+        "date-picker-natural-language" => DatePickerNaturalLanguageExample,
         "date-picker-range" => DatePickerRangeExample,
         "date-picker-time" => DatePickerTimeExample,
         "dialog-close-button" => DialogCloseButtonExample,

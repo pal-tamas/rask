@@ -9,9 +9,9 @@ private readonly Answers _answers = new();
 
 protected override Component? Render() =>
     Ui.Dialog[
-        Form.Model(_answers).OnSubmit(_ => { })[
-            Ui.DialogTrigger[Ui.Button.Outline["Open Dialog"]],
-            Ui.DialogContent.Class("sm:max-w-sm")[
+        Ui.DialogTrigger[Ui.Button.Outline["Open Dialog"]],
+        Ui.DialogContent.Class("sm:max-w-sm")[
+            Form.Model(_answers).OnSubmit(_ => { }).Class("contents")[
                 Ui.DialogHeader[
                     Ui.DialogTitle["Edit profile"],
                     Ui.DialogDescription["Make changes to your profile here. Click save when you're done."]

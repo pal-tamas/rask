@@ -65,7 +65,9 @@ public abstract partial class UiBoundPick<T> : UiBound<T>, ILockedControl
     {
         if (Several)
         {
-            return (T)(Offered ?? throw NoRows()).Collect(Bind is { } bind ? ExpressionAccessor.Parse(bind).PropertyType : typeof(T), picked);
+            // Of rows written out, the member's own type says what its answers are.
+            var declared = Bind is { } bind ? ExpressionAccessor.Parse(bind).PropertyType : typeof(T);
+            return (T)(Offered?.Collect(declared, picked) ?? Answers.Of(declared, picked));
         }
 
         return picked is [{ } only, ..] ? (T)only : default!;

@@ -24,8 +24,9 @@
     <PackageReference Include="Markdig"/>
     <!-- The kit's pages (scripts/shadcn/generate.cs), as the site draws them too. -->
     <EmbeddedResource Include="Docs/Generated/*.md" LogicalName="kit/%(Filename)%(Extension)"/>
-    <!-- Examples written by hand while the generator could not translate them: `-p:TranslatedOnly=true`, after generate.cs with its switch to translate them all, proves it can. -->
-    <Compile Remove="Docs/Written/**" Condition="'$(TranslatedOnly)' == 'true'"/>
+    <!-- Written by hand: what scripts/shadcn/written.json lists, with why the generator can't. -->
+    <Compile Remove="Docs/Written/**"/>
+    <Compile Include="Docs/Written/DatePickerInputExample.cs;Docs/Written/DatePickerNaturalLanguageExample.cs"/>
   </ItemGroup>
 
   <ItemGroup>
