@@ -70,7 +70,7 @@ internal sealed partial class Picker
     ];
 
     // What type-ahead tells the page: a field the browser writes the letters into, once the row they land on may not be drawn.
-    private Component? SeekField(PickerView view) =>
+    private HTMLInputElement<string>? SeekField(PickerView view) =>
         view.Window is null || IsTyped || LiveRenderContext.CurrentSync is not { } live
             ? null
             : Input.Key("seek").Value(string.Empty).Type(InputType.Hidden).Data(("rask-list-seek", null), ("rask-on-input", live.RegisterHandler((Func<string, Task>)Seek)));

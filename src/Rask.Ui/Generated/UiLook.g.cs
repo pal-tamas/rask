@@ -88,6 +88,8 @@ internal static class UiLook
     internal const string SelectItemIndicatorIcon = "ui-select-item-indicator-icon";
     internal const string ComboboxTrigger = "ui-combobox-trigger";
     internal const string ComboboxTriggerIcon = "ui-combobox-trigger-icon";
+    internal const string ComboboxClear = "ui-combobox-clear";
+    internal const string ComboboxClearIcon = "ui-combobox-clear-icon";
     internal const string ComboboxInput = "ui-combobox-input";
     internal const string ComboboxContentPositioner = "ui-combobox-content-positioner";
     internal const string ComboboxContent = "ui-combobox-content group/combobox-content";

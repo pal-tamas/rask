@@ -1,0 +1,82 @@
+namespace Rask;
+
+/// <summary>What the kit's bound pickers share: the rows they are handed, the answers their member holds, and what a pick writes.</summary>
+/// <typeparam name="T">The member's type: a value, a value or nothing, or a collection of them.</typeparam>
+public abstract partial class UiBoundPick<T> : UiBound<T>, ILockedControl
+{
+    private readonly int _instance = InstanceNumbers.Next();
+
+    // The form the member belongs to, as the last render found it: a pick is written from a handler, which runs outside any render and would find none.
+    private EditContext? _form;
+    private T? _own;
+    private bool _kept;
+
+    /// <summary>Shown while nothing is chosen.</summary>
+    public string? Placeholder { get; set; }
+
+    bool ILockedControl.Locked => IsLocked;
+
+    string INamesDrawnControls.Called => Called;
+
+    string? INamesDrawnControls.PostsUnder => Bind is { } bound ? ExpressionAccessor.Parse(bound).PropertyName : null;
+
+    private protected abstract string Called { get; }
+
+    private protected IOffered? Offered { get; private set; }
+
+    /// <summary>Whether the member holds several answers.</summary>
+    private protected static bool Several { get; } = Answers.Several(typeof(T));
+
+    private protected void Take(IOffered? items)
+    {
+        Offered = items;
+        BuilderRuntime.MarkChanged(this);
+    }
+
+    private protected InvalidOperationException NoRows() =>
+        new($"{Called} of several answers takes its rows from .Items(…): .Items(Product.Choices(p => p.Name)), .Items(names).");
+
+    /// <summary>What the control asks of the list, for the rows of <paramref name="items" />.</summary>
+    private protected PickerAsk Asking(IOffered? items) => new()
+    {
+        ControlId = Bind is null && Id is null ? "ui-pick-" + _instance.ToString(CultureInfo.InvariantCulture) : ControlId,
+        Items = items,
+        Current = Current,
+        Commit = Write,
+        Many = Several,
+        Locked = IsLocked,
+        Placeholder = Placeholder,
+        Bound = Bind,
+        Look = Class,
+    };
+
+    private IReadOnlyList<object?> Current()
+    {
+        var (_, context, current) = FormCommit.Resolve(this);
+        _form = context ?? _form;
+        return Answers.In(_kept ? _own : current, Several);
+    }
+
+    private T Held(IReadOnlyList<object?> picked)
+    {
+        if (Several)
+        {
+            return (T)(Offered ?? throw NoRows()).Collect(Bind is { } bind ? ExpressionAccessor.Parse(bind).PropertyType : typeof(T), picked);
+        }
+
+        return picked is [{ } only, ..] ? (T)only : default!;
+    }
+
+    private Task Write(IReadOnlyList<object?> picked)
+    {
+        var value = Held(picked);
+        if (Bind is null && !OnChange.HasValue)
+        {
+            (_own, _kept) = (value, true); // nobody else keeps it
+            return Task.CompletedTask;
+        }
+
+        var (accessor, context, _) = FormCommit.Resolve(this);
+        return FormCommit.CommitAsync(this, accessor, context ?? _form, value);
+    }
+}

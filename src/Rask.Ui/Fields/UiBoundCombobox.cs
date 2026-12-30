@@ -9,26 +9,12 @@ namespace Rask;
 /// </remarks>
 /// <typeparam name="T">The member's type: the id, the id or nothing, or a collection of ids.</typeparam>
 [RaskChainEntry("UiCombobox")]
-public sealed partial class UiBoundCombobox<T> : UiBound<T>, ILockedControl
+public sealed partial class UiBoundCombobox<T> : UiBoundPick<T>
 {
-    private readonly int _instance = InstanceNumbers.Next();
-    private EditContext? _form;
-    private IOffered? _items;
-    private (T? Value, bool Kept) _own;
-
-    /// <inheritdoc cref="UiCombobox.Placeholder" />
-    public string? Placeholder { get; set; }
+    private protected override string Called => "Ui.Combobox";
 
     /// <inheritdoc cref="UiCombobox.ShowClear" />
     public bool? ShowClear { get; set; }
-
-    bool ILockedControl.Locked => IsLocked;
-
-    string INamesDrawnControls.Called => "Ui.Combobox";
-
-    string? INamesDrawnControls.PostsUnder => Bind is { } bound ? ExpressionAccessor.Parse(bound).PropertyName : null;
-
-    private static bool Several { get; } = Answers.Several(typeof(T));
 
     /// <inheritdoc cref="UiCombobox.Items{TKey}(IChoiceSource{TKey})" />
     public UiBoundCombobox<T> Items<TKey>(IChoiceSource<TKey> source) => Offer(new AskedRows<TKey>(source));
@@ -41,51 +27,24 @@ public sealed partial class UiBoundCombobox<T> : UiBound<T>, ILockedControl
 
     internal UiBoundCombobox<T> Offer(IOffered? items)
     {
-        _items = items;
-        BuilderRuntime.MarkChanged(this);
+        Take(items);
         return this;
     }
-
-    private string OwnId => Bind is null && Id is null ? "ui-combobox-" + _instance.ToString(CultureInfo.InvariantCulture) : ControlId;
-
-    private IReadOnlyList<object?> Current()
-    {
-        var (_, context, current) = FormCommit.Resolve(this);
-        _form = context ?? _form;
-        return Answers.In(_own.Kept ? _own.Value : current, Several);
-    }
-
-    private Task Write(IReadOnlyList<object?> picked)
-    {
-        var value = Several
-            ? (T)(_items ?? throw NoRows()).Collect(Bind is { } bind ? ExpressionAccessor.Parse(bind).PropertyType : typeof(T), picked)
-            : picked is [{ } only, ..] ? (T)only : default!;
-        if (Bind is null && !OnChange.HasValue)
-        {
-            _own = (value, true);
-            return Task.CompletedTask;
-        }
-
-        var (accessor, context, _) = FormCommit.Resolve(this);
-        return FormCommit.CommitAsync(this, accessor, context ?? _form, value);
-    }
-
-    private static InvalidOperationException NoRows() =>
-        new("A Ui.Combobox of several answers takes its rows from .Items(…): .Items(Product.Choices(p => p.Name)), .Items(names).");
 
     /// <inheritdoc />
     protected override Component? Render()
     {
-        if (_items is null && (Children is null || Several))
+        if (Offered is null && Several)
         {
-            throw Several ? NoRows() : new InvalidOperationException("Ui.Combobox has no rows to pick from: write .Items(Company.Choices(c => c.Name)), or its items inside.");
+            throw NoRows();
         }
 
-        var picker = Picker.Ask(new PickerAsk
+        if (Offered is null && Children is null)
         {
-            ControlId = OwnId, Items = _items, Current = Current, Commit = Write, Many = Several, Clears = ShowClear ?? Answers.MayBeNone(typeof(T), Bind), Locked = IsLocked,
-            Placeholder = Placeholder, Bound = Bind, Look = Class,
-        });
+            throw new InvalidOperationException("Ui.Combobox has no rows to pick from: write .Items(Company.Choices(c => c.Name)), or its items inside.");
+        }
+
+        var picker = Picker.Ask(Asking(Offered) with { Clears = ShowClear ?? Answers.MayBeNone(typeof(T), Bind) });
         return Children is { } written ? picker[written] : picker;
     }
 }

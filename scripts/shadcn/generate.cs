@@ -59,7 +59,7 @@ string[] hand =
     "Popover", "PopoverTrigger", "PopoverContent", "Checkbox", "Switch",
     "Select", "SelectValue", "SelectTrigger", "SelectContent", "SelectItem",
     "Combobox", "ComboboxInput", "ComboboxContent", "ComboboxList", "ComboboxItem", "ComboboxEmpty",
-    "ComboboxValue", "ComboboxTrigger", "ComboboxGroup", "ComboboxChips", "ComboboxChip", "ComboboxChipsInput",
+    "ComboboxValue", "ComboboxTrigger", "ComboboxGroup", "ComboboxClear", /* the input draws it: ShowClear */ "ComboboxChips", "ComboboxChip", "ComboboxChipsInput",
     "Calendar", "CalendarDayButton",
     "DropdownMenuSub", "DropdownMenuSubTrigger", "DropdownMenuSubContent", "DropdownMenuCheckboxItem", "DropdownMenuRadioGroup", "DropdownMenuRadioItem",
     "InputGroupButton", "InputGroupInput", "InputGroupTextarea",
@@ -74,7 +74,6 @@ string[] nothing =
     "ScrollBar", // the browser's own bar shows on whichever side the content runs over
     "TooltipProvider", // it hands a delay down, and there is none
     "SelectScrollUpButton", "SelectScrollDownButton", // the list scrolls under the wheel, the finger and the keys, as every list of the browser
-    "ComboboxClear", // the input draws it: ShowClear
     "ComboboxCollection", // the rows of a group are written in it
     "DropdownMenuPortal", "SheetPortal", "DialogPortal", "AlertDialogPortal", // the browser's top layer is where a popup is
 ];
