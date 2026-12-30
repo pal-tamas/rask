@@ -27,9 +27,10 @@ public sealed partial class UiField : Component
     {
         Component?[] written = [.. Children ?? []];
         Component?[] all = [.. written.SelectMany(static c => c is UiFieldContent ? [c, .. c.Children ?? []] : new[] { c })];
+        var described = all.Any(static c => c is UiFieldDescription);
         var scope = all.OfType<IFieldControl>().FirstOrDefault(static c => c.Bound is not null) is { } control
-            ? FieldScope.From(control, all.Any(static c => c is UiFieldDescription))
-            : null;
+            ? new FieldScope(control.ControlId, control.Bound!, control.Locked, described)
+            : FieldScope.Around(all, described);
         var (name, look) = Orientation switch
         {
             Ui.FieldOrientation.Horizontal => ("horizontal", UiLook.FieldOrientationHorizontal),

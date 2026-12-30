@@ -198,6 +198,8 @@ public interface IFormControl<T> : IFormControl
     /// </summary>
     Expression<Func<T>>? Bind { get; set; }
 
+    LambdaExpression? IFormControl.Bound => Bind;
+
     /// <summary>
     ///     A validation rule for this field, run when its value arrives — with the next action, unless the
     ///     control says <c>.Live()</c> or <c>.Blur()</c> — and on submit. Return the messages that reject the

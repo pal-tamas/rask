@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Linq.Expressions;
 using Rask.Testing;
 
 namespace UiTests;
@@ -14,6 +15,18 @@ public sealed class Order
     public DateTime? Moment { get; set; }
     public bool Insured { get; set; }
     public Guid Company { get; set; }
+}
+
+/// <summary>An app's own control, written as the docs say: a box for a code, over any text.</summary>
+public sealed partial class CodeBox : Component, IFormControl<string>
+{
+    public Expression<Func<string>>? Bind { get; set; }
+    public Validator<string>? Validate { get; set; }
+    public Callback<string> AfterBind { get; set; }
+    public string? Value { get; set; }
+    public Callback<string> OnChange { get; set; }
+
+    protected override Component? Render() => Div.Class("code")[Input.Bind(Bind!).Validate(Validate).Id(FieldScope.Here?.ControlId).AriaDescribedBy(FieldScope.Here?.DescribedBy)];
 }
 
 public sealed partial class FieldTests : ComponentTest
@@ -125,6 +138,38 @@ public sealed partial class FieldTests : ComponentTest
         var page = Render(Form.Model(_order).OnSubmit(_ => { })[Ui.Field[Ui.FieldLabel["Name"], Ui.Input.Bind(() => _order.Name)]]);
 
         Assert.DoesNotContain("role=\"alert\"", page.Html, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_control_of_the_apps_own_and_a_plain_tag_are_a_fields_control_too(bool own)
+    {
+        var page = Render(Form.Model(_order).OnSubmit(_ => { })[r => [
+            Ui.Field[
+                Ui.FieldLabel["Name"],
+                own ? CodeBox.Bind(() => r.Name).Validate(_ => ["No."]) : Input.Bind(() => r.Name).Validate(_ => ["No."]),
+                Ui.FieldDescription["As on the letter."]],
+            Ui.Button.Submit["Save"]]]);
+        await page.On("form").Submit();
+
+        var input = page.Find("input");
+
+        Assert.Equal("f-name", input.Attribute("id"));
+        Assert.Equal("f-name", page.Find("label").Attribute("for"));
+        Assert.Equal("f-name-error f-name-description", input.Attribute("aria-describedby"));
+        Assert.Equal("No.", page.Find("#f-name-error").TextContent);
+    }
+
+    [Fact]
+    public void A_member_handed_over_as_an_expression_is_bound_as_one_written_in_place()
+    {
+        Expression<Func<string>> name = () => _order.Name;
+
+        var page = Render(Ui.Field.Bind(name)[Ui.Input.Autofocus()]);
+
+        Assert.Contains("Full name</label>", page.Html, StringComparison.Ordinal);
+        Assert.True(page.Find("#f-name").Attributes.ContainsKey("autofocus"));
     }
 
     [Fact]
