@@ -4,21 +4,20 @@ namespace Rask.Values;
 ///     The base of a fixed set of values declared in code, each an <c>int</c> id and a code of its own — reference data
 ///     that lives only in the code, with no table, no seed and no foreign key:
 ///     <code>
-///     public sealed partial record FuelType : Code
+///     public sealed partial record ParcelKind : Code
 ///     {
-///         [Display(Name = "Gázolaj")] public static readonly FuelType Diesel = new(1, "D");
-///         [Display(Name = "AdBlue")]   public static readonly FuelType AdBlue = new(2, "AB");
-///         [Retired, Display(Name = "Ólmozott benzin")] public static readonly FuelType Leaded = new(3, "L");
+///         [Display(Name = "Letter")]  public static readonly ParcelKind Letter = new(1, "L");
+///         [Display(Name = "Package")] public static readonly ParcelKind Package = new(2, "P");
+///         [Retired, Display(Name = "Leaflet")] public static readonly ParcelKind Leaflet = new(3, "F");
 ///     }
 ///
-///     public FuelType FuelType { get; private set; }   // the fuel_type_id column, an int
+///     public ParcelKind Kind { get; private set; }   // the kind_id column, an int
 ///     </code>
 /// </summary>
 /// <remarks>
 ///     <para>
-///         A column holds the id, in the column a <c>BelongsTo</c> of the same name has — <c>fuel_type_id</c> — with its
-///         index, so a reference to a table of these rows becomes one with no column changed: the migration drops the
-///         foreign key, and the table once nothing else needs it. Everything else is <see cref="Code{TValue}" />'s.
+///         A column holds the id, in the column a <c>BelongsTo</c> of the same name has — <c>kind_id</c> — with its
+///         index. Everything else is <see cref="Code{TValue}" />'s.
 ///     </para>
 /// </remarks>
 public abstract record Code : Code<int>

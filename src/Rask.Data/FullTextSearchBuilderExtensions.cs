@@ -17,8 +17,9 @@ public static class FullTextSearchBuilderExtensions
     /// </summary>
     /// <remarks>
     /// <para>
-    /// The index lives in the database and is kept current there, by triggers, so a row written by raw SQL, a
-    /// bulk update or another process is searchable the moment it commits.
+    /// The index lives in the database and is kept current there — by triggers on SQLite, by a stored generated column with a
+    /// GIN index on PostgreSQL — so a row written by raw SQL, a bulk update or another process is searchable the moment it
+    /// commits.
     /// </para>
     /// <para>
     /// It is created by migrations: adding, changing or removing this declaration produces a migration of its
@@ -26,7 +27,8 @@ public static class FullTextSearchBuilderExtensions
     /// created with <c>EnsureCreated</c> does not get it.
     /// </para>
     /// <para>
-    /// Supported by <c>UseRaskSqlite</c> today. On any other provider the app fails at startup rather than on
+    /// Supported by <c>UseRaskSqlite</c> (or a plain <c>UseSqlite</c> with <c>UseRaskFullTextSearch()</c>) and by
+    /// <c>UseRaskPostgres</c>. On any other provider, SQL Server included, the app fails at startup rather than on
     /// the first search.
     /// </para>
     /// </remarks>
@@ -43,8 +45,12 @@ public static class FullTextSearchBuilderExtensions
     /// </param>
     /// <param name="tokenizer">How text is split into terms. Defaults to <see cref="FullTextTokenizer.Unicode"/>.</param>
     /// <returns>The same builder, for chaining.</returns>
-    /// <exception cref="ArgumentNullException"><paramref name="builder"/> or <paramref name="properties"/> is <see langword="null"/>.</exception>
-    /// <exception cref="ArgumentException"><paramref name="properties"/> does not name plain properties, or names one twice.</exception>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="builder"/> or <paramref name="properties"/> is <see langword="null"/>.
+    /// </exception>
+    /// <exception cref="ArgumentException">
+    /// <paramref name="properties"/> does not name plain properties, or names one twice.
+    /// </exception>
     public static EntityTypeBuilder<TEntity> HasFullTextSearch<[DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity>(
         this EntityTypeBuilder<TEntity> builder,
         Expression<Func<TEntity, object?>> properties,

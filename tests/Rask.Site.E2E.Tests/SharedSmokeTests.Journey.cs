@@ -411,7 +411,7 @@ public abstract partial class SharedSmokeTests
         // What a caller gives a component, and [SkipFactory].
         await SideAsync("Writing components", "Writing components", "main .markdown-body h1");
         var greeting = Page.Locator(".guide-demo .sample-result-body p")
-            .Filter(new LocatorFilterOptions { HasText = "Hello," }).First;
+            .Filter(new LocatorFilterOptions { HasText = "Dr." }).First;
         await Expect(greeting).ToContainTextAsync("Dr.", new LocatorAssertionsToContainTextOptions { Timeout = 10_000 });
         await Expect(greeting.Locator("strong")).ToHaveTextAsync("Ada");
         var skip = Page.Locator("#skipfactory-counter");

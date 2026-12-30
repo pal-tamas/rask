@@ -27,6 +27,10 @@ namespace Rask.Data;
 ///         <c>.ClearsOnDelete()</c>. A delete never takes rows of another aggregate with it: delete those first, each by its own
 ///         <c>Delete</c>.
 ///     </para>
+///     <para>
+///         A reference to a row that is not there is refused under its field, "No such customer.", in the app's language and with the name its
+///         <c>[Display]</c> gives it. Do not look first.
+///     </para>
 ///     <para><b>The common mistake</b></para>
 ///     <para>
 ///         Looking for the customer's name on the order. The aggregate knows the id alone; read the name through a query, as above.

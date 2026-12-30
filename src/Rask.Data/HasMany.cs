@@ -30,6 +30,10 @@ namespace Rask.Data;
 ///         as <c>OrderLine</c> is above. The database promises no order: where the place of a part matters, say
 ///         <c>b.InOrder(o => o.Lines)</c> in the aggregate's <c>Configure</c>.
 ///     </para>
+///     <para>
+///         Two rows that name one part are refused. A row whose <c>Id</c> is no part of this aggregate adds a new one: it never reaches a part of
+///         another.
+///     </para>
 ///     <para><b>The common mistake</b></para>
 ///     <para>
 ///         Posting only the rows the reader changed. The rows are the whole list, so the others are deleted. Show every part in the

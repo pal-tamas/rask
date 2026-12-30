@@ -15,6 +15,10 @@ namespace Rask;
 ///         <item><term><c>Clock.Now</c>, <c>Clock.Today</c></term><description>the moment and the day; a test sets them</description></item>
 ///     </list>
 ///     <para>It is the same on a page, in an endpoint and in a job, which runs as the user who enqueued it.</para>
+///     <para>
+///         The row is kept for at most a minute, and a save of the user drops it. <c>User.Current</c> throws when the signed-in user's row is gone. Where
+///         users have numbers, the claim <c>NameIdentifier</c> holds the number as text.
+///     </para>
 ///     <para><b>The common mistake</b></para>
 ///     <para>
 ///         Hiding a button and taking that for a rule. Who may do something is said where it is done, with <c>[Authorize]</c> on the

@@ -29,8 +29,8 @@ public static partial class Db
     ///     <code>
     /// await Db.Transaction(async () =>
     /// {
-    ///     if (await Pistol.Count(p => ids.Contains(p.Id)) != ids.Count) return;
-    ///     await Tank.Update(id, t => t.Change(...));
+    ///     if (await Seat.Count(s => ids.Contains(s.Id)) != ids.Count) return;
+    ///     await Booking.Update(id, b => b.Move(ids));
     /// }, isolation: IsolationLevel.Serializable);
     ///     </code>
     ///     <para>
@@ -42,10 +42,15 @@ public static partial class Db
     ///         A context handed in as <c>db:</c> joins the work and stays the caller's: once the transaction ends,
     ///         however it ends, the context is out of it and on its own connection again. So does the app's own context
     ///         on the same database used inside the block without <c>db:</c> — a LINQ read, <c>SaveChanges</c>, raw SQL —
-    ///         even one created before it: it is enlisted before its first command and handed back the same way. Domain events, the outbox's wake-up and the data-changed notices go out after the commit, and not at
+    ///         even one created before it: it is enlisted before its first command and handed back the same way. Domain
+    ///         events, the outbox's wake-up and the data-changed notices go out after the commit, and not at
     ///         all after a rollback. The work shares one connection, so its reads and writes run one at a time
     ///         (no <c>Task.WhenAll</c> over them). On a context whose execution strategy retries, a transient
     ///         failure runs the whole work again from the top.
+    ///     </para>
+    ///     <para>
+    ///         A job or a mail queued inside is a row of the transaction and goes out only when it commits. The cache takes no
+    ///         part: what the work stores in it or forgets there stays when the transaction is rolled back.
     ///     </para>
     /// </remarks>
     public static Task Transaction(Func<Task> work, IsolationLevel? isolation = null, CancellationToken cancellationToken = default)

@@ -31,6 +31,10 @@ namespace Rask.Data;
 ///         Register an <c>IDbContextFactory</c> of it and Rask uses that one for everything. Derive it from
 ///         <see cref="RaskDbContext" />, which maps the classes you declare.
 ///     </para>
+///     <para>
+///         Rask compares nothing with the database. A column the class leaves out must allow <c>NULL</c> or have a default, and a unique value needs its
+///         index in the table. Map one table, run it, then the next.
+///     </para>
 ///     <para><b>The common mistake</b></para>
 ///     <para>
 ///         Creating migrations for the second context. Two of them would own one table: only the old one migrates.

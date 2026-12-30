@@ -34,6 +34,10 @@ namespace Rask.Data;
 ///         A table that only grows says in its <c>Configure</c> what may go, and a job deletes it every night. <c>Rask:Jobs:Prune</c>
 ///         in <c>appsettings.json</c> changes how long and when.
 ///     </para>
+///     <para>
+///         <c>UpdateWhere</c> and <c>DeleteWhere</c> load nothing, so they ask no rule. On an aggregate with a <c>Saving()</c>, <c>Updating(…)</c> or
+///         <c>Deleting()</c> of its own they throw, and the message names the way that asks: <c>Where(…).ForEach(…)</c>.
+///     </para>
 ///     <para><b>The common mistake</b></para>
 ///     <para>
 ///         Reading a list and saving it in a loop of your own. Every row is in memory at once, and a page read later may skip some.

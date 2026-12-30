@@ -17,6 +17,10 @@ namespace Rask;
 ///         <item><term><c>Van.Where(…).WithArchived()</c></term><description>both</description></item>
 ///         <item><term><c>trip.Van.Name</c>, inside a query</term><description>the van, archived or not</description></item>
 ///     </list>
+///     <para>
+///         <c>Find</c> loads an archived row too, so that it can be shown and restored. Every other write to it is refused with <c>Archived</c>:
+///         restore first, change afterwards.
+///     </para>
 ///     <para><b>The common mistake</b></para>
 ///     <para>
 ///         Adding an <c>IsDeleted</c> of your own and forgetting it in one query. This one is left out until a query asks for it.

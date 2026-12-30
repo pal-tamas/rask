@@ -5,9 +5,9 @@ public static partial class Db
     /// <summary>
     ///     The lock named <paramref name="name" /> in the app's database, taken when awaited and held until the returned
     ///     handle is disposed — so while one host of the app holds it, no other host, and no other caller on this one, gets
-    ///     it: <c>await using var turn = await Db.Lock("pump:7").For(30.Seconds);</c>
+    ///     it: <c>await using var turn = await Db.Lock("till:7").For(30.Seconds);</c>
     /// </summary>
-    /// <param name="name">What is locked, e.g. <c>"pump:" + pumpId</c>. On SQL Server at most 255 characters.</param>
+    /// <param name="name">What is locked, e.g. <c>"till:" + tillId</c>. On SQL Server at most 255 characters.</param>
     /// <param name="cancellationToken">Cancels the wait; unset, the work this call belongs to does.</param>
     /// <returns>
     ///     The lock still being worded. Awaited as it is, it waits for another holder as long as it takes;
@@ -18,8 +18,8 @@ public static partial class Db
     /// <exception cref="ArgumentException"><paramref name="name" /> is blank, or too long for SQL Server.</exception>
     /// <remarks>
     ///     <code>
-    /// await using var turn = await Db.Lock("pump:" + pumpId).For(2.Minutes);
-    /// await pump.Talk();
+    /// await using var turn = await Db.Lock("till:" + tillId).For(2.Minutes);
+    /// await till.Talk();
     ///     </code>
     ///     <para>
     ///         Awaiting it throws <see cref="TimeoutException" /> when another holder still has the lock once the wait
@@ -36,6 +36,9 @@ public static partial class Db
     ///         SQLite has no lock across connections, and a SQLite app runs on one host: there the lock is this
     ///         process's own, one per database and name.
     ///     </para>
+    ///     <para>
+    ///         Inside the check a form asks while it is filled in (a dry run) no lock is taken: the call returns at once.
+    ///     </para>
     /// </remarks>
     public static Locking Lock(string name, CancellationToken cancellationToken = default)
     {
@@ -45,7 +48,7 @@ public static partial class Db
 
     /// <summary>
     ///     Every lock <paramref name="names" /> names, taken together when awaited and held until the returned handle is
-    ///     disposed: <c>await using var chips = await Db.Lock(codes.Select(c =&gt; "chip:" + c)).For(30.Seconds);</c>
+    ///     disposed: <c>await using var parcels = await Db.Lock(ids.Select(id =&gt; "parcel:" + id)).For(30.Seconds);</c>
     /// </summary>
     /// <param name="names">What is locked; a name given twice is taken once, and none at all takes nothing.</param>
     /// <param name="cancellationToken">Cancels the wait; unset, the work this call belongs to does.</param>

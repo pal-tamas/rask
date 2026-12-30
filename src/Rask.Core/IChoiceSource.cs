@@ -7,8 +7,14 @@ namespace Rask;
 /// </summary>
 /// <typeparam name="TKey">The id's type.</typeparam>
 /// <remarks>
-///     A source never names a row the reader may not see: an id of another tenant's row, or of none at all, is answered
-///     with nothing, by <see cref="Find" /> and in <see cref="ChoiceRowPage{TKey}.Picked" /> alike.
+///     <para>
+///         A source never names a row the reader may not see: an id of another tenant's row, or of none at all, is answered
+///         with nothing, by <see cref="Find" /> and in <see cref="ChoiceRowPage{TKey}.Picked" /> alike.
+///     </para>
+///     <para>
+///         A read face's source offers only the rows in use, never an archived one. A row the picker already holds is named
+///         by <see cref="Find" /> and in <see cref="ChoiceRowPage{TKey}.Picked" /> whatever became of it, archived included.
+///     </para>
 /// </remarks>
 public interface IChoiceSource<TKey>
 {

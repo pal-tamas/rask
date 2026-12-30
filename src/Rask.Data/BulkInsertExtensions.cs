@@ -33,10 +33,10 @@ namespace Rask.Data;
 /// <para>
 /// <b>It is not a Create, and it does not ask the domain's rules as one does.</b> The roles of an aggregate's
 /// <c>Create</c> (its <c>[Authorize]</c>) are never asked — a seed or a migration has no
-/// principal. Through the change tracker the save's interceptors still stamp the tenant, ask <c>Validate()</c> and
-/// the validation attributes, and publish the events; <see cref="BulkInsertOptions.SkipChangeTracking"/> keeps only
-/// the tenant and audit stamps. A loader that must hold to every rule a <c>Supply.Create(…)</c> asks hands its rows to
-/// <c>Supply.Create(rows)</c>.
+/// principal. Through the change tracker the save's interceptors still stamp the tenant, ask <c>Saving()</c> and
+/// <c>Creating()</c>, and publish the events; <see cref="BulkInsertOptions.SkipChangeTracking"/> keeps only
+/// the tenant and audit stamps. A loader that must hold to every rule a <c>Parcel.Create(…)</c> asks hands its rows to
+/// <c>Parcel.Create(rows)</c>.
 /// </para>
 /// </remarks>
 public static class BulkInsertExtensions

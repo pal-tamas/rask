@@ -29,6 +29,10 @@ namespace Rask.Data;
 ///         A read of a tenant's table with no tenant throws. So does a read that would hand over a row of another tenant: it never
 ///         shows it.
 ///     </para>
+///     <para>
+///         A row stays in the tenant it was loaded in: saving it while another tenant is in flight throws, unless <c>Tenant.Across()</c> is open. A
+///         reference to another tenant's row is refused as if there were no such row, so the answer gives nothing away.
+///     </para>
 ///     <para><b>The common mistake</b></para>
 ///     <para>
 ///         A name that must be unique written as <c>Unique</c>: it is then taken for every customer at once. Write
