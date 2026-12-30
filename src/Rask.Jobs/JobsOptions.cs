@@ -1,7 +1,7 @@
 namespace Rask.Jobs;
 
 /// <summary>Options for the <see cref="JobProcessor{TContext}"/>.</summary>
-/// <settings section="Rask:Jobs" page="jobs" />
+/// <settings section="Rask:Jobs" page="jobs" says="background jobs: how often, how many times, for how long" />
 public sealed class JobsOptions
 {
     /// <summary>The ceiling on <see cref="BatchSize"/> — see <see cref="JobsOptionsValidator"/> for why there is one.</summary>

@@ -32,7 +32,7 @@ namespace Rask;
 public sealed partial class UiToast : Component
 {
     /// <summary>Flux's default: a toast shows for five seconds unless it says otherwise.</summary>
-    internal static readonly TimeSpan DefaultDuration = TimeSpan.FromSeconds(5);
+    internal static readonly TimeSpan DefaultDuration = new ToastOptions().Duration;
 
     /// <summary>Which corner toasts appear in. The bottom end when unset; a group around it decides instead.</summary>
     public Ui.ToastPosition? Position { get; set; }

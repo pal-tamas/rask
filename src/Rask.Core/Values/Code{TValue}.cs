@@ -12,7 +12,7 @@ namespace Rask.Values;
 ///         <item><term><c>Package.All</c></term><description>what may be chosen, in the order written</description></item>
 ///         <item><term><c>Package.Box.Name</c></term><description>the name for people, in the reader's language when the app has more</description></item>
 ///         <item><term><c>Package.Create(1)</c></term><description>the one with that value; an unknown one is refused under its field</description></item>
-///         <item><term><c>Vehicle.Where(v => v.Package == Package.Box)</c></term><description>a comparison in the database</description></item>
+///         <item><term><c>Parcel.Where(p => p.Package == Package.Box)</c></term><description>a comparison in the database</description></item>
 ///     </list>
 ///     <para>
 ///         <c>: Code</c> stores a whole number, <c>: Code&lt;string></c> a text. A select or a radio group bound to one offers <c>All</c>
@@ -30,20 +30,20 @@ namespace Rask.Values;
 /// public sealed partial record Package : Code
 /// {
 ///     [Display(Name = "Box")]
-///     public static readonly Package Box = new(1, "D");
+///     public static readonly Package Box = new(1, "B");
 ///
-///     [Display(Name = "Electricity")]
-///     public static readonly Package Electric = new(2, "E");
+///     [Display(Name = "Envelope")]
+///     public static readonly Package Envelope = new(2, "E");
 ///
 ///     [Retired, Display(Name = "Old crate")]
-///     public static readonly Package Crate = new(3, "L");
+///     public static readonly Package Crate = new(3, "C");
 /// }
 ///
-/// public sealed partial class Vehicle : Aggregate<VehicleId>
+/// public sealed partial class Parcel : Aggregate<ParcelId>
 /// {
 ///     public Package Package { get; private set; } = Package.Box;
 ///
-///     public static Task<Vehicle> Create(CreateRequest r) => Create<Vehicle>(r);
+///     public static Task<Parcel> Create(CreateRequest r) => Create<Parcel>(r);
 /// }
 ///     ]]></code>
 /// </example>

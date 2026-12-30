@@ -11,7 +11,7 @@ namespace Rask.Data;
 /// <remarks>
 ///     <list type="table">
 ///         <listheader><term>Write</term><description>What happens</description></listheader>
-///         <item><term><c>.ForEach(p => p.Reprice(…))</c></term><description>each is loaded, changed by its own method and saved, one after the other, however many there are</description></item>
+///         <item><term><c>.ForEach(p => p.Raise(3))</c></term><description>each is loaded, changed by its own method and saved, one after the other, however many there are</description></item>
 ///         <item><term><c>Product.Raise(ids, 3)</c>, <c>Product.Delete(ids)</c></term><description>a method of the aggregate on each of these, in one transaction: every one or none</description></item>
 ///         <item><term><c>UpdateWhere</c>, <c>DeleteWhere</c></term><description>one statement; no method of the aggregate runs</description></item>
 ///         <item><term><c>Product.Create(rows)</c></term><description>makes many in one save, each by its rules</description></item>
@@ -20,8 +20,9 @@ namespace Rask.Data;
 ///         <item><term><c>db.BulkInsert(rows)</c></term><description>a seed or a copy of rows already checked: it asks no rule</description></item>
 ///     </list>
 ///     <para>
-///         A single statement still keeps to the tenant, stamps <c>UpdatedAt</c> and tells the pages. What it cannot keep, a
-///         <c>Deleting()</c> of the aggregate's own for one, it refuses to write past.
+///         A single statement still keeps to the tenant, stamps <c>UpdatedAt</c> and tells the pages. It loads nothing, so it asks no
+///         rule: on an aggregate with a <c>Saving()</c>, <c>Updating(…)</c> or <c>Deleting()</c> of its own it throws, and the message
+///         names the way that asks, <c>Where(…).ForEach(…)</c>.
 ///     </para>
 ///     <para><b>The ones the reader ticked</b></para>
 ///     <para>
@@ -33,10 +34,6 @@ namespace Rask.Data;
 ///     <para>
 ///         A table that only grows says in its <c>Configure</c> what may go, and a job deletes it every night. <c>Rask:Jobs:Prune</c>
 ///         in <c>appsettings.json</c> changes how long and when.
-///     </para>
-///     <para>
-///         <c>UpdateWhere</c> and <c>DeleteWhere</c> load nothing, so they ask no rule. On an aggregate with a <c>Saving()</c>, <c>Updating(…)</c> or
-///         <c>Deleting()</c> of its own they throw, and the message names the way that asks: <c>Where(…).ForEach(…)</c>.
 ///     </para>
 ///     <para><b>The common mistake</b></para>
 ///     <para>

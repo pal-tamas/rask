@@ -1,6 +1,6 @@
 namespace Rask.Site.Features.UiDocs.Examples;
 
-// A aisle's row folds out a row of its own beneath it: one cell across all three columns, ColSpan(3).
+// An aisle's row folds out a row of its own beneath it: one cell across all three columns, ColSpan(3).
 public sealed partial class TableFoldOutExample : Component
 {
     private static readonly (string Name, string Package, string Shelves)[] Aisles =

@@ -18,7 +18,7 @@ namespace Rask.SQLite;
 /// contended attempt can block for up to its (deliberately lowered) command timeout before this
 /// interval-based retry takes over.
 /// </remarks>
-/// <settings section="Rask:Sqlite:Retry" page="sqlite" />
+/// <settings section="Rask:Sqlite:Retry" page="sqlite" says="how a writer waits for its turn in SQLite" />
 public sealed class SqliteBusyRetryOptions
 {
     /// <summary>

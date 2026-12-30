@@ -3,7 +3,7 @@ using Microsoft.Extensions.Logging;
 namespace Rask.Dashboard;
 
 /// <summary>Options for the batteries dashboard.</summary>
-/// <settings section="Rask:Ops" page="dashboard" />
+/// <settings section="Rask:Ops" page="dashboard" says="the dashboard" />
 public sealed class OpsOptions
 {
     /// <summary>
@@ -43,14 +43,8 @@ public sealed class OpsOptions
     public LogLevel LogMinimumLevel { get; set; } = LogLevel.Information;
 
     /// <summary>
-    /// Asks for the dashboard to be served to anyone, with no authorization. <b>Honoured in Development
-    /// only</b>, where the dashboard is open already; in every other environment — and on a host that names
-    /// none — it is ignored and a warning at startup says so. The panels expose job payloads, stored email
-    /// bodies and log lines, so an open dashboard is close to publishing your database.
-    /// <para>
-    /// Outside Development the dashboard always requires the <c>RaskDashboard</c> policy: define it to say
-    /// who may operate the app, or leave it undefined and the dashboard denies everyone.
-    /// </para>
+    ///     Opens the dashboard to anyone, in Development only; anywhere else it is ignored, with a warning at the start. The dashboard shows
+    ///     job payloads, mails and log lines. Outside Development it asks the <c>RaskDashboard</c> policy, and with none defined lets nobody in.
     /// </summary>
     public bool AllowAnonymousAccess { get; set; }
 }

@@ -36,7 +36,7 @@ public sealed class OrderTests
 
         await Assert.ThrowsAnyAsync<Forbidden>(() => Order.Ship(order.Id, TrackingNumber.Create("1Z999")));
 
-        Assert.Equal(OrderStatus.Placed, (await Order.Where(o => o.Id == order.Id).First()).Status);
+        Assert.Equal(OrderStatus.Placed, (await Order.Single(order.Id)).Status);
     }
 
     [Fact]
@@ -66,8 +66,8 @@ internal static class Arrange
 /*
 ## Run it
 
-Open `/register`: the first account of an app is its administrator. Place an order, then ship it. Register a second account in
-another browser and the button is not there.
+As the administrator, the account you registered in chapter 1, place an order and ship it. Register a second account in another browser:
+it can place an order, and the button to ship one is not there.
 
 ## The common mistake
 

@@ -3,7 +3,7 @@ using Rask.Batteries.Generators.Analyzers;
 
 namespace Rask.Batteries.Generators.Tests;
 
-/// <summary>RASK369 and RASK370: DataAnnotations validation Rask no longer asks.</summary>
+/// <summary>RASK369 and RASK370: DataAnnotations validation Rask does not ask.</summary>
 public class ValidationAttributeAnalyzerTests
 {
     // ---- RASK369 ----

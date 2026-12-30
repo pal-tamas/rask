@@ -4,7 +4,7 @@ namespace Rask.Server;
 ///     The session cookie a sign-in with the app's own token is written into (<c>Rask:CookieSession</c>). It is always
 ///     <c>HttpOnly</c>, <c>Secure</c>, <c>SameSite=Lax</c> and set at <c>Path=/</c>: those are not knobs.
 /// </summary>
-/// <settings section="Rask:CookieSession" page="live-user" />
+/// <settings section="Rask:CookieSession" page="live-user" says="the cookie of a sign-in by a token of your own" />
 public sealed class CookieSessionOptions
 {
     /// <summary>The cookie's name — the one the app's authentication scheme reads its token from. <c>rask.session</c> by default.</summary>

@@ -1,7 +1,7 @@
 namespace Rask.Storage;
 
 /// <summary>Settings for <see cref="StorageProvider.Disk"/>.</summary>
-/// <settings section="Rask:Storage:Disk" page="file-providers" />
+/// <settings section="Rask:Storage:Disk" page="file-providers" says="a folder" />
 public sealed class DiskStorageOptions
 {
     /// <summary>

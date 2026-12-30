@@ -34,7 +34,7 @@ The comment of the type a reader starts from, or of a method that is a subject o
 | `<img src="img/x.webp" alt="…">` | a picture of `src/Rask.Site/wwwroot` |
 | the summaries of settable properties | the table of steps, unless `<page steps="none">` |
 | `<page members="Jobs Enqueuing Db.Lock">` | a table for each of these types, or one member of a type: its public members with their summaries, or the names of an enum. A rule about one member stands there, not in the prose |
-| `<settings section="Rask:Cache" page="cache" />` on an options class | the page's table of settings: name, default, summary. The build asks for it on every section Rask reads. `file=".rask/deploy.json"` names another file than `appsettings.json` |
+| `<settings section="Rask:Cache" page="cache" says="for how long the cache keeps a value" />` on an options class | the page's table of settings: name, default, summary; `says` is its line on the configuration page. The build asks for it on every section Rask reads. `file=".rask/deploy.json"` names another file than `appsettings.json` |
 | `<commands />` | the table of the `rask` tool's commands |
 | `<diagnostics />` | every descriptor with its two examples (skill `add-diagnostic`) |
 

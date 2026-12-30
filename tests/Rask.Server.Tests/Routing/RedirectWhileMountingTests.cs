@@ -113,14 +113,13 @@ public sealed class RedirectWhileMountingTests
     public async Task A_redirect_into_a_guarded_layout_sends_an_anonymous_reader_to_sign_in_without_building_the_page()
     {
         await using var redirects = await RedirectingSession.Open("/redirect/start", LiveDiffMode.DisabledFull);
-        var constructedBefore = RedirectVaultPage.Constructed;
 
         var frames = await redirects.Navigate("/redirect/to-vault");
 
         var landing = Assert.Single(frames, f => LiveFrames.HistoryUrl(f) is not null);
         Assert.Equal("/login?returnUrl=%2Fredirect-vault%2Finside", LiveFrames.HistoryUrl(landing));
         Assert.DoesNotContain(frames, f => f.Contains("vault-content", StringComparison.Ordinal));
-        Assert.Equal(constructedBefore, RedirectVaultPage.Constructed);
+        Assert.Equal(0, RedirectingSession.VaultsBuilt(redirects.Server));
     }
 
     [Fact]
@@ -133,6 +132,7 @@ public sealed class RedirectWhileMountingTests
         var landing = Assert.Single(frames, f => LiveFrames.HistoryUrl(f) is not null);
         Assert.Equal("/redirect-vault/inside", LiveFrames.HistoryUrl(landing));
         Assert.Contains("vault-content", landing);
+        Assert.NotEqual(0, RedirectingSession.VaultsBuilt(redirects.Server));
         Assert.DoesNotContain(frames, f => f.Contains("unchosen-content", StringComparison.Ordinal));
     }
 
@@ -169,12 +169,11 @@ public sealed class RedirectWhileMountingTests
     public async Task A_first_request_redirected_into_a_guarded_layout_does_not_build_the_page_for_an_anonymous_reader()
     {
         using var host = RedirectingSession.Host(LiveDiffMode.Auto);
-        var constructedBefore = RedirectVaultPage.Constructed;
 
         var response = await host.Http.GetAsync("/redirect/to-vault", TestContext.Current.CancellationToken);
 
         Assert.Equal("/redirect-vault/inside", response.Headers.Location?.OriginalString);
-        Assert.Equal(constructedBefore, RedirectVaultPage.Constructed);
+        Assert.Equal(0, RedirectingSession.VaultsBuilt(host));
     }
 
     private static string? HistoryAction(string frame)

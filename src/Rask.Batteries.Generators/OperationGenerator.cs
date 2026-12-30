@@ -1171,7 +1171,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         var call = operation.Call.Replace("{0}", operation.Name + "(" + arguments + ")");
 
         s.Append("    /// <summary>Runs <c>").Append(operation.Name)
-            .AppendLine("(…)</c> on the aggregate as it now stands — for a job or an event handler, which read no version: loaded, the method called on it, and saved, its rules asked, in one transaction.</summary>");
+            .AppendLine("(…)</c> as one write with no version said: in a job or an event handler on the aggregate as it now stands; from a page's event at the version the page shows, so a save since is refused.</summary>");
         s.AppendLine("    /// <param name=\"id\">The id of the aggregate.</param>");
         AppendParameterDocs(s, operation);
         s.AppendLine("    /// <param name=\"cancellationToken\">Cancels the operation.</param>");

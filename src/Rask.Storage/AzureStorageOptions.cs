@@ -6,7 +6,7 @@ namespace Rask.Storage;
 /// Settings for <see cref="StorageProvider.Azure"/>. Requests are signed in-process (Shared Key, service SAS);
 /// no cloud SDK is involved.
 /// </summary>
-/// <settings section="Rask:Storage:Azure" page="file-providers" />
+/// <settings section="Rask:Storage:Azure" page="file-providers" says="a container in Azure" />
 public sealed class AzureStorageOptions
 {
     /// <summary>One Put Blob creates at most 5000 MiB.</summary>

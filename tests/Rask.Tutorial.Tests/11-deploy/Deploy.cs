@@ -33,8 +33,8 @@ Rask__Snapshots__DestinationDirectory=/data/snapshots
 rask deploy --host root@203.0.113.10 --domain shop.example.com --env-file .env.production
 ```
 
-It prepares the server, builds the image, starts the app and gets the certificate. Then `https://shop.example.com` answers. Register at
-once: the first account is the administrator's, here as well.
+It prepares the server, builds the image, starts the app and gets the certificate. Then `https://shop.example.com` answers. Register:
+the first account is the administrator's here as well, and `rask deploy logs` shows the token it asks for.
 
 ## Every other time
 
@@ -46,15 +46,15 @@ rask deploy rollback
 ```
 
 The host, the domain and the path of the file are remembered in `.rask/deploy.json`. The new version gets visitors when it answers
-`/health`; one that does not leaves the old one running. The database stays on the server's disk, outside the app, and new migrations are
-applied as the new version starts.
+`/health`; one that does not leaves the old one running. The database stays on the server's disk, outside the app, and new migrations run before
+the new version starts.
 
 `rask deploy --github-actions` writes a workflow that does the same after every push that passed its tests.
 
 ## The common mistake
 
-Trying the backup on the day it is needed. Do it now: `litestream restore -o copy.db s3://shop-backup/app` fetches it, and
-`copy.db` holds your orders. Never start a second app with the same `ReplicaUrl`: two would write one backup.
+Trying the backup on the day it is needed. Do it now: with [Litestream](https://litestream.io/install/) on your machine and the storage's keys
+in the environment, `litestream restore -o copy.db s3://shop-backup/app` fetches it, and `copy.db` holds your orders. Never start a second app with the same `ReplicaUrl`: two would write one backup.
 
 The shop is live. Every subject has a page of its own: [deploying](https://rask.sh/docs/guides/deployment/),
 [data](https://rask.sh/docs/guides/data/), [jobs](https://rask.sh/docs/guides/jobs/), [testing](https://rask.sh/docs/guides/testing/).

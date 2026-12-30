@@ -14,11 +14,8 @@ namespace Rask.Testing;
 public partial class Rendered
 {
     /// <summary>
-    ///     Renders <paramref name="component" /> as a live root and returns a handle to the result. The
-    ///     component is wrapped in a forwarding root (so any component — including one that can't be a
-    ///     page root — works), its event handlers are registered, and <see cref="Rendered.Html" />
-    ///     holds the initial markup. The handle's <see cref="Rendered{T}.Instance" /> is this same
-    ///     object, so a test can assert against the component's own state as well as its markup.
+    ///     Draws <paramref name="component" />, any component of the app, and hands back what it shows and a way to act on it.
+    ///     <see cref="Rendered{T}.Instance" /> is the component itself.
     /// </summary>
     /// <typeparam name="T">The component's type, inferred from <paramref name="component" />.</typeparam>
     /// <param name="component">The component under test.</param>
@@ -34,12 +31,8 @@ public partial class Rendered
     }
 
     /// <summary>
-    ///     Renders the component produced by <paramref name="factory" /> as a live root and returns a handle
-    ///     to the result. The factory runs on <b>every</b> render, so the tree is rebuilt from your current
-    ///     state each time — use this (rather than the <see cref="Render{T}(T, IServiceProvider)" />
-    ///     overload, which renders one fixed instance) whenever a re-render should see changed props:
-    ///     <c>Rendered.Render(() => Form(model)[Input.Bind(() => model.Name)])</c>. Returning <c>null</c> renders
-    ///     nothing — for a child built by its generated factory, that also drives it through its unmount path.
+    ///     Draws what <paramref name="factory" /> builds, asked again at every drawing, so a changed value reaches the component:
+    ///     <c>Rendered.Render(() => Counter.Step(step))</c>. <c>null</c> takes the component off the page.
     /// </summary>
     /// <param name="factory">Builds the component under test; invoked once per render.</param>
     /// <param name="services">
@@ -53,16 +46,7 @@ public partial class Rendered
     }
 
     /// <summary>
-    ///     Renders <paramref name="app" /> the way a host does — as the application root, with the whole
-    ///     document composed around it. Use this to assert on the page rather than on the component: the
-    ///     doctype, <c>&lt;html lang&gt;</c>, the <c>&lt;head&gt;</c> every mounted component contributed
-    ///     to, and the <c>&lt;body&gt;</c> the app rendered into.
-    ///     <code>
-    ///     var page = Rendered.RenderDocument(App, services);
-    ///     Assert.Contains("&gt;My app&lt;/title&gt;", page.Html);   // the head block keys its tags, so match the body
-    ///     </code>
-    ///     <see cref="Render{T}(T, IServiceProvider)" /> is the one to use for everything else — it adds no
-    ///     markup of its own, so an assertion about a component is not an assertion about a page.
+    ///     Draws <paramref name="app" /> with the whole document round it, for a test of the title, the language or the head.
     /// </summary>
     /// <typeparam name="T">The app root's type, inferred from <paramref name="app" />.</typeparam>
     /// <param name="app">The root component the host would mount.</param>

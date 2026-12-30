@@ -9,7 +9,7 @@ namespace Rask.Batteries.Generators.Analyzers;
 
 /// <summary>
 ///     RASK369 — a DataAnnotations validation attribute (<c>[Required]</c>, <c>[StringLength]</c>, <c>[Range]</c>, a
-///     custom <c>ValidationAttribute</c>…) or a <c>[DataType]</c>, which Rask no longer asks anywhere.
+///     custom <c>ValidationAttribute</c>…) or a <c>[DataType]</c>, which Rask does not ask anywhere.
 /// </summary>
 /// <remarks>
 ///     A form, an entry, a save, a job's payload and an endpoint used to read these attributes; none does any more, so one
@@ -32,7 +32,7 @@ public sealed class ValidationAttributeAnalyzer : DiagnosticAnalyzer
     private const string Rules =
         "write the rule in the type's Rules() (IRules, Rask.Values), or in an aggregate's Saving()";
 
-    /// <summary>RASK369: A validation attribute Rask no longer asks.</summary>
+    /// <summary>RASK369: A validation attribute Rask does not ask.</summary>
     /// <example>
     ///     <code><![CDATA[
     /// using System.ComponentModel.DataAnnotations;
@@ -54,7 +54,7 @@ public sealed class ValidationAttributeAnalyzer : DiagnosticAnalyzer
     /// </example>
     private static readonly DiagnosticDescriptor Rask369 = new(
         "RASK369",
-        "A validation attribute Rask no longer asks",
+        "A validation attribute Rask does not ask",
         "[{0}] on '{1}' is no longer asked by Rask — {2}",
         DiagnosticHelp.Category,
         DiagnosticSeverity.Error,

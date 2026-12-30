@@ -135,10 +135,9 @@ public readonly struct Enqueuing
     public Enqueuing ByTenant() => new(_jobs, _job, _runAt, _delay, _lane, _unlessWaiting, _sameWork, _notice, shared: true, _uninterruptible, _cancellationToken);
 
     /// <summary>
-    ///     Marks the job as work a deploy must not cut while it runs — programming a device, a long download from it:
-    ///     <c>await Jobs.Enqueue(new ProgramPrinter(printer.Id)).InLane(printer.Id).Uninterruptible();</c>. <c>rask deploy</c>
-    ///     asks the running version for such work (<c>dotnet App.dll rask jobs busy</c>) before it stops or replaces it, and
-    ///     waits until none runs — up to <c>--wait-for-work</c>, 30 minutes unless it says otherwise.
+    ///     Marks the job as work a deploy must not cut while it runs, such as programming a device:
+    ///     <c>await Jobs.Enqueue(new ProgramPrinter(printer.Id)).InLane(printer.Id).Uninterruptible();</c>. <c>rask deploy</c> waits until
+    ///     none runs, 30 minutes unless <c>--wait-for-work</c> says otherwise.
     /// </summary>
     /// <remarks>
     ///     Only a job at run counts: one waiting its turn is simply run by the new version. Unmarked, a job is cut by a deploy

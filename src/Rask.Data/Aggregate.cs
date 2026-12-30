@@ -15,7 +15,7 @@ namespace Rask.Data;
 ///         <item><term><c>Product.Create(…)</c></term><description>makes one, saves it, hands it back with its id</description></item>
 ///         <item><term><c>Product.Reprice(id, version, …)</c></term><description>loads it, runs the method, saves it, in one transaction</description></item>
 ///         <item><term><c>Product.Reprice(product, …)</c></term><description>the same, for the version of the one you have read</description></item>
-///         <item><term><c>Product.Reprice(id, …)</c></term><description>the same on the latest version, for a job or an event handler</description></item>
+///         <item><term><c>Product.Reprice(id, …)</c></term><description>the same with no version said: from a page the one it shows, in a job the latest</description></item>
 ///         <item><term><c>Product.Where(…)</c>, <c>OrderBy</c>, <c>Count</c></term><description>reads rows, with no behaviour and nothing to save</description></item>
 ///         <item><term><c>Product.Find(id, version)</c></term><description>the aggregate itself, for several steps and one <c>Save()</c></description></item>
 ///         <item><term><c>Product.RepriceRequest</c></term><description>what a form over <c>Reprice</c> fills in</description></item>

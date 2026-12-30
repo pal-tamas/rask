@@ -1,8 +1,8 @@
 namespace Rask.Data;
 
 /// <summary>
-///     Accounts and signing in. Your own <c>User</c> is the account: say <c>IUser</c> on it and the build adds the address, the password
-///     and the roles, and the calls that sign somebody in and out.
+///     Your own <c>User</c> is the account: say <c>IUser</c> on it and the build adds the address, the password and the roles, and
+///     the calls that sign somebody in and out.
 /// </summary>
 /// <remarks>
 ///     <para>

@@ -1,7 +1,7 @@
 namespace Rask.Pdf;
 
 /// <summary>How the app's Chromium is found and how hard it may be worked; bound from <c>Rask:Pdf</c>.</summary>
-/// <settings section="Rask:Pdf" page="pdf" />
+/// <settings section="Rask:Pdf" page="pdf" says="the browser that prints a PDF" />
 internal sealed class ChromiumSettings
 {
     /// <summary>

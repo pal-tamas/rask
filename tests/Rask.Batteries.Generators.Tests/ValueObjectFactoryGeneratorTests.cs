@@ -862,7 +862,7 @@ public class ValueObjectFactoryGeneratorTests
                     private Vehicle() { }
                     public RentalPeriod? Rental { get; private set; }
                     public DateRange Dates { get; private set; } = DateRange.Month(2026, 1);
-                    public void Rented(DateOnly from, DateOnly to) => Rental = RentalPeriod.Create(from, to, nameof(Rental));
+                    public void Rentaled(DateOnly from, DateOnly to) => Rental = RentalPeriod.Create(from, to, nameof(Rental));
                     public bool Covers(DateOnly day) => Rental is { } rental && rental.Contains(day) && Dates.Contains(day);
                 }
                 public static class Rentals

@@ -108,7 +108,7 @@ public sealed partial class Numbering<[DynamicallyAccessedMembers(DataTrimming.E
 
     /// <summary>
     ///     Leaves out a row when another table's rows say so — a parcel distributed from is not counted:
-    ///     <c>.SkipWhen&lt;Distribution, BelongsTo&lt;Parcel&gt;&gt;((f, shares) =&gt; shares.Any(s =&gt; s.FromParcel == p.Id), s =&gt; s.FromParcel)</c>.
+    ///     <c>.SkipWhen&lt;Distribution, BelongsTo&lt;Parcel&gt;&gt;((f, shares) =&gt; shares.Any(s =&gt; s.FromParcel == f.Id), s =&gt; s.FromParcel)</c>.
     /// </summary>
     /// <typeparam name="TOther">The other table's entity.</typeparam>
     /// <typeparam name="TRow">The type of its reference to the numbered row: a <c>BelongsTo</c>, read as the id it holds, or a key.</typeparam>

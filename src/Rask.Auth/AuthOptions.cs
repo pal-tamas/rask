@@ -17,7 +17,7 @@ namespace Rask.Auth;
 /// </code>
 /// </example>
 /// </remarks>
-/// <settings section="Rask:Auth" page="authentication" />
+/// <settings section="Rask:Auth" page="authentication" says="accounts, passwords, sessions and passkeys" />
 public sealed class AuthOptions
 {
     private string _apiPrefix = "/api/auth";

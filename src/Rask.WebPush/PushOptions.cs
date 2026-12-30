@@ -6,7 +6,7 @@ namespace Rask.WebPush;
 ///     Configures the push sender, through <c>AddRaskWebPush</c>. One VAPID pair and one contact address
 ///     serve every message the app sends.
 /// </summary>
-/// <settings section="Rask:Push" page="webpush" />
+/// <settings section="Rask:Push" page="webpush" says="the key pair of push notifications" />
 public sealed class PushOptions
 {
     /// <summary>

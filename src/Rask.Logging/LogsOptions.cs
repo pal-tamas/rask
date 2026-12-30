@@ -4,7 +4,7 @@ using Rask.SQLite;
 namespace Rask.Logging;
 
 /// <summary>Options for the durable log store.</summary>
-/// <settings section="Rask:Logs" page="logging" />
+/// <settings section="Rask:Logs" page="logging" says="the log the app keeps itself" />
 public sealed class LogsOptions
 {
     /// <summary>
@@ -73,14 +73,8 @@ public sealed class LogsOptions
     public TimeSpan ShutdownGracePeriod { get; set; } = TimeSpan.FromSeconds(5);
 
     /// <summary>
-    /// Whether the ambient <c>ILogger.BeginScope</c> state — a request id, a user id, a correlation id — is
-    /// stored alongside each entry. On by default: it is what lets the store answer "what else happened on
-    /// that request?" instead of leaving it to be reconstructed from message text.
-    /// <para>
-    /// Turn it off if your scopes carry values you do not want at rest. Note the cost is paid at the log
-    /// call: flattening has to happen there, because scope state is short-lived and may be reused the
-    /// moment the scope closes. Only the JSON encoding is deferred to the writer's own thread.
-    /// </para>
+    ///     Whether what <c>ILogger.BeginScope</c> holds, a request id or a user id, is stored beside each entry. Turn it off when your scopes
+    ///     carry values you do not want kept.
     /// </summary>
     public bool CaptureScopes { get; set; } = true;
 

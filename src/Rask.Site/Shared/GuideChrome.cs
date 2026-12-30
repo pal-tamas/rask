@@ -4,11 +4,10 @@ using Rask.Site.Features;
 
 namespace Rask.Site;
 
-// The narrative-guide chrome around a single guide's prose. Given a slug it reads docs/{slug}.md and
-// lays it out as a classic docs page: a slim version/source banner, a numbered "Chapters" table of
-// contents built from the guide's headings, the guide body (Markdown, which mounts any inline demos),
-// a sticky "On this page" rail that scroll-spies the current section, and prev/next book-navigation
-// following the GuideCatalog order. Both tables of contents are NavLinks to sections of this page: the
+// The narrative-guide chrome around a single guide's prose. Given a slug it lays the page out as a classic
+// docs page: a slim version/source banner, the guide body (Markdown, which mounts any inline demos), a sticky
+// "On this page" rail that scroll-spies the current section (on a phone, which has no room for it, a folded
+// "Chapters" box above the body), and prev/next book-navigation following the GuideCatalog order. Both tables of contents are NavLinks to sections of this page: the
 // framework's section spy (data-rask-nav-spy) lights the one being read, a click is the browser's own
 // fragment move, and the scroll is smooth by CSS (GuideChrome.css) — no script of the site's own and no
 // round trip on either transport.
@@ -103,8 +102,7 @@ public sealed partial class GuideChrome : Component
             ]
             : null;
 
-    // The numbered Chapters TOC: each ## is a chapter; the ### under it become a nested sub-list. Mirrors
-    // the "Chapters" box at the top of each guide.
+    // The Chapters of a narrow screen, folded: each ## is a chapter; the ### under it become a nested sub-list.
     private Component? Chapters(IReadOnlyList<Markdown.Heading> headings)
     {
         if (headings.Count == 0)
@@ -137,8 +135,10 @@ public sealed partial class GuideChrome : Component
         }
 
         return Nav.Class("guide-chapters").Aria("label", "Chapters")[
-            Div.Class("guide-chapters-title")["Chapters"],
-            Ol.Class("guide-chapters-list")[chapters]
+            Details[
+                Summary.Class("guide-chapters-title")["Chapters"],
+                Ol.Class("guide-chapters-list")[chapters]
+            ]
         ];
     }
 

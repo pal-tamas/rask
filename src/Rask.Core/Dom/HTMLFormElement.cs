@@ -199,10 +199,8 @@ public sealed partial class HTMLFormElement<[DynamicallyAccessedMembers(Dynamica
 
 
     /// <summary>
-    ///     Called with the raw posted fields when the form has no handler for the outcome of its submit: no <c>OnSubmit</c> for a
-    ///     valid one, no <c>OnInvalidSubmit</c> for an invalid one. It runs whatever the rules said, and the browser's own refusal
-    ///     of the submit does not stand before it. Prefer <see cref="OnSubmit" />, which hands you the typed model and runs only
-    ///     once the form is valid.
+    ///     Called with the raw posted fields when the form has no handler for how its submit ended: no <c>OnSubmit</c> for a valid one, no
+    ///     <c>OnInvalidSubmit</c> for an invalid one. Prefer <c>OnSubmit</c>, which hands you the typed model.
     /// </summary>
     // Calling it back is `OnAnySubmit?.Invoke(data)`, which hands back null when there is nothing to await.
     public Callback<FormData> OnAnySubmit { get; set; }

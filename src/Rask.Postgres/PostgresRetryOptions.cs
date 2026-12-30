@@ -9,7 +9,7 @@ namespace Rask.Postgres;
 /// <c>RaskSqliteExecutionStrategy</c> exists only because SQLite has no built-in one; reimplementing a solved
 /// problem here would be strictly worse than the provider's own list of transient error codes.
 /// </remarks>
-/// <settings section="Rask:Postgres:Retry" page="migrations" />
+/// <settings section="Rask:Postgres:Retry" page="migrations" says="trying again after PostgreSQL was out of reach" />
 public sealed class PostgresRetryOptions
 {
     /// <summary>Whether transient failures are retried. On by default.</summary>

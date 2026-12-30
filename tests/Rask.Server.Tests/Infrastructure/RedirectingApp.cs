@@ -315,13 +315,21 @@ public sealed partial class RedirectVaultLayout : Component
     protected override Component? Render() => Div[Outlet];
 }
 
+// How often a host built the guarded page. The host's own: tests beside each other open the same page.
+public sealed class RedirectVaultVisits
+{
+    private int _built;
+
+    public int Built => Volatile.Read(ref _built);
+
+    public void Note() => Interlocked.Increment(ref _built);
+}
+
 [Route("inside")]
 [ParentRoute(typeof(RedirectVaultLayout))]
 public sealed partial class RedirectVaultPage : Component
 {
-    public static int Constructed;
-
-    public RedirectVaultPage() => Interlocked.Increment(ref Constructed);
+    public RedirectVaultPage(RedirectVaultVisits visits) => visits.Note();
 
     protected override Component? Render() => P["vault-content"];
 }

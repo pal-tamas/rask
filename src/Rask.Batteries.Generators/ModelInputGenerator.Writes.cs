@@ -166,7 +166,7 @@ public sealed partial class ModelInputGenerator
     {
         var entityType = entity.FullyQualifiedName;
         s.Append("        /// <summary>Loads the <see cref=\"").Append(entityType)
-            .AppendLine("\" /> with <paramref name=\"id\" />, whole, to change through its methods and <c>Save()</c>.</summary>");
+            .AppendLine("\" /> with <paramref name=\"id\" />, whole, an archived one too, to change through its methods and <c>Save()</c>.</summary>");
         s.AppendLine("        /// <param name=\"id\">The id of the aggregate.</param>");
         s.AppendLine("        /// <param name=\"cancellationToken\">Cancels the load.</param>");
         s.AppendLine("        /// <returns>The aggregate and its children.</returns>");

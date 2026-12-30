@@ -1,7 +1,7 @@
 namespace Rask.Mailing;
 
 /// <summary>SMTP server connection settings.</summary>
-/// <settings section="Rask:Mail:Smtp" page="mail" />
+/// <settings section="Rask:Mail:Smtp" page="mail" says="the mail server" />
 public sealed class SmtpOptions
 {
     /// <summary>The SMTP server host name.</summary>

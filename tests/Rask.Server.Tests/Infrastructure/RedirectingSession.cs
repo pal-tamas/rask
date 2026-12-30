@@ -23,6 +23,10 @@ internal sealed class RedirectingSession(RaskTestHost host, WebSocket ws, string
     /// <summary>The server's side of this connection: its services, and the route it is on.</summary>
     public LiveSession Session => host.Store.Get(sessionId)!;
 
+    /// <summary>How often <paramref name="host" /> built the page behind the sign-in.</summary>
+    /// <param name="host">The host the reader asked.</param>
+    public static int VaultsBuilt(RaskTestHost host) => host.Services.GetRequiredService<RedirectVaultVisits>().Built;
+
     /// <param name="diffMode">The wire shape the host's sessions render with.</param>
     /// <param name="quiescence">How long a first request waits for a page's load; the host's default when null.</param>
     public static RaskTestHost Host(LiveDiffMode diffMode, TimeSpan? quiescence = null) =>
@@ -30,6 +34,7 @@ internal sealed class RedirectingSession(RaskTestHost host, WebSocket ws, string
             services =>
             {
                 services.AddScoped<RedirectChoice>();
+                services.AddSingleton<RedirectVaultVisits>();
                 services.AddAuthentication("TestCookie").AddCookie("TestCookie", o =>
                 {
                     o.Cookie.Name = "TestCookie";

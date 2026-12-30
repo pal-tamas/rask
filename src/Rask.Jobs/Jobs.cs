@@ -121,11 +121,9 @@ public static class Jobs
         new(null, job, null, null, cancellationToken);
 
     /// <summary>
-    ///     Stops the job with this row id — the <see cref="LaneJob.Id" /> a lane's view shows, the row the dashboard lists:
-    ///     <c>await Jobs.Stop(lane.Running!.Id)</c>. A running job's <c>Current.Cancellation</c> is cancelled, on whichever host
-    ///     runs it, and it ends stopped (<see cref="JobStop.Asked" />); a waiting job never runs. Stopped is not failed: it is not
-    ///     tried again. By id, never "whatever runs in the lane now", so a click that lands as one job ends never stops the next.
-    ///     It checks no rights and sees every tenant's jobs: who may stop a job is the app's to decide, at the button.
+    ///     Stops the job with this row id, the <c>Id</c> a lane's view shows: <c>await Jobs.Stop(lane.Running!.Id)</c>. A running job's
+    ///     <c>Current.Cancellation</c> is cancelled, on whichever host runs it; a waiting job never runs, and neither is tried again. It asks
+    ///     nobody's rights and sees every tenant's jobs: who may stop a job is decided at the button.
     /// </summary>
     /// <returns><see langword="false" /> when the job is done already, stopped already, or does not exist.</returns>
     public static Task<bool> Stop(Guid id, CancellationToken cancellationToken = default) =>
@@ -180,10 +178,9 @@ public static class Jobs
     public static void Warn(string detail) => Conclude(WorkState.Warned, detail);
 
     /// <summary>
-    ///     Inside a job's handler: it ends FAILED FOR GOOD, for a reason it knows — <c>Jobs.Fail("prices.csv has no header row");
-    ///     return;</c> — then returns. Unlike a throw it is never tried again and is no dead letter: there is nothing a retry
-    ///     would change. A job enqueued <c>.Shown(…)</c> shows Failed with <paramref name="detail" /> under its title, and an
-    ///     awaited <c>Jobs.Run(job)</c> throws <see cref="JobFailedException" /> with it. Outside a job it does nothing.
+    ///     Inside a job's handler: it ends failed for good, for a reason it knows: <c>Jobs.Fail("prices.csv has no header row"); return;</c>. It
+    ///     is not tried again. Whoever started a job enqueued <c>.Shown(…)</c> sees <paramref name="detail" />, and an awaited
+    ///     <c>Jobs.Run(job)</c> throws <see cref="JobFailedException" /> with it.
     /// </summary>
     /// <remarks>Anything the handler throws after it is part of the failure: the job is still not retried.</remarks>
     /// <param name="detail">Why, in words for the person who started it — cut at 1,024 characters.</param>

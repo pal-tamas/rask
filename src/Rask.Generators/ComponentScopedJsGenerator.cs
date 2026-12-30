@@ -121,7 +121,7 @@ public sealed class ComponentScopedJsGenerator : IIncrementalGenerator
                      + "<WarningsAsErrors>RASK020</WarningsAsErrors>.",
         helpLinkUri: DiagnosticHelp.Link("RASK020"));
 
-    /// <summary>RASK055: Scoped JavaScript is no longer supported.</summary>
+    /// <summary>RASK055: Scoped JavaScript is not supported.</summary>
     /// <example>
     ///     <code lang="text"><![CDATA[
     /// Features/Cart/Cart.cs
@@ -134,8 +134,8 @@ public sealed class ComponentScopedJsGenerator : IIncrementalGenerator
     /// </example>
     private static readonly DiagnosticDescriptor Rask055 = new(
         "RASK055",
-        "Scoped JavaScript is no longer supported",
-        "'{0}' sits beside component '{1}', and Rask no longer compiles or registers a scoped '.js' file — rename it "
+        "Scoped JavaScript is not supported",
+        "'{0}' sits beside component '{1}', and Rask neither compiles nor registers a scoped '.js' file — rename it "
         + "to '{1}.ts'. The body needs no change: TypeScript is a superset of JavaScript, so an existing module is "
         + "already valid, and it is compiled before the browser sees it.",
         DiagnosticHelp.Category,
