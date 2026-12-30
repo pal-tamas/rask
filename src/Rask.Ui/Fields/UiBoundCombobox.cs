@@ -83,7 +83,7 @@ public sealed partial class UiBoundCombobox<T> : UiBound<T>
         var list = ControlId + "-list";
         var says = _held is { } held && Equals(held.Id, current) ? held.Text : "";
         var locked = IsLocked;
-        return Div.Data("rask-list", "strict").Class("contents")[
+        return Div.Data("rask-list", "strict").Class("ui-no-box")[
             Div.Class(UiLook.InputGroup, UiLook.ComboboxInput, Class).Role("group").Data(Pairs.Of(("slot", "input-group"), Pairs.When(locked, "disabled", "true"))).Style("anchor-name:--" + list)[
                 Input.Value(says).Id(ControlId).Type(InputType.Text).Class(UiLook.Input, UiLook.InputGroupInput).Data(("slot", "input-group-control"), ("rask-unguarded", "")).Disabled(locked)
                     .Placeholder(Placeholder ?? RaskStrings.Get(RaskString.SelectChoose, "Choose...")).Role("combobox").Autocomplete("off")

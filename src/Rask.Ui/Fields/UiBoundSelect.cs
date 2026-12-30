@@ -17,8 +17,8 @@ public sealed partial class UiBoundSelect<T> : UiBound<T>
         var held = Current();
         var list = ControlId + "-list";
         var chosen = options.FirstOrDefault(o => Equals(o.Value, held));
-        return Div.Data("rask-list", "").Class("contents")[
-            Button.Id(ControlId).Type(Rask.Core.ButtonType.Button).Role("combobox").Disabled(IsLocked).Class(UiLook.SelectTrigger, "w-full", Class)
+        return Div.Data("rask-list", "").Class("ui-no-box")[
+            Button.Id(ControlId).Type(Rask.Core.ButtonType.Button).Role("combobox").Disabled(IsLocked).Class(UiLook.SelectTrigger, "ui-select-whole", Class)
                 .Style("anchor-name:--" + list).Aria(Pairs.With(Names(), ("haspopup", "listbox"), ("controls", list), ("expanded", "false")))
                 .Data(Pairs.Of(("slot", "select-trigger"), ("size", "default"), Pairs.When(chosen is null, "placeholder", "")))
                 .Attributes(("popovertarget", list))[

@@ -1,29 +1,13 @@
 using System.Globalization;
-using System.Runtime.CompilerServices;
 using System.Text.Json;
 using System.Text.RegularExpressions;
-using Microsoft.Extensions.DependencyInjection;
-using Rask.Core.Globalization;
 using Rask.Testing;
-using Rask.Values;
 
 namespace UiTests;
 
 /// <summary>What the kit says itself is said in the reader's language: English, and Hungarian from its own file.</summary>
 public sealed partial class KitWordsTests : ComponentTest
 {
-    // An app's languages are the process's, with no way back: on for every test here, which reads English unless it says otherwise.
-    [ModuleInitializer]
-    internal static void AnAppThatShipsEnglishAndHungarian()
-    {
-        new ServiceCollection().AddRaskCulture(options =>
-        {
-            options.SupportedCultures.Add(Culture.En);
-            options.SupportedCultures.Add(Culture.Hu);
-        });
-        CultureInfo.DefaultThreadCurrentUICulture = CultureInfo.GetCultureInfo("en-US");
-    }
-
     [Theory]
     [InlineData("en-US", "pagination", "Go to previous page", "Previous", "Go to next page", "Next")]
     [InlineData("hu-HU", "lapozás", "Ugrás az előző oldalra", "Előző", "Ugrás a következő oldalra", "Következő")]
@@ -78,7 +62,16 @@ public sealed partial class KitWordsTests : ComponentTest
         }
     }
 
-    private static string Repo([CallerFilePath] string here = "") => Path.GetFullPath(Path.Combine(Path.GetDirectoryName(here)!, "..", ".."));
+    private static string Repo()
+    {
+        var folder = AppContext.BaseDirectory;
+        while (!File.Exists(Path.Combine(folder, "Rask.slnx")))
+        {
+            folder = Path.GetDirectoryName(folder)!;
+        }
+
+        return folder;
+    }
 
     [GeneratedRegex(@"RaskString\.(\w+),")]
     private static partial Regex Asked();
