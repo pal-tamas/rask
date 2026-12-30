@@ -42,7 +42,7 @@ var tags = new Dictionary<string, (string Tag, string? Role)>(StringComparer.Ord
 // Written by hand in src/Rask.Shadcn: the generator gives them their classes (Look.g.cs) and no type.
 string[] hand =
 [
-    "Input", "Textarea", "FieldError", "FieldSeparator", // the bound controls and the message are Core's
+    "Input", "Textarea", "Field", "FieldError", "FieldSeparator", // the bound controls and the message are Core's
     "Sheet", "SheetTrigger", "SheetClose", "SheetPortal", "SheetOverlay", "SheetContent",
     "Dialog", "DialogTrigger", "DialogClose", "DialogPortal", "DialogOverlay", "DialogContent", "DialogFooter",
     "AlertDialog", "AlertDialogTrigger", "AlertDialogPortal", "AlertDialogOverlay", "AlertDialogContent", "AlertDialogAction", "AlertDialogCancel",

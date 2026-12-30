@@ -35,6 +35,10 @@ internal static class Look
     internal const string InputGroupButtonSizeIconSm = "ui-input-group-button-size-icon-sm";
     internal const string InputGroupInput = "ui-input-group-input";
     internal const string InputGroupTextarea = "ui-input-group-textarea";
+    internal const string Field = "ui-field group/field";
+    internal const string FieldOrientationVertical = "ui-field-orientation-vertical";
+    internal const string FieldOrientationHorizontal = "ui-field-orientation-horizontal";
+    internal const string FieldOrientationResponsive = "ui-field-orientation-responsive";
     internal const string FieldSeparator = "ui-field-separator";
     internal const string FieldSeparatorSeparator = "ui-field-separator-separator";
     internal const string FieldSeparatorContent = "ui-field-separator-content";

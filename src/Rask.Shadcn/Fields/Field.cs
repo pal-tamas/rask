@@ -1,61 +1,46 @@
-using System.Globalization;
-
 namespace Rask.Shadcn;
 
+/// <summary>shadcn's <c>Field</c>: a control with its label, its help and its error.</summary>
 /// <remarks>
 ///     Around a bound control the field does the rest: the label names it and carries the required mark, the form's refusal stands under it, and
 ///     a field that is refused, disabled or not this reader's to change is drawn so. A part you write is the one that is drawn.
 /// </remarks>
-public sealed partial class UiField
+public sealed partial class UiField : Component
 {
-    private FieldScope? _scope;
-    private Component?[] _written = [];
+    /// <summary>Label over the control when unset; <c>.Horizontal</c> beside it.</summary>
+    public Ui.FieldOrientation? Orientation { get; set; }
 
-    private void Wire()
+    /// <summary>Its id.</summary>
+    public string? Id { get; set; }
+
+    /// <summary>Classes for it.</summary>
+    public string? Class { get; set; }
+
+    /// <summary>Its <c>data-*</c>.</summary>
+    public IReadOnlyDictionary<string, string?>? Data { get; set; }
+
+    /// <inheritdoc />
+    protected override bool BypassRenderCache => true;
+
+    /// <inheritdoc />
+    protected override Component? Render()
     {
-        _written = [.. Children is ArraySegment<Component?> segment ? segment.Array! : Children ?? []];
-        Component?[] all = [.. _written.SelectMany(static c => c is UiFieldContent ? [c, .. c.Children ?? []] : new[] { c })];
-        _scope = all.OfType<IFieldControl>().FirstOrDefault(static c => c.Bound is not null) is { } control
+        Component?[] written = [.. Children ?? []];
+        Component?[] all = [.. written.SelectMany(static c => c is UiFieldContent ? [c, .. c.Children ?? []] : new[] { c })];
+        var scope = all.OfType<IFieldControl>().FirstOrDefault(static c => c.Bound is not null) is { } control
             ? FieldScope.From(control, all.Any(static c => c is UiFieldDescription))
             : null;
-    }
-
-    private protected override void Say(Dictionary<string, string?> data, Dictionary<string, string?> aria)
-    {
-        Wire();
-        if (_scope?.Invalid == true)
+        var (name, look) = Orientation switch
         {
-            data["invalid"] = "true";
-        }
-
-        if (_scope?.Locked == true)
-        {
-            data["disabled"] = "true";
-        }
-    }
-
-    /// <inheritdoc />
-    protected override IDisposable? EnterChildrenScope()
-    {
-        if (Children is Component?[] written)
-        {
-            Children = new ArraySegment<Component?>(written);
-        }
-
-        return base.EnterChildrenScope();
-    }
-
-    /// <inheritdoc />
-    protected override IEnumerable<Component?> RenderChildren()
-    {
-        Wire();
-        if (_scope is not { } scope)
-        {
-            return _written;
-        }
-
-        var said = _written.Any(static c => c is UiFieldError || c is UiFieldContent && c.Children?.Any(static i => i is UiFieldError) == true);
-        return [Context.Provide(scope)[said ? _written : [.. _written, Ui.FieldError]]];
+            Ui.FieldOrientation.Horizontal => ("horizontal", Look.FieldOrientationHorizontal),
+            Ui.FieldOrientation.Responsive => ("responsive", Look.FieldOrientationResponsive),
+            _ => ("vertical", Look.FieldOrientationVertical),
+        };
+        var box = Div.Id(Id).Role("group").Class(Look.Field, look, Class).Data(Pairs.With(
+            Data, ("slot", "field"), ("orientation", name), Pairs.When(scope?.Invalid == true, "invalid", "true"), Pairs.When(scope?.Locked == true, "disabled", "true")));
+        return scope is null
+            ? box[written]
+            : box[Context.Provide(scope)[all.Any(static c => c is UiFieldError) ? written : [.. written, Ui.FieldError]]];
     }
 }
 
@@ -168,15 +153,15 @@ public sealed partial class UiBoundField<T> : Component
         Component?[] written = [.. Children ?? []];
         var own = written.OfType<IFieldControl>().FirstOrDefault();
         var control = own is null ? Drawn(bound) : own.Bound is null ? own.Over(Bind) : (Component)own;
-        var label = written.OfType<UiFieldLabel>().FirstOrDefault() ?? Ui.FieldLabel[DisplayNames.Of(Bind) ?? DisplayNames.Words(bound.Field.FieldName)];
+        Component label = written.OfType<UiFieldLabel>().FirstOrDefault() ?? Ui.FieldLabel[DisplayNames.Of(Bind) ?? DisplayNames.Words(bound.Field.FieldName)];
         Component? description = written.OfType<UiFieldDescription>().FirstOrDefault()
             ?? (DisplayNames.DescriptionOf(Bind) is { } text ? Ui.FieldDescription[text] : null);
         Component? error = written.OfType<UiFieldError>().FirstOrDefault();
         var rest = written.Where(c => c is not (UiFieldLabel or UiFieldDescription or UiFieldError) && !ReferenceEquals(c, own));
 
         return control is IFieldControl { Beside: true }
-            ? Ui.Field.Horizontal.Class(Class)[control, description is null ? label : Ui.FieldContent[label, description, error ?? Ui.FieldError], .. rest, description is null ? error : null]
-            : Ui.Field.Class(Class)[label, control, .. rest, description, error];
+            ? Ui.Field.Horizontal.Class(Class)[(Component?[])[control, description is null ? label : Ui.FieldContent[label, description, error ?? Ui.FieldError], .. rest, description is null ? error : null]]
+            : Ui.Field.Class(Class)[(Component?[])[label, control, .. rest, description, error]];
     }
 
     private Component Drawn(ExpressionAccessor.Accessor bound)

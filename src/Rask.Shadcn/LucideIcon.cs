@@ -1,5 +1,3 @@
-using Rask.Core.Live;
-
 namespace Rask.Shadcn;
 
 /// <summary>One of Lucide's icons: an <c>&lt;svg&gt;</c>, hidden from assistive tech, as large as what holds it says.</summary>
@@ -22,7 +20,8 @@ public sealed partial class LucideIcon : UiPart
         var icon = Lucide.Named;
         (icon._name, icon._drawing) = (name, drawing);
         BuilderRuntime.MarkChanged(icon);
-        return icon[Markup.Raw.Value(drawing)];
+        icon.Children = new Component?[] { Markup.Raw.Value(drawing) };
+        return icon;
     }
 
     private protected override void Say(Dictionary<string, string?> data, Dictionary<string, string?> aria)

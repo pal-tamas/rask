@@ -102,16 +102,11 @@ public abstract partial class UiModalContent : Component
             // The dimmed page: a press on it asks the dialog to close, as Escape does. Neither the keyboard nor a screen reader meets it.
             Button.Type(Rask.Core.ButtonType.Button).TabIndex(-1).Aria("hidden", "true").Class(overlayLook).Data(("slot", overlay), ("open", ""))
                 .Attributes(slot == "alert-dialog-content" ? [] : ModalScope.Here?.Closes ?? []),
-            Div.Class(look, Class).Data([("slot", slot), ("open", ""), .. marks])[Children ?? [], cross]
+            Div.Class(look, Class).Data(Pairs.Of([("slot", slot), ("open", ""), .. marks]))[Children ?? [], cross]
         ];
 
     private protected static Component Cross(string slot, string look) =>
         Ui.Button.Ghost.IconSm.Drawn(slot, look).Asking(ModalScope.Here?.Closes ?? []).Aria("label", RaskStrings.Get(RaskString.ModalClose, "Close"))[Lucide.X];
-}
-
-public static partial class Ui
-{
-    // The generator writes SheetContentSide and AlertDialogContentSize beside these.
 }
 
 /// <summary>shadcn's <c>SheetContent</c>. Written only to say something of it: its side, its width.</summary>
@@ -181,7 +176,7 @@ public abstract partial class UiOverlayTrigger : Component
     protected override Component? Render()
     {
         Component?[] children = [.. Children ?? []];
-        var button = children is [UiButton own] ? own : Ui.Button.Outline[children];
+        var button = children is [UiButton own] ? own : (UiButton)Ui.Button.Outline[children];
         button = button.Drawn(TriggerSlot, null).Asking(_asks);
         return _style is null ? button : button.Style(_style);
     }
@@ -211,7 +206,7 @@ public abstract partial class UiModalClose : Component
     protected override Component? Render()
     {
         Component?[] children = [.. Children ?? []];
-        var button = children is [UiButton own] ? own : Ui.Button.Outline[children];
+        var button = children is [UiButton own] ? own : (UiButton)Ui.Button.Outline[children];
         // Pressed in a form it is the reader's answer: what was typed is let go, and nothing asks about it.
         return button.Drawn(CloseSlot, null).Asking([.. ModalScope.Here?.Closes ?? [], ("data-rask-discard", null)]);
     }

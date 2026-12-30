@@ -48,12 +48,12 @@ public abstract partial class UiPart : Element
         }
 
         Say(marks, names);
-        foreach (var (key, said) in data ?? [])
+        foreach (var (key, said) in data ?? Pairs.None)
         {
             marks[key] = said;
         }
 
-        foreach (var (key, said) in aria ?? [])
+        foreach (var (key, said) in aria ?? Pairs.None)
         {
             names[key] = said;
         }

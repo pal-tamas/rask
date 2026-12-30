@@ -51,8 +51,7 @@ public sealed partial class UiBoundDatePicker<T> : UiBound<T>
     {
         var (day, time) = Parts(Current());
         var words = day?.ToString("D", CultureInfo.CurrentCulture) ?? Placeholder ?? RaskStrings.Get(RaskString.DatePickerPlaceholder, "Pick a date");
-        var trigger = Ui.Button.Outline.Id(ControlId).Class("ui-date-picker", Class).Disabled(IsLocked).Aria([.. Names().Where(static n => n.Key != "required")])
-            .Aria("label", null).Data("empty", day is null ? "true" : "false")[words, Lucide.ChevronDown];
+        var trigger = Ui.Button.Outline.Id(ControlId).Class("ui-date-picker", Class).Disabled(IsLocked).Aria(Names().Where(static n => n.Key != "required").ToDictionary(StringComparer.Ordinal)).Data("empty", day is null ? "true" : "false")[words, Lucide.ChevronDown];
         Component picker = Ui.Popover[
             Ui.PopoverTrigger[trigger],
             Ui.PopoverContent.Align(Ui.Align.Start).Class("ui-date-picker-content").AriaLabel(words).Held(_open, shown => { _open = shown; return Task.CompletedTask; })[
@@ -107,7 +106,7 @@ public sealed partial class UiCalendar : Component
             ]
         ];
 
-        UiButton Step(int by, string name, string look, LucideIcon icon) =>
+        Component Step(int by, string name, string look, LucideIcon icon) =>
             Ui.Button.Ghost.Icon.Drawn("button", look).Aria("label", name).OnClick(() => { _month = month.AddMonths(by); })[icon];
     }
 
@@ -115,9 +114,9 @@ public sealed partial class UiCalendar : Component
     {
         var (picked, today, outside) = (day == Selected, day == Clock.Today, day.Month != month.Month);
         return Td.Key(day.ToString("O", CultureInfo.InvariantCulture)).Class(Look.CalendarDay, today ? Look.CalendarToday : null, outside ? Look.CalendarOutside : null)
-            .Role("gridcell").Aria("selected", picked ? "true" : "false").Data([.. picked ? new[] { ("selected", (string?)"true") } : [], .. today ? new[] { ("today", (string?)"true") } : [], .. outside ? new[] { ("outside", (string?)"true") } : []])[
+            .Role("gridcell").Aria("selected", picked ? "true" : "false").Data(Pairs.Of(Pairs.When(picked, "selected", "true"), Pairs.When(today, "today", "true"), Pairs.When(outside, "outside", "true")))[
             Ui.Button.Ghost.Icon.Drawn("button", Look.CalendarDayButton).TabIndex(day == stop ? 0 : -1).Aria("label", day.ToString("D", CultureInfo.CurrentCulture))
-                .Data([("day", day.ToString("O", CultureInfo.InvariantCulture)), .. picked ? new[] { ("selected-single", (string?)"true") } : []])
+                .Data(Pairs.Of(("day", day.ToString("O", CultureInfo.InvariantCulture)), Pairs.When(picked, "selected-single", "true")))
                 .OnClick(() => OnSelect.Invoke(day).AsTask())[day.Day.ToString(CultureInfo.CurrentCulture)]
         ];
     }

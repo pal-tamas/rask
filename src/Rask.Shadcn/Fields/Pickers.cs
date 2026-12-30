@@ -37,16 +37,16 @@ public sealed partial class UiBoundSelect<T> : UiBound<T>
         var chosen = options.FirstOrDefault(o => Equals(o.Value, held));
         return Div.Data("rask-list", "").Class("contents")[
             Button.Id(ControlId).Type(Rask.Core.ButtonType.Button).Role("combobox").Disabled(IsLocked).Class(Look.SelectTrigger, "w-full", Class)
-                .Style("anchor-name:--" + list).Aria([.. Names(), new("haspopup", "listbox"), new("controls", list), new("expanded", "false")])
-                .Data([("slot", "select-trigger"), ("size", "default"), .. chosen is null ? new[] { ("placeholder", (string?)"") } : []])
+                .Style("anchor-name:--" + list).Aria(Pairs.With(Names(), ("haspopup", "listbox"), ("controls", list), ("expanded", "false")))
+                .Data(Pairs.Of(("slot", "select-trigger"), ("size", "default"), Pairs.When(chosen is null, "placeholder", "")))
                 .Attributes(("popovertarget", list))[
                 Span.Class(Look.SelectValue).Data("slot", "select-value")[chosen?.Label ?? Placeholder ?? RaskStrings.Get(RaskString.SelectChoose, "Choose...")],
                 Lucide.ChevronDown.Class(Look.SelectTriggerIcon)
             ],
             Div.Id(list).Popover(Rask.Core.Popover.Auto).Role("listbox").TabIndex(-1).Class("ui-popup", Look.SelectContent, "ui-popup-list").Style(new PopupScope(list).Hangs("start"))
                 .Data(("slot", "select-content"), ("open", ""), ("side", "bottom"), ("rask-place", "bottom start 4 0"), ("rask-lock", ""))[
-                options.Select((option, i) => Row.Of(list + "-" + i, option.Label, ReferenceEquals(option, chosen), Look.SelectItem, Look.SelectItemIndicator, "select-item")
-                    .Key(option.Label).OnClick(() => Commit((T)option.Value)))
+                options.Select((option, i) => Row.Of(list + "-" + i, option.Label, ReferenceEquals(option, chosen), Look.SelectItem, "select-item", () => Commit((T)option.Value))[
+                    Row.Words(option.Label, null, ReferenceEquals(option, chosen), Look.SelectItemIndicator)])
             ]
         ];
     }
@@ -54,17 +54,31 @@ public sealed partial class UiBoundSelect<T> : UiBound<T>
 
 internal static class Row
 {
-    internal static HTMLDivElement Of(string id, string text, bool picked, string look, string mark, string slot, string? detail = null) =>
-        Markup.Div.Id(id).Role("option").Class(look).Aria("selected", picked ? "true" : "false").Data([("slot", slot), .. picked ? new[] { ("selected", (string?)"true") } : []])[
+    internal static HTMLDivElement Of(string id, string key, bool picked, string look, string slot, Func<Task> pick) =>
+        Markup.Div.Key(key).Id(id).Role("option").Class(look).Aria("selected", picked ? "true" : "false")
+            .Data(Pairs.Of(("slot", slot), ("rask-list-text", key), Pairs.When(picked, "selected", "true"))).OnClick(pick);
+
+    internal static Component Words(string text, string? detail, bool picked, string mark) =>
+        Markup.Fragment[
             Markup.Span.Class("ui-row")[text, detail is null ? null : Markup.Span.Class("ui-row-detail")[detail]],
             picked ? Markup.Span.Class(mark)[Lucide.Check] : null
         ];
 }
 
 /// <summary>Rows a combobox offers, whatever the member they end in.</summary>
-internal interface IOffered;
+internal interface IOffered
+{
+    Task<(IReadOnlyList<(object? Id, string Text, string? Detail)> Rows, int Total, (object? Id, string Text)? Held)> Page(string typed, int skip, int take, object? held);
+}
 
-internal sealed record Offered<TKey>(IChoiceSource<TKey> Source) : IOffered;
+internal sealed record Offered<TKey>(IChoiceSource<TKey> Source) : IOffered
+{
+    public async Task<(IReadOnlyList<(object? Id, string Text, string? Detail)> Rows, int Total, (object? Id, string Text)? Held)> Page(string typed, int skip, int take, object? held)
+    {
+        var page = await Source.Page(typed, skip, take, held is TKey id ? [id] : null).ConfigureAwait(false);
+        return ([.. page.Rows.Select(static r => ((object?)r.Id, r.Text, r.Detail))], page.Total, page.Picked is [var first, ..] ? (first.Id, first.Text) : null);
+    }
+}
 
 /// <summary>shadcn's <c>Combobox</c>: one row of many, found by typing. Inside <c>Ui.Field.Bind(…)</c> it takes the field's member.</summary>
 public sealed partial class UiCombobox : Component, IFieldControl
@@ -83,7 +97,7 @@ public sealed partial class UiCombobox : Component, IFieldControl
     public UiCombobox Items<TKey>(IChoiceSource<TKey> source)
     {
         _items = new Offered<TKey>(source);
-        Rask.Core.Live.BuilderRuntime.MarkChanged(this);
+        BuilderRuntime.MarkChanged(this);
         return this;
     }
 
@@ -111,7 +125,6 @@ public sealed partial class UiBoundCombobox<T> : UiBound<T>
     private int _total = -1;
     private int _asked;
     private (object? Id, string Text)? _held;
-    private Func<string, int, object?, Task<(IReadOnlyList<(object?, string, string?)> Rows, int Total, (object?, string)? Held)>>? _page;
 
     /// <inheritdoc cref="UiCombobox.Placeholder" />
     public string? Placeholder { get; set; }
@@ -122,34 +135,22 @@ public sealed partial class UiBoundCombobox<T> : UiBound<T>
     internal UiBoundCombobox<T> Offer(IOffered? items)
     {
         _items = items;
-        if (items is not null)
-        {
-            _page = Pages((dynamic)items);
-        }
-
-        Rask.Core.Live.BuilderRuntime.MarkChanged(this);
+        BuilderRuntime.MarkChanged(this);
         return this;
     }
-
-    private static Func<string, int, object?, Task<(IReadOnlyList<(object?, string, string?)>, int, (object?, string)?)>> Pages<TKey>(Offered<TKey> items) =>
-        async (typed, skip, held) =>
-        {
-            var page = await items.Source.Page(typed, skip, PageSize, held is TKey id ? [id] : null).ConfigureAwait(false);
-            return ([.. page.Rows.Select(static r => ((object?)r.Id, r.Text, r.Detail))], page.Total, page.Picked is [var first, ..] ? (first.Id, first.Text) : null);
-        };
 
     /// <inheritdoc />
     protected override Task OnMount() => Ask("", 0);
 
     private async Task Ask(string typed, int skip)
     {
-        if (_page is null)
+        if (_items is null)
         {
             throw new InvalidOperationException("Ui.Combobox has no rows to pick from: write .Items(Company.Choices(c => c.Name)).");
         }
 
         var question = ++_asked;
-        var (rows, total, held) = await _page(typed, skip, Current()).ConfigureAwait(false);
+        var (rows, total, held) = await _items.Page(typed, skip, PageSize, Current()).ConfigureAwait(false);
         if (question != _asked)
         {
             return; // an answer to words since typed over
@@ -185,21 +186,21 @@ public sealed partial class UiBoundCombobox<T> : UiBound<T>
         var says = current is null || Equals(current, default(T)) && _held?.Id is null ? "" : _held is { } held && Equals(held.Id, current) ? held.Text : "";
         var locked = IsLocked;
         return Div.Data("rask-list", "strict").Class("contents")[
-            Div.Class(Look.InputGroup, Look.ComboboxInput, Class).Role("group").Data([("slot", "input-group"), .. locked ? new[] { ("disabled", (string?)"true") } : []]).Style("anchor-name:--" + list)[
+            Div.Class(Look.InputGroup, Look.ComboboxInput, Class).Role("group").Data(Pairs.Of(("slot", "input-group"), Pairs.When(locked, "disabled", "true"))).Style("anchor-name:--" + list)[
                 Input.Value(says).Id(ControlId).Type(InputType.Text).Class(Look.Input, Look.InputGroupInput).Data(("slot", "input-group-control"), ("rask-unguarded", "")).Disabled(locked)
                     .Placeholder(Placeholder ?? RaskStrings.Get(RaskString.SelectChoose, "Choose...")).Role("combobox").Autocomplete("off")
-                    .Aria([.. Names(), new("haspopup", "listbox"), new("controls", list), new("expanded", "false"), new("autocomplete", "list")]).OnInput(typed => Ask(typed == says ? "" : typed, 0)),
+                    .Aria(Pairs.With(Names(), ("haspopup", "listbox"), ("controls", list), ("expanded", "false"), ("autocomplete", "list"))).OnInput(typed => Ask(typed == says ? "" : typed, 0)),
                 Div.Class(Look.InputGroupAddon, "ui-input-group-addon-align-inline-end").Data(("slot", "input-group-addon"), ("align", "inline-end"))[
                     Ui.Button.Ghost.IconXs.Drawn("input-group-button", Look.InputGroupButton).TabIndex(-1).Disabled(locked).Asking(("popovertarget", list + "-popup"))
-                        .Aria(("hidden", "true"))[Lucide.ChevronDown]
+                        .Aria("hidden", "true")[Lucide.ChevronDown]
                 ]
             ],
             Div.Id(list + "-popup").Popover(Rask.Core.Popover.Auto).TabIndex(-1).Class("ui-popup", Look.ComboboxContent, "ui-popup-list").Style(new PopupScope(list).Hangs("start"))
-                .Data([("slot", "combobox-content"), ("open", ""), ("side", "bottom"), ("rask-place", "bottom start 4 0"), .. _total == 0 ? new[] { ("empty", (string?)"") } : []])[
+                .Data(Pairs.Of(("slot", "combobox-content"), ("open", ""), ("side", "bottom"), ("rask-place", "bottom start 4 0"), Pairs.When(_total == 0, "empty", "")))[
                 Div.Class(Look.ComboboxEmpty).Data(("slot", "combobox-empty"), ("rask-list-empty", ""))[RaskStrings.Get(RaskString.SelectEmpty, "No results found")],
                 Div.Id(list).Role("listbox").TabIndex(-1).Aria("labelledby", ControlId + "-label").Class(Look.ComboboxList).Data("slot", "combobox-list").OnScroll(Scrolled)[
-                    _rows.Select((row, i) => Row.Of(list + "-" + i, row.Text, Equals(row.Id, current), Look.ComboboxItem, Look.ComboboxItemIndicator, "combobox-item", row.Detail)
-                        .Key(row.Id?.ToString() ?? "").Data("rask-list-text", row.Text).OnClick(() => Pick(row.Id, row.Text)))
+                    _rows.Select((row, i) => Row.Of(list + "-" + i, row.Text, Equals(row.Id, current), Look.ComboboxItem, "combobox-item", () => Pick(row.Id, row.Text))[
+                        Row.Words(row.Text, row.Detail, Equals(row.Id, current), Look.ComboboxItemIndicator)])
                 ]
             ]
         ];

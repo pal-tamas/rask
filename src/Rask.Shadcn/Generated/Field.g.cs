@@ -59,24 +59,6 @@ public sealed partial class UiFieldGroup : UiPart
     private protected override string? Look => "ui-field-group group/field-group";
 }
 
-/// <summary>shadcn's <c>Field</c>: a <c>&lt;div&gt;</c>.</summary>
-public sealed partial class UiField : UiPart
-{
-    /// <summary>shadcn's <c>orientation</c>; <c>vertical</c> when unset.</summary>
-    public Ui.FieldOrientation? Orientation { get; set; }
-
-    /// <inheritdoc />
-    protected override string? TagName => "div";
-
-    private protected override string Slot => "field";
-
-    private protected override string? PartRole => "group";
-
-    private protected override (string Name, string Value)? Mark => ("orientation", Orientation switch { Ui.FieldOrientation.Horizontal => "horizontal", Ui.FieldOrientation.Responsive => "responsive", _ => "vertical" });
-
-    private protected override string? Look => "ui-field group/field" + " " + (Orientation switch { Ui.FieldOrientation.Horizontal => "ui-field-orientation-horizontal", Ui.FieldOrientation.Responsive => "ui-field-orientation-responsive", _ => "ui-field-orientation-vertical" });
-}
-
 /// <summary>shadcn's <c>FieldContent</c>: a <c>&lt;div&gt;</c>.</summary>
 public sealed partial class UiFieldContent : UiPart
 {

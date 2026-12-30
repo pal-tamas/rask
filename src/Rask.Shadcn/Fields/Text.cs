@@ -15,17 +15,44 @@ internal interface ITextSteps
     bool? Blur { get; set; }
 }
 
-/// <summary>shadcn's <c>Input</c>. <c>Ui.Input.Bind(() =&gt; order.Name)</c> two-way binds it; inside <c>Ui.Field.Bind(…)</c> it takes the field's member.</summary>
-public sealed partial class UiInput : UiPart, IFieldControl, ITextSteps
+/// <summary>What a control of its own, bound to nothing, takes of an element.</summary>
+public abstract partial class UiPlain : Component, IFieldControl
 {
-    /// <summary>Shown while it is empty.</summary>
-    public string? Placeholder { get; set; }
+    /// <summary>Its id.</summary>
+    public string? Id { get; set; }
 
-    /// <summary>What it holds at first.</summary>
-    public string? Value { get; set; }
+    /// <summary>Classes for it.</summary>
+    public string? Class { get; set; }
+
+    /// <summary>Its <c>data-*</c>.</summary>
+    public IReadOnlyDictionary<string, string?>? Data { get; set; }
+
+    /// <summary>Its <c>aria-*</c>.</summary>
+    public IReadOnlyDictionary<string, string?>? Aria { get; set; }
 
     /// <summary>Whether it takes no input.</summary>
     public bool? Disabled { get; set; }
+
+    string IFieldControl.ControlId => Id ?? "";
+
+    LambdaExpression? IFieldControl.Bound => null;
+
+    bool IFieldControl.Locked => Disabled == true;
+
+    bool IFieldControl.Beside => Beside;
+
+    private protected virtual bool Beside => false;
+
+    Component IFieldControl.Over<T>(Expression<Func<T>> bind) => Over(bind);
+
+    private protected abstract Component Over<T>(Expression<Func<T>> bind);
+}
+
+/// <summary>shadcn's <c>Input</c>. <c>Ui.Input.Bind(() =&gt; order.Name)</c> two-way binds it; inside <c>Ui.Field.Bind(…)</c> it takes the field's member.</summary>
+public sealed partial class UiInput : UiPlain, ITextSteps
+{
+    /// <summary>Shown while it is empty.</summary>
+    public string? Placeholder { get; set; }
 
     /// <summary>Whether it is shown and can't be changed.</summary>
     public bool? ReadOnly { get; set; }
@@ -53,54 +80,22 @@ public sealed partial class UiInput : UiPart, IFieldControl, ITextSteps
 
     int? ITextSteps.Rows { get; set; }
 
-    /// <inheritdoc />
-    protected override string? TagName => "input";
-
-    private protected override string Slot => "input";
-
-    private protected override string? Look => Shadcn.Look.Input;
-
-    string IFieldControl.ControlId => Id ?? "";
-
-    LambdaExpression? IFieldControl.Bound => null;
-
-    bool IFieldControl.Locked => Disabled == true;
-
-    Component IFieldControl.Over<T>(Expression<Func<T>> bind) => Ui.Input.Bind(bind).Taking(this, Id, Class);
+    private protected override Component Over<T>(Expression<Func<T>> bind) => Ui.Input.Bind(bind).Taking(this, Id, Class);
 
     /// <inheritdoc />
-    protected override void WriteAttributes(StringBuilder sb)
-    {
-        base.WriteAttributes(sb);
-        foreach (var (name, value) in new[] { ("type", Type?.ToHtml()), ("placeholder", Placeholder), ("value", Value), ("autocomplete", Autocomplete), ("maxlength", MaxLength?.ToString(CultureInfo.InvariantCulture)) })
-        {
-            if (value is not null)
-            {
-                AppendAttr(sb, name, value);
-            }
-        }
-
-        foreach (var (name, on) in new[] { ("disabled", Disabled), ("readonly", ReadOnly), ("required", Required), ("autofocus", Autofocus) })
-        {
-            if (on == true)
-            {
-                AppendAttr(sb, name, null);
-            }
-        }
-    }
+    protected override Component? Render() =>
+        Input.Of<string>().Id(Id).Class(Look.Input, Class).Data(Pairs.With(Data, ("slot", "input"))).Aria(Aria).Type(Type).Placeholder(Placeholder).Autocomplete(Autocomplete)
+            .MaxLength(MaxLength).Disabled(Disabled == true).ReadOnly(ReadOnly == true).Autofocus(Autofocus == true).Attributes(Pairs.Of(Pairs.When(Required == true, "required", null)));
 }
 
 /// <summary>shadcn's <c>Textarea</c>, bound or plain as <see cref="UiInput" /> is.</summary>
-public sealed partial class UiTextarea : UiPart, IFieldControl, ITextSteps
+public sealed partial class UiTextarea : UiPlain, ITextSteps
 {
     /// <summary>Shown while it is empty.</summary>
     public string? Placeholder { get; set; }
 
     /// <summary>How many lines it shows.</summary>
     public int? Rows { get; set; }
-
-    /// <summary>Whether it takes no input.</summary>
-    public bool? Disabled { get; set; }
 
     /// <summary>Whether it is shown and can't be changed.</summary>
     public bool? ReadOnly { get; set; }
@@ -121,33 +116,12 @@ public sealed partial class UiTextarea : UiPart, IFieldControl, ITextSteps
 
     InputType? ITextSteps.Type { get; set; }
 
-    /// <inheritdoc />
-    protected override string? TagName => "textarea";
-
-    private protected override string Slot => "textarea";
-
-    private protected override string? Look => Shadcn.Look.Textarea;
-
-    string IFieldControl.ControlId => Id ?? "";
-
-    LambdaExpression? IFieldControl.Bound => null;
-
-    bool IFieldControl.Locked => Disabled == true;
-
-    Component IFieldControl.Over<T>(Expression<Func<T>> bind) => Ui.Textarea.Bind(bind).Taking(this, Id, Class);
+    private protected override Component Over<T>(Expression<Func<T>> bind) => Ui.Textarea.Bind(bind).Taking(this, Id, Class);
 
     /// <inheritdoc />
-    protected override void WriteAttributes(StringBuilder sb)
-    {
-        base.WriteAttributes(sb);
-        foreach (var (name, value) in new[] { ("placeholder", Placeholder), ("rows", Rows?.ToString(CultureInfo.InvariantCulture)), ("maxlength", MaxLength?.ToString(CultureInfo.InvariantCulture)), ("disabled", Disabled == true ? "" : null), ("readonly", ReadOnly == true ? "" : null) })
-        {
-            if (value is not null)
-            {
-                AppendAttr(sb, name, value);
-            }
-        }
-    }
+    protected override Component? Render() =>
+        Textarea.Of<string>().Id(Id).Class(Look.Textarea, Class).Data(Pairs.With(Data, ("slot", "textarea"))).Aria(Aria).Placeholder(Placeholder).Rows(Rows)
+            .MaxLength(MaxLength).Disabled(Disabled == true).ReadOnly(ReadOnly == true);
 }
 
 /// <summary>What every bound control of the kit has: the member, its rule, its id, and what the field around it says.</summary>
@@ -254,7 +228,7 @@ public sealed partial class UiBoundInput<T> : UiBound<T>, ITextSteps
     {
         TextSteps.Copy(from, this);
         (Id, Class) = (id, classes);
-        Rask.Core.Live.BuilderRuntime.MarkChanged(this);
+        BuilderRuntime.MarkChanged(this);
         return this;
     }
 
@@ -301,7 +275,7 @@ public sealed partial class UiBoundTextarea<T> : UiBound<T>, ITextSteps
     {
         TextSteps.Copy(from, this);
         (Id, Class) = (id, classes);
-        Rask.Core.Live.BuilderRuntime.MarkChanged(this);
+        BuilderRuntime.MarkChanged(this);
         return this;
     }
 

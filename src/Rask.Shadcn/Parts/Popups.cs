@@ -74,7 +74,7 @@ public sealed partial class UiPopoverContent : Component
     internal UiPopoverContent Held(bool shown, Func<bool, Task> toggled)
     {
         (Shown, Toggled) = (shown, toggled);
-        Rask.Core.Live.BuilderRuntime.MarkChanged(this);
+        BuilderRuntime.MarkChanged(this);
         return this;
     }
 }

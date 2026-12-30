@@ -36,93 +36,35 @@ public sealed partial class UiBoundSwitch<T> : UiToggled<T>
 }
 
 /// <summary>shadcn's <c>Checkbox</c>: plain, or, inside <c>Ui.Field.Bind(…)</c>, over the field's member.</summary>
-public sealed partial class UiCheckbox : UiPart, IFieldControl
+public sealed partial class UiCheckbox : UiPlain
 {
     /// <summary>Ticked at first.</summary>
     public bool? Checked { get; set; }
 
-    /// <summary>Whether it can't be ticked.</summary>
-    public bool? Disabled { get; set; }
+    private protected override bool Beside => true;
+
+    private protected override Component Over<T>(Expression<Func<T>> bind) => Ui.Checkbox.Bind(bind).Id(Id).Class(Class).Disabled(Disabled);
 
     /// <inheritdoc />
-    protected override string? TagName => "input";
-
-    private protected override string Slot => "checkbox";
-
-    private protected override string? Look => Shadcn.Look.Checkbox;
-
-    string IFieldControl.ControlId => Id ?? "";
-
-    LambdaExpression? IFieldControl.Bound => null;
-
-    bool IFieldControl.Locked => Disabled == true;
-
-    bool IFieldControl.Beside => true;
-
-    Component IFieldControl.Over<T>(Expression<Func<T>> bind) => Ui.Checkbox.Bind(bind).Id(Id).Class(Class).Disabled(Disabled);
-
-    /// <inheritdoc />
-    protected override void WriteAttributes(StringBuilder sb)
-    {
-        base.WriteAttributes(sb);
-        Plain.Box(sb, Checked, Disabled, AppendAttr);
-    }
+    protected override Component? Render() =>
+        Input.Of<bool>().Type(InputType.Checkbox).Id(Id).Class(Look.Checkbox, Class).Data(Pairs.With(Data, ("slot", "checkbox"))).Aria(Aria).Checked(Checked).Disabled(Disabled == true);
 }
 
 /// <summary>shadcn's <c>Switch</c>: plain, or, inside <c>Ui.Field.Bind(…)</c>, over the field's member.</summary>
-public sealed partial class UiSwitch : UiPart, IFieldControl
+public sealed partial class UiSwitch : UiPlain
 {
     /// <summary>On at first.</summary>
     public bool? Checked { get; set; }
 
-    /// <summary>Whether it can't be switched.</summary>
-    public bool? Disabled { get; set; }
-
     /// <summary>How large it is.</summary>
     public Ui.SwitchSize? Size { get; set; }
 
-    /// <inheritdoc />
-    protected override string? TagName => "input";
+    private protected override bool Beside => true;
 
-    private protected override string Slot => "switch";
-
-    private protected override string? PartRole => "switch";
-
-    private protected override string? Look => Shadcn.Look.Switch;
-
-    private protected override (string Name, string Value)? Mark => ("size", Size == Ui.SwitchSize.Sm ? "sm" : "default");
-
-    string IFieldControl.ControlId => Id ?? "";
-
-    LambdaExpression? IFieldControl.Bound => null;
-
-    bool IFieldControl.Locked => Disabled == true;
-
-    bool IFieldControl.Beside => true;
-
-    Component IFieldControl.Over<T>(Expression<Func<T>> bind) => Ui.Switch.Bind(bind).Id(Id).Class(Class).Disabled(Disabled);
+    private protected override Component Over<T>(Expression<Func<T>> bind) => Ui.Switch.Bind(bind).Id(Id).Class(Class).Disabled(Disabled);
 
     /// <inheritdoc />
-    protected override void WriteAttributes(StringBuilder sb)
-    {
-        base.WriteAttributes(sb);
-        Plain.Box(sb, Checked, Disabled, AppendAttr);
-    }
-}
-
-internal static class Plain
-{
-    internal static void Box(StringBuilder sb, bool? on, bool? disabled, Action<StringBuilder, string, string?> append)
-    {
-        append(sb, "type", "checkbox");
-        if (on == true)
-        {
-            append(sb, "checked", null);
-        }
-
-        if (disabled == true)
-        {
-            append(sb, "disabled", null);
-        }
-    }
+    protected override Component? Render() =>
+        Input.Of<bool>().Type(InputType.Checkbox).Role("switch").Id(Id).Class(Look.Switch, Class).Aria(Aria).Checked(Checked).Disabled(Disabled == true)
+            .Data(Pairs.With(Data, ("slot", "switch"), ("size", Size == Ui.SwitchSize.Sm ? "sm" : "default")));
 }
