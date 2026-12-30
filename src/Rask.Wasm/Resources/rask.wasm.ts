@@ -39,7 +39,7 @@ import {
 import { holdForm, isSubmitting, releaseForm, repeatsGesture, watchGestures } from "../../Rask.Core/Resources/rask-submitting.js";
 
 import "../../Rask.Core/Resources/rask-api.js";
-import "../../Rask.Core/Resources/rask-events.js";
+import { tellFailedImages } from "../../Rask.Core/Resources/rask-events.js";
 // Says `data-rask-offline` on <html> while the browser is offline (rask-offline.ts).
 import "../../Rask.Core/Resources/rask-offline.js";
 import { loadHooksOnDemand } from "../../Rask.Core/Resources/rask-hook-loader.js";
@@ -448,6 +448,9 @@ function handle(reply: RaskFrameReply | null): void {
         // The folds the reader made on the prerendered page (main.ts) have had their frame: from here on the runtime hears
         // every toggle itself.
         _renderQueue.then(dropEarlyFolds, dropEarlyFolds);
+        // What an image's `error` was dropped for, with no .NET there to hear it, is said again.
+        const failed = () => tellFailedImages(true);
+        _renderQueue.then(failed, failed);
     }
 }
 
