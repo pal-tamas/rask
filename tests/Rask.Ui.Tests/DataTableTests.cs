@@ -120,6 +120,40 @@ public sealed partial class DataTableTests : ComponentTest
     }
 
     [Fact]
+    public void The_box_over_the_rows_is_half_ticked_while_some_of_them_are_chosen()
+    {
+        _chosen.Add(2);
+        var page = Render(() => DataTable.Of(Five)[t => [t.Select(_chosen, p => p.Id), t.Column(p => p.Email)]]);
+
+        var box = page.Find("thead input");
+
+        Assert.Equal("true", box.Attribute("data-rask-indeterminate"));
+        Assert.Null(box.Attribute("checked"));
+    }
+
+    [Fact]
+    public async Task A_row_unfolds_what_is_drawn_only_then_and_folds_again()
+    {
+        var drawn = new List<int>();
+        var page = Render(() => DataTable.Of(Five).Unfold(p =>
+        {
+            drawn.Add(p.Id);
+            return $"Paid by {p.Email}";
+        })[t => [t.Column(p => p.Email)]]);
+
+        await page.On("tbody tr:has-text(\"Abe\") button").Click();
+        var under = page.FindAll("tbody tr")[2];
+        var button = page.Find("tbody tr:has-text(\"Abe\") button");
+        var open = (Expanded: button.Attribute("aria-expanded"), Controls: button.Attribute("aria-controls"));
+        await page.On("tbody tr:has-text(\"Abe\") button").Click();
+
+        Assert.Equal("Paid by Abe@example.com", under.TextContent);
+        Assert.Equal(("true", under.Attribute("id")), open);
+        Assert.Equal([2], drawn.Distinct());
+        Assert.Equal(5, page.FindAll("tbody tr").Count);
+    }
+
+    [Fact]
     public async Task A_column_is_hidden_from_the_menu_and_the_ones_without_a_name_are_not_in_it()
     {
         var page = Render(() => DataTable.Of(Five).Toolbar(DataTableViewOptions)[t => [
@@ -187,7 +221,7 @@ public sealed partial class DataTableTests : ComponentTest
     {
         var page = Visit("/payments?page=3");
 
-        await page.On("select").Change("50");
+        await page.On("[role=\"option\"]:has-text(\"50\")").Click();
         await page.Settled();
 
         Assert.Equal("size=50", page.Find("#at").TextContent);

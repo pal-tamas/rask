@@ -9,9 +9,6 @@ public sealed class Parcel
 {
     public DateOnly? Day { get; set; }
 
-    [System.ComponentModel.DataAnnotations.Required]
-    public DateOnly? Due { get; set; } = new(2027, 1, 5);
-
     public DateOnly Set { get; set; } = new(2027, 1, 5);
 
     public DateTime? Handed { get; set; }

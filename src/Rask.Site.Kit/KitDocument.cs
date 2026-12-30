@@ -22,9 +22,9 @@ internal sealed partial class KitDocument : Component
     /// <summary>The address of an example alone, for one that needs a window of its own.</summary>
     public required Func<string, RouteUrl> View { get; set; }
 
-    protected override Component? Render() => Div.Class("flex min-w-0 flex-col gap-6 text-[0.9375rem]")[Pieces(Markdown)];
+    protected override Component? Render() => Div.Class("flex min-w-0 flex-col gap-6 text-[0.9375rem]")[Pieces(Markdown).OfType<Component>()];
 
-    private IEnumerable<Component> Pieces(string page)
+    private IEnumerable<Component?> Pieces(string page)
     {
         var from = 0;
         foreach (Match piece in Piece().Matches(page))
@@ -39,8 +39,8 @@ internal sealed partial class KitDocument : Component
         yield return Prose(page[from..], from);
     }
 
-    private Component Prose(string markdown, int at) =>
-        Div.Key("text-" + at).Class(Text)[Raw.Value(Beside().Replace(Markdig.Markdown.ToHtml(markdown, Pipeline), m => $"href=\"{Address.Invoke(m.Groups["name"].Value)}\" data-rask-nav"))];
+    private Component? Prose(string markdown, int at) =>
+        string.IsNullOrWhiteSpace(markdown) ? null : Div.Key("text-" + at).Class(Text)[Raw.Value(Beside().Replace(Markdig.Markdown.ToHtml(markdown, Pipeline), m => $"href=\"{Address.Invoke(m.Groups["name"].Value)}\" data-rask-nav"))];
 
     // <!-- example:button-demo --> and the code under it, or a block of code by itself.
     [GeneratedRegex("^(<!-- (?<kind>example|block):(?<example>[\\w-]+) -->\\n\\n)?```(?<language>\\w*)\\n(?<code>.*?)\\n```$", RegexOptions.Multiline | RegexOptions.Singleline | RegexOptions.ExplicitCapture, 2000)]

@@ -25,7 +25,9 @@
     <Using Include="Xunit"/>
     <Using Include="Rask"/>
     <Using Include="Rask.Core"/>
+    <Using Include="Rask.Core.Components"/>
     <Using Include="Rask.Core.Forms"/>
+    <Using Include="Rask.Core.Routing"/>
   </ItemGroup>
 
   <!-- The sample's own table: an app component over the kit's parts, tested as an app tests one. -->
