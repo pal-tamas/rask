@@ -1,4 +1,4 @@
-// Script fixture for the runtime's command palette (Rask.Core/Resources/rask-command.ts): which commands
+// Script fixture for the runtime's command palette (Rask.Core/Resources/rask-hooks/command.ts): which commands
 // a query leaves (`matches`) and which command an arrow lights (`stepTo`). The C# test
 // (CommandPaletteTests) runs this and asserts what it reports.
 //
@@ -6,7 +6,7 @@
 // the rows and lighting one needs a browser and is UiCommandBrowserTests' in Rask.Server.E2E.Tests.
 
 import {report} from "../../Rask.TestSupport/ScriptFixtures/fixture.js";
-import {matches, stepTo} from "../../../src/Rask.Core/Resources/rask-command.js";
+import {matches, stepTo} from "../../../src/Rask.Core/Resources/rask-hooks/command.js";
 
 const middleOff = [true, false, true, true];
 

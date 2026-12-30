@@ -26,7 +26,7 @@ public sealed partial class UiConfirmLeave : Component
     /// <summary>The dialog's id: one per page, which is what a layout places.</summary>
     internal const string DialogId = "ui-confirm-leave";
 
-    // What the runtime looks for (rask-leave.ts): where the form's message goes, and the button that leaves.
+    // What the runtime looks for (rask-hooks/leave.ts): where the form's message goes, and the button that leaves.
     private const string Part = "rask-leave";
 
     /// <summary>The label of the button that keeps the reader on the page. "Stay" when unset.</summary>

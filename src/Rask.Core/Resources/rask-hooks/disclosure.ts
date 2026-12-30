@@ -10,10 +10,10 @@
 // and an answer that comes late cannot leave the page and the browser on different sides.
 //
 // THE PAGE'S WORD is the box's: a new turn is the page opening or closing it itself, the same turn is the answer to a
-// press, which may be late and is not shown (pageSays, rask-tabs.ts).
+// press, which may be late and is not shown (pageSays).
 
-import {listen, near, own, page} from "./rask-owned.js";
-import {pageSays} from "./rask-tabs.js";
+import {listen, near, own, page} from "../rask-owned.js";
+import {pageSays} from "./lib/page-says.js";
 
 const BOX = "data-rask-disclosure";
 const BUTTON = "[data-rask-discloses]";

@@ -1,5 +1,5 @@
 // Script fixture for the press on a list's create row (rask-clicks.ts): taken while the row is on offer, refused while
-// the list's search is out and the row says `aria-disabled="true"` (rask-list.ts), and refused again while the press
+// the list's search is out and the row says `aria-disabled="true"` (rask-hooks/list.ts), and refused again while the press
 // before it is still being made (rask-loading.ts, `data-rask-loading-now`).
 //
 // A row is a stub that answers the selectors the guard asks. The C# test (CreateRowClickTests) runs this on Jint.

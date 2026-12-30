@@ -6,7 +6,7 @@ namespace Rask.OldTests;
 
 /// <summary>
 ///     What the browser does for a bound list that holds its pick until the next action (<c>held</c>,
-///     <c>rask-list-held.ts</c>): the row pressed carries no handler, and its form value is written into the list's
+///     <c>rask-hooks/lib/list-held.ts</c>): the row pressed carries no handler, and its form value is written into the list's
 ///     one bound field, whose <c>change</c> the runtime sends ahead of the next action.
 /// </summary>
 internal static class HeldList

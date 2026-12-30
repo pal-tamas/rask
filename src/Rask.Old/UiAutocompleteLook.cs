@@ -13,7 +13,7 @@ internal static class UiAutocompleteLook
     internal static readonly Dictionary<string, string?> RootMarks = new(StringComparer.Ordinal)
     {
         ["data-ui-autocomplete"] = null,
-        // The list is the browser's (rask-list.ts): the answer is the input's text, and typing hides rows.
+        // The list is the browser's (rask-hooks/list.ts): the answer is the input's text, and typing hides rows.
         ["data-rask-list"] = "text filter",
     };
 

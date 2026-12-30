@@ -2,7 +2,7 @@ namespace Rask.Old;
 
 // Ui.Pillbox: the same list under a trigger that shows every picked option as a pill. What differs from the
 // select is here — the trigger, the pills, the input among them. What the keys and the pointer do is the
-// browser's (rask-list.ts), as recorded on Flux's page: Space opens it, a letter typed on the closed trigger
+// browser's (rask-hooks/list.ts), as recorded on Flux's page: Space opens it, a letter typed on the closed trigger
 // switches the next option that starts with it, Backspace in the empty input takes the last pill off, and a
 // pick empties what was typed.
 public abstract partial class UiSelectControl<T>
@@ -71,7 +71,7 @@ public abstract partial class UiSelectControl<T>
 
     // One pill for each answer that has a face (Remember), in the order they were picked, as Flux shows them —
     // not the order the options are written in, and whether or not the option is among the rows now.
-    // Held, its cross is the browser's (rask-list-held.ts).
+    // Held, its cross is the browser's (rask-hooks/lib/list-held.ts).
     private Component Pill(Answer answer, bool off)
     {
         var value = answer.Value;
@@ -95,7 +95,7 @@ public abstract partial class UiSelectControl<T>
         var pill = Div.Class(UiPillboxLook.Pill, UiPillboxLook.PillSize(small));
 
         // The option's words, never its content: Flux's pill is text, whatever the row draws beside it.
-        // Backspace in the empty input presses the last cross (`data-rask-list-remove`, rask-list.ts).
+        // Backspace in the empty input presses the last cross (`data-rask-list-remove`, rask-hooks/list.ts).
         return (value is null ? pill.Data("rask-list-pill", "") : pill.Key(value).Data("value", value))[
             Div.Class(UiPillboxLook.PillWords)[words],
             cross[Ui.Icon.Name(Ui.IconName.XMark).Micro]

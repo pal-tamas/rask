@@ -12,7 +12,7 @@ using static Rask.Markup;
 /// </summary>
 /// <remarks>
 ///     What the browser does at a later press (the rows on screen turn into skeleton rows until the answer is on the
-///     page) is <c>rask-skeleton.ts</c>'s, measured frame by frame in <c>TableSkeletonTests</c> (Server E2E).
+///     page) is <c>rask-hooks/skeleton.ts</c>'s, measured frame by frame in <c>TableSkeletonTests</c> (Server E2E).
 /// </remarks>
 public sealed partial class UiTableOfQueryTests
 {

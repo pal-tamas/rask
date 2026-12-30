@@ -200,7 +200,7 @@ public partial class UiTimePickerTests
 
         var heard = Regex.Matches(html, "data-rask-on-([a-z]+)=").Select(match => match.Groups[1].Value).Distinct().ToList();
 
-        // rask-time-list.ts walks the cursor and names it; rask-toggle.ts says the list is open.
+        // rask-hooks/time-list.ts walks the cursor and names it; rask-toggle.ts says the list is open.
         Assert.Matches("<div[^>]*data-ui-time-picker[^>]*data-rask-time-list=\"\"", html);
         Assert.Equal(["click"], heard);
         Assert.Single(Regex.Matches(html, "\\sdata-active[\\s=>]"));

@@ -115,7 +115,7 @@ public sealed partial class UiColorPicker
 
         aria["haspopup"] = "dialog";
         aria["controls"] = DialogId;
-        // The browser's while the dialog shows (rask-toggle.ts, rask-color.ts).
+        // The browser's while the dialog shows (rask-toggle.ts, rask-hooks/color.ts).
         aria["expanded"] = "false";
         if (labelled is not null)
         {

@@ -8,7 +8,7 @@ using static Rask.Markup;
 
 /// <summary>
 ///     The fields of a kit control the reader types or chooses in that hold none of a form's data say
-///     <c>data-rask-unguarded</c>: a form that asks before it is left does not count them (<c>rask-leave.ts</c>).
+///     <c>data-rask-unguarded</c>: a form that asks before it is left does not count them (<c>rask-hooks/leave.ts</c>).
 ///     A field whose text IS the value does not say it.
 /// </summary>
 public partial class UiNotFormDataTests

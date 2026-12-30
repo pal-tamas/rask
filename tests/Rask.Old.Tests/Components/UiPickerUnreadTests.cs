@@ -13,7 +13,7 @@ using static Rask.Markup;
 ///     with every part emptied it is nothing chosen.
 /// </summary>
 /// <remarks>
-///     The parts are the browser's (<c>rask-segments.ts</c>): what reaches the page is the one hidden field's
+///     The parts are the browser's (<c>rask-hooks/segments.ts</c>): what reaches the page is the one hidden field's
 ///     <c>change</c>, with an empty value, and <c>bad</c> beside it when the parts were left half filled.
 /// </remarks>
 public partial class UiPickerUnreadTests

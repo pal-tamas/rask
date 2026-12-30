@@ -1,7 +1,7 @@
 namespace Rask.Old;
 
 /// <summary>What "chosen" means — one day, several, or a range — as the page's first drawing of a calendar shows it.</summary>
-/// <remarks>Everything a reader does to it after that is the browser's (<c>rask-calendar.ts</c>).</remarks>
+/// <remarks>Everything a reader does to it after that is the browser's (<c>rask-hooks/calendar.ts</c>).</remarks>
 internal abstract class UiCalendarPicks
 {
     /// <summary>The day a calendar opens on and Tab lands on: the first one chosen.</summary>
@@ -23,7 +23,7 @@ internal abstract class UiCalendarPicks
 
     /// <summary>
     ///     Whether the calendar could have drawn this choice (#1272): every day of it one the reader can press, within
-    ///     <c>Min</c> and <c>Max</c> and not <c>Unavailable</c>, as <c>rask-calendar.ts</c> rules them. A choice of
+    ///     <c>Min</c> and <c>Max</c> and not <c>Unavailable</c>, as <c>rask-hooks/calendar.ts</c> rules them. A choice of
     ///     nothing is a clear, which every calendar offers.
     /// </summary>
     internal virtual bool DrawnBy(UiCalendarOptions options) => Days.All(options.Offers);

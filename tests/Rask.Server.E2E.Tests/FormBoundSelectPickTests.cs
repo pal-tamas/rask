@@ -44,7 +44,7 @@ public sealed class FormBoundSelectPickTests(PlaywrightFixture playwright) : ICl
                 }
             },
             journey: journey);
-        // Loading a page again over the guarded form with unsaved changes asks `beforeunload` (rask-leave.ts): the
+        // Loading a page again over the guarded form with unsaved changes asks `beforeunload` (rask-hooks/leave.ts): the
         // journey leaves.
         session.Page.Dialog += (_, dialog) => _ = dialog.AcceptAsync();
         await Expect(session.Page.Locator("#ready")).ToHaveTextAsync("ready");
@@ -104,7 +104,7 @@ public sealed class FormBoundSelectPickTests(PlaywrightFixture playwright) : ICl
                 await Expect(page.Locator(Trigger)).ToHaveAttributeAsync("aria-expanded", "false");
 
                 Assert.True(frames.FullPages.Count == 0, "A step was answered with the whole document:" + Environment.NewLine + frames.Trace());
-                // A bound pick sends nothing at all now (rask-list-held.ts): whatever is answered stays a few hundred bytes.
+                // A bound pick sends nothing at all now (rask-hooks/lib/list-held.ts): whatever is answered stays a few hundred bytes.
                 Assert.InRange(frames.LargestReply, 0, 1_500);
             });
         }

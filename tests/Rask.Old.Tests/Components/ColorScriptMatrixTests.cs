@@ -5,7 +5,7 @@ using Rask.TestSupport;
 namespace Rask.OldTests.Components;
 
 /// <summary>
-///     One case table, two copies of Flux's colour arithmetic: <c>rask-color.ts</c>, which the picker moves in the
+///     One case table, two copies of Flux's colour arithmetic: <c>rask-hooks/color.ts</c>, which the picker moves in the
 ///     browser, is held case by case to <see cref="UiColorValue" />, which writes the page's first paint and reads what
 ///     the page is sent — the colour read from channels, from HSV and from the browser's computed text, and written in
 ///     every format.

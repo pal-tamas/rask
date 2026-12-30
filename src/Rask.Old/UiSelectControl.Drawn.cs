@@ -42,7 +42,7 @@ public abstract partial class UiSelectControl<T>
         ["data-rask-list"] = ListKind(),
     };
 
-    // What kind of list the browser is keeping (rask-list.ts): its cursor, its keys, whether it is open and
+    // What kind of list the browser is keeping (rask-hooks/list.ts): its cursor, its keys, whether it is open and
     // which rows a search leaves are all there, and none of it is a render's to say.
     private string ListKind()
     {
@@ -158,7 +158,7 @@ public abstract partial class UiSelectControl<T>
         return Div.Key(TriggerKey).Class(UiInputLook.Root).Attributes(InputBoxMarks())[
             Input
                 // The answer's words. What is typed over them is the reader's, and the browser puts the answer
-                // back when the list shuts (`strict`, rask-list.ts).
+                // back when the list shuts (`strict`, rask-hooks/list.ts).
                 .Value(PickedWords(view))
                 .Id(view.Field.ControlId)
                 .Type(InputType.Text)

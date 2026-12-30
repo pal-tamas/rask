@@ -63,7 +63,7 @@ public sealed class RuntimeHookLoadingTests(PlaywrightFixture playwright) : ICla
 
             Assert.True(await session.ShownAsync("#bubble"));
             Assert.Equal(1, await session.HookBundleRequestsAsync());
-            Assert.Equal(1, await page.Locator("script[data-rask-hooks]").CountAsync());
+            Assert.Equal(1, await page.Locator("script[data-rask-hooks='']").CountAsync());
         });
 
         await session.StepAsync("a hooked attribute that arrives with a navigation loads the bundle exactly once", async () =>
@@ -258,8 +258,8 @@ public sealed partial class LazyHookPage(RouteState route) : Component
         Button.Id("show-tip").OnClick(() => _tip = true)["tip"],
         Button.Id("show-otp").OnClick(() => _otp = true)["otp"],
         Button.Id("show-dialog").OnClick(() => _dialog = true)["dialog"],
-        A.Id("go").Href("/hooked")["go"],
-        A.Id("back").Href("/")["back"],
+        NavLink.Href("/hooked").Id("go")["go"],
+        NavLink.Href("/").Id("back")["back"],
         Div.Id("tip-slot")[_tip ? Raw.Value(Tip) : null],
         Div.Id("routed-slot")[string.Equals(route.Path, "/hooked", StringComparison.Ordinal) ? Raw.Value(RoutedTip) : null],
         Div.Id("otp-slot")[

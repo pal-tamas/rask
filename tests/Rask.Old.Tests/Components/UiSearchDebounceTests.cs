@@ -15,7 +15,7 @@ using static Rask.Markup;
 ///     <c>SearchDebounceTests</c>). Held here: the markup that asks for it, only when the step is taken, and
 ///     which handler hears what. Measured on fluxui.dev's backend-search examples, 2026-10-13: the search model
 ///     is written "" when the list shuts, the picked option's words when a combobox picks, and "" when a pill
-///     is taken off. The list is the browser's (<c>data-rask-list</c>, rask-list.ts), so it is the browser that
+///     is taken off. The list is the browser's (<c>data-rask-list</c>, rask-hooks/list.ts), so it is the browser that
 ///     rewrites the field and says so through the field's own <c>input</c> — only when the page had heard a
 ///     search, which <c>SearchDebounceTests</c> and <c>UiListHookTests</c> hold. Here the browser's part is
 ///     played by the test: a row's click is the pick, and the field's handler hears what the field says.

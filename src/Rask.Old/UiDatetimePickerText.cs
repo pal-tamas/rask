@@ -5,7 +5,7 @@ namespace Rask.Old;
 
 /// <summary>
 ///     How a datetime picker's button writes what is chosen — on the page's first paint, and in the browser after it
-///     (<c>rask-calendar.ts</c> writes the same from the patterns the page hands it).
+///     (<c>rask-hooks/calendar.ts</c> writes the same from the patterns the page hands it).
 /// </summary>
 /// <remarks>
 ///     Measured on Flux's: one moment is the medium date, the locale's word in grey and the time —
@@ -39,7 +39,7 @@ internal static class UiDatetimePickerText
     internal static bool TwelveHour(string pattern) => pattern.Contains('h', StringComparison.Ordinal);
 
     /// <summary>
-    ///     What the browser needs to write a time as <see cref="Time" /> does (<c>rask-datetime.ts</c>'s <c>formatTime</c>):
+    ///     What the browser needs to write a time as <see cref="Time" /> does (<c>rask-hooks/lib/datetime.ts</c>'s <c>formatTime</c>):
     ///     the periods, and the separator a <c>:</c> in the pattern stands for — .NET writes the culture's (<c>14.30</c>
     ///     in Danish), not the colon.
     /// </summary>

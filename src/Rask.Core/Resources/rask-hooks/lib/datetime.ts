@@ -1,4 +1,4 @@
-// What a datetime picker adds to the calendar it is built on (rask-calendar.ts, `time` in its JSON): the times of
+// What a datetime picker adds to the calendar it is built on (rask-hooks/calendar.ts, `time` in its JSON): the times of
 // day — how one is written, which cannot be picked on a given day, where a list opens. Pure helpers; the calendar
 // draws and listens.
 //

@@ -48,7 +48,7 @@ function install(): void {
     let path = location.pathname;
     const navigated = function (e?: Event): void {
         if (e && e.cancelBubble) {
-            return; // a Back the reader called off (rask-leave.ts): nothing navigated
+            return; // a Back the reader called off (rask-hooks/leave.ts): nothing navigated
         }
         if (location.pathname === path) {
             return; // the query or the fragment moved: the same page

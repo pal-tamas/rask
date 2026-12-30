@@ -268,7 +268,7 @@ public sealed class DeferredBindTests(PlaywrightFixture playwright) : IClassFixt
             Assert.Equal("writes=0|after=0|handlers=0", heardBeforeSave);
             Assert.Equal("model=||", modelBeforeSave);
             // Each member written once, by the frame that carried the submit and nothing else: the room and the extras the
-            // browser held go in it as their bound fields' changes, ahead of the press (rask-list-held.ts).
+            // browser held go in it as their bound fields' changes, ahead of the press (rask-hooks/lib/list-held.ts).
             await Expect(page.Locator("#heard")).ToHaveTextAsync("writes=3|after=3|handlers=1");
             Assert.Equal(3, await SentAsync(page) - before);
             Assert.Equal(1, await FramesAsync(page) - framesBefore);
@@ -288,7 +288,7 @@ public sealed class DeferredBindTests(PlaywrightFixture playwright) : IClassFixt
             await HeldReplies.ReleaseAsync(page);
 
             await Expect(page.Locator("#extras [data-ui-select-button]")).ToContainTextAsync("2 selected");
-            // The browser holds the picks and draws them at once, whatever the page has not answered yet (rask-list-held.ts).
+            // The browser holds the picks and draws them at once, whatever the page has not answered yet (rask-hooks/lib/list-held.ts).
             Assert.Contains("2 selected", drawnWhileHeld, StringComparison.Ordinal);
             await page.Keyboard.PressAsync("Escape");
             await page.ClickAsync("#save");
@@ -506,7 +506,7 @@ public sealed class DeferredBindTests(PlaywrightFixture playwright) : IClassFixt
         await Ready(session.Page);
     }
 
-    // Loading the page again over a form with unsaved changes asks `beforeunload` (rask-leave.ts): the journey
+    // Loading the page again over a form with unsaved changes asks `beforeunload` (rask-hooks/leave.ts): the journey
     // leaves. Once a journey, as it opens.
     private static void AcceptLeaving(HookSession session) =>
         session.Page.Dialog += (_, dialog) => _ = dialog.AcceptAsync();

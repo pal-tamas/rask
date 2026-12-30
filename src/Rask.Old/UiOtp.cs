@@ -172,7 +172,7 @@ public sealed partial class UiOtp : Component, IFormControl<string>, IUiFormCont
             errorClass: ErrorClass);
     }
 
-    // The runtime's hook sends the form (rask-otp.ts).
+    // The runtime's hook sends the form (rask-hooks/otp.ts).
     private static readonly Dictionary<string, string?> SubmitsAuto = new(StringComparer.Ordinal) { ["data-rask-otp-submit"] = null };
 
     private static string Accepts(Ui.OtpMode mode) => mode switch

@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Rask.Server.Http;
 
 namespace Rask.Core.Tests.Resources;
 
@@ -8,8 +9,8 @@ namespace Rask.Core.Tests.Resources;
 /// </summary>
 /// <remarks>
 ///     <para>
-///         The hooks are a bundle of their own (<c>rask-hooks.ts</c>), loaded when a page first carries one of
-///         the attributes listed in <c>rask-hook-loader.ts</c>. Two things can silently undo that, and neither
+///         The hooks are scripts of their own (<c>rask-hooks.ts</c>, and a file of <c>rask-hooks/</c> for what one
+///         component needs), loaded when a page first carries one of the attributes listed in <c>rask-hook-table.ts</c>. Two things can silently undo that, and neither
 ///         fails a build: a runtime module importing a hook module puts it back in every page's download, and a
 ///         hook that answers to an attribute the loader has never heard of is a hook that never loads on a page
 ///         carrying only that attribute.
@@ -69,6 +70,13 @@ public partial class HookBundleContractTests
         ["data-rask-list-picked"] = "inside a data-rask-list, beside data-rask-list-window",
         ["data-rask-list-sought"] = "inside a data-rask-list, beside data-rask-list-window",
         ["data-rask-list-seek"] = "inside a data-rask-list",
+        ["data-rask-list-count"] = "inside a data-rask-list's faces",
+        ["data-rask-list-pills"] = "inside a data-rask-list's faces",
+        ["data-rask-list-pill"] = "inside a data-rask-list's faces",
+        ["data-rask-list-blank"] = "inside a data-rask-list's faces",
+        ["data-rask-list-posts"] = "inside a data-rask-list: the box of the fields a form posts",
+        ["data-rask-bind-on"] = "the runtime's own mark of when a field is sent (rask-input.ts); on a data-rask-list's bound field here",
+        ["data-rask-opaque"] = "the morph's own mark; on the pills of a data-rask-list",
         ["data-rask-on-click"] = "the runtime's own handler mark; the list hook leaves a press on one to it",
         ["data-rask-on-pause"] = "the runtime's own pause mark (rask-input.ts); the list hook ends a pending one as it rewrites the field",
         ["data-rask-on-input"] = "the runtime's own input mark; the list hook tells such a field what it rewrote in it",
@@ -83,7 +91,6 @@ public partial class HookBundleContractTests
         ["data-rask-edited"] = "on a data-rask-confirm-leave",
         ["data-rask-unguarded"] = "on or around a field inside a data-rask-confirm-leave",
         ["data-rask-leave"] = "the parts of Ui.ConfirmLeave's dialog, which a data-rask-confirm-leave asks in",
-        ["data-rask-confirm-dialog"] = "the parts of Ui.Confirm's dialog, a data-rask-modal",
         ["data-rask-confirm"] = "the runtime's own question (rask-confirm.ts); the hook only answers it in Ui.Confirm's dialog",
         ["data-rask-confirm-heading"] = "beside a data-rask-confirm: the title Ui.Confirm's dialog shows over that question",
         ["data-rask-confirm-default"] = "on the title of Ui.Confirm's dialog: the layout's, for a question with none of its own",
@@ -108,47 +115,98 @@ public partial class HookBundleContractTests
     };
 
     [Fact]
-    public void Every_attribute_a_hook_module_names_is_one_the_loader_loads_the_bundle_for()
+    public void Every_attribute_a_hook_module_names_is_one_that_loads_a_script()
     {
-        var known = LoaderAttributes().ToHashSet(StringComparer.Ordinal);
+        var known = Table().SelectMany(script => script.Value).ToHashSet(StringComparer.Ordinal);
 
-        var unknown = HookModules()
-            .SelectMany(module => DataRaskName().Matches(File.ReadAllText(Path.Combine(_resources, module)))
-                .Select(match => (Module: module, Attribute: match.Value)))
+        var unknown = Table().Keys
+            .SelectMany(script => Named(script).Select(attribute => (Script: script, Attribute: attribute)))
             .Where(named => !known.Contains(named.Attribute) && !_notAReasonToLoad.ContainsKey(named.Attribute))
-            .Select(named => $"{named.Module}: {named.Attribute}")
+            .Select(named => $"{Path.GetFileName(FileOf(named.Script))}: {named.Attribute}")
             .Distinct(StringComparer.Ordinal)
             .ToList();
 
         Assert.True(
             unknown.Count == 0,
-            "A hook module names an attribute rask-hook-loader.ts does not list, so a page carrying only that "
-            + "attribute never loads the hooks. Add it to HOOK_ATTRIBUTES (and to HookBundleTag.Attributes), or to "
+            "A hook module names an attribute rask-hook-table.ts does not list, so a page carrying only that "
+            + "attribute never loads the hooks. Add it to HOOKS (and to HookBundleTag.Scripts), or to "
             + "this test's list of attributes that are not a reason to load, with why:" + Environment.NewLine
             + string.Join(Environment.NewLine, unknown));
     }
 
     [Fact]
-    public void Every_attribute_the_loader_lists_is_named_by_a_hook_module()
+    public void Every_attribute_loads_the_script_that_names_it()
     {
-        var named = string.Concat(HookModules().Select(module => File.ReadAllText(Path.Combine(_resources, module))));
-
-        var stale = LoaderAttributes().Where(attribute => !named.Contains(attribute, StringComparison.Ordinal)).ToList();
+        var stale = Table()
+            .SelectMany(script => script.Value.Except(Named(script.Key), StringComparer.Ordinal).Select(attribute => $"{attribute}: {Path.GetFileName(FileOf(script.Key))}"))
+            .Where(line => !line.StartsWith("popover", StringComparison.Ordinal) && !line.StartsWith("commandfor", StringComparison.Ordinal)
+                && !line.StartsWith("role", StringComparison.Ordinal) && !line.StartsWith("aria-", StringComparison.Ordinal))
+            .ToList();
 
         Assert.True(
             stale.Count == 0,
-            "rask-hook-loader.ts loads the hooks for an attribute no hook module mentions: " + string.Join(", ", stale));
+            "rask-hook-table.ts loads a script for an attribute that script does not mention: " + string.Join(", ", stale));
     }
 
     [Fact]
-    public void The_server_writes_the_bundles_tag_for_exactly_the_attributes_the_loader_lists()
+    public void Every_file_of_the_folder_is_a_script_the_table_loads()
     {
-        var server = File.ReadAllText(Path.Combine(_repoRoot, "src", "Rask.Server", "Http", "HookBundleTag.cs"));
-        var list = server[server.IndexOf("string[] Attributes", StringComparison.Ordinal)..];
+        var files = Directory.EnumerateFiles(Path.Combine(_resources, "rask-hooks"), "*.ts").Select(Path.GetFileNameWithoutExtension);
 
-        var written = QuotedName().Matches(list[..list.IndexOf("];", StringComparison.Ordinal)]).Select(m => m.Groups[1].Value);
+        Assert.Equal(files.Order(StringComparer.Ordinal), Table().Keys.Where(name => name.Length > 0).Order(StringComparer.Ordinal));
+    }
 
-        Assert.Equal(LoaderAttributes().Order(StringComparer.Ordinal), written.Order(StringComparer.Ordinal));
+    [Fact]
+    public void The_server_writes_the_same_scripts_for_the_same_attributes_in_the_same_order()
+    {
+        var server = HookBundleTag.Scripts.Select(script => $"{script.Name}: {string.Join(' ', script.Attributes.Order(StringComparer.Ordinal))}");
+
+        Assert.Equal(Table().Select(script => $"{script.Key}: {string.Join(' ', script.Value.Order(StringComparer.Ordinal))}"), server);
+    }
+
+    // What stands above the folder is rask-hooks.js's copy, answered by `need`; what stands in lib/ is built in. A script
+    // that imported another would run that one's listeners a second time.
+    [Fact]
+    public void A_components_script_imports_the_shared_modules_and_its_own_parts_only()
+    {
+        var entry = File.ReadAllText(Path.Combine(_resources, "rask-hooks.ts"));
+        var shared = SharedModule().Matches(entry[entry.IndexOf("const shared", StringComparison.Ordinal)..]).Select(match => match.Groups[1].Value + ".ts").ToHashSet(StringComparer.Ordinal);
+        var parts = Path.Combine(_resources, "rask-hooks", "lib");
+
+        var wrong = Table().Keys.Where(name => name.Length > 0)
+            .SelectMany(name => ReachableInTheFolder(FileOf(name)).Where(file => !string.Equals(file, FileOf(name), StringComparison.Ordinal)).Select(file => (Name: name, File: file)))
+            .Where(import => !string.Equals(Path.GetDirectoryName(import.File), parts, StringComparison.Ordinal)
+                && !(string.Equals(Path.GetDirectoryName(import.File), _resources, StringComparison.Ordinal) && shared.Contains(Path.GetFileName(import.File))))
+            .Select(import => $"{import.Name}: {Path.GetFileName(import.File)}")
+            .ToList();
+
+        Assert.NotEmpty(shared);
+        Assert.True(wrong.Count == 0, "A script of rask-hooks/ imports what rask-hooks.js does not hand over (`shared` in rask-hooks.ts): " + string.Join(", ", wrong));
+    }
+
+    // Until the kit is packed its scripts still grow with it and share one ceiling (ClientBundleSizeReport). Packed, each is
+    // held to a size of its own: measure them (`client-bundle-size`) and append a block with a row for each.
+    [Fact]
+    public void Once_the_kit_is_packed_every_components_script_has_a_size_of_its_own_in_the_baseline()
+    {
+        var kit = File.ReadAllText(Path.Combine(_repoRoot, "src", "Rask.Ui", "Rask.Ui.csproj"));
+        var baseline = File.ReadAllLines(Path.Combine(_repoRoot, "tests", "Rask.Benchmarks", "Baselines", "client-bundle-size.csv"));
+
+        var unmeasured = Table().Keys.Where(name => name.Length > 0 && !baseline.Any(row => row.StartsWith($"rask-hooks/{name}.js,", StringComparison.Ordinal))).ToList();
+
+        Assert.True(
+            kit.Contains("<IsPackable>false</IsPackable>", StringComparison.Ordinal) || unmeasured.Count == 0,
+            "Rask.Ui is packed, and these scripts have no row in client-bundle-size.csv: " + string.Join(", ", unmeasured));
+    }
+
+    [Fact]
+    public void The_developer_panels_frame_which_has_no_loader_carries_every_script()
+    {
+        var frame = File.ReadAllText(Path.Combine(_repoRoot, "src", "Rask.DevTools", "Resources", "rask-devtools-frame.ts"));
+
+        var missing = Table().Keys.Where(name => !frame.Contains($"import \"../../Rask.Core/Resources/rask-hooks{(name.Length == 0 ? "" : "/" + name)}.js\";", StringComparison.Ordinal));
+
+        Assert.Empty(missing);
     }
 
     [Theory]
@@ -156,23 +214,23 @@ public partial class HookBundleContractTests
     [InlineData("src/Rask.Wasm/Resources/rask.wasm.ts")]
     public void No_module_a_runtime_imports_is_a_hook_module(string entry)
     {
-        var hooks = HookModules().ToHashSet(StringComparer.Ordinal);
+        var hooks = HookModules().Select(module => Path.Combine(_resources, module)).ToHashSet(StringComparer.Ordinal);
 
-        var reached = Reachable(Path.Combine(_repoRoot, entry)).Select(Path.GetFileName).ToList();
+        var reached = Reachable(Path.Combine(_repoRoot, entry));
 
-        Assert.Contains("rask-hook-loader.ts", reached);
-        Assert.DoesNotContain(reached, module => hooks.Contains(module!) || string.Equals(module, "rask-hooks.ts", StringComparison.Ordinal));
+        Assert.Contains(Path.Combine(_resources, "rask-hook-loader.ts"), reached);
+        Assert.DoesNotContain(reached, module => hooks.Contains(module) || module.StartsWith(Path.Combine(_resources, "rask-hooks"), StringComparison.Ordinal));
     }
 
     [Theory]
     [InlineData("src/Rask.Server/Resources/rask.ts")]
     [InlineData("src/Rask.Wasm/Resources/rask.wasm.ts")]
-    public void The_only_module_the_hooks_bundle_and_a_runtime_both_carry_is_the_one_that_shares_through_the_seam(string entry)
+    public void The_only_module_the_hooks_and_a_runtime_both_carry_is_the_one_that_shares_through_the_seam(string entry)
     {
         var runtime = Reachable(Path.Combine(_repoRoot, entry));
 
-        var inBoth = Reachable(Path.Combine(_resources, "rask-hooks.ts")).Intersect(runtime, StringComparer.Ordinal)
-            .Select(Path.GetFileName).ToList();
+        var inBoth = Table().Keys.SelectMany(name => Reachable(FileOf(name))).Distinct(StringComparer.Ordinal)
+            .Intersect(runtime, StringComparer.Ordinal).Select(Path.GetFileName).ToList();
 
         Assert.True(
             inBoth is ["rask-owned.ts"],
@@ -195,41 +253,53 @@ public partial class HookBundleContractTests
         Assert.Contains("__raskHookSeam", File.ReadAllText(owned), StringComparison.Ordinal);
     }
 
-    // The modules rask-hooks.ts imports for their side effects: the hooks, and nothing else.
+    // The modules rask-hooks.ts imports for their side effects: the hooks most pages need, and nothing else.
     private static List<string> HookModules() =>
         [.. SideEffectImport().Matches(File.ReadAllText(Path.Combine(_resources, "rask-hooks.ts")))
             .Select(match => match.Groups[1].Value + ".ts")];
 
-    // HOOK_ATTRIBUTES, read the way the module builds it: the data-rask-… names without their prefix, then the rest.
-    private static List<string> LoaderAttributes()
+    private static string FileOf(string script) =>
+        Path.Combine(_resources, script.Length == 0 ? "rask-hooks.ts" : Path.Combine("rask-hooks", script + ".ts"));
+
+    // The attributes a script's own modules name: those imported for their side effects, or the file and its lib/ parts.
+    private static IEnumerable<string> Named(string script) =>
+        (script.Length == 0 ? HookModules().Select(module => Path.Combine(_resources, module)) : ReachableInTheFolder(FileOf(script)).Where(InTheFolder))
+        .SelectMany(file => DataRaskName().Matches(File.ReadAllText(file)).Select(match => match.Value))
+        .Distinct(StringComparer.Ordinal);
+
+    private static bool InTheFolder(string file) => file.StartsWith(Path.Combine(_resources, "rask-hooks") + Path.DirectorySeparatorChar, StringComparison.Ordinal);
+
+    // HOOKS and PLATFORM, read the way the module writes them: the names without their data-rask-, a line or several each.
+    private static Dictionary<string, List<string>> Table()
     {
-        var loader = File.ReadAllText(Path.Combine(_resources, "rask-hook-loader.ts"));
-        var list = loader[loader.IndexOf("export const HOOK_ATTRIBUTES", StringComparison.Ordinal)..];
-        var prefixed = list[..list.IndexOf(").split(\" \")", StringComparison.Ordinal)];
-        var rest = list[list.IndexOf(".concat(", StringComparison.Ordinal)..];
-        rest = rest[..rest.IndexOf(".split(\" \"));", StringComparison.Ordinal)];
+        var source = CommentToEndOfLine().Replace(File.ReadAllText(Path.Combine(_resources, "rask-hook-table.ts")), string.Empty);
+        var table = source[source.IndexOf("export const HOOKS", StringComparison.Ordinal)..];
+        table = table[(table.IndexOf("= {", StringComparison.Ordinal) + 3)..table.IndexOf("};", StringComparison.Ordinal)];
+        var scripts = ScriptRow().Matches(table).ToDictionary(
+            row => row.Groups["name"].Value.Trim('"'),
+            row => Words(row.Groups["attributes"].Value).Select(name => "data-rask-" + name).ToList(),
+            StringComparer.Ordinal);
+        scripts[""].AddRange(Words(source[source.IndexOf("export const PLATFORM", StringComparison.Ordinal)..]));
 
-        List<string> attributes =
-        [
-            .. Words(prefixed).Select(name => "data-rask-" + name),
-            .. Words(rest),
-        ];
-
-        Assert.True(attributes.Count > 30, "HOOK_ATTRIBUTES is no longer written the way this test reads it.");
-        return attributes;
+        Assert.True(scripts.Count > 10 && scripts[""].Count > 25, "HOOKS is no longer written the way this test reads it.");
+        return scripts;
     }
 
     private static IEnumerable<string> Words(string source) =>
-        StringLiteral().Matches(CommentToEndOfLine().Replace(source, string.Empty))
-            .SelectMany(match => match.Groups[1].Value.Split(' ', StringSplitOptions.RemoveEmptyEntries));
+        StringLiteral().Matches(source).SelectMany(match => match.Groups[1].Value.Split(' ', StringSplitOptions.RemoveEmptyEntries));
 
-    private static HashSet<string> Reachable(string entry)
+    private static HashSet<string> Reachable(string entry) => Reachable(entry, static _ => true);
+
+    // Down to what the folder imports from above it, and no further: that is another script's.
+    private static HashSet<string> ReachableInTheFolder(string entry) => Reachable(entry, InTheFolder);
+
+    private static HashSet<string> Reachable(string entry, Func<string, bool> follow)
     {
         var seen = new HashSet<string>(StringComparer.Ordinal);
         var pending = new Stack<string>([Path.GetFullPath(entry)]);
         while (pending.TryPop(out var file))
         {
-            if (!seen.Add(file) || !File.Exists(file))
+            if (!seen.Add(file) || !File.Exists(file) || !follow(file))
             {
                 continue;
             }
@@ -268,8 +338,12 @@ public partial class HookBundleContractTests
     [GeneratedRegex("\"([^\"]*)\"")]
     private static partial Regex StringLiteral();
 
-    [GeneratedRegex("\"([a-z-]+)\"")]
-    private static partial Regex QuotedName();
+    // One script of HOOKS: its name, quoted or not, and the strings up to the comma that ends them.
+    [GeneratedRegex("""^\s*(?<name>"[a-z-]*"|[a-z]+):(?<attributes>[^,]*),""", RegexOptions.Multiline | RegexOptions.ExplicitCapture)]
+    private static partial Regex ScriptRow();
+
+    [GeneratedRegex("""(?<=["{, ])"(rask-[a-z-]+)":""")]
+    private static partial Regex SharedModule();
 
     [GeneratedRegex("//[^\n]*")]
     private static partial Regex CommentToEndOfLine();

@@ -19,7 +19,7 @@
 // And only when the press left the browser — an event or a navigation the page now waits on. A press that
 // sent nothing changes no rows.
 
-import {disown, isAwaiting, own, page, whenQuiet} from "./rask-owned.js";
+import {disown, isAwaiting, own, page, whenQuiet} from "../rask-owned.js";
 
 const BOX = "[data-rask-skeleton]";
 const WORD = "data-rask-skeleton";

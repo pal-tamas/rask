@@ -377,7 +377,7 @@ export function pushHistory(url: string, replace: boolean): void {
 export function leaveTo(url: string, replace: boolean): void {
     const target = new URL(url, location.origin);
     if (target.origin !== location.origin) return;
-    // A form that no longer says it is guarded guards nothing (rask-leave.ts).
+    // A form that no longer says it is guarded guards nothing (rask-hooks/leave.ts).
     document.querySelectorAll("form[data-rask-confirm-leave]").forEach(function (form) {
         form.removeAttribute("data-rask-confirm-leave");
     });

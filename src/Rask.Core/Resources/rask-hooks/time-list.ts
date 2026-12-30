@@ -22,9 +22,9 @@
 //     ArrowDown lands on the first and ArrowUp on the last — and bring it into view; Enter presses the lit
 //     row; Tab closes; Home, End, the page keys and letters do nothing.
 
-import {stepFrom} from "./rask-menu-keys.js";
-import {scrollBy} from "./rask-focus.js";
-import {isShown, listen, near, own, page, setShown} from "./rask-owned.js";
+import {stepFrom} from "../rask-menu-keys.js";
+import {scrollBy} from "../rask-focus.js";
+import {isShown, listen, near, own, page, setShown} from "../rask-owned.js";
 
 const ROOT = "[data-rask-time-list]";
 const OPTION = "[role=option]";

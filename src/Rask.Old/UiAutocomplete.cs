@@ -264,7 +264,7 @@ public sealed partial class UiAutocomplete : Component, IFormControl<string>, ID
 
     private static readonly Dictionary<string, string?> EmptyHidden = new(EmptyShown, StringComparer.Ordinal) { ["data-hidden"] = null };
 
-    // Opened and shut in the browser, by the input and the keys (rask-list.ts): the page says nothing of it.
+    // Opened and shut in the browser, by the input and the keys (rask-hooks/list.ts): the page says nothing of it.
     private Dictionary<string, string?> PopupMarks() => new(StringComparer.Ordinal)
     {
         ["data-ui-autocomplete-items"] = null,

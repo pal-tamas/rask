@@ -21,8 +21,8 @@
 // Flux's page: it sends again for each such change while the code is whole, a key that empties a cell sends
 // nothing, and a pasted or autofilled code with more characters than there are cells fills them and sends nothing.
 
-import {announce, bind} from "./rask-bound.js";
-import {listen, page} from "./rask-owned.js";
+import {announce, bind} from "../rask-bound.js";
+import {listen, page} from "../rask-owned.js";
 
 const GROUP = "[data-rask-otp]";
 const SUBMIT = "data-rask-otp-submit";

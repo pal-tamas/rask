@@ -5,7 +5,7 @@
 // the action goes only on an exact match. Asked by the hosts' click and submit listeners before anything is sent,
 // so a cancelled action sends nothing — not the event, and not the fields waiting to go ahead of it.
 //
-// With Ui.Confirm in the layout the question is asked in that dialog instead (rask-confirm-dialog.ts, through the
+// With Ui.Confirm in the layout the question is asked in that dialog instead (rask-hooks/confirm-dialog.ts, through the
 // seam). It answers later, so the action is refused now and a yes makes it again: the same press, or the same
 // submit by the same button, which is then let through.
 //

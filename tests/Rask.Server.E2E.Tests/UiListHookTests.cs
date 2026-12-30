@@ -64,7 +64,7 @@ public sealed class UiListHookTests(PlaywrightFixture playwright) : IClassFixtur
         [("room", "le"), ("found", "co"), ("typed", "co"), ("tags", "s"), ("skills", "p"), ("state", "ne")];
 
     // A bound select and a bound pillbox hold their picks in the browser until the next action, as Flux's
-    // `wire:model` (rask-list-held.ts): a pick sends nothing.
+    // `wire:model` (rask-hooks/lib/list-held.ts): a pick sends nothing.
     private static readonly (string List, string Row)[] Picked = [("room", "Legal services"), ("found", "Legal services"), ("tags", "Ruby")];
 
     [Fact]

@@ -27,23 +27,34 @@ export interface AskWords {
 interface Seam {
     /**
      * Asks a question from code in the kit's dialog (Ui.Confirm.Ask) once it is free: true on yes, false on every
-     * other way it closes, null when the layout placed none. Set by rask-confirm-dialog.ts.
+     * other way it closes, null when the layout placed none. Set by rask-hooks/confirm-dialog.ts.
      */
     ask?: (question: string, words: AskWords) => Promise<boolean | null>;
     /** The attributes the hooks hold against the morph. */
     owned: WeakMap<Element, Set<string>>;
     /** Places kept in the document's listener order, by event type, for hooks that arrive later. */
     reserved: {[type: string]: Heard[] | undefined};
-    /** What happened while the hooks were on their way, oldest first; null when nothing is being kept. */
-    missed: Event[] | null;
-    /** Asks the reader about a guarded form's unsaved edits; false when they stay. Set by rask-leave.ts. */
+    /** What happened while each hook script was on its way, by its name, oldest first; null when none is. */
+    missed: {[script: string]: Event[]} | null;
+    /** The module a script of rask-hooks/ imports from above its folder: the one copy, rask-hooks.js's own. */
+    need?: (path: string) => unknown;
+    /** What a script of rask-hooks/ ends with: `replayMissed`, for the hooks it added. */
+    ran?: () => void;
+    /** The parts of a typed date or time, for the calendar beside them. Set by rask-hooks/segments.ts. */
+    segments?: {
+        /** What the parts say now: the whole value, or "" while one is missing or half typed. */
+        value(group: Element): string;
+        /** Shows `whole` ("yyyy-mm-dd", "HH:mm", or "") in the parts and their bound field, as the page would, and tells no one. */
+        refill(group: Element, whole: string): void;
+    };
+    /** Asks the reader about a guarded form's unsaved edits; false when they stay. Set by rask-hooks/leave.ts. */
     leave?: (again: () => void) => boolean;
-    /** Whether a guarded form on the page holds edits no accepted submit carried. Set by rask-leave.ts. */
+    /** Whether a guarded form on the page holds edits no accepted submit carried. Set by rask-hooks/leave.ts. */
     unsaved?: () => boolean;
     /**
      * Asks `.Confirm`'s question in the kit's dialog (Ui.Confirm): true when `el` was already said yes to and is
      * being made again, false once the dialog is asking, null when the layout placed none. Set by
-     * rask-confirm-dialog.ts.
+     * rask-hooks/confirm-dialog.ts.
      */
     confirm?: (el: Element, question: string, expect: string | null, again: () => void) => boolean | null;
     /** What the reader last opened or shut, until the page has answered it. */
@@ -74,7 +85,7 @@ interface Seam {
     sweeping?: boolean;
     /** What the reader opened or shut without the page being told: theirs until a render changes its mind. */
     untold?: WeakSet<Element>;
-    /** The last scroll to a row each virtual list's box carried out (`data-rask-virtual-to`). Set by rask-virtual.ts. */
+    /** The last scroll to a row each virtual list's box carried out (`data-rask-virtual-to`). Set by rask-hooks/virtual.ts. */
     virtualDone?: WeakMap<Element, number>;
     /**
      * Focuses the `[autofocus]` field the last frame brought into `dialog` while it was closed, now that it opened.
@@ -164,7 +175,7 @@ export function ownsChecked(el: Element): boolean {
  * `data-rask-confirm-leave` holds unsaved edits and the reader stays — or has yet to answer. A dialog in the
  * page cannot answer inside this call the way `confirm` does, so the caller hands over `again`, the same
  * navigation, and it is run (and let through) if the reader chooses to leave. Asked by both hosts, answered
- * by rask-leave.ts — which is only there on a page that has such a form, so until then nothing is asked.
+ * by rask-hooks/leave.ts — which is only there on a page that has such a form, so until then nothing is asked.
  */
 export function mayLeave(again: () => void): boolean {
     return !seam.leave || seam.leave(again);
@@ -264,7 +275,7 @@ export function busy(): () => void {
 
 // ----- What the page is waiting on --------------------------------------------------------------------
 //
-// A hook that shows something the moment the reader asks — a table's skeleton rows (rask-skeleton.ts) — takes
+// A hook that shows something the moment the reader asks — a table's skeleton rows (rask-hooks/skeleton.ts) — takes
 // it away when the page has answered, and only the hosts know when that is: the Server host when the render
 // acking a seq, or the navigation's, is on the page; the WASM host when a dispatch's promise and its reads have
 // settled. Each host says so here, the same way, for every handler event and every navigation it sends.
@@ -331,16 +342,31 @@ export function listen<K extends keyof DocumentEventMap>(
 }
 
 let replaying = false;
+/** How many of `listening` have been handed what they missed. */
+let replayed = 0;
+
+/** What was kept for `script`, which is kept no longer. */
+export function taken(script: string): Event[] | undefined {
+    const missed = seam.missed && seam.missed[script];
+    if (seam.missed) {
+        delete seam.missed[script];
+        if (!Object.keys(seam.missed).length) seam.missed = null;
+    }
+    return missed || undefined;
+}
 
 /**
- * Hands the hooks what they missed while their bundle was on its way: each event kept by the loader, oldest
- * first, to the hooks' listeners only (the page already heard it) — the ones that listen on the way down, then
- * the rest. An event that is over cannot be cancelled any more; everything else a hook does with one it still
- * can, which is what makes a first hover show its tooltip and a first character move on.
+ * Hands the hooks the running script added what they missed while it was on its way: each event kept by the
+ * loader, oldest first, to those hooks' listeners only (the page already heard it, and so did the hooks that were
+ * there) — the ones that listen on the way down, then the rest. An event that is over cannot be cancelled any more;
+ * everything else a hook does with one it still can, which is what makes a first hover show its tooltip and a first
+ * character move on.
  */
 export function replayMissed(): void {
-    const missed = seam.missed;
-    seam.missed = null;
+    const script = page && page.currentScript;
+    const missed = taken(script ? script.getAttribute("data-rask-hooks") || "" : "");
+    const added = listening.slice(replayed);
+    replayed = listening.length;
     if (!missed) {
         return;
     }
@@ -348,7 +374,7 @@ export function replayMissed(): void {
     try {
         for (const e of missed) {
             for (const capture of [true, false]) {
-                for (const l of listening) {
+                for (const l of added) {
                     if (l.type === e.type && l.capture === capture) {
                         try {
                             l.heard(e);
@@ -669,7 +695,7 @@ export function converges(sweep: () => void): void {
 }
 
 // A MEASURED VIRTUAL LIST (VirtualSpacers.cs), as the runtime that reports its rows (rask-virtual-report.ts) and the
-// hook that holds its box (rask-virtual.ts) both find it: the spacer above says `data-rask-virtual="<first row>
+// hook that holds its box (rask-hooks/virtual.ts) both find it: the spacer above says `data-rask-virtual="<first row>
 // <rows drawn>"`, the one below `data-rask-virtual-below`, and the rows are the elements between them.
 
 /** The spacer above a measured list's rows. */
@@ -698,7 +724,7 @@ export function aboveIn(box: Element): HTMLElement | null {
 /**
  * Carries out the scroll to a row `above` names, once: that row to the top of `box`, the scroll said done in
  * `seam.virtualDone` and told with a scroll of the box, which rask-input.ts sends with the report. False when there
- * is none still to carry out. The hook (rask-virtual.ts) calls it as a render arrives, the runtime as ScrollTo asks.
+ * is none still to carry out. The hook (rask-hooks/virtual.ts) calls it as a render arrives, the runtime as ScrollTo asks.
  */
 export function virtualAim(box: HTMLElement, above: Element): boolean {
     const [seq, row] = (above.getAttribute(VIRTUAL_TO) || "").split(" ").map(Number);

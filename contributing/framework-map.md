@@ -79,6 +79,21 @@ What each project is, the two roots, and the invariants the tests hold.
   **Refs**: `ElementRef<HTMLDialogElement>` in a field carries MDN's members (`await _d.ShowModal()`, generated); untyped `ElementRef.New()` passes to `IJSRuntime`. **Context**: `Context.Provide<T>` /
   `Context.Get<T>`/`Required`/`Has`. Construct components via the **chain**, never `new` outside Core (RASK014).
 
+## Behaviour in the browser
+
+What an element asks of the runtime by an attribute (`data-rask-…`, a popover, a menu's role) is a **hook**. `rask-hooks.js`
+holds the ones most pages need; one that a single component needs is a file of `src/Rask.Core/Resources/rask-hooks/`,
+served as a script of its own and loaded where such an element is drawn: with the first response, a later render, a page
+move, over the socket, the HTTP stream and in WebAssembly alike. To add one:
+
+- the file, plus a line with its attributes in `rask-hook-table.ts` and in `HookBundleTag.cs`, in the order the scripts run,
+  and its import in `rask-devtools-frame.ts`. No project file names it;
+- it imports `rask-owned`, `rask-bound`, `rask-focus` or `rask-menu-keys` from above the folder (the page has one copy) and its
+  own parts from `rask-hooks/lib/`, never another file of the folder: two scripts talk through the seam in `rask-owned.ts`;
+- `rask-hooks.ts` gets nothing one component alone needs. The size gate holds it to its size, and each script to a ceiling.
+
+`HookBundleContractTests` holds all of it but the last sentence.
+
 ## HTML elements
 
 Generated from MDN (`src/Rask.Core/Dom/mdn.snapshot.json`, moved by the `mdn` follower, never by the build): MDN type names

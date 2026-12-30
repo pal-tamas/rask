@@ -27,8 +27,8 @@ public partial class UiDrawsTests
     private static string Day(int day) =>
         "button[aria-label=\"" + new DateOnly(2026, 1, day).ToString("D", CultureInfo.GetCultureInfo("en-US")) + "\"]";
 
-    // The list itself is the browser's (`data-rask-list`, rask-list.ts): opening it, its cursor, its keys and
-    // its search have no handler to name. A pick that waits is the browser's too (rask-list-held.ts): the one
+    // The list itself is the browser's (`data-rask-list`, rask-hooks/list.ts): opening it, its cursor, its keys and
+    // its search have no handler to name. A pick that waits is the browser's too (rask-hooks/lib/list-held.ts): the one
     // field it is written into waits for the next action, and nothing is drawn by the page.
     [Fact]
     public void A_listbox_that_waits_holds_a_pick_in_the_browser_and_hears_nothing_of_its_list()

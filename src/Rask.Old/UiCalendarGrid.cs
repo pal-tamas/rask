@@ -9,7 +9,7 @@ namespace Rask.Old;
 /// <remarks>
 /// Shared by the three calendars and the date pickers, which differ only in what "chosen" means for a day
 /// (<see cref="UiCalendarPicks" />). This is the page's FIRST paint of it: the header and the months are the
-/// browser's from then on (<c>data-rask-opaque</c>, drawn by <c>rask-calendar.ts</c>, which pages, walks and
+/// browser's from then on (<c>data-rask-opaque</c>, drawn by <c>rask-hooks/calendar.ts</c>, which pages, walks and
 /// picks as Flux's script does), and the page hears the value through the calendar's one bound field.
 /// </remarks>
 internal abstract partial class UiCalendarGrid : global::Rask.Core.RaskMarkup
@@ -115,7 +115,7 @@ internal abstract partial class UiCalendarGrid : global::Rask.Core.RaskMarkup
     // ---- inputs -----------------------------------------------------------------------------------
 
     // Flux's `with-inputs`: a field to type the day into, or a range's start and end, over the months. They are the
-    // browser's once drawn (rask-calendar.ts reads what is typed and fills in what is picked), so they sit in a
+    // browser's once drawn (rask-hooks/calendar.ts reads what is typed and fills in what is picked), so they sit in a
     // host no render reaches into, and send nothing of their own.
     private static global::Rask.Core.Component Inputs(UiCalendarOptions options, UiCalendarPicks picks, Ui.DatePickerInputVariant variant) =>
         HostedElement.Tag("div").Opaque(true).Class(UiCalendarLook.Inputs).Attributes(UiCalendarHook.Named("inputs"))[

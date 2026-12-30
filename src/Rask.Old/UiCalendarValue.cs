@@ -4,7 +4,7 @@ namespace Rask.Old;
 
 /// <summary>
 ///     A calendar's value as its one bound field carries it between the page and the browser
-///     (<c>rask-calendar.ts</c>): <c>yyyy-MM-dd</c> for a day, days joined by commas, a range as <c>start/end</c>
+///     (<c>rask-hooks/calendar.ts</c>): <c>yyyy-MM-dd</c> for a day, days joined by commas, a range as <c>start/end</c>
 ///     with its preset's key after a third slash, and nothing for none.
 /// </summary>
 internal static class UiCalendarValue

@@ -104,7 +104,7 @@
   <ItemGroup>
     <_RaskDevToolsHostTs Include="Resources\**\*.ts" Exclude="Resources\**\*.d.ts"/>
     <!-- The WASM panel frame bundles Rask.Core's DOM, morph and event modules, so their edits re-bundle it too. -->
-    <_RaskDevToolsFrameTs Include="@(_RaskDevToolsHostTs);..\Rask.Core\Resources\*.ts"/>
+    <_RaskDevToolsFrameTs Include="@(_RaskDevToolsHostTs);..\Rask.Core\Resources\**\*.ts"/>
   </ItemGroup>
 
   <PropertyGroup>

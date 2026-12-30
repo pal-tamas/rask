@@ -7,7 +7,7 @@ using Rask.TestSupport;
 namespace Rask.OldTests.Components;
 
 /// <summary>
-///     One case table, two writers: what <c>rask-calendar.ts</c> and <c>rask-datetime.ts</c> draw in the browser after the
+///     One case table, two writers: what <c>rask-hooks/calendar.ts</c> and <c>rask-hooks/lib/datetime.ts</c> draw in the browser after the
 ///     first paint — a month's rows and week numbers, a day in each of the culture's patterns, a time in each of the
 ///     picker's — is held, case by case, to what .NET wrote on that paint.
 /// </summary>

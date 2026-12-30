@@ -68,7 +68,7 @@
   <ItemGroup>
     <_RaskScriptFixture Include="Appearance\*Fixture.ts;Components\*Fixture.ts"/>
     <!-- The matrix fixtures import these sources and what they import; an edit to one has to re-bundle them. -->
-    <_RaskScriptFixtureDependency Include="..\..\src\Rask.Core\Resources\*.ts" Exclude="..\..\src\Rask.Core\Resources\*.d.ts"/>
+    <_RaskScriptFixtureDependency Include="..\..\src\Rask.Core\Resources\**\*.ts" Exclude="..\..\src\Rask.Core\Resources\*.d.ts"/>
   </ItemGroup>
 
   <Import Project="..\Rask.TestSupport\ScriptFixtures.targets"/>

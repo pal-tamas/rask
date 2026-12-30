@@ -3,7 +3,7 @@ using Rask.Core.Live;
 namespace Rask.Old;
 
 // What the page hears of a list. Where the reader is in it — the lit row, whether it is open, the rows a search
-// leaves — is the browser's (`data-rask-list`, rask-list.ts), as it is in Flux, and sends nothing. The page
+// leaves — is the browser's (`data-rask-list`, rask-hooks/list.ts), as it is in Flux, and sends nothing. The page
 // hears a row PRESSED, by the pointer or by Enter, and what is typed where it asked to.
 public abstract partial class UiSelectControl<T>
 {
@@ -51,7 +51,7 @@ public abstract partial class UiSelectControl<T>
     }
 
     // The page's own search: every keystroke, the text a pause ended on, or what the browser wrote into the
-    // field itself once a search the page had heard was over (rask-list.ts) — nothing when the list shut, a
+    // field itself once a search the page had heard was over (rask-hooks/list.ts) — nothing when the list shut, a
     // combobox's answer when it went back to saying it.
     private async Task HearAsync(string text)
     {
@@ -155,7 +155,7 @@ public abstract partial class UiSelectControl<T>
             return;
         }
 
-        // A search of the page's, or this create, is still out: the browser offered no row to press (rask-list.ts), and a
+        // A search of the page's, or this create, is still out: the browser offered no row to press (rask-hooks/list.ts), and a
         // press that came anyway — two at once from a host that runs them side by side — makes nothing a second time.
         var view = Latest;
         if (Busy || view.Parts.Create is not { } create || view.Skips(view.CreateIndex))

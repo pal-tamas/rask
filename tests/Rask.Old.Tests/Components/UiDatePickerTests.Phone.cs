@@ -4,7 +4,7 @@ using Rask.Testing;
 namespace Rask.OldTests.Components;
 
 // The date picker a phone shows: under 640 px Flux's is a sheet over the page that writes nothing until its
-// button is pressed. The browser reads how wide it is from the box the calendar draws for it (rask-calendar.ts),
+// button is pressed. The browser reads how wide it is from the box the calendar draws for it (rask-hooks/calendar.ts),
 // and what a pick does there is RuntimeHookCalendarTests'.
 public partial class UiDatePickerTests
 {

@@ -1,0 +1,18 @@
+<Project>
+  <!--
+    The behaviour hooks, as both hosts bundle them (Rask.Server.csproj embeds the output, Rask.Wasm.csproj ships it):
+    rask-hooks.js, and one script for each file of this folder. A new file here is a new script; no project names it.
+
+    What a script of this folder imports from above it (`../rask-*`) stays an import, answered by rask-hooks.js's own
+    copy (`need` in rask-hooks.ts): cjs is the format that leaves it a call, and the banner makes that call a local one
+    and the script no page global. Nothing runs where rask-hooks.js did not.
+  -->
+  <ItemGroup>
+    <RaskHookTs Include="$(MSBuildThisFileDirectory)*.ts"/>
+  </ItemGroup>
+  <PropertyGroup>
+    <RaskHooksEntry>$(MSBuildThisFileDirectory)../rask-hooks.ts</RaskHooksEntry>
+    <RaskHooksArguments>&quot;$(RaskHooksEntry)&quot; --bundle --format=iife --target=es2019 --log-level=warning</RaskHooksArguments>
+    <RaskHookScriptsArguments>&quot;$(MSBuildThisFileDirectory)*.ts&quot; &quot;--outbase=$(MSBuildThisFileDirectory).&quot; --bundle --format=cjs --target=es2019 --log-level=warning &quot;--external:../rask-*&quot; &quot;--external:../../rask-*&quot; &quot;--banner:js=(function(require,module){if(!require)return;&quot; &quot;--footer:js=__raskHookSeam.ran()})(__raskHookSeam.need,{});&quot;</RaskHookScriptsArguments>
+  </PropertyGroup>
+</Project>

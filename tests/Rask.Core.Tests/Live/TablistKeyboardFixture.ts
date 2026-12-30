@@ -5,7 +5,8 @@
 // exercised — the focus-and-press half needs a browser and is covered by the site's E2E.
 
 import {report} from "../../Rask.TestSupport/ScriptFixtures/fixture.js";
-import {pageSays, tabAfter, tabFor} from "../../../src/Rask.Core/Resources/rask-tabs.js";
+import {pageSays} from "../../../src/Rask.Core/Resources/rask-hooks/lib/page-says.js";
+import {tabAfter, tabFor} from "../../../src/Rask.Core/Resources/rask-tabs.js";
 
 const free = [false, false, false];
 const middleOff = [false, true, false];
