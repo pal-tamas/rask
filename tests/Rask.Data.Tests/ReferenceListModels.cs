@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -53,4 +54,36 @@ public sealed partial class LightRow : Aggregate<Guid>, IBelongsTo<GuidShop>
     public void Update(UpdateRequest r) => base.Update(r);
 
     public static void Configure(EntityTypeBuilder<LightRow> b) => b.Reference(r => r.Lights).OnDelete(InUse);
+}
+
+/// <summary>A flare: one is a "jelzőrakéta", the list of a box "Jelzőrakéták".</summary>
+[DisplayName("Jelzőrakéta")]
+public sealed partial class Flare : Aggregate<FlareId>
+{
+    public string Name { get; private set; } = "";
+
+    public static Task<Flare> Create(string name) => Create<Flare>(() => new Flare { Name = name });
+}
+
+/// <summary>A box of flares, and the one kept at hand.</summary>
+public sealed partial class FlareBox : Aggregate<FlareBoxId>
+{
+    [Display(Name = "Jelzőrakéták")]
+    public BelongsToMany<Flare> Flares { get; } = [];
+
+    [Display(Name = "Kéznél lévő rakéta")]
+    public BelongsTo<Flare>? AtHand { get; private set; }
+
+    public static Task<FlareBox> Create(IReadOnlyList<FlareId> flares, FlareId? atHand) => Create<FlareBox>(() =>
+    {
+        var box = new FlareBox();
+        box.Pack(flares, atHand);
+        return box;
+    });
+
+    public void Pack(IReadOnlyList<FlareId> flares, FlareId? atHand)
+    {
+        Flares.Set(flares);
+        AtHand = atHand;
+    }
 }
