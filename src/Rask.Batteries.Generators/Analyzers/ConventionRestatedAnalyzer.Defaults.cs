@@ -91,7 +91,7 @@ public sealed partial class ConventionRestatedAnalyzer
         return new Finding(Restated.DeleteBehavior, said);
     }
 
-    // `b.Reference(x => x.Pistol)` on an entity's own builder: the relationship of a BelongsTo that holds no dependent of a
+    // `b.Reference(x => x.Shelf)` on an entity's own builder: the relationship of a BelongsTo that holds no dependent of a
     // HasMany on the other side (those cascade with their parent) — null for anything else.
     private static IInvocationOperation? Reference(IOperation? receiver)
     {
@@ -169,7 +169,7 @@ public sealed partial class ConventionRestatedAnalyzer
             collection.AllInterfaces.Concat([collection]).Any(face =>
                 face is { Name: "IEnumerable", TypeArguments.Length: 1 } && SymbolEqualityComparer.Default.Equals(face.TypeArguments[0], held)));
 
-    // Whether the key HasForeignKey(x => x.PistolId) names is required — the property cannot be null — or null when there is none to read.
+    // Whether the key HasForeignKey(x => x.ShelfId) names is required — the property cannot be null — or null when there is none to read.
     private static bool? RequiredKey(IInvocationOperation? foreignKey, INamedTypeSymbol dependent) =>
         foreignKey is not null && MemberOf(foreignKey, 0) is { } name &&
         Find(dependent, name) is { } property && property.Type is not ITypeParameterSymbol

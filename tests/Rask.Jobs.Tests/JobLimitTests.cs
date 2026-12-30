@@ -17,7 +17,7 @@ public sealed class JobLimitTests
     public async Task A_job_is_not_cut_one_second_short_of_its_idle_limit_and_is_cut_exactly_at_it()
     {
         await using var h = new JobsHarness(o => o.Limit<ChattyJob>().IdleFor(TimeSpan.FromMinutes(5)));
-        await h.Queue.Enqueue(new ChattyJob("a"), Ct).InLane("pump-1");
+        await h.Queue.Enqueue(new ChattyJob("a"), Ct).InLane("printer-1");
         await h.Processor.StartAsync(CancellationToken.None);
         try
         {
@@ -34,7 +34,7 @@ public sealed class JobLimitTests
             Assert.Null(oneSecondShort.ProcessedAt);
             Assert.Equal(JobStop.Idle, row.Stopped);
             await h.Recorded("a:stopped:Idle");
-            await h.Logged($"Job {id} (Rask.Jobs.Tests.ChattyJob, lane pump-1) reported no progress for 00:05:00 and was stopped");
+            await h.Logged($"Job {id} (Rask.Jobs.Tests.ChattyJob, lane printer-1) reported no progress for 00:05:00 and was stopped");
         }
         finally
         {
@@ -46,8 +46,8 @@ public sealed class JobLimitTests
     public async Task Time_waiting_in_the_lane_before_the_handler_starts_never_counts_as_idle()
     {
         await using var h = new JobsHarness(o => o.Limit<ChattyJob>().IdleFor(TimeSpan.FromMinutes(5)));
-        await h.Queue.Enqueue(new ParkJob("first"), Ct).InLane("pump-1");
-        await h.Queue.Enqueue(new ChattyJob("second"), Ct).InLane("pump-1");
+        await h.Queue.Enqueue(new ParkJob("first"), Ct).InLane("printer-1");
+        await h.Queue.Enqueue(new ChattyJob("second"), Ct).InLane("printer-1");
         await h.Processor.StartAsync(CancellationToken.None);
         try
         {
@@ -78,7 +78,7 @@ public sealed class JobLimitTests
     public async Task A_job_that_reports_more_often_than_its_idle_limit_is_never_cut()
     {
         await using var h = new JobsHarness(o => o.Limit<ChattyJob>().IdleFor(TimeSpan.FromMinutes(5)));
-        await h.Queue.Enqueue(new ChattyJob("a"), Ct).InLane("pump-1");
+        await h.Queue.Enqueue(new ChattyJob("a"), Ct).InLane("printer-1");
         await h.Processor.StartAsync(CancellationToken.None);
         try
         {
@@ -109,7 +109,7 @@ public sealed class JobLimitTests
     public async Task The_time_limit_cuts_a_job_exactly_at_it_however_much_progress_it_reports()
     {
         await using var h = new JobsHarness(o => o.Limit<ChattyJob>().After(TimeSpan.FromMinutes(10)).IdleFor(TimeSpan.FromMinutes(5)));
-        await h.Queue.Enqueue(new ChattyJob("a"), Ct).InLane("pump-1");
+        await h.Queue.Enqueue(new ChattyJob("a"), Ct).InLane("printer-1");
         await h.Processor.StartAsync(CancellationToken.None);
         try
         {
@@ -129,7 +129,7 @@ public sealed class JobLimitTests
             Assert.Null(oneSecondShort!.ProcessedAt);
             Assert.Equal(JobStop.TimeLimit, row.Stopped);
             await h.Recorded("a:stopped:TimeLimit");
-            await h.Logged($"Job {id} (Rask.Jobs.Tests.ChattyJob, lane pump-1) was stopped at its time limit 00:10:00");
+            await h.Logged($"Job {id} (Rask.Jobs.Tests.ChattyJob, lane printer-1) was stopped at its time limit 00:10:00");
         }
         finally
         {
@@ -141,8 +141,8 @@ public sealed class JobLimitTests
     public async Task A_time_limit_read_from_the_job_holds_for_each_job_on_its_own()
     {
         await using var h = new JobsHarness(o => o.Limit<CappedJob>().After(job => TimeSpan.FromMinutes(job.Minutes)));
-        await h.Queue.Enqueue(new CappedJob("short", 1), Ct).InLane("pump-1");
-        await h.Queue.Enqueue(new CappedJob("long", 3), Ct).InLane("pump-2");
+        await h.Queue.Enqueue(new CappedJob("short", 1), Ct).InLane("printer-1");
+        await h.Queue.Enqueue(new CappedJob("long", 3), Ct).InLane("printer-2");
         await h.Processor.StartAsync(CancellationToken.None);
         try
         {
@@ -180,8 +180,8 @@ public sealed class JobLimitTests
             o.StopAfter = TimeSpan.FromMinutes(2);
             o.Limit<CappedJob>().After(job => TimeSpan.FromMinutes(job.Minutes));
         });
-        await h.Queue.Enqueue(new ParkJob("plain"), Ct).InLane("pump-1");
-        await h.Queue.Enqueue(new CappedJob("own", 5), Ct).InLane("pump-2");
+        await h.Queue.Enqueue(new ParkJob("plain"), Ct).InLane("printer-1");
+        await h.Queue.Enqueue(new CappedJob("own", 5), Ct).InLane("printer-2");
         await h.Processor.StartAsync(CancellationToken.None);
         try
         {
@@ -209,7 +209,7 @@ public sealed class JobLimitTests
     public async Task Without_a_limit_a_job_runs_on_however_long_it_takes()
     {
         await using var h = new JobsHarness();
-        await h.Queue.Enqueue(new ParkJob("a"), Ct).InLane("pump-1");
+        await h.Queue.Enqueue(new ParkJob("a"), Ct).InLane("printer-1");
         await h.Processor.StartAsync(CancellationToken.None);
         try
         {
@@ -249,8 +249,8 @@ public sealed class JobLimitTests
                 o.Limit<ParkJob>().IdleFor(TimeSpan.FromMinutes(5));
             }
         });
-        await h.Queue.Enqueue(new ParkJob("a"), Ct).InLane("pump-1");
-        await h.Queue.Enqueue(new ParkJob("b"), Ct).InLane("pump-1");
+        await h.Queue.Enqueue(new ParkJob("a"), Ct).InLane("printer-1");
+        await h.Queue.Enqueue(new ParkJob("b"), Ct).InLane("printer-1");
         await h.Processor.StartAsync(CancellationToken.None);
         try
         {

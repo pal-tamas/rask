@@ -9,18 +9,18 @@ using Microsoft.EntityFrameworkCore.Storage;
 namespace Rask.Data.Tests;
 
 /// <summary>
-///     A fueling numbered at its pistol by moment, then pump number, then id: a merged one is not counted, nor one a
+///     A parcel numbered at its shelf by moment, then stand number, then id: a merged one is not counted, nor one a
 ///     share was distributed from, and an IBC part takes its fill's number.
 /// </summary>
-public sealed class PumpFueling : Aggregate<Guid>
+public sealed class StandParcel : Aggregate<Guid>
 {
-    private PumpFueling() { } // EF materialization
+    private StandParcel() { } // EF materialization
 
-    public string Pistol { get; private set; } = "";
+    public string Shelf { get; private set; } = "";
 
     public DateTime Moment { get; private set; }
 
-    public int Pump { get; private set; }
+    public int Stand { get; private set; }
 
     public bool Merged { get; private set; }
 
@@ -28,45 +28,45 @@ public sealed class PumpFueling : Aggregate<Guid>
 
     public int? Sequence { get; private set; }
 
-    public static PumpFueling At(string pistol, int hour, int pump = 1) =>
-        new() { Pistol = pistol, Moment = new DateTime(2026, 11, 24, hour, 0, 0, DateTimeKind.Utc), Pump = pump };
+    public static StandParcel At(string shelf, int hour, int stand = 1) =>
+        new() { Shelf = shelf, Moment = new DateTime(2026, 11, 24, hour, 0, 0, DateTimeKind.Utc), Stand = stand };
 
-    public static PumpFueling PartOf(PumpFueling fill, int hour) =>
-        new() { Pistol = fill.Pistol, Moment = new DateTime(2026, 11, 24, hour, 0, 0, DateTimeKind.Utc), FillId = fill.Id };
+    public static StandParcel PartOf(StandParcel fill, int hour) =>
+        new() { Shelf = fill.Shelf, Moment = new DateTime(2026, 11, 24, hour, 0, 0, DateTimeKind.Utc), FillId = fill.Id };
 
     public void Merge() => Merged = true;
 
-    public void MoveTo(string pistol) => Pistol = pistol;
+    public void MoveTo(string shelf) => Shelf = shelf;
 
     public void Reschedule(int hour) => Moment = new DateTime(2026, 11, 24, hour, 0, 0, DateTimeKind.Utc);
 
-    public static void Configure(EntityTypeBuilder<PumpFueling> builder) =>
-        builder.Numbered(f => f.Sequence, within: f => f.Pistol, by: f => new { f.Moment, f.Pump, f.Id }, skip: f => f.Merged)
+    public static void Configure(EntityTypeBuilder<StandParcel> builder) =>
+        builder.Numbered(f => f.Sequence, within: f => f.Shelf, by: f => new { f.Moment, f.Stand, f.Id }, skip: f => f.Merged)
             .Same(f => f.FillId)
-            .SkipWhen<PumpShare, Guid>((f, shares) => shares.Any(s => s.FromId == f.Id), s => s.FromId);
+            .SkipWhen<StandShare, Guid>((f, shares) => shares.Any(s => s.FromId == f.Id), s => s.FromId);
 }
 
-/// <summary>A share distributed from a fueling, which leaves that fueling out of its pistol's count.</summary>
-public sealed class PumpShare : Aggregate<Guid>
+/// <summary>A share distributed from a parcel, which leaves that parcel out of its shelf's count.</summary>
+public sealed class StandShare : Aggregate<Guid>
 {
-    private PumpShare() { } // EF materialization
+    private StandShare() { } // EF materialization
 
     public Guid FromId { get; private set; }
 
-    public static PumpShare From(PumpFueling fueling) => new() { FromId = fueling.Id };
+    public static StandShare From(StandParcel parcel) => new() { FromId = parcel.Id };
 }
 
 /// <summary>
-///     A fueling counted at the pistol it was corrected to, else the one it was read at: a computed column, the group of
+///     A parcel counted at the shelf it was corrected to, else the one it was read at: a computed column, the group of
 ///     its numbering — as data-writes.md declares it.
 /// </summary>
-public sealed class CorrectedFueling : Aggregate<Guid>
+public sealed class CorrectedParcel : Aggregate<Guid>
 {
-    private CorrectedFueling() { } // EF materialization
+    private CorrectedParcel() { } // EF materialization
 
-    public string Pistol { get; private set; } = "";
+    public string Shelf { get; private set; } = "";
 
-    public string? ModifiedPistol { get; private set; }
+    public string? ModifiedShelf { get; private set; }
 
     public string? CountedAt { get; private set; }
 
@@ -74,14 +74,14 @@ public sealed class CorrectedFueling : Aggregate<Guid>
 
     public int? Sequence { get; private set; }
 
-    public static CorrectedFueling At(string pistol, int hour) =>
-        new() { Pistol = pistol, Moment = new DateTime(2026, 11, 24, hour, 0, 0, DateTimeKind.Utc) };
+    public static CorrectedParcel At(string shelf, int hour) =>
+        new() { Shelf = shelf, Moment = new DateTime(2026, 11, 24, hour, 0, 0, DateTimeKind.Utc) };
 
-    public void CorrectTo(string pistol) => ModifiedPistol = pistol;
+    public void CorrectTo(string shelf) => ModifiedShelf = shelf;
 
-    public static void Configure(EntityTypeBuilder<CorrectedFueling> builder)
+    public static void Configure(EntityTypeBuilder<CorrectedParcel> builder)
     {
-        builder.Computed(f => f.CountedAt, f => f.ModifiedPistol ?? f.Pistol);
+        builder.Computed(f => f.CountedAt, f => f.ModifiedShelf ?? f.Shelf);
         builder.Numbered(f => f.Sequence, within: f => f.CountedAt, by: f => new { f.Moment, f.Id });
     }
 }
@@ -110,16 +110,16 @@ public sealed class LaneReading : Aggregate<Guid>
     }
 }
 
-/// <summary>A fueling as a plain context maps it, for the migrations that bring its numbering.</summary>
+/// <summary>A parcel as a plain context maps it, for the migrations that bring its numbering.</summary>
 public sealed class MigratedTally
 {
     public Guid Id { get; set; }
 
-    public string? Pistol { get; set; }
+    public string? Shelf { get; set; }
 
     public int Hour { get; set; }
 
-    public int Pump { get; set; }
+    public int Stand { get; set; }
 
     public bool Merged { get; set; }
 
@@ -127,14 +127,14 @@ public sealed class MigratedTally
 
     public int? Sequence { get; set; }
 
-    public static MigratedTally At(string? pistol, int hour, int pump, int? sequence, bool merged = false) =>
-        new() { Id = Guid.NewGuid(), Pistol = pistol, Hour = hour, Pump = pump, Sequence = sequence, Merged = merged };
+    public static MigratedTally At(string? shelf, int hour, int stand, int? sequence, bool merged = false) =>
+        new() { Id = Guid.NewGuid(), Shelf = shelf, Hour = hour, Stand = stand, Sequence = sequence, Merged = merged };
 
     public static MigratedTally PartOf(MigratedTally fill, int hour) =>
-        new() { Id = Guid.NewGuid(), Pistol = fill.Pistol, Hour = hour, Pump = fill.Pump, FillId = fill.Id };
+        new() { Id = Guid.NewGuid(), Shelf = fill.Shelf, Hour = hour, Stand = fill.Stand, FillId = fill.Id };
 }
 
-/// <summary>A share distributed from a tally fueling, which leaves that fueling out of its pistol's count.</summary>
+/// <summary>A share distributed from a tally parcel, which leaves that parcel out of its shelf's count.</summary>
 public sealed class MigratedTallyShare
 {
     public Guid Id { get; set; }
@@ -142,13 +142,13 @@ public sealed class MigratedTallyShare
     public Guid FromId { get; set; }
 }
 
-/// <summary>Which numbering the tally context declares: none, by hour, the same under other names, or by pump.</summary>
+/// <summary>Which numbering the tally context declares: none, by hour, the same under other names, or by stand.</summary>
 public enum MigratedTallyRules
 {
     None,
     ByHour,
     ByHourRenamed,
-    ByPump,
+    ByStand,
 }
 
 /// <summary>The tallies, their numbering as <paramref name="rules" /> says, a model of each context's own.</summary>
@@ -159,13 +159,13 @@ public sealed class MigratedTallyContext(DbContextOptions<MigratedTallyContext> 
         modelBuilder.Entity<MigratedTallyShare>(b => b.ToTable("tally_shares"));
         modelBuilder.Entity<MigratedTally>(b =>
         {
-            b.ToTable("tally_fuelings");
+            b.ToTable("tally_parcels");
             b.Property(f => f.Id).ValueGeneratedNever();
             var numbering = rules switch
             {
-                MigratedTallyRules.ByHour => b.Numbered(f => f.Sequence, within: f => f.Pistol, by: f => new { f.Hour, f.Id }, skip: f => f.Merged),
-                MigratedTallyRules.ByHourRenamed => b.Numbered(t => t.Sequence, within: t => t.Pistol, by: t => new { t.Hour, t.Id }, skip: t => t.Merged),
-                MigratedTallyRules.ByPump => b.Numbered(f => f.Sequence, within: f => f.Pistol, by: f => new { f.Pump, f.Id }, skip: f => f.Merged),
+                MigratedTallyRules.ByHour => b.Numbered(f => f.Sequence, within: f => f.Shelf, by: f => new { f.Hour, f.Id }, skip: f => f.Merged),
+                MigratedTallyRules.ByHourRenamed => b.Numbered(t => t.Sequence, within: t => t.Shelf, by: t => new { t.Hour, t.Id }, skip: t => t.Merged),
+                MigratedTallyRules.ByStand => b.Numbered(f => f.Sequence, within: f => f.Shelf, by: f => new { f.Stand, f.Id }, skip: f => f.Merged),
                 _ => null,
             };
             numbering?.Same(f => f.FillId).SkipWhen<MigratedTallyShare, Guid>((f, shares) => shares.Any(s => s.FromId == f.Id), s => s.FromId);
@@ -184,89 +184,89 @@ public sealed class NumberedTests : IDisposable
     public async Task Rows_are_numbered_in_order_within_each_group()
     {
         await using var database = await StartDatabaseAsync();
-        PumpFueling[] fuelings = [PumpFueling.At("a", 9), PumpFueling.At("a", 8), PumpFueling.At("a", 8, pump: 2), PumpFueling.At("b", 10)];
+        StandParcel[] parcels = [StandParcel.At("a", 9), StandParcel.At("a", 8), StandParcel.At("a", 8, stand: 2), StandParcel.At("b", 10)];
 
-        await SaveAsync(database, fuelings);
+        await SaveAsync(database, parcels);
 
-        Assert.Equal([3, 1, 2, 1], await SequencesAsync(fuelings));
+        Assert.Equal([3, 1, 2, 1], await SequencesAsync(parcels));
     }
 
     [Fact]
     public async Task An_earlier_row_saved_later_moves_the_ones_after_it_on()
     {
         await using var database = await StartDatabaseAsync();
-        PumpFueling[] fuelings = [PumpFueling.At("a", 8), PumpFueling.At("a", 10)];
-        await SaveAsync(database, fuelings);
-        var earlier = PumpFueling.At("a", 9);
+        StandParcel[] parcels = [StandParcel.At("a", 8), StandParcel.At("a", 10)];
+        await SaveAsync(database, parcels);
+        var earlier = StandParcel.At("a", 9);
 
         await SaveAsync(database, earlier);
 
-        Assert.Equal([1, 3, 2], await SequencesAsync([.. fuelings, earlier]));
+        Assert.Equal([1, 3, 2], await SequencesAsync([.. parcels, earlier]));
     }
 
     [Fact]
     public async Task A_skipped_row_has_none_and_the_ones_after_it_close_up_and_the_tracked_row_is_told()
     {
         await using var database = await StartDatabaseAsync();
-        PumpFueling[] fuelings = [PumpFueling.At("a", 8), PumpFueling.At("a", 9), PumpFueling.At("a", 10)];
-        await SaveAsync(database, fuelings);
+        StandParcel[] parcels = [StandParcel.At("a", 8), StandParcel.At("a", 9), StandParcel.At("a", 10)];
+        await SaveAsync(database, parcels);
 
-        fuelings[1].Merge();
+        parcels[1].Merge();
         await database.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-        Assert.Equal([1, null, 2], await SequencesAsync(fuelings));
-        Assert.Equal(2, fuelings[2].Sequence);
-        Assert.Equal(EntityState.Unchanged, database.Context.Entry(fuelings[2]).State);
+        Assert.Equal([1, null, 2], await SequencesAsync(parcels));
+        Assert.Equal(2, parcels[2].Sequence);
+        Assert.Equal(EntityState.Unchanged, database.Context.Entry(parcels[2]).State);
     }
 
     [Fact]
     public async Task A_row_moved_to_another_group_takes_its_place_there_and_leaves_none_behind()
     {
         await using var database = await StartDatabaseAsync();
-        PumpFueling[] fuelings = [PumpFueling.At("a", 8), PumpFueling.At("a", 9), PumpFueling.At("b", 10)];
-        await SaveAsync(database, fuelings);
+        StandParcel[] parcels = [StandParcel.At("a", 8), StandParcel.At("a", 9), StandParcel.At("b", 10)];
+        await SaveAsync(database, parcels);
 
-        fuelings[0].MoveTo("b");
+        parcels[0].MoveTo("b");
         await database.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-        Assert.Equal([1, 1, 2], await SequencesAsync(fuelings));
+        Assert.Equal([1, 1, 2], await SequencesAsync(parcels));
     }
 
     [Fact]
     public async Task A_row_moved_earlier_in_its_group_takes_its_new_place_and_another_group_is_untouched()
     {
         await using var database = await StartDatabaseAsync();
-        PumpFueling[] fuelings = [PumpFueling.At("a", 8), PumpFueling.At("a", 10), PumpFueling.At("a", 12), PumpFueling.At("b", 11)];
-        await SaveAsync(database, fuelings);
+        StandParcel[] parcels = [StandParcel.At("a", 8), StandParcel.At("a", 10), StandParcel.At("a", 12), StandParcel.At("b", 11)];
+        await SaveAsync(database, parcels);
 
-        fuelings[2].Reschedule(9);
+        parcels[2].Reschedule(9);
         await database.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-        Assert.Equal([1, 3, 2, 1], await SequencesAsync(fuelings));
+        Assert.Equal([1, 3, 2, 1], await SequencesAsync(parcels));
     }
 
     [Fact]
     public async Task A_deleted_row_s_followers_close_up()
     {
         await using var database = await StartDatabaseAsync();
-        PumpFueling[] fuelings = [PumpFueling.At("a", 8), PumpFueling.At("a", 9), PumpFueling.At("a", 10)];
-        await SaveAsync(database, fuelings);
+        StandParcel[] parcels = [StandParcel.At("a", 8), StandParcel.At("a", 9), StandParcel.At("a", 10)];
+        await SaveAsync(database, parcels);
 
-        database.Context.Remove(fuelings[0]);
+        database.Context.Remove(parcels[0]);
         await database.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-        Assert.Equal([1, 2], await SequencesAsync(fuelings[1..]));
+        Assert.Equal([1, 2], await SequencesAsync(parcels[1..]));
     }
 
     [Fact]
     public async Task A_part_takes_its_fill_s_number_and_follows_it()
     {
         await using var database = await StartDatabaseAsync();
-        var fill = PumpFueling.At("a", 9);
-        await SaveAsync(database, PumpFueling.At("a", 8), fill);
-        var part = PumpFueling.PartOf(fill, hour: 11);
+        var fill = StandParcel.At("a", 9);
+        await SaveAsync(database, StandParcel.At("a", 8), fill);
+        var part = StandParcel.PartOf(fill, hour: 11);
         await SaveAsync(database, part);
-        var earliest = PumpFueling.At("a", 7);
+        var earliest = StandParcel.At("a", 7);
 
         await SaveAsync(database, earliest);
 
@@ -277,63 +277,63 @@ public sealed class NumberedTests : IDisposable
     public async Task A_row_another_table_leaves_out_has_none_until_that_row_goes()
     {
         await using var database = await StartDatabaseAsync();
-        PumpFueling[] fuelings = [PumpFueling.At("a", 8), PumpFueling.At("a", 9), PumpFueling.At("a", 10)];
-        await SaveAsync(database, fuelings);
-        var share = PumpShare.From(fuelings[0]);
+        StandParcel[] parcels = [StandParcel.At("a", 8), StandParcel.At("a", 9), StandParcel.At("a", 10)];
+        await SaveAsync(database, parcels);
+        var share = StandShare.From(parcels[0]);
 
         database.Context.Add(share);
         await database.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
-        var distributed = await SequencesAsync(fuelings);
+        var distributed = await SequencesAsync(parcels);
         database.Context.Remove(share);
         await database.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal([null, 1, 2], distributed);
-        Assert.Equal([1, 2, 3], await SequencesAsync(fuelings));
+        Assert.Equal([1, 2, 3], await SequencesAsync(parcels));
     }
 
     [Fact]
     public async Task A_save_inside_a_transaction_that_rolls_back_leaves_the_numbers_as_they_were()
     {
         await using var database = await StartDatabaseAsync();
-        PumpFueling[] fuelings = [PumpFueling.At("a", 8), PumpFueling.At("a", 10)];
-        await SaveAsync(database, fuelings);
+        StandParcel[] parcels = [StandParcel.At("a", 8), StandParcel.At("a", 10)];
+        await SaveAsync(database, parcels);
 
         await Assert.ThrowsAsync<InvalidOperationException>(() => Db.Transaction(async () =>
         {
             await using var db = Db.CreateOwnContext();
-            db.Add(PumpFueling.At("a", 7));
+            db.Add(StandParcel.At("a", 7));
             await db.SaveChangesAsync(TestContext.Current.CancellationToken);
             throw new InvalidOperationException("rolled back");
         }, cancellationToken: TestContext.Current.CancellationToken));
 
-        Assert.Equal([1, 2], await SequencesAsync(fuelings));
+        Assert.Equal([1, 2], await SequencesAsync(parcels));
     }
 
     [Fact]
     public async Task A_row_grouped_by_a_computed_column_is_numbered_where_the_database_computes_it()
     {
         await using var database = await StartDatabaseAsync();
-        CorrectedFueling[] fuelings = [CorrectedFueling.At("a", 8), CorrectedFueling.At("a", 10)];
-        await SaveCorrectedAsync(database, fuelings);
-        var between = CorrectedFueling.At("a", 9);
+        CorrectedParcel[] parcels = [CorrectedParcel.At("a", 8), CorrectedParcel.At("a", 10)];
+        await SaveCorrectedAsync(database, parcels);
+        var between = CorrectedParcel.At("a", 9);
 
         await SaveCorrectedAsync(database, between);
 
-        Assert.Equal([1, 3, 2], await CorrectedSequencesAsync([.. fuelings, between]));
+        Assert.Equal([1, 3, 2], await CorrectedSequencesAsync([.. parcels, between]));
     }
 
     [Fact]
-    public async Task A_row_corrected_to_another_pistol_numbers_both_pistols_anew()
+    public async Task A_row_corrected_to_another_shelf_numbers_both_shelves_anew()
     {
         await using var database = await StartDatabaseAsync();
-        CorrectedFueling[] fuelings = [CorrectedFueling.At("a", 8), CorrectedFueling.At("a", 9), CorrectedFueling.At("a", 10), CorrectedFueling.At("b", 11)];
-        await SaveCorrectedAsync(database, fuelings);
+        CorrectedParcel[] parcels = [CorrectedParcel.At("a", 8), CorrectedParcel.At("a", 9), CorrectedParcel.At("a", 10), CorrectedParcel.At("b", 11)];
+        await SaveCorrectedAsync(database, parcels);
 
-        fuelings[1].CorrectTo("b");
+        parcels[1].CorrectTo("b");
         await database.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-        Assert.Equal([1, 1, 2, 2], await CorrectedSequencesAsync(fuelings));
-        Assert.Equal(2, fuelings[2].Sequence);
+        Assert.Equal([1, 1, 2, 2], await CorrectedSequencesAsync(parcels));
+        Assert.Equal(2, parcels[2].Sequence);
     }
 
     [Fact]
@@ -361,7 +361,7 @@ public sealed class NumberedTests : IDisposable
         var operations = await MigrateAsync(before, after);
 
         var step = Assert.Single(operations);
-        Assert.Equal(("tally_fuelings", (string?)null, "Sequence"), NumberedMigration.Of(step));
+        Assert.Equal(("tally_parcels", (string?)null, "Sequence"), NumberedMigration.Of(step));
         Assert.StartsWith(ExclusiveMigrations.Prefix, Assert.IsType<SqlOperation>(step).Sql, StringComparison.Ordinal);
         Assert.Equal([1, null, 2, 2, null, null, 1], await TallySequencesAsync(after, rows));
     }
@@ -375,11 +375,11 @@ public sealed class NumberedTests : IDisposable
         await using var byHour = Tallies(MigratedTallyRules.ByHour);
         await MigrateAsync(before, byHour);
 
-        await using var byPump = Tallies(MigratedTallyRules.ByPump);
-        var operations = await MigrateAsync(byHour, byPump);
+        await using var byStand = Tallies(MigratedTallyRules.ByStand);
+        var operations = await MigrateAsync(byHour, byStand);
 
         Assert.Single(operations);
-        Assert.Equal([2, null, 1, 1, null, null, 1], await TallySequencesAsync(byPump, rows));
+        Assert.Equal([2, null, 1, 1, null, null, 1], await TallySequencesAsync(byStand, rows));
     }
 
     [Fact]
@@ -406,7 +406,7 @@ public sealed class NumberedTests : IDisposable
 
         var again = after.GetService<IMigrationsModelDiffer>().GetDifferences(RelationalModel(after), RelationalModel(after));
         var written = await after.Database.ExecuteSqlRawAsync(
-            Assert.IsType<SqlOperation>(Assert.Single(NumberedMigration.Written([NumberedMigration.Numbering("tally_fuelings", null, "Sequence")], after))).Sql,
+            Assert.IsType<SqlOperation>(Assert.Single(NumberedMigration.Written([NumberedMigration.Numbering("tally_parcels", null, "Sequence")], after))).Sql,
             TestContext.Current.CancellationToken);
 
         Assert.Empty(again);
@@ -418,13 +418,13 @@ public sealed class NumberedTests : IDisposable
     // a share, in no group), none where one does (a part stored NULL instead of its fill's), and a number out of place.
     private static async Task<MigratedTally[]> SeedTalliesAsync(MigratedTallyContext before)
     {
-        var first = MigratedTally.At("a", hour: 8, pump: 2, sequence: 5);
-        var merged = MigratedTally.At("a", hour: 9, pump: 3, sequence: 2, merged: true);
-        var fill = MigratedTally.At("a", hour: 10, pump: 1, sequence: null);
+        var first = MigratedTally.At("a", hour: 8, stand: 2, sequence: 5);
+        var merged = MigratedTally.At("a", hour: 9, stand: 3, sequence: 2, merged: true);
+        var fill = MigratedTally.At("a", hour: 10, stand: 1, sequence: null);
         var part = MigratedTally.PartOf(fill, hour: 11);
-        var shared = MigratedTally.At("a", hour: 7, pump: 4, sequence: 1);
-        var nowhere = MigratedTally.At(null, hour: 6, pump: 1, sequence: 3);
-        var other = MigratedTally.At("b", hour: 12, pump: 1, sequence: 9);
+        var shared = MigratedTally.At("a", hour: 7, stand: 4, sequence: 1);
+        var nowhere = MigratedTally.At(null, hour: 6, stand: 1, sequence: 3);
+        var other = MigratedTally.At("b", hour: 12, stand: 1, sequence: 9);
         MigratedTally[] rows = [first, merged, fill, part, shared, nowhere, other];
         before.AddRange(rows);
         before.Add(new MigratedTallyShare { Id = Guid.NewGuid(), FromId = shared.Id });
@@ -453,36 +453,36 @@ public sealed class NumberedTests : IDisposable
     private MigratedTallyContext Tallies(MigratedTallyRules rules) =>
         new(OptionsLayout.LikeAddDbContext<MigratedTallyContext>().UseSqlite(_sqlite.ConnectionString).WithRaskDiffer().Options, rules);
 
-    private static async Task SaveAsync(TestDatabase database, params PumpShare[] shares)
+    private static async Task SaveAsync(TestDatabase database, params StandShare[] shares)
     {
         database.Context.AddRange(shares);
         await database.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
     }
 
-    private static async Task SaveAsync(TestDatabase database, params PumpFueling[] fuelings)
+    private static async Task SaveAsync(TestDatabase database, params StandParcel[] parcels)
     {
-        database.Context.AddRange(fuelings);
+        database.Context.AddRange(parcels);
         await database.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
     }
 
-    private static async Task<int?[]> SequencesAsync(IEnumerable<PumpFueling> fuelings)
+    private static async Task<int?[]> SequencesAsync(IEnumerable<StandParcel> parcels)
     {
         await using var db = Db.CreateOwnContext();
-        var stored = await db.Set<PumpFueling>().ToDictionaryAsync(f => f.Id, f => f.Sequence, TestContext.Current.CancellationToken);
-        return [.. fuelings.Select(f => stored[f.Id])];
+        var stored = await db.Set<StandParcel>().ToDictionaryAsync(f => f.Id, f => f.Sequence, TestContext.Current.CancellationToken);
+        return [.. parcels.Select(f => stored[f.Id])];
     }
 
-    private static async Task SaveCorrectedAsync(TestDatabase database, params CorrectedFueling[] fuelings)
+    private static async Task SaveCorrectedAsync(TestDatabase database, params CorrectedParcel[] parcels)
     {
-        database.Context.AddRange(fuelings);
+        database.Context.AddRange(parcels);
         await database.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
     }
 
-    private static async Task<int?[]> CorrectedSequencesAsync(IEnumerable<CorrectedFueling> fuelings)
+    private static async Task<int?[]> CorrectedSequencesAsync(IEnumerable<CorrectedParcel> parcels)
     {
         await using var db = Db.CreateOwnContext();
-        var stored = await db.Set<CorrectedFueling>().ToDictionaryAsync(f => f.Id, f => f.Sequence, TestContext.Current.CancellationToken);
-        return [.. fuelings.Select(f => stored[f.Id])];
+        var stored = await db.Set<CorrectedParcel>().ToDictionaryAsync(f => f.Id, f => f.Sequence, TestContext.Current.CancellationToken);
+        return [.. parcels.Select(f => stored[f.Id])];
     }
 
     private Task<TestDatabase> StartDatabaseAsync() =>

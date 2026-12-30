@@ -9,11 +9,11 @@ namespace Rask.Batteries.Generators.Tests;
 /// </summary>
 public class ConfiguredRelationshipReadTests
 {
-    private const string Excise = """
+    private const string Shop = """
         using Microsoft.EntityFrameworkCore;
         using Microsoft.EntityFrameworkCore.Metadata.Builders;
         using Rask.Data;
-        namespace Excise
+        namespace Shop
         {
             public sealed class ProductCategory : Aggregate<int>
             {
@@ -25,16 +25,16 @@ public class ConfiguredRelationshipReadTests
                 private Product() { }
                 public int? TenantId { get; private set; }
                 public int? ProductCategoryId { get; private set; }
-                public int? ForeignTaxProductCategoryId { get; private set; }
+                public int? PricingProductCategoryId { get; private set; }
                 public static void Configure(EntityTypeBuilder<Product> b) =>
-                    b.HasOne<ForeignTax.ForeignTaxCategory>().WithMany().HasForeignKey(p => p.ForeignTaxProductCategoryId);
+                    b.HasOne<Pricing.PricingCategory>().WithMany().HasForeignKey(p => p.PricingProductCategoryId);
             }
         }
-        namespace Excise.ForeignTax
+        namespace Shop.Pricing
         {
-            public sealed class ForeignTaxCategory : Aggregate<int>
+            public sealed class PricingCategory : Aggregate<int>
             {
-                private ForeignTaxCategory() { }
+                private PricingCategory() { }
                 public string Name { get; private set; } = "";
             }
         }
@@ -45,7 +45,7 @@ public class ConfiguredRelationshipReadTests
         using Microsoft.EntityFrameworkCore;
         using Microsoft.EntityFrameworkCore.Metadata.Builders;
         using Rask.Data;
-        namespace Excise;
+        namespace Shop;
         public sealed class Country : Aggregate<int>
         {
             private Country() { }
@@ -73,38 +73,38 @@ public class ConfiguredRelationshipReadTests
     [Fact]
     public void A_configured_target_wins_over_the_aggregate_the_ids_name_ends_in()
     {
-        var run = Run(Excise);
+        var run = Run(Shop);
 
-        var face = run.GeneratedSource("Excise_ProductRead");
+        var face = run.GeneratedSource("Shop_ProductRead");
         var registry = run.GeneratedSource("__RaskReadModelRegistry");
 
         Assert.Empty(run.Diagnostics);
-        Assert.Contains("public global::Excise.ForeignTax.ForeignTaxCategoryRead? ForeignTaxProductCategory { get; init; }", face, StringComparison.Ordinal);
-        Assert.Contains("\"ForeignTaxProductCategory\", typeof(global::Excise.ForeignTax.ForeignTaxCategoryRead), \"ForeignTaxProductCategoryId\"", registry, StringComparison.Ordinal);
-        Assert.DoesNotContain("ProductCategoryRead? ForeignTaxProductCategory", face, StringComparison.Ordinal);
+        Assert.Contains("public global::Shop.Pricing.PricingCategoryRead? PricingProductCategory { get; init; }", face, StringComparison.Ordinal);
+        Assert.Contains("\"PricingProductCategory\", typeof(global::Shop.Pricing.PricingCategoryRead), \"PricingProductCategoryId\"", registry, StringComparison.Ordinal);
+        Assert.DoesNotContain("ProductCategoryRead? PricingProductCategory", face, StringComparison.Ordinal);
         Assert.Empty(run.GeneratedCompileErrors());
     }
 
     [Fact]
     public void The_configured_target_gets_the_rows_that_point_at_it()
     {
-        var run = Run(Excise);
+        var run = Run(Shop);
 
-        var category = run.GeneratedSource("Excise_ForeignTax_ForeignTaxCategoryRead");
-        var productCategory = run.GeneratedSource("Excise_ProductCategoryRead");
+        var category = run.GeneratedSource("Shop_Pricing_PricingCategoryRead");
+        var productCategory = run.GeneratedSource("Shop_ProductCategoryRead");
 
-        Assert.Contains("IReadOnlyList<global::Excise.ProductRead> Products { get; init; }", category, StringComparison.Ordinal);
-        Assert.Contains("IReadOnlyList<global::Excise.ProductRead> Products { get; init; }", productCategory, StringComparison.Ordinal);
+        Assert.Contains("IReadOnlyList<global::Shop.ProductRead> Products { get; init; }", category, StringComparison.Ordinal);
+        Assert.Contains("IReadOnlyList<global::Shop.ProductRead> Products { get; init; }", productCategory, StringComparison.Ordinal);
     }
 
     [Fact]
     public void An_id_nothing_is_configured_on_is_still_inferred_from_its_name()
     {
-        var run = Run(Excise);
+        var run = Run(Shop);
 
-        var face = run.GeneratedSource("Excise_ProductRead");
+        var face = run.GeneratedSource("Shop_ProductRead");
 
-        Assert.Contains("public global::Excise.ProductCategoryRead? ProductCategory { get; init; }", face, StringComparison.Ordinal);
+        Assert.Contains("public global::Shop.ProductCategoryRead? ProductCategory { get; init; }", face, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -112,15 +112,15 @@ public class ConfiguredRelationshipReadTests
     {
         var run = Run(Providers);
 
-        var face = run.GeneratedSource("Excise_ProviderCountryRead");
-        var provider = run.GeneratedSource("Excise_ProviderRead");
+        var face = run.GeneratedSource("Shop_ProviderCountryRead");
+        var provider = run.GeneratedSource("Shop_ProviderRead");
         var registry = run.GeneratedSource("__RaskReadModelRegistry");
 
         Assert.Empty(run.Diagnostics);
-        Assert.Contains("public global::Excise.ProviderRead Provider { get; init; } = null!;", face, StringComparison.Ordinal);
-        Assert.Contains("public global::Excise.CountryRead Country { get; init; } = null!;", face, StringComparison.Ordinal);
-        Assert.Contains("IReadOnlyList<global::Excise.ProviderCountryRead> ProviderCountries { get; init; }", provider, StringComparison.Ordinal);
-        Assert.Contains("\"Provider\", typeof(global::Excise.ProviderRead), \"TransactionTypeId\", \"ProviderCountries\"", registry, StringComparison.Ordinal);
+        Assert.Contains("public global::Shop.ProviderRead Provider { get; init; } = null!;", face, StringComparison.Ordinal);
+        Assert.Contains("public global::Shop.CountryRead Country { get; init; } = null!;", face, StringComparison.Ordinal);
+        Assert.Contains("IReadOnlyList<global::Shop.ProviderCountryRead> ProviderCountries { get; init; }", provider, StringComparison.Ordinal);
+        Assert.Contains("\"Provider\", typeof(global::Shop.ProviderRead), \"TransactionTypeId\", \"ProviderCountries\"", registry, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -133,22 +133,22 @@ public class ConfiguredRelationshipReadTests
                 "public int? TenantId { get; private set; }\n    public static void Configure(EntityTypeBuilder<Provider> b) =>\n        b.HasMany<ProviderCountry>().WithOne().HasForeignKey(c => c.TransactionTypeId);\n}",
                 StringComparison.Ordinal));
 
-        var face = run.GeneratedSource("Excise_ProviderCountryRead");
+        var face = run.GeneratedSource("Shop_ProviderCountryRead");
 
-        Assert.Contains("public global::Excise.ProviderRead Provider { get; init; } = null!;", face, StringComparison.Ordinal);
+        Assert.Contains("public global::Shop.ProviderRead Provider { get; init; } = null!;", face, StringComparison.Ordinal);
     }
 
     [Fact]
     public void A_configured_id_joined_on_another_key_gets_no_navigation_and_no_guess()
     {
-        var run = Run(Excise.Replace(
-            ".HasForeignKey(p => p.ForeignTaxProductCategoryId);",
-            ".HasForeignKey(p => p.ForeignTaxProductCategoryId).HasPrincipalKey(c => c.Name);",
+        var run = Run(Shop.Replace(
+            ".HasForeignKey(p => p.PricingProductCategoryId);",
+            ".HasForeignKey(p => p.PricingProductCategoryId).HasPrincipalKey(c => c.Name);",
             StringComparison.Ordinal));
 
-        var face = run.GeneratedSource("Excise_ProductRead");
+        var face = run.GeneratedSource("Shop_ProductRead");
 
-        Assert.DoesNotContain(" ForeignTaxProductCategory {", face, StringComparison.Ordinal);
+        Assert.DoesNotContain(" PricingProductCategory {", face, StringComparison.Ordinal);
         Assert.Empty(run.Diagnostics);
     }
 

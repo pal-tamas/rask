@@ -10,34 +10,34 @@ namespace Rask.Batteries.Generators.Tests;
 /// </summary>
 public sealed class ConventionRestatedTenantIndexTests
 {
-    private static Task<IReadOnlyList<Diagnostic>> Analyzed(string tank, string pump = "") =>
+    private static Task<IReadOnlyList<Diagnostic>> Analyzed(string yard, string stand = "") =>
         ModelStateAnalyzerHarness.RunAsync(new ConventionRestatedAnalyzer(), $$"""
             using System;
             using Microsoft.EntityFrameworkCore;
             using Microsoft.EntityFrameworkCore.Metadata.Builders;
             using Rask.Data;
-            namespace Fuel;
+            namespace Package;
             public sealed class Station : Aggregate<Guid>
             {
                 private Station() { }
             }
-            public sealed class Tank : Aggregate<Guid>, IBelongsTo<Station>
+            public sealed class Yard : Aggregate<Guid>, IBelongsTo<Station>
             {
-                private Tank() { }
+                private Yard() { }
                 public Guid? TenantId { get; private set; }
                 public string Label { get; private set; } = "";
-                public static void Configure(EntityTypeBuilder<Tank> b)
+                public static void Configure(EntityTypeBuilder<Yard> b)
                 {
-                    {{tank}}
+                    {{yard}}
                 }
             }
-            public sealed class Pump : Aggregate<Guid>
+            public sealed class Stand : Aggregate<Guid>
             {
-                private Pump() { }
+                private Stand() { }
                 public Guid? TenantId { get; private set; }
-                public static void Configure(EntityTypeBuilder<Pump> b)
+                public static void Configure(EntityTypeBuilder<Stand> b)
                 {
-                    {{pump}}
+                    {{stand}}
                 }
             }
             """);
@@ -45,9 +45,9 @@ public sealed class ConventionRestatedTenantIndexTests
     [Theory]
     [InlineData("b.HasIndex(x => x.TenantId);", ".HasIndex(x => x.TenantId)")]
     [InlineData("b.HasIndex(\"TenantId\");", ".HasIndex(\"TenantId\")")]
-    public async Task An_index_over_the_tenant_alone_on_a_tenants_aggregate_is_RASK192(string tank, string flagged)
+    public async Task An_index_over_the_tenant_alone_on_a_tenants_aggregate_is_RASK192(string yard, string flagged)
     {
-        var diagnostics = await Analyzed(tank);
+        var diagnostics = await Analyzed(yard);
 
         var diagnostic = Assert.Single(diagnostics);
 
@@ -63,9 +63,9 @@ public sealed class ConventionRestatedTenantIndexTests
     [InlineData("b.HasIndex(x => new { x.TenantId, x.Label });")]
     [InlineData("b.HasIndex(x => x.TenantId); b.HasIndex(x => new { x.TenantId, x.Label }).IsUnique();")]
     [InlineData("b.HasIndex(x => x.TenantId); b.HasAlternateKey(x => new { x.TenantId, x.Label });")]
-    public async Task An_index_that_says_more_or_beside_another_led_by_the_tenant_is_left_alone(string tank)
+    public async Task An_index_that_says_more_or_beside_another_led_by_the_tenant_is_left_alone(string yard)
     {
-        var diagnostics = await Analyzed(tank);
+        var diagnostics = await Analyzed(yard);
 
         var none = diagnostics;
 

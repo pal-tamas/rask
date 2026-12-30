@@ -1,5 +1,5 @@
 using Microsoft.EntityFrameworkCore;
-using Rask.Testing.Fixture.Pumps;
+using Rask.Testing.Fixture.Stands;
 
 namespace Rask.Testing.Database.Tests;
 
@@ -33,7 +33,7 @@ public sealed class SecondContextTests
     [Fact]
     public async Task A_second_context_type_reads_the_rows_the_fixture_saved()
     {
-        await using var database = await TestDatabase.Start<PumpsContext>(cancellationToken: Ct);
+        await using var database = await TestDatabase.Start<StandsContext>(cancellationToken: Ct);
         database.Context.Add(Company.Named("Acme"));
         await database.Context.SaveChangesAsync(Ct);
 

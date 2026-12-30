@@ -28,12 +28,12 @@ public sealed class CodeColumnTests : IDisposable
     public async Task A_code_is_stored_as_its_value_and_read_back_as_the_declared_one()
     {
         await using var database = await StartDatabaseAsync();
-        var topUp = TopUp.In(FuelType.AdBlue, Correction.SelfCheck);
+        var topUp = TopUp.In(PackageType.Bag, Correction.SelfCheck);
 
         await topUp.Save(cancellationToken: Token);
 
         var stored = (await TopUp.Find(topUp.Id, Token))!;
-        Assert.Same(FuelType.AdBlue, stored.FuelType);
+        Assert.Same(PackageType.Bag, stored.PackageType);
         Assert.Same(Correction.SelfCheck, stored.Correction);
     }
 
@@ -44,9 +44,9 @@ public sealed class CodeColumnTests : IDisposable
 
         var topUp = coded.GetService<IDesignTimeModel>().Model.FindEntityType(typeof(TopUp))!;
 
-        var fuelType = topUp.FindProperty(nameof(TopUp.FuelType))!;
-        Assert.Equal(("fuel_type_id", typeof(int)), (fuelType.GetColumnName(), fuelType.GetValueConverter()!.ProviderClrType));
-        Assert.Contains(topUp.GetIndexes(), index => index.Properties.Single() == fuelType);
+        var packageType = topUp.FindProperty(nameof(TopUp.PackageType))!;
+        Assert.Equal(("package_type_id", typeof(int)), (packageType.GetColumnName(), packageType.GetValueConverter()!.ProviderClrType));
+        Assert.Contains(topUp.GetIndexes(), index => index.Properties.Single() == packageType);
         Assert.Equal(1, topUp.FindProperty(nameof(TopUp.Correction))!.GetMaxLength());
         Assert.Empty(topUp.GetForeignKeys());
     }
@@ -55,15 +55,15 @@ public sealed class CodeColumnTests : IDisposable
     public async Task Equality_inequality_and_Contains_over_a_code_are_answered_by_the_database()
     {
         await using var database = await StartDatabaseAsync();
-        await TopUp.In(FuelType.Diesel).Save(cancellationToken: Token);
-        await TopUp.In(FuelType.AdBlue, Correction.Amending).Save(cancellationToken: Token);
-        FuelType[] wanted = [FuelType.AdBlue, FuelType.Leaded];
+        await TopUp.In(PackageType.Box).Save(cancellationToken: Token);
+        await TopUp.In(PackageType.Bag, Correction.Amending).Save(cancellationToken: Token);
+        PackageType[] wanted = [PackageType.Bag, PackageType.Crate];
 
         var topUps = database.Context.Set<TopUp>();
         var counted = (
-            await topUps.CountAsync(t => t.FuelType == FuelType.Diesel, Token),
-            await topUps.CountAsync(t => t.FuelType != FuelType.Diesel, Token),
-            await topUps.CountAsync(t => wanted.Contains(t.FuelType), Token),
+            await topUps.CountAsync(t => t.PackageType == PackageType.Box, Token),
+            await topUps.CountAsync(t => t.PackageType != PackageType.Box, Token),
+            await topUps.CountAsync(t => wanted.Contains(t.PackageType), Token),
             await topUps.CountAsync(t => t.Correction == Correction.Amending, Token));
 
         Assert.Equal((1, 1, 1, 1), counted);
@@ -73,31 +73,31 @@ public sealed class CodeColumnTests : IDisposable
     public async Task A_retired_value_is_refused_for_a_new_row_under_its_field()
     {
         await using var database = await StartDatabaseAsync();
-        var topUp = TopUp.In(FuelType.Leaded);
+        var topUp = TopUp.In(PackageType.Crate);
 
         var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => topUp.Save(cancellationToken: Token));
 
         var failure = Assert.Single(refused.Failures);
-        Assert.Equal(["FuelType"], failure.Fields);
-        Assert.Contains("Ólmozott benzin", failure.Message, StringComparison.Ordinal);
+        Assert.Equal(["PackageType"], failure.Fields);
+        Assert.Contains("Régi láda", failure.Message, StringComparison.Ordinal);
     }
 
     [Fact]
     public async Task A_row_that_holds_a_retired_value_keeps_it_but_may_not_change_to_one()
     {
         await using var database = await StartDatabaseAsync();
-        var topUp = TopUp.In(FuelType.Diesel);
+        var topUp = TopUp.In(PackageType.Box);
         await topUp.Save(cancellationToken: Token);
         await database.Context.Set<TopUp>().Where(t => t.Id == topUp.Id)
-            .ExecuteUpdateAsync(s => s.SetProperty(t => t.FuelType, FuelType.Leaded), Token);
+            .ExecuteUpdateAsync(s => s.SetProperty(t => t.PackageType, PackageType.Crate), Token);
 
         var holding = (await TopUp.Find(topUp.Id, Token))!;
         holding.Tally(4);
         await holding.Save(cancellationToken: Token);
-        var other = TopUp.In(FuelType.AdBlue);
+        var other = TopUp.In(PackageType.Bag);
         await other.Save(cancellationToken: Token);
         var changing = (await TopUp.Find(other.Id, Token))!;
-        changing.Pay(FuelType.Leaded);
+        changing.Pay(PackageType.Crate);
 
         await Assert.ThrowsAnyAsync<UnprocessableContent>(() => changing.Save(cancellationToken: Token));
         Assert.Equal(4, (await TopUp.Find(topUp.Id, Token))!.Pieces);
@@ -107,19 +107,19 @@ public sealed class CodeColumnTests : IDisposable
     public async Task A_stored_value_the_code_no_longer_declares_is_read_as_unknown_and_refused_when_written_anew()
     {
         await using var database = await StartDatabaseAsync();
-        var topUp = TopUp.In(FuelType.Diesel);
+        var topUp = TopUp.In(PackageType.Box);
         await topUp.Save(cancellationToken: Token);
-        FuelType gone;
+        PackageType gone;
         using (GeneratedValueRules.Loading())
         {
-            gone = FuelType.Create(42);
+            gone = PackageType.Create(42);
         }
 
         await database.Context.Set<TopUp>().Where(t => t.Id == topUp.Id)
-            .ExecuteUpdateAsync(s => s.SetProperty(t => t.FuelType, gone), Token);
+            .ExecuteUpdateAsync(s => s.SetProperty(t => t.PackageType, gone), Token);
         var stored = (await TopUp.Find(topUp.Id, Token))!;
 
-        Assert.Equal((false, 42, "42"), (stored.FuelType.IsKnown, stored.FuelType.Value, stored.FuelType.Name));
+        Assert.Equal((false, 42, "42"), (stored.PackageType.IsKnown, stored.PackageType.Value, stored.PackageType.Name));
         await Assert.ThrowsAnyAsync<UnprocessableContent>(() => TopUp.In(gone).Save(cancellationToken: Token));
     }
 

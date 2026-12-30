@@ -11,7 +11,7 @@ namespace Rask.Data;
 /// </summary>
 /// <remarks>
 ///     <code>
-/// var fuelings = await Fueling.Include(f =&gt; f.Vehicle).ThenInclude(v =&gt; v.Owner);
+/// var parcels = await Parcel.Include(p =&gt; p.Vehicle).ThenInclude(v =&gt; v.Owner);
 /// var orders = await Order.Include(o =&gt; o.Lines).ThenInclude(l =&gt; l.Product);   // a list, then each row's navigation
 ///     </code>
 ///     As EF Core's <c>ThenInclude</c>, it follows the <c>Include</c> (or the <c>ThenInclude</c>) it continues and nothing

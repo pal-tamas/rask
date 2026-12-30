@@ -114,7 +114,7 @@ public sealed class ConcurrentTransactionWorkAnalyzer : DiagnosticAnalyzer
         return false;
     }
 
-    // The database calls an argument makes — a call, or a method handed on (`ids.Select(Tank.Find)`) — in the
+    // The database calls an argument makes — a call, or a method handed on (`ids.Select(Yard.Find)`) — in the
     // expression itself, or in the initializer of a local it names.
     private static IEnumerable<IMethodSymbol> DatabaseCalls(IOperation argument, System.Threading.CancellationToken cancellationToken)
     {

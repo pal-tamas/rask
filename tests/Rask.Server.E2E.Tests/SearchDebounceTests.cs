@@ -358,17 +358,17 @@ public sealed partial class SearchDebouncePage : Component
 {
     internal const int PauseMilliseconds = 400;
 
-    private static readonly string[] Pistols = ["Glock", "Beretta", "Walther", "Bersa", "Colt"];
+    private static readonly string[] Shelves = ["Glock", "Beretta", "Walther", "Bersa", "Colt"];
 
     private readonly List<string> _comboSearches = [];
     private readonly List<string> _pillSearches = [];
     private readonly List<string> _typedSearches = [];
     private readonly List<string> _autoSearches = [];
-    private readonly List<string> _store = [.. Pistols];
-    private List<string> _combo = [.. Pistols];
-    private string[] _pills = Pistols;
-    private string[] _typed = Pistols;
-    private string[] _auto = Pistols;
+    private readonly List<string> _store = [.. Shelves];
+    private List<string> _combo = [.. Shelves];
+    private string[] _pills = Shelves;
+    private string[] _typed = Shelves;
+    private string[] _auto = Shelves;
     private string? _picked;
     private ICollection<string> _pillsPicked = [];
     private ICollection<string> _typedPicked = [];
@@ -385,25 +385,25 @@ public sealed partial class SearchDebouncePage : Component
             Div.Id("combo")[
                 Ui.Select.Value(_picked).OnChange(value => _picked = value).Combobox.Filter(false).Placeholder("Choose…")[
                     Ui.SelectInput.OnInput(text => _combo = Asked(_comboSearches, text, _store)).Debounce(PauseMilliseconds.Milliseconds),
-                    _combo.Select(pistol => Ui.SelectOption.Key(pistol).Value(pistol)[pistol]),
+                    _combo.Select(shelf => Ui.SelectOption.Key(shelf).Value(shelf)[shelf]),
                     Ui.SelectOptionCreate.MinLength(2).OnClick(Create)["Create new"]
                 ]
             ],
             Div.Id("pills")[
                 Ui.Pillbox.Values(_pillsPicked).OnChange(values => _pillsPicked = values).Filter(false).Placeholder("Choose…")[
-                    Ui.PillboxSearch.OnInput(text => _pills = [.. Asked(_pillSearches, text, Pistols)]).Debounce(PauseMilliseconds.Milliseconds),
-                    _pills.Select(pistol => Ui.PillboxOption.Key(pistol).Value(pistol)[pistol])
+                    Ui.PillboxSearch.OnInput(text => _pills = [.. Asked(_pillSearches, text, Shelves)]).Debounce(PauseMilliseconds.Milliseconds),
+                    _pills.Select(shelf => Ui.PillboxOption.Key(shelf).Value(shelf)[shelf])
                 ]
             ],
             Div.Id("typed")[
                 Ui.Pillbox.Values(_typedPicked).OnChange(values => _typedPicked = values).Combobox.Filter(false)[
-                    Ui.PillboxInput.OnInput(text => _typed = [.. Asked(_typedSearches, text, Pistols)]).Debounce(PauseMilliseconds.Milliseconds).Placeholder("Choose…"),
-                    _typed.Select(pistol => Ui.PillboxOption.Key(pistol).Value(pistol)[pistol])
+                    Ui.PillboxInput.OnInput(text => _typed = [.. Asked(_typedSearches, text, Shelves)]).Debounce(PauseMilliseconds.Milliseconds).Placeholder("Choose…"),
+                    _typed.Select(shelf => Ui.PillboxOption.Key(shelf).Value(shelf)[shelf])
                 ]
             ],
             Div.Id("auto")[
                 Ui.Autocomplete.Value(_text).OnChange(Suggest).Debounce(PauseMilliseconds.Milliseconds).Clearable()[
-                    _auto.Select(pistol => Ui.AutocompleteItem.Key(pistol)[pistol])
+                    _auto.Select(shelf => Ui.AutocompleteItem.Key(shelf)[shelf])
                 ]
             ],
             Said("combo-searches", _comboSearches),
@@ -427,7 +427,7 @@ public sealed partial class SearchDebouncePage : Component
     {
         searches.Add(text);
 
-        return [.. store.Where(pistol => pistol.Contains(text, StringComparison.OrdinalIgnoreCase))];
+        return [.. store.Where(shelf => shelf.Contains(text, StringComparison.OrdinalIgnoreCase))];
     }
 
     private void Create(string name)
@@ -441,6 +441,6 @@ public sealed partial class SearchDebouncePage : Component
     {
         _text = text;
         _autoSearches.Add(text);
-        _auto = [.. Pistols.Where(pistol => pistol.Contains(text, StringComparison.OrdinalIgnoreCase))];
+        _auto = [.. Shelves.Where(shelf => shelf.Contains(text, StringComparison.OrdinalIgnoreCase))];
     }
 }

@@ -3,7 +3,7 @@ namespace Rask.Testing;
 /// <summary>A frozen clock a test moves by hand. Dispose it — <c>using var</c> — to put real time back.</summary>
 /// <remarks>
 ///     It is a <see cref="TimeProvider" /> itself, and the one <c>Clock.Now</c> reads while it is open: hand it to a type
-///     that takes one — <c>new PumpLanes(clock)</c> — and that type and the app's clock tell the same time, which
+///     that takes one — <c>new PrinterLanes(clock)</c> — and that type and the app's clock tell the same time, which
 ///     <see cref="Advance" /> moves for both.
 /// </remarks>
 public sealed class ClockFake : TimeProvider, IDisposable

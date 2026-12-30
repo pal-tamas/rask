@@ -24,7 +24,7 @@ public class UnreadValueSubmitTests
     public async Task A_value_that_does_not_fit_sent_in_one_batch_with_the_submit_refuses_the_save(
         string field, string typed, string sentence)
     {
-        using var host = RaskTestHost.Create<EditTankApp>(diffMode: LiveDiffMode.DisabledFull);
+        using var host = RaskTestHost.Create<EditYardApp>(diffMode: LiveDiffMode.DisabledFull);
         var (page, ws) = await OpenAsync(host);
         await using var connection = ws;
 
@@ -39,7 +39,7 @@ public class UnreadValueSubmitTests
     [Fact]
     public async Task A_value_that_does_not_fit_sent_a_frame_ahead_of_the_submit_refuses_it_and_a_correction_saves()
     {
-        using var host = RaskTestHost.Create<EditTankApp>(diffMode: LiveDiffMode.DisabledFull);
+        using var host = RaskTestHost.Create<EditYardApp>(diffMode: LiveDiffMode.DisabledFull);
         var (page, ws) = await OpenAsync(host);
         await using var connection = ws;
 
@@ -62,7 +62,7 @@ public class UnreadValueSubmitTests
     public async Task Text_the_browser_held_back_arrives_as_an_empty_value_that_says_so_and_refuses_the_save(
         string field, string input, string sentence)
     {
-        using var host = RaskTestHost.Create<EditTankApp>(diffMode: LiveDiffMode.DisabledFull);
+        using var host = RaskTestHost.Create<EditYardApp>(diffMode: LiveDiffMode.DisabledFull);
         var (page, ws) = await OpenAsync(host);
         await using var connection = ws;
 
@@ -120,30 +120,30 @@ public class UnreadValueSubmitTests
     }
 }
 
-/// <summary>An edit form over a stored tank: every field already holds a value.</summary>
-public sealed partial class EditTankApp : Component
+/// <summary>An edit form over a stored yard: every field already holds a value.</summary>
+public sealed partial class EditYardApp : Component
 {
-    private readonly Tank _tank = new();
+    private readonly Yard _yard = new();
     private string _saved = "";
 
-    protected override Component? HeadAssets => Markup.Title["edit tank"];
+    protected override Component? HeadAssets => Markup.Title["edit yard"];
 
     protected override string? HtmlLang => null;
 
     protected override Component? Render() =>
     [
-        P[$"saved={_saved};stored={_tank};"],
-        Form.Model(_tank).OnSubmit(tank => _saved = tank.ToString())[
-            Input.Bind(() => _tank.Weight).Id("weight"),
-            Validation.Message.Template(said => Span[said[0]]).For(() => _tank.Weight),
-            Input.Bind(() => _tank.Share).Id("share"),
-            Validation.Message.Template(said => Span[said[0]]).For(() => _tank.Share),
-            Input.Bind(() => _tank.Day).Id("day"),
-            Validation.Message.Template(said => Span[said[0]]).For(() => _tank.Day)
+        P[$"saved={_saved};stored={_yard};"],
+        Form.Model(_yard).OnSubmit(yard => _saved = yard.ToString())[
+            Input.Bind(() => _yard.Weight).Id("weight"),
+            Validation.Message.Template(said => Span[said[0]]).For(() => _yard.Weight),
+            Input.Bind(() => _yard.Share).Id("share"),
+            Validation.Message.Template(said => Span[said[0]]).For(() => _yard.Share),
+            Input.Bind(() => _yard.Day).Id("day"),
+            Validation.Message.Template(said => Span[said[0]]).For(() => _yard.Day)
         ]
     ];
 
-    private sealed class Tank
+    private sealed class Yard
     {
         public int Weight { get; set; } = 6500;
 

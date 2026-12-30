@@ -364,29 +364,29 @@ public sealed class OffThreadGeneratorTests
     // A moment travels as the UTC instant it holds, not as its wall-clock Value: the hour Europe/Budapest shows twice in
     // autumn (02:30 is 00:30Z, then 01:30Z) comes back as the instant it was, and the wall-clock form an older page still
     // sends is read as a wall time of Clock.Zone. Run for real: the generated codec, compiled and loaded.
-    private const string Refuelling = """
+    private const string Restocking = """
         using System.Threading.Tasks;
         using Rask;
         using Rask.Values;
         namespace Fleet;
 
-        public sealed partial record FueledAt(System.DateTime Value) : Moment(Value);
+        public sealed partial record PackedAt(System.DateTime Value) : Moment(Value);
 
-        public static class Pumps
+        public static class Stands
         {
             [OffThread]
-            public static Task<FueledAt> Refuel(FueledAt at) => Task.FromResult(at);
+            public static Task<PackedAt> Restock(PackedAt at) => Task.FromResult(at);
         }
 
         public static class Page
         {
-            public static Task<FueledAt> Clicked(FueledAt at) => Pumps.Refuel(at);
+            public static Task<PackedAt> Clicked(PackedAt at) => Stands.Restock(at);
         }
         """;
 
     private static readonly TimeZoneInfo Budapest = TimeZoneInfo.FindSystemTimeZoneById("Europe/Budapest");
 
-    private static readonly Lazy<RemoteContract> Refuel = new(static () => FirstContract(Run(Refuelling)));
+    private static readonly Lazy<RemoteContract> Restock = new(static () => FirstContract(Run(Restocking)));
 
     [Theory]
     [InlineData("2026-10-25T00:30:00Z")]
@@ -415,7 +415,7 @@ public sealed class OffThreadGeneratorTests
     [Fact]
     public void A_moment_is_written_by_its_instant()
     {
-        var source = Refuelling;
+        var source = Restocking;
 
         var run = Run(source);
 
@@ -430,7 +430,7 @@ public sealed class OffThreadGeneratorTests
     {
         var reader = new System.Text.Json.Utf8JsonReader(System.Text.Encoding.UTF8.GetBytes(json));
         reader.Read();
-        return Refuel.Value.ReadResult!(ref reader)!;
+        return Restock.Value.ReadResult!(ref reader)!;
     }
 
     private static string WriteMoment(object moment)
@@ -438,7 +438,7 @@ public sealed class OffThreadGeneratorTests
         using var buffer = new MemoryStream();
         using (var writer = new System.Text.Json.Utf8JsonWriter(buffer))
         {
-            Refuel.Value.WriteResult!(writer, moment);
+            Restock.Value.WriteResult!(writer, moment);
         }
 
         return System.Text.Encoding.UTF8.GetString(buffer.ToArray());

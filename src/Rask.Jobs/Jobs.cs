@@ -105,7 +105,7 @@ public static class Jobs
 
     /// <summary>
     ///     Runs <paramref name="job" /> as a job and waits for its answer:
-    ///     <c>var done = await Jobs.Run(new AtPump(pump.Id)).InLane(pump.Id);</c>. Stored and run like any job — in its
+    ///     <c>var done = await Jobs.Run(new AtPrinter(printer.Id)).InLane(printer.Id);</c>. Stored and run like any job — in its
     ///     lane, one at a time with that lane's other jobs on every host — and tried once: a failure throws
     ///     <see cref="JobFailedException" /> here. Cancelling the wait, or <c>.Within(…)</c> running out, stops the waiting,
     ///     never the job.
@@ -114,7 +114,7 @@ public static class Jobs
         new(null, job, null, null, cancellationToken);
 
     /// <summary>
-    ///     Runs <paramref name="job" /> as a job and waits until it has run: <c>await Jobs.Run(new Calibrate(pump.Id)).InLane(pump.Id);</c>.
+    ///     Runs <paramref name="job" /> as a job and waits until it has run: <c>await Jobs.Run(new Calibrate(printer.Id)).InLane(printer.Id);</c>.
     ///     As <see cref="Run{TResult}" />, for a job whose handler answers nothing.
     /// </summary>
     public static RunningJob Run(IJob job, CancellationToken cancellationToken = default) =>
@@ -204,13 +204,13 @@ public static class Jobs
     }
 
     /// <summary>
-    ///     The state of these lanes in one read: <c>var lanes = await Jobs.Lanes(pumpIds);</c>. Every lane asked for is in the
+    ///     The state of these lanes in one read: <c>var lanes = await Jobs.Lanes(printerIds);</c>. Every lane asked for is in the
     ///     answer — <see cref="JobLane.IsIdle" /> when nothing runs or waits in it.
     /// </summary>
     public static Task<IReadOnlyDictionary<string, JobLane>> Lanes(IEnumerable<string> lanes, CancellationToken cancellationToken = default) =>
         Resolve().Lanes(lanes, Ambient.Or(cancellationToken));
 
-    /// <summary>The state of one lane: what runs in it, and what waits — <c>(await Jobs.Lane(pump.Id)).Running?.Job</c>.</summary>
+    /// <summary>The state of one lane: what runs in it, and what waits — <c>(await Jobs.Lane(printer.Id)).Running?.Job</c>.</summary>
     public static async Task<JobLane> Lane(string lane, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(lane);

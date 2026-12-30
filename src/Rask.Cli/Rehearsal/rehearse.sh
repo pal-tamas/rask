@@ -140,7 +140,7 @@ start() {
   local copy="$1" image="$2" name dir; name="$(container "$copy")"; dir="$(state "$copy")"
   image_ok "$image" || die "'$image' is no rehearsal image"
   docker rm -f "$name" >/dev/null 2>&1 || true
-  # As the deploy starts it, but at the copy: the app's rehearsal settings (no pump, no outside service), its own log
+  # As the deploy starts it, but at the copy: the app's rehearsal settings (no printer, no outside service), its own log
   # store in the container, a version that names it, and - when the app signs its tokens - the run's own key.
   ( umask 077
     printf 'Rask__ConnectionStrings__App=%s\n' "$(copy_cs "$copy")" > "$dir/env"

@@ -13,14 +13,14 @@ public sealed class SharedResultHoldersTests
     private static readonly SharedKey Acme = new(null, Guid.Parse("0f3c8a51-6f1e-4c55-9d0e-1b2a3c4d5e6f"), "hu-HU", "hu-HU");
     private static readonly SharedKey Globex = new(null, Guid.Parse("7a9e2b10-3c4d-4e5f-8a6b-7c8d9e0f1a2b"), "hu-HU", "hu-HU");
 
-    private sealed record TankRefilled;
+    private sealed record YardRefilled;
 
-    /// <summary>A query on an open page that reads again on <see cref="TankRefilled" />.</summary>
+    /// <summary>A query on an open page that reads again on <see cref="YardRefilled" />.</summary>
     private sealed class HearingQuery : ILiveQuery
     {
         public Component Owner => throw new NotSupportedException("never asked here");
 
-        public bool Hears(object e) => e is TankRefilled;
+        public bool Hears(object e) => e is YardRefilled;
 
         public void Outdated(long change, DateTimeOffset at)
         {
@@ -72,7 +72,7 @@ public sealed class SharedResultHoldersTests
     [Fact]
     public void A_save_drops_the_result_only_the_pages_that_went_held_and_keeps_the_one_an_open_page_holds()
     {
-        var query = new SharedQuery([typeof(TankRefilled)]);
+        var query = new SharedQuery([typeof(YardRefilled)]);
         var open = new HearingQuery();
         var kept = query.Hold(Globex, open);
         HeldByAPageThatWent(query, Acme);
@@ -88,13 +88,13 @@ public sealed class SharedResultHoldersTests
     [Fact]
     public void An_event_is_heard_by_the_open_pages_query_and_not_by_the_one_that_went()
     {
-        var query = new SharedQuery([typeof(TankRefilled)]);
+        var query = new SharedQuery([typeof(YardRefilled)]);
         var open = new HearingQuery();
         var result = query.Hold(Acme, open);
         HeldByAPageThatWent(result);
         CollectThePagesThatWent();
 
-        var heardBy = result.HeardBy(new TankRefilled());
+        var heardBy = result.HeardBy(new YardRefilled());
         var heardOfSomethingElse = result.HeardBy(new object());
 
         Assert.True(heardBy);
@@ -105,11 +105,11 @@ public sealed class SharedResultHoldersTests
     [Fact]
     public void A_result_whose_only_pages_went_hears_nothing()
     {
-        var query = new SharedQuery([typeof(TankRefilled)]);
+        var query = new SharedQuery([typeof(YardRefilled)]);
         var result = HeldByAPageThatWent(query, Acme);
         CollectThePagesThatWent();
 
-        var heard = result.HeardBy(new TankRefilled());
+        var heard = result.HeardBy(new YardRefilled());
 
         Assert.False(heard);
         Assert.False(result.IsHeld);

@@ -1,6 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Rask.Core.Globalization;
-using Rask.Testing.Fixture.Pumps;
+using Rask.Testing.Fixture.Stands;
 using Rask.Values;
 
 namespace Rask.Testing.Database.Tests;
@@ -16,7 +16,7 @@ public sealed class ModelSentenceCultureTests
     [Fact]
     public async Task A_taken_value_is_refused_in_hungarian_when_the_apps_culture_is_hu()
     {
-        await using var database = await TestDatabase.Start<PumpsContext>(services: Speaking(Culture.Hu), cancellationToken: Ct);
+        await using var database = await TestDatabase.Start<StandsContext>(services: Speaking(Culture.Hu), cancellationToken: Ct);
 
         var refused = await TakenTwiceAsync();
 
@@ -26,7 +26,7 @@ public sealed class ModelSentenceCultureTests
     [Fact]
     public async Task A_taken_value_is_refused_in_the_default_language_when_the_apps_culture_is_not_hu()
     {
-        await using var database = await TestDatabase.Start<PumpsContext>(services: Speaking(Culture.En), cancellationToken: Ct);
+        await using var database = await TestDatabase.Start<StandsContext>(services: Speaking(Culture.En), cancellationToken: Ct);
 
         var refused = await TakenTwiceAsync();
 
@@ -36,7 +36,7 @@ public sealed class ModelSentenceCultureTests
     [Fact]
     public async Task A_taken_value_is_refused_in_the_default_language_when_the_app_names_no_culture()
     {
-        await using var database = await TestDatabase.Start<PumpsContext>(cancellationToken: Ct);
+        await using var database = await TestDatabase.Start<StandsContext>(cancellationToken: Ct);
 
         var refused = await TakenTwiceAsync();
 
@@ -46,7 +46,7 @@ public sealed class ModelSentenceCultureTests
     [Fact]
     public async Task A_row_that_is_not_there_is_said_in_hungarian_when_the_apps_culture_is_hu()
     {
-        await using var database = await TestDatabase.Start<PumpsContext>(services: Speaking(Culture.Hu), cancellationToken: Ct);
+        await using var database = await TestDatabase.Start<StandsContext>(services: Speaking(Culture.Hu), cancellationToken: Ct);
 
         var missing = await Assert.ThrowsAnyAsync<NotFound>(() => Company.Find(Guid.Empty, cancellationToken: Ct));
 
@@ -56,7 +56,7 @@ public sealed class ModelSentenceCultureTests
     [Fact]
     public async Task A_row_that_is_not_there_is_said_in_the_default_language_when_the_apps_culture_is_not_hu()
     {
-        await using var database = await TestDatabase.Start<PumpsContext>(services: Speaking(Culture.En), cancellationToken: Ct);
+        await using var database = await TestDatabase.Start<StandsContext>(services: Speaking(Culture.En), cancellationToken: Ct);
 
         var missing = await Assert.ThrowsAnyAsync<NotFound>(() => Company.Find(Guid.Empty, cancellationToken: Ct));
 
@@ -69,7 +69,7 @@ public sealed class ModelSentenceCultureTests
     [InlineData("en", "No such bak.", "No such bak: 00000000-0000-0000-0000-000000000000.")]
     public async Task A_row_that_is_not_there_is_called_what_its_class_is_displayed_as(string language, string sentence, string logged)
     {
-        await using var database = await TestDatabase.Start<PumpsContext>(services: Speaking(Culture.Of(language)), cancellationToken: Ct);
+        await using var database = await TestDatabase.Start<StandsContext>(services: Speaking(Culture.Of(language)), cancellationToken: Ct);
 
         var missing = await Assert.ThrowsAnyAsync<NotFound>(() => Bollard.Find(Guid.Empty, cancellationToken: Ct));
 

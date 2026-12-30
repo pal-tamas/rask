@@ -356,7 +356,7 @@ public sealed partial class JobProcessor<TContext>(
         WaitingForRunningJobs(logger, _inFlight.Count, running);
     }
 
-    // "AtPump (3m12s), Backup (4s)": each job's short type name and how long it has been running.
+    // "AtPrinter (3m12s), Backup (4s)": each job's short type name and how long it has been running.
     private string DescribeInFlight() =>
         string.Join(", ", _inFlight.Values.Select(j => $"{JobSerializerRegistry.ShortName(j.Type)} ({StopElapsed.Compact(timeProvider.GetElapsedTime(j.StartedTimestamp))})"));
 

@@ -100,7 +100,7 @@ public static class BulkWrites
         where T : class, IAggregate
     {
         /// <summary>
-        ///     Deletes every row <paramref name="where" /> matches, in one statement, and tells the pages showing them: <c>await Pairing.DeleteWhere(p =&gt; p.Pump == pumpId)</c>.
+        ///     Deletes every row <paramref name="where" /> matches, in one statement, and tells the pages showing them: <c>await Pairing.DeleteWhere(p =&gt; p.Stand == standId)</c>.
         /// </summary>
         /// <param name="where">Which rows, translated to the database's SQL; the tenant filter still applies.</param>
         /// <param name="cancellationToken">Cancels the delete; unset, the work this call belongs to does.</param>

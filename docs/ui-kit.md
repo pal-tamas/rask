@@ -531,7 +531,7 @@ Form.Model(model).OnSubmit(Save)[
     ],
     Ui.FormButtons.Back(…)]
 // A tab shown only for a saved record:  Id is null ? null : Ui.FormTab.Name("document").Label("Dokumentum")[Document()]
-// An editor's rows:                    .Holds(() => model.Pistols) — every field of every pistol
+// An editor's rows:                    .Holds(() => model.Shelves) — every field of every shelf
 ```
 
 Live: **[rask.sh/ui/form-tabs](https://rask.sh/ui/form-tabs/)**.
@@ -559,11 +559,11 @@ on screen into skeleton rows AT THE PRESS, in the browser, at their own count an
 them in one step, so nothing under the table moves. A query that found nothing shows one row saying so (`TableEmpty`).
 
 ```csharp
-private Query<List<DriverRead>> Drivers => Query(ct => Driver.Page(_page, _fuel, ct));   // keyed by _page and _fuel
+private Query<List<DriverRead>> Drivers => Query(ct => Driver.Page(_page, _package, ct));   // keyed by _page and _package
 
 Ui.Table.Id("drivers").Of(Drivers).Paginate(Ui.Pagination.Paginator(pager).OnPage(page => _page = page))[
-    Ui.TableColumns[Ui.TableColumn["Name"], Ui.TableColumn["Fuel"]],
-    Ui.TableRows[(Drivers.Data ?? []).Select(d => Ui.TableRow.Key(d.Id)[Ui.TableCell[d.Name], Ui.TableCell[d.Fuel]])]
+    Ui.TableColumns[Ui.TableColumn["Name"], Ui.TableColumn["Package"]],
+    Ui.TableRows[(Drivers.Data ?? []).Select(d => Ui.TableRow.Key(d.Id)[Ui.TableCell[d.Name], Ui.TableCell[d.Package]])]
 ]
 
 Button.Aria("controls", "drivers").OnClick(() => Drivers.Reload())["Reload"]   // a control outside the table names it
@@ -584,8 +584,8 @@ there are none.
 
 ```csharp
 Ui.Table.Loading(_rows is null)[
-    Ui.TableColumns[Ui.TableColumn["Name"], Ui.TableColumn["Fuel"]],
-    Ui.TableRows[(_rows ?? []).Select(d => Ui.TableRow.Key(d.Id)[Ui.TableCell[d.Name], Ui.TableCell[d.Fuel]])]
+    Ui.TableColumns[Ui.TableColumn["Name"], Ui.TableColumn["Package"]],
+    Ui.TableRows[(_rows ?? []).Select(d => Ui.TableRow.Key(d.Id)[Ui.TableCell[d.Name], Ui.TableCell[d.Package]])]
 ]
 ```
 
@@ -878,13 +878,13 @@ the title's line, after the `<h1>` and centred with it, 8px on — a status badg
 Div.Class("mb-6 flex flex-wrap items-center gap-y-3")[
     PageHeadline.Of("Kutak"), Ui.Spacer, Div.Class("flex flex-wrap gap-2")[Ui.Button.Primary["Új kút"]]
 ],
-pumps is [] ? EmptyList.Of("Még nincs kút rögzítve.") : Ui.Table[…],
-Ui.TableRow.Key(pump.Id + "-detail")[Ui.TableCell.Attributes(("colspan", "3"))[Details(pump)]]
+printers is [] ? EmptyList.Of("Még nincs nyomtató rögzítve.") : Ui.Table[…],
+Ui.TableRow.Key(printer.Id + "-detail")[Ui.TableCell.Attributes(("colspan", "3"))[Details(printer)]]
 
 // After: the kit's.
 Ui.PageHeader.Heading("Kutak").Class("mb-6")[Ui.Button.Primary["Új kút"]],
-pumps is [] ? Ui.Empty["Még nincs kút rögzítve."] : Ui.Table[…],
-Ui.TableRow.Key(pump.Id + "-detail")[Ui.TableCell.ColSpan(3)[Details(pump)]]
+printers is [] ? Ui.Empty["Még nincs nyomtató rögzítve."] : Ui.Table[…],
+Ui.TableRow.Key(printer.Id + "-detail")[Ui.TableCell.ColSpan(3)[Details(printer)]]
 ```
 
 Live: **[rask.sh/ui/empty](https://rask.sh/ui/empty/)**, **[rask.sh/ui/page-header](https://rask.sh/ui/page-header/)** and the
@@ -1822,7 +1822,7 @@ many rows there are, so the scrollbar is the whole list's. The picked row is nam
 list whatever page it is on — the source names it on the first page of every answer, with no `held:` for the page to
 read — and an id of another tenant's row, or of none, names nothing. A source built again every render (as
 `Company.Choices(…)` is) is the same search to the select, not asked again for nothing; one that asks something else —
-`Tank.Where(t => ids.Contains(t.Id)).Choices(t => t.Id, t => t.Name)` once the page has read `ids` after the select first
+`Yard.Where(t => ids.Contains(t.Id)).Choices(t => t.Id, t => t.Name)` once the page has read `ids` after the select first
 drew — is asked again for its first page, without anything typed. The source says which it is by its `Question`: the
 query and every value its lambdas close over, as they are when it is built — an `Expression<Func<…>>` among them by
 what it asks, so a filter a method hands out in every render is the same one. A filter that reads the clock itself
@@ -2109,10 +2109,10 @@ picker, and `.Validate(…)` is asked of the day it holds. `.Value(day).OnChange
 
 ```csharp
 // before: a DateOnly? copy of a DateTime, written back by hand
-Ui.DatePicker.Value(DateOnly.FromDateTime(_form.FueledAt)).OnChange(day => _form.FueledAt = day.ToDateTime(…))
+Ui.DatePicker.Value(DateOnly.FromDateTime(_form.PackedAt)).OnChange(day => _form.PackedAt = day.ToDateTime(…))
 
 // after: the DateTime itself, keeping its time of day
-Ui.DatePicker.Bind(() => _form.FueledAt)
+Ui.DatePicker.Bind(() => _form.PackedAt)
 ```
 
 A date typed outside `Min`/`Max`/`Unavailable`, or a range outside `MinRange`/`MaxRange`, is not taken, and the field

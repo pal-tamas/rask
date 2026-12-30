@@ -8,7 +8,7 @@ namespace Rask.Core;
 /// <remarks>
 ///     <para>
 ///         Mark what talks to a device and must finish what it began — a restart, a programming window opened and
-///         closed again. The call site stays plain: <c>Ui.Button.OnClick(() =&gt; pumps.Restart(pump.Id))</c>. Every
+///         closed again. The call site stays plain: <c>Ui.Button.OnClick(() =&gt; printers.Restart(printer.Id))</c>. Every
 ///         call to the method the project compiles is held, in a lambda or not, by an interceptor the build writes
 ///         around it; a call that cannot be held — the method taken as a delegate, a generic method — is RASK215.
 ///     </para>

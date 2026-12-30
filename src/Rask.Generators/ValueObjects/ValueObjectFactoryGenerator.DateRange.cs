@@ -6,7 +6,7 @@ using Rask.Generators.Shared;
 
 namespace Rask.Generators;
 
-// Rask's DateRange, and a range an app derives from it — `public sealed partial record RefundPeriod : DateRange { … }`:
+// Rask's DateRange, and a range an app derives from it — `public sealed partial record RentalPeriod : DateRange { … }`:
 // its members are DateRange's From and To, two DateOnly, so every generated member takes those two in that order, as
 // it would a positional record's. The record states no constructor, so a derived one's half writes the one that hands
 // both ends to DateRange; and it hides DateRange's own Create, CreateOptional, __Field and __Draft with its own, `new`.
@@ -56,7 +56,7 @@ public sealed partial class ValueObjectFactoryGenerator
     // TryCreate (a result of the base) would otherwise make ambiguous.
     private static string Made(ValueObject value) => HidesBase(value) ? value.FullyQualifiedName + "?" : "var";
 
-    // `public RefundPeriod(DateOnly From, DateOnly To) : base(From, To) { }` — what the positional parameters of any
+    // `public RentalPeriod(DateOnly From, DateOnly To) : base(From, To) { }` — what the positional parameters of any
     // other value object are; Create makes it through here, EF Core and System.Text.Json bind to it.
     private static void AppendDateRangeConstructor(StringBuilder s, ValueObject value)
     {

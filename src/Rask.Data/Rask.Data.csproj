@@ -48,7 +48,7 @@
     <Compile Include="..\Rask.Generators.Shared\FormListName.cs" Link="Shared\FormListName.cs"/>
   </ItemGroup>
 
-  <!-- Rask's names for tables, columns and constraints (delivery_notes, pistol_id, ix_fuelings_pistol_id): the model is
+  <!-- Rask's names for tables, columns and constraints (delivery_notes, shelf_id, ix_parcels_shelf_id): the model is
        named by them here, and RASK192 reports a Configure that states one of them, so both read the one rule. -->
   <ItemGroup>
     <Compile Include="..\Rask.Generators.Shared\StoreNames.cs" Link="Shared\StoreNames.cs"/>

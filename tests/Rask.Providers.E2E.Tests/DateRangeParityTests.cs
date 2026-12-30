@@ -3,8 +3,8 @@ using Rask.Data;
 
 namespace Rask.Providers.E2E.Tests;
 
-/// <summary>When a fueling happened.</summary>
-public sealed partial record FuelingAt(DateTime Value) : Moment(Value);
+/// <summary>When a parcel happened.</summary>
+public sealed partial record ParcelAt(DateTime Value) : Moment(Value);
 
 public sealed class RangeVehicle
 {
@@ -12,10 +12,10 @@ public sealed class RangeVehicle
 
     public string Plate { get; set; } = "";
 
-    public DateRange? Refund { get; set; }
+    public DateRange? Rental { get; set; }
 }
 
-public sealed class RangeFueling
+public sealed class RangeParcel
 {
     public int Id { get; set; }
 
@@ -23,7 +23,7 @@ public sealed class RangeFueling
 
     public string Code { get; set; } = "";
 
-    public required FuelingAt At { get; set; }
+    public required ParcelAt At { get; set; }
 }
 
 /// <summary>Date ranges mapped as a Rask context's generated model maps them: two date columns, named after the property.</summary>
@@ -33,19 +33,19 @@ public sealed class RangeDbContext(DbContextOptions<RangeDbContext> options) : D
 
     public DbSet<RangeVehicle> Vehicles => Set<RangeVehicle>();
 
-    public DbSet<RangeFueling> Fuelings => Set<RangeFueling>();
+    public DbSet<RangeParcel> Parcels => Set<RangeParcel>();
 
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder) => ValueObjectQueryOptionsExtension.Add(optionsBuilder);
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema(Database.IsSqlite() ? null : Schema);
-        modelBuilder.Entity<RangeVehicle>().ComplexProperty(v => v.Refund, refund =>
+        modelBuilder.Entity<RangeVehicle>().ComplexProperty(v => v.Rental, rental =>
         {
-            ValueObjectColumn.Held(refund.Property(r => r.From), "RefundFrom");
-            ValueObjectColumn.Held(refund.Property(r => r.To), "RefundTo");
+            ValueObjectColumn.Held(rental.Property(r => r.From), "RentalFrom");
+            ValueObjectColumn.Held(rental.Property(r => r.To), "RentalTo");
         });
-        ValueObjectColumn.Map(modelBuilder.Entity<RangeFueling>().Property(f => f.At), (FuelingAt m) => m.Utc.UtcDateTime);
+        ValueObjectColumn.Map(modelBuilder.Entity<RangeParcel>().Property(f => f.At), (ParcelAt m) => m.Utc.UtcDateTime);
     }
 }
 
@@ -65,12 +65,12 @@ public abstract class DateRangeParityTests(ProviderLeg leg) : ParityTests<RangeD
         await Seed();
         await using var db = Open();
 
-        var columns = db.Model.FindEntityType(typeof(RangeVehicle))!.FindComplexProperty(nameof(RangeVehicle.Refund))!.ComplexType
+        var columns = db.Model.FindEntityType(typeof(RangeVehicle))!.FindComplexProperty(nameof(RangeVehicle.Rental))!.ComplexType
             .GetProperties().Select(p => p.GetColumnName()).Order(StringComparer.Ordinal);
-        var october = await db.Vehicles.Where(v => v.Plate == "OCT-001").Select(v => v.Refund).SingleAsync(Ct);
-        var none = await db.Vehicles.Where(v => v.Plate == "NONE-01").Select(v => v.Refund).SingleAsync(Ct);
+        var october = await db.Vehicles.Where(v => v.Plate == "OCT-001").Select(v => v.Rental).SingleAsync(Ct);
+        var none = await db.Vehicles.Where(v => v.Plate == "NONE-01").Select(v => v.Rental).SingleAsync(Ct);
 
-        Assert.Equal(["RefundFrom", "RefundTo"], columns);
+        Assert.Equal(["RentalFrom", "RentalTo"], columns);
         Assert.Equal(DateRange.Create(new DateOnly(2026, 10, 1), new DateOnly(2026, 10, 25)), october);
         Assert.Null(none);
     }
@@ -83,11 +83,11 @@ public abstract class DateRangeParityTests(ProviderLeg leg) : ParityTests<RangeD
         await Seed();
         await using var db = Open();
 
-        var refunded = await db.Fuelings
-            .Where(f => db.Vehicles.Any(v => v.Id == f.VehicleId && v.Refund!.Contains(f.At)))
+        var rented = await db.Parcels
+            .Where(f => db.Vehicles.Any(v => v.Id == f.VehicleId && v.Rental!.Contains(f.At)))
             .OrderBy(f => f.Code).Select(f => f.Code).ToListAsync(Ct);
 
-        Assert.Equal(["first-0230", "last-evening", "november", "second-0230"], refunded);
+        Assert.Equal(["first-0230", "last-evening", "november", "second-0230"], rented);
     }
 
     [Fact]
@@ -99,11 +99,11 @@ public abstract class DateRangeParityTests(ProviderLeg leg) : ParityTests<RangeD
         await using var db = Open();
         var lastDay = DateRange.Of(new DateOnly(2026, 10, 25));
 
-        var onTheDay = await db.Fuelings.Where(f => lastDay.Contains(f.At)).OrderBy(f => f.Code).Select(f => f.Code).ToListAsync(Ct);
-        var refundedThatDay = await db.Vehicles.Where(v => v.Refund!.Contains(new DateOnly(2026, 10, 25))).Select(v => v.Plate).ToListAsync(Ct);
+        var onTheDay = await db.Parcels.Where(f => lastDay.Contains(f.At)).OrderBy(f => f.Code).Select(f => f.Code).ToListAsync(Ct);
+        var rentedThatDay = await db.Vehicles.Where(v => v.Rental!.Contains(new DateOnly(2026, 10, 25))).Select(v => v.Plate).ToListAsync(Ct);
 
         Assert.Equal(["first-0230", "last-evening", "second-0230"], onTheDay);
-        Assert.Equal(["OCT-001"], refundedThatDay);
+        Assert.Equal(["OCT-001"], rentedThatDay);
     }
 
     [Fact]
@@ -115,8 +115,8 @@ public abstract class DateRangeParityTests(ProviderLeg leg) : ParityTests<RangeD
         var december = DateRange.Month(2026, 12);
         var lastDayOfOctober = DateRange.Create(new DateOnly(2026, 10, 25), new DateOnly(2026, 10, 31));
 
-        var inDecember = await db.Vehicles.Where(v => v.Refund!.Overlaps(december)).Select(v => v.Plate).ToListAsync(Ct);
-        var touching = await db.Vehicles.Where(v => v.Refund!.Overlaps(lastDayOfOctober)).Select(v => v.Plate).ToListAsync(Ct);
+        var inDecember = await db.Vehicles.Where(v => v.Rental!.Overlaps(december)).Select(v => v.Plate).ToListAsync(Ct);
+        var touching = await db.Vehicles.Where(v => v.Rental!.Overlaps(lastDayOfOctober)).Select(v => v.Plate).ToListAsync(Ct);
 
         Assert.Empty(inDecember);
         Assert.Equal(["NOV-001", "OCT-001"], touching.Order(StringComparer.Ordinal));
@@ -129,9 +129,9 @@ public abstract class DateRangeParityTests(ProviderLeg leg) : ParityTests<RangeD
         using var zone = AmbientClock.UseZone(Budapest);
         await Seed();
         await using var db = Open();
-        var fuelDay = DateRange.Of(new DateOnly(2026, 10, 24)).StartingAt(new TimeOnly(6, 0)); // 25 hours: summer time ends
+        var workDay = DateRange.Of(new DateOnly(2026, 10, 24)).StartingAt(new TimeOnly(6, 0)); // 25 hours: summer time ends
 
-        var held = await db.Fuelings.Where(f => fuelDay.Contains(f.At)).OrderBy(f => f.Code).Select(f => f.Code).ToListAsync(Ct);
+        var held = await db.Parcels.Where(f => workDay.Contains(f.At)).OrderBy(f => f.Code).Select(f => f.Code).ToListAsync(Ct);
 
         Assert.Equal(["first-0230", "second-0230"], held);
     }
@@ -141,25 +141,25 @@ public abstract class DateRangeParityTests(ProviderLeg leg) : ParityTests<RangeD
     private async Task Seed()
     {
         await using var db = Open();
-        var october = new RangeVehicle { Plate = "OCT-001", Refund = DateRange.Create(new DateOnly(2026, 10, 1), new DateOnly(2026, 10, 25)) };
-        var november = new RangeVehicle { Plate = "NOV-001", Refund = DateRange.Create(new DateOnly(2026, 10, 26), new DateOnly(2026, 11, 30)) };
+        var october = new RangeVehicle { Plate = "OCT-001", Rental = DateRange.Create(new DateOnly(2026, 10, 1), new DateOnly(2026, 10, 25)) };
+        var november = new RangeVehicle { Plate = "NOV-001", Rental = DateRange.Create(new DateOnly(2026, 10, 26), new DateOnly(2026, 11, 30)) };
         var none = new RangeVehicle { Plate = "NONE-01" };
         db.Vehicles.AddRange(october, november, none);
         await db.SaveChangesAsync(Ct);
 
-        db.Fuelings.AddRange(
-            Fueled(october, "before", new DateTime(2026, 9, 30, 21, 59, 0, DateTimeKind.Utc)),        // 23:59 on Sep 30 in Budapest
-            Fueled(october, "first-0230", new DateTime(2026, 10, 25, 0, 30, 0, DateTimeKind.Utc)),   // 02:30, the first time
-            Fueled(october, "second-0230", new DateTime(2026, 10, 25, 1, 30, 0, DateTimeKind.Utc)),  // 02:30, the second time
-            Fueled(october, "last-evening", new DateTime(2026, 10, 25, 22, 59, 0, DateTimeKind.Utc)), // 23:59 on the last day
-            Fueled(october, "after", new DateTime(2026, 10, 25, 23, 0, 0, DateTimeKind.Utc)),        // 00:00 the day after
-            Fueled(november, "november", new DateTime(2026, 11, 10, 8, 0, 0, DateTimeKind.Utc)),
-            Fueled(none, "no-refund", new DateTime(2026, 10, 10, 8, 0, 0, DateTimeKind.Utc)));
+        db.Parcels.AddRange(
+            Packed(october, "before", new DateTime(2026, 9, 30, 21, 59, 0, DateTimeKind.Utc)),        // 23:59 on Sep 30 in Budapest
+            Packed(october, "first-0230", new DateTime(2026, 10, 25, 0, 30, 0, DateTimeKind.Utc)),   // 02:30, the first time
+            Packed(october, "second-0230", new DateTime(2026, 10, 25, 1, 30, 0, DateTimeKind.Utc)),  // 02:30, the second time
+            Packed(october, "last-evening", new DateTime(2026, 10, 25, 22, 59, 0, DateTimeKind.Utc)), // 23:59 on the last day
+            Packed(october, "after", new DateTime(2026, 10, 25, 23, 0, 0, DateTimeKind.Utc)),        // 00:00 the day after
+            Packed(november, "november", new DateTime(2026, 11, 10, 8, 0, 0, DateTimeKind.Utc)),
+            Packed(none, "no-rental", new DateTime(2026, 10, 10, 8, 0, 0, DateTimeKind.Utc)));
         await db.SaveChangesAsync(Ct);
     }
 
-    private static RangeFueling Fueled(RangeVehicle vehicle, string code, DateTime utc) =>
-        new() { VehicleId = vehicle.Id, Code = code, At = FuelingAt.Create(utc) };
+    private static RangeParcel Packed(RangeVehicle vehicle, string code, DateTime utc) =>
+        new() { VehicleId = vehicle.Id, Code = code, At = ParcelAt.Create(utc) };
 }
 
 public sealed class SqliteDateRangeParityTests() : DateRangeParityTests(ProviderLeg.Sqlite("ranges"));

@@ -13,7 +13,7 @@ public sealed class PdfWiringTests
     {
         await using var host = await PrintHost.Start();
 
-        using var response = await host.Http.GetAsync(new Uri("/download/refund", UriKind.Relative), TestContext.Current.CancellationToken);
+        using var response = await host.Http.GetAsync(new Uri("/download/shipping", UriKind.Relative), TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var pdf = await response.Content.ReadAsByteArrayAsync(TestContext.Current.CancellationToken);

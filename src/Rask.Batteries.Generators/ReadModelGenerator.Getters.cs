@@ -9,7 +9,7 @@ using Rask.Generators.Shared;
 namespace Rask.Batteries.Generators;
 
 // The expression-bodied getters a query reads as their bodies: `public bool Counts => …` on the entity is the same getter
-// on its read face, and both bodies are handed to Rask as the assembly loads, so `Fueling.Where(f => f.Counts)` and a
+// on its read face, and both bodies are handed to Rask as the assembly loads, so `Parcel.Where(p => p.Counts)` and a
 // filtered index's `Where(f => f.Counts)` are the body's SQL.
 public sealed partial class ReadModelGenerator
 {

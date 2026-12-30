@@ -16,7 +16,7 @@ namespace Rask.Batteries.Generators.Analyzers;
 ///         Rask holds time one way: a <c>Moment</c> for an instant (stored as UTC on every database) and a <c>Day</c> for
 ///         a calendar day. A bare <c>DateTime</c> says neither which it is nor which clock it was read on — a wall-clock
 ///         time, a UTC one, the machine's — and PostgreSQL refuses one that is not UTC only as the row is saved. A
-///         wall-clock time from outside becomes a moment where it comes in: <c>FuelingMoment.FromLocal(local, zone)</c>.
+///         wall-clock time from outside becomes a moment where it comes in: <c>ParcelMoment.FromLocal(local, zone)</c>.
 ///     </para>
 ///     <para>
 ///         Stored state only: an auto-property, a record's positional member, a property with a setter, a field. A
@@ -130,7 +130,7 @@ public sealed class DomainTimeAnalyzer : DiagnosticAnalyzer
          type.AllInterfaces.Any(static i => IsNamed(i, "Rask", "IEvent") || IsNamed(i, "Rask.Data", "IReadModel")));
 
     // The one value a Moment holds is a DateTime by definition: Moment's own Value, and the positional member of a record
-    // declared from it that feeds it (`record FueledAt(DateTime Value) : Moment(Value)`).
+    // declared from it that feeds it (`record PackedAt(DateTime Value) : Moment(Value)`).
     private static bool HandsItsBase(ISymbol member)
     {
         if (!string.Equals(member.Name, "Value", System.StringComparison.Ordinal))

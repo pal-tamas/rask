@@ -23,9 +23,9 @@ public class BelongsToFormModelTests
             public string Name { get; private set; } = "";
         }
 
-        public sealed class Fueling : Aggregate<Guid>
+        public sealed class Parcel : Aggregate<Guid>
         {
-            private Fueling() { }
+            private Parcel() { }
 
             public decimal Litres { get; private set; }
 
@@ -52,7 +52,7 @@ public class BelongsToFormModelTests
         var refused = run.Diagnostics.Where(static d => d.Id == "RASK194");
 
         Assert.Empty(refused);
-        Assert.True(run.HasGeneratedSource("Fleet.Fueling.BelongsTo"));
+        Assert.True(run.HasGeneratedSource("Fleet.Parcel.BelongsTo"));
     }
 
     [Fact]
@@ -60,7 +60,7 @@ public class BelongsToFormModelTests
     {
         var run = Run();
 
-        var face = run.GeneratedSource("Fleet_FuelingRead.g.cs").ReplaceLineEndings("\n");
+        var face = run.GeneratedSource("Fleet_ParcelRead.g.cs").ReplaceLineEndings("\n");
 
         Assert.Matches(@"DisplayAttribute\(Name = ""Jármű""\)\]\n\s+public [\w:.]*VehicleId VehicleId \{ get; init; \}", face);
         Assert.Single(System.Text.RegularExpressions.Regex.Matches(face, "Jármű"));

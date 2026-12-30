@@ -16,7 +16,7 @@ public sealed class ConventionRestatedTenantIndexCodeFixTests
             using Microsoft.EntityFrameworkCore;
             using Microsoft.EntityFrameworkCore.Metadata.Builders;
             using Rask.Data;
-            namespace Fuel;
+            namespace Package;
             public sealed class Station : Aggregate<Guid>
             {
                 private Station() { }

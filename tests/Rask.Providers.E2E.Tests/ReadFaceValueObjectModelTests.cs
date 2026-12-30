@@ -14,7 +14,7 @@ public sealed class ReadFaceAppContext(DbContextOptions<ReadFaceAppContext> opti
         base.OnModelCreating(modelBuilder);
 
         foreach (var other in modelBuilder.Model.GetEntityTypes()
-                     .Where(static e => !e.IsOwned() && e.ClrType != typeof(Fuelboat) && e.ClrType != typeof(FuelboatTrip))
+                     .Where(static e => !e.IsOwned() && e.ClrType != typeof(Houseboat) && e.ClrType != typeof(HouseboatTrip))
                      .Select(static e => e.ClrType)
                      .ToList())
         {
@@ -42,13 +42,13 @@ public abstract class ReadFaceValueObjectModelTests
         using var read = Read();
 
         var differences = ReadFaceColumns.Differences(write, read);
-        var tanker = ReadFaceColumns.Of(read, typeof(FuelboatRead));
+        var flatbed = ReadFaceColumns.Of(read, typeof(HouseboatRead));
 
         Assert.Empty(differences);
-        Assert.Contains("plate", tanker);
-        Assert.Contains("price_amount", tanker);
-        Assert.Contains("deposit_currency", tanker);
-        Assert.Contains("settings", tanker);
+        Assert.Contains("plate", flatbed);
+        Assert.Contains("price_amount", flatbed);
+        Assert.Contains("deposit_currency", flatbed);
+        Assert.Contains("settings", flatbed);
     }
 
     [Fact]
@@ -56,19 +56,19 @@ public abstract class ReadFaceValueObjectModelTests
     {
         using var bound = Db.Use(Write);
         using var read = Read();
-        var plate = FuelboatPlate.Create("ABC-123");
+        var plate = HouseboatPlate.Create("ABC-123");
         var day = new DateOnly(2026, 3, 1);
-        var tankers = read.Set<FuelboatRead>();
+        var flatbeds = read.Set<HouseboatRead>();
 
         var sql = new[]
         {
-            tankers.Where(t => t.Plate == plate).ToQueryString(),
-            tankers.OrderByDescending(t => t.Fueled).ThenBy(t => t.Tank).ToQueryString(),
-            tankers.Where(t => t.Fueled!.Day == day).ToQueryString(),
-            tankers.Where(t => t.Price.Amount > 10m && t.Price.Currency == "EUR").ToQueryString(),
-            tankers.Where(t => t.Plate.Value.StartsWith("AB") || t.Plate.Value.Contains("12")).ToQueryString(),
-            tankers.Where(t => t.Axles.Value > 2).Select(t => new { t.Plate, t.Price, t.Inspected }).ToQueryString(),
-            read.Set<FuelboatTripRead>().Where(t => t.Fuelboat.Plate == plate).ToQueryString(),
+            flatbeds.Where(t => t.Plate == plate).ToQueryString(),
+            flatbeds.OrderByDescending(t => t.Packed).ThenBy(t => t.Yard).ToQueryString(),
+            flatbeds.Where(t => t.Packed!.Day == day).ToQueryString(),
+            flatbeds.Where(t => t.Price.Amount > 10m && t.Price.Currency == "EUR").ToQueryString(),
+            flatbeds.Where(t => t.Plate.Value.StartsWith("AB") || t.Plate.Value.Contains("12")).ToQueryString(),
+            flatbeds.Where(t => t.Axles.Value > 2).Select(t => new { t.Plate, t.Price, t.Inspected }).ToQueryString(),
+            read.Set<HouseboatTripRead>().Where(t => t.Houseboat.Plate == plate).ToQueryString(),
         };
 
         Assert.All(sql, s => Assert.Contains("SELECT", s, StringComparison.Ordinal));

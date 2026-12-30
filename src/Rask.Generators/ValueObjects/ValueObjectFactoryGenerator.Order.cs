@@ -8,7 +8,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Rask.Generators;
 
 // A value object of one value whose value has an order — a number, a day, a moment, a text — takes that order: it is
-// IComparable, so `fuelings.OrderBy(f => f.Moment)` sorts a list the way the database sorts the column, and it has <,
+// IComparable, so `parcels.OrderBy(p => p.Moment)` sorts a list the way the database sorts the column, and it has <,
 // >, <= and >= against its own type, so `a.Moment < b.Moment` reads as it means. Value objects of two different types
 // are never compared: the operators take this type alone.
 public sealed partial class ValueObjectFactoryGenerator

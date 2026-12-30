@@ -11,7 +11,7 @@ namespace Rask.Data;
 /// </summary>
 internal static class DisplayNames
 {
-    /// <summary>The name of <paramref name="type" />, as written: "Tartály", "Vehicle category".</summary>
+    /// <summary>The name of <paramref name="type" />, as written: "Raktár", "Vehicle category".</summary>
     internal static string Of(Type type) => Named(type) ?? Words(type.Name);
 
     /// <summary>The name of <paramref name="member" />, as written: "Név", "Tax number".</summary>

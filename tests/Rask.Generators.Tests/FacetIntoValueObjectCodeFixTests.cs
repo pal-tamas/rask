@@ -19,7 +19,7 @@ public class FacetIntoValueObjectCodeFixTests
         using Microsoft.EntityFrameworkCore.Metadata.Builders;
         using Rask.Data;
         using Rask.Values;
-        namespace Fuel;
+        namespace Package;
         public static class Limits { public const int Name = 100; }
         public sealed record DriverName(string Value) : Text(Value);
         public sealed record Quantity(decimal Value) : Number(Value, Min: 0);
@@ -31,7 +31,7 @@ public class FacetIntoValueObjectCodeFixTests
             public DriverName Driver { get; private set; } = null!;
             public Quantity Amount { get; private set; } = null!;
             public Code Chip { get; private set; } = null!;
-            public Litres Fuel { get; private set; } = null!;
+            public Litres Package { get; private set; } = null!;
             public static void Configure(EntityTypeBuilder<Delivery> b)
             {
                 {{configure}}
@@ -86,7 +86,7 @@ public class FacetIntoValueObjectCodeFixTests
     [Fact]
     public async Task The_RASK169_fix_moves_only_the_precision_when_the_value_object_declares_the_scale()
     {
-        var source = Source("b.Property(x => x.Fuel).HasPrecision(18, 4);");
+        var source = Source("b.Property(x => x.Package).HasPrecision(18, 4);");
 
         var fixed_ = await Fix(source);
 
@@ -166,7 +166,7 @@ public class FacetIntoValueObjectCodeFixTests
     [Theory]
     [InlineData("b.Property(x => x.Chip).HasMaxLength(Limits.Name + 0 * DateTime.Now.Second);")]
     [InlineData("b.Property(x => x.Amount).HasPrecision(18);")]
-    [InlineData("b.Property(x => x.Fuel).HasPrecision(18, 2);")]
+    [InlineData("b.Property(x => x.Package).HasPrecision(18, 2);")]
     public async Task A_size_not_constant_a_precision_alone_or_one_the_value_object_contradicts_is_left_alone(string configure)
     {
         var source = Source(configure);

@@ -20,7 +20,7 @@ internal static class BelongsToColumns
         ((MethodCallExpression)((Expression<Func<object, object?>>)(e => BelongsToKeys.Read(e, ""))).Body).Method;
 
     /// <summary>
-    ///     <c>row =&gt; row.CountedAt</c>, a reference of the row, as <c>row =&gt; EF.Property&lt;PistolId?&gt;(row, "CountedAtId")</c>;
+    ///     <c>row =&gt; row.CountedAt</c>, a reference of the row, as <c>row =&gt; EF.Property&lt;ShelfId?&gt;(row, "CountedAtId")</c>;
     ///     any other lambda as it is.
     /// </summary>
     [UnconditionalSuppressMessage("Trimming", "IL2060",

@@ -15,7 +15,7 @@ namespace Rask.Data;
 ///         <c>dotnet ef migrations add</c> writes as <c>migrationBuilder.Sql("-- Rask: …")</c>. The ZONE the column's
 ///         wall clock was kept in is fixed into it as the migration is ADDED — the zone the app NAMES
 ///         (<c>AddRask(timeZone: …)</c>, <c>c.TimeZone</c>), never the adding machine's, which is refused instead,
-///         <c>[dbo].[fuelings].[at].[Europe/Budapest]</c> — so applying it never depends on the zone of the process that
+///         <c>[dbo].[parcels].[at].[Europe/Budapest]</c> — so applying it never depends on the zone of the process that
 ///         applies it: <c>TZ=UTC dotnet ef migrations script</c> writes the same <c>UPDATE</c>s as a Budapest laptop. The
 ///         provider's Rask migration SQL generator turns it into the <c>UPDATE</c> as the migration applies, so the rows are
 ///         rewritten in the migration's own transaction, once, with its history row. An app whose configured zone
@@ -144,8 +144,8 @@ internal static class MomentsInUtc
     /// <param name="source">The model the database has, or null for the first migration.</param>
     /// <param name="target">The model the migration moves to.</param>
     /// <param name="operations">
-    ///     The migration's other steps: a table or column one of them renames (Rask's <c>fuelings</c> over EF Core's
-    ///     <c>Fuelings</c>) is found under its old name in <paramref name="source" />, and rewritten under its new one —
+    ///     The migration's other steps: a table or column one of them renames (Rask's <c>parcels</c> over EF Core's
+    ///     <c>Parcels</c>) is found under its old name in <paramref name="source" />, and rewritten under its new one —
     ///     after the renames, since the step goes last.
     /// </param>
     /// <param name="zone">

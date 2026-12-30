@@ -10,7 +10,7 @@ public class NeedlessNullForgivenTests
     private const string Source = """
         using Rask.Data;
         using Rask.Values;
-        namespace Fuel;
+        namespace Package;
         public sealed partial record ChipValidity(string Value) : Text(Value, MaxLength: 20)
         {
             public static ChipValidity Create(string Value, string? field = null) => new(Value);

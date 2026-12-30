@@ -18,11 +18,11 @@ public static class HasOnePaths
     internal static bool Any => !Declared.IsEmpty;
 
     /// <summary>Records <paramref name="navigation" /> of <typeparamref name="TFace" />. Called by generated code.</summary>
-    /// <typeparam name="TFace">The read face declaring it — <c>PistolRead</c>.</typeparam>
-    /// <typeparam name="TTarget">The read face it reads — <c>TankRead</c>.</typeparam>
-    /// <param name="navigation">Its name — <c>Tank</c>.</param>
-    /// <param name="read">The navigations it is read through — <c>p =&gt; p.TankPistols.Select(l =&gt; l.Tank).FirstOrDefault()</c>.</param>
-    /// <param name="include">The same as an include path — <c>TankPistols.Tank</c>.</param>
+    /// <typeparam name="TFace">The read face declaring it — <c>ShelfRead</c>.</typeparam>
+    /// <typeparam name="TTarget">The read face it reads — <c>YardRead</c>.</typeparam>
+    /// <param name="navigation">Its name — <c>Yard</c>.</param>
+    /// <param name="read">The navigations it is read through — <c>p =&gt; p.YardPlaces.Select(l =&gt; l.Yard).FirstOrDefault()</c>.</param>
+    /// <param name="include">The same as an include path — <c>YardPlaces.Yard</c>.</param>
     public static void Declare<TFace, TTarget>(string navigation, Expression<Func<TFace, TTarget?>> read, string include)
         where TFace : class
         where TTarget : class

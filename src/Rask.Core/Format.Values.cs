@@ -17,7 +17,7 @@ public static partial class Format
 
     /// <summary>
     ///     A <see cref="Rask.Values.Moment" /> (always UTC) as the clocks of <see cref="Clock.Zone" /> show it, to the minute:
-    ///     <c>Format.Moment(fueling.Moment)</c>.
+    ///     <c>Format.Moment(parcel.Moment)</c>.
     /// </summary>
     /// <param name="moment">The moment.</param>
     /// <returns>The moment as the visitor writes one.</returns>
@@ -27,7 +27,7 @@ public static partial class Format
         return Moment(moment.Utc);
     }
 
-    /// <summary>The number a <see cref="Rask.Values.Number" /> holds, thousands apart: <c>Format.Number(fueling.Litres)</c>.</summary>
+    /// <summary>The number a <see cref="Rask.Values.Number" /> holds, thousands apart: <c>Format.Number(parcel.Litres)</c>.</summary>
     /// <param name="number">The number.</param>
     /// <returns>The number as the visitor writes one.</returns>
     public static string Number(Rask.Values.Number number)

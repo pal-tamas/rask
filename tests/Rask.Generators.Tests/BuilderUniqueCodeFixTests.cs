@@ -19,7 +19,7 @@ public sealed class BuilderUniqueCodeFixTests
         using Microsoft.EntityFrameworkCore;
         using Microsoft.EntityFrameworkCore.Metadata.Builders;
         using Rask.Data;
-        namespace Fuel;
+        namespace Package;
         public sealed partial record DriverName(string Value) : Rask.Values.Text(Value);
         public sealed partial record DriverCode(string Value) : Rask.Values.Text(Value); // the code
         public sealed partial record DriverNote(string Value) : Rask.Values.Text(Value);

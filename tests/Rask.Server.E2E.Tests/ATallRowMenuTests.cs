@@ -9,7 +9,7 @@ using static Microsoft.Playwright.Assertions;
 namespace Rask.Server.E2E.Tests;
 
 /// <summary>
-///     An app's pumps on a Server page: every row's ⋯ opens eighteen actions in three groups, taller than a phone. Opened from a
+///     An app's printers on a Server page: every row's ⋯ opens eighteen actions in three groups, taller than a phone. Opened from a
 ///     row at the top, in the middle and at the bottom of the viewport, the whole menu is reachable — its box inside the
 ///     viewport, held to the room there and scrolling inside, its first row in view as it opens, and every row the arrow
 ///     keys reach scrolled into view.
@@ -115,7 +115,7 @@ public sealed class ATallRowMenuTests(PlaywrightFixture playwright) : IClassFixt
     }
 }
 
-/// <summary>An app's pumps: a list whose every row has a ⋯ of eighteen actions in three groups.</summary>
+/// <summary>An app's printers: a list whose every row has a ⋯ of eighteen actions in three groups.</summary>
 public sealed partial class TallRowMenuPage : Component
 {
     internal const int Count = 24;
@@ -131,9 +131,9 @@ public sealed partial class TallRowMenuPage : Component
                     Ui.TableColumn.RowMenu
                 ],
                 Ui.TableRows[Enumerable.Range(1, Count).Select(id => Ui.TableRow.Key(id)[
-                    Ui.TableCell[Div.Class("h-12")["Kút " + id]],
+                    Ui.TableCell[Div.Class("h-12")["Polc " + id]],
                     Ui.RowActions.Key(id).View(new Rask.Core.Routing.RouteUrl("/v/" + id)).Edit(new Rask.Core.Routing.RouteUrl("/" + id))
-                        .Remove(() => { }, "Kút törlése")[
+                        .Remove(() => { }, "Polc törlése")[
                             Ui.MenuGroup.Key("ask").Heading("Letöltés")[Enumerable.Range(1, 10).Select(i => Ui.MenuItem.Key("ask" + i)["Lekérdezés " + i])],
                             Ui.MenuGroup.Key("tell").Heading("Feltöltés")[Enumerable.Range(1, 4).Select(i => Ui.MenuItem.Key("tell" + i)["Feltöltés " + i])],
                             Ui.MenuGroup.Key("stopping")[Ui.MenuItem.Key("stop")["Megszakítás"]]

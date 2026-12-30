@@ -3,17 +3,17 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Rask.Providers.E2E.Tests;
 
-/// <summary>A fuel kept in code: an id with a code, one retired.</summary>
-public sealed partial record ParityFuel : Code
+/// <summary>A package kept in code: an id with a code, one retired.</summary>
+public sealed partial record ParityPackage : Code
 {
-    [Display(Name = "Gázolaj")]
-    public static readonly ParityFuel Diesel = new(1, "D");
+    [Display(Name = "Doboz")]
+    public static readonly ParityPackage Box = new(1, "D");
 
-    [Display(Name = "AdBlue")]
-    public static readonly ParityFuel Urea = new(2, "U");
+    [Display(Name = "Bag")]
+    public static readonly ParityPackage Urea = new(2, "U");
 
     [Retired]
-    public static readonly ParityFuel Leaded = new(3, "L");
+    public static readonly ParityPackage Crate = new(3, "L");
 }
 
 /// <summary>A kind stored as its letter.</summary>
@@ -24,12 +24,12 @@ public sealed partial record ParityKind : Code<string>
     public static readonly ParityKind SelfCheck = new("O");
 }
 
-/// <summary>A fueling: one fuel, a kind or none.</summary>
-public sealed class ParityFueling
+/// <summary>A parcel: one package, a kind or none.</summary>
+public sealed class ParityParcel
 {
     public int Id { get; set; }
 
-    public ParityFuel Fuel { get; set; } = ParityFuel.Diesel;
+    public ParityPackage Package { get; set; } = ParityPackage.Box;
 
     public ParityKind? Kind { get; set; }
 }
@@ -38,7 +38,7 @@ public sealed class CodeParityDbContext(DbContextOptions<CodeParityDbContext> op
 {
     public const string Schema = "rask_codes";
 
-    public DbSet<ParityFueling> Fuelings => Set<ParityFueling>();
+    public DbSet<ParityParcel> Parcels => Set<ParityParcel>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder) =>
         ModelRegistry.ApplyConventions(configurationBuilder);
@@ -46,7 +46,7 @@ public sealed class CodeParityDbContext(DbContextOptions<CodeParityDbContext> op
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema(Database.IsSqlite() ? null : Schema);
-        modelBuilder.Entity<ParityFueling>();
+        modelBuilder.Entity<ParityParcel>();
     }
 }
 
@@ -61,14 +61,14 @@ public abstract class CodeParityTests(ProviderLeg leg) : ParityTests<CodeParityD
     {
         RequireServer();
         await using var db = Open();
-        db.Fuelings.Add(new ParityFueling { Fuel = ParityFuel.Urea, Kind = ParityKind.SelfCheck });
+        db.Parcels.Add(new ParityParcel { Package = ParityPackage.Urea, Kind = ParityKind.SelfCheck });
 
         await db.SaveChangesAsync(Ct);
 
         await using var read = Open();
-        var fueling = await read.Fuelings.SingleAsync(Ct);
-        Assert.Same(ParityFuel.Urea, fueling.Fuel);
-        Assert.Same(ParityKind.SelfCheck, fueling.Kind);
+        var parcel = await read.Parcels.SingleAsync(Ct);
+        Assert.Same(ParityPackage.Urea, parcel.Package);
+        Assert.Same(ParityKind.SelfCheck, parcel.Kind);
     }
 
     [Fact]
@@ -76,18 +76,18 @@ public abstract class CodeParityTests(ProviderLeg leg) : ParityTests<CodeParityD
     {
         RequireServer();
         await using var db = Open();
-        db.Fuelings.AddRange(
-            new ParityFueling { Fuel = ParityFuel.Diesel },
-            new ParityFueling { Fuel = ParityFuel.Urea, Kind = ParityKind.Amending },
-            new ParityFueling { Fuel = ParityFuel.Urea });
+        db.Parcels.AddRange(
+            new ParityParcel { Package = ParityPackage.Box },
+            new ParityParcel { Package = ParityPackage.Urea, Kind = ParityKind.Amending },
+            new ParityParcel { Package = ParityPackage.Urea });
         await db.SaveChangesAsync(Ct);
-        ParityFuel[] wanted = [ParityFuel.Diesel, ParityFuel.Leaded];
+        ParityPackage[] wanted = [ParityPackage.Box, ParityPackage.Crate];
 
         var counted = (
-            await db.Fuelings.CountAsync(f => f.Fuel == ParityFuel.Urea, Ct),
-            await db.Fuelings.CountAsync(f => f.Fuel != ParityFuel.Urea, Ct),
-            await db.Fuelings.CountAsync(f => wanted.Contains(f.Fuel), Ct),
-            await db.Fuelings.CountAsync(f => f.Kind == ParityKind.Amending, Ct));
+            await db.Parcels.CountAsync(f => f.Package == ParityPackage.Urea, Ct),
+            await db.Parcels.CountAsync(f => f.Package != ParityPackage.Urea, Ct),
+            await db.Parcels.CountAsync(f => wanted.Contains(f.Package), Ct),
+            await db.Parcels.CountAsync(f => f.Kind == ParityKind.Amending, Ct));
 
         Assert.Equal((2, 1, 1, 1), counted);
     }
@@ -97,19 +97,19 @@ public abstract class CodeParityTests(ProviderLeg leg) : ParityTests<CodeParityD
     {
         RequireServer();
         await using var db = Open();
-        db.Fuelings.Add(new ParityFueling { Fuel = ParityFuel.Diesel });
+        db.Parcels.Add(new ParityParcel { Package = ParityPackage.Box });
         await db.SaveChangesAsync(Ct);
-        ParityFuel gone;
+        ParityPackage gone;
         using (GeneratedValueRules.Loading())
         {
-            gone = ParityFuel.Create(77);
+            gone = ParityPackage.Create(77);
         }
 
-        await db.Fuelings.ExecuteUpdateAsync(s => s.SetProperty(f => f.Fuel, gone), Ct);
+        await db.Parcels.ExecuteUpdateAsync(s => s.SetProperty(f => f.Package, gone), Ct);
         await using var read = Open();
-        var fueling = await read.Fuelings.SingleAsync(Ct);
+        var parcel = await read.Parcels.SingleAsync(Ct);
 
-        Assert.Equal((false, 77), (fueling.Fuel.IsKnown, fueling.Fuel.Value));
+        Assert.Equal((false, 77), (parcel.Package.IsKnown, parcel.Package.Value));
     }
 
     private protected override CodeParityDbContext Open() => Leg.Open<CodeParityDbContext>(options => new(options));

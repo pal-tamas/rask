@@ -72,7 +72,7 @@ public sealed partial record RigAxles(long Value) : Integer(Value, Min: 2, Max: 
 public sealed partial record RigInspected(DateOnly Value) : Day(Value, NotAfterToday: true);
 
 /// <summary>A moment on the wall clock that cannot be in the future.</summary>
-public sealed partial record RigFueled(DateTime Value) : Moment(Value, NotAfterNow: true);
+public sealed partial record RigPacked(DateTime Value) : Moment(Value, NotAfterNow: true);
 
 /// <summary>A strict range: the end after the start.</summary>
 public sealed partial record RigKm(int Start, int End) : Range(Start, End, Strict: true);
@@ -123,25 +123,25 @@ public sealed class Rig : Aggregate<int>
 
     public RigPlate Plate { get; private set; }
 
-    public RigLitres Tank { get; private set; }
+    public RigLitres Yard { get; private set; }
 
     public RigAxles Axles { get; private set; }
 
     public RigInspected? Inspected { get; private set; }
 
-    public RigFueled? Fueled { get; private set; }
+    public RigPacked? Packed { get; private set; }
 
     public static Rig Of(
-        string driver, string plate, decimal tank, long axles, string? chip = null, DateOnly? inspected = null, DateTime? fueled = null) =>
+        string driver, string plate, decimal yard, long axles, string? chip = null, DateOnly? inspected = null, DateTime? packed = null) =>
         new()
         {
             Driver = RigDriver.Create(driver, nameof(Driver)),
             Plate = RigPlate.Create(plate, nameof(Plate)),
-            Tank = RigLitres.Create(tank, nameof(Tank)),
+            Yard = RigLitres.Create(yard, nameof(Yard)),
             Axles = RigAxles.Create(axles, nameof(Axles)),
             Chip = RigChip.CreateOptional(chip, nameof(Chip)),
             Inspected = RigInspected.CreateOptional(inspected, nameof(Inspected)),
-            Fueled = RigFueled.CreateOptional(fueled, nameof(Fueled)),
+            Packed = RigPacked.CreateOptional(packed, nameof(Packed)),
         };
 
     public new void Delete() => base.Delete();
@@ -234,16 +234,16 @@ public sealed class Sealed : Aggregate<int>
     public static Sealed Of(int count) => new() { Seal = RigSeal.Create(count, "A") };
 }
 
-/// <summary>A quantity stored to sixteen decimal places, as a tank's opening stock is.</summary>
+/// <summary>A quantity stored to sixteen decimal places, as a yard's opening stock is.</summary>
 public sealed partial record RigQuantity(decimal Value) : Number(Value, Precision: 32, Scale: 16);
 
-/// <summary>A complex value of required members, one a one-value value object of its own: a tank's opening stock.</summary>
+/// <summary>A complex value of required members, one a one-value value object of its own: a yard's opening stock.</summary>
 public sealed partial record RigStart(DateTime Date, RigQuantity Quantity) : Value;
 
 /// <summary>An aggregate whose complex values are optional: a row may have none.</summary>
-public sealed partial class Tankyard : Aggregate<int>
+public sealed partial class Railyard : Aggregate<int>
 {
-    private Tankyard() { }
+    private Railyard() { }
 
     public string Name { get; private set; } = "";
 
@@ -251,7 +251,7 @@ public sealed partial class Tankyard : Aggregate<int>
 
     public void Update(UpdateRequest r) => base.Update(r);
 
-    public static Tankyard Of(string name) => new() { Name = name };
+    public static Railyard Of(string name) => new() { Name = name };
 
     public void Open(DateTime date, decimal quantity)
     {

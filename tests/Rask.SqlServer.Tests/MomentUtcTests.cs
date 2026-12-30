@@ -9,80 +9,80 @@ using Rask.Values;
 
 namespace Rask.SqlServer.Tests;
 
-/// <summary>A refuelling's moment, as an app declares one.</summary>
-public sealed partial record RefuelledAt(DateTime Value) : Moment(Value);
+/// <summary>A restocking's moment, as an app declares one.</summary>
+public sealed partial record RestockedAt(DateTime Value) : Moment(Value);
 
-public sealed class Refuelling
+public sealed class Restocking
 {
     public int Id { get; set; }
 
-    public RefuelledAt At { get; set; } = null!;
+    public RestockedAt At { get; set; } = null!;
 }
 
 /// <summary>A Rask context holding a moment: stored as UTC on SQL Server too.</summary>
-public sealed class RefuellingContext(DbContextOptions<RefuellingContext> options) : RaskDbContext(options)
+public sealed class RestockingContext(DbContextOptions<RestockingContext> options) : RaskDbContext(options)
 {
-    public DbSet<Refuelling> Refuellings => Set<Refuelling>();
+    public DbSet<Restocking> Restockings => Set<Restocking>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
-        ValueObjectColumn.Map<RefuelledAt, DateTime>(modelBuilder.Entity<Refuelling>().Property(r => r.At), v => v.Utc.UtcDateTime);
+        ValueObjectColumn.Map<RestockedAt, DateTime>(modelBuilder.Entity<Restocking>().Property(r => r.At), v => v.Utc.UtcDateTime);
     }
 }
 
 /// <summary>The same table before Rask stored moments as UTC: the wall clock in a datetime2.</summary>
-public sealed class WallRefuelling
+public sealed class WallRestocking
 {
     public int Id { get; set; }
 
     public DateTime At { get; set; }
 }
 
-public sealed class WallRefuellingContext(DbContextOptions<WallRefuellingContext> options) : DbContext(options)
+public sealed class WallRestockingContext(DbContextOptions<WallRestockingContext> options) : DbContext(options)
 {
     // The names Rask gives the table today, so the migration is the moments' rewrite and nothing else.
     protected override void OnModelCreating(ModelBuilder modelBuilder) =>
-        modelBuilder.Entity<WallRefuelling>(b =>
+        modelBuilder.Entity<WallRestocking>(b =>
         {
-            b.ToTable("refuellings");
+            b.ToTable("restockings");
             b.Property(x => x.Id).HasColumnName("id");
             b.Property(x => x.At).HasColumnName("at");
-            b.HasKey(x => x.Id).HasName("pk_refuellings");
+            b.HasKey(x => x.Id).HasName("pk_restockings");
         });
 }
 
-/// <summary>The same table as EF Core named it before Rask's names: <c>Refuellings</c>, <c>Id</c>, <c>At</c>.</summary>
-public sealed class LegacyWallRefuellingContext(DbContextOptions<LegacyWallRefuellingContext> options) : DbContext(options)
+/// <summary>The same table as EF Core named it before Rask's names: <c>Restockings</c>, <c>Id</c>, <c>At</c>.</summary>
+public sealed class LegacyWallRestockingContext(DbContextOptions<LegacyWallRestockingContext> options) : DbContext(options)
 {
-    protected override void OnModelCreating(ModelBuilder modelBuilder) => modelBuilder.Entity<WallRefuelling>().ToTable("Refuellings");
+    protected override void OnModelCreating(ModelBuilder modelBuilder) => modelBuilder.Entity<WallRestocking>().ToTable("Restockings");
 }
 
-/// <summary>What a refuelling's note says, kept whole in one JSON column.</summary>
-public sealed class RefuellingNote
+/// <summary>What a restocking's note says, kept whole in one JSON column.</summary>
+public sealed class RestockingNote
 {
-    public RefuelledAt At { get; set; } = null!;
+    public RestockedAt At { get; set; } = null!;
 
     public string Text { get; set; } = "";
 }
 
-public sealed class NotedRefuelling
+public sealed class NotedRestocking
 {
     public int Id { get; set; }
 
-    public RefuellingNote Note { get; set; } = new();
+    public RestockingNote Note { get; set; } = new();
 }
 
 /// <summary>A moment inside a JSON document, as <c>b.Json(r =&gt; r.Note)</c> keeps one.</summary>
-public sealed class NotedRefuellingContext(DbContextOptions<NotedRefuellingContext> options) : RaskDbContext(options)
+public sealed class NotedRestockingContext(DbContextOptions<NotedRestockingContext> options) : RaskDbContext(options)
 {
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
-        modelBuilder.Entity<NotedRefuelling>().ComplexProperty(r => r.Note, note =>
+        modelBuilder.Entity<NotedRestocking>().ComplexProperty(r => r.Note, note =>
         {
             note.ToJson();
-            ValueObjectColumn.Map<RefuelledAt, DateTime>(note.Property(n => n.At), v => v.Utc.UtcDateTime);
+            ValueObjectColumn.Map<RestockedAt, DateTime>(note.Property(n => n.At), v => v.Utc.UtcDateTime);
         });
     }
 }
@@ -104,9 +104,9 @@ public sealed class MomentUtcTests
     public void A_moment_s_day_is_read_on_the_app_s_wall_calendar()
     {
         using var zone = AmbientClock.UseZone(Budapest);
-        using var context = new RefuellingContext(On<RefuellingContext>());
+        using var context = new RestockingContext(On<RestockingContext>());
 
-        var sql = context.Refuellings.Where(r => r.At.Day == new DateOnly(2026, 10, 25)).ToQueryString();
+        var sql = context.Restockings.Where(r => r.At.Day == new DateOnly(2026, 10, 25)).ToQueryString();
 
         Assert.Contains(
             "CAST(([r].[at] AT TIME ZONE N'UTC') AT TIME ZONE N'Central Europe Standard Time' AS date)", sql, StringComparison.Ordinal);
@@ -115,11 +115,11 @@ public sealed class MomentUtcTests
     [Fact]
     public void The_same_query_run_again_under_another_zone_reads_that_zone_s_day()
     {
-        using var context = new RefuellingContext(On<RefuellingContext>());
+        using var context = new RestockingContext(On<RestockingContext>());
         var day = new DateOnly(2026, 10, 25);
 
-        var inBudapest = InZone(Budapest, () => context.Refuellings.Where(r => r.At.Day == day).ToQueryString());
-        var inNewYork = InZone(NewYork, () => context.Refuellings.Where(r => r.At.Day == day).ToQueryString());
+        var inBudapest = InZone(Budapest, () => context.Restockings.Where(r => r.At.Day == day).ToQueryString());
+        var inNewYork = InZone(NewYork, () => context.Restockings.Where(r => r.At.Day == day).ToQueryString());
 
         Assert.Contains("AT TIME ZONE N'Central Europe Standard Time'", inBudapest, StringComparison.Ordinal);
         Assert.Contains("AT TIME ZONE N'Eastern Standard Time'", inNewYork, StringComparison.Ordinal);
@@ -129,8 +129,8 @@ public sealed class MomentUtcTests
     public void A_column_that_kept_the_wall_clock_is_rewritten_to_utc_by_its_migration_in_the_app_s_zone()
     {
         using var zone = AmbientClock.UseZone(Budapest);
-        using var wall = new WallRefuellingContext(On<WallRefuellingContext>());
-        using var today = new RefuellingContext(On<RefuellingContext>());
+        using var wall = new WallRestockingContext(On<WallRestockingContext>());
+        using var today = new RestockingContext(On<RestockingContext>());
         var before = wall.GetService<IDesignTimeModel>().Model.GetRelationalModel();
         var after = today.GetService<IDesignTimeModel>().Model.GetRelationalModel();
 
@@ -139,15 +139,15 @@ public sealed class MomentUtcTests
 
         Assert.Single(operations.OfType<SqlOperation>());
         Assert.Contains(commands, static c => c.CommandText.Contains("UPDATE [moment] SET [at] = CASE", StringComparison.Ordinal));
-        Assert.Contains(commands, static c => c.CommandText.Contains("FROM [refuellings] AS [moment]", StringComparison.Ordinal));
+        Assert.Contains(commands, static c => c.CommandText.Contains("FROM [restockings] AS [moment]", StringComparison.Ordinal));
         Assert.Contains(commands, static c => c.CommandText.Contains("AT TIME ZONE N'Central Europe Standard Time'", StringComparison.Ordinal));
     }
 
     [Fact]
     public void The_rewrite_asks_the_zone_once_a_day_and_each_day_the_clocks_change_row_by_row()
     {
-        var rewrite = MomentsInUtc.Rewriting("fuelings", "dbo", "at", Budapest);
-        using var today = new RefuellingContext(On<RefuellingContext>());
+        var rewrite = MomentsInUtc.Rewriting("parcels", "dbo", "at", Budapest);
+        using var today = new RestockingContext(On<RestockingContext>());
 
         var sql = string.Concat(today.GetService<IMigrationsSqlGenerator>().Generate([rewrite], today.Model).Select(static c => c.CommandText));
 
@@ -156,12 +156,12 @@ public sealed class MomentUtcTests
             DROP TABLE IF EXISTS #rask_moment_days;
             SELECT [day], CASE WHEN DATEDIFF(minute, CAST((CAST([day] AS datetime2) AT TIME ZONE N'Central Europe Standard Time') AT TIME ZONE 'UTC' AS datetime2), CAST([day] AS datetime2)) = DATEDIFF(minute, CAST((DATETIME2FROMPARTS(YEAR([day]), MONTH([day]), DAY([day]), 23, 59, 59, 9999999, 7) AT TIME ZONE N'Central Europe Standard Time') AT TIME ZONE 'UTC' AS datetime2), DATETIME2FROMPARTS(YEAR([day]), MONTH([day]), DAY([day]), 23, 59, 59, 9999999, 7)) THEN DATEDIFF(minute, CAST((CAST([day] AS datetime2) AT TIME ZONE N'Central Europe Standard Time') AT TIME ZONE 'UTC' AS datetime2), CAST([day] AS datetime2)) END AS [offset]
             INTO #rask_moment_days
-            FROM (SELECT DISTINCT CAST([at] AS date) AS [day] FROM [dbo].[fuelings] WHERE [at] IS NOT NULL) AS [days];
+            FROM (SELECT DISTINCT CAST([at] AS date) AS [day] FROM [dbo].[parcels] WHERE [at] IS NOT NULL) AS [days];
             CREATE UNIQUE CLUSTERED INDEX [ix_rask_moment_days] ON #rask_moment_days ([day]);
             UPDATE [moment] SET [at] = CASE
                 WHEN [d].[offset] IS NULL THEN CAST(([moment].[at] AT TIME ZONE N'Central Europe Standard Time') AT TIME ZONE 'UTC' AS datetime2)
                 ELSE DATEADD(minute, -[d].[offset], [moment].[at]) END
-            FROM [dbo].[fuelings] AS [moment]
+            FROM [dbo].[parcels] AS [moment]
             INNER JOIN #rask_moment_days AS [d] ON [d].[day] = CAST([moment].[at] AS date);
             DROP TABLE #rask_moment_days;
             """.ReplaceLineEndings(),
@@ -172,8 +172,8 @@ public sealed class MomentUtcTests
     public void One_migration_that_renames_to_rasks_names_rewrites_the_moments_under_the_new_names_after_the_renames()
     {
         using var zone = AmbientClock.UseZone(Budapest);
-        using var wall = new LegacyWallRefuellingContext(On<LegacyWallRefuellingContext>());
-        using var today = new RefuellingContext(On<RefuellingContext>());
+        using var wall = new LegacyWallRestockingContext(On<LegacyWallRestockingContext>());
+        using var today = new RestockingContext(On<RestockingContext>());
         var before = wall.GetService<IDesignTimeModel>().Model.GetRelationalModel();
         var after = today.GetService<IDesignTimeModel>().Model.GetRelationalModel();
 
@@ -181,10 +181,10 @@ public sealed class MomentUtcTests
         var commands = today.GetService<IMigrationsSqlGenerator>().Generate(operations, today.GetService<IDesignTimeModel>().Model)
             .Select(static c => c.CommandText).ToList();
 
-        var update = commands.FindIndex(static c => c.Contains("FROM [refuellings] AS [moment]", StringComparison.Ordinal));
+        var update = commands.FindIndex(static c => c.Contains("FROM [restockings] AS [moment]", StringComparison.Ordinal));
         Assert.True(update >= 0, string.Join('\n', commands));
         Assert.True(update > commands.FindLastIndex(static c => c.Contains("sp_rename", StringComparison.Ordinal)));
-        Assert.Contains(commands, static c => c.Contains("sp_rename", StringComparison.Ordinal) && c.Contains("refuellings", StringComparison.Ordinal));
+        Assert.Contains(commands, static c => c.Contains("sp_rename", StringComparison.Ordinal) && c.Contains("restockings", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -193,31 +193,31 @@ public sealed class MomentUtcTests
         IReadOnlyList<MigrationOperation> operations;
         using (AmbientClock.UseZone(Budapest))
         {
-            using var wall = new WallRefuellingContext(On<WallRefuellingContext>());
-            using var adding = new RefuellingContext(On<RefuellingContext>());
+            using var wall = new WallRestockingContext(On<WallRestockingContext>());
+            using var adding = new RestockingContext(On<RestockingContext>());
             operations = adding.GetService<IMigrationsModelDiffer>().GetDifferences(
                 wall.GetService<IDesignTimeModel>().Model.GetRelationalModel(), adding.GetService<IDesignTimeModel>().Model.GetRelationalModel());
         }
 
         using var utc = AmbientClock.UseZone(TimeZoneInfo.Utc);
-        using var today = new RefuellingContext(On<RefuellingContext>());
+        using var today = new RestockingContext(On<RestockingContext>());
         var commands = today.GetService<IMigrationsSqlGenerator>().Generate(operations, today.Model);
 
         Assert.Contains(Budapest.Id, operations.OfType<SqlOperation>().Single().Sql, StringComparison.Ordinal);
-        Assert.Contains(commands, static c => c.CommandText.Contains("FROM [refuellings] AS [moment]", StringComparison.Ordinal)
+        Assert.Contains(commands, static c => c.CommandText.Contains("FROM [restockings] AS [moment]", StringComparison.Ordinal)
                                        && c.CommandText.Contains("AT TIME ZONE N'Central Europe Standard Time'", StringComparison.Ordinal));
     }
 
     [Fact]
     public void A_migration_added_in_another_zone_than_the_app_names_is_refused()
     {
-        var rewrite = MomentsInUtc.Rewriting("refuellings", null, "at", Budapest);
+        var rewrite = MomentsInUtc.Rewriting("restockings", null, "at", Budapest);
         var previous = AmbientClock.ConfiguredZone;
         AmbientClock.ConfiguredZone = TimeZoneInfo.FindSystemTimeZoneById("America/New_York");
 
         try
         {
-            using var today = new RefuellingContext(On<RefuellingContext>());
+            using var today = new RestockingContext(On<RestockingContext>());
 
             var refused = Assert.Throws<InvalidOperationException>(() => today.GetService<IMigrationsSqlGenerator>().Generate([rewrite], today.Model));
 
@@ -238,13 +238,13 @@ public sealed class MomentUtcTests
 
         try
         {
-            using var wall = new WallRefuellingContext(On<WallRefuellingContext>());
-            using var adding = new RefuellingContext(On<RefuellingContext>());
+            using var wall = new WallRestockingContext(On<WallRestockingContext>());
+            using var adding = new RestockingContext(On<RestockingContext>());
 
             var operations = adding.GetService<IMigrationsModelDiffer>().GetDifferences(
                 wall.GetService<IDesignTimeModel>().Model.GetRelationalModel(), adding.GetService<IDesignTimeModel>().Model.GetRelationalModel());
 
-            Assert.EndsWith("[refuellings].[at].[Europe/Budapest]", operations.OfType<SqlOperation>().Single().Sql, StringComparison.Ordinal);
+            Assert.EndsWith("[restockings].[at].[Europe/Budapest]", operations.OfType<SqlOperation>().Single().Sql, StringComparison.Ordinal);
         }
         finally
         {
@@ -261,8 +261,8 @@ public sealed class MomentUtcTests
 
         try
         {
-            using var wall = new WallRefuellingContext(On<WallRefuellingContext>());
-            using var adding = new RefuellingContext(On<RefuellingContext>());
+            using var wall = new WallRestockingContext(On<WallRestockingContext>());
+            using var adding = new RestockingContext(On<RestockingContext>());
             var before = wall.GetService<IDesignTimeModel>().Model.GetRelationalModel();
             var after = adding.GetService<IDesignTimeModel>().Model.GetRelationalModel();
             var differ = adding.GetService<IMigrationsModelDiffer>();
@@ -284,8 +284,8 @@ public sealed class MomentUtcTests
     public void In_an_app_whose_zone_is_utc_nothing_is_rewritten()
     {
         using var zone = AmbientClock.UseZone(TimeZoneInfo.Utc);
-        using var wall = new WallRefuellingContext(On<WallRefuellingContext>());
-        using var today = new RefuellingContext(On<RefuellingContext>());
+        using var wall = new WallRestockingContext(On<WallRestockingContext>());
+        using var today = new RestockingContext(On<RestockingContext>());
         var before = wall.GetService<IDesignTimeModel>().Model.GetRelationalModel();
         var after = today.GetService<IDesignTimeModel>().Model.GetRelationalModel();
 
@@ -299,17 +299,17 @@ public sealed class MomentUtcTests
     public void A_moment_inside_a_json_document_is_kept_as_its_instant_with_its_z_and_owes_no_migration()
     {
         using var zone = AmbientClock.UseZone(Budapest);
-        using var context = new NotedRefuellingContext(On<NotedRefuellingContext>());
-        var at = context.Model.FindEntityType(typeof(NotedRefuelling))!.FindComplexProperty(nameof(NotedRefuelling.Note))!
-            .ComplexType.FindProperty(nameof(RefuellingNote.At))!;
+        using var context = new NotedRestockingContext(On<NotedRestockingContext>());
+        var at = context.Model.FindEntityType(typeof(NotedRestocking))!.FindComplexProperty(nameof(NotedRestocking.Note))!
+            .ComplexType.FindProperty(nameof(RestockingNote.At))!;
         var converter = at.GetValueConverter()!;
 #pragma warning disable RASK127 // no value-object generator runs here, so there is no Create: the record is made as a loaded row is
-        var second = new RefuelledAt(new DateTime(2026, 10, 25, 1, 30, 0, DateTimeKind.Utc));
+        var second = new RestockedAt(new DateTime(2026, 10, 25, 1, 30, 0, DateTimeKind.Utc));
 #pragma warning restore RASK127
 
         var stored = converter.ConvertToProvider(second);
-        var back = (RefuelledAt)converter.ConvertFromProvider(stored)!;
-        var old = (RefuelledAt)converter.ConvertFromProvider("2026-10-25T02:30:00")!;
+        var back = (RestockedAt)converter.ConvertFromProvider(stored)!;
+        var old = (RestockedAt)converter.ConvertFromProvider("2026-10-25T02:30:00")!;
 
         Assert.Equal("2026-10-25T01:30:00Z", stored);
         Assert.Equal(second.Utc, back.Utc);

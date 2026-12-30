@@ -95,8 +95,8 @@ public sealed class BaseRecordValueObjectRuleTests
     {
         var now = Clock.Now.UtcDateTime;
 
-        var later = RigFueled.__Problems(now.AddHours(1));
-        var earlier = RigFueled.__Problems(now.AddMinutes(-1));
+        var later = RigPacked.__Problems(now.AddHours(1));
+        var earlier = RigPacked.__Problems(now.AddMinutes(-1));
 
         Assert.Single(later);
         Assert.Empty(earlier);
@@ -107,11 +107,11 @@ public sealed class BaseRecordValueObjectRuleTests
     {
         var utc = new DateTime(2024, 3, 31, 0, 30, 0, DateTimeKind.Utc);
 
-        var fueled = RigFueled.Create(utc);
+        var packed = RigPacked.Create(utc);
 
-        Assert.Equal(new DateTimeOffset(utc), fueled.Utc);
-        Assert.Equal(TimeSpan.Zero, fueled.Utc.Offset);
-        Assert.Equal(DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(utc, Clock.Zone)), fueled.Day);
+        Assert.Equal(new DateTimeOffset(utc), packed.Utc);
+        Assert.Equal(TimeSpan.Zero, packed.Utc.Offset);
+        Assert.Equal(DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(utc, Clock.Zone)), packed.Day);
     }
 
     [Fact]
@@ -119,10 +119,10 @@ public sealed class BaseRecordValueObjectRuleTests
     {
         var unspecified = new DateTime(2024, 3, 31, 12, 30, 0, DateTimeKind.Unspecified);
 
-        var fueled = RigFueled.Create(unspecified);
+        var packed = RigPacked.Create(unspecified);
 
-        Assert.Equal(new DateTimeOffset(2024, 3, 31, 12, 30, 0, TimeSpan.Zero), fueled.Utc);
-        Assert.Equal(RigFueled.Create(DateTime.SpecifyKind(unspecified, DateTimeKind.Utc)), fueled);
+        Assert.Equal(new DateTimeOffset(2024, 3, 31, 12, 30, 0, TimeSpan.Zero), packed.Utc);
+        Assert.Equal(RigPacked.Create(DateTime.SpecifyKind(unspecified, DateTimeKind.Utc)), packed);
     }
 
     [Fact]

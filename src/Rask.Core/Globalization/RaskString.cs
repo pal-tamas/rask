@@ -1243,7 +1243,7 @@ public enum RaskString
     ValidationIban = 326,
 
     /// <summary>
-    ///     What a unique index on a <c>Name</c> says with no sentence of its own: "A tank with this name already exists.", its
+    ///     What a unique index on a <c>Name</c> says with no sentence of its own: "A yard with this name already exists.", its
     ///     <c>{0}</c> the type's name (Rask.Data).
     ///     English: <c>A {0} with this name already exists.</c>
     /// </summary>
@@ -1280,7 +1280,7 @@ public enum RaskString
     PhoneNationalPrefixAfterCountryCode = 327,
 
     /// <summary>
-    ///     What a value a code does not declare says (<c>FuelType.Create(9)</c> of a <c>Rask.Values.Code</c>, or a save writing
+    ///     What a value a code does not declare says (<c>PackageType.Create(9)</c> of a <c>Rask.Values.Code</c>, or a save writing
     ///     one a column held). <c>{0}</c> is the value as stored.
     ///     English: <c>"{0}" is not one of the values.</c>
     /// </summary>

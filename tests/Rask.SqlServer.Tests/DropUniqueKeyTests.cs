@@ -18,23 +18,23 @@ public sealed class DropUniqueKeyTests
     {
         using var db = Open();
         var builder = new MigrationBuilder(db.Database.ProviderName);
-        builder.DropUniqueKey("uq_tanks_name", "tanks", "fleet");
+        builder.DropUniqueKey("uq_yards_name", "yards", "fleet");
 
         var sql = Generate(db, builder.Operations);
 
-        Assert.Contains("IF OBJECT_ID(N'[fleet].[uq_tanks_name]', N'UQ') IS NOT NULL", sql, StringComparison.Ordinal);
-        Assert.Contains("DROP INDEX [uq_tanks_name] ON [fleet].[tanks];", sql, StringComparison.Ordinal);
+        Assert.Contains("IF OBJECT_ID(N'[fleet].[uq_yards_name]', N'UQ') IS NOT NULL", sql, StringComparison.Ordinal);
+        Assert.Contains("DROP INDEX [uq_yards_name] ON [fleet].[yards];", sql, StringComparison.Ordinal);
     }
 
     [Fact]
     public void A_plain_drop_index_is_ef_cores_own()
     {
         using var db = Open();
-        var plain = new DropIndexOperation { Name = "uq_tanks_name", Table = "tanks", Schema = "fleet" };
+        var plain = new DropIndexOperation { Name = "uq_yards_name", Table = "yards", Schema = "fleet" };
 
         var sql = Generate(db, [plain]);
 
-        Assert.Contains("DROP INDEX [uq_tanks_name] ON [fleet].[tanks];", sql, StringComparison.Ordinal);
+        Assert.Contains("DROP INDEX [uq_yards_name] ON [fleet].[yards];", sql, StringComparison.Ordinal);
         Assert.DoesNotContain("IF ", sql, StringComparison.Ordinal);
     }
 

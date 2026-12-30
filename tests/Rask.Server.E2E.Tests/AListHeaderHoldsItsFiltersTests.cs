@@ -132,7 +132,7 @@ public sealed class AListHeaderHoldsItsFiltersTests(PlaywrightFixture playwright
     }
 }
 
-/// <summary>An app's fuelings list: its header of filters, Export and a toggle, its badges, and a column of litres.</summary>
+/// <summary>An app's parcels list: its header of filters, Export and a toggle, its badges, and a column of litres.</summary>
 public sealed partial class ListHeaderPage : Component
 {
     /// <summary>The forty vehicles the vehicles filter holds.</summary>

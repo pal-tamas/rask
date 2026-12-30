@@ -21,46 +21,46 @@ public partial class UnreadValueTests
     // What a generated model registers: Weight is required though it is held as `int?`, and the plain numbers its type
     // cannot leave empty are required as they were on a model nothing registered for.
     static UnreadValueTests() => RaskValidation.RegisterRequiredFields(
-        typeof(Tank), static name => name is nameof(Tank.Weight) or nameof(Tank.Count) or nameof(Tank.Valves) or nameof(Tank.Ratio));
+        typeof(Yard), static name => name is nameof(Yard.Weight) or nameof(Yard.Count) or nameof(Yard.Valves) or nameof(Yard.Ratio));
 
-    private static Rendered Field(Tank m, string member, Action<EditContext> probe) => Rendered.Render(() => Form.Model(m)[
+    private static Rendered Field(Yard m, string member, Action<EditContext> probe) => Rendered.Render(() => Form.Model(m)[
         member switch
         {
-            nameof(Tank.Weight) => Input.Bind(() => m.Weight),
-            nameof(Tank.Count) => Input.Bind(() => m.Count),
-            nameof(Tank.Valves) => Input.Bind(() => m.Valves),
-            nameof(Tank.Price) => Input.Bind(() => m.Price),
-            nameof(Tank.Ratio) => Input.Bind(() => m.Ratio),
-            nameof(Tank.Day) => Input.Bind(() => m.Day),
-            nameof(Tank.At) => Input.Bind(() => m.At),
+            nameof(Yard.Weight) => Input.Bind(() => m.Weight),
+            nameof(Yard.Count) => Input.Bind(() => m.Count),
+            nameof(Yard.Valves) => Input.Bind(() => m.Valves),
+            nameof(Yard.Price) => Input.Bind(() => m.Price),
+            nameof(Yard.Ratio) => Input.Bind(() => m.Ratio),
+            nameof(Yard.Day) => Input.Bind(() => m.Day),
+            nameof(Yard.At) => Input.Bind(() => m.At),
             _ => (Component)Input.Bind(() => m.When),
         },
         Test.EditContextProbe(probe)
     ]);
 
     [Theory]
-    [InlineData(nameof(Tank.Weight), "1.5", Whole)]
-    [InlineData(nameof(Tank.Weight), "1.5e0", Whole)]
-    [InlineData(nameof(Tank.Weight), "abc", Whole)]
-    [InlineData(nameof(Tank.Weight), "-", Whole)]
-    [InlineData(nameof(Tank.Weight), "99999999999", Range)]
-    [InlineData(nameof(Tank.Weight), "1e30", Range)]
-    [InlineData(nameof(Tank.Count), "1.5", Whole)]
-    [InlineData(nameof(Tank.Count), "99999999999999999999", Range)]
-    [InlineData(nameof(Tank.Count), "999999999999999999999999999999999", Range)]
-    [InlineData(nameof(Tank.Valves), "-5", Range)]
-    [InlineData(nameof(Tank.Valves), "0.5", Whole)]
-    [InlineData(nameof(Tank.Price), "abc", Number)]
-    [InlineData(nameof(Tank.Price), "1e30", Range)]
-    [InlineData(nameof(Tank.Ratio), "abc", Number)]
-    [InlineData(nameof(Tank.Ratio), "1e400", Range)]
-    [InlineData(nameof(Tank.Day), "2026-13-45", Date)]
-    [InlineData(nameof(Tank.When), "tomorrow", Date)]
-    [InlineData(nameof(Tank.At), "25:99", Time)]
+    [InlineData(nameof(Yard.Weight), "1.5", Whole)]
+    [InlineData(nameof(Yard.Weight), "1.5e0", Whole)]
+    [InlineData(nameof(Yard.Weight), "abc", Whole)]
+    [InlineData(nameof(Yard.Weight), "-", Whole)]
+    [InlineData(nameof(Yard.Weight), "99999999999", Range)]
+    [InlineData(nameof(Yard.Weight), "1e30", Range)]
+    [InlineData(nameof(Yard.Count), "1.5", Whole)]
+    [InlineData(nameof(Yard.Count), "99999999999999999999", Range)]
+    [InlineData(nameof(Yard.Count), "999999999999999999999999999999999", Range)]
+    [InlineData(nameof(Yard.Valves), "-5", Range)]
+    [InlineData(nameof(Yard.Valves), "0.5", Whole)]
+    [InlineData(nameof(Yard.Price), "abc", Number)]
+    [InlineData(nameof(Yard.Price), "1e30", Range)]
+    [InlineData(nameof(Yard.Ratio), "abc", Number)]
+    [InlineData(nameof(Yard.Ratio), "1e400", Range)]
+    [InlineData(nameof(Yard.Day), "2026-13-45", Date)]
+    [InlineData(nameof(Yard.When), "tomorrow", Date)]
+    [InlineData(nameof(Yard.At), "25:99", Time)]
     public async Task Text_the_members_type_cannot_hold_leaves_the_model_alone_and_says_what_it_is(
         string member, string typed, string sentence)
     {
-        var m = new Tank();
+        var m = new Yard();
         var before = m.ToString();
         EditContext? ctx = null;
         var page = Field(m, member, c => ctx = c);
@@ -75,10 +75,10 @@ public partial class UnreadValueTests
     [Fact]
     public async Task A_number_written_with_an_exponent_is_read_into_a_whole_number_and_a_decimal()
     {
-        var m = new Tank();
-        var weight = Field(m, nameof(Tank.Weight), _ => { });
-        var count = Field(m, nameof(Tank.Count), _ => { });
-        var price = Field(m, nameof(Tank.Price), _ => { });
+        var m = new Yard();
+        var weight = Field(m, nameof(Yard.Weight), _ => { });
+        var count = Field(m, nameof(Yard.Count), _ => { });
+        var price = Field(m, nameof(Yard.Price), _ => { });
 
         await weight.On("input").Change("1e3");
         await count.On("input").Change("2E2");
@@ -92,9 +92,9 @@ public partial class UnreadValueTests
     [Fact]
     public async Task An_empty_field_is_still_empty_and_a_required_one_still_says_so()
     {
-        var m = new Tank();
+        var m = new Yard();
         EditContext? ctx = null;
-        var page = Field(m, nameof(Tank.Weight), c => ctx = c);
+        var page = Field(m, nameof(Yard.Weight), c => ctx = c);
 
         await page.On("input").Change("");
 
@@ -105,7 +105,7 @@ public partial class UnreadValueTests
     [Fact]
     public async Task What_could_not_be_read_is_said_ahead_of_required_and_the_save_does_not_run()
     {
-        var m = new Tank { Weight = null };
+        var m = new Yard { Weight = null };
         var saved = 0;
         EditContext? ctx = null;
         var page = Rendered.Render(() => Form.Model(m).OnSubmit(_ => saved++)[
@@ -123,7 +123,7 @@ public partial class UnreadValueTests
     [Fact]
     public async Task The_apps_own_rule_is_not_asked_about_a_value_the_field_never_read()
     {
-        var m = new Tank();
+        var m = new Yard();
         var asked = new List<int?>();
         EditContext? ctx = null;
         var page = Rendered.Render(() => Form.Model(m).OnSubmit(_ => { })[
@@ -148,7 +148,7 @@ public partial class UnreadValueTests
     [Fact]
     public async Task The_first_keystroke_of_a_correction_takes_the_sentence_away_and_the_corrected_value_saves()
     {
-        var m = new Tank();
+        var m = new Yard();
         var saved = 0;
         EditContext? ctx = null;
         var page = Rendered.Render(() => Form.Model(m).OnSubmit(_ => saved++)[
@@ -170,15 +170,15 @@ public partial class UnreadValueTests
     // The case that saved the wrong thing: an edit form whose field already holds a value. The text arrives,
     // does not fit the member, and the stored value must not pass for what was typed.
     [Theory]
-    [InlineData(nameof(Tank.Weight), "99999999999", Range)]
-    [InlineData(nameof(Tank.Weight), "6500.5", Whole)]
-    [InlineData(nameof(Tank.Price), "1e30", Range)]
-    [InlineData(nameof(Tank.Price), "12.5.0", Number)]
-    [InlineData(nameof(Tank.Day), "2026-02-31", Date)]
+    [InlineData(nameof(Yard.Weight), "99999999999", Range)]
+    [InlineData(nameof(Yard.Weight), "6500.5", Whole)]
+    [InlineData(nameof(Yard.Price), "1e30", Range)]
+    [InlineData(nameof(Yard.Price), "12.5.0", Number)]
+    [InlineData(nameof(Yard.Day), "2026-02-31", Date)]
     public async Task On_an_edit_form_text_that_does_not_fit_refuses_the_save_and_the_stored_value_is_not_saved_as_typed(
         string member, string typed, string sentence)
     {
-        var m = new Tank { Weight = 6500, Price = 27.5m, Day = new DateOnly(2026, 10, 12) };
+        var m = new Yard { Weight = 6500, Price = 27.5m, Day = new DateOnly(2026, 10, 12) };
         var before = m.ToString();
         var saved = new List<string>();
         var invalid = 0;
@@ -186,8 +186,8 @@ public partial class UnreadValueTests
         var page = Rendered.Render(() => Form.Model(m).OnSubmit(t => saved.Add(t.ToString())).OnInvalidSubmit(_ => invalid++)[
             member switch
             {
-                nameof(Tank.Weight) => Input.Bind(() => m.Weight),
-                nameof(Tank.Price) => Input.Bind(() => m.Price),
+                nameof(Yard.Weight) => Input.Bind(() => m.Weight),
+                nameof(Yard.Price) => Input.Bind(() => m.Price),
                 _ => (Component)Input.Bind(() => m.Day),
             },
             Test.EditContextProbe(c => ctx = c)
@@ -205,7 +205,7 @@ public partial class UnreadValueTests
     [Fact]
     public async Task A_rule_on_the_edit_form_is_not_satisfied_by_the_stored_value_while_the_typed_one_is_unread()
     {
-        var m = new Tank { Weight = 6500 };
+        var m = new Yard { Weight = 6500 };
         var saved = 0;
         var asked = new List<int?>();
         var page = Rendered.Render(() => Form.Model(m).OnSubmit(_ => saved++)[
@@ -231,7 +231,7 @@ public partial class UnreadValueTests
     [Fact]
     public async Task A_field_bound_on_blur_and_one_sent_after_a_pause_refuse_the_save_the_same_way()
     {
-        var m = new Tank { Weight = 6500, Count = 3 };
+        var m = new Yard { Weight = 6500, Count = 3 };
         var saved = 0;
         EditContext? ctx = null;
         var page = Rendered.Render(() => Form.Model(m).OnSubmit(_ => saved++)[
@@ -253,7 +253,7 @@ public partial class UnreadValueTests
     [Fact]
     public async Task Emptying_the_field_after_text_it_could_not_read_is_an_empty_field_again()
     {
-        var m = new Tank { Price = 27.5m };
+        var m = new Yard { Price = 27.5m };
         var saved = 0;
         var page = Rendered.Render(() => Form.Model(m).OnSubmit(_ => saved++)[Input.Bind(() => m.Price)]);
 
@@ -282,16 +282,16 @@ public partial class UnreadValueTests
         $$"""{"type":"{{type}}","value":"","bad":"{{input}}"}""";
 
     [Theory]
-    [InlineData(nameof(Tank.Weight), "number", Whole)]
-    [InlineData(nameof(Tank.Count), "number", Whole)]
-    [InlineData(nameof(Tank.Price), "number", Number)]
-    [InlineData(nameof(Tank.Ratio), "number", Number)]
-    [InlineData(nameof(Tank.Day), "date", Date)]
-    [InlineData(nameof(Tank.When), "datetime-local", Date)]
-    [InlineData(nameof(Tank.At), "time", Time)]
+    [InlineData(nameof(Yard.Weight), "number", Whole)]
+    [InlineData(nameof(Yard.Count), "number", Whole)]
+    [InlineData(nameof(Yard.Price), "number", Number)]
+    [InlineData(nameof(Yard.Ratio), "number", Number)]
+    [InlineData(nameof(Yard.Day), "date", Date)]
+    [InlineData(nameof(Yard.When), "datetime-local", Date)]
+    [InlineData(nameof(Yard.At), "time", Time)]
     public async Task Text_the_browser_held_back_is_not_an_empty_field(string member, string input, string sentence)
     {
-        var m = new Tank();
+        var m = new Yard();
         var before = m.ToString();
         EditContext? ctx = null;
         var page = Field(m, member, c => ctx = c);
@@ -334,7 +334,7 @@ public partial class UnreadValueTests
     [Fact]
     public async Task Held_back_text_is_said_ahead_of_required_on_a_new_form_and_the_save_does_not_run()
     {
-        var m = new Tank { Weight = null };
+        var m = new Yard { Weight = null };
         var saved = 0;
         EditContext? ctx = null;
         var page = Rendered.Render(() => Form.Model(m).OnSubmit(_ => saved++)[
@@ -350,7 +350,7 @@ public partial class UnreadValueTests
     [Fact]
     public async Task A_live_field_and_one_bound_on_blur_say_it_as_the_frame_arrives()
     {
-        var m = new Tank();
+        var m = new Yard();
         EditContext? live = null;
         EditContext? blur = null;
         var typed = Rendered.Render(() => Form.Model(m)[Input.Bind(() => m.Weight).Live(), Test.EditContextProbe(c => live = c)]);
@@ -379,7 +379,7 @@ public partial class UnreadValueTests
     [Fact]
     public void Only_a_form_whose_handler_takes_what_was_posted_says_the_browsers_own_refusal_stands()
     {
-        var m = new Tank();
+        var m = new Yard();
 
         var modelled = Rendered.Render(() => Form.Model(m).OnSubmit(_ => { })[Input.Bind(() => m.Weight)]);
         var posted = Rendered.Render(() => Form.Model(m).OnAnySubmit(_ => { })[Input.Bind(() => m.Weight)]);
@@ -392,13 +392,13 @@ public partial class UnreadValueTests
     [Fact]
     public async Task A_save_that_would_refuse_the_same_field_is_never_asked_while_the_field_is_unread()
     {
-        var m = new Tank();
+        var m = new Yard();
         var saves = 0;
         EditContext? ctx = null;
         var page = Rendered.Render(() => Form.Model(m).OnSubmit(_ =>
         {
             saves++;
-            throw new FieldsRefused([new FieldFailure("The store says no.", [nameof(Tank.Weight)])]);
+            throw new FieldsRefused([new FieldFailure("The store says no.", [nameof(Yard.Weight)])]);
         })[Input.Bind(() => m.Weight), Test.EditContextProbe(c => ctx = c)]);
 
         await page.On("input").Change("1.5");
@@ -417,7 +417,7 @@ public partial class UnreadValueTests
         public string Code { get; set; } = "x";
     }
 
-    private sealed class Tank
+    private sealed class Yard
     {
         public int? Weight { get; set; } = 7;
 

@@ -21,10 +21,10 @@ public partial class UiFieldBindTests
         RaskValidation.RegisterRequiredFields(typeof(Leg), static name => name is nameof(Leg.Name) or nameof(Leg.Mode));
         RaskValidation.RegisterFieldShapes(typeof(Leg), static name => name switch
         {
-            nameof(Leg.Tank) => new FieldShape(FieldKind.Number, Min: 1, Max: 500, Scale: 2),
+            nameof(Leg.Yard) => new FieldShape(FieldKind.Number, Min: 1, Max: 500, Scale: 2),
             nameof(Leg.Axles) => new FieldShape(FieldKind.Integer, Min: 2, Max: 9),
             nameof(Leg.Day) => new FieldShape(FieldKind.Day, NotAfterToday: true),
-            nameof(Leg.Fueled) => new FieldShape(FieldKind.Moment, NotAfterNow: true),
+            nameof(Leg.Packed) => new FieldShape(FieldKind.Moment, NotAfterNow: true),
             nameof(Leg.Level) => new FieldShape(FieldKind.Choice, Options: Levels),
             nameof(Leg.Fixed) => new FieldShape(FieldKind.Choice, Options: Levels) { ReadOnly = true },
             nameof(Leg.Mode) => new FieldShape(FieldKind.Choice, Options: Levels) { Hint = FieldHints.RadioGroup },
@@ -88,10 +88,10 @@ public partial class UiFieldBindTests
     {
         var leg = new Leg();
 
-        var page = Rendered.Render(() => Div[Ui.Field.Bind(() => leg.Tank), Ui.Field.Bind(() => leg.Axles)]);
+        var page = Rendered.Render(() => Div[Ui.Field.Bind(() => leg.Yard), Ui.Field.Bind(() => leg.Axles)]);
 
-        var tank = page.Find("input#f-tank");
-        Assert.Equal(("number", "1", "500", "0.01"), (tank.Attribute("type"), tank.Attribute("min"), tank.Attribute("max"), tank.Attribute("step")));
+        var yard = page.Find("input#f-yard");
+        Assert.Equal(("number", "1", "500", "0.01"), (yard.Attribute("type"), yard.Attribute("min"), yard.Attribute("max"), yard.Attribute("step")));
         var axles = page.Find("input#f-axles");
         Assert.Equal(("2", "9", "1"), (axles.Attribute("min"), axles.Attribute("max"), axles.Attribute("step")));
     }
@@ -113,7 +113,7 @@ public partial class UiFieldBindTests
         var leg = new Leg();
         using var clock = Clock.Fake(at: new DateTimeOffset(2025, 3, 14, 12, 0, 0, TimeSpan.Zero));
 
-        var page = Rendered.Render(() => Ui.Field.Bind(() => leg.Fueled));
+        var page = Rendered.Render(() => Ui.Field.Bind(() => leg.Packed));
 
         Assert.True(page.Exists("[data-ui-day-and-time] > [data-ui-time-picker]"));
         Assert.Contains("\"max\":\"2025-03-14\"", page.Find("[data-rask-calendar]").Attribute("data-rask-calendar"), StringComparison.Ordinal);
@@ -292,13 +292,13 @@ public partial class UiFieldBindTests
 
         public string? Email { get; set; }
 
-        public decimal? Tank { get; set; }
+        public decimal? Yard { get; set; }
 
         public int? Axles { get; set; }
 
         public DateOnly? Day { get; set; }
 
-        public DateTime? Fueled { get; set; }
+        public DateTime? Packed { get; set; }
 
         public Level? Level { get; set; }
 

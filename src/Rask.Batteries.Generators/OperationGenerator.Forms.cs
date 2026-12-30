@@ -192,7 +192,7 @@ public sealed partial class OperationGenerator
             Values = true,
         };
 
-    // The id a parameter is a list of — `IReadOnlyList<PistolId> pistols` — or null for a parameter that is none.
+    // The id a parameter is a list of — `IReadOnlyList<ShelfId> shelves` — or null for a parameter that is none.
     private static ITypeSymbol? GivenIdListOf(EntryValue value) =>
         value.Annotated is IParameterSymbol && ListOf(value.Type) is { } element &&
         element.OriginalDefinition.SpecialType != SpecialType.System_Nullable_T && (IsTypedId(element) || TypedIdShape.IsImplied(element))
@@ -238,8 +238,8 @@ public sealed partial class OperationGenerator
         };
     }
 
-    // The aggregate's member a list of ids is kept in: of its name (`pistols` → Pistols), or a collection it is the ids of as
-    // a form names one (`pistolIds` → Pistols).
+    // The aggregate's member a list of ids is kept in: of its name (`shelves` → Shelves), or a collection it is the ids of as
+    // a form names one (`shelfIds` → Shelves).
     private static IPropertySymbol? KeptAs(INamedTypeSymbol aggregate, string property) =>
         PropertyNamed(aggregate, property) ??
         aggregate.GetMembers().OfType<IPropertySymbol>().FirstOrDefault(p =>
@@ -455,7 +455,7 @@ public sealed partial class OperationGenerator
         field with { Default = start is null || field.ValueObject is null ? start : "(" + start + ")." + OneValueMember((INamedTypeSymbol)type) };
 
     // The one value a value object holds: the positional parameter of one declared from Text, Number, Integer, Day,
-    // Moment or FileValue (its Upload), or of a one-member `record TankSize(int Value) : Value` — whose value is one a field holds as it is.
+    // Moment or FileValue (its Upload), or of a one-member `record YardSize(int Value) : Value` — whose value is one a field holds as it is.
     private static ITypeSymbol? OneValueOf(INamedTypeSymbol type) =>
         AggregateShape.DeclaredValueBaseOf(type) switch
         {
@@ -481,7 +481,7 @@ public sealed partial class OperationGenerator
         type.SpecialType == SpecialType.System_String || type.IsValueType || type.TypeKind == TypeKind.Error || IsCodeValue(type);
 
     // A value of a fixed set that is a reference, picked in a select, posted and written in JSON as its code: a Country, a
-    // Currency, a Culture, or a code of the app's own (`record FuelType : Code`).
+    // Currency, a Culture, or a code of the app's own (`record PackageType : Code`).
     private static bool IsCodeValue(ITypeSymbol type) => AggregateShape.IsIsoCode(type) || AggregateShape.IsCode(type);
 
     private static string Capitalised(string name) =>

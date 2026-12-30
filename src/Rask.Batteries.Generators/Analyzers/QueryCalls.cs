@@ -125,7 +125,7 @@ internal static class QueryCalls
 
     /// <summary>
     ///     A lambda that runs where it is written, before the call it is handed to returns: an argument of a LINQ-to-objects
-    ///     operator (<c>pumps.Select(p =&gt; …)</c>) or of a list's own <c>ConvertAll</c>/<c>ForEach</c>/<c>Find</c>/<c>Exists</c> — not a
+    ///     operator (<c>stands.Select(p =&gt; …)</c>) or of a list's own <c>ConvertAll</c>/<c>ForEach</c>/<c>Find</c>/<c>Exists</c> — not a
     ///     handler, a query or anything else kept to run later.
     /// </summary>
     internal static bool RunsInPlace(IDelegateCreationOperation creation)

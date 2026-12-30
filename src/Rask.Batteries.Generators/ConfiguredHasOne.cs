@@ -94,7 +94,7 @@ internal static class ConfiguredHasOne
         }
     }
 
-    // [Index(nameof(PistolId))] or [Index(new[] { nameof(PistolId) })]: the one column it is over, or null for several.
+    // [Index(nameof(ShelfId))] or [Index(new[] { nameof(ShelfId) })]: the one column it is over, or null for several.
     private static string? OneColumn(AttributeData attribute)
     {
         if (attribute.ConstructorArguments.Length != 1)
@@ -111,7 +111,7 @@ internal static class ConfiguredHasOne
         };
     }
 
-    // `x => x.PistolId`, `x => new { x.PistolId }` or `"PistolId"`: the one member an index or a key is over.
+    // `x => x.ShelfId`, `x => new { x.ShelfId }` or `"ShelfId"`: the one member an index or a key is over.
     private static string? OneMember(InvocationExpressionSyntax call)
     {
         if (call.ArgumentList.Arguments.Count != 1)
@@ -149,7 +149,7 @@ internal static class ConfiguredHasOne
         model.GetSymbolInfo(call, cancellationToken).Symbol is IMethodSymbol { ContainingType.Name: "ReferenceReferenceBuilder", TypeArguments.Length: 1 } method &&
         SymbolEqualityComparer.Default.Equals(method.TypeArguments[0], entity);
 
-    // A BelongsTo is indexed by its own name and stored as its key: `Pistol` is `PistolId`.
+    // A BelongsTo is indexed by its own name and stored as its key: `Shelf` is `ShelfId`.
     private static string KeyOf(INamedTypeSymbol entity, string member) =>
         BelongsToShape.Of(entity).FirstOrDefault(r => string.Equals(r.Name, member, StringComparison.Ordinal)) is { } reference
             ? BelongsToShape.KeyName(reference)

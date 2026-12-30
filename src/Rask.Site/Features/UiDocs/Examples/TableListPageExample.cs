@@ -9,10 +9,10 @@ public sealed partial class TableListPageExample(RouteState route) : Component
 
     private static readonly Supplier[] Everyone =
     [
-        new("Aminoff Freight", "Oslo"), new("Bothman & Sons", "Leeds"), new("Bushevi Fuel", "Tirana"),
+        new("Aminoff Freight", "Oslo"), new("Bothman & Sons", "Leeds"), new("Bushevi Boxes", "Tirana"),
         new("Geidt Logistics", "Porto"), new("George Haulage", "Cork"), new("Levin Oil", "Tartu"),
-        new("Lipshutz Tank Co.", "Basel"), new("Lubin Lubricants", "Gdańsk"), new("Nolan Energy", "Galway"),
-        new("Odum Petroleum", "Ghent"), new("Pereira Gas", "Braga"), new("Quist Depot", "Aarhus"),
+        new("Lipshutz Yard Co.", "Basel"), new("Lubin Linen", "Gdańsk"), new("Nolan Books", "Galway"),
+        new("Odum Paper", "Ghent"), new("Pereira Glass", "Braga"), new("Quist Depot", "Aarhus"),
     ];
 
     private List<Supplier> _suppliers = [.. Everyone];

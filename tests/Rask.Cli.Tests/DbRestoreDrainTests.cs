@@ -33,7 +33,7 @@ public sealed class DbRestoreDrainTests
         int Stop = all.FindIndex(i => i.Arguments.SequenceEqual(DockerCommands.BuildStopArguments("deploy@box", "shop", TimeSpan.FromMinutes(45))));
         int Start = all.FindIndex(i => i.Arguments.SequenceEqual(DbCommand.BuildStartArguments("deploy@box", "shop")));
         Assert.True(Stop >= 0 && Stop < Start, "the app is stopped within its budget before the restore, and started after");
-        Assert.Contains("shop is finishing 1 job: AtPump (3m12s)", console.OutText, StringComparison.Ordinal);
+        Assert.Contains("shop is finishing 1 job: AtPrinter (3m12s)", console.OutText, StringComparison.Ordinal);
         Assert.Contains(" of 45m", console.OutText, StringComparison.Ordinal);
     }
 

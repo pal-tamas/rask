@@ -4,18 +4,18 @@ using Rendered = Rask.Testing.Rendered;
 
 namespace Rask.UiTests.Components;
 
-/// <summary>A fuel type kept in code, one of them retired.</summary>
-public sealed partial record UiCodeFuel : Code
+/// <summary>A package type kept in code, one of them retired.</summary>
+public sealed partial record UiCodePackage : Code
 {
-    [Display(Name = "Diesel")]
-    public static readonly UiCodeFuel Diesel = new(1, "D");
+    [Display(Name = "Box")]
+    public static readonly UiCodePackage Box = new(1, "D");
 
-    [Display(Name = "AdBlue")]
-    public static readonly UiCodeFuel AdBlue = new(2, "AB");
+    [Display(Name = "Bag")]
+    public static readonly UiCodePackage Bag = new(2, "AB");
 
     [Retired]
-    [Display(Name = "Leaded petrol")]
-    public static readonly UiCodeFuel Leaded = new(3, "L");
+    [Display(Name = "Old crate")]
+    public static readonly UiCodePackage Crate = new(3, "L");
 }
 
 /// <summary>
@@ -26,7 +26,7 @@ public sealed class UiCodeChoicesTests
 {
     private sealed class Invoice
     {
-        public UiCodeFuel FuelType { get; set; } = UiCodeFuel.Diesel;
+        public UiCodePackage PackageType { get; set; } = UiCodePackage.Box;
     }
 
     [Fact]
@@ -34,34 +34,34 @@ public sealed class UiCodeChoicesTests
     {
         var invoice = new Invoice();
 
-        var html = Rendered.Render(() => Ui.Select.Bind(() => invoice.FuelType).Label("FuelType")).Html;
+        var html = Rendered.Render(() => Ui.Select.Bind(() => invoice.PackageType).Label("PackageType")).Html;
 
-        Assert.Contains(">Diesel<", html, StringComparison.Ordinal);
-        Assert.Contains(">AdBlue<", html, StringComparison.Ordinal);
-        Assert.DoesNotContain("Leaded petrol", html, StringComparison.Ordinal);
+        Assert.Contains(">Box<", html, StringComparison.Ordinal);
+        Assert.Contains(">Bag<", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("Old crate", html, StringComparison.Ordinal);
     }
 
     [Fact]
     public void A_select_holding_a_retired_value_still_shows_it()
     {
-        var invoice = new Invoice { FuelType = UiCodeFuel.Leaded };
+        var invoice = new Invoice { PackageType = UiCodePackage.Crate };
 
-        var html = Rendered.Render(() => Ui.Select.Bind(() => invoice.FuelType).Label("FuelType")).Html;
+        var html = Rendered.Render(() => Ui.Select.Bind(() => invoice.PackageType).Label("PackageType")).Html;
 
-        Assert.Contains("Leaded petrol", html, StringComparison.Ordinal);
-        Assert.Contains(">Diesel<", html, StringComparison.Ordinal);
+        Assert.Contains("Old crate", html, StringComparison.Ordinal);
+        Assert.Contains(">Box<", html, StringComparison.Ordinal);
     }
 
     [Fact]
     public void A_radio_group_of_a_code_draws_one_radio_per_value_not_retired()
     {
-        var invoice = new Invoice { FuelType = UiCodeFuel.AdBlue };
+        var invoice = new Invoice { PackageType = UiCodePackage.Bag };
 
-        var html = Rendered.Render(() => Ui.RadioGroup.Bind(() => invoice.FuelType).Label("FuelType")).Html;
+        var html = Rendered.Render(() => Ui.RadioGroup.Bind(() => invoice.PackageType).Label("PackageType")).Html;
 
         Assert.Equal(2, html.Split("type=\"radio\"").Length - 1);
         Assert.Single(html.Split(" checked").Skip(1));
-        Assert.Contains(">AdBlue<", html, StringComparison.Ordinal);
-        Assert.DoesNotContain("Leaded petrol", html, StringComparison.Ordinal);
+        Assert.Contains(">Bag<", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("Old crate", html, StringComparison.Ordinal);
     }
 }

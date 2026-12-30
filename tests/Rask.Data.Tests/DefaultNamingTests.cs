@@ -12,30 +12,30 @@ public sealed class DefaultNamingTests
     [Fact]
     public void A_table_is_its_class_in_snake_case_and_plural()
     {
-        var types = new[] { typeof(Fueling), typeof(TankLevel), typeof(Person), typeof(VehicleCategory) };
+        var types = new[] { typeof(Parcel), typeof(YardLevel), typeof(Person), typeof(VehicleCategory) };
 
         var tables = types.Select(t => Named.FindEntityType(t)!.GetTableName());
 
-        Assert.Equal(["fuelings", "tank_levels", "people", "vehicle_categories"], tables);
+        Assert.Equal(["parcels", "yard_levels", "people", "vehicle_categories"], tables);
     }
 
     [Fact]
     public void A_column_is_its_property_in_snake_case()
     {
-        var fueling = Named.FindEntityType(typeof(Fueling))!;
+        var parcel = Named.FindEntityType(typeof(Parcel))!;
 
-        var columns = new[] { nameof(Fueling.Id), nameof(Fueling.PistolId), nameof(Fueling.CreatedAt) }.Select(p => Column(fueling, p));
+        var columns = new[] { nameof(Parcel.Id), nameof(Parcel.ShelfId), nameof(Parcel.CreatedAt) }.Select(p => Column(parcel, p));
 
-        Assert.Equal(["id", "pistol_id", "created_at"], columns);
+        Assert.Equal(["id", "shelf_id", "created_at"], columns);
     }
 
     [Fact]
     public void A_value_objects_column_is_its_path_in_snake_case()
     {
-        var km = Named.FindEntityType(typeof(Fueling))!.FindComplexProperty(nameof(Fueling.Km))!.ComplexType;
+        var km = Named.FindEntityType(typeof(Parcel))!.FindComplexProperty(nameof(Parcel.Km))!.ComplexType;
 
         var columns = new[] { nameof(Odometer.Start), nameof(Odometer.End) }
-            .Select(p => km.FindProperty(p)!.GetColumnName(StoreObjectIdentifier.Table("fuelings")));
+            .Select(p => km.FindProperty(p)!.GetColumnName(StoreObjectIdentifier.Table("parcels")));
 
         Assert.Equal(["km_start", "km_end"], columns);
     }
@@ -43,32 +43,32 @@ public sealed class DefaultNamingTests
     [Fact]
     public void Every_constraint_is_its_kinds_prefix_its_table_and_its_columns()
     {
-        var fueling = Named.FindEntityType(typeof(Fueling))!;
-        var pistol = Named.FindEntityType(typeof(Pistol))!;
+        var parcel = Named.FindEntityType(typeof(Parcel))!;
+        var shelf = Named.FindEntityType(typeof(Shelf))!;
 
         var names = new[]
         {
-            fueling.FindPrimaryKey()!.GetName(),
-            fueling.GetForeignKeys().Single().GetConstraintName(),
-            fueling.GetIndexes().Single(i => !i.IsUnique && i.Properties[0].Name == nameof(Fueling.CreatedAt)).GetDatabaseName(),
-            fueling.GetIndexes().Single(i => i.IsUnique).GetDatabaseName(),
-            pistol.GetKeys().Single(k => !k.IsPrimaryKey()).GetName(),
+            parcel.FindPrimaryKey()!.GetName(),
+            parcel.GetForeignKeys().Single().GetConstraintName(),
+            parcel.GetIndexes().Single(i => !i.IsUnique && i.Properties[0].Name == nameof(Parcel.CreatedAt)).GetDatabaseName(),
+            parcel.GetIndexes().Single(i => i.IsUnique).GetDatabaseName(),
+            shelf.GetKeys().Single(k => !k.IsPrimaryKey()).GetName(),
         };
 
         Assert.Equal(
-            ["pk_fuelings", "fk_fuelings_pistol_id", "ix_fuelings_created_at", "uq_fuelings_pistol_id_created_at", "uq_pistols_number"],
+            ["pk_parcels", "fk_parcels_shelf_id", "ix_parcels_created_at", "uq_parcels_shelf_id_created_at", "uq_shelves_number"],
             names);
     }
 
     [Fact]
     public void A_composite_key_names_both_columns()
     {
-        var level = Named.FindEntityType(typeof(TankLevel))!;
+        var level = Named.FindEntityType(typeof(YardLevel))!;
 
         var key = (level.FindPrimaryKey()!.GetName(), level.FindPrimaryKey()!.Properties.Select(p => Column(level, p.Name)));
 
-        Assert.Equal("pk_tank_levels", key.Item1);
-        Assert.Equal(["tank_id", "counted_at"], key.Item2);
+        Assert.Equal("pk_yard_levels", key.Item1);
+        Assert.Equal(["yard_id", "counted_at"], key.Item2);
     }
 
     [Fact]
@@ -78,8 +78,8 @@ public sealed class DefaultNamingTests
 
         var key = reading.GetForeignKeys().Single();
 
-        Assert.Equal("pistol_id", Column(reading, key.Properties[0].Name));
-        Assert.Equal("fk_readings_pistol_id", key.GetConstraintName());
+        Assert.Equal("shelf_id", Column(reading, key.Properties[0].Name));
+        Assert.Equal("fk_readings_shelf_id", key.GetConstraintName());
     }
 
     [Fact]
@@ -97,13 +97,13 @@ public sealed class DefaultNamingTests
     [Fact]
     public void A_hierarchy_in_one_table_names_it_after_its_root_with_a_snake_case_discriminator()
     {
-        var ibc = Named.FindEntityType(typeof(IbcNozzle))!;
+        var ibc = Named.FindEntityType(typeof(IbcRail))!;
 
         var discriminator = ibc.FindDiscriminatorProperty()!;
 
-        Assert.Equal("nozzles", ibc.GetTableName());
+        Assert.Equal("rails", ibc.GetTableName());
         Assert.Equal("discriminator", discriminator.GetColumnName());
-        Assert.Equal("litres_left", Column(ibc, nameof(IbcNozzle.LitresLeft)));
+        Assert.Equal("litres_left", Column(ibc, nameof(IbcRail.LitresLeft)));
     }
 
     [Fact]
@@ -121,13 +121,13 @@ public sealed class DefaultNamingTests
     [Fact]
     public void A_name_past_63_bytes_keeps_what_fits_and_ends_in_a_hash_of_the_whole()
     {
-        var line = Named.FindEntityType(typeof(MonthlyExciseDutyReturnForAgriculturalDieselRefundClaimLine))!;
+        var line = Named.FindEntityType(typeof(MonthlySupplyItemReturnForRefrigeratedParcelRefundClaimLine))!;
 
         var names = new[] { line.GetTableName()!, line.GetIndexes().Single().GetDatabaseName()! };
 
         Assert.All(names, n => Assert.True(System.Text.Encoding.UTF8.GetByteCount(n) <= 63, n));
-        Assert.Matches("^monthly_excise_duty_return_for_agricultural_diesel_ref_[0-9a-f]{8}$", names[0]);
-        Assert.Matches("^ix_monthly_excise_duty_return_for_agricultural_diesel_[0-9a-f]{8}$", names[1]);
+        Assert.Matches("^monthly_supply_item_return_for_refrigerated_parcel_ref_[0-9a-f]{8}$", names[0]);
+        Assert.Matches("^ix_monthly_supply_item_return_for_refrigerated_parcel_[0-9a-f]{8}$", names[1]);
     }
 
     [Fact]
@@ -145,11 +145,11 @@ public sealed class DefaultNamingTests
     public void A_name_stated_in_configure_wins_over_rasks()
     {
         using var legacy = new LegacyNamedContext(OptionsLayout.LikeAddDbContext<LegacyNamedContext>().UseSqlite("Data Source=:memory:").Options);
-        var fueling = legacy.GetService<IDesignTimeModel>().Model.FindEntityType(typeof(Fueling))!;
+        var parcel = legacy.GetService<IDesignTimeModel>().Model.FindEntityType(typeof(Parcel))!;
 
-        var names = (fueling.GetTableName(), Column(fueling, nameof(Fueling.PistolId)), fueling.FindPrimaryKey()!.GetName());
+        var names = (parcel.GetTableName(), Column(parcel, nameof(Parcel.ShelfId)), parcel.FindPrimaryKey()!.GetName());
 
-        Assert.Equal(("Fueling", "pistolId", "Fueling_pkey"), names);
+        Assert.Equal(("Parcel", "shelfId", "Parcel_pkey"), names);
     }
 
     [Fact]
@@ -158,16 +158,16 @@ public sealed class DefaultNamingTests
         await using var db = new RaskNamedContext(OptionsLayout.LikeAddDbContext<RaskNamedContext>().UseSqlite("Data Source=:memory:").Options);
         await db.Database.OpenConnectionAsync(TestContext.Current.CancellationToken);
         await db.Database.EnsureCreatedAsync(TestContext.Current.CancellationToken);
-        db.Add(new Fueling { Pistol = new Pistol { Number = 1, Label = "A" }, CreatedAt = new DateTime(2026, 11, 27), Km = new Odometer(10, 42) });
+        db.Add(new Parcel { Shelf = new Shelf { Number = 1, Label = "A" }, CreatedAt = new DateTime(2026, 11, 27), Km = new Odometer(10, 42) });
         await db.SaveChangesAsync(TestContext.Current.CancellationToken);
         db.ChangeTracker.Clear();
 
-        var read = await db.Set<Fueling>().SingleAsync(f => f.Km.End == 42, TestContext.Current.CancellationToken);
-        var sql = db.Set<Fueling>().Where(f => f.PistolId == 1).ToQueryString();
+        var read = await db.Set<Parcel>().SingleAsync(f => f.Km.End == 42, TestContext.Current.CancellationToken);
+        var sql = db.Set<Parcel>().Where(f => f.ShelfId == 1).ToQueryString();
 
         Assert.Equal(10, read.Km.Start);
-        Assert.Contains("FROM \"fuelings\" AS \"f\"", sql, StringComparison.Ordinal);
-        Assert.Contains("\"f\".\"pistol_id\" = 1", sql, StringComparison.Ordinal);
+        Assert.Contains("FROM \"parcels\" AS \"f\"", sql, StringComparison.Ordinal);
+        Assert.Contains("\"f\".\"shelf_id\" = 1", sql, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -175,15 +175,15 @@ public sealed class DefaultNamingTests
     {
         using var db = new AdoptedTableContext(OptionsLayout.LikeAddDbContext<AdoptedTableContext>().UseSqlite("Data Source=:memory:").Options);
         var model = db.GetService<IDesignTimeModel>().Model;
-        var fueling = model.FindEntityType(typeof(Fueling))!;
-        var pistol = model.FindEntityType(typeof(Pistol))!;
+        var parcel = model.FindEntityType(typeof(Parcel))!;
+        var shelf = model.FindEntityType(typeof(Shelf))!;
 
-        var adopted = (fueling.GetTableName(), Column(fueling, nameof(Fueling.PistolId)), fueling.FindPrimaryKey()!.GetName(),
-            fueling.GetIndexes().Single(i => !i.IsUnique && i.Properties[0].Name == nameof(Fueling.CreatedAt)).GetDatabaseName());
-        var others = (pistol.GetTableName(), Column(pistol, nameof(Pistol.Number)), pistol.FindPrimaryKey()!.GetName());
+        var adopted = (parcel.GetTableName(), Column(parcel, nameof(Parcel.ShelfId)), parcel.FindPrimaryKey()!.GetName(),
+            parcel.GetIndexes().Single(i => !i.IsUnique && i.Properties[0].Name == nameof(Parcel.CreatedAt)).GetDatabaseName());
+        var others = (shelf.GetTableName(), Column(shelf, nameof(Shelf.Number)), shelf.FindPrimaryKey()!.GetName());
 
-        Assert.Equal(("Fueling", "PistolId", "PK_Fueling", "IX_Fueling_CreatedAt"), adopted);
-        Assert.Equal(("pistols", "number", "pk_pistols"), others);
+        Assert.Equal(("Parcel", "ShelfId", "PK_Parcel", "IX_Parcel_CreatedAt"), adopted);
+        Assert.Equal(("shelves", "number", "pk_shelves"), others);
     }
 
     private static string? Column(IReadOnlyEntityType entityType, string property) =>
@@ -202,7 +202,7 @@ public sealed class DefaultNamingTests
 /// </summary>
 public sealed class AdoptedTableContext(DbContextOptions<AdoptedTableContext> options) : DbContext(options)
 {
-    private const string Adopted = "Fueling";
+    private const string Adopted = "Parcel";
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder) =>
         ModelRegistry.ApplyConventions(configurationBuilder)
@@ -212,6 +212,6 @@ public sealed class AdoptedTableContext(DbContextOptions<AdoptedTableContext> op
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         NamingModel.Map(modelBuilder);
-        modelBuilder.Entity<Fueling>().ToTable(Adopted);
+        modelBuilder.Entity<Parcel>().ToTable(Adopted);
     }
 }

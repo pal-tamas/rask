@@ -61,9 +61,9 @@ public class QueryCodeFixTests
                 }
             }
 
-            public sealed record PumpBoardChanged(int Pump) : IEvent;
+            public sealed record StandBoardChanged(int Stand) : IEvent;
 
-            public sealed class PumpBoard
+            public sealed class StandBoard
             {
                 public List<string> Statuses() => [];
             }
@@ -74,7 +74,7 @@ public class QueryCodeFixTests
 
     // The components the fixes below apply to as they stand.
     private const string Reader = """
-        public sealed class Board(PumpBoard board) : Component
+        public sealed class Board(StandBoard board) : Component
         {
             protected override Component? Render() => Show(board.Statuses());
 
@@ -93,11 +93,11 @@ public class QueryCodeFixTests
         """;
 
     private const string Reloader = """
-        public sealed class Board(PumpBoard board) : Component
+        public sealed class Board(StandBoard board) : Component
         {
             private Query<List<string>> Statuses => Query(() => board.Statuses());
 
-            private void On(PumpBoardChanged e) => Statuses.Reload();
+            private void On(StandBoardChanged e) => Statuses.Reload();
         }
         """;
 
@@ -125,7 +125,7 @@ public class QueryCodeFixTests
     public async Task The_RASK260_fix_extracts_the_read_into_a_query()
     {
         var component = """
-            public sealed class Board(PumpBoard board) : Component
+            public sealed class Board(StandBoard board) : Component
             {
                 protected override Component? Render() => Show(board.Statuses());
 
@@ -161,17 +161,17 @@ public class QueryCodeFixTests
     public async Task The_RASK263_fix_says_the_event_on_the_query_and_deletes_the_On()
     {
         var component = """
-            public sealed class Board(PumpBoard board) : Component
+            public sealed class Board(StandBoard board) : Component
             {
                 private Query<List<string>> Statuses => Query(() => board.Statuses());
 
-                private void On(PumpBoardChanged e) => Statuses.Reload();
+                private void On(StandBoardChanged e) => Statuses.Reload();
             }
             """;
 
         var fixed_ = await Fix(new ReloadOnCodeFixProvider(), "RASK263", component);
 
-        Assert.Contains("private Query<List<string>> Statuses => Query(() => board.Statuses()).On<PumpBoardChanged>();", fixed_, StringComparison.Ordinal);
+        Assert.Contains("private Query<List<string>> Statuses => Query(() => board.Statuses()).On<StandBoardChanged>();", fixed_, StringComparison.Ordinal);
         Assert.DoesNotContain("void On(", fixed_, StringComparison.Ordinal);
     }
 
@@ -390,25 +390,25 @@ public class QueryCodeFixTests
 
     [Theory]
     [InlineData("""
-        public sealed partial class Board(PumpBoard board) : Component
+        public sealed partial class Board(StandBoard board) : Component
         {
             private Query<List<string>> Statuses => Query(() => board.Statuses());
         }
 
         public sealed partial class Board
         {
-            private void On(PumpBoardChanged e) => Statuses.Reload();
+            private void On(StandBoardChanged e) => Statuses.Reload();
         }
         """)]
     [InlineData("""
-        public sealed class Board(PumpBoard board) : Component
+        public sealed class Board(StandBoard board) : Component
         {
             private Query<List<string>> Statuses
             {
                 get { return Query(() => board.Statuses()); }
             }
 
-            private void On(PumpBoardChanged e) => Statuses.Reload();
+            private void On(StandBoardChanged e) => Statuses.Reload();
         }
         """)]
     public async Task The_RASK263_fix_is_not_offered_unless_the_query_is_an_arrow_property_beside_the_On(string component)
@@ -421,8 +421,8 @@ public class QueryCodeFixTests
     }
 
     [Theory]
-    [InlineData(Missing, "PumpBoardChanged")]
-    [InlineData(null, "PumpBoardChanged")]
+    [InlineData(Missing, "StandBoardChanged")]
+    [InlineData(null, "StandBoardChanged")]
     [InlineData("Statuses", Missing)]
     [InlineData("Statuses", null)]
     public async Task The_RASK263_fix_is_not_offered_without_the_query_and_the_event(string? query, string? e)
@@ -441,7 +441,7 @@ public class QueryCodeFixTests
 
         var fixed_ = await FixAll(provider, "RASK263", Reloader);
 
-        Assert.Contains("private Query<List<string>> Statuses => Query(() => board.Statuses()).On<PumpBoardChanged>();", fixed_, StringComparison.Ordinal);
+        Assert.Contains("private Query<List<string>> Statuses => Query(() => board.Statuses()).On<StandBoardChanged>();", fixed_, StringComparison.Ordinal);
         Assert.DoesNotContain("void On(", fixed_, StringComparison.Ordinal);
     }
 }

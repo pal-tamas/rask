@@ -2,11 +2,11 @@ namespace Rask.Values;
 
 /// <summary>
 ///     The days of a <see cref="DateRange" />, each starting at a time of day other than midnight:
-///     <c>DateRange.Of(day).StartingAt(new TimeOnly(6, 0))</c>, a fuel day from 06:00 to the next day's 06:00.
+///     <c>DateRange.Of(day).StartingAt(new TimeOnly(6, 0))</c>, a working day from 06:00 to the next day's 06:00.
 /// </summary>
 /// <remarks>
 ///     Half-open, <c>[Start, End)</c>: the first day's start on the clocks of <see cref="Clock.Zone" /> is in it, the start
-///     of the day after the last is not — so a moment at 06:00 on the dot is in one fuel day, never two, and windows of
+///     of the day after the last is not — so a moment at 06:00 on the dot is in one working day, never two, and windows of
 ///     days one after the other share no moment. A query reads <c>Contains</c> as two comparisons of the moment's
 ///     column, <c>at &gt;= @start AND at &lt; @end</c>. A query's window: it is never stored.
 /// </remarks>
@@ -37,7 +37,7 @@ public sealed class ShiftedDateRange
     /// <returns>True inside the window.</returns>
     public bool Contains(DateTimeOffset instant) => Start <= instant && instant < End;
 
-    /// <summary>Whether <paramref name="moment" /> is in the window: <c>fuelDays.Contains(fueling.Moment)</c>.</summary>
+    /// <summary>Whether <paramref name="moment" /> is in the window: <c>workDays.Contains(parcel.Moment)</c>.</summary>
     /// <param name="moment">The moment.</param>
     /// <returns>True inside the window.</returns>
     public bool Contains(Moment moment)

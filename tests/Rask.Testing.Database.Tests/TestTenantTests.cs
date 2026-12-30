@@ -1,4 +1,4 @@
-using Rask.Testing.Fixture.Pumps;
+using Rask.Testing.Fixture.Stands;
 
 namespace Rask.Testing.Database.Tests;
 
@@ -18,7 +18,7 @@ public sealed class TestTenantTests
     [Fact]
     public async Task A_test_started_in_a_tenant_writes_and_reads_in_it_with_no_scope_of_its_own()
     {
-        await using var database = await TestDatabase.Start<PumpsContext>(tenant: Acme, cancellationToken: Ct);
+        await using var database = await TestDatabase.Start<StandsContext>(tenant: Acme, cancellationToken: Ct);
 
         var north = await Mooring.Lay("North", Ct);
 
@@ -29,7 +29,7 @@ public sealed class TestTenantTests
     [Fact]
     public async Task A_tenant_switched_mid_test_reads_and_writes_only_its_own_rows()
     {
-        await using var database = await TestDatabase.Start<PumpsContext>(tenant: Acme, cancellationToken: Ct);
+        await using var database = await TestDatabase.Start<StandsContext>(tenant: Acme, cancellationToken: Ct);
         await Mooring.Lay("North", Ct);
 
         database.InTenant(Globex);
@@ -42,7 +42,7 @@ public sealed class TestTenantTests
     [Fact]
     public async Task An_explicit_tenant_scope_wins_while_open_and_gives_the_test_its_tenant_back()
     {
-        await using var database = await TestDatabase.Start<PumpsContext>(tenant: Acme, cancellationToken: Ct);
+        await using var database = await TestDatabase.Start<StandsContext>(tenant: Acme, cancellationToken: Ct);
 
         using (TenantInFlight.Use(Globex))
         {
@@ -57,7 +57,7 @@ public sealed class TestTenantTests
     [Fact]
     public async Task A_query_in_a_test_reads_only_the_tests_tenant_as_the_app_does()
     {
-        await using var database = await TestDatabase.Start<PumpsContext>(tenant: Globex, cancellationToken: Ct);
+        await using var database = await TestDatabase.Start<StandsContext>(tenant: Globex, cancellationToken: Ct);
         await Mooring.Lay("South", Ct);
         database.InTenant(Acme);
         await Mooring.Lay("North", Ct);
@@ -71,7 +71,7 @@ public sealed class TestTenantTests
     [Fact]
     public async Task A_read_with_no_tenant_still_throws_inside_Tenant_None()
     {
-        await using var database = await TestDatabase.Start<PumpsContext>(tenant: Acme, cancellationToken: Ct);
+        await using var database = await TestDatabase.Start<StandsContext>(tenant: Acme, cancellationToken: Ct);
 
         using var none = TenantInFlight.None();
 
@@ -81,7 +81,7 @@ public sealed class TestTenantTests
     [Fact]
     public async Task The_rows_are_every_tenants_and_the_archived_ones_too_with_no_tenant_open()
     {
-        await using var database = await TestDatabase.Start<PumpsContext>(cancellationToken: Ct);
+        await using var database = await TestDatabase.Start<StandsContext>(cancellationToken: Ct);
         database.InTenant(Acme);
         var gone = await Mooring.Lay("Gone", Ct);
         await Mooring.Archive(gone.Id, Ct);
@@ -98,17 +98,17 @@ public sealed class TestTenantTests
     [Fact]
     public async Task The_app_under_tests_aggregates_have_it_too()
     {
-        await using var database = await TestDatabase.Start<PumpsContext>(cancellationToken: Ct);
+        await using var database = await TestDatabase.Start<StandsContext>(cancellationToken: Ct);
 
-        var pumps = await Pump.IgnoreQueryFilters().Count(Ct);
+        var stands = await Stand.IgnoreQueryFilters().Count(Ct);
 
-        Assert.Equal(0, pumps);
+        Assert.Equal(0, stands);
     }
 
     [Fact]
     public async Task A_tenant_is_its_number_as_Tenant_Use_carries_one()
     {
-        await using var database = await TestDatabase.Start<PumpsContext>(tenant: 42, cancellationToken: Ct);
+        await using var database = await TestDatabase.Start<StandsContext>(tenant: 42, cancellationToken: Ct);
 
         await Mooring.Lay("North", Ct);
 
@@ -119,7 +119,7 @@ public sealed class TestTenantTests
     public async Task A_fixtures_database_started_in_a_tenant_stands_each_bound_test_in_it()
     {
         // Started in a flow of its own, as a fixture's InitializeAsync starts it: it reaches the test only when bound.
-        await using var database = await Task.Run(() => TestDatabase.Start<PumpsContext>(tenant: Acme, cancellationToken: Ct), Ct);
+        await using var database = await Task.Run(() => TestDatabase.Start<StandsContext>(tenant: Acme, cancellationToken: Ct), Ct);
 
         using (database.Bind())
         {

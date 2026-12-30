@@ -23,26 +23,26 @@ public class ImpliedTypedIdPipelineTests
             }
         }
 
-        namespace Fleet.Pumps
+        namespace Fleet.Stands
         {
             using Fleet.Garage;
 
-            public sealed partial class Fueling : Aggregate<FuelingId>
+            public sealed partial class Parcel : Aggregate<ParcelId>
             {
-                private Fueling() { }
+                private Parcel() { }
 
-                public static Task<Fueling> Create(CreateRequest r) => Create<Fueling>(r);
+                public static Task<Parcel> Create(CreateRequest r) => Create<Parcel>(r);
 
                 public void Update(UpdateRequest r) => base.Update(r);
 
                 public decimal Litres { get; private set; }
                 public BelongsTo<Vehicle>? Vehicle { get; private set; }
-                public BelongsTo<Vehicle> Tanker { get; private set; }
+                public BelongsTo<Vehicle> Flatbed { get; private set; }
                 public HasMany<Reading> Readings { get; } = [];
 
                 public void Move(VehicleId? vehicle) => Vehicle = vehicle;
 
-                public bool Took(VehicleId vehicle) => Vehicle == vehicle && Vehicle?.Id == vehicle && Tanker.Id == vehicle;
+                public bool Took(VehicleId vehicle) => Vehicle == vehicle && Vehicle?.Id == vehicle && Flatbed.Id == vehicle;
             }
 
             public sealed class Reading : Entity<ReadingId>
@@ -73,7 +73,7 @@ public class ImpliedTypedIdPipelineTests
         Assert.Contains("public readonly partial record struct VehicleId(global::System.Guid Value);",
             run.GeneratedSource("Fleet.Garage.VehicleId.TypedId.g.cs"), StringComparison.Ordinal);
         Assert.Contains("public readonly partial record struct ReadingId(global::System.Guid Value);",
-            run.GeneratedSource("Fleet.Pumps.ReadingId.TypedId.g.cs"), StringComparison.Ordinal);
+            run.GeneratedSource("Fleet.Stands.ReadingId.TypedId.g.cs"), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -81,10 +81,10 @@ public class ImpliedTypedIdPipelineTests
     {
         var run = RunData(Fleet);
 
-        var registration = run.GeneratedSource("Fleet.Pumps.Fueling.BelongsTo");
+        var registration = run.GeneratedSource("Fleet.Stands.Parcel.BelongsTo");
 
-        Assert.Contains("global::Fleet.Pumps.Fueling, global::Fleet.Garage.Vehicle, global::Fleet.Garage.VehicleId?>", registration, StringComparison.Ordinal);
-        Assert.Contains("global::Fleet.Pumps.Fueling, global::Fleet.Garage.Vehicle, global::Fleet.Garage.VehicleId>", registration, StringComparison.Ordinal);
+        Assert.Contains("global::Fleet.Stands.Parcel, global::Fleet.Garage.Vehicle, global::Fleet.Garage.VehicleId?>", registration, StringComparison.Ordinal);
+        Assert.Contains("global::Fleet.Stands.Parcel, global::Fleet.Garage.Vehicle, global::Fleet.Garage.VehicleId>", registration, StringComparison.Ordinal);
     }
 
     [Fact]

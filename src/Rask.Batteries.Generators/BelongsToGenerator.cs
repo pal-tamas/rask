@@ -13,7 +13,7 @@ namespace Rask.Batteries.Generators;
 
 /// <summary>
 ///     Maps <c>public BelongsTo&lt;Vehicle&gt;? Vehicle { get; private set; }</c> — and a computed one,
-///     <c>public BelongsTo&lt;Pistol&gt; Pistol =&gt; ModifiedPistol ?? OriginalPistol;</c>, as a stored computed column (RASK295):
+///     <c>public BelongsTo&lt;Shelf&gt; Shelf =&gt; ModifiedShelf ?? OriginalShelf;</c>, as a stored computed column (RASK295):
 ///     registers the reference — its column <c>VehicleId</c>, of the vehicle's key type, and how the id is read off it and
 ///     written back — and, for the aggregate (or the child of another aggregate) it names, the typed <c>Id</c> of a reference
 ///     and the conversion of its typed id: <c>Vehicle = vehicleId</c>.
@@ -96,7 +96,7 @@ public sealed class BelongsToGenerator : IIncrementalGenerator
         DiagnosticHelp.Category,
         DiagnosticSeverity.Error,
         true,
-        description: "public BelongsTo<Pistol> Pistol => ModifiedPistol ?? OriginalPistol; is mapped as the stored computed column PistolId, "
+        description: "public BelongsTo<Shelf> Shelf => ModifiedShelf ?? OriginalShelf; is mapped as the stored computed column ShelfId, "
                      + "whose SQL is the getter's body. The body may read the row's own mapped members — its BelongsTo references among "
                      + "them — constants, ??, ?:, arithmetic, comparisons, &&, ||, !, casts, HasValue, GetValueOrDefault, Math.Abs and "
                      + "string.Concat; a method call, another entity, a navigation, a pattern or ?. is something the database cannot compute.",
@@ -395,7 +395,7 @@ public sealed class BelongsToGenerator : IIncrementalGenerator
 
     private const string ReferencesNamespace = "Rask.Data";
 
-    // `vehicle.Owner.Id` and `fueling.Vehicle?.Id`: the id, typed, with no query.
+    // `vehicle.Owner.Id` and `parcel.Vehicle?.Id`: the id, typed, with no query.
     private static void AppendReferences(StringBuilder s, Target target, List<string> kinds, string indent)
     {
         s.Append(indent).Append("/// <summary>The id a reference to a <see cref=\"").Append(target.TypeName).AppendLine("\" /> holds, typed.</summary>");

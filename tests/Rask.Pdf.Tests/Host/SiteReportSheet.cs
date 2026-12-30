@@ -11,5 +11,5 @@ public sealed partial class SiteReportSheet : Component
         "body { font-family: Inter, sans-serif; margin: 0; } .break-inside-avoid { break-inside: avoid; }";
 
     protected override Component? Render() =>
-        Div[Style[Raw.Value(UiStylesheet.Css)], Style[Raw.Value(Print)], RefundReport];
+        Div[Style[Raw.Value(UiStylesheet.Css)], Style[Raw.Value(Print)], ShippingReport];
 }

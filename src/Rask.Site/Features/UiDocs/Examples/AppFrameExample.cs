@@ -17,7 +17,7 @@ public sealed partial class AppFrameExample : Component
             Ui.Sidebar.Sticky(true).Collapsible(Ui.SidebarCollapsible.Mobile)
                 .Class("border-e border-zinc-200 bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900")[
                 Ui.SidebarHeader[
-                    Ui.SidebarBrand.Name("Acme Fuels").Logo("/img/rask-mark.svg").Href(Routes.AppFrameHomeDemoPage()),
+                    Ui.SidebarBrand.Name("Acme Parcels").Logo("/img/rask-mark.svg").Href(Routes.AppFrameHomeDemoPage()),
                     Ui.SidebarCollapse.Class("lg:hidden")
                 ],
                 Ui.SidebarNav[

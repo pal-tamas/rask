@@ -387,9 +387,9 @@ internal static class ReadModelShape
     }
 
     /// <summary>
-    ///     The one entity a typed id is the key of — a <c>VirtualTankId</c> keys the <c>VirtualTank</c> child — which then
-    ///     settles the reference whatever the property is called: a <c>FromVirtualTankId</c> never reaches the
-    ///     <c>Tank</c> aggregate its name ends in.
+    ///     The one entity a typed id is the key of — a <c>VirtualYardId</c> keys the <c>VirtualYard</c> child — which then
+    ///     settles the reference whatever the property is called: a <c>FromVirtualYardId</c> never reaches the
+    ///     <c>Yard</c> aggregate its name ends in.
     /// </summary>
     /// <remarks>
     ///     Only a type of the app's own: a <see cref="Guid" /> or an <c>int</c> keys many entities and says nothing, so
@@ -539,7 +539,7 @@ internal static class ReadModelShape
         string.Equals(reference.Target, target.Name, StringComparison.Ordinal) &&
         string.Equals(target.OwnerTypeName, owner, StringComparison.Ordinal);
 
-    // A type of the app's own — global::Fuel.VirtualTankId — rather than a keyword (int, string) or a System type (Guid).
+    // A type of the app's own — global::Package.VirtualYardId — rather than a keyword (int, string) or a System type (Guid).
     private static bool IsTypedId(string idTypeName) =>
         idTypeName.StartsWith("global::", StringComparison.Ordinal) &&
         !idTypeName.StartsWith("global::System.", StringComparison.Ordinal);

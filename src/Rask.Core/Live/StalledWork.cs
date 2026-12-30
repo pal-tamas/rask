@@ -13,8 +13,8 @@ internal sealed class StalledWork(IReadOnlyList<QuiescenceScope.Pending> work, b
     public bool WaveCapReached { get; } = waveCapReached;
 
     /// <summary>
-    ///     What was still out, one line per component and kind — <c>RefundReport (OnMount or OnUpdated)</c>,
-    ///     <c>RefundRows (a Query read)</c> — in the order the render started it. Work with no component behind it is
+    ///     What was still out, one line per component and kind — <c>ShippingReport (OnMount or OnUpdated)</c>,
+    ///     <c>ShippingRows (a Query read)</c> — in the order the render started it. Work with no component behind it is
     ///     counted on a line of its own.
     /// </summary>
     public IReadOnlyList<string> Describe()

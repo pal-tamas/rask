@@ -21,10 +21,10 @@ public class IsoCodeRequestTests
 
         namespace Trade
         {
-            public sealed partial record FuelType : Code
+            public sealed partial record PackageType : Code
             {
-                private FuelType(int id, string code) : base(id, code) { }
-                public static readonly FuelType Diesel = new(1, "D");
+                private PackageType(int id, string code) : base(id, code) { }
+                public static readonly PackageType Box = new(1, "D");
             }
 
             public sealed partial record Place(string City, Country Country, Country? Second) : Value;
@@ -84,19 +84,19 @@ public class IsoCodeRequestTests
     {
         var run = RunWithForms(Shop("""
             public Culture Language { get; private set; } = Culture.Hu;
-            public FuelType Fuel { get; private set; } = FuelType.Diesel;
+            public PackageType Package { get; private set; } = PackageType.Box;
             public void Speak(Culture language) => Language = language;
-            public void Fill(FuelType fuel) => Fuel = fuel;
+            public void Fill(PackageType package) => Package = package;
             """, """
             await Shop.Speak(id, new Shop.SpeakRequest { Language = Culture.En });
-            await Shop.Fill(id, new Shop.FillRequest { Fuel = FuelType.Diesel });
+            await Shop.Fill(id, new Shop.FillRequest { Package = PackageType.Box });
             """));
 
         var forms = run.GeneratedSource("Trade.Shop.OperationForms");
 
         Assert.Empty(run.GeneratedCompileErrors());
         Assert.Contains("public global::Rask.Values.Culture? Language { get; set; }", forms, StringComparison.Ordinal);
-        Assert.Contains("public global::Trade.FuelType? Fuel { get; set; }", forms, StringComparison.Ordinal);
+        Assert.Contains("public global::Trade.PackageType? Package { get; set; }", forms, StringComparison.Ordinal);
     }
 
     [Fact]

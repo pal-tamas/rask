@@ -1,28 +1,28 @@
 namespace Rask.Data;
 
 /// <summary>
-///     Another aggregate's row this one reaches, read-only, through a link entity — the tank a pistol draws from, through the
-///     tank's <c>TankPistol</c> row naming it. Read, never written from here.
+///     Another aggregate's row this one reaches, read-only, through a link entity — the yard a shelf stands in, through the
+///     yard's <c>YardPlace</c> row naming it. Read, never written from here.
 /// </summary>
 /// <remarks>
 ///     <code>
-/// public sealed class Pistol : Entity&lt;PistolId&gt;
+/// public sealed class Shelf : Entity&lt;ShelfId&gt;
 /// {
-///     public BelongsToThrough&lt;Tank, TankPistol&gt; Tank { get; }
+///     public BelongsToThrough&lt;Yard, YardPlace&gt; Yard { get; }
 /// }
 ///
-/// pistolRead.Tank?.Name                                   // the read face's single navigation
-/// await Fueling.Where(f =&gt; f.Pistol.Tank!.Name == "T1");  // in a query: the link's join, in SQL
+/// shelfRead.Yard?.Name                                   // the read face's single navigation
+/// await Parcel.Where(p =&gt; p.Shelf.Yard!.Name == "T1");  // in a query: the link's join, in SQL
 ///     </code>
 ///     <para>
 ///         The second type argument names the path: <typeparamref name="TVia" /> holds a reference to this entity and one to
-///         the target (or is a child of the target, as <c>TankPistol</c> is of <c>Tank</c>). It holds nothing and adds no
-///         column, and a save never writes it: the link is kept by whoever owns it — the tank's <c>TankPistol</c> rows.
+///         the target (or is a child of the target, as <c>YardPlace</c> is of <c>Yard</c>). It holds nothing and adds no
+///         column, and a save never writes it: the link is kept by whoever owns it — the yard's <c>YardPlace</c> rows.
 ///         A link holding no such pair of references, or two, is RASK302.
 ///     </para>
 ///     <para>
-///         The read face carries it as the target's read face, nullable — <c>PistolRead.Tank</c> is a <c>TankRead?</c> —
-///         loaded with <c>Include(p =&gt; p.Tank)</c> and read in a <c>Where</c>, <c>Select</c> or <c>OrderBy</c> as the
+///         The read face carries it as the target's read face, nullable — <c>ShelfRead.Yard</c> is a <c>YardRead?</c> —
+///         loaded with <c>Include(p =&gt; p.Yard)</c> and read in a <c>Where</c>, <c>Select</c> or <c>OrderBy</c> as the
 ///         join it stands for. Declared <c>{ get; }</c>: a setter is RASK302.
 ///     </para>
 /// </remarks>
@@ -52,6 +52,6 @@ public readonly struct BelongsToThrough<TTarget, TVia> : IEquatable<BelongsToThr
     /// <inheritdoc />
     public override int GetHashCode() => 0;
 
-    /// <summary>The target's and the link's names: <c>HasOne Tank through TankPistol</c>.</summary>
+    /// <summary>The target's and the link's names: <c>HasOne Yard through YardPlace</c>.</summary>
     public override string ToString() => "HasOne " + typeof(TTarget).Name + " through " + typeof(TVia).Name;
 }

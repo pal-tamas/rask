@@ -59,8 +59,8 @@ internal static class BelongsToShape
     public static bool Is(IPropertySymbol property) => !property.IsStatic && TargetOf(property.Type) is not null;
 
     /// <summary>
-    ///     Whether <paramref name="property" /> is a computed reference — <c>public BelongsTo&lt;Pistol&gt; Pistol =&gt;
-    ///     ModifiedPistol ?? OriginalPistol;</c>: an expression-bodied getter, with no setter, which the database computes as a
+    ///     Whether <paramref name="property" /> is a computed reference — <c>public BelongsTo&lt;Shelf&gt; Shelf =&gt;
+    ///     ModifiedShelf ?? OriginalShelf;</c>: an expression-bodied getter, with no setter, which the database computes as a
     ///     stored column. A getter with a block body is none: it stays RASK194's.
     /// </summary>
     public static bool IsComputed(IPropertySymbol property) =>
@@ -167,7 +167,7 @@ internal static class BelongsToShape
         getter.IsKind(Microsoft.CodeAnalysis.CSharp.SyntaxKind.GetAccessorDeclaration);
 
     /// <summary>
-    ///     The body of an expression-bodied getter — <c>=&gt; ModifiedPistol ?? OriginalPistol</c>, or <c>{ get =&gt; … }</c> — or
+    ///     The body of an expression-bodied getter — <c>=&gt; ModifiedShelf ?? OriginalShelf</c>, or <c>{ get =&gt; … }</c> — or
     ///     null when the declaration has none.
     /// </summary>
     public static ExpressionSyntax? ComputedBodyOf(PropertyDeclarationSyntax declaration) =>

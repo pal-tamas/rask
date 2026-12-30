@@ -5,7 +5,7 @@ using Rask.Data.Tests.Shapes.TwoHop;
 namespace Rask.Data.Tests;
 
 // A reference two hops away compared with an id on the read path, `Decant.Where(d => d.Spigot.Sluice == sluiceId)` (a
-// fueling's pistol's tank): one join, to the middle row, filtered on its key column — the far row is never read.
+// parcel's shelf's yard): one join, to the middle row, filtered on its key column — the far row is never read.
 public sealed class TwoHopReferenceTests : IDisposable
 {
     private readonly InMemorySqlite _sqlite = new();

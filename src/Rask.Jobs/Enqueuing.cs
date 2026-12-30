@@ -69,7 +69,7 @@ public readonly struct Enqueuing
 
     /// <summary>
     ///     Runs the job in a lane: jobs of one lane run one at a time, in the order they are due,
-    ///     while different lanes run side by side - a lane per pump, per customer, per mailbox.
+    ///     while different lanes run side by side - a lane per printer, per customer, per mailbox.
     /// </summary>
     public Enqueuing InLane(string lane)
     {
@@ -79,7 +79,7 @@ public readonly struct Enqueuing
 
     /// <summary>
     ///     Writes nothing when the same work already waits in this lane and has not been claimed yet:
-    ///     <c>var asked = await Jobs.Enqueue(new AskStatus(pump.Id)).InLane(pump.Id).UnlessWaiting();</c> is
+    ///     <c>var asked = await Jobs.Enqueue(new AskStatus(printer.Id)).InLane(printer.Id).UnlessWaiting();</c> is
     ///     <see langword="false" /> when it was skipped.
     /// </summary>
     /// <remarks>
@@ -136,7 +136,7 @@ public readonly struct Enqueuing
 
     /// <summary>
     ///     Marks the job as work a deploy must not cut while it runs — programming a device, a long download from it:
-    ///     <c>await Jobs.Enqueue(new ProgramPump(pump.Id)).InLane(pump.Id).Uninterruptible();</c>. <c>rask deploy</c>
+    ///     <c>await Jobs.Enqueue(new ProgramPrinter(printer.Id)).InLane(printer.Id).Uninterruptible();</c>. <c>rask deploy</c>
     ///     asks the running version for such work (<c>dotnet App.dll rask jobs busy</c>) before it stops or replaces it, and
     ///     waits until none runs — up to <c>--wait-for-work</c>, 30 minutes unless it says otherwise.
     /// </summary>

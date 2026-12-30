@@ -33,8 +33,8 @@ public class BelongsToGeneratorTests
         }
         """;
 
-    private const string Fueling = Fleet + """
-        public sealed class Fueling : Aggregate<Guid>
+    private const string Parcel = Fleet + """
+        public sealed class Parcel : Aggregate<Guid>
         {
             public decimal Litres { get; private set; }
 
@@ -70,27 +70,27 @@ public class BelongsToGeneratorTests
     [Fact]
     public void A_reference_is_set_from_its_typed_id_an_aggregate_or_null_and_compiles_with_nothing_added_to_the_entity()
     {
-        var run = Run(Fueling);
+        var run = Run(Parcel);
 
-        var registration = run.GeneratedSource("Fleet.Fueling.BelongsTo");
+        var registration = run.GeneratedSource("Fleet.Parcel.BelongsTo");
 
         Assert.Empty(run.GeneratedCompileErrors());
         Assert.Empty(Rask194(run));
-        Assert.DoesNotContain("partial class Fueling", registration, StringComparison.Ordinal);
+        Assert.DoesNotContain("partial class Parcel", registration, StringComparison.Ordinal);
     }
 
     [Fact]
     public void Each_reference_is_registered_with_its_column_type_when_the_assembly_loads()
     {
-        var generated = Run(Fueling).GeneratedSource("Fleet.Fueling.BelongsTo").ReplaceLineEndings("\n");
+        var generated = Run(Parcel).GeneratedSource("Fleet.Parcel.BelongsTo").ReplaceLineEndings("\n");
 
         Assert.Contains("[global::System.Runtime.CompilerServices.ModuleInitializer]", generated, StringComparison.Ordinal);
         Assert.Contains(
-            "global::Rask.Data.ConventionRegistry.DeclareBelongsTo<global::Fleet.Fueling, global::Fleet.Vehicle, global::Fleet.VehicleId?>(\n            \"Vehicle\", true,",
+            "global::Rask.Data.ConventionRegistry.DeclareBelongsTo<global::Fleet.Parcel, global::Fleet.Vehicle, global::Fleet.VehicleId?>(\n            \"Vehicle\", true,",
             generated,
             StringComparison.Ordinal);
         Assert.Contains(
-            "global::Rask.Data.ConventionRegistry.DeclareBelongsTo<global::Fleet.Fueling, global::Fleet.Driver, int>(\n            \"FilledBy\", false,",
+            "global::Rask.Data.ConventionRegistry.DeclareBelongsTo<global::Fleet.Parcel, global::Fleet.Driver, int>(\n            \"FilledBy\", false,",
             generated,
             StringComparison.Ordinal);
         Assert.Contains("Name = \"set_Vehicle\")]", generated, StringComparison.Ordinal);
@@ -99,7 +99,7 @@ public class BelongsToGeneratorTests
     [Fact]
     public void The_aggregate_referred_to_gets_a_typed_Id_and_its_typed_id_the_conversion_and_comparison()
     {
-        var generated = Run(Fueling).GeneratedSource("Fleet.Vehicle.References");
+        var generated = Run(Parcel).GeneratedSource("Fleet.Vehicle.References");
 
         Assert.Contains("namespace Rask.Data", generated, StringComparison.Ordinal);
         Assert.Contains("static class Fleet_VehicleReferences", generated, StringComparison.Ordinal);
@@ -119,7 +119,7 @@ public class BelongsToGeneratorTests
     [Fact]
     public void An_aggregate_keyed_by_a_plain_type_gets_its_typed_Id_and_no_conversion()
     {
-        var generated = Run(Fueling).GeneratedSource("Fleet.Driver.References");
+        var generated = Run(Parcel).GeneratedSource("Fleet.Driver.References");
 
         Assert.Contains("public int Id => (int)reference.Key!;", generated, StringComparison.Ordinal);
         Assert.DoesNotContain("implicit operator", generated, StringComparison.Ordinal);
@@ -128,7 +128,7 @@ public class BelongsToGeneratorTests
     [Fact]
     public void An_aggregate_nothing_refers_to_gets_nothing()
     {
-        var run = Run(Fueling);
+        var run = Run(Parcel);
 
         var referred = run.HasGeneratedSource("Fleet.Owner.References");
 
@@ -139,13 +139,13 @@ public class BelongsToGeneratorTests
     public void Another_aggregates_id_does_not_convert_to_a_reference()
     {
         var run = Run(Fleet + """
-            public readonly partial record struct PumpId(int Value);
-            public sealed class Pump : Aggregate<PumpId>;
-            public sealed class Fueling : Aggregate<Guid>
+            public readonly partial record struct StandId(int Value);
+            public sealed class Stand : Aggregate<StandId>;
+            public sealed class Parcel : Aggregate<Guid>
             {
                 public BelongsTo<Vehicle>? Vehicle { get; private set; }
-                public BelongsTo<Pump>? Pump { get; private set; }
-                public void Fill(PumpId pump) => Vehicle = pump;
+                public BelongsTo<Stand>? Stand { get; private set; }
+                public void Fill(StandId stand) => Vehicle = stand;
             }
             """);
 
@@ -157,9 +157,9 @@ public class BelongsToGeneratorTests
     [Fact]
     public void The_read_face_has_the_id_and_a_navigation_named_by_the_declaration_with_no_RASK089()
     {
-        var run = Run(Fueling);
+        var run = Run(Parcel);
 
-        var face = run.GeneratedSource("Fleet_FuelingRead");
+        var face = run.GeneratedSource("Fleet_ParcelRead");
 
         Assert.DoesNotContain(run.Diagnostics, static d => d.Id is "RASK089" or "RASK112");
         Assert.Contains("public global::Fleet.VehicleId? VehicleId { get; init; }", face, StringComparison.Ordinal);
@@ -171,15 +171,15 @@ public class BelongsToGeneratorTests
     [Fact]
     public void The_aggregate_referred_to_reads_back_the_rows_that_point_at_it()
     {
-        var face = Run(Fueling).GeneratedSource("Fleet_VehicleRead");
+        var face = Run(Parcel).GeneratedSource("Fleet_VehicleRead");
 
-        Assert.Contains("global::System.Collections.Generic.IReadOnlyList<global::Fleet.FuelingRead> Fuelings", face, StringComparison.Ordinal);
+        Assert.Contains("global::System.Collections.Generic.IReadOnlyList<global::Fleet.ParcelRead> Parcels", face, StringComparison.Ordinal);
     }
 
     [Fact]
     public void A_reference_reads_nothing_itself()
     {
-        var face = Run(Fueling).GeneratedSource("Fleet_VehicleRead");
+        var face = Run(Parcel).GeneratedSource("Fleet_VehicleRead");
 
         Assert.DoesNotContain("BelongsTo", face, StringComparison.Ordinal);
     }
@@ -188,16 +188,16 @@ public class BelongsToGeneratorTests
     public void A_relationship_Configure_says_through_Reference_is_the_one_navigation_named_by_the_declaration()
     {
         var run = Run(Fleet + """
-            public sealed class Fueling : Aggregate<Guid>
+            public sealed class Parcel : Aggregate<Guid>
             {
                 public BelongsTo<Vehicle>? Vehicle { get; private set; }
 
-                public static void Configure(Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<Fueling> b) =>
+                public static void Configure(Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<Parcel> b) =>
                     b.Reference(f => f.Vehicle).OnDelete(Microsoft.EntityFrameworkCore.DeleteBehavior.Restrict);
             }
             """);
 
-        var face = run.GeneratedSource("Fleet_FuelingRead");
+        var face = run.GeneratedSource("Fleet_ParcelRead");
 
         Assert.Empty(run.GeneratedCompileErrors());
         Assert.DoesNotContain(run.Diagnostics, static d => d.Id is "RASK089" or "RASK112");
@@ -228,15 +228,15 @@ public class BelongsToGeneratorTests
     public void A_get_only_reference_is_mapped_and_written_back_through_its_backing_field()
     {
         var run = Run(Fleet + """
-            public sealed class Fueling : Aggregate<Guid>
+            public sealed class Parcel : Aggregate<Guid>
             {
-                private Fueling() { }
-                public Fueling(VehicleId vehicle) { Id = Guid.NewGuid(); Vehicle = vehicle; }
+                private Parcel() { }
+                public Parcel(VehicleId vehicle) { Id = Guid.NewGuid(); Vehicle = vehicle; }
                 public BelongsTo<Vehicle> Vehicle { get; }
             }
             """);
 
-        var generated = run.GeneratedSource("Fleet.Fueling.BelongsTo");
+        var generated = run.GeneratedSource("Fleet.Parcel.BelongsTo");
 
         Assert.Empty(run.GeneratedCompileErrors());
         Assert.Empty(Rask194(run));
@@ -248,35 +248,35 @@ public class BelongsToGeneratorTests
     [InlineData("public partial BelongsTo<Vehicle>? Vehicle { get; }", "it is partial, and a reference is a plain property: declare 'public BelongsTo<Vehicle>? Vehicle { get; private set; }'")]
     [InlineData("public BelongsTo<Vehicle>? Vehicle { get { return default; } }", "it has no setter and no field of its own")]
     [InlineData("public BelongsTo<Vehicle>? Vehicle { get; init; }", "it has no setter and no field of its own")]
-    [InlineData("public BelongsTo<Vehicle>? Vehicle { get; private set; } public int? VehicleId { get; private set; }", "'Fueling' already has a 'VehicleId'")]
+    [InlineData("public BelongsTo<Vehicle>? Vehicle { get; private set; } public int? VehicleId { get; private set; }", "'Parcel' already has a 'VehicleId'")]
     public void A_declaration_Rask_cannot_map_is_RASK194(string members, string reason)
     {
         var run = Run(Fleet + $$"""
-            public sealed partial class Fueling : Aggregate<Guid>
+            public sealed partial class Parcel : Aggregate<Guid>
             {
                 {{members}}
             }
             """);
 
         var message = Assert.Single(Rask194(run));
-        Assert.StartsWith("'Fueling.Vehicle' cannot be a BelongsTo: ", message, StringComparison.Ordinal);
+        Assert.StartsWith("'Parcel.Vehicle' cannot be a BelongsTo: ", message, StringComparison.Ordinal);
         Assert.Contains(reason, message, StringComparison.Ordinal);
-        Assert.False(run.HasGeneratedSource("Fleet.Fueling.BelongsTo"));
+        Assert.False(run.HasGeneratedSource("Fleet.Parcel.BelongsTo"));
     }
 
     [Theory]
-    [InlineData("public sealed class Fueling", "BelongsTo<Vehicle>", "'Fueling' is no entity")]
-    [InlineData("public sealed class Fueling<T> : Aggregate<Guid>", "BelongsTo<Vehicle>", "'Fueling' is generic")]
-    [InlineData("public sealed class Fueling : Aggregate<Guid>", "BelongsTo<Depot>", "'Depot' is the tenant, which IBelongsTo<Depot> keeps")]
+    [InlineData("public sealed class Parcel", "BelongsTo<Vehicle>", "'Parcel' is no entity")]
+    [InlineData("public sealed class Parcel<T> : Aggregate<Guid>", "BelongsTo<Vehicle>", "'Parcel' is generic")]
+    [InlineData("public sealed class Parcel : Aggregate<Guid>", "BelongsTo<Depot>", "'Depot' is the tenant, which IBelongsTo<Depot> keeps")]
     public void A_reference_its_type_or_target_cannot_carry_is_RASK194(string declaration, string type, string reason)
     {
         var run = Run(Fleet + $$"""
             public sealed class Depot : Aggregate<Guid>, ITenant;
-            public sealed class Pump : Aggregate<Guid>
+            public sealed class Stand : Aggregate<Guid>
             {
-                public HasMany<Nozzle> Nozzles { get; } = [];
+                public HasMany<Rail> Rails { get; } = [];
             }
-            public sealed class Nozzle : Entity<Guid>;
+            public sealed class Rail : Entity<Guid>;
             {{declaration}}
             {
                 public {{type}}? Vehicle { get; private set; }

@@ -11,7 +11,7 @@ using Rask.Generators.Shared;
 
 namespace Rask.Batteries.Generators;
 
-// A property's initializer is its column's default: `Size { get; private set; } = TankCapacity.Create(10000)` gives the
+// A property's initializer is its column's default: `Size { get; private set; } = YardCapacity.Create(10000)` gives the
 // column DEFAULT 10000 — the rows a migration finds when it adds the column, and the rows another writer leaves it out
 // of — and `= Clock.Now` the database's own clock. Read here, at compile time, and registered for the model's build.
 public sealed partial class ModelRegistryGenerator
@@ -264,7 +264,7 @@ public sealed partial class ModelRegistryGenerator
         }
     }
 
-    // `TankCapacity.Create(10000)` where Create is another generator's, which this one cannot see: the type is read, and
+    // `YardCapacity.Create(10000)` where Create is another generator's, which this one cannot see: the type is read, and
     // the call written as the line wrote it, its arguments constants.
     private static string? Unbound(ExpressionSyntax expression, SemanticModel model, Func<ExpressionSyntax, SemanticModel, INamedTypeSymbol?> typeOf)
     {

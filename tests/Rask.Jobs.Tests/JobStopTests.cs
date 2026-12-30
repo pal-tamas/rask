@@ -15,7 +15,7 @@ public sealed class JobStopTests
     public async Task Stopping_a_running_job_cancels_its_work_and_ends_it_stopped_not_failed()
     {
         await using var h = new JobsHarness();
-        await h.Queue.Enqueue(new ParkJob("a"), Ct).InLane("pump-1");
+        await h.Queue.Enqueue(new ParkJob("a"), Ct).InLane("printer-1");
         await h.Processor.StartAsync(CancellationToken.None);
         try
         {
@@ -32,7 +32,7 @@ public sealed class JobStopTests
             Assert.Null(row.ClaimToken);
             Assert.Null(row.ClaimedUntil);
             Assert.Equal(1, row.Attempts);
-            await h.Logged($"Job {id} (Rask.Jobs.Tests.ParkJob, lane pump-1) was stopped on request.");
+            await h.Logged($"Job {id} (Rask.Jobs.Tests.ParkJob, lane printer-1) was stopped on request.");
         }
         finally
         {
@@ -77,7 +77,7 @@ public sealed class JobStopTests
     public async Task Whatever_the_work_throws_after_a_stop_counts_as_the_stop()
     {
         await using var h = new JobsHarness();
-        await h.Queue.Enqueue(new GrumbleJob("a"), Ct).InLane("pump-1");
+        await h.Queue.Enqueue(new GrumbleJob("a"), Ct).InLane("printer-1");
         await h.Processor.StartAsync(CancellationToken.None);
         try
         {
@@ -104,7 +104,7 @@ public sealed class JobStopTests
         await h.Processor.StartAsync(CancellationToken.None);
         try
         {
-            var awaited = h.Queue.Run(new ShrugJob("a"), Ct).InLane("pump-1").AsTask();
+            var awaited = h.Queue.Run(new ShrugJob("a"), Ct).InLane("printer-1").AsTask();
             await h.Entered("a");
             var id = await h.IdOf("a");
 
@@ -130,7 +130,7 @@ public sealed class JobStopTests
         await h.Processor.StartAsync(CancellationToken.None);
         try
         {
-            var awaited = h.Queue.Run(new AtPump("a"), Ct).InLane("pump-1").AsTask();
+            var awaited = h.Queue.Run(new AtPrinter("a"), Ct).InLane("printer-1").AsTask();
             await h.Entered("a");
             var id = await h.IdOf("a");
 
@@ -139,7 +139,7 @@ public sealed class JobStopTests
 
             var stop = Assert.IsType<JobStoppedException>(thrown);
             Assert.Equal(JobStop.Asked, stop.Stop);
-            Assert.Equal("Rask.Jobs.Tests.AtPump", stop.JobType);
+            Assert.Equal("Rask.Jobs.Tests.AtPrinter", stop.JobType);
         }
         finally
         {
@@ -151,7 +151,7 @@ public sealed class JobStopTests
     public async Task The_first_reason_stands_and_a_second_stop_or_a_later_limit_changes_nothing()
     {
         await using var h = new JobsHarness(o => o.Limit<StubbornJob>().After(TimeSpan.FromMinutes(10)));
-        await h.Queue.Enqueue(new StubbornJob("a"), Ct).InLane("pump-1");
+        await h.Queue.Enqueue(new StubbornJob("a"), Ct).InLane("printer-1");
         await h.Processor.StartAsync(CancellationToken.None);
         try
         {
@@ -185,7 +185,7 @@ public sealed class JobStopTests
         // A second host over the same database, its processor never started: it holds no run, so its stop can only mark the
         // row, and only the running host's watch can carry it out.
         await using var elsewhere = new JobsHarness(connectionString: running.ConnectionString);
-        await running.Queue.Enqueue(new ParkJob("a"), Ct).InLane("pump-1");
+        await running.Queue.Enqueue(new ParkJob("a"), Ct).InLane("printer-1");
         await running.Processor.StartAsync(CancellationToken.None);
         try
         {
@@ -199,7 +199,7 @@ public sealed class JobStopTests
             var row = await running.Processed(id);
             Assert.Equal(JobStop.Asked, row.Stopped);
             Assert.Null(row.Error);
-            await running.Logged($"Job {id} (Rask.Jobs.Tests.ParkJob, lane pump-1) was stopped on request.");
+            await running.Logged($"Job {id} (Rask.Jobs.Tests.ParkJob, lane printer-1) was stopped on request.");
         }
         finally
         {
@@ -271,8 +271,8 @@ public sealed class JobStopTests
     public async Task Stopping_a_waiting_job_ends_it_at_once_and_leaves_the_running_one_alone()
     {
         await using var h = new JobsHarness();
-        await h.Queue.Enqueue(new ParkJob("a"), Ct).InLane("pump-1");
-        await h.Queue.Enqueue(new ParkJob("b"), Ct).InLane("pump-1");
+        await h.Queue.Enqueue(new ParkJob("a"), Ct).InLane("printer-1");
+        await h.Queue.Enqueue(new ParkJob("b"), Ct).InLane("printer-1");
         await h.Processor.StartAsync(CancellationToken.None);
         try
         {
@@ -310,8 +310,8 @@ public sealed class JobStopTests
     public async Task A_stop_by_id_never_reaches_a_different_job()
     {
         await using var h = new JobsHarness();
-        await h.Queue.Enqueue(new ParkJob("a"), Ct).InLane("pump-1");
-        await h.Queue.Enqueue(new ParkJob("b"), Ct).InLane("pump-2");
+        await h.Queue.Enqueue(new ParkJob("a"), Ct).InLane("printer-1");
+        await h.Queue.Enqueue(new ParkJob("b"), Ct).InLane("printer-2");
         await h.Processor.StartAsync(CancellationToken.None);
         try
         {
@@ -342,7 +342,7 @@ public sealed class JobStopTests
     {
         // A stop that lands on a claimed row whose host then dies: the row keeps the request, and whoever claims it next ends it.
         await using var h = new JobsHarness();
-        await h.Queue.Enqueue(new ParkJob("a"), Ct).InLane("pump-1");
+        await h.Queue.Enqueue(new ParkJob("a"), Ct).InLane("printer-1");
         var id = await h.IdOf("a");
         await using (var db = h.NewContext())
         {
@@ -369,7 +369,7 @@ public sealed class JobStopTests
     public async Task Shutdown_is_not_a_stop_and_the_job_runs_again_on_the_next_boot()
     {
         await using var h = new JobsHarness(o => o.ShutdownGracePeriod = TimeSpan.Zero);
-        await h.Queue.Enqueue(new ParkJob("a"), Ct).InLane("pump-1");
+        await h.Queue.Enqueue(new ParkJob("a"), Ct).InLane("printer-1");
         await h.Processor.StartAsync(CancellationToken.None);
         await h.Entered("a");
         var id = await h.IdOf("a");
@@ -389,7 +389,7 @@ public sealed class JobStopTests
     public async Task Work_a_job_saved_before_its_stop_stays_saved()
     {
         await using var h = new JobsHarness();
-        await h.Queue.Enqueue(new SavingJob("a"), Ct).InLane("pump-1");
+        await h.Queue.Enqueue(new SavingJob("a"), Ct).InLane("printer-1");
         await h.Processor.StartAsync(CancellationToken.None);
         try
         {
@@ -413,7 +413,7 @@ public sealed class JobStopTests
     public async Task A_handler_still_running_when_the_host_stops_keeps_its_claim()
     {
         await using var h = new JobsHarness();
-        await h.Queue.Enqueue(new StubbornJob("a"), Ct).InLane("pump-1");
+        await h.Queue.Enqueue(new StubbornJob("a"), Ct).InLane("printer-1");
         await h.Processor.StartAsync(CancellationToken.None);
         await h.Entered("a");
         var id = await h.IdOf("a");
@@ -433,8 +433,8 @@ public sealed class JobStopTests
     public async Task A_handler_that_ignores_its_stop_holds_its_lane_and_is_named_once_a_minute()
     {
         await using var h = new JobsHarness();
-        await h.Queue.Enqueue(new StubbornJob("a"), Ct).InLane("pump-1");
-        await h.Queue.Enqueue(new ParkJob("b"), Ct).InLane("pump-1");
+        await h.Queue.Enqueue(new StubbornJob("a"), Ct).InLane("printer-1");
+        await h.Queue.Enqueue(new ParkJob("b"), Ct).InLane("printer-1");
         await h.Processor.StartAsync(CancellationToken.None);
         try
         {
@@ -451,7 +451,7 @@ public sealed class JobStopTests
             h.Clock.Advance(TimeSpan.FromSeconds(30));
             await h.WatchedAsync();
             var halfAMinuteLater = h.LogCount(ignores);
-            var lane = await h.Queue.Lanes(["pump-1"], Ct);
+            var lane = await h.Queue.Lanes(["printer-1"], Ct);
             h.Clock.Advance(TimeSpan.FromSeconds(30));
             await h.WatchedAsync();
             var aMinuteLater = h.LogCount(ignores);
@@ -464,8 +464,8 @@ public sealed class JobStopTests
             Assert.Equal(1, halfAMinuteLater);
             Assert.Equal(2, aMinuteLater);
             Assert.False(bStartedWhileAHeld, "a job that ignores its stop holds its lane");
-            Assert.Equal(id, lane["pump-1"].Running!.Id);
-            Assert.True(lane["pump-1"].Running!.Stopping);
+            Assert.Equal(id, lane["printer-1"].Running!.Id);
+            Assert.True(lane["printer-1"].Running!.Stopping);
             Assert.Contains("a:returned:Asked", h.Recorder.Values);
             Assert.Equal(JobStop.Asked, row!.Stopped);
         }

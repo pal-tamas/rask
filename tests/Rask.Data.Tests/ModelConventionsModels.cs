@@ -57,15 +57,15 @@ public sealed class ConfiguredCrate : Aggregate<Guid>
     public new void Delete() => base.Delete();
 }
 
-/// <summary>A tank's capacity in litres: one value object, two tanks' defaults.</summary>
-public sealed partial record TankCapacity(int Value) : Integer(Value, Min: 1);
+/// <summary>A yard's capacity in litres: one value object, two yards' defaults.</summary>
+public sealed partial record YardCapacity(int Value) : Integer(Value, Min: 1);
 
-/// <summary>A tank: 10000 litres unless a row says otherwise, opened when the database writes it.</summary>
-public sealed class FuelTank : Aggregate<Guid>
+/// <summary>A yard: 10000 litres unless a row says otherwise, opened when the database writes it.</summary>
+public sealed class PackageYard : Aggregate<Guid>
 {
-    private FuelTank() { } // EF materialization
+    private PackageYard() { } // EF materialization
 
-    public TankCapacity Size { get; private set; } = TankCapacity.Create(10000);
+    public YardCapacity Size { get; private set; } = YardCapacity.Create(10000);
 
     public DateTime OpenedAt { get; private set; } = Clock.Now.UtcDateTime;
 
@@ -74,12 +74,12 @@ public sealed class FuelTank : Aggregate<Guid>
     public bool Sealed { get; private set; }
 }
 
-/// <summary>A virtual tank: the same value object, 2000 litres.</summary>
-public sealed class VirtualFuelTank : Aggregate<Guid>
+/// <summary>A virtual yard: the same value object, 2000 litres.</summary>
+public sealed class VirtualPackageYard : Aggregate<Guid>
 {
-    private VirtualFuelTank() { } // EF materialization
+    private VirtualPackageYard() { } // EF materialization
 
-    public TankCapacity Size { get; private set; } = TankCapacity.Create(2000);
+    public YardCapacity Size { get; private set; } = YardCapacity.Create(2000);
 }
 
 /// <summary>A context mapping the trolley and ONE of the crates to the same table, with the given app-wide rules.</summary>

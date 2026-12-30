@@ -29,7 +29,7 @@ public sealed partial class UninterruptibleGateApp : Component
         Button
             .OnClick(async () =>
         {
-            using var call = Calls.Enter("PumpWork.Reset");
+            using var call = Calls.Enter("PrinterWork.Reset");
             Parked.TrySetResult();
             await Gate.Task;
             Counter++;

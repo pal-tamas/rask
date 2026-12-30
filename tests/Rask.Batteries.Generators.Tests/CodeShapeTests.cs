@@ -15,13 +15,13 @@ public sealed class CodeShapeTests
 
         namespace Shop
         {
-            public sealed partial record Fuel : Code;
+            public sealed partial record Package : Code;
             public sealed partial record Kind : Code<string>;
             public sealed partial record Grade : Code<long>;
             public abstract record Kinds : Code<string>;
             public sealed partial record Sub : Kinds;
             public sealed record Plain(string Value);
-            public sealed class Holder { public Fuel? Maybe { get; set; } public int? Count { get; set; } }
+            public sealed class Holder { public Package? Maybe { get; set; } public int? Count { get; set; } }
         }
         """;
 
@@ -38,7 +38,7 @@ public sealed class CodeShapeTests
         var maybe = Type("Holder").GetMembers("Maybe").OfType<IPropertySymbol>().Single().Type;
         var count = Type("Holder").GetMembers("Count").OfType<IPropertySymbol>().Single().Type;
 
-        Assert.Equal("Choice", FieldShapeHints.KnownKindOf(Type("Fuel")));
+        Assert.Equal("Choice", FieldShapeHints.KnownKindOf(Type("Package")));
         Assert.Equal("Choice", FieldShapeHints.KnownKindOf(Type("Kind")));
         Assert.Equal("Choice", FieldShapeHints.KnownKindOf(maybe));
         Assert.Equal("Integer", FieldShapeHints.KnownKindOf(count));
@@ -49,7 +49,7 @@ public sealed class CodeShapeTests
     [Fact]
     public void A_code_is_stored_as_its_value_an_id_code_as_an_int_and_no_other_type_is_a_code()
     {
-        Assert.Equal(SpecialType.System_Int32, AggregateShape.CodeStoredOf(Type("Fuel"))!.SpecialType);
+        Assert.Equal(SpecialType.System_Int32, AggregateShape.CodeStoredOf(Type("Package"))!.SpecialType);
         Assert.Equal(SpecialType.System_String, AggregateShape.CodeStoredOf(Type("Kind"))!.SpecialType);
         Assert.Equal(SpecialType.System_String, AggregateShape.CodeStoredOf(Type("Sub"))!.SpecialType);
         Assert.Null(AggregateShape.CodeStoredOf(Type("Kinds")));
@@ -63,11 +63,11 @@ public sealed class CodeShapeTests
     [Fact]
     public void A_codes_base_is_the_one_it_derives_from_directly_and_only_a_Code_is_an_id()
     {
-        Assert.Equal("Code", AggregateShape.CodeBaseOf(Type("Fuel")));
+        Assert.Equal("Code", AggregateShape.CodeBaseOf(Type("Package")));
         Assert.Equal("Code<string>", AggregateShape.CodeBaseOf(Type("Kind")));
         Assert.Null(AggregateShape.CodeBaseOf(Type("Sub")));
         Assert.Null(AggregateShape.CodeBaseOf(Type("Plain")));
-        Assert.True(AggregateShape.IsIdCode(Type("Fuel")));
+        Assert.True(AggregateShape.IsIdCode(Type("Package")));
         Assert.False(AggregateShape.IsIdCode(Type("Kind")));
         Assert.False(AggregateShape.IsIdCode(null));
     }

@@ -5,11 +5,11 @@ using Rask.Data;
 namespace Rask.Jobs.Tests;
 
 /// <summary>A job a caller awaits that parks until the test lets its tag go, then answers which tag it was.</summary>
-public sealed record AtPump(string Tag) : IJob<string>;
+public sealed record AtPrinter(string Tag) : IJob<string>;
 
-public sealed class AtPumpHandler(LaneGate lanes, Recorder recorder) : IJobHandler<AtPump, string>
+public sealed class AtPrinterHandler(LaneGate lanes, Recorder recorder) : IJobHandler<AtPrinter, string>
 {
-    public async Task<string> Handle(AtPump job)
+    public async Task<string> Handle(AtPrinter job)
     {
         lanes.Enter(job.Tag);
         await lanes.Released(job.Tag).WaitAsync(Current.Cancellation).ConfigureAwait(false);
@@ -18,32 +18,32 @@ public sealed class AtPumpHandler(LaneGate lanes, Recorder recorder) : IJobHandl
     }
 }
 
-public sealed record PumpTotal(int Litres, string Pump);
+public sealed record PrinterTotal(int Litres, string Printer);
 
 /// <summary>A job that answers a record at once.</summary>
-public sealed record ReadTotal(string Pump, int A, int B) : IJob<PumpTotal>;
+public sealed record ReadTotal(string Printer, int A, int B) : IJob<PrinterTotal>;
 
-public sealed class ReadTotalHandler : IJobHandler<ReadTotal, PumpTotal>
+public sealed class ReadTotalHandler : IJobHandler<ReadTotal, PrinterTotal>
 {
-    public Task<PumpTotal> Handle(ReadTotal job) => Task.FromResult(new PumpTotal(job.A + job.B, job.Pump));
+    public Task<PrinterTotal> Handle(ReadTotal job) => Task.FromResult(new PrinterTotal(job.A + job.B, job.Printer));
 }
 
 /// <summary>A job a caller awaits whose handler always throws.</summary>
-public sealed record UnreachablePump : IJob<int>;
+public sealed record UnreachablePrinter : IJob<int>;
 
-public sealed class UnreachablePumpHandler : IJobHandler<UnreachablePump, int>
+public sealed class UnreachablePrinterHandler : IJobHandler<UnreachablePrinter, int>
 {
-    public Task<int> Handle(UnreachablePump job) => throw new InvalidOperationException("pump 7 did not answer");
+    public Task<int> Handle(UnreachablePrinter job) => throw new InvalidOperationException("printer 7 did not answer");
 }
 
 /// <summary>A job that answers nothing, awaited all the same.</summary>
-public sealed record Calibrate(string Pump) : IJob;
+public sealed record Calibrate(string Printer) : IJob;
 
 public sealed class CalibrateHandler(Recorder recorder) : IJobHandler<Calibrate>
 {
     public Task Handle(Calibrate job)
     {
-        recorder.Add($"calibrated:{job.Pump}");
+        recorder.Add($"calibrated:{job.Printer}");
         return Task.CompletedTask;
     }
 }
@@ -82,9 +82,9 @@ public sealed class JobRunTests
         await h.Processor.StartAsync(CancellationToken.None);
         try
         {
-            var first = h.Queue.Run(new AtPump("first"), TestContext.Current.CancellationToken).InLane("pump-7").AsTask();
+            var first = h.Queue.Run(new AtPrinter("first"), TestContext.Current.CancellationToken).InLane("printer-7").AsTask();
             await h.Lanes.Entered("first").WaitAsync(Rask.TestSupport.WaitFor.HangCeiling, TestContext.Current.CancellationToken);
-            var second = h.Queue.Run(new AtPump("second"), TestContext.Current.CancellationToken).InLane("pump-7").AsTask();
+            var second = h.Queue.Run(new AtPrinter("second"), TestContext.Current.CancellationToken).InLane("printer-7").AsTask();
 
             await Task.Delay(Settle, TestContext.Current.CancellationToken); // many polls go by
             var secondStartedEarly = h.Lanes.HasStarted("second");
@@ -114,8 +114,8 @@ public sealed class JobRunTests
         await h.Processor.StartAsync(CancellationToken.None);
         try
         {
-            var a = h.Queue.Run(new AtPump("a"), TestContext.Current.CancellationToken).InLane("pump-a").AsTask();
-            var b = h.Queue.Run(new AtPump("b"), TestContext.Current.CancellationToken).InLane("pump-b").AsTask();
+            var a = h.Queue.Run(new AtPrinter("a"), TestContext.Current.CancellationToken).InLane("printer-a").AsTask();
+            var b = h.Queue.Run(new AtPrinter("b"), TestContext.Current.CancellationToken).InLane("printer-b").AsTask();
 
             await h.Lanes.Entered("a").WaitAsync(Rask.TestSupport.WaitFor.HangCeiling, TestContext.Current.CancellationToken);
             await h.Lanes.Entered("b").WaitAsync(Rask.TestSupport.WaitFor.HangCeiling, TestContext.Current.CancellationToken);
@@ -141,9 +141,9 @@ public sealed class JobRunTests
         await h.Processor.StartAsync(CancellationToken.None);
         try
         {
-            PumpTotal total = await h.Queue.Run(new ReadTotal("pump-7", 40, 2), TestContext.Current.CancellationToken).InLane("pump-7");
+            PrinterTotal total = await h.Queue.Run(new ReadTotal("printer-7", 40, 2), TestContext.Current.CancellationToken).InLane("printer-7");
 
-            Assert.Equal(new PumpTotal(42, "pump-7"), total);
+            Assert.Equal(new PrinterTotal(42, "printer-7"), total);
             var row = await h.SingleJobAsync();
             Assert.True(row.Awaited);
             Assert.NotNull(row.ProcessedAt);
@@ -169,11 +169,11 @@ public sealed class JobRunTests
         await h.Processor.StartAsync(CancellationToken.None);
         try
         {
-            await h.Queue.Run(new Calibrate("pump-1"), TestContext.Current.CancellationToken).InLane("pump-1");
+            await h.Queue.Run(new Calibrate("printer-1"), TestContext.Current.CancellationToken).InLane("printer-1");
 
-            await h.Queue.Run(new Calibrate("pump-2"), TestContext.Current.CancellationToken).InLane("pump-2");
+            await h.Queue.Run(new Calibrate("printer-2"), TestContext.Current.CancellationToken).InLane("printer-2");
 
-            Assert.Equal(["calibrated:pump-1", "calibrated:pump-2"], h.Recorder.Values);
+            Assert.Equal(["calibrated:printer-1", "calibrated:printer-2"], h.Recorder.Values);
         }
         finally
         {
@@ -188,9 +188,9 @@ public sealed class JobRunTests
         await h.Processor.StartAsync(CancellationToken.None);
         try
         {
-            await h.Queue.Run(new Calibrate("pump-7"), TestContext.Current.CancellationToken).InLane("pump-7");
+            await h.Queue.Run(new Calibrate("printer-7"), TestContext.Current.CancellationToken).InLane("printer-7");
 
-            Assert.Equal(["calibrated:pump-7"], h.Recorder.Values);
+            Assert.Equal(["calibrated:printer-7"], h.Recorder.Values);
         }
         finally
         {
@@ -205,13 +205,13 @@ public sealed class JobRunTests
         await h.Processor.StartAsync(CancellationToken.None);
         try
         {
-            var run = () => h.Queue.Run(new UnreachablePump(), TestContext.Current.CancellationToken).InLane("pump-7").AsTask();
+            var run = () => h.Queue.Run(new UnreachablePrinter(), TestContext.Current.CancellationToken).InLane("printer-7").AsTask();
 
             var error = await Assert.ThrowsAsync<JobFailedException>(run);
             await Task.Delay(Settle, TestContext.Current.CancellationToken); // a retry would have been claimed by now
 
-            Assert.Equal("pump 7 did not answer", error.Message);
-            Assert.EndsWith(nameof(UnreachablePump), error.JobType, StringComparison.Ordinal);
+            Assert.Equal("printer 7 did not answer", error.Message);
+            Assert.EndsWith(nameof(UnreachablePrinter), error.JobType, StringComparison.Ordinal);
             var row = await h.SingleJobAsync();
             Assert.Null(row.ProcessedAt);
             Assert.Equal(new JobsOptions().MaxAttempts, row.Attempts);
@@ -230,7 +230,7 @@ public sealed class JobRunTests
         await h.Processor.StartAsync(CancellationToken.None);
         try
         {
-            var waiting = h.Queue.Run(new AtPump("cancelled"), gaveUp.Token).InLane("pump-7").AsTask();
+            var waiting = h.Queue.Run(new AtPrinter("cancelled"), gaveUp.Token).InLane("printer-7").AsTask();
             await h.Lanes.Entered("cancelled").WaitAsync(Rask.TestSupport.WaitFor.HangCeiling, TestContext.Current.CancellationToken);
 
             await gaveUp.CancelAsync();
@@ -257,7 +257,7 @@ public sealed class JobRunTests
         await h.Processor.StartAsync(CancellationToken.None);
         try
         {
-            var waiting = h.Queue.Run(new AtPump("slow"), TestContext.Current.CancellationToken).InLane("pump-7").Within(wait).AsTask();
+            var waiting = h.Queue.Run(new AtPrinter("slow"), TestContext.Current.CancellationToken).InLane("printer-7").Within(wait).AsTask();
             await h.Lanes.Entered("slow").WaitAsync(Rask.TestSupport.WaitFor.HangCeiling, TestContext.Current.CancellationToken);
             await h.WaitUntilAsync(() => Task.FromResult(h.Clock.PendingTimers > 0));
 
@@ -294,7 +294,7 @@ public sealed class JobRunTests
         await using var h = new JobsHarness();
         using var facade = Db.Use(h.Get<IDbContextFactory<JobsDbContext>>());
         var run = () => Db.Transaction(
-            async () => await h.Queue.Run(new Calibrate("pump-7"), TestContext.Current.CancellationToken).InLane("pump-7"),
+            async () => await h.Queue.Run(new Calibrate("printer-7"), TestContext.Current.CancellationToken).InLane("printer-7"),
             cancellationToken: TestContext.Current.CancellationToken);
 
         var error = await Assert.ThrowsAsync<InvalidOperationException>(run);

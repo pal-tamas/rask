@@ -5,7 +5,7 @@ namespace Rask.Values;
 /// <summary>
 ///     One moment, an instant in UTC: Rask's one instant type. Hold one as it is — <c>public Moment CreatedAt { get; }</c>,
 ///     <c>Moment.Now</c>, <c>new Moment(at)</c> — or name it after what it is, with the rules your domain says:
-///     <c>public sealed partial record FuelingMoment(DateTime Value) : Moment(Value, NotAfterNow: true);</c>
+///     <c>public sealed partial record ParcelMoment(DateTime Value) : Moment(Value, NotAfterNow: true);</c>
 /// </summary>
 /// <remarks>
 ///     <para>
@@ -103,7 +103,7 @@ public partial record Moment : Value
 
     /// <summary>
     ///     The instant it holds, in UTC (offset zero): THE value — what a database keeps, what two moments are equal,
-    ///     ordered and subtracted by, and what code computes with: <c>fueling.At.Utc - started.Utc</c>.
+    ///     ordered and subtracted by, and what code computes with: <c>parcel.At.Utc - started.Utc</c>.
     /// </summary>
     public DateTimeOffset Utc { get; }
 
@@ -127,7 +127,7 @@ public partial record Moment : Value
 
     /// <summary>
     ///     The moment as the clocks of <paramref name="zone" /> show it, its local time there: what a device that keeps that zone's local time is
-    ///     told, <c>moment.LocalIn(pumpZone)</c>.
+    ///     told, <c>moment.LocalIn(printerZone)</c>.
     /// </summary>
     /// <param name="zone">The zone whose clocks show it.</param>
     /// <returns>The local time, of <see cref="DateTimeKind.Unspecified" />.</returns>

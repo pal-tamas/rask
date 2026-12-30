@@ -13,21 +13,21 @@ public sealed class ConventionRestatedAnalyzerTests
             using Microsoft.EntityFrameworkCore;
             using Microsoft.EntityFrameworkCore.Metadata.Builders;
             using Rask.Data;
-            namespace Fuel;
+            namespace Package;
             public sealed record Odometer(int Start, int End);
-            public sealed class Pistol : Aggregate<Guid>
+            public sealed class Shelf : Aggregate<Guid>
             {
-                private Pistol() { }
+                private Shelf() { }
                 public int Number { get; private set; }
             }
             {{attributes}}
-            public sealed class Fueling : Aggregate<Guid>
+            public sealed class Parcel : Aggregate<Guid>
             {
-                private Fueling() { }
-                public Guid PistolId { get; private set; }
+                private Parcel() { }
+                public Guid ShelfId { get; private set; }
                 public DateTime CreatedAt { get; private set; }
                 public Odometer Km { get; private set; } = null!;
-                public static void Configure(EntityTypeBuilder<Fueling> b)
+                public static void Configure(EntityTypeBuilder<Parcel> b)
                 {
                     {{configure}}
                 }
@@ -39,16 +39,16 @@ public sealed class ConventionRestatedAnalyzerTests
             """);
 
     [Theory]
-    [InlineData("b.ToTable(\"fuelings\");", "ToTable(\"fuelings\")")]
-    [InlineData("b.Property(x => x.PistolId).HasColumnName(\"pistol_id\");", "HasColumnName(\"pistol_id\")")]
+    [InlineData("b.ToTable(\"parcels\");", "ToTable(\"parcels\")")]
+    [InlineData("b.Property(x => x.ShelfId).HasColumnName(\"shelf_id\");", "HasColumnName(\"shelf_id\")")]
     [InlineData("b.Property(x => x.CreatedAt).HasPrecision(3).HasColumnName(\"created_at\");", "HasColumnName(\"created_at\")")]
     [InlineData("b.ComplexProperty(x => x.Km).Property(k => k.Start).HasColumnName(\"km_start\");", "HasColumnName(\"km_start\")")]
     [InlineData("b.ComplexProperty(x => x.Km, k => k.Property(o => o.End).HasColumnName(\"km_end\"));", "HasColumnName(\"km_end\")")]
-    [InlineData("b.HasIndex(x => x.CreatedAt).HasDatabaseName(\"ix_fuelings_created_at\");", "HasDatabaseName(\"ix_fuelings_created_at\")")]
-    [InlineData("b.HasIndex(x => new { x.PistolId, x.CreatedAt }).IsUnique().HasDatabaseName(\"uq_fuelings_pistol_id_created_at\");", "HasDatabaseName(\"uq_fuelings_pistol_id_created_at\")")]
-    [InlineData("b.HasIndex(\"PistolId\").HasDatabaseName(\"ix_fuelings_pistol_id\");", "HasDatabaseName(\"ix_fuelings_pistol_id\")")]
-    [InlineData("b.HasKey(x => x.Id).HasName(\"pk_fuelings\");", "HasName(\"pk_fuelings\")")]
-    [InlineData("b.HasOne<Pistol>().WithMany().HasForeignKey(x => x.PistolId).HasConstraintName(\"fk_fuelings_pistol_id\");", "HasConstraintName(\"fk_fuelings_pistol_id\")")]
+    [InlineData("b.HasIndex(x => x.CreatedAt).HasDatabaseName(\"ix_parcels_created_at\");", "HasDatabaseName(\"ix_parcels_created_at\")")]
+    [InlineData("b.HasIndex(x => new { x.ShelfId, x.CreatedAt }).IsUnique().HasDatabaseName(\"uq_parcels_shelf_id_created_at\");", "HasDatabaseName(\"uq_parcels_shelf_id_created_at\")")]
+    [InlineData("b.HasIndex(\"ShelfId\").HasDatabaseName(\"ix_parcels_shelf_id\");", "HasDatabaseName(\"ix_parcels_shelf_id\")")]
+    [InlineData("b.HasKey(x => x.Id).HasName(\"pk_parcels\");", "HasName(\"pk_parcels\")")]
+    [InlineData("b.HasOne<Shelf>().WithMany().HasForeignKey(x => x.ShelfId).HasConstraintName(\"fk_parcels_shelf_id\");", "HasConstraintName(\"fk_parcels_shelf_id\")")]
     public async Task A_name_rask_would_give_anyway_is_RASK192(string configure, string named)
     {
         var diagnostics = await Analyzed(configure);
@@ -63,13 +63,13 @@ public sealed class ConventionRestatedAnalyzerTests
     }
 
     [Theory]
-    [InlineData("b.ToTable(\"Fueling\");")]
-    [InlineData("b.ToTable(\"fuelings\", \"dbo\");")]
-    [InlineData("b.Property(x => x.PistolId).HasColumnName(\"pistolId\");")]
-    [InlineData("b.HasIndex(x => x.CreatedAt).HasDatabaseName(\"IX_Fueling_CreatedAt\");")]
-    [InlineData("b.HasIndex(x => x.CreatedAt).IsUnique().HasDatabaseName(\"ix_fuelings_created_at\");")]
-    [InlineData("b.HasIndex(x => x.Km).HasDatabaseName(\"ix_fuelings_km\");")]
-    [InlineData("b.ToTable(\"legacy\"); b.HasIndex(x => x.CreatedAt).HasDatabaseName(\"ix_fuelings_created_at\");")]
+    [InlineData("b.ToTable(\"Parcel\");")]
+    [InlineData("b.ToTable(\"parcels\", \"dbo\");")]
+    [InlineData("b.Property(x => x.ShelfId).HasColumnName(\"shelfId\");")]
+    [InlineData("b.HasIndex(x => x.CreatedAt).HasDatabaseName(\"IX_Parcel_CreatedAt\");")]
+    [InlineData("b.HasIndex(x => x.CreatedAt).IsUnique().HasDatabaseName(\"ix_parcels_created_at\");")]
+    [InlineData("b.HasIndex(x => x.Km).HasDatabaseName(\"ix_parcels_km\");")]
+    [InlineData("b.ToTable(\"legacy\"); b.HasIndex(x => x.CreatedAt).HasDatabaseName(\"ix_parcels_created_at\");")]
     public async Task A_name_rask_would_not_give_is_left_alone(string configure)
     {
         var diagnostics = await Analyzed(configure);
@@ -92,7 +92,7 @@ public sealed class ConventionRestatedAnalyzerTests
     [Fact]
     public async Task A_foreign_key_held_by_another_entity_is_left_alone()
     {
-        var elsewhere = "public static void Map(EntityTypeBuilder<Pistol> b) => b.HasMany<Fueling>().WithOne().HasForeignKey(x => x.PistolId).HasConstraintName(\"fk_fuelings_pistol_id\");";
+        var elsewhere = "public static void Map(EntityTypeBuilder<Shelf> b) => b.HasMany<Parcel>().WithOne().HasForeignKey(x => x.ShelfId).HasConstraintName(\"fk_parcels_shelf_id\");";
 
         var diagnostics = await Analyzed("", elsewhere: elsewhere);
 
@@ -102,11 +102,11 @@ public sealed class ConventionRestatedAnalyzerTests
     [Fact]
     public async Task A_table_attribute_rask_would_give_anyway_is_RASK192()
     {
-        var diagnostics = await Analyzed("", attributes: "[Table(\"fuelings\")]");
+        var diagnostics = await Analyzed("", attributes: "[Table(\"parcels\")]");
 
         var diagnostic = Assert.Single(diagnostics);
 
-        Assert.Equal("[Table(\"fuelings\")]", "[" + diagnostic.Flagged() + "]");
+        Assert.Equal("[Table(\"parcels\")]", "[" + diagnostic.Flagged() + "]");
     }
 
     [Fact]
@@ -114,7 +114,7 @@ public sealed class ConventionRestatedAnalyzerTests
     {
         var elsewhere = "public static void Rules(ModelConfigurationBuilder c) => c.TableNames(t => t.Class);";
 
-        var diagnostics = await Analyzed("b.ToTable(\"fuelings\");", elsewhere: elsewhere);
+        var diagnostics = await Analyzed("b.ToTable(\"parcels\");", elsewhere: elsewhere);
 
         Assert.Empty(diagnostics);
     }

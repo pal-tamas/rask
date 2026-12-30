@@ -245,7 +245,7 @@ public sealed class AggregateBoundaryAnalyzer : DiagnosticAnalyzer
     }
 
     // The builder's entity and the entity the chain relates it to: b.HasOne<X>()…, b.HasMany(x => x.Lines)…,
-    // b.Reference(x => x.Pistol).
+    // b.Reference(x => x.Shelf).
     private static (INamedTypeSymbol Entity, INamedTypeSymbol Other)? Joined(IOperation? receiver)
     {
         INamedTypeSymbol? related = null;
@@ -264,7 +264,7 @@ public sealed class AggregateBoundaryAnalyzer : DiagnosticAnalyzer
             : null;
     }
 
-    // HasOne<X>(), HasMany(x => x.Lines) and Reference(x => x.Pistol) all name it as their last type argument.
+    // HasOne<X>(), HasMany(x => x.Lines) and Reference(x => x.Shelf) all name it as their last type argument.
     private static INamedTypeSymbol? Related(IInvocationOperation step) =>
         step.TargetMethod is { IsGenericMethod: true } method &&
         method.TypeArguments[method.TypeArguments.Length - 1] is INamedTypeSymbol named && AggregateShape.IsEntity(named)

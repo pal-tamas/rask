@@ -15,16 +15,16 @@ public sealed class TimedRow
 }
 
 /// <summary>A moment on the wall clock, as an app declares one: Rask.Data's <see cref="Moment" /> base.</summary>
-public sealed partial record ParityFueled(DateTime Value) : Moment(Value);
+public sealed partial record ParityPacked(DateTime Value) : Moment(Value);
 
 /// <summary>A row holding a <see cref="Moment" /> value object, mapped as the generated model maps one: Rask's own converted column.</summary>
-public sealed class FueledRow
+public sealed class PackedRow
 {
     public int Id { get; set; }
 
     public string Code { get; set; } = "";
 
-    public ParityFueled Fueled { get; set; }
+    public ParityPacked Packed { get; set; }
 }
 
 /// <summary>A date and time and a moment with its offset, as EF Core maps them on each provider.</summary>
@@ -34,7 +34,7 @@ public sealed class DateTimeParityDbContext(DbContextOptions<DateTimeParityDbCon
 
     public DbSet<TimedRow> TimedRows => Set<TimedRow>();
 
-    public DbSet<FueledRow> FueledRows => Set<FueledRow>();
+    public DbSet<PackedRow> PackedRows => Set<PackedRow>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -44,7 +44,7 @@ public sealed class DateTimeParityDbContext(DbContextOptions<DateTimeParityDbCon
         }
 
         modelBuilder.Entity<TimedRow>().HasIndex(r => r.Code).IsUnique();
-        ValueObjectColumn.Map<ParityFueled, DateTime>(modelBuilder.Entity<FueledRow>().Property(r => r.Fueled), v => v.Utc.UtcDateTime);
+        ValueObjectColumn.Map<ParityPacked, DateTime>(modelBuilder.Entity<PackedRow>().Property(r => r.Packed), v => v.Utc.UtcDateTime);
     }
 }
 
@@ -205,23 +205,23 @@ public abstract class DateTimeParityTests : IAsyncLifetime
         var noon = new DateTime(2026, 3, 4, 12, 0, 0, DateTimeKind.Unspecified);
         await using (var db = NewContext())
         {
-            db.FueledRows.AddRange(
-                Fueled("ticked", noon.AddTicks(1_234_567)),
-                Fueled("later", noon.AddMilliseconds(900)),
-                Fueled("first", noon));
+            db.PackedRows.AddRange(
+                Packed("ticked", noon.AddTicks(1_234_567)),
+                Packed("later", noon.AddMilliseconds(900)),
+                Packed("first", noon));
             await db.SaveChangesAsync(Ct);
         }
 
         await using var fresh = NewContext();
-        var read = await fresh.FueledRows.Where(r => r.Code == "ticked").Select(r => r.Fueled).SingleAsync(Ct);
-        var ordered = await fresh.FueledRows.OrderBy(r => r.Fueled).Select(r => r.Code).ToListAsync(Ct);
+        var read = await fresh.PackedRows.Where(r => r.Code == "ticked").Select(r => r.Packed).SingleAsync(Ct);
+        var ordered = await fresh.PackedRows.OrderBy(r => r.Packed).Select(r => r.Code).ToListAsync(Ct);
 
         Assert.Equal(noon.AddTicks(1_234_567 - (1_234_567 % TicksKept)), read.Utc.UtcDateTime);
         Assert.Equal(TimeSpan.Zero, read.Utc.Offset);
         Assert.Equal(["first", "ticked", "later"], ordered);
     }
 
-    private protected static FueledRow Fueled(string code, DateTime at) => new() { Code = code, Fueled = ParityFueled.Create(at) };
+    private protected static PackedRow Packed(string code, DateTime at) => new() { Code = code, Packed = ParityPacked.Create(at) };
 
     private static DateTime Second => new(2026, 3, 4, 12, 0, 0, DateTimeKind.Utc);
 
@@ -281,15 +281,15 @@ public sealed class PostgresDateTimeParityTests : DateTimeParityTests
         var noon = new DateTime(2026, 7, 4, 12, 0, 0, DateTimeKind.Unspecified);
         await using (var db = NewContext())
         {
-            db.FueledRows.Add(Fueled("noon", noon));
+            db.PackedRows.Add(Packed("noon", noon));
             await db.SaveChangesAsync(Ct);
         }
 
         await using var fresh = NewContext();
         var stored = await fresh.Database
-            .SqlQueryRaw<DateTime>($"SELECT \"Fueled\" AS \"Value\" FROM {DateTimeParityDbContext.Schema}.\"FueledRows\"")
+            .SqlQueryRaw<DateTime>($"SELECT \"Packed\" AS \"Value\" FROM {DateTimeParityDbContext.Schema}.\"PackedRows\"")
             .SingleAsync(Ct);
-        var later = await fresh.FueledRows.CountAsync(r => r.Fueled.Utc > new DateTimeOffset(noon.AddMinutes(-1), TimeSpan.Zero), Ct);
+        var later = await fresh.PackedRows.CountAsync(r => r.Packed.Utc > new DateTimeOffset(noon.AddMinutes(-1), TimeSpan.Zero), Ct);
 
         Assert.Equal(noon, stored);
         Assert.Equal(1, later);

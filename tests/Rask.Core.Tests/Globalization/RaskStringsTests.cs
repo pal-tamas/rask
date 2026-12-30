@@ -42,11 +42,11 @@ public partial class RaskStringsTests : IDisposable
         CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("en-US");
 
         var unknown = RaskStrings.Get(RaskString.CultureUnknown, "\"{0}\" is no culture Unicode CLDR has data for.", "tlh");
-        var refused = RaskStrings.Get(RaskString.ValidationInUseBy, "The {0} cannot be deleted: a {1} refers to it.", "tank", "fueling");
+        var refused = RaskStrings.Get(RaskString.ValidationInUseBy, "The {0} cannot be deleted: a {1} refers to it.", "yard", "parcel");
 
         Assert.Equal(336, (int)RaskString.CultureUnknown);
         Assert.Equal("\"tlh\" is no culture Unicode CLDR has data for.", unknown);
-        Assert.Equal("The tank cannot be deleted: a fueling refers to it.", refused);
+        Assert.Equal("The yard cannot be deleted: a parcel refers to it.", refused);
     }
 
     [Fact]
@@ -217,7 +217,7 @@ public partial class RaskStringsTests : IDisposable
         try
         {
             plain = RaskStrings.Get(RaskString.ValidationTaken, "This is already taken.");
-            taken = RaskStrings.Get(RaskString.ValidationNameTaken, "A {0} with this name already exists.", "tartály");
+            taken = RaskStrings.Get(RaskString.ValidationNameTaken, "A {0} with this name already exists.", "raktár");
         }
         finally
         {
@@ -225,7 +225,7 @@ public partial class RaskStringsTests : IDisposable
         }
 
         Assert.Equal("Ez már foglalt.", plain);
-        Assert.Equal("Ilyen néven már létezik tartály.", taken);
+        Assert.Equal("Ilyen néven már létezik raktár.", taken);
     }
 
     // The other way round: an app whose language is not Hungarian reads the default text, whatever the machine speaks.
@@ -242,14 +242,14 @@ public partial class RaskStringsTests : IDisposable
         string taken;
         try
         {
-            taken = RaskStrings.Get(RaskString.ValidationNameTaken, "A {0} with this name already exists.", "tank");
+            taken = RaskStrings.Get(RaskString.ValidationNameTaken, "A {0} with this name already exists.", "yard");
         }
         finally
         {
             AppLanguage.Started = before;
         }
 
-        Assert.Equal("A tank with this name already exists.", taken);
+        Assert.Equal("A yard with this name already exists.", taken);
     }
 
     // Languages configured: a job or an outbox handler pushes the app's culture (RaskCultureScope.PushApp) and reads
@@ -299,14 +299,14 @@ public partial class RaskStringsTests : IDisposable
         string refused;
         try
         {
-            refused = RaskStrings.InAppLanguage(RaskString.ValidationInUseBy, "The {0} cannot be deleted: a {1} refers to it.", "tank", "fueling");
+            refused = RaskStrings.InAppLanguage(RaskString.ValidationInUseBy, "The {0} cannot be deleted: a {1} refers to it.", "yard", "parcel");
         }
         finally
         {
             AppLanguage.Started = before;
         }
 
-        Assert.Equal("The tank cannot be deleted: a fueling refers to it.", refused);
+        Assert.Equal("The yard cannot be deleted: a parcel refers to it.", refused);
     }
 
     private sealed class Table(string culture, params (RaskString Key, string Text)[] texts) : IRaskStringSource

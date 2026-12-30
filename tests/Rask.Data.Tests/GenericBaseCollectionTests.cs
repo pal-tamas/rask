@@ -104,7 +104,7 @@ public sealed class GenericBaseCollectionTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
         var vat = VatReturn.For("Q3", "2026-Q3").Add("sales", 270m).Add("refund", -27m).Note("filed");
-        var duty = DutyReturn.For("fuel").Add("diesel", 40m);
+        var duty = DutyReturn.For("package").Add("box", 40m);
         await vat.Save(cancellationToken: TestContext.Current.CancellationToken);
         await duty.Save(cancellationToken: TestContext.Current.CancellationToken);
 
@@ -113,7 +113,7 @@ public sealed class GenericBaseCollectionTests : IDisposable
 
         Assert.Equal([("sales", 270m), ("refund", -27m)], foundVat.Lines.OrderByDescending(l => l.Amount).Select(l => (l.Text, l.Amount)));
         Assert.Equal(["filed"], foundVat.Notes);
-        Assert.Equal([("diesel", 40m)], foundDuty.Lines.Select(l => (l.Text, l.Amount)));
+        Assert.Equal([("box", 40m)], foundDuty.Lines.Select(l => (l.Text, l.Amount)));
     }
 
     [Fact]

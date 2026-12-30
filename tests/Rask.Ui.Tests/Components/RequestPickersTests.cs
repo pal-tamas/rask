@@ -182,7 +182,7 @@ public sealed class RequestPickersTests : IDisposable
         Assert.Equal(north.Id, Assert.Single(saved.Hydrants).Id);
     }
 
-    // `Pistols[1]` is no control of the form's: the list is, and says it.
+    // `Shelves[1]` is no control of the form's: the list is, and says it.
     [Fact]
     public async Task An_id_deleted_since_it_was_picked_is_said_under_the_pillbox()
     {

@@ -85,10 +85,10 @@ public sealed class Errand : Aggregate<Guid>, IBelongsTo<Fleet>
     public static Errand By(Guid freighter, string route) => new() { FreighterId = freighter, Route = route };
 }
 
-/// <summary>A fuel grade every fleet shares: an administrator's to archive.</summary>
-public sealed class FuelGrade : Aggregate<Guid>
+/// <summary>A package grade every fleet shares: an administrator's to archive.</summary>
+public sealed class PackageGrade : Aggregate<Guid>
 {
-    private FuelGrade() { }
+    private PackageGrade() { }
 
     public Moment? ArchivedAt { get; }
 
@@ -98,7 +98,7 @@ public sealed class FuelGrade : Aggregate<Guid>
 
     public string Name { get; private set; } = "";
 
-    public static FuelGrade Named(string name) => new() { Name = name };
+    public static PackageGrade Named(string name) => new() { Name = name };
 
     public void Rename(string name) => Name = name;
 }

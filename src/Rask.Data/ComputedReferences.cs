@@ -7,15 +7,15 @@ namespace Rask.Data;
 
 /// <summary>
 ///     How each computed <see cref="BelongsTo{TTarget}" /> — an expression-bodied getter,
-///     <c>public BelongsTo&lt;Pistol&gt; Pistol =&gt; ModifiedPistol ?? OriginalPistol;</c> — is mapped: one stored computed
-///     column of the referenced aggregate's key type — <c>PistolId</c> — read through the entity's indexer as the getter
+///     <c>public BelongsTo&lt;Shelf&gt; Shelf =&gt; ModifiedShelf ?? OriginalShelf;</c> — is mapped: one stored computed
+///     column of the referenced aggregate's key type — <c>ShelfId</c> — read through the entity's indexer as the getter
 ///     computes it, never written, and computed by the database from the getter's body; no relationship, since a computed
 ///     column is no foreign key.
 /// </summary>
 /// <remarks>
 ///     It rides on the <see cref="BelongsTo{TTarget}" /> mapping: the same column name, the same indexer, the same move of
-///     what the configuration wrote over the property (<c>Property(f =&gt; f.Pistol).HasColumnName(…)</c>,
-///     <c>HasIndex(f =&gt; f.Pistol)</c>) onto the column, and the same query rewrite of <c>f.Pistol == pistolId</c>.
+///     what the configuration wrote over the property (<c>Property(f =&gt; f.Shelf).HasColumnName(…)</c>,
+///     <c>HasIndex(f =&gt; f.Shelf)</c>) onto the column, and the same query rewrite of <c>f.Shelf == shelfId</c>.
 /// </remarks>
 internal static class ComputedReferences
 {
@@ -23,10 +23,10 @@ internal static class ComputedReferences
     /// <typeparam name="TEntity">The entity declaring the getter.</typeparam>
     /// <typeparam name="TTarget">The aggregate, or the child of one, referred to.</typeparam>
     /// <typeparam name="TKey">The column's type: the aggregate's key, nullable when the getter is.</typeparam>
-    /// <param name="property">The getter's name — <c>Pistol</c>.</param>
-    /// <param name="optional">Whether the getter may name no row: <c>BelongsTo&lt;Pistol&gt;?</c>.</param>
+    /// <param name="property">The getter's name — <c>Shelf</c>.</param>
+    /// <param name="optional">Whether the getter may name no row: <c>BelongsTo&lt;Shelf&gt;?</c>.</param>
     /// <param name="read">Reads the getter.</param>
-    /// <param name="value">The getter's body, as an expression: <c>f =&gt; f.ModifiedPistol ?? f.OriginalPistol</c>.</param>
+    /// <param name="value">The getter's body, as an expression: <c>f =&gt; f.ModifiedShelf ?? f.OriginalShelf</c>.</param>
     public static void Declare<
         [DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity,
         [DynamicallyAccessedMembers(DataTrimming.Entity)] TTarget,

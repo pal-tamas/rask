@@ -7,7 +7,7 @@ namespace Rask.Data;
 
 /// <summary>
 ///     What the database puts in a column a row is written without, declared once in C# for every database. An app
-///     says it in the property's initializer — <c>= TankCapacity.Create(10000)</c>, <c>= Clock.Now</c> — which the
+///     says it in the property's initializer — <c>= YardCapacity.Create(10000)</c>, <c>= Clock.Now</c> — which the
 ///     generator registers; <c>StoredDefault</c> is the one left for <c>Configure</c>: a default the value object refuses.
 /// </summary>
 /// <remarks>

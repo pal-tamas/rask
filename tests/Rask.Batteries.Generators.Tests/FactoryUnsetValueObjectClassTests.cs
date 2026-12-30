@@ -7,7 +7,7 @@ public class FactoryUnsetValueObjectClassTests
 {
     private const string Source = """
         using Rask.Data;
-        namespace Fuel;
+        namespace Package;
 
         public sealed class Route
         {

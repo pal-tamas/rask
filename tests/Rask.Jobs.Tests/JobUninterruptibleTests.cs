@@ -13,8 +13,8 @@ public sealed class JobUninterruptibleTests
     {
         await using var h = new JobsHarness();
 
-        await h.Queue.Enqueue(new RecordJob("program"), TestContext.Current.CancellationToken).InLane("pump-7").Uninterruptible();
-        await h.Queue.Enqueue(new RecordJob("status"), TestContext.Current.CancellationToken).InLane("pump-8");
+        await h.Queue.Enqueue(new RecordJob("program"), TestContext.Current.CancellationToken).InLane("printer-7").Uninterruptible();
+        await h.Queue.Enqueue(new RecordJob("status"), TestContext.Current.CancellationToken).InLane("printer-8");
 
         await using var db = h.NewContext();
         var marks = await db.Set<Job>().OrderBy(j => j.Lane).Select(j => j.Uninterruptible).ToListAsync(TestContext.Current.CancellationToken);
@@ -25,8 +25,8 @@ public sealed class JobUninterruptibleTests
     public async Task Only_a_claimed_uninterruptible_job_is_running_work()
     {
         await using var h = new JobsHarness();
-        await h.Queue.Enqueue(new RecordJob("program"), TestContext.Current.CancellationToken).InLane("pump-7").Uninterruptible();
-        await h.Queue.Enqueue(new RecordJob("status"), TestContext.Current.CancellationToken).InLane("pump-8");
+        await h.Queue.Enqueue(new RecordJob("program"), TestContext.Current.CancellationToken).InLane("printer-7").Uninterruptible();
+        await h.Queue.Enqueue(new RecordJob("status"), TestContext.Current.CancellationToken).InLane("printer-8");
         var work = h.Get<IUninterruptibleWork>();
         var waiting = await work.Running(TestContext.Current.CancellationToken);
 
@@ -38,7 +38,7 @@ public sealed class JobUninterruptibleTests
         var running = await work.Running(TestContext.Current.CancellationToken);
         Assert.Empty(waiting);
         var run = Assert.Single(running);
-        Assert.Equal("pump-7", run.Lane);
+        Assert.Equal("printer-7", run.Lane);
         Assert.NotNull(run.StartedAt);
     }
 
@@ -46,7 +46,7 @@ public sealed class JobUninterruptibleTests
     public async Task A_claim_whose_lease_ran_out_is_no_longer_running_work()
     {
         await using var h = new JobsHarness();
-        await h.Queue.Enqueue(new RecordJob("program"), TestContext.Current.CancellationToken).InLane("pump-7").Uninterruptible();
+        await h.Queue.Enqueue(new RecordJob("program"), TestContext.Current.CancellationToken).InLane("printer-7").Uninterruptible();
         await using (var db = h.NewContext())
         {
             await h.Jobs.ClaimAsync(db, h.Clock.GetUtcNow().UtcDateTime, TestContext.Current.CancellationToken);
@@ -61,7 +61,7 @@ public sealed class JobUninterruptibleTests
     public async Task A_finished_uninterruptible_job_is_no_longer_running_work()
     {
         await using var h = new JobsHarness();
-        await h.Queue.Enqueue(new RecordJob("program"), TestContext.Current.CancellationToken).InLane("pump-7").Uninterruptible();
+        await h.Queue.Enqueue(new RecordJob("program"), TestContext.Current.CancellationToken).InLane("printer-7").Uninterruptible();
 
         await h.Processor.StartAsync(TestContext.Current.CancellationToken);
         try

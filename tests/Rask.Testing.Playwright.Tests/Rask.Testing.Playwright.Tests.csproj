@@ -37,7 +37,7 @@
     <ProjectReference Include="..\..\src\Rask.Testing.Playwright\Rask.Testing.Playwright.csproj"/>
     <ProjectReference Include="..\Rask.Testing.Fixture.App\Rask.Testing.Fixture.App.csproj"/>
     <!-- A context for site.Database<TContext>() to open the app's database with (RaskSiteArrangeTests). -->
-    <ProjectReference Include="..\Rask.Testing.Fixture.Pumps\Rask.Testing.Fixture.Pumps.csproj"/>
+    <ProjectReference Include="..\Rask.Testing.Fixture.Stands\Rask.Testing.Fixture.Stands.csproj"/>
   </ItemGroup>
 
 </Project>

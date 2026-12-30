@@ -23,7 +23,7 @@ public sealed class HasOneTests : IDisposable
         var rows = await Faucet.OrderBy(f => f.Number).Include(f => f.Vat);
         var plain = await Faucet.Where(f => f.Number == "1").First(Token);
 
-        Assert.Equal(["Petrol", "Diesel", null], rows.Select(static f => f.Vat?.Name));
+        Assert.Equal(["Tube", "Box", null], rows.Select(static f => f.Vat?.Name));
         Assert.Null(plain.Vat);
     }
 
@@ -33,13 +33,13 @@ public sealed class HasOneTests : IDisposable
         await using var database = await StartDatabaseAsync();
         await SeedVatsAsync();
 
-        var diesel = await Faucet.Count(f => f.Vat!.Name == "Diesel", Token);
+        var box = await Faucet.Count(f => f.Vat!.Name == "Box", Token);
         var unlinked = await Faucet.Count(f => f.Vat == null, Token);
         var names = await Faucet.OrderBy(f => f.Number).Select(f => f.Vat == null ? "-" : f.Vat.Name);
         var ordered = await Faucet.Where(f => f.Vat != null).OrderBy(f => f.Vat!.Name).Select(f => f.Number);
 
-        Assert.Equal((1, 1), (diesel, unlinked));
-        Assert.Equal(["Petrol", "Diesel", "-"], names);
+        Assert.Equal((1, 1), (box, unlinked));
+        Assert.Equal(["Tube", "Box", "-"], names);
         Assert.Equal(["2", "1"], ordered);
     }
 
@@ -49,8 +49,8 @@ public sealed class HasOneTests : IDisposable
         await using var database = await StartDatabaseAsync();
         await SeedVatsAsync();
 
-        var lagoons = await Lagoon.Count(i => i.Faucets.Any(f => f.Vat!.Name == "Diesel"), Token);
-        var drawn = await VatFaucet.Where(l => l.Faucet.Vat!.Name == "Petrol").Select(l => l.Faucet.Number);
+        var lagoons = await Lagoon.Count(i => i.Faucets.Any(f => f.Vat!.Name == "Box"), Token);
+        var drawn = await VatFaucet.Where(l => l.Faucet.Vat!.Name == "Tube").Select(l => l.Faucet.Number);
 
         Assert.Equal(1, lagoons);
         Assert.Equal(["1"], drawn);
@@ -64,7 +64,7 @@ public sealed class HasOneTests : IDisposable
 
         var north = await Lagoon.Where(l => l.Name == "North").Include(l => l.Faucets).ThenInclude(f => f.Vat).First(Token);
 
-        Assert.Equal("1 Petrol, 2 Diesel", string.Join(", ", north.Faucets.Select(f => f.Number + " " + f.Vat?.Name).Order(StringComparer.Ordinal)));
+        Assert.Equal("1 Tube, 2 Box", string.Join(", ", north.Faucets.Select(f => f.Number + " " + f.Vat?.Name).Order(StringComparer.Ordinal)));
     }
 
     [Fact]
@@ -101,14 +101,14 @@ public sealed class HasOneTests : IDisposable
     private Task<TestDatabase> StartDatabaseAsync() =>
         TestDatabase.Start(o => o.UseSqlite(_sqlite.ConnectionString));
 
-    // Faucet 1 draws from Petrol, 2 from Diesel, 3 from none.
+    // Faucet 1 draws from Tube, 2 from Box, 3 from none.
     private static async Task SeedVatsAsync()
     {
         var north = Lagoon.Named("North", "1", "2");
         var south = Lagoon.Named("South", "3");
         await north.Save(cancellationToken: Token);
         await south.Save(cancellationToken: Token);
-        await Vat.Feeding("Petrol", north.Faucets[0]).Save(cancellationToken: Token);
-        await Vat.Feeding("Diesel", north.Faucets[1]).Save(cancellationToken: Token);
+        await Vat.Feeding("Tube", north.Faucets[0]).Save(cancellationToken: Token);
+        await Vat.Feeding("Box", north.Faucets[1]).Save(cancellationToken: Token);
     }
 }

@@ -14,40 +14,40 @@ public sealed class UninterruptibleInterceptionTests
     [Fact]
     public async Task A_call_to_a_marked_method_in_a_lambda_counts_until_its_task_ends()
     {
-        var pump = new InterceptedPump();
+        var printer = new InterceptedPrinter();
         var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        Func<Task> click = () => pump.Restart(gate.Task);
+        Func<Task> click = () => printer.Restart(gate.Task);
 
         var restarting = click();
-        var whileRunning = Named("InterceptedPump.Restart");
+        var whileRunning = Named("InterceptedPrinter.Restart");
         gate.SetResult();
         await restarting;
 
         Assert.Equal(1, whileRunning);
-        Assert.Equal(0, Named("InterceptedPump.Restart"));
-        Assert.Equal(1, pump.Restarts);
+        Assert.Equal(0, Named("InterceptedPrinter.Restart"));
+        Assert.Equal(1, printer.Restarts);
     }
 
     [Fact]
     public void A_call_to_a_marked_method_that_returns_nothing_counts_while_it_runs()
     {
-        var pump = new InterceptedPump();
+        var printer = new InterceptedPrinter();
         var whileRunning = -1;
 
-        pump.Close(() => whileRunning = Named("InterceptedPump.Close"));
+        printer.Close(() => whileRunning = Named("InterceptedPrinter.Close"));
 
         Assert.Equal(1, whileRunning);
-        Assert.Equal(0, Named("InterceptedPump.Close"));
+        Assert.Equal(0, Named("InterceptedPrinter.Close"));
     }
 
     [Fact]
     public async Task A_call_to_an_unmarked_method_never_counts()
     {
-        var pump = new InterceptedPump();
+        var printer = new InterceptedPrinter();
         var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 
-        var peeking = pump.Peek(gate.Task);
-        var whileRunning = Named("InterceptedPump.Peek");
+        var peeking = printer.Peek(gate.Task);
+        var whileRunning = Named("InterceptedPrinter.Peek");
         gate.SetResult();
         await peeking;
 
@@ -58,8 +58,8 @@ public sealed class UninterruptibleInterceptionTests
         UninterruptibleCalls.Process.Snapshot().Count(call => string.Equals(call.Method, method, StringComparison.Ordinal));
 }
 
-/// <summary>A pump whose restart and close are marked, and whose peek is not.</summary>
-internal sealed class InterceptedPump
+/// <summary>A printer whose restart and close are marked, and whose peek is not.</summary>
+internal sealed class InterceptedPrinter
 {
     public int Restarts { get; private set; }
 

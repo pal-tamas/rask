@@ -2,7 +2,7 @@ using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Rask.Core.Globalization;
-using Rask.Testing.Fixture.Pumps;
+using Rask.Testing.Fixture.Stands;
 using Rask.Values;
 
 namespace Rask.Testing.Database.Tests;
@@ -16,7 +16,7 @@ public sealed class InMemoryDatabaseTests
     [Fact]
     public async Task Every_context_the_database_hands_out_sees_the_same_rows()
     {
-        await using var database = await TestDatabase.Start<PumpsContext>(cancellationToken: Ct);
+        await using var database = await TestDatabase.Start<StandsContext>(cancellationToken: Ct);
         var company = Company.Named("Acme");
         database.Context.Add(company);
         await database.Context.SaveChangesAsync(Ct);
@@ -42,7 +42,7 @@ public sealed class InMemoryDatabaseTests
 
         async Task<int> Seeded(int companies)
         {
-            await using var database = await TestDatabase.Start<PumpsContext>(cancellationToken: Ct);
+            await using var database = await TestDatabase.Start<StandsContext>(cancellationToken: Ct);
             for (var i = 0; i < companies; i++)
             {
                 database.Context.Add(Company.Named($"Company {i}"));
@@ -58,7 +58,7 @@ public sealed class InMemoryDatabaseTests
     public async Task Disposing_the_database_lets_it_go()
     {
         string connectionString;
-        await using (var database = await TestDatabase.Start<PumpsContext>(cancellationToken: Ct))
+        await using (var database = await TestDatabase.Start<StandsContext>(cancellationToken: Ct))
         {
             connectionString = database.Context.Database.GetConnectionString()!;
         }
@@ -76,7 +76,7 @@ public sealed class InMemoryDatabaseTests
     [Fact]
     public async Task Decimals_order_as_numbers()
     {
-        await using var database = await TestDatabase.Start<PumpsContext>(cancellationToken: Ct);
+        await using var database = await TestDatabase.Start<StandsContext>(cancellationToken: Ct);
         database.Context.AddRange(Invoice.For("a", 19.95m), Invoice.For("b", 2.50m), Invoice.For("c", 100.00m));
         await database.Context.SaveChangesAsync(Ct);
 
@@ -89,7 +89,7 @@ public sealed class InMemoryDatabaseTests
     [Fact]
     public async Task Text_orders_and_compares_in_the_language_the_test_s_culture_options_name()
     {
-        await using var database = await TestDatabase.Start<PumpsContext>(services: Hungarian, cancellationToken: Ct);
+        await using var database = await TestDatabase.Start<StandsContext>(services: Hungarian, cancellationToken: Ct);
         database.Context.AddRange(Invoice.For("Csaba", 1), Invoice.For("Cecil", 2), Invoice.For("Ödön", 3), Invoice.For("Ottó", 4));
         await database.Context.SaveChangesAsync(Ct);
 
@@ -104,7 +104,7 @@ public sealed class InMemoryDatabaseTests
     [Fact]
     public async Task The_read_face_orders_the_whole_Hungarian_alphabet_in_a_Hungarian_app()
     {
-        await using var database = await TestDatabase.Start<PumpsContext>(services: Hungarian, cancellationToken: Ct);
+        await using var database = await TestDatabase.Start<StandsContext>(services: Hungarian, cancellationToken: Ct);
         string[] customers = ["Úr", "Csaba", "Ödön", "Cukor", "Uzsok", "Ottó", "Ügy", "Őz", "Zsolt", "Zoltán"];
         database.Context.AddRange(customers.Select(static c => Invoice.For(c, 1)));
         await database.Context.SaveChangesAsync(Ct);
@@ -117,7 +117,7 @@ public sealed class InMemoryDatabaseTests
     [Fact]
     public async Task A_test_that_names_no_language_compares_in_English()
     {
-        await using var database = await TestDatabase.Start<PumpsContext>(cancellationToken: Ct);
+        await using var database = await TestDatabase.Start<StandsContext>(cancellationToken: Ct);
         database.Context.AddRange(Invoice.For("Cukor", 1), Invoice.For("Csaba", 2), Invoice.For("Ödön", 3));
         await database.Context.SaveChangesAsync(Ct);
 

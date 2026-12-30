@@ -9,36 +9,36 @@ namespace Rask.Batteries.Generators.Tests;
 /// </summary>
 public class HasOneNavigationTests
 {
-    // An app's shape: a pump's pistol draws from the tank whose TankPistol row names it, one row a pistol.
+    // An app's shape: a stand's shelf draws from the yard whose YardPlace row names it, one row a shelf.
     private const string Plant = """
         using Microsoft.EntityFrameworkCore;
         using Microsoft.EntityFrameworkCore.Metadata.Builders;
         using Rask.Data;
         namespace Plant;
-        public sealed class Pump : Aggregate<int>
+        public sealed class Stand : Aggregate<int>
         {
-            private Pump() { }
-            public HasMany<Pistol> Pistols { get; } = [];
+            private Stand() { }
+            public HasMany<Shelf> Shelves { get; } = [];
         }
-        public sealed class Pistol : Entity<int>
+        public sealed class Shelf : Entity<int>
         {
-            private Pistol() { }
+            private Shelf() { }
             public string Serial { get; private set; } = "";
-            public BelongsToThrough<Tank, TankPistol> Tank { get; }
+            public BelongsToThrough<Yard, YardPlace> Yard { get; }
         }
-        public sealed class Tank : Aggregate<int>
+        public sealed class Yard : Aggregate<int>
         {
-            private Tank() { }
+            private Yard() { }
             public string Name { get; private set; } = "";
-            public HasMany<TankPistol> Drawn { get; } = [];
+            public HasMany<YardPlace> Drawn { get; } = [];
         }
-        public sealed class TankPistol : Entity<int>
+        public sealed class YardPlace : Entity<int>
         {
-            private TankPistol() { }
-            public int PistolId { get; private set; }
-            public static void Configure(EntityTypeBuilder<TankPistol> b)
+            private YardPlace() { }
+            public int ShelfId { get; private set; }
+            public static void Configure(EntityTypeBuilder<YardPlace> b)
             {
-                b.HasOne<Pistol>().WithMany().HasForeignKey(l => l.PistolId);
+                b.HasOne<Shelf>().WithMany().HasForeignKey(l => l.ShelfId);
             }
         }
         """;
@@ -77,14 +77,14 @@ public class HasOneNavigationTests
     {
         var run = Run(Plant);
 
-        var pistol = run.GeneratedSource("Plant_PistolRead");
+        var shelf = run.GeneratedSource("Plant_ShelfRead");
 
         Assert.DoesNotContain(run.Diagnostics, d => d.Id == "RASK302");
         Assert.Contains(
-            "public global::Plant.TankRead? Tank => global::System.Linq.Enumerable.FirstOrDefault(global::System.Linq.Enumerable.Select(TankPistols, link => link.Tank));",
-            pistol, StringComparison.Ordinal);
-        Assert.Contains("HasOnePaths.Declare<global::Plant.PistolRead, global::Plant.TankRead>(\"Tank\", row => ", pistol, StringComparison.Ordinal);
-        Assert.Contains("\"TankPistols.Tank\");", pistol, StringComparison.Ordinal);
+            "public global::Plant.YardRead? Yard => global::System.Linq.Enumerable.FirstOrDefault(global::System.Linq.Enumerable.Select(YardPlaces, link => link.Yard));",
+            shelf, StringComparison.Ordinal);
+        Assert.Contains("HasOnePaths.Declare<global::Plant.ShelfRead, global::Plant.YardRead>(\"Yard\", row => ", shelf, StringComparison.Ordinal);
+        Assert.Contains("\"YardPlaces.Yard\");", shelf, StringComparison.Ordinal);
         Assert.Empty(run.GeneratedCompileErrors());
     }
 
@@ -161,7 +161,7 @@ public class HasOneNavigationTests
 
         var registry = run.GeneratedSource("__RaskReadModelRegistry");
 
-        Assert.DoesNotContain("ReadColumnMapping(\"Tank\"", registry, StringComparison.Ordinal);
+        Assert.DoesNotContain("ReadColumnMapping(\"Yard\"", registry, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -181,12 +181,12 @@ public class HasOneNavigationTests
     public void A_link_holding_no_reference_to_the_entity_is_no_path()
     {
         var run = Run(Plant
-            .Replace("b.HasOne<Pistol>().WithMany().HasForeignKey(l => l.PistolId);", "", StringComparison.Ordinal)
-            .Replace("PistolId", "PistolNumber", StringComparison.Ordinal));
+            .Replace("b.HasOne<Shelf>().WithMany().HasForeignKey(l => l.ShelfId);", "", StringComparison.Ordinal)
+            .Replace("ShelfId", "ShelfNumber", StringComparison.Ordinal));
 
         var message = MessageOf(run);
 
-        Assert.Contains("'Pistol.Tank' (BelongsToThrough<Tank, TankPistol>) finds no path through 'TankPistol'", message, StringComparison.Ordinal);
+        Assert.Contains("'Shelf.Yard' (BelongsToThrough<Yard, YardPlace>) finds no path through 'YardPlace'", message, StringComparison.Ordinal);
     }
 
     [Fact]

@@ -19,7 +19,7 @@ public sealed class JobAttribute : Attribute
     /// </summary>
     public bool TenantLane { get; set; }
 
-    /// <summary>The event's member whose value names the lane — <c>LaneOf = nameof(PumpAsked.Pump)</c>.</summary>
+    /// <summary>The event's member whose value names the lane — <c>LaneOf = nameof(PrinterAsked.Printer)</c>.</summary>
     public string? LaneOf { get; set; }
 
     /// <summary>

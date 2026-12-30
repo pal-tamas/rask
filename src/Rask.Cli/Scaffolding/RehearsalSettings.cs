@@ -77,7 +77,7 @@ internal sealed class RehearsalSettings
     /// <summary>The directory of the migrations, from the repository's root (default: every <c>*.Designer.cs</c> found).</summary>
     public string? Migrations { get; set; }
 
-    /// <summary>What the copy's container is started with beside its connection string: no pump, no outside service, the zone.</summary>
+    /// <summary>What the copy's container is started with beside its connection string: no printer, no outside service, the zone.</summary>
     public IReadOnlyDictionary<string, string>? Env { get; set; }
 
     /// <summary>The setting the app signs its tokens with (<c>Jwt__Key</c>): the copy gets the run's own key under it.</summary>

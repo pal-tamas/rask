@@ -65,7 +65,7 @@ public sealed class UniqueKeyAnalyzerTests
 
         public sealed partial record SpanScoped(string Value) : Text(Value), Unique<Span>;
         public sealed partial record CountryNumber(int Value) : Integer(Value), Unique<Country>;
-        public sealed partial record PistolNumber(int Value) : Integer(Value), Unique<Pump>;
+        public sealed partial record ShelfNumber(int Value) : Integer(Value), Unique<Stand>;
 
         public sealed class Driver : Aggregate<Guid>, IBelongsTo<Shop>
         {
@@ -79,14 +79,14 @@ public sealed class UniqueKeyAnalyzerTests
             {{member}}
         }
 
-        public sealed class Pump : Aggregate<Guid>
+        public sealed class Stand : Aggregate<Guid>
         {
-            public HasMany<Pistol> Pistols { get; } = [];
+            public HasMany<Shelf> Shelves { get; } = [];
         }
 
-        public sealed class Pistol : Entity<Guid>
+        public sealed class Shelf : Entity<Guid>
         {
-            public PistolNumber Number { get; private set; }
+            public ShelfNumber Number { get; private set; }
         }
         """;
 

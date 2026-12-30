@@ -39,7 +39,7 @@ public sealed partial class UiFormTab : Component
     /// <summary>
     ///     Names the fields this tab holds, whose messages its badge counts:
     ///     <c>.Holds(() =&gt; m.Number, () =&gt; m.CountryId)</c>. An object or a collection holds every field it
-    ///     reaches (<c>.Holds(() =&gt; m.Pistols)</c>: each pistol's fields).
+    ///     reaches (<c>.Holds(() =&gt; m.Shelves)</c>: each shelf's fields).
     /// </summary>
     /// <param name="fields">Member expressions on the form's model, or on an object inside it.</param>
     /// <returns>This tab.</returns>

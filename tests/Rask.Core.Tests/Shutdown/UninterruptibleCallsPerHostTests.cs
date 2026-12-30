@@ -16,7 +16,7 @@ public sealed class UninterruptibleCallsPerHostTests
 
         int inFirst, inSecond;
         using (Ambient.Enter(firstHost))
-        using (UninterruptibleCalls.Begin("Pump.Reset"))
+        using (UninterruptibleCalls.Begin("Printer.Reset"))
         {
             inFirst = first.Count;
             inSecond = second.Count;

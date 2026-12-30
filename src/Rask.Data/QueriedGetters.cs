@@ -7,7 +7,7 @@ namespace Rask.Data;
 
 /// <summary>
 ///     Reads an expression-bodied getter in a query as its body: with <c>public bool Counts =&gt; MergedParentId == null
-///     &amp;&amp; State == FuelingState.Normal;</c>, <c>Where(f =&gt; f.Counts)</c> is the two comparisons, <c>Parts.Sum(…)</c>
+///     &amp;&amp; State == ParcelState.Normal;</c>, <c>Where(p =&gt; p.Counts)</c> is the two comparisons, <c>Parts.Sum(…)</c>
 ///     a correlated <c>SUM</c> and <c>Filings.Any(…)</c> an <c>EXISTS</c> — on the entity and on its read face, in a nested
 ///     lambda and through a navigation, and a getter reading another getter inlines both.
 /// </summary>

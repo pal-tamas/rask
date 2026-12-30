@@ -15,9 +15,9 @@ public class StatedStartSuppressorTests
     private const string Source = """
         using System;
         using Rask.Data;
-        namespace Fuel;
+        namespace Package;
 
-        public sealed class Tank : Aggregate<Guid>
+        public sealed class Yard : Aggregate<Guid>
         {
             private int _reads = 0;
             public static bool Shared { get; set; } = false;
@@ -37,7 +37,7 @@ public class StatedStartSuppressorTests
             public bool Late { get; set; } = false;
         }
 
-        public sealed record TankDraft(string Name)
+        public sealed record YardDraft(string Name)
         {
             public int Slots { get; init; } = 0;
         }

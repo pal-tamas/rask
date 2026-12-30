@@ -10,12 +10,12 @@ public class FactoryUnsetMemberAnalyzerTests
     private static string Chip(string factory) => $$"""
         using Rask.Data;
         using Rask.Values;
-        namespace Fuel;
+        namespace Package;
 
         public sealed partial record ChipCode(string Value) : Text(Value, MaxLength: 20);
         public sealed partial record ChipValidity(string Value) : Text(Value, MaxLength: 20);
 
-        public sealed class Pump : Aggregate<int>
+        public sealed class Stand : Aggregate<int>
         {
             public string Name { get; private set; }
         }
@@ -26,7 +26,7 @@ public class FactoryUnsetMemberAnalyzerTests
             public ChipValidity Valid { get; private set; }
             public ChipValidity? Spare { get; private set; }
             public string Label { get; private set; } = "";
-            public Pump Pump { get; private set; }
+            public Stand Stand { get; private set; }
 
             private void Validate(ChipValidity valid) => Valid = valid;
             private void Check() => this.Validate(Valid);
@@ -41,8 +41,8 @@ public class FactoryUnsetMemberAnalyzerTests
         """;
 
     [Theory]
-    [InlineData("public static Chip For(ChipCode code, ChipValidity valid, Pump pump) { var chip = new Chip(); (chip.Code, chip.Valid, chip.Pump) = (code, valid, pump); return chip; }")]
-    [InlineData("public static Chip For(ChipCode code, ChipValidity valid, Pump pump) { var chip = new Chip(); chip.Fill(code, valid, pump); return chip; } private void Fill(ChipCode code, ChipValidity valid, Pump pump) => (Code, this.Valid, Pump) = (code, valid, pump);")]
+    [InlineData("public static Chip For(ChipCode code, ChipValidity valid, Stand stand) { var chip = new Chip(); (chip.Code, chip.Valid, chip.Stand) = (code, valid, stand); return chip; }")]
+    [InlineData("public static Chip For(ChipCode code, ChipValidity valid, Stand stand) { var chip = new Chip(); chip.Fill(code, valid, stand); return chip; } private void Fill(ChipCode code, ChipValidity valid, Stand stand) => (Code, this.Valid, Stand) = (code, valid, stand);")]
     public async Task Members_a_tuple_assignment_sets_are_set(string factory)
     {
         var source = Chip(factory);

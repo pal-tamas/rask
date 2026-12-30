@@ -3,21 +3,21 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Rask.Data.Tests;
 
-/// <summary>What a pump pours.</summary>
-public enum PumpFuel
+/// <summary>What a printer pours.</summary>
+public enum PrinterPackage
 {
-    Diesel,
+    Box,
 
-    [Display(Name = "AdBlue")]
+    [Display(Name = "Bag")]
     Urea,
 
-    Petrol,
+    Tube,
 }
 
 /// <summary>An enum held as a value object: one member over <see cref="Value" />, with a rule of its own.</summary>
-public sealed partial record PumpFuelKind(PumpFuel Value) : Value
+public sealed partial record PrinterPackageKind(PrinterPackage Value) : Value
 {
-    public const string Unknown = "Choose a fuel the pump knows.";
+    public const string Unknown = "Choose a package the printer knows.";
 
     protected override IEnumerable<Problem> Rules()
     {
@@ -28,19 +28,19 @@ public sealed partial record PumpFuelKind(PumpFuel Value) : Value
     }
 }
 
-/// <summary>A pump that pours one fuel, written through its factory and its generated Update.</summary>
-public sealed partial class Pump : Aggregate<int>
+/// <summary>A printer that takes one package, written through its factory and its generated Update.</summary>
+public sealed partial class Printer : Aggregate<int>
 {
-    private Pump() { }
+    private Printer() { }
 
-    public PumpFuelKind Fuel { get; private set; }
+    public PrinterPackageKind Package { get; private set; }
 
-    public PumpFuelKind? Spare { get; private set; }
+    public PrinterPackageKind? Spare { get; private set; }
 
     public void Update(UpdateRequest r) => base.Update(r);
 
-    public static Pump Pouring(PumpFuel fuel, PumpFuel? spare = null) =>
-        new() { Fuel = PumpFuelKind.Create(fuel, nameof(Fuel)), Spare = PumpFuelKind.CreateOptional(spare, nameof(Spare)) };
+    public static Printer Loaded(PrinterPackage package, PrinterPackage? spare = null) =>
+        new() { Package = PrinterPackageKind.Create(package, nameof(Package)), Spare = PrinterPackageKind.CreateOptional(spare, nameof(Spare)) };
 }
 
 /// <summary>
@@ -58,43 +58,43 @@ public sealed class EnumValueObjectTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
         var token = TestContext.Current.CancellationToken;
-        var pump = Pump.Pouring(PumpFuel.Urea, spare: PumpFuel.Petrol);
-        await pump.Save(cancellationToken: token);
+        var printer = Printer.Loaded(PrinterPackage.Urea, spare: PrinterPackage.Tube);
+        await printer.Save(cancellationToken: token);
 
-        var stored = await database.Load<Pump>(pump.Id, token);
-        var urea = await database.Context.Set<Pump>().CountAsync(p => p.Fuel.Value == PumpFuel.Urea, token);
+        var stored = await database.Load<Printer>(printer.Id, token);
+        var urea = await database.Context.Set<Printer>().CountAsync(p => p.Package.Value == PrinterPackage.Urea, token);
 
-        Assert.Equal((PumpFuel.Urea, PumpFuel.Petrol), (stored!.Fuel.Value, stored.Spare!.Value));
+        Assert.Equal((PrinterPackage.Urea, PrinterPackage.Tube), (stored!.Package.Value, stored.Spare!.Value));
         Assert.Equal(1, urea);
-        var column = database.Context.Model.FindEntityType(typeof(Pump))!.FindProperty(nameof(Pump.Fuel))!;
-        Assert.Equal(typeof(PumpFuel), column.GetValueConverter()!.ProviderClrType);
-        Assert.DoesNotContain(database.Context.Model.FindEntityType(typeof(Pump))!.GetComplexProperties(), p => p.Name == nameof(Pump.Fuel));
+        var column = database.Context.Model.FindEntityType(typeof(Printer))!.FindProperty(nameof(Printer.Package))!;
+        Assert.Equal(typeof(PrinterPackage), column.GetValueConverter()!.ProviderClrType);
+        Assert.DoesNotContain(database.Context.Model.FindEntityType(typeof(Printer))!.GetComplexProperties(), p => p.Name == nameof(Printer.Package));
     }
 
     [Fact]
     public void An_enum_value_object_refuses_a_value_that_is_not_one_of_its_members()
     {
-        var refused = PumpFuelKind.TryCreate((PumpFuel)42, out _, out var problems);
+        var refused = PrinterPackageKind.TryCreate((PrinterPackage)42, out _, out var problems);
 
-        var urea = PumpFuelKind.Create(PumpFuel.Urea).ToString();
+        var urea = PrinterPackageKind.Create(PrinterPackage.Urea).ToString();
 
         Assert.False(refused);
-        Assert.Equal([PumpFuelKind.Unknown], problems.Select(p => p.Message));
+        Assert.Equal([PrinterPackageKind.Unknown], problems.Select(p => p.Message));
         Assert.Equal("Urea", urea);
     }
 
     [Fact]
-    public async Task A_pump_is_written_through_its_generated_update()
+    public async Task A_printer_is_written_through_its_generated_update()
     {
         await using var database = await StartDatabaseAsync();
         var token = TestContext.Current.CancellationToken;
-        var pump = Pump.Pouring(PumpFuel.Diesel, spare: PumpFuel.Urea);
-        await pump.Save(cancellationToken: token);
+        var printer = Printer.Loaded(PrinterPackage.Box, spare: PrinterPackage.Urea);
+        await printer.Save(cancellationToken: token);
 
-        await Pump.Update(pump.Id, new() { Fuel = PumpFuel.Petrol, Spare = null }, token);
+        await Printer.Update(printer.Id, new() { Package = PrinterPackage.Tube, Spare = null }, token);
 
-        var stored = await database.Load<Pump>(pump.Id, token);
-        Assert.Equal(PumpFuel.Petrol, stored!.Fuel.Value);
+        var stored = await database.Load<Printer>(printer.Id, token);
+        Assert.Equal(PrinterPackage.Tube, stored!.Package.Value);
         Assert.Null(stored.Spare);
     }
 

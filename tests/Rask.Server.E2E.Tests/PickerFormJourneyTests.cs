@@ -23,7 +23,7 @@ namespace Rask.Server.E2E.Tests;
 /// </remarks>
 public sealed class PickerFormJourneyTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
 {
-    private const string Message = "Elhagyja a tartályt mentés nélkül?";
+    private const string Message = "Elhagyja a raktárt mentés nélkül?";
 
     private const string Edited = "form[data-rask-edited]";
 
@@ -97,7 +97,7 @@ public sealed class PickerFormJourneyTests(PlaywrightFixture playwright) : IClas
 
             await page.ClickAsync("#listbox [data-ui-select-button]");
             await page.Locator("#listbox [data-ui-select-search] input").PressSequentiallyAsync("Ad");
-            await Expect(page.Locator("#listbox [data-ui-option]:not([data-hidden])")).ToHaveTextAsync(["AdBlue"]);
+            await Expect(page.Locator("#listbox [data-ui-option]:not([data-hidden])")).ToHaveTextAsync(["Bag"]);
             await page.Keyboard.PressAsync("Escape");
             await page.ClickAsync("#cancel");
 
@@ -113,7 +113,7 @@ public sealed class PickerFormJourneyTests(PlaywrightFixture playwright) : IClas
                 var field = page.Locator(box).Locator(input);
                 await field.ClickAsync();
                 await field.PressSequentiallyAsync("Ad");
-                await Expect(page.Locator(box).Locator(option + ":not([data-hidden])")).ToHaveTextAsync(["AdBlue"]);
+                await Expect(page.Locator(box).Locator(option + ":not([data-hidden])")).ToHaveTextAsync(["Bag"]);
                 await Expect(page.Locator(box).Locator(trigger)).ToHaveAttributeAsync("aria-expanded", "true");
                 await page.Keyboard.PressAsync("Escape");
 
@@ -147,9 +147,9 @@ public sealed class PickerFormJourneyTests(PlaywrightFixture playwright) : IClas
             await page.FillAsync("#name", "Keleti");
             await page.ClickAsync("#listbox [data-ui-select-button]");
             await page.Locator("#listbox [data-ui-select-search] input").PressSequentiallyAsync("Be");
-            await Expect(page.Locator("#listbox [data-ui-option]:not([data-hidden])")).ToHaveTextAsync(["Benzin"]);
+            await Expect(page.Locator("#listbox [data-ui-option]:not([data-hidden])")).ToHaveTextAsync(["Csomag"]);
             await page.Locator("#listbox [data-ui-option]:not([data-hidden])").ClickAsync();
-            await Expect(page.Locator("#listbox [data-ui-select-button]")).ToContainTextAsync("Benzin");
+            await Expect(page.Locator("#listbox [data-ui-select-button]")).ToContainTextAsync("Csomag");
             var beforeSave = await message.TextContentAsync();
             await page.ClickAsync("#save");
 
@@ -180,7 +180,7 @@ public sealed class PickerFormJourneyTests(PlaywrightFixture playwright) : IClas
 
             await ChooseAsync(page, "listbox", "[data-ui-select-button]", "[data-ui-option]:visible");
             await page.ClickAsync("#save");
-            await Expect(page.Locator("#saved")).ToHaveTextAsync("saved=|Benzin");
+            await Expect(page.Locator("#saved")).ToHaveTextAsync("saved=|Csomag");
             await Expect(page.Locator(Edited)).ToHaveCountAsync(0);
             await page.ClickAsync("#to-list");
             await Expect(page.Locator("#path")).ToHaveTextAsync("path=/list");
@@ -247,13 +247,13 @@ public sealed class PickerFormJourneyTests(PlaywrightFixture playwright) : IClas
     }
 }
 
-internal sealed class TankDraft
+internal sealed class YardDraft
 {
     public string Name { get; set; } = "";
 
-    public string? Fuel { get; set; }
+    public string? Package { get; set; }
 
-    public List<string> Fuels { get; set; } = [];
+    public List<string> Packages { get; set; } = [];
 
     public string? Kind { get; set; }
 
@@ -277,11 +277,11 @@ internal sealed class TankDraft
 /// <summary>A guarded form of drawn pickers at <c>/</c>, each in a box named after its family, and a path to leave it for.</summary>
 public sealed partial class PickerFormPage(RouteState route) : Component
 {
-    internal const string Taken = "Ilyen néven már létezik tartály.";
+    internal const string Taken = "Ilyen néven már létezik raktár.";
 
-    private static readonly string[] Fuels = ["Benzin", "Dízel", "AdBlue"];
+    private static readonly string[] Packages = ["Csomag", "Doboz", "Bag"];
 
-    private readonly TankDraft _tank = new();
+    private readonly YardDraft _yard = new();
     private string _saved = "";
     private int _count;
 
@@ -297,34 +297,34 @@ public sealed partial class PickerFormPage(RouteState route) : Component
         Button.Id("count").OnClick(() => _count++)["count"],
         NavLink.Href("/").Id("to-form")["form"],
         NavLink.Href("/list").Id("to-list")["list"],
-        string.Equals(route.Path, "/", StringComparison.Ordinal) ? TankForm() : null
+        string.Equals(route.Path, "/", StringComparison.Ordinal) ? YardForm() : null
     ];
 
-    private Component TankForm() =>
-        Form.Model(_tank).OnSubmit(Save).ConfirmLeave("Elhagyja a tartályt mentés nélkül?")[
+    private Component YardForm() =>
+        Form.Model(_yard).OnSubmit(Save).ConfirmLeave("Elhagyja a raktárt mentés nélkül?")[
             Div.Id("name-field")[
                 Ui.Field[
                     Ui.Label["Megnevezés"],
-                    Ui.Input.Bind(() => _tank.Name).Id("name").Validate(name => name == "Keleti" ? [Taken] : []),
+                    Ui.Input.Bind(() => _yard.Name).Id("name").Validate(name => name == "Keleti" ? [Taken] : []),
                     Ui.Error
                 ]
             ],
-            Div.Id("listbox")[Ui.Select.Bind(() => _tank.Fuel).Listbox.Searchable().Placeholder("Válasszon…")[Options()]],
-            Div.Id("several")[Ui.Select.Bind(() => _tank.Fuels).Listbox.Multiple().Placeholder("Válasszon…")[Options()]],
-            Div.Id("combobox")[Ui.Select.Bind(() => _tank.Kind).Combobox.Placeholder("Válasszon…")[Options()]],
-            Div.Id("pillbox")[Ui.Pillbox.Bind(() => _tank.Tags).Placeholder("Válasszon…")[Fuels.Select(fuel => Ui.PillboxOption.Key(fuel)[fuel])]],
-            Div.Id("pillbox-typed")[Ui.Pillbox.Bind(() => _tank.Labels).Combobox.Placeholder("Válasszon…")[Fuels.Select(fuel => Ui.PillboxOption.Key(fuel)[fuel])]],
-            Div.Id("calendar-lists")[Ui.Calendar.Bind(() => _tank.Checked).SelectableHeader()],
-            Div.Id("autocomplete")[Ui.Autocomplete.Bind(() => _tank.City)[Fuels.Select(fuel => Ui.AutocompleteItem.Key(fuel)[fuel])]],
-            Div.Id("calendar")[Ui.Calendar.Bind(() => _tank.Day)],
-            Div.Id("date")[Ui.DatePicker.Bind(() => _tank.From).Type(Ui.DatePickerType.Button)],
-            Div.Id("time")[Ui.TimePicker.Bind(() => _tank.At)],
-            Div.Id("colour")[Ui.ColorPicker.Bind(() => _tank.Colour)],
+            Div.Id("listbox")[Ui.Select.Bind(() => _yard.Package).Listbox.Searchable().Placeholder("Válasszon…")[Options()]],
+            Div.Id("several")[Ui.Select.Bind(() => _yard.Packages).Listbox.Multiple().Placeholder("Válasszon…")[Options()]],
+            Div.Id("combobox")[Ui.Select.Bind(() => _yard.Kind).Combobox.Placeholder("Válasszon…")[Options()]],
+            Div.Id("pillbox")[Ui.Pillbox.Bind(() => _yard.Tags).Placeholder("Válasszon…")[Packages.Select(package => Ui.PillboxOption.Key(package)[package])]],
+            Div.Id("pillbox-typed")[Ui.Pillbox.Bind(() => _yard.Labels).Combobox.Placeholder("Válasszon…")[Packages.Select(package => Ui.PillboxOption.Key(package)[package])]],
+            Div.Id("calendar-lists")[Ui.Calendar.Bind(() => _yard.Checked).SelectableHeader()],
+            Div.Id("autocomplete")[Ui.Autocomplete.Bind(() => _yard.City)[Packages.Select(package => Ui.AutocompleteItem.Key(package)[package])]],
+            Div.Id("calendar")[Ui.Calendar.Bind(() => _yard.Day)],
+            Div.Id("date")[Ui.DatePicker.Bind(() => _yard.From).Type(Ui.DatePickerType.Button)],
+            Div.Id("time")[Ui.TimePicker.Bind(() => _yard.At)],
+            Div.Id("colour")[Ui.ColorPicker.Bind(() => _yard.Colour)],
             NavLink.Href("/list").Id("cancel")["Mégse"],
             Ui.Button.Primary.Submit.Id("save")["Mentés"]
         ];
 
-    private static IEnumerable<Component> Options() => Fuels.Select(fuel => Ui.SelectOption.Key(fuel).Value(fuel)[fuel]);
+    private static IEnumerable<Component> Options() => Packages.Select(package => Ui.SelectOption.Key(package).Value(package)[package]);
 
-    private void Save() => _saved = $"{_tank.Name}|{_tank.Fuel}";
+    private void Save() => _saved = $"{_yard.Name}|{_yard.Package}";
 }

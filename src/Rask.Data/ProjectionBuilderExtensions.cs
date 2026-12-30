@@ -9,9 +9,9 @@ namespace Rask.Data;
 /// </summary>
 /// <remarks>
 ///     <code>
-/// public static void Configure(EntityTypeBuilder&lt;Fueling&gt; b) =&gt;
-///     b.Projects(f =&gt; new { f.Moment, f.PistolId, f.Number },
-///                changed =&gt; new FuelingsToNumber(changed.Values(f =&gt; f.PistolId)));
+/// public static void Configure(EntityTypeBuilder&lt;Parcel&gt; b) =&gt;
+///     b.Projects(f =&gt; new { f.Moment, f.ShelfId, f.Number },
+///                changed =&gt; new ParcelsToNumber(changed.Values(p =&gt; p.ShelfId)));
 ///     </code>
 /// </remarks>
 public static class ProjectionBuilderExtensions
@@ -25,7 +25,7 @@ public static class ProjectionBuilderExtensions
         ///     the rows it changed, each with what it held before and holds after.
         /// </summary>
         /// <typeparam name="TEvent">The event the projection raises.</typeparam>
-        /// <param name="watched">The members it follows: <c>f =&gt; f.Moment</c>, or several as <c>f =&gt; new { f.Moment, f.PistolId }</c>.</param>
+        /// <param name="watched">The members it follows: <c>f =&gt; f.Moment</c>, or several as <c>f =&gt; new { f.Moment, f.ShelfId }</c>.</param>
         /// <param name="raise">The event, from the changed rows — or <see langword="null" /> to raise none for this save.</param>
         /// <returns>The same builder.</returns>
         /// <exception cref="ArgumentException"><paramref name="watched" /> names something other than the row's own members.</exception>
@@ -55,7 +55,7 @@ public static class ProjectionBuilderExtensions
         }
     }
 
-    // f => f.Moment, f => (object)f.Number, or f => new { f.Moment, f.PistolId }: the row's own members, by name.
+    // f => f.Moment, f => (object)f.Number, or f => new { f.Moment, f.ShelfId }: the row's own members, by name.
     private static string[] Members<T>(Expression<Func<T, object?>> watched, Type eventType)
     {
         var body = Unboxed(watched.Body);
@@ -64,7 +64,7 @@ public static class ProjectionBuilderExtensions
         {
             throw new ArgumentException(
                 $"b.Projects({watched}, …) raising {eventType.Name} watches the row's own members — f => f.Moment, or " +
-                "f => new { f.Moment, f.PistolId } — not an expression over them.",
+                "f => new { f.Moment, f.ShelfId } — not an expression over them.",
                 nameof(watched));
         }
 

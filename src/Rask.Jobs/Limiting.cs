@@ -3,7 +3,7 @@ using System.ComponentModel;
 namespace Rask.Jobs;
 
 /// <summary>
-///     The limits of one type of job, still being worded: <c>c.Jobs.Limit&lt;AtPump&gt;().After(30.Minutes).IdleFor(5.Minutes)</c>.
+///     The limits of one type of job, still being worded: <c>c.Jobs.Limit&lt;AtPrinter&gt;().After(30.Minutes).IdleFor(5.Minutes)</c>.
 ///     The bare <c>Limit&lt;TJob&gt;()</c> sets nothing; each step sets one limit, and the last one said wins.
 /// </summary>
 /// <typeparam name="TJob">The job the limits hold for.</typeparam>
@@ -30,7 +30,7 @@ public sealed class Limiting<TJob>
 
     /// <summary>
     ///     Stops a running <typeparamref name="TJob" /> after the time <paramref name="limit" /> answers for it — for work whose
-    ///     length depends on what it was asked to do: <c>.After(job =&gt; job.Task == PumpTask.Status ? 1.Minute : 15.Minutes)</c>.
+    ///     length depends on what it was asked to do: <c>.After(job =&gt; job.Task == PrinterTask.Status ? 1.Minute : 15.Minutes)</c>.
     /// </summary>
     /// <param name="limit">How long this job may run, read from the job itself when its handler starts.</param>
     public Limiting<TJob> After(Func<TJob, TimeSpan> limit)

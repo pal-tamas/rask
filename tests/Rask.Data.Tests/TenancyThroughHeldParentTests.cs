@@ -15,7 +15,7 @@ public sealed class Outfit : Aggregate<string>, IBelongsTo<GuidShop>
     public new void Delete() => base.Delete();
 }
 
-/// <summary>A tenant's storage tank, holding its cells.</summary>
+/// <summary>A tenant's storage yard, holding its cells.</summary>
 public sealed class Cistern : Aggregate<string>, IBelongsTo<GuidShop>
 {
     private readonly List<Cell> _cells = [];
@@ -44,7 +44,7 @@ public sealed class Cell : Entity<string>
     internal static Cell Of(string id, string outfit) => new() { Id = id, OutfitId = outfit };
 }
 
-/// <summary>A tenant's pump, holding its spouts.</summary>
+/// <summary>A tenant's stand, holding its spouts.</summary>
 public sealed class Bowser : Aggregate<string>, IBelongsTo<GuidShop>
 {
     private readonly List<Spout> _spouts = [];

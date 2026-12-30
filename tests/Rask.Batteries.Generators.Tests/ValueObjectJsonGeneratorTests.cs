@@ -25,7 +25,7 @@ public sealed class ValueObjectJsonGeneratorTests
         public sealed partial record Pieces(long Value) : Integer(Value, Min: 0);
         public sealed partial record Seats(int Value) : Integer(Value, Min: 1);
         public sealed partial record InvoiceDay(DateOnly Value) : Day(Value);
-        public sealed partial record FueledAt(DateTime Value) : Moment(Value);
+        public sealed partial record PackedAt(DateTime Value) : Moment(Value);
         public sealed partial record Rank(int Position) : Value;
         public sealed partial record SignInPassword(string Value) : Password(Value, MinLength: 8);
         public sealed partial record Score(int? Value) : Value;
@@ -71,9 +71,9 @@ public sealed class ValueObjectJsonGeneratorTests
     {
         var run = Generated.Value;
 
-        var generated = run.GeneratedSource("FueledAt.Value.g.cs");
+        var generated = run.GeneratedSource("PackedAt.Value.g.cs");
 
-        Assert.Contains("internal sealed class __Json : global::Rask.Values.MomentJsonConverter<FueledAt>", generated, StringComparison.Ordinal);
+        Assert.Contains("internal sealed class __Json : global::Rask.Values.MomentJsonConverter<PackedAt>", generated, StringComparison.Ordinal);
     }
 
     [Theory]
@@ -97,7 +97,7 @@ public sealed class ValueObjectJsonGeneratorTests
     [InlineData("Litres")]
     [InlineData("Pieces")]
     [InlineData("InvoiceDay")]
-    [InlineData("FueledAt")]
+    [InlineData("PackedAt")]
     [InlineData("Rank")]
     public void The_api_client_codec_carries_bare_every_value_object_system_text_json_writes_bare(string name)
     {

@@ -21,9 +21,9 @@ public sealed class JobsRunningSliceTests
         var now = h.Clock.GetUtcNow().UtcDateTime;
         var max = h.Get<JobsOptions>().MaxAttempts;
         await SeedAsync(h,
-            QueueRowBuilder.Running(now.AddMinutes(-12), now.AddMinutes(3), "pump-1"),
-            QueueRowBuilder.Running(now.AddMinutes(-1), now.AddMinutes(3), "pump-2", attempts: max), // its last attempt
-            QueueRowBuilder.Running(now.AddMinutes(-30), now.AddMinutes(-1), "pump-3"),             // claim ran out: due again
+            QueueRowBuilder.Running(now.AddMinutes(-12), now.AddMinutes(3), "printer-1"),
+            QueueRowBuilder.Running(now.AddMinutes(-1), now.AddMinutes(3), "printer-2", attempts: max), // its last attempt
+            QueueRowBuilder.Running(now.AddMinutes(-30), now.AddMinutes(-1), "printer-3"),             // claim ran out: due again
             QueueRowBuilder.Job(runAt: now.AddMinutes(-1)));
 
         var counts = await h.Queue("jobs").Counts(Ct);
@@ -40,14 +40,14 @@ public sealed class JobsRunningSliceTests
         await using var h = new DashboardHarness(Batteries.Jobs);
         var now = h.Clock.GetUtcNow().UtcDateTime;
         await SeedAsync(h,
-            QueueRowBuilder.Running(now.AddMinutes(-12), now.AddMinutes(3), "pump-1", stopped: JobStop.Asked),
+            QueueRowBuilder.Running(now.AddMinutes(-12), now.AddMinutes(3), "printer-1", stopped: JobStop.Asked),
             QueueRowBuilder.Job(runAt: now.AddMinutes(-1)));
 
         var (rows, total) = await h.Queue("jobs").Page(QueueFilter.Running, 0, 25, Ct);
 
         Assert.Equal(1, total);
         var row = Assert.Single(rows);
-        Assert.Equal("pump-1", row.Lane);
+        Assert.Equal("printer-1", row.Lane);
         Assert.Equal(now.AddMinutes(-12), row.StartedAt);
         Assert.Equal(JobStop.Asked, row.Stopped);
         Assert.True(row.IsRunning(now));
@@ -71,7 +71,7 @@ public sealed class JobsRunningSliceTests
         await using var h = new DashboardHarness(Batteries.Jobs);
         var now = h.Clock.GetUtcNow().UtcDateTime;
         var max = h.Get<JobsOptions>().MaxAttempts;
-        await SeedAsync(h, QueueRowBuilder.Running(now.AddMinutes(-1), now.AddMinutes(3), "pump-1", attempts: max));
+        await SeedAsync(h, QueueRowBuilder.Running(now.AddMinutes(-1), now.AddMinutes(3), "printer-1", attempts: max));
 
         var retried = await h.Queue("jobs").RetryAll(Ct);
 
@@ -87,10 +87,10 @@ public sealed class JobsRunningSliceTests
             configure: o => o.Actions = RaskDashboardActions.All,
             extra: s => s.AddScoped<Rask.Core.Messaging.IToaster, Rask.Core.Messaging.Toaster>());
         var now = h.Clock.GetUtcNow().UtcDateTime;
-        await SeedAsync(h, QueueRowBuilder.Running(now.AddMinutes(-12), now.AddMinutes(3), "pump-1"));
+        await SeedAsync(h, QueueRowBuilder.Running(now.AddMinutes(-12), now.AddMinutes(3), "printer-1"));
 
         var page = Render(h, "running");
-        page.Shows("pump-1");
+        page.Shows("printer-1");
 
         Assert.Contains("Running", page.Html, StringComparison.Ordinal);
         Assert.Contains("Lane", page.Html, StringComparison.Ordinal);
@@ -109,9 +109,9 @@ public sealed class JobsRunningSliceTests
             configure: o => o.Actions = RaskDashboardActions.All,
             extra: s => s.AddScoped<Rask.Core.Messaging.IToaster, Rask.Core.Messaging.Toaster>());
         var now = h.Clock.GetUtcNow().UtcDateTime;
-        await SeedAsync(h, QueueRowBuilder.Running(now.AddMinutes(-12), now.AddMinutes(3), "pump-1"));
+        await SeedAsync(h, QueueRowBuilder.Running(now.AddMinutes(-12), now.AddMinutes(3), "printer-1"));
         var page = Render(h, "running");
-        page.Shows("pump-1");
+        page.Shows("printer-1");
 
         await Click(page, "Stop");
         await Click(page, "Confirm");
@@ -148,10 +148,10 @@ public sealed class JobsRunningSliceTests
     {
         await using var h = new DashboardHarness(Batteries.Jobs, configure: o => o.Actions = RaskDashboardActions.Safe);
         var now = h.Clock.GetUtcNow().UtcDateTime;
-        await SeedAsync(h, QueueRowBuilder.Running(now.AddMinutes(-12), now.AddMinutes(3), "pump-1"));
+        await SeedAsync(h, QueueRowBuilder.Running(now.AddMinutes(-12), now.AddMinutes(3), "printer-1"));
 
         var page = Render(h, "running");
-        page.Shows("pump-1");
+        page.Shows("printer-1");
 
         Assert.DoesNotContain(page.FindAll("button"), b => b.TextContent.Trim() == "Stop");
     }

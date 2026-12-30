@@ -163,7 +163,7 @@ public sealed class MissingReferenceTests : IDisposable
     [InlineData(typeof(Kiln), null, "kiln")]
     [InlineData(typeof(NamedKiln), null, "named kiln")]
     [InlineData(typeof(Kiln), nameof(LabelledHolder.Oven), "cég")]
-    [InlineData(typeof(FuelingStationCategory), null, "fueling station category")]
+    [InlineData(typeof(ParcelStationCategory), null, "parcel station category")]
     [InlineData(typeof(VINRecord), null, "VIN record")]
     public void A_missing_rows_name_is_the_members_label_then_the_type_name_never_a_DisplayName(Type aggregate, string? member, string expected)
     {
@@ -215,7 +215,7 @@ public sealed class MissingReferenceTests : IDisposable
     [System.ComponentModel.DisplayName("Kemence")]
     private sealed class NamedKiln;
 
-    private sealed class FuelingStationCategory;
+    private sealed class ParcelStationCategory;
 
     private sealed class VINRecord;
 

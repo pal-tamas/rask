@@ -28,7 +28,7 @@ public partial class UiFieldTextKindTests
             nameof(Account.Litres) => new FieldShape(FieldKind.Number, Min: 1, Max: 500, Scale: 2),
             nameof(Account.Pieces) => new FieldShape(FieldKind.Integer, Min: 2, Max: 9),
             nameof(Account.Invoiced) => new FieldShape(FieldKind.Day),
-            nameof(Account.Fuelled) => new FieldShape(FieldKind.Moment),
+            nameof(Account.Packed) => new FieldShape(FieldKind.Moment),
             _ => null,
         });
 
@@ -97,7 +97,7 @@ public partial class UiFieldTextKindTests
     {
         var account = new Account();
 
-        var page = Rendered.Render(() => Div[Ui.Input.Bind(() => account.Invoiced).Id("d"), Ui.Input.Bind(() => account.Fuelled).Id("m")]);
+        var page = Rendered.Render(() => Div[Ui.Input.Bind(() => account.Invoiced).Id("d"), Ui.Input.Bind(() => account.Packed).Id("m")]);
 
         Assert.Equal("date", page.Find("input#d").Attribute("type"));
         Assert.Equal("datetime-local", page.Find("input#m").Attribute("type"));
@@ -119,6 +119,6 @@ public partial class UiFieldTextKindTests
 
         public DateOnly? Invoiced { get; set; }
 
-        public DateTime? Fuelled { get; set; }
+        public DateTime? Packed { get; set; }
     }
 }

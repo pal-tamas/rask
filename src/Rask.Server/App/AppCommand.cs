@@ -154,7 +154,7 @@ internal static class AppCommand
         return running.Count == 0 ? Done : Busy;
     }
 
-    /// <summary>A running job as <c>rask jobs busy</c> says it: <c>AtPump 0193… in lane pump-7, started 2026-11-28T09:14:03Z</c>.</summary>
+    /// <summary>A running job as <c>rask jobs busy</c> says it: <c>AtPrinter 0193… in lane printer-7, started 2026-11-28T09:14:03Z</c>.</summary>
     internal static string Line(UninterruptibleRun run)
     {
         var line = $"{run.Type} {run.Id}";

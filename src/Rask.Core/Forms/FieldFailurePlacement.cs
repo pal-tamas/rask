@@ -122,7 +122,7 @@ internal static class FieldFailurePlacement
     private static FieldIdentifier? BoundAt(EditContext form, string path) =>
         MemberAt(form, path) is { } field && form.IsBound(field) ? field : null;
 
-    // One of a list of values — `Pistols[1]`, an id of no row an entry was handed, or `Pistols[1].Pistol`, the row a save made
+    // One of a list of values — `Shelves[1]`, an id of no row an entry was handed, or `Shelves[1].Shelf`, the row a save made
     // of it — is the list's field, which one control holds.
     private static FieldIdentifier? MemberAt(EditContext form, string path) =>
         ModelGraphWalker.Resolve(form.Model, ListOfValues(form.Model, path) ?? path, ignoreCase: form.Model is IUnsetMembers) is var (owner, property)

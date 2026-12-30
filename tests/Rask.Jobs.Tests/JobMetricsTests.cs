@@ -31,7 +31,7 @@ public sealed class JobMetricsTests
     {
         await using var h = new JobsHarness();
         using var collector = new MetricCollector(h.Get<JobMetrics>());
-        await h.Queue.Enqueue(new ParkJob("metered"), TestContext.Current.CancellationToken).InLane("pump-1");
+        await h.Queue.Enqueue(new ParkJob("metered"), TestContext.Current.CancellationToken).InLane("printer-1");
         await h.Processor.StartAsync(CancellationToken.None);
         try
         {

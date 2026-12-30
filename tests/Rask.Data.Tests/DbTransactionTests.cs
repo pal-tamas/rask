@@ -299,7 +299,7 @@ public sealed class DbTransactionTests : IDisposable
         {
             await Db.Transaction(async () =>
             {
-                var taken = await Widget.Count(w => w.Name == "pistol-7", TestContext.Current.CancellationToken);
+                var taken = await Widget.Count(w => w.Name == "shelf-7", TestContext.Current.CancellationToken);
                 if (first)
                 {
                     firstChecked.SetResult();
@@ -310,7 +310,7 @@ public sealed class DbTransactionTests : IDisposable
 
                 if (taken == 0)
                 {
-                    await GeneratedModelWrites.Create(Widget.Create("pistol-7"), cancellationToken: TestContext.Current.CancellationToken);
+                    await GeneratedModelWrites.Create(Widget.Create("shelf-7"), cancellationToken: TestContext.Current.CancellationToken);
                 }
             }, cancellationToken: TestContext.Current.CancellationToken);
         }
@@ -321,7 +321,7 @@ public sealed class DbTransactionTests : IDisposable
         await Task.WhenAll(one, two);
 
         // SQLite has one writer: the second BEGIN waits for the first COMMIT, then counts the row it wrote.
-        Assert.Equal(1, await Widget.Count(w => w.Name == "pistol-7", TestContext.Current.CancellationToken));
+        Assert.Equal(1, await Widget.Count(w => w.Name == "shelf-7", TestContext.Current.CancellationToken));
     }
 
     private static Task Queue(List<string> undone, string what)

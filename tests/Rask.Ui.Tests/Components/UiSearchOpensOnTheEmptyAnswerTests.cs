@@ -18,7 +18,7 @@ public partial class UiSearchOpensOnTheEmptyAnswerTests
         ("v1", "ABC-123"), ("v2", "BCD-234"), ("v3", "CDE-345"), ("v4", "DEF-456"),
     ];
 
-    private sealed class Fueling
+    private sealed class Parcel
     {
         public string? VehicleId { get; set; }
     }
@@ -36,10 +36,10 @@ public partial class UiSearchOpensOnTheEmptyAnswerTests
     [Fact]
     public void A_keyed_select_bound_to_a_held_row_opens_on_the_empty_answer()
     {
-        var fueling = new Fueling { VehicleId = "v3" };
+        var parcel = new Parcel { VehicleId = "v3" };
 
         var page = Rendered.Render(() =>
-            Ui.Select.Key("vehicle").Bind(() => fueling.VehicleId).Listbox.Placeholder("Válasszon…").Search(Find)[Held([fueling.VehicleId!])]);
+            Ui.Select.Key("vehicle").Bind(() => parcel.VehicleId).Listbox.Placeholder("Válasszon…").Search(Find)[Held([parcel.VehicleId!])]);
 
         Assert.Equal(["ABC-123", "BCD-234", "CDE-345", "DEF-456"], Rows(page));
         Assert.Equal("CDE-345", page.TextOf("[data-ui-select-button]"));
@@ -59,9 +59,9 @@ public partial class UiSearchOpensOnTheEmptyAnswerTests
     [Fact]
     public void Choices_asked_with_a_held_row_open_on_the_empty_answer()
     {
-        var fueling = new Fueling { VehicleId = "v3" };
+        var parcel = new Parcel { VehicleId = "v3" };
 
-        var page = Rendered.Render(() => Ui.Select.Key("vehicle").Bind(() => fueling.VehicleId).Choices(
+        var page = Rendered.Render(() => Ui.Select.Key("vehicle").Bind(() => parcel.VehicleId).Choices(
             typed => Task.FromResult<IReadOnlyList<Ui.Choice<string>>>(
                 [.. Vehicles.Where(v => v.Name.Contains(typed, StringComparison.OrdinalIgnoreCase)).Select(v => new Ui.Choice<string>(v.Id, v.Name))]),
             held: new Ui.Choice<string>("v3", "CDE-345")));

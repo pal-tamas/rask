@@ -14,8 +14,8 @@ public sealed class JobUnlessWaitingTests
     {
         await using var h = new JobsHarness();
 
-        var first = await h.Queue.Enqueue(new RecordJob("ask"), TestContext.Current.CancellationToken).InLane("pump-7").UnlessWaiting();
-        var second = await h.Queue.Enqueue(new RecordJob("ask"), TestContext.Current.CancellationToken).InLane("pump-7").UnlessWaiting();
+        var first = await h.Queue.Enqueue(new RecordJob("ask"), TestContext.Current.CancellationToken).InLane("printer-7").UnlessWaiting();
+        var second = await h.Queue.Enqueue(new RecordJob("ask"), TestContext.Current.CancellationToken).InLane("printer-7").UnlessWaiting();
 
         Assert.True(first);
         Assert.False(second);
@@ -26,13 +26,13 @@ public sealed class JobUnlessWaitingTests
     public async Task Once_the_waiting_job_is_claimed_the_same_job_waits_behind_it()
     {
         await using var h = new JobsHarness();
-        await h.Queue.Enqueue(new RecordJob("ask"), TestContext.Current.CancellationToken).InLane("pump-7").UnlessWaiting();
+        await h.Queue.Enqueue(new RecordJob("ask"), TestContext.Current.CancellationToken).InLane("printer-7").UnlessWaiting();
         await using (var db = h.NewContext())
         {
             Assert.Single(await h.Jobs.ClaimAsync(db, h.Clock.GetUtcNow().UtcDateTime, TestContext.Current.CancellationToken));
         }
 
-        var again = await h.Queue.Enqueue(new RecordJob("ask"), TestContext.Current.CancellationToken).InLane("pump-7").UnlessWaiting();
+        var again = await h.Queue.Enqueue(new RecordJob("ask"), TestContext.Current.CancellationToken).InLane("printer-7").UnlessWaiting();
 
         Assert.True(again);
         Assert.Equal(2, await h.CountJobsAsync());
@@ -42,7 +42,7 @@ public sealed class JobUnlessWaitingTests
     public async Task A_claimed_job_no_longer_carries_its_waiting_key()
     {
         await using var h = new JobsHarness();
-        await h.Queue.Enqueue(new RecordJob("ask"), TestContext.Current.CancellationToken).InLane("pump-7").UnlessWaiting();
+        await h.Queue.Enqueue(new RecordJob("ask"), TestContext.Current.CancellationToken).InLane("printer-7").UnlessWaiting();
         Assert.NotNull((await h.SingleJobAsync()).WaitingKey);
 
         await using (var db = h.NewContext())
@@ -99,8 +99,8 @@ public sealed class JobUnlessWaitingTests
     {
         await using var h = new JobsHarness();
 
-        var ask = await h.Queue.Enqueue(new RecordJob("ask"), TestContext.Current.CancellationToken).InLane("pump-7").UnlessWaiting();
-        var chips = await h.Queue.Enqueue(new RecordJob("chips"), TestContext.Current.CancellationToken).InLane("pump-7").UnlessWaiting();
+        var ask = await h.Queue.Enqueue(new RecordJob("ask"), TestContext.Current.CancellationToken).InLane("printer-7").UnlessWaiting();
+        var chips = await h.Queue.Enqueue(new RecordJob("chips"), TestContext.Current.CancellationToken).InLane("printer-7").UnlessWaiting();
 
         Assert.True(ask);
         Assert.True(chips);
@@ -112,8 +112,8 @@ public sealed class JobUnlessWaitingTests
     {
         await using var h = new JobsHarness();
 
-        var seven = await h.Queue.Enqueue(new RecordJob("ask"), TestContext.Current.CancellationToken).InLane("pump-7").UnlessWaiting();
-        var eight = await h.Queue.Enqueue(new RecordJob("ask"), TestContext.Current.CancellationToken).InLane("pump-8").UnlessWaiting();
+        var seven = await h.Queue.Enqueue(new RecordJob("ask"), TestContext.Current.CancellationToken).InLane("printer-7").UnlessWaiting();
+        var eight = await h.Queue.Enqueue(new RecordJob("ask"), TestContext.Current.CancellationToken).InLane("printer-8").UnlessWaiting();
 
         Assert.True(seven);
         Assert.True(eight);
@@ -123,9 +123,9 @@ public sealed class JobUnlessWaitingTests
     public async Task A_plain_enqueue_still_adds_a_row_beside_a_waiting_one()
     {
         await using var h = new JobsHarness();
-        await h.Queue.Enqueue(new RecordJob("ask"), TestContext.Current.CancellationToken).InLane("pump-7").UnlessWaiting();
+        await h.Queue.Enqueue(new RecordJob("ask"), TestContext.Current.CancellationToken).InLane("printer-7").UnlessWaiting();
 
-        var plain = await h.Queue.Enqueue(new RecordJob("ask"), TestContext.Current.CancellationToken).InLane("pump-7");
+        var plain = await h.Queue.Enqueue(new RecordJob("ask"), TestContext.Current.CancellationToken).InLane("printer-7");
 
         Assert.True(plain);
         Assert.Equal(2, await h.CountJobsAsync());
@@ -139,12 +139,12 @@ public sealed class JobUnlessWaitingTests
         var now = h.Clock.GetUtcNow().UtcDateTime;
         await using (var db = h.NewContext())
         {
-            db.Set<Job>().Add(Job.Waiting(type, payload, Moment.Create(now), "pump-7"));
+            db.Set<Job>().Add(Job.Waiting(type, payload, Moment.Create(now), "printer-7"));
             await db.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
 
         await using var other = h.NewContext();
-        other.Set<Job>().Add(Job.Waiting(type, payload, Moment.Create(now), "pump-7"));
+        other.Set<Job>().Add(Job.Waiting(type, payload, Moment.Create(now), "printer-7"));
 
         await Assert.ThrowsAsync<DbUpdateException>(() => other.SaveChangesAsync(TestContext.Current.CancellationToken));
     }
@@ -160,7 +160,7 @@ public sealed class JobUnlessWaitingTests
         {
             await start.Task;
             var host = i % 2 == 0 ? a : b;
-            return await host.Queue.Enqueue(new RecordJob("ask"), TestContext.Current.CancellationToken).InLane("pump-7").UnlessWaiting();
+            return await host.Queue.Enqueue(new RecordJob("ask"), TestContext.Current.CancellationToken).InLane("printer-7").UnlessWaiting();
         }).ToList();
         start.SetResult();
         var written = await Task.WhenAll(enqueues);
@@ -173,10 +173,10 @@ public sealed class JobUnlessWaitingTests
     public async Task A_key_left_by_an_older_host_claim_is_cleared_and_the_work_waits_again()
     {
         await using var h = new JobsHarness();
-        await h.Queue.Enqueue(new RecordJob("ask"), TestContext.Current.CancellationToken).InLane("pump-7").UnlessWaiting();
+        await h.Queue.Enqueue(new RecordJob("ask"), TestContext.Current.CancellationToken).InLane("printer-7").UnlessWaiting();
         await ClaimAsAnOlderHost(h);
 
-        var again = await h.Queue.Enqueue(new RecordJob("ask"), TestContext.Current.CancellationToken).InLane("pump-7").UnlessWaiting();
+        var again = await h.Queue.Enqueue(new RecordJob("ask"), TestContext.Current.CancellationToken).InLane("printer-7").UnlessWaiting();
 
         Assert.True(again);
         await using var db = h.NewContext();
@@ -190,14 +190,14 @@ public sealed class JobUnlessWaitingTests
     public async Task A_key_left_on_a_row_an_older_host_finished_is_cleared_and_the_work_waits_again()
     {
         await using var h = new JobsHarness();
-        await h.Queue.Enqueue(new RecordJob("ask"), TestContext.Current.CancellationToken).InLane("pump-7").UnlessWaiting();
+        await h.Queue.Enqueue(new RecordJob("ask"), TestContext.Current.CancellationToken).InLane("printer-7").UnlessWaiting();
         await using (var db = h.NewContext())
         {
             await db.Set<Job>().ExecuteUpdateAsync(
                 s => s.SetProperty(j => j.ProcessedAt, Moment.Create(DateTime.UtcNow)), TestContext.Current.CancellationToken);
         }
 
-        var again = await h.Queue.Enqueue(new RecordJob("ask"), TestContext.Current.CancellationToken).InLane("pump-7").UnlessWaiting();
+        var again = await h.Queue.Enqueue(new RecordJob("ask"), TestContext.Current.CancellationToken).InLane("printer-7").UnlessWaiting();
 
         Assert.True(again);
         Assert.Equal(2, await h.CountJobsAsync());
@@ -208,7 +208,7 @@ public sealed class JobUnlessWaitingTests
     {
         await using var a = new JobsHarness();
         await using var b = new JobsHarness(connectionString: a.ConnectionString);
-        await a.Queue.Enqueue(new RecordJob("ask"), TestContext.Current.CancellationToken).InLane("pump-7").UnlessWaiting();
+        await a.Queue.Enqueue(new RecordJob("ask"), TestContext.Current.CancellationToken).InLane("printer-7").UnlessWaiting();
         await ClaimAsAnOlderHost(a);
         var start = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 
@@ -216,7 +216,7 @@ public sealed class JobUnlessWaitingTests
         {
             await start.Task;
             var host = i % 2 == 0 ? a : b;
-            return await host.Queue.Enqueue(new RecordJob("ask"), TestContext.Current.CancellationToken).InLane("pump-7").UnlessWaiting();
+            return await host.Queue.Enqueue(new RecordJob("ask"), TestContext.Current.CancellationToken).InLane("printer-7").UnlessWaiting();
         }).ToList();
         start.SetResult();
         var written = await Task.WhenAll(enqueues);
@@ -246,12 +246,12 @@ public sealed class JobUnlessWaitingTests
         await using (var db = h.NewContext())
         {
             // The other host's insert landed between this host's check and its own insert.
-            db.Set<Job>().Add(Job.Waiting(type, payload, Moment.At(h.Clock.GetUtcNow()), "pump-7"));
+            db.Set<Job>().Add(Job.Waiting(type, payload, Moment.At(h.Clock.GetUtcNow()), "printer-7"));
             await db.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
 
         var written = await ((JobBacklog<JobsDbContext>)h.Queue).Insert(
-            new RecordJob("ask"), Moment.At(h.Clock.GetUtcNow()), "pump-7", TestContext.Current.CancellationToken);
+            new RecordJob("ask"), Moment.At(h.Clock.GetUtcNow()), "printer-7", TestContext.Current.CancellationToken);
 
         Assert.False(written);
         Assert.Equal(1, await h.CountJobsAsync());

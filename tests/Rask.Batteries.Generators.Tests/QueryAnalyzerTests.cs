@@ -22,7 +22,7 @@ public class QueryAnalyzerTests
     public async Task Data_read_straight_in_the_render_is_refused()
     {
         var source = """
-            public sealed class Board(PumpBoard board) : Component
+            public sealed class Board(StandBoard board) : Component
             {
                 protected override Component? Render() => Show(board.Statuses());
 
@@ -56,7 +56,7 @@ public class QueryAnalyzerTests
     public async Task A_read_in_a_query_a_handler_or_a_command_is_no_RASK260()
     {
         var source = """
-            public sealed class Board(PumpBoard board) : Component
+            public sealed class Board(StandBoard board) : Component
             {
                 private Query<System.Collections.Generic.List<string>> Statuses => Query(() => board.Statuses());
 
@@ -168,7 +168,7 @@ public class QueryAnalyzerTests
     public async Task A_local_or_parameter_of_the_enclosing_member_read_by_a_query_or_command_is_RASK264()
     {
         var source = """
-            public sealed class Board(PumpBoard board) : Component
+            public sealed class Board(StandBoard board) : Component
             {
                 public Query<int> Of(int depot) => Query(ct => board.CountAsync(depot, ct));
 
@@ -189,7 +189,7 @@ public class QueryAnalyzerTests
     public async Task The_lambdas_own_parameters_and_locals_and_primary_constructor_parameters_are_no_RASK264()
     {
         var source = """
-            public sealed class ParcelsPage(PumpBoard store, int depot) : Component
+            public sealed class ParcelsPage(StandBoard store, int depot) : Component
             {
                 private int? _picked;
 
@@ -268,7 +268,7 @@ public class QueryAnalyzerTests
     public async Task A_service_read_in_a_lambda_Render_runs_in_place_is_RASK260_with_On_named_and_a_handlers_is_not()
     {
         var source = """
-            public sealed class Board(PumpBoard board) : Component
+            public sealed class Board(StandBoard board) : Component
             {
                 private readonly int[] _ids = [1, 2];
 
@@ -321,7 +321,7 @@ public class QueryAnalyzerTests
         var source = """
             public sealed class Board : Component
             {
-                private readonly PumpBoard _board = new();
+                private readonly StandBoard _board = new();
 
                 private int Count => 0;
 
@@ -367,7 +367,7 @@ public class QueryAnalyzerTests
     public async Task A_choice_source_a_choice_list_and_a_call_returning_nothing_are_no_RASK260()
     {
         var source = """
-            public sealed class Board(PumpBoard board, Picks picks) : Component
+            public sealed class Board(StandBoard board, Picks picks) : Component
             {
                 protected override Component? Render()
                 {
@@ -386,7 +386,7 @@ public class QueryAnalyzerTests
     public async Task A_read_of_a_local_in_Render_is_RASK260_with_no_type_for_the_fix_to_extract()
     {
         var source = """
-            public sealed class Board(PumpBoard board) : Component
+            public sealed class Board(StandBoard board) : Component
             {
                 protected override Component? Render()
                 {

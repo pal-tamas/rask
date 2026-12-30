@@ -3,16 +3,16 @@ using System.Globalization;
 namespace Rask.Values;
 
 /// <summary>
-///     A fixed list that changes with a release and not with a user: fuel types, kinds of a correction. It is written in the code, with a
+///     A fixed list that changes with a release and not with a user: package types, kinds of a correction. It is written in the code, with a
 ///     name for people and a value for the column.
 /// </summary>
 /// <remarks>
 ///     <list type="table">
 ///         <listheader><term>Write</term><description>You get</description></listheader>
-///         <item><term><c>Fuel.All</c></term><description>what may be chosen, in the order written</description></item>
-///         <item><term><c>Fuel.Diesel.Name</c></term><description>the name for people, in the reader's language when the app has more</description></item>
-///         <item><term><c>Fuel.Create(1)</c></term><description>the one with that value; an unknown one is refused under its field</description></item>
-///         <item><term><c>Vehicle.Where(v => v.Fuel == Fuel.Diesel)</c></term><description>a comparison in the database</description></item>
+///         <item><term><c>Package.All</c></term><description>what may be chosen, in the order written</description></item>
+///         <item><term><c>Package.Box.Name</c></term><description>the name for people, in the reader's language when the app has more</description></item>
+///         <item><term><c>Package.Create(1)</c></term><description>the one with that value; an unknown one is refused under its field</description></item>
+///         <item><term><c>Vehicle.Where(v => v.Package == Package.Box)</c></term><description>a comparison in the database</description></item>
 ///     </list>
 ///     <para>
 ///         <c>: Code</c> stores a whole number, <c>: Code&lt;string></c> a text. A select or a radio group bound to one offers <c>All</c>
@@ -27,21 +27,21 @@ namespace Rask.Values;
 ///     <code><![CDATA[
 /// using System.ComponentModel.DataAnnotations;
 ///
-/// public sealed partial record Fuel : Code
+/// public sealed partial record Package : Code
 /// {
-///     [Display(Name = "Diesel")]
-///     public static readonly Fuel Diesel = new(1, "D");
+///     [Display(Name = "Box")]
+///     public static readonly Package Box = new(1, "D");
 ///
 ///     [Display(Name = "Electricity")]
-///     public static readonly Fuel Electric = new(2, "E");
+///     public static readonly Package Electric = new(2, "E");
 ///
-///     [Retired, Display(Name = "Leaded petrol")]
-///     public static readonly Fuel Leaded = new(3, "L");
+///     [Retired, Display(Name = "Old crate")]
+///     public static readonly Package Crate = new(3, "L");
 /// }
 ///
 /// public sealed partial class Vehicle : Aggregate<VehicleId>
 /// {
-///     public Fuel Fuel { get; private set; } = Fuel.Diesel;
+///     public Package Package { get; private set; } = Package.Box;
 ///
 ///     public static Task<Vehicle> Create(CreateRequest r) => Create<Vehicle>(r);
 /// }

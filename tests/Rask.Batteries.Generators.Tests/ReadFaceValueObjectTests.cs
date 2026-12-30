@@ -17,7 +17,7 @@ public class ReadFaceValueObjectTests
         public sealed partial record Litres(decimal Value) : Number(Value, Min: 0, Scale: 2);
         public sealed partial record Odometer(long Value) : Integer(Value, Min: 0);
         public sealed partial record ServiceDay(DateOnly Value) : Day(Value);
-        public sealed partial record FueledAt(DateTime Value) : Moment(Value);
+        public sealed partial record PackedAt(DateTime Value) : Moment(Value);
         public sealed partial record Rank(int Value) : Value;
         public sealed record Money(decimal Amount, string Currency);
         public sealed record Settings(int Interval, string Mode);
@@ -31,10 +31,10 @@ public class ReadFaceValueObjectTests
 
             private Vehicle() { }
             public Plate Plate { get; private set; } = null!;
-            public Litres? Tank { get; private set; }
+            public Litres? Yard { get; private set; }
             public Odometer Km { get; private set; } = null!;
             public ServiceDay? Serviced { get; private set; }
-            public FueledAt? LastFueled { get; private set; }
+            public PackedAt? LastPacked { get; private set; }
             public Rank Rank { get; private set; } = null!;
             public Money Price { get; private set; } = new(0m, "HUF");
             public Money? Deposit { get; private set; }
@@ -44,9 +44,9 @@ public class ReadFaceValueObjectTests
 
             public new void Delete() => base.Delete();
         }
-        public sealed class Fueling : Aggregate<Guid>
+        public sealed class Parcel : Aggregate<Guid>
         {
-            private Fueling() { }
+            private Parcel() { }
             public VehicleId VehicleId { get; private set; }
         }
         """;
@@ -56,10 +56,10 @@ public class ReadFaceValueObjectTests
 
     [Theory]
     [InlineData("public global::Fleet.Plate Plate { get; init; } = null!;")]
-    [InlineData("public global::Fleet.Litres? Tank { get; init; }")]
+    [InlineData("public global::Fleet.Litres? Yard { get; init; }")]
     [InlineData("public global::Fleet.Odometer Km { get; init; } = null!;")]
     [InlineData("public global::Fleet.ServiceDay? Serviced { get; init; }")]
-    [InlineData("public global::Fleet.FueledAt? LastFueled { get; init; }")]
+    [InlineData("public global::Fleet.PackedAt? LastPacked { get; init; }")]
     [InlineData("public global::Fleet.Rank Rank { get; init; } = null!;")]
     public void A_value_object_of_one_value_is_its_own_type_on_the_face(string member)
     {
@@ -128,7 +128,7 @@ public class ReadFaceValueObjectTests
     [Fact]
     public void A_typed_id_stays_a_key_with_its_navigation()
     {
-        var face = Run().GeneratedSource("Fleet_FuelingRead");
+        var face = Run().GeneratedSource("Fleet_ParcelRead");
 
         Assert.Contains("public global::Fleet.VehicleId VehicleId { get; init; }", face, StringComparison.Ordinal);
         Assert.Contains("public global::Fleet.VehicleRead Vehicle { get; init; } = null!;", face, StringComparison.Ordinal);

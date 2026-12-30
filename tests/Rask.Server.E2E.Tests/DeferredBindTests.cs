@@ -682,7 +682,7 @@ public sealed partial class DeferredKitPage : Component
 /// </summary>
 public sealed partial class DeferredRangeFormPage : Component
 {
-    private static readonly string[] Pistols =
+    private static readonly string[] Shelves =
     [
         "Glock", "Beretta", "Walther", "Sig Sauer", "Colt", "Ruger", "Smith & Wesson", "Heckler & Koch", "CZ",
         "Springfield", "Taurus", "Kimber", "Steyr",
@@ -708,9 +708,9 @@ public sealed partial class DeferredRangeFormPage : Component
         Form.Model(_form).OnSubmit(Save).ConfirmLeave("Leave without saving?")[
             Ui.Field[Ui.Label["Name"], Ui.Input.Bind(() => _form.Name)],
             Ui.Field[
-                Ui.Label["Pistols"],
+                Ui.Label["Shelves"],
                 Ui.Select.Bind(() => _form.Ids).Listbox.Multiple().Placeholder("Choose…")[
-                    Pistols.Select(pistol => Ui.SelectOption.Key(pistol).Value(pistol)[pistol])
+                    Shelves.Select(shelf => Ui.SelectOption.Key(shelf).Value(shelf)[shelf])
                 ]
             ],
             Ui.Field[Ui.Label["Lanes"], Ui.Input.Bind(() => _form.Lanes).Type(InputType.Number)],

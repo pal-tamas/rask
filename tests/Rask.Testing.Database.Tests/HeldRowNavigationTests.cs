@@ -1,5 +1,5 @@
 using Microsoft.EntityFrameworkCore;
-using Rask.Testing.Fixture.Pumps;
+using Rask.Testing.Fixture.Stands;
 
 namespace Rask.Testing.Database.Tests;
 
@@ -18,7 +18,7 @@ public sealed class HeldRowNavigationTests
     [Fact]
     public async Task An_overlapping_shift_is_refused_naming_the_operator_of_the_shift_it_overlaps()
     {
-        await using var database = await TestDatabase.Start<PumpsContext>(cancellationToken: Ct);
+        await using var database = await TestDatabase.Start<StandsContext>(cancellationToken: Ct);
         using var acme = TenantInFlight.Use(Acme);
         var north = WharfOperator.Named("North Crew");
         var south = WharfOperator.Named("South Crew");
@@ -37,7 +37,7 @@ public sealed class HeldRowNavigationTests
     [Fact]
     public async Task Another_dock_or_a_shift_after_it_is_no_overlap()
     {
-        await using var database = await TestDatabase.Start<PumpsContext>(cancellationToken: Ct);
+        await using var database = await TestDatabase.Start<StandsContext>(cancellationToken: Ct);
         using var acme = TenantInFlight.Use(Acme);
         var north = WharfOperator.Named("North Crew");
         await north.Save(cancellationToken: Ct);
@@ -54,7 +54,7 @@ public sealed class HeldRowNavigationTests
     [Fact]
     public async Task A_title_whose_row_cannot_be_read_names_the_shift_by_its_type()
     {
-        await using var database = await TestDatabase.Start<PumpsContext>(cancellationToken: Ct);
+        await using var database = await TestDatabase.Start<StandsContext>(cancellationToken: Ct);
         using var acme = TenantInFlight.Use(Acme);
         var north = WharfOperator.Named("North Crew");
         var south = WharfOperator.Named("South Crew");

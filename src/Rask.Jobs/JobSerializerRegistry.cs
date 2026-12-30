@@ -133,7 +133,7 @@ public static class JobSerializerRegistry
     /// <summary>Every registered job: its stored type name, and the type it reads back as.</summary>
     internal static IReadOnlyDictionary<string, Type> Registered => _types;
 
-    /// <summary>A registered type name without its namespace or enclosing types: <c>AtPump</c>, as configuration names it.</summary>
+    /// <summary>A registered type name without its namespace or enclosing types: <c>AtPrinter</c>, as configuration names it.</summary>
     internal static string ShortName(string typeName)
     {
         var cut = typeName.LastIndexOfAny(['.', '+']);

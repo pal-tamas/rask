@@ -115,7 +115,7 @@ public sealed class TallyTransaction : Aggregate<Guid>
 
     public Guid? RefundId { get; private set; }
 
-    public Guid? ForeignRefundId { get; private set; }
+    public Guid? OtherRefundId { get; private set; }
 
     public decimal Litres { get; private set; }
 
@@ -123,7 +123,7 @@ public sealed class TallyTransaction : Aggregate<Guid>
 
     public void ClaimFor(Guid? refund) => RefundId = refund;
 
-    public void ClaimForeign(Guid? refund) => ForeignRefundId = refund;
+    public void ClaimOther(Guid? refund) => OtherRefundId = refund;
 
     public void Measure(decimal litres) => Litres = litres;
 
@@ -134,6 +134,6 @@ public sealed class TallyTransaction : Aggregate<Guid>
                 (r, write) => write.Kind == LockedWriteKind.Delete
                     ? $"{r.Name}, filed at {r.Filings[0].Office}, keeps its transactions."
                     : $"{r.Name}, filed at {r.Filings[0].Office}, holds these {write.Row.Litres} litres as filed.")
-            .Except(t => t.RefundId, t => t.ForeignRefundId)
+            .Except(t => t.RefundId, t => t.OtherRefundId)
             .Including(r => r.Filings);
 }

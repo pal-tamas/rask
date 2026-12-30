@@ -157,9 +157,9 @@ internal static class OverlapModel
 {
     public const string Schema = "rask_overlap";
 
-    public static readonly Guid Diesel = Guid.Parse("0190c0de-0000-7000-8000-000000000001");
+    public static readonly Guid Box = Guid.Parse("0190c0de-0000-7000-8000-000000000001");
 
-    public static readonly Guid Petrol = Guid.Parse("0190c0de-0000-7000-8000-000000000002");
+    public static readonly Guid Tube = Guid.Parse("0190c0de-0000-7000-8000-000000000002");
 
     public static readonly Guid Heavy = Guid.Parse("0190c0de-0000-7000-8000-000000000003");
 
@@ -178,8 +178,8 @@ internal static class OverlapModel
             b.ComplexCollection(p => p.Lines, static lines => lines.ToJson("lines"));
         });
         modelBuilder.Entity<OverlapKindRow>().ToTable("overlap_kinds").HasData(
-            new OverlapKindRow { Id = Diesel, Name = "Diesel", Hint = "black pump" },
-            new OverlapKindRow { Id = Petrol, Name = "Petrol", Hint = "green pump" });
+            new OverlapKindRow { Id = Box, Name = "Box", Hint = "black stand" },
+            new OverlapKindRow { Id = Tube, Name = "Tube", Hint = "green stand" });
         modelBuilder.Entity<OverlapBadgeRow>().ToTable("overlap_badges").HasData(new OverlapBadgeRow { Id = Heavy, Name = "Heavy" });
         modelBuilder.Entity<OverlapTagRow>(b =>
         {
@@ -208,7 +208,7 @@ internal static class OverlapModel
             b.ToTable("overlap_parcels");
             b.Property(p => p.Label).HasColumnName("title");
         });
-        modelBuilder.Entity<OverlapKind>().ToTable("overlap_kinds").HasData(new { Id = Diesel, Name = "Diesel" }, new { Id = Petrol, Name = "Petrol" });
+        modelBuilder.Entity<OverlapKind>().ToTable("overlap_kinds").HasData(new { Id = Box, Name = "Box" }, new { Id = Tube, Name = "Tube" });
         modelBuilder.Entity<OverlapDepotRow>().ToTable("overlap_depots");
         modelBuilder.Entity<OverlapTicket>().ToTable("overlap_tickets");
         modelBuilder.ApplyRaskConventions();

@@ -56,7 +56,7 @@ internal static class HeldValue
         return [];
     }
 
-    // `record FuelKind(Fuel Value) : Value`: the one positional member, whatever it is called.
+    // `record PackageKind(Package Value) : Value`: the one positional member, whatever it is called.
     private static IPropertySymbol? OnlyMember(INamedTypeSymbol type) =>
         type.InstanceConstructors.FirstOrDefault(c => c.Parameters.Length == 1 && !SymbolEqualityComparer.Default.Equals(c.Parameters[0].Type, type)) is { } made &&
         !type.InstanceConstructors.Any(static c => c.Parameters.Length > 1)

@@ -128,13 +128,13 @@ public static partial class ViolationMessageBuilderExtensions
     /// </summary>
     /// <param name="index">The unique index: <c>b.HasIndex(…).IsUnique()</c>.</param>
     /// <param name="message">
-    ///     The app's own sentence, in the app's language: <c>.Refused(FuelingTexts.AlreadyRecorded)</c>. Shown as written —
+    ///     The app's own sentence, in the app's language: <c>.Refused(ParcelTexts.AlreadyRecorded)</c>. Shown as written —
     ///     a sentence that follows the reader's language is the <see cref="Refused(IndexBuilder, Func{string})" /> overload's.
     /// </param>
     /// <returns>The same builder.</returns>
     /// <remarks>
     ///     <code>
-    /// b.HasIndex(f =&gt; new { f.Number, f.DriverChip, f.Moment }).IsUnique().Refused(FuelingTexts.AlreadyRecorded);
+    /// b.HasIndex(p =&gt; new { p.Number, p.DriverChip, p.Moment }).IsUnique().Refused(ParcelTexts.AlreadyRecorded);
     ///     </code>
     ///     <para>
     ///         The refusal is the one any unique rule makes: an <see cref="UnprocessableContent" /> under each field of the
@@ -168,7 +168,7 @@ public static partial class ViolationMessageBuilderExtensions
 
     /// <summary>
     ///     What a save that breaks this unique index is refused with, asked each time it is refused — so it is said in the
-    ///     reader's culture: <c>.Refused(() =&gt; Strings.Fuelings.AlreadyRecorded)</c>.
+    ///     reader's culture: <c>.Refused(() =&gt; Strings.Parcels.AlreadyRecorded)</c>.
     /// </summary>
     /// <param name="index">The unique index: <c>b.HasIndex(…).IsUnique()</c>.</param>
     /// <param name="message">Reads the sentence, through the app's strings catalog, as the refusal is made.</param>

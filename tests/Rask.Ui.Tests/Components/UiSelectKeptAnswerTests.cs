@@ -28,7 +28,7 @@ public partial class UiSelectKeptAnswerTests
         _rows = [.. All.Where(name => name.Contains(text, StringComparison.OrdinalIgnoreCase))];
 
     private Component Listbox() =>
-        Ui.Select.Value(_picked).OnChange(value => _picked = value).Listbox.Searchable().Filter(false).Placeholder("Choose…").Name("pistol")[
+        Ui.Select.Value(_picked).OnChange(value => _picked = value).Listbox.Searchable().Filter(false).Placeholder("Choose…").Name("shelf")[
             Ui.SelectSearch.OnInput(Search),
             _rows.Select(name => Ui.SelectOption.Key(name).Value(name).Icon(Ui.IconName.Check)[name])
         ];
@@ -61,7 +61,7 @@ public partial class UiSelectKeptAnswerTests
         Assert.Equal(["Beretta", "Bersa"], page.FindAll("[data-ui-option]").Select(row => row.TextContent.Trim()));
         Assert.Equal("Walther", page.TextOf("[data-ui-select-button]"));
         Assert.Equal("Walther", page.Find("[data-ui-select-button] [data-value]").Attribute("data-value"));
-        Assert.Equal("Walther", page.Find("input[type=\"hidden\"][name=\"pistol\"]").Attribute("value"));
+        Assert.Equal("Walther", page.Find("input[type=\"hidden\"][name=\"shelf\"]").Attribute("value"));
         Assert.Equal(drawn, Drawn(page));
     }
 

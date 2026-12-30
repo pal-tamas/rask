@@ -3,7 +3,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Rask.Core;
-using Rask.Testing.Fixture.Pumps;
+using Rask.Testing.Fixture.Stands;
 
 namespace Rask.Testing.Database.Tests;
 
@@ -29,7 +29,7 @@ public sealed partial class PagesSideBySideTests : ComponentTest
     [Fact]
     public async Task A_page_is_not_read_again_by_what_another_test_saves()
     {
-        await using var database = await TestDatabase.Start<PumpsContext>();
+        await using var database = await TestDatabase.Start<StandsContext>();
         await Company.Named("Acme").Save();
         var page = Render(CompaniesPage);
         await page.Settled();
@@ -44,7 +44,7 @@ public sealed partial class PagesSideBySideTests : ComponentTest
     [Fact]
     public async Task A_save_on_one_page_is_on_another_page_of_the_same_test()
     {
-        await using var database = await TestDatabase.Start<PumpsContext>();
+        await using var database = await TestDatabase.Start<StandsContext>();
         var saving = Render(CompaniesPage);
         var beside = Render(CompaniesPage);
         await saving.Settled();
@@ -61,7 +61,7 @@ public sealed partial class PagesSideBySideTests : ComponentTest
     [Fact]
     public async Task A_save_the_test_makes_through_its_own_context_is_on_its_page()
     {
-        await using var database = await TestDatabase.Start<PumpsContext>();
+        await using var database = await TestDatabase.Start<StandsContext>();
         var page = Render(CompaniesPage);
         await page.Settled();
 
@@ -75,7 +75,7 @@ public sealed partial class PagesSideBySideTests : ComponentTest
     [Fact]
     public async Task A_page_on_a_database_bound_by_hand_hears_its_saves()
     {
-        await using var database = await Task.Run(async () => await TestDatabase.Start<PumpsContext>(), Ct);
+        await using var database = await Task.Run(async () => await TestDatabase.Start<StandsContext>(), Ct);
         using var bound = database.Bind();
         var page = Render(CompaniesPage);
         await page.Settled();
@@ -90,7 +90,7 @@ public sealed partial class PagesSideBySideTests : ComponentTest
     [Fact]
     public async Task A_page_on_the_app_s_services_hears_its_own_saves_and_not_another_test_s()
     {
-        await using var schema = await Task.Run(async () => await TestDatabase.Start<PumpsContext>(), Ct);
+        await using var schema = await Task.Run(async () => await TestDatabase.Start<StandsContext>(), Ct);
         await using var app = AppOver(schema);
         using var bound = Db.Use(app);
         await Company.Named("Acme").Save();
@@ -111,7 +111,7 @@ public sealed partial class PagesSideBySideTests : ComponentTest
     // A test beside this one: an async method, so the database it binds is gone from the flow once it returns.
     private static async Task AnotherTestSaves()
     {
-        await using var database = await TestDatabase.Start<PumpsContext>();
+        await using var database = await TestDatabase.Start<StandsContext>();
         var page = Render(CompaniesPage);
         await page.Settled();
 
@@ -125,13 +125,13 @@ public sealed partial class PagesSideBySideTests : ComponentTest
     private static Task RenamedUntold(TestDatabase database, string name) =>
         database.Context.Database.ExecuteSqlAsync($"UPDATE companies SET name = {name}", Ct);
 
-    private static ServiceProvider AppOver(TestDatabase<PumpsContext> schema)
+    private static ServiceProvider AppOver(TestDatabase<StandsContext> schema)
     {
         var services = new ServiceCollection();
         services.AddLogging();
         services.AddRaskEvents();
-        services.AddRaskData<PumpsContext>();
-        services.AddSingleton<IDbContextFactory<PumpsContext>>(app => new Contexts(schema, app));
+        services.AddRaskData<StandsContext>();
+        services.AddSingleton<IDbContextFactory<StandsContext>>(app => new Contexts(schema, app));
         services.AddSingleton<IDbContextFactory<RaskReadDbContext>>(new Reads(schema));
         return services.BuildServiceProvider();
     }
@@ -141,10 +141,10 @@ public sealed partial class PagesSideBySideTests : ComponentTest
         public RaskReadDbContext CreateDbContext() => schema.OpenRead();
     }
 
-    private sealed class Contexts(TestDatabase<PumpsContext> schema, IServiceProvider services) : IDbContextFactory<PumpsContext>
+    private sealed class Contexts(TestDatabase<StandsContext> schema, IServiceProvider services) : IDbContextFactory<StandsContext>
     {
-        public PumpsContext CreateDbContext() =>
-            new(schema.Options<PumpsContext>().AddInterceptors(
+        public StandsContext CreateDbContext() =>
+            new(schema.Options<StandsContext>().AddInterceptors(
                 services.GetServices<Microsoft.EntityFrameworkCore.Diagnostics.ISaveChangesInterceptor>()).Options);
     }
 }

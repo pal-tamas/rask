@@ -64,7 +64,7 @@ public class Changes
 
     /// <summary>
     ///     Whether the save changes a member other than <paramref name="members" />:
-    ///     <c>changed.AnyExcept(() =&gt; HeldBy, () =&gt; FuelingId)</c>. With none named, whether it changes anything.
+    ///     <c>changed.AnyExcept(() =&gt; HeldBy, () =&gt; ParcelId)</c>. With none named, whether it changes anything.
     /// </summary>
     /// <param name="members">The members whose change does not count, each as <c>() =&gt; Member</c>.</param>
     /// <returns><see langword="true" /> when a member not among them changes.</returns>

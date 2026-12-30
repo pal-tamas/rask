@@ -2,7 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Rask.Data.Tests.Companies;
-using Rask.Data.Tests.Fuel;
+using Rask.Data.Tests.Package;
 
 namespace Rask.Data.Tests;
 
@@ -29,8 +29,8 @@ public sealed class CompositeFormTests : IAsyncLifetime
         var connection = _sqlite.ConnectionString;
         var services = new ServiceCollection();
         services.AddRaskEvents();
-        services.AddRaskData<FuelContext>();
-        services.AddDbContextFactory<FuelContext>((sp, o) => o
+        services.AddRaskData<PackageContext>();
+        services.AddDbContextFactory<PackageContext>((sp, o) => o
             .UseSqlite(connection)
             .AddInterceptors(sp.GetServices<ISaveChangesInterceptor>())
             .AddInterceptors(_log));
@@ -250,6 +250,6 @@ public sealed class CompositeFormTests : IAsyncLifetime
                                || s.StartsWith("UPDATE", StringComparison.Ordinal)
                                || s.StartsWith("DELETE", StringComparison.Ordinal))];
 
-    private Task<FuelContext> OpenAsync() =>
-        _app.GetRequiredService<IDbContextFactory<FuelContext>>().CreateDbContextAsync(TestContext.Current.CancellationToken);
+    private Task<PackageContext> OpenAsync() =>
+        _app.GetRequiredService<IDbContextFactory<PackageContext>>().CreateDbContextAsync(TestContext.Current.CancellationToken);
 }

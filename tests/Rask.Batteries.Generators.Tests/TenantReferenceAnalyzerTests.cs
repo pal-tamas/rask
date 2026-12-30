@@ -15,7 +15,7 @@ public class TenantReferenceAnalyzerTests
         public sealed class Shop : Aggregate<Guid>, ITenant { }
         public sealed class Supply : Aggregate<SupplyId>, IBelongsTo<Shop> { }
         public sealed class Truck : Aggregate<int>, IBelongsTo<Shop> { }
-        public sealed class Fuel : Aggregate<Guid> { }
+        public sealed class Package : Aggregate<Guid> { }
         public sealed class Line : Entity<Guid>
         {
             {{held}}
@@ -56,7 +56,7 @@ public class TenantReferenceAnalyzerTests
 
     [Theory]
     [InlineData("Aggregate<Guid>, IBelongsTo<Shop>", "public SupplyId Supply { get; private set; }")]
-    [InlineData("Aggregate<Guid>", "public BelongsTo<Fuel> Fuel { get; private set; }")]
+    [InlineData("Aggregate<Guid>", "public BelongsTo<Package> Package { get; private set; }")]
     [InlineData("Aggregate<Guid>", "public int TruckNumber { get; private set; }")]
     [InlineData("Aggregate<Guid>", "public Guid ShopId { get; private set; }")]
     public async Task An_aggregate_that_says_its_tenant_or_names_only_shared_rows_is_not_reported(string distribution, string held)

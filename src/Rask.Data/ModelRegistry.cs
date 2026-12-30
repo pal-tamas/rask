@@ -130,7 +130,7 @@ public static class ModelRegistry
     {
         ArgumentNullException.ThrowIfNull(configurationBuilder);
 
-        // Rask's names — delivery_notes, pistol_id, ix_fuelings_pistol_id — which the app's TableNames, ColumnNames and
+        // Rask's names — delivery_notes, shelf_id, ix_parcels_shelf_id — which the app's TableNames, ColumnNames and
         // ConstraintNames below may replace.
         StoreNameConvention.Defaults(configurationBuilder);
 
@@ -203,7 +203,7 @@ public static class ModelRegistry
         // Every RowVersion is the int its column holds — an aggregate's Version in a context that maps it on its own too.
         configurationBuilder.Properties<RowVersion>().HaveConversion<RowVersionConverter>();
         MoneyColumnsConvention.Add(configurationBuilder); // currency char(3), country char(2), money decimal(28, 9)
-        CodeColumnsConvention.Add(configurationBuilder); // a code declared in code: its stored value, fuel_type_id for an id
+        CodeColumnsConvention.Add(configurationBuilder); // a code declared in code: its stored value, package_type_id for an id
     }
 
     /// <summary>The conventions that write the model's SQL in the provider's own dialect.</summary>

@@ -11,7 +11,7 @@ namespace Rask.Data;
 
 /// <summary>
 ///     Names every table and column the model did not name itself — by Rask's rule (<c>delivery_notes</c>,
-///     <c>pistol_id</c>) or the app's <c>TableNames</c> and <c>ColumnNames</c> — and holds the rule its constraints are
+///     <c>shelf_id</c>) or the app's <c>TableNames</c> and <c>ColumnNames</c> — and holds the rule its constraints are
 ///     named by.
 /// </summary>
 /// <remarks>

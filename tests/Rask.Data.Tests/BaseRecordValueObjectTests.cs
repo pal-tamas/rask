@@ -18,8 +18,8 @@ public sealed class BaseRecordValueObjectTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
         var inspected = new DateOnly(2024, 5, 1);
-        var fueled = new DateTime(2024, 5, 1, 14, 35, 12);
-        var lorry = Rig.Of("  Ada  ", "ABC-123", 120.5m, 3, chip: " C1 ", inspected: inspected, fueled: fueled);
+        var packed = new DateTime(2024, 5, 1, 14, 35, 12);
+        var lorry = Rig.Of("  Ada  ", "ABC-123", 120.5m, 3, chip: " C1 ", inspected: inspected, packed: packed);
         await lorry.Save(cancellationToken: TestContext.Current.CancellationToken);
 
         var stored = await database.Load<Rig>(lorry.Id, TestContext.Current.CancellationToken);
@@ -27,10 +27,10 @@ public sealed class BaseRecordValueObjectTests : IDisposable
         Assert.Equal("Ada", stored!.Driver.Value);
         Assert.Equal(" C1 ", stored.Chip!.Value);
         Assert.Equal("ABC-123", stored.Plate.Value);
-        Assert.Equal(120.5m, stored.Tank.Value);
+        Assert.Equal(120.5m, stored.Yard.Value);
         Assert.Equal(3, stored.Axles.Value);
         Assert.Equal(inspected, stored.Inspected!.Value);
-        Assert.Equal(RigFueled.Create(fueled), stored.Fueled);
+        Assert.Equal(RigPacked.Create(packed), stored.Packed);
         var type = database.Context.Model.FindEntityType(typeof(Rig))!;
         Assert.Equal(typeof(string), type.FindProperty(nameof(Rig.Driver))!.GetValueConverter()!.ProviderClrType);
         Assert.DoesNotContain(type.GetComplexProperties(), p => p.Name == nameof(Rig.Driver));
@@ -61,8 +61,8 @@ public sealed class BaseRecordValueObjectTests : IDisposable
         Assert.Equal(20, type.FindProperty(nameof(Rig.Driver))!.GetMaxLength());
         Assert.Equal(RigLimits.Chip, type.FindProperty(nameof(Rig.Chip))!.GetMaxLength());
         Assert.Null(type.FindProperty(nameof(Rig.Plate))!.GetMaxLength());
-        Assert.Equal(9, type.FindProperty(nameof(Rig.Tank))!.GetPrecision());
-        Assert.Equal(2, type.FindProperty(nameof(Rig.Tank))!.GetScale());
+        Assert.Equal(9, type.FindProperty(nameof(Rig.Yard))!.GetPrecision());
+        Assert.Equal(2, type.FindProperty(nameof(Rig.Yard))!.GetScale());
         Assert.Equal(new ValueFacets(MaxLength: 12), RigChip.__Facets);
     }
 
@@ -212,26 +212,26 @@ public sealed class BaseRecordValueObjectTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
 
-        var fueled = database.Context.Model.FindEntityType(typeof(Rig))!.FindProperty(nameof(Rig.Fueled))!;
+        var packed = database.Context.Model.FindEntityType(typeof(Rig))!.FindProperty(nameof(Rig.Packed))!;
 
-        Assert.Equal(typeof(DateTime), fueled.GetValueConverter()!.ProviderClrType);
-        Assert.Equal("TEXT", fueled.GetColumnType());
+        Assert.Equal(typeof(DateTime), packed.GetValueConverter()!.ProviderClrType);
+        Assert.Equal("TEXT", packed.GetColumnType());
     }
 
     [Fact]
     public async Task An_optional_complex_value_left_empty_reads_back_as_none_on_both_faces()
     {
         await using var database = await StartDatabaseAsync();
-        var empty = Tankyard.Of("Empty");
-        var opened = Tankyard.Of("Opened");
+        var empty = Railyard.Of("Empty");
+        var opened = Railyard.Of("Opened");
         opened.Open(new DateTime(2026, 3, 1), 1234.5678901234567891m);
         await empty.Save(cancellationToken: TestContext.Current.CancellationToken);
         await opened.Save(cancellationToken: TestContext.Current.CancellationToken);
 
-        var storedEmpty = await database.Load<Tankyard>(empty.Id, TestContext.Current.CancellationToken);
-        var storedOpened = await database.Load<Tankyard>(opened.Id, TestContext.Current.CancellationToken);
-        var rows = await Tankyard.OrderBy(d => d.Name);
-        var withStart = await Tankyard.Count(d => d.Start!.Quantity.Value > 1000m, TestContext.Current.CancellationToken);
+        var storedEmpty = await database.Load<Railyard>(empty.Id, TestContext.Current.CancellationToken);
+        var storedOpened = await database.Load<Railyard>(opened.Id, TestContext.Current.CancellationToken);
+        var rows = await Railyard.OrderBy(d => d.Name);
+        var withStart = await Railyard.Count(d => d.Start!.Quantity.Value > 1000m, TestContext.Current.CancellationToken);
 
         Assert.Null(storedEmpty!.Start);
         Assert.Equal(RigStart.Create(new DateTime(2026, 3, 1), RigQuantity.Create(1234.5678901234567891m)), storedOpened!.Start);
@@ -247,14 +247,14 @@ public sealed class BaseRecordValueObjectTests : IDisposable
         await using var database = await StartDatabaseAsync();
         var token = TestContext.Current.CancellationToken;
 
-        var created = Tankyard.Of("Yard");
+        var created = Railyard.Of("Yard");
         await created.Save(cancellationToken: token);
 
-        await Tankyard.Update(created.Id, new() { Name = "Yard", Start = new() { Date = new DateTime(2026, 3, 1), Quantity = 50m } }, token);
-        var opened = await database.Load<Tankyard>(created.Id, token);
-        await Tankyard.Update(created.Id, new() { Name = "Yard", Start = null }, token);
-        var closed = await database.Load<Tankyard>(created.Id, token);
-        var row = await Tankyard.Where(t => t.Id == created.Id).First(token);
+        await Railyard.Update(created.Id, new() { Name = "Yard", Start = new() { Date = new DateTime(2026, 3, 1), Quantity = 50m } }, token);
+        var opened = await database.Load<Railyard>(created.Id, token);
+        await Railyard.Update(created.Id, new() { Name = "Yard", Start = null }, token);
+        var closed = await database.Load<Railyard>(created.Id, token);
+        var row = await Railyard.Where(t => t.Id == created.Id).First(token);
 
         Assert.Null(created.Start);
         Assert.Equal(RigStart.Create(new DateTime(2026, 3, 1), RigQuantity.Create(50m)), opened!.Start);
@@ -267,7 +267,7 @@ public sealed class BaseRecordValueObjectTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
 
-        var start = database.Context.Model.FindEntityType(typeof(Tankyard))!.FindComplexProperty(nameof(Tankyard.Start))!.ComplexType;
+        var start = database.Context.Model.FindEntityType(typeof(Railyard))!.FindComplexProperty(nameof(Railyard.Start))!.ComplexType;
         var quantity = start.FindProperty(nameof(RigStart.Quantity))!;
 
         Assert.Equal((32, 16), (quantity.GetPrecision(), quantity.GetScale()));

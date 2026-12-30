@@ -6,42 +6,42 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Rask.Data.Tests.Refunds;
 
 /// <summary>A refund category, holding its countries by a column the table named after an older type.</summary>
-public sealed class RefundCategory : Aggregate<int>
+public sealed class DiscountCategory : Aggregate<int>
 {
-    private readonly List<RefundCategoryCountry> _countries = [];
+    private readonly List<DiscountCategoryCountry> _countries = [];
 
     public string Name { get; private set; } = "";
 
-    public IReadOnlyList<RefundCategoryCountry> Countries => _countries;
+    public IReadOnlyList<DiscountCategoryCountry> Countries => _countries;
 
-    public static void Configure(EntityTypeBuilder<RefundCategory> builder)
+    public static void Configure(EntityTypeBuilder<DiscountCategory> builder)
     {
-        builder.ToTable("RefundProductCategories");
-        builder.HasMany(c => c.Countries).WithOne().HasForeignKey(row => row.RefundProductCategoryId);
+        builder.ToTable("DiscountProductCategories");
+        builder.HasMany(c => c.Countries).WithOne().HasForeignKey(row => row.DiscountProductCategoryId);
     }
 }
 
 /// <summary>A country a category is claimed in, its category's part named after the table's column.</summary>
-public sealed partial class RefundCategoryCountry : Entity<(int RefundProductCategoryId, Excise.Country)>
+public sealed partial class DiscountCategoryCountry : Entity<(int DiscountProductCategoryId, Shop.Country)>
 {
-    private readonly List<RefundCategoryCountryRate> _rates = [];
+    private readonly List<DiscountCategoryCountryRate> _rates = [];
 
-    public int RefundProductCategoryId { get; private set; }
+    public int DiscountProductCategoryId { get; private set; }
 
-    public IReadOnlyList<RefundCategoryCountryRate> Rates => _rates;
+    public IReadOnlyList<DiscountCategoryCountryRate> Rates => _rates;
 
-    public static void Configure(EntityTypeBuilder<RefundCategoryCountry> builder)
+    public static void Configure(EntityTypeBuilder<DiscountCategoryCountry> builder)
     {
-        builder.ToTable("RefundProductCategoryCountries");
-        builder.HasOne<Excise.Country>().WithMany().HasForeignKey(row => row.CountryId);
-        builder.HasMany(c => c.Rates).WithOne().HasForeignKey(r => new { r.RefundProductCategoryId, r.CountryId });
+        builder.ToTable("DiscountProductCategoryCountries");
+        builder.HasOne<Shop.Country>().WithMany().HasForeignKey(row => row.CountryId);
+        builder.HasMany(c => c.Rates).WithOne().HasForeignKey(r => new { r.DiscountProductCategoryId, r.CountryId });
     }
 }
 
 /// <summary>A year's rate of a category in a country: a grandchild keyed by its holder's columns and the year.</summary>
-public sealed partial class RefundCategoryCountryRate : Entity<(int RefundProductCategoryId, int CountryId, int Year)>
+public sealed partial class DiscountCategoryCountryRate : Entity<(int DiscountProductCategoryId, int CountryId, int Year)>
 {
-    public int RefundProductCategoryId { get; private set; }
+    public int DiscountProductCategoryId { get; private set; }
 
     public int CountryId { get; private set; }
 
@@ -49,8 +49,8 @@ public sealed partial class RefundCategoryCountryRate : Entity<(int RefundProduc
 
     public decimal Percent { get; private set; }
 
-    public static void Configure(EntityTypeBuilder<RefundCategoryCountryRate> builder) =>
-        builder.ToTable("RefundProductCategoryCountryRates");
+    public static void Configure(EntityTypeBuilder<DiscountCategoryCountryRate> builder) =>
+        builder.ToTable("DiscountProductCategoryCountryRates");
 }
 
 /// <summary>A rebate category, its countries keyed by the category itself.</summary>
@@ -68,7 +68,7 @@ public sealed class RebateCategory : Aggregate<int>
 }
 
 /// <summary>A country a rebate category is claimed in, keyed by the pair of aggregates.</summary>
-public sealed partial class RebateCategoryCountry : Entity<(RebateCategory, Excise.Country)>
+public sealed partial class RebateCategoryCountry : Entity<(RebateCategory, Shop.Country)>
 {
     public static void Configure(EntityTypeBuilder<RebateCategoryCountry> builder) =>
         builder.ToTable("RebateCategoryCountries");
@@ -115,21 +115,21 @@ public sealed class HeldChildRelationshipReadTests : IAsyncLifetime
         await context.Database.ExecuteSqlRawAsync(
             """
             CREATE TABLE "Countries" ("id" INTEGER NOT NULL PRIMARY KEY);
-            CREATE TABLE "RefundProductCategories" ("id" INTEGER NOT NULL PRIMARY KEY, "name" TEXT NOT NULL);
-            CREATE TABLE "RefundProductCategoryCountries" (
-                "refund_product_category_id" INTEGER NOT NULL, "country_id" INTEGER NOT NULL,
-                PRIMARY KEY ("refund_product_category_id", "country_id"));
-            CREATE TABLE "RefundProductCategoryCountryRates" (
-                "refund_product_category_id" INTEGER NOT NULL, "country_id" INTEGER NOT NULL, "year" INTEGER NOT NULL,
-                "percent" TEXT NOT NULL, PRIMARY KEY ("refund_product_category_id", "country_id", "year"));
+            CREATE TABLE "DiscountProductCategories" ("id" INTEGER NOT NULL PRIMARY KEY, "name" TEXT NOT NULL);
+            CREATE TABLE "DiscountProductCategoryCountries" (
+                "discount_product_category_id" INTEGER NOT NULL, "country_id" INTEGER NOT NULL,
+                PRIMARY KEY ("discount_product_category_id", "country_id"));
+            CREATE TABLE "DiscountProductCategoryCountryRates" (
+                "discount_product_category_id" INTEGER NOT NULL, "country_id" INTEGER NOT NULL, "year" INTEGER NOT NULL,
+                "percent" TEXT NOT NULL, PRIMARY KEY ("discount_product_category_id", "country_id", "year"));
             CREATE TABLE "RebateCategories" ("id" INTEGER NOT NULL PRIMARY KEY);
             CREATE TABLE "RebateCategoryCountries" (
                 "rebate_category_id" INTEGER NOT NULL, "country_id" INTEGER NOT NULL,
                 PRIMARY KEY ("rebate_category_id", "country_id"));
             INSERT INTO "Countries" VALUES (19), (23);
-            INSERT INTO "RefundProductCategories" VALUES (1, 'Diesel'), (2, 'Petrol');
-            INSERT INTO "RefundProductCategoryCountries" VALUES (1, 19), (1, 23), (2, 23);
-            INSERT INTO "RefundProductCategoryCountryRates" VALUES (1, 23, 2026, '21.5');
+            INSERT INTO "DiscountProductCategories" VALUES (1, 'Box'), (2, 'Tube');
+            INSERT INTO "DiscountProductCategoryCountries" VALUES (1, 19), (1, 23), (2, 23);
+            INSERT INTO "DiscountProductCategoryCountryRates" VALUES (1, 23, 2026, '21.5');
             INSERT INTO "RebateCategories" VALUES (5), (6);
             INSERT INTO "RebateCategoryCountries" VALUES (5, 19), (6, 19), (6, 23);
             """,
@@ -148,26 +148,26 @@ public sealed class HeldChildRelationshipReadTests : IAsyncLifetime
     {
         await using var read = await OpenReadAsync();
 
-        var face = read.Model.FindEntityType(typeof(RefundCategoryCountryRead))!;
-        var toRoot = Assert.Single(face.GetForeignKeys(), static k => k.PrincipalEntityType.ClrType == typeof(RefundCategoryRead));
+        var face = read.Model.FindEntityType(typeof(DiscountCategoryCountryRead))!;
+        var toRoot = Assert.Single(face.GetForeignKeys(), static k => k.PrincipalEntityType.ClrType == typeof(DiscountCategoryRead));
 
         Assert.DoesNotContain(face.GetProperties(), static p => p.IsShadowProperty());
-        Assert.Equal(["RefundProductCategoryId"], toRoot.Properties.Select(static p => p.Name));
+        Assert.Equal(["DiscountProductCategoryId"], toRoot.Properties.Select(static p => p.Name));
     }
 
     [Fact]
     public async Task A_country_reads_its_category_through_the_named_key_part()
     {
-        var names = await RefundCategoryCountry.Where(c => c.CountryId == 23).OrderBy(c => c.RefundProductCategoryId)
-            .Select(c => c.RefundCategory.Name);
+        var names = await DiscountCategoryCountry.Where(c => c.CountryId == 23).OrderBy(c => c.DiscountProductCategoryId)
+            .Select(c => c.DiscountCategory.Name);
 
-        Assert.Equal(["Diesel", "Petrol"], names);
+        Assert.Equal(["Box", "Tube"], names);
     }
 
     [Fact]
     public async Task A_category_reads_its_countries_through_the_named_key_part()
     {
-        var counts = await RefundCategory.OrderBy(c => c.Id).Select(c => c.Countries.Count);
+        var counts = await DiscountCategory.OrderBy(c => c.Id).Select(c => c.Countries.Count);
 
         Assert.Equal([2, 1], counts);
     }
@@ -191,13 +191,13 @@ public sealed class HeldChildRelationshipReadTests : IAsyncLifetime
     {
         await using var read = await OpenReadAsync();
 
-        var face = read.Model.FindEntityType(typeof(RefundCategoryCountryRateRead))!;
-        var toChild = Assert.Single(face.GetForeignKeys(), static k => k.PrincipalEntityType.ClrType == typeof(RefundCategoryCountryRead));
-        var names = await RefundCategoryCountryRate.Select(r => r.RefundCategoryCountry.RefundCategory.Name);
+        var face = read.Model.FindEntityType(typeof(DiscountCategoryCountryRateRead))!;
+        var toChild = Assert.Single(face.GetForeignKeys(), static k => k.PrincipalEntityType.ClrType == typeof(DiscountCategoryCountryRead));
+        var names = await DiscountCategoryCountryRate.Select(r => r.DiscountCategoryCountry.DiscountCategory.Name);
 
         Assert.DoesNotContain(face.GetProperties(), static p => p.IsShadowProperty());
-        Assert.Equal(["RefundProductCategoryId", "CountryId"], toChild.Properties.Select(static p => p.Name));
-        Assert.Equal(["Diesel"], names);
+        Assert.Equal(["DiscountProductCategoryId", "CountryId"], toChild.Properties.Select(static p => p.Name));
+        Assert.Equal(["Box"], names);
     }
 
     private ValueTask<RaskReadDbContext> OpenReadAsync() =>

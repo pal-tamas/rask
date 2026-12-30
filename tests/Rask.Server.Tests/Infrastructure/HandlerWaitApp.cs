@@ -330,7 +330,7 @@ public sealed partial class HandlerWaitAcrossPage(HandlerWaitStore store) : Comp
 }
 
 /// <summary>
-///     What redraws a page from outside every few milliseconds, as a board of pumps does while another pump talks: a
+///     What redraws a page from outside every few milliseconds, as a board of printers does while another printer talks: a
 ///     timer of its own, never started by a handler, whose ticks each component listening redraws itself on.
 /// </summary>
 public sealed class HandlerWaitTicker : IDisposable
@@ -365,7 +365,7 @@ public sealed class HandlerWaitTicker : IDisposable
 /// <summary>A board redrawn on every tick, which draws for no partner inside the scope, as the page does.</summary>
 public sealed partial class HandlerWaitBoard(HandlerWaitTicker ticker) : Component
 {
-    public string? Pump { get; set; }
+    public string? Printer { get; set; }
 
     protected override Task OnMount()
     {
@@ -380,7 +380,7 @@ public sealed partial class HandlerWaitBoard(HandlerWaitTicker ticker) : Compone
     }
 
     protected override Component? Render() =>
-        P.Id("board")[$"pump {Pump} {(HandlerWaitAcross.IsOpen ? "no partner" : "for the partner")} at tick {ticker.Ticks}"];
+        P.Id("board")[$"printer {Printer} {(HandlerWaitAcross.IsOpen ? "no partner" : "for the partner")} at tick {ticker.Ticks}"];
 }
 
 /// <summary>
@@ -397,7 +397,7 @@ public sealed partial class HandlerWaitMissingPage(HandlerWaitStore store) : Com
     protected override Component? Render() =>
     [
         P.Id("partner")[HandlerWaitAcross.IsOpen ? "no partner" : "for the partner"],
-        HandlerWaitBoard.Pump("2"),
+        HandlerWaitBoard.Printer("2"),
         Button.Id("show").OnClick(ShowMissing)[_busy ? "busy" : "show missing"],
         P.Id("missing")[_missing is { } missing ? $"missing {missing}" : "not counted"],
     ];

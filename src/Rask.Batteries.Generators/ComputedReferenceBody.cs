@@ -12,7 +12,7 @@ using Rask.Generators.Shared;
 namespace Rask.Batteries.Generators;
 
 /// <summary>
-///     The body of a computed reference — <c>public BelongsTo&lt;Pistol&gt; Pistol =&gt; ModifiedPistol ?? OriginalPistol;</c> —
+///     The body of a computed reference — <c>public BelongsTo&lt;Shelf&gt; Shelf =&gt; ModifiedShelf ?? OriginalShelf;</c> —
 ///     read at compile time:
 ///     what of it the database cannot compute (RASK295), and otherwise the same body as a lambda of the row, which generated
 ///     code hands Rask so it writes the column's SQL.
@@ -115,7 +115,7 @@ internal sealed class ComputedReferenceBody
         }
     }
 
-    // `ModifiedPistol`, `ByHand`: a member of the row, or a constant.
+    // `ModifiedShelf`, `ByHand`: a member of the row, or a constant.
     private void Name(IdentifierNameSyntax name)
     {
         switch (_model.GetSymbolInfo(name, _token).Symbol)
@@ -141,7 +141,7 @@ internal sealed class ComputedReferenceBody
         }
     }
 
-    // `OriginalPistol.Id`, `Number.Value`, `ModifiedMileage.HasValue`, `FuelingState.Normal`, `this.Pistol`.
+    // `OriginalShelf.Id`, `Number.Value`, `ModifiedMileage.HasValue`, `ParcelState.Normal`, `this.Shelf`.
     private void Access(MemberAccessExpressionSyntax access)
     {
         var member = _model.GetSymbolInfo(access.Name, _token).Symbol;

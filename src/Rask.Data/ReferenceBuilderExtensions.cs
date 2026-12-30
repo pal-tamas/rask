@@ -21,7 +21,7 @@ public static class ReferenceBuilderExtensions
     ///     Without it a reference is mapped anyway, refusing the delete of a row still named (<c>NoAction</c>) — a nullable one
     ///     too, unless it says <see cref="ClearsOnDelete{TTarget, TEntity}" />. Its column
     ///     is the reference's own to configure — <c>b.Property(f =&gt; f.Vehicle).HasColumnName("vehicle")</c> — and so are
-    ///     its indexes: <c>b.HasIndex(f =&gt; new { f.Pump, f.Vehicle })</c>.
+    ///     its indexes: <c>b.HasIndex(f =&gt; new { f.Stand, f.Vehicle })</c>.
     /// </remarks>
     /// <exception cref="InvalidOperationException">The property is no <c>BelongsTo</c> Rask generated anything for.</exception>
     public static ReferenceCollectionBuilder<TTarget, TEntity> Reference<
@@ -43,7 +43,7 @@ public static class ReferenceBuilderExtensions
     /// <typeparam name="TEntity">The entity holding the reference.</typeparam>
     /// <typeparam name="TTarget">The aggregate, or the entity inside another aggregate, it names.</typeparam>
     /// <param name="builder">The entity's builder.</param>
-    /// <param name="reference">The reference: <c>f =&gt; f.Pump</c>.</param>
+    /// <param name="reference">The reference: <c>f =&gt; f.Stand</c>.</param>
     /// <returns>The relationship, with no navigation on either side.</returns>
     /// <exception cref="InvalidOperationException">The property is no <c>BelongsTo</c> Rask generated anything for.</exception>
     public static ReferenceCollectionBuilder<TTarget, TEntity> Reference<

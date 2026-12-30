@@ -42,7 +42,7 @@ Rask.Data.Tests 2 Rask.Data.Tests.DbTransactionJoinedWritesTests
 Rask.Data.Tests 2 Rask.Data.Tests.DbTransactionRawSqlTests
 Rask.Data.Tests 2 Rask.Data.Tests.DeclaredHasManyTests
 Rask.Data.Tests 2 Rask.Data.Tests.EnumValueObjectTests
-Rask.Data.Tests 2 Rask.Data.Tests.Excise.ConfiguredRelationshipReadTests
+Rask.Data.Tests 2 Rask.Data.Tests.Shop.ConfiguredRelationshipReadTests
 Rask.Data.Tests 2 Rask.Data.Tests.ExclusiveRangeCheckTests
 Rask.Data.Tests 2 Rask.Data.Tests.ExclusiveRangeTests
 Rask.Data.Tests 2 Rask.Data.Tests.ExistingSchemaTests

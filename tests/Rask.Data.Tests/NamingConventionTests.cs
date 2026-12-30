@@ -10,7 +10,7 @@ public sealed record Odometer(int Start, int End);
 
 public sealed record Stop(string Place, int Minutes);
 
-public sealed class Refuel
+public sealed class Restock
 {
     public string Id { get; set; } = "";
 
@@ -28,12 +28,12 @@ public sealed class Refuel
 
     public List<Stop> Stops { get; set; } = [];
 
-    public string? TankerId { get; set; }
+    public string? FlatbedId { get; set; }
 
-    public Tanker? Tanker { get; set; }
+    public Flatbed? Flatbed { get; set; }
 }
 
-public sealed class Tanker
+public sealed class Flatbed
 {
     public string Id { get; set; } = "";
 
@@ -74,14 +74,14 @@ public sealed class Depot
     public string Street { get; set; } = "";
 }
 
-public class Nozzle
+public class Rail
 {
     public int Id { get; set; }
 
     public int Number { get; set; }
 }
 
-public sealed class IbcNozzle : Nozzle
+public sealed class IbcRail : Rail
 {
     public int LitresLeft { get; set; }
 }
@@ -89,11 +89,11 @@ public sealed class IbcNozzle : Nozzle
 /// <summary>An app's legacy schema, named the way its Prisma schema names it: camel-case columns, tables after the class.</summary>
 public class LegacyContext(DbContextOptions options) : DbContext(options)
 {
-    public DbSet<Refuel> Refuels => Set<Refuel>();
+    public DbSet<Restock> Restocks => Set<Restock>();
 
-    public DbSet<Tanker> Tankers => Set<Tanker>();
+    public DbSet<Flatbed> Flatbeds => Set<Flatbed>();
 
-    public DbSet<Nozzle> Nozzles => Set<Nozzle>();
+    public DbSet<Rail> Rails => Set<Rail>();
 
     public static TContext Open<TContext>(SqliteConnection connection, Func<DbContextOptions, TContext> create)
         where TContext : DbContext =>
@@ -108,14 +108,14 @@ public class LegacyContext(DbContextOptions options) : DbContext(options)
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        modelBuilder.Entity<Refuel>(Configure);
-        modelBuilder.Entity<Tanker>().OwnsOne(t => t.Depot);
-        modelBuilder.Entity<Tanker>().OwnsMany(t => t.Legs);
+        modelBuilder.Entity<Restock>(Configure);
+        modelBuilder.Entity<Flatbed>().OwnsOne(t => t.Depot);
+        modelBuilder.Entity<Flatbed>().OwnsMany(t => t.Legs);
         modelBuilder.Entity<Ledger>();
-        modelBuilder.Entity<IbcNozzle>();
+        modelBuilder.Entity<IbcRail>();
     }
 
-    private static void Configure(EntityTypeBuilder<Refuel> builder)
+    private static void Configure(EntityTypeBuilder<Restock> builder)
     {
         builder.ToTable("Transaction");
         builder.Property(r => r.Moment).HasColumnName("dateTime");
@@ -145,19 +145,19 @@ public sealed class NamingConventionTests : IDisposable
     [Fact]
     public void A_plain_property_is_named_in_camel_case()
     {
-        var refuel = Model(Camel()).FindEntityType(typeof(Refuel))!;
+        var restock = Model(Camel()).FindEntityType(typeof(Restock))!;
 
-        var columns = new[] { "Id", "TenantId", "CountedAt", "VATNumber", "TankerId" }.Select(p => Column(refuel, p));
+        var columns = new[] { "Id", "TenantId", "CountedAt", "VATNumber", "FlatbedId" }.Select(p => Column(restock, p));
 
-        Assert.Equal(["id", "tenantId", "countedAt", "vatNumber", "tankerId"], columns);
+        Assert.Equal(["id", "tenantId", "countedAt", "vatNumber", "flatbedId"], columns);
     }
 
     [Fact]
     public void A_column_named_in_configure_keeps_its_name()
     {
-        var refuel = Model(Camel()).FindEntityType(typeof(Refuel))!;
+        var restock = Model(Camel()).FindEntityType(typeof(Restock))!;
 
-        var moment = Column(refuel, nameof(Refuel.Moment));
+        var moment = Column(restock, nameof(Restock.Moment));
 
         Assert.Equal("dateTime", moment);
     }
@@ -167,17 +167,17 @@ public sealed class NamingConventionTests : IDisposable
     {
         var model = Model(Camel());
 
-        var tables = new[] { typeof(Tanker), typeof(Nozzle) }.Select(t => model.FindEntityType(t)!.GetTableName());
+        var tables = new[] { typeof(Flatbed), typeof(Rail) }.Select(t => model.FindEntityType(t)!.GetTableName());
 
-        Assert.Equal(["Tanker", "Nozzle"], tables);
+        Assert.Equal(["Flatbed", "Rail"], tables);
     }
 
     [Fact]
     public void A_table_named_in_configure_keeps_its_name()
     {
-        var refuel = Model(Camel()).FindEntityType(typeof(Refuel))!;
+        var restock = Model(Camel()).FindEntityType(typeof(Restock))!;
 
-        var table = refuel.GetTableName();
+        var table = restock.GetTableName();
 
         Assert.Equal("Transaction", table);
     }
@@ -185,10 +185,10 @@ public sealed class NamingConventionTests : IDisposable
     [Fact]
     public void A_value_objects_column_is_named_after_its_whole_path()
     {
-        var refuel = Model(Camel()).FindEntityType(typeof(Refuel))!;
+        var restock = Model(Camel()).FindEntityType(typeof(Restock))!;
         var store = StoreObjectIdentifier.Table("Transaction");
 
-        var km = refuel.FindComplexProperty(nameof(Refuel.Km))!.ComplexType;
+        var km = restock.FindComplexProperty(nameof(Restock.Km))!.ComplexType;
         var columns = new[] { "Start", "End" }.Select(p => km.FindProperty(p)!.GetColumnName(store));
 
         Assert.Equal(["kmStart", "kmEnd"], columns);
@@ -197,9 +197,9 @@ public sealed class NamingConventionTests : IDisposable
     [Fact]
     public void A_json_column_is_named_and_what_it_holds_is_not()
     {
-        var refuel = Model(Camel()).FindEntityType(typeof(Refuel))!;
+        var restock = Model(Camel()).FindEntityType(typeof(Restock))!;
 
-        var stops = refuel.FindComplexProperty(nameof(Refuel.Stops))!.ComplexType;
+        var stops = restock.FindComplexProperty(nameof(Restock.Stops))!.ComplexType;
 
         Assert.Equal("stops", stops.GetContainerColumnName());
         Assert.Equal("Place", stops.FindProperty(nameof(Stop.Place))!.GetJsonPropertyName());
@@ -209,7 +209,7 @@ public sealed class NamingConventionTests : IDisposable
     public void An_owned_type_in_its_owners_table_is_named_after_its_navigation_and_shares_its_owners_key()
     {
         var depot = Model(Camel()).FindEntityType(typeof(Depot))!;
-        var store = StoreObjectIdentifier.Table("Tanker");
+        var store = StoreObjectIdentifier.Table("Flatbed");
 
         var columns = depot.GetProperties().Select(p => p.GetColumnName(store)).Order(StringComparer.Ordinal);
 
@@ -221,19 +221,19 @@ public sealed class NamingConventionTests : IDisposable
     {
         var model = Model(Camel());
 
-        var ibc = model.FindEntityType(typeof(IbcNozzle))!;
+        var ibc = model.FindEntityType(typeof(IbcRail))!;
         var columns = new[] { "Id", "Number", "LitresLeft", "Discriminator" }.Select(p => ibc.FindProperty(p)!.GetColumnName());
 
-        Assert.Equal("Nozzle", ibc.GetTableName());
+        Assert.Equal("Rail", ibc.GetTableName());
         Assert.Equal(["id", "number", "litresLeft", "discriminator"], columns);
     }
 
     [Fact]
     public void A_constraint_named_before_the_columns_still_reads_their_new_names()
     {
-        var refuel = Model(Camel()).FindEntityType(typeof(Refuel))!;
+        var restock = Model(Camel()).FindEntityType(typeof(Restock))!;
 
-        var index = refuel.GetIndexes().Single(i => i.Properties[0].Name == nameof(Refuel.CountedAt));
+        var index = restock.GetIndexes().Single(i => i.Properties[0].Name == nameof(Restock.CountedAt));
 
         Assert.Equal("Transaction_countedAt_idx", index.GetDatabaseName());
     }
@@ -243,11 +243,11 @@ public sealed class NamingConventionTests : IDisposable
     {
         var model = Model(Snake());
 
-        var refuel = model.FindEntityType(typeof(Refuel))!;
-        var km = refuel.FindComplexProperty(nameof(Refuel.Km))!.ComplexType;
+        var restock = model.FindEntityType(typeof(Restock))!;
+        var km = restock.FindComplexProperty(nameof(Restock.Km))!.ComplexType;
 
-        Assert.Equal("tanker", model.FindEntityType(typeof(Tanker))!.GetTableName());
-        Assert.Equal("vat_number", Column(refuel, nameof(Refuel.VATNumber)));
+        Assert.Equal("flatbed", model.FindEntityType(typeof(Flatbed))!.GetTableName());
+        Assert.Equal("vat_number", Column(restock, nameof(Restock.VATNumber)));
         Assert.Equal("km_start", km.FindProperty(nameof(Odometer.Start))!.GetColumnName(StoreObjectIdentifier.Table("Transaction")));
     }
 
@@ -256,15 +256,15 @@ public sealed class NamingConventionTests : IDisposable
     {
         await using var db = Camel();
         await db.Database.EnsureCreatedAsync(TestContext.Current.CancellationToken);
-        db.Add(new Refuel { Id = "r1", TenantId = "t1", VATNumber = "HU1", Km = new Odometer(10, 42), Stops = [new Stop("Győr", 5)] });
+        db.Add(new Restock { Id = "r1", TenantId = "t1", VATNumber = "HU1", Km = new Odometer(10, 42), Stops = [new Stop("Győr", 5)] });
         await db.SaveChangesAsync(TestContext.Current.CancellationToken);
         db.ChangeTracker.Clear();
 
         var columns = await TableColumns("Transaction");
-        var read = await db.Refuels.SingleAsync(r => r.Km.End == 42, TestContext.Current.CancellationToken);
+        var read = await db.Restocks.SingleAsync(r => r.Km.End == 42, TestContext.Current.CancellationToken);
 
         Assert.Equal(
-            ["countedAt", "dateTime", "id", "kmEnd", "kmStart", "stops", "tankerId", "tenantId", "tripEnd", "tripStart", "vatNumber"],
+            ["countedAt", "dateTime", "id", "kmEnd", "kmStart", "stops", "flatbedId", "tenantId", "tripEnd", "tripStart", "vatNumber"],
             columns);
         Assert.Equal("Győr", read.Stops.Single().Place);
     }

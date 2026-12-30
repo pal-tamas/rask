@@ -6,12 +6,12 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Rask.Providers.E2E.Tests;
 
 /// <summary>
-///     Two saves that each check "is this pistol still free?" through a read face and then take it. Inside
+///     Two saves that each check "is this shelf still free?" through a read face and then take it. Inside
 ///     <c>Db.Transaction</c> at <see cref="IsolationLevel.Serializable" /> the check runs in the save's own transaction,
 ///     so the database refuses or serialises the second — exactly one claim lands. At the default isolation both do,
 ///     which is the race this exists to close.
 /// </summary>
-internal static class PistolRace
+internal static class ShelfRace
 {
     private static readonly TimeSpan BothChecked = TimeSpan.FromSeconds(30);
 
@@ -32,16 +32,16 @@ internal static class PistolRace
         // process, where another class's Configure or Reset would move them mid-race.
         using var bound = Db.Use(app);
 
-        var pistol = Guid.NewGuid();
+        var shelf = Guid.NewGuid();
         var first = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var second = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 
         var failures = await Task.WhenAll(
-            Task.Run(() => Claim(pistol, "ada@example.com", first, second.Task, isolation)),
-            Task.Run(() => Claim(pistol, "bob@example.com", second, first.Task, isolation)));
+            Task.Run(() => Claim(shelf, "ada@example.com", first, second.Task, isolation)),
+            Task.Run(() => Claim(shelf, "bob@example.com", second, first.Task, isolation)));
 
         await using var db = open();
-        var claims = await db.Members.CountAsync(m => m.Owner == pistol, TestContext.Current.CancellationToken);
+        var claims = await db.Members.CountAsync(m => m.Owner == shelf, TestContext.Current.CancellationToken);
         return (claims, failures);
     }
 
@@ -61,21 +61,21 @@ internal static class PistolRace
     }
 
     private static async Task<Exception?> Claim(
-        Guid pistol, string holder, TaskCompletionSource mine, Task theirs, IsolationLevel? isolation)
+        Guid shelf, string holder, TaskCompletionSource mine, Task theirs, IsolationLevel? isolation)
     {
         try
         {
             await Db.Transaction(async () =>
             {
-                var taken = await Member.Count(m => m.Owner == pistol, TestContext.Current.CancellationToken);
+                var taken = await Member.Count(m => m.Owner == shelf, TestContext.Current.CancellationToken);
 
-                // Both have looked before either writes: the interleaving that let two saves take one pistol.
+                // Both have looked before either writes: the interleaving that let two saves take one shelf.
                 mine.TrySetResult();
                 await theirs.WaitAsync(BothChecked, TestContext.Current.CancellationToken);
 
                 if (taken == 0)
                 {
-                    await GeneratedModelWrites.Create(Member.For(holder, pistol), cancellationToken: TestContext.Current.CancellationToken);
+                    await GeneratedModelWrites.Create(Member.For(holder, shelf), cancellationToken: TestContext.Current.CancellationToken);
                 }
             }, isolation, TestContext.Current.CancellationToken);
 
@@ -103,9 +103,9 @@ public sealed class PostgresDbTransactionRaceTests
         Assert.SkipUnless(Postgres.Available, Postgres.SkipReason);
         await Reset();
 
-        var (claims, failures) = await PistolRace.Run(Open, o => o.UseRaskPostgresAt(Postgres.Required), IsolationLevel.Serializable);
+        var (claims, failures) = await ShelfRace.Run(Open, o => o.UseRaskPostgresAt(Postgres.Required), IsolationLevel.Serializable);
 
-        // Retrying is on by default, and 40001 is transient: the loser runs again, sees the pistol taken, writes nothing.
+        // Retrying is on by default, and 40001 is transient: the loser runs again, sees the shelf taken, writes nothing.
         Assert.Equal(1, claims);
         Assert.All(failures, Assert.Null);
     }
@@ -116,7 +116,7 @@ public sealed class PostgresDbTransactionRaceTests
         Assert.SkipUnless(Postgres.Available, Postgres.SkipReason);
         await Reset();
 
-        var (claims, failures) = await PistolRace.Run(
+        var (claims, failures) = await ShelfRace.Run(
             Open, o => o.UseRaskPostgresAt(Postgres.Required, p => p.Retry.Enabled = false), IsolationLevel.Serializable);
 
         Assert.Equal(1, claims);
@@ -129,7 +129,7 @@ public sealed class PostgresDbTransactionRaceTests
         Assert.SkipUnless(Postgres.Available, Postgres.SkipReason);
         await Reset();
 
-        var (claims, failures) = await PistolRace.Run(Open, o => o.UseRaskPostgresAt(Postgres.Required), isolation: null);
+        var (claims, failures) = await ShelfRace.Run(Open, o => o.UseRaskPostgresAt(Postgres.Required), isolation: null);
 
         // Read committed: what the check saw was true when it ran and false by the time either wrote.
         Assert.Equal(2, claims);
@@ -175,7 +175,7 @@ public sealed class SqlServerDbTransactionRaceTests : IAsyncLifetime
     {
         Assert.SkipUnless(SqlServer.Available, SqlServer.SkipReason);
 
-        var (claims, failures) = await PistolRace.Run(
+        var (claims, failures) = await ShelfRace.Run(
             Open, o => o.UseRaskSqlServerAt(SqlServer.Database(DatabaseName)), IsolationLevel.Serializable);
 
         // Both hold the range they counted; each insert waits on the other's; 1205 picks a victim, which is retried.
@@ -188,13 +188,13 @@ public sealed class SqlServerDbTransactionRaceTests : IAsyncLifetime
     {
         Assert.SkipUnless(SqlServer.Available, SqlServer.SkipReason);
 
-        var (claims, failures) = await PistolRace.Run(
+        var (claims, failures) = await ShelfRace.Run(
             Open,
             o => o.UseRaskSqlServerAt(SqlServer.Database(DatabaseName), s => s.Retry.Enabled = false),
             IsolationLevel.Serializable);
 
         // Seen twice in CI (2026-12-09, 2026-12-11) as claims=0 as this class's first test: say what each claim threw.
-        Assert.True(claims == 1 && failures.Count(static f => f is not null) == 1, PistolRace.Said(claims, failures));
+        Assert.True(claims == 1 && failures.Count(static f => f is not null) == 1, ShelfRace.Said(claims, failures));
     }
 
     [Fact]
@@ -202,7 +202,7 @@ public sealed class SqlServerDbTransactionRaceTests : IAsyncLifetime
     {
         Assert.SkipUnless(SqlServer.Available, SqlServer.SkipReason);
 
-        var (claims, failures) = await PistolRace.Run(
+        var (claims, failures) = await ShelfRace.Run(
             Open, o => o.UseRaskSqlServerAt(SqlServer.Database(DatabaseName)), isolation: null);
 
         Assert.Equal(2, claims);

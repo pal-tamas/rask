@@ -17,7 +17,7 @@ namespace Rask.Values;
 ///         is two date pickers under one label, a backwards end said under the second.
 ///     </para>
 ///     <para>
-///         An app's range with rules of its own derives from it — <c>public sealed partial record RefundPeriod : DateRange</c>
+///         An app's range with rules of its own derives from it — <c>public sealed partial record RentalPeriod : DateRange</c>
 ///         with its own <c>Rules()</c> — and is all of the above too.
 ///     </para>
 /// </remarks>

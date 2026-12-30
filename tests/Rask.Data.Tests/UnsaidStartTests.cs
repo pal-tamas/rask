@@ -82,7 +82,7 @@ public sealed class UnsaidStartTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
         var request = new Catamaran.CreateRequest { Name = "Triton", Berths = 2 };
-        request.Stores.Fuel = "80 l";
+        request.Stores.Package = "80 l";
 
         var made = await Catamaran.Create(request);
 

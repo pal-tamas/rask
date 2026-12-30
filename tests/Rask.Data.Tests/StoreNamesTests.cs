@@ -7,7 +7,7 @@ namespace Rask.Data.Tests.Naming;
 public sealed class StoreNamesTests
 {
     [Theory]
-    [InlineData("Fueling", "fuelings")]
+    [InlineData("Parcel", "parcels")]
     [InlineData("DeliveryNote", "delivery_notes")]
     [InlineData("Company", "companies")]
     [InlineData("Day", "days")]
@@ -50,7 +50,7 @@ public sealed class StoreNamesTests
     }
 
     [Theory]
-    [InlineData("PistolId")]
+    [InlineData("ShelfId")]
     [InlineData("CreatedAt")]
     [InlineData("VATNumber")]
     [InlineData("Sha256")]

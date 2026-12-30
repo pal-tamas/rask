@@ -167,25 +167,25 @@ public sealed partial class UiDatePickerBindTests
     [Fact]
     public async Task A_moment_value_object_keeps_its_time_of_day_on_the_day_picked()
     {
-        var fueling = new Fueling { At = FueledAt.Create(new DateTime(2025, 3, 10, 14, 35, 20)) };
-        var page = Picker(() => Ui.DatePicker.Bind(() => fueling.At).Locale("en-US").Id("at"), fueling);
+        var parcel = new Parcel { At = PackedAt.Create(new DateTime(2025, 3, 10, 14, 35, 20)) };
+        var page = Picker(() => Ui.DatePicker.Bind(() => parcel.At).Locale("en-US").Id("at"), parcel);
 
         await page.On(Typed).Change("2025-03-12");
         await Acting.Act(page);
 
-        Assert.Equal(FueledAt.Create(new DateTime(2025, 3, 12, 14, 35, 20)), fueling.At);
+        Assert.Equal(PackedAt.Create(new DateTime(2025, 3, 12, 14, 35, 20)), parcel.At);
     }
 
     [Fact]
     public async Task A_first_day_picked_for_an_unset_moment_value_object_is_its_midnight()
     {
-        var fueling = new Fueling();
-        var page = Picker(() => Ui.DatePicker.Bind(() => fueling.At).Locale("en-US").Id("at"), fueling);
+        var parcel = new Parcel();
+        var page = Picker(() => Ui.DatePicker.Bind(() => parcel.At).Locale("en-US").Id("at"), parcel);
 
         await page.On(Typed).Change("2025-03-12");
         await Acting.Act(page);
 
-        Assert.Equal(FueledAt.Create(new DateTime(2025, 3, 12)), fueling.At);
+        Assert.Equal(PackedAt.Create(new DateTime(2025, 3, 12)), parcel.At);
     }
 
     // Its own rules say a moment it may not be saved without.
@@ -213,9 +213,9 @@ public sealed partial class UiDatePickerBindTests
         public InvoiceDay? Day { get; set; }
     }
 
-    private sealed class Fueling
+    private sealed class Parcel
     {
-        public FueledAt? At { get; set; }
+        public PackedAt? At { get; set; }
     }
 }
 
@@ -223,4 +223,4 @@ public sealed partial class UiDatePickerBindTests
 public sealed partial record InvoiceDay(DateOnly Value) : Day(Value, NotAfterToday: true);
 
 /// <summary>A moment, for <see cref="UiDatePickerBindTests" />.</summary>
-public sealed partial record FueledAt(DateTime Value) : Moment(Value);
+public sealed partial record PackedAt(DateTime Value) : Moment(Value);
