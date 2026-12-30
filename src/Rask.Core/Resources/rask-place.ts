@@ -218,6 +218,23 @@ function frameOf(panel: Element): number {
     return framed(style.boxSizing, [style.paddingTop, style.paddingBottom, style.borderTopWidth, style.borderBottomWidth]);
 }
 
+/** A panel's box as it is laid out, and by how much an animation draws it smaller than that. */
+interface Laid { left: number; top: number; width: number; height: number; scale: number; }
+
+// A panel that zooms in is measured while it does: its box on the screen is 95 % of the one it ends with, and a panel
+// placed by that landed off its trigger's middle, a list off its trigger's row. Its computed size knows no transform.
+function laid(panel: HTMLElement): Laid {
+    const box = panel.getBoundingClientRect();
+    const moving = typeof panel.getAnimations === "function" && panel.getAnimations().length > 0;
+    const style = moving ? getComputedStyle(panel) : null;
+    const bordered = !style || style.boxSizing === "border-box";
+    const wide = style ? parseFloat(style.width) + (bordered ? 0 : framed("", [style.paddingLeft, style.paddingRight, style.borderLeftWidth, style.borderRightWidth])) : 0;
+    const tall = style ? parseFloat(style.height) + (bordered ? 0 : frameOf(panel)) : 0;
+    return wide > 0 && tall > 0
+        ? {left: box.left, top: box.top, width: wide, height: tall, scale: box.height / tall || 1}
+        : {left: box.left, top: box.top, width: box.width, height: box.height, scale: 1};
+}
+
 // The inset that hangs a panel at the side and alignment it asks for, in page coordinates.
 function hangs(p: Placing, sx: number, sy: number): string {
     const words = p.place.split(" ");
@@ -229,7 +246,7 @@ function hangs(p: Placing, sx: number, sy: number): string {
 // Whether a panel placed at `size` came out another width, taking the size it is to be placed at next. A height
 // measured under a cap is the cap's, so a capped panel keeps the height it was placed with.
 function resized(p: Placing): boolean {
-    const box = p.panel.getBoundingClientRect();
+    const box = laid(p.panel);
     if (Math.abs(box.width - p.size.w) < 0.5) {
         return false;
     }
@@ -312,7 +329,7 @@ if (page) {
     }
 
     // Where the corner of a list that opens over its trigger is, `box` being the list where nothing squeezes it.
-    function over(panel: HTMLElement, held: {anchor: Element | null; row?: {x: number; y: number}}, box: DOMRect, vw: number, vh: number): {x: number; y: number} | null {
+    function over(panel: HTMLElement, held: {anchor: Element | null; row?: {x: number; y: number}}, box: Laid, vw: number, vh: number): {x: number; y: number} | null {
         const anchor = held.anchor;
         if (!anchor || anchor === panel || (panel.getAttribute(PLACE) || "").split(" ")[4] !== "over" || view.matchMedia("(pointer: coarse)").matches) {
             return null;
@@ -326,7 +343,7 @@ if (page) {
             }
             const at = row.getBoundingClientRect();
             const words = (row.firstElementChild || row).getBoundingClientRect();
-            held.row = {x: (rtl ? words.right : words.left) - box.left, y: at.top + at.height / 2 - box.top};
+            held.row = {x: ((rtl ? words.right : words.left) - box.left) / box.scale, y: (at.top + at.height / 2 - box.top) / box.scale};
         }
         const at = anchor.getBoundingClientRect();
         const x = Math.max(EDGE, Math.min((rtl ? says.right : says.left) - held.row.x, vw - EDGE - box.width));
@@ -405,7 +422,7 @@ if (page) {
             const held = open.get(panel)!;
             const at = held.anchor ? held.anchor.getBoundingClientRect() : null;
             const a = at ? {x: at.left, y: at.top, w: at.width, h: at.height} : pointer();
-            const box = panel.getBoundingClientRect();
+            const box = laid(panel);
             return {
                 panel, n: held.n, place: panel.getAttribute(PLACE)!, anchored: !!held.anchor,
                 a: !a || held.anchor === panel || (at && !at.width && !at.height) ? null : a,
@@ -432,7 +449,7 @@ if (page) {
                 return p.a && p.anchored ? rule(p.n, landed.get(p.panel) ?? hangs(p, view.scrollX, view.scrollY), null) : "";
             }).join(""));
             for (const p of moving) {
-                const box = p.panel.getBoundingClientRect();
+                const box = laid(p.panel);
                 p.size = {w: box.width, h: box.height};
             }
         }
@@ -499,6 +516,10 @@ if (page) {
     listen("beforetoggle", function (e) {
         const panel = placed(e.target);
         if (panel && (e as ToggleEvent).newState === "open") {
+            // Shut and opened again within one task raises no `toggle` for the shut: what was read of it then is not of now.
+            if (open.has(panel)) {
+                forget(panel);
+            }
             opening.set(panel, [view.scrollX, view.scrollY]);
             track(panel);
             Promise.resolve().then(function () {

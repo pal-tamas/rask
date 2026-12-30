@@ -162,10 +162,19 @@ async Task Lists(IPage page)
     await Assert("a letter goes to the row that starts with it", async () => await words.InnerTextAsync(), "Banana");
     await page.Keyboard.PressAsync("ArrowDown");
     await Shot(page, look + "-select-open");
-    var (over, says) = (await Example(page, "select-demo").Locator("[role=option][aria-selected=true] > :first-child").BoundingBoxAsync(), await words.BoundingBoxAsync());
-    await Said($"the chosen row stands over the trigger's words: {over!.X - says!.X:0.#}, {over.Y + over.Height / 2 - says.Y - says.Height / 2:0.#} off", Math.Abs(over.X - says.X) < 1.5 && Math.Abs(over.Y + over.Height / 2 - says.Y - says.Height / 2) < 1.5);
+    await Over("the chosen row stands over the trigger's words");
+    // Picked, shut and opened again before the browser has told anybody that it was shut.
+    await select.EvaluateAsync("e => { const list = document.getElementById(e.getAttribute('popovertarget')); [...list.querySelectorAll('[role=option]')].at(-1).click(); if (list.matches(':popover-open')) list.hidePopover(); list.showPopover(); }");
+    await Assert("a pick and a second look in one moment", async () => await words.InnerTextAsync(), "Pineapple");
+    await Over("so does the one picked since");
     await page.Keyboard.PressAsync("Escape");
     await Assert("Escape shuts it", () => select.GetAttributeAsync("aria-expanded"), "false");
+
+    async Task Over(string what)
+    {
+        var (over, says) = (await Example(page, "select-demo").Locator("[role=option][aria-selected=true] > :first-child").BoundingBoxAsync(), await words.BoundingBoxAsync());
+        await Said($"{what}: {over!.X - says!.X:0.#}, {over.Y + over.Height / 2 - says.Y - says.Height / 2:0.#} off", Math.Abs(over.X - says.X) < 1.5 && Math.Abs(over.Y + over.Height / 2 - says.Y - says.Height / 2) < 1.5);
+    }
 
     await page.GotoAsync(url + "/docs/combobox");
     var box = Example(page, "combobox-basic").GetByRole(AriaRole.Combobox);
@@ -331,6 +340,7 @@ async Task Hover(IPage page)
     await page.GotoAsync(url + "/docs/hover-card");
     var demo = Example(page, "hover-card-demo").First;
     var card = demo.Locator("[data-slot=hover-card-content]");
+    await Said("no card is drawn before the pointer comes", !await card.IsVisibleAsync());
     await demo.Locator("[data-slot=hover-card-trigger]").HoverAsync();
     await card.WaitForAsync();
     await Shot(page, look + "-hover-card");
@@ -352,7 +362,6 @@ async Task ContextMenus(IPage page)
     await demo.Locator("[data-slot=context-menu-trigger]").ClickAsync(new() { Button = MouseButton.Right, Position = new() { X = 20, Y = 30 } });
     var menu = demo.Locator("[data-slot=context-menu-content]");
     await menu.WaitForAsync();
-    await Task.Delay(300);
     var scrolled = await page.EvaluateAsync<double>("() => scrollY");
     area = (await demo.Locator("[data-slot=context-menu-trigger]").BoundingBoxAsync())!;
     var at = (await menu.BoundingBoxAsync())!;

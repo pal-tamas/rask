@@ -35,7 +35,8 @@ public abstract partial class UiMenuContent : Component
     protected override Component? Render()
     {
         var (side, align, gap, shift) = (Side ?? Lies.Side, Align ?? Lies.Align, SideOffset ?? Lies.Gap, AlignOffset ?? Lies.Shift);
-        return PopupScope.Aside(Div.Id(PopupScope.Here?.Id).Popover(Rask.Core.Popover.Auto).Role("menu").TabIndex(-1)
+        // It takes the focus as it opens, so the arrows, the letters and Tab are the menu's however it was opened.
+        return PopupScope.Aside(Div.Id(PopupScope.Here?.Id).Popover(Rask.Core.Popover.Auto).Role("menu").TabIndex(-1).Autofocus(true)
             .Class("ui-popup", PanelLook, Class).Style(Hangs(side, align, gap, shift))
             .Data(Pairs.Of(("slot", PanelSlot), ("open", ""), ("side", PopupScope.Name(side)), ("rask-place", PopupScope.Told(side, align, gap, shift)),
                 ("rask-menu-pointer", ""), ("rask-menu-cursor", ""), Pairs.When(Locks, "rask-lock", "")))[Children ?? []]);
