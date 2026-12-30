@@ -98,6 +98,8 @@ internal static class FormCommit
         bool Write()
         {
             accessor.Setter(held);
+            // A page that keeps the member itself says it elsewhere too: the control's own event would draw the control alone.
+            (accessor.Target as Component)?.StateHasChanged();
             return true;
         }
 

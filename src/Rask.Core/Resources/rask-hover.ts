@@ -270,6 +270,11 @@ if (page) {
         if (tooltip && crosses(tooltip, e) && (e as PointerEvent).pointerType !== "touch") {
             dismissed.delete(tooltip);
         }
+        // One that waits before it closes needs no second move to say the pointer is gone: the wait is for coming back.
+        const card = near(e.target, "[" + HOVER + "][" + DELAY + "]");
+        if (card && crosses(card, e) && (e as PointerEvent).pointerType !== "touch") {
+            leave(card);
+        }
         if (isReplayed()) {
             leftWhileAway(e);
         }

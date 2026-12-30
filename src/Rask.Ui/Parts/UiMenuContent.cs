@@ -25,6 +25,9 @@ public abstract partial class UiMenuContent : Component
     /// <summary>Where it opens when nothing is said: shadcn's own numbers.</summary>
     private protected abstract (Ui.Side Side, Ui.Align Align, int Gap, int Shift) Lies { get; }
 
+    /// <summary>Whether the page behind it stands still while it is open.</summary>
+    private protected virtual bool Locks => true;
+
     /// <summary>What it is laid out by: it hangs from its trigger.</summary>
     private protected virtual string? Hangs(Ui.Side side, Ui.Align align, int gap, int shift) => PopupScope.Here?.Hangs(side, align, gap, shift);
 
@@ -34,7 +37,7 @@ public abstract partial class UiMenuContent : Component
         var (side, align, gap, shift) = (Side ?? Lies.Side, Align ?? Lies.Align, SideOffset ?? Lies.Gap, AlignOffset ?? Lies.Shift);
         return PopupScope.Aside(Div.Id(PopupScope.Here?.Id).Popover(Rask.Core.Popover.Auto).Role("menu").TabIndex(-1)
             .Class("ui-popup", PanelLook, Class).Style(Hangs(side, align, gap, shift))
-            .Data(("slot", PanelSlot), ("open", ""), ("side", PopupScope.Name(side)), ("rask-place", PopupScope.Told(side, align, gap, shift)),
-                ("rask-menu-pointer", ""), ("rask-menu-cursor", ""), ("rask-lock", ""))[Children ?? []]);
+            .Data(Pairs.Of(("slot", PanelSlot), ("open", ""), ("side", PopupScope.Name(side)), ("rask-place", PopupScope.Told(side, align, gap, shift)),
+                ("rask-menu-pointer", ""), ("rask-menu-cursor", ""), Pairs.When(Locks, "rask-lock", "")))[Children ?? []]);
     }
 }

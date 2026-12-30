@@ -8,4 +8,7 @@ public sealed partial class UiMenubarContent : UiMenuContent
     private protected override string PanelLook => UiLook.DropdownMenuContent + " " + UiLook.MenubarContent;
 
     private protected override (Ui.Side Side, Ui.Align Align, int Gap, int Shift) Lies => (Ui.Side.Bottom, Ui.Align.Start, 8, -4);
+
+    // The other words of the bar are one move away.
+    private protected override bool Locks => false;
 }
