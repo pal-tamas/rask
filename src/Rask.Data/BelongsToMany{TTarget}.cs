@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Diagnostics.CodeAnalysis;
+using System.Runtime.CompilerServices;
 
 namespace Rask.Data;
 
@@ -59,12 +60,17 @@ namespace Rask.Data;
 /// </example>
 /// <typeparam name="TTarget">The aggregate, or the part of another aggregate, referred to.</typeparam>
 #pragma warning disable CA1710 // the name an aggregate reads as, beside BelongsTo and HasMany
+[CollectionBuilder(typeof(AggregateLists), nameof(AggregateLists.BelongsToMany))]
 public class BelongsToMany<[DynamicallyAccessedMembers(DataTrimming.Entity)] TTarget>
 #pragma warning restore CA1710
     : IReadOnlyList<ReferenceTo<TTarget>>, ICollection<ReferenceTo<TTarget>>
     where TTarget : class, IEntity
 {
     private readonly List<ReferenceTo<TTarget>> _held = [];
+
+    internal BelongsToMany()
+    {
+    }
 
     /// <summary>How many rows it refers to.</summary>
     public int Count => _held.Count;

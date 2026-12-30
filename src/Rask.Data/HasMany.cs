@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
+using System.Runtime.CompilerServices;
 
 namespace Rask.Data;
 
@@ -80,12 +81,17 @@ namespace Rask.Data;
 /// <page address="children" title="Parts of an aggregate" group="Data" order="6" steps="none" members="HasMany" search="One-to-many child rows in EF Core, saved as a whole" />
 /// <typeparam name="TChild">The part: an <see cref="Entity{TId}" /> that is not an aggregate.</typeparam>
 #pragma warning disable CA1710 // the name an aggregate reads as (HasMany<Pistol> Pistols), decided in the relationships plan; "ChildCollection" says the mechanism
+[CollectionBuilder(typeof(AggregateLists), nameof(AggregateLists.HasMany))]
 public class HasMany<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] TChild>
 #pragma warning restore CA1710
     : IReadOnlyList<TChild>, ICollection<TChild>
     where TChild : class, IEntity
 {
     private readonly List<TChild> _held = [];
+
+    internal HasMany()
+    {
+    }
 
     // Where each child EF Core loaded was stored, while it loads them in: what Add orders them by (InOrder only).
     private Dictionary<TChild, int>? _loaded;

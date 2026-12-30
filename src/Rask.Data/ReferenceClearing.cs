@@ -52,6 +52,9 @@ internal static class ReferenceClearing
     // Each context's rows its last save cleared, and their aggregates' roots.
     private static readonly ConditionalWeakTable<DbContext, HashSet<object>> ClearedBy = [];
 
+    // What a delete staged on a context let go before its save (LetGoTracked), for that save to count as cleared.
+    private static readonly ConditionalWeakTable<DbContext, HashSet<object>> LetGoAhead = [];
+
     /// <summary>Whether <paramref name="key" /> is a reference declared <c>ClearsOnDelete()</c>.</summary>
     internal static bool Clears(IReadOnlyForeignKey key) => key.FindAnnotation(Annotation)?.Value is true;
 
@@ -65,6 +68,13 @@ internal static class ReferenceClearing
     internal static async Task ClearAsync(DbContext context, CancellationToken cancellationToken)
     {
         ClearedBy.Remove(context);
+        var cleared = new HashSet<object>(ReferenceEqualityComparer.Instance);
+        if (LetGoAhead.TryGetValue(context, out var ahead))
+        {
+            LetGoAhead.Remove(context);
+            cleared.UnionWith(ahead);
+            ClearedBy.AddOrUpdate(context, cleared);
+        }
 
         List<(IForeignKey Key, List<object> Values)>? work = null;
         foreach (var group in context.ChangeTracker.Entries()
@@ -87,7 +97,6 @@ internal static class ReferenceClearing
             return;
         }
 
-        var cleared = new HashSet<object>(ReferenceEqualityComparer.Instance);
         foreach (var (key, values) in work)
         {
             var column = key.Properties[0];
@@ -131,6 +140,45 @@ internal static class ReferenceClearing
         if (root is not null)
         {
             cleared.Add(root.Entity);
+        }
+    }
+
+    /// <summary>
+    ///     Takes every link the context tracks to <paramref name="deleted" /> out of its list, where the list clears: EF Core, which
+    ///     knows only that the reference is required, refuses the delete of a row a tracked one names before the save can clear it.
+    /// </summary>
+    /// <param name="context">The context the delete is staged on.</param>
+    /// <param name="deleted">The rows to be deleted.</param>
+    /// <exception cref="InUse">It is the last of a list that holds one at least.</exception>
+    internal static void LetGoTracked(DbContext context, IEnumerable<EntityEntry> deleted)
+    {
+        foreach (var (row, key) in deleted.SelectMany(static row => row.Metadata.GetReferencingForeignKeys()
+                     .Where(static key => Clears(key) && typeof(ISharedRow).IsAssignableFrom(key.DeclaringEntityType.ClrType))
+                     .Select(key => (row, key))).ToList())
+        {
+            var id = row.Property(key.PrincipalKey.Properties[0].Name).CurrentValue;
+            foreach (var link in context.ChangeTracker.Entries()
+                         .Where(e => e.Metadata == key.DeclaringEntityType && e.State != EntityState.Deleted && Equals(e.Property(BelongsToLinks.Target).CurrentValue, id))
+                         .ToList())
+            {
+                var held = link.Metadata.GetForeignKeys().Single(static k => k.PrincipalToDependent is not null);
+                if (TrackedPrincipals.Find(context, held, [link.Property(BelongsToLinks.Owner).CurrentValue]) is not { } holder)
+                {
+                    continue;
+                }
+
+                // Whether it is the last is said by the whole list, not by what of it the context happens to hold.
+                var list = holder.Collection(held.PrincipalToDependent!.Name);
+                if (!list.IsLoaded)
+                {
+                    list.Load();
+                }
+
+                LetGo(link, holder, key);
+                var ahead = LetGoAhead.GetValue(context, static _ => new HashSet<object>(ReferenceEqualityComparer.Instance));
+                ahead.Add(link.Entity);
+                ahead.Add(holder.Entity);
+            }
         }
     }
 

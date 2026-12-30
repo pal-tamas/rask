@@ -11,7 +11,7 @@ public sealed class Rack
 
     public string Name { get; set; } = "";
 
-    public HasMany<Shelf> Shelves { get; } = new();
+    public HasMany<Shelf> Shelves { get; } = [];
 }
 
 /// <summary>A rack's shelf.</summary>

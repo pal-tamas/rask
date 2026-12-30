@@ -516,7 +516,6 @@ static Rask.Data.CurrentRows.UseUser<TAggregate, TRead, TKey, TValue>(System.Fun
 Rask.Data.IBelongsTo<TTenant>
 static Rask.Data.ConventionRegistry.DeclareTenant(System.Type! entity, System.Type! tenant) -> void
 Rask.Data.HasMany<TChild>
-Rask.Data.HasMany<TChild>.HasMany() -> void
 Rask.Data.HasMany<TChild>.Add(System.Collections.Generic.IEnumerable<TChild!>! children) -> void
 Rask.Data.HasMany<TChild>.Add(TChild! item) -> void
 Rask.Data.HasMany<TChild>.Clear() -> void
@@ -802,7 +801,6 @@ static Rask.Data.GeneratedOperations.RemoveMany<TAggregate, TId>(string! operati
 static Rask.Data.GeneratedOperations.RunPressedMany<TAggregate, TId>(string! operation, Microsoft.AspNetCore.Authorization.IAuthorizeData![]? rule, System.Collections.Generic.IEnumerable<TId>! ids, System.Action<TAggregate!>! apply, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 Rask.Data.BelongsToMany<TTarget>
 Rask.Data.BelongsToMany<TTarget>.Add(Rask.Data.BelongsTo<TTarget!> target) -> void
-Rask.Data.BelongsToMany<TTarget>.BelongsToMany() -> void
 Rask.Data.BelongsToMany<TTarget>.Clear() -> void
 Rask.Data.BelongsToMany<TTarget>.Contains(Rask.Data.BelongsTo<TTarget!> target) -> bool
 Rask.Data.BelongsToMany<TTarget>.Count.get -> int
@@ -811,9 +809,7 @@ Rask.Data.BelongsToMany<TTarget>.Remove(Rask.Data.BelongsTo<TTarget!> target) ->
 Rask.Data.BelongsToMany<TTarget>.Set(System.Collections.Generic.IEnumerable<Rask.Data.BelongsTo<TTarget!>>! targets) -> void
 Rask.Data.BelongsToMany<TTarget>.this[int index].get -> Rask.Data.ReferenceTo<TTarget!>!
 Rask.Data.BelongsToOneOrMany<TTarget>
-Rask.Data.BelongsToOneOrMany<TTarget>.BelongsToOneOrMany() -> void
 Rask.Data.HasOneOrMany<TChild>
-Rask.Data.HasOneOrMany<TChild>.HasOneOrMany() -> void
 Rask.Data.ReferenceTo<TTarget>
 Rask.Data.ReferenceTo<TTarget>.Key.get -> object?
 Rask.Data.ReferenceTo<TTarget>.Target.get -> Rask.Data.BelongsTo<TTarget!>
@@ -834,3 +830,8 @@ Rask.Data.ReadLinkMapping.Inverse.get -> string?
 Rask.Data.ReadLinkMapping.ReadLinkMapping(string! collection, System.Type! targetReadType, string? inverse) -> void
 Rask.Data.ReadLinkMapping.TargetReadType.get -> System.Type!
 Rask.Data.ReferencesBuilder<TEntity, TTarget>.KeepsRowId(string! column, string? textType = null) -> Rask.Data.ReferencesBuilder<TEntity!, TTarget!>!
+Rask.Data.AggregateLists
+static Rask.Data.AggregateLists.BelongsToMany<TTarget>(System.ReadOnlySpan<Rask.Data.ReferenceTo<TTarget!>!> references) -> Rask.Data.BelongsToMany<TTarget!>!
+static Rask.Data.AggregateLists.BelongsToOneOrMany<TTarget>(System.ReadOnlySpan<Rask.Data.ReferenceTo<TTarget!>!> references) -> Rask.Data.BelongsToOneOrMany<TTarget!>!
+static Rask.Data.AggregateLists.HasMany<TChild>(System.ReadOnlySpan<TChild!> children) -> Rask.Data.HasMany<TChild!>!
+static Rask.Data.AggregateLists.HasOneOrMany<TChild>(System.ReadOnlySpan<TChild!> children) -> Rask.Data.HasOneOrMany<TChild!>!

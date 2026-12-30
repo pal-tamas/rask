@@ -281,11 +281,55 @@ public sealed class BelongsToManyTests : IDisposable
         Assert.Equal(["Spares"], events.Raised<LitPierUpdated>().Only().Changed.Members);
     }
 
+    // A context of the app's own that holds the post and the lamp at once: EF Core would sever the reference behind the list's back.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_reference_that_clears_goes_also_where_the_context_tracks_the_list_already(bool another)
+    {
+        await using var db = await Start();
+        var token = TestContext.Current.CancellationToken;
+        var (red, green) = (await LooseLamp.Create("red"), await LooseLamp.Create("green"));
+        var post = await LampPost.Create(another ? [red.Id, green.Id] : [red.Id], [red.Id]);
+        await using var context = Db.CreateContext();
+        await context.Set<LampPost>().Include(p => p.Burning).Include(p => p.Spares).LoadAsync(token);
+        var lamp = await context.Set<LooseLamp>().SingleAsync(l => l.Id == red.Id, token);
+
+        var refused = await Record.ExceptionAsync(async () =>
+        {
+            TrackedReferenceRefusal.Remove(context, lamp);
+            await context.SaveChangesAsync(token);
+        });
+
+        var stored = (await db.Load<LampPost>(post.Id, token))!;
+        Assert.Equal(another ? null : typeof(InUse), refused?.GetType());
+        Assert.Equal((1, another ? 0 : 1), (stored.Burning.Count, stored.Spares.Count));
+        Assert.Equal(another ? 1 : 2, await db.Context.Set<LooseLamp>().CountAsync(token));
+    }
+
+    // EF Core's own Remove, which no code of Rask's stands before: refused at the call, the row and its references as they were.
+    [Fact]
+    public async Task The_apps_own_Remove_of_a_row_a_tracked_list_names_is_refused_at_once()
+    {
+        await using var db = await Start();
+        var token = TestContext.Current.CancellationToken;
+        var (red, green) = (await LooseLamp.Create("red"), await LooseLamp.Create("green"));
+        var post = await LampPost.Create([red.Id, green.Id], [red.Id]);
+        await using var context = Db.CreateContext();
+        await context.Set<LampPost>().Include(p => p.Burning).Include(p => p.Spares).LoadAsync(token);
+        var lamp = await context.Set<LooseLamp>().SingleAsync(l => l.Id == red.Id, token);
+
+        Assert.Throws<InvalidOperationException>(() => context.Remove(lamp));
+
+        var stored = (await db.Load<LampPost>(post.Id, token))!;
+        Assert.Equal((2, 1), (stored.Burning.Count, stored.Spares.Count));
+    }
+
     // It has no class the context could ignore beside it.
     [Fact]
     public void An_aggregate_a_context_ignores_takes_its_table_of_references_with_it()
     {
-        using var context = new NoRoundsContext(new DbContextOptionsBuilder<NoRoundsContext>().UseSqlite("Data Source=:memory:").Options);
+        using var context = new NoRoundsContext(OptionsLayout.LikeAddDbContext<NoRoundsContext>().UseSqlite("Data Source=:memory:").Options);
 
         var links = context.Model.GetEntityTypes().Where(t => typeof(ISharedRow).IsAssignableFrom(t.ClrType)).Select(t => t.Name).ToList();
 
