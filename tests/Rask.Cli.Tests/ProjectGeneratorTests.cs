@@ -355,17 +355,19 @@ public sealed class ProjectGeneratorTests
     }
 
     [Fact]
-    public void Data_flag_keeps_the_database_on_and_names_its_file_in_appsettings()
+    public void Data_flag_keeps_the_database_on_and_the_image_names_its_file()
     {
         var (on, _) = Generate(data: true);
 
         var program = on["Program.cs"];
 
         // RaskApp maps the app's entities and every battery's tables in a context of its own, so the scaffold
-        // writes no AppDbContext; the file the database lives in is a setting `rask deploy` redirects.
+        // writes no AppDbContext. The file the database lives in is app.db in development, with no word of it, and the image's
+        // own: a file named in appsettings.json would be made inside a container that was told nothing.
         Assert.DoesNotContain("c.Data.Off()", program, StringComparison.Ordinal);
         Assert.DoesNotContain("Features/Shared/AppDbContext.cs", on.Keys);
-        Assert.Contains("\"App\": \"Data Source=app.db\"", on["appsettings.json"], StringComparison.Ordinal);
+        Assert.DoesNotContain("\"App\":", on["appsettings.json"], StringComparison.Ordinal);
+        Assert.Contains("ENV Rask__ConnectionStrings__App=\"Data Source=/data/app.db\"", on["Dockerfile"], StringComparison.Ordinal);
     }
 
     [Fact]
@@ -375,7 +377,7 @@ public sealed class ProjectGeneratorTests
 
         Assert.Contains("app.Configure(c => c.Data.Off());", off["Program.cs"], StringComparison.Ordinal);
         Assert.DoesNotContain("Features/Shared/User.cs", off.Keys);
-        Assert.DoesNotContain("\"App\": \"Data Source=app.db\"", off["appsettings.json"], StringComparison.Ordinal);
+        Assert.DoesNotContain("app.db", off["appsettings.json"], StringComparison.Ordinal);
     }
 
     [Fact]

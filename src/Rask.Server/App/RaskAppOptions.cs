@@ -37,7 +37,7 @@ namespace Rask;
 ///     <para>
 ///         Everything of Rask is on. A part that waits for something outside, a mail server, a bucket's keys, a key pair, starts all the
 ///         same, does nothing and says so on the dashboard. In development mails are files in <c>mail-pickup/</c>, and the database is
-///         <c>app.db</c> beside the app. In production the database is where <c>Rask:ConnectionStrings:App</c> says, and an app without
+///         <c>app.db</c> beside the app. Anywhere else the database is where <c>Rask:ConnectionStrings:App</c> says, and an app without
 ///         the key does not start: a file beside the app would be gone with the next deploy.
 ///     </para>
 ///     <para><b>Every section</b></para>
@@ -277,8 +277,8 @@ public sealed class RaskAppOptions
     /// Litestream replica's source path and the snapshot source among them.
     /// </summary>
     /// <remarks>
-    /// Read from <c>Rask:ConnectionStrings:App</c> when unset, falling back to a local <c>app.db</c> on SQLite. In Production, and on
-    /// PostgreSQL or SQL Server, there is no fallback: a missing connection string fails the start, naming the key to set.
+    /// Read from <c>Rask:ConnectionStrings:App</c> when unset. On SQLite in Development it falls back to a local <c>app.db</c>;
+    /// otherwise there is no fallback, and a missing connection string fails the start, naming the key to set.
     /// When set, it wins over that key wherever it came from (appsettings, environment, user-secrets).
     /// <c>rask deploy</c> sets that key to a path on the mounted volume, so the database outlives the
     /// container the same way the key ring does.

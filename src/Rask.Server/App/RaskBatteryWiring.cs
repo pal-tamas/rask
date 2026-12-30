@@ -88,14 +88,14 @@ internal static class RaskBatteryWiring
 
     /// <summary>The defaults for an app on <paramref name="provider"/>.</summary>
     /// <param name="provider">The database the app runs on.</param>
-    /// <param name="production">
-    /// Whether the app runs in Production, where the database has no default: a file made beside the app is one the next
-    /// deploy deletes, so an app that was told no place for its data refuses to start, naming the key.
+    /// <param name="development">
+    /// Whether the app runs in Development, the one environment whose database has a default: anywhere else a file made
+    /// beside the app is one the next deploy deletes, so an app told no place for its data refuses to start, naming the key.
     /// </param>
-    internal static IReadOnlyDictionary<string, string?> DefaultsFor(RaskDatabaseProvider provider, bool production) =>
+    internal static IReadOnlyDictionary<string, string?> DefaultsFor(RaskDatabaseProvider provider, bool development) =>
         Defaults
             .Where(d => provider == RaskDatabaseProvider.Sqlite || !SqliteOnlyDefaults.Contains(d.Key))
-            .Where(d => !production || !string.Equals(d.Key, DatabaseKey, StringComparison.Ordinal))
+            .Where(d => development || !string.Equals(d.Key, DatabaseKey, StringComparison.Ordinal))
             .ToDictionary(static d => d.Key, static d => d.Value, StringComparer.OrdinalIgnoreCase);
 
     internal static void Apply(WebApplicationBuilder builder, RaskAppOptions options)
@@ -170,7 +170,7 @@ internal static class RaskBatteryWiring
 
         // Underneath every source the builder already has — appsettings.json, the environment, user secrets, the
         // command line — so each of them overrides these.
-        builder.Configuration.Sources.Insert(0, new MemoryConfigurationSource { InitialData = DefaultsFor(provider, builder.Environment.IsProduction()) });
+        builder.Configuration.Sources.Insert(0, new MemoryConfigurationSource { InitialData = DefaultsFor(provider, builder.Environment.IsDevelopment()) });
 
         // A connection string set in code beats every configuration source, the same way a Configure callback does.
         // Written into configuration rather than passed along, so everything that derives from the database — the

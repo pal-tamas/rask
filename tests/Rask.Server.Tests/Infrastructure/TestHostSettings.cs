@@ -4,7 +4,7 @@ namespace Rask.Server.Tests.Infrastructure;
 
 /// <summary>
 ///     Where the database of an app under test is: these hosts run in Production, as one does with no environment named,
-///     and there an app has to be told.
+///     and an app is told everywhere but in Development.
 /// </summary>
 internal static class TestHostSettings
 {
