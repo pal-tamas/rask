@@ -94,7 +94,9 @@ public sealed partial class FieldTests : ComponentTest
     [Fact]
     public void An_id_without_its_rows_says_so_at_once()
     {
+#pragma warning disable RASK388 // the build says it first; this is what an id it can't see says
         var refused = Assert.ThrowsAny<Exception>(() => Render(Ui.Field.Bind(() => _order.Company)));
+#pragma warning restore RASK388
 
         Assert.Contains("Ui.Combobox.Items(", refused.ToString(), StringComparison.Ordinal);
     }
