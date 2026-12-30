@@ -10976,7 +10976,6 @@ Rask.Core.HTMLFormElement<TModel>.OnSubmit.get -> Rask.Core.Callback<TModel>
 Rask.Core.HTMLFormElement<TModel>.OnSubmit.set -> void
 Rask.Core.HTMLFormElement<TModel>.Validate.get -> Rask.Core.Validator<TModel>?
 Rask.Core.HTMLFormElement<TModel>.Validate.set -> void
-Rask.Core.HTMLFormElement<TModel>.this[System.Func<Rask.Core.Components.FormSubmit, System.Collections.Generic.IEnumerable<Rask.Core.Component?>!>! children].get -> Rask.Core.Component!
 Rask.Core.HTMLHRElement
 Rask.Core.HTMLHRElement.HTMLHRElement() -> void
 Rask.Core.HTMLHeadElement
@@ -22392,3 +22391,6 @@ static Rask.Core.Command<TArg, TResult>.implicit operator System.Func<TArg, Syst
 Rask.ChoiceRows
 static Rask.ChoiceRows.Name<TKey>(this System.Collections.Generic.IEnumerable<Rask.ChoiceRow<TKey>>! rows, TKey? id) -> string?
 static Rask.ChoiceRows.Name<TKey>(this System.Collections.Generic.IEnumerable<Rask.ChoiceRow<TKey!>>! rows, TKey? key) -> string?
+Rask.Core.HTMLFormElement<TModel>.this[System.Func<TModel, System.Collections.Generic.IEnumerable<Rask.Core.Component?>!>! children].get -> Rask.Core.Component!
+Rask.Core.HTMLFormElement<TModel>.this[System.Func<TModel, Rask.Core.Components.FormSubmit, System.Collections.Generic.IEnumerable<Rask.Core.Component?>!>! children].get -> Rask.Core.Component!
+Rask.Core.Forms.QueryForm<T>.this[System.Func<T!, Rask.Core.Components.FormSubmit, System.Collections.Generic.IEnumerable<Rask.Core.Component?>!>! body].get -> Rask.Core.Forms.QueryForm<T!>!
