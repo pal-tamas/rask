@@ -50,7 +50,10 @@ public sealed partial class UiBoundCalendar<T> : UiBound<T>, ILockedControl
 
     string INamesDrawnControls.Called => "Ui.Calendar";
 
-    string? INamesDrawnControls.PostsUnder => Bind is { } bound ? ExpressionAccessor.Parse(bound).PropertyName : null;
+    string? INamesDrawnControls.PostsUnder => PostsUnder;
+
+    // One day posts as its member's date; several and a range have no field a plain form could read.
+    private string? PostsUnder => Mode is "single" ? DrawnDisabled.PostsUnder(null, Bind) : null;
 
     private static string Mode { get; } = ChosenDays.ModeOf(typeof(T));
 
@@ -105,7 +108,7 @@ public sealed partial class UiBoundCalendar<T> : UiBound<T>, ILockedControl
         var months = ask.Months;
         return Div.Id(Bind is null ? Id : ControlId).Class(UiLook.Calendar, UiLook.CalendarRoot, Class).Aria(Names().Where(static n => n.Key is "labelledby" or "describedby").ToDictionary(StringComparer.Ordinal))
             .Data(("slot", "calendar"), ("rask-calendar", CalendarHook.Config(ask)))[
-            Input.Key("held").Value(ChosenDays.Write(ask.Chosen, Mode)).Type(InputType.Hidden).OnChange(Announced),
+            Input.Key("held").Value(ChosenDays.Write(ask.Chosen, Mode)).Type(InputType.Hidden).Name(IsLocked ? null : PostsUnder).OnChange(Announced),
             Div.Key("months").Class(UiLook.CalendarMonths)[
                 Div.Key("nav").Class(UiLook.CalendarNav)[
                     Step("previous", RaskStrings.Get(RaskString.PickerPreviousMonth, "Previous month"), UiLook.CalendarButtonPrevious, ask.Min is { } min && ask.View.AddDays(-1) < min)[Lucide.ChevronLeft],

@@ -33,6 +33,9 @@ internal sealed record PickerAsk
     /// <summary>What it is bound to, as the log names it.</summary>
     internal LambdaExpression? Bound { get; init; }
 
+    /// <summary>The name its answers are posted under by a plain HTML form; null for none.</summary>
+    internal string? Posts { get; init; }
+
     /// <summary>Classes for what opens the list.</summary>
     internal string? Look { get; init; }
 }

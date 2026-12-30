@@ -8,7 +8,7 @@ public sealed partial class UiComboboxChips : UiBlock
     {
         var picker = PickerScope.Of("ComboboxChips").Picker;
         return Div.Id(Id).TabIndex(-1).Class(UiLook.ComboboxChips, Class).Style("anchor-name:--" + picker.ListId + (Style is null ? "" : ";" + Style))
-            .Data(Pairs.With(Data, ("slot", "combobox-chips"), Pairs.When(picker.Ask.Locked, "disabled", "")))
+            .Data(Pairs.With(Data, ("slot", "combobox-chips"), ("rask-list-chips", ""), Pairs.When(picker.Ask.Locked, "disabled", "")))
             .Aria(Pairs.With(Aria, ("haspopup", "listbox"), ("expanded", "false")))[
             Children ?? [Ui.ComboboxValue, Ui.ComboboxChipsInput]
         ];

@@ -1,7 +1,7 @@
 namespace Rask;
 
 /// <summary>Rows searched and paged where they are kept: a read face's <c>Choices</c>, or a source of the app's own.</summary>
-internal sealed class AskedRows<TKey>(IChoiceSource<TKey> source) : IOffered
+internal sealed class AskedRows<TKey>(IChoiceSource<TKey> source, Func<ChoiceRow<TKey>, IEnumerable<Component?>>? draw) : IOffered
 {
     // Read as the source is handed over: a source says what it asks as it is built.
     public object? Question { get; } = source.Question;
@@ -15,5 +15,5 @@ internal sealed class AskedRows<TKey>(IChoiceSource<TKey> source) : IOffered
 
     public object Collect(Type declared, IReadOnlyList<object?> picked) => Answers.Of<TKey>(declared, picked);
 
-    private static PickRow Row(ChoiceRow<TKey> row) => new(row.Id, row.Text, row.Detail);
+    private PickRow Row(ChoiceRow<TKey> row) => new(row.Id, row.Text, row.Detail, Draw: draw is null ? null : () => draw(row));
 }

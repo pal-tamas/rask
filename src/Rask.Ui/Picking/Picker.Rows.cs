@@ -28,10 +28,8 @@ internal sealed partial class Picker
     {
         var row = view.Rows[at];
         var picked = view.IsPicked(row);
-        var (slot, look, mark, icon) = Ask.Select
-            ? ("select-item", UiLook.SelectItem, UiLook.SelectItemIndicator, UiLook.SelectItemIndicatorIcon)
-            : ("combobox-item", UiLook.ComboboxItem, UiLook.ComboboxItemIndicator, UiLook.ComboboxItemIndicatorIcon);
-        Component?[] words = [.. content ?? [Span.Class("ui-row")[row.Text], row.Detail is { } detail ? Span.Class("ui-row-detail")[detail] : null]];
+        var (slot, look) = Ask.Select ? ("select-item", UiLook.SelectItem) : ("combobox-item", UiLook.ComboboxItem);
+        Component?[] words = [.. content ?? row.Draw?.Invoke() ?? [Span.Class("ui-row")[row.Text], row.Detail is { } detail ? Span.Class("ui-row-detail")[detail] : null]];
 
         var item = Div.Key(row.Value ?? "ui:none").Id(ListId + "-" + at.ToString(CultureInfo.InvariantCulture)).Role("option").Class(look, own)
             .Aria(Pairs.Of(
@@ -48,7 +46,11 @@ internal sealed partial class Picker
 
         return (row.Off ? item : item.OnClick(Picking(row.Value)))[
             Ask.Select ? Span.Class(UiLook.SelectItemText)[words] : Fragment[words],
-            picked ? Span.Class(mark).Aria("hidden", "true")[Lucide.Check.Class(icon)] : null
+            picked ? Tick() : null
         ];
     }
+
+    private HTMLSpanElement Tick() =>
+        Span.Class(Ask.Select ? UiLook.SelectItemIndicator : UiLook.ComboboxItemIndicator).Aria("hidden", "true")[
+            Lucide.Check.Class(Ask.Select ? UiLook.SelectItemIndicatorIcon : UiLook.ComboboxItemIndicatorIcon)];
 }

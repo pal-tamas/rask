@@ -16,14 +16,14 @@ public sealed partial class UiBoundCombobox<T> : UiBoundPick<T>
     /// <inheritdoc cref="UiCombobox.ShowClear" />
     public bool? ShowClear { get; set; }
 
-    /// <inheritdoc cref="UiCombobox.Items{TKey}(IChoiceSource{TKey})" />
-    public UiBoundCombobox<T> Items<TKey>(IChoiceSource<TKey> source) => Offer(new AskedRows<TKey>(source));
+    /// <inheritdoc cref="UiCombobox.Items{TKey}(IChoiceSource{TKey}, Func{ChoiceRow{TKey}, IEnumerable{Component?}}?)" />
+    public UiBoundCombobox<T> Items<TKey>(IChoiceSource<TKey> source, Func<ChoiceRow<TKey>, IEnumerable<Component?>>? draw = null) => Offer(new AskedRows<TKey>(source, draw));
 
-    /// <inheritdoc cref="UiCombobox.Items{TKey}(IEnumerable{ChoiceRow{TKey}})" />
-    public UiBoundCombobox<T> Items<TKey>(IEnumerable<ChoiceRow<TKey>> rows) => Offer(UiCombobox.Held(rows));
+    /// <inheritdoc cref="UiCombobox.Items{TKey}(IEnumerable{ChoiceRow{TKey}}, Func{ChoiceRow{TKey}, IEnumerable{Component?}}?)" />
+    public UiBoundCombobox<T> Items<TKey>(IEnumerable<ChoiceRow<TKey>> rows, Func<ChoiceRow<TKey>, IEnumerable<Component?>>? draw = null) => Offer(UiCombobox.Held(rows, draw));
 
-    /// <inheritdoc cref="UiCombobox.Items{TItem}(IEnumerable{TItem}, Func{TItem, string}?)" />
-    public UiBoundCombobox<T> Items<TItem>(IEnumerable<TItem> items, Func<TItem, string>? text = null) => Offer(UiCombobox.Held(items, text));
+    /// <inheritdoc cref="UiCombobox.Items{TItem}(IEnumerable{TItem}, Func{TItem, string}?, Func{TItem, IEnumerable{Component?}}?)" />
+    public UiBoundCombobox<T> Items<TItem>(IEnumerable<TItem> items, Func<TItem, string>? text = null, Func<TItem, IEnumerable<Component?>>? draw = null) => Offer(UiCombobox.Held(items, text, draw));
 
     internal UiBoundCombobox<T> Offer(IOffered? items)
     {

@@ -23,7 +23,9 @@
 //   keeps     a press in the list leaves the focus in the input, which goes on being typed into;
 //   ends      Home and End light the first and the last row (a windowed list's always do);
 //   held      a pick, a pill taken off, the clear button wait for the next action: the browser draws them and
-//             holds the answers (rask-list-held.ts).
+//             holds the answers (rask-list-held.ts);
+//   sent      a pick, a chip taken off, the clear button leave at once, and what the control says of them stands
+//             until the page has answered: its own word stands then, the old one where it refused (rask-list-sent.ts).
 // A WINDOWED list (`data-rask-list-window="<row height> <set> <rows>"` on the box that scrolls the rows) has only the
 // rows its scroll shows on the page, each saying its place (`aria-posinset`, from 1). The page narrows it, and draws
 // the rows wherever the box is scrolled to; here the keys go on past the rows drawn — they scroll the box to the row
@@ -53,7 +55,8 @@
 import {reveal, scrollBy} from "./rask-focus.js";
 import {stepFrom, typeAhead} from "./rask-menu-keys.js";
 import {CLEAR, clearHeld, markHeld, pickHeld, removeHeld} from "./rask-list-held.js";
-import {disown, isShown, listen, near, own, page, seam, setShown} from "./rask-owned.js";
+import {answeredSent, going, lastCross, notDrawn, pickSent, removeSent, saidSent} from "./rask-list-sent.js";
+import {disown, isShown, listen, near, own, page, seam, setShown, whenQuiet} from "./rask-owned.js";
 
 const ROOT = "[data-rask-list]";
 const CREATE = "data-rask-list-create";
@@ -843,6 +846,9 @@ function picked(root: Element, row: HTMLElement, pointed: boolean): void {
     if (!create && has(root, "held")) {
         pickHeld(root, row);
     }
+    if (!create && has(root, "sent")) {
+        pickSent(root, row, labelOf(row), has(root, "multiple"));
+    }
     const stays = has(root, "multiple") && !create;
     if (stays) {
         // Still the pointer's row when the pointer pressed it: it goes dark when the pointer leaves.
@@ -856,6 +862,7 @@ function picked(root: Element, row: HTMLElement, pointed: boolean): void {
     // After this click has reached the page's own handler, not before: what closing empties, a create row's
     // handler still has to be sent.
     afterClick(function () {
+        answeredSent(restored); // a press that reached no handler of the page's waits for nothing
         if (create && row.hasAttribute(LOADING)) {
             // Its handler is still out: the list stays, the row's spinner turning, until it is done (`waits`).
             state.creating = row;
@@ -871,9 +878,26 @@ function picked(root: Element, row: HTMLElement, pointed: boolean): void {
     });
 }
 
-// A held list's clear button: it holds nothing, and a combobox's input says nothing until a render says otherwise.
+// The page has answered: an input that says a pick the page did not take says the page's answer again.
+function restored(root: Element): void {
+    const state = stateOf(root);
+    const input = inputOf(root);
+    if (!input || !has(root, "strict") || state.said === null || input.getAttribute("value") !== state.over) {
+        return;
+    }
+    state.said = null;
+    if (!state.typing && !open.has(root)) {
+        rest(root, input, answer(state, input), true);
+    }
+}
+
+// The clear button of a list: it holds nothing, and a combobox's input says nothing until a render says otherwise.
 function cleared(root: Element): void {
-    clearHeld(root);
+    if (has(root, "held")) {
+        clearHeld(root);
+    } else {
+        saidSent(root);
+    }
     const input = inputOf(root);
     if (input && has(root, "strict")) {
         const state = stateOf(root);
@@ -922,6 +946,8 @@ if (page) {
     if (typeof window !== "undefined") {
         window.addEventListener("click", settlePress);
     }
+
+    whenQuiet(function () { answeredSent(restored); });
 
     // `toggle` and `beforetoggle` do not bubble; they are caught on the way down. Before, so that what the
     // list says about itself is there in the task it opens — as Flux UI writes it.
@@ -1070,6 +1096,21 @@ if (page) {
             cleared(root);
             return;
         }
+        if (has(root, "sent") && near(target, "[" + CLEAR + "]")) {
+            cleared(root);
+            afterClick(function () { answeredSent(restored); });
+            return;
+        }
+        const taken = has(root, "sent") ? near(target, REMOVE) : null;
+        if (taken) {
+            const early = notDrawn(taken);
+            if (early !== null || going(taken)) {
+                press(rowsOf(root).filter(function (row) { return early !== null && labelOf(row) === early; })[0] || null);
+                return;
+            }
+            removeSent(root, taken, rowsOf(root), labelOf);
+            afterClick(function () { answeredSent(restored); });
+        }
         const cross = has(root, "held") ? near(target, REMOVE) : null;
         if (cross) {
             // A pill taken off here, and nothing opens. Flux empties what was typed with it, as at a pick.
@@ -1133,9 +1174,9 @@ if (page) {
 
         if (input && key === "Backspace" && input.value === "") {
             // In an empty input among the pills, Backspace takes the last pill off.
-            const pills = root.querySelectorAll<HTMLElement>(REMOVE);
-            if (pills.length) {
-                pills[pills.length - 1].click();
+            const last = lastCross(root);
+            if (last) {
+                last.click();
             }
             return;
         }

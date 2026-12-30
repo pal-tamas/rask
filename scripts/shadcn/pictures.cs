@@ -60,7 +60,7 @@ if (look != "today")
     }
 
     var parts = await Open("en", 1280, false);
-    foreach (var (name, journey) in new (string, Func<IPage, Task>)[] { ("tabs", Tabs), ("lists", Lists), ("accordion", Accordion), ("collapsible", Collapsible), ("tooltip", Tooltip), ("menu", Menu), ("radio", Radio), ("dialog", Dialogs), ("avatar", Avatar) })
+    foreach (var (name, journey) in new (string, Func<IPage, Task>)[] { ("tabs", Tabs), ("lists", Lists), ("picks", Picks), ("accordion", Accordion), ("collapsible", Collapsible), ("tooltip", Tooltip), ("menu", Menu), ("radio", Radio), ("dialog", Dialogs), ("avatar", Avatar) })
     {
         await Try($"{look}-{name}", parts, () => journey(parts));
     }
@@ -186,6 +186,62 @@ async Task Lists(IPage page)
     await Shot(page, look + "-combobox-chips");
     await page.Keyboard.PressAsync("Backspace");
     await Assert("Backspace takes the last one off", async () => string.Join(' ', await chips.AllInnerTextsAsync()).Trim(), "Next.js");
+}
+
+// What a pick says before the page has answered it: the page's handlers wait until another page lets them go.
+async Task Picks(IPage page)
+{
+    var gate = await page.Context.NewPageAsync();
+    await gate.GotoAsync(url + "/picks/answers");
+    await page.GotoAsync(url + "/picks");
+    var select = page.GetByLabel("Dessert");
+    var words = select.Locator("[data-slot=select-value]");
+    var field = page.GetByLabel("Starter");
+    var several = page.Locator("[data-slot=combobox-chips]");
+    async Task<string?> Chips() => string.Join(' ', (await several.Locator("[data-slot=combobox-chip]:visible").AllInnerTextsAsync()).Select(static t => t.Trim()));
+    async Task Now(string what) => await gate.GetByRole(AriaRole.Button, new() { Name = what }).ClickAsync();
+    async Task Waits(bool on) => await Assert(on ? "the answers wait" : "the answers go", () => gate.Locator("output").TextContentAsync()!, on ? "held" : "free");
+    async Task Pick(ILocator opens, string row)
+    {
+        await opens.ClickAsync();
+        await page.Locator("[popover]:popover-open").GetByRole(AriaRole.Option, new() { Name = row }).ClickAsync();
+    }
+
+    await Now("Hold");
+    await Waits(true);
+    await Pick(select, "Banana");
+    await Assert("a pick is said before its answer", async () => await words.InnerTextAsync(), "Banana");
+    await Pick(field, "Banana");
+    await Assert("in a combobox too", async () => await field.InputValueAsync(), "Banana");
+    await several.GetByRole(AriaRole.Combobox).ClickAsync();
+    var rows = page.Locator("[popover]:popover-open");
+    await rows.GetByRole(AriaRole.Option, new() { Name = "Banana" }).ClickAsync();
+    await Assert("and as a chip", Chips, "Apple Banana");
+    await Shot(page, look + "-picks-sent");
+    await rows.GetByRole(AriaRole.Option, new() { Name = "Apple" }).ClickAsync();
+    await Assert("a chip goes at once", Chips, "Banana");
+    await Now("Answer");
+    await Waits(false);
+    await page.WaitForFunctionAsync("() => !document.querySelector('[data-rask-list-coming]')");
+    await Assert("the answers stand: the select's", async () => await words.InnerTextAsync(), "Banana");
+    await Assert("the combobox's", async () => await field.InputValueAsync(), "Banana");
+    await Assert("the chips", Chips, "Banana");
+    await page.Keyboard.PressAsync("Escape");
+
+    await Now("Hold");
+    await Waits(true);
+    await Pick(select, "Carrot");
+    await Assert("one that will be refused is said as well", async () => await words.InnerTextAsync(), "Carrot");
+    await Pick(field, "Carrot");
+    await Assert("in the combobox", async () => await field.InputValueAsync(), "Carrot");
+    await several.GetByRole(AriaRole.Combobox).ClickAsync();
+    await rows.GetByRole(AriaRole.Option, new() { Name = "Carrot" }).ClickAsync();
+    await Assert("and as a chip that will be refused", Chips, "Banana Carrot");
+    await Now("Answer");
+    await Assert("refused, the select says the old one", async () => await words.InnerTextAsync(), "Banana");
+    await Assert("so does the combobox", async () => await field.InputValueAsync(), "Banana");
+    await Assert("and the chip is gone", Chips, "Banana");
+    await gate.CloseAsync();
 }
 
 ILocator Example(IPage page, string name) => page.Locator($"[data-example='{name}']");

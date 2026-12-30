@@ -20,6 +20,8 @@ public sealed partial class UiComboboxValue : Component
             return Fragment[view.Faces.Select(static face => Ui.ComboboxChip.Key(face.Value ?? "").Value(face.Value)[face.Text])];
         }
 
-        return Fragment[view.Says ?? Placeholder ?? picker.Ask.Placeholder ?? RaskStrings.Get(RaskString.SelectChoose, "Choose...")];
+        // Marked, so the browser can say a pick in it before the page has.
+        var words = view.Says ?? Placeholder ?? picker.Ask.Placeholder ?? RaskStrings.Get(RaskString.SelectChoose, "Choose...");
+        return Span.Class("ui-no-box").Data("rask-list-words", words)[words];
     }
 }

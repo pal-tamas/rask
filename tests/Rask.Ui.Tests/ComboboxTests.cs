@@ -230,7 +230,7 @@ public sealed partial class ComboboxTests : ComponentTest
         await page.On("[data-rask-list-text=\"" + NameOf(2) + "\"]").Click();
 
         Assert.Equal([300, 450, 2], _shipment.Companies);
-        Assert.Equal([NameOf(300), NameOf(450), NameOf(2)], page.FindAll("[data-slot=\"combobox-chip\"]").Select(static chip => chip.TextContent.Trim()));
+        Assert.Equal([NameOf(300), NameOf(450), NameOf(2)], page.FindAll("[data-rask-list-chips] > [data-slot=\"combobox-chip\"]").Select(static chip => chip.TextContent.Trim()));
     }
 
     [Fact]
@@ -250,7 +250,7 @@ public sealed partial class ComboboxTests : ComponentTest
     {
         var page = Render(() => Ui.Combobox.Bind(() => _shipment.Framework).Items(Frameworks));
 
-        Assert.Equal("filter strict keeps", page.Find("[data-rask-list]").Attribute("data-rask-list"));
+        Assert.Equal("filter strict keeps sent", page.Find("[data-rask-list]").Attribute("data-rask-list"));
         Assert.Equal(Frameworks, Rows(page));
         Assert.DoesNotContain("data-rask-on-pause", page.Html, StringComparison.Ordinal);
     }

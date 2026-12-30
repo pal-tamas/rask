@@ -14,11 +14,14 @@ public abstract partial class UiBoundPick<T> : UiBound<T>, ILockedControl
     /// <summary>Shown while nothing is chosen.</summary>
     public string? Placeholder { get; set; }
 
+    /// <summary>The name its answer is posted under by a plain HTML form; its member's when unset.</summary>
+    public string? Name { get; set; }
+
     bool ILockedControl.Locked => IsLocked;
 
     string INamesDrawnControls.Called => Called;
 
-    string? INamesDrawnControls.PostsUnder => Bind is { } bound ? ExpressionAccessor.Parse(bound).PropertyName : null;
+    string? INamesDrawnControls.PostsUnder => DrawnDisabled.PostsUnder(Name, Bind);
 
     private protected abstract string Called { get; }
 
@@ -48,6 +51,7 @@ public abstract partial class UiBoundPick<T> : UiBound<T>, ILockedControl
         Placeholder = Placeholder,
         Bound = Bind,
         Look = Class,
+        Posts = DrawnDisabled.PostsUnder(Name, Bind),
     };
 
     private IReadOnlyList<object?> Chosen()

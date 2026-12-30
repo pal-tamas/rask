@@ -56,7 +56,7 @@ public sealed partial class UiComboboxInput : Component
                     : null,
                 clears
                     ? Ui.Button.Key("clear").Ghost.IconXs.Drawn("combobox-clear", UiLook.InputGroupButton + " " + UiLook.ComboboxClear).TabIndex(-1)
-                        .Aria("label", RaskStrings.Get(RaskString.SelectClear, "Clear selected")).OnClick(picker.Clear)[Lucide.X.Class(UiLook.ComboboxClearIcon)]
+                        .Aria("label", RaskStrings.Get(RaskString.SelectClear, "Clear selected")).Data("rask-list-clear", "").OnClick(picker.Clear)[Lucide.X.Class(UiLook.ComboboxClearIcon)]
                     : null
             ],
             Fragment[Children ?? []]

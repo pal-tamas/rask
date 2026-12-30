@@ -20,6 +20,9 @@ public sealed partial class UiSelect : Component, IFieldControl
     /// <summary>Whether it takes several answers. Bound to a member, a collection does.</summary>
     public bool? Multiple { get; set; }
 
+    /// <summary>The name its answer is posted under by a plain HTML form, a field for each of several.</summary>
+    public string? Name { get; set; }
+
     /// <summary>Its id.</summary>
     public string? Id { get; set; }
 
@@ -28,14 +31,16 @@ public sealed partial class UiSelect : Component, IFieldControl
 
     /// <summary>The rows.</summary>
     /// <param name="rows">Each row's value and words.</param>
+    /// <param name="draw">What a row shows in place of its words, one line high in a long list: <c>c =&gt; [Lucide.Building, c.Text]</c>.</param>
     /// <typeparam name="TKey">The type of a row's value.</typeparam>
-    public UiSelect Items<TKey>(IEnumerable<ChoiceRow<TKey>> rows) => Offer(UiCombobox.Held(rows));
+    public UiSelect Items<TKey>(IEnumerable<ChoiceRow<TKey>> rows, Func<ChoiceRow<TKey>, IEnumerable<Component?>>? draw = null) => Offer(UiCombobox.Held(rows, draw));
 
     /// <summary>The values themselves.</summary>
     /// <param name="items">The values a pick writes.</param>
     /// <param name="text">What each is called; its own text when unset.</param>
+    /// <param name="draw">What a row shows in place of its words, one line high in a long list: <c>c =&gt; [Lucide.Building, c.Text]</c>.</param>
     /// <typeparam name="TItem">The type of a value.</typeparam>
-    public UiSelect Items<TItem>(IEnumerable<TItem> items, Func<TItem, string>? text = null) => Offer(UiCombobox.Held(items, text));
+    public UiSelect Items<TItem>(IEnumerable<TItem> items, Func<TItem, string>? text = null, Func<TItem, IEnumerable<Component?>>? draw = null) => Offer(UiCombobox.Held(items, text, draw));
 
     string IFieldControl.ControlId => "";
 
@@ -45,7 +50,7 @@ public sealed partial class UiSelect : Component, IFieldControl
 
     Component IFieldControl.Over<T>(Expression<Func<T>> bind)
     {
-        var bound = Ui.Select.Bind(bind).Placeholder(Placeholder).Disabled(Disabled).Id(Id).Class(Class).Offer(_items);
+        var bound = Ui.Select.Bind(bind).Placeholder(Placeholder).Disabled(Disabled).Id(Id).Name(Name).Class(Class).Offer(_items);
         return Children is { } written ? bound[written] : bound;
     }
 
@@ -68,7 +73,7 @@ public sealed partial class UiSelect : Component, IFieldControl
         var picker = Picker.Ask(new PickerAsk
         {
             ControlId = Id ?? "ui-select-" + _instance.ToString(CultureInfo.InvariantCulture), Items = _items, Current = () => _own, Commit = Keep, Many = Multiple == true,
-            Locked = Disabled == true, Select = true, Placeholder = Placeholder, Look = Class,
+            Locked = Disabled == true, Select = true, Placeholder = Placeholder, Look = Class, Posts = Name,
         });
         return Children is { } written ? picker[written] : picker;
     }

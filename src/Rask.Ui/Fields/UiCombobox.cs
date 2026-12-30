@@ -25,6 +25,9 @@ public sealed partial class UiCombobox : Component, IFieldControl
     /// <summary>Whether it takes several answers. Bound to a member, a collection does.</summary>
     public bool? Multiple { get; set; }
 
+    /// <summary>The name its answer is posted under by a plain HTML form, a field for each of several.</summary>
+    public string? Name { get; set; }
+
     /// <summary>Its id.</summary>
     public string? Id { get; set; }
 
@@ -33,19 +36,22 @@ public sealed partial class UiCombobox : Component, IFieldControl
 
     /// <summary>The rows, searched and paged where they are kept: <c>Company.Choices(c =&gt; c.Name)</c>.</summary>
     /// <param name="source">Where the rows come from.</param>
+    /// <param name="draw">What a row shows in place of its words, one line high in a long list: <c>c =&gt; [Lucide.Building, c.Text]</c>.</param>
     /// <typeparam name="TKey">The type of a row's id.</typeparam>
-    public UiCombobox Items<TKey>(IChoiceSource<TKey> source) => Offer(new AskedRows<TKey>(source));
+    public UiCombobox Items<TKey>(IChoiceSource<TKey> source, Func<ChoiceRow<TKey>, IEnumerable<Component?>>? draw = null) => Offer(new AskedRows<TKey>(source, draw));
 
     /// <summary>The rows, all here: the browser narrows them as the reader types.</summary>
     /// <param name="rows">Each row's id and words.</param>
+    /// <param name="draw">What a row shows in place of its words, one line high in a long list: <c>c =&gt; [Lucide.Building, c.Text]</c>.</param>
     /// <typeparam name="TKey">The type of a row's id.</typeparam>
-    public UiCombobox Items<TKey>(IEnumerable<ChoiceRow<TKey>> rows) => Offer(Held(rows));
+    public UiCombobox Items<TKey>(IEnumerable<ChoiceRow<TKey>> rows, Func<ChoiceRow<TKey>, IEnumerable<Component?>>? draw = null) => Offer(Held(rows, draw));
 
     /// <summary>The values themselves, all here.</summary>
     /// <param name="items">The values a pick writes.</param>
     /// <param name="text">What each is called; its own text when unset.</param>
+    /// <param name="draw">What a row shows in place of its words, one line high in a long list: <c>c =&gt; [Lucide.Building, c.Text]</c>.</param>
     /// <typeparam name="TItem">The type of a value.</typeparam>
-    public UiCombobox Items<TItem>(IEnumerable<TItem> items, Func<TItem, string>? text = null) => Offer(Held(items, text));
+    public UiCombobox Items<TItem>(IEnumerable<TItem> items, Func<TItem, string>? text = null, Func<TItem, IEnumerable<Component?>>? draw = null) => Offer(Held(items, text, draw));
 
     string IFieldControl.ControlId => "";
 
@@ -55,14 +61,15 @@ public sealed partial class UiCombobox : Component, IFieldControl
 
     Component IFieldControl.Over<T>(Expression<Func<T>> bind)
     {
-        var bound = Ui.Combobox.Bind(bind).Placeholder(Placeholder).Disabled(Disabled).ShowClear(ShowClear).Id(Id).Class(Class).Offer(_items);
+        var bound = Ui.Combobox.Bind(bind).Placeholder(Placeholder).Disabled(Disabled).ShowClear(ShowClear).Id(Id).Name(Name).Class(Class).Offer(_items);
         return Children is { } written ? bound[written] : bound;
     }
 
-    internal static HeldRows<TKey> Held<TKey>(IEnumerable<ChoiceRow<TKey>> rows) => new([.. rows.Select(static row => new PickRow(row.Id, row.Text, row.Detail))]);
+    internal static HeldRows<TKey> Held<TKey>(IEnumerable<ChoiceRow<TKey>> rows, Func<ChoiceRow<TKey>, IEnumerable<Component?>>? draw) =>
+        new([.. rows.Select(row => new PickRow(row.Id, row.Text, row.Detail, Draw: draw is null ? null : () => draw(row)))]);
 
-    internal static HeldRows<TItem> Held<TItem>(IEnumerable<TItem> items, Func<TItem, string>? text) =>
-        new([.. items.Select(item => new PickRow(item, text?.Invoke(item) ?? Convert.ToString(item, CultureInfo.CurrentCulture) ?? ""))]);
+    internal static HeldRows<TItem> Held<TItem>(IEnumerable<TItem> items, Func<TItem, string>? text, Func<TItem, IEnumerable<Component?>>? draw) =>
+        new([.. items.Select(item => new PickRow(item, text?.Invoke(item) ?? Convert.ToString(item, CultureInfo.CurrentCulture) ?? "", Draw: draw is null ? null : () => draw(item)))]);
 
     private UiCombobox Offer(IOffered items)
     {
@@ -83,7 +90,7 @@ public sealed partial class UiCombobox : Component, IFieldControl
         var picker = Picker.Ask(new PickerAsk
         {
             ControlId = Id ?? "ui-combobox-" + _instance.ToString(CultureInfo.InvariantCulture), Items = _items, Current = () => _own, Commit = Keep, Many = Multiple == true,
-            Clears = ShowClear == true, Locked = Disabled == true, Placeholder = Placeholder, Look = Class,
+            Clears = ShowClear == true, Locked = Disabled == true, Placeholder = Placeholder, Look = Class, Posts = Name,
         });
         return Children is { } written ? picker[written] : picker;
     }

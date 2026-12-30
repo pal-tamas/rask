@@ -17,13 +17,17 @@ public sealed partial class UiComboboxChip : Component
     {
         var picker = PickerScope.Of("ComboboxChip").Picker;
         var words = UiPickItem.WordsIn(Children);
-        return Div.Class(UiLook.ComboboxChip, Class).Data("slot", "combobox-chip")[
-            Fragment[Children ?? []],
-            ShowRemove == false
-                ? null
-                : Ui.Button.Ghost.IconXs.Drawn("combobox-chip-remove", UiLook.ComboboxChipRemove).TabIndex(-1).Disabled(picker.Ask.Locked)
-                    .Aria("label", RaskStrings.Get(RaskString.ComboboxChipRemove, "Remove {0}", words))
-                    .Data("rask-list-remove", "").OnClick(picker.Removing(Value ?? words))[Lucide.X.Class(UiLook.ComboboxChipIndicatorIcon)]
-        ];
+        return Drawn(Class, Children, ShowRemove == false
+            ? null
+            : Cross(picker).Aria("label", RaskStrings.Get(RaskString.ComboboxChipRemove, "Remove {0}", words)).OnClick(picker.Removing(Value ?? words)));
     }
+
+    /// <summary>A chip nothing is written in: what the browser draws an answer with until the page has drawn it.</summary>
+    internal static HTMLDivElement Blank(Picker picker) => Drawn(null, null, Cross(picker));
+
+    private static HTMLDivElement Drawn(string? own, IEnumerable<Component?>? words, Component? cross) =>
+        Markup.Div.Class(UiLook.ComboboxChip, own).Data("slot", "combobox-chip")[Markup.Fragment[words ?? []], cross];
+
+    private static UiButton Cross(Picker picker) =>
+        Ui.Button.Ghost.IconXs.Drawn("combobox-chip-remove", UiLook.ComboboxChipRemove).TabIndex(-1).Disabled(picker.Ask.Locked).Data("rask-list-remove", "")[Lucide.X.Class(UiLook.ComboboxChipIndicatorIcon)];
 }

@@ -55,7 +55,9 @@ internal sealed partial class Picker : Component
 
         return Div.Data("rask-list", Kind()).Class("ui-no-box")[
             Context.Provide(new PickerScope(this, view))[written.Length > 0 ? written : Drawn()],
-            SeekField(view)
+            SeekField(view),
+            Ask.Many ? Drafts() : null,
+            Ask.Posts is { } name && !Ask.Locked ? Fragment.Key("posts")[Posted(name, view)] : null
         ];
     }
 
@@ -92,8 +94,21 @@ internal sealed partial class Picker : Component
             words.Add("keeps");
         }
 
+        words.Add("sent");
         return string.Join(' ', words);
     }
+
+    // A field for each answer, as the browser's own select posts them: one of one answer posts nothing chosen as "".
+    private IEnumerable<Component> Posted(string name, PickerView view) =>
+        (Ask.Many || view.Picked.Count > 0 ? view.Picked : [null]).Select((value, at) =>
+            Input.Key(at).Value(value is null ? string.Empty : Binding.FormatValue(value)).Type(InputType.Hidden).Name(name));
+
+    // What the browser draws a pick with until the page has answered it: the tick of a row, and a chip with no words yet.
+    private HTMLTemplateElement Drafts() =>
+        Template.Data("rask-list-sent", "")[
+            Tick().Data("rask-list-tick", ""),
+            Ask.Select ? null : UiComboboxChip.Blank(this).Data(("slot", "combobox-chip"), ("rask-list-chip", ""))
+        ];
 
     private PickerView Read(Component?[] written)
     {

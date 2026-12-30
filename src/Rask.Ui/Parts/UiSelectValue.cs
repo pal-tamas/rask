@@ -10,8 +10,8 @@ public sealed partial class UiSelectValue : UiBlock
     protected override Component? Render()
     {
         var (picker, view, _) = PickerScope.Of("SelectValue");
-        return Span.Id(Id).Class(UiLook.SelectValue, Class).Style(Style).Aria(Aria).Data(Pairs.With(Data, ("slot", "select-value")))[
-            Children ?? [view.Says ?? Placeholder ?? picker.Ask.Placeholder ?? RaskStrings.Get(RaskString.SelectChoose, "Choose...")]
-        ];
+        var words = view.Says ?? Placeholder ?? picker.Ask.Placeholder ?? RaskStrings.Get(RaskString.SelectChoose, "Choose...");
+        return Span.Id(Id).Class(UiLook.SelectValue, Class).Style(Style).Aria(Aria)
+            .Data(Pairs.With(Data, ("slot", "select-value"), Pairs.When(Children is null && !picker.Ask.Many, "rask-list-words", words)))[Children ?? [words]];
     }
 }
