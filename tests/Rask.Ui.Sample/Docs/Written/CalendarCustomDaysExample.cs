@@ -4,7 +4,7 @@ namespace Parcels.Docs;
 
 public sealed partial class CalendarCustomDaysExample : Component
 {
-    private DateRange? Range { get; set; } = new(new DateOnly(Clock.Today.Year, 12, 8), new DateOnly(Clock.Today.Year, 12, 18));
+    private DateRange? Range { get; set; } = DateRange.Create(new DateOnly(Clock.Today.Year, 12, 8), new DateOnly(Clock.Today.Year, 12, 18));
 
     protected override Component? Render() =>
         Ui.Card.Class("mx-auto w-fit p-0")[

@@ -115,11 +115,12 @@ public sealed partial class UiComboboxEmpty
         Box(ComboboxPrimitive.Empty(Markup.Div), "combobox-empty", "ui-combobox-empty")[Inside(Children ?? [])];
 }
 
-public sealed partial class UiComboboxChips
+/// <summary>shadcn's <c>ComboboxChips</c>.</summary>
+public sealed partial class UiComboboxChips : UiBlock
 {
     /// <inheritdoc />
     protected override Component? Render() =>
-        Box(ComboboxPrimitive.Chips(Markup.Div), "combobox-chips", "ui-combobox-chips")[Inside(Children ?? [])];
+        Box(ComboboxPrimitive.Chips(Markup.Div), "combobox-chips", "ui-combobox-chips")[Children ?? []];
 }
 
 public sealed partial class UiComboboxChip

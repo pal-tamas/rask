@@ -208,7 +208,7 @@ internal sealed class Drawing(Part own, DrawingTables tables)
         foreach (var (name, preset) in part.Defaults)
         {
             var called = Pascal(name);
-            if (name is "className" or "children" || IsLeftOut(name) || (!all && Hooked(called)) || Has("UiPart", called))
+            if (name is "className" or "children" or "render" || IsLeftOut(name) || (!all && Hooked(called)) || Has("UiPart", called))
             {
                 continue;
             }
@@ -244,6 +244,10 @@ internal sealed class Drawing(Part own, DrawingTables tables)
             else if (Regex.IsMatch(source, $@"\b{name}\?: string") || preset is not null)
             {
                 yield return (name, "string", preset);
+            }
+            else if (!all)
+            {
+                throw new NotSupportedException($"takes {name}, which is no choice, no number and no words: a member of that name by hand, or a line in leftOut");
             }
         }
 

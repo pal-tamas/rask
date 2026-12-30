@@ -11,13 +11,12 @@ public sealed partial class UiComboboxInput : UiBlock
     private new HTMLInputElement<string> Input()
     {
         var (picker, view, inside) = PickerScope.Of("ComboboxInput");
-        var search = RaskStrings.Get(RaskString.SelectSearchPlaceholder, "Search...");
         var input = Markup.Input.Value(inside ? string.Empty : view.Says ?? string.Empty).Role("combobox").Type(InputType.Text).Autocomplete("off").Disabled(picker.Ask.Locked || Disabled == true)
             .Attributes(picker.HearingMarks());
         return inside
-            ? input.Id(picker.ListId + "-search").Autofocus(true).Placeholder(Placeholder ?? search).Data("rask-contain-keys", "Enter ArrowUp ArrowDown Home End PageUp PageDown")
-                .Aria(Pairs.Of(("controls", picker.ListId), ("expanded", "true"), ("autocomplete", "list"), ("label", search)))
-            : input.Id(picker.Ask.ControlId).Placeholder(Placeholder ?? picker.Ask.Placeholder ?? RaskStrings.Get(RaskString.SelectChoose, "Choose...")).Style("anchor-name:--" + picker.ListId)
+            ? input.Id(picker.ListId + "-search").Autofocus(true).Placeholder(Placeholder).Data("rask-contain-keys", "Enter ArrowUp ArrowDown Home End PageUp PageDown")
+                .Aria(Pairs.Of(("controls", picker.ListId), ("expanded", "true"), ("autocomplete", "list"), Pairs.When(Placeholder is null, "label", RaskStrings.Get(RaskString.SelectSearchPlaceholder, "Search..."))))
+            : input.Id(picker.Ask.ControlId).Placeholder(Placeholder ?? picker.Waits).Style("anchor-name:--" + picker.ListId)
                 .Aria(Pairs.With(picker.Names(null), ("autocomplete", "list")));
     }
 }

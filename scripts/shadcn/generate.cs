@@ -298,6 +298,7 @@ const string Kit = "src/Rask.Ui";
 const string Sample = "tests/Rask.Ui.Sample";
 var check = args.Contains("--check");
 var stops = new List<string>();
+var used = new HashSet<string>(StringComparer.Ordinal); // lines of the tables above that something asked for
 var output = new SortedDictionary<string, string>(StringComparer.Ordinal);
 VerifySnapshot();
 
@@ -340,6 +341,7 @@ if (args is ["--yardstick", var yardstick])
     return 0;
 }
 
+Unused();
 if (stops.Count > 0)
 {
     Console.Error.WriteLine(string.Join('\n', stops.Distinct().Select(static stop => "STOP " + stop)));
@@ -411,6 +413,40 @@ string Original(Part part)
     return from < 0 ? text : text[from..(text.IndexOf("\n}\n", from, StringComparison.Ordinal) + 2)];
 }
 
+// The same without what `className` says.
+static string Unclassed(string source)
+{
+    var bare = new StringBuilder();
+    for (var at = 0; at < source.Length;)
+    {
+        var from = source.IndexOf("className=", at, StringComparison.Ordinal);
+        if (from < 0)
+        {
+            return bare.Append(source, at, source.Length - at).ToString();
+        }
+
+        bare.Append(source, at, from - at);
+        at = from + "className=".Length;
+        if (source[at] == '"')
+        {
+            at = source.IndexOf('"', at + 1) + 1;
+            continue;
+        }
+
+        for (var depth = 0; at < source.Length; at++)
+        {
+            depth += source[at] switch { '{' => 1, '}' => -1, _ => 0 };
+            if (depth == 0)
+            {
+                at++;
+                break;
+            }
+        }
+    }
+
+    return bare.ToString();
+}
+
 // What is written by hand in the kit.
 static IEnumerable<string> KitFiles() => Directory.EnumerateFiles(Kit, "*.cs", SearchOption.AllDirectories).Select(static f => f.Replace('\\', '/'))
     .Where(static f => !f.Contains("/obj/", StringComparison.Ordinal) && !f.Contains("/bin/", StringComparison.Ordinal) && !f.Contains("/Generated/", StringComparison.Ordinal)).Order(StringComparer.Ordinal);
@@ -423,7 +459,9 @@ void CheckHands()
 {
     foreach (var part in parts.Where(p => hand.Contains(p.Name)))
     {
-        var now = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(Original(part))));
+        // Where the drawing is generated, new classes need nobody: they go into the sheet and the drawing by themselves.
+        var original = drawn.Contains(part.Name) ? Unclassed(Original(part)) : Original(part);
+        var now = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(original)));
         if ((string?)hands[part.Name]?["original"] == now)
         {
             continue;
@@ -900,7 +938,27 @@ void WriteCss()
 }
 
 // The state a class waits for, by the name Core or the browser gives it.
-string InOurWords(string part, string word) => (says.GetValueOrDefault(part) ?? []).Aggregate(word, static (w, s) => w.Replace(s.From, s.To, StringComparison.Ordinal));
+string InOurWords(string part, string word) => (says.GetValueOrDefault(part) ?? []).Aggregate(word, (w, s) =>
+{
+    if (w.Contains(s.From, StringComparison.Ordinal))
+    {
+        used.Add($"says {part} {s.From}");
+    }
+
+    return w.Replace(s.From, s.To, StringComparison.Ordinal);
+});
+
+// A line nothing asks for any more: what it was for is gone, or goes by another name, and what was decided about it is not said of the new one.
+void Unused()
+{
+    // With the part it is drawn with: a menu beside a row is a menu, and takes what one takes.
+    string Drawn(Part part) => Original(part) + (part.Root is { } root && byName.TryGetValue(Name(root), out var under) && under != part ? Drawn(under) : "");
+    var lines = says.SelectMany(static s => s.Value.Select(one => $"says {s.Key} {one.From}")).Concat(spoken.Keys.Select(static words => "spoken " + words));
+    stops.AddRange(lines.Where(line => !used.Contains(line)).Select(static line => $"nothing asks for the line `{line}` any more."));
+    stops.AddRange(leftOut.Where(l => byName.TryGetValue(l.Key, out _)).SelectMany(l => l.Value.Where(prop => !Regex.IsMatch(Drawn(byName[l.Key]), $@"\b{prop}\b")).Select(prop => $"{l.Key} has no {prop} any more: take it out of leftOut.")));
+    stops.AddRange(leftOut.Keys.Concat(standsOn.Keys).Concat(drawnIn.Keys).Concat(asks.Keys).Concat(says.Keys).Concat(controls).Concat(open).Concat(forks).Concat(links).Concat(drawn).Where(name => !byName.ContainsKey(name)).Distinct().Select(static name => $"{name} has a line in a table and is no longer a part of shadcn's."));
+    stops.AddRange(stands.Keys.Where(name => !parts.Exists(p => p.Rules.Exists(r => r.Name == name))).Select(static name => $"stands: shadcn has no {name} any more."));
+}
 
 // `group/button`, `peer`: names other classes look for, no style of their own. They stay in the markup.
 static bool IsMark(string word) => word is "group" or "peer" || word.StartsWith("group/", StringComparison.Ordinal) || word.StartsWith("peer/", StringComparison.Ordinal);
@@ -1154,7 +1212,22 @@ string Fixed(Part part, JsxElement drawn)
     return start + (part.ClassOf.TryGetValue(drawn, out var look) ? $".Class(\"{look}\")" : "") + (slot is null ? "" : $".Data(\"slot\", \"{slot}\")") + inside;
 }
 
-string Spoken(string words) => spoken.TryGetValue(words, out var key) ? $"RaskStrings.Get(RaskString.{key}, \"{words}\")" : $"\"{words}\"";
+string Spoken(string words)
+{
+    if (spoken.TryGetValue(words, out var key))
+    {
+        used.Add("spoken " + words);
+        return $"RaskStrings.Get(RaskString.{key}, \"{words}\")";
+    }
+
+    // `bottom`, `true`, `button`: a value, no word a reader meets.
+    if (Regex.IsMatch(words, "[A-Z ]"))
+    {
+        stops.Add($"\"{words}\" is said to the reader and has no RaskString: give it a line in spoken.");
+    }
+
+    return $"\"{words}\"";
+}
 
 // lucide-react's name is the C# one; where lucide-static files it under another, that one.
 string IconName(string name)

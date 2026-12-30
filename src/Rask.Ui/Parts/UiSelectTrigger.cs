@@ -9,6 +9,4 @@ public sealed partial class UiSelectTrigger : UiBlock
         return button.Id(picker.Ask.ControlId).Type(Rask.Core.ButtonType.Button).Disabled(picker.Ask.Locked).Style("anchor-name:--" + picker.ListId).Aria(picker.Names(null))
             .Attributes(("popovertarget", picker.PanelId)).Data(Pairs.Of(Pairs.When(view.Faces.Count == 0, "placeholder", "")));
     }
-
-    private IEnumerable<Component?> Inside(IEnumerable<Component?> children) => Children is null ? [Ui.SelectValue] : children;
 }

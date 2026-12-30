@@ -458,7 +458,7 @@ shadcn's `ComboboxInput`: the field the reader types into, with the button that 
 
 ### ComboboxContent
 
-shadcn's `ComboboxContent`: what opens under the field. The words for no match and the list are drawn where they aren't written.
+shadcn's `ComboboxContent`: what opens under the field. Left empty, it is the words for no match and the list, under an input where a button opens it.
 
 | Step | Takes | |
 |---|---|---|
@@ -500,7 +500,7 @@ shadcn's `ComboboxSeparator`: a `<div>`.
 
 ### ComboboxChips
 
-shadcn's `ComboboxChips`: the box of a combobox of several answers, a chip for each and the input among them.
+shadcn's `ComboboxChips`.
 
 ### ComboboxChip
 
