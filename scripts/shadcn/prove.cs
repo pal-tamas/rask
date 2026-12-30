@@ -2,8 +2,9 @@
 #:property PublishAot=false
 // The kit's look in a layer under Tailwind's utilities, held against shadcn's own way (its classes in the markup, tailwind-merge) in a browser.
 //   dotnet run scripts/shadcn/generate.cs -- --yardstick <file>
-//   dotnet run scripts/shadcn/prove.cs -- <file> <work folder>
+//   dotnet run scripts/shadcn/prove.cs -- <file> <work folder> [<folder with nova-docs-*.txt of pictures.cs>]
 // 1. Same page twice, our classes and shadcn's: every computed property of every element is the same, at rest and in each state.
+//    With the folder, so is every example of the docs, as the site draws it.
 // 2. A class at the call site: what it sets is what the element has, on every part it is tried on.
 using System.Diagnostics;
 using System.Text;
@@ -137,6 +138,39 @@ foreach (var look in new[] { "nova", "vega" })
     failed += lost.Count;
     await plain.CloseAsync();
 }
+
+// Every example, as it was drawn: our classes, and the same markup with shadcn's in their place.
+if (args.Length > 2)
+{
+    var known = rules.Where(static r => r.Value is not null).ToDictionary(static r => ((string)r.Value!["ours"]!).Split(' ')[0], static r => r.Value!, StringComparer.Ordinal);
+    var kit = Path.Combine(root, "src/Rask.Shadcn/Styles");
+    foreach (var look in new[] { "nova", "vega" })
+    {
+        var drawn = Directory.EnumerateFiles(args[2], "nova-docs-*.txt").Order(StringComparer.Ordinal).SelectMany(File.ReadAllLines).Select(static l => l.Split('\t')).DistinctBy(static l => l[0]).ToList();
+        var ours = string.Concat(drawn.Select(static l => $"<section data-example=\"{l[0]}\" style=\"padding:16px\">{Shown(l[1])}</section>"));
+        var theirs = Regex.Replace(ours, "class=\"([^\"]*)\"", m => "class=\"" + System.Net.WebUtility.HtmlEncode(Merge(string.Join(' ', System.Net.WebUtility.HtmlDecode(m.Groups[1].Value).Split(' ').Select(c => known.TryGetValue(c, out var rule) ? (string)rule[look]! : c)))) + "\"");
+        File.WriteAllText(Path.Combine(work, "examples-ours.html"), System.Net.WebUtility.HtmlDecode(ours));
+        File.WriteAllText(Path.Combine(work, "examples-theirs.html"), System.Net.WebUtility.HtmlDecode(theirs));
+        var layered = Sheet($"@import \"tailwindcss\" source(none);\n@import \"{kit}/generated/theme.css\";\n@import \"{kit}/kit.css\";\n@import \"{kit}/generated/{look}.css\";\n@source \"{work}/examples-ours.html\";");
+        var classed = Sheet($"@import \"tailwindcss\" source(none);\n@import \"{kit}/generated/theme.css\";\n@import \"{kit}/kit.css\";\n@source \"{work}/examples-theirs.html\";");
+        foreach (var dark in new[] { "", "dark" })
+        {
+            var a = await Open(ours, layered, dark);
+            var b = await Open(theirs, classed, dark);
+            var which = await a.EvaluateAsync<string[]>("() => [...document.body.querySelectorAll('*')].map(e => (e.closest('[data-example]')?.dataset.example ?? '') + ' ' + e.tagName + ' ' + e.getAttribute('class'))");
+            failed += Compare($"examples {look} {dark} at rest", await Styles(a), await Styles(b), which);
+            foreach (var state in new[] { "hover", "focus-visible,focus", "active" })
+            {
+                await Force(a, state.Split(','));
+                await Force(b, state.Split(','));
+                failed += Compare($"examples {look} {dark} {state}", await Styles(a), await Styles(b), which);
+            }
+        }
+    }
+}
+
+// A popup is shown to be measured: in the page's flow, as only the top layer would hold it.
+static string Shown(string html) => Regex.Replace(html, " popover=\"[a-z]*\"| hidden=\"\"", "").Replace("ui-popup ", "", StringComparison.Ordinal).Replace("<dialog ", "<dialog open ", StringComparison.Ordinal);
 
 Console.WriteLine(failed == 0 ? "holds" : $"{failed} differences");
 return failed == 0 ? 0 : 1;

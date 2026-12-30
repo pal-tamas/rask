@@ -9,7 +9,7 @@ public sealed partial class CollapsiblePage : Component
 {
     protected override Component? Render() => DocPage.Title("Collapsible").Description("An interactive component which expands/collapses a panel.")[
         DocExample.Name("collapsible-demo").Code(""""
-private bool _isOpen = false;
+private bool _isOpen;
 
 protected override Component? Render() =>
     Ui.Collapsible.Bind(() => _isOpen).Class("flex w-[350px] flex-col gap-2")[
@@ -85,7 +85,7 @@ Ui.Card.Class("mx-auto w-full max-w-sm")[
         H2["Settings Panel"],
         DocText.Text("Use a trigger button to reveal additional settings."),
         DocExample.Name("collapsible-settings").Code(""""
-private bool _isOpen = false;
+private bool _isOpen;
 
 protected override Component? Render() =>
     Ui.Card.Class("mx-auto w-full max-w-xs").Sm[

@@ -207,8 +207,8 @@ Ui.DropdownMenu[
         DocText.Text("Use `DropdownMenuCheckboxItem` for toggles."),
         DocExample.Name("dropdown-menu-checkboxes").Code(""""
 private bool _showStatusBar = true;
-private bool _showActivityBar = false;
-private bool _showPanel = false;
+private bool _showActivityBar;
+private bool _showPanel;
 
 protected override Component? Render() =>
     Ui.DropdownMenu[
@@ -227,7 +227,7 @@ protected override Component? Render() =>
         DocText.Text("Add icons to checkbox items."),
         DocExample.Name("dropdown-menu-checkboxes-icons").Code(""""
 private bool _notificationsEmail = true;
-private bool _notificationsSms = false;
+private bool _notificationsSms;
 private bool _notificationsPush = true;
 
 protected override Component? Render() =>
@@ -327,7 +327,7 @@ Ui.DropdownMenu[
         DocText.Text("A richer example combining groups, icons, and submenus."),
         DocExample.Name("dropdown-menu-complex").Code(""""
 private bool _notificationsEmail = true;
-private bool _notificationsSms = false;
+private bool _notificationsSms;
 private bool _notificationsPush = true;
 private string _theme = "light";
 

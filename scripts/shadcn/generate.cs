@@ -176,7 +176,7 @@ WritePages();
 if (args is ["--yardstick", var yardstick])
 {
     File.WriteAllText(yardstick, new JsonObject(parts.SelectMany(static p => p.Rules.Select(r => (p.Name, Rule: r))).DistinctBy(static p => p.Rule.Name).Select(p => KeyValuePair.Create(p.Rule.Name, (JsonNode?)new JsonObject(
-        looks.Select(look => KeyValuePair.Create(look, (JsonNode?)string.Join(' ', p.Rule.Words.SelectMany(w => Expand(look, w)).Where(w => !merged.Contains((look, p.Name, w))).Select(static w => w == "cn-font-heading" ? "font-heading" : w))))
+        looks.Select(look => KeyValuePair.Create(look, (JsonNode?)string.Join(' ', p.Rule.Words.SelectMany(w => Expand(look, w)).Concat(within[look][p.Rule.Name].SelectMany(static c => c.Words.Select(w => $"[&{c.When.Replace(' ', '_')}]:{w}"))).Where(w => !merged.Contains((look, p.Name, w))).Select(static w => w == "cn-font-heading" ? "font-heading" : w).Select(w => InOurWords(p.Name, w)))))
             .Append(KeyValuePair.Create("ours", (JsonNode?)p.Rule.Class)))))).ToJsonString());
     return 0;
 }
@@ -598,11 +598,7 @@ void WriteCss()
                 .Where(w => !cliWords.Contains(w) && !IsMark(w) && !merged.Contains((look, part, w)))
                 // `text-[0.8rem]` stands in for a `text-sm` of the part's base, line height and all: in CSS the base's would stay.
                 .SelectMany(static w => w.StartsWith("text-[", StringComparison.Ordinal) ? [w, "leading-[inherit]"] : new[] { w }).ToList();
-            foreach (var (from, to) in says.GetValueOrDefault(part) ?? [])
-            {
-                words = [.. words.Select(w => w.Replace(from, to, StringComparison.Ordinal))];
-            }
-
+            words = [.. words.Select(w => InOurWords(part, w))];
             Rule(plain, rule.Name, words.Where(static w => !IsState(w)));
             foreach (var (when, held) in within[look][rule.Name])
             {
@@ -631,6 +627,9 @@ void WriteCss()
         }
     }
 }
+
+// The state a class waits for, by the name Core or the browser gives it.
+string InOurWords(string part, string word) => (says.GetValueOrDefault(part) ?? []).Aggregate(word, static (w, s) => w.Replace(s.From, s.To, StringComparison.Ordinal));
 
 // `group/button`, `peer`: names other classes look for, no style of their own. They stay in the markup.
 static bool IsMark(string word) => word is "group" or "peer" || word.StartsWith("group/", StringComparison.Ordinal) || word.StartsWith("peer/", StringComparison.Ordinal);
@@ -978,7 +977,7 @@ static IEnumerable<string> Shown(string page) => Regex.Matches(page, @"<Componen
             foreach (var (key, first) in at is ObjectExpression { Properties: var several } ? several.Select(p => (state + "." + Key(p), ((Property)p).Value)) : [(state, at)])
             {
                 var field = "_" + string.Concat(key.Split('.').Select(static (w, i) => i == 0 ? w : Pascal(w)));
-                fields.Add($"private {(first is BooleanLiteral ? "bool" : Text(first) is not null ? "string" : throw new NotSupportedException("has logic"))} {field} = {Value(first, scope)};");
+                fields.Add($"private {(first is BooleanLiteral ? "bool" : Text(first) is not null ? "string" : throw new NotSupportedException("has logic"))} {field}{(first is BooleanLiteral { Value: false } ? "" : " = " + Value(first, scope))};");
                 scope[key] = field;
             }
 
@@ -1067,7 +1066,7 @@ static string? Sign(BinaryExpression sum) => sum.Operator switch { Operator.Addi
 string Whole(JsxElementOrFragment drawn, int indent, Dictionary<string, string> scope) => drawn switch
 {
     JsxFragment { Children: var several } when several.Where(static c => c is not JsxText { Value: var space } || !string.IsNullOrWhiteSpace(space)).ToList() is [JsxElement only] => Markup(only, indent, scope),
-    JsxFragment { Children: var several } => "Fragment" + Inside(several, "Fragment", indent, scope),
+    JsxFragment { Children: var several } => "(Component)" + Inside(several, "(Component)", indent, scope),
     _ => Markup((JsxElement)drawn, indent, scope),
 };
 
@@ -1111,7 +1110,7 @@ string Markup(JsxElement element, int indent, Dictionary<string, string>? names 
     }
     else if (name == "React.Fragment")
     {
-        chain.Append("Fragment");
+        return "(Component)" + Inside(written, "(Component)", indent, scope); // its key is React's: a row of these has no element to key
     }
     else if (name.EndsWith("Icon", StringComparison.Ordinal) || Regex.IsMatch(name, "^Icon[A-Z]") || drawnIcons.Contains(name))
     {
