@@ -6,6 +6,8 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 ## [Unreleased]
 
 ### Added
+- A control of your own stands in a field as it is: `Ui.Field.Bind(() => r.Price)[MoneyField]`. RASK391 (error) names one that holds another type, RASK392 (error) one that has neither a `Bind` nor a `Value`. Its other steps may come first: `MoneyField.Class("w-40").Bind(…)`.
+- `Fragment.Key(t.Id)[Dt[…], Dd[…]]`: several children under one key, with no element around them.
 - `public BelongsToMany<Lamp> Lamps { get; } = [];`: references to many rows of another aggregate, or of its parts, in a table with no class. An entry takes them as a list of ids, both ends read as rows, and an id that names nothing or another tenant's row is refused under the list. `BelongsToOneOrMany<Lamp>` and `HasOneOrMany<OrderLine>` hold one at least.
 - `b.Reference(m => m.Lamps)` says what Rask cannot know of that table: `.ToTable(…)` and `.KeepsRowId()` for one you have, with no migration, `.Unique()` for one owner a row, `.ClearsOnDelete()`, `.OnDelete("…")`. `HasOne<Mast> Mast { get; }` on a lamp then reads its one mast.
 - RASK386 (info): a class that only links two entities. Write `BelongsToMany<Lamp>`; the quick-fix does it and keeps the table.

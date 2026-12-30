@@ -70,6 +70,34 @@ public static partial class ExpressionAccessor
             Expression.Convert(bind.Body, typeof(ICollection<T>)), bind.Parameters);
     }
 
+    /// <summary>
+    ///     A field's bind as the control in it takes one: the same, or of a type that differs in <c>?</c> alone.
+    /// </summary>
+    /// <remarks>As with <see cref="NonNullable{T}" />, the conversion is never run: <see cref="Parse" /> strips it and reads and writes the member itself.</remarks>
+    /// <param name="bind">The field's bind.</param>
+    /// <param name="control">The control's name, for the message.</param>
+    /// <typeparam name="TMember">The member's type.</typeparam>
+    /// <typeparam name="T">The control's.</typeparam>
+    /// <exception cref="InvalidOperationException">The control does not hold a member of that type. The build says so first (RASK391).</exception>
+    [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+    public static Expression<Func<T>> For<TMember, T>(Expression<Func<TMember>> bind, string control)
+    {
+        ArgumentNullException.ThrowIfNull(bind);
+        if (bind is Expression<Func<T>> same)
+        {
+            return same;
+        }
+
+        if ((Nullable.GetUnderlyingType(typeof(T)) ?? typeof(T)) != (Nullable.GetUnderlyingType(typeof(TMember)) ?? typeof(TMember)))
+        {
+            throw new InvalidOperationException($"{control} is a control for {Called(typeof(T))}, and the field's member {Parse(bind).Field.FieldName} is {Called(typeof(TMember))}.");
+        }
+
+        return Expression.Lambda<Func<T>>(Expression.Convert(bind.Body, typeof(T)), bind.Parameters);
+
+        static string Called(Type type) => Nullable.GetUnderlyingType(type) is { } held ? held.Name + "?" : type.Name;
+    }
+
     public static Accessor Parse(LambdaExpression expression)
     {
         ArgumentNullException.ThrowIfNull(expression);

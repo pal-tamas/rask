@@ -93,6 +93,8 @@ public sealed partial class ComponentFactoryGenerator
     // had to declare the state's type parameters themselves, leaving them equally generic and the call
     // ambiguous (CS0121). They also need no `using`, which extensions in another assembly only avoid by
     // living in the global namespace.
+    private const string HiddenType = "[global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]";
+
     private static void EmitStateTypes(
         StringBuilder sb, List<Candidate> group, Candidate? container, string pad, string assemblyName, string runtimePrefix)
     {
@@ -107,22 +109,21 @@ public sealed partial class ComponentFactoryGenerator
         group = [.. group.OrderBy(static x =>
             string.Equals(x.EntryName, x.TypeName, StringComparison.Ordinal) ? 0 : 1)];
         var c = group[0];
-        const string hidden =
-            "[global::System.ComponentModel.EditorBrowsable("
-            + "global::System.ComponentModel.EditorBrowsableState.Never)]";
         var visibility = c.IsPublic ? "public" : "internal";
         var required = RequiredSteps(c);
 
         sb.Append(pad).Append("/// <summary>Where a ").Append(c.TypeName)
             .AppendLine(" chain starts. Take one of its steps to begin.</summary>");
-        sb.Append(pad).AppendLine(hidden);
+        sb.Append(pad).AppendLine(HiddenType);
         // Partial, so the library that owns the component can add an opening the generator cannot infer — Core's
         // `Form.Model(Query<T>)` beside the generated `Form.Model(T)`, which it beats as the more specific overload.
-        sb.Append(pad).Append(visibility).Append(" readonly partial struct ").Append(SeedName(c)).AppendLine();
+        var parks = Parks(group, container, assemblyName);
+        var unbound = parks && required.Count == 0 ? UnboundType(c) : null;
+        sb.Append(pad).Append(visibility).Append(" readonly partial struct ").Append(SeedName(c)).AppendLine(unbound is null ? "" : UnboundInterface);
         sb.Append(pad).AppendLine("{");
 
         // A key may be named before anything else (EmitSeedKey).
-        var seedCarriesKey = required.Count > 0 || c.TypeParameters.Length > 0;
+        var seedCarriesKey = required.Count > 0 || c.TypeParameters.Length > 0 || parks;
         if (seedCarriesKey)
         {
             EmitSeedKey(sb, c, pad);
@@ -133,10 +134,9 @@ public sealed partial class ComponentFactoryGenerator
             EmitSeedOpenings(sb, joined, pad + "    ", assemblyName, runtimePrefix, seedCarriesKey, joined == c);
         }
 
-        var parks = Parks(group, container);
         if (parks)
         {
-            EmitParkingSteps(sb, c, pad + "    ");
+            EmitParkingSteps(sb, c, unbound, pad + "    ");
         }
 
         if (container is not null)
@@ -153,7 +153,7 @@ public sealed partial class ComponentFactoryGenerator
 
         if (parks)
         {
-            EmitParkedStates(sb, c, pad, assemblyName, runtimePrefix, visibility, hidden);
+            EmitParkedStates(sb, c, pad, assemblyName, runtimePrefix, visibility, HiddenType);
         }
     }
 
@@ -238,21 +238,18 @@ public sealed partial class ComponentFactoryGenerator
     private static void EmitStagesAndStates(
         StringBuilder sb, Candidate c, string pad, string assemblyName, string runtimePrefix)
     {
-        const string hidden =
-            "[global::System.ComponentModel.EditorBrowsable("
-            + "global::System.ComponentModel.EditorBrowsableState.Never)]";
         var visibility = c.IsPublic ? "public" : "internal";
         var required = RequiredSteps(c);
         var openings = Openings(c);
 
         foreach (var opening in openings.Where(static o => o.Count == 2))
         {
-            EmitStage(sb, c, opening, pad, assemblyName, runtimePrefix, visibility, hidden);
+            EmitStage(sb, c, opening, pad, assemblyName, runtimePrefix, visibility, HiddenType);
         }
 
         foreach (var state in ReachableStates(c))
         {
-            EmitState(sb, c, state, required, pad, visibility, hidden);
+            EmitState(sb, c, state, required, pad, visibility, HiddenType);
         }
     }
 

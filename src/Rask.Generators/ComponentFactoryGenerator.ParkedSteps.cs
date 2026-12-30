@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
+using System.Text.RegularExpressions;
 using Rask.Generators.Shared;
 
 namespace Rask.Generators;
@@ -15,11 +16,14 @@ public sealed partial class ComponentFactoryGenerator
     // One struct per set of REQUIRED steps already taken, as the states are, so the opening still knows by its type what the
     // chain owes; every struct holds all the values, the optional ones with a mark of which were written.
     //
-    // For a component written by hand only: an element's steps are the whole of HTML, and a form control opens with where
-    // its value lives. A handler (`Callback`) is given once the component is there, whose methods it may name.
-    private static bool Parks(IReadOnlyCollection<Candidate> group, Candidate? container) =>
-        group.Count == 1 && container is null
-        && group.First() is { IsElement: false, FormControl: null, } c && (c.HasParameterlessCtor || c.HasDIConstructor) && c.TypeParameters.Length != 0
+    // For a component written by hand only: an element's steps are the whole of HTML. A form control parks too, whatever its type
+    // says: `MoneyField.Class("w-40").Bind(() => r.Price)` is still no component until it knows where its value lives. A handler
+    // (`Callback`) is given once the component is there, whose methods it may name.
+    //
+    // Not the controls of Rask.Old, whose pages open every chain with its Bind: three thousand lines of API for a kit that is finished.
+    private static bool Parks(IReadOnlyCollection<Candidate> group, Candidate? container, string assemblyName) =>
+        group.Count == 1 && container is null && !(group.First().FormControl is not null && string.Equals(assemblyName, "Rask_Old", StringComparison.Ordinal))
+        && group.First() is { IsElement: false } c && (c.HasParameterlessCtor || c.HasDIConstructor) && (c.TypeParameters.Length != 0 || HasModeOpening(c))
         && Openings(c) is { Count: > 0 } openings && openings.All(static o => o.Count == 1);
 
     private static List<ParkedStep> ParkedSteps(Candidate c)
@@ -51,12 +55,17 @@ public sealed partial class ComponentFactoryGenerator
     private static string ParkedName(Candidate c, IEnumerable<string> satisfied) =>
         StateKey(satisfied) is { Length: > 0 } key ? "RaskParked_" + c.TypeName + "_" + key : "RaskParked_" + c.TypeName;
 
-    // On the seed: every step that names no type, each the first of a parked chain.
-    private static void EmitParkingSteps(StringBuilder sb, Candidate c, string pad)
+    // On the seed: every step that names no type, each the first of a parked chain — and, for a control, the chain with no step as a field takes it.
+    private static void EmitParkingSteps(StringBuilder sb, Candidate c, string? unbound, string pad)
     {
         foreach (var step in ParkedSteps(c))
         {
             EmitParkedStep(sb, c, step, new HashSet<string>(StringComparer.Ordinal), "new " + ParkedName(c, []) + " { __key = _key }", pad);
+        }
+
+        if (unbound is not null)
+        {
+            EmitUnbound(sb, c, SeedName(c), unbound, pad);
         }
     }
 
@@ -75,7 +84,8 @@ public sealed partial class ComponentFactoryGenerator
         {
             sb.Append(pad).Append("/// <summary>").Append(c.TypeName).AppendLine(" before a step has said its type.</summary>");
             sb.Append(pad).AppendLine(hidden);
-            sb.Append(pad).Append(visibility).Append(" struct ").AppendLine(ParkedName(c, state));
+            var unbound = state.Count == RequiredSteps(c).Count ? UnboundType(c) : null;
+            sb.Append(pad).Append(visibility).Append(" struct ").Append(ParkedName(c, state)).AppendLine(unbound is null ? "" : UnboundInterface);
             sb.Append(pad).AppendLine("{");
             sb.Append(pad).AppendLine("    internal object? __key;");
             sb.Append(pad).AppendLine("    internal ulong __written;");
@@ -97,6 +107,11 @@ public sealed partial class ComponentFactoryGenerator
                 EmitParkedOpening(sb, c, opening, steps, state, pad + "    ", assemblyName, runtimePrefix);
             }
 
+            if (unbound is not null)
+            {
+                EmitUnbound(sb, c, ParkedName(c, state), unbound, pad + "    ");
+            }
+
             sb.Append(pad).AppendLine("}");
         }
 
@@ -111,7 +126,8 @@ public sealed partial class ComponentFactoryGenerator
         var next = step.Required is null ? state : new HashSet<string>(state, StringComparer.Ordinal) { step.Name };
         var name = CSharpNames.Escape(step.Name);
         var type = ParkedName(c, next);
-        EmitDocComment(sb, step.Summary, pad);
+        // The struct names no type, so neither may what it says of one.
+        EmitDocComment(sb, TypeParameterReference.Replace(step.Summary, "<c>${name}</c>"), pad);
         sb.Append(pad).Append("public ").Append(type).Append(' ').Append(name).Append('(').Append(step.Type).AppendLine(" value)");
         sb.Append(pad).AppendLine("{");
         sb.Append(pad).Append("    var __f = ").Append(from).AppendLine(";");
@@ -133,9 +149,9 @@ public sealed partial class ComponentFactoryGenerator
 
         if (JoinsClasses(step.Name, step.Type))
         {
-            sb.Append(pad).AppendLine("/// <summary>Sets <c>Class</c> to these names joined by one space; null and blank ones are left out.</summary>");
-            sb.Append(pad).Append("public ").Append(type)
-                .AppendLine(" Class(params global::System.ReadOnlySpan<string?> parts) => Class(global::Rask.Core.BuilderRuntime.JoinClasses(parts));");
+            sb.Append(pad).Append("/// <summary>Sets <c>").Append(step.Name).AppendLine("</c> to these names joined by one space; null and blank ones are left out.</summary>");
+            sb.Append(pad).Append("public ").Append(type).Append(' ').Append(name)
+                .Append("(params global::System.ReadOnlySpan<string?> parts) => ").Append(name).AppendLine("(global::Rask.Core.BuilderRuntime.JoinClasses(parts));");
         }
     }
 
@@ -160,6 +176,8 @@ public sealed partial class ComponentFactoryGenerator
                 }
             });
     }
+
+    private static readonly Regex TypeParameterReference = new("<typeparamref name=\"(?<name>[^\"]+)\"\\s*/>", RegexOptions.Compiled | RegexOptions.ExplicitCapture, TimeSpan.FromSeconds(1));
 
     private readonly record struct ParkedStep(string Name, string Type, string Summary, EntryInference? Required);
 }

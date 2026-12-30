@@ -7,6 +7,7 @@ namespace Rask;
 ///     What you write inside takes the place of what it would draw, part by part: <c>Ui.Field.Bind(() =&gt; order.Name)[Ui.Input.Autofocus()]</c> keeps the
 ///     label and the message. A control written inside has no <c>Bind</c> of its own. An id needs its rows:
 ///     <c>Ui.Field.Bind(() =&gt; order.Company)[Ui.Combobox.Items(Company.Choices(c =&gt; c.Name))]</c>.
+///     A control of your own, an <c>IFormControl&lt;T&gt;</c>, stands there as it is: <c>Ui.Field.Bind(() =&gt; order.Price)[MoneyField]</c>.
 /// </remarks>
 /// <typeparam name="T">The member's type.</typeparam>
 [RaskChainEntry("UiField")]
@@ -28,12 +29,13 @@ public sealed partial class UiBoundField<T> : Component
         }
 
         Component?[] written = [.. Children ?? []];
-        var own = written.OfType<IFieldControl>().FirstOrDefault();
+        var own = written.FirstOrDefault(static part => part is IFieldControl or Rask.Core.Forms.UnboundControl);
         var control = own switch
         {
             null => Drawn(bound),
-            { Bound: null } => own.Over(Bind),
-            _ => (Component)own,
+            Rask.Core.Forms.UnboundControl apps => apps.Over(Bind),
+            IFieldControl { Bound: null } kits => kits.Over(Bind),
+            _ => own,
         };
         Component label = written.OfType<UiFieldLabel>().FirstOrDefault() ?? Ui.FieldLabel[DisplayNames.Of(Bind) ?? DisplayNames.Words(bound.Field.FieldName)];
         Component? description = written.OfType<UiFieldDescription>().FirstOrDefault()

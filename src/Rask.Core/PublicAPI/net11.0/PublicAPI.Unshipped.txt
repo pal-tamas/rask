@@ -599,6 +599,8 @@ Rask.Core.Components.EyeDropperTrigger.OnColor.get -> Rask.Core.Callback<string?
 Rask.Core.Components.EyeDropperTrigger.OnColor.set -> void
 Rask.Core.Components.EyeDropperTrigger.Template.get -> System.Func<System.Collections.Generic.IReadOnlyDictionary<string!, string?>!, Rask.Core.Component!>!
 Rask.Core.Components.EyeDropperTrigger.Template.set -> void
+Rask.Core.Components.Fragment
+Rask.Core.Components.Fragment.Fragment() -> void
 Rask.Core.Components.FullscreenTrigger
 Rask.Core.Components.FullscreenTrigger.For.get -> Rask.Core.ElementRef?
 Rask.Core.Components.FullscreenTrigger.For.set -> void
@@ -3975,6 +3977,8 @@ Rask.Core.Forms.IStoredFields.Version.get -> Rask.Values.RowVersion
 Rask.Core.Forms.IStoredFields.Version.set -> void
 Rask.Core.Forms.IStoreRules
 Rask.Core.Forms.IStoreRules.Check(object! model, string? field, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<Rask.Wire.FieldFailure!>!>
+Rask.Core.Forms.IUnboundControl
+Rask.Core.Forms.IUnboundControl.Over<TMember>(System.Linq.Expressions.Expression<System.Func<TMember>!>! bind) -> Rask.Core.Component!
 Rask.Core.Forms.ModelGraphWalker
 Rask.Core.Forms.RaskBinding
 Rask.Core.Forms.IRaskFile
@@ -5093,6 +5097,7 @@ static Rask.Core.Component.implicit operator Rask.Core.Component!(float value) -
 static Rask.Core.Component.implicit operator Rask.Core.Component!(int value) -> Rask.Core.Component!
 static Rask.Core.Component.implicit operator Rask.Core.Component!(long value) -> Rask.Core.Component!
 static Rask.Core.Component.implicit operator Rask.Core.Component!(string? text) -> Rask.Core.Component!
+static Rask.Core.Component.RaskUnbound(Rask.Core.Forms.IUnboundControl! control) -> Rask.Core.Component!
 static Rask.Core.Components.Context.Get<T>(string? name = null) -> T?
 static Rask.Core.Components.Context.Has<T>(string? name = null) -> bool
 static Rask.Core.Components.Context.Provide<TValue>(TValue Value, string? Name = null, object? Key = null) -> Rask.Core.Components.Context!
@@ -7567,6 +7572,7 @@ static Rask.Core.Forms.EditContextScope.Current.get -> Rask.Core.Forms.EditConte
 static Rask.Core.Forms.ExpressionAccessor.Accessor.operator !=(Rask.Core.Forms.ExpressionAccessor.Accessor? left, Rask.Core.Forms.ExpressionAccessor.Accessor? right) -> bool
 static Rask.Core.Forms.ExpressionAccessor.Accessor.operator ==(Rask.Core.Forms.ExpressionAccessor.Accessor? left, Rask.Core.Forms.ExpressionAccessor.Accessor? right) -> bool
 static Rask.Core.Forms.ExpressionAccessor.AsCollection<TCollection, T>(System.Linq.Expressions.Expression<System.Func<TCollection>!>! bind) -> System.Linq.Expressions.Expression<System.Func<System.Collections.Generic.ICollection<T>!>!>!
+static Rask.Core.Forms.ExpressionAccessor.For<TMember, T>(System.Linq.Expressions.Expression<System.Func<TMember>!>! bind, string! control) -> System.Linq.Expressions.Expression<System.Func<T>!>!
 static Rask.Core.Forms.ExpressionAccessor.NonNullable<T>(System.Linq.Expressions.Expression<System.Func<T?>!>! bind) -> System.Linq.Expressions.Expression<System.Func<T>!>!
 static Rask.Core.Forms.ExpressionAccessor.Parse(System.Linq.Expressions.LambdaExpression! expression) -> Rask.Core.Forms.ExpressionAccessor.Accessor!
 static Rask.Core.Forms.HtmlPattern.Found(string! pattern, bool trimmed) -> string?
@@ -7662,6 +7668,7 @@ static Rask.Core.RaskMarkup.DefaultNotFoundPage.get -> Rask.Core.Components.Defa
 static Rask.Core.RaskMarkup.Doctype.get -> Rask.Core.Components.Doctype!
 static Rask.Core.RaskMarkup.DragDrop.get -> Rask.Core.Components.DragDrop!
 static Rask.Core.RaskMarkup.ErrorBoundary.get -> Rask.Core.Components.ErrorBoundary!
+static Rask.Core.RaskMarkup.Fragment.get -> Rask.Core.Components.Fragment!
 static Rask.Core.RaskMarkup.Lazy.get -> Rask.Core.Components.Lazy!
 static Rask.Core.RaskMarkup.NavLink.get -> Rask.Core.Components.NavLink!
 static Rask.Core.RaskMarkup.Outlet.get -> Rask.Core.Routing.Outlet!
@@ -7736,6 +7743,7 @@ static Rask.Core.Virtualization.VirtualItem<T>.operator ==(Rask.Core.Virtualizat
 static Rask.Core.Virtualization.VirtualScroller.New() -> Rask.Core.Virtualization.VirtualScroller!
 static Rask.Markup.AppearanceScript.get -> Rask.Core.Components.AppearanceScript!
 static Rask.Markup.AppStylesheet.get -> Rask.Core.Components.AppStylesheet!
+static Rask.Markup.Fragment.get -> Rask.Core.Components.Fragment!
 static Rask.Markup.Lazy.get -> Rask.Core.Components.Lazy!
 static Rask.Values.Country.AC.get -> Rask.Values.Country!
 static Rask.Values.Country.AD.get -> Rask.Values.Country!
@@ -8773,6 +8781,7 @@ static RaskEntriesRask_Core.DefaultNotFoundPage.get -> Rask.Core.Components.Defa
 static RaskEntriesRask_Core.Doctype.get -> Rask.Core.Components.Doctype!
 static RaskEntriesRask_Core.DragDrop.get -> Rask.Core.Components.DragDrop!
 static RaskEntriesRask_Core.ErrorBoundary.get -> Rask.Core.Components.ErrorBoundary!
+static RaskEntriesRask_Core.Fragment.get -> Rask.Core.Components.Fragment!
 static RaskEntriesRask_Core.Lazy.get -> Rask.Core.Components.Lazy!
 static RaskEntriesRask_Core.NavLink.get -> Rask.Core.Components.NavLink!
 static RaskEntriesRask_Core.Outlet.get -> Rask.Core.Routing.Outlet!
