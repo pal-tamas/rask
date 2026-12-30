@@ -3,7 +3,8 @@
 // Writes the pilot kit (src/Rask.Ui) from shadcn's published files in scripts/shadcn/snapshot: C# parts, their CSS in both looks,
 // the icons, the examples in C# and their docs pages.
 //   dotnet run scripts/shadcn/generate.cs            writes
-//   dotnet run scripts/shadcn/generate.cs -- --check writes nothing; exit 1 when a file differs from what the snapshot gives
+//   dotnet run scripts/shadcn/generate.cs -- --check writes nothing; exit 1 when a file differs from what the snapshot gives, or a part shadcn changed has a half by hand
+//   dotnet run scripts/shadcn/generate.cs -- --hands prints what is by hand; -- --seen says a person has looked at the changed originals
 // It stops, by name, on anything it has no line for: a Base UI piece missing from Tags and Hand, a class it can't place, a file whose
 // SHA-256 is not the snapshot's, a class list that is not the one shadcn's site serves.
 using System.Diagnostics;
@@ -179,6 +180,7 @@ foreach (var component in components)
 }
 
 var byName = parts.ToDictionary(static p => p.Name, StringComparer.Ordinal);
+var hands = File.Exists("scripts/shadcn/hand.json") ? JsonNode.Parse(File.ReadAllText("scripts/shadcn/hand.json"))!.AsObject() : [];
 var known = hand.Concat(later).ToHashSet(StringComparer.Ordinal);
 foreach (var stale in known.Where(name => !byName.ContainsKey(name)))
 {
@@ -186,6 +188,7 @@ foreach (var stale in known.Where(name => !byName.ContainsKey(name)))
 }
 
 CrossCheck();
+CheckHands();
 WriteCss();
 WriteParts();
 WriteLook();
@@ -206,6 +209,19 @@ if (stops.Count > 0)
 {
     Console.Error.WriteLine(string.Join('\n', stops.Distinct().Select(static stop => "STOP " + stop)));
     return 1;
+}
+
+// What is by hand, why, and how much of it: a table for a person.
+if (args.Contains("--hands"))
+{
+    Console.WriteLine("| part | shadcn's file | by hand | lines | why it is not in the source |\n|---|---|---|---|---|");
+    foreach (var part in parts.Where(p => hand.Contains(p.Name)))
+    {
+        var files = HandFiles(part.Name);
+        Console.WriteLine($"| {part.Name} | ui/{part.Component}.tsx | {string.Join(", ", files.Select(Path.GetFileName))} | {files.Sum(static f => File.ReadLines(f).Count())} | {(string?)hands[part.Name]?["why"]} |");
+    }
+
+    return 0;
 }
 
 var changed = 0;
@@ -246,6 +262,58 @@ string Esbuild()
     var folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".rask/typescript/esbuild");
     return (Directory.Exists(folder) ? Directory.EnumerateFiles(folder, "esbuild", SearchOption.AllDirectories).Order(StringComparer.Ordinal).LastOrDefault() : null)
            ?? throw new FileNotFoundException("esbuild is not in ~/.rask yet: build src/Rask.Core once, which fetches and verifies it.");
+}
+
+// The part as shadcn writes it: from its name to the brace that ends it.
+string Original(Part part)
+{
+    var text = File.ReadAllText($"{Snapshot}/shadcn/ui/{part.Component}.tsx");
+    var from = text.IndexOf($"function {part.Name}(", StringComparison.Ordinal);
+    return from < 0 ? text : text[from..(text.IndexOf("\n}\n", from, StringComparison.Ordinal) + 2)];
+}
+
+// The files a person wrote for a part: its own, and the one over a member.
+string[] HandFiles(string part) =>
+    [.. Directory.EnumerateFiles(Kit, "*.cs", SearchOption.AllDirectories).Select(static f => f.Replace('\\', '/')).Where(f => !f.Contains("/obj/", StringComparison.Ordinal) && !f.Contains("/bin/", StringComparison.Ordinal) && !f.Contains("/Generated/", StringComparison.Ordinal))
+        .Where(f => Path.GetFileNameWithoutExtension(f) is { } name && (name == "Ui" + part || name == "UiBound" + part)).Order(StringComparer.Ordinal)];
+
+// A half written by hand goes with the original it was written beside. When shadcn changes that, a person looks at both (hand.json; `-- --seen` takes the new ones).
+void CheckHands()
+{
+    foreach (var part in parts.Where(p => hand.Contains(p.Name)))
+    {
+        var now = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(Original(part))));
+        if ((string?)hands[part.Name]?["original"] == now)
+        {
+            continue;
+        }
+
+        if (args.Contains("--seen"))
+        {
+            hands[part.Name] = new JsonObject { ["original"] = now, ["why"] = (string?)hands[part.Name]?["why"] ?? "" };
+            continue;
+        }
+
+        stops.Add($"shadcn changed {part.Name} (ui/{part.Component}.tsx): look at {string.Join(", ", HandFiles(part.Name))}, then run this with -- --seen.");
+    }
+
+    foreach (var gone in hands.Select(static h => h.Key).Where(name => !hand.Contains(name)).ToList())
+    {
+        if (args.Contains("--seen"))
+        {
+            hands.Remove(gone);
+        }
+        else
+        {
+            stops.Add($"hand.json says {gone}, which nobody writes by hand any more.");
+        }
+    }
+
+    if (args.Contains("--seen"))
+    {
+        File.WriteAllText("scripts/shadcn/hand.json", new JsonObject(hands.OrderBy(static h => h.Key, StringComparer.Ordinal).Select(static h => KeyValuePair.Create(h.Key, h.Value?.DeepClone())))
+            .ToJsonString(new() { WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping }) + "\n");
+    }
 }
 
 void VerifySnapshot()
