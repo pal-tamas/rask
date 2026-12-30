@@ -47,6 +47,7 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 - A test on `TestDatabase` fails with what a listener threw after a `Db.Transaction`. It was only logged.
 - A battery registered on `TestDatabase` (`services: s => s.AddRaskMail<RaskAppDbContext>()`) is the one the test gets, not the fake.
 - `X.DryRunDelete(id)` refuses no delete whose references are cleared by it (`ClearsOnDelete()`).
+- `rask dev` answers at its `https://<name>.test` address, and where `--urls` says, in an app whose launch profile names another.
 - The console's cache keys and files keep one order over their pages when many share a moment.
 - A saved form no longer asks before it is left when a list in it holds an accent, a quote, `&` or an emoji.
 - A host stays in its own language when another starts in the same process, two test hosts say: its pages, handlers, endpoints and jobs. A page of an app that names no language in `Rask:Cultures` is written in English (en-US) whatever culture the app sets on the thread or the request.
