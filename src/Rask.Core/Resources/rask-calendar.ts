@@ -49,7 +49,7 @@
 
 import {announce, bind, boundOf} from "./rask-bound.js";
 import {formatTime, hhmm, minutesOf, nowMinutes, startMinute, TimeConfig, timeOff, twelveHour, unperiod} from "./rask-datetime.js";
-import {isShown, listen, near, own, page, setShown} from "./rask-owned.js";
+import {isAwaiting, isShown, listen, near, own, page, setShown, whenQuiet} from "./rask-owned.js";
 import {partsValue, refillParts} from "./rask-segments.js";
 
 const ROOT = "[data-rask-calendar]";
@@ -1359,5 +1359,32 @@ if (page) {
         draw(root);
         drawPresets(root, state);
         scrollTimes(root);
+    }, true);
+
+    // A DAY TYPED BESIDE A CALENDAR (`data-rask-day-typed` on a text field, in one group with the button that opens it):
+    // the down arrow opens the calendar with the focus on the day typed. The page reads the text, in the reader's own
+    // form, so what was typed is sent first — the field is left for its button — and the calendar opens once the page
+    // has answered and the calendar is on that day.
+    let opens: (() => void) | null = null;
+    whenQuiet(function () {
+        const open = opens;
+        opens = null;
+        if (open) open();
+    });
+    listen("keydown", function (e) {
+        opens = null;
+        const field = near(e.target, "[data-rask-day-typed]");
+        const button = field && field.closest("[role=group]")?.querySelector<HTMLElement>("button[popovertarget]:not(:disabled)");
+        const panel = button && page!.getElementById(button.getAttribute("popovertarget") || "");
+        if (e.key !== "ArrowDown" || e.ctrlKey || e.metaKey || e.shiftKey || !panel || isShown(panel)) return;
+        e.preventDefault();
+        const open = function (): void {
+            setShown(panel, true);
+            const day = panel.querySelector<HTMLElement>(ROOT + " button[tabindex='0']");
+            if (day) day.focus();
+        };
+        button!.focus();
+        // The change leaves at the end of this task.
+        setTimeout(function () { if (isAwaiting()) opens = open; else open(); }, 0);
     }, true);
 }

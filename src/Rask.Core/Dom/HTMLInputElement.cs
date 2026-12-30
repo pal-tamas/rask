@@ -345,6 +345,9 @@ public sealed partial class HTMLInputElement<T> : HTMLInputElement, IFormControl
     /// </summary>
     internal MoneyMarks? Money { get; set; }
 
+    /// <summary>Over a moment, typed as text: the day of it, in the reader's form.</summary>
+    internal ReaderDays? Days { get; set; }
+
     // The only values a bound field takes, when the kit draws what it may be sent (TakingOnly).
     private OfferedOptions? _offered;
 
@@ -539,7 +542,7 @@ public sealed partial class HTMLInputElement<T> : HTMLInputElement, IFormControl
         }
     }
 
-    private string Shown(object? value) => Money?.Show(value) ?? Binding.FormatValue(value);
+    private string Shown(object? value) => (Money ?? DaysIn(Type?.ToHtml()))?.Show(value) ?? Binding.FormatValue(value);
 
     // A moment in a date input is its day: the input shows nothing for a value with a time in it.
     private string ShownAs(object? value, string? resolvedType) =>
@@ -547,13 +550,17 @@ public sealed partial class HTMLInputElement<T> : HTMLInputElement, IFormControl
             ? Binding.FormatValue(DateOnly.FromDateTime(moment))
             : Shown(value);
 
-    // How a bound field spells its number: an amount with its marks; a number in a field typed into as TEXT (any
+    // How a bound field spells its value: an amount with its marks; a day in a text field in the reader's form; a number in a field typed into as TEXT (any
     // type but number and range — a browser sends those in the parsers' spelling) in the reader's culture, shown and
     // read alike (ReaderNumbers); anything else as it is.
     private IFieldNumbers? Spelling(string? resolvedType) =>
-        (IFieldNumbers?)Money ?? (UnreadValue.IsNumeric(typeof(T)) && resolvedType is not ("number" or "range") && BoundFieldHandlers.IsTypedInto(resolvedType)
+        Money ?? DaysIn(resolvedType) ?? (UnreadValue.IsNumeric(typeof(T)) && resolvedType is not ("number" or "range") && BoundFieldHandlers.IsTypedInto(resolvedType)
             ? ReaderNumbers.Instance
             : null);
+
+    // A day in a text field is written as the reader writes one; in a date input, as the browser does.
+    private IFieldNumbers? DaysIn(string? resolvedType) =>
+        Days ?? (ReaderDays.Are(typeof(T)) && resolvedType is "text" ? ReaderDays.Alone : null);
 
     // Bound: a checkbox writes the model as it is ticked, a typed field when its timing says, the rest as chosen.
     private void WireBound(
@@ -609,17 +616,18 @@ public sealed partial class HTMLInputElement<T> : HTMLInputElement, IFormControl
             BoundFieldHandlers.TouchAndValidateHandler(acc, bindCtx, fid, true, afterBind), bindCtx, fid);
     }
 
-    // An amount reaches the parser in its spelling, read with the field's marks; text that is none is no change.
+    // An amount, or a day, reaches the parser in its spelling, read as the reader writes it; text that is none is no change.
     private Delegate? Spelled(Delegate? change)
     {
-        if (Money is not { } money || change is not Func<string, Task> parse || !UnreadValue.IsNumeric(typeof(T)))
+        var spelling = Money is not null && UnreadValue.IsNumeric(typeof(T)) ? Money : DaysIn(Type?.ToHtml());
+        if (spelling is null || change is not Func<string, Task> parse)
         {
             return change;
         }
 
         return new Func<string, Task>(raw =>
         {
-            var spelled = raw.Length == 0 ? raw : money.Read(raw);
+            var spelled = raw.Length == 0 ? raw : spelling.Read(raw);
             return spelled is null ? Task.CompletedTask : parse(spelled);
         });
     }

@@ -16,11 +16,9 @@ internal static class ChosenDays
     /// <summary>The days of what is held: a range's first and last.</summary>
     internal static DateOnly[] Of(object? held) => held switch
     {
-        DateOnly day => day == default ? [] : [day],
-        DateTime moment => moment == default ? [] : [DateOnly.FromDateTime(moment)],
         Rask.Values.DateRange range => [range.From, range.To],
         IEnumerable<DateOnly> days => [.. days.Order()],
-        _ => [],
+        _ => ReaderDays.Parts(held).Day is { } day ? [day] : [],
     };
 
     internal static string Write(DateOnly[] days, string mode) => string.Join(string.Equals(mode, "range", StringComparison.Ordinal) ? '/' : ',', days.Select(Text));
@@ -59,8 +57,9 @@ internal static class ChosenDays
         {
             ([], _) => null,
             ([var first, var last], _) when holds == typeof(Rask.Values.DateRange) => new Rask.Values.DateRange(first, last),
-            ([var day, ..], _) when holds == typeof(DateTime) => day.ToDateTime(before is DateTime moment ? TimeOnly.FromDateTime(moment) : default),
-            _ => days[0],
+            ([var day, ..], _) when holds == typeof(DateOnly) => day,
+            // A moment on the reader's clocks, or a value object, made as typed text makes it.
+            ([var day, ..], _) => BoundFieldHandlers.TryParseTyped(type, ReaderDays.Spell(day, ReaderDays.AreMoments(type) ? ReaderDays.Parts(before).Time ?? TimeOnly.MinValue : null), out var read) ? read : before,
         };
     }
 }
