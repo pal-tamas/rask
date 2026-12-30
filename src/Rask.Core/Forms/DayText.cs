@@ -12,7 +12,7 @@ namespace Rask.Core.Forms;
 internal static class DayText
 {
     // What stands between the numbers of a day, in every culture's short form and in how people type them.
-    private const string Marks = " .,-/·  ‎‏–";
+    private const string Marks = " .,-/\u00B7\u00A0\u202F\u200E\u200F\u2013";
 
     /// <summary>The day in the reader's short form.</summary>
     internal static string Show(DateOnly day, CultureInfo culture) => day.ToString("d", culture);

@@ -19,6 +19,5 @@ public sealed partial class UiBoundNativeSelect<T> : UiBound<T>
     }
 
     private IEnumerable<Component?> Own() =>
-        ((Bind is { } bind ? RaskValidation.ShapeOf(ExpressionAccessor.Parse(bind))?.Options : null) ?? EnumOptions.Of(Nullable.GetUnderlyingType(typeof(T)) ?? typeof(T)))
-            .Select(static option => (Component?)Option.Value(Convert.ToString(option.Value, CultureInfo.InvariantCulture)).Key(option.Label).Data("slot", "native-select-option")[option.Label]);
+        OwnValues.Of(Bind, typeof(T), [Current()]).Select(static option => (Component?)Option.Value(Binding.FormatValue(option.Value)).Key(option.Label).Data("slot", "native-select-option")[option.Label]);
 }

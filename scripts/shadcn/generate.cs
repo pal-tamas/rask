@@ -26,7 +26,7 @@ string[] components =
     "table", "pagination", "empty", "select", "combobox", "popover", "calendar", "checkbox", "switch",
     "badge", "alert", "card", "tabs", "radio-group", "breadcrumb", "tooltip", "skeleton", "spinner", "item", "scroll-area", "progress",
     "collapsible", "accordion", "kbd", "native-select", "avatar", "aspect-ratio",
-    "toggle", "toggle-group", "hover-card", "slider", "context-menu", "menubar",
+    "toggle", "toggle-group", "hover-card", "slider", "context-menu", "menubar", "input-otp",
 ];
 
 string[] documented = [.. components, "date-picker"]; // a recipe of several components, with a page of its own
@@ -72,6 +72,7 @@ string[] hand =
     "ContextMenuCheckboxItem", "ContextMenuRadioGroup", "ContextMenuRadioItem",
     "Menubar", "MenubarMenu", "MenubarTrigger", "MenubarContent", "MenubarItem", "MenubarSub", "MenubarSubTrigger", "MenubarSubContent",
     "MenubarCheckboxItem", "MenubarRadioGroup", "MenubarRadioItem",
+    "InputOTP", "InputOTPSlot",
 ];
 
 // Parts with nothing to be in Rask: what they do is there without them. An example is written without them.
@@ -107,6 +108,8 @@ var says = new Dictionary<string, (string From, string To)[]>(StringComparer.Ord
     // The browser's own checkbox and radio: ticked is :checked.
     ["Checkbox"] = [("data-checked:", "native-checked:"), ("aria-checked:", "native-checked:")], ["RadioGroupItem"] = [("data-checked:", "native-checked:"), ("aria-checked:", "native-checked:")],
     ["Switch"] = [("data-checked:", "native-checked:"), ("data-unchecked:", "not-native-checked:"), ("data-disabled:", "disabled:")], ["FieldLabel"] = [("has-data-checked:", "has-native-checked:")],
+    // A cell is an input of its own: the one the reader is in has the focus, and the browser draws the caret in it.
+    ["InputOTPSlot"] = [("data-[active=true]:", "focus:")],
     // The browser's own <details> opens, and its <summary> has no aria-expanded to read.
     ["AccordionTrigger"] = [("group-aria-expanded/accordion-trigger:", "[details[open]>summary_&]:")],
 };
@@ -129,7 +132,7 @@ var stands = new Dictionary<string, string>(StringComparer.Ordinal)
 string[] plain =
 [
     "Field", "Input", "Textarea", "Checkbox", "Switch", "InputGroupInput", "InputGroupTextarea", "RadioGroup", "RadioGroupItem", "NativeSelect", "Tabs", "TabsList", "Table",
-    "Toggle", "ToggleGroup", "ToggleGroupItem", "Slider", "HoverCardContent", "ContextMenuTrigger",
+    "Toggle", "ToggleGroup", "ToggleGroupItem", "Slider", "InputOTP", "InputOTPSlot", "HoverCardContent", "ContextMenuTrigger",
     "TabsContent", "TooltipContent", "ComboboxInput", "SelectTrigger", "ScrollArea", "Progress", "Collapsible", "CollapsibleContent", "Accordion", "AccordionItem", "AccordionContent",
 ];
 
@@ -423,7 +426,8 @@ static Node? Attribute(JsxElement element, string name) =>
 
 void ReadClasses(Part part, JsxElement element, bool main, Dictionary<string, Cva> variants)
 {
-    if (Attribute(element, "className") is not { } value)
+    // input-otp draws a box around its input: the part is the box.
+    if ((Attribute(element, "containerClassName") ?? Attribute(element, "className")) is not { } value)
     {
         return;
     }
@@ -1125,10 +1129,16 @@ string Markup(JsxElement element, int indent, Dictionary<string, string>? names 
         }
     }
 
+    if (name == "InputOTPSlot")
+    {
+        attributes.RemoveAll(static a => a is JsxAttribute { Name: JsxIdentifier { Name: "index" } }); // where it stands says it
+    }
+
     if (attributes.OfType<JsxAttribute>().FirstOrDefault(static a => a.Name is JsxIdentifier { Name: "render" }) is { Value: JsxExpressionContainer { Expression: JsxElement drawn } } render)
     {
         attributes.Remove(render);
         attributes.RemoveAll(static a => a is JsxAttribute { Name: JsxIdentifier { Name: "nativeButton" } });
+
         if (links.Contains(name) && Name(drawn) is "a" or "Link")
         {
             attributes.AddRange(drawn.OpeningElement.Attributes); // an address makes it a link
@@ -1231,6 +1241,11 @@ string Step(string element, JsxAttribute attribute, Dictionary<string, string> s
 {
     var name = ((JsxIdentifier)attribute.Name).Name;
     var value = attribute.Value is JsxExpressionContainer { Expression: var inner } ? inner : attribute.Value;
+    if (element == "InputOTP" && name == "pattern" && value is Identifier { Name: var made })
+    {
+        return made switch { "REGEXP_ONLY_DIGITS" => ".Digits", "REGEXP_ONLY_CHARS" => ".Chars", _ => ".DigitsAndChars" };
+    }
+
     if (name == "defaultValue" && value is ArrayExpression { Elements: var several })
     {
         return $".Value({string.Join(", ", several.Select(e => Value(e!, scope)))})";

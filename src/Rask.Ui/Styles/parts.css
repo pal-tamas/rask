@@ -32,6 +32,12 @@
     .ui-select-whole {
       width: 100%;
     }
+    /* A cell is an input: its one character stands in the middle, and is chosen whole as the cell is. */
+    .ui-otp-cell {
+      padding: 0;
+      background-color: transparent;
+      text-align: center;
+    }
     .ui-date-picker[data-range="true"] {
       justify-content: flex-start;
     }

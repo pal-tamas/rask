@@ -58,7 +58,7 @@ public sealed partial class UiBoundField<T> : Component
         return shape?.Kind switch
         {
             FieldKind.Id => throw NoRows(),
-            _ when shape?.Kind == FieldKind.Choice || type.IsEnum => Ui.Select.Bind(Bind),
+            _ when shape?.Kind == FieldKind.Choice || type.IsEnum || Rask.Values.CodeKinds.Is(type) => Ui.Select.Bind(Bind),
             _ when type == typeof(bool) => Ui.Checkbox.Bind(Bind),
             _ when typeof(Rask.Values.DateRange).IsAssignableFrom(type) => Ui.DatePicker.Bind(Bind),
             _ when ReaderDays.Are(type) || ReaderDays.AreMoments(type) || type == typeof(TimeOnly) => Ui.Input.Bind(Bind),

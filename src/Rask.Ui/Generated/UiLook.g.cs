@@ -207,4 +207,8 @@ internal static class UiLook
     internal const string MenubarRadioItemIndicator = "ui-menubar-radio-item-indicator";
     internal const string MenubarSubTrigger = "ui-menubar-sub-trigger";
     internal const string MenubarSubContent = "ui-menubar-sub-content";
+    internal const string InputOtp = "ui-input-otp";
+    internal const string InputOtpSlot = "ui-input-otp-slot";
+    internal const string InputOtpCaret = "ui-input-otp-caret";
+    internal const string InputOtpCaretLine = "ui-input-otp-caret-line";
 }

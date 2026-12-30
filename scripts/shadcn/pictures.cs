@@ -61,7 +61,7 @@ if (look != "today")
     }
 
     var parts = await Open("en", 1280, false);
-    foreach (var (name, journey) in new (string, Func<IPage, Task>)[] { ("tabs", Tabs), ("lists", Lists), ("picks", Picks), ("amounts", Amounts), ("days", Days), ("toggles", Toggles), ("sliders", Sliders), ("hover", Hover), ("context", ContextMenus), ("menubar", Menubars), ("accordion", Accordion), ("collapsible", Collapsible), ("tooltip", Tooltip), ("menu", Menu), ("radio", Radio), ("dialog", Dialogs), ("avatar", Avatar) })
+    foreach (var (name, journey) in new (string, Func<IPage, Task>)[] { ("tabs", Tabs), ("lists", Lists), ("picks", Picks), ("amounts", Amounts), ("days", Days), ("otp", Otp), ("toggles", Toggles), ("sliders", Sliders), ("hover", Hover), ("context", ContextMenus), ("menubar", Menubars), ("accordion", Accordion), ("collapsible", Collapsible), ("tooltip", Tooltip), ("menu", Menu), ("radio", Radio), ("dialog", Dialogs), ("avatar", Avatar) })
     {
         await Try($"{look}-{name}", parts, () => journey(parts));
     }
@@ -349,6 +349,24 @@ async Task Days(IPage page)
         await Shot(own, $"{look}-days-birth-{language}");
         await own.CloseAsync();
     }
+}
+
+async Task Otp(IPage page)
+{
+    await page.GotoAsync(url + "/docs/input-otp");
+    var example = Example(page, "input-otp-controlled");
+    var cells = example.Locator("[data-slot=input-otp-slot]");
+    async Task<string?> Code() => string.Concat(await cells.EvaluateAllAsync<string[]>("all => all.map(e => e.value || '_')"));
+    await cells.First.ClickAsync();
+    await page.Keyboard.TypeAsync("12a4");
+    await Assert("a code is typed from cell to cell", Code, "12a4__");
+    await Assert("and heard as it is", async () => await example.GetByText("You entered:").CountAsync() == 1 ? await example.GetByText("You entered:").InnerTextAsync() : null, "You entered: 12a4");
+    await page.Keyboard.PressAsync("Backspace");
+    await page.Keyboard.PressAsync("Backspace");
+    await Assert("Backspace steps back", Code, "12a___");
+    await Shot(page, look + "-otp");
+    var (first, second) = ((await cells.Nth(0).BoundingBoxAsync())!, (await cells.Nth(1).BoundingBoxAsync())!);
+    await Said($"the cells stand side by side, {first.Width:0} by {first.Height:0}", Math.Abs(second.X - first.X - first.Width) < 1.5 && Math.Abs(first.Width - first.Height) < 1);
 }
 
 async Task Toggles(IPage page)

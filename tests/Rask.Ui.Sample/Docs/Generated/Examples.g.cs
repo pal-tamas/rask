@@ -3058,6 +3058,134 @@ public sealed partial class InputInvalidExample : Component
         ];
 }
 
+public sealed partial class InputOtpAlphanumericExample : Component
+{
+    protected override Component? Render() =>
+        Ui.InputOTP.MaxLength(6).DigitsAndChars[
+            Ui.InputOTPGroup[Ui.InputOTPSlot, Ui.InputOTPSlot, Ui.InputOTPSlot],
+            Ui.InputOTPSeparator,
+            Ui.InputOTPGroup[Ui.InputOTPSlot, Ui.InputOTPSlot, Ui.InputOTPSlot]
+        ];
+}
+
+public sealed partial class InputOtpDemoExample : Component
+{
+    protected override Component? Render() =>
+        Ui.InputOTP.Value("123456").MaxLength(6)[
+            Ui.InputOTPGroup[
+                Ui.InputOTPSlot,
+                Ui.InputOTPSlot,
+                Ui.InputOTPSlot,
+                Ui.InputOTPSlot,
+                Ui.InputOTPSlot,
+                Ui.InputOTPSlot
+            ]
+        ];
+}
+
+public sealed partial class InputOtpDisabledExample : Component
+{
+    protected override Component? Render() =>
+        Ui.InputOTP.Value("123456").Id("disabled").MaxLength(6).Disabled()[
+            Ui.InputOTPGroup[Ui.InputOTPSlot, Ui.InputOTPSlot, Ui.InputOTPSlot],
+            Ui.InputOTPSeparator,
+            Ui.InputOTPGroup[Ui.InputOTPSlot, Ui.InputOTPSlot, Ui.InputOTPSlot]
+        ];
+}
+
+public sealed partial class InputOtpFormExample : Component
+{
+    protected override Component? Render() =>
+        Ui.Card.Class("mx-auto max-w-md")[
+            Ui.CardHeader[
+                Ui.CardTitle["Verify your login"],
+                Ui.CardDescription[
+                    "Enter the verification code we sent to your email address:",
+                    " ",
+                    Span.Class("font-medium")["m@example.com"],
+                    "."
+                ]
+            ],
+            Ui.CardContent[
+                Ui.Field[
+                    Div.Class("flex items-center justify-between")[
+                        Ui.FieldLabel.For("otp-verification")["Verification code"],
+                        Ui.Button.Outline.Xs[Lucide.RefreshCw, "Resend Code"]
+                    ],
+                    Ui.InputOTP.MaxLength(6).Id("otp-verification").Required()[
+                        Ui.InputOTPGroup.Class("*:data-[slot=input-otp-slot]:h-12 *:data-[slot=input-otp-slot]:w-11 *:data-[slot=input-otp-slot]:text-xl")[
+                            Ui.InputOTPSlot,
+                            Ui.InputOTPSlot,
+                            Ui.InputOTPSlot
+                        ],
+                        Ui.InputOTPSeparator.Class("mx-2"),
+                        Ui.InputOTPGroup.Class("*:data-[slot=input-otp-slot]:h-12 *:data-[slot=input-otp-slot]:w-11 *:data-[slot=input-otp-slot]:text-xl")[
+                            Ui.InputOTPSlot,
+                            Ui.InputOTPSlot,
+                            Ui.InputOTPSlot
+                        ]
+                    ],
+                    Ui.FieldDescription[
+                        A.Href("#")["I no longer have access to this email address."]
+                    ]
+                ]
+            ],
+            Ui.CardFooter[
+                Ui.Field[
+                    Ui.Button.Submit.Class("w-full")["Verify"],
+                    Div.Class("text-sm text-muted-foreground")[
+                        "Having trouble signing in?",
+                        " ",
+                        A.Href("#").Class("underline underline-offset-4 transition-colors hover:text-primary")["Contact support"]
+                    ]
+                ]
+            ]
+        ];
+}
+
+public sealed partial class InputOtpFourDigitsExample : Component
+{
+    protected override Component? Render() =>
+        Ui.InputOTP.MaxLength(4).Digits[
+            Ui.InputOTPGroup[
+                Ui.InputOTPSlot,
+                Ui.InputOTPSlot,
+                Ui.InputOTPSlot,
+                Ui.InputOTPSlot
+            ]
+        ];
+}
+
+public sealed partial class InputOtpPatternExample : Component
+{
+    protected override Component? Render() =>
+        Ui.Field.Class("w-fit")[
+            Ui.FieldLabel.For("digits-only")["Digits Only"],
+            Ui.InputOTP.Id("digits-only").MaxLength(6).Digits[
+                Ui.InputOTPGroup[
+                    Ui.InputOTPSlot,
+                    Ui.InputOTPSlot,
+                    Ui.InputOTPSlot,
+                    Ui.InputOTPSlot,
+                    Ui.InputOTPSlot,
+                    Ui.InputOTPSlot
+                ]
+            ]
+        ];
+}
+
+public sealed partial class InputOtpSeparatorExample : Component
+{
+    protected override Component? Render() =>
+        Ui.InputOTP.MaxLength(6)[
+            Ui.InputOTPGroup[Ui.InputOTPSlot, Ui.InputOTPSlot],
+            Ui.InputOTPSeparator,
+            Ui.InputOTPGroup[Ui.InputOTPSlot, Ui.InputOTPSlot],
+            Ui.InputOTPSeparator,
+            Ui.InputOTPGroup[Ui.InputOTPSlot, Ui.InputOTPSlot]
+        ];
+}
+
 public sealed partial class InputRequiredExample : Component
 {
     protected override Component? Render() =>

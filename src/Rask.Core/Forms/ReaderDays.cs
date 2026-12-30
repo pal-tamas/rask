@@ -29,10 +29,13 @@ internal sealed record ReaderDays(ExpressionAccessor.Accessor? Moment, StrongBox
     {
         // "2027-01-05" or "2027-01-05T10:30", whatever type it is in.
         var text = Binding.FormatValue(value);
-        return value is null or DateTime { Ticks: 0 } or DateTimeOffset { Ticks: 0 }
-               || !DateOnly.TryParseExact(text.AsSpan(0, Math.Min(10, text.Length)), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day) || day == default
-            ? (null, null)
-            : (day, text.Length > 11 && TimeOnly.TryParse(text.AsSpan(11), CultureInfo.InvariantCulture, out var time) ? time : null);
+        if (value is null or DateTime { Ticks: 0 } or DateTimeOffset { Ticks: 0 }
+            || !DateOnly.TryParseExact(text.AsSpan(0, Math.Min(10, text.Length)), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day) || day == default)
+        {
+            return (null, null);
+        }
+
+        return (day, text.Length > 11 && TimeOnly.TryParse(text.AsSpan(11), CultureInfo.InvariantCulture, out var time) ? time : null);
     }
 
     /// <summary>A day, and over a moment its time, in the parsers' spelling.</summary>

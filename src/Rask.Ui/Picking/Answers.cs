@@ -48,6 +48,13 @@ internal static class Answers
     /// <summary>Whether a member of <paramref name="type" /> holds several answers.</summary>
     internal static bool Several(Type type) => type != typeof(string) && typeof(System.Collections.IEnumerable).IsAssignableFrom(type);
 
+    /// <summary>The type of one answer: what a collection holds, or the member's own, without its "or nothing".</summary>
+    internal static Type One(Type member)
+    {
+        var one = !Several(member) ? member : member.IsArray ? member.GetElementType()! : member.IsGenericType ? member.GetGenericArguments()[0] : member;
+        return Nullable.GetUnderlyingType(one) ?? one;
+    }
+
     /// <summary>Whether choosing nothing is an answer: the member can hold none, and no rule asks for one.</summary>
     internal static bool MayBeNone(Type type, LambdaExpression? bound) =>
         (!type.IsValueType || Nullable.GetUnderlyingType(type) is not null) && (bound is null || (TakesNull(bound, type) && !RaskValidation.IsRequired(bound)));
