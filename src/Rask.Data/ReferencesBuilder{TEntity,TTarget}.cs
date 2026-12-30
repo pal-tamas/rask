@@ -51,7 +51,7 @@ public sealed class ReferencesBuilder<TEntity, [DynamicallyAccessedMembers(DataT
     /// <param name="column">The column of the row's own id, where it is not named as the app names an <c>Id</c>.</param>
     /// <typeparam name="TId">The id's type: <c>int</c>, <c>long</c> or <c>Guid</c>.</typeparam>
     /// <returns>This builder.</returns>
-    public ReferencesBuilder<TEntity, TTarget> KeepsRowId<TId>(string? column = null)
+    public ReferencesBuilder<TEntity, TTarget> KeepsRowId<[DynamicallyAccessedMembers(DataTrimming.Entity)] TId>(string? column = null)
         where TId : struct =>
         KeepsRowId(typeof(TId), column);
 
@@ -97,7 +97,7 @@ public sealed class ReferencesBuilder<TEntity, [DynamicallyAccessedMembers(DataT
         return this;
     }
 
-    private ReferencesBuilder<TEntity, TTarget> KeepsRowId(Type type, string? column)
+    private ReferencesBuilder<TEntity, TTarget> KeepsRowId([DynamicallyAccessedMembers(DataTrimming.Entity)] Type type, string? column)
     {
         var id = _row.IndexerProperty(type, BelongsToLinks.RowId).ValueGeneratedOnAdd();
         DeclaredColumn.As(id, nameof(Entity<int>.Id));

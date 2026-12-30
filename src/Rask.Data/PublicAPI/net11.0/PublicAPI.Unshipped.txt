@@ -816,8 +816,8 @@ Rask.Data.ReferenceTo<TTarget>.Target.get -> Rask.Data.BelongsTo<TTarget!>
 Rask.Data.ReferencesBuilder<TEntity, TTarget>
 Rask.Data.ReferencesBuilder<TEntity, TTarget>.ClearsOnDelete() -> Rask.Data.ReferencesBuilder<TEntity!, TTarget!>!
 Rask.Data.ReferencesBuilder<TEntity, TTarget>.OnDelete(string! message) -> Rask.Data.ReferencesBuilder<TEntity!, TTarget!>!
-Rask.Data.ReferencesBuilder<TEntity, TTarget>.ToTable(string! name, string! ownerColumn, string! targetColumn) -> Rask.Data.ReferencesBuilder<TEntity!, TTarget!>!
-Rask.Data.ReferencesBuilder<TEntity, TTarget>.Unique(string! message, string? indexName = null) -> Rask.Data.ReferencesBuilder<TEntity!, TTarget!>!
+Rask.Data.ReferencesBuilder<TEntity, TTarget>.ToTable(string! name, string? ownerColumn = null, string? targetColumn = null) -> Rask.Data.ReferencesBuilder<TEntity!, TTarget!>!
+Rask.Data.ReferencesBuilder<TEntity, TTarget>.Unique(string? message = null, string? indexName = null) -> Rask.Data.ReferencesBuilder<TEntity!, TTarget!>!
 static Rask.Data.ConventionRegistry.DeclareBelongsToMany<TEntity, TTarget, TKey>(string! property) -> void
 static Rask.Data.ReferenceBuilderExtensions.Reference<TEntity, TTarget>(this Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TEntity!>! builder, System.Linq.Expressions.Expression<System.Func<TEntity!, Rask.Data.BelongsToMany<TTarget!>!>!>! references) -> Rask.Data.ReferencesBuilder<TEntity!, TTarget!>!
 static Rask.Data.ReferenceTo<TTarget>.implicit operator Rask.Data.BelongsTo<TTarget!>(Rask.Data.ReferenceTo<TTarget!>! reference) -> Rask.Data.BelongsTo<TTarget!>
@@ -829,7 +829,8 @@ Rask.Data.ReadLinkMapping.Collection.get -> string!
 Rask.Data.ReadLinkMapping.Inverse.get -> string?
 Rask.Data.ReadLinkMapping.ReadLinkMapping(string! collection, System.Type! targetReadType, string? inverse) -> void
 Rask.Data.ReadLinkMapping.TargetReadType.get -> System.Type!
-Rask.Data.ReferencesBuilder<TEntity, TTarget>.KeepsRowId(string! column, string? textType = null) -> Rask.Data.ReferencesBuilder<TEntity!, TTarget!>!
+Rask.Data.ReferencesBuilder<TEntity, TTarget>.KeepsRowId(string? column = null) -> Rask.Data.ReferencesBuilder<TEntity!, TTarget!>!
+Rask.Data.ReferencesBuilder<TEntity, TTarget>.KeepsRowId<TId>(string? column = null) -> Rask.Data.ReferencesBuilder<TEntity!, TTarget!>!
 Rask.Data.AggregateLists
 static Rask.Data.AggregateLists.BelongsToMany<TTarget>(System.ReadOnlySpan<Rask.Data.ReferenceTo<TTarget!>!> references) -> Rask.Data.BelongsToMany<TTarget!>!
 static Rask.Data.AggregateLists.BelongsToOneOrMany<TTarget>(System.ReadOnlySpan<Rask.Data.ReferenceTo<TTarget!>!> references) -> Rask.Data.BelongsToOneOrMany<TTarget!>!
