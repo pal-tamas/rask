@@ -25,7 +25,7 @@ public static partial class Pressables
     ];
 
     // What the kit shows the hand over — an owner-approved departure from Flux (2026-11-02, flux-component reference.md
-    // "Owner-approved departures"), whose controls keep the arrow. The kit sheet's rule (src/Rask.Ui/Styles/ui.css),
+    // "Owner-approved departures"), whose controls keep the arrow. The kit sheet's rule (src/Rask.Old/Styles/ui.css),
     // plus the kit's own parts that are pressed but are no <button>: a picker's clear as a <div>, a pillbox trigger, a
     // select's create row, a file upload (the <label> round its file input; the arrow there while it is disabled).
     // Measured in the page as `node.pressable` — the element, or what it sits inside, is one of these and can be pressed now.

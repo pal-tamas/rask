@@ -7,7 +7,7 @@ namespace Rask.Flux.Commands;
 /// </summary>
 /// <remarks>
 ///     <code>
-///     dotnet test tests/Rask.Ui.Tests --filter FluxParityPages     # writes the Rask page
+///     dotnet test tests/Rask.Old.Tests --filter FluxParityPages     # writes the Rask page
 ///     flux parity-pillbox [--refresh] [--all]
 ///     flux parity-pillbox --record                                  # Flux's walks alone, every step
 ///     flux parity-pillbox --live URL-OF-THE-DEMO                    # the walks, against a running site
@@ -26,7 +26,7 @@ public sealed class ParityPillbox : IFluxCommand
         Trigger: "[data-flux-pillbox-trigger], [data-ui-pillbox-trigger]",
         Popup: "[popover]",
         Rows: "[data-flux-listbox-option], [data-ui-listbox-option]",
-        // Flux's custom elements and the native element Rask.Ui writes in their place, with the same role.
+        // Flux's custom elements and the native element Rask.Old writes in their place, with the same role.
         Native: new Dictionary<string, string>(StringComparer.Ordinal)
         {
             ["ui-pillbox"] = "div",

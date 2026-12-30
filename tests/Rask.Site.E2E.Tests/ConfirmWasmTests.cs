@@ -233,7 +233,7 @@ public sealed class ConfirmWasmTests(WasmExampleAppFixture app, PlaywrightFixtur
 
         await Expect(state).ToHaveTextAsync("March is saved.", new() { Timeout = 10_000 });
         await Expect(Page.Locator(Dialog)).ToBeHiddenAsync();
-        Assert.Contains("bg-accent", look, StringComparison.Ordinal);
+        Assert.Contains("bg-old-accent", look, StringComparison.Ordinal);
         Assert.DoesNotContain("bg-red-500", look, StringComparison.Ordinal);
         Assert.Equal("Save anyway", label);
         Assert.True(focusInside);

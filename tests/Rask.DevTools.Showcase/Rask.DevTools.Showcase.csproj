@@ -17,12 +17,16 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Rask.Server\Rask.Server.csproj"/>
     <ProjectReference Include="..\..\src\Rask.DevTools\Rask.DevTools.csproj"/>
-    <ProjectReference Include="..\..\src\Rask.Ui\Rask.Ui.csproj"/>
+    <ProjectReference Include="..\..\src\Rask.Old\Rask.Old.csproj"/>
     <!-- PrivateAssets="all" from the host and the devtools, so an in-repo app names it itself. -->
     <ProjectReference Include="..\..\src\Rask.Core\Rask.Core.csproj"/>
     <ProjectReference Include="..\..\src\Rask.Generators\Rask.Generators.csproj"
                       OutputItemType="Analyzer"
                       ReferenceOutputAssembly="false"/>
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Rask.Old"/>
   </ItemGroup>
 
 </Project>

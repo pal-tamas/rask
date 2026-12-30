@@ -59,7 +59,7 @@ public abstract partial class SharedSmokeTests
         // reload happened and the SPA context survived).
         await Page.EvaluateAsync("() => { window.__raskSentinel = 'alive'; }");
 
-        // There is no theme toggle any more. The showcase is light, on the palette Rask.Ui declares, so
+        // There is no theme toggle any more. The showcase is light, on the palette Rask.Old declares, so
         // that the operator console, the landing site and these pages are one visual language rather
         // than three — and with the second theme went the only reason ShowcaseLayout injected
         // IJSRuntime, and its scoped module, whose sole export flipped the attribute this used to
@@ -139,7 +139,7 @@ public abstract partial class SharedSmokeTests
     // The top bar's wordmark, measured against what is actually behind it.
     //
     // This exists because every class name on that bar was already right when it was illegible. The
-    // showcase moved onto Rask.Ui's light palette and the markup named a light ground and dark ink, but
+    // showcase moved onto Rask.Old's light palette and the markup named a light ground and dark ink, but
     // global.css still carried `.app-navbar { background: rgba(20, 16, 31, .82) }` from the dark-first
     // design — UNLAYERED, and therefore ahead of every layered utility on the page. The bar rendered
     // near-black behind near-black text, at about 1.4:1, and a class-name assertion cannot see any of

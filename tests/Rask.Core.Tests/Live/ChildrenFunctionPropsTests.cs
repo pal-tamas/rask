@@ -17,7 +17,7 @@ using static Rask.Markup;
 // from before the argument changed.
 //
 // It read correctly with an element child (`Button[submitting ? … : …]`) because an element's children
-// are walked, never cached, which is why the showcase never hit it until it moved onto Rask.Ui. An
+// are walked, never cached, which is why the showcase never hit it until it moved onto Rask.Old. An
 // explicit `Key` also hid it, by resolving to a different instance — which no call site should have to
 // know.
 public partial class ChildrenFunctionPropsTests : ComponentTest

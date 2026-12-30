@@ -61,7 +61,7 @@ public sealed class FormChildrenAnalyzer : DiagnosticAnalyzer
         + "brackets are never drawn, and over a query they could name no working copy to be bound to.",
         DiagnosticHelp.Link("RASK385"));
 
-    private static readonly ImmutableArray<string> Forms = ["Rask.UiForm`1", "Rask.Core.Forms.QueryForm`1"];
+    private static readonly ImmutableArray<string> Forms = ["Rask.Old.UiForm`1", "Rask.Core.Forms.QueryForm`1"];
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } =
         ImmutableArray.Create(Rask385);

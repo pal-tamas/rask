@@ -228,7 +228,7 @@ public sealed class ResolveTailwindCliTask : Task
         // UNIQUELY named, which is the whole fix for the failure this file's cache checks were chasing.
         // The partial used to be a single `path + ".partial"`, and the cache root is shared by every
         // project building at once — including the two target frameworks of ONE multi-targeted project,
-        // which is why nightly failed inside Rask.Ui specifically. Two resolves racing on that one name
+        // which is why nightly failed inside Rask.Old specifically. Two resolves racing on that one name
         // interleave their writes, and what lands is a file of the right name and the wrong bytes: MSB3073
         // over exit 126 or 127, from a download that reported success and verified its own checksum.
         var partial = path + "." + Guid.NewGuid().ToString("n") + ".partial";

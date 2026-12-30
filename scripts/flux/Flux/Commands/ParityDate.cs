@@ -32,7 +32,7 @@ namespace Rask.Flux.Commands;
 ///         and a desktop's; the date picker at a phone's too, where the sheet is in the middle wherever the trigger is.
 ///     </para>
 ///     <code>
-///     dotnet test tests/Rask.Ui.Tests --filter FluxParityPages          # writes the Rask pages
+///     dotnet test tests/Rask.Old.Tests --filter FluxParityPages          # writes the Rask pages
 ///     flux parity-date date-picker [--refresh] [--all]                   # --refresh re-measures Flux
 ///     flux parity-date time-picker --section interval
 ///     flux parity-date date-picker --live http://localhost:5210/ui/date-picker/

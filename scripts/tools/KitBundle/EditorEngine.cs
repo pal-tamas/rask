@@ -31,7 +31,7 @@ internal sealed partial class EditorEngine : Engine
     {
         var outfile = Path.Combine(Repository.Resources, "ui-editor.js");
         var metafile = Path.Combine(tree, "..", "meta.json");
-        const string Banner = "/*! Rask.Ui editor engine. Bundles Tiptap and ProseMirror (MIT) — see rask-ui-editor.LICENSES.txt, beside this file. */";
+        const string Banner = "/*! Rask.Old editor engine. Bundles Tiptap and ProseMirror (MIT) — see rask-ui-editor.LICENSES.txt, beside this file. */";
         await Esbuild.Run(tree, [.. Options(outfile, Banner), "--metafile=" + Path.GetFullPath(metafile)]);
 
         var packages = Contributors(metafile);
@@ -42,7 +42,7 @@ internal sealed partial class EditorEngine : Engine
         }
 
         notices.Append("\n\nEleven toolbar icons (Lucide's type, list-ordered, text-quote, link-2, unlink, undo, redo, subscript,\n")
-            .Append("superscript, highlighter and code) are drawn by the kit's assembly, Rask.Ui.dll, from the path data of:\n")
+            .Append("superscript, highlighter and code) are drawn by the kit's assembly, Rask.Old.dll, from the path data of:\n")
             .Append(Section("lucide 0.300.0 — ISC", await File.ReadAllTextAsync(Path.Combine(Directory, "notices", "lucide.LICENSE"))));
         await File.WriteAllTextAsync(Path.Combine(Repository.Resources, "ui-editor.LICENSES.txt"), notices.ToString());
 

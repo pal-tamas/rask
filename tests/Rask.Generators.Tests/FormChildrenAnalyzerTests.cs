@@ -115,7 +115,7 @@ public sealed class FormChildrenAnalyzerTests
         var offered = await CodeFixHarness.IsAnalyzerFixOfferedAsync(
             new FormChildrenAnalyzer(), new FormChildrenCodeFixProvider(), "RASK385",
             Page(Members, "Ui.Form.Model(Model)[new[] { 1 }.Select(r => new[] { r }.Select(m => new[] { m }.Select(form => new[] { form }.Select(model => (Component)model))))]"),
-            "Rask.Ui");
+            "Rask.Old");
 
         Assert.False(offered);
     }
@@ -126,6 +126,7 @@ public sealed class FormChildrenAnalyzerTests
         using System.Linq;
         using System.Threading.Tasks;
         using Rask;
+        using Rask.Old;
         using Rask.Core;
         namespace Harbour
         {
@@ -160,10 +161,10 @@ public sealed class FormChildrenAnalyzerTests
         """;
 
     private static Task<string> Fixed(string source) =>
-        CodeFixHarness.ApplyAnalyzerFixAsync(new FormChildrenAnalyzer(), new FormChildrenCodeFixProvider(), "RASK385", source, "Rask.Ui");
+        CodeFixHarness.ApplyAnalyzerFixAsync(new FormChildrenAnalyzer(), new FormChildrenCodeFixProvider(), "RASK385", source, "Rask.Old");
 
     // Compiled whole: what the fix writes has to build, and so has what is left alone.
     private static async Task<IReadOnlyList<Diagnostic>> Analyzed(string source) =>
         await CompiledAnalysis.RunAsync(
-            BuilderGeneratorHarness.Compile(source, references: [GeneratorDriverFixture.AssemblyReference("Rask.Ui")]), new FormChildrenAnalyzer());
+            BuilderGeneratorHarness.Compile(source, references: [GeneratorDriverFixture.AssemblyReference("Rask.Old")]), new FormChildrenAnalyzer());
 }

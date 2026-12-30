@@ -11,7 +11,7 @@ namespace Rask.Site.E2E.Tests;
 /// </summary>
 /// <remarks>
 ///     What the kit's typography and checked controls render — the heading's level as its element, an external link's
-///     <c>rel</c>, a link-as-button's <c>type</c> — is <c>Rask.Ui.Tests</c>' <c>UiHeadingTests</c> and <c>UiLinkTests</c>.
+///     <c>rel</c>, a link-as-button's <c>type</c> — is <c>Rask.Old.Tests</c>' <c>UiHeadingTests</c> and <c>UiLinkTests</c>.
 /// </remarks>
 public sealed class UiKitLayoutTests(WasmExampleAppFixture app, PlaywrightFixture pw)
     : SharedSmokeTests(pw)

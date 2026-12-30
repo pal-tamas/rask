@@ -167,19 +167,19 @@ src/Rask.Wasm/Browser/rask-worker.js
 # tree is a build artifact: committing it means a stale stylesheet can be served by a checkout that never
 # ran the build, and every build shows up as a diff.
 **/wwwroot/css/app.css
-# Rask.Ui writes its compiled stylesheet into the consuming app's wwwroot at build, for the same
+# Rask.Old writes its compiled stylesheet into the consuming app's wwwroot at build, for the same
 # reason: the file in the tree is build output, not source.
 **/wwwroot/css/rask-ui.css
-# …and the editor's engine, for a project that sets RaskUiEditor=true (build/Rask.Ui.targets).
+# …and the editor's engine, for a project that sets RaskUiEditor=true (build/Rask.Old.targets).
 **/wwwroot/js/rask-ui-editor.js
 **/wwwroot/js/rask-ui-editor.LICENSES.txt
 # …and the phone engine, its utils and their notices, for an app that gets the engine (RaskUiPhoneEngine).
 **/wwwroot/js/rask-ui-phone.js
 **/wwwroot/js/rask-ui-phone-utils.js
 **/wwwroot/js/rask-ui-phone.LICENSES.txt
-# …and Ui.Flag's drawings, for a project that sets RaskUiWriteFlags=true: copied from src/Rask.Ui/Flags.
+# …and Ui.Flag's drawings, for a project that sets RaskUiWriteFlags=true: copied from src/Rask.Old/Flags.
 **/wwwroot/flags/
-# …and the kit's typeface, for every app (RaskUiWriteFonts): copied from src/Rask.Ui/Fonts. File by file, since
+# …and the kit's typeface, for every app (RaskUiWriteFonts): copied from src/Rask.Old/Fonts. File by file, since
 # wwwroot/fonts holds an app's own fonts too. Rask.Site commits the same two woff2 files; tracked, they stay so.
 **/wwwroot/fonts/inter-latin.woff2
 **/wwwroot/fonts/inter-latin-ext.woff2

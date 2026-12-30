@@ -23,7 +23,7 @@ public sealed partial class UiDocsTests
     [Fact]
     public void The_component_pages_keep_the_order_of_the_Flux_catalogue()
     {
-        var snapshot = File.ReadAllText(Path.Combine(RepoPaths.Root, "tests", "Rask.Ui.Tests", "Flux", "flux.snapshot.json"));
+        var snapshot = File.ReadAllText(Path.Combine(RepoPaths.Root, "tests", "Rask.Old.Tests", "Flux", "flux.snapshot.json"));
 
         using var json = JsonDocument.Parse(snapshot);
         var flux = json.RootElement.GetProperty("pages").EnumerateArray()

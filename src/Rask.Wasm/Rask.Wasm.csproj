@@ -47,7 +47,7 @@
     -->
     <ProjectReference Include="..\Rask.Auth.Client\Rask.Auth.Client.csproj" PrivateAssets="none" ExcludeAssets="build"/>
     <!-- The kit is on both hosts: this is markup, and the browser is where the surfaces that need it most run. -->
-    <ProjectReference Include="..\Rask.Ui\Rask.Ui.csproj" PrivateAssets="none" ExcludeAssets="build"/>
+    <ProjectReference Include="..\Rask.Old\Rask.Old.csproj" PrivateAssets="none" ExcludeAssets="build"/>
     <!--
       Every web API from MDN. What only WebAssembly can run (a call that needs the user's click in progress, the
       per-frame WebGL/WebGPU/audio-worklet families) is generated HERE, as extensions of Rask.Web's own types, so a
@@ -288,5 +288,9 @@
   <Import Project="..\RaskTailwindBuildPack.targets"/>
 
   <Import Project="..\Rask.Web\Rask.Web.targets"/>
+
+  <ItemGroup>
+    <Using Include="Rask.Old"/>
+  </ItemGroup>
 
 </Project>

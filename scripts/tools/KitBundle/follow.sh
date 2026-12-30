@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Follows the packages a Rask.Ui engine bundles and rebuilds it with them — KitBundle's `follow` (see Program.cs):
+# Follows the packages a Rask.Old engine bundles and rebuilds it with them — KitBundle's `follow` (see Program.cs):
 #
 #   scripts/tools/KitBundle/follow.sh editor|phone            # move the pins, re-lock, rebuild
 #   scripts/tools/KitBundle/follow.sh editor|phone --check    # exit 1 when a pin is not what it follows

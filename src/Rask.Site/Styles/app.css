@@ -10,7 +10,7 @@
   sheet, so a kit `dark:bg-white/4` and this app's `bg-white` are ranked by Tailwind, not by which
   <link> came last.
 
-  The build writes Styles/vendor/ (src/Rask.Ui/build/Rask.Ui.targets); nothing in it is committed. The
+  The build writes Styles/vendor/ (src/Rask.Old/build/Rask.Old.targets); nothing in it is committed. The
   palette used to be copied into this file by hand and held equal by a test — it is the kit's own now.
 */
 

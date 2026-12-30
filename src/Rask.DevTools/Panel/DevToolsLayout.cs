@@ -9,7 +9,7 @@ namespace Rask.DevTools.Panel;
 /// </summary>
 /// <remarks>
 ///     The kit's stylesheet is inlined rather than linked, for the operator console's reason: the panel is mounted into
-///     an app that may not reference Rask.Ui itself, so no build ever wrote the sheet a <c>&lt;link&gt;</c> would point
+///     an app that may not reference Rask.Old itself, so no build ever wrote the sheet a <c>&lt;link&gt;</c> would point
 ///     at. Panel markup uses kit components only, so the kit's sheet is the whole of it.
 /// </remarks>
 [Route("_rask-devtools")]

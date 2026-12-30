@@ -6,7 +6,7 @@ using Microsoft.Playwright;
 namespace Rask.Flux.Commands;
 
 /// <summary>
-///     Writes src/Rask.Ui/UiChartInter.Metrics.cs: Inter's advance widths and kerning pairs, in font units.
+///     Writes src/Rask.Old/UiChartInter.Metrics.cs: Inter's advance widths and kerning pairs, in font units.
 /// </summary>
 /// <remarks>
 ///     Flux sizes a chart's gutters by measuring its tick labels in the browser. Ui.Chart is drawn in C#, where there is
@@ -97,7 +97,7 @@ public sealed class InterMetrics : IFluxCommand
             .Append(tables.Replace("\r\n", "\n", StringComparison.Ordinal))
             .Append("\n}\n")
             .ToString();
-        await File.WriteAllTextAsync(Repo.Path("src", "Rask.Ui", "UiChartInter.Metrics.cs"), source);
+        await File.WriteAllTextAsync(Repo.Path("src", "Rask.Old", "UiChartInter.Metrics.cs"), source);
         Console.WriteLine($"inter metrics: {string.Join(", ", Weights.Select(w => $"{w}: {((JsonArray)measured[w.ToString(CultureInfo.InvariantCulture)]!["pairs"]!).Count} pairs"))}");
         return 0;
     }

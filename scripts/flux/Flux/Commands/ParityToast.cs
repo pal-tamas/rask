@@ -31,7 +31,7 @@ namespace Rask.Flux.Commands;
 ///         stayed open and both toasts stayed there 5 s after the tap, and went once a tap landed elsewhere).
 ///     </para>
 ///     <code>
-///     dotnet test tests/Rask.Ui.Tests --filter FluxParityPages     # writes the Rask pages
+///     dotnet test tests/Rask.Old.Tests --filter FluxParityPages     # writes the Rask pages
 ///     flux parity-toast [--view 390x844]                           # measure Flux, compare
 ///     flux parity-toast --cached --all                             # reuse Flux's measurement
 ///     </code>
@@ -101,7 +101,7 @@ public sealed class ParityToast : IFluxCommand
         var raskPage = Repo.Parity("rask", "toast-shown.html");
         if (!File.Exists(raskPage))
         {
-            Console.Error.WriteLine($"flux parity: {raskPage} is missing — run: dotnet test tests/Rask.Ui.Tests --filter FluxParityPages");
+            Console.Error.WriteLine($"flux parity: {raskPage} is missing — run: dotnet test tests/Rask.Old.Tests --filter FluxParityPages");
             return 1;
         }
 

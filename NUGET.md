@@ -94,7 +94,7 @@ dotnet add package Rask.Outbox            # transactional outbox for domain even
 dotnet add package Rask.Storage           # keep uploaded files, with a row per file on your database
 dotnet add package Rask.Logging           # durable log store (its own SQLite file)
 dotnet add package Rask.Dashboard         # the /_rask operator dashboard over every pillar
-dotnet add package Rask.Ui                # the component kit those surfaces are drawn with
+dotnet add package Rask.Old               # the component kit those surfaces are drawn with
 dotnet add package Rask.DevTools          # the in-page devtools (wire, component tree), Debug-only, absent from every Release publish
 dotnet add package Rask.WebPush           # Web Push: subscribers on your database, Push.Send(message) to reach them
 dotnet add package Rask.Xlsx            # an Excel workbook from headings and rows, and back: Xlsx.Write(sheet, headings, rows), Xlsx.Read(file), zero dependencies

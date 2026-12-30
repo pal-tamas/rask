@@ -11,7 +11,7 @@ namespace Rask.Site.E2E.Tests;
 /// </summary>
 /// <remarks>
 ///     What it renders — the <c>/flags/</c> source, an empty <c>alt</c> by default, an app's own source and words in
-///     place of the country's — is <c>Rask.Ui.Tests</c>' <c>UiFlagTests</c>.
+///     place of the country's — is <c>Rask.Old.Tests</c>' <c>UiFlagTests</c>.
 /// </remarks>
 public sealed class UiKitFlagTests(WasmExampleAppFixture app, PlaywrightFixture pw)
     : SharedSmokeTests(pw)

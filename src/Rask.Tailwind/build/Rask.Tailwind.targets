@@ -43,7 +43,7 @@
 
     <!--
       Where Tailwind's own source detection starts: the folder it runs in. The project, unless a project
-      hands it a prepared tree instead — Rask.Ui points it at its sources with the comments taken out
+      hands it a prepared tree instead — Rask.Old points it at its sources with the comments taken out
       (WriteTailwindScanSourcesTask), so a word of prose is never read as a class (#1214).
     -->
     <RaskTailwindSourceRoot Condition="'$(RaskTailwindSourceRoot)' == ''">$(MSBuildProjectDirectory)</RaskTailwindSourceRoot>
@@ -216,7 +216,7 @@
     A component library ships as an assembly, and an app's Tailwind cannot scan an assembly for the class
     names inside it. So the library compiles its own sheet — which is Tailwind's verdict on its sources —
     and writes down what that sheet defines; the app's build reads the list with `@source` and emits the
-    same rules into its one stylesheet. Rask.Ui is the library this was built for.
+    same rules into its one stylesheet. Rask.Old is the library this was built for.
 
     No Inputs/Outputs: the task rewrites the file only when the list changed, so the timestamp moves
     exactly when a consumer has something to recompile.

@@ -144,7 +144,7 @@ public sealed class KitFrameBudgetTests
     [Fact]
     public void Every_component_of_Fluxs_catalogue_is_put_through_its_gestures_or_has_none()
     {
-        var snapshot = Path.Combine(Repository.Root, "tests", "Rask.Ui.Tests", "Flux", "flux.snapshot.json");
+        var snapshot = Path.Combine(Repository.Root, "tests", "Rask.Old.Tests", "Flux", "flux.snapshot.json");
         using var catalogue = System.Text.Json.JsonDocument.Parse(File.ReadAllText(snapshot));
 
         var unwalked = KitDrawsWithoutAskingTests.Unwalked(

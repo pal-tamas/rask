@@ -34,7 +34,7 @@ public sealed class FocusAccentTests(PlaywrightFixture playwright) : IClassFixtu
 
             await Expect(page.Locator(Field)).ToBeFocusedAsync();
             var drawn = await page.Locator(Field).EvaluateAsync<string[]>(
-                "el => { const s = getComputedStyle(el); const i = document.createElement('i'); i.style.color = 'var(--color-accent)'; el.after(i);"
+                "el => { const s = getComputedStyle(el); const i = document.createElement('i'); i.style.color = 'var(--color-old-accent)'; el.after(i);"
                 + " const accent = getComputedStyle(i).color; i.remove(); return [s.outlineStyle, s.borderTopColor === accent ? 'accent' : s.borderTopColor, s.boxShadow.includes('inset') && s.boxShadow.includes(accent) ? 'inset accent' : s.boxShadow]; }");
             Assert.Equal(["none", "accent", "inset accent"], drawn);
             Assert.Empty(session.PageErrors);

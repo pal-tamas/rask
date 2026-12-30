@@ -40,9 +40,9 @@
     did before the merge. Program.cs is excluded because it is top-level statements: including it would
     give this assembly a second entry point.
   -->
-  <!-- How a test picks from a list the browser holds (one copy, shared with Rask.Ui.Tests). -->
+  <!-- How a test picks from a list the browser holds (one copy, shared with Rask.Old.Tests). -->
   <ItemGroup>
-    <Compile Include="..\Rask.Ui.Tests\HeldList.cs" Link="Shared/HeldList.cs"/>
+    <Compile Include="..\Rask.Old.Tests\HeldList.cs" Link="Shared/HeldList.cs"/>
   </ItemGroup>
 
   <ItemGroup>
@@ -124,7 +124,7 @@
          app author would. -->
     <ProjectReference Include="..\..\src\Rask.Testing\Rask.Testing.csproj"/>
     <ProjectReference Include="..\Rask.TestSupport\Rask.TestSupport.csproj"/>
-    <ProjectReference Include="..\..\src\Rask.Ui\Rask.Ui.csproj"/>
+    <ProjectReference Include="..\..\src\Rask.Old\Rask.Old.csproj"/>
     <ProjectReference Include="..\..\src\Rask.Web\Rask.Web.csproj"/>
     <!-- The linked sources include the WASM-only demos. Rask.Wasm multi-targets
          net11.0;net11.0-browser, so this net11.0 suite gets the net11.0 face of the same API — which is
@@ -153,12 +153,16 @@
     <RaskTestReads Include="..\..\NUGET.md" />
     <!-- Every address the packages name (FrameworkAddressTests). -->
     <RaskTestReads Include="..\..\src\**" />
-    <RaskTestReads Include="..\..\tests\Rask.Ui.Tests\Flux\flux.snapshot.json" />
+    <RaskTestReads Include="..\..\tests\Rask.Old.Tests\Flux\flux.snapshot.json" />
   </ItemGroup>
 
   <ItemGroup>
     <Compile Include="..\Shared.Clock\ManualClock.cs" Link="ManualClock.cs"/>
     <Using Include="Rask.Tests.Shared"/>
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Rask.Old"/>
   </ItemGroup>
 
 </Project>

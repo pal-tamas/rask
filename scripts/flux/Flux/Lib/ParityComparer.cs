@@ -31,7 +31,7 @@ public sealed partial class ParityComparer(string slug, bool layout, IReadOnlySe
     private static readonly HashSet<string> Ignored = new(StringComparer.Ordinal) { "width", "height" };
 
     /// <summary>
-    ///     Flux's own custom elements, which its script upgrades, and the native element Rask.Ui writes in their place
+    ///     Flux's own custom elements, which its script upgrades, and the native element Rask.Old writes in their place
     ///     because it has that behaviour built in: a &lt;label for&gt; focuses its control with no script at all.
     /// </summary>
     public static readonly IReadOnlyDictionary<string, string> Native = new Dictionary<string, string>(StringComparer.Ordinal)
@@ -145,7 +145,7 @@ public sealed partial class ParityComparer(string slug, bool layout, IReadOnlySe
     private static readonly Dictionary<string, string> NativePart = new(StringComparer.Ordinal) { ["input-file"] = "label", ["toggle"] = "button", ["main"] = "main" };
 
     // …and a part whose native control IS the component on the Rask side: Flux hides an <input type="range"> in
-    // each slider thumb for the keyboard and moves the thumb by script; Rask.Ui lays that input, invisible,
+    // each slider thumb for the keyboard and moves the thumb by script; Rask.Old lays that input, invisible,
     // over the track the thumb travels, and the browser drags it. Tag and place in the tree are compared; its
     // box and look are the platform's.
     private static readonly Dictionary<string, string> NativeControl = new(StringComparer.Ordinal) { ["slider-thumb"] = "input" };
@@ -183,7 +183,7 @@ public sealed partial class ParityComparer(string slug, bool layout, IReadOnlySe
     /// </summary>
     public static IReadOnlySet<string> OwnParts(string slug)
     {
-        var snapshot = JsonNode.Parse(File.ReadAllText(Repo.Path("tests", "Rask.Ui.Tests", "Flux", "flux.snapshot.json")))!;
+        var snapshot = JsonNode.Parse(File.ReadAllText(Repo.Path("tests", "Rask.Old.Tests", "Flux", "flux.snapshot.json")))!;
         var page = (snapshot["pages"] as JsonArray ?? []).FirstOrDefault(p => Js.Str(p!["slug"]) == slug);
         var parts = (page?["parts"] as JsonArray ?? [])
             .Where(part => part!["examples"] is null)

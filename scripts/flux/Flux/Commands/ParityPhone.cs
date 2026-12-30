@@ -11,11 +11,11 @@ namespace Rask.Flux.Commands;
 /// </summary>
 /// <remarks>
 ///     The rows are not in the page: the phone engine builds them from intl-tel-input's countries when the list first
-///     opens, as Flux's script does. So the Rask page is SERVED, with the engine and its utils from src/Rask.Ui/Resources
-///     and the flags from src/Rask.Ui/Flags at the paths an app's build writes them to, and it is given the runtime's phone
+///     opens, as Flux's script does. So the Rask page is SERVED, with the engine and its utils from src/Rask.Old/Resources
+///     and the flags from src/Rask.Old/Flags at the paths an app's build writes them to, and it is given the runtime's phone
 ///     hook, which fetches the engine as it does in an app.
 ///     <code>
-///     dotnet test tests/Rask.Ui.Tests --filter FluxParityPages     # writes the Rask page
+///     dotnet test tests/Rask.Old.Tests --filter FluxParityPages     # writes the Rask page
 ///     flux parity-phone                                             # every example, light and dark
 ///     flux parity-phone --refresh --all                             # re-measure Flux, every difference
 ///     </code>
@@ -35,7 +35,7 @@ public sealed class ParityPhone : IFluxCommand
     /// <inheritdoc />
     public async Task<int> Run(string[] args)
     {
-        var kit = Repo.Path("src", "Rask.Ui");
+        var kit = Repo.Path("src", "Rask.Old");
         var served = new Dictionary<string, string>(StringComparer.Ordinal)
         {
             ["/js/rask-ui-phone.js"] = Path.Combine(kit, "Resources", "ui-phone.js"),

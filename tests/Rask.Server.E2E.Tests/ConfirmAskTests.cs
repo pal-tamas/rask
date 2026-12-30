@@ -70,7 +70,7 @@ public sealed class ConfirmAskTests(PlaywrightFixture playwright) : IClassFixtur
             await Expect(page.Locator("#answer")).ToHaveTextAsync("yes");
             Assert.Equal(("Nem", "Igen"), own);
             Assert.Equal(("No", "Yes"), layouts);
-            Assert.Contains("bg-accent", ownLook, StringComparison.Ordinal);
+            Assert.Contains("bg-old-accent", ownLook, StringComparison.Ordinal);
             Assert.DoesNotContain("bg-red-500", ownLook, StringComparison.Ordinal);
             Assert.Contains("bg-red-500", layoutsLook, StringComparison.Ordinal);
         });

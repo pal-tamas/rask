@@ -46,6 +46,14 @@ expect "the build props wire the analyzers"              "ALL Directory.Build.pr
 expect "...at any depth"                                 "ALL src/Directory.Build.targets" src/Directory.Build.targets
 expect "the package pins hold the analyzer versions"     "ALL Directory.Packages.props" src/A.cs Directory.Packages.props
 expect "the SDK ships the formatter"                     "ALL global.json"       global.json
+# Two thousand paths are more than a pipe holds: the one that writes them has to come to its end.
+checked=$((checked + 1))
+if (set -o pipefail; { echo .editorconfig; for i in $(seq 1 2000); do echo "src/Rask.Some.Project.With.A.Long.Name/Components/File$i.cs"; done; } | rask_format_scope > /dev/null); then
+  echo "  ok   a rule change ahead of thousands of files does not break the pipe"
+else
+  echo "  FAIL a rule change ahead of thousands of files breaks the pipe of what names them" >&2
+  failures=$((failures + 1))
+fi
 expect "a project file is not a rule change"             "src/A.cs"              src/A/A.csproj src/A.cs
 expect "a props file of one project is not either"       ""                      src/Rask.Pdf/build/Rask.Pdf.props
 

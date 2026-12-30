@@ -24,7 +24,7 @@ public static class Browsers
 
     /// <summary>
     ///     Chromium, with text at the font's own advances on every platform. Chromium on Linux hints a face and rounds each
-    ///     glyph's advance to a whole pixel (a Mac does not), so a word is 174px there and 172.13px here: whatever Rask.Ui
+    ///     glyph's advance to a whole pixel (a Mac does not), so a word is 174px there and 172.13px here: whatever Rask.Old
     ///     draws from widths measured once — a chart's tick labels (inter-metrics), a docs monospace stand-in — and every
     ///     box written at the size Flux gave it then sat a pixel or two off on the runner alone.
     /// </summary>

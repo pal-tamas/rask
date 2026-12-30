@@ -200,7 +200,7 @@ public static partial class RaskEndpointExtensions
     ///     It joins <see cref="RaskCultureOptions.SupportedCultures" /> (after any <c>Rask:Cultures</c> lists) and
     ///     becomes the <see cref="RaskCultureOptions.DefaultCulture" />, so every request renders in it, whatever the
     ///     browser asks for. The framework's own text follows — the kit's pager and pickers, and the validation
-    ///     messages a form writes, from the <c>Resources/RaskStrings.{culture}.json</c> catalogs (<c>Rask.Ui</c> ships
+    ///     messages a form writes, from the <c>Resources/RaskStrings.{culture}.json</c> catalogs (<c>Rask.Old</c> ships
     ///     Hungarian). Applied before <paramref name="configureCulture" />, which can still add other languages.
     /// </param>
     /// <param name="timeZone">

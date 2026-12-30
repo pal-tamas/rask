@@ -2,8 +2,8 @@ using Rask.Core.ScopedAssets;
 
 namespace Rask.Server.Tests;
 
-// The only scoped TypeScript in this run is a library's (Rask.Ui's editor): this assembly has none of its own,
-// and no test here has touched Rask.Ui's editor by the time a fresh run asks.
+// The only scoped TypeScript in this run is a library's (Rask.Old's editor): this assembly has none of its own,
+// and no test here has touched Rask.Old's editor by the time a fresh run asks.
 public sealed class ScopedAssetsRegisteredFirstTests
 {
     [Fact]

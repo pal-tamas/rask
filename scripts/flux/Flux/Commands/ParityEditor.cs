@@ -9,7 +9,7 @@ namespace Rask.Flux.Commands;
 /// </summary>
 /// <remarks>
 ///     One scenario is driven on both pages with real keys and a real pointer — fluxui.dev/components/editor, and the page
-///     FluxParityPages wrote (artifacts/flux-parity/rask/editor.html) with the kit's engine (src/Rask.Ui/Resources/ui-editor.js)
+///     FluxParityPages wrote (artifacts/flux-parity/rask/editor.html) with the kit's engine (src/Rask.Old/Resources/ui-editor.js)
 ///     mounted on it — and each step writes down what it observes: the HTML value, the events the editor raised, a control's
 ///     states, where a popover opened, what has focus. The two transcripts must be the same, line for line, in light and in
 ///     dark: the look of every kind of node a document can hold (headings, lists, quote, code, links, rule…); the
@@ -19,7 +19,7 @@ namespace Rask.Flux.Commands;
 ///     and its single tab stop; undo and redo; Markdown input rules; the marks no example shows a button for (code,
 ///     subscript, superscript, highlight), by a control of that name.
 ///     <code>
-///     dotnet test tests/Rask.Ui.Tests --filter FluxParityPages     # writes the Rask page
+///     dotnet test tests/Rask.Old.Tests --filter FluxParityPages     # writes the Rask page
 ///     flux parity-editor [--all] [--view 390x844]
 ///     </code>
 ///     On a phone (<c>--view 390x844</c>) every press is a tap; the keys still apply, for a phone has a keyboard on its
@@ -162,11 +162,11 @@ public sealed class ParityEditor : IFluxCommand
         var raskPage = Repo.Parity("rask", "editor.html");
         if (!File.Exists(raskPage))
         {
-            Console.Error.WriteLine($"flux parity: {raskPage} is missing — run: dotnet test tests/Rask.Ui.Tests --filter FluxParityPages");
+            Console.Error.WriteLine($"flux parity: {raskPage} is missing — run: dotnet test tests/Rask.Old.Tests --filter FluxParityPages");
             return 1;
         }
 
-        var engine = await File.ReadAllTextAsync(Repo.Path("src", "Rask.Ui", "Resources", "ui-editor.js"));
+        var engine = await File.ReadAllTextAsync(Repo.Path("src", "Rask.Old", "Resources", "ui-editor.js"));
         var view = View.Of(arg);
         var browser = await Browsers.Chromium();
         var failures = 0;

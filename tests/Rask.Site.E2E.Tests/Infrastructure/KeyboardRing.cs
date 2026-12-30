@@ -34,7 +34,7 @@ public static class KeyboardRing
           // primary button its own.
           const accentAt = el => {
             const probe = document.body.appendChild(document.createElement('i'));
-            probe.style.color = getComputedStyle(el).getPropertyValue('--color-accent').trim();
+            probe.style.color = getComputedStyle(el).getPropertyValue('--color-old-accent').trim();
             const colour = getComputedStyle(probe).color;
             probe.remove();
             return colour;

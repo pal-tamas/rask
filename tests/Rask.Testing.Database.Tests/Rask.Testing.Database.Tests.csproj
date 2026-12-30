@@ -50,7 +50,7 @@
     <!-- Hero/: the rask.sh hero's three files — a model, the form over its operation's request, and its test — compiled and
          run here, so the front page cannot show an API that does not build. The form is the kit's. -->
     <ProjectReference Include="..\..\src\Rask.Core\Rask.Core.csproj"/>
-    <ProjectReference Include="..\..\src\Rask.Ui\Rask.Ui.csproj"/>
+    <ProjectReference Include="..\..\src\Rask.Old\Rask.Old.csproj"/>
     <ProjectReference Include="..\..\src\Rask.Batteries.Generators\Rask.Batteries.Generators.csproj"
                       OutputItemType="Analyzer"
                       ReferenceOutputAssembly="false"/>
@@ -61,6 +61,10 @@
     <ProjectReference Include="..\Rask.Testing.Fixture.UnsetApp\Rask.Testing.Fixture.UnsetApp.csproj"/>
     <!-- A model registered by its own assembly's module initializer (ModelOfAnotherAssemblyTests). -->
     <ProjectReference Include="..\Rask.Testing.Fixture.Stands\Rask.Testing.Fixture.Stands.csproj"/>
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Rask.Old"/>
   </ItemGroup>
 
 </Project>

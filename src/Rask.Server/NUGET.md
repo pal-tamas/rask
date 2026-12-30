@@ -10,7 +10,7 @@ produced, with an HTTP fallback where a socket cannot open.
   cache, file storage, the outbox, an operator dashboard at `/_rask`, durable logs, Web Push, SQLite
   snapshots and continuous backup. Referencing this package is what turns them on.
 - Depends on [`Rask`](https://www.nuget.org/packages/Rask), the shared core (components, the chain,
-  routing, forms, scoped CSS/TypeScript, the generators) and on the [`Rask.Ui`](https://www.nuget.org/packages/Rask.Ui) kit.
+  routing, forms, scoped CSS/TypeScript, the generators) and on the [`Rask.Old`](https://www.nuget.org/packages/Rask.Old) kit.
 - Event handlers, data access and secrets stay on the server; the browser receives HTML and diffs.
 - Settings bind from `appsettings.json` under `Rask:` (`Rask:Server`, `Rask:Mail`, `Rask:Database`, …).
 

@@ -3,7 +3,7 @@ using Microsoft.Build.Utilities;
 namespace Rask.Tailwind.Tasks.Tests;
 
 /// <summary>
-///     The folder Rask.Ui's Tailwind build runs in (<c>RaskTailwindSourceRoot</c>): its C# at the same
+///     The folder Rask.Old's Tailwind build runs in (<c>RaskTailwindSourceRoot</c>): its C# at the same
 ///     paths, without the comments, and without what is no longer a source.
 /// </summary>
 public sealed class WriteTailwindScanSourcesTaskTests : IDisposable

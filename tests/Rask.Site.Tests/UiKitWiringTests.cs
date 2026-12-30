@@ -4,7 +4,7 @@ using Rask.Site.Tests.Infrastructure;
 namespace Rask.Site.Tests;
 
 /// <summary>
-/// Every app that draws with <c>Rask.Ui</c> and runs Tailwind is wired for it: its ONE stylesheet takes
+/// Every app that draws with <c>Rask.Old</c> and runs Tailwind is wired for it: its ONE stylesheet takes
 /// the kit in with a single import, it links no second sheet, and its pages start dark mode before they paint.
 /// </summary>
 /// <remarks>
@@ -35,7 +35,7 @@ public sealed class UiKitWiringTests
     private static readonly Regex Token =
         new(@"(?<name>--color-accent[a-z0-9-]*)\s*:", RegexOptions.Compiled);
 
-    // The apps that reference Rask.Ui AND compile a stylesheet of their own. A new one added without
+    // The apps that reference Rask.Old AND compile a stylesheet of their own. A new one added without
     // the import fails here rather than on a deployed page.
     public static TheoryData<string> KitApps() =>
     [
@@ -63,9 +63,9 @@ public sealed class UiKitWiringTests
     public void No_kit_app_keeps_a_copy_of_what_the_import_carries(string appDir)
     {
         // The palette used to be copied into each app's @theme by hand and held equal to the kit's by a
-        // test, and `dark` was defined in both sheets. Each has ONE declaration now, in the kit's ui.css;
+        // test, and `dark` was defined in both sheets. Each has ONE declaration now, in the kit's rask-ui.css;
         // a copy here would be a second one to drift.
-        var kit = Tokens(File.ReadAllText(Path.Combine(RepoRoot(), "src", "Rask.Ui", "Styles", "ui.css")));
+        var kit = Tokens(File.ReadAllText(Path.Combine(RepoRoot(), "src", "Rask.Old", "Styles", "rask-ui.css")));
         var sheet = Code(Path.Combine(RepoRoot(), appDir, "Styles", "app.css"));
 
         // Guard the extractor: a regex that stopped matching would make this vacuous.

@@ -90,8 +90,8 @@ expect_has   "a package's public surface reaches the CLI gates"    packaging src
 # Narrowed on 2026-12-01 (owner): what a scaffold or a chapter does NOT compile against runs them daily
 # (full.yml) and before a release, not on every push.
 expect_lacks "a shipped project file does not pack the CLI feed"   packaging src/Rask.Mail/Rask.Mail.csproj
-expect_lacks "a kit component does not pack the CLI feed"          packaging src/Rask.Ui/UiSelectSearch.cs
-expect_lacks "the kit's Tailwind input does not pack the CLI feed" packaging src/Rask.Ui/Styles/ui.css
+expect_lacks "a kit component does not pack the CLI feed"          packaging src/Rask.Old/UiSelectSearch.cs
+expect_lacks "the kit's Tailwind input does not pack the CLI feed" packaging src/Rask.Old/Styles/ui.css
 
 expect_has   "the data layer reaches the provider servers"          providers src/Rask.Data/Db.cs
 expect_has   "a provider package reaches them"                      providers src/Rask.Postgres/PostgresOptions.cs

@@ -590,7 +590,7 @@ public sealed class ProjectGeneratorTests
 
         Assert.Equal(WithHygiene(WasmAlwaysPresent).Order(), files.Keys.Order());
 
-        Assert.Equal(["Rask.Wasm", "Rask.Ui", "Rask.DevTools"], result.Packages);
+        Assert.Equal(["Rask.Wasm", "Rask.Old", "Rask.DevTools"], result.Packages);
         Assert.Contains("Microsoft.NET.Sdk.WebAssembly", files["App.csproj"], StringComparison.Ordinal);
         // A standalone SPA never carries the auth/pwa/docker opt-ins by default.
         Assert.DoesNotContain("Features/Auth/Auth.cs", files.Keys);
@@ -608,7 +608,7 @@ public sealed class ProjectGeneratorTests
             Root, "App", pwa: false, docker: false, Version, new ServerBatteries());
         var files = Index(result);
 
-        Assert.Equal(["Rask.Wasm", "Rask.Ui", "Rask.DevTools"], result.Packages);
+        Assert.Equal(["Rask.Wasm", "Rask.Old", "Rask.DevTools"], result.Packages);
         // Tailwind and the kit in one import, compiled into the app's one sheet (StylingTests).
         Assert.Contains("@import \"./vendor/rask-ui.css\";", files["Styles/app.css"], StringComparison.Ordinal);
 
@@ -655,7 +655,7 @@ public sealed class ProjectGeneratorTests
 
         // Plain is what you get by not choosing, here as everywhere else — so the base package set is
         // Rask.Wasm alone. Bootstrap and Tailwind are covered by their own case below.
-        Assert.Equal(["Rask.Wasm", "Rask.Ui", "Rask.DevTools"], result.Packages);
+        Assert.Equal(["Rask.Wasm", "Rask.Old", "Rask.DevTools"], result.Packages);
         Assert.Equal(pwa, files.ContainsKey("wwwroot/icon.svg"));
         Assert.Equal(docker, files.ContainsKey("Dockerfile"));
 

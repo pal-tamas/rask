@@ -25,7 +25,7 @@ internal static class PrintCulture
             options.SupportedCultures.Add(Culture.Hu);
         });
         CultureInfo.DefaultThreadCurrentUICulture = CultureInfo.GetCultureInfo("en-US");
-        RuntimeHelpers.RunModuleConstructor(typeof(global::Rask.Ui).Module.ModuleHandle);
+        RuntimeHelpers.RunModuleConstructor(typeof(global::Rask.Old.Ui).Module.ModuleHandle);
     }
 
     /// <summary>Runs <paramref name="work"/> for a caller who reads <paramref name="language"/>.</summary>

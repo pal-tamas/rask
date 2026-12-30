@@ -62,19 +62,23 @@
     <RaskTestReads Include="..\..\src\Rask.Wasm\Rask.Wasm.csproj" />
     <RaskTestReads Include="..\..\src\Rask.Core\Rask.Core.csproj" />
     <RaskTestReads Include="..\..\src\Rask.Generators\Rask.Generators.csproj" />
-    <RaskTestReads Include="..\..\src\Rask.Ui\build\Rask.Ui.targets" />
-    <RaskTestReads Include="..\..\src\Rask.Ui\Resources\ui-editor.js" />
-    <RaskTestReads Include="..\..\src\Rask.Ui\Resources\ui-editor.LICENSES.txt" />
-    <RaskTestReads Include="..\..\src\Rask.Ui\Flags\LICENSE.txt" />
-    <RaskTestReads Include="..\..\src\Rask.Ui\Flags\US.svg" />
-    <RaskTestReads Include="..\..\src\Rask.Ui\Fonts\LICENSE.txt" />
-    <RaskTestReads Include="..\..\src\Rask.Ui\Fonts\inter-latin.woff2" />
-    <RaskTestReads Include="..\..\src\Rask.Ui\Fonts\inter-latin-ext.woff2" />
+    <RaskTestReads Include="..\..\src\Rask.Old\build\Rask.Old.targets" />
+    <RaskTestReads Include="..\..\src\Rask.Old\Resources\ui-editor.js" />
+    <RaskTestReads Include="..\..\src\Rask.Old\Resources\ui-editor.LICENSES.txt" />
+    <RaskTestReads Include="..\..\src\Rask.Old\Flags\LICENSE.txt" />
+    <RaskTestReads Include="..\..\src\Rask.Old\Flags\US.svg" />
+    <RaskTestReads Include="..\..\src\Rask.Old\Fonts\LICENSE.txt" />
+    <RaskTestReads Include="..\..\src\Rask.Old\Fonts\inter-latin.woff2" />
+    <RaskTestReads Include="..\..\src\Rask.Old\Fonts\inter-latin-ext.woff2" />
   </ItemGroup>
 
   <ItemGroup>
     <Compile Include="..\Shared.Clock\ManualClock.cs" Link="ManualClock.cs"/>
     <Using Include="Rask.Tests.Shared"/>
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Rask.Old"/>
   </ItemGroup>
 
 </Project>

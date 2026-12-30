@@ -10,10 +10,10 @@ internal static class RaskDocument
     // Written into the app's assembly by Rask.Tailwind when the project has Styles/app.css.
     internal const string StylesheetMetadata = "Rask.Stylesheet";
 
-    // Written by Rask.Ui's targets when the app's stylesheet imports the kit (rask-ui.css): the kit's classes
+    // Written by Rask.Old's targets when the app's stylesheet imports the kit (rask-ui.css): the kit's classes
     // are in the app's own sheet, and linking the precompiled one beside it is two `@layer utilities` ranked
     // by link order — the app's `bg-white` over the kit's `dark:bg-zinc-800`.
-    internal const string KitStylesheetMetadata = "Rask.Ui.Stylesheet";
+    internal const string KitStylesheetMetadata = "Rask.Old.Stylesheet";
 
     // appStylesheetVersion: the server's content hash of the app's sheet, for its ?v= (the WASM host has none — its
     // static files are the web server's).

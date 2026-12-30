@@ -99,7 +99,7 @@
     "Rask.Testing.LocalTime.Tests",
     "Rask.Testing.Playwright.Tests",
     "Rask.Testing.Tests",
-    "Rask.Ui.Tests",
+    "Rask.Old.Tests",
     "Rask.Wasm.Invariant.Tests",
     "Rask.Wasm.Tasks.Tests",
     "Rask.Wasm.Tests",
@@ -149,7 +149,7 @@
     "Rask.Testing.Host.Tests",
     "Rask.Testing.LocalTime.Tests",
     "Rask.Testing.Playwright.Tests",
-    "Rask.Ui.Tests",
+    "Rask.Old.Tests",
     "Rask.WebPush.Tests"
    ]
   },
@@ -394,7 +394,7 @@
     "Rask.Testing.Host.Tests",
     "Rask.Testing.LocalTime.Tests",
     "Rask.Testing.Tests",
-    "Rask.Ui.Tests",
+    "Rask.Old.Tests",
     "Rask.Wasm.Tests"
    ]
   },
@@ -421,7 +421,7 @@
     "Rask.TypeScript.Tasks.Tests"
    ]
   },
-  "Rask.Ui": {
+  "Rask.Old": {
    "line": 95.56,
    "branch": 87.06,
    "tests": [
@@ -433,7 +433,7 @@
     "Rask.Site.Tests",
     "Rask.Testing.Host.Tests",
     "Rask.Testing.LocalTime.Tests",
-    "Rask.Ui.Tests",
+    "Rask.Old.Tests",
     "Rask.Wasm.Tests"
    ]
   },
@@ -513,7 +513,7 @@
     "Rask.Testing.LocalTime.Tests",
     "Rask.Testing.Playwright.Tests",
     "Rask.Testing.Tests",
-    "Rask.Ui.Tests",
+    "Rask.Old.Tests",
     "Rask.Wasm.Invariant.Tests",
     "Rask.Wasm.Tests",
     "Rask.Web.Tests",

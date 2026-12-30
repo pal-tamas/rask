@@ -69,7 +69,7 @@ public sealed class AppCultureLineTests
     [Fact]
     public async Task A_forms_validation_message_comes_out_of_the_hungarian_catalog_under_the_line()
     {
-        // The app ships the kit, whose catalog carries the Hungarian: loading it is what referencing Rask.Ui does.
+        // The app ships the kit, whose catalog carries the Hungarian: loading it is what referencing Rask.Old does.
         RuntimeHelpers.RunModuleConstructor(typeof(UiButton).Module.ModuleHandle);
         using var host = RaskTestHost.Create<EditYardApp>(diffMode: LiveDiffMode.DisabledFull, culture: Culture.Hu);
         var (page, ws) = await UnreadValueSubmitTests.OpenAsync(host);

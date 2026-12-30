@@ -5,10 +5,10 @@ using System.Text.RegularExpressions;
 namespace Rask.Flux.Commands;
 
 /// <summary>
-///     Refreshes tests/Rask.Ui.Tests/Flux/flux.snapshot.json from Flux UI's public documentation.
+///     Refreshes tests/Rask.Old.Tests/Flux/flux.snapshot.json from Flux UI's public documentation.
 /// </summary>
 /// <remarks>
-///     Rask.Ui mirrors Flux's component catalogue: its names, its props and the values each prop takes. Flux serves every
+///     Rask.Old mirrors Flux's component catalogue: its names, its props and the values each prop takes. Flux serves every
 ///     docs page as markdown (<c>&lt;page&gt;.md</c>, indexed by /llms.txt) and ends each one with a "Reference" section in
 ///     one regular shape, so the catalogue can be read rather than retyped.
 ///     <para>
@@ -22,7 +22,7 @@ namespace Rask.Flux.Commands;
 ///     <para>
 ///         What is kept is NAMES AND VALUES ONLY — the component, its props/slots/events, the options a prop accepts and
 ///         its default. No description is copied: those are Flux's prose. And this reads the DOCS, never the
-///         <c>livewire/flux</c> repository — that source is proprietary and Rask.Ui is written without it.
+///         <c>livewire/flux</c> repository — that source is proprietary and Rask.Old is written without it.
 ///     </para>
 ///     <code>
 ///     flux refresh                (fetches fluxui.dev)
@@ -60,7 +60,7 @@ public sealed partial class Refresh : IFluxCommand
     public async Task<int> Run(string[] args)
     {
         var cache = args.Length > 0 && args[0].Length > 0 ? args[0] : null;
-        var output = args.Length > 1 && args[1].Length > 0 ? Path.GetFullPath(args[1]) : Repo.Path("tests", "Rask.Ui.Tests", "Flux", "flux.snapshot.json");
+        var output = args.Length > 1 && args[1].Length > 0 ? Path.GetFullPath(args[1]) : Repo.Path("tests", "Rask.Old.Tests", "Flux", "flux.snapshot.json");
         using var http = new HttpClient();
 
         // A page saved by hand is named after its path: components/button.md -> components-button.md.

@@ -24,12 +24,12 @@ internal static partial class ProjectGenerator
                 vsCode: VsCodeSetup.WasmBrowser),
             WasmNextSteps(name, docker, cultures.Length > 0, resolved.Tests))
         {
-            // Rask.DevTools is named directly, like Rask.Ui: its build/ hooks are what keep the
+            // Rask.DevTools is named directly, like Rask.Old: its build/ hooks are what keep the
             // in-page devtools out of a Release publish, and a package's hooks are imported for a
             // DIRECT reference only.
             Packages = resolved.Tests
-                ? ["Rask.Wasm", "Rask.Ui", "Rask.DevTools", "Rask.Testing"]
-                : ["Rask.Wasm", "Rask.Ui", "Rask.DevTools"],
+                ? ["Rask.Wasm", "Rask.Old", "Rask.DevTools", "Rask.Testing"]
+                : ["Rask.Wasm", "Rask.Old", "Rask.DevTools"],
         };
     }
 

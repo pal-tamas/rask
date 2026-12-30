@@ -26,6 +26,8 @@ rask_format_scope() {
       .editorconfig|*/.editorconfig|.globalconfig|*/.globalconfig|*.globalconfig \
         |Directory.*.props|*/Directory.*.props|Directory.*.targets|*/Directory.*.targets|global.json)
         printf 'ALL\t%s\n' "$path"
+        # The rest is read all the same: a writer left with a closed pipe dies of it, and with pipefail so does the gate.
+        cat > /dev/null
         return 0
         ;;
       *.cs) cs="$cs$path

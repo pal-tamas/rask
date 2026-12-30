@@ -239,7 +239,7 @@ Rask.Dashboard.Panels.IQueueActions.RetryAll(System.Threading.CancellationToken 
 Rask.Dashboard.Panels.IQueueActions.Retry(System.Guid id, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<int>!
 Rask.Dashboard.Panels.IQueuePanel
 Rask.Dashboard.Panels.IQueuePanel.Counts(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Rask.Dashboard.Panels.QueueCounts>!
-Rask.Dashboard.Panels.IQueuePanel.Icon.get -> Rask.Ui.IconName
+Rask.Dashboard.Panels.IQueuePanel.Icon.get -> Rask.Old.Ui.IconName
 Rask.Dashboard.Panels.IQueuePanel.IsAvailable.get -> bool
 Rask.Dashboard.Panels.IQueuePanel.MaxAttempts.get -> int
 Rask.Dashboard.Panels.IQueuePanel.Page(Rask.Dashboard.Panels.QueueFilter filter, int skip, int take, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<(System.Collections.Generic.IReadOnlyList<Rask.Dashboard.Panels.QueueRow!>! Rows, int Total)>!

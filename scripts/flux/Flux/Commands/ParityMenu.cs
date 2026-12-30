@@ -4,7 +4,7 @@ using Microsoft.Playwright;
 
 namespace Rask.Flux.Commands;
 
-/// <summary>Holds a Rask.Ui menu to Flux UI's live documentation while it is OPEN.</summary>
+/// <summary>Holds a Rask.Old menu to Flux UI's live documentation while it is OPEN.</summary>
 /// <remarks>
 ///     <c>parity</c> measures a page as it loads, and a menu loads closed: the component is the part it never sees. This
 ///     opens every example the same way on both pages — a click on the trigger of a dropdown, a right-click on the target
@@ -57,7 +57,7 @@ namespace Rask.Flux.Commands;
 ///         row runs.
 ///     </para>
 ///     <code>
-///     dotnet test tests/Rask.Ui.Tests --filter FluxParityPages     # writes the Rask pages
+///     dotnet test tests/Rask.Old.Tests --filter FluxParityPages     # writes the Rask pages
 ///     flux parity-menu dropdown
 ///     flux parity-menu context --refresh --all                     # re-measure Flux, every difference
 ///     flux parity-menu dropdown --view 390x844                     # on a phone
@@ -67,7 +67,7 @@ namespace Rask.Flux.Commands;
 [FluxCommand("parity-menu", "an open dropdown or context menu, its walks and the page behind, against Flux's")]
 public sealed partial class ParityMenu : IFluxCommand
 {
-    // Flux's custom elements, and the native element Rask.Ui writes in their place.
+    // Flux's custom elements, and the native element Rask.Old writes in their place.
     private static readonly Dictionary<string, string> Native = new(StringComparer.Ordinal)
     {
         ["ui-menu"] = "div",
@@ -317,7 +317,7 @@ public sealed partial class ParityMenu : IFluxCommand
         var raskPage = Repo.Parity("rask", $"{slug}.html");
         if (!File.Exists(raskPage))
         {
-            Console.Error.WriteLine($"flux parity: {raskPage} is missing — run: dotnet test tests/Rask.Ui.Tests --filter FluxParityPages");
+            Console.Error.WriteLine($"flux parity: {raskPage} is missing — run: dotnet test tests/Rask.Old.Tests --filter FluxParityPages");
             return 1;
         }
 
@@ -936,7 +936,7 @@ public sealed partial class ParityMenu : IFluxCommand
 
         var context = Js.Str(theirs["kind"]) == "context";
         // ACCEPTED, and deliberate: Flux's context menu opens without taking focus, so its arrow keys do nothing until a
-        // row is clicked. Rask.Ui's takes focus as a dropdown's does — a menu a keyboard cannot use is not one a keyboard
+        // row is clicked. Rask.Old's takes focus as a dropdown's does — a menu a keyboard cannot use is not one a keyboard
         // user was given.
         if (!context)
         {

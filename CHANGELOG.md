@@ -18,6 +18,7 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 - The Dockerfile `rask new` writes compiles the app ahead of time, so a deployed app starts sooner; the image takes longer to build. In an app you have, add `-p:PublishReadyToRun=true --use-current-runtime --self-contained false` to its `dotnet publish`.
 
 ### Changed
+- **BREAKING** The UI kit stands in `Rask.Old`, namespace and package, while its successor is built under the name `Rask.Ui`. Write one `global using Rask.Old;`, and `Rask.Old` for a `PackageReference` to `Rask.Ui`; your stylesheet, its `--color-accent` and the `RaskUi…` settings stay.
 - **BREAKING** Only in Development does an app on SQLite make an `app.db` beside itself: in Production, Staging or any other environment one with no `Rask:ConnectionStrings:App` does not start. Set `Rask__ConnectionStrings__App=Data Source=/data/app.db`; `rask deploy` does. `rask new` writes no `App` line into `appsettings.json` any more.
 - `TestDatabase.Start()` always has the fakes of the cache, jobs, mail, push and files, whatever the model maps. For the real one, register it: `services: s => s.AddRaskCache<RaskAppDbContext>()`.
 - **BREAKING** `db.X`, and the list a referenced row's read gets, are named by the plural the table has: `db.People`, `db.Shelves`, not `db.Persons`, `db.Shelfs`. No table changes its name.

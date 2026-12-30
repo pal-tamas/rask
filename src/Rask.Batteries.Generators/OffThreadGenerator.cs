@@ -56,7 +56,7 @@ public sealed class OffThreadGenerator : IIncrementalGenerator
         DiagnosticSeverity.Error,
         true,
         description: "In a browser app a call to an [OffThread] method crosses to a Web Worker that runs a second .NET "
-                     + "runtime with nothing of the page: no DOM, no IJSRuntime, no ElementRef, no Rask.Ui service, no "
+                     + "runtime with nothing of the page: no DOM, no IJSRuntime, no ElementRef, no Rask.Old service, no "
                      + "signed-in user. So the method is static and returns Task or Task<T>, the generated call can reach it, "
                      + "and it may ask only for what the worker has — an HttpClient on the page's origin, console logging — "
                      + "beside the arguments it is given. Pass the method what it needs, and do the page's part with its result.",

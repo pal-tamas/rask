@@ -63,14 +63,14 @@ const Z800 = ZINC(800, "oklch(.274 .006 286.033)");
 const LIGHT =
     "color-scheme:light;" +
     `--fg:${Z800};--muted:${Z500};--line:${Z200};--surface:#fff;` +
-    `--accent:var(--color-accent,${Z800});--accent-fg:var(--color-accent-foreground,#fff);` +
+    `--accent:var(--color-old-accent,${Z800});--accent-fg:var(--color-old-accent-foreground,#fff);` +
     "--accent-line:rgb(0 0 0/.1);--wash:color-mix(in oklab," + Z800 + " 5%,transparent);" +
     "--wash-strong:color-mix(in oklab," + Z800 + " 10%,transparent);" +
     "--badge:var(--color-red-500,oklch(.637 .237 25.331));";
 const DARK =
     "color-scheme:dark;" +
     `--fg:#fff;--muted:${Z400};--line:${Z700};--surface:${Z800};` +
-    `--accent:var(--color-accent,#fff);--accent-fg:var(--color-accent-foreground,${Z800});` +
+    `--accent:var(--color-old-accent,#fff);--accent-fg:var(--color-old-accent-foreground,${Z800});` +
     "--accent-line:transparent;--wash:rgb(255 255 255/.1);--wash-strong:rgb(255 255 255/.15);" +
     "--badge:var(--color-red-600,oklch(.577 .245 27.325));";
 // Tailwind's shadow-lg, which Flux gives what floats above the page (a modal's panel, a dropdown).

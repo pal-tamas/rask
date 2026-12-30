@@ -37,7 +37,7 @@
     <RaskTestReads Include="..\..\src\Rask.Pdf\build\Rask.Pdf.targets" />
     <RaskTestReads Include="..\..\src\Rask.Build.Shared\**" />
     <RaskTestReads Include="..\..\src\Rask.Site\wwwroot\demos\pdf\**" />
-    <RaskTestReads Include="..\..\src\Rask.Ui\Fonts\**" />
+    <RaskTestReads Include="..\..\src\Rask.Old\Fonts\**" />
   </ItemGroup>
 
   <!-- A loopback release host that answers 504 on cue and counts requests, for ChromiumBuildFetchTests. -->
@@ -49,7 +49,7 @@
   <ItemGroup>
     <Compile Include="..\..\src\Rask.Site\Features\Pdf\ShippingReport.cs" Link="SiteDemo\ShippingReport.cs" />
     <Compile Include="..\..\src\Rask.Site\Features\Pdf\ShippingData.cs" Link="SiteDemo\ShippingData.cs" />
-    <ProjectReference Include="..\..\src\Rask.Ui\Rask.Ui.csproj" />
+    <ProjectReference Include="..\..\src\Rask.Old\Rask.Old.csproj" />
   </ItemGroup>
 
   <!-- The pages printed in the host tests are real Rask pages, on a real Rask.Server host. -->
@@ -66,6 +66,10 @@
     <!-- The one shared polling wait, by source: its hang ceiling is the suite's, not this project's own number. -->
     <Compile Include="..\Rask.TestSupport\WaitFor.cs" Link="WaitFor.cs"/>
     <Using Include="Rask.TestSupport"/>
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Rask.Old"/>
   </ItemGroup>
 
 </Project>

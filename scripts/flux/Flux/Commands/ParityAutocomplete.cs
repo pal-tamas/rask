@@ -7,7 +7,7 @@ namespace Rask.Flux.Commands;
 /// </summary>
 /// <remarks>
 ///     <code>
-///     dotnet test tests/Rask.Ui.Tests --filter FluxParityPages          # writes the Rask page
+///     dotnet test tests/Rask.Old.Tests --filter FluxParityPages          # writes the Rask page
 ///     flux parity-autocomplete [--refresh] [--all]
 ///     flux parity-autocomplete --record                                  # Flux's walks alone, every step
 ///     flux parity-autocomplete --live URL-OF-THE-DEMO                    # the walks, against a running site
@@ -26,7 +26,7 @@ public sealed class ParityAutocomplete : IFluxCommand
         Trigger: "input[role=combobox]",
         Popup: "[data-flux-autocomplete-items], [data-ui-autocomplete-items]",
         Rows: "[data-flux-autocomplete-item], [data-ui-autocomplete-item]",
-        // Flux's custom elements and the native element Rask.Ui writes in their place, with the same role.
+        // Flux's custom elements and the native element Rask.Old writes in their place, with the same role.
         Native: new Dictionary<string, string>(StringComparer.Ordinal)
         {
             ["ui-select"] = "div",

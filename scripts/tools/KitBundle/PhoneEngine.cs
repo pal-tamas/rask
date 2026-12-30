@@ -59,7 +59,7 @@ internal sealed partial class PhoneEngine : Engine
         var utilsVersion = Hash(utils);
 
         var outfile = Path.Combine(Repository.Resources, "ui-phone.js");
-        var banner = $"/*! Rask.Ui phone engine. Bundles {Library} {release} (MIT) — see rask-ui-phone.LICENSES.txt, beside this file. */";
+        var banner = $"/*! Rask.Old phone engine. Bundles {Library} {release} (MIT) — see rask-ui-phone.LICENSES.txt, beside this file. */";
         await Esbuild.Run(tree, [.. Options(outfile, banner), $"--define:UTILS=\"./rask-ui-phone-utils.js?v={utilsVersion}\""]);
         var version = Hash(await File.ReadAllBytesAsync(outfile));
 

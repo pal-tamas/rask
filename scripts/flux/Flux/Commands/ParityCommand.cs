@@ -18,7 +18,7 @@ namespace Rask.Flux.Commands;
 ///         for line. On the Rask page the box must also NAME the lit command (aria-activedescendant), as Flux's does.
 ///     </para>
 ///     <code>
-///     dotnet test tests/Rask.Ui.Tests --filter FluxParityPages     # writes the Rask pages
+///     dotnet test tests/Rask.Old.Tests --filter FluxParityPages     # writes the Rask pages
 ///     flux parity-command [--refresh] [--all]                       # --all prints every step of every walk
 ///     flux parity-command --record                                  # Flux's walks alone, every step
 ///     flux parity-command --view 390x844                            # the same on a phone: taps, and no pointer
@@ -93,7 +93,7 @@ public sealed class ParityCommand : IFluxCommand
         var raskPage = Repo.Parity("rask", "command.html");
         if (!File.Exists(raskPage))
         {
-            Console.Error.WriteLine($"flux parity: {raskPage} is missing — run: dotnet test tests/Rask.Ui.Tests --filter FluxParityPages");
+            Console.Error.WriteLine($"flux parity: {raskPage} is missing — run: dotnet test tests/Rask.Old.Tests --filter FluxParityPages");
             return 1;
         }
 

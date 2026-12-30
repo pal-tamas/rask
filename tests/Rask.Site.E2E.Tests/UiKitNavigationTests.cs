@@ -12,7 +12,7 @@ namespace Rask.Site.E2E.Tests;
 /// </summary>
 /// <remarks>
 ///     What a page renders before anything is pressed — the first tab selected, a disabled tab, a pager's links, its
-///     current page, its spent Previous and its gaps — is <c>Rask.Ui.Tests</c>' <c>UiTabsTests</c> and
+///     current page, its spent Previous and its gaps — is <c>Rask.Old.Tests</c>' <c>UiTabsTests</c> and
 ///     <c>UiPaginationTests</c>.
 /// </remarks>
 public sealed class UiKitNavigationTests(WasmExampleAppFixture app, PlaywrightFixture pw)
