@@ -5,8 +5,8 @@ namespace Rask.OldTests.Components;
 using static Rask.Markup;
 
 /// <summary>
-///     <c>Ui.Input</c> and <c>Ui.Textarea</c> bound to a field whose model registered its shape say its lengths as
-///     <c>maxlength</c> and <c>minlength</c>, and a length the author set is kept.
+///     <c>Ui.Input</c> and <c>Ui.Textarea</c> bound to a field whose model registered its shape say its fewest characters as
+///     <c>minlength</c>, leave the most to the message, and keep a length the author set.
 /// </summary>
 public partial class UiFieldLengthTests
 {
@@ -16,25 +16,25 @@ public partial class UiFieldLengthTests
             : null);
 
     [Fact]
-    public void A_bound_input_says_the_fewest_and_the_most_characters_its_field_takes()
+    public void A_bound_input_says_the_fewest_characters_and_leaves_the_most_to_the_message()
     {
         var driver = new Driver();
 
         var html = Ui.Input.Bind(() => driver.Name).Label("Name").ToHtml();
 
         Assert.Contains("minlength=\"3\"", html, StringComparison.Ordinal);
-        Assert.Contains("maxlength=\"40\"", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("maxlength", html, StringComparison.Ordinal);
     }
 
     [Fact]
-    public void A_bound_textarea_says_the_fewest_and_the_most_characters_its_field_takes()
+    public void A_bound_textarea_says_the_fewest_characters_and_leaves_the_most_to_the_message()
     {
         var driver = new Driver();
 
         var html = Ui.Textarea.Bind(() => driver.Name).Label("Name").ToHtml();
 
         Assert.Contains("minlength=\"3\"", html, StringComparison.Ordinal);
-        Assert.Contains("maxlength=\"40\"", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("maxlength", html, StringComparison.Ordinal);
     }
 
     [Fact]
