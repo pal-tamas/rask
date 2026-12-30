@@ -51,7 +51,7 @@ namespace Rask.Values;
 /// }
 ///     ]]></code>
 /// </example>
-/// <page address="ranges" title="Ranges that may not overlap" group="Data" order="20" steps="none" search="No overlapping bookings: exclusive ranges in EF Core" />
+/// <page address="ranges" title="Ranges that may not overlap" group="Data" order="22" steps="none" search="No overlapping bookings: exclusive ranges in EF Core" />
 public abstract record Range : Value
 {
     // The derived record's members its ends are read from (`From`, `To`), as its constructor handed them over: what

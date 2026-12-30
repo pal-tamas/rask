@@ -48,7 +48,7 @@ namespace Rask.Core.Browser;
 /// }
 ///     ]]></code>
 /// </example>
-/// <page address="indexeddb" description="Keep text and bytes in the browser's IndexedDB from C#, far beyond localStorage, through a small async key and value store on every host." title="IndexedDB" group="Browser &amp; devices" order="6" members="IKeyValueStore" search="IndexedDB key and value store in C#, text and bytes" />
+/// <page address="indexeddb" description="Keep text and bytes in the browser's IndexedDB from C#, far beyond localStorage, through a small async key and value store on every host." title="IndexedDB" group="Browser &amp; devices" order="5" members="IKeyValueStore" search="IndexedDB key and value store in C#, text and bytes" />
 public interface IIndexedDb
 {
     /// <summary>Whether the browser supports IndexedDB (<c>"indexedDB" in window</c>).</summary>

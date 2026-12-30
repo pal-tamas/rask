@@ -83,7 +83,7 @@ namespace Rask.Core;
 /// }
 ///     ]]></code>
 /// </example>
-/// <page address="elements" steps="none" description="Every HTML and SVG element in C#: attributes as typed steps, enums for fixed values, ARIA and data attributes, inline styles, and MDN's reference in the editor." title="Tags" group="Frontend" order="2" search="HTML and SVG elements in C#, typed from MDN" />
+/// <page address="elements" steps="none" description="Every HTML and SVG element in C#: attributes as typed steps, enums for fixed values, ARIA and data attributes, inline styles, and MDN's reference in the editor." title="Tags" group="Frontend" order="4" search="HTML and SVG elements in C#, typed from MDN" />
 public abstract partial class Element : Component
 {
     // A [Tag] element's tag and void-ness come from the generated table, by the id its entry (or its

@@ -4,7 +4,12 @@ namespace Rask.Site.Features;
 
 public static class GuideCatalog
 {
-    /// <summary>Every guide: the ones of <c>docs/</c>, named here, and the ones written in the comments of <c>src/</c>, which name themselves.</summary>
+    /// <summary>The groups, as the sidebar lists them.</summary>
+    public static readonly string[] GroupOrder =
+        ["Start here", "Tutorial", "Data", "Auth", "Backend services", "Realtime", "Frontend", "Forms",
+         "Languages", "Command line", "Deploy & operate", "Testing", "Browser & devices", "Advanced"];
+
+    /// <summary>Every guide, in reading order: the ones of <c>docs/</c>, named here, and the ones written in the comments of <c>src/</c>, which name themselves.</summary>
     public static readonly ImmutableArray<GuideEntry> All = WithPagesOfCode(
     [
         new("ui-kit", "UI kit", "The components the framework's own surfaces are drawn with.", "Frontend")
@@ -13,10 +18,6 @@ public static class GuideCatalog
             Description = "Flux UI's components as typed C# components, no npm or Tailwind config: accessible menus, modals, a sortable paged table, a sidebar layout, dark mode.",
         },
     ]);
-
-    public static readonly string[] GroupOrder =
-        ["Start here", "Tutorial", "Data", "Auth", "Backend services", "Realtime", "Frontend", "Forms",
-         "Languages", "Command line", "Deploy & operate", "Testing", "Browser & devices", "Advanced"];
 
     /// <summary>
     ///     Slugs a guide used to answer at, and the slug it answers at now. A crawler and every link elsewhere still
@@ -124,18 +125,13 @@ public static class GuideCatalog
     /// <summary>The file a guide is written in, from the repository's root: a type's, or a doc's.</summary>
     public static string RepositoryPath(string slug) => Find(slug)?.CodeFile ?? "docs/" + SourcePath(slug);
 
-    // Each page of the code at the place in its group it asks for (1 is the first).
-    private static ImmutableArray<GuideEntry> WithPagesOfCode(List<GuideEntry> guides)
-    {
-        foreach (var (order, page) in CodePages.All.OrderBy(static page => page.Order))
-        {
-            var group = guides.Index().Where(guide => string.Equals(guide.Item.Group, page.Group, StringComparison.Ordinal))
-                .Select(static guide => guide.Index).ToList();
-            guides.Insert(order <= group.Count ? group[order - 1] : group.LastOrDefault(guides.Count - 1) + 1, page);
-        }
-
-        return [.. guides];
-    }
+    // Group by group, each page of the code at the place it asks for, then the ones of docs/.
+    private static ImmutableArray<GuideEntry> WithPagesOfCode(GuideEntry[] guides) =>
+    [
+        .. CodePages.All.OrderBy(static page => page.Order).Select(static page => page.Guide)
+            .Concat(guides)
+            .OrderBy(static guide => Array.IndexOf(GroupOrder, guide.Group)),
+    ];
 
     // Reads the verbatim markdown for a guide. Every docs/**/*.md is embedded as raskdoc/{leaf}.md (see
     // the EmbeddedResource glob in Rask.Site.csproj) and every page of the code as raskdoc/{address}.md

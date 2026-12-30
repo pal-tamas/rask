@@ -68,7 +68,7 @@ namespace Rask.Data;
 /// }
 ///     ]]></code>
 /// </example>
-/// <page address="tables" title="Tables, indexes and names" group="Data" order="13" steps="none" search="Mapping C# classes to tables with EF Core, in C# only" />
+/// <page address="tables" title="Tables, indexes and names" group="Data" order="15" steps="none" search="Mapping C# classes to tables with EF Core, in C# only" />
 public interface IRaskModel
 {
     /// <summary>

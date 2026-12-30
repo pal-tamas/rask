@@ -52,7 +52,7 @@ namespace Rask.Core.Components;
 /// }
 ///     ]]></code>
 /// </example>
-/// <page address="tailwind" description="Tailwind CSS in every project, compiled by dotnet build from the classes your C# names: your own colours and rules, build properties, builds without a network." title="Styles with Tailwind" group="Frontend" order="16" steps="none" search="Tailwind CSS in a .NET app without Node or npm" />
+/// <page address="tailwind" description="Tailwind CSS in every project, compiled by dotnet build from the classes your C# names: your own colours and rules, build properties, builds without a network." title="Styles with Tailwind" group="Frontend" order="19" steps="none" search="Tailwind CSS in a .NET app without Node or npm" />
 public sealed partial class AppStylesheet : Component
 {
     /// <inheritdoc />

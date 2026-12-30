@@ -49,7 +49,7 @@ namespace Rask.Core.Components;
 /// }
 ///     ]]></code>
 /// </example>
-/// <page address="drag-and-drop" description="Reorder a list or move cards between the columns of a board by drag and drop, in C# alone: zones, drop targets, and one call that makes the move." title="Drag and drop" steps="none" group="Frontend" order="9" search="Drag and drop in C# without JavaScript" />
+/// <page address="drag-and-drop" description="Reorder a list or move cards between the columns of a board by drag and drop, in C# alone: zones, drop targets, and one call that makes the move." title="Drag and drop" steps="none" group="Frontend" order="11" search="Drag and drop in C# without JavaScript" />
 public sealed class DragDrop : Component
 {
     // The render fragment. Called with a fresh DragDropContext every render; returns the user's

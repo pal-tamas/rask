@@ -42,6 +42,6 @@ namespace Rask;
 /// }
 ///     ]]></code>
 /// </example>
-/// <page address="off-thread" title="Work beside the page" group="Frontend" order="12" description="Reading a large workbook would hold the page while it computes. Mark the static method and it runs beside the page; the call at the page stays the same." steps="none" search="Run heavy C# work off the UI thread, in a web worker" />
+/// <page address="off-thread" title="Work beside the page" group="Frontend" order="14" description="Reading a large workbook would hold the page while it computes. Mark the static method and it runs beside the page; the call at the page stays the same." steps="none" search="Run heavy C# work off the UI thread, in a web worker" />
 [AttributeUsage(AttributeTargets.Method, Inherited = false)]
 public sealed class OffThreadAttribute : Attribute;
