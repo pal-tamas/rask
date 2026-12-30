@@ -31,9 +31,14 @@ public sealed partial class UiSelect : Component, IFieldControl
 
     /// <summary>The rows.</summary>
     /// <param name="rows">Each row's value and words.</param>
+    /// <typeparam name="TKey">The type of a row's value.</typeparam>
+    public UiSelect Items<TKey>(IEnumerable<ChoiceRow<TKey>> rows) => Offer(UiCombobox.Held(rows, null));
+
+    /// <summary>The rows, each as the app draws it.</summary>
+    /// <param name="rows">Each row's value and words.</param>
     /// <param name="draw">What a row shows in place of its words, one line high in a long list: <c>c =&gt; [Lucide.Building, c.Text]</c>.</param>
     /// <typeparam name="TKey">The type of a row's value.</typeparam>
-    public UiSelect Items<TKey>(IEnumerable<ChoiceRow<TKey>> rows, Func<ChoiceRow<TKey>, IEnumerable<Component?>>? draw = null) => Offer(UiCombobox.Held(rows, draw));
+    public UiSelect Items<TKey>(IEnumerable<ChoiceRow<TKey>> rows, Func<ChoiceRow<TKey>, IEnumerable<Component?>> draw) => Offer(UiCombobox.Held(rows, draw));
 
     /// <summary>The values themselves.</summary>
     /// <param name="items">The values a pick writes.</param>

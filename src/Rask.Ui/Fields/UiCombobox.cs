@@ -42,9 +42,14 @@ public sealed partial class UiCombobox : Component, IFieldControl
 
     /// <summary>The rows, all here: the browser narrows them as the reader types.</summary>
     /// <param name="rows">Each row's id and words.</param>
+    /// <typeparam name="TKey">The type of a row's id.</typeparam>
+    public UiCombobox Items<TKey>(IEnumerable<ChoiceRow<TKey>> rows) => Offer(Held(rows, null));
+
+    /// <summary>The rows, each as the app draws it: the browser narrows them as the reader types.</summary>
+    /// <param name="rows">Each row's id and words.</param>
     /// <param name="draw">What a row shows in place of its words, one line high in a long list: <c>c =&gt; [Lucide.Building, c.Text]</c>.</param>
     /// <typeparam name="TKey">The type of a row's id.</typeparam>
-    public UiCombobox Items<TKey>(IEnumerable<ChoiceRow<TKey>> rows, Func<ChoiceRow<TKey>, IEnumerable<Component?>>? draw = null) => Offer(Held(rows, draw));
+    public UiCombobox Items<TKey>(IEnumerable<ChoiceRow<TKey>> rows, Func<ChoiceRow<TKey>, IEnumerable<Component?>> draw) => Offer(Held(rows, draw));
 
     /// <summary>The values themselves, all here.</summary>
     /// <param name="items">The values a pick writes.</param>

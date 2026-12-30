@@ -8,8 +8,11 @@ public readonly partial struct RaskSeed_UiCombobox
     /// <inheritdoc cref="UiCombobox.Items{TKey}(IChoiceSource{TKey}, Func{ChoiceRow{TKey}, IEnumerable{Component?}}?)" />
     public UiCombobox Items<TKey>(IChoiceSource<TKey> source, Func<ChoiceRow<TKey>, IEnumerable<Component?>>? draw = null) => ((UiCombobox)this).Items(source, draw);
 
-    /// <inheritdoc cref="UiCombobox.Items{TKey}(IEnumerable{ChoiceRow{TKey}}, Func{ChoiceRow{TKey}, IEnumerable{Component?}}?)" />
-    public UiCombobox Items<TKey>(IEnumerable<ChoiceRow<TKey>> rows, Func<ChoiceRow<TKey>, IEnumerable<Component?>>? draw = null) => ((UiCombobox)this).Items(rows, draw);
+    /// <inheritdoc cref="UiCombobox.Items{TKey}(IEnumerable{ChoiceRow{TKey}})" />
+    public UiCombobox Items<TKey>(IEnumerable<ChoiceRow<TKey>> rows) => ((UiCombobox)this).Items(rows);
+
+    /// <inheritdoc cref="UiCombobox.Items{TKey}(IEnumerable{ChoiceRow{TKey}}, Func{ChoiceRow{TKey}, IEnumerable{Component?}})" />
+    public UiCombobox Items<TKey>(IEnumerable<ChoiceRow<TKey>> rows, Func<ChoiceRow<TKey>, IEnumerable<Component?>> draw) => ((UiCombobox)this).Items(rows, draw);
 
     /// <inheritdoc cref="UiCombobox.Items{TItem}(IEnumerable{TItem}, Func{TItem, string}?, Func{TItem, IEnumerable{Component?}}?)" />
     public UiCombobox Items<TItem>(IEnumerable<TItem> items, Func<TItem, string>? text = null, Func<TItem, IEnumerable<Component?>>? draw = null) => ((UiCombobox)this).Items(items, text, draw);
