@@ -72,11 +72,11 @@ internal static class UiPillboxLook
     private static readonly Dictionary<string, string?> SearchInput = new(StringComparer.Ordinal)
     {
         ["data-ui-pillbox-input"] = null,
-        // What is typed here finds or names an option; the pills are the value (rask-leave.ts).
+        // What is typed here finds or names an option; the pills are the value (rask-hooks/leave.ts).
         [UiRuntimeMarks.Unguarded] = null,
     };
 
-    /// <summary>What marks a pill's cross for the runtime: Backspace in an empty input presses the last one (rask-list.ts).</summary>
+    /// <summary>What marks a pill's cross for the runtime: Backspace in an empty input presses the last one (rask-hooks/list.ts).</summary>
     internal static readonly Dictionary<string, string?> RemoveMarks = new(StringComparer.Ordinal) { ["data-rask-list-remove"] = null };
 
     /// <summary>The padding and corners of the trigger at each size.</summary>

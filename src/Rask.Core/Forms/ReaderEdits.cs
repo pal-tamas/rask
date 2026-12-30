@@ -6,7 +6,7 @@ namespace Rask.Core.Forms;
 // What the reader changed in a control that draws itself in C#.
 //
 // A form that asks before it is left (`ConfirmLeave`) counts its edits in the browser, from `input` and
-// `change` (rask-leave.ts). A listbox, a calendar or a colour sheet raises neither: its pick is a press the
+// `change` (rask-hooks/leave.ts). A listbox, a calendar or a colour sheet raises neither: its pick is a press the
 // page hears, because the page draws the list. So the page says it: the form the control is drawn in is
 // told, and carries `data-rask-edited` until a submit it accepts has carried the value.
 //

@@ -188,7 +188,7 @@ class Mounted {
   }
 
   // A value the page set (setValue) is nobody's edit: it raises no `input` or `change`, which a guarded form would
-  // count as the reader's (rask-leave.ts), and is not reported back.
+  // count as the reader's (rask-hooks/leave.ts), and is not reported back.
   private changed(): void {
     if (this.silent) return;
     this.root.dispatchEvent(new Event('input', { bubbles: true }));

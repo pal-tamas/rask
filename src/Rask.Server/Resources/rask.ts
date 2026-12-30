@@ -677,7 +677,7 @@ import {
             const target = new URL(data.outside ? data.url : prependBase(data.url), location.href);
             if (target.origin !== location.origin) return;
             // The server sent the reader there, as a handler's Go.To does, so the unsaved-changes guard is not
-            // asked: a form that no longer says it is guarded guards nothing (rask-leave.ts).
+            // asked: a form that no longer says it is guarded guards nothing (rask-hooks/leave.ts).
             if (data.outside) {
                 document.querySelectorAll("form[data-rask-confirm-leave]").forEach(function (form) {
                     form.removeAttribute("data-rask-confirm-leave");

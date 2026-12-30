@@ -7,7 +7,7 @@ namespace Rask.Old;
 public sealed partial class UiColorPicker
 {
     // What the page holds, which is what the picker is drawn with: everything the reader does before a value is
-    // owed is the browser's (`data-rask-color`, rask-color.ts).
+    // owed is the browser's (`data-rask-color`, rask-hooks/color.ts).
     private Pick _kept = Pick.None;
 
     // Text that was no colour, which a picker bound in a form keeps and refuses.

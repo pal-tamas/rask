@@ -1,4 +1,4 @@
-// Script fixture for rask-leave.ts — when a form that asks before it is left (data-rask-confirm-leave)
+// Script fixture for rask-hooks/leave.ts — when a form that asks before it is left (data-rask-confirm-leave)
 // counts as unsaved.
 //
 // The guard listens on the document as it is imported, so the page it finds is made first: a document that
@@ -93,7 +93,7 @@ page.document = {
     getElementById(id: string) { return byId[id] || null; },
 };
 
-const {unsavedMessage} = await import("../../../src/Rask.Core/Resources/rask-leave.js");
+const {unsavedMessage} = await import("../../../src/Rask.Core/Resources/rask-hooks/leave.js");
 
 const doc = page.document as Document;
 

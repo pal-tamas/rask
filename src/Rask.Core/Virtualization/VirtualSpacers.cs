@@ -6,7 +6,7 @@ namespace Rask.Core.Virtualization;
 /// <summary>
 ///     The two spacers a measured virtual list is drawn between (<c>ctx.Above</c>, <c>ctx.Below</c>): as tall as the
 ///     rows not drawn above and below the window, and marked for the runtime, which measures the rows between them
-///     (rask-input.ts) and holds the box steady, follows the tail and scrolls to a row by them (rask-virtual.ts).
+///     (rask-input.ts) and holds the box steady, follows the tail and scrolls to a row by them (rask-hooks/virtual.ts).
 /// </summary>
 /// <remarks>
 ///     The marks, on the spacer above: <c>data-rask-virtual="&lt;first row&gt; &lt;rows drawn&gt;"</c>,

@@ -169,7 +169,7 @@ export function adopt(root: Element, value: string): void {
 }
 
 // The number the page holds, shown: intl-tel-input raises an `input` for it, which is nobody's edit, so a guarded
-// form must not count it as the reader's (rask-leave.ts).
+// form must not count it as the reader's (rask-hooks/leave.ts).
 function show(field: Field, value: string): void {
     const set = (): void => { field.iti.setNumber(value); };
     if (field.kit.unasked) {

@@ -3,7 +3,7 @@ using System.Text.Json;
 namespace Rask.Old;
 
 /// <summary>
-///     What a <see cref="UiColorPicker" /> tells the runtime that keeps it in the browser (<c>rask-color.ts</c>):
+///     What a <see cref="UiColorPicker" /> tells the runtime that keeps it in the browser (<c>rask-hooks/color.ts</c>):
 ///     which part each element is, and the words it writes there.
 /// </summary>
 internal static class UiColorPickerMarks

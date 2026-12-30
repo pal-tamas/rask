@@ -11,7 +11,7 @@ using static Rask.Markup;
 /// </summary>
 /// <remarks>
 ///     Everything the reader does before a value is owed — the keys, a drag, typing, a swatch, the sheet — is the
-///     browser's (<c>rask-color.ts</c>), and asserted in a browser (<c>RuntimeHookColorTests</c>). What reaches the
+///     browser's (<c>rask-hooks/color.ts</c>), and asserted in a browser (<c>RuntimeHookColorTests</c>). What reaches the
 ///     page is the value field's <c>change</c>, which is what these tests raise.
 /// </remarks>
 public partial class UiColorPickerTests

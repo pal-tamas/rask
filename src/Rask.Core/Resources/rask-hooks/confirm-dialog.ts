@@ -2,7 +2,7 @@
 // `seam.confirm`, which is answered here. Without the dialog it stays the browser's confirm() and prompt().
 // A question asked from code (Ui.Confirm.Ask) comes through `seam.ask` (rask-confirm-ask.ts) and is asked here too.
 //
-// The dialog is a Ui.Modal (rask-ask.ts opens it and hears how it closed). Its parts carry data-rask-confirm-dialog:
+// The dialog is a Ui.Modal (rask-hooks/lib/ask.ts opens it and hears how it closed). Its parts carry data-rask-confirm-dialog:
 // `message` the question, `heading` its title (`heading:`, else the layout's), `field` the box `expect:` is typed into,
 // `go` the button that says yes, `no` the one that says no; each keeps the layout's words in
 // data-rask-confirm-default. Nothing of it is the page's to hear: opening,
@@ -12,8 +12,8 @@
 // What the render cannot know is held against it: the title, the labels, Yes's look, whether the field shows, and
 // whether yes may be pressed.
 
-import {dialogAsking} from "./rask-ask.js";
-import {disown, listen, near, own, page, seam, type AskWords} from "./rask-owned.js";
+import {dialogAsking} from "./lib/ask.js";
+import {disown, listen, near, own, page, seam, type AskWords} from "../rask-owned.js";
 
 const PART = "data-rask-confirm-dialog";
 const FIELD = "[" + PART + "=field]";

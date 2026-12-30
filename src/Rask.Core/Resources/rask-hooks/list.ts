@@ -21,7 +21,7 @@
 //   text      the answer IS the input's text: a pick writes the row's words into it and announces them;
 //   top       after a pick emptied the search the cursor goes back to the first row;
 //   held      a pick, a pill taken off, the clear button wait for the next action: the browser draws them and
-//             holds the answers (rask-list-held.ts).
+//             holds the answers (rask-hooks/lib/list-held.ts).
 // A WINDOWED list (`data-rask-list-window="<row height> <set> <rows>"` on the box that scrolls the rows) has only the
 // rows its scroll shows on the page, each saying its place (`aria-posinset`, from 1). The page narrows it, and draws
 // the rows wherever the box is scrolled to; here the keys go on past the rows drawn — they scroll the box to the row
@@ -48,10 +48,10 @@
 //     jump to the next row that starts with them, and on a CLOSED one pick it;
 //   * with focus on the list itself (a row was pressed and the list stayed open) the keys do nothing.
 
-import {reveal, scrollBy} from "./rask-focus.js";
-import {stepFrom, typeAhead} from "./rask-menu-keys.js";
-import {CLEAR, clearHeld, markHeld, pickHeld, removeHeld} from "./rask-list-held.js";
-import {disown, isShown, listen, near, own, page, seam, setShown} from "./rask-owned.js";
+import {reveal, scrollBy} from "../rask-focus.js";
+import {stepFrom, typeAhead} from "../rask-menu-keys.js";
+import {CLEAR, clearHeld, markHeld, pickHeld, removeHeld} from "./lib/list-held.js";
+import {disown, isShown, listen, near, own, page, seam, setShown} from "../rask-owned.js";
 
 const ROOT = "[data-rask-list]";
 const CREATE = "data-rask-list-create";

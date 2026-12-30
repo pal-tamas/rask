@@ -80,7 +80,7 @@ internal static class UiSelectLook
     /// <summary>What the search field over a list says of itself to the runtime.</summary>
     internal static readonly Dictionary<string, string?> SearchMarks = new(StringComparer.Ordinal)
     {
-        // What is typed here finds an option; the option picked is the value (rask-leave.ts).
+        // What is typed here finds an option; the option picked is the value (rask-hooks/leave.ts).
         [UiRuntimeMarks.Unguarded] = null,
     };
 

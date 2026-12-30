@@ -261,8 +261,8 @@ public sealed class UiKitFeedbackTests(WasmExampleAppFixture app, PlaywrightFixt
         });
 
         // The hooks are not in rask.wasm.js: the runtime fetches them from beside itself when a page asks for one.
-        // In a WebAssembly app that is a classic script next to
-        // the module, and however many hooked elements and renders a page sees, it is asked for once.
+        // In a WebAssembly app those are classic scripts next to
+        // the module, and however many hooked elements and renders a page sees, each is asked for once.
         await StepAsync("the behaviour hooks were fetched once from beside the runtime", async () =>
         {
             var requested = await Page.EvaluateAsync<string[]>(
@@ -270,9 +270,10 @@ public sealed class UiKitFeedbackTests(WasmExampleAppFixture app, PlaywrightFixt
             var runtime = await Page.EvaluateAsync<string[]>(
                 "() => performance.getEntriesByType('resource').map(e => new URL(e.name).pathname).filter(p => p.endsWith('/rask.wasm.js'))");
 
-            Assert.Equal(["/rask-hooks.js"], requested);
+            Assert.Single(requested, "/rask-hooks.js");
+            Assert.Equal(requested.Distinct(), requested);
             Assert.Equal(["/rask.wasm.js"], runtime.Distinct());
-            Assert.Equal(1, await Page.Locator("script[data-rask-hooks]").CountAsync());
+            Assert.Equal(1, await Page.Locator("script[data-rask-hooks='']").CountAsync());
         });
 
         await StepAsync("Escape dismisses a hovered tooltip and a press keeps it away until the pointer returns", async () =>

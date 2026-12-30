@@ -254,7 +254,7 @@ public sealed class EditorDialogClosesTests(PlaywrightFixture playwright) : ICla
     }
 
     // Asked whether to leave: staying once now and then, and closing again with the cross; then leaving. A form typed
-    // into is always asked about (every `input` counts, rask-leave.ts). One only picked in is unsaved once the pick's
+    // into is always asked about (every `input` counts, rask-hooks/leave.ts). One only picked in is unsaved once the pick's
     // render marks it, so a press that beats that render closes it unasked: it gets a moment to ask, no more.
     private static async Task AnswerAtRandomAsync(IPage page, Random random, List<string> done, bool typed)
     {

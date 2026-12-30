@@ -241,7 +241,7 @@ move("/products");
 for (const listener of windowHeard.popstate || []) listener({cancelBubble: false});
 const back = state(open);
 
-// ---- A Back the reader called off (rask-leave.ts) ----
+// ---- A Back the reader called off (rask-hooks/leave.ts) ----
 open = layout();
 move("/home");
 for (const listener of windowHeard.popstate || []) listener({cancelBubble: true});

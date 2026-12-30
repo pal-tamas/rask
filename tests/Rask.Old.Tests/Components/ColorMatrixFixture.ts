@@ -1,4 +1,4 @@
-// Runs rask-color.ts's arithmetic — the colour of three channels, of the area's and sliders' HSV, of the browser's
+// Runs rask-hooks/color.ts's arithmetic — the colour of three channels, of the area's and sliders' HSV, of the browser's
 // computed text, and each way it is written — over the case table the C# test built, and reports each case's answer
 // as a list of words and numbers, in the table's order.
 //
@@ -8,8 +8,8 @@
 //
 // ColorScriptMatrixTests runs this on Jint and holds every answer to UiColorValue's.
 import {args, report} from "../../Rask.TestSupport/ScriptFixtures/fixture.js";
-import {cssOf, formatOf, fromComputed, fromRgb, hexOf} from "../../../src/Rask.Core/Resources/rask-color.js";
-import type {Hsv} from "../../../src/Rask.Core/Resources/rask-color.js";
+import {cssOf, formatOf, fromComputed, fromRgb, hexOf} from "../../../src/Rask.Core/Resources/rask-hooks/color.js";
+import type {Hsv} from "../../../src/Rask.Core/Resources/rask-hooks/color.js";
 
 interface ChannelCase { r: number; g: number; b: number; a: number; }
 interface HsvCase { h: number | null; s: number; v: number; a: number; }

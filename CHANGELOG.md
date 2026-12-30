@@ -20,6 +20,7 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 - A first step takes a component's `Data` and `Aria` as pairs: `Ui.Field.Data(("row", "7"))`.
 
 ### Changed
+- A page loads the browser script of a calendar, a list with a search, a chart, a colour picker and the like only where one is drawn: `rask-hooks.js` is 58 KB, was 143 KB.
 - **BREAKING** The UI kit stands in `Rask.Old`, namespace and package, while its successor is built under the name `Rask.Ui`. Write one `global using Rask.Old;`, and `Rask.Old` for a `PackageReference` to `Rask.Ui`; your stylesheet, its `--color-accent` and the `RaskUi…` settings stay.
 - **BREAKING** Only in Development does an app on SQLite make an `app.db` beside itself: in Production, Staging or any other environment one with no `Rask:ConnectionStrings:App` does not start. Set `Rask__ConnectionStrings__App=Data Source=/data/app.db`; `rask deploy` does. `rask new` writes no `App` line into `appsettings.json` any more.
 - `TestDatabase.Start()` always has the fakes of the cache, jobs, mail, push and files, whatever the model maps. For the real one, register it: `services: s => s.AddRaskCache<RaskAppDbContext>()`.
@@ -47,7 +48,7 @@ A change that breaks a call site starts with **BREAKING**. What came before is i
 - `await page.WaitForRask()` waits for the submit of a form whose field the browser calls invalid too: a test could read the page before the save.
 - `X.UpdateRequest.Of(id)` of an `Update` you write yourself, `Update(IReadOnlyList<LampId> lamps)`, opens with the ids of its `BelongsToMany` or `BelongsToOneOrMany`. The list was empty, so a save cleared it and a change made meanwhile went unnoticed. The ids in another order are the same list.
 - **BREAKING** A step handed a list named as a member it cannot be read off has no request: RASK383 where one is written. Its form opened empty, and a save cleared the member. Call the step with its parameters, or name the list otherwise.
-- The refusal of an id in a list of references is named by the list's `[Display]`, as a single reference's is, no longer by the type.
+- The refusal of an id in a list of references is named by the `[DisplayName]` of the class it refers to ("No such lamp."), then by the list's `[Display]`, then by the type. A single reference is named by its `[Display]`, as before.
 - `b.Reference(m => m.Lamps).OnDelete("…")` says the sentence alone: the key stays what the app's `DeleteBehavior(…)` says.
 - RASK238 is said of a `BelongsToMany` too: an aggregate of no tenant that refers to a tenant's rows.
 - A button pressed as its page is drawn anew is clicked: a page that arrives while the button is down waits for the click, a second at most, where it moved the button from under the pointer and the press was lost.

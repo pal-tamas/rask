@@ -262,7 +262,7 @@ public sealed class BindTimingTests(PlaywrightFixture playwright) : IClassFixtur
         await Ready(session.Page);
     }
 
-    // Loading the page again over a form with unsaved changes asks `beforeunload` (rask-leave.ts): the journey
+    // Loading the page again over a form with unsaved changes asks `beforeunload` (rask-hooks/leave.ts): the journey
     // leaves. Once a journey, as it opens.
     private static void AcceptLeaving(HookSession session) =>
         session.Page.Dialog += (_, dialog) => _ = dialog.AcceptAsync();

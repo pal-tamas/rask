@@ -4,7 +4,7 @@ namespace Rask.Old;
 
 /// <summary>
 ///     A datetime picker's value as its one bound field carries it between the page and the browser
-///     (<c>rask-calendar.ts</c>): <c>yyyy-MM-ddTHH:mm</c> — what a <c>datetime-local</c> field holds — a range as
+///     (<c>rask-hooks/calendar.ts</c>): <c>yyyy-MM-ddTHH:mm</c> — what a <c>datetime-local</c> field holds — a range as
 ///     <c>start/end</c>, and nothing for none. Wall-clock times of <see cref="Clock.Zone" />: the control converts the
 ///     model's UTC moments to them and back (<see cref="UiZone" />).
 /// </summary>

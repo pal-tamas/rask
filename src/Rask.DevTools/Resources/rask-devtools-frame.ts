@@ -23,10 +23,23 @@ import {CHANNEL, type FrameMessage} from "./rask-devtools-frame-protocol.js";
 
 // For its side effect: the shared key, pointer, focus and drag listeners, bound to THIS document.
 import "../../Rask.Core/Resources/rask-events.js";
-// And the behaviour hooks, which a page loads as a bundle of its own (rask-hook-loader.ts) and this frame has no
+// And the behaviour hooks, which a page loads as scripts of their own (rask-hook-loader.ts) and this frame has no
 // loader for. What a kit component draws in the browser is drawn by them: without them a press on one of the panel's
 // tabs selected nothing and told the panel nothing, since the tab itself no longer carries a click for the page.
 import "../../Rask.Core/Resources/rask-hooks.js";
+import "../../Rask.Core/Resources/rask-hooks/plot.js";
+import "../../Rask.Core/Resources/rask-hooks/otp.js";
+import "../../Rask.Core/Resources/rask-hooks/segments.js";
+import "../../Rask.Core/Resources/rask-hooks/leave.js";
+import "../../Rask.Core/Resources/rask-hooks/confirm-dialog.js";
+import "../../Rask.Core/Resources/rask-hooks/carousel.js";
+import "../../Rask.Core/Resources/rask-hooks/command.js";
+import "../../Rask.Core/Resources/rask-hooks/time-list.js";
+import "../../Rask.Core/Resources/rask-hooks/list.js";
+import "../../Rask.Core/Resources/rask-hooks/color.js";
+import "../../Rask.Core/Resources/rask-hooks/calendar.js";
+import "../../Rask.Core/Resources/rask-hooks/skeleton.js";
+import "../../Rask.Core/Resources/rask-hooks/virtual.js";
 
 const decoder = new TextDecoder();
 

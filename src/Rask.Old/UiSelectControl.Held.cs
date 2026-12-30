@@ -2,7 +2,7 @@ using Rask.Core.Forms;
 
 namespace Rask.Old;
 
-// A pick that waits for the next action, held in the browser (`held`, rask-list-held.ts).
+// A pick that waits for the next action, held in the browser (`held`, rask-hooks/lib/list-held.ts).
 //
 // Flux's select and pillbox under a plain `wire:model` send nothing when an option is picked (measured on
 // fluxui.dev/components/select and /pillbox, 2026-11-02: no Livewire request at the pick, one under

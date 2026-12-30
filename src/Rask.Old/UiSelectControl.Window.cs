@@ -15,8 +15,8 @@ namespace Rask.Old;
 // wrapped made each row taller than the spacers count, and a scroll no longer reached the last rows).
 //
 // What the browser cannot do with rows it does not have is done here: the search narrows the rows (UiListSearch, the
-// rules rask-list.ts keeps for a list it holds whole), type-ahead finds a row past the window and moves the window to
-// it. What it still does is the rest: the keys walk the rows, and at the window's edge scroll it on (rask-list.ts,
+// rules rask-hooks/list.ts keeps for a list it holds whole), type-ahead finds a row past the window and moves the window to
+// it. What it still does is the rest: the keys walk the rows, and at the window's edge scroll it on (rask-hooks/list.ts,
 // `data-rask-list-window`), and the row a key lands on is lit once the page has drawn it.
 public abstract partial class UiSelectControl<T>
 {
@@ -97,7 +97,7 @@ public abstract partial class UiSelectControl<T>
         return NextPageAsync();
     }
 
-    // What the browser reads a windowed list by (rask-list.ts): how tall a row is and which set of rows these are, where the
+    // What the browser reads a windowed list by (rask-hooks/list.ts): how tall a row is and which set of rows these are, where the
     // first picked row is among them, and the row type-ahead found.
     private Dictionary<string, string?> WindowMarks(View view)
     {
@@ -144,7 +144,7 @@ public abstract partial class UiSelectControl<T>
             .Attributes(("data-ui-list-unseen", rowHeight == UiListWindow.Row ? null : "tall"))
             .Aria("hidden", "true");
 
-    // What type-ahead tells the page: a field the browser writes the letters into (rask-list.ts `seek`), once the list is
+    // What type-ahead tells the page: a field the browser writes the letters into (rask-hooks/list.ts `seek`), once the list is
     // windowed and the row they land on may not be drawn.
     private HTMLInputElement<string>? SeekField(View view) =>
         view.Window is null || LiveRenderContext.CurrentSync is not { } live

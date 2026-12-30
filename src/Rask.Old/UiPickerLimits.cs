@@ -27,7 +27,7 @@ internal static class UiPickerLimits
 
     /// <summary>
     ///     What the field says of a range as long as <paramref name="range" />, or null when its length is allowed. A
-    ///     range of one day is a range the calendar always allows, as <c>rask-calendar.ts</c> does: its start pressed
+    ///     range of one day is a range the calendar always allows, as <c>rask-hooks/calendar.ts</c> does: its start pressed
     ///     twice.
     /// </summary>
     internal static string? Length(UiDateRange range, UiCalendarOptions options)

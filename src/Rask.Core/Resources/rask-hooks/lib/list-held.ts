@@ -1,4 +1,4 @@
-// A pick that waits for the next action, held in the browser: a list that says `held` (rask-list.ts).
+// A pick that waits for the next action, held in the browser: a list that says `held` (rask-hooks/list.ts).
 //
 // Flux's select and pillbox under a plain `wire:model` send nothing when an option is picked: they stamp the
 // option into the button, or a pill for it, and the value goes with the next action. A bound list
@@ -7,7 +7,7 @@
 // (`data-rask-list-remove`) or the clear button (`data-rask-list-clear`) is written here into the list's ONE bound
 // field (rask-bound.ts) — a JSON array of form values, in the order they were picked — and announced there with
 // `input` and `change`. That field says `data-rask-bind-on="action"`, so the runtime keeps it and sends it ahead
-// of the reader's next action (rask-input.ts); a form that asks before it is left counts it (rask-leave.ts). A
+// of the reader's next action (rask-input.ts); a form that asks before it is left counts it (rask-hooks/leave.ts). A
 // list of several answers (`multiple`) switches the row picked; a list of one takes it.
 //
 // WHAT IS DRAWN. The rows' `aria-selected` and `data-selected`, the trigger's `data-selected`, the clear button
@@ -25,9 +25,9 @@
 //                          its own `placeholder` instead;
 //   data-rask-list-posts   a named list of several answers: one posted field per answer, named `data-name`.
 // When the page writes an answer of its own, the field's `value` moves and the boxes follow it. A combobox's
-// input says its pick through rask-list.ts (`strict`).
+// input says its pick through rask-hooks/list.ts (`strict`).
 
-import {announce, bind, boundOf} from "./rask-bound.js";
+import {announce, bind, boundOf} from "../../rask-bound.js";
 
 const HELD = "[data-rask-list~=held]";
 const VALUE = "data-rask-list-value";

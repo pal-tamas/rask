@@ -7,7 +7,7 @@
 // it through the surface's ONE bound field (rask-bound.ts), whose value is "x y" (or the one axis): an `input`
 // at most once a frame while the pointer moves, and a `change` when it lets go. When the page writes that
 // field itself — a key handled in C#, a colour typed as text — the properties follow it, and a hook that keeps
-// the value in the browser says where they stand with `place` (rask-color.ts).
+// the value in the browser says where they stand with `place` (rask-hooks/color.ts).
 //
 //   data-rask-drag="x y" | "x" | "y"   the axes; 0 is the left / top edge
 //   data-rask-drag-inset="<px>"        the track is that much shorter at both ends: a thumb drawn centred on
@@ -17,8 +17,8 @@
 // to where the page last heard it was. `touch-action: none` on the surface is the page's CSS to write, or a
 // touch scrolls instead of dragging.
 
-import {announce, bind, settle} from "./rask-bound.js";
-import {listen, near, own, page} from "./rask-owned.js";
+import {announce, bind, settle} from "../../rask-bound.js";
+import {listen, near, own, page} from "../../rask-owned.js";
 
 const SURFACE = "[data-rask-drag]";
 

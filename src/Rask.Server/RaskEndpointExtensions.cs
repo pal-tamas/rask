@@ -117,9 +117,9 @@ public static partial class RaskEndpointExtensions
 {
     private const string RuntimePath = "/rask/rask.js";
 
-    // The behaviour hooks, which the runtime loads from beside itself when a page first asks for one. The name
-    // is the runtime's with one word changed, because that is how the runtime finds it (rask.ts).
-    private const string HooksPath = "/rask/rask-hooks.js";
+    // The behaviour hooks, which the runtime loads from beside itself when a page first asks for one: rask-hooks.js,
+    // and under its name the scripts single components need. That is how the runtime finds them (rask-hook-loader.ts).
+    private const string HooksPath = "/rask/rask-hooks";
     private const string WebSocketPath = "/rask/ws";
 
     // The HTTP fallback, for a client whose WebSocket never opened: frames come down the stream, the
@@ -1193,7 +1193,7 @@ public static partial class RaskEndpointExtensions
     {
         // A page that arrives asking for a behaviour hook gets the hooks' script in the same response, so they
         // run straight after the runtime rather than a round trip later (HookBundleTag).
-        var html = HookBundleTag.AddTo(render.Html, LiveOptions.PathBase, HooksUrl.Value);
+        var html = HookBundleTag.AddTo(render.Html, LiveOptions.PathBase, HookUrls.Value);
 
         // The reconnect overlay's words in the page's language, once, with the first response (ConnectionTexts).
         html = ConnectionTexts.AddTo(html, httpContext.RequestServices);
@@ -1378,7 +1378,10 @@ public static partial class RaskEndpointExtensions
         MapHttpTransport(endpoints, pathBase, selector);
 
         endpoints.MapGet(pathBase + RuntimePath, (RequestDelegate)Runtime.Value.Serve);
-        endpoints.MapGet(pathBase + HooksPath, (RequestDelegate)Hooks.Value.Serve);
+        foreach (var (path, script) in Hooks.Value)
+        {
+            endpoints.MapGet(pathBase + path, (RequestDelegate)script.Serve);
+        }
 
         // The in-page devtools' own endpoints, when AddRask attached them (a Debug build carrying
         // Rask.DevTools). Here, beside the runtime they extend, so they are mapped once per app too.
@@ -4844,19 +4847,24 @@ public static partial class RaskEndpointExtensions
         return false;
     }
 
-    // ONE name for the two scripts, made from both: the runtime asks for the hooks under its own `?v=`, so that
-    // has to move when either of them does, or a browser would keep last release's hooks for a year.
+    // ONE name for the runtime and the hooks' scripts, made from all: the runtime asks for the hooks under its own
+    // `?v=`, so that has to move when any of them does, or a browser would keep last release's hooks for a year.
     private static readonly Lazy<string> RuntimeHash = new(
-        () => RuntimeScript.HashOf(LoadEmbeddedScript("rask.js"), LoadEmbeddedScript("rask-hooks.js")));
+        () => RuntimeScript.HashOf([LoadEmbeddedScript("rask.js"), .. HookBundleTag.Scripts.Select(static script => LoadHooks(script.Name))]));
 
     private static readonly Lazy<RuntimeScript> Runtime = new(
         () => new RuntimeScript(LoadEmbeddedScript("rask.js"), RuntimeHash.Value));
 
-    private static readonly Lazy<RuntimeScript> Hooks = new(
-        () => new RuntimeScript(LoadEmbeddedScript("rask-hooks.js"), RuntimeHash.Value));
+    private static readonly Lazy<(string Path, RuntimeScript Script)[]> Hooks = new(
+        () => [.. HookBundleTag.Scripts.Select(static script => (HooksAt(script.Name), new RuntimeScript(LoadHooks(script.Name), RuntimeHash.Value)))]);
 
     // Under the app's path base, which is the caller's to add: made once, because every first response asks.
-    private static readonly Lazy<string> HooksUrl = new(() => HooksPath + "?v=" + RuntimeHash.Value);
+    private static readonly Lazy<string[]> HookUrls = new(
+        () => [.. HookBundleTag.Scripts.Select(static script => HooksAt(script.Name) + "?v=" + RuntimeHash.Value)]);
+
+    private static string HooksAt(string script) => HooksPath + (script.Length == 0 ? "" : "/" + script) + ".js";
+
+    private static string LoadHooks(string script) => LoadEmbeddedScript("rask-hooks" + (script.Length == 0 ? "" : "." + script) + ".js");
 
     private static string LoadEmbeddedScript(string file)
     {

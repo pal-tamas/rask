@@ -14,7 +14,7 @@ internal static class UiFormValues
     /// <summary>
     ///     The field's value for <paramref name="values" />, letter for letter what the browser's <c>JSON.stringify</c> writes
     ///     for them: the browser compares the text it wrote with the one a render brings back, to say whether a form has
-    ///     something unsaved (rask-leave.ts). No encoder of .NET's writes it: each escapes an emoji.
+    ///     something unsaved (rask-hooks/leave.ts). No encoder of .NET's writes it: each escapes an emoji.
     /// </summary>
     /// <param name="values">The answers' form values, in order.</param>
     internal static string Write(IEnumerable<string> values)

@@ -69,7 +69,7 @@ public sealed class RuntimeScriptInjectionTests
 
         var body = await (await host.Http.GetAsync("/", TestContext.Current.CancellationToken)).Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
 
-        Assert.Matches("<script src=\"/rask/rask\\.js\\?v=([0-9a-f]+)\"></script><script src=\"/rask/rask-hooks\\.js\\?v=\\1\" data-rask-hooks data-rask-managed></script><script type=\"application/json\" id=\"rask-texts\" data-rask-managed>[^<]*</script></body>", body);
+        Assert.Matches("<script src=\"/rask/rask\\.js\\?v=([0-9a-f]+)\"></script><script src=\"/rask/rask-hooks\\.js\\?v=\\1\" data-rask-hooks=\"\" data-rask-managed></script><script type=\"application/json\" id=\"rask-texts\" data-rask-managed>[^<]*</script></body>", body);
     }
 
     // Nothing in the tree places the runtime script — the framework injects it.

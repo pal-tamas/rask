@@ -6,7 +6,7 @@ namespace Rask.OldTests.Components;
 using static Rask.Markup;
 
 /// <summary>
-///     A bound select that waits holds its pick in the browser (<c>held</c>, <c>rask-list-held.ts</c>): its rows
+///     A bound select that waits holds its pick in the browser (<c>held</c>, <c>rask-hooks/lib/list-held.ts</c>): its rows
 ///     carry their form value and no handler, and the answer travels in one bound field that waits for the next
 ///     action — Flux's <c>wire:model</c>, which sends nothing at the pick.
 /// </summary>
